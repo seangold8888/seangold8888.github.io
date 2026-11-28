@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2c1f5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Time Defenders · PLAYGROUND</title>
+<link rel="preload" href="../sanguo/fonts/pretendard/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=8">
+<script src="../assets/study/play-timer.js?v=4"></script>
+<script src="../assets/touch-guard.js?v=1"></script>
+<script src="../math/curriculum.js?v=21"></script>
+<script src="../math/learning.js?v=30"></script>
+<script src="../math/store.js?v=34"></script>
+<script src="../assets/study/math-bridge.js?v=3"></script>
+<script src="../assets/study/kid-voices.js?v=1"></script>
+<script src="../assets/study/game-quiz.js?v=4"></script>
+</head>
+<body>
+<canvas id="map" aria-label="Time Defenders. Tap an empty stone to build a tower. Tap a goblin for sparkle dust. Tap the ? owl for a question."></canvas>
+
+<header class="hud" id="hud" hidden>
+  <a class="back" href="../game/" aria-label="Back to PLAYGROUND">←</a>
+  <div class="chip" aria-label="History books left"><i class="ic ic-cake"></i><b id="cake">10</b></div>
+  <div class="chip" aria-label="Gems"><i class="ic ic-gem"></i><b id="gems">120</b></div>
+  <div class="chip" id="wave">Wave 1/8</div>
+</header>
+<div class="ctrl" id="ctrl" hidden>
+  <button class="chip go-now" id="goBtn" type="button">Start now</button>
+  <button class="chip icon" id="fastBtn" type="button" aria-pressed="false" aria-label="Fast forward">▶▶</button>
+  <button class="chip icon" id="pauseBtn" type="button" aria-label="Pause">⏸</button>
+  <button class="chip icon" id="sound" type="button" aria-pressed="true" aria-label="Sound">♪</button>
+</div>
+<p class="tip" id="tip" hidden></p>
+<aside class="fact" id="fact" hidden aria-live="polite"><img id="factImg" alt=""><div><p class="fact-en" id="factEn"></p><p class="fact-ko" id="factKo"></p></div></aside>
+<button class="chip qback" id="quizBack" type="button" hidden>← Other tower</button>
+
+<!-- 처음 화면: 뒤에서 게임이 저절로 돌아가고(소리·문제·저장 없음), 창은 아래에 작게. 고른 아이·길은 기억해 두어 출발! 한 번이면 시작 -->
+<section class="panel startp" id="start">
+  <h1>Time Defenders</h1>
+  <p class="lead">Stop the time goblins and save the history books!</p>
+  <div class="pilots" id="pilots" role="group" aria-label="Who is playing?"></div>
+  <div class="mchips">
+    <button class="mchip" id="mapChip" type="button" aria-expanded="false" aria-controls="mapDrawer"></button>
+    <button class="mchip" id="dexBtn" type="button" aria-label="My collection"></button>
+    <button class="mchip" id="goalChip" type="button" aria-expanded="false" aria-controls="goalDrawer"></button>
+  </div>
+  <div class="drawer" id="mapDrawer" hidden>
+    <div class="zones" id="maps"></div>
+    <p class="small" id="nextMap"></p>
+  </div>
+  <div class="drawer" id="goalDrawer" hidden>
+    <p class="chest" id="badgeLine"></p>
+    <p class="small" id="bestLine"></p>
+  </div>
+  <button class="go" id="startBtn" type="button">Go!</button>
+</section>
+
+<section class="panel" id="dex" hidden>
+  <h2>My Collection</h2>
+  <p class="pick">Goblins you met</p>
+  <div class="dexgrid" id="dexMon"></div>
+  <p class="pick">Towers you used</p>
+  <div class="dexgrid towersdex" id="dexTow"></div>
+  <p class="small" id="dexNote"></p>
+  <button class="go" id="dexClose" type="button">Close</button>
+</section>
+
+<section class="panel dock" id="build" hidden>
+  <p class="kicker" id="buildKicker">Empty stone</p>
+  <p class="cards-title">Which tower do you want?</p>
+  <div class="buildrow" id="buildRow"></div>
+  <button class="ghost wide" id="buildClose" type="button">Close</button>
+</section>
+
+<section class="panel dock" id="info" hidden>
+  <div class="inforow">
+    <canvas id="infoIcon" width="96" height="96"></canvas>
+    <div class="infotext">
+      <p class="info-name" id="infoName"></p>
+      <p class="info-gems" id="infoGems"></p>
+      <p class="small" id="infoSay"></p>
+    </div>
+  </div>
+  <button class="go" id="upBtn" type="button">Upgrade with gems</button>
+  <p class="small" id="infoNote"></p>
+  <button class="ghost wide" id="infoClose" type="button">Close</button>
+</section>
+
+<section class="panel" id="cards" hidden aria-live="polite">
+  <p class="kicker" id="cardKicker">First try!</p>
+  <p class="cards-title" id="cardTitle">Which card do you want?</p>
+  <div class="cardrow" id="cardRow"></div>
+</section>
+
+<section class="panel" id="pause" hidden>
+  <h2>Taking a break</h2>
+  <button class="go" id="resumeBtn" type="button">Keep playing</button>
+  <button class="ghost wide" id="quitBtn" type="button">Stop and go to the start</button>
+</section>
+
+<section class="panel" id="over" hidden>
+  <h2 id="overTitle">You saved the history books!</h2>
+  <div id="overText"></div>
+  <button class="go" id="againBtn" type="button">Play again</button>
+  <button class="ghost wide" id="menuBtn" type="button">Start screen</button>
+  <a class="home" href="../game/">← PLAYGROUND</a>
+</section>
+
+<script type="module" src="src/main.js?v=13"></script>
+</body>
+</html>

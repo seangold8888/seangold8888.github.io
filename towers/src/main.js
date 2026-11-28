@@ -2,8 +2,8 @@
 // ? 부엉이 문제를 맞히면 대마법이 터지고 탑 강화 카드를 고른다.
 // 규칙 표는 logic.js, 한 걸음은 engine.js, 여기서는 그리기·입력·화면·저장.
 // 그림은 art/ 의 그림 파일을 쓰고, 못 읽으면 캔버스 도형으로 대신 그린다. shadowBlur 와 매 프레임 그라데이션은 쓰지 않는다.
-import * as L from "./logic.js?v=3";
-import * as E from "./engine.js?v=5";
+import * as L from "./logic.js?v=4";
+import * as E from "./engine.js?v=6";
 import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=2";
 
 const $ = id => document.getElementById(id);
