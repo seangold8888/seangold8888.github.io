@@ -1938,5 +1938,122 @@
         },
       ],
     },
+    // ───── 18화 (원래 18화 + 제미나이 각색본 합본) ─────
+    {
+      id: 18,
+      title: "말 화살",
+      summary: "“바보야! 피노키오야! 때릴 거야! 침 뱉을 거야!” 요즘 태오 입에서 뾰족한 말이 날아다닌다. 그 말이 누나 마음에 꽂힌 날.",
+      lesson: "화난 마음은 괜찮아요. 하지만 말은 화살처럼 마음에 꽂혀요. 화날 땐 “나 화났어!”라고 말해요.",
+      talk: "화가 날 때 나만의 진정 방법은 뭐예요? 우리 가족 ‘화날 때 주문’을 정해 볼까요?",
+      cover: 11,
+      motion: true,
+      panels: [
+        {
+          h: 360, bg: "living",
+          chars: [C("taeo", 110, "determined", "kick", { m: "stomp" }), C("jaei", 300, "smile", "hold", { m: "bob" })],
+          fp: [["boardgame", 210, 336, { s: 0.9 }]],
+          n: "요즘 다섯 살 태오는 싸움 놀이가 한창이다. 입에서는 뾰족한 말도 같이 날아다닌다.",
+          b: [B("누나, 영웅 게임 하자!", 110, 125, "b", { w: 140 })],
+        },
+        {
+          h: 300, bg: "burst:c8f5c8",
+          chars: [bust("jaei", 200, 200, 1.4, "happy", "cheer", { m: "hop" })],
+          b: [B("누나가 이겼다~!", 200, 44, "", { k: "shout", w: 220 })],
+        },
+        {
+          h: 300, bg: "burst:ff9f9f",
+          chars: [bust("taeo", 190, 200, 1.45, "angry", "point", { m: "stomp" })],
+          b: [B("누나 바보야!! 피노키오야!!", 200, 44, "", { k: "shout", w: 270 })],
+        },
+        {
+          h: 380, bg: "living",
+          chars: [C("taeo", 90, "angry", "fist", { m: "stomp" }), C("jaei", 330, "surprised", "stand", { m: "shake" })],
+          fp: [["wordarrow", 210, 150, { t: "때릴 거야!", rot: 8 }], ["wordarrow", 215, 225, { t: "침 뱉을 거야!", w: 140, rot: -4 }]],
+          sfx: [FX("슝!", 150, 100, { rot: -10, c: "#6b6f7a" }), FX("슝!", 150, 290, { rot: 8, c: "#6b6f7a" })],
+        },
+        {
+          h: 300, bg: "gloom",
+          chars: [bust("jaei", 200, 190, 1.4, "teary", "stand", { m: "bob" })],
+          fp: [["wordarrow", 80, 250, { t: "바보야", w: 90, rot: 30, s: 0.8 }], ["wordarrow", 320, 250, { t: "피노키오야", w: 110, rot: -30, left: true, s: 0.8 }]],
+          n: "말이 화살처럼 꽂혔다.",
+          b: [B("…", 200, 40, "", { w: 80 })],
+        },
+        {
+          h: 360, bg: "living",
+          chars: [C("jaei", 150, "cry", "eyes", { m: "shake" })],
+          fp: [["battery", 310, 90, { lv: 0 }]],
+          b: [B("누나는 태오랑 놀아 준 건데…", 260, 180, "l", { w: 150 })],
+        },
+        {
+          h: 380, bg: "living",
+          chars: [C("eomma", 290, "worried", "stand", { m: "bob" }), C("taeo", 110, "angry", "hip", { m: "stomp" })],
+          b: [B("태오야.", 290, 60, "b"), B("(혼날 거야…)", 110, 90, "b", { k: "think" })],
+        },
+        {
+          h: 320, bg: "sparkle:fff0d6",
+          chars: [bust("eomma", 200, 200, 1.3, "smile", "stand", { m: "bob" })],
+          b: [B("태오, 게임에 져서 많이 화났구나. 화나는 건 괜찮아.", 200, 44, "", { w: 280 })],
+        },
+        {
+          h: 300, bg: "sparkle:e6e0ff",
+          chars: [bust("taeo", 200, 200, 1.4, "surprised", "stand", { m: "shake" })],
+          b: [B("…안 혼내?", 200, 44, "", { w: 160 })],
+        },
+        {
+          h: 380, bg: "living",
+          chars: [C("eomma", 110, "smile", "point", { m: "bob" }), C("jaei", 310, "sad", "stand", { m: "bob" })],
+          fp: [["wordarrow", 210, 160, { t: "바보야", w: 90, rot: 10, s: 0.9 }]],
+          b: [B("그런데 말은 화살 같아서, 한 번 날아가면 누나 마음에 콕 꽂혀.", 140, 60, "b", { w: 210 })],
+        },
+        {
+          h: 300, bg: "gloom",
+          chars: [bust("taeo", 200, 190, 1.4, "guilty", "scratch", { m: "shake" })],
+          b: [B("(누나 울어…)", 200, 44, "", { k: "think", w: 180 })],
+        },
+        {
+          h: 380, bg: "living",
+          chars: [C("eomma", 110, "happy", "fist", { m: "hop" }), C("taeo", 300, "determined", "stand", { m: "stomp" })],
+          b: [B("화날 땐 화살 대신 이렇게 말하는 거야. ‘나 화났어!’", 140, 60, "b", { w: 200 }), B("그리고 숨을 후~", 300, 170, "b", { w: 120 })],
+        },
+        {
+          h: 360, bg: "living",
+          chars: [C("taeo", 200, "angry", "cheer", { m: "stomp" })],
+          fp: [["pillow", 200, 300, {}]],
+          b: [B("나… 화났어!!", 200, 80, "b", { k: "shout", w: 180 })],
+          sfx: [FX("베개 펀치!", 320, 260, { rot: 8, c: "#e0443e", size: 0.8 }), FX("쾅쾅", 80, 250, { rot: -8, c: "#3b6fd6" })],
+        },
+        {
+          h: 300, bg: "sparkle:fff4c7",
+          chars: [bust("taeo", 200, 200, 1.45, "shy", "lick", { m: "bob" })],
+          b: [B("후우~", 200, 44, "", { w: 140 })],
+          sfx: [FX("할짝", 80, 260, { rot: -8, c: "#e3b100" })],
+          n2: "레몬 한 번 핥고, 숨 한 번 후~",
+        },
+        {
+          h: 380, bg: "living",
+          chars: [C("taeo", 130, "guilty", "give", { m: "shake" }), C("jaei", 300, "teary", "stand", { m: "bob" })],
+          b: [B("누나… 바보 아니야. 누나는 블랙 나비야.", 140, 70, "b", { w: 180 })],
+        },
+        {
+          h: 300, bg: "sparkle:ffe3ee",
+          chars: [bust("jaei", 200, 200, 1.4, "shy", "cheeks", { m: "bob" })],
+          fp: [["wordarrow", 200, 280, { t: "블랙 나비", w: 120, soft: true, s: 0.9 }]],
+          b: [B("…아니야, 괜찮아.", 200, 44, "", { w: 200 })],
+        },
+        {
+          h: 360, bg: "sparkle:ffe3ee",
+          chars: [C("taeo", 245, "happy", "hug", { m: "hop" }), C("jaei", 150, "teary", "hug", { m: "bob" })],
+          fp: [["heart", 200, 80, {}]],
+          b: [B("좋은 말도 화살처럼 콕 꽂히네.", 200, 40, "", { w: 240 })],
+        },
+        {
+          h: 380, bg: "living",
+          chars: [C("appa", 110, "sly", "point", { m: "pop" }), C("taeo", 300, "sly", "hip", { m: "pop" })],
+          n: "그날 저녁.",
+          b: [B("그럼 아빠도 피노키오 아니지?", 175, 85, "bl", { w: 170 }), B("아빠는… 보라 괴수야.", 300, 150, "b")],
+          sfx: [FX("…그건 맞지", 120, 280, { rot: -6, c: "#8a6d52", size: 0.6 })],
+        },
+      ],
+    },
   ];
 })(typeof window !== "undefined" ? window : globalThis);
