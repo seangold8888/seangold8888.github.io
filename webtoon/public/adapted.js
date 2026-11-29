@@ -1684,5 +1684,130 @@
         },
       ],
     },
+    // ───── 16화 (원래 16화 + 제미나이 각색본 합본) ─────
+    {
+      id: 16,
+      title: "재이 아니야, 재이 누나야!",
+      summary: "“너라고 하지 마라!” “재이 아니야, 재이 누나야!” 모든 호칭을 태오 기준으로 고쳐 주는 태오. 그런데 할머니가 오시자 엄마가 할머니를 “엄마”라고 부르는데…",
+      lesson: "부르는 이름은 달라도, 우리는 모두 한 줄로 이어진 가족이에요.",
+      talk: "나는 가족 안에서 몇 가지 이름으로 불릴까요? (아들·딸, 동생·누나, 손자·손녀…)",
+      cover: 1,
+      motion: true,
+      panels: [
+        {
+          h: 380, bg: "kitchen",
+          chars: [C("eomma", 110, "angry", "point", { m: "stomp" }), C("taeo", 300, "sly", "stand", { m: "pop" })],
+          n: "모든 호칭을 자기 기준으로 고쳐 주는 다섯 살 태오.",
+          b: [B("너! 엄마 아빠 말 잘 들어야지!", 230, 95, "bl", { w: 150 })],
+        },
+        {
+          h: 300, bg: "burst:ffd1e1",
+          chars: [bust("taeo", 190, 200, 1.45, "angry", "point", { m: "stomp" })],
+          b: [B("너라고 하지 마라! 나도 엄마 아빠한테 너라고 한다!", 200, 44, "", { k: "shout", w: 300 })],
+        },
+        {
+          h: 280, bg: "burst:c9dcff",
+          chars: [bust("eomma", 200, 180, 1.3, "shock", "stand", { m: "shake" })],
+          b: [B("…너?", 200, 40, "", { w: 140 })],
+        },
+        {
+          h: 380, bg: "living",
+          chars: [C("taeo", 110, "determined", "point", { m: "stomp" }), C("appa", 300, "shock", "stand", { m: "shake" })],
+          b: [B("너! 레몬 먹어!", 110, 80, "b", { k: "shout" }), B("아빠한테도?!", 300, 60, "b")],
+          sfx: [FX("긁적…", 300, 330, { rot: 8, c: "#8a6d52", size: 0.7 })],
+        },
+        {
+          h: 380, bg: "kitchen",
+          chars: [C("eomma", 100, "smile", "hold", { m: "bob" }), C("jaei", 220, "smile", "stand", { m: "bob" }), C("taeo", 330, "surprised", "stand", { m: "shake" })],
+          n: "저녁 시간.",
+          b: [B("재이야~ 밥 먹자!", 100, 80, "b")],
+        },
+        {
+          h: 300, bg: "burst:ffe27a",
+          chars: [bust("taeo", 190, 200, 1.45, "angry", "hip", { m: "stomp" })],
+          b: [B("재이 아니야!! 재이 누나야!!", 200, 44, "", { k: "shout", w: 260 })],
+        },
+        {
+          h: 380, bg: "kitchen",
+          chars: [C("eomma", 110, "laugh", "cover", { m: "hop" }), C("jaei", 300, "proud", "hip", { m: "hop" })],
+          b: [B("엄마한테 재이는 딸이라서 ‘재이야’ 하는 거야.", 130, 60, "b", { w: 190 }), B("그래도 누나라고 해 주니까 좋다~", 300, 120, "b", { w: 140 })],
+        },
+        {
+          h: 400, bg: "entrance",
+          bp: [["opendoor", 90, 376, {}]],
+          chars: [C("halmeoni", 90, "happy", "wave", { m: "hop" }), C("eomma", 230, "happy", "wave", { m: "hop" }), C("taeo", 340, "surprised", "stand", { m: "shake" })],
+          n: "주말, 할머니 할아버지가 오셨다.",
+          b: [B("엄마! 오셨어요?", 230, 70, "b")],
+        },
+        {
+          h: 300, bg: "burst:c8f5c8",
+          chars: [bust("taeo", 190, 200, 1.45, "shock", "point", { m: "shake" })],
+          b: [B("엄마 아니야!! 할머니야!!", 200, 44, "", { k: "shout", w: 260 })],
+        },
+        {
+          h: 360, bg: "halmae",
+          chars: [C("halmeoni", 110, "laugh", "cover", { m: "hop" }), C("taeo", 300, "worried", "scratch", { m: "bob" })],
+          b: [B("허허, 할머니는 태오 엄마의 엄마란다.", 130, 70, "b", { w: 180 }), B("(엄마의… 엄마…?)", 300, 110, "b", { k: "think", w: 130 })],
+        },
+        {
+          h: 380, bg: "halmae",
+          chars: [C("harabeoji", 100, "happy", "wave", { m: "hop" }), C("appa", 220, "smile", "stand", { m: "bob" }), C("taeo", 335, "angry", "point", { m: "stomp" })],
+          b: [B("김서방, 왔는가.", 100, 70, "b"), B("김서방 아니야! 아빠야!", 320, 130, "b", { k: "shout", w: 140 })],
+        },
+        {
+          h: 320, bg: "memory",
+          chars: [bust("jaei", 200, 200, 1.3, "laugh", "cover", { m: "hop" })],
+          b: [B("나는 아기 때 아빠를 ‘짐방’이라고 불렀대!", 200, 44, "", { w: 270 })],
+        },
+        {
+          h: 280, bg: "gloom",
+          chars: [bust("taeo", 200, 180, 1.4, "sick", "scratch", { m: "bob" })],
+          b: [B("머리 아파… 누가 누구야?", 200, 40, "", { w: 240 })],
+          sfx: [FX("빙글빙글", 330, 240, { rot: 10, c: "#6c8fd6", size: 0.8 })],
+        },
+        {
+          h: 400, bg: "sparkle:fff0d6",
+          fp: [["familytree", 200, 215, { s: 1.35 }]],
+          n: "할머니가 그려 준 우리 가족 나무.",
+        },
+        {
+          h: 380, bg: "halmae",
+          chars: [C("halmeoni", 100, "smile", "point", { o: "apron", m: "bob" }), C("taeo", 300, "surprised", "stand", { m: "shake" })],
+          b: [B("엄마는 태오한테는 엄마, 할머니한테는 딸. 재이는 엄마한테는 딸, 태오한테는 누나.", 150, 70, "b", { w: 230 })],
+        },
+        {
+          h: 300, bg: "sparkle:e6e0ff",
+          chars: [bust("taeo", 200, 200, 1.45, "surprised", "stand", { m: "shake" })],
+          b: [B("그럼 나는?", 200, 44, "", { w: 180 })],
+        },
+        {
+          h: 400, bg: "halmae",
+          chars: [C("jaei", 36, "happy", "stand", { s: 0.82, m: "hop" }), C("halmeoni", 98, "happy", "stand", { s: 0.72, m: "hop" }), C("eomma", 163, "happy", "stand", { s: 0.72, m: "hop" }), C("appa", 232, "happy", "stand", { s: 0.72, m: "hop" }), C("harabeoji", 300, "happy", "stand", { s: 0.72, m: "hop" }), C("taeo", 362, "love", "cheer", { s: 0.82, m: "hop" })],
+          b: [B("엄마 아빠한테는 아들! 누나한테는 동생! 할머니 할아버지한테는 손자!", 190, 60, "", { k: "shout", w: 330 })],
+        },
+        {
+          h: 300, bg: "sparkle:ffe3ee",
+          chars: [bust("taeo", 200, 200, 1.45, "proud", "hip", { m: "hop" })],
+          b: [B("나 이름 엄청 많다!", 200, 44, "", { k: "shout", w: 220 })],
+        },
+        {
+          h: 320, bg: "sparkle:fff0d6",
+          chars: [bust("eomma", 110, 200, 1.1, "teary", "stand", { m: "bob" }), bust("halmeoni", 300, 200, 1.05, "happy", "stand", { m: "hop" })],
+          b: [B("이름은 달라도, 다 한 줄로 이어져 있지.", 130, 50, "b", { w: 180 }), B("그래서 가족이란다.", 300, 110, "b", { w: 130 })],
+        },
+        {
+          h: 360, bg: "living",
+          chars: [C("jaei", 110, "happy", "wave", { m: "hop" }), C("taeo", 300, "proud", "hip", { m: "hop" })],
+          n: "다음 날.",
+          b: [B("태오야~ 놀자!", 110, 80, "b"), B("태오 아니야! 태오 님이야!", 300, 100, "b", { k: "shout", w: 150 })],
+        },
+        {
+          h: 300, bg: "burst:ff9f9f",
+          chars: [bust("jaei", 200, 200, 1.45, "angry", "hip", { m: "stomp" })],
+          b: [B("김태오!!", 200, 50, "", { k: "shout", w: 220 }), B("으아아! 아빠 살려 줘!!", 300, 250, "", { w: 150 })],
+          sfx: [FX("도망!", 330, 250, { rot: 10, c: "#3b6fd6" })],
+        },
+      ],
+    },
   ];
 })(typeof window !== "undefined" ? window : globalThis);
