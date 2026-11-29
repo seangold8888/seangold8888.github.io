@@ -2385,5 +2385,116 @@
         },
       ],
     },
+    // ───── 22화 (원래 22화 + 제미나이 각색본 합본) ─────
+    {
+      id: 22,
+      title: "치앗촤! 가족 히어로즈",
+      summary: "“히어로즈 캐릭터로 싸우자! 치앗촤!” 태오가 감독이 된 가족 히어로즈 놀이. 가장 예쁜 영웅 둘은 반드시 지켜야 한다!",
+      lesson: "지켜 주고 싶은 마음은 힘이 세요. 그리고 서로 지켜 주는 가족이 진짜 히어로즈예요.",
+      talk: "우리 가족 히어로즈에서 나는 누구일까요? 내가 지켜 주고 싶은 사람은 누구예요?",
+      cover: 6,
+      motion: true,
+      panels: [
+        {
+          h: 380, bg: "living",
+          chars: [C("taeo", 110, "determined", "kick", { o: "dobok", m: "stomp" })],
+          fp: [["boardgame", 290, 356, { s: 1 }]],
+          n: "토요일 오후, 거실. 다섯 살 태오가 감독을 맡았다.",
+          b: [B("히어로즈 캐릭터로 싸우자! 치앗촤!", 170, 90, "bl", { k: "shout", w: 250 })],
+          sfx: [FX("휙!", 300, 150, { rot: 8, c: "#3b6fd6", size: 1.1 })],
+        },
+        {
+          h: 360, bg: "living",
+          chars: [C("jaei", 110, "smile", "hold", { m: "bob" }), C("eomma", 300, "smile", "stand", { m: "bob" })],
+          b: [B("그래. 누가 누구 할까?", 120, 90, "b", { w: 150 })],
+        },
+        {
+          h: 300, bg: "burst:ffe27a",
+          chars: [bust("taeo", 200, 200, 1.5, "proud", "hip", { o: "dobok", m: "hop" })],
+          b: [B("내가 감독이야! 역할을 정해 줄게!", 200, 44, "", { k: "shout", w: 270 })],
+        },
+        {
+          h: 380, bg: "living",
+          chars: [C("taeo", 90, "determined", "point", { o: "dobok", m: "stomp" }), C("jaei", 330, "surprised", "stand", { m: "shake" })],
+          b: [B("누나는 블랙 나비! 제일 예뻐!", 180, 80, "b", { k: "shout", w: 190 })],
+          sfx: [FX("반짝", 330, 170, { rot: -8, c: "#ff9f1c", size: 0.8 })],
+        },
+        {
+          h: 380, bg: "living",
+          chars: [C("taeo", 90, "determined", "point", { o: "dobok", m: "stomp" }), C("eomma", 330, "surprised", "stand", { m: "shake" })],
+          b: [B("엄마는 핀타스틱포 쑤우! 쑤우 예뻐!", 190, 80, "b", { k: "shout", w: 200 })],
+          sfx: [FX("반짝", 330, 160, { rot: 8, c: "#ff9f1c", size: 0.8 })],
+        },
+        {
+          h: 300, bg: "sparkle:ffe3ee",
+          chars: [bust("eomma", 120, 200, 1.1, "shy", "cheeks", { m: "bob" }), bust("jaei", 300, 210, 1.1, "shy", "cheeks", { m: "bob" })],
+          b: [B("어머, 엄마가 쑤우래.", 120, 50, "b", { w: 130 }), B("…아니야. 좋은데?", 300, 60, "b", { w: 130 })],
+        },
+        {
+          h: 400, bg: "living",
+          chars: [C("harabeoji", 90, "proud", "stand", { m: "hop" }), C("halmeoni", 210, "happy", "stand", { m: "hop" }), C("taeo", 335, "determined", "point", { o: "dobok", m: "stomp" })],
+          b: [B("할아버지는 우엉! 할머니는… 맛있는 거 주는 영웅!", 190, 70, "b", { w: 240 })],
+        },
+        {
+          h: 380, bg: "living",
+          chars: [C("appa", 200, "sly", "hold", { o: "work", m: "pop" })],
+          fp: [["glove", 100, 300, { s: 1.3 }]],
+          b: [B("그럼 아빠는 당연히…", 130, 90, "br", { w: 170 })],
+          sfx: [FX("크크크", 300, 160, { rot: 8, c: "#8e5cc7" })],
+        },
+        {
+          h: 300, bg: "gloom",
+          chars: [bust("appa", 200, 190, 1.35, "sly", "fist", { o: "work", m: "pop" })],
+          b: [B("나는… 피할 수 없다.", 200, 44, "", { w: 220 })],
+        },
+        {
+          h: 340, bg: "burst:ffd1e1",
+          chars: [bust("taeo", 200, 200, 1.5, "angry", "kick", { o: "dobok", m: "stomp" })],
+          b: [B("치앗촤!! 보라 괴수 나와라!!", 200, 44, "", { k: "shout", w: 260 })],
+          sfx: [FX("지앗!", 70, 260, { rot: -10, c: "#e0443e", size: 1.1 }), FX("치앗차!", 330, 270, { rot: 10, c: "#3b6fd6", size: 1.1 })],
+        },
+        {
+          h: 400, bg: "speed:fff3f6",
+          chars: [C("taeo", 110, "determined", "kick", { o: "dobok", m: "stomp" }), C("appa", 310, "surprised", "up", { o: "work", m: "shake" })],
+          b: [B("블랙 나비랑 쑤우는 내가 지킨다! 치앗촤!", 150, 70, "b", { k: "shout", w: 230 })],
+          sfx: [FX("퍽!", 215, 290, { rot: 10, c: "#e0443e", size: 1.3 })],
+        },
+        {
+          h: 320, bg: "burst:c9dcff",
+          chars: [bust("appa", 190, 200, 1.4, "cry", "up", { o: "work", m: "shake" })],
+          fp: [["glove", 330, 260, { s: 1, rot: 40 }]],
+          b: [B("으악! 보라 괴수가 졌다!", 200, 44, "", { k: "shout", w: 220 })],
+          sfx: [FX("쿵", 70, 270, { rot: -8, c: "#3b6fd6", size: 1.1 })],
+        },
+        {
+          h: 300, bg: "burst:ffe27a",
+          chars: [bust("taeo", 200, 200, 1.5, "laugh", "cheer", { o: "dobok", m: "hop" })],
+          b: [B("이겼다! 보라 괴수 끝! 치앗촤!", 200, 44, "", { k: "shout", w: 260 })],
+        },
+        {
+          h: 470, bg: "living",
+          chars: [C("jaei", 110, "determined", "kick", { m: "stomp" }), C("eomma", 300, "determined", "kick", { m: "stomp" })],
+          b: [B("태오만 싸우는 게 아니야!", 130, 70, "b", { k: "shout", w: 180 }), B("블랙 나비랑 쑤우도 싸울 수 있어!", 300, 100, "b", { k: "shout", w: 170 })],
+          sfx: [FX("얍!", 200, 270, { rot: -8, c: "#f0609d", size: 1.2 })],
+        },
+        {
+          h: 300, bg: "sparkle:fff4c7",
+          chars: [bust("taeo", 200, 200, 1.45, "surprised", "stand", { o: "dobok", m: "shake" })],
+          b: [B("…예쁜데 센 영웅이었어?", 200, 44, "", { w: 240 })],
+        },
+        {
+          h: 380, bg: "living",
+          chars: [C("taeo", 110, "happy", "cheer", { o: "dobok", m: "hop" }), C("jaei", 215, "proud", "up", { m: "hop" }), C("eomma", 320, "proud", "up", { m: "hop" })],
+          b: [B("그럼 다 같이 싸우자! 치앗촤!", 180, 70, "b", { k: "shout", w: 230 })],
+        },
+        {
+          h: 320, bg: "living",
+          chars: [bust("appa", 190, 200, 1.3, "teary", "stand", { o: "work", m: "bob" })],
+          fp: [["glove", 330, 270, { s: 0.9, rot: 60 }]],
+          n2: "그렇게 보라 괴수는 또 졌다.",
+          b: [B("…잠깐, 오늘 아빠만 두 번 진 거야?", 200, 44, "", { k: "whisper", w: 270 })],
+        },
+      ],
+    },
   ];
 })(typeof window !== "undefined" ? window : globalThis);
