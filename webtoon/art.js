@@ -777,6 +777,13 @@
       for (const k of [-10, 0, 10]) g += `<path d="M${x} ${y} Q${x + dx / 2} ${y + dy / 2 + k} ${x + dx} ${y + dy}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>`;
       return `<g>${g}</g>`;
     },
+    // 아이가 직접 그린 그림(사진에서 오려 낸 webtoon/art/이름.webp). src: 파일 이름, w: 폭, frame: 액자/테이프
+    kidpic(x, y, o) {
+      const w = o.w || 120, h = w * (o.r || 1.48);
+      const tape = `<rect x="${-w / 2 - 14}" y="${-h - 12}" width="${w * 0.3}" height="14" fill="#f2d48a" opacity=".8" transform="rotate(-28 ${-w / 2} ${-h})"/><rect x="${w / 2 - w * 0.3 + 14}" y="${-h - 12}" width="${w * 0.3}" height="14" fill="#f2d48a" opacity=".8" transform="rotate(28 ${w / 2} ${-h})"/>`;
+      const paper = o.frame === false ? "" : `<rect x="${-w / 2 - 8}" y="${-h - 8}" width="${w + 16}" height="${h + 16}" fill="#fffaf0" stroke="#b8a898" stroke-width="2"/>`;
+      return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0})">${paper}<image href="art/${o.src || "taeo-tree"}.webp" x="${-w / 2}" y="${-h}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>${o.frame === false ? "" : tape}</g>`;
+    },
     // 주방 타이머 (숫자 창). t: 표시 글자
     timer(x, y, o) {
       return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${o.s || 1})"><rect x="-38" y="-62" width="76" height="62" rx="14" fill="${o.c || "#ffcf5c"}" stroke="${INK}" stroke-width="2.6"/><rect x="-28" y="-52" width="56" height="24" rx="5" fill="#24323a" stroke="${INK}" stroke-width="1.6"/><text x="0" y="-34" text-anchor="middle" font-size="17" font-family="monospace" font-weight="700" fill="#7dff9a">${o.t || "03:00"}</text><circle cx="-14" cy="-14" r="6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="0" cy="-14" r="6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="14" cy="-14" r="6" fill="#ff6b6b" stroke="${INK}" stroke-width="1.6"/></g>`;
