@@ -2,8 +2,8 @@
 // ? 부엉이 문제를 맞히면 대마법이 터지고 탑 강화 카드를 고른다.
 // 규칙 표는 logic.js, 한 걸음은 engine.js, 여기서는 그리기·입력·화면·저장.
 // 그림은 art/ 의 그림 파일을 쓰고, 못 읽으면 캔버스 도형으로 대신 그린다. shadowBlur 와 매 프레임 그라데이션은 쓰지 않는다.
-import * as L from "./logic.js?v=5";
-import * as E from "./engine.js?v=7";
+import * as L from "./logic.js?v=8";
+import * as E from "./engine.js?v=10";
 import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=2";
 
 const $ = id => document.getElementById(id);
@@ -31,10 +31,14 @@ const MON_ART = L.MONSTER_IDS;
 // 걷기 그림 4장: <kind>(0번) + <kind>_1·_2·_3. 없으면 한 장으로 통통 튀기만.
 const MON_FR = L.MONSTER_IDS.flatMap(k => [k + "_1", k + "_2", k + "_3"]);
 let MONFRAME = 0;
+// 시대 옷 도깨비(청동기 = <kind>_bronze, _bronze_1·2·3). 없으면 석기 그림
+const MON_ERA = L.MAPS.filter(m => m.monArt).flatMap(m => L.MONSTER_IDS.flatMap(k => [k + "_" + m.id, k + "_" + m.id + "_1", k + "_" + m.id + "_2", k + "_" + m.id + "_3"]));
 const ART_NAMES = ["wiz0", "wiz1", "wiz2", "wiz3", ...L.TOWER_IDS.map(k => "tower_" + k), ...L.TOWER_IDS.map(k => "tower_" + k + "_big"), ...MON_ART, ...MON_FR,
   "castle", "cake", "crystal", "owl", "pad", "bubble", "tree", "mushroom", "rock", "snowpine", "ground",
   "cactus", "palm", "lolli", "candycane", "lavarock", "flowerbush", "bones", "cavepaint", "portal",
-  ...L.MAP_IDS.map(id => "ground_" + id), ...L.MAP_IDS.map(id => "path_" + id), ...L.MAP_IDS.map(id => "bg_" + id), ...L.MAP_IDS.map(id => "bgp_" + id)];
+  ...L.MAP_IDS.map(id => "ground_" + id), ...L.MAP_IDS.map(id => "path_" + id), ...L.MAP_IDS.map(id => "bg_" + id), ...L.MAP_IDS.map(id => "bgp_" + id),
+  ...L.MAPS.filter(m => m.towerArt).flatMap(m => L.TOWER_IDS.map(k => "tw_" + m.id + "_" + k)), ...L.ERAS.map(e => "era_" + e.id),
+  ...L.MAPS.filter(m => m.kidArt).flatMap(m => L.PILOTS.map(p => p.art + "_" + m.id)), ...MON_ERA];
 function whiten(im, col = "#fff") {
   // 실루엣은 작게(최대 128px) 만든다 — 덧칠용이라 크게 둘 필요가 없고 메모리를 아낀다
   const sc = Math.min(1, 128 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(im.width * sc)); c.height = Math.max(1, Math.round(im.height * sc));
@@ -45,7 +49,7 @@ let artTimer = 0;
 for (const n of ART_NAMES) {
   const im = new Image();
   im.onload = () => {
-    ART[n] = im; if (MON_ART.includes(n) || MON_FR.includes(n)) { WHITE[n] = whiten(im); TINT[n] = { fire: whiten(im, "#ff8a2a"), ice: whiten(im, "#7fdcff"), zap: whiten(im, "#fff27a") }; }
+    ART[n] = im; if (MON_ART.includes(n) || MON_FR.includes(n) || MON_ERA.includes(n)) { WHITE[n] = whiten(im); TINT[n] = { fire: whiten(im, "#ff8a2a"), ice: whiten(im, "#7fdcff"), zap: whiten(im, "#fff27a") }; }
     if (n === "crystal") paintGemTex();
     // 그림이 들어오면 미리 그려 둔 것들을 다시 만든다(몰려 들어오니 조금 모아서)
     clearTimeout(artTimer); artTimer = setTimeout(() => { bgKey = ""; towerCache.clear(); monCache.clear(); iconCache.clear(); paintStart(); }, 60);
@@ -423,7 +427,7 @@ let factT = 0;
 function showFact(f, kind) {
   if (!f || !$("fact")) return;
   $("factEn").textContent = f.en; $("factKo").textContent = f.ko;
-  const im = $("factImg"); if (kind && ART["tower_" + kind]) { im.src = ART["tower_" + kind].src; im.hidden = false; } else im.hidden = true;
+  const im = $("factImg"); if (kind && towerArt(kind, false)) { im.src = towerArt(kind, false).src; im.hidden = false; } else im.hidden = true;
   $("fact").hidden = false; $("fact").classList.remove("in"); void $("fact").offsetWidth; $("fact").classList.add("in");
   clearTimeout(factT); factT = setTimeout(() => { $("fact").hidden = true; }, 4500);
 }
@@ -445,12 +449,25 @@ function hideFact() { clearTimeout(factT); if ($("fact")) $("fact").hidden = tru
 /* ---------- 탑 그림: (종류, 단계, 갈림길)마다 한 번 그려 두고 붙인다 ---------- */
 const towerCache = new Map();
 const KIND_COL = { fire: "#9a968e", ice: "#8a5a2b", bolt: "#ff5a1e", wind: "#f4e2b8", light: "#b88a50" };
+// 시대마다 탑 그림이 다르다(청동기 = tw_bronze_<kind>). 큰 그림이 없으면 작은 그림
+// 탑 그림 캐시 열쇠에 시대를 넣는다(석기 시연에서 만든 그림이 청동기 판에 남지 않게)
+// 아이 그림도 시대 옷(청동기 = wiz<n>_bronze). 그림이 없으면 석기 옷
+function kidArtName(i) { const m = world ? world.map : L.mapOf(mapId), a = L.PILOTS[i].art; return m.kidArt && ART[a + "_" + m.id] ? a + "_" + m.id : a; }
+function paintFaces() {
+  const m = L.mapOf(mapId);
+  [...pilotBox.children].forEach((b, i) => { const im = b.querySelector("img.face"); if (im) { const n = m.kidArt ? L.PILOTS[i].art + "_" + m.id : L.PILOTS[i].art; const src = "art/" + n + ".webp?v=1"; if (!im.src.endsWith(src)) im.src = src; } });
+}
+function artEra() { const m = world ? world.map : L.mapOf(mapId); return m.towerArt ? m.id + "|" : ""; }
+function towerArt(kind, big) {
+  const m = world ? world.map : L.mapOf(mapId);
+  if (m.towerArt && ART["tw_" + m.id + "_" + kind]) return ART["tw_" + m.id + "_" + kind];
+  return (big && ART["tower_" + kind + "_big"]) || ART["tower_" + kind] || null;
+}
 const BRANCH_MARK = { "fire:a": "R", "fire:b": "B", "ice:a": "W", "ice:b": "S", "bolt:a": "W", "bolt:b": "B", "wind:a": "T", "wind:b": "H", "light:a": "3", "light:b": "L" };
 // 탑 하나의 모양(논리 좌표, 받침 가운데가 (0,0), 위로 그린다). 크기·지붕색·깃발·수정·왕관이 단계마다 다르다.
 function towerShape(x, kind, lv, branch, W) {
   const D = L.TOWER_DECOR[lv - 1], lc = L.LV_COLORS[lv - 1], kc = KIND_COL[kind];
-  const big = lv >= 3, artName = "tower_" + kind + (big ? "_big" : "");
-  const im = ART[artName] || (big ? ART["tower_" + kind] : null);
+  const big = lv >= 3, im = towerArt(kind, big);
   let top;
   if (im) { const h = W * im.height / im.width; x.drawImage(im, -W / 2, -h + 6, W, h); top = -h + 6; }
   else {
@@ -503,7 +520,7 @@ function gemRow(x, lv, y) {
 }
 // 탑 그림 캔버스. 돌려주는 값: { c, ox, oy, w, h } (논리 크기, 받침 가운데 기준 그리기 위치)
 function towerSprite(kind, lv, branch, k0 = mapS * dpr, withGems = true) {
-  const k = k0 * VS, key = kind + lv + (branch || "") + ":" + k.toFixed(3) + (withGems ? "g" : "");
+  const k = k0 * VS, key = artEra() + kind + lv + (branch || "") + ":" + k.toFixed(3) + (withGems ? "g" : "");
   let s = towerCache.get(key);
   if (s) return s;
   const W = L.TOWER_W[lv - 1], cw = W * 1.6, ch = W * 2.6 + 30;
@@ -542,9 +559,11 @@ function monShape(x, kind, r, white) {
   x.fillStyle = "#2a1c50"; x.beginPath(); x.arc(ex - r * 0.04, ey, r * 0.11, 0, TAU); x.arc(ex + r * 0.38, ey, r * 0.09, 0, TAU); x.fill();
   x.strokeStyle = "#2a1c50"; x.lineWidth = Math.max(1.5, r * 0.1); x.beginPath(); x.moveTo(ex - r * 0.1, ey + r * 0.4); x.quadraticCurveTo(ex + r * 0.15, ey + r * 0.6, ex + r * 0.4, ey + r * 0.38); x.stroke();
 }
-function monSprite(kind, white = false) {
-  const art = ART[kind];
+function eraMon(kind) { const m = world ? world.map : L.mapOf(mapId); return m.monArt && ART[kind + "_" + m.id] ? kind + "_" + m.id : kind; }
+function monSprite(kind0, white = false) {
+  let kind = eraMon(kind0); const art = ART[kind];
   if (art) { const fn = MONFRAME ? kind + "_" + MONFRAME : kind; if (MONFRAME && ART[fn]) return white ? (WHITE[fn] || WHITE[kind]) : ART[fn]; return white ? WHITE[kind] : art; }
+  kind = kind0;
   const key = kind + (white ? "w" : "") + ":" + (mapS * dpr).toFixed(2);
   let c = monCache.get(key);
   if (!c) {
@@ -583,7 +602,7 @@ function gemIcon(x, cx, cy, s) {
 }
 // 카드·버튼용 작은 그림(캔버스). 탑이면 그 단계의 탑 모양을 보여 준다(무엇이 될지 미리).
 function iconFor(c, w = 96, h = 112) {
-  const key = (c.type || "t") + ":" + (c.kind || c.id) + ":" + (c.lv || 1) + ":" + (c.branch || "") + ":" + w;
+  const key = artEra() + (c.type || "t") + ":" + (c.kind || c.id) + ":" + (c.lv || 1) + ":" + (c.branch || "") + ":" + w;
   let im = iconCache.get(key);
   if (!im) {
     im = canvasOf(w, h, (x) => {
@@ -609,16 +628,18 @@ function iconFor(c, w = 96, h = 112) {
 /* ---------- 상태 ---------- */
 let mode = "start";      // start | play | build | buildquiz | info | quiz | reward | cards | resume | paused | over
 let waveFx = null;   // 파도 시작 큰 리본(가운데 톡 튀어나왔다 사라짐)
-let world = null, clock = 0, banner = "", bannerT = 0, bannerBig = false, flash = 0, flashCol = "255,255,255";
+let world = null, clock = 0, banner = "", bannerKo = "", bannerT = 0, bannerBig = false, flash = 0, flashCol = "255,255,255";
 let speed = 1, resumeT = 0, runSaved = false, saidOwl = false, saidPad = false, wandT = 0, focusPad = -1;
 const PILOT_COLOR = L.PILOTS.map(p => p.color);
 // DEMO: 처음 화면 뒤에서 저절로 도는 시연 판(world 가 시연용). 소리·문제·저장·안내 글 없음.
 // guide: 판의 첫 탑을 세울 때까지 길 시작에 가장 가까운 빈 받침을 큰 화살표로 가리킨다 { pad, t, wait }
 let DEMO = false, guide = null;
-function say(text, big) { banner = text; bannerT = big ? 2.6 : 1.8; bannerBig = !!big; }
+// ko: 한국어 보조 한 줄(영어 못 읽는 동생들용, 11-29 검수 "싸우는 중 안내가 영어뿐")
+function say(text, big, ko) { banner = text; bannerKo = ko || ""; bannerT = big ? 3.2 : 2.6; bannerBig = !!big; }
 
 /* ---------- HUD ---------- */
-const hudEls = { cake: $("cake"), gems: $("gems"), wave: $("wave"), go: $("goBtn") };
+const hudEls = { cake: $("cake"), gems: $("gems"), wave: $("wave"), go: $("goBtn"), stars: $("lstars") };
+let hudStars = -1;
 let hudKey = "";
 function hud() {
   if (!world) return;
@@ -626,6 +647,14 @@ function hud() {
   const k = world.cake + "/" + world.gems + "/" + world.wave + "/" + prep + "/" + left + "/" + haste;
   if (k === hudKey) return; hudKey = k;
   hudEls.cake.textContent = world.cake;
+  // 지금 이기면 받을 별: 책을 잃으면 별이 꺼진다(판 안에서도 목표가 보이게)
+  const st = L.starsFor("win", world.cake, world.cakeMax);
+  if (hudEls.stars && st !== hudStars) {
+    hudEls.stars.innerHTML = "★".repeat(st) + '<i class="st0">' + "☆".repeat(3 - st) + "</i>";
+    hudEls.stars.parentElement.setAttribute("aria-label", "History books left: " + world.cake + " · Stars if you win now: " + st);
+    if (hudStars > st && !DEMO) { hudEls.stars.classList.remove("drop"); void hudEls.stars.offsetWidth; hudEls.stars.classList.add("drop"); }
+    hudStars = st;
+  }
   hudEls.gems.textContent = world.gems;
   hudEls.wave.textContent = (prep ? "Wave " + world.wave + "/" + L.WAVES + " · ⏱" + left : "Wave " + world.wave + "/" + L.WAVES) + (haste ? " · Quick Spell" : "");
   hudEls.wave.classList.toggle("prep", prep); hudEls.wave.classList.toggle("haste", haste);
@@ -724,7 +753,7 @@ function openBuild(padIdx) {
     const t = E.build(world, padIdx, kind);
     if (!t) return;
     disarm(); b.classList.add("ok"); sfx.build(); factForBuild(kind);
-    say("You built a " + L.TOWERS[kind].name + "!", false);
+    say("You built a " + L.TOWERS[kind].name + "!", false, (L.TOWERS[kind].ko || { fire: "돌팔매", ice: "진흙 함정", bolt: "횃불", wind: "북", light: "창 던지기" }[kind] || "") + " 완성!");
     hudKey = ""; hud();
     setTimeout(closeDock, 180);
   });
@@ -927,8 +956,8 @@ function closePanels() { disarm(); ["build", "info", "cards"].forEach(id => { $(
 
 // 역사책 0: 한 판에 한 번 구조 문제
 function openRescue() {
-  mode = "quiz"; closePanels(); say("The goblins took all the history books!", true);
-  const done = () => { const snap = prepSpell(); E.rescue(world); armSpell(snap, true, "Rescue Spell!"); handleEvents(); startSpell(); wandT = 2.2; hudKey = ""; hud(); say("Rescue Spell! +" + plural(L.RESCUE_CAKE, "history book") + " · All goblins float away", true); startResume(); };
+  mode = "quiz"; closePanels(); say("The goblins took all the history books!", true, "도깨비가 역사책을 다 가져갔어요!");
+  const done = () => { const snap = prepSpell(); E.rescue(world); armSpell(snap, true, "Rescue Spell!"); handleEvents(); startSpell(); wandT = 2.2; hudKey = ""; hud(); say("Rescue Spell! +" + plural(L.RESCUE_CAKE, "history book") + " · All goblins float away", true, "구출 마법! 책 " + L.RESCUE_CAKE + "권 되찾기"); startResume(); };
   if (!GameQuiz) { done(); return; }
   GameQuiz.ask({
     kid: L.PILOTS[pilot].kid, voice: soundOn, title: "All the books are gone · Answer to get " + plural(L.RESCUE_CAKE, "book") + " back!", hint: "Answer right and every goblin floats away in a bubble", theme: QUIZ_THEME, pace: "quick",
@@ -945,7 +974,8 @@ function begin(opts = {}) {
   disarm(); dropBuildQuiz(); if (GameQuiz) { GameQuiz.close(); GameQuiz.setKid(L.PILOTS[pilot].kid); }
   if (opts.kid != null) pilot = opts.kid;
   if (opts.map) mapId = opts.map;
-  if (!L.openMaps(save.wins).includes(mapId)) mapId = "stone";
+  if (!L.openMapsOf(save).includes(mapId)) mapId = "stone";
+  L.setEra(mapId);
   world = E.createWorld({ kid: pilot, map: mapId, badges: L.openBadges(save.solved) });
   ["start", "over", "cards", "pause", "dex", "build", "info"].forEach(id => { $(id).hidden = true; });
   $("hud").hidden = false; $("ctrl").hidden = false; hudKey = ""; hud();
@@ -957,7 +987,7 @@ function begin(opts = {}) {
   const b = save.best[L.PILOTS[pilot].kid], veteran = !!(b && b.runs);
   guide = { pad: guidePad(), t: 0, wait: veteran ? 4 : 0 };
   if (guide.pad < 0) guide = null;
-  if (!guide || veteran) say("Save the " + world.map.name + "! Tap an empty stone to build a tower", true);
+  if (!guide || veteran) say("Save the " + world.map.name + "! Tap an empty stone to build a tower", true, "빈 돌을 눌러 탑을 세워요");
   if (world.map.intro) setTimeout(() => { if (mode === "play") showFact(world.map.intro, null); }, 900);
 }
 // 도깨비가 들어오는 길 시작에 가장 가까운 빈 받침
@@ -968,7 +998,7 @@ function guidePad() {
 }
 /* ---------- 처음 화면 시연: 진짜 엔진·그리기를 그대로, 소리 끔·문제 없음·저장 없음 ---------- */
 function startDemo() {
-  DEMO = true; guide = null;
+  DEMO = true; guide = null; L.setEra(mapId);
   resetJuice(); fxList = []; waveFx = null; flash = 0; bannerT = 0; banner = ""; speed = 1; focusPad = -1; wandT = 0;
   world = E.createWorld({ kid: pilot, map: mapId });
   world.owl = null; world.gems = 0; world.events.length = 0;
@@ -1026,14 +1056,49 @@ function showOver() {
     win ? '<p class="stars">' + "★".repeat(r.stars) + "☆".repeat(3 - r.stars) + "</p>" : "",
     "<p>History books left <b>" + rec.cake + "</b> · Goblins sent home <b>" + rec.sent + "</b></p>"];
   const news = [];
-  for (const m of r.newMaps) news.push("New map ‘" + L.mapOf(m).name + "’ is open!");
+  for (const m of r.newMaps) { const E2 = L.ERAS.find(e => e.map === m); news.push('<b class="newera">🎉 The ' + L.mapOf(m).name + " is open!" + (E2 ? "<small>" + E2.ko + "가 열렸어요! 다음 판은 " + E2.ko + "로 출발</small>" : "") + "</b>"); }
+  // 새 시대가 열리면 다음 판은 그 시대로(다음 목표로 바로 이어지게)
+  if (r.newMaps.length) { mapId = r.newMaps[r.newMaps.length - 1]; save.map = mapId; L.setEra(mapId); writeSave(); bgKey = ""; }
   for (const b of r.newBadges) { const B = L.BADGES.find(x => x.id === b); if (B) news.push("Magic badge: " + B.name); }
   for (const k of r.newTowers) news.push("New find! " + L.TOWERS[k].name);
   for (const k of r.newBranches) { const [kind, br] = k.split(":"); news.push("New find! " + L.TOWERS[kind].branches[br].name); }
   if (r.newMonsters.length) news.push("New in your collection: " + r.newMonsters.map(k => L.MONSTERS[k].name).join(" · "));
-  $("overText").innerHTML = lines.join("") + (news.length ? '<p class="news">' + news.join("<br>") + "</p>" : "");
+  $("overText").innerHTML = lines.join("") + (news.length ? '<p class="news">' + news.join("<br>") + "</p>" : "") + nextGoalBox(win, r.stars, rec.cakeMax);
   $("over").hidden = false;
   paintStart();
+}
+// 끝 화면 "다음 목표": 시대 길 + 한 줄(영어·한국어)
+function nextGoalBox(win, stars, cakeMax) {
+  const g = L.eraGoal(save), need = L.booksFor3(cakeMax || 10);
+  let en, ko;
+  if (g.kind === "soon") { en = "★★★! " + (g.era ? "The " + g.era.en + " is being built — coming next" : "You cleared every age!"); ko = g.era ? g.era.ko + "를 만들고 있어요. 곧 열려요!" : "모든 시대 완료!"; }
+  else if (!win) { en = "Next goal: clear all " + L.WAVES + " waves for a ★ (" + plural(g.winsLeft, "win") + " opens the " + (g.next ? g.next.en : "next age") + ")"; ko = L.WAVES + "번째 파도까지 막으면 별! " + g.winsLeft + "번 이기면 " + (g.next ? g.next.ko : "다음 시대"); }
+  else { en = "Next goal: " + g.era.en + " ★★★ (keep " + need + "+ books) or " + plural(g.winsLeft, "more win") + " → " + (g.next ? g.next.en : "next age"); ko = g.era.ko + " 별 3개 또는 " + g.winsLeft + "번 더 이기면 → " + (g.next ? g.next.ko : "다음 시대"); }
+  return '<div class="nextgoal">' + eraRoadHtml(g, true) + '<p class="ng-en">' + en + '</p><p class="ng-ko">' + ko + "</p></div>";
+}
+function eraRoadHtml(g, small) {
+  let h = '<div class="eras' + (small ? " small" : "") + '" aria-hidden="true">';
+  L.ERAS.forEach((e, i) => {
+    const st = e.map ? (save.maps[e.map] || {}).stars || 0 : 0;
+    const cls = i < g.at ? "done" : i === g.at ? (e.map ? "cur" : "next") : "lock";
+    const pic = '<img src="art/era_' + e.id + '.webp?v=1" alt="" draggable="false">';
+    const open = e.map && L.openMapsOf(save).includes(e.map), sel = open && e.map === mapId;
+    h += '<span class="era ' + cls + (open ? " open" : "") + (sel ? " sel" : "") + '"' + (open && !small ? ' data-map="' + e.map + '" role="button" tabindex="0" aria-label="Play ' + e.en + '"' : "") + "><b>" + pic + "</b>" + (e.map ? '<i class="es">' + "★".repeat(st) + '<u>' + "☆".repeat(3 - st) + "</u></i>" : i === g.at || (i === g.at + 1 && e && g.kind === "stars") ? '<i class="lk">🔒</i>' : "") + "</span>";
+  });
+  return h + "</div>";
+}
+function paintEras() {
+  const g = L.eraGoal(save), box = $("eras"), line = $("eraGoal"); if (!box || !line) return;
+  box.outerHTML = eraRoadHtml(g).replace('<div class="eras" aria-hidden="true"', '<div class="eras" id="eras"');
+  $("eras").querySelectorAll("[data-map]").forEach(el => el.addEventListener("click", () => {
+    const id = el.dataset.map; if (id === mapId) return;
+    mapId = id; save.map = id; L.setEra(mapId); writeSave(); paintMaps(); paintChips(); paintEras(); paintFaces(); sfx.tap(); bgKey = "";
+    if (mode === "start") startDemo();
+  }));
+  const need = L.booksFor3(L.tuning(pilot).cake);
+  if (g.kind === "soon") line.innerHTML = "★★★! " + (g.era ? "The " + g.era.en + " is coming next" : "Every age cleared!") + '<small>' + (g.era ? g.era.ko + "를 만들고 있어요" : "모든 시대 완료") + "</small>";
+  else line.innerHTML = (g.stars ? "★".repeat(g.stars) + " · " : "") + "★★★ or " + plural(g.winsLeft, "more win") + " opens the " + (g.next ? g.next.en : "next age") + '<small>별 3개(책 ' + need + "권 지키기) 또는 " + g.winsLeft + "번 더 이기면 " + (g.next ? g.next.ko : "다음 시대") + "가 열려요</small>";
+  $("eraGoalWrap") && $("eraGoalWrap").setAttribute("aria-label", "Ages: " + L.ERAS.map(e => e.en).join(", "));
 }
 function pause() {
   if (mode !== "play") return;
@@ -1362,7 +1427,7 @@ function armSpell(snap, big, name) {
     deco.push({ x: PT2.x, y: PT2.y, at: 0.62 + rr() * 0.8, done: false, comet: false, deco: true });
   }
   const kid = world.kid;
-  spell = { t: 0, on: false, big, name: name || SPELL_NAMES[kid] + "!", who: L.PILOTS[kid].name, kid, art: L.PILOTS[kid].art, targets, deco, T: big ? 2.15 : 1.15, boom: false, glow: false, pops: 0 };
+  spell = { t: 0, on: false, big, name: name || SPELL_NAMES[kid] + "!", who: L.PILOTS[kid].name, kid, art: kidArtName(kid), targets, deco, T: big ? 2.15 : 1.15, boom: false, glow: false, pops: 0 };
   gemBudget = big ? 22 : 10;
 }
 function startSpell() {
@@ -1538,12 +1603,12 @@ function handleEvents() {
     else if (e.type === "build" || e.type === "upgrade") padFx(e.pad);
     else if (e.type === "card") { if (e.pad >= 0 && !cardFlying) padFx(e.pad); }
     else if (e.type === "shot") onShot(e);
-    else if (e.type === "owl") { sfx.owl(); if (!saidOwl && !guide) { saidOwl = true; say("The ? owl is here! Tap it!", true); } }
+    else if (e.type === "owl") { sfx.owl(); if (!saidOwl && !guide) { saidOwl = true; say("The ? owl is here! Tap it!", true, "? 부엉이를 눌러요!"); } }
     else if (e.type === "steal") { sfx.steal(); flashFx(0.12, "255,150,170"); say(L.MONSTERS[e.kind].name + " stole " + plural(e.n, "history book") + "!", false); }
-    else if (e.type === "wave") { if (e.boss) { sfx.boss(); megaFx(1.0, 0.8); shake(0.35); say("Wave " + e.n + " · The Goblin King is coming!", true); } else { sfx.wave(); } waveFx = { n: e.n, boss: !!e.boss, t: 0 }; hideFact(); }
-    else if (e.type === "wave-clear") { if (e.n < L.WAVES) { say("Wave " + e.n + " done! +" + L.WAVE_GEMS + " gems", false); setTimeout(() => { if (mode === "play" && world && world.phase === "prep") factBreak(); }, 1400); } }
-    else if (e.type === "meet" && e.kind === "ghost") say("Hide-and-seek ghost! Tap it to find it with sparkle dust", false);
-    else if (e.type === "meet" && e.kind === "bat") say("Only Torch, War Drum and Spear Thrower can hit flying bats", false);
+    else if (e.type === "wave") { if (e.boss) { sfx.boss(); megaFx(1.0, 0.8); shake(0.35); say("Wave " + e.n + " · The Goblin King is coming!", true, "도깨비 대왕이 와요!"); } else { sfx.wave(); } waveFx = { n: e.n, boss: !!e.boss, t: 0 }; hideFact(); }
+    else if (e.type === "wave-clear") { if (e.n < L.WAVES) { say("Wave " + e.n + " done! +" + L.WAVE_GEMS + " gems", false, e.n + "번째 파도 끝! 보석 +" + L.WAVE_GEMS); setTimeout(() => { if (mode === "play" && world && world.phase === "prep") factBreak(); }, 1400); } }
+    else if (e.type === "meet" && e.kind === "ghost") say("Hide-and-seek ghost! Tap it to find it with sparkle dust", false, "숨바꼭질 유령! 눌러서 찾아요");
+    else if (e.type === "meet" && e.kind === "bat") { const air = L.TOWER_IDS.filter(k => L.TOWERS[k].air); say("Only " + air.slice(0, -1).map(k => L.TOWERS[k].name).join(", ") + " and " + L.TOWERS[air[air.length - 1]].name + " can hit flying bats", false, "🦇 박쥐는 " + air.map(k => L.TOWERS[k].ko || { bolt: "횃불", wind: "북", light: "창" }[k]).join("·") + " 탑만 맞혀요"); }
   }
   ev.length = 0;
 }
@@ -1560,14 +1625,14 @@ function update(dt) {
   }
   checkBoss();
   if (guide) {
-    if (world.towers.length) { guide = null; if (world.owl && world.owl.life - world.owl.t > 4 && !saidOwl) { saidOwl = true; say("The ? owl is here! Tap it!", true); } }
+    if (world.towers.length) { guide = null; if (world.owl && world.owl.life - world.owl.t > 4 && !saidOwl) { saidOwl = true; say("The ? owl is here! Tap it!", true, "? 부엉이를 눌러요!"); } }
     else {
       guide.t += dt;
       // 첫 탑을 세울 때까지 첫 파도는 기다린다(준비 시계 멈춤). "바로 시작"을 누르면 그대로 시작.
       if (world.phase === "prep" && world.wave === 1) world.prepT = Math.max(world.prepT, L.PREP_TIME);
     }
   }
-  if (!saidPad && !guide && world.t > 9 && !world.towers.length) { saidPad = true; say("Tap an empty round stone to build a tower!", true); }
+  if (!saidPad && !guide && world.t > 9 && !world.towers.length) { saidPad = true; say("Tap an empty round stone to build a tower!", true, "빈 돌을 눌러 탑을 세워요"); }
   hud();
 }
 
@@ -1759,7 +1824,9 @@ function render() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const size = bannerBig ? Math.min(30, Math.max(16, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05))) : Math.min(21, Math.max(14, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05)));
     ctx.globalAlpha = Math.min(1, bannerT * 2); ctx.font = (bannerBig ? "900 " : "800 ") + size + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    outlined(banner, vw / 2, by, size, bannerBig ? "#ffe27a" : "#ffffff", "center", 1, bannerBig ? 900 : 800, 6); ctx.globalAlpha = 1;
+    outlined(banner, vw / 2, by, size, bannerBig ? "#ffe27a" : "#ffffff", "center", 1, bannerBig ? 900 : 800, 6);
+    if (bannerKo) { const ks = Math.min(18, Math.max(13, Math.floor(vw * 0.9 / Math.max(1, bannerKo.length) * 0.62))); ctx.font = "800 " + ks + "px " + FONT; outlined(bannerKo, vw / 2, by + size * 0.62 + ks * 0.75, ks, "#dff3ff", "center", 1, 800, 5); }
+    ctx.globalAlpha = 1;
   }
 }
 const easeOutBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
@@ -1775,6 +1842,16 @@ function drawShots(w) {
       if (lv >= 3 && rr() < 0.45) pa(P_SPIN, TX.star[lv % 4], sx, sy, (rr() - 0.5) * 60, (rr() - 0.5) * 60, 0.35, 10 + lv * 2, 2, 0, 0, 0, rr() * TAU, 8);
       // 4·5단계: 탄 둘레를 나선으로 감아 도는 불티(자홍·금)
       if (lv >= 4) { const sd = sdir(s.tx - s.x, s.ty - s.y), ph2 = clock * 26 + (s.tx | 0), off = s.size * 1.6; for (let k2 = 0; k2 < 2; k2++) { const o2 = Math.sin(ph2 + k2 * Math.PI) * off; pa(P_GLOW, k2 ? TX.gPink : TX.gGold, sx - Math.sin(sd) * o2, sy + Math.cos(sd) * o2, (rr() - 0.5) * 20, -20, 0.4, 10 + lv, 2, 0, 0, 1); } }
+    }
+    // 청동기: 청동 화살(과녁 쪽으로 날아가는 막대 + 금빛 촉). 큰 화살(b)은 굵고 길다
+    if (w.map.arrow) {
+      const ang = Math.atan2(s.ty - s.y, s.tx - s.x), L2 = s.size * (vo ? 5.2 : 3.8), th = vo ? 5 : 3.2;
+      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(ang);
+      ctx.strokeStyle = "#3e2a14"; ctx.lineWidth = th + 2.5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-L2, 0); ctx.lineTo(L2 * 0.55, 0); ctx.stroke();
+      ctx.strokeStyle = "#c9944e"; ctx.lineWidth = th; ctx.beginPath(); ctx.moveTo(-L2, 0); ctx.lineTo(L2 * 0.55, 0); ctx.stroke();
+      ctx.fillStyle = "#ffcf5a"; ctx.strokeStyle = "#5a3a10"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L2, 0); ctx.lineTo(L2 * 0.45, -th * 1.9); ctx.lineTo(L2 * 0.45, th * 1.9); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f4f0e6"; ctx.beginPath(); ctx.moveTo(-L2, 0); ctx.lineTo(-L2 - th * 2, -th * 2.2); ctx.lineTo(-L2 * 0.7, 0); ctx.lineTo(-L2 - th * 2, th * 2.2); ctx.closePath(); ctx.fill();
+      ctx.restore(); continue;
     }
     // 돌팔매: 빙글 도는 회색 돌덩이(빛 구슬이 아니다)
     const rs = s.size * (1.85 + (vo ? 0.6 : 0)), ang = clock * 14 + (s.tx | 0);
@@ -1983,6 +2060,8 @@ function drawGuide() {
   const cy = c.y - dir * (gap + len + 16 * k + 10 + th / 2), cx = Math.max(tw / 2 + 8, Math.min(vw - tw / 2 - 8, c.x));
   pillPath(cx - tw / 2, cy - th / 2, tw, th); ctx.fillStyle = "rgba(34,20,78,.94)"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#ffe27a"; ctx.stroke();
   ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(GUIDE_TEXT, cx, cy + 1);
+  const ks = Math.round(16 * k), ky = dir === 1 ? cy - th / 2 - ks * 0.8 : cy + th / 2 + ks * 0.8;
+  ctx.font = "800 " + ks + "px " + FONT; outlined("여기 눌러 탑 세우기!", cx, ky, ks, "#dff3ff", "center", 1, 800, 5);
   ctx.globalAlpha = 1;
 }
 function drawCallouts() {
@@ -2241,7 +2320,7 @@ function drawMonster(e, ex, ey, face) {
     if (!M.fly && quality >= 0.6 && e.freezeT <= 0 && clock > (e._dustT || 0)) { e._dustT = clock + 0.42 + rr() * 0.12; pa(P_GLOW, TX.gDust, ex + (rr() - 0.5) * M.r, ey + M.r * 0.55, (rr() - 0.5) * 24, -12 - rr() * 10, 0.38, 8, 16, 0, 1, 0, 0, 0, 0.55); }
     if (e._hk && clock - e._hitT < 0.8 && rr() < rdt * 6) pa(P_GLOW, e._hk, ex + (rr() - 0.5) * MW * 0.4, y - MW * 0.4, (rr() - 0.5) * 20, -30 - rr() * 20, 0.5, 10, 3, 0, 0, 1);
   }
-  const cy = foot ? y - MW * aspectOf(e.kind) * 0.5 : y, T = TINT[e.kind];
+  const cy = foot ? y - MW * aspectOf(e.kind) * 0.5 : y, T = TINT[eraMon(e.kind)] || TINT[e.kind];
   if (!hidden && !SKIP.status) {
     // 상태 색: 불꽃(주황 깜빡 + 불씨) · 꽁꽁(하늘색 + 얼음 조각) · 느림(옅은 하늘 + 눈송이) · 번개(노랑 깜빡 + 지지직) · 빛(흰빛)
     if (T && e._burnU > clock && quality >= 0.6) { drawMonSrc(T.fire, ex, y, MWd, face > 0, 0.28 + Math.sin(clock * 24 + e.id) * 0.12, foot); if (rr() < rdt * 9) pa(P_GLOW, TX.gFire, ex + (rr() - 0.5) * MW * 0.5, cy + (rr() - 0.3) * MW * 0.4, (rr() - 0.5) * 20, -50 - rr() * 40, 0.45, 14, 3, 0, 0, 1); }
@@ -2278,7 +2357,7 @@ function drawMonster(e, ex, ey, face) {
     ctx.fillStyle = e.kind === "boss" ? "#ff8fd0" : "#b0f0a0"; ctx.fillRect(ex - bw / 2, by, bw * Math.max(0, e.hp / e.max), e.kind === "boss" ? 9 : 5);
   }
 }function drawWizard() {
-  const c = world.map.castle, art = L.PILOTS[world.kid].art, up = wandT > 0 ? Math.min(1, wandT) : 0;
+  const c = world.map.castle, art = kidArtName(world.kid), up = wandT > 0 ? Math.min(1, wandT) : 0;
   const x = SX(c.x, c.y), y = SY(c.x, c.y) - 62 - up * 14 + Math.sin(clock * 2) * 1.5;
   if (up > 0) { const R = 50 + Math.sin(clock * 12) * 6; ctx.globalAlpha = up; ctx.drawImage(GLOW.purple, x - R, y - R, R * 2, R * 2); ctx.globalAlpha = 1; }
   // 지팡이(대마법 때 높이 든다)
@@ -2297,7 +2376,7 @@ function drawMonster(e, ex, ey, face) {
 function drawOwl() {
   const o = world.owl; if (!o) return;
   const wp = E.owlPos(o), p = { x: SX(wp.x, wp.y), y: SY(wp.x, wp.y) }, flap = Math.sin(clock * 9), s = Math.max(66 * VS, 76 / mapS);   // 화면에서 최소 76px(누르는 대상)
-  const fade = o.life - o.t < 1.5 ? (o.life - o.t) / 1.5 : 1;
+  const fade = o.life - o.t < 1.5 ? (o.life - o.t) / 1.5 : Math.min(1, o.t / 0.5);
   ctx.globalAlpha = fade;
   const R = s * (1.1 + Math.sin(clock * 5) * 0.1);
   ctx.drawImage(GLOW.owl, p.x - R, p.y - R, R * 2, R * 2);
@@ -2413,7 +2492,7 @@ L.PILOTS.forEach((p, i) => {
 });
 function paintMaps() {
   mapBox.innerHTML = "";
-  const open = L.openMaps(save.wins);
+  const open = L.openMapsOf(save);
   for (const m of L.MAPS) {
     if (!open.includes(m.id)) continue;
     const st = save.maps[m.id].stars;
@@ -2421,13 +2500,13 @@ function paintMaps() {
     b.innerHTML = m.name + "<small>" + "★".repeat(st) + "☆".repeat(3 - st) + "</small>";
     b.addEventListener("click", () => {
       const changed = mapId !== m.id;
-      mapId = m.id; save.map = m.id; writeSave(); paintMaps(); paintChips(); sfx.tap(); bgKey = "";
+      mapId = m.id; save.map = m.id; L.setEra(mapId); writeSave(); paintMaps(); paintChips(); paintEras(); paintFaces(); sfx.tap(); bgKey = "";
       if (changed && mode === "start") startDemo();   // 시연도 고른 길로
     });
     mapBox.appendChild(b);
   }
   const next = L.MAPS.find(m => !open.includes(m.id)), stars = L.MAPS.reduce((n, m) => n + save.maps[m.id].stars, 0);
-  $("nextMap").textContent = "Stars " + stars + "/" + L.MAPS.length * 3 + " · Maps open " + open.length + "/" + L.MAPS.length + (next ? " · Next map ‘" + next.name + "’: win " + plural(next.need - save.wins, "more time") : "");
+  $("nextMap").textContent = "Stars " + stars + "/" + L.MAPS.length * 3 + " · Maps open " + open.length + "/" + L.MAPS.length + (next ? " · Next ‘" + next.name + "’: " + (next.after ? "★★★ or 3 wins in " + L.mapOf(next.after).name : "win " + plural(next.need - save.wins, "more time")) : "");
 }
 function paintBest() {
   const b = save.best[L.PILOTS[pilot].kid];
@@ -2460,8 +2539,9 @@ function toggleDrawer(chip, id) {
 mapChip.addEventListener("click", () => toggleDrawer(mapChip, "mapDrawer"));
 goalChip.addEventListener("click", () => toggleDrawer(goalChip, "goalDrawer"));
 function paintStart() {
-  if (!L.openMaps(save.wins).includes(mapId)) mapId = "stone";
-  paintMaps(); paintBest(); paintChips();
+  if (!L.openMapsOf(save).includes(mapId)) mapId = "stone";
+  L.setEra(mapId);
+  paintMaps(); paintBest(); paintChips(); paintEras(); paintFaces();
   const open = L.BADGES.filter(g => save.solved >= g.need), next = L.BADGES.find(g => save.solved < g.need);
   $("badgeLine").textContent = (open.length ? "Magic badges: " + open.map(g => g.name).join(" · ") : "") + (next ? (open.length ? " / " : "") + "Answer " + plural(next.need - save.solved, "more question") + " for ‘" + next.name + "’" : "");
 }

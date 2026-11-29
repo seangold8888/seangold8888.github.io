@@ -267,3 +267,41 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2c1f5c; col
 .chip:active, .back:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,255,255,.28), 0 1px 0 rgba(20,10,50,.85), 0 3px 6px rgba(0,0,0,.3); }
 .chip.go-now { background: linear-gradient(180deg, #fff2b0 0%, #ffd34d 50%, #f5a91f 100%); border: 2px solid #fff6cf; box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 4px 0 #b86f00, 0 7px 12px rgba(0,0,0,.35); text-shadow: 0 1px 0 rgba(255,255,255,.6); }
 .chip.qback { background: linear-gradient(180deg, rgba(92,64,190,.97), rgba(38,22,98,.97)); }
+
+/* ---------- 11-29 다음 목표: 시대 길 + 판 안 별 ---------- */
+.lstars { font-style: normal; font-size: 17px; letter-spacing: -1px; color: #ffd84a; text-shadow: 0 1px 0 rgba(0,0,0,.45); margin-left: 2px; }
+.lstars .st0, .eras u { font-style: normal; text-decoration: none; color: rgba(255,255,255,.32); }
+.lstars.drop { animation: starDrop .6s ease-out; }
+@keyframes starDrop { 0% { transform: scale(1.6); color: #ff5b5b; } 40% { transform: scale(.85) rotate(-8deg); } 100% { transform: none; } }
+.eragoal { margin: 2px 0 8px; }
+.eras { display: flex; align-items: flex-start; justify-content: space-between; gap: 2px; margin: 4px 0 4px; position: relative; }
+.eras::before { content: ""; position: absolute; left: 6%; right: 6%; top: 21px; border-top: 3px dashed rgba(255,255,255,.28); z-index: 0; }
+.era { position: relative; z-index: 1; flex: 1 1 0; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.era b { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; font-size: 22px; background: rgba(20,12,50,.85); border: 2px solid rgba(255,255,255,.25); }
+.era.lock b { filter: grayscale(1) brightness(.8); opacity: .85; width: 34px; height: 34px; font-size: 17px; margin-top: 4px; }
+.era.cur b { width: 50px; height: 50px; margin-top: -4px; font-size: 27px; background: radial-gradient(circle at 50% 35%, #fff3b8, #ffb732 70%); border: 3px solid #fff; box-shadow: 0 0 0 4px rgba(255,216,74,.35), 0 0 18px rgba(255,216,74,.8); animation: eraPulse 1.6s ease-in-out infinite; }
+.era.next b { filter: grayscale(.6); border: 3px dashed #ffe27a; animation: eraPulse 1.6s ease-in-out infinite; }
+.era.done b { background: rgba(255,216,74,.4); border-color: #ffd84a; }
+.era .es { font-style: normal; font-size: 12px; color: #ffd84a; letter-spacing: -1px; margin-top: 1px; white-space: nowrap; }
+.era .lk { position: absolute; top: 24px; right: 6%; font-style: normal; font-size: 13px; }
+@keyframes eraPulse { 50% { transform: scale(1.08); } }
+.startp .egoal { white-space: normal !important; font-size: 16px !important; font-weight: 900; color: #fff3b8 !important; margin: 2px 0 0 !important; line-height: 1.25; }
+.egoal small, .ng-ko { display: block; font-size: 13px; font-weight: 700; color: #cfe9ff; }
+.nextgoal { margin: 10px 0 4px; padding: 10px 10px 8px; border-radius: 16px; background: rgba(255,216,74,.12); border: 1px solid rgba(255,216,74,.4); }
+.nextgoal .ng-en { margin: 6px 0 0; font-weight: 900; color: #fff3b8; }
+.nextgoal .ng-ko { margin: 2px 0 0; }
+.eras.small .era b { width: 32px; height: 32px; font-size: 16px; }
+.eras.small .era.cur b { width: 40px; height: 40px; font-size: 21px; margin-top: -4px; }
+.eras.small .era.lock b { width: 26px; height: 26px; font-size: 13px; }
+.eras.small::before { top: 16px; }
+.eras.small .lk { top: 18px; }
+@media (max-width: 420px) { .era b { width: 34px; height: 34px; font-size: 18px; } .era.cur b { width: 42px; height: 42px; font-size: 22px; } .era.lock b { width: 28px; height: 28px; font-size: 14px; } .eras::before { top: 17px; } .era .lk { top: 18px; } }
+/* 시대 길 그림 메달(11-29 Flow) */
+.era b { background: none !important; border: 0 !important; overflow: visible; }
+.era b img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+.era.cur b { box-shadow: 0 0 0 3px #fff, 0 0 18px rgba(255,216,74,.9) !important; border-radius: 50%; }
+.era.open { cursor: pointer; }
+.era.open.sel b { box-shadow: 0 0 0 3px #7fe0ff, 0 0 16px rgba(127,224,255,.8); border-radius: 50%; }
+.era.done b { border-radius: 50%; box-shadow: 0 0 0 2px #ffd84a; }
+.news .newera { display: block; font-size: 20px; color: #ffe27a; margin: 4px 0; }
+.news .newera small { display: block; font-size: 14px; color: #cfe9ff; font-weight: 700; }

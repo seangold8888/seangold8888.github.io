@@ -222,10 +222,107 @@ export const MAPS = [
       { en: "Dogs were the first animals to become friends with people.", ko: "개는 사람과 가장 먼저 친구가 된 동물이에요." },
       { en: "People moved with the seasons to follow the animals they hunted.", ko: "사람들은 사냥할 동물을 따라 계절마다 옮겨 다녔어요." },
     ] },
+  // 2판 청동기(11-29): 석기 ★★★ 이면 열림(after). 탑은 같은 힘·다른 모습/이름(towers), 탑 그림 tw_bronze_<kind>.
+  { id: "bronze", name: "Bronze Age", en: "Bronze Age", need: 0, after: "stone", hp: 1.35, bal: 0.9, span: 1.1, tint: null, ground: "#b9c86a", dirt: "#e0c48a", edge: "#a07a48", bg: true, towerArt: true, kidArt: true, monArt: true, arrow: true,
+    ambient: { smoke: [[905, 262]], river: [[40, 450], [280, 560]] },
+    paths: [[[-40, 300], [230, 300], [230, 430], [430, 430], [430, 200], [610, 200], [610, 440], [780, 440], [780, 195]]],
+    castle: { x: 795, y: 178 },
+    pads: [[330, 240], [330, 365], [520, 130], [520, 300], [520, 480], [695, 320], [695, 215]],
+    decor: [],
+    towers: {
+      fire: { name: "Bronze Bow", short: "Bow", ko: "청동 활", say: "Shoots bronze arrows fast at one goblin", branches: { a: "Rapid Bow", b: "Giant Arrow" } },
+      ice: { name: "Water Canal", short: "Canal", ko: "물길", say: "Water slows down goblins nearby", branches: { a: "Wide Flood", b: "Deep Mud Canal" } },
+      bolt: { name: "Bronze Forge", short: "Forge", ko: "청동 화로", say: "Hot sparks jump from goblin to goblin", branches: { a: "Spark Storm", b: "Melting Pot" } },
+      wind: { name: "War Chariot", short: "Chariot", ko: "전차", say: "Crash! Pushes goblins back", branches: { a: "Chariot Team", b: "Speed Chariot" } },
+      light: { name: "Ziggurat", short: "Ziggurat", ko: "지구라트", say: "Throws spears really far from up high", branches: { a: "Triple Spear", b: "Sky Watch" } },
+    },
+    intro: { en: "People learned to make bronze and built the first cities.", ko: "사람들은 청동을 만들고 최초의 도시를 세웠어요." },
+    facts: {
+      fire: { en: "Bronze Age soldiers used strong bows to shoot arrows far.", ko: "청동기 시대 군인들은 튼튼한 활로 화살을 멀리 쏘았어요." },
+      ice: { en: "Farmers dug canals to bring river water to their fields.", ko: "농부들은 물길을 파서 강물을 밭까지 끌어왔어요." },
+      bolt: { en: "People melted copper and tin together to make bronze.", ko: "사람들은 구리와 주석을 함께 녹여 청동을 만들었어요." },
+      wind: { en: "Horses pulled fast two-wheeled chariots.", ko: "말이 바퀴 두 개 달린 빠른 전차를 끌었어요." },
+      light: { en: "Ziggurats were giant step-shaped temples in Mesopotamia.", ko: "지구라트는 메소포타미아의 거대한 계단 모양 신전이에요." },
+    },
+    more: [
+      { en: "The wheel was invented around this time.", ko: "바퀴가 이 무렵에 발명되었어요." },
+      { en: "People in Mesopotamia wrote on clay tablets with pointed sticks.", ko: "메소포타미아 사람들은 뾰족한 막대로 점토판에 글씨를 썼어요." },
+      { en: "The first cities grew up beside big rivers.", ko: "최초의 도시들은 큰 강 옆에 생겨났어요." },
+      { en: "Egyptians built huge pyramids for their kings.", ko: "이집트 사람들은 왕을 위해 거대한 피라미드를 지었어요." },
+      { en: "Gojoseon was the first kingdom of Korea.", ko: "고조선은 우리나라 최초의 나라예요." },
+      { en: "Bronze tools were harder and sharper than stone tools.", ko: "청동 도구는 돌 도구보다 단단하고 날카로웠어요." },
+    ] },
+  // 3판 고대(그리스·로마·중국, 11-29): 청동기 ★★★ 또는 3승이면 열림. 탄은 다시 돌(투석기)
+  { id: "ancient", name: "Ancient World", en: "Ancient World", need: 0, after: "bronze", hp: 1.5, bal: 0.9, span: 1.1, tint: null, ground: "#a8d36a", dirt: "#e6d3a8", edge: "#8f8a7a", bg: true, towerArt: true, kidArt: true, monArt: true,
+    ambient: { river: [[60, 470], [240, 560]] },
+    paths: [[[-40, 360], [180, 360], [180, 170], [400, 170], [400, 430], [620, 430], [620, 265], [850, 265]]],
+    castle: { x: 860, y: 262 },
+    pads: [[290, 265], [510, 300], [510, 170], [735, 360], [830, 375], [290, 440]],
+    decor: [],
+    towers: {
+      fire: { name: "Catapult", short: "Catapult", ko: "투석기", say: "Throws big rocks fast at one goblin", branches: { a: "Quick Catapult", b: "Boulder Catapult" } },
+      ice: { name: "Great Wall", short: "Wall", ko: "만리장성", say: "The wall slows down goblins nearby", branches: { a: "Long Wall", b: "Gate Trap" } },
+      bolt: { name: "Sun Mirror", short: "Mirror", ko: "햇빛 거울", say: "Sunlight bounces from goblin to goblin", branches: { a: "Mirror Storm", b: "Burning Beam" } },
+      wind: { name: "War Elephant", short: "Elephant", ko: "전투 코끼리", say: "Stomp! Pushes goblins back", branches: { a: "Elephant Herd", b: "Big Trumpet" } },
+      light: { name: "Lighthouse", short: "Lighthouse", ko: "등대", say: "Its light reaches really far", branches: { a: "Triple Beam", b: "Sea Watch" } },
+    },
+    intro: { en: "Greece, Rome and China built big cities, roads and walls.", ko: "그리스·로마·중국은 큰 도시와 길과 성벽을 지었어요." },
+    facts: {
+      fire: { en: "Greeks and Romans used catapults to throw big rocks.", ko: "그리스와 로마 사람들은 투석기로 큰 돌을 던졌어요." },
+      ice: { en: "China built the Great Wall to keep invaders out.", ko: "중국은 침입을 막으려고 만리장성을 쌓았어요." },
+      bolt: { en: "Archimedes was a Greek genius who studied mirrors and machines.", ko: "아르키메데스는 거울과 기계를 연구한 그리스의 천재예요." },
+      wind: { en: "Hannibal crossed the Alps with war elephants.", ko: "한니발은 전투 코끼리를 데리고 알프스산맥을 넘었어요." },
+      light: { en: "The Lighthouse of Alexandria was one of the Seven Wonders.", ko: "알렉산드리아 등대는 세계 7대 불가사의 중 하나였어요." },
+    },
+    more: [
+      { en: "The first Olympic Games were held in ancient Greece.", ko: "첫 올림픽은 고대 그리스에서 열렸어요." },
+      { en: "Romans built straight stone roads across their land.", ko: "로마 사람들은 나라 곳곳에 곧은 돌길을 만들었어요." },
+      { en: "Paper was invented in ancient China.", ko: "종이는 고대 중국에서 발명되었어요." },
+      { en: "Romans built arched aqueducts to carry water to cities.", ko: "로마 사람들은 아치 모양 수로로 도시에 물을 날랐어요." },
+      { en: "Goguryeo, Baekje and Silla were the Three Kingdoms of Korea.", ko: "고구려·백제·신라를 삼국이라고 불러요." },
+      { en: "Greeks watched plays in big open-air theaters.", ko: "그리스 사람들은 큰 야외 극장에서 연극을 봤어요." },
+    ] },
 ];
 export const MAP_IDS = MAPS.map(m => m.id);
+// 시대 길 = 문명 8시대(11-28 확정: 석기→청동기→고대→중세→대항해→산업→전기→우주). (처음 화면·끝 화면에 늘 보이는 "다음 목표"). map 이 있는 시대만 놀 수 있다. 앞 시대 ★★★ 이면 다음 시대가 열린다.
+export const ERAS = [
+  { id: "stone", en: "Stone Age", ko: "석기 시대", icon: "🪨", map: "stone" },
+  { id: "bronze", en: "Bronze Age", ko: "청동기 시대", icon: "🛡️", map: "bronze" },
+  { id: "ancient", en: "Ancient World", ko: "고대", icon: "🏛️", map: "ancient" },
+  { id: "castle", en: "Middle Ages", ko: "중세", icon: "🏰" },
+  { id: "sail", en: "Age of Explorers", ko: "대항해 시대", icon: "⛵" },
+  { id: "steam", en: "Age of Steam", ko: "증기 시대", icon: "🚂" },
+  { id: "electric", en: "Age of Electricity", ko: "전기 시대", icon: "💡" },
+  { id: "space", en: "Space Age", ko: "우주 시대", icon: "🚀" },
+];
+export const STAR_GOAL = 3, OPEN_WINS = 3;
+// 다음 시대 열쇠: 그 시대 ★★★ 한 번, 또는 3번 이기기(어린 동생도 언젠가 열 수 있게 — 11-29)
+export const eraCleared = (save, mapId) => { const m = (save.maps || {})[mapId] || {}; return (m.stars || 0) >= STAR_GOAL || (m.wins || 0) >= OPEN_WINS; };
+// 3별에 필요한 남은 책 수(starsFor 와 같은 기준)
+export const booksFor3 = cakeMax => Math.ceil(cakeMax * 0.8);
+// 지금 목표: 놀 수 있는 시대 중 ★★★ 못 받은 첫 시대 → "★★★ 받으면 다음 시대". 다 받았으면 다음 시대가 만드는 중
+export function eraGoal(save) {
+  let i = 0;
+  while (i < ERAS.length && ERAS[i].map && eraCleared(save, ERAS[i].map)) i++;
+  const cur = ERAS[i], prev = ERAS[i - 1];
+  if (cur && cur.map) { const mm = save.maps[cur.map] || {}; return { at: i, kind: "stars", era: cur, next: ERAS[i + 1] || null, stars: mm.stars || 0, wins: mm.wins || 0, winsLeft: Math.max(0, OPEN_WINS - (mm.wins || 0)) }; }
+  return { at: i, kind: "soon", era: cur || null, done: prev || null };
+}
 export const mapOf = id => MAPS.find(m => m.id === id) || MAPS[0];
-export const openMaps = wins => MAPS.filter(m => wins >= m.need).map(m => m.id);
+export const openMaps = wins => MAPS.filter(m => !m.after && wins >= m.need).map(m => m.id);
+// 저장 전체로 본 열린 맵: after 가 있으면 그 앞 시대 ★★★ 이어야 열림
+export const openMapsOf = save => MAPS.filter(m => (save.wins || 0) >= m.need && (!m.after || eraCleared(save, m.after))).map(m => m.id);
+// 시대마다 탑 이름(힘은 같다). main 이 판을 고를 때 부른다. 기본(석기) 이름은 처음 값으로 되돌린다.
+const BASE_NAMES = {};
+export function setEra(mapId) {
+  const m = mapOf(mapId);
+  for (const k of TOWER_IDS) {
+    const T = TOWERS[k], b = BASE_NAMES[k] || (BASE_NAMES[k] = { name: T.name, short: T.short, say: T.say, a: T.branches.a.name, b: T.branches.b.name });
+    const o = (m.towers || {})[k] || {};
+    T.name = o.name || b.name; T.short = o.short || b.short; T.say = o.say || b.say; T.ko = o.ko || null;
+    T.branches.a.name = (o.branches || {}).a || b.a; T.branches.b.name = (o.branches || {}).b || b.b;
+  }
+}
 const PATH_CACHE = new Map();
 export function mapPaths(map) {
   let o = PATH_CACHE.get(map.id);
@@ -360,7 +457,7 @@ export function normalizeSave(raw) {
     const b = o.best[p.kid]; if (!b || typeof b !== "object") continue;
     s.best[p.kid] = { wave: Math.min(WAVES, nat(b.wave)), solved: nat(b.solved), runs: nat(b.runs), wins: nat(b.wins) };
   }
-  s.map = openMaps(s.wins).includes(o.map) ? o.map : "stone";
+  s.map = openMapsOf(s).includes(o.map) ? o.map : "stone";
   return s;
 }
 // 판이 끝났을 때 저장에 더한다. run: runRecord(engine) 결과
@@ -377,7 +474,7 @@ export function applyRun(save, run) {
   if (run.branchesUsed) for (const k of run.branchesUsed) if (k in s.branches) s.branches[k]++;
   const b = s.best[run.kid];
   if (b) { b.wave = Math.max(b.wave, Math.min(WAVES, nat(run.wave))); b.solved = Math.max(b.solved, nat(run.solved)); b.runs++; if (win) b.wins++; }
-  const maps0 = openMaps(before.wins), maps1 = openMaps(s.wins), badges0 = openBadges(before.solved), badges1 = openBadges(s.solved);
+  const maps0 = openMapsOf(before), maps1 = openMapsOf(s), badges0 = openBadges(before.solved), badges1 = openBadges(s.solved);
   return {
     save: s, stars, newStars: m ? Math.max(0, stars - before.maps[run.map].stars) : 0,
     newMaps: maps1.filter(x => !maps0.includes(x)),
