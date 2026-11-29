@@ -2160,5 +2160,111 @@
         },
       ],
     },
+    // ───── 20화 (원래 20화 + 제미나이 각색본 합본) ─────
+    {
+      id: 20,
+      title: "거짓말! 아니야!",
+      summary: "“씻을 시간이야.” “거짓말! 아니야!” 재이 누나가 하기 싫을 때 꺼내는 말. 그리고 물이 눈에 들어가는 게 세상에서 제일 무서운 태오.",
+      lesson: "“아니야” 뒤에는 마음이 숨어 있어요. 무서운 건 사람마다 달라서, 잘하는 사람이 손을 잡아 주면 돼요.",
+      talk: "나는 하기 싫을 때 어떤 말을 하나요? 무서운 걸 도와준 가족이 있나요?",
+      cover: 2,
+      motion: true,
+      panels: [
+        {
+          h: 420, bg: "bedroom",
+          bp: [["desk", 330, 396, { s: 1.1 }]],
+          chars: [C("eomma", 90, "smile", "point", { m: "bob" }), C("jaei", 220, "happy", "hold", { m: "hop" })],
+          n: "저녁 8시. ‘아니야!’가 입버릇인 재이 누나는 그림 그리기에 푹 빠졌다.",
+          b: [B("재이야, 씻을 시간이야.", 110, 110, "bl", { w: 170 })],
+        },
+        {
+          h: 300, bg: "burst:ffd1e1",
+          chars: [bust("jaei", 200, 200, 1.45, "angry", "hip", { m: "stomp" })],
+          b: [B("거짓말! 아니야!!", 200, 44, "", { k: "shout", w: 240 })],
+        },
+        {
+          h: 380, bg: "living-night",
+          chars: [C("eomma", 110, "blank", "point", { m: "shake" }), C("jaei", 300, "angry", "hip", { m: "stomp" })],
+          fp: [["clock", 205, 100, {}]],
+          b: [B("거짓말 아니야. 시계 봐. 8시야.", 120, 200, "b", { w: 180 }), B("아니야! 시계가 거짓말이야!", 300, 130, "b", { k: "shout", w: 150 })],
+        },
+        {
+          h: 300, bg: "sparkle:fff0d6",
+          chars: [bust("eomma", 200, 200, 1.3, "smile", "stand", { m: "bob" })],
+          b: [B("재이야, ‘거짓말! 아니야!’ 뒤에 뭐가 숨어 있는지 말해 줄 수 있어?", 200, 50, "", { w: 300 })],
+        },
+        {
+          h: 300, bg: "sparkle:e6e0ff",
+          chars: [bust("jaei", 200, 200, 1.4, "shy", "stand", { m: "bob" })],
+          b: [B("…그림을 아직 다 못 그렸어. 조금만 더 그리고 싶어.", 200, 50, "", { k: "whisper", w: 280 })],
+        },
+        {
+          h: 380, bg: "bedroom",
+          bp: [["desk", 330, 356, { s: 1.1 }]],
+          chars: [C("eomma", 110, "happy", "hug", { m: "hop" }), C("jaei", 240, "love", "cheer", { m: "hop" })],
+          b: [B("그랬구나. 10분만 더 그리고 씻자. 말해 줘서 고마워.", 140, 60, "b", { w: 220 })],
+        },
+        {
+          h: 420, bg: "bath",
+          chars: [C("taeo", 110, "worried", "stand", { m: "bob" }), C("appa", 300, "smile", "hold", { o: "apron", m: "bob" })],
+          fp: [["shampoo", 210, 396, { s: 0.9 }]],
+          n: "그리고 욕실. 태오는 벌써 부르르 떨고 있다.",
+          b: [B("머리 감는 거 싫어! 눈에 물 들어가!", 140, 90, "b", { k: "shout", w: 210 })],
+          sfx: [FX("부들부들", 330, 120, { rot: 6, c: "#3b6fd6", size: 0.7 })],
+        },
+        {
+          h: 300, bg: "burst:c9dcff",
+          chars: [bust("taeo", 190, 200, 1.45, "shock", "stand", { m: "shake" })],
+          b: [B("거짓말! 아니야! 안 무서워!!", 200, 44, "", { k: "shout", w: 270 })],
+        },
+        {
+          h: 400, bg: "bath",
+          chars: [C("jaei", 110, "proud", "hip", { m: "hop" }), C("taeo", 300, "worried", "stand", { m: "bob" })],
+          b: [B("누나는 잠수도 배웠잖아. 눈에 물 들어가도 괜찮아. 봐 봐!", 130, 70, "b", { w: 220 })],
+        },
+        {
+          h: 380, bg: "bath",
+          chars: [C("jaei", 200, "blow", "mouth", { m: "pop" })],
+          fp: [["foam", 300, 250, { s: 0.7 }], ["foam", 90, 240, { s: 0.6 }]],
+          b: [B("후~ 하나, 둘, 셋… 풍덩!", 200, 70, "b", { w: 200 })],
+          sfx: [FX("풍덩!", 320, 140, { rot: 8, c: "#3b6fd6", size: 1.3 })],
+        },
+        {
+          h: 300, bg: "sparkle:fff4c7",
+          chars: [bust("taeo", 200, 200, 1.45, "love", "cheeks", { m: "hop" })],
+          b: [B("누나 대단해…!", 200, 44, "", { k: "shout", w: 200 })],
+        },
+        {
+          h: 380, bg: "bath",
+          chars: [C("jaei", 130, "happy", "give", { m: "hop" }), C("taeo", 300, "worried", "stand", { m: "bob" })],
+          fp: [["heart", 210, 120, {}]],
+          b: [B("태오도 할 수 있어. 누나가 손 잡아 줄게.", 150, 70, "b", { w: 200 })],
+        },
+        {
+          h: 400, bg: "bath",
+          chars: [C("appa", 90, "proud", "hold", { o: "apron", m: "hop" }), C("taeo", 210, "determined", "hold", { m: "stomp" }), C("jaei", 330, "smile", "give", { f: -1, m: "bob" })],
+          fp: [["towel", 210, 260, { rot: 0 }]],
+          b: [B("수건으로 눈 가려 줄게. 절대 안 들어가!", 150, 70, "b", { w: 210 })],
+          sfx: [FX("꼬옥", 340, 300, { rot: 8, c: "#f0609d", size: 0.7 })],
+        },
+        {
+          h: 320, bg: "sparkle:c9dcff",
+          chars: [bust("taeo", 200, 200, 1.4, "surprised", "cheeks", { m: "shake" })],
+          b: [B("…어? 조금은 안 무서웠어!", 200, 44, "", { k: "shout", w: 240 })],
+        },
+        {
+          h: 380, bg: "living-night",
+          chars: [C("jaei", 110, "smile", "stand", { o: "pajama", m: "bob" }), C("taeo", 300, "sly", "point", { o: "pajama", m: "pop" })],
+          n: "그날 밤.",
+          b: [B("이제 자야지~", 130, 80, "b"), B("거짓말! 아니야!", 300, 110, "b", { k: "shout", w: 130 })],
+        },
+        {
+          h: 300, bg: "burst:ff9f9f",
+          chars: [bust("jaei", 200, 200, 1.45, "angry", "hip", { m: "stomp" })],
+          b: [B("김태오!! 그건 내 말이야!!", 200, 50, "", { k: "shout", w: 270 })],
+          sfx: [FX("도망!", 330, 250, { rot: 10, c: "#3b6fd6" })],
+        },
+      ],
+    },
   ];
 })(typeof window !== "undefined" ? window : globalThis);
