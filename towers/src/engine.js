@@ -1,6 +1,6 @@
 // Spell Towers — 한 걸음(화면·소리와 무관). main.js 가 그리고, Node 시뮬레이션이 그대로 돌려 본다.
 // 게임 시간은 stepWorld 에 넘긴 dt 를 더한 값(w.t)뿐이다. 문제·카드·일시정지·탑 고르기 동안에는 부르지 않는다.
-import * as L from "./logic.js?v=3";
+import * as L from "./logic.js?v=4";
 
 const TAU = Math.PI * 2;
 const d2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
@@ -363,8 +363,8 @@ export function stepWorld(w, dt) {
       if (!spawnMonster(w, q.kind)) { q.at = w.waveT + 0.5; w.queue.sort((a, b) => a.at - b.at); break; }
       w.queue.shift();
     }
-    // 파도 중반에 부엉이 한 번
-    if (!w.midOwl && w.waveT >= L.waveSpan(w.wave) * (w.map.span || 1) * 0.45) { w.midOwl = true; if (!w.owl) spawnOwl(w); }
+    // 파도 중반 부엉이는 대장 파도에만(11-28 대표님 "부엉이가 자주 나와서 필살기를 너무 자주 쓰더라" → 중반 부엉이는 4·6·8파도만: 판당 16번 → 11번)
+    if (!w.midOwl && w.wave >= 4 && w.wave % 2 === 0 && w.waveT >= L.waveSpan(w.wave) * (w.map.span || 1) * 0.45) { w.midOwl = true; if (!w.owl) spawnOwl(w); }
   }
   // 괴물 움직임
   for (const e of w.monsters) {

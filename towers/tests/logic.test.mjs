@@ -272,20 +272,20 @@ test("부엉이·반짝 가루: 부엉이를 누르면 문제, 반짝 가루는 
   // 파도마다 부엉이 두 번(준비 1 + 중반 1)
   const v = E.createWorld({ kid: 1, rng: seeded(9) }); let owls = 0;
   while (v.wave < 3 && v.t < 400) { const n = v.owlsShown; E.stepWorld(v, 0.05); if (v.owlsShown > n) owls++; if (v.owl && v.owl.t > 1) v.owl = null; for (const e of v.monsters) e.hp = 0; v.monsters = []; if (v.pending) E.resumeAfter(v); v.events.length = 0; }
-  assert.ok(v.owlsShown >= 4, "파도 1·2에 부엉이 4번 이상: " + v.owlsShown);
+  assert.ok(v.owlsShown >= 2 && v.owlsShown <= 3, "파도 1·2는 준비 시간에만 부엉이: " + v.owlsShown);
 });
 
 test("균형: 세 맵 × 아이 × (안 풂 / 절반 / 다 맞힘 / 느슨), 12판 평균, 게임 시간", { timeout: 600000 }, () => {
   const S = (map, kid, policy) => summary({ map, kid, policy }, 12);
   for (const map of L.MAP_IDS) {
     const tag = (n, r) => map + " " + n + " " + JSON.stringify({ s: r.success, w: r.wave, c: r.cakeAll, t: r.time });
-    const all = S(map, 1, "all"); assert.ok(all.success >= 0.95 && all.cakeAll >= 7, tag("다 맞힘", all));
-    for (const kid of [1, 2]) { const r = S(map, kid, "loose"); assert.ok(r.success >= 0.4 && r.time <= 295, tag("느슨 " + kid, r)); }
-    for (const kid of [1, 2]) { const r = S(map, kid, "none"); assert.ok(r.success <= 0.1 && r.wave >= 4 && r.wave <= 6.5, tag("안 풂 " + kid, r)); }
+    const all = S(map, 1, "all"); assert.ok(all.success >= 0.95 && all.cakeAll >= 5, tag("다 맞힘", all));
+    for (const kid of [1, 2]) { const r = S(map, kid, "loose"); assert.ok(r.success >= 0.4 && r.time <= 300, tag("느슨 " + kid, r)); }
+    for (const kid of [1, 2]) { const r = S(map, kid, "none"); assert.ok(r.success <= 0.1 && r.wave >= 4 && r.wave <= 6.8, tag("안 풂 " + kid, r)); }
     const yn = S(map, 0, "none"); assert.ok(yn.success === 0 && yn.wave >= 3 && yn.wave <= 5, tag("윤찬 안 풂", yn));
     const tn = S(map, 3, "none"); assert.ok(tn.success <= 0.15 && tn.wave >= 6 && tn.wave <= 7.5, tag("태오 안 풂", tn));
-    for (const kid of [1, 2]) { const r = S(map, kid, "half"); assert.ok(r.success >= 0.85 && r.cakeAll >= 4.5 && r.time <= 290, tag("절반 " + kid, r)); }
-    const th = S(map, 3, "half"); assert.ok(th.success >= 0.9 && th.cakeAll >= 8, tag("태오 절반", th));
+    for (const kid of [1, 2]) { const r = S(map, kid, "half"); assert.ok(r.success >= 0.85 && r.cakeAll >= 3.5 && r.time <= 290, tag("절반 " + kid, r)); }
+    const th = S(map, 3, "half"); assert.ok(th.success >= 0.9 && th.cakeAll >= 7.5, tag("태오 절반", th));
     // 탑이 2단계로 태어나 파도가 빨리 비지만, 문제 시간까지 더한 한 판 길이는 6분 남짓(8파도 그대로)
     assert.ok(all.time >= 170 && all.time <= 290 && all.play <= 420, tag("다 맞힘 시간", all) + " play " + all.play);
     // 새 탑 문제: 받침 수만큼(8~10) 이하, 한 판 16개를 넘지 않는다
@@ -299,8 +299,8 @@ test("균형: 세 아이(부엉이 절반만) — 꼼꼼(한 번에)·60%·덤�
     const careful = S(1), mid = S(0.6), careless = S(0);
     const tag = JSON.stringify({ map, careful: [careful.success, careful.cakeAll, careful.play], mid: [mid.success, mid.cakeAll], careless: [careless.success, careless.cakeAll, careless.play] });
     for (const r of [careful, mid, careless]) assert.ok(r.wave >= 7.5 && r.play <= 420, "끝까지·한 판 길이 " + tag);
-    assert.ok(careful.success >= 0.85, "꼼꼼 " + tag);
-    assert.ok(careless.success >= 0.25 && careless.success <= careful.success - 0.12, "덤벙은 가끔·확실히 덜 " + tag);
+    assert.ok(careful.success >= 0.8, "꼼꼼 " + tag);
+    assert.ok(careless.success >= 0.15 && careless.success <= careful.success - 0.12, "덤벙은 가끔·확실히 덜 " + tag);
     assert.ok(careful.cakeAll > mid.cakeAll && mid.cakeAll > careless.cakeAll, "케이크: 꼼꼼 > 60% > 덤벙 " + tag);
   }
 });
