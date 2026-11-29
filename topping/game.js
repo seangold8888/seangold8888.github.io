@@ -39,6 +39,11 @@ const EN = LANG === "en";
 document.documentElement.lang = LANG; document.body.classList.toggle("en", EN);
 const I18N = {
   en: {
+    lv: "Stage {lv}", clear: "Stage {lv} clear!", goal: "GOAL", unlockOk: "Unlocked! {r}", locked: "Locked!", slip: "Slippery! Steer early!",
+    lockEven: "EVEN", lockOdd: "ODD", lockGte: "{v} or more",
+    m_gate3: "NEW: 3 gates! Pick the best one!", m_moving: "NEW: Gates swap places! Watch closely!", m_roll: "NEW: Rolling balls! Dodge them!",
+    m_lock: "NEW: Locked gate! Match the rule to unlock!", m_order: "NEW: Order matters! Which step first?", m_cage: "NEW: Rescue! Pay some pups, then double!",
+    m_slip: "NEW: Slippery floor! Steer early!", m_fever: "NEW: Hit the exact number for a Treat Storm!",
     title: "PIZZA PARADE", docTitle: "Pizza Parade", start: "{title}!", startFr: "{title}! +{n} friends",
     storm: "TREAT STORM!", stormBar: "Treat storm · points ×2", milestone: "WOW! {m} {unit}!", exact: "Exactly {t}! Amazing!",
     gain: "+{g}", oops: "{op} oops!", shieldSave: "Shield saved your {n} streak!", missT: "So close!", missMine: "You picked {op} → {r}", missBest: "Best: {op} → {r}",
@@ -60,6 +65,11 @@ const I18N = {
     goal3: "3 stars here → Super Boss", goal2: "2 stars → open {icon} {name}",
   },
   ko: {
+    lv: "{lv} 판", clear: "{lv} 판 통과!", goal: "도착", unlockOk: "잠금 해제! {r}", locked: "잠겼다!", slip: "미끄러워! 미리 움직여요!",
+    lockEven: "짝수", lockOdd: "홀수", lockGte: "{v} 이상",
+    m_gate3: "새 장치: 문 3개! 제일 좋은 문을 골라요!", m_moving: "새 장치: 문이 자리를 바꿔요! 잘 봐요!", m_roll: "새 장치: 굴러오는 공! 피해요!",
+    m_lock: "새 장치: 잠긴 문! 조건을 맞추면 열려요!", m_order: "새 장치: 계산 순서! 무엇을 먼저?", m_cage: "새 장치: 친구 구출! 몇 마리 내고 두 배로!",
+    m_slip: "새 장치: 미끄러운 바닥! 미리 움직여요!", m_fever: "새 장치: 딱 맞추면 토핑 폭풍!",
     title: "토핑 대행진", docTitle: "토핑 대행진 시험판", start: "{title}!", startFr: "{title}! 친구 +{n}",
     storm: "토핑 폭풍!", stormBar: "토핑 폭풍 점수 ×2", milestone: "와르르! {m}마리!", exact: "딱 {t}! 대단해!",
     gain: "+{g}점", oops: "{op} 앗!", shieldSave: "방패가 {n}연속을 지켰어!", missT: "아깝다!", missMine: "내 선택 {op} → {r}", missBest: "정답 {op} → {r}",
@@ -665,6 +675,38 @@ const COURSE = [
   ["gate", 19400], ["gate", 21200], ["boss", 23200],
 ];
 STAGES[4].course = COURSE;
+// ---------- 30판(11-29, 제미나이 지도 반영): 세계 6 × 5판, 5판째 = 대장전. 판마다 새 장치 하나를 소개 ----------
+// 장치: gate3 문 3개 · moving 문이 자리 바꿈 · roll 굴러오는 공 · lock 잠긴 문(조건 맞으면 ×2) · order 계산 순서 문
+//       cage 친구 구출(몇 마리 내고 ×2) · slip 미끄러운 바닥 · fever 딱 맞추면 토핑 폭풍. intro = 그 판 시작 때 새 장치 안내
+const LV_MECH = [
+  {}, {}, { gate3: 1, intro: "gate3" }, { gate3: 1 }, { gate3: 1 },
+  { moving: 1, intro: "moving" }, { moving: 1, gate3: 1 }, { roll: 1, intro: "roll" }, { roll: 1, moving: 1 }, { roll: 1, gate3: 1 },
+  { lock: 1, intro: "lock" }, { lock: 1, gate3: 1 }, { lock: 1, moving: 1 }, { order: 1, intro: "order" }, { order: 1, lock: 1 },
+  { cage: 1, intro: "cage" }, { cage: 1, gate3: 1 }, { cage: 1, roll: 1 }, { slip: 1, intro: "slip" }, { slip: 1, cage: 1 },
+  { order: 1, lock: 1, slip: 1 }, { slip: 1, roll: 1, moving: 1 }, { fever: 1, order: 1, intro: "fever" }, { gate3: 1, lock: 1, cage: 1, roll: 1 }, { fever: 1, slip: 1, order: 1 },
+  { fever: 1, gate3: 1 }, { fever: 1, order: 1, lock: 1 }, { gate3: 1, moving: 1, roll: 1, slip: 1, lock: 1 }, { cage: 1, fever: 1, roll: 1 }, { gate3: 1, order: 1, lock: 1, cage: 1, moving: 1 },
+];
+const LEVELS = LV_MECH.map((mech, i) => ({ i, w: Math.floor(i / 5), n: i % 5 + 1, boss: i % 5 === 4, mech }));
+const lvLabel = i => `${Math.floor(i / 5) + 1}-${i % 5 + 1}`;
+// 1~4판 길: 판·세계가 뒤로 갈수록 길어진다. 장치 칸(lock·slip·roll)은 짝수 칸마다 돌아가며, 끝은 도착선(finish)
+function levelCourse(i) {
+  const L = LEVELS[i]; if (L.boss) return STAGES[L.w].course;
+  const M = L.mech, ex = [M.lock && "lock", M.slip && "slip", M.roll && "roll"].filter(Boolean), ev = [];
+  let p = 1400, xi = 0;
+  const total = 6 + L.n + L.w;
+  for (let k = 0; k < total; k++) {
+    const x = k >= 2 && ex.length && k % 2 === 0 ? ex[xi++ % ex.length] : null;
+    if (x === "lock") { ev.push(["gate", p], ["lock", p + 650]); p += 2100; }
+    else if (x === "slip") { ev.push(["slip", p], ["gate", p + 750]); p += 2200; }
+    else if (x === "roll") { ev.push(["roll", p]); p += 1300; ev.push(["gate", p]); p += 1700; }
+    else if (k >= 2 && k % 3 === 2) { ev.push(["swarm", p]); p += 1600; }
+    else if (k >= 3 && k % 4 === 3) { ev.push(["target", p]); p += 1800; }
+    else { ev.push(["gate", p]); p += 1800; }
+  }
+  ev.push(["finish", p + 300]);
+  return ev;
+}
+for (const L of LEVELS) L.course = levelCourse(L.i);
 const V = 430, SPAWN = 1900;
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -700,8 +742,11 @@ function easyPair(c, age) {
 }
 // 해금(별 2개 이상으로 깨면 다음 판), 코인, 강화 4종 — 판마다 강해짐
 const KEY = k => `tp_${k}_${ED.id}`;
-function unlocked() { return Math.min(STAGES.length - 1, Math.max(0, +lsGet(KEY("stage")) || 0)); }
-function selStage() { const v = lsGet(KEY("stsel")); return v == null ? unlocked() : Math.min(unlocked(), +v || 0); }
+// 판 단위 저장(tp_lvl·tp_lvlsel·tp_lbest). 옛 세계 단위 저장(tp_stage)이 있으면 그 세계 첫 판까지 연다
+function unlockedL() { const v = lsGet(KEY("lvl")); if (v == null) return Math.min(LEVELS.length - 1, Math.max(0, +lsGet(KEY("stage")) || 0) * 5); return Math.min(LEVELS.length - 1, Math.max(0, +v || 0)); }
+function selLevel() { const v = lsGet(KEY("lvlsel")); return v == null ? unlockedL() : Math.min(unlockedL(), Math.max(0, +v || 0)); }
+function unlocked() { return Math.floor(unlockedL() / 5); }   // 열린 세계
+function selStage() { return Math.floor(selLevel() / 5); }
 function coins() { return Math.max(0, +lsGet(KEY("coin")) || 0); }
 const UPS = EN ? [
   { id: "start", icon: "🐾", name: "Starter Friends", max: 5, desc: l => `More friends at the start (Lv ${l})` },
@@ -717,9 +762,10 @@ const UPS = EN ? [
 const UP_COST = [15, 30, 50, 80, 120];
 function ups() { let o = {}; try { o = JSON.parse(lsGet(KEY("ups")) || "{}"); } catch (e) {} for (const u of UPS) o[u.id] = Math.min(u.max, Math.max(0, +o[u.id] || 0)); return o; }
 // 판별 최고 별 · 오늘의 판(날짜마다 열린 판 중 하나, 코인 2배 하루 한 번) · 꾸미기(머리 위 아이템)
-function bestStars() { try { return JSON.parse(lsGet(KEY("best")) || "{}"); } catch (e) { return {}; } }
+function bestL() { try { return JSON.parse(lsGet(KEY("lbest")) || "{}"); } catch (e) { return {}; } }
+function bestStars() { const b = bestL(), o = {}; for (const k in b) { const w = Math.floor(+k / 5); o[w] = Math.max(o[w] || 0, b[k]); } return o; }   // 세계별 최고 별(옆 패널)
 const todayKey = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
-function dailyStage() { const k = todayKey(); let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % (unlocked() + 1); }
+function dailyStage() { const k = todayKey(); let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % (unlockedL() + 1); }   // 보너스 판(판 번호)
 const dailyDone = () => lsGet(KEY("daily")) === todayKey();
 const ACCS = [
   { id: "cap", name: "거꾸로 모자", cost: 30 }, { id: "headphones", name: "게이머 헤드폰", cost: 50 }, { id: "ninja", name: "닌자 머리띠", cost: 60 },
@@ -738,14 +784,14 @@ function adaptTier(ok, moved) {
   if (S.wrongRun >= 2 && S.tier > 0) { S.tier--; S.wrongRun = 0; S.hist = []; }
   try { localStorage.setItem("tp_tier_" + S.age, S.tier); } catch (e) {}
 }
-function newGame(age, demo, stage) {
-  const UP = demo ? { start: 0, shield: 0, storm: 0, ult: 0 } : ups(), stg = stage ?? selStage();
+function newGame(age, demo, lvl) {
+  const UP = demo ? { start: 0, shield: 0, storm: 0, ult: 0 } : ups(), li = lvl ?? selLevel(), LV = LEVELS[li], stg = LV.w;
   S = {
-    stage: stg, up: UP, shields: UP.shield, super: !demo && (bestStars()[stg] || 0) >= 3, daily: !demo && stg === dailyStage() && !dailyDone(),
+    stage: stg, lvl: li, mech: demo ? {} : LV.mech, up: UP, shields: UP.shield, super: !demo && LV.boss && (bestL()[li] || 0) >= 3, daily: !demo && li === dailyStage() && !dailyDone(),
     age, mode: "run", t: 0, d: 0, speed: V, count: AGE[age].start, shown: AGE[age].start,
     cx: 0, tx: 0, score: 0, streak: 0, best: 0, correct: 0, total: 0, combo: 0, comboT: 0,
-    ev: STAGES[stg].course.map(([type, p]) => ({ type, p, spawned: false, done: false })),
-    end: STAGES[stg].course[STAGES[stg].course.length - 1][1],
+    ev: LV.course.map(([type, p]) => ({ type, p, spawned: false, done: false })),
+    end: LV.course[LV.course.length - 1][1],
     dogs: [], parts: [], texts: [], rings: [], notes: [], balls: [],
     shake: 0, hitstop: 0, slow: 1, slowT: 0, msHit: {}, flashCol: null, flashA: 0,
     boss: null, battle: null, resultT: -1, bannerT: 0, banner: "", bannerCol: "#fff",
@@ -757,7 +803,9 @@ function newGame(age, demo, stage) {
   music.on = true; music.layers = 1; music.step = 0; if (AC) music.next = AC.currentTime + 0.05;
   const sb = demo ? 0 : startBonus(age, UP.start);
   if (sb) { S.count = S.shown = S.count + sb; syncDogs(true); }
-  if (!demo) banner(sb ? t("startFr", { title: STAGES[stg].title, n: sb }) : t("start", { title: STAGES[stg].title }), "#fde047");
+  const ttl = `${STAGES[stg].title} ${lvLabel(li)}`;
+  if (!demo) banner(sb ? t("startFr", { title: ttl, n: sb }) : t("start", { title: ttl }), "#fde047");
+  if (!demo && LV.mech.intro) { S.note = t("m_" + LV.mech.intro); S.noteT = 1.9; }   // 새 장치 안내(시작 배너 다음)
 }
 
 // 강아지 배치 (해바라기 씨 배열)
@@ -826,20 +874,23 @@ function projected() {
   for (const e of S.ev) {
     if (!e.spawned || e.done) continue;
     if (e.opts) { const rs = e.opts.map(o => applyOp(o, c)); c = e.target != null ? e.target : Math.max(...rs); }
+    else if (e.type === "lock" && e.cond) c = lockOk(e.cond, c) ? lockGain(e, c) : c;
     else if (e.type === "swarm" && e.n != null) c = Math.max(1, c - e.left);
   }
   return c;
 }
 
 // ---------- 문 통과 ----------
+const GX3 = [-0.62, 0, 0.62];
+function gateSide(e) { return e.opts.length === 3 ? (S.cx < -0.32 ? 0 : S.cx > 0.32 ? 2 : 1) : (S.cx < 0 ? 0 : 1); }
+function bestIdx(e, c) { const rs = e.opts.map(o => applyOp(o, c)); let bi = 0; rs.forEach((r, i) => { if (e.target != null ? Math.abs(r - e.target) < Math.abs(rs[bi] - e.target) : r > rs[bi]) bi = i; }); return bi; }
 function passGate(e, z = 0) {
-  const side = S.cx < 0 ? 0 : 1, c = S.count;
-  const rs = e.opts.map(o => applyOp(o, c)), mine = rs[side], other = rs[1 - side];
-  let ok;
-  if (e.target != null) ok = Math.abs(mine - e.target) <= Math.abs(other - e.target);
-  else ok = mine >= other;
+  const side = gateSide(e), c = S.count, N = e.opts.length;
+  const rs = e.opts.map(o => applyOp(o, c)), mine = rs[side], bi = bestIdx(e, c);
+  const alt = bi === side ? rs.findIndex((_, i) => i !== side) : bi, other = rs[alt];
+  const ok = e.target != null ? Math.abs(mine - e.target) <= Math.abs(rs[bi] - e.target) : mine >= rs[bi];
   e.chosen = side; e.done = true; e.flashT = 0.6;
-  const gx = side === 0 ? -0.5 : 0.5, p = proj(gx, Math.max(z, 1));
+  const gx = N === 3 ? GX3[side] : side === 0 ? -0.5 : 0.5, p = proj(gx, Math.max(z, 1));
   const o = e.opts[side];
   S.total++;
   const moved = S.lastMoveT >= (e.spawnT ?? -1);
@@ -854,6 +905,7 @@ function passGate(e, z = 0) {
     SFX.shatter(); vib(30);
     if (opHead(o) === "×") { S.hitstop = 0.15; SFX.mult(); ring(p.x, p.y - 60, "rainbow", 420, 0.8, 26); shake(0.45); flash("#a855f7", 0.18); }
     else { SFX.plus(); ring(p.x, p.y - 60, "#93c5fd", 260, 0.5, 14); shake(0.2); }
+    if (exact && S.mech.fever && S.stormT <= 0) startStorm();   // 딱 맞추면 토핑 폭풍(fever 판)
     if (exact) { banner(t("exact", { t: e.target }), "#facc15"); vo("exact"); burst(p.x, p.y - 60, 80, ["#fde047", "#fff", "#facc15"], 11, 1.2, "star"); SFX.fanfare(); flash("#facc15", 0.2); }
     text(opLabel(o), p.x + (gx < 0 ? -60 : 60), p.y - 260, o.steps ? 44 : 56, "#fff", 0.8, -90);
     text(t("gain", { g: gain }), 120, 92 + SAFE_T, 28, "#fde047", 0.6, -30);
@@ -864,8 +916,8 @@ function passGate(e, z = 0) {
     SFX.soft(); vo("oops", 0.3);
     burst(p.x, p.y - 40, 20, ["#e7e5e4", "#a8a29e"], 4, 0.7);
     text(t("oops", { op: opLabel(o) }), p.x + (gx < 0 ? -60 : 60), p.y - 260, o.steps ? 34 : 42, "#fecaca", 0.9);
-    const best = e.opts[1 - side];
-    if (!o.steps && !best.steps && e.target == null && !e.shieldGate) S.retry = [o.op, best.op].sort().join("");   // 다음 보통 문에서 같은 유형 다시
+    const best = e.opts[alt];
+    if (N === 2 && !o.steps && !best.steps && e.target == null && !e.shieldGate) S.retry = [o.op, best.op].sort().join("");   // 다음 보통 문에서 같은 유형 다시
     S.miss = { t: 2.1, mine: t("missMine", { op: opLabel(o), r: mine }), line: t("missBest", { op: opLabel(best), r: other }) };   // 어두운 카드로(바닥 위에서도 읽히게)
   }
   updateMusicLayers();
@@ -895,6 +947,7 @@ function update(dt) {
   S.shake = Math.max(0, S.shake - dt * 1.8);
   if (S.bannerT > 0) S.bannerT -= dt;
   if (S.rescueT > 0) S.rescueT -= dt;
+  if (S.noteT > 0) { S.noteT -= dt; if (S.noteT <= 0) banner(S.note, "#86efac"); }
   if (S.pizzaT > 0) S.pizzaT -= dt;
   if (S.stormT > 0) { S.stormT -= dt; S.stormRain -= dt; if (S.stormRain <= 0 && S.mode === "run") { S.stormRain = 0.3; rain(5, STORM_IMGS(), -40); } }
   if (S.comboT > 0) S.comboT -= dt; else S.combo = 0;
@@ -905,7 +958,7 @@ function update(dt) {
   if (keys.ArrowLeft) S.tx -= dt * 2.4; if (keys.ArrowRight) S.tx += dt * 2.4;
   if (AUTO || S.demo) autoplay();
   S.tx = clamp(S.tx, -0.85, 0.85);
-  S.cx += (S.tx - S.cx) * Math.min(1, dt * 12);
+  S.cx += (S.tx - S.cx) * Math.min(1, dt * (S.slip ? 1.7 : 12));   // 미끄러운 바닥: 늦게 따라옴
 
   // 강아지 움직임
   for (const d of S.dogs) {
@@ -935,8 +988,8 @@ function update(dt) {
 }
 
 function updateRun(dt) {
-  if (S.demo && S.d > S.end - 2600) { newGame(7, true, S.stage); return; } // 첫 화면: 대장 앞에서 처음부터 다시
-  let f = 1, think = false;
+  if (S.demo && S.d > S.end - 2600) { newGame(7, true, S.lvl); return; } // 첫 화면: 대장 앞에서 처음부터 다시
+  let f = 1, think = false; S.slip = false;
   for (const e of S.ev) {
     if (e.done) continue;
     const z = e.p - S.d;
@@ -946,6 +999,12 @@ function updateRun(dt) {
     if ((e.type === "gate" || e.type === "target") && z <= 0) passGate(e);
     if (e.type === "swarm" && z <= 70 && !S.battle) { S.battle = { e, tick: 0 }; banner(t("charge"), "#fb7185"); vo("charge"); SFX.whoosh(); }
     if (e.type === "boss" && z <= BOSS_Z) { startBoss(e); return; }
+    if (e.moving && e.opts && z > 260) { e.swapT = (e.swapT || 0) + dt; if (e.swapT > 1.5) { e.swapT = 0; e.opts.reverse(); e.swapFx = 0.4; SFX.whoosh(); } }
+    if (e.swapFx > 0) e.swapFx -= dt;
+    if (e.type === "lock" && z <= 0) passLock(e);
+    if (e.type === "roll") { e.adv = (e.adv || 0) + dt * 330; if (z - e.adv <= 40) passRoll(e); }
+    if (e.type === "slip") { if (z <= 0 && z > -e.len) { S.slip = true; if (!e.said) { e.said = true; banner(t("slip"), "#7dd3fc"); } } if (z <= -e.len) e.done = true; }
+    if (e.type === "finish" && z <= 0) { finishRun(e); return; }
   }
   if (think) f = S.demo ? 0.7 : Math.min(0.8, AGE[S.age].slow + 0.15); // 생각 시간: 5살 약 4초, 6살 3.5초, 7살+ 3초
   music.duck = think ? 0.55 : 1;
@@ -972,6 +1031,7 @@ function spawnEv(e) {
     const idx = e.gateIdx ?? (e.gateIdx = S.gateIdx++);
     if (!S.demo && idx < 2 && S.age < 11 && (e.opts = easyPair(c, S.age))) { e.easy = true; }
     else if (S.demo) { e.opts = c <= 60 ? [op("×", 2), op("+", ri(3, 9))] : [op("−", ri(10, 30)), op("+", ri(3, 9))]; if (Math.random() < 0.5) e.opts.reverse(); } // 첫 화면 시연: 확 불어나는 장면
+    else if (mechGate(e, c)) {}
     else if (Math.random() < (S.age >= 11 ? Math.max(0.4, TARGET_P[S.tier]) : TARGET_P[S.tier])) { const g = genTarget(c, S.age); e.opts = g.opts; e.target = g.target; }
     else if (S.retry && (e.opts = retryPair(c, S.age, S.retry))) { S.retry = null; e.retried = true; }
     else {
@@ -979,6 +1039,10 @@ function spawnEv(e) {
       if (opts) { e.opts = opts; if (trap) S.trapLeft--; }
       else { const g = genTarget(c, S.age); e.opts = g.opts; e.target = g.target; }
     }
+    if (S.mech.moving && !S.demo && e.opts && e.opts.length === 2 && e.target == null && !e.easy && Math.random() < 0.6) e.moving = true;
+  } else if (e.type === "lock") { setupLock(e);
+  } else if (e.type === "roll") { e.lane = Math.random() < 0.6 ? (S.cx < 0 ? -0.5 : 0.5) : pick([-0.5, 0.5]); e.adv = 0; e.hue = ri(0, 359);
+  } else if (e.type === "slip") { e.len = 1500;
   } else if (e.type === "target") {
     const c = projected(); e.genC = c; const g = genTarget(c, S.age); e.opts = g.opts; e.target = g.target;
   } else if (e.type === "swarm") {
@@ -1002,6 +1066,136 @@ function drawPizzaPop() {
   ctx.save(); ctx.globalAlpha = out;
   const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, r * 1.6); g.addColorStop(0, "rgba(253,224,71,.55)"); g.addColorStop(1, "rgba(253,224,71,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r * 1.6, 0, 7); ctx.fill();
   ctx.translate(cx, cy); ctx.rotate(age * 2.2); drawFit(ART.boss_pizza, 0, r, r * 2); ctx.restore();
+}
+
+// ---------- 30판 장치(11-29) ----------
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// 장치 문: 구출(8살+), 계산 순서(7살+), 문 3개. 만들었으면 true
+function mechGate(e, c) {
+  const M = S.mech; if (!M || S.demo) return false;
+  if (M.cage && S.age >= 8 && Math.random() < 0.38 && (e.opts = genCage(c, S.age))) { e.cageGate = true; return true; }
+  if (M.order && S.age >= 7 && Math.random() < 0.42 && (e.opts = genOrder(c, S.age))) return true;
+  if (M.gate3 && Math.random() < 0.5 && (e.opts = gen3(c, S.age))) return true;
+  e.opts = null; return false;
+}
+function gen3(c, age) {
+  const p = genPair(c, age, false, 1, false); if (!p) return null;
+  const M = AGE[age].max, rs = p.map(o => applyOp(o, c));
+  for (let t = 0; t < 300; t++) {
+    const o = tierOp(c, age, curTier()); if (!o) continue;
+    const r = applyOp(o, c); if (r < 1 || r > M || rs.some(x => Math.abs(x - r) < 2)) continue;
+    if (p.some(x => x.op === o.op && x.v === o.v)) continue;
+    return shuffle([...p, o]);
+  }
+  return null;
+}
+// 같은 두 계산, 순서만 다름: (c+k)×m 과 c×m+k — 먼저 무엇을 하느냐에 따라 결과가 다르다
+function genOrder(c, age) {
+  const M = AGE[age].max;
+  for (let t = 0; t < 300; t++) {
+    const m = age < 9 ? pick([2, 3]) : ri(2, 5), k = age < 9 ? ri(1, 9) : age < 11 ? ri(2, 20) : R10(10, 90);
+    const sub = age >= 9 && c > k + 1 && Math.random() < 0.4, a = op(sub ? "−" : "+", k), b = op("×", m);
+    const A = { steps: [a, b] }, B = { steps: [b, a] }, ra = applyOp(A, c), rb = applyOp(B, c);
+    if (ra < 1 || rb < 1 || ra > M || rb > M || Math.abs(ra - rb) < 2) continue;
+    return shuffle([A, B]);
+  }
+  return null;
+}
+// 친구 구출: N마리를 내고 우리를 열면 ×2. 다른 문은 그냥 더하기 — 어느 쪽이 더 많은지 계산
+function genCage(c, age) {
+  const M = AGE[age].max;
+  for (let t = 0; t < 300; t++) {
+    const N = Math.max(1, Math.round(c * rand(0.2, 0.65))), cr = (c - N) * 2;
+    if (c - N < 1 || cr > M) continue;
+    const alt = c + Math.max(1, Math.round(c * rand(0.25, 1.0))), d = alt - c;
+    if (alt > M || Math.abs(alt - cr) < 2) continue;
+    const A = { steps: [op("−", N), op("×", 2)], cage: true }, B = op("+", d);
+    return shuffle([A, B]);
+  }
+  return null;
+}
+function drawCage(x, y, s) {
+  const w = 74 * s, h = 58 * s, im = DOG[0] && DOG[0][0];
+  ctx.save(); ctx.fillStyle = "rgba(20,10,30,.45)"; ctx.fillRect(x - w / 2, y - h, w, h);
+  if (im && im.width) drawFit(im, x, y - 3 * s, h * 0.95);
+  ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = Math.max(1.5, 4 * s); ctx.strokeRect(x - w / 2, y - h, w, h);
+  for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(x - w / 2 + i * w / 5, y - h); ctx.lineTo(x - w / 2 + i * w / 5, y); ctx.stroke(); }
+  ctx.restore();
+}
+// 잠긴 문: 바로 앞 문 결과 중 하나만 조건을 맞추게 고른다(작은 쪽이 맞으면 '작게 가서 ×2'가 더 나은지 계산)
+const lockOk = (cd, c) => cd.k === "even" ? c % 2 === 0 : cd.k === "odd" ? c % 2 === 1 : c >= cd.v;
+const lockGain = (e, c) => e.rew.mul ? c * e.rew.mul : c + e.rew.add;
+function setupLock(e) {
+  const prev = [...S.ev].filter(x => x.p < e.p && x.opts).pop(), M = AGE[S.age].max;
+  const base = prev ? (prev.genC ?? S.count) : S.count, rs = prev ? prev.opts.map(o => applyOp(o, base)) : [S.count], lo = Math.min(...rs), hi = Math.max(...rs);
+  const cands = [];
+  if (S.age >= 7 && lo % 2 !== hi % 2) cands.push({ k: lo % 2 ? "odd" : "even" });
+  cands.push({ k: "gte", v: hi > 20 ? Math.ceil(hi / 10) * 10 - (hi % 10 ? 10 : 0) || hi : hi });
+  e.cond = pick(cands);
+  if (e.cond.k === "gte" && !rs.some(r => r >= e.cond.v)) e.cond.v = hi;
+  e.rew = hi * 2 <= M ? { mul: 2 } : { add: Math.max(1, Math.round(hi * 0.2 / 10) * 10 || 1) };
+  const cTxt = e.cond.k === "even" ? t("lockEven") : e.cond.k === "odd" ? t("lockOdd") : t("lockGte", { v: e.cond.v });
+  e.label = `${cTxt} → ${e.rew.mul ? "×2" : "+" + e.rew.add}`;
+}
+function passLock(e) {
+  e.done = true; e.flashT = 0.6;
+  if (!e.cond) return;
+  const p = proj(0, 1);
+  if (lockOk(e.cond, S.count)) {
+    const r = e.rew.mul ? "×2" : "+" + e.rew.add; banner(t("unlockOk", { r }), "#86efac"); e.open = true;
+    shards(p.x, p.y, ROADPX * 1.6, ROADPX, 80); SFX.shatter(); SFX.mult(); ring(p.x, p.y - 80, "rainbow", 420, 0.8, 24); S.score += 30;
+    setCount(lockGain(e, S.count), 0, 80);
+  } else { banner(t("locked"), "#fca5a5"); SFX.soft(); shake(0.15); }
+}
+function drawLock(e, z) {
+  if (z < -60 || z > SPAWN + 200 || !e.label) return;
+  const fade = clamp((SPAWN + 100 - z) / 400, 0, 1) * (e.done ? Math.max(0, e.flashT || 0) : 1); if (fade <= 0) return;
+  const a = proj(-0.98, z), b = proj(0.98, z), hpx = 150 * a.s, w = b.x - a.x;
+  ctx.save(); ctx.globalAlpha = fade;
+  ctx.fillStyle = e.open ? "rgba(134,239,172,.35)" : "rgba(76,29,149,.42)"; ctx.fillRect(a.x, a.y - hpx, w, hpx);
+  ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = Math.max(2, 9 * a.s); ctx.strokeRect(a.x, a.y - hpx, w, hpx);
+  drawIco("lock", a.x + 40 * a.s, a.y - hpx / 2, 60 * a.s);
+  gtext(e.label, (a.x + b.x) / 2 + 20 * a.s, a.y - hpx / 2, 80 * a.s, { c1: "#fffbe0", c2: "#ffd23f", c3: "#ff8a00", stroke: "#3b0764", max: w * 0.78 });
+  ctx.restore();
+}
+function passRoll(e) {
+  e.done = true; const p = proj(e.lane, 40);
+  if (Math.abs(S.cx - e.lane) < 0.36) {
+    const lose = Math.max(1, Math.round(S.count * 0.08)); setCount(S.count - lose); shake(0.35); SFX.soft();
+    burst(p.x, p.y - 30, 26, ["#fde047", "#f472b6", "#fff"], 6, 0.7); text(t("ouch", { n: lose }), p.x, p.y - 90, 40, "#fecaca"); S.streak = 0; updateMusicLayers();
+    if (S.count <= 0) rescue();
+  } else { text(t("dodged"), p.x, p.y - 90, 34, "#bbf7d0", 0.8); S.score += 5; SFX.ding(2); }
+}
+function drawRoll(e, rz) {
+  if (rz > SPAWN + 200 || rz < -80) return;
+  const p = proj(e.lane, Math.max(rz, -60)), r = 70 * p.s;
+  if (rz < 1100) { const w = proj(e.lane, 40); ctx.strokeStyle = `rgba(239,68,68,${0.35 + 0.4 * Math.abs(Math.sin(S.t * 8))})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(w.x, w.y, 70 * w.s * 1.6, 20 * w.s * 1.6, 0, 0, 7); ctx.stroke(); }
+  ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(p.x, p.y, r * 0.9, r * 0.28, 0, 0, 7); ctx.fill();
+  drawBall(p.x, p.y - r, r, e.hue, -S.t * 9, 0, 99);
+}
+function drawSlip(e, z) {
+  const z0 = Math.max(z, -160), z1 = z + e.len; if (z1 < -160 || z0 > 2600) return;
+  const TW = 1.6, a = proj(-TW, Math.min(z1, 2600)), b = proj(TW, Math.min(z1, 2600)), c = proj(TW, z0), d = proj(-TW, z0);
+  ctx.save(); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath();
+  ctx.fillStyle = "rgba(186,230,253,.42)"; ctx.fill(); ctx.clip();
+  ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 6;
+  for (let i = -6; i < 12; i++) { const x = ((i * 90 + S.t * 40) % 1100) - 200; ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + 260, HOR); ctx.stroke(); }
+  ctx.restore();
+}
+function finishRun(e) {
+  e.done = true; S.mode = "end"; S.resultT = 1.4; S.speed = 0;
+  banner(t("clear", { lv: lvLabel(S.lvl) }), "#facc15"); pizzaPop(); SFX.fanfare(); confetti(120); vo("win", 0.3);
+}
+function drawFinish(e, z) {
+  if (z < -200 || z > SPAWN + 200) return;
+  const a = proj(-1.15, z), b = proj(1.15, z), ph = 300 * a.s, sw = 14 * a.s;
+  ctx.save(); ctx.globalAlpha = clamp((SPAWN + 100 - z) / 400, 0, 1);
+  ctx.fillStyle = "#e5e7eb"; ctx.fillRect(a.x - sw / 2, a.y - ph, sw, ph); ctx.fillRect(b.x - sw / 2, b.y - ph, sw, ph);
+  const bh = 46 * a.s, cells = 14, cw = (b.x - a.x) / cells;
+  for (let i = 0; i < cells; i++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (i + j) % 2 ? "#111827" : "#f9fafb"; ctx.fillRect(a.x + i * cw, a.y - ph + j * bh / 2, cw + 1, bh / 2 + 1); }
+  gtext(t("goal"), (a.x + b.x) / 2, a.y - ph - 40 * a.s, 90 * a.s, { c1: "#fff", c2: "#fde047", c3: "#f59e0b" });
+  if (ART.boss_pizza) { ctx.translate((a.x + b.x) / 2, a.y - ph - 120 * a.s); ctx.rotate(S.t * 0.8); drawFit(ART.boss_pizza, 0, 50 * a.s, 100 * a.s); }
+  ctx.restore();
 }
 function battleTick(dt) {
   const b = S.battle, e = b.e;
@@ -1217,23 +1411,24 @@ function showResult() {
   const ratio = S.total ? S.correct / S.total : 0, stars = ratio >= 0.8 ? 3 : ratio >= 0.5 ? 2 : 1;
   const aw = awardStickers(stars), box = $("newStk");
   // 코인: 정답 2 + 별 5 + 처음 깬 판 20. 별 2개 이상이면 다음 스테이지 열림
-  const firstClear = stars >= 2 && unlocked() === S.stage && S.stage < STAGES.length - 1;
-  const bs = bestStars(), wasBest = bs[S.stage] || 0; if (stars > wasBest) { bs[S.stage] = stars; lsSet(KEY("best"), JSON.stringify(bs)); }
+  const li = S.lvl, LV = LEVELS[li], last = LEVELS.length - 1;
+  const firstClear = stars >= 2 && unlockedL() === li && li < last;
+  const bl = bestL(), wasBest = bl[li] || 0; if (stars > wasBest) { bl[li] = stars; lsSet(KEY("lbest"), JSON.stringify(bl)); }
   const mult = (S.super ? 2 : 1) * (S.daily ? 2 : 1);
   const earn = (S.correct * 2 + stars * 5 + (firstClear ? 20 : 0)) * mult;
   if (S.daily) lsSet(KEY("daily"), todayKey());
   lsSet(KEY("coin"), String(coins() + earn));
-  if (firstClear) lsSet(KEY("stage"), String(S.stage + 1));
-  const nxt = STAGES[S.stage + 1], canNext = nxt && unlocked() > S.stage, allDone = !nxt && stars >= 2;
+  if (firstClear) lsSet(KEY("lvl"), String(li + 1));
+  const nxt = STAGES[LEVELS[Math.min(last, li + 1)].w], canNext = li < last && unlockedL() > li, allDone = li === last && stars >= 2;
   $("next").classList.toggle("hide", !canNext && !allDone);
-  if (canNext) { $("next").textContent = t("next", { icon: nxt.icon, name: nxt.name }); $("next").dataset.to = String(S.stage + 1); }
-  else if (allDone) { $("next").innerHTML = t("allDone"); $("next").dataset.to = "0"; }
-  $("rtitle").textContent = STG().win;
+  if (canNext) { $("next").textContent = t("next", { icon: nxt.icon, name: `${lvLabel(li + 1)} ${nxt.name}` }); $("next").dataset.to = String(li + 1); }
+  else if (allDone) { $("next").innerHTML = t("allDone"); $("next").dataset.to = "4"; }
+  $("rtitle").textContent = LV.boss ? STG().win : t("clear", { lv: lvLabel(li) });
   // 11-29: 결과 화면 축하 — 주인공 넷이 위에서 통통 뛴다(별 수만큼 높이)
   $("rdogs").innerHTML = ED.cast.map((c, i) => `<img src="${c.sticker}" alt="" style="animation-delay:${i * 0.12}s;--hop:${8 + stars * 6}px" onerror="this.remove()">`).join("");
   const why = [S.daily ? t("whyDaily", { coin: ED.coin.name }) : "", S.super ? t("whySuper", { coin: ED.coin.name }) : ""].filter(Boolean).join(" · ");
-  const superNew = stars >= 3 && wasBest < 3;
-  $("coinGain").innerHTML = `${ED.coin.icon} +${earn}${why ? ` <small>${why}</small>` : ""}` + (allDone && wasBest < 2 ? `<div class="unlock">${t("allClear")}</div>` : "") + (superNew && !firstClear ? `<div class="unlock">${t("superNext")}</div>` : "") + (firstClear ? `<div class="unlock">${t("newStage", { icon: nxt.icon, name: nxt.name })}</div>` : stars < 2 && S.stage < STAGES.length - 1 && unlocked() === S.stage ? `<div class="unlock dim">${t("need2")}</div>` : stars < 3 && !superNew ? `<div class="unlock dim">${t("nextGoal", { g: t("goal3") })}</div>` : "");
+  const superNew = stars >= 3 && wasBest < 3 && LV.boss;
+  $("coinGain").innerHTML = `${ED.coin.icon} +${earn}${why ? ` <small>${why}</small>` : ""}` + (allDone && wasBest < 2 ? `<div class="unlock">${t("allClear")}</div>` : "") + (superNew && !firstClear ? `<div class="unlock">${t("superNext")}</div>` : "") + (firstClear ? `<div class="unlock">${t("newStage", { icon: nxt.icon, name: `${lvLabel(li + 1)} ${nxt.name}` })}</div>` : stars < 2 && li < last && unlockedL() === li ? `<div class="unlock dim">${t("need2")}</div>` : stars < 3 && !superNew && LV.boss ? `<div class="unlock dim">${t("nextGoal", { g: t("goal3") })}</div>` : "");
   if (firstClear) setTimeout(() => { SFX.fanfare(); confetti(80); vo("stage"); }, 2600);
   else if (aw.got.length) setTimeout(() => vo("sticker"), 1900);
   box.innerHTML = aw.got.length ? `<div class="nlab">${t("newStk")}</div>` + aw.got.map(([, src, name], i) => `<div class="nst" style="animation-delay:${1.9 + i * 0.35}s"><img src="${src}" alt="" onerror="this.className='noimg';this.insertAdjacentHTML('afterend','<div class=emo>⭐</div>')"><span>${name}</span></div>`).join("")
@@ -1348,9 +1543,10 @@ function drawGate(e, z) {
   if (z < -60 || z > SPAWN + 200) return;
   const fade = clamp((SPAWN + 100 - z) / 400, 0, 1);
   const pulse = z < 900 && z > 120 ? 1 + Math.sin(S.t * 10) * 0.04 : 1;
-  for (let side = 0; side < 2; side++) {
+  const NG = e.opts.length, XS = NG === 3 ? [[-0.96, -0.34], [-0.31, 0.31], [0.34, 0.96]] : [[-0.96, -0.04], [0.04, 0.96]];
+  for (let side = 0; side < NG; side++) {
     if (e.done && e.chosen === side) continue;
-    const x0 = side === 0 ? -0.96 : 0.04, x1 = side === 0 ? -0.04 : 0.96;
+    const [x0, x1] = XS[side];
     const a = proj(x0, z), b = proj(x1, z), hpx = 190 * a.s * pulse;
     let alpha = fade * (e.done ? Math.max(0, e.flashT || 0) : 1);
     if (alpha <= 0) continue;
@@ -1377,8 +1573,10 @@ function drawGate(e, z) {
       const good = o.op === "×" ? ["#fff8d6", "#ffd23f", "#ff9f1c"] : o.op === "÷" || o.op === "−" ? ["#ffffff", "#ffd1dc", "#ff6b8b"] : ["#ffffff", "#c8f7ff", "#5ad1ff"];
       gtext(`${o.op}${o.v}`, (a.x + b.x) / 2, a.y - hpx / 2, 140 * a.s, { c1: good[0], c2: good[1], c3: good[2], max: (b.x - a.x) * 0.86 });   // 11-29: 문 글자 1.4배
     }
+    if (o.cage) drawCage((a.x + b.x) / 2, a.y - hpx * 1.12 - 4 * a.s, a.s);
     ctx.globalAlpha = 1;
   }
+  if (e.moving && !e.done) { const pm = proj(0, z); ctx.globalAlpha = fade; gtext("⇄", pm.x, pm.y - 95 * pm.s, 70 * pm.s * (1 + Math.max(0, e.swapFx || 0)), { c1: "#fff", c2: "#fde047", c3: "#f59e0b" }); ctx.globalAlpha = 1; }
   if (!e.done && (e.target != null || e.shieldGate)) {
     const p = proj(0, z), label = e.target != null ? t("make", { t: e.target }) : t("more", { n: S.boss.shield });
     ctx.globalAlpha = fade; gtext(label, p.x, p.y - 232 * p.s, 64 * p.s, { c1: "#fffbe0", c2: "#ffd23f", c3: "#ff8a00", stroke: "#5a1a00" }); ctx.globalAlpha = 1;
@@ -1632,14 +1830,14 @@ function drawGateCard() {
   if (UIS !== 1) { ctx.translate(W / 2, y0); ctx.scale(UIS, UIS); ctx.translate(-W / 2, -y0); }
   panel(x0, y0, cw, ch, 22, { top: "#2b1f6e", bot: "#120a33" });
   if (e.target != null && !S.tut) vo("make");
-  const side = S.cx < 0 ? 0 : 1, rowY = hasT ? y0 + 74 : cy;
+  const side = gateSide(e), NG = e.opts.length, rowY = hasT ? y0 + 74 : cy;
   if (hasT) gtext(e.target != null ? t("cardMake", { t: e.target }) : t("cardMore", { n: S.boss.shield }), W / 2, y0 + 25, 28, { font: FONT, c1: "#fffbe0", c2: "#ffd23f", c3: "#ff8a00", stroke: "#5a1a00", max: cw - 30 });
-  for (let k = 0; k < 2; k++) {
-    const o = e.opts[k], cx = W / 2 + (k ? 1 : -1) * cw / 4, bw = cw / 2 - 44, bh = 60, c = OPC(o.steps ? o.steps[0].op : o.op);
+  for (let k = 0; k < NG; k++) {
+    const o = e.opts[k], cx = W / 2 + (k - (NG - 1) / 2) * (cw / NG), bw = cw / NG - (NG === 3 ? 14 : 44), bh = 60, c = OPC(o.steps ? o.steps[0].op : o.op);
     if (k === side) { ctx.fillStyle = "rgba(253,224,71,.2)"; ctx.strokeStyle = "#fde047"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(cx - bw / 2, rowY - bh / 2, bw, bh, 16); ctx.fill(); ctx.stroke(); }
     gtext(o.steps ? o.steps.map(x => x.op + x.v).join(" ") : o.op + o.v, cx, rowY + 1, o.steps ? 36 : 48, { c1: c[0], c2: c[1], c3: c[2], max: bw - 14 });
   }
-  gtext(t("or"), W / 2, rowY, 24, { font: FONT, c1: "#e7e5e4", c2: "#e7e5e4", c3: "#d6d3d1" });
+  if (NG === 2) gtext(t("or"), W / 2, rowY, 24, { font: FONT, c1: "#e7e5e4", c2: "#e7e5e4", c3: "#d6d3d1" });
   ctx.restore();
 }
 function drawMiss() {
@@ -1739,6 +1937,10 @@ function render() {
     const z = e.p - S.d;
     if ((e.type === "gate" || e.type === "target") && !(S.demo && z > 480)) objs.push({ z, f: () => drawGate(e, z) });
     if (e.type === "swarm") objs.push({ z, f: () => drawSwarm(e, z) });
+    if (e.type === "lock") objs.push({ z, f: () => drawLock(e, z) });
+    if (e.type === "roll" && !e.done) { const rz = z - (e.adv || 0); objs.push({ z: rz, f: () => drawRoll(e, rz) }); }
+    if (e.type === "slip" && !e.done) objs.push({ z: 1e6, f: () => drawSlip(e, z) });
+    if (e.type === "finish") objs.push({ z, f: () => drawFinish(e, z) });
   }
   if (S.boss) objs.push({ z: BOSS_Z, f: drawBoss });
   if (S.boss && S.boss.gate && !S.boss.gate.done) { const g = S.boss.gate; objs.push({ z: g.z, f: () => drawGate(g, g.z) }); }
@@ -1763,12 +1965,11 @@ function autoplay() {
   if (S.boss && S.boss.gate && !S.boss.gate.done) gs.push({ e: S.boss.gate, z: S.boss.gate.z });
   gs.sort((a, b) => a.z - b.z);
   if (gs.length && gs[0].z < 700) {
-    const e = gs[0].e, rs = e.opts.map(o => applyOp(o, S.count));
-    const side = e.target != null ? (Math.abs(rs[0] - e.target) <= Math.abs(rs[1] - e.target) ? 0 : 1) : (rs[0] >= rs[1] ? 0 : 1);
-    best = side === 0 ? -0.5 : 0.5;
+    const e = gs[0].e, bi = bestIdx(e, S.count);
+    best = e.opts.length === 3 ? GX3[bi] : bi === 0 ? -0.5 : 0.5;
   } else if (S.balls.length) {
     const ball = S.balls[0]; best = ball.tx > 0 ? ball.tx - 0.6 : ball.tx + 0.6;
-  }
+  } else { const r = S.ev.find(x => x.type === "roll" && x.spawned && !x.done && x.p - S.d - (x.adv || 0) < 700); if (r) best = r.lane < 0 ? 0.55 : -0.55; }
   if (best != null) { if (Math.abs(S.tx - best) > 0.01) S.lastMoveT = S.t; S.tx = best; }
 }
 
@@ -1790,7 +1991,7 @@ addEventListener("keyup", e => { keys[e.key] = false; });
 function start(age, kid) {
   touched = true; audioInit(); if (AC && AC.state === "suspended") AC.resume();
   // 11살 이상: 모든 판을 열어 두고, 처음엔 덜 유치한 네온 도시부터(수학 난이도는 나이가 정함)
-  if (age >= 11 && ED.id === "app") { if (unlocked() < STAGES.length - 1) lsSet(KEY("stage"), String(STAGES.length - 1)); if (lsGet(KEY("stsel")) == null) lsSet(KEY("stsel"), String(STAGES.length - 1)); }
+  if (age >= 11 && ED.id === "app") { if (unlockedL() < LEVELS.length - 1) lsSet(KEY("lvl"), String(LEVELS.length - 1)); if (lsGet(KEY("lvlsel")) == null) lsSet(KEY("lvlsel"), "25"); }
   $("menu").classList.add("hide"); $("result").classList.add("hide"); document.body.classList.remove("title");
   newGame(age); S.kid = kid || null; window.__TP = S;
 }
@@ -1895,7 +2096,7 @@ if (ED.picker === "kid") { // 허브판: 아이 얼굴 4개 + 큰 출발. 고른
     if (!wide) return;
     const w = Math.min(side - 24, 260) + "px";
     L.style.left = R.style.right = Math.max(12, (side - parseFloat(w)) / 2) + "px"; L.style.width = R.style.width = w;
-    L.innerHTML = `<div class="card"><div class="big">${stg.icon}</div><div class="nm">${stg.name}</div>${st === dy && !dailyDone() ? `<div style="color:#ffd84a;font-size:18px">${t("sideBonus")}</div>` : ""}</div>
+    L.innerHTML = `<div class="card"><div class="big">${stg.icon}</div><div class="nm">${stg.name}</div>${Math.floor(dy / 5) === st && !dailyDone() ? `<div style="color:#ffd84a;font-size:18px">${t("sideBonus")}</div>` : ""}</div>
       <div class="card dots">${STAGES.map((x, i) => `<div class="${i <= un ? "on" : ""}${i === st ? " cur" : ""}"><i>${i <= un ? x.icon : "🔒"}</i><s>${"★".repeat(bs[i] || 0)}${"☆".repeat(3 - (bs[i] || 0))}</s></div>`).join("")}</div>`;
     R.innerHTML = `${kid && kid.sticker ? `<div class="card"><img src="${kid.sticker}" alt=""><div class="nm">${kid.name}</div></div>` : ""}
       <div class="card"><div class="stat">${ED.coin.icon} ${coins()}</div><div class="stat">📒 ${bookGet().length} / ${STICKERS.length}</div></div>`;
@@ -1908,18 +2109,24 @@ if (ED.picker === "kid") { // 허브판: 아이 얼굴 4개 + 큰 출발. 고른
   setInterval(upd, 700); setTimeout(upd, 50);
 })();
 $("again").addEventListener("click", () => start(S.age, S.kid));
-$("next").addEventListener("click", () => { lsSet(KEY("stsel"), $("next").dataset.to || String(S.stage + 1)); start(S.age, S.kid); });
+$("next").addEventListener("click", () => { lsSet(KEY("lvlsel"), $("next").dataset.to || String(S.lvl + 1)); start(S.age, S.kid); });
 // 판마다 제목(허브판 = 탱탱볼 대작전): 로고 글자를 한 자씩 다시 만든다
 { const ttl = ED.title || t("title"), h1 = document.querySelector(".logo h1"); if (h1) h1.style.fontSize = Math.min(EN ? 76 : 84, Math.floor(480 / (ttl.length * 0.6))) + "px"; if (h1) h1.innerHTML = [...ttl].map(ch => ch === " " ? '<span class="sp"></span>' : `<span>${ch}</span>`).join(""); }
 function renderMap() {
-  const u = unlocked(), sel = selStage();
-  const bs = bestStars(), ds = dailyDone() ? -1 : dailyStage();
-  $("map").innerHTML = STAGES.map((st, i) => `${i ? "<b></b>" : ""}<button class="st${i > u ? " lock" : ""}${i === sel ? " now" : ""}" data-st="${i}"><i>${i > u ? "🔒" : st.icon}</i>${i === ds ? '<em class="daily">⭐</em>' : ""}${(bs[i] || 0) >= 3 ? '<em class="crown">👑</em>' : ""}<small>${st.name}</small></button>`).join("");
-  $("map").querySelectorAll(".st").forEach(b => b.addEventListener("click", () => {
-    const i = +b.dataset.st; if (i > u) { b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); return; }
-    lsSet(KEY("stsel"), String(i)); renderMap(); newGame(7, true, i); SFX.ding && SFX.ding(3);
+  const ul = unlockedL(), sl = selLevel(), sw = Math.floor(sl / 5), uw = Math.floor(ul / 5), bl = bestL(), ds = dailyDone() ? -1 : dailyStage();
+  $("map").innerHTML = STAGES.map((st, i) => `${i ? "<b></b>" : ""}<button class="st${i > uw ? " lock" : ""}${i === sw ? " now" : ""}" data-st="${i}"><i>${i > uw ? "🔒" : st.icon}</i>${Math.floor(ds / 5) === i ? '<em class="daily">⭐</em>' : ""}${[0, 1, 2, 3, 4].every(k => (bl[i * 5 + k] || 0) >= 3) ? '<em class="crown">👑</em>' : ""}<small>${st.name}</small></button>`).join("");
+  $("map").querySelectorAll(".st").forEach(btn => btn.addEventListener("click", () => {
+    const i = +btn.dataset.st; if (i > uw) { btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake"); return; }
+    const lv = Math.min(ul, i * 5 + 4); lsSet(KEY("lvlsel"), String(lv)); renderMap(); newGame(7, true, lv); SFX.ding && SFX.ding(3);
   }));
-  $("stTitle").textContent = STAGES[sel].title;
+  // 그 세계의 5판: 숫자 + 별, 5판째는 대장(왕관), 보너스 판엔 별 표시
+  $("lvls").innerHTML = [0, 1, 2, 3, 4].map(k => { const li = sw * 5 + k, lock = li > ul, st = bl[li] || 0;
+    return `<button class="lv${lock ? " lock" : ""}${li === sl ? " now" : ""}${k === 4 ? " boss" : ""}" data-lv="${li}"><b>${lock ? "🔒" : k === 4 ? "👑" : k + 1}</b><s>${lock ? "" : "★".repeat(st) + "☆".repeat(3 - st)}</s>${li === ds ? '<em>⭐</em>' : ""}</button>`; }).join("");
+  $("lvls").querySelectorAll(".lv").forEach(btn => btn.addEventListener("click", () => {
+    const li = +btn.dataset.lv; if (li > ul) { btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake"); return; }
+    lsSet(KEY("lvlsel"), String(li)); renderMap(); newGame(7, true, li); SFX.ding && SFX.ding(3);
+  }));
+  $("stTitle").textContent = `${STAGES[sw].title} · ${lvLabel(sl)}`;
   $("shopBtnN").textContent = `${ED.coin.icon} ${coins()}`;
 }
 function renderShop() {
