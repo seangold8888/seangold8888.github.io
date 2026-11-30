@@ -92,8 +92,9 @@ test("길 함수: 점 목록 → 길이 매개변수로 위치(끝은 붙는다)
 });
 
 test("맵: 받침은 길 밖·맵 안, 모든 받침에 길이 닿고, 장식은 길을 막지 않는다", () => {
-  assert.deepEqual(L.MAPS.map(m => m.pads.length), [8]);
-  assert.deepEqual(L.MAPS.map(m => m.need), [0]);
+  assert.deepEqual(L.MAPS.map(m => m.pads.length), [8, 7, 6]);
+  assert.deepEqual(L.MAPS.map(m => m.need), [0, 0, 0]);
+  assert.deepEqual(L.MAPS.map(m => m.after || null), [null, "stone", "bronze"], "청동기는 석기 뒤, 고대는 청동기 뒤");
   for (const m of L.MAPS) for (const k of L.TOWER_IDS) assert.ok(m.facts[k] && m.facts[k].en && m.facts[k].ko, m.id + " 역사 카드 " + k);
   for (const m of L.MAPS) {
     const { paths, fly } = L.mapPaths(m);
@@ -137,11 +138,13 @@ test("카드 뽑기: 중복 없음, 강화 카드 하나는 꼭, 태오 2장+추
 test("저장: 깨진 값은 기본값으로, 판 결과로 별·맵·배지·도감이 늘어난다", () => {
   for (const bad of [null, "", "{", "[]", 42, { wins: -3, solved: "x", maps: 5 }]) assert.deepEqual(L.normalizeSave(bad), L.defaultSave());
   const s = L.normalizeSave({ wins: 2.7, solved: 12, map: "bronze", maps: { stone: { stars: 9, wins: 2 } }, monsters: { slime: -1, imp: 4 }, best: { taeo: { wave: 99 } }, junk: 1 });
-  assert.equal(s.wins, 2); assert.equal(s.map, "stone", "아직 안 열린 맵"); assert.equal(s.maps.stone.stars, 3); assert.equal(s.monsters.slime, 0); assert.equal(s.monsters.imp, 4); assert.equal(s.best.taeo.wave, L.WAVES); assert.ok(!("junk" in s));
+  assert.equal(s.wins, 2); assert.equal(s.map, "bronze", "석기 ★★★(9→3) 이면 청동기 열림");
+  assert.equal(L.normalizeSave({ map: "bronze", maps: { stone: { stars: 2 } } }).map, "stone", "아직 안 열린 맵");
+  assert.deepEqual(L.openMapsOf(L.defaultSave()), ["stone"]); assert.equal(s.maps.stone.stars, 3); assert.equal(s.monsters.slime, 0); assert.equal(s.monsters.imp, 4); assert.equal(s.best.taeo.wave, L.WAVES); assert.ok(!("junk" in s));
   assert.equal(L.starsFor("win", 10, 10), 3); assert.equal(L.starsFor("win", 5, 10), 2); assert.equal(L.starsFor("win", 1, 10), 1); assert.equal(L.starsFor("lose", 9, 10), 0);
   const run = { kid: "jaei", map: "stone", result: "win", wave: 8, cake: 9, cakeMax: 10, solved: 12, dex: { slime: 30, bat: 2 }, towersUsed: ["fire", "light"], branchesUsed: ["fire:a"] };
   const r = L.applyRun(L.defaultSave(), run);
-  assert.equal(r.save.wins, 1); assert.equal(r.stars, 3); assert.deepEqual(r.newMaps, []); assert.deepEqual(r.newBadges, ["gems20"]);
+  assert.equal(r.save.wins, 1); assert.equal(r.stars, 3); assert.deepEqual(r.newMaps, ["bronze"], "석기 ★★★ → 청동기 열림"); assert.deepEqual(r.newBadges, ["gems20"]);
   assert.deepEqual(r.newMonsters, ["slime", "bat"]); assert.deepEqual(r.newTowers, ["fire", "light"]); assert.deepEqual(r.newBranches, ["fire:a"]);
   assert.equal(r.save.best.jaei.wave, 8); assert.equal(r.save.best.jaei.wins, 1);
   const r2 = L.applyRun(r.save, Object.assign({}, run, { result: "lose", cake: 0, wave: 4 }));

@@ -4,6 +4,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
+import { writeFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const here = p => fileURLToPath(new URL(p, import.meta.url));
 const main = readFileSync(here("../src/main.js"), "utf8");
@@ -35,4 +39,10 @@ test("버전: index.html·main.js import·sw.js 사전 저장이 같은 ?v= 를 
   assert.ok(sw.includes(`"./ages/src/logic.js?v=${logic_v}"`), "sw logic.js");
   assert.ok(+css_v >= 4 && +main_v >= 6 && +eng_v >= 2, "이번 변경으로 올린 번호");
   assert.ok(/id="quizBack"/.test(html) && /\.chip\.qback/.test(css), "← 다른 탑 버튼");
+});
+
+test("main.js 는 문법 오류 없이 읽힌다(모듈로 node --check)", () => {
+  const f = join(mkdtempSync(join(tmpdir(), "ages-")), "main.mjs"); writeFileSync(f, main);
+  const r = spawnSync(process.execPath, ["--check", f], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
 });

@@ -1,6 +1,6 @@
 // Spell Towers — 한 걸음(화면·소리와 무관). main.js 가 그리고, Node 시뮬레이션이 그대로 돌려 본다.
 // 게임 시간은 stepWorld 에 넘긴 dt 를 더한 값(w.t)뿐이다. 문제·카드·일시정지·탑 고르기 동안에는 부르지 않는다.
-import * as L from "./logic.js?v=5";
+import * as L from "./logic.js?v=8";
 
 const TAU = Math.PI * 2;
 const d2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
@@ -146,14 +146,16 @@ export function spawnMonster(w, kind, pathIdx = null) {
   const path = M.fly ? w.fly : w.paths[pathIdx] || w.paths[Math.floor(w.rng() * w.paths.length)];
   const hp = L.monsterHp(kind, w.wave, w.tune, w.map.hp * (w.map.bal || 1));
   const e = { id: w.nextId++, kind, path, s: 0, x: 0, y: 0, face: 1, hp, max: hp, sp: L.monsterSpeed(kind, w.wave, w.tune), r: M.r,
-    slowT: 0, slowK: 1, freezeT: 0, fl: -1, t: w.rng() * 6, hideT: kind === "ghost" ? 2 + w.rng() * 2 : 0, hidden: false, revealT: 0 };
+    slowT: 0, slowK: 1, freezeT: 0, fl: -1, lane: M.fly || kind === "boss" ? 0 : ((w.nextId * 0.618) % 1 - 0.5) * 2, t: w.rng() * 6, hideT: kind === "ghost" ? 2 + w.rng() * 2 : 0, hidden: false, revealT: 0 };
   posOf(e);
   w.monsters.push(e);
   w.dexSeen = w.dexSeen || {}; if (!w.dexSeen[kind]) { w.dexSeen[kind] = true; emit(w, "meet", { kind }); }
   return e;
 }
 const PT = {};
-function posOf(e) { L.pathPoint(e.path, e.s, PT); e.x = PT.x; e.y = PT.y; if (Math.abs(PT.dx) > 0.2) e.face = PT.dx < 0 ? -1 : 1; }
+// lane: 길 가운데서 좌우로 조금씩 비켜 걷는다(포털·모서리에서 한 덩어리로 겹쳐 보이지 않게, 11-29 검수)
+const LANE = 11;
+function posOf(e) { L.pathPoint(e.path, e.s, PT); const o = (e.lane || 0) * LANE; e.x = PT.x - PT.dy * o; e.y = PT.y + PT.dx * o; if (Math.abs(PT.dx) > 0.2) e.face = PT.dx < 0 ? -1 : 1; }
 export const progress = e => e.s / e.path.len;
 const targetable = (e, air) => e.hp > 0 && !e.gone && (air || !L.MONSTERS[e.kind].fly) && !(e.hidden && e.revealT <= 0);
 
@@ -297,8 +299,9 @@ function spawnOwl(w) {
   emit(w, "owl");
 }
 export function owlPos(o) {
-  const k = o.t / o.life, span = L.MAP_W + 100;
-  return { x: o.dir > 0 ? -50 + span * k : L.MAP_W + 50 - span * k, y: o.y + Math.sin(o.t * 2.2) * 10 };
+  // 화면 안쪽(가장자리 70)만 난다 — 끝에서 반쯤 잘려 보이지 않게(11-29 검수)
+  const k = o.t / o.life, span = L.MAP_W - 140;
+  return { x: o.dir > 0 ? 70 + span * k : L.MAP_W - 70 - span * k, y: o.y + Math.sin(o.t * 2.2) * 10 };
 }
 export function tapOwl(w, x, y) {
   if (!w.owl || w.pending || w.over) return false;
@@ -360,6 +363,8 @@ export function stepWorld(w, dt) {
     w.waveT += dt;
     while (w.queue.length && w.queue[0].at <= w.waveT) {
       const q = w.queue[0];
+      // 포털 바로 앞이 붐비면 0.2초 미룬다(같이 나와 겹치지 않게). 나는 것·대장은 그대로
+      if (!L.MONSTERS[q.kind].fly && q.kind !== "boss" && w.monsters.some(m => !L.MONSTERS[m.kind].fly && m.s < 30)) { q.at = w.waveT + 0.2; w.queue.sort((a, b) => a.at - b.at); break; }
       if (!spawnMonster(w, q.kind)) { q.at = w.waveT + 0.5; w.queue.sort((a, b) => a.at - b.at); break; }
       w.queue.shift();
     }

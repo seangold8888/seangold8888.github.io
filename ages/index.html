@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Time Defenders · PLAYGROUND</title>
 <link rel="preload" href="../sanguo/fonts/pretendard/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=11">
 <script src="../assets/study/play-timer.js?v=4"></script>
 <script src="../assets/touch-guard.js?v=1"></script>
 <script src="../math/curriculum.js?v=21"></script>
@@ -22,7 +22,7 @@
 
 <header class="hud" id="hud" hidden>
   <a class="back" href="../game/" aria-label="Back to PLAYGROUND">←</a>
-  <div class="chip" aria-label="History books left"><i class="ic ic-cake"></i><b id="cake">10</b></div>
+  <div class="chip" aria-label="History books left"><i class="ic ic-cake"></i><b id="cake">10</b><i class="lstars" id="lstars">★★★</i></div>
   <div class="chip" aria-label="Gems"><i class="ic ic-gem"></i><b id="gems">120</b></div>
   <div class="chip" id="wave">Wave 1/8</div>
 </header>
@@ -39,7 +39,7 @@
 <!-- 처음 화면: 뒤에서 게임이 저절로 돌아가고(소리·문제·저장 없음), 창은 아래에 작게. 고른 아이·길은 기억해 두어 출발! 한 번이면 시작 -->
 <section class="panel startp" id="start">
   <h1>Time Defenders</h1>
-  <p class="lead">Stop the time goblins and save the history books!</p>
+  <div class="eragoal" id="eraGoalWrap" role="group"><div class="eras" id="eras"></div><p class="lead egoal" id="eraGoal">Stop the time goblins and save the history books!</p></div>
   <div class="pilots" id="pilots" role="group" aria-label="Who is playing?"></div>
   <div class="mchips">
     <button class="mchip" id="mapChip" type="button" aria-expanded="false" aria-controls="mapDrawer"></button>
@@ -108,6 +108,6 @@
   <a class="home" href="../game/">← PLAYGROUND</a>
 </section>
 
-<script type="module" src="src/main.js?v=13"></script>
+<script type="module" src="src/main.js?v=16"></script>
 </body>
 </html>
