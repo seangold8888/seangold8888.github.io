@@ -2584,10 +2584,135 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.restore();
   };
 
-  UI.drawShip = function (ctx, x, y, scale, time) {
+  // ---- 배 꾸미기(2026-12-01): 황금 조개로 산 장식. 저장 키 ody_ship ---------
+  // { owned: [id...], on: { sail, flag, head, trim, trail } }. 아무것도 안 달면 예전 배와 똑같다.
+  UI.SHIP_ITEMS = [
+    { id: 'sailWave', slot: 'sail', name: '물결 돛', price: 1 },
+    { id: 'flagStar', slot: 'flag', name: '별 깃발', price: 1 },
+    { id: 'headDolphin', slot: 'head', name: '돌고래 뱃머리', price: 2 },
+    { id: 'trimGold', slot: 'trim', name: '금테 배', price: 2 },
+    { id: 'flagOwl', slot: 'flag', name: '부엉이 깃발', price: 2 },
+    { id: 'sailStars', slot: 'sail', name: '밤하늘 돛', price: 3 },
+    { id: 'headOwl', slot: 'head', name: '부엉이 뱃머리', price: 3 },
+    { id: 'trailSparkle', slot: 'trail', name: '반짝 물결', price: 4 },
+    { id: 'sailRainbow', slot: 'sail', name: '무지개 돛', price: 4 },
+    { id: 'headStar', slot: 'head', name: '황금별 뱃머리', price: 5 },
+    { id: 'trailRainbow', slot: 'trail', name: '무지개 물결', price: 6 }
+  ];
+  UI.SHIP_SLOTS = ['sail', 'flag', 'head', 'trim', 'trail'];
+  let shipState = null;
+  UI.loadShip = function () {
+    const clean = { owned: [], on: {} };
+    try {
+      const raw = JSON.parse(localStorage.getItem('ody_ship') || '{}') || {};
+      const ids = UI.SHIP_ITEMS.map(i => i.id);
+      if (Array.isArray(raw.owned)) clean.owned = raw.owned.filter(id => ids.includes(id));
+      if (raw.on && typeof raw.on === 'object') {
+        for (const slot of UI.SHIP_SLOTS) {
+          const id = raw.on[slot];
+          const item = UI.SHIP_ITEMS.find(i => i.id === id);
+          if (item && item.slot === slot && clean.owned.includes(id)) clean.on[slot] = id;
+        }
+      }
+    } catch (_) {}
+    shipState = clean;
+    return { owned: clean.owned.slice(), on: Object.assign({}, clean.on) };
+  };
+  UI.saveShip = function (state) {
+    shipState = { owned: state.owned.slice(), on: Object.assign({}, state.on) };
+    try { localStorage.setItem('ody_ship', JSON.stringify(shipState)); } catch (_) {}
+  };
+  UI.shipLook = function () { if (!shipState) UI.loadShip(); return shipState.on; };
+  const SAILS = {
+    none: { base: '#fff5d8', band: '#e96f72' },
+    sailWave: { base: '#e8fbff', band: '#45afc4' },
+    sailStars: { base: '#3e3d86', band: '#6e69cc' },
+    sailRainbow: { base: '#fffaf0', band: '#ff8a7a' }
+  };
+  UI.shipSail = function (look) { return SAILS[(look && look.sail) || 'none'] || SAILS.none; };
+
+  // 뱃머리 장식. 원점 = 뱃머리 끝, 오른쪽이 앞.
+  UI.drawFigurehead = function (ctx, kind, x, y, s, time) {
+    if (!kind) return;
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    const t = time || 0;
+    if (kind === 'headDolphin') {
+      ctx.rotate(-0.25 + Math.sin(t * 3) * 0.05);
+      const g = ctx.createLinearGradient(0, -22, 0, 10);
+      g.addColorStop(0, '#8fe3f0'); g.addColorStop(1, '#3d96b5');
+      ctx.fillStyle = g; ctx.strokeStyle = '#342442'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(-6, 6); ctx.quadraticCurveTo(-4, -22, 20, -20);
+      ctx.quadraticCurveTo(32, -18, 36, -10); ctx.lineTo(26, -9); ctx.quadraticCurveTo(14, -4, 10, 8); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(10, -19); ctx.lineTo(6, -31); ctx.lineTo(18, -21); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e8fbff'; ctx.beginPath(); ctx.ellipse(18, -10, 8, 3.5, -0.2, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#342442'; ctx.beginPath(); ctx.arc(24, -15, 2.2, 0, TAU); ctx.fill();
+    } else if (kind === 'headOwl') {
+      UI.drawOwl(ctx, 12, -16, 0.42, t * 0.4, true);
+    } else if (kind === 'headStar') {
+      ctx.globalAlpha = 0.45 + Math.sin(t * 4) * 0.15;
+      const glow = ctx.createRadialGradient(14, -16, 2, 14, -16, 34);
+      glow.addColorStop(0, '#fff3a0'); glow.addColorStop(1, 'rgba(255,243,160,0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(14, -16, 34, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#8d5b35'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(10, -8); ctx.stroke();
+      UI.drawStar(ctx, 14, -16, 16, Math.sin(t * 2) * 0.2, '#ffd85c');
+    }
+    ctx.restore();
+  };
+  // 배 뒤 물결 자국. 원점 = 배꼬리 물 높이, 왼쪽으로 흐른다.
+  UI.drawShipTrail = function (ctx, kind, x, y, s, time) {
+    if (!kind) return;
+    const t = time || 0;
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    if (kind === 'trailSparkle') {
+      for (let i = 0; i < 6; i++) {
+        const k = ((t * 0.9 + i / 6) % 1);
+        ctx.globalAlpha = (1 - k) * 0.95;
+        UI.drawStar(ctx, -k * 120, Math.sin(k * 9 + i) * 10, 9 * (1 - k * 0.5), t + i, i % 2 ? '#fff3a0' : '#bff6ff');
+      }
+    } else if (kind === 'trailRainbow') {
+      const cols = ['#ff8a7a', '#ffd85c', '#8ee4a6', '#8fc4ff'];
+      ctx.lineCap = 'round';
+      cols.forEach((c, i) => {
+        ctx.strokeStyle = c; ctx.lineWidth = 6; ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        for (let k = 0; k <= 12; k++) {
+          const px = -k * 11, py = -12 + i * 7 + Math.sin(t * 5 - k * 0.6) * 3;
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+      UI.drawStar(ctx, -130 + Math.sin(t * 2) * 4, 0, 8, t, '#fff3a0');
+    }
+    ctx.restore();
+  };
+  function drawSailPattern(ctx, kind, time) {
+    if (kind === 'sailWave') {
+      ctx.strokeStyle = '#45afc4'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      for (const yy of [-80, -30]) { ctx.beginPath(); ctx.arc(20, yy, 9, 0.2, Math.PI - 0.2); ctx.stroke(); }
+    } else if (kind === 'sailStars') {
+      UI.drawStar(ctx, 22, -78, 7, (time || 0) * 0.5, '#ffe16d');
+      UI.drawStar(ctx, 36, -30, 6, 1 + (time || 0) * 0.4, '#ffe16d');
+      ctx.fillStyle = '#fff3c0'; ctx.beginPath(); ctx.arc(14, -56, 2, 0, TAU); ctx.arc(46, -60, 1.6, 0, TAU); ctx.fill();
+    } else if (kind === 'sailRainbow') {
+      const cols = ['#ffd85c', '#8ee4a6', '#8fc4ff', '#c9a6ff'];
+      cols.forEach((c, i) => {
+        ctx.fillStyle = c;
+        ctx.beginPath(); ctx.moveTo(6, -92 + i * 18); ctx.quadraticCurveTo(70 - i * 6, -76 + i * 16, 8, -78 + i * 18);
+        ctx.lineTo(8, -70 + i * 18); ctx.quadraticCurveTo(62 - i * 6, -66 + i * 16, 8, -86 + i * 18); ctx.closePath(); ctx.fill();
+      });
+    }
+  }
+
+  UI.drawShip = function (ctx, x, y, scale, time, lookOverride) {
+    const look = lookOverride || UI.shipLook();
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
+    if (look.trail) UI.drawShipTrail(ctx, look.trail, -98, 22, 1, time);
     ctx.rotate(Math.sin((time || 0) * 1.8) * 0.025);
     // 물결과 뱃머리 물보라
     ctx.strokeStyle = 'rgba(255,255,255,0.68)';
@@ -2615,6 +2740,14 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.quadraticCurveTo(48, 11, -95, 0);
     ctx.closePath();
     ctx.fill(); ctx.stroke();
+    if (look.trim === 'trimGold') {
+      ctx.strokeStyle = '#ffd85c'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(-88, 5); ctx.quadraticCurveTo(-60, 33, -12, 35); ctx.quadraticCurveTo(50, 36, 88, 3); ctx.stroke();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-90, 2); ctx.quadraticCurveTo(-61, 36, -12, 38.5); ctx.quadraticCurveTo(52, 39.5, 91, 1); ctx.stroke();
+      ctx.fillStyle = '#fff3a0';
+      for (const px of [-60, -20, 20, 60]) { ctx.beginPath(); ctx.arc(px, 33 - Math.abs(px) * 0.07, 2.4, 0, TAU); ctx.fill(); }
+    }
     // 방패
     for (let i = -2; i <= 2; i++) {
       ctx.fillStyle = i % 2 ? '#7cc9c1' : '#f4bd4f';
@@ -2625,7 +2758,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     // 돛대와 돛
     ctx.fillStyle = '#64422f';
     ctx.fillRect(-2.5, -105, 5, 108);
-    ctx.fillStyle = '#fff5d8';
+    const sail = UI.shipSail(look);
+    ctx.fillStyle = sail.base;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -2633,17 +2767,33 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.quadraticCurveTo(83, -72, 8, -18);
     ctx.closePath();
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#e96f72';
-    ctx.beginPath();
-    ctx.moveTo(11, -83); ctx.quadraticCurveTo(60, -67, 12, -48);
-    ctx.lineTo(9, -36); ctx.quadraticCurveTo(55, -51, 10, -65);
-    ctx.closePath(); ctx.fill();
+    if (look.sail === 'sailRainbow' || look.sail === 'sailWave' || look.sail === 'sailStars') {
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(3, -99); ctx.quadraticCurveTo(83, -72, 8, -18); ctx.closePath(); ctx.clip();
+      drawSailPattern(ctx, look.sail, time);
+      ctx.restore();
+      ctx.strokeStyle = INK; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(3, -99); ctx.quadraticCurveTo(83, -72, 8, -18); ctx.closePath(); ctx.stroke();
+    } else {
+      ctx.fillStyle = sail.band;
+      ctx.beginPath();
+      ctx.moveTo(11, -83); ctx.quadraticCurveTo(60, -67, 12, -48);
+      ctx.lineTo(9, -36); ctx.quadraticCurveTo(55, -51, 10, -65);
+      ctx.closePath(); ctx.fill();
+    }
     // 깃발
-    ctx.fillStyle = '#e96f72';
+    const flagWave = Math.sin((time || 0) * 6) * 3;
+    ctx.fillStyle = look.flag === 'flagStar' ? '#ffd85c' : look.flag === 'flagOwl' ? '#8fa7e6' : '#e96f72';
     ctx.beginPath();
-    ctx.moveTo(-1, -104); ctx.lineTo(-38, -96 + Math.sin((time || 0) * 6) * 3);
+    ctx.moveTo(-1, -104); ctx.lineTo(-38, -96 + flagWave);
     ctx.lineTo(-2, -84); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+    if (look.flag === 'flagStar') UI.drawStar(ctx, -14, -95 + flagWave * 0.4, 5, 0, '#fff7d0');
+    else if (look.flag === 'flagOwl') {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-17, -95 + flagWave * 0.4, 3.2, 0, TAU); ctx.arc(-9, -95 + flagWave * 0.3, 3.2, 0, TAU); ctx.fill();
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-16, -95 + flagWave * 0.4, 1.4, 0, TAU); ctx.arc(-8, -95 + flagWave * 0.3, 1.4, 0, TAU); ctx.fill();
+    }
+    if (look.head) UI.drawFigurehead(ctx, look.head, 94, -2, 1, time);
     ctx.restore();
   };
 
@@ -2924,7 +3074,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     let burstA = false;
     let burstB = false;
     let done = false;
-    const gemFx = [false, false, false, false];
+    const gemFx = [false, false, false, false, false];
     const W = ODY.E.W, H = ODY.E.H;
     const clearTitle = options.title || '동굴 탈출 성공!';
     const rewardText = options.rewardText || '지혜의 별을 찾았어요!';
@@ -2982,6 +3132,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
               ODY.Feel.confetti(gx, 120, 18);
               ODY.Feel.addShake(4);
             }
+          }
+          if (!gemFx[4] && time > 1.5 && tr.earned > 0) {
+            gemFx[4] = true; ODY.Snd.pickup(3); ODY.Feel.sparkle(W * 0.5 + 170, 146, '#ffe27a', 16);
           }
           if (!gemFx[3] && time > 1.7 && (tr.dailyWon || tr.sticker)) {
             gemFx[3] = true; ODY.Snd.clear(); ODY.Feel.confetti(W * 0.5, 220, 40);
@@ -3047,6 +3200,18 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
               ctx.strokeStyle = INK; ctx.lineWidth = 2; UI.rr(ctx, -27, -12, 54, 22, 10); ctx.stroke();
               ctx.fillStyle = '#fff'; ctx.font = '900 13px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
               ctx.fillText('새 보물!', 0, 4); ctx.restore();
+            }
+          }
+          if (tr.earned > 0) {
+            const sp = ODY.Feel.ease.outBack(ODY.Feel.clamp01((time - 1.45) / 0.45));
+            if (sp > 0) {
+              ctx.save(); ctx.translate(W * 0.5 + 178, 146); ctx.scale(sp, sp);
+              ctx.fillStyle = 'rgba(28,18,49,0.62)'; UI.rr(ctx, -40, -22, 92, 44, 22); ctx.fill();
+              ctx.strokeStyle = '#ffd85c'; ctx.lineWidth = 2.5; UI.rr(ctx, -40, -22, 92, 44, 22); ctx.stroke();
+              ODY.Treasure.drawShell(ctx, -16, 0, 14, time);
+              ctx.fillStyle = '#ffe47f'; ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+              ctx.fillText('+' + tr.earned, 4, 8);
+              ctx.restore();
             }
           }
           ctx.save();
@@ -12601,18 +12766,30 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       g.addColorStop(0, 'rgba(255,238,125,0.32)'); g.addColorStop(1, 'rgba(255,238,125,0)');
       ctx.fillStyle = g; ctx.fillRect(-80, -80, 160, 160);
     }
+    // 배 꾸미기 장식(물결 자국·돛 색·금테·뱃머리)도 이 작은 배에 같이 단다.
+    const look = ODY.UI.shipLook ? ODY.UI.shipLook() : {};
+    if (look.trail) ODY.UI.drawShipTrail(ctx, look.trail, -58, 22, 0.6, time);
     // 선체
     ctx.fillStyle = '#7b4c69'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(-55, 11); ctx.quadraticCurveTo(-31, 41, 32, 36);
     ctx.quadraticCurveTo(51, 32, 59, 8); ctx.lineTo(-55, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#e9a272'; rounded(ctx, -45, 7, 87, 13, 6); ctx.fill();
+    ctx.fillStyle = look.trim === 'trimGold' ? '#ffd85c' : '#e9a272'; rounded(ctx, -45, 7, 87, 13, 6); ctx.fill();
+    if (look.trim === 'trimGold') { ctx.strokeStyle = INK; ctx.lineWidth = 1.5; rounded(ctx, -45, 7, 87, 13, 6); ctx.stroke(); }
     // 돛대와 푸른 돛
     ctx.strokeStyle = '#584158'; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.moveTo(-2, 10); ctx.lineTo(-2, -57); ctx.stroke();
-    ctx.fillStyle = '#f2df9b'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+    const sailLook = look.sail ? ODY.UI.shipSail(look) : null;
+    ctx.fillStyle = sailLook ? sailLook.base : '#f2df9b'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(1, -51); ctx.quadraticCurveTo(40, -38, 44, -2);
     ctx.quadraticCurveTo(21, -12, 1, -7); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#7fcfd1'; ctx.beginPath(); ctx.arc(20, -25, 7, 0, TAU); ctx.fill();
+    if (look.sail === 'sailRainbow') {
+      ['#ffd85c', '#8ee4a6', '#8fc4ff'].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(14 + i * 9, -32 + i * 7, 5, 0, TAU); ctx.fill(); });
+    } else if (look.sail === 'sailStars') {
+      ODY.UI.drawStar(ctx, 20, -25, 7, time * 0.5, '#ffe16d');
+    } else {
+      ctx.fillStyle = sailLook ? sailLook.band : '#7fcfd1'; ctx.beginPath(); ctx.arc(20, -25, 7, 0, TAU); ctx.fill();
+    }
+    if (look.head) ODY.UI.drawFigurehead(ctx, look.head, 58, 6, 0.62, time);
     // 오디세우스 — 숨 쉬며 통통 움직이는 둥근 실루엣
     const breathe = Math.sin(time * 2.2) * 1.5;
     ctx.fillStyle = '#f4bc83'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
@@ -16799,15 +16976,19 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const totalBefore = treasureTotal(previous);
     const daily = loadDaily();
     const dailyWon = !hard && dailyStage(previous) === id && daily.done !== todayKey();
-    if (dailyWon) { daily.done = todayKey(); daily.shells++; storeDaily(daily); }
     const progress = applyStageResult(previous, id, smallStars, Object.assign({}, opts, { treasures: run }));
     storeProgress(progress);
+    // 황금 조개: 새로 찾은 보물 하나마다 1개 + 오늘의 섬 1개. 배 꾸미기에 쓴다.
+    const newFound = hard ? 0 : countBits((progress.stages[id].treasures || 0) & ~before);
+    const earned = newFound + (dailyWon ? 1 : 0);
+    if (dailyWon) daily.done = todayKey();
+    if (earned > 0) { daily.shells += earned; storeDaily(daily); }
     const totalAfter = treasureTotal(progress);
     const newSticker = ODY.Kids ? ODY.Kids.ORDER.find(k => totalBefore < STICKER_AT[k] && totalAfter >= STICKER_AT[k]) : null;
     const treasure = hard ? null : {
       id, run, before, after: progress.stages[id].treasures, total: totalAfter,
       goals: [0, 1, 2].map(i => treasureGoalText(id, i)),
-      dailyWon, shells: daily.shells,
+      dailyWon, shells: daily.shells, earned,
       sticker: newSticker ? ODY.Kids.KIDS[newSticker].name : null, stickerId: newSticker || null
     };
     return { progress, firstClear, firstHardClear, treasure };
@@ -17511,6 +17692,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       x: 92, y: 42, w: 150, h: 50, label: '보물 앨범', size: 19, color: '#ffd86a',
       onTap() { if (done) return; done = true; showAlbum(() => showJourneyMap(lastStage)); }
     }));
+    actions.push({ label: '배 꾸미기', color: '#8fd6e6', run: () => showShipyard(() => showJourneyMap(lastStage)) });
+    buttons.push(new ODY.UI.Button({
+      x: 92, y: 142, w: 150, h: 46, label: '배 꾸미기', size: 18, color: '#8fd6e6',
+      onTap() { if (done) return; done = true; showShipyard(() => showJourneyMap(lastStage)); }
+    }));
     const openIds = getUnlockedStageIds(mapProgress);
     const todayId = dailyStage(mapProgress);
     const dailyInfo = loadDaily();
@@ -17742,6 +17928,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       x: 620, y: 470, w: 200, h: 60, label: '이 섬 가기', size: 23, color: '#7ed9aa',
       onTap() { if (done || sel < 0) return; done = true; runStage(STAGE_IDS[sel]); }
     });
+    const yard = new ODY.UI.Button({
+      x: 790, y: 44, w: 170, h: 46, label: '배 꾸미기', size: 19, color: '#8fd6e6',
+      onTap() { if (done) return; done = true; showShipyard(() => showAlbum(onBack)); }
+    });
     const mute = ODY.UI.makeMuteBtn();
     function select(i) {
       if (i === sel) return;
@@ -17808,7 +17998,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       enter() { ODY.Snd.startBgm('map', { intensity: 0.25, fade: 0.8 }); },
       exit() { ODY.Snd.stopBgm(); },
       update(dt, dtReal) {
-        time += dtReal; back.update(dtReal); go.update(dtReal); mute.update(dtReal);
+        time += dtReal; back.update(dtReal); go.update(dtReal); yard.update(dtReal); mute.update(dtReal);
         ODY.UI.handleMuteKey(mute);
         const opens = STAGE_IDS.map((id, i) => i).filter(i => openIds.includes(STAGE_IDS[i]));
         if (ODY.E.input.buffered('left', 0.16) || ODY.E.input.buffered('up', 0.16)) {
@@ -17828,6 +18018,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       pointer(type, x, y) {
         if (mute.pointer(type, x, y)) return;
         if (back.pointer(type, x, y)) return;
+        if (yard.pointer(type, x, y)) return;
         if (sel >= 0 && go.pointer(type, x, y)) return;
         if (type !== 'down') return;
         cards.forEach((c, i) => {
@@ -17882,6 +18073,181 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.fillStyle = '#fff8e2'; ctx.font = '900 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
         ctx.fillText('선원 스티커', 30, 400);
         ODY.Kids.ORDER.forEach((id, k) => drawSticker(ctx, id, k));
+        back.draw(ctx, sel < 0);
+        yard.draw(ctx, false);
+        mute.draw(ctx); ODY.Feel.drawParticles(ctx);
+      }
+    });
+  }
+
+  // ---- 배 꾸미기: 황금 조개로 돛·깃발·뱃머리·금테·물결 자국을 산다 ---------
+  // 사기 전에 왼쪽 큰 배로 미리 보고, 산 것은 언제든 달고 뗄 수 있다.
+  function showShipyard(onBack) {
+    let time = 0, done = false, sel = -1, msgFlash = 0;
+    const W = ODY.E.W, H = ODY.E.H;
+    const ITEMS = ODY.UI.SHIP_ITEMS;
+    const ship = ODY.UI.loadShip();
+    const daily = loadDaily();
+    const tiles = ITEMS.map((item, i) => ({ item, x: 543 + (i % 4) * 112, y: 134 + Math.floor(i / 4) * 102 }));
+    const action = new ODY.UI.Button({
+      x: 640, y: 482, w: 270, h: 62, label: '', size: 22, color: '#ffd86a',
+      onTap() { doAction(); }
+    });
+    const back = new ODY.UI.Button({
+      x: 868, y: 482, w: 150, h: 58, label: '돌아가기', size: 21, color: '#ffad61',
+      onTap() { if (done) return; done = true; onBack(); }
+    });
+    const mute = ODY.UI.makeMuteBtn();
+    const owned = id => ship.owned.includes(id);
+    const worn = item => ship.on[item.slot] === item.id;
+    function previewLook() {
+      const look = Object.assign({}, ship.on);
+      if (sel >= 0) { const it = ITEMS[sel]; if (!worn(it)) look[it.slot] = it.id; }
+      return look;
+    }
+    function state() {
+      if (sel < 0) return { label: '물건을 골라요', color: '#c9c0dc', locked: true, msg: '물건을 누르면 왼쪽 배에서 미리 봐요.' };
+      const it = ITEMS[sel];
+      if (owned(it.id)) return worn(it) ? { label: '떼기', color: '#c9b3ff', msg: it.name + '을(를) 달고 있어요.' }
+        : { label: '달기', color: '#7ed9aa', msg: it.name + ' · 이미 가진 장식이에요.' };
+      if (daily.shells >= it.price) return { label: '조개 ' + it.price + '개로 사기', color: '#ffd86a', msg: it.name + ' · 미리 보는 중이에요.' };
+      return { label: '조개 ' + (it.price - daily.shells) + '개 더!', color: '#c9c0dc', locked: true,
+        msg: '조개 ' + (it.price - daily.shells) + '개 더 모으면 살 수 있어요.' };
+    }
+    function refresh() { const st = state(); action.label = st.label; action.color = st.color; action.locked = !!st.locked; }
+    function select(i) {
+      if (i === sel) return;
+      sel = i; ODY.Snd.click(); refresh();
+      const it = ITEMS[i];
+      ODY.Feel.ring(tiles[i].x, tiles[i].y, '#fff2b1', 30, 0.25);
+      announce(it.name + '. 조개 ' + it.price + '개. ' + state().msg);
+    }
+    function doAction() {
+      if (done || sel < 0) { ODY.Snd.thud(); return; }
+      const it = ITEMS[sel];
+      if (owned(it.id)) {
+        if (worn(it)) { delete ship.on[it.slot]; announce(it.name + '을(를) 뗐어요.'); }
+        else { ship.on[it.slot] = it.id; announce(it.name + '을(를) 달았어요.'); ODY.Feel.sparkle(240, 250, '#ffe27a', 16); }
+        ODY.UI.saveShip(ship); refresh(); return;
+      }
+      if (daily.shells < it.price) {
+        ODY.Snd.thud(); msgFlash = 0.6; ODY.Feel.addShake(3);
+        announce('조개 ' + (it.price - daily.shells) + '개 더 모으면 살 수 있어요. 오늘의 섬과 새 보물로 모아요.');
+        return;
+      }
+      // 조개는 ody_daily 의 shells 에서 쓴다(오늘의 섬 기록 done 은 그대로).
+      const fresh = loadDaily();
+      fresh.shells = Math.max(0, fresh.shells - it.price); storeDaily(fresh); daily.shells = fresh.shells;
+      ship.owned.push(it.id); ship.on[it.slot] = it.id; ODY.UI.saveShip(ship);
+      ODY.Snd.clear(); ODY.Feel.flash('#fff3b5', 0.2);
+      ODY.Feel.confetti(240, 200, 46); ODY.Feel.sparkle(240, 260, '#ffe27a', 30); ODY.Feel.addShake(5);
+      announce(it.name + '을(를) 샀어요! 배에 달았어요. 남은 조개 ' + daily.shells + '개.');
+      refresh();
+    }
+    function drawTile(ctx, t, i) {
+      const it = t.item, have = owned(it.id), on = worn(it), can = daily.shells >= it.price;
+      ctx.save();
+      if (sel === i) { ctx.translate(t.x, t.y); ctx.scale(1.07, 1.07); ctx.translate(-t.x, -t.y); }
+      if (sel === i) { ctx.fillStyle = 'rgba(255,226,122,0.55)'; ODY.UI.rr(ctx, t.x - 56, t.y - 52, 112, 104, 18); ctx.fill(); }
+      ODY.UI.panel(ctx, t.x - 50, t.y - 46, 100, 92, 15, on ? '#fff3c2' : have ? '#fff8e8' : can ? '#f6efe0' : '#ddd5e6');
+      ctx.save();
+      ODY.UI.rr(ctx, t.x - 46, t.y - 42, 92, 58, 11); ctx.clip();
+      const bg = ctx.createLinearGradient(0, t.y - 42, 0, t.y + 16);
+      bg.addColorStop(0, '#b7a9e6'); bg.addColorStop(1, '#ffd9b0');
+      ctx.fillStyle = bg; ctx.fillRect(t.x - 46, t.y - 42, 92, 58);
+      if (it.slot === 'head') ODY.UI.drawFigurehead(ctx, it.id, t.x - 16, t.y + 4, 1.15, time);
+      else { const lk = {}; lk[it.slot] = it.id; ODY.UI.drawShip(ctx, t.x + (it.slot === 'trail' ? 14 : 2), t.y + 2, 0.3, time, lk); }
+      ctx.restore();
+      ctx.fillStyle = '#342442'; ctx.font = '900 12px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(it.name, t.x, t.y + 30);
+      if (on) { ctx.fillStyle = '#3f9c63'; ctx.font = '900 12px "Malgun Gothic", sans-serif'; ctx.fillText('✓ 달았어요', t.x, t.y + 43); }
+      else if (have) { ctx.fillStyle = '#7a5cc4'; ctx.font = '900 12px "Malgun Gothic", sans-serif'; ctx.fillText('가졌어요', t.x, t.y + 43); }
+      else {
+        ODY.Treasure.drawShell(ctx, t.x - 12, t.y + 39, 6.5, time);
+        ctx.fillStyle = can ? '#a0601e' : '#7d7290'; ctx.font = '900 13px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText(String(it.price), t.x - 2, t.y + 44);
+      }
+      ctx.restore();
+    }
+    refresh();
+    setCanvasLabel('배 꾸미기. 황금 조개로 배 장식을 사고 달아요.');
+    announce('배 꾸미기예요. 황금 조개 ' + daily.shells + '개. 물건을 누르면 미리 볼 수 있어요.');
+    ODY.E.setScene({
+      enter() { ODY.Snd.startBgm('map', { intensity: 0.25, fade: 0.8 }); },
+      exit() { ODY.Snd.stopBgm(); },
+      update(dt, dtReal) {
+        time += dtReal; msgFlash = Math.max(0, msgFlash - dtReal);
+        action.update(dtReal); back.update(dtReal); mute.update(dtReal);
+        ODY.UI.handleMuteKey(mute);
+        if (ODY.E.input.buffered('left', 0.16) || ODY.E.input.buffered('up', 0.16)) {
+          ODY.E.input.consume('left'); ODY.E.input.consume('up'); ODY.E.input.consume('jump');
+          select(sel <= 0 ? ITEMS.length - 1 : sel - 1);
+        }
+        if (ODY.E.input.buffered('right', 0.16) || ODY.E.input.buffered('down', 0.16)) {
+          ODY.E.input.consume('right'); ODY.E.input.consume('down');
+          select((sel + 1) % ITEMS.length);
+        }
+        if (time > 0.45 && (ODY.E.input.buffered('jump', 0.16) || ODY.E.input.buffered('ok', 0.16))) {
+          ODY.E.input.consume('jump'); ODY.E.input.consume('ok');
+          if (sel >= 0) action.activate(); else back.activate();
+        }
+        if (ODY.E.input.buffered('pause', 0.16)) { ODY.E.input.consume('pause'); back.activate(); }
+      },
+      pointer(type, x, y) {
+        if (mute.pointer(type, x, y)) return;
+        if (back.pointer(type, x, y)) return;
+        if (action.pointer(type, x, y)) return;
+        if (type !== 'down') return;
+        tiles.forEach((t, i) => { if (Math.abs(x - t.x) <= 52 && Math.abs(y - t.y) <= 48) select(i); });
+      },
+      draw(ctx) {
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, '#6f659f'); sky.addColorStop(0.6, '#e8a8a5'); sky.addColorStop(1, '#ffd8a5');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+        // 미리보기 창: 노을 바다 위의 큰 배
+        ctx.save();
+        ODY.UI.panel(ctx, 18, 76, 452, 352, 24, '#fff8e8');
+        ODY.UI.rr(ctx, 30, 88, 428, 300, 18); ctx.clip();
+        const pv = ctx.createLinearGradient(0, 88, 0, 388);
+        pv.addColorStop(0, '#8575b6'); pv.addColorStop(0.55, '#f6b4a6'); pv.addColorStop(1, '#ffd7a5');
+        ctx.fillStyle = pv; ctx.fillRect(30, 88, 428, 300);
+        ctx.fillStyle = 'rgba(255,240,180,0.85)'; ctx.beginPath(); ctx.arc(380, 160, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#61a9c6'; ctx.beginPath(); ctx.moveTo(30, 300);
+        for (let x = 30; x <= 480; x += 20) ctx.lineTo(x, 304 + Math.sin(x * 0.03 + time * 1.4) * 6);
+        ctx.lineTo(480, 400); ctx.lineTo(30, 400); ctx.closePath(); ctx.fill();
+        ODY.UI.drawShip(ctx, 262, 290 + Math.sin(time * 1.7) * 4, 1.2, time, previewLook());
+        ctx.fillStyle = '#4b8fb7'; ctx.beginPath(); ctx.moveTo(30, 338);
+        for (let x = 30; x <= 480; x += 20) ctx.lineTo(x, 342 + Math.sin(x * 0.035 + time * 1.9 + 2) * 5);
+        ctx.lineTo(480, 400); ctx.lineTo(30, 400); ctx.closePath(); ctx.fill();
+        if (sel >= 0 && !owned(ITEMS[sel].id)) {
+          ctx.fillStyle = 'rgba(28,18,49,0.62)'; ODY.UI.rr(ctx, 42, 100, 110, 30, 15); ctx.fill();
+          ctx.fillStyle = '#fff7dd'; ctx.font = '900 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('미리 보기', 97, 121);
+        }
+        ctx.restore();
+        // 안내 한 줄
+        const st = state();
+        ctx.save();
+        ctx.textAlign = 'center'; ctx.font = '900 17px "Malgun Gothic", sans-serif';
+        ctx.fillStyle = msgFlash > 0 ? '#ff6f7d' : '#342442';
+        const shake = msgFlash > 0 ? Math.sin(time * 60) * 3 : 0;
+        ctx.fillText(st.msg, 244 + shake, 412);
+        ctx.restore();
+        // 제목과 조개 지갑
+        const pop = ODY.Feel.ease.outBack(ODY.Feel.clamp01(time / 0.45));
+        ctx.save(); ctx.translate(W * 0.5 + 60, 44); ctx.scale(pop, pop);
+        ctx.textAlign = 'center'; ctx.font = '900 32px "Malgun Gothic", sans-serif';
+        ctx.lineJoin = 'round'; ctx.lineWidth = 8; ctx.strokeStyle = '#342442';
+        ctx.strokeText('배 꾸미기', 0, 11); ctx.fillStyle = '#ffe47f'; ctx.fillText('배 꾸미기', 0, 11);
+        ctx.restore();
+        ctx.fillStyle = 'rgba(28,18,49,0.6)'; ODY.UI.rr(ctx, 22, 20, 170, 44, 22); ctx.fill();
+        ODY.Treasure.drawShell(ctx, 48, 42, 14, time);
+        ctx.fillStyle = '#fff7dd'; ctx.font = '900 19px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('조개 ' + daily.shells + '개', 70, 49);
+        tiles.forEach((t, i) => drawTile(ctx, t, i));
+        ctx.fillStyle = '#342442'; ctx.font = '800 13px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('조개 모으기: 오늘의 섬 +1 · 새 보물마다 +1', 30, 470);
+        action.draw(ctx, sel >= 0 && !action.locked);
         back.draw(ctx, sel < 0);
         mute.draw(ctx); ODY.Feel.drawParticles(ctx);
       }
