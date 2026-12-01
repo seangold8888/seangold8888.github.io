@@ -12,6 +12,11 @@ const canvas = $("map"), ctx = canvas.getContext("2d", { alpha: false });
 const QS = new URLSearchParams(location.search), QA = QS.get("qa") === "1";
 // 공통 문제 모듈이 없으면 부엉이를 눌렀을 때 작은 마법 + 카드 2장 중 1장(검증: ?qa=1&noquiz=1)
 let GameQuiz = QA && QS.get("noquiz") === "1" ? null : window.GameQuiz || null;
+// 12-01 대표님 "영어문제로 바꾸자": 화면이 영어라 문제 글도 영어(공통 quiz-en.js 번역, 보기·정답은 그대로)
+if (window.GameQuiz && window.GameQuiz.configure) window.GameQuiz.configure({
+  textFor: p => (window.QuizEN && window.QuizEN.text(p)) || String(p.text).replace(/□/g, "?"),
+  ui: { retry: "That's okay. Try again!", ok: "Correct!", okRetry: "Correct! Nice work.", aria: "Math question" },
+});
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
 const FONT = "'Pretendard Variable', system-ui, sans-serif";
