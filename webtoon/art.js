@@ -777,6 +777,41 @@
       for (const k of [-10, 0, 10]) g += `<path d="M${x} ${y} Q${x + dx / 2} ${y + dy / 2 + k} ${x + dx} ${y + dy}" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>`;
       return `<g>${g}</g>`;
     },
+    // 어드벤트 캘린더(24칸). open: 열린 칸 수, w: 폭
+    advent(x, y, o) {
+      const w = o.w || 170, h = w * 1.15, cols = 4, rows = 6, cw = (w - 20) / cols, ch = (h - 34) / rows;
+      let g = `<rect x="${-w / 2}" y="${-h}" width="${w}" height="${h}" rx="8" fill="#c8342f" stroke="${INK}" stroke-width="2.6"/><path d="M${-w / 2 + 6} ${-h + 6} H${w / 2 - 6}" stroke="#ffd34d" stroke-width="3" stroke-dasharray="6 5"/><text x="0" y="${-h + 22}" text-anchor="middle" font-size="13" font-family="Jua, sans-serif" fill="#fff">메리 크리스마스</text>`;
+      const open = o.open == null ? 0 : o.open;
+      for (let i = 0; i < 24; i++) {
+        const r = Math.floor(i / cols), c = i % cols, bx = -w / 2 + 10 + c * cw, by = -h + 28 + r * ch;
+        const isOpen = i < open, fill = (r + c) % 2 ? "#2f8f5b" : "#e8564f";
+        g += isOpen
+          ? `<rect x="${bx + 2}" y="${by + 2}" width="${cw - 4}" height="${ch - 4}" rx="3" fill="#7a2a24" stroke="${INK}" stroke-width="1.2"/><path d="M${bx + 2} ${by + 2} L${bx - 5} ${by + 6} L${bx - 5} ${by + ch - 6} L${bx + 2} ${by + ch - 2}Z" fill="${fill}" stroke="${INK}" stroke-width="1"/>`
+          : `<rect x="${bx + 2}" y="${by + 2}" width="${cw - 4}" height="${ch - 4}" rx="3" fill="${fill}" stroke="${INK}" stroke-width="1.2"/><text x="${bx + cw / 2}" y="${by + ch / 2 + 4}" text-anchor="middle" font-size="10" font-family="Jua, sans-serif" fill="#fff">${i + 1}</text>`;
+      }
+      return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0})">${g}</g>`;
+    },
+    // 작은 장난감들. kind: penguin | dino | truck | bear | robot(허술한 직구) | duck(허술한 직구)
+    minitoy(x, y, o) {
+      const s = o.s || 1;
+      const T = {
+        penguin: `<ellipse cx="0" cy="-18" rx="13" ry="17" fill="#2d3340" stroke="${INK}" stroke-width="2"/><ellipse cx="0" cy="-14" rx="8" ry="11" fill="#fff"/><circle cx="-4" cy="-26" r="2" fill="#fff"/><circle cx="4" cy="-26" r="2" fill="#fff"/><path d="M-3 -21 L3 -21 L0 -17Z" fill="#ff9f1c"/><path d="M-6 0 h5 M1 0 h5" stroke="#ff9f1c" stroke-width="3" stroke-linecap="round"/><path d="M13 -18 h8 M21 -22 v8" stroke="#b9c2ca" stroke-width="2.4"/>`,
+        dino: `<path d="M-18 0 Q-20 -18 -4 -20 Q4 -34 14 -30 Q20 -26 14 -22 Q10 -20 10 -14 Q16 -8 14 0Z" fill="#7cc8f2" stroke="${INK}" stroke-width="2"/><circle cx="11" cy="-26" r="1.6" fill="${INK}"/><path d="M-10 -20 l3 -6 l3 6 M-2 -21 l3 -6 l3 6" fill="#ffd34d" stroke="${INK}" stroke-width="1.2"/><path d="M-12 -12 l2 -2 M2 -10 l2 -2" stroke="#fff" stroke-width="2"/>`,
+        truck: `<rect x="-20" y="-20" width="26" height="14" rx="2" fill="#e8564f" stroke="${INK}" stroke-width="2"/><rect x="6" y="-16" width="14" height="10" rx="2" fill="#e8564f" stroke="${INK}" stroke-width="2"/><rect x="9" y="-14" width="8" height="5" fill="#bfe7ff"/><path d="M-18 -24 L4 -28" stroke="#c9d3dc" stroke-width="3"/><circle cx="-12" cy="-4" r="4.5" fill="${INK}"/><circle cx="12" cy="-4" r="4.5" fill="${INK}"/>`,
+        bear: `<circle cx="-9" cy="-30" r="5" fill="#f2c48a" stroke="${INK}" stroke-width="1.6"/><circle cx="9" cy="-30" r="5" fill="#f2c48a" stroke="${INK}" stroke-width="1.6"/><circle cx="0" cy="-22" r="12" fill="#f2c48a" stroke="${INK}" stroke-width="2"/><ellipse cx="0" cy="-4" rx="11" ry="9" fill="#f2c48a" stroke="${INK}" stroke-width="2"/><circle cx="-4" cy="-24" r="1.6" fill="${INK}"/><circle cx="4" cy="-24" r="1.6" fill="${INK}"/><ellipse cx="0" cy="-19" rx="3" ry="2" fill="${INK}"/>`,
+        robot: `<rect x="-10" y="-34" width="20" height="14" rx="2" fill="#b9c2ca" stroke="${INK}" stroke-width="2"/><circle cx="-4" cy="-27" r="2" fill="${INK}"/><circle cx="5" cy="-28" r="3" fill="${INK}"/><rect x="-12" y="-20" width="24" height="18" rx="2" fill="#9aa7b2" stroke="${INK}" stroke-width="2"/><path d="M-12 -14 L-22 -6" stroke="#9aa7b2" stroke-width="5" stroke-linecap="round"/><path d="M20 4 L28 -2" stroke="#9aa7b2" stroke-width="5" stroke-linecap="round"/><path d="M14 -14 L18 -10" stroke="${INK}" stroke-width="1.2" stroke-dasharray="2 2"/>`,
+        duck: `<ellipse cx="0" cy="-10" rx="14" ry="10" fill="#ffd34d" stroke="${INK}" stroke-width="2"/><circle cx="8" cy="-24" r="8" fill="#ffd34d" stroke="${INK}" stroke-width="2"/><circle cx="6" cy="-27" r="1.6" fill="${INK}"/><circle cx="12" cy="-22" r="1.6" fill="${INK}"/><path d="M14 -22 l7 1 l-7 3Z" fill="#ff9f1c" stroke="${INK}" stroke-width="1"/>`,
+      };
+      return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${s})">${T[o.kind || "penguin"] || T.penguin}</g>`;
+    },
+    // 교육용 나무 블록 더미
+    blocks(x, y, o) {
+      const cols = ["#e8564f", "#ffd34d", "#4c9fe0", "#6cc27a", "#b57be0"];
+      let g = "";
+      [[-26, 0, 20, 20], [-4, 0, 20, 20], [18, 0, 20, 20], [-15, -20, 20, 20], [7, -20, 20, 20]].forEach(([bx, by, w, h], i) => { g += `<rect x="${bx}" y="${by - h}" width="${w}" height="${h}" rx="2" fill="${cols[i]}" stroke="${INK}" stroke-width="1.8"/><text x="${bx + w / 2}" y="${by - 5}" text-anchor="middle" font-size="11" font-family="Jua, sans-serif" fill="#fff">${["A", "1", "△", "B", "2"][i]}</text>`; });
+      g += `<path d="M-4 -40 L6 -58 L16 -40Z" fill="#ff9f1c" stroke="${INK}" stroke-width="1.8"/>`;
+      return `<g transform="translate(${x} ${y}) scale(${o.s || 1})">${g}</g>`;
+    },
     // 아이가 직접 그린 그림(사진에서 오려 낸 webtoon/art/이름.webp). src: 파일 이름, w: 폭, frame: 액자/테이프
     kidpic(x, y, o) {
       const w = o.w || 120, h = w * (o.r || 1.48);
