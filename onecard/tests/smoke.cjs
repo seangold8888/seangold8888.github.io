@@ -255,6 +255,7 @@ async function playFullGame(page, label, opts) {
       if (label === "844x390") await page.screenshot({ path: path.join(SHOTS, "win-screen-phone-landscape.png") });
       const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("onecard:v1")));
       assert.ok(saved.wins[kid] >= 1, "win saved");
+      assert.ok(saved.stars[kid] > 0, "stars saved");
       // 처음 화면에 스티커
       await tapEl(page, "#homeBtn");
       const sticker = await page.textContent(`.kid-card[data-kid="${kid}"] .stickers`);

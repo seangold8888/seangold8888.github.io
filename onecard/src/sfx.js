@@ -80,4 +80,13 @@ export const sfx = {
     });
   },
   lose() { [[67, 0], [65, .18], [64, .36]].forEach(([m, t]) => tone(N(m), 0.32, { type: "triangle", vol: 0.1, at: t })); },
+  // 별 하나: 짧은 반짝
+  star() { tone(N(93), 0.09, { type: "sine", vol: 0.06 }); tone(N(100), 0.12, { type: "sine", vol: 0.05, at: 0.04 }); },
+  // 연속 내기: 횟수만큼 음이 올라간다
+  streak(n) { const b = 72 + Math.min(n, 6) * 2; [0, 4, 7].forEach((d, i) => tone(N(b + d), 0.14, { type: "triangle", vol: 0.09, at: i * 0.05 })); },
+  // 선물·도전 성공 팡파르
+  unlock() {
+    [[72, 0], [76, .08], [79, .16], [84, .24], [88, .36]].forEach(([m, t]) => { tone(N(m), 0.3, { type: "triangle", vol: 0.12, at: t }); tone(N(m + 12), 0.2, { type: "sine", vol: 0.04, at: t }); });
+    noise(0.4, { freq: 6000, filter: "highpass", vol: 0.05, at: 0.3 });
+  },
 };

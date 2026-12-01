@@ -1,8 +1,9 @@
 // 원카드: 화면·애니메이션·차례 진행. 규칙과 컴퓨터 생각은 rules.js(순수 모듈)에 있다.
 import * as R from "./rules.js";
-import * as Save from "./save.js";
-import { cardEl, backEl, MASCOT, poseSrc } from "./cards.js?v=3";
-import { sfx, unlock as audioUnlock, setMuted } from "./sfx.js";
+import * as Save from "./save.js?v=2";
+import { cardEl, backEl, MASCOT, poseSrc, FACE, FACE_NAME } from "./cards.js?v=3";
+import { sfx, unlock as audioUnlock, setMuted } from "./sfx.js?v=2";
+import * as P from "./progress.js?v=1";
 
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
@@ -53,9 +54,32 @@ function stopAll() { gen++; timers.forEach(clearTimeout); timers.clear(); }
 // ---------- 화면 ----------
 function show(id) {
   ["home", "game"].forEach(s => { $("#" + s).hidden = s !== id; });
-  ["suitPick", "result", "oneCard"].forEach(s => { $("#" + s).hidden = true; });
+  ["suitPick", "result", "oneCard", "themePick"].forEach(s => { $("#" + s).hidden = true; });
   $("#burst").hidden = true;
+  hidePointer();
   if (id === "home") renderHome();
+}
+
+// ---------- 테마(탁자·카드 뒷면) ----------
+const DECO = {
+  night: ["✦", "☾", "★", "✧", "★", "✦"],
+  sea: ["🐠", "🫧", "🐙", "🐚", "🫧", "🐬"],
+  forest: ["🌳", "🍄", "🌼", "🦋", "🌷", "🐞"],
+  candy: ["🍭", "🍬", "🧁", "🍩", "🍓", "🍪"],
+  space: ["🪐", "🚀", "🌟", "🛸", "☄️", "🌙"],
+  rainbow: ["🌈", "🏰", "🦄", "☁️", "💖", "⭐"],
+};
+const DECO_POS = [[3, 14], [93, 13], [2, 46], [95, 44], [24, 5], [74, 5]];
+function applyTheme(kid) {
+  const k = kid || S.last || "jaei";
+  let id = S.theme[k];
+  if (!P.unlocked(S.stars[k], id)) id = "night";
+  document.body.dataset.theme = id;
+  for (const scr of ["#home", "#game"]) {
+    let d = $(scr + " > .theme-deco");
+    if (!d) { d = document.createElement("div"); d.className = "theme-deco"; d.setAttribute("aria-hidden", "true"); $(scr).prepend(d); }
+    d.innerHTML = (DECO[id] || DECO.night).map((e, i) => `<i style="left:${DECO_POS[i][0]}%;top:${DECO_POS[i][1]}%;--d:${i * .7}s">${e}</i>`).join("");
+  }
 }
 
 // ---------- 첫 화면 ----------
@@ -70,10 +94,44 @@ function renderHome() {
     c.classList.toggle("on", c.dataset.kid === S.last);
     const k = c.dataset.kid, w = S.wins[k];
     c.querySelector(".stickers").innerHTML = w ? `<em>🏆 ${w}승</em><span>${stickerRow(w, 5)}</span>` : `<em>첫 승리 도전!</em>`;
+    c.querySelector(".kstar").innerHTML = starBar(k);
   });
   $$(".opp-btn").forEach(b => b.classList.toggle("on", Number(b.dataset.opp) === S.opp));
+  // 오늘의 도전
+  const ch = P.rollDaily(S);
+  const prog = k => S.daily[k].done ? "✅" : `${S.daily[k].n}/${ch.goal[k]}`;
+  $("#daily").innerHTML = `<span class="d-tag">🎯<span class="d-long"> 오늘의 도전</span></span><b>${ch.icon} ${ch.text}</b>` +
+    `<span class="d-kids"><span class="${S.daily.jaei.done ? "ok" : ""}">재이 ${prog("jaei")}</span><span class="${S.daily.taeo.done ? "ok" : ""}">태오 ${prog("taeo")}</span></span><small>+${P.STAR.daily}⭐</small>`;
+  applyTheme(S.last);
+}
+// 별 막대: 다음 테마 선물까지
+function starBar(k) {
+  const s = S.stars[k], nx = P.nextGift(s);
+  if (!nx) return `<span class="sb-top">⭐ ${s}</span><span class="sb-done">🎉</span>`;
+  return `<span class="sb-top">⭐${s}</span><span class="sb-bar" title="${nx.theme.name}까지 ${nx.left}⭐"><i style="width:${Math.round(nx.frac * 100)}%"></i></span><span class="sb-next">🎁${nx.theme.icon}</span>`;
 }
 $$(".kid-card").forEach(c => onTap(c, () => { sfx.pop(); startGame(c.dataset.kid); }));
+
+// 테마 고르기 창
+let themeKid = "jaei";
+function renderThemePick() {
+  $$(".tk-btn").forEach(b => b.classList.toggle("on", b.dataset.kid === themeKid));
+  const s = S.stars[themeKid];
+  $("#themeStars").textContent = `⭐ ${s}`;
+  $("#themeGrid").innerHTML = P.THEMES.map(t => {
+    const open = s >= t.need, on = S.theme[themeKid] === t.id || (!P.unlocked(s, S.theme[themeKid]) && t.id === "night");
+    return `<button type="button" class="th-btn th-${t.id}${open ? "" : " locked"}${on ? " on" : ""}" data-theme="${t.id}">
+      <span class="th-prev"><i class="th-back"></i><em>${t.icon}</em></span><b>${t.name}</b><small>${open ? (on ? "쓰는 중 ✓" : "열림") : `🔒 ⭐${t.need}`}</small></button>`;
+  }).join("");
+  $$(".th-btn").forEach(b => onTap(b, () => {
+    if (b.classList.contains("locked")) { sfx.wrong(); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); return; }
+    sfx.suit(); S.theme[themeKid] = b.dataset.theme; Save.save(S); applyTheme(themeKid); renderThemePick();
+  }));
+  applyTheme(themeKid);
+}
+onTap($(".theme-btn"), () => { sfx.tap(); themeKid = S.last || "jaei"; $("#themePick").hidden = false; renderThemePick(); });
+$$(".tk-btn").forEach(b => onTap(b, () => { sfx.tap(); themeKid = b.dataset.kid; renderThemePick(); }));
+onTap($("#themeClose"), () => { sfx.tap(); $("#themePick").hidden = true; renderHome(); });
 $$(".opp-btn").forEach(b => onTap(b, () => { sfx.tap(); S.opp = Number(b.dataset.opp); Save.save(S); renderHome(); }));
 (function titleFan() {
   const fan = $("#titleFan");
@@ -141,7 +199,11 @@ function startGame(kid) {
     kid, K, level: K.level, n: S.opp,
     st: R.newGame({ players: 1 + S.opp, handSize: K.hand, rng }),
     phase: "deal", busy: true, hint: false, dealt: null, pileHold: 0, hide: null, oneTimer: 0,
+    earn: 0, streak: 0, starsBefore: S.stars[kid], dailyDone: false,
   };
+  applyTheme(kid);
+  P.rollDaily(S);
+  $("#starNum").textContent = "0";
   G.dealt = G.st.hands.map(() => 0);
   handEls.clear();
   L.lastN = -1;
@@ -195,9 +257,37 @@ function startMyTurn() {
   G.phase = "play";
   cancel(G.hintTimer);
   G.hint = G.kid === "taeo" || !!st.drawn;
-  if (!G.hint) G.hintTimer = later(6000, () => { if (G.phase === "play" && G.st.turn === 0) { G.hint = true; render(); } });
+  // 손가락 안내: 태오는 1.5초 머뭇거리면, 재이는 6초 뒤(반짝 안내와 같이)
+  G.pointOK = !!st.drawn;
+  cancel(G.ptrTimer);
+  if (G.kid === "taeo" && !G.pointOK) G.ptrTimer = later(1500, () => { if (G.phase === "play" && G.st.turn === 0) { G.pointOK = true; placePointerSoon(); } });
+  if (!G.hint) G.hintTimer = later(6000, () => { if (G.phase === "play" && G.st.turn === 0) { G.hint = true; G.pointOK = true; render(); } });
   sfx.turn();
   render();
+}
+
+// ---------- 손가락 안내 👇 ----------
+let ptrT = 0;
+function hidePointer() { const p = $("#pointer"); if (p) p.hidden = true; clearTimeout(ptrT); }
+function placePointerSoon() { clearTimeout(ptrT); ptrT = setTimeout(placePointer, 330 / SPEED); }
+function placePointer() {
+  const p = $("#pointer");
+  if (!G || G.dealt || G.busy || G.phase !== "play" || G.st.turn !== 0 || G.st.winner >= 0 || !G.hint || !G.pointOK) { p.hidden = true; return; }
+  const st = G.st, legal = R.legalCards(st, 0);
+  let target = null;
+  if (st.drawn && legal.some(c => c.id === st.drawn)) target = handEls.get(st.drawn);
+  else if (legal.length) {
+    const ids = new Set(legal.map(c => c.id));
+    const order = R.sortHand(st.hands[0]).filter(c => ids.has(c.id));
+    target = handEls.get(order[order.length - 1].id);
+  } else if (!st.drawn && R.canDraw(st)) target = $("#deck");
+  if (!target) { p.hidden = true; return; }
+  const b = target.getBoundingClientRect();
+  p.hidden = false;
+  const size = Math.max(40, Math.min(64, b.width * 0.5));
+  p.style.fontSize = size + "px";
+  p.style.left = (b.left + b.width / 2 - size / 2) + "px";
+  p.style.top = Math.max(4, b.top - size * 1.05) + "px";
 }
 
 // ---------- 그리기 ----------
@@ -223,6 +313,7 @@ function render() {
   renderOpps();
   renderTable();
   renderHand();
+  placePointerSoon();
 }
 
 function renderOpps() {
@@ -325,8 +416,10 @@ function renderHand() {
     wrap.appendChild(e); // 순서대로 다시 붙여서 오른쪽 카드가 위에 오게
     e.style.left = pos[i].x + "px";
     e.style.top = pos[i].y + "px";
-    e.style.zIndex = i + 1;
-    e.classList.toggle("can", legal.has(c.id) && G.hint);
+    // 낼 수 있는 카드는 겹친 줄 맨 앞으로(두 줄 손패에서 가려지지 않게)
+    const can = legal.has(c.id) && G.hint;
+    e.style.zIndex = (can || st.drawn === c.id ? 100 : 0) + i + 1;
+    e.classList.toggle("can", can);
     e.classList.toggle("drawn", st.drawn === c.id);
     e.classList.toggle("dim", !!st.drawn && st.drawn !== c.id && mine);
     e.style.visibility = G.hide === c.id ? "hidden" : "";
@@ -414,15 +507,29 @@ async function kidPlay(id, suit) {
   const e = handEls.get(id);
   const from = e ? rect(e) : rect($("#hand"));
   const card = st.hands[0].find(c => c.id === id);
+  const fromDraw = st.drawn === id;
   const ev = R.play(st, 0, id, suit);
   G.pileHold = 1;
   G.phase = "anim";
+  hidePointer();
   render();
   await flyNode(cardEl(card), from, pileRect(), 340, -6);
   if (g !== gen) return;
   G.pileHold = 0;
   sfx.flick();
   render();
+  // 착! 반짝 + 별 + 연속 + 아빠·엄마 반응 + 오늘의 도전
+  G.streak++;
+  landFx(card, true);
+  gain(P.STAR.play + (G.streak >= 3 ? 1 : 0));
+  if (G.streak >= 2) streakFx(G.streak);
+  if (FACE[card.id]) facePop(card);
+  kidPlayReaction(card);
+  daily("play");
+  if (card.r === 7) daily("seven");
+  if (FACE[card.id]) daily("face");
+  if (fromDraw) daily("drawplay");
+  if (G.streak === 3) daily("streak");
   if (card.r === 7 && !ev.win) await announceSuit(ev.suit, `${R.SUIT_NAME[ev.suit]}로 바꿨어요!`);
   G.busy = false;
   advance();
@@ -438,7 +545,9 @@ async function kidDraw() {
   if (st.drawn) { toast("뽑은 카드를 내거나 '안 낼래'를 눌러요"); return; }
   const g = gen;
   G.busy = true;
+  G.streak = 0;
   cancel(G.hintTimer);
+  hidePointer();
   const ev = R.draw(st, 0, rng);
   if (ev.reshuffled) toast("카드를 다시 섞었어요 🔀");
   if (ev.card) {
@@ -491,7 +600,7 @@ async function aiTurn(p) {
       m = R.aiChoose(st, p, G.level, rng);
       if (m.type === "play") await aiPlay(p, m);
       else R.pass(st, p);
-    } else if (ev.card) bubble(p, "한 장 뽑았어");
+    } else if (ev.card) react(p, pick(["😭", "😅", "🙄"]), pick(["으앙, 없다~", "한 장 뽑을게…", "에잇, 없네!", "음… 뽑아야겠다"]), "sad");
     if (g !== gen) return;
     advance();
     return;
@@ -512,6 +621,8 @@ async function aiPlay(p, m) {
   G.pileHold = 0;
   sfx.flick();
   render();
+  landFx(card, false);
+  if (FACE[card.id]) facePop(card);
   if (card.r === 7 && !ev.win) {
     bubble(p, `${R.SUIT_SYM[ev.suit]} ${R.SUIT_NAME[ev.suit]}로 바꿀게!`);
     await announceSuit(ev.suit);
@@ -568,6 +679,9 @@ async function resolveOne(caller) {
   if (r.type === "safe" && r.player === 0) {
     sfx.oneCard();
     burst("원카드! 🎉", "good");
+    gain(P.STAR.oneSafe);
+    for (let q = 1; q <= G.n; q++) react(q, pick(["😮", "😲", "😳"]), null, "shock");
+    daily("one");
     await wait(1100);
   } else if (r.type === "safe") {
     sfx.pop();
@@ -575,7 +689,7 @@ async function resolveOne(caller) {
     toast(`${OPP[r.player].name}가 먼저 외쳤어요`);
     await wait(1000);
   } else if (r.player === 0) {
-    bubble(caller, "원카드!");
+    react(caller, "😆", "원카드! 내가 먼저!", "happy");
     sfx.oops();
     toast(`앗, ${OPP[caller].name}가 먼저 외쳤어요. 카드 1장 받기!`);
     if (r.card) {
@@ -589,7 +703,8 @@ async function resolveOne(caller) {
   } else {
     sfx.caught();
     burst("잡았다! 🙌", "catch");
-    bubble(r.player, "앗! 잡혔다!");
+    react(r.player, "😱", "앗! 잡혔다!", "shock");
+    gain(P.STAR.caught);
     if (r.card) await flyBack(rect($("#deck")), oppRect(r.player), 420);
     render();
     await wait(900);
@@ -607,6 +722,111 @@ function expireOne() {
   toast("이번엔 그냥 지나갔어요");
   G.phase = "anim";
   later(700, advance);
+}
+
+// ---------- 신나는 효과: 별·착지·연속·얼굴 카드·아빠엄마 반응 ----------
+// 장식용 무작위는 Math.random(게임 rng는 건드리지 않아 seed 점검이 그대로)
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function centerOf(r) { return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+function floatText(cls, text, x, y, ms = 1000) {
+  const f = document.createElement("div");
+  f.className = cls;
+  f.textContent = text;
+  f.style.left = x + "px";
+  f.style.top = y + "px";
+  $("#fly").appendChild(f);
+  setTimeout(() => f.remove(), ms / SPEED);
+}
+function gain(n, quiet) {
+  if (!G || !n) return;
+  G.earn += n;
+  S.stars[G.kid] += n;
+  Save.save(S);
+  $("#starNum").textContent = G.earn;
+  const pill = $("#starPill");
+  pill.classList.remove("bump"); void pill.offsetWidth; pill.classList.add("bump");
+  if (quiet) return;
+  sfx.star();
+  const c = centerOf(pileRect());
+  floatText("star-float", `+${n}⭐`, c.x, c.y - pileRect().height * 0.35);
+}
+function daily(type, quiet) {
+  if (!G) return;
+  const r = P.bumpDaily(S, G.kid, type);
+  if (!r) return;
+  Save.save(S);
+  if (r.done) {
+    G.dailyDone = true;
+    gain(P.STAR.daily, true);
+    if (!quiet) later(500, () => { sfx.unlock(); burst("도전 성공! 🎯", "good"); });
+  } else if (!quiet) goalChip(`${r.ch.icon} 오늘의 도전 ${r.n}/${r.goal}`);
+}
+let chipT = 0;
+function goalChip(text) {
+  const c = $("#goalChip");
+  c.textContent = text;
+  c.classList.remove("show"); void c.offsetWidth; c.classList.add("show");
+  clearTimeout(chipT);
+  chipT = setTimeout(() => c.classList.remove("show"), 1600 / SPEED);
+}
+function landFx(card, mine) {
+  const pile = $("#pile");
+  pile.classList.remove("land"); void pile.offsetWidth; pile.classList.add("land");
+  const r = pileRect(), c = centerOf(r);
+  const fx = document.createElement("div");
+  fx.className = `impact s-${card.s}` + (mine ? " mine" : "");
+  fx.style.left = c.x + "px";
+  fx.style.top = c.y + "px";
+  fx.style.setProperty("--r", r.width + "px");
+  const n = mine ? 10 : 6;
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement("i");
+    s.textContent = i % 3 === 2 ? "✦" : R.SUIT_SYM[card.s];
+    s.style.setProperty("--a", (i / n) * 360 + (mine ? 0 : 18) + "deg");
+    fx.appendChild(s);
+  }
+  $("#fly").appendChild(fx);
+  setTimeout(() => fx.remove(), 750 / SPEED);
+}
+function streakFx(n) {
+  sfx.streak(n);
+  const r = pileRect(), c = centerOf(r);
+  floatText("streak-float", n >= 3 ? `${n}연속! 🔥` : `${n}연속!`, c.x, r.top + r.height + 10, 1100);
+}
+function facePop(card) {
+  const f = FACE[card.id];
+  const d = document.createElement("div");
+  d.className = `face-pop s-${card.s}`;
+  d.innerHTML = `<img src="art/${f}.webp" alt=""><b>${FACE_NAME[f]}!</b>`;
+  const r = pileRect(), c = centerOf(r);
+  d.style.left = c.x + "px";
+  d.style.top = c.y + "px";
+  d.style.setProperty("--s", Math.max(90, Math.min(170, r.width * 1.05)) + "px");
+  $("#fly").appendChild(d);
+  setTimeout(() => d.remove(), 1100 / SPEED);
+}
+function react(p, emo, text, mood) {
+  const o = $(`.opp[data-p="${p}"]`);
+  if (!o) return;
+  let e = o.querySelector(".emo");
+  if (!e) { e = document.createElement("span"); e.className = "emo"; o.querySelector(".av").after(e); }
+  e.textContent = emo;
+  e.classList.remove("show"); void e.offsetWidth; e.classList.add("show");
+  o.classList.remove("happy", "sad", "shock"); void o.offsetWidth;
+  if (mood) o.classList.add(mood);
+  clearTimeout(o._mt);
+  o._mt = setTimeout(() => { o.classList.remove("happy", "sad", "shock"); e.classList.remove("show"); }, 1500 / SPEED);
+  if (text) bubble(p, text);
+}
+function kidPlayReaction(card) {
+  const who = FACE[card.id];
+  if (who === "appa") return react(1, "😳", "어? 아빠 얼굴이다!", "shock");
+  if (who === "eomma" && G.n === 2) return react(2, "😳", "어머, 엄마 카드네!", "shock");
+  const p = 1 + Math.floor(Math.random() * G.n);
+  if (card.r === 7) return react(p, "😮", "앗! 모양을 바꿨다!", "shock");
+  const left = G.st.hands[0].length;
+  if (left === 2) return react(p, "😨", "벌써 2장?!", "shock");
+  if (Math.random() < 0.4) react(p, pick(["😮", "🤔", "😆", "👍"]), pick([`오~ ${G.K.name} 잘한다!`, "좋은 카드네!", "흠… 어쩌지?", "앗, 그 카드!", "제법인데?"]), null);
 }
 
 // ---------- 말풍선·알림 ----------
@@ -649,28 +869,34 @@ function finish() {
   const st = G.st, w = st.winner, g = gen;
   G.phase = "over";
   cancel(G.hintTimer);
+  hidePointer();
   const k = G.kid;
   S.games[k]++;
   if (w === 0) S.wins[k]++;
+  gain(P.STAR.game + (w === 0 ? P.STAR.win : 0), true);
+  if (w === 0) daily("win", true);
   Save.save(S);
   setStatus(w === 0 ? "다 냈다!" : `${OPP[w].name} 승리`);
-  later(700, () => {
+  if (w === 0) for (let q = 1; q <= G.n; q++) react(q, pick(["😭", "😵", "🥲"]), q === 1 ? "졌다~ 대단해!" : null, "sad");
+  else react(w, "😎", "내가 이겼다!", "happy");
+  later(900, () => {
     if (g !== gen) return;
     const won = w === 0;
     won ? sfx.win() : sfx.lose();
     $("#resultFace").src = won ? G.K.img : OPP[w].img;
     $("#resultTitle").textContent = won ? `${G.K.name} 승리! 🎉` : `${OPP[w].name}가 이겼어요`;
-    $("#resultText").textContent = won ? "스티커 1장 받았어요!" : "아깝다! 한 판 더 해 볼까?";
+    $("#resultText").textContent = won ? "스티커 1장 받았어요!" : "아깝다! 그래도 별을 모았어요";
     const n = S.wins[k];
     $("#resultStickers").innerHTML = n ? `<em>🏆 ${n}승</em> <span>${stickerRow(n, 10)}</span>` : "";
     $("#resultStickers").classList.toggle("new", won);
     $$("#result .rm").forEach((m, i) => { m.src = poseSrc(m.dataset.suit, won ? 2 : 4); m.style.setProperty("--d", (i * 0.12) + "s"); });
+    showGain(g);
     const conf = $("#confetti");
     conf.innerHTML = "";
-    if (won) for (let i = 0; i < 28; i++) {
+    if (won) for (let i = 0; i < 44; i++) {
       const c = document.createElement("i");
       c.style.left = (i * 37) % 100 + "%";
-      c.style.setProperty("--d", ((i * 53) % 10) / 10 + "s");
+      c.style.setProperty("--d", ((i * 53) % 20) / 10 + "s");
       c.style.color = ["#ff5f9e", "#ffb21e", "#2fbf71", "#3b8cff", "#a46bff"][i % 5];
       c.textContent = ["♥", "★", "♦", "⚡", "♣", "✦"][i % 6];
       conf.appendChild(c);
@@ -679,12 +905,46 @@ function finish() {
     $("#result").hidden = false;
   });
 }
+// 결과 창: 이번 판 별 세기 → 다음 테마까지 막대 → 새 테마 열림
+function showGain(g) {
+  const k = G.kid, before = G.starsBefore, after = S.stars[k], earn = after - before;
+  const box = $("#resultGain");
+  const nx0 = P.nextGift(before), nx = P.nextGift(after);
+  const fresh = P.newlyUnlocked(before, after);
+  const dly = G.dailyDone ? `<span class="rg-daily">🎯 도전 성공 +${P.STAR.daily}⭐</span>` : "";
+  let bar;
+  if (fresh.length) {
+    const t = fresh[fresh.length - 1];
+    bar = `<div class="rg-unlock"><span class="rg-gift">🎁</span><span class="rg-ut"><small>새 테마 열렸다!</small><b>${t.icon} ${t.name}</b></span><button type="button" class="rg-use" data-theme="${t.id}">바로 쓰기</button></div>`;
+  } else if (nx) {
+    const f0 = nx0 && nx0.theme.id === nx.theme.id ? nx0.frac : 0;
+    bar = `<div class="rg-bar"><span class="sb-bar"><i style="width:${Math.round(f0 * 100)}%" data-to="${Math.round(nx.frac * 100)}"></i></span><span class="rg-next">${nx.theme.icon} ${nx.theme.name}까지 ${nx.left}⭐</span></div>`;
+  } else bar = `<div class="rg-bar"><span class="rg-next">테마를 다 모았어요! 🎉</span></div>`;
+  box.innerHTML = `<div class="rg-row"><span class="rg-stars">+<b id="rgNum">0</b>⭐</span>${dly}</div>${bar}`;
+  const use = box.querySelector(".rg-use");
+  if (use) {
+    later(650, () => sfx.unlock());
+    onTap(use, () => { sfx.suit(); S.theme[k] = use.dataset.theme; Save.save(S); applyTheme(k); use.textContent = "쓰는 중 ✓"; use.disabled = true; });
+  }
+  // 숫자 세기 + 막대 채우기
+  let i = 0;
+  const steps = Math.min(earn, 20), num = $("#rgNum");
+  const tick = () => {
+    i++;
+    num.textContent = Math.round(earn * i / steps);
+    if (i % 2) sfx.star();
+    if (i < steps) later(55, tick);
+    else { const bi = box.querySelector(".sb-bar i[data-to]"); if (bi) bi.style.width = bi.dataset.to + "%"; }
+  };
+  if (steps > 0) later(350, tick);
+}
 onTap($("#againBtn"), () => { sfx.pop(); startGame(G ? G.kid : S.last || "jaei"); });
 onTap($("#homeBtn"), () => { sfx.tap(); stopAll(); G = null; show("home"); });
 onTap($("#quitBtn"), () => { sfx.tap(); stopAll(); G = null; show("home"); });
 
 // 점검용 손잡이(게임에는 영향 없음)
 window.__ONECARD = {
+  P, get S() { return S; },
   R,
   get G() { return G; },
   get L() { return L; },

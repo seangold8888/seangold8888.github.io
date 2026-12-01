@@ -8,7 +8,7 @@
 <title>원카드</title>
 <link rel="icon" href="../favicon.ico">
 <link rel="preload" href="../sanguo/fonts/pretendard/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <script src="../assets/study/play-timer.js?v=4"></script>
 <script src="../assets/touch-guard.js?v=1"></script>
 </head>
@@ -19,19 +19,21 @@
 <section id="home" class="screen">
   <a class="back-hub" href="../game/">← PLAYGROUND</a>
   <button class="corner-btn sound-btn" type="button" aria-label="소리 끄고 켜기">🔊</button>
+  <button class="corner-btn theme-btn" type="button" aria-label="테마 고르기">🎨</button>
   <div class="home-title">
     <div class="title-fan" aria-hidden="true" id="titleFan"></div>
     <h1>원카드</h1>
     <div class="mascots" aria-hidden="true">
       <img src="art/heart-1.webp" alt=""><img src="art/gem-4.webp" alt=""><img src="art/bolt-1.webp" alt=""><img src="art/clover-4.webp" alt="">
     </div>
+    <div class="daily" id="daily"></div>
   </div>
   <div class="home-body">
     <div class="pick-box">
       <p class="lead">누가 할까?</p>
       <div class="kid-pick">
-        <button class="kid-card" type="button" data-kid="jaei"><img src="art/jaei.webp" alt=""><b>재이</b><small>보통 🚀</small><span class="stickers" data-stickers="jaei"></span></button>
-        <button class="kid-card" type="button" data-kid="taeo"><img src="art/taeo.webp" alt=""><b>태오</b><small>쉬움 🐣</small><span class="stickers" data-stickers="taeo"></span></button>
+        <button class="kid-card" type="button" data-kid="jaei"><img src="art/jaei.webp" alt=""><b>재이</b><small>보통 🚀</small><span class="kstar"></span><span class="stickers" data-stickers="jaei"></span></button>
+        <button class="kid-card" type="button" data-kid="taeo"><img src="art/taeo.webp" alt=""><b>태오</b><small>쉬움 🐣</small><span class="kstar"></span><span class="stickers" data-stickers="taeo"></span></button>
       </div>
     </div>
     <div class="opp-box">
@@ -49,6 +51,7 @@
   <header class="topbar">
     <button class="pill-btn" id="quitBtn" type="button" aria-label="처음 화면">←</button>
     <div class="opps" id="opps"></div>
+    <div class="star-pill" id="starPill" aria-label="이번 판 별">⭐<b id="starNum">0</b></div>
     <button class="pill-btn sound-btn" type="button" aria-label="소리 끄고 켜기">🔊</button>
   </header>
   <div class="table" id="table">
@@ -65,6 +68,8 @@
     <div class="hand" id="hand"></div>
   </div>
   <div class="toast" id="toast" aria-live="polite"></div>
+  <div class="goal-chip" id="goalChip" aria-live="polite"></div>
+  <div class="pointer" id="pointer" aria-hidden="true" hidden>👇</div>
   <div class="fly" id="fly" aria-hidden="true"></div>
 </section>
 
@@ -82,6 +87,21 @@
   </div>
 </section>
 
+<!-- 테마 고르기 -->
+<section id="themePick" class="overlay" hidden>
+  <div class="card theme-card">
+    <h2>🎨 테마 고르기</h2>
+    <div class="tk-row">
+      <button type="button" class="tk-btn" data-kid="jaei"><img src="art/jaei.webp" alt="">재이</button>
+      <button type="button" class="tk-btn" data-kid="taeo"><img src="art/taeo.webp" alt="">태오</button>
+      <span class="theme-stars" id="themeStars"></span>
+    </div>
+    <p class="theme-tip">별⭐을 모으면 새 탁자가 열려요</p>
+    <div class="theme-grid" id="themeGrid"></div>
+    <button type="button" class="big-btn primary" id="themeClose">좋아요!</button>
+  </div>
+</section>
+
 <!-- 원카드! -->
 <section id="oneCard" class="one-layer" hidden>
   <p class="one-cap" id="oneCap"></p>
@@ -92,8 +112,8 @@
 
 <!-- 결과 -->
 <section id="result" class="overlay" hidden>
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
   <div class="card result-card">
-    <div class="confetti" id="confetti" aria-hidden="true"></div>
     <div class="result-hero">
       <img class="rm" data-suit="H" src="art/heart-2.webp" alt=""><img class="rm" data-suit="D" src="art/gem-2.webp" alt="">
       <img class="result-face" id="resultFace" src="art/jaei.webp" alt="">
@@ -102,6 +122,7 @@
     <h2 id="resultTitle"></h2>
     <p id="resultText"></p>
     <div class="result-stickers" id="resultStickers"></div>
+    <div class="result-gain" id="resultGain"></div>
     <div class="row-btns">
       <button class="big-btn" id="homeBtn" type="button">🏠 처음</button>
       <button class="big-btn primary" id="againBtn" type="button">한 판 더! ▶</button>
@@ -110,6 +131,6 @@
 </section>
 
 </div>
-<script type="module" src="src/main.js?v=2"></script>
+<script type="module" src="src/main.js?v=3"></script>
 </body>
 </html>
