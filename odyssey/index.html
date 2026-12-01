@@ -2587,17 +2587,17 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   // ---- 배 꾸미기(2026-12-01): 황금 조개로 산 장식. 저장 키 ody_ship ---------
   // { owned: [id...], on: { sail, flag, head, trim, trail } }. 아무것도 안 달면 예전 배와 똑같다.
   UI.SHIP_ITEMS = [
-    { id: 'sailWave', slot: 'sail', name: '물결 돛', price: 1 },
-    { id: 'flagStar', slot: 'flag', name: '별 깃발', price: 1 },
-    { id: 'headDolphin', slot: 'head', name: '돌고래 뱃머리', price: 2 },
-    { id: 'trimGold', slot: 'trim', name: '금테 배', price: 2 },
-    { id: 'flagOwl', slot: 'flag', name: '부엉이 깃발', price: 2 },
-    { id: 'sailStars', slot: 'sail', name: '밤하늘 돛', price: 3 },
-    { id: 'headOwl', slot: 'head', name: '부엉이 뱃머리', price: 3 },
-    { id: 'trailSparkle', slot: 'trail', name: '반짝 물결', price: 4 },
-    { id: 'sailRainbow', slot: 'sail', name: '무지개 돛', price: 4 },
-    { id: 'headStar', slot: 'head', name: '황금별 뱃머리', price: 5 },
-    { id: 'trailRainbow', slot: 'trail', name: '무지개 물결', price: 6 }
+    { id: 'sailWave', slot: 'sail', name: '물결 돛', price: 1, icon: '🌊', tint: '#5fb4ff' },
+    { id: 'flagStar', slot: 'flag', name: '별 깃발', price: 1, icon: '⭐', tint: '#ff7a7a' },
+    { id: 'headDolphin', slot: 'head', name: '돌고래 뱃머리', price: 2, icon: '🐬', tint: '#59c9d6' },
+    { id: 'trimGold', slot: 'trim', name: '금테 배', price: 2, icon: '👑', tint: '#f2b81f' },
+    { id: 'flagOwl', slot: 'flag', name: '부엉이 깃발', price: 2, icon: '🦉', tint: '#6f86d6' },
+    { id: 'sailStars', slot: 'sail', name: '밤하늘 돛', price: 3, icon: '🌙', tint: '#3c3f8f' },
+    { id: 'headOwl', slot: 'head', name: '부엉이 뱃머리', price: 3, icon: '🌳', tint: '#8a5a3c' },
+    { id: 'trailSparkle', slot: 'trail', name: '반짝 물결', price: 4, icon: '✨', tint: '#c48cff' },
+    { id: 'sailRainbow', slot: 'sail', name: '무지개 돛', price: 4, icon: '🎨', tint: '#ff9ac2' },
+    { id: 'headStar', slot: 'head', name: '황금별 뱃머리', price: 5, icon: '🌟', tint: '#ff9d3a' },
+    { id: 'trailRainbow', slot: 'trail', name: '무지개 물결', price: 6, icon: '🌈', tint: '#7ed9aa' }
   ];
   UI.SHIP_SLOTS = ['sail', 'flag', 'head', 'trim', 'trail'];
   let shipState = null;
@@ -18156,7 +18156,22 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       bg.addColorStop(0, '#b7a9e6'); bg.addColorStop(1, '#ffd9b0');
       ctx.fillStyle = bg; ctx.fillRect(t.x - 46, t.y - 42, 92, 58);
       if (it.slot === 'head') ODY.UI.drawFigurehead(ctx, it.id, t.x - 16, t.y + 4, 1.15, time);
-      else { const lk = {}; lk[it.slot] = it.id; ODY.UI.drawShip(ctx, t.x + (it.slot === 'trail' ? 14 : 2), t.y + 2, 0.3, time, lk); }
+      else {
+        const lk = {}; lk[it.slot] = it.id;
+        // 깃발·금테는 작은 배에선 안 보여서 그 부분만 크게 당겨 보여 준다.
+        if (it.slot === 'flag') ODY.UI.drawShip(ctx, t.x + 18, t.y + 48, 0.62, time, lk);
+        else if (it.slot === 'trim') ODY.UI.drawShip(ctx, t.x + 4, t.y - 26, 0.5, time, lk);
+        else ODY.UI.drawShip(ctx, t.x + (it.slot === 'trail' ? 14 : 2), t.y + 2, 0.3, time, lk);
+      }
+      // 물건마다 다른 그림 딱지(왼쪽 위): 색 동그라미 + 그림 글자
+      if (it.icon) {
+        ctx.fillStyle = it.tint || '#fff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(t.x - 33, t.y - 29, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.font = '15px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000';
+        ctx.fillText(it.icon, t.x - 33, t.y - 28);
+        ctx.textBaseline = 'alphabetic';
+      }
       ctx.restore();
       ctx.fillStyle = '#342442'; ctx.font = '900 12px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(it.name, t.x, t.y + 30);

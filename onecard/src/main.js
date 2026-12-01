@@ -2,6 +2,8 @@
 import * as R from "./rules.js";
 import * as Save from "./save.js?v=2";
 import { cardEl, backEl, MASCOT, poseSrc, FACE, FACE_NAME } from "./cards.js?v=3";
+// 테마 바탕 그림(뮤즈) 미리 받아 두기: 테마를 바꿀 때 깜빡이지 않게
+const BG_PRELOAD = id => { const i = new Image(); i.src = `art/bg/${id}.webp`; };
 import { sfx, unlock as audioUnlock, setMuted } from "./sfx.js?v=2";
 import * as P from "./progress.js?v=1";
 
@@ -75,6 +77,7 @@ function applyTheme(kid) {
   let id = S.theme[k];
   if (!P.unlocked(S.stars[k], id)) id = "night";
   document.body.dataset.theme = id;
+  BG_PRELOAD(id);
   for (const scr of ["#home", "#game"]) {
     let d = $(scr + " > .theme-deco");
     if (!d) { d = document.createElement("div"); d.className = "theme-deco"; d.setAttribute("aria-hidden", "true"); $(scr).prepend(d); }
@@ -629,6 +632,13 @@ async function aiPlay(p, m) {
   }
 }
 
+function mascotPop(s, n, ms = 1100) {   // 모양 친구가 잠깐 튀어나와 반응(6 = 깜짝)
+  const f = document.createElement("div");
+  f.className = `suit-flash s-${s}`;
+  f.append(R.SUIT_SYM[s], Object.assign(document.createElement("img"), { src: poseSrc(s, n), alt: "" }));
+  $("#pile").appendChild(f);
+  setTimeout(() => f.remove(), ms);
+}
 async function announceSuit(s, msg) {
   sfx.suit();
   const f = document.createElement("div");
@@ -692,6 +702,7 @@ async function resolveOne(caller) {
     react(caller, "😆", "원카드! 내가 먼저!", "happy");
     sfx.oops();
     toast(`앗, ${OPP[caller].name}가 먼저 외쳤어요. 카드 1장 받기!`);
+    mascotPop(G.st.suit, 6);
     if (r.card) {
       G.hide = r.card.id;
       render();
@@ -889,7 +900,7 @@ function finish() {
     const n = S.wins[k];
     $("#resultStickers").innerHTML = n ? `<em>🏆 ${n}승</em> <span>${stickerRow(n, 10)}</span>` : "";
     $("#resultStickers").classList.toggle("new", won);
-    $$("#result .rm").forEach((m, i) => { m.src = poseSrc(m.dataset.suit, won ? 2 : 4); m.style.setProperty("--d", (i * 0.12) + "s"); });
+    $$("#result .rm").forEach((m, i) => { m.src = poseSrc(m.dataset.suit, won ? 2 : 5); m.style.setProperty("--d", (i * 0.12) + "s"); });
     showGain(g);
     const conf = $("#confetti");
     conf.innerHTML = "";
