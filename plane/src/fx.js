@@ -1,3 +1,4 @@
+import { L } from "./i18n.js?v=4";   // 화면 글자(영어판이면 영어)
 // 스카이 샷 효과 엔진 — 화려한 폭발·빛·충격파·화면 흔들림·잠깐 멈춤·느린 화면·조종사 필살기.
 // 규칙: 효과만 그린다(맞는 판정·피해·적 움직임은 main.js). 필살기가 적을 터뜨릴 때도 main 의 콜백을 부른다(규칙은 main 의 ULT_RULES).
 // 빠르게: 모든 입자는 미리 만든 칸(풀)을 돌려 쓴다(매 프레임 새 객체 없음). 빛 번짐·캡슐 탄·불꽃·십자 빛은 미리 그린 그림을 붙인다(shadowBlur·filter 없음).
@@ -11,7 +12,10 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const easeOut = k => 1 - (1 - k) * (1 - k) * (1 - k);
 const easeBack = k => { const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
 let REDUCED = false;
-try { const mq = matchMedia("(prefers-reduced-motion: reduce)"); REDUCED = mq.matches; mq.addEventListener && mq.addEventListener("change", e => { REDUCED = e.matches; }); } catch (_) {}
+let REDUCED_OS = false, REDUCED_USER = false;   // 기기 설정(움직임 줄이기) 또는 부모 화면의 "효과 줄이기"(11-30)
+try { const mq = matchMedia("(prefers-reduced-motion: reduce)"); REDUCED_OS = REDUCED = mq.matches; mq.addEventListener && mq.addEventListener("change", e => { REDUCED_OS = e.matches; REDUCED = REDUCED_OS || REDUCED_USER; }); } catch (_) {}
+export function setReduced(v) { REDUCED_USER = !!v; REDUCED = REDUCED_OS || REDUCED_USER; }
+export const reducedNow = () => REDUCED;
 
 export const CAPS = { particles: 220, sheets: 30, rings: 24, lines: 26, wind: 11 };
 let ctx = null, FW = 360, FH = 640;
@@ -303,12 +307,16 @@ function countKill() {
   combo++; comboT = 2.0; comboPop = 1;
   multi++; multiT = 0.32;
   if (ult) return;                                  // 필살기 중에는 필살기 칭찬 한 번만
-  if (multi === 8) callout("싹쓸이!", 4, "#ff9ec4");
-  else if (multi === 5) callout("와르르! 5개!", 3, "#ffb347");
-  else if (multi === 3) callout("3개 한꺼번에!", 2, "#7fe3ff");
-  if (combo >= 10 && combo % 10 === 0 && combo > bestShown) { bestShown = combo; callout(combo >= 40 ? "굉장해요!" : combo >= 30 ? "대단해요!" : combo >= 20 ? "최고예요!" : "멋져요!", 1, "#ffe45c"); }
+  if (multi === 8) callout(L("싹쓸이!"), 4, "#ff9ec4");
+  else if (multi === 5) callout(L("와르르! 5개!"), 3, "#ffb347");
+  else if (multi === 3) callout(L("3개 한꺼번에!"), 2, "#7fe3ff");
+  if (combo >= 10 && combo % 10 === 0 && combo > bestShown) { bestShown = combo; callout(combo >= 40 ? L("굉장해요!") : combo >= 30 ? L("대단해요!") : combo >= 20 ? L("최고예요!") : L("멋져요!"), 1, "#ffe45c"); }
 }
 export const comboNow = () => combo;
+let hideCombo = false;
+export const setHideCombo = v => { hideCombo = !!v; };   // 12-01 15차 정답 문 문제 칸 위로 "8 combo" 가 겹치던 것: 문이 열린 동안 숨김
+export const breakCombo = () => { combo = 0; comboT = 0; };   // 12-01 15차 "틀린 문 대가가 안 보임" → 콤보가 끊긴다
+export function clearText() { combo = 0; comboT = 0; multi = 0; bestShown = 0; CO.on = false; banner = null; }   // 강화 띠도(끝 화면 뒤로 비치던 것)
 // 큰 폭탄·미사일 폭발
 export function blast(x, y, r, color = "#ffb24a", sh = 0.32) {
   sheet("boom", x, y, r * 2.6, 0.55, 0, 1, 0, 1.1);
@@ -343,12 +351,17 @@ export function levelUp(x, y, title, color = "#ffe45c") {
   const g = part(T_GLOW, x, y, 0, 0, 0.35, 80, "#fff6c8"); if (g) g.grow = 400;
   sparkleBurst(x, y, 22);
   for (let i = 0; i < q(14); i++) { const a = i / 14 * TAU, p = part(T_STREAK, x, y, Math.cos(a) * 420, Math.sin(a) * 420, 0.3, 3, i % 2 ? color : "#ffffff"); if (p) p.drag = 2; }
-  banner = { kick: "파워 업!", title, t: 0, dur: 1.15, color, y: Math.max(hudTop + 70, y - 92) };
+  banner = { kick: L("파워 업!"), title, t: 0, dur: 1.15, color, y: Math.max(hudTop + 70, y - 92) };
   planeFlash = 0.32;
 }
+// 11-30 구역 띠: 강화 띠와 같은 모양으로 화면 위쪽에 크게(구역이 바뀐 것을 확실히)
+export function zoneBanner(kick, title, color) { banner = { kick, title, t: 0, dur: 2.4, color: color || "#9fe8ff", y: hudTop + 160, big: true }; sparkleBurst(FW / 2, hudTop + 160, 22); flash(color || "#9fe8ff", 0.16); }   // 12-01 13차 "구역 띠가 작고 평범" → 크게
+export const clearBanner = () => { banner = null; };
+export const clearCallout = () => { CO.on = false; };   // 12-01 14차: 멈추는 창이 뜰 때 칭찬 한 칸 지우기   // 11-30 정답 문이 뜰 때 지난 강화 띠가 문을 덮지 않게
 export let planeFlash = 0;
 let boss = null;
-export function bossIntro(name) { boss = { name, t: 0, dur: 2.2 }; shake(0.5); flash("#ffd36b", 0.18); }
+export const bossIntroOn = () => !!boss;   // 11-30 대장 등장 중에는 필살기 별을 미룬다(글자 몰림)
+export function bossIntro(name, img, line) { boss = { name, img, line, t: 0, dur: 2.8 }; shake(0.5); flash("#ffd36b", 0.18); }
 export function bossPhase(x, y, label) { stop(0.07); shake(0.45); zoom(0.03); flash("#ffffff", 0.24); ring(x, y, 170, "#ffe45c", 0.55, 10); sheet("boom", x, y, 170, 0.5, 0, 1, 0, 1.1); sparkleBurst(x, y, 12); callout(label, 5, "#ffffff", 1.2); }
 // 대장 물리침: 2.4초. 느린 화면 + 무지개 색 연쇄 폭발 12번 + 도는 빛갈래 + 세 겹 충격파 + 반투명 흰 화면 + 보석 비
 let chain = null;
@@ -385,10 +398,10 @@ function updChain(dt) {
 // 큰 필살기 2.2초: 0~0.75초 모으기(느린 화면·어둡게·조종사 띠·외침) → 0.75~1.85초 큰 공격(적이 차례로 터짐) → 남은 빛.
 // 작은 필살기 1초(고쳐서 맞혔을 때): 조종사 색 고리 셋 + 주변 적만 터짐, 띠·느린 화면 없음.
 export const ULTS = [
-  { name: "번개 소나기", color: "#4fb8ff", dark: "rgba(8,20,70,1)" },
-  { name: "하트 그네 바람", color: "#ff5fb0", dark: "rgba(60,10,52,1)" },
-  { name: "불꽃 로켓 돌진", color: "#ff7a1a", dark: "rgba(60,20,8,1)" },
-  { name: "공룡 쿵쿵 발자국", color: "#2ec4a0", dark: "rgba(16,40,30,1)" },
+  { name: L("번개 소나기"), color: "#4fb8ff", dark: "rgba(8,20,70,1)" },
+  { name: L("하트 그네 바람"), color: "#ff5fb0", dark: "rgba(60,10,52,1)" },
+  { name: L("불꽃 로켓 돌진"), color: "#ff7a1a", dark: "rgba(60,20,8,1)" },
+  { name: L("공룡 쿵쿵 발자국"), color: "#2ec4a0", dark: "rgba(16,40,30,1)" },
 ];
 let ult = null, mini = null;
 export const ultActive = () => !!ult || !!mini;
@@ -407,7 +420,7 @@ export function miniUltimate(pilot, api, radius) {
   ring(pl.x, pl.y, radius, U.color, 0.55, 12); ring(pl.x, pl.y, radius * 0.75, "#ffffff", 0.4, 6, 10, 0.08); ring(pl.x, pl.y, radius * 1.2, U.color, 0.7, 5, 20, 0.16);
   const g = part(T_GLOW, pl.x, pl.y, 0, 0, 0.3, 60, U.color); if (g) g.grow = radius * 4;
   sparkleBurst(pl.x, pl.y, 18, [U.color, "#ffffff", "#ffe45c"]);
-  callout("작은 필살기!", 5, U.color, 1.0);
+  callout(L("작은 필살기!"), 5, U.color, 1.0);
 }
 function ultKill(e) { if (!ult || ult.done.has(e) || e.dead) return; ult.done.add(e); ult.api.kill(e); }
 // 필살기마다 다른 터짐: 번개 = 하늘색·흰 불꽃 / 하트 = 진분홍 하트 / 불꽃 = 붉은 불 / 공룡 = 흙먼지 + 금빛 별
@@ -482,7 +495,7 @@ function updUlt(dt) {
     ring(FW / 2, FH * 0.45, FH * 0.8, u.U.color, 0.6, 14); ring(FW / 2, FH * 0.45, FH * 0.55, "#ffffff", 0.45, 6, 20, 0.05);
     shake(0.6); zoom(0.05);
     dim(0); speedLines(0);
-    callout(u.done.size >= 5 ? "싹 다 펑! 최고예요!" : "멋져요!", 6, "#ffe45c", 1.3);
+    callout(u.done.size >= 5 ? L("싹 다 펑! 최고예요!") : L("멋져요!"), 6, "#ffe45c", 1.3);
   }
   if (t >= 2.2) ult = null;
 }
@@ -735,7 +748,9 @@ export function drawTop() {
     ctx.restore();
     const pop = easeBack(Math.min(1, boss.t / 0.35));
     ctx.save(); ctx.translate(FW / 2, FH * 0.36); ctx.scale(pop, pop); ctx.globalAlpha = out;
-    outlined("조심! 대장이 와요", 0, -24, 18, "#ffffff", 800); outlined(boss.name, 0, 8, 32, "#ffd23a");
+    if (boss.img && boss.img.width) { const bw = Math.min(FW * 0.5, 190), bh = bw * boss.img.height / boss.img.width, bob = Math.sin(boss.t * 6) * 4; ctx.drawImage(boss.img, -bw / 2, 34 + bob, bw, bh); }   // 11-29: 대장 그림을 크게 먼저 보여 준다
+    { const pw = Math.min(FW - 24, 360); ctx.fillStyle = "rgba(18,12,58,.78)"; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-pw / 2, -50, pw, 80, 20); else ctx.rect(-pw / 2, -50, pw, 80); ctx.fill(); ctx.strokeStyle = "rgba(255,210,58,.9)"; ctx.lineWidth = 3; ctx.stroke(); }   // 14차: 대장 이름이 레이저·게이지와 겹쳐 안 읽힘 → 받침 판
+    outlined(boss.line || L("조심! 대장이 와요"), 0, -24, boss.line ? 20 : 18, "#ffffff", 800); outlined(boss.name, 0, 8, 32, "#ffd23a");   // 11-30 판이 준 대장 한 줄(이야기)
     ctx.restore(); ctx.globalAlpha = 1;
   }
   if (chain && chain.final && chain.ft < 0.9) {      // 대장 물리침 마지막: 도는 큰 빛갈래
@@ -744,28 +759,29 @@ export function drawTop() {
   }
   if (ult) drawCutIn();
   if (banner) {                         // 강화 띠: 비행기 바로 위에 짧고 낮게(위에서 내려오는 적을 가리지 않게)
-    const b = banner, k = b.t / b.dur, pop = easeBack(Math.min(1, b.t / 0.25)), out = k > 0.75 ? (1 - k) / 0.25 : 1, y = b.y;
-    ctx.save(); ctx.globalAlpha = out * 0.8;
-    const bandW = Math.min(FW * 0.86, 300) * Math.min(1, b.t / 0.14);
-    ctx.fillStyle = "rgba(20,24,90,.7)"; ctx.fillRect(FW / 2 - bandW / 2, y - 21, bandW, 42);
-    ctx.fillStyle = b.color; ctx.fillRect(FW / 2 - bandW / 2, y - 22, bandW, 3); ctx.fillRect(FW / 2 - bandW / 2, y + 19, bandW, 3);
+    const b = banner, k = b.t / b.dur, pop = easeBack(Math.min(1, b.t / 0.25)), out = k > 0.86 ? (1 - k) / 0.14 : 1, y = b.y, H = b.big ? 84 : 56;   // 12-01 패드 잔상: 사라지는 시간 짧게
+    ctx.save(); ctx.globalAlpha = out * 0.92;   // 11-30 심사 '띠 둘째 줄이 작고 비침' → 더 크고 진하게
+    const bandW = Math.min(FW * 0.94, 350) * Math.min(1, b.t / 0.14);
+    ctx.fillStyle = "rgba(20,24,90,.9)"; ctx.fillRect(FW / 2 - bandW / 2, y - H / 2, bandW, H);
+    ctx.fillStyle = b.color; ctx.fillRect(FW / 2 - bandW / 2, y - H / 2 - 1, bandW, b.big ? 5 : 3); ctx.fillRect(FW / 2 - bandW / 2, y + H / 2 - 2, bandW, b.big ? 5 : 3);
     ctx.globalAlpha = out; ctx.translate(FW / 2, y); ctx.scale(pop, pop);
-    outlined(b.kick, 0, -8, 12, b.color, 900);
-    const size = b.title.length > 20 ? 13 : b.title.length > 14 ? 15 : 17;
-    outlined(b.title, 0, 9, size, "#ffffff", 900);
+    if (b.big) { outlined(b.kick, 0, -18, 18, b.color, 900); outlined(b.title, 0, 14, b.title.length > 18 ? 24 : 30, "#ffffff", 900); }
+    else { outlined(b.kick, 0, -11, 15, b.color, 900);
+    const size = b.title.length > 24 ? 15 : b.title.length > 16 ? 17 : 20;
+    outlined(b.title, 0, 12, size, "#ffffff", 900); }
     ctx.restore(); ctx.globalAlpha = 1;
   }
-  if (combo >= 3 && !OFF.text) {
+  if (combo >= 3 && !OFF.text && !hideCombo) {
     // 글자 크기는 4단계로만(같은 콤보 글자 그림을 다시 쓴다 — 매 프레임 새로 그리지 않게)
     const sc = 1 + comboPop * 0.45, a = Math.min(1, comboT * 2), size = combo >= 30 ? 28 : combo >= 20 ? 24 : combo >= 10 ? 21 : 18;
     const col = combo >= 30 ? "#ff9ec4" : combo >= 15 ? "#ffb347" : "#ffe45c";
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(FW - 12, hudTop + 24); ctx.scale(sc, sc);
-    drawCount(combo, " 콤보", size, col);
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(FW - 12, hudTop + 70); ctx.scale(sc, sc);
+    outlined(combo + L(" 콤보"), 0, 0, size, col, 900, "right");
     ctx.restore(); ctx.globalAlpha = 1;
   }
   if (CO.on && !OFF.text) {              // 칭찬 한 칸: 콤보 바로 아래 오른쪽(적 위가 아닌 고정 자리)
-    const k = CO.t / CO.dur, pop = 1 + 0.4 * (1 - easeBack(Math.min(1, CO.t / 0.15))), a = k > 0.75 ? (1 - k) / 0.25 : 1;
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(FW - 12, hudTop + 54); ctx.scale(pop, pop);
+    const k = CO.t / CO.dur, pop = 1 + 0.4 * (1 - easeBack(Math.min(1, CO.t / 0.15))), a = k > 0.88 ? (1 - k) / 0.12 : 1;   // 15차 "Mission complete 반투명": 끝 12%만 흐려짐
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(FW - 12, hudTop + 100); ctx.scale(pop, pop);
     outlined(CO.text, 0, 0, CO.size, CO.color, 900, "right"); ctx.restore(); ctx.globalAlpha = 1;
   }
   if (flashA > 0.005) { ctx.globalAlpha = flashA; ctx.fillStyle = flashColor; ctx.fillRect(-20, -20, FW + 40, FH + 40); ctx.globalAlpha = 1; }
@@ -788,7 +804,7 @@ function drawCutIn() {
   }
   const pop = easeBack(Math.min(1, Math.max(0, (t - 0.1) / 0.25)));
   ctx.translate(FW * (tall ? 0.6 : 0.62), y); ctx.scale(pop, pop);
-  outlined("필살기!", 0, tall ? -15 : -24, tall ? 13 : 16, "#ffffff", 900);
+  outlined(L("필살기!"), 0, tall ? -15 : -24, tall ? 13 : 16, "#ffffff", 900);
   outlined(u.U.name, 0, tall ? 8 : 10, tall ? (u.U.name.length > 6 ? 19 : 22) : (u.U.name.length > 6 ? 24 : 28), "#fff6a8", 900);
   ctx.restore(); ctx.globalAlpha = 1;
 }
@@ -801,7 +817,7 @@ export function prewarm(colors, bullets) {
   for (const c of colors) jobs.push(() => glow(c));
   for (const [c, tl] of bullets) jobs.push(() => { bullet(c, tl); capsule(c); });
   for (const c of ["#ffe45c", "#ff9ec4", "#7fe3ff", "#9dffb8", "#ffd23a"]) jobs.push(() => gemTex(c));
-  for (const [size, col] of [[18, "#ffe45c"], [21, "#ffe45c"], [21, "#ffb347"], [24, "#ffb347"], [28, "#ff9ec4"]]) jobs.push(() => { txtSprite(" 콤보", size, col, 900); for (let d = 0; d < 10; d++) glyph(String(d), size, col); });
+  for (const [size, col] of [[18, "#ffe45c"], [21, "#ffe45c"], [21, "#ffb347"], [24, "#ffb347"], [28, "#ff9ec4"]]) jobs.push(() => { txtSprite(L(" 콤보"), size, col, 900); for (let d = 0; d < 10; d++) glyph(String(d), size, col); });
   const step = () => { const t = performance.now(); while (jobs.length && performance.now() - t < 6) jobs.shift()(); if (jobs.length) setTimeout(step, 30); };
   setTimeout(step, 200);
 }
