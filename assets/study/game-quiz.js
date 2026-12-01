@@ -729,12 +729,12 @@
     openLend();
     applyTheme(opts.theme);
     els.kicker.textContent = opts.title || "";
-    els.formula.textContent = problem.text;
+    els.formula.textContent = (uiText.textFor && (function () { try { return uiText.textFor(problem); } catch (_) { return null; } })()) || problem.text;   // 판이 준 번역(예: 영어판 QuizEN.text). 보기·정답은 그대로
     els.hint.textContent = opts.hint || "";
     els.say.textContent = "";
     var values = problem.choices.slice();
     var buttons = makeButtons(values);
-    panel.setAttribute("aria-label", "수학 문제");
+    panel.setAttribute("aria-label", uiText.aria || "수학 문제");
     show();
     arm(buttons, function (b, i) {
       if (session !== s || s.done || b.disabled) return;
@@ -742,7 +742,7 @@
       if (s.firstMs == null && guard) s.firstMs = Math.max(0, performance.now() - guard.armAt);
       if (Number(values[i]) !== Number(problem.answer)) {
         s.firstTry = false; b.disabled = true; b.classList.add("gq-no");
-        els.say.textContent = opts.retryText || "괜찮아요. 천천히 다시 골라 봐요.";
+        els.say.textContent = opts.retryText || uiText.retry || "괜찮아요. 천천히 다시 골라 봐요.";
         if (typeof opts.onWrong === "function") { try { opts.onWrong({ problem: problem, value: values[i] }); } catch (_) {} }
         return;
       }
@@ -759,7 +759,7 @@
       var result = { firstTry: s.firstTry, correct: true, problem: problem, growth: growth, kid: kidId };
       var msg = "";
       if (typeof opts.onCorrect === "function") { try { msg = opts.onCorrect(result) || ""; } catch (_) {} }
-      els.say.textContent = msg || (s.firstTry ? "정답!" : "정답! 잘했어요.");
+      els.say.textContent = msg || (s.firstTry ? uiText.ok || "정답!" : uiText.okRetry || "정답! 잘했어요.");
       var delay = opts.closeDelay != null ? opts.closeDelay : 650;
       closeTimer = setTimeout(function () {
         if (session !== s) return;
@@ -821,8 +821,11 @@
   /* configure(opts) — 판(에디션)마다 다른 설정. 부르지 않으면 기본(가족판) 그대로.
      opts.profiles: 아이 목록 [{ id, name, age, start?, cap? }] (기록·지금 하는 아이는 id 로 따로 쌓인다)
      opts.voice: false 면 정답 외침 끔(= voiceEnabled false). opts.playPass: false 면 놀이 시간 돌려주기 안 함. */
+  var uiText = {};   // configure({ textFor, ui }) — 판이 바꾸는 문제 글(번역)과 패널 글. 없으면 가족판 한국어 그대로
   function configure(opts) {
     opts = opts || {};
+    if (typeof opts.textFor === "function") uiText.textFor = opts.textFor;
+    if (opts.ui) { for (var k in opts.ui) if (Object.prototype.hasOwnProperty.call(opts.ui, k)) uiText[k] = opts.ui[k]; }
     var list = freezeKids(opts.profiles);
     if (list) { KIDS = list; api.KIDS = KIDS; quizCache = {}; }
     if (opts.voice === false) api.voiceEnabled = false;

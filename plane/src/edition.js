@@ -3,15 +3,16 @@
 // 지킬 것: 값 이름·모양을 바꾸면 공개판 edition.js 도 같이 바꿔야 한다.
 export const EDITION = {
   id: "family",
+  lang: "ko",                            // 화면 글자 기본 언어(11-29). 시작 화면 🌐 로 바꿀 수 있다
   title: "스카이 샷 · PLAYGROUND",      // 브라우저 탭 제목
   heading: "스카이 샷",                  // 시작 화면 큰 제목
   // 조종사: 아이 넷. art = art/<art>.webp(172x260, 위를 보는 비행기), kid = 공통 수학 모듈(GameQuiz)의 아이 id.
   // 순서가 난이도(logic.js PILOT_TUNING)와 필살기(fx.js) 순서다.
   pilots: [
-    { name: "윤찬", art: "p0", kid: "yunchan" },
-    { name: "재이", art: "p1", kid: "jaei" },
-    { name: "윤건", art: "p2", kid: "yungeon" },
-    { name: "태오", art: "p3", kid: "taeo" },
+    { name: "윤찬", nameEn: "Yunchan", art: "p0", kid: "yunchan" },
+    { name: "재이", nameEn: "Jay", art: "p1", kid: "jaei" },
+    { name: "윤건", nameEn: "Yungeon", art: "p2", kid: "yungeon" },
+    { name: "태오", nameEn: "Teo", art: "p3", kid: "taeo" },
   ],
   defaultPilot: 1,                       // 저장된 조종사가 없을 때
   pilotArtV: 2,                          // 조종사 그림 ?v= (캐시 갱신용)

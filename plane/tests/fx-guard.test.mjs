@@ -22,7 +22,7 @@ test("효과 엔진: shadowBlur·filter 없음, 상한이 있다, 필살기 넷�
   for (const src of [fx, main]) { assert.ok(!/\.shadowBlur\s*=/.test(src), "shadowBlur"); assert.ok(!/\.filter\s*=\s*["'`]/.test(src), "canvas filter"); }
   const caps = fx.match(/CAPS = \{ particles: (\d+), sheets: (\d+), rings: (\d+), lines: (\d+), wind: (\d+) \}/);
   assert.ok(caps, "CAPS"); assert.ok(+caps[1] <= 600 && +caps[2] <= 64);
-  const names = [...fx.matchAll(/\{ name: "([^"]+)", color: "#/g)].map(m => m[1]);
+  const names = [...fx.matchAll(/\{ name: (?:L\()?"([^"]+)"\)?, color: "#/g)].map(m => m[1]);   // 11-29: 이름은 L("...") 로 감싸 영어판 번역
   assert.equal(names.length, 4); assert.equal(new Set(names).size, 4);
   for (const src of [fx, main]) assert.ok(!src.includes("별빛"));
   assert.ok(!/speechSynthesis\.|SpeechSynthesisUtterance/.test(fx + main + readFileSync(here("../src/sfx.js"), "utf8")));

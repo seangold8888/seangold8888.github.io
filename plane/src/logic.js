@@ -1,3 +1,4 @@
+import { L, T } from "./i18n.js?v=4";   // 화면 글자(영어판이면 영어)
 // 스카이 샷 — 화면과 무관한 규칙(무기 단계, 적 체력, 대형). Node 테스트가 그대로 읽는다.
 
 // 문제를 맞힐 때마다 한 단계씩 세진다. 3단계와 6단계에서는 갈림길: 아이가 셋 중 하나를 고른다.
@@ -8,8 +9,8 @@
 const TWIN = [[0, -8], [0, 8]];
 const SHELL = [
   null,
-  { name: "콩알탄", bullet: "pellet", guns: 0, every: 0.30, dmg: 1, shots: [[0, 0]] },
-  { name: "쌍둥이탄", bullet: "pellet", guns: 2, every: 0.28, dmg: 1, shots: TWIN },
+  { name: L("콩알탄"), bullet: "pellet", guns: 0, every: 0.30, dmg: 1, shots: [[0, 0]] },
+  { name: L("쌍둥이탄"), bullet: "pellet", guns: 2, every: 0.28, dmg: 1, shots: TWIN },
   { bullet: "pellet", guns: 2, every: 0.28, dmg: 1, shots: TWIN },
   { bullet: "candy", guns: 4, every: 0.22, dmg: 1, shots: TWIN },
   { bullet: "candy", guns: 4, every: 0.20, dmg: 1, shots: TWIN },
@@ -23,37 +24,37 @@ export const FORK_MAIN = 3, FORK_SIDE = 6;
 //  missile: n 한 번에 쏘는 수, dmg, every, splash 터지는 반지름
 //  bolt: dmg, chain 이어지는 적 수, every
 export const MAINS = {
-  laser: { name: "레이저", say: "쭉 뚫는 빛", tiers: [
-    { name: "레이저 빔", beams: [[0, 0]], w: 8, dps: 6, color: "pink" },
-    { name: "굵은 레이저", beams: [[0, 0]], w: 14, dps: 10, color: "pink" },
-    { name: "쌍둥이 레이저", beams: [[0, -14], [0, 14]], w: 10, dps: 9, color: "cyan" },
-    { name: "세 줄 레이저", beams: [[-0.10, -16], [0, 0], [0.10, 16]], w: 10, dps: 10, color: "cyan" },
-    { name: "왕 레이저", beams: [[-0.10, -16], [0, 0], [0.10, 16]], w: 14, dps: 14, color: "gold" },
-    { name: "무지개 레이저", beams: [[-0.12, -18], [0, 0], [0.12, 18]], w: 18, dps: 24, color: "rainbow" },
+  laser: { name: L("레이저"), say: L("쭉 뚫는 빛"), tiers: [
+    { name: L("레이저 빔"), beams: [[0, 0]], w: 8, dps: 6, color: "pink" },
+    { name: L("굵은 레이저"), beams: [[0, 0]], w: 14, dps: 10, color: "pink" },
+    { name: L("쌍둥이 레이저"), beams: [[0, -14], [0, 14]], w: 10, dps: 9, color: "cyan" },
+    { name: L("세 줄 레이저"), beams: [[-0.10, -16], [0, 0], [0.10, 16]], w: 10, dps: 10, color: "cyan" },
+    { name: L("왕 레이저"), beams: [[-0.10, -16], [0, 0], [0.10, 16]], w: 14, dps: 14, color: "gold" },
+    { name: L("무지개 레이저"), beams: [[-0.12, -18], [0, 0], [0.12, 18]], w: 18, dps: 24, color: "rainbow" },
   ] },
-  missile: { name: "미사일", say: "따라가서 펑!", tiers: [
-    { name: "꼬마 미사일", n: 2, dmg: 2, every: 0.9, splash: 34 },
-    { name: "펑펑 미사일", n: 2, dmg: 3, every: 0.8, splash: 40 },
-    { name: "미사일 넷", n: 4, dmg: 3, every: 0.8, splash: 40 },
-    { name: "미사일 떼", n: 4, dmg: 4, every: 0.7, splash: 46 },
-    { name: "왕 미사일", n: 4, dmg: 6, every: 0.7, splash: 54 },
-    { name: "미사일 폭풍", n: 6, dmg: 6, every: 0.6, splash: 60 },
+  missile: { name: L("미사일"), say: L("따라가서 펑!"), tiers: [
+    { name: L("꼬마 미사일"), n: 2, dmg: 2, every: 0.9, splash: 34 },
+    { name: L("펑펑 미사일"), n: 2, dmg: 3, every: 0.8, splash: 40 },
+    { name: L("미사일 넷"), n: 4, dmg: 3, every: 0.8, splash: 40 },
+    { name: L("미사일 떼"), n: 4, dmg: 4, every: 0.7, splash: 46 },
+    { name: L("왕 미사일"), n: 4, dmg: 6, every: 0.7, splash: 54 },
+    { name: L("미사일 폭풍"), n: 6, dmg: 6, every: 0.6, splash: 60 },
   ] },
-  bolt: { name: "번개", say: "옆 적까지 찌릿", tiers: [
-    { name: "찌릿 번개", dmg: 2, chain: 2, every: 0.5 },
-    { name: "번쩍 번개", dmg: 3, chain: 2, every: 0.45 },
-    { name: "세 갈래 번개", dmg: 3, chain: 3, every: 0.36 },
-    { name: "천둥 번개", dmg: 4, chain: 3, every: 0.30 },
-    { name: "왕 번개", dmg: 6, chain: 4, every: 0.38 },
-    { name: "번개 폭풍", dmg: 8, chain: 5, every: 0.38 },
+  bolt: { name: L("번개"), say: L("옆 적까지 찌릿"), tiers: [
+    { name: L("찌릿 번개"), dmg: 2, chain: 2, every: 0.5 },
+    { name: L("번쩍 번개"), dmg: 3, chain: 2, every: 0.45 },
+    { name: L("세 갈래 번개"), dmg: 3, chain: 3, every: 0.36 },
+    { name: L("천둥 번개"), dmg: 4, chain: 3, every: 0.30 },
+    { name: L("왕 번개"), dmg: 6, chain: 4, every: 0.38 },
+    { name: L("번개 폭풍"), dmg: 8, chain: 5, every: 0.38 },
   ] },
 };
 // 곁무기: 6~8단계 세 칸.
 //  orb: n 구슬 수, dmg, cd 같은 적을 다시 때리기까지 초 / bomb: dmg, every, r 터지는 반지름 / boom: n, dmg, every
 export const SIDES = {
-  orb: { name: "빙글 구슬", say: "몸을 지켜요", tiers: [{ n: 2, dmg: 2, cd: 0.25 }, { n: 3, dmg: 3, cd: 0.25 }, { n: 4, dmg: 4, cd: 0.25 }] },
-  bomb: { name: "쾅 폭탄", say: "한꺼번에 쾅!", tiers: [{ dmg: 6, every: 1.6, r: 70 }, { dmg: 12, every: 1.4, r: 80 }, { dmg: 18, every: 1.2, r: 90 }] },
-  boom: { name: "부메랑", say: "갔다가 돌아와요", tiers: [{ n: 1, dmg: 2, every: 1.2 }, { n: 2, dmg: 2.5, every: 1.1 }, { n: 2, dmg: 4, every: 1.1 }] },
+  orb: { name: L("빙글 구슬"), say: L("몸을 지켜요"), tiers: [{ n: 2, dmg: 2, cd: 0.25 }, { n: 3, dmg: 3, cd: 0.25 }, { n: 4, dmg: 4, cd: 0.25 }] },
+  bomb: { name: L("쾅 폭탄"), say: L("한꺼번에 쾅!"), tiers: [{ dmg: 6, every: 1.6, r: 70 }, { dmg: 12, every: 1.4, r: 80 }, { dmg: 18, every: 1.2, r: 90 }] },
+  boom: { name: L("부메랑"), say: L("갔다가 돌아와요"), tiers: [{ n: 1, dmg: 2, every: 1.2 }, { n: 2, dmg: 2.5, every: 1.1 }, { n: 2, dmg: 4, every: 1.1 }] },
 };
 export const MAIN_IDS = Object.keys(MAINS), SIDE_IDS = Object.keys(SIDES);
 export const MAX_WEAPON = SHELL.length - 1;
@@ -73,7 +74,7 @@ export function weapon(level, path = {}) {
   return w;
 }
 // HUD·배너에 쓰는 이름: "6단계 세 줄 레이저 + 빙글 구슬"
-export const weaponLabel = (level, path) => { const w = weapon(level, path); return w.level + "단계 " + w.name + (w.sideName ? " + " + w.sideName : ""); };
+export const weaponLabel = (level, path) => { const w = weapon(level, path); return T.wlabel(w.level, w.name, w.sideName); };
 // 이 단계로 올라갈 때 무엇을 골라야 하는가(없으면 null).
 export const forkAt = level => (level === FORK_MAIN ? "main" : level === FORK_SIDE ? "side" : null);
 
@@ -112,7 +113,7 @@ export const METEOR_FROM = 5;
 export const BOSS_STAY = 26;
 export const isBossWave = wave => wave > 0 && wave % 6 === 0;
 // 대장은 셋이 번갈아 나온다: 먹구름 대장(비) → 눈보라 대왕(흔들리는 눈송이) → 태풍 대장(회오리 부하).
-export const BOSSES = [{ id: "boss", name: "먹구름 대장" }, { id: "snowking", name: "눈보라 대왕" }, { id: "typhoon", name: "태풍 대장" }];
+export const BOSSES = [{ id: "boss", name: L("먹구름 대장") }, { id: "snowking", name: L("눈보라 대왕") }, { id: "typhoon", name: L("태풍 대장") }];
 // list: 판(edition)이 대장 목록을 따로 줄 때만(없으면 위 셋).
 export const bossOf = (wave, list = BOSSES) => list[(Math.max(1, Math.round(wave / 6)) - 1) % list.length];
 // 조종사(윤찬·재이·윤건·태오 순)마다 난이도가 다르다. speed: 적 속도, hp: 적 체력, meteorFrom: 별똥별 시작 파도, hearts: 하트 수, magnet: 별이 끌려오는 거리.
@@ -125,12 +126,12 @@ export const PILOT_TUNING = [
 export const tuning = pilot => PILOT_TUNING[pilot] || PILOT_TUNING[1];
 // 맞힌 문제마다 별 하나. 모은 별로 비행기 꼬리 모양이 열린다(판이 끝나도 남는다).
 export const TRAILS = [
-  { id: "spark", name: "반짝이", icon: "✨", need: 0 },
-  { id: "heart", name: "하트", icon: "♥", need: 5 },
-  { id: "star", name: "별", icon: "★", need: 12 },
-  { id: "flower", name: "꽃", icon: "✿", need: 25 },
-  { id: "note", name: "음표", icon: "♪", need: 40 },
-  { id: "rainbow", name: "무지개", icon: "🌈", need: 60 },
+  { id: "spark", name: L("반짝이"), icon: "✨", need: 0 },
+  { id: "heart", name: L("하트"), icon: "♥", need: 5 },
+  { id: "star", name: L("별"), icon: "★", need: 12 },
+  { id: "flower", name: L("꽃"), icon: "✿", need: 25 },
+  { id: "note", name: L("음표"), icon: "♪", need: 40 },
+  { id: "rainbow", name: L("무지개"), icon: "🌈", need: 60 },
 ];
 export const unlockedTrails = stars => TRAILS.filter(t => stars >= t.need).length;
 // 별(문제 상자)을 든 선물 풍선이 나오는 파도. 첫 별은 일찍 준다.

@@ -302,6 +302,7 @@ export function unlock() {
   } catch (_) {}
   unlocked = true;
   if (pilotId) loadPilot(pilotId);
+  loadGuide();
 }
 // gesture: 손가락·클릭 처리 안에서 부를 때만 true(그때만 AudioContext 를 만들거나 깨운다).
 export function setEnabled(on, gesture = false) {
@@ -405,6 +406,29 @@ export function shout(event, force = false) {
   record(e);
   return true;
 }
+
+/* ---------- 음성 안내(11-29, 공개판만 — edition.voiceGuide) ----------
+   글 못 읽는 아이용 짧은 안내(녹음 mp3). 판마다 같은 말은 maxN 번까지, 앞 안내가 끝난 뒤에만, 외침과 같은 목소리 통로(voiceBus). */
+const GUIDE = {}; let guideBase = null, guideKeys = [], guideEnd = 0, guideCount = {};
+export function setGuide(base, keys) { guideBase = base; guideKeys = keys || []; if (ac && unlocked) loadGuide(); }
+function loadGuide() {
+  if (!guideBase || !ac) return;
+  for (const k of guideKeys) if (!GUIDE[k]) { GUIDE[k] = "loading"; fetch(guideBase + k + ".mp3").then(r => (r.ok ? r.arrayBuffer() : Promise.reject())).then(b => ac.decodeAudioData(b)).then(buf => { GUIDE[k] = buf; }).catch(() => { delete GUIDE[k]; }); }
+}
+export function guide(key, maxN = 1, delay = 0) {
+  const buf = GUIDE[key];
+  if (!enabled || !ac || ac.state !== "running" || hiddenPaused || !buf || buf === "loading") return false;
+  if ((guideCount[key] || 0) >= maxN) return false;
+  const at = ac.currentTime + delay; if (at < guideEnd) return false;
+  guideCount[key] = (guideCount[key] || 0) + 1;
+  try {
+    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf; g.gain.value = 1.15; src.connect(g); g.connect(voiceBus); src.start(at);
+    sfxBus.gain.cancelScheduledValues(at); sfxBus.gain.setTargetAtTime(0.45, at, 0.03); sfxBus.gain.setTargetAtTime(1, at + buf.duration, 0.08);
+  } catch (_) { return false; }
+  guideEnd = at + buf.duration + 0.25; record({ name: "guide", key });
+  return true;
+}
+export function guideReset(keep) { for (const k in guideCount) if (!keep || !keep.includes(k)) delete guideCount[k]; }
 
 /* ---------- 화면이 가려지면 쉬기 ---------- */
 if (W && W.document) W.document.addEventListener("visibilitychange", () => {
