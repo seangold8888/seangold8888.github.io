@@ -1,7 +1,7 @@
 "use strict";
 
 // Advance this generation whenever a shared shell or optional game's immutable assets change.
-const CACHE_VERSION = "v311";
+const CACHE_VERSION = "v312";
 const CACHE_PREFIX = "adventure-box-";
 // 큰 그림과 소리(삼국지 배경 200MB+, 저장한 이야기 오디오)는 배포 번호와 따로 둔다.
 // 배포마다 이 캐시를 버리면 기기가 236MB를 다시 받고, "여행 전에 이야기 저장"도 지워졌다.
@@ -1371,6 +1371,38 @@ const OPTIONAL_SHELL = [
   "./topping/game.js?v=9",
   "./topping/edition-hub.js?v=9",
   "./topping/cover.webp?v=2",
+  "./sleigh/",
+  "./sleigh/index.html",
+  "./sleigh/style.css?v=13",
+  "./sleigh/main.js?v=24",
+  "./sleigh/cover.webp",
+  "./sleigh/art/apt0.webp?v=8",
+  "./sleigh/art/apt1.webp?v=8",
+  "./sleigh/art/apt2.webp?v=8",
+  "./sleigh/art/bg_city.webp?v=8",
+  "./sleigh/art/bg_forest.webp?v=8",
+  "./sleigh/art/bg_plaza.webp?v=8",
+  "./sleigh/art/bg_santa.webp?v=8",
+  "./sleigh/art/bg_sky.webp?v=8",
+  "./sleigh/art/boss.webp?v=8",
+  "./sleigh/art/cabin0.webp?v=8",
+  "./sleigh/art/cabin1.webp?v=8",
+  "./sleigh/art/cabin2.webp?v=8",
+  "./sleigh/art/face0.webp?v=8",
+  "./sleigh/art/face1.webp?v=8",
+  "./sleigh/art/face2.webp?v=8",
+  "./sleigh/art/face3.webp?v=8",
+  "./sleigh/art/house0.webp?v=8",
+  "./sleigh/art/house1.webp?v=8",
+  "./sleigh/art/house2.webp?v=8",
+  "./sleigh/art/house3.webp?v=8",
+  "./sleigh/art/house4.webp?v=8",
+  "./sleigh/art/house5.webp?v=8",
+  "./sleigh/art/kid0.webp?v=8",
+  "./sleigh/art/kid1.webp?v=8",
+  "./sleigh/art/kid2.webp?v=8",
+  "./sleigh/art/kid3.webp?v=8",
+  "./sleigh/art/sleigh.webp?v=8",
   "./sports/",
   "./sports/index.html",
   "./sports/style.css?v=2",
@@ -2389,7 +2421,7 @@ const BACKGROUND_RETRY_MS = 5 * 60 * 1000;
 const AUDIO_FETCH_TIMEOUT_MS = 45000;
 const NAVIGATION_ROUTES = [
   "game", "cards", "story", "multiverse", "avengers", "bori", "magic", "kart", "kart3d",
-  "kedehun", "odyssey", "princess", "sanguo", "slime", "math", "webtoon", "plane", "dive", "towers",
+  "kedehun", "odyssey", "princess", "sanguo", "slime", "math", "webtoon", "plane", "dive", "towers", "sleigh",
 ];
 
 const CARD_ART_FILES = [

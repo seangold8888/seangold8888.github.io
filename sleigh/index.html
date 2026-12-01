@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#16163f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>썰매 선물 배달 · PLAYGROUND</title>
+<link rel="preload" href="../sanguo/fonts/pretendard/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=13">
+<script src="../assets/study/play-timer.js?v=4"></script>
+<script src="../assets/touch-guard.js?v=1"></script>
+<script src="../math/curriculum.js?v=21"></script>
+<script src="../math/learning.js?v=30"></script>
+<script src="../math/store.js?v=34"></script>
+<script src="../assets/study/math-bridge.js?v=3"></script>
+<script src="../assets/study/kid-voices.js?v=1"></script>
+<script src="../assets/study/game-quiz.js?v=5"></script>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<header class="topbar">
+  <a class="round-btn" href="../game/" aria-label="PLAYGROUND로 돌아가기">←</a>
+  <div class="hud" id="hud" hidden>
+    <span class="chip" id="hGift">🏠 0/10</span>
+    <span class="chip" id="hSack">🎁 16</span>
+    <span class="chip score" id="hScore">0</span>
+    <span class="chip wind" id="hWind" hidden>바람 →</span>
+  </div>
+  <span class="grow"></span>
+  <button class="round-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리">♪</button>
+</header>
+
+<section class="panel" id="title">
+  <h1 class="logo"><span>썰매</span> 선물 배달</h1>
+  <p class="lead">누가 썰매를 탈까?</p>
+  <div class="kids" id="kids" aria-label="탈 사람 고르기"></div>
+  <div class="nights" id="nights" aria-label="밤 고르기"></div>
+  <div class="gorow">
+    <button class="go" id="goBtn" type="button">출발!</button>
+    <button class="go alt" id="shopBtn" type="button">🛷 썰매 꾸미기</button>
+  </div>
+  <p class="howto">위아래로 날고, <b>톡!</b> 문제의 <b>정답 숫자 집</b>에 선물을 던져요</p>
+</section>
+
+<section class="panel" id="shop" hidden>
+  <h2>🛷 썰매 꾸미기</h2>
+  <p class="shopc" id="shopCoins">⭐ 0</p>
+  <div class="shopgrid" id="shopGrid"></div>
+  <button class="go" id="shopClose" type="button">다 했어요!</button>
+</section>
+
+<section class="panel" id="result" hidden>
+  <h2 id="rTitle">배달 끝!</h2>
+  <div class="rstars" id="rStars"></div>
+  <p class="rline" id="rLine"></p>
+  <div class="rbtns">
+    <button class="go" id="nextBtn" type="button">다음 밤</button>
+    <button class="go alt" id="againBtn" type="button">다시 하기</button>
+    <button class="go alt" id="homeBtn" type="button">처음으로</button>
+  </div>
+</section>
+
+<script type="module" src="main.js?v=24"></script>
+</body>
+</html>
