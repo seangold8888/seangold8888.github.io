@@ -836,7 +836,7 @@ function openBuildQuiz(padIdx, kind) {
 // 문제 창이 닫힌 바로 그때 탄생 효과(창에 가리지 않게). 2단계는 훨씬 크게.
 function towerBorn(ba) {
   const t = ba.t, T = L.TOWERS[ba.kind];
-  if (t) factForBuild(kind);
+  if (t) factForBuild(ba.kind);
   if (t) { birthFx(t, !!ba.firstTry); say(ba.firstTry ? "First try! Lv 2 " + T.name + "!" : "You built a " + T.name + "!", !!ba.firstTry); }
   startResume();
 }
