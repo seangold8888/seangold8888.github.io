@@ -433,7 +433,7 @@ function showFact(f, kind) {
   if (!f || !$("fact")) return;
   $("factEn").textContent = f.en; $("factKo").textContent = f.ko;
   const im = $("factImg"); if (kind && towerArt(kind, false)) { im.src = towerArt(kind, false).src; im.hidden = false; } else im.hidden = true;
-  $("fact").hidden = false; $("fact").classList.remove("in"); void $("fact").offsetWidth; $("fact").classList.add("in");
+  $("fact").hidden = false; $("fact").classList.remove("in", "low"); void $("fact").offsetWidth; $("fact").classList.add("in");
   clearTimeout(factT); factT = setTimeout(() => { $("fact").hidden = true; }, 4500);
 }
 // 사실 띠는 파도 사이(준비 시간)에만 4.5초. 싸우는 중에 처음 세운 탑의 사실은 줄 세워 두었다가 다음 쉬는 시간에.
@@ -2068,6 +2068,13 @@ function drawGuide() {
   const ks = Math.round(16 * k), ky = dir === 1 ? cy - th / 2 - ks * 0.8 : cy + th / 2 + ks * 0.8;
   ctx.font = "800 " + ks + "px " + FONT; outlined("여기 눌러 탑 세우기!", cx, ky, ks, "#dff3ff", "center", 1, 800, 5);
   ctx.globalAlpha = 1;
+  // 역사 카드가 안내(고리·화살표·글)를 가리면 카드를 화면 아래로 내린다
+  const fe = $("fact");
+  if (fe && !fe.hidden && !fe.classList.contains("low")) {
+    const fr = fe.getBoundingClientRect(), gTop = Math.min(c.y - r * 1.2, cy - th / 2 - ks * 1.4), gBot = Math.max(c.y + r * 0.8, cy + th / 2 + ks * 1.4);
+    const gL = Math.min(c.x - r * 1.2, cx - tw / 2), gR = Math.max(c.x + r * 1.2, cx + tw / 2);
+    if (fr.top < gBot && fr.bottom > gTop && fr.left < gR && fr.right > gL) { fe.classList.add("low"); fe.classList.remove("in"); void fe.offsetWidth; fe.classList.add("in"); }
+  }
 }
 function drawCallouts() {
   bannerShown = bannerT > 0 && mode !== "over" && mode !== "cards" && mode !== "quiz" && !textQuiet();
