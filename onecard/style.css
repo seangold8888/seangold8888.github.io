@@ -848,7 +848,7 @@ body.tinyhand .hand .pc.jt .gems.two { font-size: calc(var(--cw) * .165); }
 .kid-card .kd { font-style: normal; font-size: 13px; font-weight: 900; padding: 1px 6px; border-radius: 999px; background: #eef0f7; color: #5b6075; }
 .kid-card .kd.ok { background: #d9f7e3; color: #138a4c; }
 .kid-card .stickers { max-width: 100%; overflow: hidden; }
-@media (max-width: 560px) { .kid-card .stickers span { display: none; } }
+@media (max-width: 560px), (orientation: landscape) and (max-height: 820px) { .kid-card .stickers span { display: none; } }
 /* 태블릿 가로(1024×768 등): 왼쪽 제목 · 오른쪽 고르기 — 아래가 잘리지 않게 */
 @media (orientation: landscape) and (max-height: 820px) and (min-height: 601px) {
   #home { flex-direction: row; gap: 5vw; padding-top: calc(76px + var(--safe-t)); }
@@ -869,3 +869,121 @@ body.tinyhand .hand .pc.jt .gems.two { font-size: calc(var(--cw) * .165); }
 }
 @media (orientation: portrait) and (max-height: 760px) { .kid-card .go { padding: 4px 0; font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { .kid-card.on .go, .suit-burst .rays { animation: none; } }
+
+/* ================= 2026-12 심사 2차 ================= */
+/* 원카드! 순간: 더 크게·가운데·확성기·흔들 */
+.one-layer { background: radial-gradient(circle at 50% 50%, rgba(255, 220, 90, .45), rgba(20, 10, 50, .62) 72%); gap: 14px; }
+.one-cap { display: inline-flex; align-items: center; gap: 10px; padding: 6px 20px 6px 6px; font-size: clamp(19px, 3.6vmin, 30px); }
+.one-cap img { width: clamp(40px, 7vmin, 60px); height: clamp(40px, 7vmin, 60px); border-radius: 50%; object-fit: cover; object-position: 50% 15%; border: 3px solid #ffd54a; flex: none; }
+.one-btn {
+  width: clamp(190px, 52vmin, 340px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1;
+  font-size: clamp(38px, 10.5vmin, 74px);
+  animation: oneIn .35s cubic-bezier(.3, 1.6, .5, 1), oneShakeBtn 1s ease-in-out .35s infinite;
+}
+.one-btn .mega { font-size: .9em; line-height: 1; margin-bottom: .06em; display: block; animation: megaWiggle .5s ease-in-out infinite; }
+.one-btn b { display: block; font-weight: 900; }
+.one-btn::before { content: ""; position: absolute; inset: -18px; border-radius: 50%; border: 6px solid rgba(255, 255, 255, .85); animation: oneRing 1s ease-out infinite; pointer-events: none; }
+.one-btn { position: relative; }
+@keyframes oneShakeBtn { 0%, 100% { transform: scale(1) rotate(0); } 15% { transform: scale(1.08) rotate(-4deg); } 30% { transform: scale(1.08) rotate(4deg); } 45% { transform: scale(1.1) rotate(-2deg); } 60% { transform: scale(1.04) rotate(0); } }
+@keyframes megaWiggle { 50% { transform: rotate(-14deg) scale(1.1); } }
+@keyframes oneRing { from { transform: scale(.9); opacity: .9; } to { transform: scale(1.25); opacity: 0; } }
+@media (orientation: landscape) and (max-height: 500px) { .one-btn { width: clamp(150px, 56vh, 230px); font-size: clamp(30px, 11vh, 48px); } .one-cap { font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { .one-btn, .one-btn .mega, .one-btn::before { animation: none; } }
+/* 성공 별 터짐: 더 크게 */
+.burst.good b, .burst.catch b { font-size: clamp(48px, 13vmin, 116px); }
+.burst i { font-size: clamp(30px, 7vmin, 56px); }
+
+/* 상대 카드 수: 카드 뒷면 그림 × N (5살도 알게) */
+.opp .count { display: inline-flex; align-items: center; gap: 2px; padding: 0 7px 0 5px; min-width: 0; font-size: 17px; white-space: nowrap; }
+.opp .count .cb { display: inline-block; width: 13px; height: 18px; border-radius: 3px; border: 1.5px solid #fff; background: var(--back-grad); box-shadow: 0 1px 2px rgba(0, 0, 0, .3); }
+
+/* 내 카드 1장: 손패 위 표시 */
+.me-tag { display: none; }
+.hand-wrap.one .me-tag {
+  display: block; position: absolute; left: 50%; top: 0; transform: translate(-50%, -60%); z-index: 120; white-space: nowrap; pointer-events: none;
+  padding: 5px 16px; border-radius: 999px; background: #ff3b4e; color: #fff; font-weight: 900; font-size: clamp(17px, 3vmin, 24px); border: 3px solid #fff;
+  box-shadow: 0 0 22px 6px rgba(255, 60, 80, .6); animation: beat .8s ease-in-out infinite;
+}
+.hand-wrap.one { background: linear-gradient(180deg, rgba(255, 70, 90, 0), rgba(255, 70, 90, .22)); }
+
+/* 세로 휴대폰: 한 줄 부채 — 겹친 카드도 왼쪽 위 숫자·보석이 보이게 왼쪽 정렬 */
+body.portrait .hand .pc.jt .gems { place-items: center start; text-align: left; padding-left: calc(var(--cw) * .05); }
+body.portrait .hand .pc.jt .jtname { text-align: left; padding-left: calc(var(--cw) * .06); }
+body.portrait .hand .pc.pic .name { text-align: left; padding-left: calc(var(--cw) * .06); }
+
+/* 7 띠: 좁은 화면에서도 글자 보이게(작게·두 줄) */
+@media (max-width: 520px) {
+  .suit-burst { gap: 1vw; height: clamp(130px, 30vh, 230px); margin-top: calc(clamp(130px, 30vh, 230px) / -2); }
+  .suit-burst b { font-size: clamp(60px, 18vh, 120px); }
+  .suit-burst img { height: 96%; }
+  .suit-burst span { display: block; max-width: 30vw; font-size: clamp(17px, 5vw, 24px); white-space: normal; word-break: keep-all; }
+}
+@keyframes burstBand { 0% { transform: scaleY(0); opacity: 0; } 16% { transform: scaleY(1.08); opacity: 1; } 26% { transform: scaleY(1); } 80% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(.2); opacity: 0; } }
+.suit-burst { animation-duration: .9s; }
+
+/* 숫자 카드 그림: 더 밝게, 넓은 따뜻한 흰 액자, 얼굴·윗몸 쪽으로 확대 */
+.pc.jt .art {
+  filter: brightness(1.16) saturate(1.15) contrast(1.04);
+  background-size: 138% auto; background-position: 50% 12%;
+  box-shadow: inset 0 0 0 calc(var(--cw) * .022) var(--sc), inset 0 0 0 calc(var(--cw) * .07) #fff7e2, inset 0 0 calc(var(--cw) * .14) calc(var(--cw) * .08) rgba(255, 244, 220, .6);
+}
+.pc.jt .art::after { background: linear-gradient(180deg, rgba(255, 252, 235, .5) 0%, rgba(255, 252, 235, .12) 30%, rgba(255, 255, 255, 0) 48%), radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, 0) 50%, rgba(255, 240, 210, .45) 100%); }
+@media (min-width: 700px) and (min-height: 600px) { .pc.jt .jtname { font-size: max(12px, calc(var(--cw) * .145)); } }
+
+/* 결과: 지면 파랑 + 우는 친구 넷 크게 + 눈물 / 이기면 스티커 날아옴·별 크게 */
+#result.lost { background: rgba(20, 40, 90, .6); }
+#result.lost .result-card { background: linear-gradient(180deg, #f2f7ff, #dce9ff); border-color: #a9c4ff; }
+#result.lost .result-card { width: min(660px, 100%); }
+#result.lost .result-hero .rm { height: clamp(76px, 16vmin, 132px); animation: sob 1.2s ease-in-out var(--d, 0s) infinite; margin-bottom: 0; }
+#result.lost .result-face { width: clamp(64px, 14vmin, 104px); filter: saturate(.9); }
+#result.lost .result-card h2 { font-size: clamp(32px, 6.4vmin, 48px); color: #2a4ea8; }
+#result.lost .rg-stars { font-size: clamp(26px, 4.6vmin, 36px); }
+@keyframes sob { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(3px) rotate(-3deg); } 75% { transform: translateY(3px) rotate(3deg); } }
+.result-hero { position: relative; }
+.tears { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.tears i { position: absolute; top: 38%; font-style: normal; font-size: clamp(16px, 3.4vmin, 26px); opacity: 0; animation: tear 1.4s ease-in var(--d, 0s) infinite; }
+@keyframes tear { 0% { transform: translateY(0) scale(.5); opacity: 0; } 20% { opacity: 1; transform: translateY(4px) scale(1); } 100% { transform: translateY(46px) scale(.8); opacity: 0; } }
+#result:not(.lost) .rg-stars { font-size: clamp(34px, 7vmin, 54px); }
+.result-stickers .new-st { display: inline-block; font-size: 1.5em; vertical-align: middle; animation: stickerFly .9s cubic-bezier(.3, 1.5, .5, 1) .35s both; }
+@keyframes stickerFly { 0% { transform: translate(-30vw, -40vh) scale(4) rotate(-40deg); opacity: 0; } 30% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #result.lost .result-hero .rm, .tears i, .result-stickers .new-st { animation: none; } }
+
+/* 휴대폰 가로 결과: 가운데·높이 안에·스티커 다시 */
+@media (max-height: 430px) {
+  #result { place-items: center; padding: 8px; }
+  .result-card { width: min(560px, 100%); margin: 0 auto; padding: 8px 16px 10px; max-height: calc(100vh - 16px); }
+  .result-hero .rm { height: 46px; }
+  #result.lost .result-hero .rm { height: 64px; }
+  .result-face, #result.lost .result-face { width: 58px; border-width: 3px; }
+  .result-card h2, #result.lost .result-card h2 { font-size: 22px; margin: 0; }
+  .result-card p { font-size: 15px; }
+  .result-stickers { display: block; margin-top: 2px; font-size: 18px; white-space: nowrap; overflow: hidden; }
+  .result-gain { flex-direction: row; flex-wrap: nowrap; gap: 10px; margin-top: 4px; }
+  .rg-row { flex-wrap: nowrap; gap: 6px; }
+  #result:not(.lost) .rg-stars, .rg-stars { font-size: 24px; }
+  .rg-total { font-size: 18px; padding: 2px 8px; }
+  .rg-total small { display: none; }
+  .rg-arrow { font-size: 16px; }
+  .rg-bar { width: auto; flex: 1; min-width: 0; }
+  .rg-bar .sb-bar { width: 80px; }
+  .rg-next { display: none; }
+  .rg-daily { font-size: 13px; padding: 2px 8px; }
+  .row-btns { margin-top: 6px; }
+  .big-btn { min-height: 46px; font-size: 18px; }
+}
+
+/* 첫 화면: 작은 글자 키우기 · 상대 고르기 크게 */
+.daily b { font-size: clamp(18px, 2.9vmin, 23px); }
+.daily .d-tag { font-size: 16px; }
+.daily small { font-size: 16px; }
+.lead { font-size: clamp(22px, 3.8vmin, 32px); }
+.lead.small { font-size: clamp(20px, 3.3vmin, 26px); }
+.opp-btn { min-height: 72px; font-size: 20px; padding: 6px 18px 6px 8px; }
+.opp-btn .faces img { width: 56px; height: 56px; }
+.opp-btn .faces img + img { margin-left: -16px; }
+@media (max-width: 420px) { .opp-btn { min-height: 62px; font-size: 17px; padding: 4px 12px 4px 5px; } .opp-btn .faces img { width: 46px; height: 46px; } .opp-pick { gap: 8px; } }
+@media (orientation: landscape) and (max-height: 430px) {
+  .opp-btn { min-height: 52px; font-size: 16px; } .opp-btn .faces img { width: 40px; height: 40px; }
+  .daily b { font-size: 14px; } .daily .d-tag { font-size: 12px; } .lead { font-size: 20px; }
+}
+@media (orientation: portrait) and (max-height: 700px) { .daily b { font-size: 16px; } .opp-btn { min-height: 56px; } .opp-btn .faces img { width: 42px; height: 42px; } }

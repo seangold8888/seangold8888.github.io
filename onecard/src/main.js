@@ -164,12 +164,13 @@ function layout(nArg) {
   const avail = H - sf.t - sf.b - top - 18;
   const usableW = W - sf.l - sf.r - 24;
   // 손패 칸 높이는 판 내내 고정(탁자 크기가 흔들리지 않게). 그 안에서 줄 수·카드 크기를 고른다.
-  const handH = Math.min(avail * (portrait ? 0.5 : 0.52), 150 * 1.4 * 1.68);
+  // 세로 화면은 손패를 한 줄 부채로(두 줄이면 위 줄 이름·보석이 가려진다) → 칸도 한 줄 높이만
+  const handH = portrait ? Math.min(avail * 0.42, usableW * 0.62) : Math.min(avail * 0.52, 150 * 1.4 * 1.68);
   const n = Math.max(1, nArg != null ? nArg : (G ? G.st.hands[0].length : 7));
   let best = null;
-  for (let rows = 1; rows <= 3; rows++) {
+  for (let rows = 1; rows <= (portrait ? 1 : 3); rows++) {
     const per = Math.ceil(n / rows);
-    const byW = usableW / (1 + 0.55 * (per - 1));
+    const byW = usableW / (1 + (portrait ? 0.3 : 0.55) * (per - 1)); // 세로: 30%씩만 보여도 왼쪽 위 숫자는 보인다
     const byH = handH / (1.4 * (1.2 + 0.48 * (rows - 1)));
     const hw = Math.min(150, byW, byH);
     if (!best || hw > best.hw * 1.08) best = { rows, hw };
@@ -330,7 +331,8 @@ function renderOpps() {
     const n = G.dealt ? G.dealt[p] : st.hands[p].length;
     o.classList.toggle("active", !G.dealt && st.winner < 0 && st.turn === p);
     o.classList.toggle("one", n === 1);
-    o.querySelector(".count").textContent = n;
+    o.querySelector(".count").innerHTML = `<i class="cb" aria-hidden="true"></i>×${n}`;
+    o.querySelector(".count").setAttribute("aria-label", `카드 ${n}장`);
     const mini = o.querySelector(".mini");
     const want = Math.min(n, 8);
     while (mini.children.length > want) mini.lastChild.remove();
@@ -429,12 +431,17 @@ function renderHand() {
     // 낼 수 있는 카드는 겹친 줄 맨 앞으로(두 줄 손패에서 가려지지 않게)
     // 내 차례엔 낼 수 있는 카드만 들려서 반짝, 나머지는 살짝 어둡게(한 가지 신호). 뽑은 카드는 초록 반짝.
     const can = legal.has(c.id);
-    e.style.zIndex = (can || st.drawn === c.id ? 100 : 0) + i + 1;
+    // 두 줄 손패일 때만 낼 카드를 맨 앞으로(한 줄이면 들린 것만으로 숫자가 보이고, 옆 카드 숫자를 가리지 않게)
+    e.style.zIndex = ((can || st.drawn === c.id) && L.rows > 1 ? 100 : 0) + i + 1;
     e.classList.toggle("can", can && st.drawn !== c.id);
     e.classList.toggle("drawn", st.drawn === c.id);
     e.classList.toggle("dim", mine && !can);
     e.style.visibility = G.hide === c.id ? "hidden" : "";
   });
+  // 내 카드가 1장: 손패 위에 "원카드!" 표시(언제나 보이게)
+  const one = !G.dealt && st.winner < 0 && st.hands[0].length === 1;
+  $("#meTag").textContent = one ? "📣 1장 남았어요!" : "";
+  $("#handWrap").classList.toggle("one", one);
 }
 
 function oppRect(p) {
@@ -533,8 +540,10 @@ async function kidPlay(id, suit) {
   // 착! 반짝 + 별 + 연속 + 아빠·엄마 반응 + 오늘의 도전
   G.streak++;
   landFx(card, true, prevSuit);
-  gain(P.STAR.play + (G.streak >= 3 ? 1 : 0));
-  if (G.streak >= 2) streakFx(G.streak);
+  // 7이면 곧 화면 가득 친구가 나오니 떠오르는 글자(+1⭐·연속)는 빼고 알약만 콩
+  const big = card.r === 7 && !ev.win;
+  gain(P.STAR.play + (G.streak >= 3 ? 1 : 0), big);
+  if (G.streak >= 2) { if (big) sfx.streak(G.streak); else streakFx(G.streak); }
   if (FACE[card.id]) facePop(card);
   kidPlayReaction(card);
   daily("play");
@@ -660,8 +669,8 @@ async function announceSuit(s, msg, label) {
   const txt = Object.assign(document.createElement("span"), { textContent: label || msg || `${R.SUIT_NAME[s]}!` });
   f.append(Object.assign(document.createElement("i"), { className: "rays" }), sym, img, txt);
   $("#game").appendChild(f);
-  setTimeout(() => f.remove(), 1150 / SPEED);
-  await wait(1000);
+  setTimeout(() => f.remove(), 900 / SPEED);
+  await wait(820);
 }
 // 같은 모양을 이어 내면 그 모양 친구가 더미 뒤에서 깡총
 function mascotPeek(s, mine) {
@@ -678,6 +687,7 @@ function mascotPeek(s, mine) {
 }
 
 // ---------- 원카드! ----------
+const ONE_BTN = `<span class="mega" aria-hidden="true">📣</span><b>원카드!</b>`;
 function openOneCard() {
   const st = G.st, p = st.pending.player;
   G.phase = "one";
@@ -688,14 +698,14 @@ function openOneCard() {
   layer.classList.toggle("theirs", p !== 0);
   bar.style.animation = "none"; void bar.offsetWidth;
   if (p === 0) {
-    $("#oneCap").textContent = "카드가 1장! 빨리 눌러요!";
-    $("#oneBtn").textContent = "원카드!";
+    $("#oneCap").innerHTML = `<img src="${G.K.img}" alt="">카드가 1장! 빨리 눌러요!`;
+    $("#oneBtn").innerHTML = ONE_BTN;
     const t = R.aiCatchDelay(G.level);
     bar.style.animation = `oneBar ${t / SPEED}ms linear forwards`;
     G.oneTimer = later(t, () => resolveOne(1));
   } else {
-    $("#oneCap").textContent = `${OPP[p].name} 카드가 1장! 먼저 누르면 잡아요!`;
-    $("#oneBtn").textContent = "원카드!";
+    $("#oneCap").innerHTML = `<img src="${OPP[p].img}" alt="">${OPP[p].name} 카드가 1장! 먼저 눌러서 잡아요!`;
+    $("#oneBtn").innerHTML = ONE_BTN;
     bar.style.animation = "";
     const d = R.aiSelfCallDelay(G.level, rng);
     G.oneTimer = d == null ? later(5000, expireOne) : later(d, () => resolveOne(p));
@@ -715,7 +725,7 @@ async function resolveOne(caller) {
   if (!r) { advance(); return; }
   if (r.type === "safe" && r.player === 0) {
     sfx.oneCard();
-    burst("원카드! 🎉", "good");
+    burst("📣 원카드! 🎉", "good");
     gain(P.STAR.oneSafe);
     for (let q = 1; q <= G.n; q++) react(q, pick(["😮", "😲", "😳"]), null, "shock");
     daily("one");
@@ -740,7 +750,7 @@ async function resolveOne(caller) {
     await wait(700);
   } else {
     sfx.caught();
-    burst("잡았다! 🙌", "catch");
+    burst("📣 잡았다! 🙌", "catch");
     react(r.player, "😱", "앗! 잡혔다!", "shock");
     gain(P.STAR.caught);
     if (r.card) await flyBack(rect($("#deck")), oppRect(r.player), 420);
@@ -933,12 +943,19 @@ function finish() {
     const won = w === 0;
     won ? sfx.win() : sfx.lose();
     $("#resultFace").src = won ? G.K.img : OPP[w].img;
-    $("#resultTitle").textContent = won ? `${G.K.name} 승리! 🎉` : `${OPP[w].name}가 이겼어요`;
-    $("#resultText").textContent = won ? "스티커 1장 받았어요!" : "아깝다! 그래도 별을 모았어요";
+    // 지면: 친구 넷이 크게 엉엉(눈물) + "다시 해 볼까?" — 이긴 창과 색부터 다르게(파랑)
+    $("#resultTitle").textContent = won ? `${G.K.name} 승리! 🎉` : "다시 해 볼까? 💪";
+    $("#resultText").textContent = won ? "스티커 1장 받았어요!" : `${OPP[w].name}가 이겼어요. 그래도 별을 모았어요!`;
+    $("#againBtn").textContent = won ? "한 판 더! ▶" : "다시 하기 ▶";
     const n = S.wins[k];
-    $("#resultStickers").innerHTML = n ? `<em>🏆 ${n}승</em> <span>${stickerRow(n, 10)}</span>` : "";
+    // 이기면 새 스티커가 크게 날아와 붙는다
+    $("#resultStickers").innerHTML = !n ? "" : won
+      ? `<em>🏆 ${n}승</em> <span>${stickerRow(n - 1, 9)}</span><b class="new-st">${STICKERS[(n - 1) % STICKERS.length]}</b>`
+      : `<em>🏆 ${n}승</em> <span>${stickerRow(n, 10)}</span>`;
     $("#resultStickers").classList.toggle("new", won);
     $$("#result .rm").forEach((m, i) => { m.src = poseSrc(m.dataset.suit, won ? 2 : 5); m.style.setProperty("--d", (i * 0.12) + "s"); });
+    const tears = $("#resultTears");
+    tears.innerHTML = won ? "" : [11, 17, 27, 33, 67, 73, 83, 89].map((x, i) => `<i style="left:${x}%;--d:${(i * 0.37) % 1.4}s">💧</i>`).join("");
     showGain(g);
     const conf = $("#confetti");
     conf.innerHTML = "";
