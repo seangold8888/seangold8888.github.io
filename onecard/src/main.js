@@ -1,7 +1,7 @@
 // 원카드: 화면·애니메이션·차례 진행. 규칙과 컴퓨터 생각은 rules.js(순수 모듈)에 있다.
 import * as R from "./rules.js";
 import * as Save from "./save.js?v=2";
-import { cardEl, backEl, MASCOT, poseSrc, FACE, FACE_NAME } from "./cards.js?v=3";
+import { cardEl, backEl, MASCOT, poseSrc, FACE, FACE_NAME } from "./cards.js?v=4";
 // 테마 바탕 그림(뮤즈) 미리 받아 두기: 테마를 바꿀 때 깜빡이지 않게
 const BG_PRELOAD = id => { const i = new Image(); i.src = `art/bg/${id}.webp`; };
 import { sfx, unlock as audioUnlock, setMuted } from "./sfx.js?v=2";

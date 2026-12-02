@@ -195,7 +195,7 @@ async function playFullGame(page, label, opts) {
         box.remove();
         return out;
       });
-      assert.match(look.art, /heart-1\.webp/);
+      assert.match(look.art, /jt\/bremen\.webp/);
       assert.equal(look.gems, 9);
       assert.equal(look.idx, 2);
       assert.equal(look.crew, 4);

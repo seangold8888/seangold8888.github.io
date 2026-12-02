@@ -23,6 +23,21 @@ export const FACE_NAME = {
   taeppul: "태뿔", jaewing: "재윙", chanppul: "찬뿔", geonppul2: "건뿔", appa: "아빠", eomma: "엄마",
 };
 
+// 숫자 카드(A~6, 8~10): 카드배틀(J&T Adventure)의 대표 카드 그림 — 모양마다 한 팀
+// ♥ 동화 나라 · ♦ 그리스 신화 · ♠ 동양 영웅 · ♣ 우리 역사. 순서 = A,2,3,4,5,6,8,9,10
+const JT_TEAM = {
+  H: [["cinderella", "신데렐라"], ["mermaid", "인어공주"], ["fairygodmother", "요정 대모"], ["redhood", "빨간 모자"], ["pinocchio", "피노키오"], ["jack", "콩나무 잭"], ["threepigs", "아기돼지"], ["bremen", "브레멘 음악대"], ["genie", "램프의 요정"]],
+  D: [["zeus", "제우스"], ["athena", "아테나"], ["poseidon", "포세이돈"], ["apollo", "아폴론"], ["artemis", "아르테미스"], ["hermes", "헤르메스"], ["heracles", "헤라클레스"], ["perseus", "페르세우스"], ["achilles", "아킬레우스"]],
+  S: [["sunwukong", "손오공"], ["guanyu", "관우"], ["zhaoyun", "조운"], ["zhugeliang", "제갈량"], ["zhangfei", "장비"], ["nezha", "나타"], ["erlangshen", "이랑진군"], ["honggildong", "홍길동"], ["tiger", "호랑이"]],
+  C: [["sejong", "세종대왕"], ["yisunshin", "이순신"], ["jangyeongsil", "장영실"], ["heojun", "허준"], ["shinsaimdang", "신사임당"], ["ganggamchan", "강감찬"], ["euljimundeok", "을지문덕"], ["yugwansun", "유관순"], ["kimhongdo", "김홍도"]],
+};
+export const TEAM_NAME = { H: "동화 나라", D: "그리스 신화", S: "동양 영웅", C: "우리 역사" };
+export function jtOf(card) {
+  if (card.r === 7 || card.r > 10) return null;
+  const t = JT_TEAM[card.s][card.r < 7 ? card.r - 1 : card.r - 2];
+  return t ? { id: t[0], name: t[1] } : null;
+}
+
 function el(tag, cls, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -53,10 +68,11 @@ export function cardEl(card) {
     c.classList.add("wild");
     c.append(el("div", "crew"), el("div", "ribbon", "모양 바꾸기 ✨"));
   } else {
-    c.classList.add("num");
+    c.classList.add("num", "jt");
+    const jt = jtOf(card);
     const art = el("div", "art");
-    art.style.backgroundImage = `url("${poseSrc(card.s, ((card.r - 1) % 4) + 1)}")`;
-    c.append(art, el("div", "gems" + (card.r > 5 ? " two" : card.r === 1 ? " one" : ""), gemText(sym, card.r)));
+    art.style.backgroundImage = `url("art/jt/${jt.id}.webp")`;
+    c.append(art, el("div", "jtname", jt.name), el("div", "gems" + (card.r > 5 ? " two" : card.r === 1 ? " one" : ""), gemText(sym, card.r)));
   }
   for (const corner of ["tl", "br"]) {
     const idx = el("div", "idx " + corner);
