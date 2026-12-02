@@ -737,3 +737,135 @@ body[data-theme="rainbow"] { --bg-img: url("art/bg/rainbow.webp"); --bg-veil: rg
 .pc.jt .gems { bottom: calc(var(--cw) * .02); }
 .pc.jt .idx { box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
 .pc.jt .jtname { left: 3%; right: 29%; width: auto; max-width: none; margin: 0; text-align: center; padding-left: 0; padding-right: 0; font-size: max(8px, calc(var(--cw) * .092)); }
+
+/* ================= 2026-12 심사 반영: 반짝·숫자 카드 밝게·상대 부채·착지 쿵·별 통일·첫 화면 ================= */
+/* 내 차례: 낼 수 있는 카드만 들려서 금빛, 나머지는 살짝 어둡게(회색 아님) */
+.hand .pc.can { transform: translateY(-15%); box-shadow: 0 0 0 4px #ffe066, 0 0 22px 7px rgba(255, 226, 110, .95), 0 10px 16px rgba(20, 0, 60, .4); animation: canGlow 1.3s ease-in-out infinite; }
+.hand .pc.dim { filter: brightness(.8) saturate(.68); }
+@keyframes canGlow { 50% { box-shadow: 0 0 0 4px #fff3a8, 0 0 30px 11px rgba(255, 236, 140, 1), 0 10px 16px rgba(20, 0, 60, .4); } }
+@media (prefers-reduced-motion: reduce) { .hand .pc.can { animation: none; } }
+
+/* 숫자 카드(J&T 그림): 따뜻한 밝은 액자 + 그림 살짝 밝게 + 윗빛, 이름표·보석 1.4배 */
+.pc.jt .art {
+  left: 0; right: 0; top: 0; bottom: 30%; background-color: #fff3df;
+  filter: brightness(1.14) saturate(1.18) contrast(.95);
+  border-radius: calc(var(--cw) * .07) calc(var(--cw) * .07) calc(var(--cw) * .05) calc(var(--cw) * .05);
+  box-shadow: inset 0 0 0 calc(var(--cw) * .022) var(--sc), inset 0 0 0 calc(var(--cw) * .046) #fff6dc, inset 0 0 calc(var(--cw) * .12) calc(var(--cw) * .05) rgba(255, 240, 210, .55);
+}
+.pc.jt .art::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 252, 235, .42) 0%, rgba(255, 252, 235, .1) 28%, rgba(255, 255, 255, 0) 45%),
+    radial-gradient(ellipse at 50% 40%, rgba(255, 255, 255, 0) 55%, rgba(255, 236, 200, .35) 100%);
+}
+.pc.jt .jtname {
+  left: 5%; right: 5%; bottom: 30%; transform: translateY(50%); padding: calc(var(--cw) * .01) 0;
+  font-size: max(10px, calc(var(--cw) * .13)); line-height: 1.2; letter-spacing: -.07em;
+  box-shadow: 0 0 0 calc(var(--cw) * .022) #fff, 0 calc(var(--cw) * .02) calc(var(--cw) * .03) rgba(40, 20, 90, .3);
+}
+.pc.jt .gems {
+  left: calc(var(--cw) * .04); right: calc(var(--cw) * .04); bottom: calc(var(--cw) * .03);
+  font-size: calc(var(--cw) * .17); line-height: .92; letter-spacing: -.02em; font-weight: 900;
+  padding: calc(var(--cw) * .07) 0 calc(var(--cw) * .015); background: rgba(255, 255, 255, .8);
+}
+.pc.jt .gems.two { font-size: calc(var(--cw) * .15); padding-top: calc(var(--cw) * .065); }
+.pc.jt .gems.one { font-size: calc(var(--cw) * .22); }
+.pc.jt .idx.br { display: none; } /* 아래 오른쪽 거꾸로 숫자는 보석과 겹쳐서 숫자 카드에서는 뺀다(왼쪽 위는 그대로) */
+.pc.jt .idx.tl { background: rgba(255, 255, 255, .94); }
+/* 손패 카드가 작은 휴대폰: 이름표는 숨기고, 보석을 더 크게 */
+body.tinyhand .hand .pc.jt .jtname { display: none; }
+body.tinyhand .hand .pc.jt .art { bottom: 27%; }
+body.tinyhand .hand .pc.jt .gems { padding-top: calc(var(--cw) * .02); font-size: calc(var(--cw) * .19); }
+body.tinyhand .hand .pc.jt .gems.two { font-size: calc(var(--cw) * .165); }
+
+/* 상대: 카드 뒷면 부채(장 수가 보이게, 더 크게) · 1장 남으면 빨갛게 흔들 */
+.mini { height: calc(var(--av) * .6); align-items: flex-end; padding: 0 4px; }
+.mini .mb { --w: calc(var(--av) * .38); border-radius: 4px; border-width: 2px; transform-origin: 50% 130%; transform: rotate(calc(var(--f, 0) * 7deg)); }
+.mini .mb + .mb { margin-left: calc(var(--w) * -.58); }
+.opp-info b { font-size: clamp(15px, calc(var(--av) * .26), 20px); }
+.opp .count { min-width: 30px; height: 30px; font-size: 18px; }
+.last-tag { display: none; }
+.opp.one { border-color: #ff4d5e; background: rgba(255, 60, 80, .32); box-shadow: 0 0 0 2px rgba(255, 255, 255, .5), 0 0 26px 6px rgba(255, 60, 80, .75); animation: oneShake 1.4s ease-in-out infinite; }
+.opp.one .count { background: #ff3b4e; }
+.opp.one .mini .mb { box-shadow: 0 0 10px 3px rgba(255, 70, 90, .9); }
+.opp.one .last-tag {
+  display: block; position: absolute; right: -8px; bottom: -12px; z-index: 6; padding: 3px 9px; border-radius: 999px; background: #ff3b4e; color: #fff;
+  font-weight: 900; font-size: clamp(13px, calc(var(--av) * .22), 17px); border: 2px solid #fff; white-space: nowrap; box-shadow: 0 3px 8px rgba(120, 0, 20, .4);
+  animation: beat .7s ease-in-out infinite;
+}
+@keyframes oneShake { 0%, 60%, 100% { transform: none; } 66% { transform: rotate(-3deg) scale(1.05); } 74% { transform: rotate(3deg) scale(1.05); } 82% { transform: rotate(-2deg) scale(1.03); } 90% { transform: rotate(1deg); } }
+@media (prefers-reduced-motion: reduce) { .opp.one, .opp.one .last-tag { animation: none; } }
+
+/* 위 별 알약: 모은 별 전체 + 이번 판 +N */
+.star-delta { margin-left: 3px; padding: 2px 6px; border-radius: 999px; background: #2fbf71; color: #fff; font-size: 14px; font-weight: 900; line-height: 1.1; }
+@media (max-width: 420px) { .star-delta { font-size: 12px; padding: 1px 5px; } }
+
+/* 카드 착지: 납작 쿵 + 탁자 살짝 흔들 */
+.pile { transform-origin: 50% 100%; }
+@keyframes land { 0% { transform: scale(1.16, .82); } 35% { transform: scale(.94, 1.08); } 65% { transform: scale(1.03, .97); } 100% { transform: none; } }
+.table.jolt { animation: jolt .32s ease-out; }
+@keyframes jolt { 20% { transform: translate(-4px, 2px); } 45% { transform: translate(4px, -1px); } 70% { transform: translate(-2px, 1px); } 100% { transform: none; } }
+/* 같은 모양 이어 내기: 모양 친구가 더미 뒤에서 깡총 */
+.mascot-peek { position: fixed; z-index: 201; width: auto; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .3)); animation: peek .9s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+@keyframes peek { 0% { transform: translateY(40%) scale(.4) rotate(-12deg); opacity: 0; } 30% { transform: translateY(-12%) scale(1.08) rotate(6deg); opacity: 1; } 70% { transform: translateY(-4%) scale(1) rotate(0); opacity: 1; } 100% { transform: translateY(-30%) scale(.8); opacity: 0; } }
+/* 7: 고른 모양 친구가 화면 가로 가득 */
+.suit-burst {
+  position: absolute; left: 0; right: 0; top: 50%; z-index: 150; height: clamp(150px, 40vh, 330px); margin-top: calc(clamp(150px, 40vh, 330px) / -2);
+  display: flex; align-items: center; justify-content: center; gap: 2vw; pointer-events: none; overflow: hidden; color: var(--sc);
+  background: var(--bg); box-shadow: 0 0 0 5px #fff, 0 0 40px 10px rgba(255, 255, 255, .6);
+  animation: burstBand 1.15s ease-out forwards;
+}
+.suit-burst .rays { position: absolute; left: 50%; top: 50%; width: 200vmax; height: 200vmax; margin: -100vmax 0 0 -100vmax; background: repeating-conic-gradient(rgba(255, 255, 255, .55) 0 8deg, rgba(255, 255, 255, 0) 8deg 20deg); animation: spin 2.4s linear infinite; }
+.suit-burst b { position: relative; font-size: clamp(90px, 30vh, 250px); line-height: 1; text-shadow: 0 0 0 #fff, 0 6px 0 #fff, 0 0 24px #fff; animation: burstPop .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.suit-burst img { position: relative; height: 112%; width: auto; margin-top: 6%; animation: burstPop .55s cubic-bezier(.3, 1.6, .5, 1) .08s both; }
+.suit-burst span {
+  position: relative; max-width: 32vw; font-size: clamp(22px, 5.6vmin, 50px); font-weight: 900; letter-spacing: -.03em; line-height: 1.1; color: #fff;
+  -webkit-text-stroke: .14em var(--sc); paint-order: stroke fill; animation: burstPop .5s cubic-bezier(.3, 1.6, .5, 1) .16s both;
+}
+@keyframes burstBand { 0% { transform: scaleY(0); opacity: 0; } 14% { transform: scaleY(1.08); opacity: 1; } 24% { transform: scaleY(1); } 82% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(.2); opacity: 0; } }
+@keyframes burstPop { from { transform: scale(.2) translateY(30%); opacity: 0; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 520px) { .suit-burst span { display: none; } }
+
+/* 결과: +N 이 '모은 별'로 날아 들어감 */
+.rg-arrow { font-size: 22px; font-weight: 900; color: #c9a25a; }
+.rg-total { display: inline-flex; align-items: baseline; gap: 4px; padding: 4px 12px; border-radius: 999px; background: #fff3c4; border: 3px solid #ffd54a; font-size: clamp(20px, 3.6vmin, 28px); font-weight: 900; color: #b5651d; line-height: 1.1; }
+.rg-bar { justify-content: center; }
+.rg-total small { font-size: 13px; font-weight: 800; color: #8a6a3a; }
+.rg-total.bump { animation: pillBump .35s cubic-bezier(.3, 1.8, .5, 1); }
+.rg-fly { position: fixed; z-index: 80; font-style: normal; font-size: 26px; pointer-events: none; }
+
+/* 첫 화면: 상대 먼저 고르고 → 얼굴 누르면 바로 시작 */
+.lead-tip { font-size: .66em; color: #ffe066; font-weight: 900; margin-left: 4px; white-space: nowrap; }
+.kid-card .go {
+  display: block; width: 100%; margin-top: 5px; padding: 6px 0; border-radius: 14px; color: #fff; font-weight: 900; font-size: clamp(16px, 2.6vmin, 20px); line-height: 1.1;
+  background: linear-gradient(180deg, #ff9a6b, #ff6f61); box-shadow: 0 3px 0 #c94d43;
+}
+.kid-card.on .go { animation: goPulse 1.4s ease-in-out infinite; }
+@keyframes goPulse { 50% { transform: scale(1.05); } }
+.kid-card .stickers { flex-direction: row; flex-wrap: nowrap; gap: 5px; align-items: center; justify-content: center; white-space: nowrap; }
+.kid-card .stickers span { font-size: 15px; letter-spacing: 0; }
+.kid-card .stickers em { font-size: 14px; }
+.kid-card .kd { font-style: normal; font-size: 13px; font-weight: 900; padding: 1px 6px; border-radius: 999px; background: #eef0f7; color: #5b6075; }
+.kid-card .kd.ok { background: #d9f7e3; color: #138a4c; }
+.kid-card .stickers { max-width: 100%; overflow: hidden; }
+@media (max-width: 560px) { .kid-card .stickers span { display: none; } }
+/* 태블릿 가로(1024×768 등): 왼쪽 제목 · 오른쪽 고르기 — 아래가 잘리지 않게 */
+@media (orientation: landscape) and (max-height: 820px) and (min-height: 601px) {
+  #home { flex-direction: row; gap: 5vw; padding-top: calc(76px + var(--safe-t)); }
+  .home-title { max-width: 44vw; }
+  .home-title .daily { max-width: min(440px, 44vw); }
+  .title-fan { --cw: clamp(50px, 9vh, 76px); }
+  h1 { font-size: clamp(56px, 10vh, 84px); }
+  .mascots img { height: clamp(52px, 9vh, 80px); }
+  .home-body { gap: 16px; }
+  .kid-card { width: clamp(160px, 26vh, 214px); }
+  .kid-card img { max-height: 25vh; }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  .kid-card .go { margin-top: 3px; padding: 3px 0; font-size: 14px; border-radius: 10px; }
+  .kid-card .stickers span { font-size: 13px; }
+  .kid-card .stickers em, .kid-card .kd { font-size: 12px; }
+  .lead-tip { display: none; }
+}
+@media (orientation: portrait) and (max-height: 760px) { .kid-card .go { padding: 4px 0; font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .kid-card.on .go, .suit-burst .rays { animation: none; } }

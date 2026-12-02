@@ -93,18 +93,17 @@ function stickerRow(n, max) {
   return s;
 }
 function renderHome() {
+  const ch = P.rollDaily(S); // 날이 바뀌었으면 먼저 새 도전으로
   $$(".kid-card").forEach(c => {
     c.classList.toggle("on", c.dataset.kid === S.last);
-    const k = c.dataset.kid, w = S.wins[k];
-    c.querySelector(".stickers").innerHTML = w ? `<em>🏆 ${w}승</em><span>${stickerRow(w, 5)}</span>` : `<em>첫 승리 도전!</em>`;
+    const k = c.dataset.kid, w = S.wins[k], d = S.daily[k];
+    // 오늘의 도전 진행은 각자 카드에(🎯 0/1), 위 도전 줄은 한 줄로 짧게
+    const kd = `<i class="kd${d.done ? " ok" : ""}">🎯${d.done ? "✅" : `${d.n}/${ch.goal[k]}`}</i>`;
+    c.querySelector(".stickers").innerHTML = (w ? `<em>🏆 ${w}승</em><span>${stickerRow(w, 4)}</span>` : `<em>첫 승리 도전!</em>`) + kd;
     c.querySelector(".kstar").innerHTML = starBar(k);
   });
   $$(".opp-btn").forEach(b => b.classList.toggle("on", Number(b.dataset.opp) === S.opp));
-  // 오늘의 도전
-  const ch = P.rollDaily(S);
-  const prog = k => S.daily[k].done ? "✅" : `${S.daily[k].n}/${ch.goal[k]}`;
-  $("#daily").innerHTML = `<span class="d-tag">🎯<span class="d-long"> 오늘의 도전</span></span><b>${ch.icon} ${ch.text}</b>` +
-    `<span class="d-kids"><span class="${S.daily.jaei.done ? "ok" : ""}">재이 ${prog("jaei")}</span><span class="${S.daily.taeo.done ? "ok" : ""}">태오 ${prog("taeo")}</span></span><small>+${P.STAR.daily}⭐</small>`;
+  $("#daily").innerHTML = `<span class="d-tag">🎯<span class="d-long"> 오늘의 도전</span></span><b>${ch.icon} ${ch.text}</b><small>+${P.STAR.daily}⭐</small>`;
   applyTheme(S.last);
 }
 // 별 막대: 다음 테마 선물까지
@@ -161,7 +160,7 @@ function safe() {
 function layout(nArg) {
   const W = innerWidth, H = innerHeight, sf = safe();
   const portrait = H > W * 1.15;
-  const top = Math.round(Math.min(110, Math.max(58, H * 0.12)));
+  const top = Math.round(Math.min(110, Math.max(64, H * 0.12))); // 상대 카드 부채가 보이게 조금 넉넉히
   const avail = H - sf.t - sf.b - top - 18;
   const usableW = W - sf.l - sf.r - 24;
   // 손패 칸 높이는 판 내내 고정(탁자 크기가 흔들리지 않게). 그 안에서 줄 수·카드 크기를 고른다.
@@ -187,6 +186,7 @@ function layout(nArg) {
   root.setProperty("--hand-h", handH.toFixed(1) + "px");
   root.setProperty("--av", Math.round(Math.min(top - 18, 72)) + "px");
   document.body.classList.toggle("portrait", portrait);
+  document.body.classList.toggle("tinyhand", hw < 76); // 손패 카드가 작으면 이름표는 숨기고 보석·숫자만
 }
 addEventListener("resize", () => { layout(L.lastN); if (G) render(); });
 
@@ -206,7 +206,7 @@ function startGame(kid) {
   };
   applyTheme(kid);
   P.rollDaily(S);
-  $("#starNum").textContent = "0";
+  starPill(false);
   G.dealt = G.st.hands.map(() => 0);
   handEls.clear();
   L.lastN = -1;
@@ -270,20 +270,24 @@ function startMyTurn() {
 }
 
 // ---------- 손가락 안내 👇 ----------
+// 손가락이 가리킬 카드 한 장: 뽑은 카드 → 같은 모양·같은 숫자 보통 카드(컴퓨터 '보통'과 같은 생각) → 정말 없을 때만 7
+function hintCardId(st) {
+  const legal = R.legalCards(st, 0);
+  if (!legal.length) return null;
+  if (st.drawn) return legal.some(c => c.id === st.drawn) ? st.drawn : null;
+  const m = R.aiChoose(st, 0, "normal");
+  return m.type === "play" ? m.cardId : legal[0].id;
+}
 let ptrT = 0;
 function hidePointer() { const p = $("#pointer"); if (p) p.hidden = true; clearTimeout(ptrT); }
 function placePointerSoon() { clearTimeout(ptrT); ptrT = setTimeout(placePointer, 330 / SPEED); }
 function placePointer() {
   const p = $("#pointer");
   if (!G || G.dealt || G.busy || G.phase !== "play" || G.st.turn !== 0 || G.st.winner >= 0 || !G.hint || !G.pointOK) { p.hidden = true; return; }
-  const st = G.st, legal = R.legalCards(st, 0);
-  let target = null;
-  if (st.drawn && legal.some(c => c.id === st.drawn)) target = handEls.get(st.drawn);
-  else if (legal.length) {
-    const ids = new Set(legal.map(c => c.id));
-    const order = R.sortHand(st.hands[0]).filter(c => ids.has(c.id));
-    target = handEls.get(order[order.length - 1].id);
-  } else if (!st.drawn && R.canDraw(st)) target = $("#deck");
+  const st = G.st;
+  const id = hintCardId(st);
+  let target = id ? handEls.get(id) : null;
+  if (!id && !st.drawn && R.canDraw(st)) target = $("#deck");
   if (!target) { p.hidden = true; return; }
   const b = target.getBoundingClientRect();
   p.hidden = false;
@@ -306,7 +310,7 @@ function buildOpps() {
     o.dataset.p = p;
     o.innerHTML = `<div class="av"><img src="${OPP[p].img}" alt=""></div>
       <div class="opp-info"><b>${OPP[p].name}</b><div class="mini"></div></div>
-      <span class="count"></span><div class="bubble" hidden></div>`;
+      <span class="count"></span><span class="last-tag">1장!</span><div class="bubble" hidden></div>`;
     box.appendChild(o);
   }
 }
@@ -328,9 +332,12 @@ function renderOpps() {
     o.classList.toggle("one", n === 1);
     o.querySelector(".count").textContent = n;
     const mini = o.querySelector(".mini");
-    const want = Math.min(n, 7);
+    const want = Math.min(n, 8);
     while (mini.children.length > want) mini.lastChild.remove();
     while (mini.children.length < want) mini.appendChild(Object.assign(document.createElement("i"), { className: "mb" }));
+    // 부채꼴로 펼친 카드 뒷면(장 수가 한눈에)
+    Array.from(mini.children).forEach((c, k) => c.style.setProperty("--f", (k - (want - 1) / 2).toFixed(2)));
+    mini.style.setProperty("--n", want);
   });
 }
 
@@ -362,7 +369,7 @@ function renderTable() {
   }
   const mine = !G.dealt && st.turn === 0 && st.winner < 0 && G.phase === "play";
   const legal = mine ? R.legalCards(st, 0) : [];
-  deck.classList.toggle("pulse", mine && G.hint && !legal.length && !st.drawn && drawable);
+  deck.classList.toggle("pulse", mine && !legal.length && !st.drawn && drawable);
   deck.classList.toggle("mine", mine && !st.drawn);
   $("#handWrap").classList.toggle("mine", mine);
   if (mine) {
@@ -420,11 +427,12 @@ function renderHand() {
     e.style.left = pos[i].x + "px";
     e.style.top = pos[i].y + "px";
     // 낼 수 있는 카드는 겹친 줄 맨 앞으로(두 줄 손패에서 가려지지 않게)
-    const can = legal.has(c.id) && G.hint;
+    // 내 차례엔 낼 수 있는 카드만 들려서 반짝, 나머지는 살짝 어둡게(한 가지 신호). 뽑은 카드는 초록 반짝.
+    const can = legal.has(c.id);
     e.style.zIndex = (can || st.drawn === c.id ? 100 : 0) + i + 1;
-    e.classList.toggle("can", can);
+    e.classList.toggle("can", can && st.drawn !== c.id);
     e.classList.toggle("drawn", st.drawn === c.id);
-    e.classList.toggle("dim", !!st.drawn && st.drawn !== c.id && mine);
+    e.classList.toggle("dim", mine && !can);
     e.style.visibility = G.hide === c.id ? "hidden" : "";
   });
 }
@@ -511,6 +519,7 @@ async function kidPlay(id, suit) {
   const from = e ? rect(e) : rect($("#hand"));
   const card = st.hands[0].find(c => c.id === id);
   const fromDraw = st.drawn === id;
+  const prevSuit = st.suit;
   const ev = R.play(st, 0, id, suit);
   G.pileHold = 1;
   G.phase = "anim";
@@ -523,7 +532,7 @@ async function kidPlay(id, suit) {
   render();
   // 착! 반짝 + 별 + 연속 + 아빠·엄마 반응 + 오늘의 도전
   G.streak++;
-  landFx(card, true);
+  landFx(card, true, prevSuit);
   gain(P.STAR.play + (G.streak >= 3 ? 1 : 0));
   if (G.streak >= 2) streakFx(G.streak);
   if (FACE[card.id]) facePop(card);
@@ -616,6 +625,7 @@ async function aiTurn(p) {
 async function aiPlay(p, m) {
   const st = G.st, g = gen;
   const card = st.hands[p].find(c => c.id === m.cardId);
+  const prevSuit = st.suit;
   const ev = R.play(st, p, m.cardId, m.suit);
   G.pileHold = 1;
   render();
@@ -624,11 +634,11 @@ async function aiPlay(p, m) {
   G.pileHold = 0;
   sfx.flick();
   render();
-  landFx(card, false);
+  landFx(card, false, prevSuit);
   if (FACE[card.id]) facePop(card);
   if (card.r === 7 && !ev.win) {
     bubble(p, `${R.SUIT_SYM[ev.suit]} ${R.SUIT_NAME[ev.suit]}로 바꿀게!`);
-    await announceSuit(ev.suit);
+    await announceSuit(ev.suit, null, `${OPP[p].name}: ${R.SUIT_NAME[ev.suit]}!`);
   }
 }
 
@@ -639,15 +649,32 @@ function mascotPop(s, n, ms = 1100) {   // 모양 친구가 잠깐 튀어나와 
   $("#pile").appendChild(f);
   setTimeout(() => f.remove(), ms);
 }
-async function announceSuit(s, msg) {
+// 7을 내면: 고른 모양 친구가 화면 가로 가득 "짠!" (빛줄기 + 큰 모양 + 이름)
+async function announceSuit(s, msg, label) {
   sfx.suit();
   const f = document.createElement("div");
-  f.className = `suit-flash s-${s}`;
-  f.append(R.SUIT_SYM[s], Object.assign(document.createElement("img"), { src: poseSrc(s, 3), alt: "" }));
-  $("#pile").appendChild(f);
-  if (msg) toast(msg);
-  await wait(900);
-  f.remove();
+  f.className = `suit-burst s-${s}`;
+  f.setAttribute("aria-hidden", "true");
+  const img = Object.assign(document.createElement("img"), { src: poseSrc(s, 3), alt: "" });
+  const sym = Object.assign(document.createElement("b"), { textContent: R.SUIT_SYM[s] });
+  const txt = Object.assign(document.createElement("span"), { textContent: label || msg || `${R.SUIT_NAME[s]}!` });
+  f.append(Object.assign(document.createElement("i"), { className: "rays" }), sym, img, txt);
+  $("#game").appendChild(f);
+  setTimeout(() => f.remove(), 1150 / SPEED);
+  await wait(1000);
+}
+// 같은 모양을 이어 내면 그 모양 친구가 더미 뒤에서 깡총
+function mascotPeek(s, mine) {
+  const r = pileRect();
+  const d = document.createElement("img");
+  d.className = "mascot-peek" + (mine ? " mine" : "");
+  d.src = poseSrc(s, 2); d.alt = "";
+  const h = Math.max(54, Math.min(130, r.width * 0.8));
+  d.style.height = h + "px";
+  d.style.left = (r.left + r.width - h * 0.35) + "px";
+  d.style.top = (r.top - h * 0.45) + "px";
+  $("#fly").appendChild(d);
+  setTimeout(() => d.remove(), 900 / SPEED);
 }
 
 // ---------- 원카드! ----------
@@ -753,13 +780,22 @@ function gain(n, quiet) {
   G.earn += n;
   S.stars[G.kid] += n;
   Save.save(S);
-  $("#starNum").textContent = G.earn;
-  const pill = $("#starPill");
-  pill.classList.remove("bump"); void pill.offsetWidth; pill.classList.add("bump");
+  starPill(true);
   if (quiet) return;
   sfx.star();
   const c = centerOf(pileRect());
   floatText("star-float", `+${n}⭐`, c.x, c.y - pileRect().height * 0.35);
+}
+// 위 별 알약: 모은 별 전체 + 이번 판 +N (첫 화면 숫자와 같은 숫자)
+function starPill(bump) {
+  if (!G) return;
+  $("#starNum").textContent = S.stars[G.kid];
+  const d = $("#starDelta");
+  d.textContent = G.earn ? `+${G.earn}` : "";
+  d.hidden = !G.earn;
+  if (!bump) return;
+  const pill = $("#starPill");
+  pill.classList.remove("bump"); void pill.offsetWidth; pill.classList.add("bump");
 }
 function daily(type, quiet) {
   if (!G) return;
@@ -780,9 +816,11 @@ function goalChip(text) {
   clearTimeout(chipT);
   chipT = setTimeout(() => c.classList.remove("show"), 1600 / SPEED);
 }
-function landFx(card, mine) {
-  const pile = $("#pile");
+function landFx(card, mine, prevSuit) {
+  const pile = $("#pile"), table = $("#table");
   pile.classList.remove("land"); void pile.offsetWidth; pile.classList.add("land");
+  table.classList.remove("jolt"); void table.offsetWidth; table.classList.add("jolt");
+  if (card.r !== 7 && card.s === prevSuit) mascotPeek(card.s, mine);
   const r = pileRect(), c = centerOf(r);
   const fx = document.createElement("div");
   fx.className = `impact s-${card.s}` + (mine ? " mine" : "");
@@ -931,7 +969,8 @@ function showGain(g) {
     const f0 = nx0 && nx0.theme.id === nx.theme.id ? nx0.frac : 0;
     bar = `<div class="rg-bar"><span class="sb-bar"><i style="width:${Math.round(f0 * 100)}%" data-to="${Math.round(nx.frac * 100)}"></i></span><span class="rg-next">${nx.theme.icon} ${nx.theme.name}까지 ${nx.left}⭐</span></div>`;
   } else bar = `<div class="rg-bar"><span class="rg-next">테마를 다 모았어요! 🎉</span></div>`;
-  box.innerHTML = `<div class="rg-row"><span class="rg-stars">+<b id="rgNum">0</b>⭐</span>${dly}</div>${bar}`;
+  box.innerHTML = `<div class="rg-row"><span class="rg-stars">+<b id="rgNum">0</b>⭐</span><span class="rg-arrow">➜</span>` +
+    `<span class="rg-total"><small>모은 별</small>⭐<b id="rgTotal">${before}</b></span>${dly}</div>${bar}`;
   const use = box.querySelector(".rg-use");
   if (use) {
     later(650, () => sfx.unlock());
@@ -939,15 +978,39 @@ function showGain(g) {
   }
   // 숫자 세기 + 막대 채우기
   let i = 0;
-  const steps = Math.min(earn, 20), num = $("#rgNum");
+  const steps = Math.min(earn, 20), num = $("#rgNum"), tot = $("#rgTotal");
   const tick = () => {
     i++;
-    num.textContent = Math.round(earn * i / steps);
-    if (i % 2) sfx.star();
+    const got = Math.round(earn * i / steps);
+    num.textContent = got;
+    if (i % 2) { sfx.star(); flyStar(num, tot); }
+    later(420, () => {
+      tot.textContent = before + got;
+      const t = tot.parentElement; t.classList.remove("bump"); void t.offsetWidth; t.classList.add("bump");
+    });
     if (i < steps) later(55, tick);
     else { const bi = box.querySelector(".sb-bar i[data-to]"); if (bi) bi.style.width = bi.dataset.to + "%"; }
   };
   if (steps > 0) later(350, tick);
+}
+// 결과 창: +N 에서 '모은 별'로 별 하나가 날아 들어간다
+function flyStar(from, to) {
+  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+  const st = document.createElement("i");
+  st.className = "rg-fly";
+  st.textContent = "⭐";
+  st.style.left = (a.left + a.width / 2) + "px";
+  st.style.top = (a.top + a.height / 2) + "px";
+  $("#result").appendChild(st);
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  try {
+    st.animate([
+      { transform: "translate(-50%,-50%) scale(.6)", opacity: 1 },
+      { transform: `translate(calc(-50% + ${dx / 2}px), calc(-50% + ${dy / 2 - 40}px)) scale(1.3)`, opacity: 1, offset: .5 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.7)`, opacity: .9 },
+    ], { duration: 450 / SPEED, easing: "ease-in-out", fill: "forwards" });
+  } catch (e) { /* 옛 브라우저: 그냥 사라짐 */ }
+  setTimeout(() => st.remove(), 480 / SPEED);
 }
 onTap($("#againBtn"), () => { sfx.pop(); startGame(G ? G.kid : S.last || "jaei"); });
 onTap($("#homeBtn"), () => { sfx.tap(); stopAll(); G = null; show("home"); });

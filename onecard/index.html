@@ -29,18 +29,18 @@
     <div class="daily" id="daily"></div>
   </div>
   <div class="home-body">
-    <div class="pick-box">
-      <p class="lead">누가 할까?</p>
-      <div class="kid-pick">
-        <button class="kid-card" type="button" data-kid="jaei"><img src="art/jaei.webp" alt=""><b>재이</b><small>보통 🚀</small><span class="kstar"></span><span class="stickers" data-stickers="jaei"></span></button>
-        <button class="kid-card" type="button" data-kid="taeo"><img src="art/taeo.webp" alt=""><b>태오</b><small>쉬움 🐣</small><span class="kstar"></span><span class="stickers" data-stickers="taeo"></span></button>
-      </div>
-    </div>
     <div class="opp-box">
       <p class="lead small">누구랑 할까?</p>
       <div class="opp-pick" role="group" aria-label="상대">
         <button class="opp-btn" type="button" data-opp="1"><span class="faces"><img src="art/appa.webp" alt=""></span><b>아빠랑</b></button>
         <button class="opp-btn" type="button" data-opp="2"><span class="faces"><img src="art/appa.webp" alt=""><img src="art/eomma.webp" alt=""></span><b>아빠·엄마랑</b></button>
+      </div>
+    </div>
+    <div class="pick-box">
+      <p class="lead">누가 할까? <span class="lead-tip">얼굴을 누르면 시작!</span></p>
+      <div class="kid-pick">
+        <button class="kid-card" type="button" data-kid="jaei"><img src="art/jaei.webp" alt=""><b>재이</b><small>보통 🚀</small><span class="kstar"></span><span class="stickers" data-stickers="jaei"></span><span class="go">▶ 시작!</span></button>
+        <button class="kid-card" type="button" data-kid="taeo"><img src="art/taeo.webp" alt=""><b>태오</b><small>쉬움 🐣</small><span class="kstar"></span><span class="stickers" data-stickers="taeo"></span><span class="go">▶ 시작!</span></button>
       </div>
     </div>
   </div>
@@ -51,7 +51,7 @@
   <header class="topbar">
     <button class="pill-btn" id="quitBtn" type="button" aria-label="처음 화면">←</button>
     <div class="opps" id="opps"></div>
-    <div class="star-pill" id="starPill" aria-label="이번 판 별">⭐<b id="starNum">0</b></div>
+    <div class="star-pill" id="starPill" aria-label="모은 별">⭐<b id="starNum">0</b><small class="star-delta" id="starDelta" hidden></small></div>
     <button class="pill-btn sound-btn" type="button" aria-label="소리 끄고 켜기">🔊</button>
   </header>
   <div class="table" id="table">
