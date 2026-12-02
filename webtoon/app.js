@@ -92,6 +92,9 @@
     $("taeoSayings").innerHTML = TAEO_SAYINGS.map((w) => `<li class="word saying"><span class="word-say">“${esc(w.say)}”</span><span class="word-what">${esc(w.when)}</span></li>`).join("");
     $("jaeiSayings").innerHTML = JAEI_SAYINGS.map((w) => `<li class="word saying jaei"><span class="word-say">“${esc(w.say)}”</span><span class="word-what">${esc(w.when)}</span></li>`).join("");
     $("jaeiWords").innerHTML = JAEI_WORDS.map((w) => wordCard(w, "jaei")).join("");
+    const art = (window.KidArt || []).filter((a) => !(a.family && window.PublicEdition));
+    $("artCount").textContent = `${art.length}장`;
+    $("kidArt").innerHTML = art.map((a) => `<li class="kid-art ${a.who}"><div class="kid-frame"><img src="art/${esc(a.src)}.webp" alt="${esc(a.title)}" loading="lazy"></div><div class="kid-cap"><b>${a.who === "jaei" ? "재이" : "태오"} · ${esc(a.title)}</b><span>${esc(a.when)}</span></div></li>`).join("");
     $("jaeiBabyLikes").innerHTML = JAEI_BABY_LIKES.map((w) => `<li class="word saying jaei"><span class="word-say">${esc(w.say)}</span><span class="word-what">${esc(w.when)}</span></li>`).join("");
     // 에피소드 목록: 기본은 최신화부터. 버튼으로 1화부터 보기로 바꿀 수 있고, 고른 순서는 이 기기에 기억한다.
     const newestFirst = state.sort !== "old";
