@@ -1627,8 +1627,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   }
 
   // ---- 1. 장 소개 카드 ------------------------------------------------------
-  const INTRO_LEN = 2.7;
+  const INTRO_LEN = 2.5;
   const T_READY = 1.55, T_GO = 2.05;
+  // 출발! 뒤 0.3초 안에 띠·어둡기가 모두 걷힌다.
   // 글을 못 읽는 다섯 살도 알 수 있게: 모을 것(초록 ✓)·피할 것(빨강 ✕) 그림과 손가락 조작 시범.
   const GOALS = {
     cyclops: { get: 'star', avoid: 'rock1', control: 'jump' },
@@ -1657,8 +1658,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 
   function drawIntro(ctx) {
     const t = intro.t;
-    const sweepIn = outCubic(clamp01(t / 0.32));
-    const out = inQuad(clamp01((t - (INTRO_LEN - 0.24)) / 0.24));
+    const sweepIn = outCubic(clamp01(t / 0.32)) * (1 - clamp01((t - T_GO) / 0.12));
+    const out = inQuad(clamp01((t - T_GO) / 0.3));
     const bandY = 196, bandH = 112;
     ctx.save();
     ctx.globalAlpha = 1 - out;
@@ -1722,7 +1723,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.save();
     ctx.globalAlpha = 1 - out;
     ctx.textAlign = 'center';
-    if (intro.goal) drawGoalAndDemo(ctx, t, out);
+    if (intro.goal && t < T_READY + 0.2) drawGoalAndDemo(ctx, t, out);
     if (t >= T_READY && t < T_GO) {
       const p = clamp01((t - T_READY) / 0.2);
       const s = 0.6 + outBack(p) * 0.4;
@@ -1733,6 +1734,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     } else if (t >= T_GO) {
       const p = clamp01((t - T_GO) / 0.22);
       const s = 1.7 - outBack(p) * 0.7;
+      ctx.globalAlpha = 1 - clamp01((t - T_GO - 0.18) / 0.25);
       ctx.translate(W * 0.5, 338);
       ctx.rotate(-0.06);
       ctx.scale(s, s);
@@ -1792,7 +1794,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   }
   function drawGoalAndDemo(ctx, t, out) {
     const g = intro.goal;
-    const a = clamp01((t - 0.3) / 0.25) * (1 - clamp01((t - (T_GO - 0.05)) / 0.2)) * (1 - out);
+    const a = clamp01((t - 0.3) / 0.25) * (1 - clamp01((t - T_READY) / 0.2)) * (1 - out);
     if (a <= 0.01) return;
     ctx.save();
     ctx.globalAlpha = a;
@@ -1803,7 +1805,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     if (g.friend) { iconCard(ctx, ix, 330, g.friend, 'friend', -bob); ix += 122; }
     if (g.avoid) iconCard(ctx, ix, 330, g.avoid, false, -bob);
     // 오른쪽: 조작 시범(2초 동안 반복)
-    const cx = 730, cy = 330;
+    const cx = 660, cy = 330;
     ctx.fillStyle = 'rgba(28,18,49,0.62)';
     roundRect(ctx, cx - 120, cy - 62, 240, 124, 24); ctx.fill();
     const ph = (t * 1.6) % 1;
@@ -1924,6 +1926,12 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   // heartsLeft: 남은 하트 수(숫자면 그 하트 자리에서 깨진 하트가 튄다). x,y: 주인공 화면 위치.
   J.hurt = function (heartsLeft, x, y) {
     const F = ODY.Feel;
+    lastHurtT = frameT;
+    // 맞는 순간 근처에 떠 있던 '+n' 글은 지운다(맞은 표시와 겹치지 않게).
+    for (let i = 0; i < FLOAT_MAX; i++) {
+      const f = floaters[i];
+      if (f.on && !f.heart && /^\+\d+$/.test(f.text) && Number.isFinite(x) && Math.abs(f.x - x) < 160 && Math.abs(f.y - y) < 160) f.on = false;
+    }
     if (F) {
       F.doHitstop(0.075);
       F.addShake(0.12, -1, -0.2);
@@ -1957,7 +1965,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   const panelLag = { key: '', v: 1 };
   J.drawGoalPanel = function (ctx, o) {
     const big = J.phone();
-    const frac = clamp01(o.frac);
+    // 이긴 뒤에는 대장 막대를 비운다(승리! 인데 막대가 반쯤 남아 보이지 않게).
+    const frac = o.drain && victory.on ? 0 : clamp01(o.frac);
     if (panelLag.key !== o.key) { panelLag.key = o.key; panelLag.v = frac; }
     panelLag.v = o.drain ? Math.max(frac, panelLag.v - lastDt * 0.4) : frac;
     ctx.save();
@@ -2035,12 +2044,28 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   }
 
   // 별·순풍·잎·빵처럼 무언가를 주웠을 때. opts: { text, color, noRing }
+  let lastHurtT = -9;
   J.pickup = function (x, y, opts) {
     bump = 1;
     addCombo();
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    // 맞은 직후 0.5초는 줍기 글·고리를 띄우지 않는다(맞은 표시와 겹치지 않게).
+    if (frameT - lastHurtT < 0.5) return;
     const text = opts && opts.text !== undefined ? opts.text : '+1';
-    if (text) floater(x + 6, y - 20, text, (opts && opts.color) || '#fff4a8', 24, 0, -78, 0, 0.72, false);
+    if (text) {
+      // 가까이에서 막 뜬 '+n' 이 있으면 새로 띄우지 않고 숫자를 올린다('++1' 겹침 방지).
+      let merged = false;
+      if (/^\+\d+$/.test(text)) {
+        for (let i = 0; i < FLOAT_MAX; i++) {
+          const f = floaters[i];
+          if (!f.on || f.heart || !/^\+\d+$/.test(f.text) || f.t > 0.4) continue;
+          if (Math.abs(f.x - (x + 6)) < 70 && Math.abs(f.y - (y - 20)) < 70) {
+            f.text = '+' + (parseInt(f.text.slice(1), 10) + parseInt(text.slice(1), 10)); f.t = 0.05; merged = true; break;
+          }
+        }
+      }
+      if (!merged) floater(x + 6, y - 34, text, (opts && opts.color) || '#fff4a8', 24, 0, -78, 0, 0.72, false);
+    }
     if (ODY.Feel && !(opts && opts.noRing)) {
       ODY.Feel.ring(x, y, '#ffffff', 7, 0.22);
       for (let i = 0; i < 4; i++) {
@@ -2226,6 +2251,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save();
       ctx.globalAlpha = clamp01((t - 0.3) / 0.3);
       ctx.textAlign = 'center'; ctx.font = '900 ' + (J.phone() ? 30 : 24) + 'px ' + FONT;
+      const sw = ctx.measureText(victory.sub).width + 40, shh = J.phone() ? 46 : 38;
+      ctx.fillStyle = 'rgba(22,12,40,0.82)';
+      roundRect(ctx, W * 0.5 - sw / 2, 378 - shh + 12, sw, shh, shh / 2); ctx.fill();
       outlined(ctx, victory.sub, W * 0.5, 378, '#fff8dc', INK, 7);
       ctx.restore();
     }
@@ -2297,9 +2325,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   // ---- 수명주기 --------------------------------------------------------------
   let frameNo = 0;
   let lastDt = 0;
+  let frameT = 0;
   J.update = function (dt) {
     frameNo++;
     lastDt = dt;
+    frameT += dt;
     if (dt <= 0) return;
     if (intro.on) {
       const before = intro.t;
@@ -2410,12 +2440,12 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       vignette(ctx);
       return true;
     }
-    if (!BG.draw(ctx, id, { scroll: drift || 0, filter: 'blur(3px) saturate(0.55) brightness(0.86)' })) return false;
+    if (!BG.draw(ctx, id, { scroll: drift || 0, filter: 'blur(1.2px) saturate(0.8) brightness(0.92)' })) return false;
     if (!floorGrad[id]) {
       const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, 'rgba(' + ground + ',0.22)');
-      g.addColorStop(0.35, 'rgba(' + ground + ',0.45)');
-      g.addColorStop(1, 'rgba(' + ground + ',0.72)');
+      g.addColorStop(0, 'rgba(' + ground + ',0.08)');
+      g.addColorStop(0.4, 'rgba(' + ground + ',0.22)');
+      g.addColorStop(1, 'rgba(' + ground + ',0.45)');
       floorGrad[id] = g;
     }
     ctx.fillStyle = floorGrad[id]; ctx.fillRect(0, 0, W, H);
@@ -2889,46 +2919,52 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   // 게임 화면 맨 위·맨 아래 줄을 띠 쪽으로 늘려 하늘은 위로, 바다·땅은 아래로 이어 보이게 채운다.
   // 게임 좌표·조작 위치는 그대로다(2026-09-26 아이패드 전체 화면).
   let barBuf = null, barCtx = null;
+  // 화면이 게임(16:9)보다 넓거나 높으면 남는 띠에, 게임 가장자리 경치를 작게 줄였다 키운(부드럽게 흐린)
+  // 거울상으로 깔고 살짝 어둡게 한다. 늘어난 줄무늬 없이 경치가 화면 끝까지 이어져 보인다.
   function fillBars() {
     const gx = Math.round(offX * dpr), gy = Math.round(offY * dpr);
     const gw = Math.round(W * scale * dpr), gh = Math.round(H * scale * dpr);
     const cw = canvas.width, ch = canvas.height;
     if (gy <= 1 && gx <= 1) return;
-    const strip = Math.max(2, Math.round(3 * scale * dpr)), inset = Math.round(4 * scale * dpr);
-    // 같은 캔버스를 자기 위에 바로 복사하면 일부 브라우저에서 무시되므로 작은 보조 캔버스를 거친다.
-    if (!barBuf) { barBuf = document.createElement('canvas'); barCtx = barBuf.getContext('2d'); barCtx.imageSmoothingQuality = 'high'; }
-    // 가장자리 줄을 20칸으로 줄였다가 늘려서, 가장자리에 걸친 물체가 줄무늬로 늘어나지 않고 부드러운 색으로 번지게 한다.
-    // 가장자리 줄을 1칸으로 평균 내어 한 가지 색으로만 채운다(줄무늬로 늘어난 픽셀이 안 보이게).
-    const vertical = gy > 1, cells = 1;
-    const bw = vertical ? cells : 1, bh = vertical ? 1 : cells;
-    const bufW = vertical ? bw * 2 : 2;
-    if (barBuf.width !== bufW || barBuf.height !== bh) { barBuf.width = bufW; barBuf.height = bh; }
-    barCtx.clearRect(0, 0, bufW, bh);
-    if (vertical) {
-      barCtx.drawImage(canvas, gx, gy + inset, gw, strip, 0, 0, bw, 1);
-      barCtx.drawImage(canvas, gx, gy + gh - inset - strip, gw, strip, bw, 0, bw, 1);
-    } else {
-      barCtx.drawImage(canvas, gx + inset, 0, strip, ch, 0, 0, 1, bh);
-      barCtx.drawImage(canvas, gx + gw - inset - strip, 0, strip, ch, 1, 0, 1, bh);
-    }
+    if (!barBuf) { barBuf = document.createElement('canvas'); barCtx = barBuf.getContext('2d'); barCtx.imageSmoothingQuality = 'low'; }
+    const vertical = gy > 1 && gy >= gx;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = true;
-    if (vertical) {
-      ctx.drawImage(barBuf, 0, 0, bw, 1, gx, 0, gw, gy);
-      ctx.drawImage(barBuf, bw, 0, bw, 1, gx, gy + gh, gw, ch - gy - gh);
-      // 띠가 밋밋하지 않게 바깥쪽으로 살짝 어둡게.
-      const top = ctx.createLinearGradient(0, 0, 0, gy);
-      top.addColorStop(0, 'rgba(21,17,38,0.55)'); top.addColorStop(1, 'rgba(21,17,38,0.12)');
-      ctx.fillStyle = top; ctx.fillRect(gx, 0, gw, gy);
-      const bottom = ctx.createLinearGradient(0, gy + gh, 0, ch);
-      bottom.addColorStop(0, 'rgba(21,17,38,0.12)'); bottom.addColorStop(1, 'rgba(21,17,38,0.55)');
-      ctx.fillStyle = bottom; ctx.fillRect(gx, gy + gh, gw, ch - gy - gh);
+    if (!vertical) {
+      const leftW = gx, rightW = cw - gx - gw;
+      const srcW = Math.min(gw, Math.max(leftW, rightW));
+      const bw = Math.max(2, Math.round(srcW / 14)), bh = Math.max(2, Math.round(ch / 14));
+      if (barBuf.width !== bw * 2 || barBuf.height !== bh) { barBuf.width = bw * 2; barBuf.height = bh; }
+      barCtx.clearRect(0, 0, bw * 2, bh);
+      barCtx.drawImage(canvas, gx, 0, srcW, ch, 0, 0, bw, bh);
+      barCtx.drawImage(canvas, gx + gw - srcW, 0, srcW, ch, bw, 0, bw, bh);
+      ctx.save(); ctx.translate(gx, 0); ctx.scale(-1, 1);
+      ctx.drawImage(barBuf, 0, 0, bw, bh, 0, 0, srcW, ch); ctx.restore();
+      ctx.save(); ctx.translate(gx + gw, 0); ctx.scale(-1, 1);
+      ctx.drawImage(barBuf, bw, 0, bw, bh, -srcW, 0, srcW, ch); ctx.restore();
+      const gl = ctx.createLinearGradient(0, 0, gx, 0);
+      gl.addColorStop(0, 'rgba(21,17,38,0.62)'); gl.addColorStop(1, 'rgba(21,17,38,0.28)');
+      ctx.fillStyle = gl; ctx.fillRect(0, 0, gx, ch);
+      const gr = ctx.createLinearGradient(gx + gw, 0, cw, 0);
+      gr.addColorStop(0, 'rgba(21,17,38,0.28)'); gr.addColorStop(1, 'rgba(21,17,38,0.62)');
+      ctx.fillStyle = gr; ctx.fillRect(gx + gw, 0, rightW, ch);
     } else {
-      ctx.drawImage(barBuf, 0, 0, 1, bh, 0, 0, gx, ch);
-      ctx.drawImage(barBuf, 1, 0, 1, bh, gx + gw, 0, cw - gx - gw, ch);
-      ctx.fillStyle = 'rgba(21,17,38,0.45)';
-      ctx.fillRect(0, 0, gx, ch); ctx.fillRect(gx + gw, 0, cw - gx - gw, ch);
+      // 위·아래 띠(아이패드): HUD·조작 버튼이 거울로 비치지 않게, 그 사이 경치 줄의 평균색으로만 칠한다.
+      const botH = ch - gy - gh;
+      const band = Math.max(4, Math.round(60 * scale * dpr));
+      if (barBuf.width !== 2 || barBuf.height !== 1) { barBuf.width = 2; barBuf.height = 1; }
+      barCtx.clearRect(0, 0, 2, 1);
+      barCtx.drawImage(canvas, gx, gy + Math.round(110 * scale * dpr), gw, band, 0, 0, 1, 1);
+      barCtx.drawImage(canvas, gx, gy + gh - Math.round(150 * scale * dpr) - band, gw, band, 1, 0, 1, 1);
+      ctx.drawImage(barBuf, 0, 0, 1, 1, 0, 0, cw, gy);
+      ctx.drawImage(barBuf, 1, 0, 1, 1, 0, gy + gh, cw, botH);
+      const top = ctx.createLinearGradient(0, 0, 0, gy);
+      top.addColorStop(0, 'rgba(21,17,38,0.62)'); top.addColorStop(1, 'rgba(21,17,38,0.3)');
+      ctx.fillStyle = top; ctx.fillRect(0, 0, cw, gy);
+      const bottom = ctx.createLinearGradient(0, gy + gh, 0, ch);
+      bottom.addColorStop(0, 'rgba(21,17,38,0.3)'); bottom.addColorStop(1, 'rgba(21,17,38,0.62)');
+      ctx.fillStyle = bottom; ctx.fillRect(0, gy + gh, cw, botH);
     }
     ctx.restore();
   }
@@ -4363,7 +4399,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
             const got = !!(tr.after & (1 << i));
             const fresh = !!(tr.run & (1 << i)) && !(tr.before & (1 << i));
             ctx.save(); ctx.translate(gx, gy); ctx.scale(p, p);
-            ODY.Treasure.drawGem(ctx, 0, 0, fresh ? 30 : 25, i, got, time);
+            // 보물 세 칸을 크게: 딴 것은 빛나고, 빈 칸은 점선으로.
+            ODY.Treasure.drawGem(ctx, 0, 0, fresh ? 38 : 33, i, got, time);
             ctx.restore();
             if (fresh && p > 0.6) {
               ctx.save(); ctx.translate(gx + 22, gy - 30); ctx.rotate(0.18);
@@ -4457,6 +4494,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
             UI.drawStar(ctx, -46, 0, 14, time * 1.5, '#ffd85c');
             ctx.fillStyle = '#fff7dd'; ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
             ctx.fillText('× ' + shown, -24, 8);
+            ctx.font = '800 11px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#d9cdf2'; ctx.textAlign = 'center';
+            ctx.fillText('이번 판', 0, 34);
             ctx.restore();
           }
           for (let i = 0; i < flyN; i++) {
@@ -4479,8 +4518,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
             ctx.fillStyle = 'rgba(16,10,30,' + (0.45 * (1 - fly) * ODY.Feel.clamp01(ts / 0.2)).toFixed(3) + ')';
             ctx.fillRect(0, 0, W, H);
           }
-          const sx = ODY.Feel.lerp(W * 0.5, 108, fly), sy = ODY.Feel.lerp(250, 168, fly);
-          const sc = ODY.Feel.lerp(1.9, 0.82, fly);
+          const sx = ODY.Feel.lerp(W * 0.5, 148, fly), sy = ODY.Feel.lerp(250, 132, fly);
+          const sc = ODY.Feel.lerp(1.9, 1.08, fly);
           ctx.save(); ctx.translate(sx, sy); ctx.scale(sc, sc);
           J.drawStamp(ctx, 0, 0, rank, ODY.Feel.clamp01(ts / 0.28), time);
           ctx.restore();
@@ -5601,8 +5640,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         const fall = ODY.Feel.ease.outCubic(ODY.Feel.clamp01(vt / 0.7));
         ctx.globalAlpha = 0.95;
         // 화면 가장자리에 반쯤 걸쳐 있으면 안 보이므로, 넘어지는 모습은 화면 안쪽으로 끌어와 보여 준다.
-        ctx.translate(Math.max(0, 150 - x) / scale * Math.min(1, vt / 0.25) - fall * 50, fall * 10);
-        ctx.rotate(-fall * 0.55 + Math.sin(vt * 18) * 0.05 * (1 - fall));
+        ctx.translate(Math.max(0, 210 - x) / scale * Math.min(1, vt / 0.25) - fall * 30, fall * 10);
+        ctx.rotate(-fall * 0.32 + Math.sin(vt * 18) * 0.05 * (1 - fall));
         ODY.SPR.drawK(ctx, 'cyclops_sleep', 0, 6, 0.9, 0.5, 1);
         for (let i = 0; i < 3; i++) {
           const a = vt * 5 + i * TAU / 3;
@@ -9077,7 +9116,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 
     // 그린 정원 그림이 있으면 바탕색·먼 바다·능선·구름 그림자 대신 거의 고정된 그림을 깐다.
     // 흙길·꽃·작은 점(움직임과 길 읽기용)은 그 위에 그대로 둔다.
-    const painted = !!(ODY.BG && ODY.BG.drawFloor(ctx, 'circe', '150,196,140', camX * 0.03));
+    const painted = !!(ODY.BG && ODY.BG.drawFloor(ctx, 'circe', '96,150,96', camX * 0.03));
     if (!painted) {
     const ground = ctx.createLinearGradient(0, 0, 0, H);
     ground.addColorStop(0, '#b8e0c2');
@@ -13027,9 +13066,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const safe = wave.safe;
     ctx.save();
     ctx.translate(sx, wave.y);
-    ctx.scale(pulse, pulse);
+    ctx.scale(pulse * 1.12, pulse * 1.12);
     const glow = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.38);
-    glow.addColorStop(0, safe ? 'rgba(255,239,142,0.3)' : 'rgba(244,164,222,0.32)');
+    glow.addColorStop(0, safe ? 'rgba(255,239,142,0.45)' : 'rgba(255,150,220,0.5)');
     glow.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = glow; ctx.fillRect(-r * 1.5, -r * 1.5, r * 3, r * 3);
     ctx.lineCap = 'round';
@@ -13940,6 +13979,16 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       for (const wave of level.waves) {
         const sx = wave.x - distance;
         if (sx > -180 && sx < W + 190 && !wave.deep) Art.drawWarning(ctx, wave, sx, ship.x, simTime);
+        // 곧 들어올 노래: 오른쪽 가장자리에 미리 깜빡이는 표시(보이기만, 판정과 무관).
+        if (!wave.resolved && sx >= W + 60 && sx < W + 620) {
+          const k = 1 - (sx - W - 60) / 560;
+          ctx.save(); ctx.globalAlpha = 0.35 + 0.55 * k * (0.7 + 0.3 * Math.sin(simTime * 12));
+          ctx.fillStyle = wave.deep ? '#ff5a78' : wave.safe ? '#ffe98a' : '#ff9ad6';
+          ctx.strokeStyle = '#3a2350'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(W - 14, wave.y - 22); ctx.lineTo(W - 46, wave.y); ctx.lineTo(W - 14, wave.y + 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.font = '900 26px serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeText('♪', W - 64, wave.y + 9); ctx.fillText('♪', W - 64, wave.y + 9);
+          ctx.restore();
+        }
       }
       for (const star of level.stars) {
         const sx = star.x - distance;
@@ -15511,7 +15560,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const W = ODY.E.W, H = ODY.E.H;
     const camX = view.camX, camY = view.camY;
     // 그린 목장 그림이 있으면 하늘·해·언덕·바닥색 대신 깔고, 풀 무늬(이동감)만 얹는다.
-    const painted = !!(ODY.BG && ODY.BG.drawFloor(ctx, 'helios', '160,200,118', camX * 0.03));
+    const painted = !!(ODY.BG && ODY.BG.drawFloor(ctx, 'helios', '110,150,70', camX * 0.03));
     if (!painted) {
 
     // 낮은 언덕과 아침 햇살
@@ -15688,19 +15737,24 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     if (crew.state === 'wander') {
       const t = time * 2 + crew.id;
       ctx.save();
-      ctx.globalAlpha = 0.55 + 0.35 * Math.sin(t);
-      ctx.font = '17px "Segoe UI Emoji", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('🍞', sx, sy - 52 + Math.sin(t) * 3);
+      ctx.globalAlpha = 0.75 + 0.25 * Math.sin(t);
+      // 생각 말풍선 안에 빵 그림(배고파요)
+      const by = sy - 62 + Math.sin(t) * 3;
+      ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = '#4a3a2c'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(sx, by, 20, 15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(sx - 9, by + 18, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (!(ODY.SPR && ODY.SPR.drawW(ctx, 'bread', sx, by, 28, 0.5, 0.5))) {
+        ctx.fillStyle = '#e0a453'; ctx.beginPath(); ctx.ellipse(sx, by, 11, 7, 0, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.restore();
     }
     // 집에 온 친구는 하트
     if (crew.state === 'home') {
       ctx.save();
       ctx.globalAlpha = 0.8;
-      ctx.font = '16px "Segoe UI Emoji", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('💛', sx, sy - 50 + Math.sin(time * 2.4 + crew.id) * 3);
+      const hy = sy - 54 + Math.sin(time * 2.4 + crew.id) * 3;
+      ctx.fillStyle = '#ff7f9a'; ctx.strokeStyle = '#4a3a2c'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(sx, hy + 8); ctx.bezierCurveTo(sx - 14, hy - 2, sx - 8, hy - 12, sx, hy - 5); ctx.bezierCurveTo(sx + 8, hy - 12, sx + 14, hy - 2, sx, hy + 8); ctx.fill(); ctx.stroke();
       ctx.restore();
     }
   }
@@ -17014,7 +17068,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           const p = worldToScreen(body.x, body.y);
           if (p.x < -80 || p.x > W + 80 || p.y < -80 || p.y > H + 80) {
             // 화면 밖 가까운 황금 소: 가장자리에 소 얼굴 표시(어디서 오는지 미리 보이게).
-            if (p.x > -520 && p.x < W + 520 && p.y > -420 && p.y < H + 420) {
+            {
               const ex = F.clamp(p.x, 46, W - 46), ey = F.clamp(p.y, 120, H - 46);
               ctx.save(); ctx.globalAlpha = 0.85;
               ctx.fillStyle = 'rgba(28,18,49,0.7)'; ctx.beginPath(); ctx.arc(ex, ey, 26, 0, Math.PI * 2); ctx.fill();
@@ -17117,7 +17171,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if (ODY.Juice) {
         // 목표 판 하나: 큰 글씨 '모닥불 2/6' + 막대 + 작은 '데려가는 중 0/1'.
         ctx.save(); ODY.Juice.bumpAt(ctx, W * 0.5, 40);
-        ODY.Juice.drawGoalPanel(ctx, { key: 'helios', main: '모닥불 ' + home + '/' + mates.length, label: '빵 ' + bread, sub: carryText, frac: home / mates.length, color: '#ffb35c' });
+        ODY.Juice.drawGoalPanel(ctx, { key: 'helios', main: '친구 ' + home + '/' + mates.length, label: '모닥불로 데려오기', sub: carryText, frac: home / mates.length, color: '#ffb35c' });
         ctx.restore();
         if (QK) QK.drawHud(ctx, 28, 72);
         pauseButton.draw(ctx); mute.draw(ctx); drawTouchControls(ctx);
@@ -17502,6 +17556,27 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   // 원점은 발 사이. aim이 있으면 활을 그 높이(원점 기준 y)로 겨눈다.
   A.drawOdysseus = function (ctx, x, y, s, time, opts) {
     opts = opts || {};
+    // 활 쏘는 장면: 그린 궁수(archer.webp)를 허리에서 위·아래로 나눠, 윗몸만 겨누는 높이로 살짝 돌린다.
+    if (opts.aim !== undefined && ODY.SPR && ODY.SPR.ready('archer')) {
+      const img = ODY.SPR.img('archer');
+      const hgt = 210, wid = hgt * img.naturalWidth / img.naturalHeight;
+      const left = -wid * 0.42, top = -hgt;
+      const waistY = -hgt * 0.47, waistX = left + wid * 0.36;
+      const ay = opts.aim / s;
+      const arrowY = top + hgt * 0.42;
+      const ang = Math.max(-0.42, Math.min(0.42, Math.atan2(ay - arrowY, 150)));
+      ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+      const bob = Math.sin(time * 2) * 1.2;
+      // 아랫몸(다리)
+      ctx.save(); ctx.beginPath(); ctx.rect(left - 40, waistY - 2, wid + 80, hgt); ctx.clip();
+      ctx.drawImage(img, left, top + bob, wid, hgt); ctx.restore();
+      // 윗몸(활·팔) — 허리를 축으로 돌린다
+      ctx.save(); ctx.beginPath(); ctx.rect(left - 80, top - 80, wid + 160, waistY - top + 82); ctx.clip();
+      ctx.translate(waistX, waistY + bob); ctx.rotate(ang); ctx.translate(-waistX, -waistY - bob);
+      ctx.drawImage(img, left, top + bob, wid, hgt); ctx.restore();
+      ctx.restore();
+      return;
+    }
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
     const bob = opts.running ? Math.abs(Math.sin(time * 10)) * -3 : Math.sin(time * 2) * 1.5;
     ctx.translate(0, bob);
@@ -18371,10 +18446,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if (E.isTouch || true) {
         const bx = shootButton.x, by = shootButton.y;
         const press = good ? 0.5 + 0.5 * Math.sin(uiTime * 12) : 0;
-        ctx.save(); ctx.translate(bx + 8, by - 40 + (good ? press * 14 : Math.sin(uiTime * 3) * 4)); ctx.rotate(-0.35);
+        ctx.save(); ctx.translate(bx - 18, by + 6 + (good ? press * 8 : Math.sin(uiTime * 3) * 3)); ctx.rotate(-0.55);
         ctx.fillStyle = '#ffe2c4'; ctx.strokeStyle = '#342442'; ctx.lineWidth = 3;
-        UI.rr(ctx, -10, -50, 20, 50, 10); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.ellipse(6, -56, 24, 20, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        UI.rr(ctx, -9, 0, 18, 44, 9); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(6, 50, 22, 18, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.restore();
         if (good) {
           ctx.fillStyle = '#ffe14f'; ctx.strokeStyle = '#342442'; ctx.lineWidth = 6; ctx.font = '900 30px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
@@ -18442,7 +18517,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save();
       if (ODY.Juice) {
         ODY.Juice.bumpAt(ctx, W * 0.5, 40);
-        ODY.Juice.drawGoalPanel(ctx, { key: 'ithaca', main: passed + '/' + ROUNDS.length, label: '욕심쟁이 구혼자들', frac: 1 - passed / ROUNDS.length, color: '#ff9c5c', drain: true });
+        ODY.Juice.drawGoalPanel(ctx, { key: 'ithaca', main: '명중 ' + passed + '/' + ROUNDS.length, label: '열두 고리 꿰뚫기 · 구혼자들', frac: 1 - passed / ROUNDS.length, color: '#ff9c5c', drain: true });
       } else UI.drawProgress(ctx, W * 0.5 - 150, 27, 300, passed / ROUNDS.length);
       ctx.restore();
       if (QK) QK.drawHud(ctx, 26, 72);
@@ -19479,6 +19554,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   }
 
   function showJourneyMap(lastStage) {
+    // 지도 글·버튼은 언제나 실제 저장된 진행에서 정한다(넘겨받은 장을 아직 안 끝냈으면 마지막으로 끝낸 장 기준).
+    {
+      const pr = loadProgress();
+      if (!(lastStage && pr.stages[lastStage] && pr.stages[lastStage].cleared)) lastStage = getResumeStage(pr) || '__start';
+    }
     let time = 0;
     let choice = 0;
     let done = false;
@@ -19495,7 +19575,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       sirens: { nextLabel: '좁은 해협', next: startScyllaStory, nextTitle: '다음은 좁은 해협', sub: '두 위험 사이의 길을 찾아요.' },
       scylla: { nextLabel: '햇살 목장', next: startHeliosStory, nextTitle: '다음은 태양신의 목장', sub: '참을성으로 친구들을 지켜요.' },
       helios: { nextLabel: '이타카로', next: startIthacaStory, nextTitle: '다음은 고향 이타카', sub: '마지막 모험, 열두 도끼 활쏘기!' },
-      ithaca: { nextLabel: '결말 보기', next: () => startEnding(false), nextTitle: '여덟 모험 끝! 집에 왔어요!', sub: '포기하지 않으면 집에 갈 수 있어요.' }
+      ithaca: { nextLabel: '결말 보기', next: () => startEnding(false), nextTitle: '여덟 모험 끝! 집에 왔어요!', sub: '포기하지 않으면 집에 갈 수 있어요.' },
+      __start: { nextLabel: '출발', next: startCyclopsStory, nextTitle: '1장 키클롭스 동굴로!', sub: '외눈 거인의 동굴에서 빛을 찾아요.' }
     }[lastStage] || null;
     const actions = route && route.next ? [
       { label: route.nextLabel, color: stageIndex >= 3 ? '#8fcfdd' : '#8ee4cf', run: route.next },
