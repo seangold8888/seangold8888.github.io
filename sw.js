@@ -1984,6 +1984,7 @@ const OPTIONAL_SHELL = [
   "./kedehun/art/characters/mira-v2.webp?v=28",
   "./kedehun/art/characters/joy-v2.webp?v=28",
   "./odyssey/",
+  ..."cyclops windVoyage circe underworld sirens scylla helios ithaca".split(" ").map(id => `./odyssey/art/bg/${id}.webp`),
   "./princess/",
   "./princess/cover.svg",
   "./princess/cover.jpg?v=31",

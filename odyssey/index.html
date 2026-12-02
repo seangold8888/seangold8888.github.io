@@ -2114,6 +2114,85 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 })();
 </script>
   <script>
+/* src/backgrounds.js */
+// 오디세이아 — 장마다 그린 배경 그림(art/bg/*.webp, 1600x900)을 가장 먼 층으로 깐다.
+// 그림이 아직 안 왔거나(느린 망·오프라인 첫 실행) 못 불러오면 false 를 돌려주고,
+// 각 장은 예전처럼 코드로 그린 하늘·먼 풍경을 그대로 그린다.
+(function () {
+  'use strict';
+  window.ODY = window.ODY || {};
+  const BG = {};
+  const W = 960, H = 540;
+  const IDS = ['cyclops', 'windVoyage', 'circe', 'underworld', 'sirens', 'scylla', 'helios', 'ithaca'];
+  const images = Object.create(null);
+  const ready = Object.create(null);
+  let started = false;
+  // 좌우로 이어 붙일 때 이음매가 안 보이게 [그림 | 좌우 뒤집은 그림] 띠를 한 장 만들어 둔다.
+  // 화면 배율에 맞춘 크기로 한 번만 그려 두므로 매 프레임 큰 그림을 다시 줄이지 않는다.
+  let strip = null, stripId = '', stripQ = 0;
+
+  BG.IDS = IDS;
+  BG.preload = function () {
+    if (started) return;
+    started = true;
+    IDS.forEach(id => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = function () {
+        const done = () => { ready[id] = true; };
+        if (img.decode) img.decode().then(done, done); else done();
+      };
+      img.src = 'art/bg/' + id + '.webp';
+      images[id] = img;
+    });
+  };
+  BG.ready = id => !!ready[id];
+
+  function quality() {
+    const v = ODY.E && ODY.E.viewport;
+    const q = v ? v.scale * v.dpr : 1;
+    return Math.max(0.75, Math.min(2, Math.round(q * 4) / 4));
+  }
+
+  function getStrip(id) {
+    const q = quality();
+    if (strip && stripId === id && stripQ === q) return strip;
+    const cw = Math.round(W * q), ch = Math.round(H * q);
+    if (!strip) strip = document.createElement('canvas');
+    strip.width = cw * 2; strip.height = ch;
+    const c = strip.getContext('2d');
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+    const img = images[id];
+    c.drawImage(img, 0, 0, cw, ch);
+    c.save(); c.translate(cw * 2, 0); c.scale(-1, 1); c.drawImage(img, 0, 0, cw, ch); c.restore();
+    stripId = id; stripQ = q;
+    return strip;
+  }
+
+  // o.scroll: 화면 단위 가로 이동(세계 이동 × 시차 비율). o.y: 그림을 위로 올리는 양(수평선 맞추기, 음수).
+  // o.fill: 그림을 올려서 비는 아래쪽을 칠할 색. o.veil: 놀이 물체가 잘 보이게 덮는 옅은 막.
+  BG.draw = function (ctx, id, o) {
+    if (!ready[id]) return false;
+    o = o || {};
+    const y = o.y || 0;
+    let sheet;
+    try { sheet = getStrip(id); } catch (_) { return false; }
+    const span = W * 2;
+    const off = (((o.scroll || 0) % span) + span) % span;
+    ctx.drawImage(sheet, 0, 0, sheet.width, sheet.height, -off, y, span, H);
+    if (span - off < W) ctx.drawImage(sheet, 0, 0, sheet.width, sheet.height, span - off, y, span, H);
+    if (y < 0 && o.fill) { ctx.fillStyle = o.fill; ctx.fillRect(0, H + y - 1, W, 1 - y); }
+    if (o.veil) { ctx.fillStyle = o.veil; ctx.fillRect(0, 0, W, H); }
+    return true;
+  };
+
+  ODY.BG = BG;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', BG.preload);
+  else BG.preload();
+})();
+</script>
+  <script>
 /* src/engine.js */
 // 오디세이아 — 작은 캔버스 게임 엔진
 // 고정 논리 해상도, 델타타임, 장면 수명주기, 키보드·터치 입력을 맡는다.
@@ -3555,6 +3634,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         });
       },
       draw(ctx) {
+        // 그린 바다 그림(바람 주머니 항해)이 오면 노을·해·먼 섬 대신 깐다. 배가 뜨도록 바다는 반투명으로 얹는다.
+        const painted = !!(ODY.BG && ODY.BG.draw(ctx, 'windVoyage', { scroll: time * 4, y: -30, fill: '#4d93bb' }));
+        if (!painted) {
         // 파스텔 노을
         const sky = ctx.createLinearGradient(0, 0, 0, H);
         sky.addColorStop(0, '#766db9');
@@ -3588,9 +3670,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         }
         ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
 
+        } // !painted
         // 바다 3겹
         const colors = ['#62a9c9', '#4d93bb', '#3e79aa'];
         for (let layer = 0; layer < 3; layer++) {
+          ctx.globalAlpha = painted ? [0.35, 0.6, 0.85][layer] : 1;
           const base = 346 + layer * 43;
           ctx.beginPath();
           ctx.moveTo(0, H);
@@ -3600,6 +3684,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           ctx.lineTo(W, H); ctx.closePath();
           ctx.fillStyle = colors[layer]; ctx.fill();
         }
+        ctx.globalAlpha = 1;
 
         // 하늘에 반짝이는 작은 별(위치는 고정, 밝기만 깜빡)
         for (let i = 0; i < 16; i++) {
@@ -4897,6 +4982,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   let paperTexture = null;
   let backgroundGradient = null;
   let groundGradient = null;
+  let paintedGroundGradient = null;
 
   function wrap(value, span) {
     return ((value % span) + span) % span;
@@ -4927,6 +5013,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const W = 960, H = 540;
     const d = view.dist;
     const t = view.time;
+    // 그린 동굴 그림이 있으면 하늘·먼 벽·기둥·수정·아치·횃불 대신 그림을 깐다(출구 빛은 그대로).
+    const painted = !!(ODY.BG && ODY.BG.draw(ctx, 'cyclops', { scroll: d * 0.15, veil: 'rgba(38,24,62,0.1)' }));
+    if (!painted) {
     if (!backgroundGradient) {
       backgroundGradient = ctx.createLinearGradient(0, 0, 0, H);
       backgroundGradient.addColorStop(0, '#211a3a');
@@ -5015,6 +5104,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.beginPath(); ctx.ellipse(sx, sy + 4, 5, 9 * flicker, 0, 0, TAU); ctx.fill();
     }
 
+    } // !painted
     // 출구 빛은 마지막 1,400px에서 화면을 실제로 바꾼다.
     const exitX = view.total + 280 - d;
     if (exitX < W + 520) {
@@ -5034,7 +5124,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 
     makeTexture();
     ctx.save();
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha = painted ? 0.18 : 0.5;
     ctx.drawImage(paperTexture, 0, 0, W, H);
     ctx.restore();
   };
@@ -5123,29 +5213,36 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 
   A.drawGround = function (ctx, view) {
     const W = 960, H = 540, y = view.ground;
+    // 그린 동굴 그림을 쓸 때는 바닥을 그림의 따뜻한 돌색으로 맞춘다(달리는 길 높이·모양은 그대로).
+    const painted = !!(ODY.BG && ODY.BG.ready('cyclops'));
     if (!groundGradient) {
       groundGradient = ctx.createLinearGradient(0, y, 0, H);
       groundGradient.addColorStop(0, '#6f5275');
       groundGradient.addColorStop(0.22, '#4c395d');
       groundGradient.addColorStop(1, '#2d243f');
+      paintedGroundGradient = ctx.createLinearGradient(0, y, 0, H);
+      paintedGroundGradient.addColorStop(0, '#c4a07c');
+      paintedGroundGradient.addColorStop(0.25, '#a07e62');
+      paintedGroundGradient.addColorStop(1, '#6e5444');
     }
-    ctx.fillStyle = groundGradient;
+    ctx.fillStyle = painted ? paintedGroundGradient : groundGradient;
     ctx.fillRect(0, y, W, H - y);
-    ctx.fillStyle = '#9d7893';
+    ctx.fillStyle = painted ? '#f1dbb4' : '#9d7893';
     ctx.fillRect(0, y, W, 5);
-    ctx.fillStyle = 'rgba(27,17,42,0.38)';
-    ctx.fillRect(0, y + 5, W, 8);
+    if (painted) { ctx.fillStyle = 'rgba(255,240,210,0.35)'; ctx.fillRect(0, y + 5, W, 3); }
+    ctx.fillStyle = painted ? 'rgba(74,52,38,0.28)' : 'rgba(27,17,42,0.38)';
+    ctx.fillRect(0, y + (painted ? 8 : 5), W, painted ? 6 : 8);
 
     // 큰 판석은 빠르게 흐르며 발의 속도를 보여 준다.
     for (let i = 0; i < 8; i++) {
       const sx = wrap(i * 170 - view.dist, 1360) - 170;
-      ctx.strokeStyle = 'rgba(31,21,48,0.46)';
+      ctx.strokeStyle = painted ? 'rgba(86,60,44,0.4)' : 'rgba(31,21,48,0.46)';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(sx, y + 8);
       ctx.quadraticCurveTo(sx + 14, y + 46, sx - 8, H);
       ctx.stroke();
-      ctx.fillStyle = 'rgba(213,183,207,0.08)';
+      ctx.fillStyle = painted ? 'rgba(255,236,204,0.12)' : 'rgba(213,183,207,0.08)';
       ctx.beginPath(); ctx.ellipse(sx + 65, y + 43 + (i % 3) * 15, 17, 6, -0.2, 0, TAU); ctx.fill();
     }
   };
@@ -5153,7 +5250,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   A.drawForeground = function (ctx, view) {
     const t = view.time;
     // 천장 가까운 바위가 가장 빠른 패럴랙스를 만든다.
-    ctx.fillStyle = '#181329';
+    ctx.fillStyle = ODY.BG && ODY.BG.ready('cyclops') ? '#4a3a33' : '#181329';
     for (let i = 0; i < 9; i++) {
       const sx = wrap(i * 290 - view.dist * 0.82, 2610) - 145;
       const h = 33 + (i * 31) % 70;
@@ -6669,6 +6766,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const W = 960, H = 540;
     const t = view.time;
     const d = view.dist;
+    // 그린 바다 그림: 수평선을 첫 물결(y≈190) 높이로 올려 하늘·해·구름·먼 섬을 맡기고, 물결은 반투명으로 얹는다.
+    const painted = !!(ODY.BG && ODY.BG.draw(ctx, 'windVoyage', { scroll: d * 0.12, y: -175, fill: '#4b9fc2' }));
+    if (!painted) {
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, '#8d8bc9');
     sky.addColorStop(0.28, '#f4b7bc');
@@ -6706,6 +6806,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       }
     }
 
+    } // !painted
     // 중간·가까운 파도 세 겹 패럴랙스.
     const bands = [
       { y: 190, color: '#69bfd2', amp: 9, speed: 0.18, phase: 0.018 },
@@ -6715,6 +6816,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     for (let b = 0; b < bands.length; b++) {
       const band = bands[b];
       ctx.fillStyle = band.color;
+      ctx.globalAlpha = painted ? [0.3, 0.55, 0.85][b] : 1;
       ctx.beginPath(); ctx.moveTo(0, band.y);
       for (let x = 0; x <= W + 24; x += 24) {
         const y = band.y + Math.sin((x + d * band.speed) * band.phase + t * (0.55 + b * 0.18)) * band.amp;
@@ -6722,6 +6824,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       }
       ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
     }
+    ctx.globalAlpha = 1;
 
     // 항로의 얇은 물결선은 속도를 보여 주되 상호작용 요소보다 흐리다.
     ctx.strokeStyle = 'rgba(232,252,249,0.24)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
@@ -6745,7 +6848,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     }
 
     makeTexture();
-    ctx.save(); ctx.globalAlpha = 0.42; ctx.drawImage(paperTexture, 0, 0, W, H); ctx.restore();
+    ctx.save(); ctx.globalAlpha = painted ? 0.16 : 0.42; ctx.drawImage(paperTexture, 0, 0, W, H); ctx.restore();
   };
 
   A.drawCurrent = function (ctx, current, sx, time) {
@@ -8378,6 +8481,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const camX = n(view.camX, n(view.cameraX, n(view.x, 0)));
     const camY = n(view.camY, n(view.cameraY, n(view.y, 0)));
 
+    // 그린 정원 그림이 있으면 바탕색·먼 바다·능선·구름 그림자 대신 거의 고정된 그림을 깐다.
+    // 흙길·꽃·작은 점(움직임과 길 읽기용)은 그 위에 그대로 둔다.
+    const painted = !!(ODY.BG && ODY.BG.draw(ctx, 'circe', { scroll: camX * 0.03 + t * 1.5, veil: 'rgba(255,250,236,0.12)' }));
+    if (!painted) {
     const ground = ctx.createLinearGradient(0, 0, 0, H);
     ground.addColorStop(0, '#b8e0c2');
     ground.addColorStop(0.42, '#a9d9ae');
@@ -8411,17 +8518,28 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.fill();
     }
 
+    } // !painted
     // 흙길은 정원의 안전한 이동 공간으로 읽히는 넓은 밝은 띠다.
     const pathY = n(level.pathScreenY, 303 + Math.sin(camY * 0.0022) * 27);
-    ctx.strokeStyle = 'rgba(247,222,174,0.62)';
-    ctx.lineWidth = 82;
+    // 그림 위에서는 안개 띠처럼 안 보이게: 가장자리는 아주 옅게, 가운데만 따뜻한 흙빛으로 두 번 칠한다.
+    if (painted) {
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(214,176,120,0.14)'; ctx.lineWidth = 96;
+      ctx.beginPath();
+      ctx.moveTo(-80, pathY + 36);
+      ctx.bezierCurveTo(215, pathY - 46, 480, pathY + 67, 720, pathY - 4);
+      ctx.bezierCurveTo(840, pathY - 38, 940, pathY + 12, 1040, pathY - 25);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = painted ? 'rgba(201,158,104,0.2)' : 'rgba(247,222,174,0.62)';
+    ctx.lineWidth = painted ? 54 : 82;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(-80, pathY + 36);
     ctx.bezierCurveTo(215, pathY - 46, 480, pathY + 67, 720, pathY - 4);
     ctx.bezierCurveTo(840, pathY - 38, 940, pathY + 12, 1040, pathY - 25);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,246,214,0.34)';
+    ctx.strokeStyle = painted ? 'rgba(255,240,206,0.22)' : 'rgba(255,246,214,0.34)';
     ctx.lineWidth = 4;
     ctx.setLineDash([13, 18]);
     ctx.beginPath();
@@ -8450,36 +8568,62 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.fill();
     }
 
-    drawPaper(ctx, 0.34);
+    drawPaper(ctx, painted ? 0.14 : 0.34);
   };
 
+  // 산울타리(키르케 정원의 벽·닫힌 문, 헬리오스 목장 울타리도 같은 그림). 2026-12 그림 배경에 맞춰
+  // 따로 떨어진 초록 구슬 대신 이어진 덤불 몸통 + 잎 뭉치 + 덩굴 + 작은 꽃으로 그린다. 크기·위치는 그대로.
   function drawHedge(ctx, wall, x, y, w, h, time) {
     shadow(ctx, x, y + h * 0.42 + 7, w * 0.48, Math.max(8, h * 0.18), 0.2);
     ctx.save();
     ctx.translate(x, y);
     const vertical = h > w;
-    const length = vertical ? h : w;
-    const count = Math.max(2, Math.ceil(length / 34));
-    ctx.strokeStyle = '#3f735c';
-    ctx.lineWidth = 3.5;
+    const L = vertical ? h : w;
+    const T = Math.max(34, vertical ? w : h);
+    // (along, across) → 화면 (x, y)
+    const X = (a, c) => vertical ? c : a;
+    const Y = (a, c) => vertical ? a : c;
+    const body = ctx.createLinearGradient(X(0, -T * 0.5), Y(0, -T * 0.5), X(0, T * 0.5), Y(0, T * 0.5));
+    body.addColorStop(0, '#78b97a');
+    body.addColorStop(1, '#3f7a57');
+    ctx.fillStyle = body;
+    ctx.strokeStyle = '#2f5d46';
+    ctx.lineWidth = 3;
+    if (vertical) rr(ctx, -T * 0.5, -L * 0.5, T, L, T * 0.5); else rr(ctx, -L * 0.5, -T * 0.5, L, T, T * 0.5);
+    ctx.fill(); ctx.stroke();
+    // 잎 뭉치: 몸통 위로 살짝 부풀어 오른 둥근 덤불
+    const count = Math.max(2, Math.ceil(L / 30));
     for (let i = 0; i < count; i++) {
-      const p = count === 1 ? 0 : i / (count - 1) - 0.5;
-      const px = vertical ? Math.sin(i * 2.1) * 3 : p * Math.max(0, w - 25);
-      const py = vertical ? p * Math.max(0, h - 25) : Math.sin(i * 2.3) * 3;
-      const r = 20 + (i % 3) * 2.5;
-      const grad = ctx.createRadialGradient(px - 6, py - 8, 2, px, py, r);
-      grad.addColorStop(0, '#b5df9f');
-      grad.addColorStop(0.58, '#70b985');
-      grad.addColorStop(1, '#4d916f');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(px, py, r, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
-      if (i % 2 === 0) leaf(ctx, px + 3, py - 3, i * 1.8 + time * 0.05, 0.42, '#c0e6a5');
+      const a = (count === 1 ? 0 : i / (count - 1) - 0.5) * Math.max(0, L - T * 0.8);
+      const c = -T * 0.12 + Math.sin(i * 2.3) * T * 0.06;
+      const r = T * (0.36 + (i % 3) * 0.04);
+      ctx.fillStyle = i % 2 ? '#86c585' : '#7abd7c';
+      ctx.beginPath(); ctx.arc(X(a, c), Y(a, c), r, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(206,240,176,0.55)';
+      ctx.beginPath(); ctx.arc(X(a, c) - r * 0.3, Y(a, c) - r * 0.35, r * 0.38, 0, TAU); ctx.fill();
+      if (i % 2 === 0) leaf(ctx, X(a, c) + 3, Y(a, c) - 3, i * 1.8 + time * 0.05, 0.42, '#c8eaa8');
+    }
+    // 덩굴 한 줄
+    ctx.strokeStyle = 'rgba(52,104,70,0.55)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let k = 0; k <= 12; k++) {
+      const a = (k / 12 - 0.5) * (L - T * 0.6);
+      const c = T * 0.18 + Math.sin(k * 1.4 + time * 0.6) * T * 0.08;
+      if (k === 0) ctx.moveTo(X(a, c), Y(a, c)); else ctx.lineTo(X(a, c), Y(a, c));
+    }
+    ctx.stroke();
+    // 작은 꽃
+    for (let i = 1; i < count; i += 3) {
+      const a = (i / Math.max(1, count - 1) - 0.5) * Math.max(0, L - T);
+      const c = T * 0.05;
+      ctx.fillStyle = i % 2 ? '#ffe3ef' : '#fff6c8';
+      ctx.beginPath(); ctx.arc(X(a, c), Y(a, c), 3.2, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#f2b94e';
+      ctx.beginPath(); ctx.arc(X(a, c), Y(a, c), 1.3, 0, TAU); ctx.fill();
     }
     ctx.restore();
   }
+
 
   function drawFountain(ctx, wall, x, y, w, h, time) {
     const r = Math.max(24, Math.min(w, h) * 0.48);
@@ -10394,6 +10538,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const camX = n(view.camX, 0);
     const camY = n(view.camY, 0);
 
+    // 그린 저승 동굴 그림이 있으면 하늘·별·안개섬 대신 깔고, 바닥 무늬만 옅게 얹는다.
+    const painted = !!(ODY.BG && ODY.BG.draw(ctx, 'underworld', { scroll: camX * 0.03 + t * 1.2, veil: 'rgba(40,34,78,0.18)' }));
+    if (!painted) {
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, '#4d477e');
     sky.addColorStop(0.48, '#68669a');
@@ -10426,11 +10573,14 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.beginPath(); ctx.ellipse(x, y, 125 + (i % 3) * 20, 25 + (i % 2) * 7, -0.08, 0, TAU); ctx.fill();
     }
 
+    } // !painted
     // 가까운 바닥 무늬는 빠르게 움직여 탑다운 공간에도 깊이를 준다.
+    if (painted) ctx.globalAlpha = 0.42;
     const ground = ctx.createLinearGradient(0, 230, 0, H);
     ground.addColorStop(0, 'rgba(91,89,132,0.48)');
     ground.addColorStop(1, '#777493');
     ctx.fillStyle = ground; ctx.fillRect(0, 255, W, H - 255);
+    ctx.globalAlpha = 1;
     ctx.strokeStyle = 'rgba(221,214,239,0.08)'; ctx.lineWidth = 2;
     for (let i = -2; i < 12; i++) {
       const y = wrap(i * 58 - camY * 0.28, 660) - 60;
@@ -12109,6 +12259,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   A.drawBackground = function (ctx, view) {
     const t = view.time || 0;
     const d = view.distance || 0;
+    // 그린 밤바다 그림: 수평선을 첫 물결 높이로 올려 하늘·달·구름·먼 섬을 맡기고 물결은 반투명으로 얹는다.
+    const painted = !!(ODY.BG && ODY.BG.draw(ctx, 'sirens', { scroll: d * 0.12, y: -150, fill: '#4a8fb4' }));
+    if (!painted) {
     const sky = ctx.createLinearGradient(0, 0, 0, 540);
     sky.addColorStop(0, '#7776ba');
     sky.addColorStop(0.34, '#d59ac1');
@@ -12137,9 +12290,14 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       const y = 193 + (i % 2) * 17;
       ctx.beginPath(); ctx.ellipse(x, y, 130, 31, 0, 0, TAU); ctx.fill();
     }
+    } // !painted
+    if (painted) ctx.globalAlpha = 0.3;
     seaBand(ctx, 190, '#66b6c5', 7, d * 0.16, t, 0.55);
+    if (painted) ctx.globalAlpha = 0.55;
     seaBand(ctx, 278, '#4b9db8', 12, d * 0.35, t, 0.78);
+    if (painted) ctx.globalAlpha = 0.85;
     seaBand(ctx, 386, '#347eaa', 17, d * 0.62, t, 1.02);
+    ctx.globalAlpha = 1;
 
     // 화면 오른쪽 멀리서 노래하는 세이렌. 얼굴은 항상 귀엽게 보인다.
     const islandX = 902 + Math.sin(t * 0.35) * 4;
@@ -13266,6 +13424,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   window.ODY = window.ODY || {};
   ODY.Art = ODY.Art || {};
 
+  let sandGradient = null;
   const A = {};
   const TAU = Math.PI * 2;
   const INK = '#342442';
@@ -13324,6 +13483,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   A.drawBackground = function (ctx, view) {
     const t = view.time || 0;
     const d = view.dist || 0;
+    // 그린 해협 그림: 수평선을 첫 물결 높이로 올려 하늘·구름·먼 절벽을 맡기고 물결은 반투명으로 얹는다.
+    const painted = !!(ODY.BG && ODY.BG.draw(ctx, 'scylla', { scroll: d * 0.1, y: -215, fill: '#4f9fc0' }));
+    if (!painted) {
     const sky = ctx.createLinearGradient(0, 0, 0, 540);
     sky.addColorStop(0, '#b9b1dc');
     sky.addColorStop(0.38, '#ffd2bd');
@@ -13344,9 +13506,14 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       farCliff(ctx, x, 235 + (i % 2) * 19, 0.78, i % 2 ? '#887da2' : '#9689ab');
     }
 
+    } // !painted
+    if (painted) ctx.globalAlpha = 0.3;
     waveBand(ctx, 204, '#70c4d2', 8, d * 0.004 + t * 0.45, 540);
+    if (painted) ctx.globalAlpha = 0.55;
     waveBand(ctx, 284, '#54a8c4', 12, d * 0.009 + t * 0.7, 540);
+    if (painted) ctx.globalAlpha = 0.85;
     waveBand(ctx, 385, '#397eaa', 16, d * 0.016 + t * 0.95, 540);
+    ctx.globalAlpha = 1;
 
     // 가까운 물결선 — 세 번째 패럴랙스.
     ctx.strokeStyle = 'rgba(225,254,247,0.28)';
@@ -13552,17 +13719,50 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   A.drawForeground = function (ctx, view) {
     const d = view.dist || 0;
     // 화면 가장자리의 가까운 바위가 좁은 해협을 감싼다.
+    // 그린 해협 그림을 쓸 때는 같은 모양의 바위를 그림의 따뜻한 사암·올리브색으로 칠하고
+    // 물 쪽 가장자리에 밝은 테와 결 무늬를 넣는다(모양·위치는 그대로, 충돌은 장 코드가 따로 계산).
+    const painted = !!(ODY.BG && ODY.BG.ready('scylla'));
+    if (!sandGradient && painted) {
+      sandGradient = ctx.createLinearGradient(0, 0, 0, 64);
+      sandGradient.addColorStop(0, '#9c7b5c');
+      sandGradient.addColorStop(0.65, '#c49a72');
+      sandGradient.addColorStop(1, '#ddb98d');
+    }
     ctx.save();
-    ctx.fillStyle = '#625473'; ctx.strokeStyle = '#44374f'; ctx.lineWidth = 5;
+    ctx.fillStyle = painted ? sandGradient : '#625473';
+    ctx.strokeStyle = painted ? '#6e5a3c' : '#44374f'; ctx.lineWidth = painted ? 4 : 5;
     for (let side = 0; side < 2; side++) {
       const y = side ? 500 : 0;
       ctx.save(); ctx.translate(0, y); if (side) ctx.scale(1, -1);
+      if (painted && side) { ctx.fillRect(0, -42, 960, 44); }
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(960, 0); ctx.lineTo(960, 38);
       for (let x = 960; x >= 0; x -= 80) {
         const depth = 23 + ((Math.floor((x + d * 0.44) / 80) * 17) % 25);
         ctx.lineTo(x, 38 + depth);
       }
-      ctx.lineTo(0, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      ctx.lineTo(0, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      if (painted) {
+        // 물 쪽 가장자리의 밝은 테
+        ctx.strokeStyle = 'rgba(255,236,196,0.75)'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let x = 960; x >= 0; x -= 80) {
+          const depth = 23 + ((Math.floor((x + d * 0.44) / 80) * 17) % 25);
+          if (x === 960) ctx.moveTo(x, 33 + depth); else ctx.lineTo(x, 33 + depth);
+        }
+        ctx.stroke();
+        // 바위 결과 작은 올리브 이끼
+        ctx.strokeStyle = 'rgba(110,86,58,0.35)'; ctx.lineWidth = 2;
+        const shift = ((d * 0.44) % 80 + 80) % 80;
+        for (let x = -shift; x < 1000; x += 80) {
+          ctx.beginPath(); ctx.moveTo(x + 12, 12); ctx.lineTo(x + 30, 30); ctx.moveTo(x + 44, 8); ctx.lineTo(x + 56, 22); ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(138,150,84,0.55)';
+        for (let x = -shift; x < 1000; x += 160) {
+          ctx.beginPath(); ctx.ellipse(x + 64, 42, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = sandGradient; ctx.strokeStyle = '#6e5a3c'; ctx.lineWidth = 4;
+      }
+      ctx.restore();
     }
     ctx.restore();
   };
@@ -14557,6 +14757,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   A.drawBackground = function (ctx, view, level, time) {
     const W = ODY.E.W, H = ODY.E.H;
     const camX = view.camX, camY = view.camY;
+    // 그린 목장 그림이 있으면 하늘·해·언덕·바닥색 대신 깔고, 풀 무늬(이동감)만 얹는다.
+    const painted = !!(ODY.BG && ODY.BG.draw(ctx, 'helios', { scroll: camX * 0.03 + time * 1.5, veil: 'rgba(255,250,232,0.1)' }));
+    if (!painted) {
 
     // 낮은 언덕과 아침 햇살
     const sky = ctx.createLinearGradient(0, 0, 0, H);
@@ -14587,6 +14790,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.fillStyle = ground;
     ctx.fillRect(0, 400 - camY * 0.5, W, H);
 
+    } // !painted
     // 풀 무늬 — 월드 좌표에 고정해 이동감을 준다
     ctx.save();
     ctx.globalAlpha = 0.3;
@@ -16816,6 +17020,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   };
 
   A.drawBackground = function (ctx, time, W, H) {
+    // 그린 궁전 그림(기둥·창 너머 바다·돌바닥)이 있으면 그것만 깐다. 바닥 높이(FLOOR)와 거의 맞는다.
+    if (ODY.BG && ODY.BG.draw(ctx, 'ithaca', { scroll: Math.sin(time * 0.15) * 6 + 6 })) return;
     const wall = ctx.createLinearGradient(0, 0, 0, FLOOR);
     wall.addColorStop(0, '#caa3d6'); wall.addColorStop(0.45, '#f3c9a4'); wall.addColorStop(1, '#f7dcaf');
     ctx.fillStyle = wall; ctx.fillRect(0, 0, W, FLOOR);
