@@ -2528,7 +2528,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   // 그림이 안 왔으면 SPR.draw 가 false 를 돌려주고 각 그림 함수는 예전 코드 그림을 그린다.
   // 판정(히트박스)·위치는 그림과 무관하게 각 장 코드가 계산하므로 그림만 바뀐다.
   const SPR = {};
-  const SPR_NAMES = 'archer axe basket bread circe cow1 cow2 cyclops_awake cyclops_sleep cyclops_throw droprock fall ghost1 ghost2 hurt jump kid_jaei_cheer kid_jaei_idle kid_jaei_sad kid_taeo_cheer kid_taeo_idle kid_taeo_sad kid_yunchan_cheer kid_yunchan_idle kid_yunchan_sad kid_yungeon_cheer kid_yungeon_idle kid_yungeon_sad land memory moly owl pig1 pig2 rock1 rock2 rock3 run1 run2 run3 run4 scylla seer shell ship ship_down ship_up sirens star storm suitor whirlpool wind'.split(' ');
+  const SPR_NAMES = 'archer axe basket bread circe cow1 cow2 cyclops_awake cyclops_sleep cyclops_throw droprock fall ghost1 ghost2 hurt jump kid_jaei_cheer kid_jaei_idle kid_jaei_sad kid_taeo_cheer kid_taeo_idle kid_taeo_sad kid_yunchan_cheer kid_yunchan_idle kid_yunchan_sad kid_yungeon_cheer kid_yungeon_idle kid_yungeon_sad land memory moly owl pig1 pig2 rock1 rock2 rock3 run1 run2 run3 run4 scylla seer shell ship ship_down ship_up sirens star storm suitor whirlpool wind td_down1 td_down2 td_up1 td_up2 td_left1 td_left2 td_right1 td_right2'.split(' ');
   const sprImg = Object.create(null), sprReady = Object.create(null);
   let sprStarted = false;
   SPR.NAMES = SPR_NAMES;
@@ -2547,6 +2547,14 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     });
   };
   SPR.ready = name => !!sprReady[name];
+  // 위에서 보는 장의 주인공(4방향 × 걸음 2장): 움직이는 방향(각도)으로 앞·뒤·왼·오른쪽을 고르고,
+  // 걸을 때는 1초에 6번쯤 두 그림을 번갈아, 서 있으면 1번 그림.
+  SPR.tdName = function (angle, moving, time) {
+    const c = Math.cos(angle || 0), sn = Math.sin(angle || 0);
+    const dir = Math.abs(c) >= Math.abs(sn) ? (c >= 0 ? 'right' : 'left') : (sn >= 0 ? 'down' : 'up');
+    const name = 'td_' + dir + (moving && Math.floor((time || 0) * 6) % 2 ? 2 : 1);
+    return sprReady[name] ? name : null;
+  };
   SPR.img = name => sprReady[name] ? sprImg[name] : null;
   // 돌 색으로 바꾼 그림(한 번만 만들어 둔다): 분홍 바위를 회갈색 돌로.
   const stoneCache = Object.create(null);
@@ -9669,15 +9677,23 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       const flip = Math.cos(entityAngle(hero)) < -0.1;
       // 위에서 보는 장: 달리는 다리 대신 한 장면(서 있는 걸음)에 통통 걷는 흔들림만 준다.
       const name = cast > 0.25 ? 'jump' : 'run1';
+      const tdName = ODY.SPR.tdName(entityAngle(hero), moving(hero), t);
       const walkBob = moving(hero) ? -Math.abs(Math.sin(t * 10 + phase)) * 4 : 0;
       ctx.save();
       ctx.fillStyle = 'rgba(30,20,40,0.32)';
       ctx.beginPath(); ctx.ellipse(p.x, p.y + 22 * scale, 22 * scale, 9 * scale, 0, 0, TAU); ctx.fill();
       ctx.translate(p.x, p.y + walkBob * scale);
       ctx.scale(scale * n(sq.sx, 1), scale * n(sq.sy, 1));
+      if (tdName) {
+        // 위에서 본 걷기 그림(4방향). 약초를 뿌릴 때는 바라보는 쪽 손에서 잎이 날아간다.
+        if (cast > 0.05) ctx.scale(1 + cast * 0.06, 1 - cast * 0.04);
+        ODY.SPR.drawK(ctx, tdName, 0, 24, 0.25, 0.5, 1);
+        if (cast > 0.05) { const a = entityAngle(hero); leaf(ctx, Math.cos(a) * (24 + cast * 12), -34 + Math.sin(a) * (14 + cast * 8), 1.15, a + cast * 0.2, '#82d6a2'); }
+      } else {
       if (moving(hero)) ctx.rotate(Math.sin(t * 10 + phase) * 0.06);
       ODY.SPR.drawK(ctx, name, 0, 24, 0.2, 0.5, 1, flip);
       if (cast > 0.05) leaf(ctx, (flip ? -1 : 1) * (26 + cast * 11), -44 - cast * 7, 1.15, 0.52 + cast * 0.18, '#82d6a2');
+      }
       ctx.restore();
       return;
     }
@@ -11498,8 +11514,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.scale(n(sq.sx, 1), n(sq.sy, 1));
     if (ODY.SPR && ODY.SPR.ready('run1')) {
       const wb = moving ? Math.sin(n(hero.runPhase, time * 7)) : 0;
-      ctx.save(); ctx.translate(0, -Math.abs(wb) * 4); ctx.rotate(wb * 0.06);
-      ODY.SPR.drawK(ctx, 'run1', 0, 27, 0.25, 0.5, 1, Math.cos(angle) < -0.1);
+      const tdName = ODY.SPR.tdName(angle, moving, time);
+      ctx.save(); ctx.translate(0, -Math.abs(wb) * 4);
+      if (tdName) ODY.SPR.drawK(ctx, tdName, 0, 27, 0.29, 0.5, 1);
+      else { ctx.rotate(wb * 0.06); ODY.SPR.drawK(ctx, 'run1', 0, 27, 0.25, 0.5, 1, Math.cos(angle) < -0.1); }
       ctx.restore();
     } else {
     ctx.save(); ctx.rotate(angle * 0.08);
@@ -11513,8 +11531,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.beginPath(); ctx.moveTo(-15, -2); ctx.lineTo(15, 8); ctx.stroke();
     ctx.restore();
     }
-    const lx = Math.cos(angle) * 24 + 6;
-    const ly = Math.sin(angle) * 13 + 2;
+    // 4방향 걷기 그림일 때는 등불을 손 높이(옆을 보면 앞쪽 손, 앞·뒤를 보면 오른손)에 든다.
+    const tdHand = !!(ODY.SPR && ODY.SPR.tdName(angle, false, 0));
+    const side = Math.abs(Math.cos(angle)) >= Math.abs(Math.sin(angle));
+    const lx = tdHand ? (side ? Math.sign(Math.cos(angle)) * 22 : (Math.sin(angle) >= 0 ? -20 : 20)) : Math.cos(angle) * 24 + 6;
+    const ly = tdHand ? -14 : Math.sin(angle) * 13 + 2;
     drawLantern(ctx, lx, ly, 0.72 + clamp(n(pulse, 0), 0, 1) * 0.12, time, true);
     ctx.restore();
   };
