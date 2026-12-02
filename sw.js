@@ -1985,7 +1985,7 @@ const OPTIONAL_SHELL = [
   "./kedehun/art/characters/joy-v2.webp?v=28",
   "./odyssey/",
   ..."cyclops windVoyage circe underworld sirens scylla helios ithaca circe_top underworld_top helios_top".split(" ").map(id => `./odyssey/art/bg/${id}.webp`),
-  ..."archer axe basket bread circe cow1 cow2 cyclops_awake cyclops_sleep cyclops_throw droprock fall ghost1 ghost2 hurt jump kid_jaei_cheer kid_jaei_idle kid_jaei_sad kid_taeo_cheer kid_taeo_idle kid_taeo_sad kid_yunchan_cheer kid_yunchan_idle kid_yunchan_sad kid_yungeon_cheer kid_yungeon_idle kid_yungeon_sad land memory moly owl pig1 pig2 rock1 rock2 rock3 run1 run2 run3 run4 scylla seer shell ship ship_down ship_up sirens star storm suitor whirlpool wind".split(" ").map(id => `./odyssey/art/spr/${id}.webp`),
+  ..."archer axe basket bread circe cow1 cow2 cyclops_awake cyclops_sleep cyclops_throw droprock fall ghost1 ghost2 hurt jump kid_jaei_cheer kid_jaei_idle kid_jaei_sad kid_taeo_cheer kid_taeo_idle kid_taeo_sad kid_yunchan_cheer kid_yunchan_idle kid_yunchan_sad kid_yungeon_cheer kid_yungeon_idle kid_yungeon_sad land memory moly owl pig1 pig2 rock1 rock2 rock3 run1 run2 run3 run4 scylla seer shell ship ship_down ship_up sirens star storm suitor whirlpool wind td_down1 td_down2 td_up1 td_up2 td_left1 td_left2 td_right1 td_right2".split(" ").map(id => `./odyssey/art/spr/${id}.webp`),
   "./princess/",
   "./princess/cover.svg",
   "./princess/cover.jpg?v=31",
