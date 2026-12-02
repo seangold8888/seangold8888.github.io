@@ -72,6 +72,7 @@ function stopAll() { gen++; timers.forEach(clearTimeout); timers.clear(); }
 function show(id) {
   ["home", "game"].forEach(s => { $("#" + s).hidden = s !== id; });
   ["suitPick", "result", "oneCard", "themePick"].forEach(s => { $("#" + s).hidden = true; });
+  const ce = $("#cele"); if (ce) ce.hidden = true;
   $("#burst").hidden = true;
   hidePointer();
   if (id === "home") renderHome();
@@ -126,7 +127,7 @@ function renderHome() {
 function starBar(k) {
   const s = S.stars[k], nx = P.nextGift(s);
   if (!nx) return `<span class="sb-top">⭐ ${s}</span><span class="sb-done">🎉</span>`;
-  return `<span class="sb-top">⭐${s}</span><span class="sb-bar" title="${nx.theme.name}까지 ${nx.left}⭐"><i style="width:${Math.round(nx.frac * 100)}%"></i></span><span class="sb-next">🎁${nx.theme.icon}</span>`;
+  return `<span class="sb-top">⭐${s}</span><span class="sb-bar" title="${nx.theme.name}까지 ${nx.left}⭐"><i style="width:${Math.round(nx.frac * 100)}%"></i></span><span class="sb-next" title="별 ${nx.left}개 더 → ${nx.theme.name}">🎁<i class="th-thumb" style="background-image:url('art/bg/${nx.theme.id}.webp')"></i></span>`;
 }
 $$(".kid-card").forEach(c => onTap(c, () => { sfx.pop(); startGame(c.dataset.kid); }));
 
@@ -196,15 +197,14 @@ function layout(nArg) {
   let best = null;
   if (strip) {
     const rows = portrait && n >= 5 ? 2 : 1, per = Math.ceil(n / rows);
-    ROWF = 1.17; // 아래 줄이 위 줄을 안 가림(들린 카드 15%까지 여유)
-    const A = Math.min(per - 1, rows === 2 ? 2 : 3); // 한 줄에 낼 카드 2~3장까지는 통째로 보이게 자리를 잡아 둔다
-    const byW = usableW / (1 + A * 1.03 + (per - 1 - A) * 0.34);
+    ROWF = 1.22; // 아래 줄이 위 줄을 안 가림(위로 들린 카드 18%까지 여유)
+    // 순서는 그대로, 카드마다 적어도 52%(이름표 반 이상)는 보이게 고르게 겹친다. 낼 카드는 옆으로 자리를 더 잡지 않고 위로 들린다.
+    const byW = usableW / (1 + 0.52 * (per - 1));
     const byH = handH / (1.4 * (1.26 + ROWF * (rows - 1)));
     best = { rows, hw: Math.max(46, Math.min(HW_MAX, byW, byH)) };
   } else for (let rows = 1; rows <= 3; rows++) {
     const per = Math.ceil(n / rows);
-    const A = Math.min(per - 1, 3); // 낼 카드 3장까지는 통째로 보이게 넓게 펼칠 자리
-    const byW = usableW / (1 + A * 1.03 + (per - 1 - A) * 0.42);
+    const byW = usableW / (1 + 0.55 * (per - 1)); // 고르게 겹치고 낼 카드는 위로 들림
     const byH = handH / (1.4 * (1.26 + ROWF * (rows - 1))); // 아래 6% 여유: 카드가 화면 끝에 안 닿게
     const hw = Math.min(HW_MAX, byW, byH);
     if (!best || hw > best.hw * 1.08) best = { rows, hw };
@@ -303,9 +303,10 @@ function startMyTurn() {
   const st = G.st;
   G.phase = "play";
   cancel(G.hintTimer);
-  G.hint = G.kid === "taeo" || !!st.drawn;
+  G.hint = G.kid === "taeo" || !!st.drawn || !!G.quickHint;
   // 손가락 안내: 태오는 1.5초 머뭇거리면, 재이는 6초 뒤(반짝 안내와 같이)
-  G.pointOK = !!st.drawn;
+  G.pointOK = !!st.drawn || !!G.quickHint; // 벌칙·못 낸 뽑기 뒤에는 손가락을 바로
+  G.quickHint = false;
   cancel(G.ptrTimer);
   if (G.kid === "taeo" && !G.pointOK) G.ptrTimer = later(1500, () => { if (G.phase === "play" && G.st.turn === 0) { G.pointOK = true; placePointerSoon(); } });
   if (!G.hint) G.hintTimer = later(6000, () => { if (G.phase === "play" && G.st.turn === 0) { G.hint = true; G.pointOK = true; render(); } });
@@ -338,8 +339,10 @@ function placePointer() {
   p.hidden = false;
   const size = Math.max(40, Math.min(64, b.width * 0.5));
   p.style.fontSize = size + "px";
-  p.style.left = (b.left + b.width / 2 - size / 2) + "px";
-  p.style.top = Math.max(4, b.top - size * 1.05) + "px";
+  // 카드 위에서 아래로 가리킨다: 손끝이 카드 윗변에 닿고(출렁여도) 왼쪽 위 숫자·이름표는 안 가림
+  const onCard = target !== $("#deck");
+  p.style.left = (b.left + b.width * (onCard ? 0.6 : 0.5) - size / 2) + "px";
+  p.style.top = Math.max(4, b.top - size * (onCard ? 1.32 : 1.05)) + "px";
 }
 
 // ---------- 그리기 ----------
@@ -450,26 +453,16 @@ function handPositions(n, full) {
   const rf = L.rowf || 0.48;
   const need = hch * (1.26 + rf * (rows - 1));
   const y0 = Math.max(0, L.handH - need) * (L.portrait ? 0.45 : 0.6) + hch * 0.2;
-  // 줄마다: 낼 카드(full) 다음 카드는 한 장만큼 띄워 낼 카드가 통째로 보이게, 나머지는 겹쳐도 왼쪽 위 숫자·모양은 보이게.
-  // 모자라면 낼 카드 사이도 줄이되(그래도 맨 위에 들려 있음) 줄은 언제나 화면 폭 안에.
-  const GAP = Math.max(4, hw * 0.03), MIN = hw * (L.strip ? 0.34 : 0.42);
+  // 줄마다 고르게: 카드 순서 그대로, 옆 카드에 가려도 왼쪽 52% 이상(숫자·모양·이름표 반)은 보이게. 낼 카드는 위로 들린다(CSS).
+  void full;
   const per = Math.ceil(n / rows);
   const out = [];
   for (let row = 0, k = 0; row < rows; row++) {
     const cnt = Math.min(per, n - k);
-    const fb = Array.from({ length: Math.max(0, cnt - 1) }, (_, i) => !!full[k + i]);
-    const nf = fb.filter(Boolean).length, np = cnt - 1 - nf;
-    const room = W - hw;
-    let fStep = hw + GAP, s = np > 0 ? (room - nf * fStep) / np : 0;
-    if (np > 0 && s < MIN) { s = MIN; fStep = nf ? Math.max(MIN, (room - np * MIN) / nf) : fStep; }
-    if (np === 0 && nf > 0) fStep = Math.min(fStep, room / nf);
-    s = Math.min(hw * 1.06, s);
-    const xs = [];
-    let x = 0;
-    for (let i = 0; i < cnt; i++) { xs.push(x); x += fb[i] ? fStep : s; }
-    const total = cnt ? xs[cnt - 1] + hw : 0;
+    const s = cnt > 1 ? Math.min(hw * 1.06, (W - hw) / (cnt - 1)) : 0;
+    const total = hw + s * (cnt - 1);
     const x0 = Math.max(0, (W - total) / 2);
-    for (let i = 0; i < cnt; i++, k++) out.push({ x: x0 + xs[i], y: y0 + row * hch * rf });
+    for (let i = 0; i < cnt; i++, k++) out.push({ x: x0 + i * s, y: y0 + row * hch * rf });
   }
   return out;
 }
@@ -503,7 +496,7 @@ function renderHand() {
     // 내 차례엔 낼 수 있는 카드만 들려서 반짝, 나머지는 살짝 어둡게(한 가지 신호). 뽑은 카드는 초록 반짝.
     const can = legal.has(c.id);
     // 두 줄 손패일 때만 낼 카드를 맨 앞으로(한 줄이면 들린 것만으로 숫자가 보이고, 옆 카드 숫자를 가리지 않게)
-    e.style.zIndex = ((can || st.drawn === c.id) ? 100 : 0) + i + 1; // 낼 카드는 언제나 맨 위
+    e.style.zIndex = i + 1; // 순서대로(오른쪽 카드가 위) — 낼 카드는 위로 들려서 보인다
     e.classList.toggle("can", can && st.drawn !== c.id);
     e.classList.toggle("drawn", st.drawn === c.id);
     e.classList.toggle("dim", mine && !can);
@@ -716,7 +709,7 @@ async function kidDraw() {
     $("#passBtn").hidden = false;
     render();
     return;
-  } else { render(); toast("못 내요. 다음 차례!"); await wait(650); }
+  } else { render(); toast("못 내요. 다음 차례!"); G.quickHint = true; await wait(650); }
   if (g !== gen) return;
   G.busy = false;
   advance();
@@ -842,7 +835,7 @@ function openOneCard() {
     G.oneTimer = later(t, () => resolveOne(1));
   } else {
     $("#oneCap").innerHTML = `<img src="${OPP[p].img}" alt="">${OPP[p].name} 카드가 1장! 먼저 눌러서 잡아요!`;
-    $("#oneBtn").innerHTML = oneBtnHTML(OPP[p].img, "✊", "잡아!");
+    $("#oneBtn").innerHTML = oneBtnHTML(OPP[p].img, "✊", "원카드!<small>잡기</small>"); // 한 규칙 한 낱말: 둘 다 '원카드!'
     bar.style.animation = "";
     // 아이가 볼 수 있게 큰 버튼은 적어도 2.5초 떠 있다(컴퓨터가 외치는 건 그 뒤)
     // (점검용 빠르기 ?speed 와 상관없이 실제 2.5초 — later()가 SPEED로 나누므로 곱해 둔다)
@@ -862,6 +855,9 @@ async function resolveOne(caller) {
   $("#oneCard").hidden = true;
   const r = R.callOneCard(st, caller, rng);
   if (!r) { advance(); return; }
+  // 원카드가 끝나면 바로 다음 차례 안내를 다시(빈 칸으로 두지 않게), 아이 차례면 손가락도 곧바로
+  setStatus(st.turn === 0 ? `${G.K.name} 차례!` : `${OPP[st.turn].name} 차례…`);
+  G.quickHint = true;
   if (r.type === "safe" && r.player === 0) {
     sfx.oneCard();
     burst("📣 원카드! 🎉", "good");
@@ -938,19 +934,21 @@ function gain(n, quiet, why) {
   if (quiet) return;
   sfx.star();
   const c = centerOf(pileRect());
-  floatText("star-float", `+${n}⭐`, c.x, c.y - pileRect().height * 0.35);
+  if (!why) floatText("star-float", `+${n}⭐`, c.x, c.y - pileRect().height * 0.35); // 까닭이 있으면 카드 옆 큰 칩이 대신
   // 별이 위 '모은 별' 알약으로 날아 들어간다(첫 카드부터 바로 보이는 보상)
   for (let k = 0; k < Math.min(n, 3); k++) later(150 + k * 120, () => flyStar($("#pile"), $("#starPill"), $("#fly"), 600));
 }
 // 별을 받은 까닭을 별 알약 아래 작은 칩으로(맞는 카드 +1, 원카드 성공 +2 …)
 let whyT = 0;
 function starWhy(text) {
-  const pill = $("#starPill"), b = pill.getBoundingClientRect();
+  // 낸 카드(더미) 바로 위에 크고 짧게 — 별은 거기서 튀어 올라 위 별 알약으로 날아간다
+  const b = pileRect();
   let c = $("#starWhy");
   if (!c) { c = document.createElement("div"); c.id = "starWhy"; c.className = "star-why"; $("#fly").appendChild(c); }
-  c.textContent = text;
-  c.style.top = (b.bottom + 6) + "px";
-  c.style.right = Math.max(6, innerWidth - b.right) + "px";
+  c.textContent = "⭐ " + text;
+  c.style.top = Math.max(L.top + 6, b.top - 8) + "px";
+  c.style.left = (b.left + b.width / 2) + "px";
+  c.style.right = "auto";
   c.classList.remove("show"); void c.offsetWidth; c.classList.add("show");
   clearTimeout(whyT);
   whyT = setTimeout(() => c.classList.remove("show"), 1500 / SPEED);
@@ -1135,13 +1133,14 @@ function finish() {
     $("#resultStickers").classList.toggle("new", won);
     $$("#result .rm").forEach((m, i) => { m.src = poseSrc(m.dataset.suit, won ? 2 : 5); m.style.setProperty("--d", (i * 0.12) + "s"); });
     const tears = $("#resultTears");
-    tears.innerHTML = won ? "" : [11, 17, 27, 33, 67, 73, 83, 89].map((x, i) => `<i style="left:${x}%;--d:${(i * 0.37) % 1.4}s">💧</i>`).join("");
+    const tease = won ? "" : `<b class="tease">${pick(["헤헤~ 😜", "메롱~ 😝", "또 하자~ 😆"])}</b>`;
+    tears.innerHTML = won ? "" : tease + [11, 17, 27, 33, 67, 73, 83, 89].map((x, i) => `<i style="left:${x}%;--d:${(i * 0.37) % 1.4}s">💧</i>`).join("");
     // 지면 두 걸음: 잠깐 엉엉 → 친구들이 주먹 불끈 "다시!" (덜 벌받는 느낌), 이긴 아빠·엄마는 장난스럽게 씰룩
     $("#result").classList.remove("cheer");
-    if (!won) later(1500, () => {
+    if (!won) later(1800, () => {
       if (g !== gen) return;
       $$("#result .rm").forEach(m => { m.src = poseSrc(m.dataset.suit, 3); });
-      tears.innerHTML = [20, 45, 70].map((x, i) => `<b class="cheer-say" style="left:${x}%;--d:${i * 0.15}s">다시!</b>`).join("");
+      tears.innerHTML = tease + [20, 45, 70].map((x, i) => `<b class="cheer-say" style="left:${x}%;--d:${i * 0.15}s">다시!</b>`).join("");
       $("#result").classList.add("cheer");
       sfx.pop();
     });
@@ -1157,8 +1156,21 @@ function finish() {
       conf.appendChild(c);
     }
     $("#result").classList.toggle("lost", !won);
-    $("#result").hidden = false;
+    if (!won) { $("#result").hidden = false; return; }
+    // 이기면: 먼저 화면 가득 축하(얼굴 크게 + 친구들 춤 + 새 스티커 날아감) 2초 → 그다음 작은 정리 창
+    celebrate(n);
+    later(2000, () => { if (g !== gen) return; $("#cele").hidden = true; $("#result").hidden = false; });
   });
+}
+function celebrate(n) {
+  let c = $("#cele");
+  if (!c) { c = document.createElement("section"); c.id = "cele"; c.className = "cele"; c.setAttribute("aria-hidden", "true"); $("#app").appendChild(c); }
+  const ms = ["H", "D", "S", "C"].map((s, i) => `<img class="cm cm${i}" src="${poseSrc(s, 2)}" alt="">`).join("");
+  const st = n && n <= STICKERS.length ? stickerHTML(n - 1, "stk cele-st") : "";
+  const stars = Array.from({ length: 16 }, (_, i) => `<i style="--a:${i * 22.5}deg;--d:${(i % 4) * 0.12}s">⭐</i>`).join("");
+  c.innerHTML = `<div class="cele-rays"></div><div class="cele-stars">${stars}</div>${ms}<img class="cele-face" src="${G.K.img}" alt=""><b class="cele-title">${G.K.name} 승리!</b>${st}`;
+  c.onpointerdown = () => { c.hidden = true; $("#result").hidden = false; };
+  c.hidden = false;
 }
 // 결과 창: 이번 판 별 세기 → 다음 테마까지 막대 → 새 테마 열림
 function showGain(g) {
@@ -1173,7 +1185,7 @@ function showGain(g) {
     bar = `<div class="rg-unlock"><span class="rg-gift">🎁</span><span class="rg-ut"><small>새 테마 열렸다!</small><b>${t.icon} ${t.name}</b></span><button type="button" class="rg-use" data-theme="${t.id}">바로 쓰기</button></div>`;
   } else if (nx) {
     const f0 = nx0 && nx0.theme.id === nx.theme.id ? nx0.frac : 0;
-    bar = `<div class="rg-bar"><span class="sb-bar"><i style="width:${Math.round(f0 * 100)}%" data-to="${Math.round(nx.frac * 100)}"></i></span><span class="rg-next">${nx.theme.icon} ${nx.theme.name}까지 ${nx.left}⭐</span></div>`;
+    bar = `<div class="rg-bar"><span class="sb-bar"><i style="width:${Math.round(f0 * 100)}%" data-to="${Math.round(nx.frac * 100)}"></i></span><span class="rg-next"><i class="th-thumb" style="background-image:url('art/bg/${nx.theme.id}.webp')"></i>별 ${nx.left}개 더 → 이 탁자!</span></div>`;
   } else bar = `<div class="rg-bar"><span class="rg-next">테마를 다 모았어요! 🎉</span></div>`;
   box.innerHTML = `<div class="rg-row"><span class="rg-stars">+<b id="rgNum">0</b>⭐</span><span class="rg-arrow">➜</span>` +
     `<span class="rg-total"><span class="rg-jar" aria-hidden="true">🫙</span><small>별 저금통</small>⭐<b id="rgTotal">${before}</b></span></div>${dly}${bar}`; // +N ➜ 저금통 은 한 줄, 도전 보상은 따로

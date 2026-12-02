@@ -1234,7 +1234,6 @@ body.striphand .hand .pc { touch-action: pan-x; scroll-snap-align: start; }
 @keyframes arrowNudge { 50% { transform: translateX(var(--dx)); } }
 @media (prefers-reduced-motion: reduce) { .hand-arrow { animation: none; } }
 /* 띠에서 낼 카드는 맨 위(옆 카드에 안 가림) */
-body.striphand .hand .pc.can, body.striphand .hand .pc.drawn { z-index: 180 !important; }
 
 /* 카드배틀 이름표: 글자 수에 맞춰 줄여서 알약 안에 */
 .pc.jt .jtname.mid { font-size: max(9px, calc(var(--cw) * .118)); }
@@ -1399,3 +1398,56 @@ body.striphand .hand .pc { touch-action: none; }
 /* 7 한마디: 동그라미 아래 가운데 */
 .suit-say { transform: translateX(-50%); animation-name: sayBelow; }
 @keyframes sayBelow { 0% { opacity: 0; transform: translateX(-50%) scale(.4); } 15% { opacity: 1; transform: translateX(-50%) scale(1.08); } 25% { transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-6px); } }
+
+/* ================= 2026-12 심사 7차 ================= */
+/* 낼 카드는 옆 자리를 더 잡지 않고 위로 들린다(옆 카드를 안 덮음) */
+.hand .pc.can { transform: translateY(-18%); }
+.hand .pc.drawn { transform: translateY(-18%); }
+/* 이름표: 긴 이름은 더 줄여서 알약 안에, 보석과 안 겹치게 */
+.pc.jt .jtname.long { font-size: max(8px, calc(var(--cw) * .092)); letter-spacing: -.1em; }
+.pc.jt .jtname { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+/* 작은 카드의 9·10 보석: 두 줄, 조금 더 크게 */
+.pc.jt .gems.two { font-size: calc(var(--cw) * .16); line-height: .88; }
+
+/* 원카드 버튼: 둘 다 '원카드!' 주황, 잡기는 파란 고리 + 작은 '잡기' */
+.one-layer.theirs .one-btn {
+  background: radial-gradient(circle at 35% 30%, #ffd36b, #ff7a3d 55%, #e5363b);
+  box-shadow: 0 0 0 9px #3b8cff, 0 10px 0 9px #2a5fc0, 0 18px 40px rgba(0, 0, 0, .4);
+}
+.one-btn b small { display: block; font-size: .42em; margin-top: .1em; padding: .08em .5em; border-radius: 999px; background: #3b8cff; color: #fff; letter-spacing: 0; }
+
+/* 별 까닭 칩: 낸 카드 바로 위, 크고 짧게 */
+.star-why { transform: translate(-50%, -100%) scale(.7); font-size: clamp(18px, 3.4vmin, 28px); padding: 6px 16px; border-width: 3px; }
+.star-why.show { transform: translate(-50%, -100%) scale(1); }
+
+/* 다음 탁자 미리보기 */
+.th-thumb { display: inline-block; width: 2.2em; height: 1.4em; border-radius: 5px; vertical-align: middle; background: center / cover no-repeat; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); margin: 0 3px; }
+.kstar .sb-next { display: inline-flex; align-items: center; }
+.kstar .th-thumb { width: 30px; height: 20px; }
+.rg-next .th-thumb { width: 44px; height: 28px; }
+
+/* 이긴 순간: 화면 가득 축하 2초 */
+.cele { position: absolute; inset: 0; z-index: 80; overflow: hidden; display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, rgba(255, 236, 160, .55), rgba(40, 20, 90, .78) 70%); }
+.cele-rays { position: absolute; left: 50%; top: 45%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; background: repeating-conic-gradient(rgba(255, 255, 255, .22) 0 9deg, rgba(255, 255, 255, 0) 9deg 22deg); animation: spin 6s linear infinite; }
+.cele-face { position: absolute; left: 50%; top: 42%; width: min(44vmin, 300px); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; object-fit: cover; object-position: 50% 15%; border: 8px solid #ffd54a; box-shadow: 0 0 0 6px #fff, 0 20px 50px rgba(0, 0, 0, .45); animation: celeFace .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes celeFace { from { transform: scale(.1) rotate(-20deg); opacity: 0; } }
+.cele-title { position: absolute; left: 50%; top: calc(42% + min(22vmin, 150px) + 18px); translate: -50% 0; white-space: nowrap; font-size: clamp(36px, 9vmin, 80px); font-weight: 900; color: #fff; -webkit-text-stroke: .1em #e5363b; paint-order: stroke fill; animation: burstIn .5s cubic-bezier(.3, 1.6, .5, 1) .25s both; }
+.cele .cm { position: absolute; height: min(20vmin, 150px); width: auto; animation: celeDance .6s ease-in-out infinite alternate; }
+.cele .cm0 { left: 8%; top: 18%; } .cele .cm1 { right: 8%; top: 18%; animation-delay: .15s; }
+.cele .cm2 { left: 12%; bottom: 12%; animation-delay: .3s; } .cele .cm3 { right: 12%; bottom: 12%; animation-delay: .45s; }
+@keyframes celeDance { from { transform: translateY(0) rotate(-10deg); } to { transform: translateY(-14%) rotate(10deg); } }
+.cele-stars { position: absolute; left: 50%; top: 42%; width: 0; height: 0; }
+.cele-stars i { position: absolute; font-style: normal; font-size: clamp(22px, 5vmin, 40px); animation: starOut 1.4s ease-out var(--d) infinite; }
+.cele .stk.cele-st { position: absolute; left: 50%; top: 42%; width: min(18vmin, 120px); height: min(18vmin, 120px); border-width: 5px; border-color: #ff6fae; animation: celeSticker 1.8s cubic-bezier(.4, 0, .3, 1) .5s both; }
+@keyframes celeSticker { 0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; } 25% { transform: translate(60%, -120%) scale(1.15); opacity: 1; } 60% { transform: translate(60%, -120%) scale(1); opacity: 1; } 100% { transform: translate(30vw, -40vh) scale(.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cele-rays, .cele .cm, .cele-stars i { animation: none; } }
+/* 정리 창: 이기면 글은 한 줄(제목)만 */
+#result:not(.lost) .result-card p { display: none; }
+
+/* 진 화면: 이긴 아빠·엄마 얼굴 크게 + 장난스러운 한마디 */
+#result.lost .result-face { width: clamp(76px, 15vmin, 110px); border-width: 4px; margin: 0 calc(50% - clamp(38px, 7.5vmin, 55px)) 4px; }
+.tears .tease {
+  position: absolute; left: calc(50% + clamp(44px, 8vmin, 64px)); top: 0; padding: 4px 12px; border-radius: 16px 16px 16px 4px; background: #fff; color: #2a4ea8;
+  font-weight: 900; font-size: clamp(15px, 2.8vmin, 22px); white-space: nowrap; box-shadow: 0 3px 10px rgba(0, 0, 0, .25); animation: stickerPop .45s cubic-bezier(.3, 1.6, .5, 1) .3s both;
+}
+@media (max-height: 430px) { #result.lost .result-face { width: 64px; margin: 0 calc(50% - 32px) 2px; } }
