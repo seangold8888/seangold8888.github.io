@@ -103,7 +103,8 @@ function renderHome() {
     c.querySelector(".kstar").innerHTML = starBar(k);
   });
   $$(".opp-btn").forEach(b => b.classList.toggle("on", Number(b.dataset.opp) === S.opp));
-  $("#daily").innerHTML = `<span class="d-tag">🎯<span class="d-long"> 오늘의 도전</span></span><b>${ch.icon} ${ch.text}</b><small>+${P.STAR.daily}⭐</small>`;
+  // 오늘의 도전 = 큰 그림 카드(그림 하나 + 짧은 글 + 보상)
+  $("#daily").innerHTML = `<span class="d-icon" aria-hidden="true">${ch.icon}</span><span class="d-txt"><span class="d-tag">🎯 오늘의 도전</span><b>${ch.text}</b></span><small class="d-rew">+${P.STAR.daily}⭐</small>`;
   applyTheme(S.last);
 }
 // 별 막대: 다음 테마 선물까지
@@ -160,25 +161,28 @@ function safe() {
 function layout(nArg) {
   const W = innerWidth, H = innerHeight, sf = safe();
   const portrait = H > W * 1.15;
-  const top = Math.round(Math.min(110, Math.max(64, H * 0.12))); // 상대 카드 부채가 보이게 조금 넉넉히
-  const avail = H - sf.t - sf.b - top - 18;
+  const short = !portrait && H < 520; // 휴대폰 가로: 위 줄을 조금 줄이고 카드에 높이를 더 준다
+  const top = Math.round(Math.min(110, Math.max(short ? 58 : 64, H * 0.12))); // 상대 카드 부채가 보이게 조금 넉넉히
+  const avail = H - sf.t - sf.b - top - (short ? 10 : 18);
   const usableW = W - sf.l - sf.r - 24;
   // 손패 칸 높이는 판 내내 고정(탁자 크기가 흔들리지 않게). 그 안에서 줄 수·카드 크기를 고른다.
   // 세로 화면은 손패를 한 줄 부채로(두 줄이면 위 줄 이름·보석이 가려진다) → 칸도 한 줄 높이만
-  const handH = portrait ? Math.min(avail * 0.42, usableW * 0.62) : Math.min(avail * 0.52, 150 * 1.4 * 1.68);
+  // 큰 화면(태블릿)은 카드를 더 크게(최대 손패 176px·탁자 214px) — 빈 여백을 줄인다
+  const HW_MAX = 176, TW_MAX = 214;
+  const handH = portrait ? Math.min(avail * 0.42, usableW * 0.62) : Math.min(avail * (short ? 0.555 : 0.52), HW_MAX * 1.4 * 1.68);
   const n = Math.max(1, nArg != null ? nArg : (G ? G.st.hands[0].length : 7));
   let best = null;
   for (let rows = 1; rows <= (portrait ? 1 : 3); rows++) {
     const per = Math.ceil(n / rows);
     const byW = usableW / (1 + (portrait ? 0.3 : 0.55) * (per - 1)); // 세로: 30%씩만 보여도 왼쪽 위 숫자는 보인다
     const byH = handH / (1.4 * (1.2 + 0.48 * (rows - 1)));
-    const hw = Math.min(150, byW, byH);
+    const hw = Math.min(HW_MAX, byW, byH);
     if (!best || hw > best.hw * 1.08) best = { rows, hw };
   }
   const { rows, hw } = best;
   const tableH = avail - handH - 8;
   const infoH = portrait ? 96 : 0;
-  const tw = Math.max(44, Math.min(180, (tableH - infoH) / 1.48, portrait ? (usableW - 40) / 2.3 : (usableW - 60) / 3.5));
+  const tw = Math.max(44, Math.min(TW_MAX, (tableH - infoH) / (short ? 1.43 : 1.48), portrait ? (usableW - 40) / 2.3 : (usableW - 60) / 3.5));
   Object.assign(L, { tw, hw, handH, rows, top, usableW, portrait });
   const root = document.documentElement.style;
   root.setProperty("--top", top + "px");
@@ -377,7 +381,7 @@ function renderTable() {
   if (mine) {
     const t = R.topCard(st);
     if (st.drawn) setStatus(legal.length ? "뽑은 카드를 낼까?" : "");
-    else if (!legal.length) setStatus(`${G.K.name} 차례!\n낼 카드가 없어요 → 카드 뽑기`);
+    else if (!legal.length) setStatus(`${G.K.name} 차례!\n${L.portrait ? "카드 뽑기 👆" : "👈 카드 뽑기"}`); // 짧게: 덱 쪽을 가리킨다
     else if (G.kid === "taeo") setStatus(`${G.K.name} 차례!\n반짝이는 카드를 내요`);
     else setStatus(`${G.K.name} 차례!\n${R.SUIT_SYM[st.suit]} 또는 ${R.rankLabel(t.r)}`);
   }
@@ -450,7 +454,7 @@ function oppRect(p) {
 }
 
 // ---------- 날아가는 카드 ----------
-function flyNode(node, from, to, ms, spin = 0) {
+function flyNode(node, from, to, ms, spin = 0, mid = 0) {
   node.classList.add("flying");
   node.style.setProperty("--cw", to.width + "px");
   node.style.left = to.left + "px";
@@ -461,18 +465,32 @@ function flyNode(node, from, to, ms, spin = 0) {
   const dy = from.top + from.height / 2 - (to.top + to.height / 2);
   let anim;
   try {
-    anim = node.animate([
+    const frames = [
       { transform: `translate(${dx}px, ${dy}px) scale(${sx}) rotate(${spin}deg)` },
       { transform: "translate(0,0) scale(1) rotate(0deg)" },
-    ], { duration: ms / SPEED, easing: "cubic-bezier(.25,.8,.35,1)" });
+    ];
+    // mid: 가운데쯤 크게 부풀며 위로 떠서(벌칙 카드가 잘 보이게) 날아간다
+    if (mid) frames.splice(1, 0, { offset: 0.45, transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 50}px) scale(${mid}) rotate(${-spin}deg)` });
+    anim = node.animate(frames, { duration: ms / SPEED, easing: mid ? "ease-in-out" : "cubic-bezier(.25,.8,.35,1)" });
   } catch (e) { anim = null; }
   const done = anim && anim.finished ? anim.finished : wait(ms);
   return done.catch(() => {}).then(() => node.remove());
 }
 function pileRect() { const r = rect($("#pile")); return r; }
-function flyBack(from, to, ms = 320) {
+function flyBack(from, to, ms = 320, mid = 0) {
   const b = backEl();
-  return flyNode(b, from, { left: to.left, top: to.top, width: to.width, height: to.width * 1.4 }, ms, 10);
+  return flyNode(b, from, { left: to.left, top: to.top, width: to.width, height: to.width * 1.4 }, ms, 10, mid);
+}
+// 원카드 벌칙: 덱에서 크게 부풀며 천천히(0.6초) 날아가 쿵 + 흔들
+async function penaltyFly(to, shakeEl) {
+  const d = rect($("#deck"));
+  const w = Math.max(to.width, 56);
+  const dst = { left: to.left + to.width / 2 - w / 2, top: to.top + to.height / 2 - w * 0.7, width: w, height: w * 1.4 };
+  await flyBack(d, dst, 600, Math.max(1.5, d.width / w * 1.3));
+  sfx.flick();
+  if (shakeEl) { shakeEl.classList.remove("thud"); void shakeEl.offsetWidth; shakeEl.classList.add("thud"); }
+  const c = centerOf(dst);
+  floatText("pen-float", "+1장", c.x, c.y - w * 0.6, 900);
 }
 function smallFrom(r) { const w = r.width * 0.7; return { left: r.left + (r.width - w) / 2, top: r.top + r.height * 0.1, width: w, height: w * 1.4 }; }
 
@@ -744,7 +762,7 @@ async function resolveOne(caller) {
       G.hide = r.card.id;
       render();
       const slot = handEls.get(r.card.id);
-      if (slot) await flyBack(rect($("#deck")), rect(slot), 420);
+      if (slot) await penaltyFly(rect(slot), $("#handWrap"));
       G.hide = null;
     }
     await wait(700);
@@ -753,7 +771,7 @@ async function resolveOne(caller) {
     burst("📣 잡았다! 🙌", "catch");
     react(r.player, "😱", "앗! 잡혔다!", "shock");
     gain(P.STAR.caught);
-    if (r.card) await flyBack(rect($("#deck")), oppRect(r.player), 420);
+    if (r.card) await penaltyFly(oppRect(r.player), $(`.opp[data-p="${r.player}"]`));
     render();
     await wait(900);
   }
@@ -795,6 +813,8 @@ function gain(n, quiet) {
   sfx.star();
   const c = centerOf(pileRect());
   floatText("star-float", `+${n}⭐`, c.x, c.y - pileRect().height * 0.35);
+  // 별이 위 '모은 별' 알약으로 날아 들어간다(첫 카드부터 바로 보이는 보상)
+  for (let k = 0; k < Math.min(n, 3); k++) later(150 + k * 120, () => flyStar($("#pile"), $("#starPill"), $("#fly"), 600));
 }
 // 위 별 알약: 모은 별 전체 + 이번 판 +N (첫 화면 숫자와 같은 숫자)
 function starPill(bump) {
@@ -987,47 +1007,48 @@ function showGain(g) {
     bar = `<div class="rg-bar"><span class="sb-bar"><i style="width:${Math.round(f0 * 100)}%" data-to="${Math.round(nx.frac * 100)}"></i></span><span class="rg-next">${nx.theme.icon} ${nx.theme.name}까지 ${nx.left}⭐</span></div>`;
   } else bar = `<div class="rg-bar"><span class="rg-next">테마를 다 모았어요! 🎉</span></div>`;
   box.innerHTML = `<div class="rg-row"><span class="rg-stars">+<b id="rgNum">0</b>⭐</span><span class="rg-arrow">➜</span>` +
-    `<span class="rg-total"><small>모은 별</small>⭐<b id="rgTotal">${before}</b></span>${dly}</div>${bar}`;
+    `<span class="rg-total"><span class="rg-jar" aria-hidden="true">🫙</span><small>별 저금통</small>⭐<b id="rgTotal">${before}</b></span>${dly}</div>${bar}`;
   const use = box.querySelector(".rg-use");
   if (use) {
     later(650, () => sfx.unlock());
     onTap(use, () => { sfx.suit(); S.theme[k] = use.dataset.theme; Save.save(S); applyTheme(k); use.textContent = "쓰는 중 ✓"; use.disabled = true; });
   }
-  // 숫자 세기 + 막대 채우기
+  // 2~3초 축하: 별이 하나씩 저금통으로 날아가 퐁(숫자 올라감) → 다 들어가면 막대 채우기
   let i = 0;
-  const steps = Math.min(earn, 20), num = $("#rgNum"), tot = $("#rgTotal");
+  const steps = Math.min(earn, 15), num = $("#rgNum"), tot = $("#rgTotal");
   const tick = () => {
     i++;
-    const got = Math.round(earn * i / steps);
+    const got = Math.round(earn * i / steps), last = i >= steps;
     num.textContent = got;
-    if (i % 2) { sfx.star(); flyStar(num, tot); }
-    later(420, () => {
+    sfx.star();
+    flyStar(num, tot);
+    later(450, () => {
       tot.textContent = before + got;
       const t = tot.parentElement; t.classList.remove("bump"); void t.offsetWidth; t.classList.add("bump");
+      if (last) { const bi = box.querySelector(".sb-bar i[data-to]"); if (bi) bi.style.width = bi.dataset.to + "%"; }
     });
-    if (i < steps) later(55, tick);
-    else { const bi = box.querySelector(".sb-bar i[data-to]"); if (bi) bi.style.width = bi.dataset.to + "%"; }
+    if (!last) later(130, tick);
   };
-  if (steps > 0) later(350, tick);
+  if (steps > 0) later(500, tick);
 }
-// 결과 창: +N 에서 '모은 별'로 별 하나가 날아 들어간다
-function flyStar(from, to) {
+// 별 하나가 from → to 로 날아간다(결과 창의 저금통, 게임 중엔 위 별 알약)
+function flyStar(from, to, host = $("#result"), ms = 450) {
   const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
   const st = document.createElement("i");
   st.className = "rg-fly";
   st.textContent = "⭐";
   st.style.left = (a.left + a.width / 2) + "px";
   st.style.top = (a.top + a.height / 2) + "px";
-  $("#result").appendChild(st);
+  host.appendChild(st);
   const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
   try {
     st.animate([
       { transform: "translate(-50%,-50%) scale(.6)", opacity: 1 },
       { transform: `translate(calc(-50% + ${dx / 2}px), calc(-50% + ${dy / 2 - 40}px)) scale(1.3)`, opacity: 1, offset: .5 },
       { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.7)`, opacity: .9 },
-    ], { duration: 450 / SPEED, easing: "ease-in-out", fill: "forwards" });
+    ], { duration: ms / SPEED, easing: "ease-in-out", fill: "forwards" });
   } catch (e) { /* 옛 브라우저: 그냥 사라짐 */ }
-  setTimeout(() => st.remove(), 480 / SPEED);
+  setTimeout(() => st.remove(), (ms + 30) / SPEED);
 }
 onTap($("#againBtn"), () => { sfx.pop(); startGame(G ? G.kid : S.last || "jaei"); });
 onTap($("#homeBtn"), () => { sfx.tap(); stopAll(); G = null; show("home"); });
