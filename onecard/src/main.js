@@ -19,7 +19,12 @@ const KIDS = {
   taeo: { name: "태오", level: "easy", hand: 5, img: "art/taeo.webp" },
 };
 const OPP = [null, { name: "아빠", img: "art/appa.webp" }, { name: "엄마", img: "art/eomma.webp" }];
-const STICKERS = ["⭐", "🍭", "🎈", "🦄", "🚀", "🌈", "🍓", "🐶", "🎀", "🍩", "🦖", "🌟"];
+// 스티커 = 게임 속 그림(모양 친구 포즈·카드배틀 얼굴)을 동그란 배지로 — 시스템 이모지 대신
+const STICKERS = ["heart-2", "gem-2", "bolt-2", "clover-2", "jt/cinderella", "jt/sunwukong", "jt/sejong", "jt/zeus", "heart-4", "gem-4", "bolt-4", "clover-4"];
+const stickerHTML = (i, cls = "stk") => {
+  const id = STICKERS[i % STICKERS.length];
+  return `<i class="${cls}${id.startsWith("jt/") ? " face" : ""}" style="background-image:url('art/${id}.webp')"></i>`;
+};
 
 // 버튼은 "그 버튼 위에서 눌렀다 뗀" 손가락만 받는다. 카드를 누르는 순간 뜬 창(모양 고르기·결과)의 버튼이
 // 같은 손가락의 뒤늦은 click으로 눌리는 일(유령 클릭)을 막는다. 터치 포인터는 처음 누른 요소에 묶여 있다.
@@ -89,7 +94,7 @@ function applyTheme(kid) {
 function stickerRow(n, max) {
   const shown = Math.min(n, max);
   let s = "";
-  for (let i = n - shown; i < n; i++) s += STICKERS[i % STICKERS.length];
+  for (let i = n - shown; i < n; i++) s += stickerHTML(i);
   return s;
 }
 function renderHome() {
@@ -169,17 +174,26 @@ function layout(nArg) {
   // 세로 화면은 손패를 한 줄 부채로(두 줄이면 위 줄 이름·보석이 가려진다) → 칸도 한 줄 높이만
   // 큰 화면(태블릿)은 카드를 더 크게(최대 손패 176px·탁자 214px) — 빈 여백을 줄인다
   const HW_MAX = 176, TW_MAX = 214;
-  const handH = portrait ? Math.min(avail * 0.42, usableW * 0.62) : Math.min(avail * (short ? 0.555 : 0.52), HW_MAX * 1.4 * 1.68);
+  // 세로 휴대폰: 가운데 빈 곳까지 손패 칸으로(탁자는 폭이 정하는 크기만 남김) → 카드가 크고 위로 올라온다
+  const twByW = (usableW - 40) / 2.3;
+  const handH = portrait ? Math.max(avail * 0.38, Math.min(avail * 0.52, avail - 8 - 96 - twByW * 1.48))
+    : Math.min(avail * (short ? 0.555 : 0.52), HW_MAX * 1.4 * 1.68);
   const n = Math.max(1, nArg != null ? nArg : (G ? G.st.hands[0].length : 7));
+  // 줄 겹침: 세로는 위 줄의 이름표까지 보이게 86% 내려서 둔다(가로는 예전처럼 48%)
+  const ROWF = portrait ? 0.86 : 0.48;
   let best = null;
-  for (let rows = 1; rows <= (portrait ? 1 : 3); rows++) {
+  if (portrait) {
+    const rows = n >= 5 ? 2 : 1, per = Math.ceil(n / rows); // 5장부터 두 줄 부채(덜 겹치고 칸을 꽉 채움)
+    best = { rows, hw: Math.min(HW_MAX, usableW / (1 + 0.3 * (per - 1)), handH / (1.4 * (1.2 + ROWF * (rows - 1)))) };
+  } else for (let rows = 1; rows <= 3; rows++) {
     const per = Math.ceil(n / rows);
-    const byW = usableW / (1 + (portrait ? 0.3 : 0.55) * (per - 1)); // 세로: 30%씩만 보여도 왼쪽 위 숫자는 보인다
-    const byH = handH / (1.4 * (1.2 + 0.48 * (rows - 1)));
+    const byW = usableW / (1 + 0.55 * (per - 1));
+    const byH = handH / (1.4 * (1.2 + ROWF * (rows - 1)));
     const hw = Math.min(HW_MAX, byW, byH);
     if (!best || hw > best.hw * 1.08) best = { rows, hw };
   }
   const { rows, hw } = best;
+  L.rowf = ROWF;
   const tableH = avail - handH - 8;
   const infoH = portrait ? 96 : 0;
   const tw = Math.max(44, Math.min(TW_MAX, (tableH - infoH) / (short ? 1.43 : 1.48), portrait ? (usableW - 40) / 2.3 : (usableW - 60) / 3.5));
@@ -383,8 +397,14 @@ function renderTable() {
     if (st.drawn) setStatus(legal.length ? "뽑은 카드를 낼까?" : "");
     else if (!legal.length) setStatus(`${G.K.name} 차례!\n${L.portrait ? "카드 뽑기 👆" : "👈 카드 뽑기"}`); // 짧게: 덱 쪽을 가리킨다
     else if (G.kid === "taeo") setStatus(`${G.K.name} 차례!\n반짝이는 카드를 내요`);
-    else setStatus(`${G.K.name} 차례!\n${R.SUIT_SYM[st.suit]} 또는 ${R.rankLabel(t.r)}`);
+    else {
+      // 글자 대신 그림: 큰 모양 + 작은 카드(숫자) — 5살도 읽게
+      setStatus(`${G.K.name} 차례!`);
+      $("#status").insertAdjacentHTML("beforeend", `<span class="st-hint"><b class="st-suit s-${st.suit}">${R.SUIT_SYM[st.suit]}</b><small>또는</small><b class="st-card s-${t.s}">${R.rankLabel(t.r)}</b></span>`);
+    }
   }
+  // 7로 모양이 바뀐 뒤 2초: 모양 동그라미가 콩콩 + 새 모양 친구가 크게
+  if (showSuit && G.suitFxUntil && Date.now() < G.suitFxUntil) badge.classList.add("changed");
 }
 
 function setStatus(t) { $("#status").textContent = t; }
@@ -393,8 +413,9 @@ function handPositions(n) {
   const wrap = $("#hand");
   const W = wrap.clientWidth || L.usableW;
   const hw = L.hw, hch = hw * 1.4, rows = L.rows;
-  const need = hch * (1.2 + 0.48 * (rows - 1));
-  const y0 = Math.max(0, L.handH - need) * 0.6 + hch * 0.2;
+  const rf = L.rowf || 0.48;
+  const need = hch * (1.2 + rf * (rows - 1));
+  const y0 = Math.max(0, L.handH - need) * (L.portrait ? 0.3 : 0.6) + hch * 0.2; // 세로는 위쪽으로
   const per = Math.ceil(n / rows);
   const out = [];
   for (let row = 0, k = 0; row < rows; row++) {
@@ -402,7 +423,7 @@ function handPositions(n) {
     const step = cnt > 1 ? Math.min(hw * 1.06, (W - hw) / (cnt - 1)) : 0;
     const total = hw + step * (cnt - 1);
     const x0 = (W - total) / 2;
-    for (let i = 0; i < cnt; i++, k++) out.push({ x: x0 + i * step, y: y0 + row * hch * 0.48 });
+    for (let i = 0; i < cnt; i++, k++) out.push({ x: x0 + i * step, y: y0 + row * hch * rf });
   }
   return out;
 }
@@ -490,7 +511,8 @@ async function penaltyFly(to, shakeEl) {
   sfx.flick();
   if (shakeEl) { shakeEl.classList.remove("thud"); void shakeEl.offsetWidth; shakeEl.classList.add("thud"); }
   const c = centerOf(dst);
-  floatText("pen-float", "+1장", c.x, c.y - w * 0.6, 900);
+  // 위쪽(상대 얼굴)이면 아래로, 손패면 위로 띄운다 — 화면 밖으로 안 나가게
+  floatText("pen-float", "+1장", c.x, c.y < innerHeight * 0.3 ? c.y + w * 0.75 : c.y - w * 0.6, 900);
 }
 function smallFrom(r) { const w = r.width * 0.7; return { left: r.left + (r.width - w) / 2, top: r.top + r.height * 0.1, width: w, height: w * 1.4 }; }
 
@@ -548,6 +570,7 @@ async function kidPlay(id, suit) {
   const ev = R.play(st, 0, id, suit);
   G.pileHold = 1;
   G.phase = "anim";
+  setStatus(""); // 지난 차례 안내(♥ 또는 5)가 남지 않게
   hidePointer();
   render();
   await flyNode(cardEl(card), from, pileRect(), 340, -6);
@@ -687,8 +710,12 @@ async function announceSuit(s, msg, label) {
   const txt = Object.assign(document.createElement("span"), { textContent: label || msg || `${R.SUIT_NAME[s]}!` });
   f.append(Object.assign(document.createElement("i"), { className: "rays" }), sym, img, txt);
   $("#game").appendChild(f);
-  setTimeout(() => f.remove(), 900 / SPEED);
-  await wait(820);
+  setTimeout(() => f.remove(), 1100 / SPEED);
+  // 띠가 사라진 뒤에도 2초 동안 모양 동그라미가 콩콩 + 새 모양 친구
+  G.suitFxUntil = Date.now() + (2000 + 1100) / SPEED;
+  later(3150, () => { if (G) render(); });
+  render();
+  await wait(1000);
 }
 // 같은 모양을 이어 내면 그 모양 친구가 더미 뒤에서 깡총
 function mascotPeek(s, mine) {
@@ -710,7 +737,7 @@ function openOneCard() {
   const st = G.st, p = st.pending.player;
   G.phase = "one";
   const layer = $("#oneCard"), bar = $("#oneBar");
-  setStatus("원카드!");
+  setStatus(""); // 작은 '원카드!' 글자는 빼고 가운데 큰 버튼 하나로
   layer.hidden = false;
   layer.classList.toggle("mine", p === 0);
   layer.classList.toggle("theirs", p !== 0);
@@ -725,7 +752,8 @@ function openOneCard() {
     $("#oneCap").innerHTML = `<img src="${OPP[p].img}" alt="">${OPP[p].name} 카드가 1장! 먼저 눌러서 잡아요!`;
     $("#oneBtn").innerHTML = ONE_BTN;
     bar.style.animation = "";
-    const d = R.aiSelfCallDelay(G.level, rng);
+    // 아이가 볼 수 있게 큰 버튼은 적어도 2.5초 떠 있다(컴퓨터가 외치는 건 그 뒤)
+    const d0 = R.aiSelfCallDelay(G.level, rng), d = d0 == null ? null : Math.max(2500, d0);
     G.oneTimer = d == null ? later(5000, expireOne) : later(d, () => resolveOne(p));
   }
   sfx.pop();
@@ -764,8 +792,11 @@ async function resolveOne(caller) {
       const slot = handEls.get(r.card.id);
       if (slot) await penaltyFly(rect(slot), $("#handWrap"));
       G.hide = null;
+      render(); // 받은 카드가 바로 손에 보이게 + 1초 반짝
+      const got = handEls.get(r.card.id);
+      if (got) { got.classList.add("newcard"); setTimeout(() => got.classList.remove("newcard"), 1100 / SPEED); }
     }
-    await wait(700);
+    await wait(900);
   } else {
     sfx.caught();
     burst("📣 잡았다! 🙌", "catch");
@@ -970,7 +1001,7 @@ function finish() {
     const n = S.wins[k];
     // 이기면 새 스티커가 크게 날아와 붙는다
     $("#resultStickers").innerHTML = !n ? "" : won
-      ? `<em>🏆 ${n}승</em> <span>${stickerRow(n - 1, 9)}</span><b class="new-st">${STICKERS[(n - 1) % STICKERS.length]}</b>`
+      ? `<em>🏆 ${n}승</em> <span>${stickerRow(n - 1, innerWidth < 520 ? 5 : 8)}</span>${stickerHTML(n - 1, "stk new-st")}`
       : `<em>🏆 ${n}승</em> <span>${stickerRow(n, 10)}</span>`;
     $("#resultStickers").classList.toggle("new", won);
     $$("#result .rm").forEach((m, i) => { m.src = poseSrc(m.dataset.suit, won ? 2 : 5); m.style.setProperty("--d", (i * 0.12) + "s"); });
@@ -1007,7 +1038,7 @@ function showGain(g) {
     bar = `<div class="rg-bar"><span class="sb-bar"><i style="width:${Math.round(f0 * 100)}%" data-to="${Math.round(nx.frac * 100)}"></i></span><span class="rg-next">${nx.theme.icon} ${nx.theme.name}까지 ${nx.left}⭐</span></div>`;
   } else bar = `<div class="rg-bar"><span class="rg-next">테마를 다 모았어요! 🎉</span></div>`;
   box.innerHTML = `<div class="rg-row"><span class="rg-stars">+<b id="rgNum">0</b>⭐</span><span class="rg-arrow">➜</span>` +
-    `<span class="rg-total"><span class="rg-jar" aria-hidden="true">🫙</span><small>별 저금통</small>⭐<b id="rgTotal">${before}</b></span>${dly}</div>${bar}`;
+    `<span class="rg-total"><span class="rg-jar" aria-hidden="true">🫙</span><small>별 저금통</small>⭐<b id="rgTotal">${before}</b></span></div>${dly}${bar}`; // +N ➜ 저금통 은 한 줄, 도전 보상은 따로
   const use = box.querySelector(".rg-use");
   if (use) {
     later(650, () => sfx.unlock());

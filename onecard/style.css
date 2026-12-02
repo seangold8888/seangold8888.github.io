@@ -1142,3 +1142,79 @@ body { word-break: keep-all; overflow-wrap: break-word; }
   .kid-card img { max-height: 25vh; }
   .kid-card b { font-size: 36px; }
 }
+
+/* ================= 2026-12 심사 4차 ================= */
+/* 말풍선·이모지·알림은 맨 위 층(탁자·더미·손패 위), 화면 밖으로 안 나가게 */
+.topbar { position: relative; z-index: 195; }
+#game .suit-burst { z-index: 198; }
+.opp .emo { top: calc(var(--av) * .02); left: calc(var(--av) * -.22); }
+.bubble { max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; }
+/* 알림: 더미와 안 겹치는 자리 — 가로는 오른쪽 '지금 모양' 아래, 세로는 손패 칸 위쪽 */
+body:not(.portrait) #game .toast {
+  left: auto; right: calc(12px + var(--safe-r)); bottom: auto;
+  top: calc(var(--top) + var(--safe-t) + (100vh - var(--top) - var(--hand-h)) * .7);
+  transform: translate(0, 14px); max-width: min(320px, 31vw); white-space: normal; text-align: center; border-radius: 20px; line-height: 1.25;
+}
+body:not(.portrait) #game .toast.show { transform: translate(0, 0); }
+body.portrait #game .toast { bottom: calc(var(--hand-h) - 34px + var(--safe-b)); white-space: normal; text-align: center; max-width: calc(100vw - 24px); border-radius: 20px; }
+
+/* 벌칙으로 받은 카드: 1초 분홍 반짝 */
+.hand .pc.newcard { transform: translateY(-10%); box-shadow: 0 0 0 4px #ff6fae, 0 0 26px 9px rgba(255, 111, 174, .9); }
+
+/* '지금 모양' 글씨는 동그라미 위 작은 알약으로(테두리에 안 걸리게) */
+.suit-badge small {
+  position: absolute; top: -11px; left: 50%; transform: translateX(-50%); z-index: 2; white-space: nowrap;
+  padding: 2px 9px; border-radius: 999px; background: #fff; color: #5b6075; font-size: 12px; box-shadow: 0 2px 4px rgba(0, 0, 0, .2);
+}
+.suit-badge b { margin-top: 2px; }
+/* 7 뒤 2초: 모양 동그라미 콩콩 + 새 모양 친구 크게 */
+.suit-badge.changed { animation: beat .5s ease-in-out 4; box-shadow: 0 0 0 5px #fff, 0 0 26px 8px rgba(255, 255, 255, .85); }
+.suit-badge.changed::after { width: 86%; height: 96%; right: -52%; bottom: -22%; }
+
+/* 상태 안내: 글자 대신 큰 모양 + 작은 숫자 카드 */
+.status .st-hint { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 4px; }
+body.portrait .status .st-hint { justify-content: flex-start; }
+.status .st-suit {
+  display: inline-grid; place-items: center; width: 1.9em; height: 1.9em; border-radius: 50%; background: var(--bg); color: var(--sc);
+  font-size: 1.15em; line-height: 1; border: 3px solid #fff; text-shadow: none; box-shadow: 0 2px 0 rgba(0, 0, 0, .2);
+}
+.status .st-card {
+  display: inline-grid; place-items: center; width: 1.55em; height: 2.1em; border-radius: 6px; background: #fff; color: var(--sc);
+  border: 3px solid var(--sc); font-size: 1.1em; font-weight: 900; line-height: 1; text-shadow: none; box-shadow: 0 2px 0 rgba(0, 0, 0, .2);
+}
+.status .st-hint small { font-size: .75em; opacity: .9; }
+
+/* 스티커: 게임 그림 동그란 배지 */
+.stk {
+  display: inline-block; width: 1.45em; height: 1.45em; margin: 0 1px; border-radius: 50%; vertical-align: middle;
+  background: #fff center / 86% auto no-repeat; border: 2px solid #ffd54a; box-shadow: 0 1px 3px rgba(60, 30, 0, .3);
+}
+.stk.face { background-size: 150% auto; background-position: 50% 10%; }
+.result-stickers .stk { width: 1.6em; height: 1.6em; }
+.result-stickers .stk.new-st { width: 2.4em; height: 2.4em; border-width: 3px; border-color: #ff6fae; box-shadow: 0 0 0 3px #fff, 0 0 18px 6px rgba(255, 111, 174, .7); }
+.kid-card .stickers span { display: inline-flex; align-items: center; }
+
+/* 이긴 결과: +N ➜ 저금통 한 줄 */
+.rg-row { flex-wrap: nowrap; }
+.result-gain .rg-daily { align-self: center; }
+/* 진 결과: 뒤가 비치지 않게 진하게 + 이긴 사람 얼굴은 위에 작게 */
+#result.lost { background: rgba(14, 26, 64, .84); }
+#result.lost .result-hero { flex-wrap: wrap; align-items: flex-end; }
+#result.lost .result-face { order: -1; width: 58px; border-width: 3px; margin: 0 calc(50% - 29px) 4px; }
+/* 결과 두 칸: 오른쪽 칸이 넘치지 않게(칸 최소폭 0, 별 줄 한 줄로 작게, 스티커는 줄바꿈) */
+@media (orientation: landscape) and (max-height: 820px) {
+  #result:not(.lost) .result-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #result:not(.lost) .rg-stars { font-size: clamp(26px, 5vh, 36px); }
+  #result:not(.lost) .rg-total { font-size: clamp(18px, 3.4vh, 26px); }
+  #result:not(.lost) .rg-total small { display: none; }
+  #result:not(.lost) .result-stickers { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; }
+  #result:not(.lost) .result-stickers span { display: contents; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #result.lost .result-card { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  #result.lost .rg-total small { display: none; }
+}
+@media (orientation: landscape) and (max-height: 820px) {
+  #result:not(.lost) .result-hero .rm { height: clamp(58px, 12vh, 100px); }
+  #result:not(.lost) .result-face { width: clamp(72px, 15vh, 120px); }
+}
