@@ -1863,7 +1863,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const press = ph < 0.35 ? ph / 0.35 : ph < 0.55 ? 1 : Math.max(0, 1 - (ph - 0.55) / 0.3);
     if (g.control === 'jump') {
       demoButton(ctx, cx, cy, 40, '↑', press > 0.7);
-      drawFinger(ctx, cx + 6, cy + 4 - (1 - press) * 26, press);
+      drawFinger(ctx, cx + 22, cy + 26 - (1 - press) * 22, press);
     } else if (g.control === 'updown' || g.control === 'shield') {
       const upTurn = Math.floor(t * 1.6) % 2 === 0;
       const ux = g.control === 'shield' ? cx + 30 : cx;
@@ -1871,8 +1871,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       demoButton(ctx, ux, cy + 30, 26, '↓', !upTurn && press > 0.7);
       if (g.control === 'shield') {
         demoButton(ctx, cx - 62, cy, 34, '방패', !upTurn && press > 0.5);
-        drawFinger(ctx, upTurn ? ux + 4 : cx - 58, (upTurn ? cy - 28 : cy + 2) - (1 - press) * 22, press);
-      } else drawFinger(ctx, ux + 4, (upTurn ? cy - 28 : cy + 32) - (1 - press) * 22, press);
+        drawFinger(ctx, upTurn ? ux + 18 : cx - 40, (upTurn ? cy - 14 : cy + 26) - (1 - press) * 22, press);
+      } else drawFinger(ctx, ux + 18, (upTurn ? cy - 14 : cy + 46) - (1 - press) * 22, press);
     } else if (g.control === 'stick') {
       ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(cx, cy, 44, 0, TAU); ctx.stroke();
@@ -2014,6 +2014,25 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   };
   // 하나로 합친 목표 판: 큰 목표 숫자(예: 친구 2/6) + 막대 + 작은 보조 글(대장 이름·데려가는 중 등).
   const panelLag = { key: '', v: 1 };
+  // 작은 그림 아이콘: '@fire' = 모닥불, 그 밖은 그림(스프라이트) 이름.
+  function miniIcon(ctx, name, x, y, size) {
+    if (name === '@fire') {
+      ctx.save(); ctx.translate(x, y);
+      ctx.fillStyle = '#7a4b2a'; ctx.fillRect(-size * 0.45, size * 0.18, size * 0.9, size * 0.16);
+      const f = 1 + Math.sin(ODY.E.time * 12) * 0.08;
+      ctx.fillStyle = '#ff8a3c'; ctx.beginPath(); ctx.moveTo(-size * 0.32, size * 0.2); ctx.quadraticCurveTo(-size * 0.3, -size * 0.3 * f, 0, -size * 0.55 * f); ctx.quadraticCurveTo(size * 0.32, -size * 0.25 * f, size * 0.32, size * 0.2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffe07a'; ctx.beginPath(); ctx.moveTo(-size * 0.15, size * 0.2); ctx.quadraticCurveTo(-size * 0.12, -size * 0.1, 0, -size * 0.28 * f); ctx.quadraticCurveTo(size * 0.15, -size * 0.08, size * 0.15, size * 0.2); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      return;
+    }
+    if (ODY.SPR && ODY.SPR.ready(name)) {
+      const img = ODY.SPR.img(name);
+      const k = Math.min(size / img.naturalWidth, size / img.naturalHeight);
+      ODY.SPR.drawK(ctx, name, x, y, k, 0.5, 0.5);
+    }
+  }
+  J.miniIcon = miniIcon;
+
   J.drawGoalPanel = function (ctx, o) {
     const big = J.phone();
     // 이긴 뒤에는 대장 막대를 비운다(승리! 인데 막대가 반쯤 남아 보이지 않게).
@@ -2025,7 +2044,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.translate(W * 0.5, 12);
     if (big) ctx.scale(1.32, 1.32);
     ctx.font = '900 ' + (o.main ? 24 : 0) + 'px ' + FONT;
-    const mainW = o.main ? ctx.measureText(o.main).width + 22 : 0;
+    const iconW = o.icons ? o.icons.length * 34 + (o.icons.length - 1) * 14 + 8 : 0;
+    const mainW = o.main ? ctx.measureText(o.main).width + 22 + iconW : 0;
     const barW = 230;
     const w = mainW + barW + 34, h = 56;
     const x0 = -w / 2;
@@ -2033,8 +2053,18 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     roundRect(ctx, x0, 0, w, h, 20); ctx.fill();
     ctx.strokeStyle = 'rgba(255,248,224,0.25)'; ctx.lineWidth = 2; roundRect(ctx, x0, 0, w, h, 20); ctx.stroke();
     if (o.main) {
+      let tx = x0 + 16;
+      if (o.icons) {
+        // 그림으로 읽는 목표: [친구] → [모닥불]
+        o.icons.forEach((nm, i) => {
+          miniIcon(ctx, nm, tx + 17, 28, 32);
+          tx += 34;
+          if (i < o.icons.length - 1) { ctx.fillStyle = '#ffd85c'; ctx.beginPath(); ctx.moveTo(tx + 2, 22); ctx.lineTo(tx + 12, 28); ctx.lineTo(tx + 2, 34); ctx.closePath(); ctx.fill(); tx += 14; }
+        });
+        tx += 8;
+      }
       ctx.fillStyle = '#fff8df'; ctx.textAlign = 'left';
-      ctx.fillText(o.main, x0 + 16, 37);
+      ctx.fillText(o.main, tx, 37);
     }
     const bx = x0 + mainW + 18, by = 30;
     ctx.font = '900 13px ' + FONT; ctx.textAlign = 'left';
@@ -2076,7 +2106,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.fillStyle = 'rgba(24,14,42,0.78)'; ctx.strokeStyle = color || '#ffd85c'; ctx.lineWidth = 4;
     const pr = 1 + Math.sin(ODY.E.time * 5) * 0.06;
     ctx.beginPath(); ctx.arc(ex, ey, 36 * pr, 0, TAU); ctx.fill(); ctx.stroke();
-    if (sprite && ODY.SPR && ODY.SPR.ready(sprite)) {
+    if (sprite === '@fire') miniIcon(ctx, '@fire', ex, ey + 4, 46 * pr);
+    else if (sprite && ODY.SPR && ODY.SPR.ready(sprite)) {
       const img = ODY.SPR.img(sprite);
       const k = Math.min(58 / img.naturalWidth, 58 / img.naturalHeight) * pr;
       ODY.SPR.drawK(ctx, sprite, ex, ey, k, 0.5, 0.5);
@@ -2119,7 +2150,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   let comboShow = 0;
   function addCombo() {
     combo = comboTimer > 0 ? combo + 1 : 1;
-    comboTimer = 2.5;
+    comboTimer = 2.0;
     if (combo > best) best = combo;
     if (combo === 3 || combo === 5 || (combo >= 10 && combo % 5 === 0)) {
       comboPop = 1; comboShow = 1.4;
@@ -2153,7 +2184,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           }
         }
       }
-      if (!merged) floater(x + 6, y - 72, text, (opts && opts.color) || '#fff4a8', 24, 0, -78, 0, 0.72, false);
+      if (!merged) floater(x + 6, y - 72, text, '#ffffff', 32, 0, -78, 0, 0.75, false);
     }
     if (ODY.Feel && !(opts && opts.noRing)) {
       ODY.Feel.ring(x, y, '#ffffff', 7, 0.22);
@@ -2527,9 +2558,28 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.drawImage(floorVignette, 0, 0, W, H);
   }
   const floorGrad = Object.create(null);
+  // 키르케 섬 바닥 가운데의 하얀 안개 → 옅은 풀빛과 작은 풀잎 무늬(한 번만 그려 둔다).
+  let grassCanvas = null;
+  function grassOverlay() {
+    if (grassCanvas) return grassCanvas;
+    grassCanvas = document.createElement('canvas'); grassCanvas.width = W; grassCanvas.height = H;
+    const c = grassCanvas.getContext('2d');
+    const g = c.createRadialGradient(W * 0.5, H * 0.52, 40, W * 0.5, H * 0.52, 360);
+    g.addColorStop(0, 'rgba(120,170,110,0.26)'); g.addColorStop(1, 'rgba(120,170,110,0)');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.strokeStyle = 'rgba(80,130,80,0.28)'; c.lineWidth = 2; c.lineCap = 'round';
+    let seed = 7;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    for (let i = 0; i < 260; i++) {
+      const x = 200 + rnd() * 560, y = 130 + rnd() * 300;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x - 2 + rnd() * 4, y - 6 - rnd() * 5); c.stroke();
+    }
+    return grassCanvas;
+  }
   BG.drawFloor = function (ctx, id, ground, drift) {
     if (ready[id + '_top']) {
       BG.draw(ctx, id + '_top', { scroll: 0, veil: id === 'underworld' ? 'rgba(34,22,78,0.28)' : null });
+      if (id === 'circe') ctx.drawImage(grassOverlay(), 0, 0, W, H);
       vignette(ctx);
       if (id === 'underworld') vignette(ctx);
       return true;
@@ -4336,7 +4386,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           ctx.font = '900 20px "Malgun Gothic", sans-serif';
           ctx.textAlign = 'left';
           ctx.fillStyle = '#fff7dd';
-          ctx.fillText('지혜의 별 ' + totalStars, 76, 56);
+          ctx.fillText('지난 섬 ' + totalStars + '/8', 76, 56);
         }
         if (onAlbum) {
           // 앨범 버튼 위 보물 보석 + 개수
@@ -4364,7 +4414,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const gemFx = [false, false, false, false, false];
     const W = ODY.E.W, H = ODY.E.H;
     const clearTitle = options.title || '동굴 탈출 성공!';
-    const rewardText = options.rewardText || '지혜의 별을 찾았어요!';
+    const rewardText = options.rewardText || '섬을 지났어요!';
     const cardTitle = options.cardTitle || '신화 카드 · 키클롭스';
     const facts = options.facts || ['눈은 하나, 힘은 아주 세요.', '하지만 지혜에는 졌답니다!'];
     // 등급 도장(S/A/B/C)은 이미 있는 결과에서만 정한다(저장 형식은 그대로).
@@ -4590,7 +4640,14 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           const cy = 235 + (1 - ODY.Feel.ease.outBack(cardT)) * 230;
           UI.panel(ctx, 214, cy, 532, 188, 25, PAPER);
           UI.drawGreekBand(ctx, 240, cy + 18, 480, '#d59a49', 0.42);
-          if (typeof options.drawArt === 'function') options.drawArt(ctx, 310, cy + 105, time);
+          const cardSpr = /키클롭스/.test(cardTitle) ? 'cyclops_awake' : /몰리/.test(cardTitle) ? 'circe' : /테이레시아스/.test(cardTitle) ? 'ghost1'
+            : /세이렌/.test(cardTitle) ? 'sirens' : /스킬라/.test(cardTitle) ? 'scylla' : /태양신/.test(cardTitle) ? 'cow1' : /활/.test(cardTitle) ? 'archer' : null;
+          if (cardSpr && ODY.SPR && ODY.SPR.ready(cardSpr)) {
+            // 신화 카드 그림도 놀이에서 본 그 그림으로.
+            const img = ODY.SPR.img(cardSpr);
+            const k = Math.min(150 / img.naturalWidth, 150 / img.naturalHeight);
+            ODY.SPR.drawK(ctx, cardSpr, 310, cy + 108, k, 0.5, 0.5);
+          } else if (typeof options.drawArt === 'function') options.drawArt(ctx, 310, cy + 105, time);
           else if (options.portrait === 'windBag') UI.drawWindBag(ctx, 310, cy + 111, 0.68, time, true);
           else UI.drawCyclopsPortrait(ctx, 310, cy + 105, 0.72, time);
           ctx.textAlign = 'left';
@@ -6432,6 +6489,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       draw(ctx) {
         const pulse = this.down ? 0.91 : 1 + Math.sin(uiTime * 3) * 0.018;
         ctx.save();
+        // 뒤에서 오는 바위가 보이게 버튼은 살짝 비친다(누를 때는 진하게).
+        ctx.globalAlpha = this.down ? 0.95 : 0.66;
         ctx.translate(this.x, this.y);
         ctx.scale(pulse, pulse);
         ctx.fillStyle = 'rgba(25,17,43,0.36)';
@@ -7995,7 +8054,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         },
         draw(ctx) {
           const pulse = this.down ? 0.91 : 1 + Math.sin(uiTime * 3 + this.y) * 0.018;
-          ctx.save(); ctx.translate(this.x, this.y); ctx.scale(pulse, pulse);
+          ctx.save(); ctx.translate(this.x, this.y); ctx.scale(pulse, pulse); ctx.globalAlpha = this.down ? 0.95 : 0.66;
           ctx.fillStyle = 'rgba(43,37,83,0.3)';
           ctx.beginPath(); ctx.arc(0, 6, this.r + 3, 0, Math.PI * 2); ctx.fill();
           const grad = ctx.createRadialGradient(-12, -14, 3, 0, 0, this.r);
@@ -9404,6 +9463,21 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.fillStyle = '#a9774a'; ctx.beginPath(); ctx.arc(px, py, 4.5, 0, TAU); ctx.fill();
       }
       return true;
+    }
+    // 담 둘레에 크기가 다른 덤불·돌을 붙여 바닥에 자연스럽게 섞이게(그림만).
+    {
+      const vert = vh > vw, LL = vert ? vh : vw, TT = vert ? vw : vh;
+      const nb = Math.max(3, Math.round(LL / 26));
+      for (let i = 0; i < nb; i++) {
+        const t = (i + 0.5) / nb, side = i % 2 ? 1 : -1;
+        const rr2 = TT * (0.34 + ((i * 53) % 10) / 40);
+        const along = (vert ? y0 : x0) + t * LL, across = side * TT * (0.42 + ((i * 29) % 7) / 40);
+        const bx = vert ? across : along, by = vert ? along : across;
+        ctx.fillStyle = 'rgba(25,18,30,0.22)'; ctx.beginPath(); ctx.ellipse(bx + 5, by + 6, rr2, rr2 * 0.8, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = i % 3 === 0 ? '#9a8f80' : (i % 2 ? '#5e9e66' : '#76b47a');
+        ctx.beginPath(); ctx.ellipse(bx, by, rr2, rr2 * 0.82, i, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.ellipse(bx - rr2 * 0.3, by - rr2 * 0.3, rr2 * 0.4, rr2 * 0.3, 0, 0, TAU); ctx.fill();
+      }
     }
     // 돌담 윗면(돌판) + 담쟁이
     const g = ctx.createLinearGradient(x0, y0, x0 + vw, y0 + vh);
@@ -13766,7 +13840,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         update(dt) { F.updSquash(this.sq, dt); },
         draw(ctx) {
           const pulse = this.down ? 0.94 : 1 + Math.sin(uiTime * 3.2 + this.x * 0.01 + this.y) * 0.018;
-          ctx.save(); ctx.translate(this.x, this.y); ctx.scale(this.sq.sx * pulse, this.sq.sy * pulse);
+          ctx.save(); ctx.translate(this.x, this.y); ctx.scale(this.sq.sx * pulse, this.sq.sy * pulse); ctx.globalAlpha = this.down ? 0.95 : 0.66;
           ctx.fillStyle = 'rgba(39,34,78,0.34)'; ctx.beginPath(); ctx.arc(0, 6, this.r + 3, 0, Math.PI * 2); ctx.fill();
           const grad = ctx.createRadialGradient(-12, -15, 3, 0, 0, this.r);
           grad.addColorStop(0, colors[0]); grad.addColorStop(0.42, colors[1]); grad.addColorStop(1, colors[2]);
@@ -14337,8 +14411,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           ctx.save(); ctx.globalAlpha = 0.35 + 0.55 * k * (0.7 + 0.3 * Math.sin(simTime * 12));
           ctx.fillStyle = wave.deep ? '#ff5a78' : wave.safe ? '#ffe98a' : '#ff9ad6';
           ctx.strokeStyle = '#3a2350'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.moveTo(W - 14, wave.y - 22); ctx.lineTo(W - 46, wave.y); ctx.lineTo(W - 14, wave.y + 22); ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.font = '900 26px serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeText('♪', W - 64, wave.y + 9); ctx.fillText('♪', W - 64, wave.y + 9);
+          const mx = wave.y > 330 ? W - 150 : W;  // 아래쪽이면 버튼 왼쪽에 표시
+          ctx.beginPath(); ctx.moveTo(mx - 14, wave.y - 22); ctx.lineTo(mx - 46, wave.y); ctx.lineTo(mx - 14, wave.y + 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.font = '900 26px serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeText('♪', mx - 64, wave.y + 9); ctx.fillText('♪', mx - 64, wave.y + 9);
           ctx.restore();
         }
       }
@@ -14895,8 +14970,28 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         const depth = 23 + ((Math.floor((x + d * 0.44) / 80) * 17) % 25);
         ctx.lineTo(x, 38 + depth);
       }
-      ctx.lineTo(0, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.lineTo(0, 0); ctx.closePath(); ctx.fill(); if (!painted) ctx.stroke();
       if (painted) {
+        // 들쭉날쭉한 선 대신, 가장자리를 따라 크고 작은 둥근 바위를 겹쳐 그린다(음영 + 물거품).
+        const shiftR = ((d * 0.44) % 80 + 80) % 80;
+        for (let x = -80 - shiftR; x < 1040; x += 40) {
+          const seg = Math.floor((x + shiftR + d * 0.44) / 40);
+          const depth = 23 + ((Math.floor((x + d * 0.44) / 80) * 17) % 25);
+          const r = 18 + ((seg * 37) % 14);
+          const ry = 38 + depth - r * 0.25;
+          const rg = ctx.createRadialGradient(x - r * 0.3, ry - r * 0.5, 2, x, ry, r * 1.2);
+          rg.addColorStop(0, '#e2c39a'); rg.addColorStop(0.6, '#b38c66'); rg.addColorStop(1, '#7d5f44');
+          ctx.fillStyle = rg; ctx.strokeStyle = 'rgba(90,66,44,0.55)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(x, ry, r * 1.15, r * 0.82, (seg % 3 - 1) * 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(255,255,255,0.72)';
+        for (let x = -60 - shiftR; x < 1020; x += 30) {
+          const depth = 23 + ((Math.floor((x + d * 0.44) / 80) * 17) % 25);
+          const fy = 38 + depth + 12 + Math.sin(x * 0.07 + (view.time || 0) * 2.6) * 2;
+          ctx.beginPath(); ctx.ellipse(x, fy, 13 + Math.sin(x) * 3, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        continue;
         // 물 쪽 가장자리의 밝은 테
         ctx.strokeStyle = 'rgba(255,236,196,0.75)'; ctx.lineWidth = 3;
         ctx.beginPath();
@@ -15146,7 +15241,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         },
         draw(ctx) {
           const pulse = this.down ? 0.9 : 1 + Math.sin(uiTime * 3.2 + this.y) * 0.018;
-          ctx.save(); ctx.translate(this.x, this.y); ctx.scale(pulse, pulse);
+          ctx.save(); ctx.translate(this.x, this.y); ctx.scale(pulse, pulse); ctx.globalAlpha = this.down ? 0.95 : 0.66;
           ctx.fillStyle = 'rgba(42,35,77,0.3)'; ctx.beginPath(); ctx.arc(0, 6, this.r + 3, 0, Math.PI * 2); ctx.fill();
           const g = ctx.createRadialGradient(-13, -15, 4, 0, 0, this.r);
           g.addColorStop(0, '#f2f5ca'); g.addColorStop(0.42, '#9be0d1'); g.addColorStop(1, '#62acc2');
@@ -17458,7 +17553,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 
     function drawHazards(ctx) {
       // 화면 밖 소 중 주인공에게 가장 가까운 둘만 가장자리 표시.
-      const cowMarks = new Set(hazards.flatMap(hz => hz.bodies).sort((a, b) => Math.hypot(a.x - hero.x, a.y - hero.y) - Math.hypot(b.x - hero.x, b.y - hero.y)).slice(0, 2));
+      const cowMarks = new Set(hazards.flatMap(hz => hz.bodies).sort((a, b) => Math.hypot(a.x - hero.x, a.y - hero.y) - Math.hypot(b.x - hero.x, b.y - hero.y)).slice(0, 1));
       for (const hazard of hazards) {
         if (hazard.kind === 'cowLane' && hazard.warn > 0 && hazard.from && hazard.to) {
           const from = worldToScreen(hazard.from.x, hazard.from.y);
@@ -17585,7 +17680,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if (ODY.Juice) {
         // 목표 판 하나: 큰 글씨 '모닥불 2/6' + 막대 + 작은 '데려가는 중 0/1'.
         ctx.save(); ODY.Juice.bumpAt(ctx, W * 0.5, 40);
-        ODY.Juice.drawGoalPanel(ctx, { key: 'helios', main: '친구 ' + home + '/' + mates.length, label: '모닥불로 데려오기', sub: carryText, frac: home / mates.length, color: '#ffb35c' });
+        ODY.Juice.drawGoalPanel(ctx, { key: 'helios', icons: ['kid_taeo_idle', '@fire'], main: home + '/' + mates.length, label: '친구를 모닥불로', sub: carryText, frac: home / mates.length, color: '#ffb35c' });
         ctx.restore();
         if (QK) QK.drawHud(ctx, 28, 72);
         pauseButton.draw(ctx); mute.draw(ctx); drawTouchControls(ctx);
@@ -17698,9 +17793,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.restore();
       if (ODY.Juice && state !== 'clear') {
         // 모닥불과 가장 가까운 배고픈 친구를 가장자리에 표시.
-        for (const camp of camps) { const p = worldToScreen(camp.x, camp.y); ODY.Juice.edgeMarker(ctx, p.x, p.y, 'bread', '#ffb35c'); }
         const lost = mates.filter(m => m.state === 'wander').sort((a, b) => Math.hypot(a.x - hero.x, a.y - hero.y) - Math.hypot(b.x - hero.x, b.y - hero.y))[0];
         if (lost) { const p = worldToScreen(lost.x, lost.y); ODY.Juice.edgeMarker(ctx, p.x, p.y, lost.kid ? 'kid_' + lost.kid + '_idle' : null, '#9bd8ff'); }
+        for (const camp of camps) { const p = worldToScreen(camp.x, camp.y); ODY.Juice.edgeMarker(ctx, p.x, p.y, '@fire', '#ffb35c'); }
       }
       drawHUD(ctx); drawIntro(ctx); drawHint(ctx); if (QK) QK.drawBanner(ctx); drawClear(ctx);
       if (state === 'rescue') drawRescue(ctx);
@@ -18903,6 +18998,12 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     function drawKids(ctx) {
       const ids = ODY.Kids.ORDER;
       const xs = [600, 652, 704, 756];
+      // 아이들은 응원하는 가족: 위에 작은 '가족 응원' 팻말.
+      if (state !== 'intro') {
+        ctx.save(); ctx.font = '900 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(255,248,232,0.92)'; UI.rr(ctx, 678 - 46, 404, 92, 22, 11); ctx.fill();
+        ctx.fillStyle = '#c64538'; ctx.fillText('가족 응원 ♥', 678, 420); ctx.restore();
+      }
       ids.forEach((id, i) => {
         const ky = 470 + (i % 2) * 14;
         ODY.Kids.drawKid(ctx, id, xs[i], ky, uiTime, {
@@ -18951,7 +19052,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save();
       if (ODY.Juice) {
         ODY.Juice.bumpAt(ctx, W * 0.5, 40);
-        ODY.Juice.drawGoalPanel(ctx, { key: 'ithaca', main: '명중 ' + passed + '/' + ROUNDS.length, label: '욕심쟁이 구혼자들', frac: 1 - passed / ROUNDS.length, color: '#ff9c5c', drain: true });
+        ODY.Juice.drawGoalPanel(ctx, { key: 'ithaca', main: '명중 ' + passed + '/' + ROUNDS.length, label: '활쏘기 도전', frac: 1 - passed / ROUNDS.length, color: '#ff9c5c', drain: true });
       } else UI.drawProgress(ctx, W * 0.5 - 150, 27, 300, passed / ROUNDS.length);
       ctx.restore();
       if (QK) QK.drawHud(ctx, 26, 72);
@@ -19012,9 +19113,19 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       Art.drawTarget(ctx, TARGET_X, ringY, passed);
       drawBand(ctx); drawGuide(ctx); drawAimDemo(ctx);
       for (let i = 0; i < AXES; i++) Art.drawAxe(ctx, axeX(i), ringY, i < litCount, uiTime);
+      // 화살이 지나갈 길: 고리 구멍 가운데를 잇는 점선(고리 앞에 그려 한 줄로 꿰는 게 보이게).
+      ctx.save(); ctx.fillStyle = 'rgba(255,240,170,0.85)';
+      for (let x = ARCHER_X + 70; x < TARGET_X - 30; x += 14) { ctx.beginPath(); ctx.arc(x, ringY, 2.2, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
       if (cfg().suitor || suitor.rise > 0.01) {
         Art.drawSuitor(ctx, TABLE_X + 4, TABLE_TOP, suitor.rise, uiTime, suitor.phase === 'warn', suitor.bonk);
         Art.drawTable(ctx, TABLE_X, TABLE_TOP);
+        if (suitor.rise > 0.3) {
+          ctx.save(); ctx.font = '900 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+          const ty = TABLE_TOP - 118 * suitor.rise - 92;
+          ctx.fillStyle = 'rgba(40,20,30,0.85)'; UI.rr(ctx, TABLE_X + 4 - 46, ty - 15, 92, 22, 11); ctx.fill();
+          ctx.fillStyle = '#ffd0c4'; ctx.fillText('욕심쟁이 구혼자', TABLE_X + 4, ty + 1); ctx.restore();
+        }
       }
       Art.drawOdysseus(ctx, ARCHER_X, Art.FLOOR, 1, uiTime, {
         cloak: false, aim: (state === 'flight' ? arrow.y : aimY) - Art.FLOOR,
@@ -19399,7 +19510,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       const detail='거인을 '+Math.round(result.lead)+'만큼 따돌렸어요!';announce(rewardText+' '+detail);
       ODY.E.setScene(ODY.UI.ClearScene({title:'어려운 길 성공!',starsGained:result.stars,rewardText,detail},()=>showAdventureSelect('cyclops')));return;
     }
-    const rewardText = saved.firstClear ? '첫 지혜의 별을 찾았어요!' : '지혜의 별은 이미 빛나고 있어요!';
+    const rewardText = saved.firstClear ? '첫 섬을 지났어요!' : '이 섬을 또 지났어요!';
     announce('동굴 탈출 성공! ' + rewardText);
     ODY.E.setScene(ODY.UI.ClearScene(clearWith({ starsGained: result.stars, rewardText }, saved), () => showJourneyMap('cyclops')));
   }
@@ -19431,7 +19542,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 
   function onWindClear(result) {
     const saved = saveStageResult('windVoyage', result.stars, null, result);
-    const rewardText = saved.firstClear ? '두 번째 지혜의 별을 찾았어요!' : '지혜의 별은 이미 빛나고 있어요!';
+    const rewardText = saved.firstClear ? '두 번째 섬을 지났어요!' : '이 섬을 또 지났어요!';
     announce('순풍 항해 성공! ' + rewardText);
     ODY.E.setScene(ODY.UI.ClearScene(clearWith({
       title: '순풍 항해 성공!',
@@ -19488,7 +19599,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   function onCirceClear(result, hard) {
     if (hard) { onHardClear('circe', result, result.tricked ? '장난 돼지에 ' + result.tricked + '번 속았어요.' : '장난 돼지에 한 번도 안 속았어요!'); return; }
     const saved = saveStageResult('circe', result.stars, null, result);
-    const rewardText = saved.firstClear ? '세 번째 지혜의 별을 찾았어요!' : '지혜의 별은 이미 빛나고 있어요!';
+    const rewardText = saved.firstClear ? '세 번째 섬을 지났어요!' : '이 섬을 또 지났어요!';
     announce('친구들을 모두 구했어요! ' + rewardText);
     ODY.E.setScene(ODY.UI.ClearScene(clearWith({
       title: '친구들을 모두 구했어요!',
@@ -19534,7 +19645,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 
   function onUnderworldClear(result) {
     const saved = saveStageResult('underworld', result.stars, null, result);
-    const rewardText = saved.firstClear ? '네 번째 지혜의 별을 찾았어요!' : '지혜의 별은 이미 빛나고 있어요!';
+    const rewardText = saved.firstClear ? '네 번째 섬을 지났어요!' : '이 섬을 또 지났어요!';
     announce('기억의 길을 찾았어요! ' + rewardText);
     ODY.E.setScene(ODY.UI.ClearScene(clearWith({
       title: '기억의 길을 찾았어요!',
@@ -19585,7 +19696,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   function onSirensClear(result, hard) {
     if (hard) { onHardClear('sirens', result, '뾰족 노래를 ' + (result.dodged || 0) + '번 피했어요!'); return; }
     const saved = saveStageResult('sirens', result.stars, null, result);
-    const rewardText = saved.firstClear ? '다섯 번째 지혜의 별을 찾았어요!' : '지혜의 별은 이미 빛나고 있어요!';
+    const rewardText = saved.firstClear ? '다섯 번째 섬을 지났어요!' : '이 섬을 또 지났어요!';
     announce('세이렌 바다를 지났어요! ' + rewardText);
     ODY.E.setScene(ODY.UI.ClearScene(clearWith({
       title: '노래의 바다를 지났어요!',
@@ -19631,7 +19742,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 
   function onScyllaClear(result) {
     const saved = saveStageResult('scylla', result.stars, null, result);
-    const rewardText = saved.firstClear ? '여섯 번째 지혜의 별을 찾았어요!' : '지혜의 별은 이미 빛나고 있어요!';
+    const rewardText = saved.firstClear ? '여섯 번째 섬을 지났어요!' : '이 섬을 또 지났어요!';
     announce('좁은 해협을 지났어요! ' + rewardText);
     ODY.E.setScene(ODY.UI.ClearScene(clearWith({
       title: '좁은 해협을 지났어요!',
@@ -19677,7 +19788,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 
   function onHeliosClear(result) {
     const saved = saveStageResult('helios', result.stars, null, result);
-    const rewardText = saved.firstClear ? '일곱 번째 지혜의 별을 찾았어요!' : '지혜의 별은 이미 빛나고 있어요!';
+    const rewardText = saved.firstClear ? '일곱 번째 섬을 지났어요!' : '이 섬을 또 지났어요!';
     announce('친구들이 모두 모닥불에 모였어요! ' + rewardText);
     ODY.E.setScene(ODY.UI.ClearScene(clearWith({
       title: '모두 모닥불로!',
@@ -19723,7 +19834,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 
   function onIthacaClear(result) {
     const saved = saveStageResult('ithaca', result.stars, null, result);
-    const rewardText = saved.firstClear ? '마지막 여덟 번째 지혜의 별을 찾았어요!' : '지혜의 별은 이미 빛나고 있어요!';
+    const rewardText = saved.firstClear ? '마지막 여덟 번째 섬을 지났어요!' : '이 섬을 또 지났어요!';
     announce('열두 고리를 꿰뚫었어요! ' + rewardText);
     ODY.E.setScene(ODY.UI.ClearScene(clearWith({
       title: '집에 돌아왔어요!',
@@ -19778,7 +19889,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     });
     const mute = ODY.UI.makeMuteBtn();
     setCanvasLabel('히어로 고 끝. 아이들과 가족이 모두 모인 그림.');
-    announce('끝. 여덟 모험을 모두 마쳤어요. 지혜의 별 ' + progress.wisdom + '개. 엔터로 지도로 가요.');
+    announce('끝. 여덟 모험을 모두 마쳤어요. 지난 섬 ' + progress.wisdom + '개. 엔터로 지도로 가요.');
     ODY.E.setScene({
       enter() { ODY.Snd.startBgm('rewardHelios', { intensity: 0.34, fade: 0.8 }); },
       exit() { ODY.Snd.stopBgm(); },
@@ -20022,10 +20133,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       { label: '다시 활쏘기', color: '#ffd86a', run: startIthaca },
       { label: '처음으로', color: '#ffad61', run: showTitle }
     ];
-    const centers = [245, 480, 715];
+    // 첫 버튼(다음 장으로)만 크게, 나머지는 작게.
+    const centers = [300, 545, 715];
     const buttons = actions.map((action, i) => new ODY.UI.Button({
-      x: centers[i], y: 470, w: 210, h: 60,
-      label: action.label, size: 22, color: action.color,
+      x: centers[i], y: i ? 476 : 468, w: i ? 150 : 270, h: i ? 50 : 70,
+      label: action.label, size: i ? 18 : 27, color: action.color,
       onTap() {
         if (done) return;
         done = true;
@@ -20155,14 +20267,14 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         });
         const shipNode = mapNodes[stageIndex] || mapNodes[0];
         // 섬 그림과 겹치지 않게 섬 오른쪽 위에 띄운다.
-        ODY.UI.drawShip(ctx, shipNode.x + 46 + Math.sin(time * 0.7) * 4,
-          shipNode.y - 86 + Math.sin(time * 1.6) * 3, 0.3, time);
+        ODY.UI.drawShip(ctx, shipNode.x - 48 + Math.sin(time * 0.7) * 4,
+          shipNode.y - 62 + Math.sin(time * 1.6) * 3, 0.28, time);
 
         const pop = ODY.Feel.ease.outBack(ODY.Feel.clamp01(time / 0.5));
         ctx.save(); ctx.translate(W * 0.5, 92); ctx.scale(pop, pop);
         ODY.UI.panel(ctx, -300, -66, 600, 132, 25, '#fff8e8');
         ctx.textAlign = 'center'; ctx.fillStyle = '#a45850'; ctx.font = '900 19px "Malgun Gothic", sans-serif';
-        ctx.fillText('지혜의 별 ' + mapProgress.wisdom + '개!', 0, -25);
+        ctx.fillText('지난 섬 ' + mapProgress.wisdom + '/8', 0, -25);
         ctx.fillStyle = '#342442'; ctx.font = '900 30px "Malgun Gothic", sans-serif';
         ctx.fillText(route ? route.nextTitle : '별길을 다시 살펴봐요!', 0, 15);
         ctx.font = '700 18px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
