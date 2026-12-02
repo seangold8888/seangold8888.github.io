@@ -17,7 +17,6 @@ async function fits(page, label) {
     const out = { sw: se.scrollWidth, sh: se.scrollHeight, iw: innerWidth, ih: innerHeight, off: [] };
     document.querySelectorAll("button, a, .pc, .opp, .kid-card, .mascots img").forEach(el => {
       if (el.closest("[hidden]") || el.closest(".fly") || el.closest(".title-fan")) return;
-    const sc = el.closest(".hand"); if (sc && sc.scrollWidth > sc.clientWidth + 1) { const eb = el.getBoundingClientRect(); if (eb.top < -1 || eb.bottom > innerHeight + 1) out.off.push("hand-strip " + (el.dataset.id || "") + " " + [eb.top, eb.bottom].map(Math.round).join(",")); return; } // 옆으로 미는 손패 띠: 띠 상자가 가로를 잘라 주므로 세로만 본다
       const b = el.getBoundingClientRect();
       if (!b.width || !b.height) return;
       // 반짝이며 들린 카드(-15%)까지 화면 안이어야 한다
@@ -31,9 +30,6 @@ async function fits(page, label) {
 
 // 겹쳐 있는 손패에서 그 카드가 실제로 보이는 곳을 찾아 손가락으로 누른다
 async function tapCard(page, id) {
-  // 휴대폰 손패 띠: 밀어서 카드가 보이게 한 뒤 누른다
-  await page.evaluate(id => { const e = document.querySelector(`#hand .pc[data-id="${id}"]`); const h = document.querySelector("#hand"); if (e && h.scrollWidth > h.clientWidth + 1) h.scrollLeft = Math.max(0, parseFloat(e.style.left) - (h.clientWidth - e.offsetWidth) / 2); }, id);
-  await page.waitForTimeout(120);
   const pt = await page.evaluate(id => {
     const e = document.querySelector(`#hand .pc[data-id="${id}"]`);
     if (!e) return null;

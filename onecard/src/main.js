@@ -185,21 +185,26 @@ function layout(nArg) {
   // 큰 화면(태블릿)은 카드를 더 크게(최대 손패 176px·탁자 214px) — 빈 여백을 줄인다
   const HW_MAX = 176, TW_MAX = 214;
   // 세로 휴대폰: 가운데 빈 곳까지 손패 칸으로(탁자는 폭이 정하는 크기만 남김) → 카드가 크고 위로 올라온다
-  // 휴대폰(세로·가로): 손패는 한 줄 '띠' — 카드는 안 숨고(왼쪽 위 숫자 + 45% 이상 보임), 낼 카드는 통째로 보이게 띄워 두고,
-  // 넘치면 옆으로 밀어서(스크롤) 본다. 태블릿은 예전처럼 여러 줄.
+  // 휴대폰(세로·가로): 모든 카드가 화면 안에(밀기 없음). 카드 수가 늘면 카드를 줄이고, 세로는 5장부터 두 줄(줄끼리 안 겹침).
+  // 낼 카드는 들리고 옆 카드와 한 장만큼 띄워 통째로 보이게, 나머지는 왼쪽 위 숫자·모양(34%)이 보이게 겹친다.
   const strip = portrait || short;
-  const PMAX = Math.min(HW_MAX, usableW * 0.46);
-  const handH = portrait ? PMAX * 1.4 * 1.3
+  const twByW = (usableW - 40) / 2.3;
+  const handH = portrait ? Math.min(avail * 0.56, Math.max(avail * 0.36, avail - 8 - 96 - twByW * 1.48))
     : Math.min(avail * (short ? 0.555 : 0.52), HW_MAX * 1.4 * 1.74);
   const n = Math.max(1, nArg != null ? nArg : (G ? G.st.hands[0].length : 7));
-  const ROWF = 0.48;
+  let ROWF = 0.48;
   let best = null;
   if (strip) {
-    const byH = handH / (1.4 * 1.26);
-    best = { rows: 1, hw: portrait ? Math.min(byH, Math.max(132, Math.min(PMAX, usableW / (1.6 + 0.45 * (n - 1))))) : Math.min(HW_MAX, byH) };
+    const rows = portrait && n >= 5 ? 2 : 1, per = Math.ceil(n / rows);
+    ROWF = 1.17; // 아래 줄이 위 줄을 안 가림(들린 카드 15%까지 여유)
+    const A = Math.min(per - 1, rows === 2 ? 2 : 3); // 한 줄에 낼 카드 2~3장까지는 통째로 보이게 자리를 잡아 둔다
+    const byW = usableW / (1 + A * 1.03 + (per - 1 - A) * 0.34);
+    const byH = handH / (1.4 * (1.26 + ROWF * (rows - 1)));
+    best = { rows, hw: Math.max(46, Math.min(HW_MAX, byW, byH)) };
   } else for (let rows = 1; rows <= 3; rows++) {
     const per = Math.ceil(n / rows);
-    const byW = usableW / (1 + 0.55 * (per - 1));
+    const A = Math.min(per - 1, 3); // 낼 카드 3장까지는 통째로 보이게 넓게 펼칠 자리
+    const byW = usableW / (1 + A * 1.03 + (per - 1 - A) * 0.42);
     const byH = handH / (1.4 * (1.26 + ROWF * (rows - 1))); // 아래 6% 여유: 카드가 화면 끝에 안 닿게
     const hw = Math.min(HW_MAX, byW, byH);
     if (!best || hw > best.hw * 1.08) best = { rows, hw };
@@ -432,7 +437,8 @@ function renderTable() {
     }
   }
   // 7로 모양이 바뀐 뒤 2초: 모양 동그라미가 콩콩 + 새 모양 친구가 크게
-  if (showSuit && G.suitFxUntil && Date.now() < G.suitFxUntil) badge.classList.add("changed");
+  if (showSuit && G.morphUntil && Date.now() < G.morphUntil) badge.classList.add("morph");
+  else if (showSuit && G.suitFxUntil && Date.now() < G.suitFxUntil) badge.classList.add("changed");
 }
 
 function setStatus(t) { $("#status").textContent = t; }
@@ -443,31 +449,27 @@ function handPositions(n, full) {
   const hw = L.hw, hch = hw * 1.4, rows = L.rows;
   const rf = L.rowf || 0.48;
   const need = hch * (1.26 + rf * (rows - 1));
-  const y0 = Math.max(0, L.handH - need) * (L.portrait ? 0.3 : 0.6) + hch * 0.2; // 세로는 위쪽으로
-  if (L.strip) {
-    // 한 줄 띠: 낼 카드(full) 다음 카드는 그 카드 너비만큼 띄워서 낼 카드가 통째로 보이게, 나머지는 겹쳐도 45%는 보이게
-    const GAP = 6, MIN = hw * 0.45;
-    const fullBefore = Array.from({ length: Math.max(0, n - 1) }, (_, i) => !!full[i]);
-    const nf = fullBefore.filter(Boolean).length, np = n - 1 - nf;
-    let s = np > 0 ? (W - hw - nf * (hw + GAP)) / np : 0;
-    s = Math.max(MIN, Math.min(hw * 1.06, s));
-    const out = [];
-    let x = 0;
-    for (let i = 0; i < n; i++) { out.push({ x, y: y0 }); x += fullBefore[i] ? hw + GAP : s; }
-    const total = n ? out[n - 1].x + hw : 0;
-    const x0 = total < W ? (W - total) / 2 : 4;
-    out.forEach(p => { p.x += x0; });
-    L.stripTotal = total + (total < W ? 0 : 8);
-    return out;
-  }
+  const y0 = Math.max(0, L.handH - need) * (L.portrait ? 0.45 : 0.6) + hch * 0.2;
+  // 줄마다: 낼 카드(full) 다음 카드는 한 장만큼 띄워 낼 카드가 통째로 보이게, 나머지는 겹쳐도 왼쪽 위 숫자·모양은 보이게.
+  // 모자라면 낼 카드 사이도 줄이되(그래도 맨 위에 들려 있음) 줄은 언제나 화면 폭 안에.
+  const GAP = Math.max(4, hw * 0.03), MIN = hw * (L.strip ? 0.34 : 0.42);
   const per = Math.ceil(n / rows);
   const out = [];
   for (let row = 0, k = 0; row < rows; row++) {
     const cnt = Math.min(per, n - k);
-    const step = cnt > 1 ? Math.min(hw * 1.06, (W - hw) / (cnt - 1)) : 0;
-    const total = hw + step * (cnt - 1);
-    const x0 = (W - total) / 2;
-    for (let i = 0; i < cnt; i++, k++) out.push({ x: x0 + i * step, y: y0 + row * hch * rf });
+    const fb = Array.from({ length: Math.max(0, cnt - 1) }, (_, i) => !!full[k + i]);
+    const nf = fb.filter(Boolean).length, np = cnt - 1 - nf;
+    const room = W - hw;
+    let fStep = hw + GAP, s = np > 0 ? (room - nf * fStep) / np : 0;
+    if (np > 0 && s < MIN) { s = MIN; fStep = nf ? Math.max(MIN, (room - np * MIN) / nf) : fStep; }
+    if (np === 0 && nf > 0) fStep = Math.min(fStep, room / nf);
+    s = Math.min(hw * 1.06, s);
+    const xs = [];
+    let x = 0;
+    for (let i = 0; i < cnt; i++) { xs.push(x); x += fb[i] ? fStep : s; }
+    const total = cnt ? xs[cnt - 1] + hw : 0;
+    const x0 = Math.max(0, (W - total) / 2);
+    for (let i = 0; i < cnt; i++, k++) out.push({ x: x0 + xs[i], y: y0 + row * hch * rf });
   }
   return out;
 }
@@ -501,7 +503,7 @@ function renderHand() {
     // 내 차례엔 낼 수 있는 카드만 들려서 반짝, 나머지는 살짝 어둡게(한 가지 신호). 뽑은 카드는 초록 반짝.
     const can = legal.has(c.id);
     // 두 줄 손패일 때만 낼 카드를 맨 앞으로(한 줄이면 들린 것만으로 숫자가 보이고, 옆 카드 숫자를 가리지 않게)
-    e.style.zIndex = ((can || st.drawn === c.id) && L.rows > 1 ? 100 : 0) + i + 1;
+    e.style.zIndex = ((can || st.drawn === c.id) ? 100 : 0) + i + 1; // 낼 카드는 언제나 맨 위
     e.classList.toggle("can", can && st.drawn !== c.id);
     e.classList.toggle("drawn", st.drawn === c.id);
     e.classList.toggle("dim", mine && !can);
@@ -521,7 +523,7 @@ function bindCardTap(e, id) {
   let down = null;
   e.addEventListener("pointerdown", ev => {
     down = { x: ev.clientX, y: ev.clientY, sl: $("#hand").scrollLeft };
-    if (!L.strip || ev.pointerType === "mouse") ev.preventDefault();
+    ev.preventDefault();
   });
   e.addEventListener("pointerup", ev => {
     if (!down) return;
@@ -668,7 +670,7 @@ async function kidPlay(id, suit) {
   landFx(card, true, prevSuit);
   // 7이면 곧 화면 가득 친구가 나오니 떠오르는 글자(+1⭐·연속)는 빼고 알약만 콩
   const big = card.r === 7 && !ev.win;
-  gain(P.STAR.play + (G.streak >= 3 ? 1 : 0), big);
+  gain(P.STAR.play + (G.streak >= 3 ? 1 : 0), big, G.streak >= 3 ? "연속 카드" : "맞는 카드");
   if (G.streak >= 2) { if (big) sfx.streak(G.streak); else streakFx(G.streak); }
   if (FACE[card.id]) facePop(card);
   kidPlayReaction(card);
@@ -786,21 +788,25 @@ function mascotPop(s, n, ms = 1100) {   // 모양 친구가 잠깐 튀어나와 
 }
 // 7을 내면: 고른 모양 친구가 화면 가로 가득 "짠!" (빛줄기 + 큰 모양 + 이름)
 async function announceSuit(s, msg, label) {
+  // 더미·위 줄을 가리는 큰 띠 대신: '지금 모양' 동그라미가 커지며 새 모양으로 휙 바뀌고(0.8초),
+  // 옆에 새 모양 친구 + 짧은 말이 붙는다. 그 뒤 2초 동안 동그라미가 콩콩.
   sfx.suit();
-  const f = document.createElement("div");
-  f.className = `suit-burst s-${s}`;
-  f.setAttribute("aria-hidden", "true");
-  const img = Object.assign(document.createElement("img"), { src: poseSrc(s, 3), alt: "" });
-  const sym = Object.assign(document.createElement("b"), { textContent: R.SUIT_SYM[s] });
-  const txt = Object.assign(document.createElement("span"), { textContent: label || msg || `${R.SUIT_NAME[s]}!` });
-  f.append(Object.assign(document.createElement("i"), { className: "rays" }), sym, img, txt);
-  $("#game").appendChild(f);
-  setTimeout(() => f.remove(), 1100 / SPEED);
-  // 띠가 사라진 뒤에도 2초 동안 모양 동그라미가 콩콩 + 새 모양 친구
-  G.suitFxUntil = Date.now() + (2000 + 1100) / SPEED;
-  later(3150, () => { if (G) render(); });
+  G.morphUntil = Date.now() + 800 / SPEED;
+  G.suitFxUntil = Date.now() + 2800 / SPEED;
   render();
-  await wait(1000);
+  const br = $("#suitBadge").getBoundingClientRect();
+  const say = document.createElement("div");
+  say.className = `suit-say s-${s}`;
+  say.setAttribute("aria-hidden", "true");
+  say.innerHTML = `<img src="${poseSrc(s, 3)}" alt=""><b>${label || msg || R.SUIT_NAME[s] + "!"}</b>`;
+  // 동그라미 바로 아래 가운데(더미를 안 가리게), 화면 안으로
+  say.style.top = (br.bottom + 10) + "px";
+  say.style.left = Math.max(130, Math.min(innerWidth - 130, br.left + br.width / 2)) + "px";
+  $("#fly").appendChild(say);
+  setTimeout(() => say.remove(), 1500 / SPEED);
+  later(820, () => { if (G) render(); });
+  later(2850, () => { if (G) render(); });
+  await wait(800);
 }
 // 같은 모양을 이어 내면 그 모양 친구가 더미 뒤에서 깡총
 function mascotPeek(s, mine) {
@@ -817,7 +823,8 @@ function mascotPeek(s, mine) {
 }
 
 // ---------- 원카드! ----------
-const ONE_BTN = `<span class="mega" aria-hidden="true">📣</span><b>원카드!</b>`;
+// 글 못 읽는 아이도 알게: 내 버튼 = 내 얼굴 + 확성기 '원카드!', 잡기 버튼 = 상대 얼굴 + 잡는 손 '잡아!'
+const oneBtnHTML = (img, icon, word) => `<span class="ob-face" aria-hidden="true"><img src="${img}" alt=""><i>${icon}</i></span><b>${word}</b>`;
 function openOneCard() {
   const st = G.st, p = st.pending.player;
   G.phase = "one";
@@ -829,13 +836,13 @@ function openOneCard() {
   bar.style.animation = "none"; void bar.offsetWidth;
   if (p === 0) {
     $("#oneCap").innerHTML = `<img src="${G.K.img}" alt="">카드가 1장! 빨리 눌러요!`;
-    $("#oneBtn").innerHTML = ONE_BTN;
+    $("#oneBtn").innerHTML = oneBtnHTML(G.K.img, "📣", "원카드!");
     const t = R.aiCatchDelay(G.level);
     bar.style.animation = `oneBar ${t / SPEED}ms linear forwards`;
     G.oneTimer = later(t, () => resolveOne(1));
   } else {
     $("#oneCap").innerHTML = `<img src="${OPP[p].img}" alt="">${OPP[p].name} 카드가 1장! 먼저 눌러서 잡아요!`;
-    $("#oneBtn").innerHTML = ONE_BTN;
+    $("#oneBtn").innerHTML = oneBtnHTML(OPP[p].img, "✊", "잡아!");
     bar.style.animation = "";
     // 아이가 볼 수 있게 큰 버튼은 적어도 2.5초 떠 있다(컴퓨터가 외치는 건 그 뒤)
     // (점검용 빠르기 ?speed 와 상관없이 실제 2.5초 — later()가 SPEED로 나누므로 곱해 둔다)
@@ -859,7 +866,7 @@ async function resolveOne(caller) {
     sfx.oneCard();
     burst("📣 원카드! 🎉", "good");
     confettiPop(); shakeScreen();
-    gain(P.STAR.oneSafe);
+    gain(P.STAR.oneSafe, false, "원카드 성공");
     for (let q = 1; q <= G.n; q++) react(q, pick(["😮", "😲", "😳"]), null, "shock");
     daily("one");
     await wait(1100);
@@ -871,7 +878,6 @@ async function resolveOne(caller) {
   } else if (r.player === 0) {
     react(caller, "😆", "원카드! 내가 먼저!", "happy");
     sfx.oops();
-    toast(`${OPP[caller].name}가 먼저! 1장 받기!`);
     mascotPop(G.st.suit, 6);
     if (r.card) {
       G.hide = r.card.id;
@@ -887,9 +893,10 @@ async function resolveOne(caller) {
   } else {
     sfx.caught();
     burst("📣 잡았다! 🙌", "catch");
-    react(r.player, "😱", "앗! 잡혔다!", "shock");
-    gain(P.STAR.caught);
+    react(r.player, "😱", "으악!", "shock");
+    gain(P.STAR.caught, false, "잡았다");
     if (r.card) await penaltyFly(oppRect(r.player), $(`.opp[data-p="${r.player}"]`));
+    react(r.player, "😵", "으악! 1장…", "sad"); // 카드를 받는 순간 한 번 더
     render();
     await wait(900);
   }
@@ -921,18 +928,32 @@ function floatText(cls, text, x, y, ms = 1000) {
   $("#fly").appendChild(f);
   setTimeout(() => f.remove(), ms / SPEED);
 }
-function gain(n, quiet) {
+function gain(n, quiet, why) {
   if (!G || !n) return;
   G.earn += n;
   S.stars[G.kid] += n;
   Save.save(S);
   starPill(true);
+  if (why) starWhy(`${why} +${n}`);
   if (quiet) return;
   sfx.star();
   const c = centerOf(pileRect());
   floatText("star-float", `+${n}⭐`, c.x, c.y - pileRect().height * 0.35);
   // 별이 위 '모은 별' 알약으로 날아 들어간다(첫 카드부터 바로 보이는 보상)
   for (let k = 0; k < Math.min(n, 3); k++) later(150 + k * 120, () => flyStar($("#pile"), $("#starPill"), $("#fly"), 600));
+}
+// 별을 받은 까닭을 별 알약 아래 작은 칩으로(맞는 카드 +1, 원카드 성공 +2 …)
+let whyT = 0;
+function starWhy(text) {
+  const pill = $("#starPill"), b = pill.getBoundingClientRect();
+  let c = $("#starWhy");
+  if (!c) { c = document.createElement("div"); c.id = "starWhy"; c.className = "star-why"; $("#fly").appendChild(c); }
+  c.textContent = text;
+  c.style.top = (b.bottom + 6) + "px";
+  c.style.right = Math.max(6, innerWidth - b.right) + "px";
+  c.classList.remove("show"); void c.offsetWidth; c.classList.add("show");
+  clearTimeout(whyT);
+  whyT = setTimeout(() => c.classList.remove("show"), 1500 / SPEED);
 }
 // 위 별 알약: 모은 별 전체 + 이번 판 +N (첫 화면 숫자와 같은 숫자)
 function starPill(bump) {
@@ -952,7 +973,7 @@ function daily(type, quiet) {
   Save.save(S);
   if (r.done) {
     G.dailyDone = true;
-    gain(P.STAR.daily, true);
+    gain(P.STAR.daily, true, "오늘의 도전");
     if (!quiet) later(500, () => { sfx.unlock(); burst("도전 성공! 🎯", "good"); });
   } else if (!quiet) goalChip(`${r.ch.icon} 오늘의 도전 ${r.n}/${r.goal}`);
 }
@@ -1115,6 +1136,15 @@ function finish() {
     $$("#result .rm").forEach((m, i) => { m.src = poseSrc(m.dataset.suit, won ? 2 : 5); m.style.setProperty("--d", (i * 0.12) + "s"); });
     const tears = $("#resultTears");
     tears.innerHTML = won ? "" : [11, 17, 27, 33, 67, 73, 83, 89].map((x, i) => `<i style="left:${x}%;--d:${(i * 0.37) % 1.4}s">💧</i>`).join("");
+    // 지면 두 걸음: 잠깐 엉엉 → 친구들이 주먹 불끈 "다시!" (덜 벌받는 느낌), 이긴 아빠·엄마는 장난스럽게 씰룩
+    $("#result").classList.remove("cheer");
+    if (!won) later(1500, () => {
+      if (g !== gen) return;
+      $$("#result .rm").forEach(m => { m.src = poseSrc(m.dataset.suit, 3); });
+      tears.innerHTML = [20, 45, 70].map((x, i) => `<b class="cheer-say" style="left:${x}%;--d:${i * 0.15}s">다시!</b>`).join("");
+      $("#result").classList.add("cheer");
+      sfx.pop();
+    });
     showGain(g);
     const conf = $("#confetti");
     conf.innerHTML = "";
