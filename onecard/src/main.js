@@ -20,7 +20,17 @@ const KIDS = {
 };
 const OPP = [null, { name: "아빠", img: "art/appa.webp" }, { name: "엄마", img: "art/eomma.webp" }];
 // 스티커 = 게임 속 그림(모양 친구 포즈·카드배틀 얼굴)을 동그란 배지로 — 시스템 이모지 대신
-const STICKERS = ["heart-2", "gem-2", "bolt-2", "clover-2", "jt/cinderella", "jt/sunwukong", "jt/sejong", "jt/zeus", "heart-4", "gem-4", "bolt-4", "clover-4"];
+// 앨범 순서: 모양 친구 8장 먼저 → 카드배틀 얼굴 16장(이길 때마다 새 스티커, 24승까지 겹치지 않음)
+const ST_MASCOT = ["heart-2", "gem-2", "bolt-2", "clover-2", "heart-4", "gem-4", "bolt-4", "clover-4"];
+const ST_FACE = ["cinderella", "sunwukong", "sejong", "zeus", "mermaid", "guanyu", "yisunshin", "athena", "pinocchio", "nezha", "jangyeongsil", "apollo", "genie", "honggildong", "yugwansun", "heracles"].map(x => "jt/" + x);
+const STICKERS = [...ST_MASCOT, ...ST_FACE];
+// 앨범 띠: 가진 스티커를 묶음별로(친구 | 얼굴), 이번에 새로 받은 건 NEW + 반짝
+function albumHTML(n, newIdx) {
+  const own = Math.min(n, STICKERS.length);
+  const part = (from, to) => { let s = ""; for (let i = from; i < Math.min(own, to); i++) s += i === newIdx ? `<span class="stk-new">${stickerHTML(i, "stk new-st")}<b>NEW</b></span>` : stickerHTML(i); return s; };
+  const a = part(0, ST_MASCOT.length), b = part(ST_MASCOT.length, STICKERS.length);
+  return `<span class="album">${a ? `<span class="al-set">${a}</span>` : ""}${b ? `<span class="al-set face">${b}</span>` : ""}</span>`;
+}
 const stickerHTML = (i, cls = "stk") => {
   const id = STICKERS[i % STICKERS.length];
   return `<i class="${cls}${id.startsWith("jt/") ? " face" : ""}" style="background-image:url('art/${id}.webp')"></i>`;
@@ -175,25 +185,29 @@ function layout(nArg) {
   // 큰 화면(태블릿)은 카드를 더 크게(최대 손패 176px·탁자 214px) — 빈 여백을 줄인다
   const HW_MAX = 176, TW_MAX = 214;
   // 세로 휴대폰: 가운데 빈 곳까지 손패 칸으로(탁자는 폭이 정하는 크기만 남김) → 카드가 크고 위로 올라온다
-  const twByW = (usableW - 40) / 2.3;
-  const handH = portrait ? Math.max(avail * 0.38, Math.min(avail * 0.52, avail - 8 - 96 - twByW * 1.48))
-    : Math.min(avail * (short ? 0.555 : 0.52), HW_MAX * 1.4 * 1.68);
+  // 휴대폰(세로·가로): 손패는 한 줄 '띠' — 카드는 안 숨고(왼쪽 위 숫자 + 45% 이상 보임), 낼 카드는 통째로 보이게 띄워 두고,
+  // 넘치면 옆으로 밀어서(스크롤) 본다. 태블릿은 예전처럼 여러 줄.
+  const strip = portrait || short;
+  const PMAX = Math.min(HW_MAX, usableW * 0.46);
+  const handH = portrait ? PMAX * 1.4 * 1.3
+    : Math.min(avail * (short ? 0.555 : 0.52), HW_MAX * 1.4 * 1.74);
   const n = Math.max(1, nArg != null ? nArg : (G ? G.st.hands[0].length : 7));
-  // 줄 겹침: 세로는 위 줄의 이름표까지 보이게 86% 내려서 둔다(가로는 예전처럼 48%)
-  const ROWF = portrait ? 0.86 : 0.48;
+  const ROWF = 0.48;
   let best = null;
-  if (portrait) {
-    const rows = n >= 5 ? 2 : 1, per = Math.ceil(n / rows); // 5장부터 두 줄 부채(덜 겹치고 칸을 꽉 채움)
-    best = { rows, hw: Math.min(HW_MAX, usableW / (1 + 0.3 * (per - 1)), handH / (1.4 * (1.2 + ROWF * (rows - 1)))) };
+  if (strip) {
+    const byH = handH / (1.4 * 1.26);
+    best = { rows: 1, hw: portrait ? Math.min(byH, Math.max(132, Math.min(PMAX, usableW / (1.6 + 0.45 * (n - 1))))) : Math.min(HW_MAX, byH) };
   } else for (let rows = 1; rows <= 3; rows++) {
     const per = Math.ceil(n / rows);
     const byW = usableW / (1 + 0.55 * (per - 1));
-    const byH = handH / (1.4 * (1.2 + ROWF * (rows - 1)));
+    const byH = handH / (1.4 * (1.26 + ROWF * (rows - 1))); // 아래 6% 여유: 카드가 화면 끝에 안 닿게
     const hw = Math.min(HW_MAX, byW, byH);
     if (!best || hw > best.hw * 1.08) best = { rows, hw };
   }
   const { rows, hw } = best;
   L.rowf = ROWF;
+  L.strip = strip;
+  document.body.classList.toggle("striphand", strip);
   const tableH = avail - handH - 8;
   const infoH = portrait ? 96 : 0;
   const tw = Math.max(44, Math.min(TW_MAX, (tableH - infoH) / (short ? 1.43 : 1.48), portrait ? (usableW - 40) / 2.3 : (usableW - 60) / 3.5));
@@ -208,6 +222,12 @@ function layout(nArg) {
   document.body.classList.toggle("tinyhand", hw < 76); // 손패 카드가 작으면 이름표는 숨기고 보석·숫자만
 }
 addEventListener("resize", () => { layout(L.lastN); if (G) render(); });
+// 손패 띠: 밀면 화살표·손가락 위치를 다시
+$("#hand").addEventListener("scroll", () => { updateHandArrows(); placePointerSoon(); }, { passive: true });
+for (const [sel, dir] of [["#handL", -1], ["#handR", 1]]) {
+  const b = $(sel);
+  if (b) onTap(b, () => { const h = $("#hand"); sfx.tap(); try { h.scrollBy({ left: dir * h.clientWidth * 0.7, behavior: "smooth" }); } catch (e) { h.scrollLeft += dir * h.clientWidth * 0.7; } });
+}
 
 // ---------- 게임 상태 ----------
 let G = null;
@@ -286,6 +306,7 @@ function startMyTurn() {
   if (!G.hint) G.hintTimer = later(6000, () => { if (G.phase === "play" && G.st.turn === 0) { G.hint = true; G.pointOK = true; render(); } });
   sfx.turn();
   render();
+  later(330 * SPEED, scrollToHint); // 카드가 자리 잡은 뒤(CSS 0.25초 미끄러짐, 실제 시간) 밀기
 }
 
 // ---------- 손가락 안내 👇 ----------
@@ -376,6 +397,13 @@ function renderTable() {
       const h = [...st.pile[i].id].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7);
       c.style.transform = i === upto - 1 ? `rotate(${(h % 7) - 3}deg)` : `rotate(${(h % 21) - 10}deg) translate(${(h % 9) - 4}px, ${(h % 5) - 2}px)`;
       pile.appendChild(c);
+      // 맨 위가 7이면 카드 위에 '고른 모양' 큰 도장(♠7이어도 지금은 ♣ — 헷갈리지 않게)
+      if (i === upto - 1 && st.pile[i].r === 7 && upto === st.pile.length) {
+        const w = document.createElement("div");
+        w.className = `wild-pick s-${st.suit}`;
+        w.textContent = R.SUIT_SYM[st.suit];
+        c.appendChild(w);
+      }
     }
   }
   const showSuit = G.pileShown ? st.suit : null;
@@ -409,13 +437,29 @@ function renderTable() {
 
 function setStatus(t) { $("#status").textContent = t; }
 
-function handPositions(n) {
+function handPositions(n, full) {
   const wrap = $("#hand");
   const W = wrap.clientWidth || L.usableW;
   const hw = L.hw, hch = hw * 1.4, rows = L.rows;
   const rf = L.rowf || 0.48;
-  const need = hch * (1.2 + rf * (rows - 1));
+  const need = hch * (1.26 + rf * (rows - 1));
   const y0 = Math.max(0, L.handH - need) * (L.portrait ? 0.3 : 0.6) + hch * 0.2; // 세로는 위쪽으로
+  if (L.strip) {
+    // 한 줄 띠: 낼 카드(full) 다음 카드는 그 카드 너비만큼 띄워서 낼 카드가 통째로 보이게, 나머지는 겹쳐도 45%는 보이게
+    const GAP = 6, MIN = hw * 0.45;
+    const fullBefore = Array.from({ length: Math.max(0, n - 1) }, (_, i) => !!full[i]);
+    const nf = fullBefore.filter(Boolean).length, np = n - 1 - nf;
+    let s = np > 0 ? (W - hw - nf * (hw + GAP)) / np : 0;
+    s = Math.max(MIN, Math.min(hw * 1.06, s));
+    const out = [];
+    let x = 0;
+    for (let i = 0; i < n; i++) { out.push({ x, y: y0 }); x += fullBefore[i] ? hw + GAP : s; }
+    const total = n ? out[n - 1].x + hw : 0;
+    const x0 = total < W ? (W - total) / 2 : 4;
+    out.forEach(p => { p.x += x0; });
+    L.stripTotal = total + (total < W ? 0 : 8);
+    return out;
+  }
   const per = Math.ceil(n / rows);
   const out = [];
   for (let row = 0, k = 0; row < rows; row++) {
@@ -437,7 +481,7 @@ function renderHand() {
   if (L.lastN !== want) { L.lastN = want; layout(want); }
   const mine = !G.dealt && st.turn === 0 && st.winner < 0 && G.phase === "play";
   const legal = new Set(mine ? R.legalCards(st, 0).map(c => c.id) : []);
-  const pos = handPositions(cards.length);
+  const pos = handPositions(cards.length, cards.map(c => legal.has(c.id) || st.drawn === c.id));
   const keep = new Set(cards.map(c => c.id));
   for (const [id, e] of handEls) if (!keep.has(id)) { e.remove(); handEls.delete(id); }
   const wrap = $("#hand");
@@ -445,7 +489,7 @@ function renderHand() {
     let e = handEls.get(c.id);
     if (!e) {
       e = cardEl(c);
-      e.addEventListener("pointerdown", ev => { ev.preventDefault(); onCardTap(c.id, e); });
+      bindCardTap(e, c.id);
       handEls.set(c.id, e);
       e.style.left = pos[i].x + "px";
       e.style.top = pos[i].y + "px";
@@ -467,6 +511,47 @@ function renderHand() {
   const one = !G.dealt && st.winner < 0 && st.hands[0].length === 1;
   $("#meTag").textContent = one ? "📣 1장 남았어요!" : "";
   $("#handWrap").classList.toggle("one", one);
+  updateHandArrows();
+  clearTimeout(arrowT); arrowT = setTimeout(updateHandArrows, 330); // 카드가 자리로 미끄러진 뒤(0.25초) 다시
+}
+let arrowT = 0;
+
+// 카드 누르기: 손가락을 뗄 때(조금 밀었으면 스크롤로 보고 무시) — 휴대폰 손패 띠를 옆으로 밀 수 있게
+function bindCardTap(e, id) {
+  let down = null;
+  e.addEventListener("pointerdown", ev => {
+    down = { x: ev.clientX, y: ev.clientY, sl: $("#hand").scrollLeft };
+    if (!L.strip || ev.pointerType === "mouse") ev.preventDefault();
+  });
+  e.addEventListener("pointerup", ev => {
+    if (!down) return;
+    const moved = Math.abs(ev.clientX - down.x) + Math.abs(ev.clientY - down.y) + Math.abs($("#hand").scrollLeft - down.sl);
+    down = null;
+    if (moved < 14) onCardTap(id, e);
+  });
+  e.addEventListener("pointercancel", () => { down = null; });
+}
+// 손패 띠가 넘치면 양옆 화살표(밀 수 있다는 표시)
+function updateHandArrows() {
+  const h = $("#hand"), l = $("#handL"), r = $("#handR");
+  if (!l) return;
+  const over = L.strip && h.scrollWidth > h.clientWidth + 4;
+  l.hidden = !over || h.scrollLeft < 6;
+  r.hidden = !over || h.scrollLeft > h.scrollWidth - h.clientWidth - 6;
+}
+// 내 차례가 되면 손가락이 가리킬 카드(없으면 첫 낼 카드)가 보이게 띠를 밀어 둔다
+function scrollToHint() {
+  if (!G || !L.strip) return;
+  const h = $("#hand");
+  if (h.scrollWidth <= h.clientWidth + 4) return;
+  const id = hintCardId(G.st);
+  const e = id && handEls.get(id);
+  if (!e) return;
+  const x = parseFloat(e.style.left) || 0;
+  const want = Math.max(0, Math.min(x - (h.clientWidth - L.hw) / 2, h.scrollWidth - h.clientWidth));
+  try { h.scrollTo({ left: want, behavior: SPEED > 1 ? "auto" : "smooth" }); } catch (err) { h.scrollLeft = want; }
+  requestAnimationFrame(updateHandArrows);
+  later(500, () => { updateHandArrows(); placePointerSoon(); });
 }
 
 function oppRect(p) {
@@ -512,7 +597,7 @@ async function penaltyFly(to, shakeEl) {
   if (shakeEl) { shakeEl.classList.remove("thud"); void shakeEl.offsetWidth; shakeEl.classList.add("thud"); }
   const c = centerOf(dst);
   // 위쪽(상대 얼굴)이면 아래로, 손패면 위로 띄운다 — 화면 밖으로 안 나가게
-  floatText("pen-float", "+1장", c.x, c.y < innerHeight * 0.3 ? c.y + w * 0.75 : c.y - w * 0.6, 900);
+  floatText("pen-float", "+1장", c.x, c.y < innerHeight * 0.3 ? c.y + w * 0.8 : c.y - w * 0.7 - 34, 900); // 카드 숫자를 안 가리게 카드 위로
 }
 function smallFrom(r) { const w = r.width * 0.7; return { left: r.left + (r.width - w) / 2, top: r.top + r.height * 0.1, width: w, height: w * 1.4 }; }
 
@@ -753,7 +838,8 @@ function openOneCard() {
     $("#oneBtn").innerHTML = ONE_BTN;
     bar.style.animation = "";
     // 아이가 볼 수 있게 큰 버튼은 적어도 2.5초 떠 있다(컴퓨터가 외치는 건 그 뒤)
-    const d0 = R.aiSelfCallDelay(G.level, rng), d = d0 == null ? null : Math.max(2500, d0);
+    // (점검용 빠르기 ?speed 와 상관없이 실제 2.5초 — later()가 SPEED로 나누므로 곱해 둔다)
+    const d0 = R.aiSelfCallDelay(G.level, rng), d = d0 == null ? null : Math.max(2500 * SPEED, d0);
     G.oneTimer = d == null ? later(5000, expireOne) : later(d, () => resolveOne(p));
   }
   sfx.pop();
@@ -772,6 +858,7 @@ async function resolveOne(caller) {
   if (r.type === "safe" && r.player === 0) {
     sfx.oneCard();
     burst("📣 원카드! 🎉", "good");
+    confettiPop(); shakeScreen();
     gain(P.STAR.oneSafe);
     for (let q = 1; q <= G.n; q++) react(q, pick(["😮", "😲", "😳"]), null, "shock");
     daily("one");
@@ -779,12 +866,12 @@ async function resolveOne(caller) {
   } else if (r.type === "safe") {
     sfx.pop();
     bubble(r.player, "원카드!");
-    toast(`${OPP[r.player].name}가 먼저 외쳤어요`);
+    toast(`${OPP[r.player].name}가 먼저 외쳤어요!`);
     await wait(1000);
   } else if (r.player === 0) {
     react(caller, "😆", "원카드! 내가 먼저!", "happy");
     sfx.oops();
-    toast(`앗, ${OPP[caller].name}가 먼저 외쳤어요. 카드 1장 받기!`);
+    toast(`${OPP[caller].name}가 먼저! 1장 받기!`);
     mascotPop(G.st.suit, 6);
     if (r.card) {
       G.hide = r.card.id;
@@ -897,7 +984,30 @@ function landFx(card, mine, prevSuit) {
   }
   $("#fly").appendChild(fx);
   setTimeout(() => fx.remove(), 750 / SPEED);
+  // 남는 반짝이(0.5초 더) + 작은 "탁!" — 어느 카드든 내려앉으면
+  const glow = document.createElement("div");
+  glow.className = `landed-glow s-${card.s}`;
+  Object.assign(glow.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+  glow.innerHTML = "<i>✦</i><i>✧</i><i>✦</i><i>✧</i><b>탁!</b>";
+  $("#fly").appendChild(glow);
+  setTimeout(() => glow.remove(), 1250 / SPEED);
 }
+// 원카드 성공: 색종이 + 화면 살짝 흔들
+function confettiPop() {
+  const box = document.createElement("div");
+  box.className = "confetti-pop";
+  const cols = ["#ff5f9e", "#ffb21e", "#2fbf71", "#3b8cff", "#a46bff"];
+  for (let i = 0; i < 28; i++) {
+    const p = document.createElement("i");
+    p.style.setProperty("--a", (i / 28) * 360 + "deg");
+    p.style.setProperty("--d", (60 + (i * 37) % 40) + "vmin");
+    p.style.background = cols[i % cols.length];
+    box.appendChild(p);
+  }
+  $("#fly").appendChild(box);
+  setTimeout(() => box.remove(), 1300 / SPEED);
+}
+function shakeScreen() { const g = $("#game"); g.classList.remove("shake-all"); void g.offsetWidth; g.classList.add("shake-all"); }
 function streakFx(n) {
   sfx.streak(n);
   const r = pileRect(), c = centerOf(r);
@@ -1000,9 +1110,7 @@ function finish() {
     $("#againBtn").textContent = won ? "한 판 더! ▶" : "다시 하기 ▶";
     const n = S.wins[k];
     // 이기면 새 스티커가 크게 날아와 붙는다
-    $("#resultStickers").innerHTML = !n ? "" : won
-      ? `<em>🏆 ${n}승</em> <span>${stickerRow(n - 1, innerWidth < 520 ? 5 : 8)}</span>${stickerHTML(n - 1, "stk new-st")}`
-      : `<em>🏆 ${n}승</em> <span>${stickerRow(n, 10)}</span>`;
+    $("#resultStickers").innerHTML = !n ? "" : `<em>🏆 ${n}승</em>${albumHTML(n, won && n <= STICKERS.length ? n - 1 : -1)}`;
     $("#resultStickers").classList.toggle("new", won);
     $$("#result .rm").forEach((m, i) => { m.src = poseSrc(m.dataset.suit, won ? 2 : 5); m.style.setProperty("--d", (i * 0.12) + "s"); });
     const tears = $("#resultTears");
