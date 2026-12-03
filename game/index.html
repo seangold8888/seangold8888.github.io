@@ -1243,22 +1243,20 @@
   }
   html { background: var(--sky-top); }
   body { background: linear-gradient(180deg, var(--sky-top) 0, var(--sky-mid) 520px, var(--cream) 100%); color: var(--text); }
-  /* 별 캔버스 대신 해와 구름(그림 파일 없이 그라데이션만, 움직이지 않음) */
+  /* 2026-12-03 놀이터 배경 그림(Flow): 하늘 위·놀이터 아래. 화면에 고정, 카드가 그 위로 흐른다. 세로 화면은 세로 그림. */
   #sky { display: none; }
+  html { background: #bfe3f4; }
   body::before {
     display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 1; mask-image: none; -webkit-mask-image: none;
-    background:
-      radial-gradient(circle at 92% 3%, rgba(255,207,77,.55) 0 46px, rgba(255,207,77,.18) 47px 110px, rgba(255,207,77,0) 150px),
-      radial-gradient(ellipse 120px 34px at 14% 10%, rgba(255,255,255,.9) 60%, rgba(255,255,255,0) 64%),
-      radial-gradient(ellipse 70px 30px at 19% 7.5%, rgba(255,255,255,.9) 60%, rgba(255,255,255,0) 64%),
-      radial-gradient(ellipse 150px 38px at 64% 16%, rgba(255,255,255,.75) 60%, rgba(255,255,255,0) 64%),
-      radial-gradient(ellipse 80px 32px at 68% 13.5%, rgba(255,255,255,.75) 60%, rgba(255,255,255,0) 64%),
-      radial-gradient(ellipse 130px 34px at 30% 62%, rgba(255,255,255,.55) 60%, rgba(255,255,255,0) 64%),
-      radial-gradient(ellipse 120px 32px at 86% 78%, rgba(255,255,255,.55) 60%, rgba(255,255,255,0) 64%);
+    background: #bfe3f4 url("assets/hub/pg-bg-wide.webp") center bottom / cover no-repeat;
+  }
+  @media (max-aspect-ratio: 4/5) {
+    body::before { background-image: url("assets/hub/pg-bg-tall.webp"); }
   }
 
   /* 상단: 워드마크·티켓·설정 */
-  .brand-orb { border: 1px solid var(--card-line); background: var(--card); box-shadow: var(--lift); }
+  .brand-orb { padding: 0; border: 0; background: transparent; box-shadow: 0 4px 10px rgba(40,80,140,.22); }
+  .brand-orb img { border-radius: 22%; }
   .brand-copy h1 { color: #1d3f8f; text-shadow: 0 2px 0 rgba(255,255,255,.9); }
   .hud-chip, .parent-entry { border-color: var(--card-line); background: var(--card); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .hud-chip small, .hud-chip.ticket small { color: var(--muted); }
@@ -1369,7 +1367,7 @@
 <main class="wrap lobby-shell">
   <header class="topbar">
     <button class="moon brand-orb" id="moon" type="button" aria-label="PLAYGROUND Secret Button">
-      <img src="icon-192.png" alt="">
+      <img src="assets/hub/pg-brand.webp" alt="">
     </button>
     <div class="brand-copy">
       <span class="brand-kicker">Our Family Adventure Base</span>
