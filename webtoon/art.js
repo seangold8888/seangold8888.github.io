@@ -804,6 +804,17 @@
       };
       return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${s})">${T[o.kind || "penguin"] || T.penguin}</g>`;
     },
+    // 인형 더미(곰·토끼·공룡·펭귄). n: 개수, w: 퍼지는 폭
+    plushies(x, y, o) {
+      const kinds = ["bear", "dino", "penguin", "bear", "duck", "dino", "bear", "penguin"];
+      const n = o.n || 6, w = o.w || 160;
+      let g = "";
+      for (let i = 0; i < n; i++) {
+        const dx = -w / 2 + (w / Math.max(1, n - 1)) * i, dy = -((i * 37) % 3) * 10, rot = ((i * 53) % 40) - 20;
+        g += PROPS.minitoy(dx, dy, { kind: kinds[i % kinds.length], s: (o.s || 1.4) * (0.85 + ((i * 29) % 4) * 0.08), rot });
+      }
+      return `<g transform="translate(${x} ${y})">${g}</g>`;
+    },
     // 교육용 나무 블록 더미
     blocks(x, y, o) {
       const cols = ["#e8564f", "#ffd34d", "#4c9fe0", "#6cc27a", "#b57be0"];

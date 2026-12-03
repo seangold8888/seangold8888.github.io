@@ -5229,6 +5229,94 @@
         },
       ],
     },
+    // ───────────────────────── 52화 ─────────────────────────
+    {
+      id: 52,
+      title: "새벽 4시의 불청객과 인형 경호대",
+      summary: "낮잠을 두 시간이나 잔 태오. “엄마 내가 왜 자꾸 엄마 부르는 줄 알아? 나도 몰라…” 같은 방 누나는 잠을 못 자고, 새벽 4시면 어김없이 “엄마 인누와~” 정리왕 누나가 꺼낸 특급 작전은… 인형 경호대!",
+      lesson: "아이의 밤을 지켜 주는 건 거창한 방법보다 곁을 채워 주는 작은 온기예요.",
+      talk: "나는 잠이 안 올 때 무엇이 있으면 마음이 편해요? 우리 집 ‘인형 경호대’는 누구일까요?",
+      cover: 9,
+      motion: true,
+      panels: [
+        {
+          h: 420, bg: "bedroom-night",
+          fp: [["sleepers", 200, 405, { ids: ["taeo", "jaei"], w: 320, z: ["jaei"] }], ["lemon", 120, 270, { s: 0.6 }]],
+          n: "다섯 살 태오와 재이 누나는 한방에서 같이 잔다. 문제는 오늘 태오가 낮잠을 두 시간이나 잤다는 것.",
+          b: [B("엄마… 엄마아…", 120, 180, "b", { k: "whisper", w: 120 })],
+        },
+        {
+          h: 380, bg: "bedroom-night",
+          chars: [C("taeo", 110, "worried", "think", { o: "pajama", m: "bob" }), C("eomma", 290, "smile", "hug", { m: "bob" })],
+          b: [B("엄마 내가 왜 자꾸 엄마 부르는 줄 알아? 나도 몰라… 잠이 안 와…", 120, 70, "b", { k: "whisper", w: 180 }), B("어이구, 우리 태오가 스스로도 몰라?", 300, 150, "b", { w: 130 })],
+        },
+        {
+          h: 380, bg: "burst:e6e0ff",
+          sh: true,
+          chars: [bust("jaei", 200, 230, 1.3, "angry", "stand", { o: "pajama", m: "stomp" })],
+          fp: [["notebook", 330, 130, { s: 0.6, lines: ["10시 취침", "7시 기상"], m: "shake" }]],
+          b: [B("엄마 말하지 마. 잠을 잘 수가 없어! 태오가 자면서 계속 엄마 불러.", 170, 50, "", { k: "shout", w: 260 })],
+          sfx: [FX("와장창", 330, 210, { rot: 10, c: "#e0443e", size: 0.9 })],
+        },
+        {
+          h: 460, bg: "bedroom-night",
+          chars: [C("taeo", 70, "happy", "lick", { o: "pajama", s: 0.9, m: "bob" })],
+          fp: [["sleepers", 255, 440, { ids: ["eomma", "appa"], w: 250, z: ["appa"], c: "#c9c3e8" }], ["timer", 330, 170, { s: 1.1, t: "04:00", c: "#c9d3dc" }]],
+          n: "사실 재이만 괴로운 게 아니다. 매일 새벽 4시만 되면…",
+          b: [B("엄마 인누와~", 85, 180, "b", { k: "whisper", w: 110 }), B("으음… 우주의 지배자도 새벽엔 잔다…", 230, 200, "", { k: "whisper", w: 150 })],
+        },
+        {
+          h: 420, bg: "kitchen",
+          chars: [C("appa", 55, "sleepy", "stand", { o: "work", s: 0.75, m: "bob" }), C("eomma", 140, "sleepy", "stand", { s: 0.75, m: "bob" }), C("halmeoni", 235, "worried", "hands", { s: 0.72, m: "pop" }), C("taeo", 335, "laugh", "cheer", { s: 0.8, m: "hop" })],
+          fp: [["table", 200, 400, { w: 400 }]],
+          n: "다음 날 아침.",
+          b: [B("아이구, 김서방 얼굴이 반쪽이 됐네. 어젯밤에도 태오가 깨웠나 보구나.", 190, 120, "b", { w: 180 }), B("얼음들은 다 왜 졸려? 맛있는 거 죠!", 335, 220, "b", { k: "shout", w: 110 })],
+        },
+        {
+          h: 420, bg: "bedroom-night",
+          chars: [C("jaei", 110, "determined", "point", { o: "pajama", m: "stomp" }), C("taeo", 320, "love", "cheer", { o: "pajama", m: "hop" })],
+          fp: [["plushies", 210, 405, { n: 7, w: 260, s: 1.3, m: "pop" }]],
+          n: "그날 밤.",
+          b: [B("오늘 밤은 절대 실패 못 해. 내 수면 계획을 지킬 특급 작전이야!", 120, 90, "b", { w: 170 }), B("우와! 인형들 다 내 침대에 올라와?", 320, 120, "b", { k: "shout", w: 120 })],
+        },
+        {
+          h: 420, bg: "bedroom-night",
+          fp: [["sleepers", 200, 405, { ids: ["taeo"], w: 260 }], ["plushies", 200, 315, { n: 8, w: 280, s: 1.2 }]],
+          b: [B("완벽해. 이러면 무서울 틈도 없겠지?", 110, 90, "b", { w: 150 }), B("응! 누나, 잘 자.", 300, 150, "b", { k: "whisper", w: 110 })],
+          sfx: [FX("인형 요새", 300, 70, { rot: 6, c: "#e2557f", size: 0.9 })],
+        },
+        {
+          h: 460, bg: "bedroom",
+          fp: [["sleepers", 200, 440, { ids: ["eomma", "appa"], w: 280, z: ["eomma", "appa"], c: "#fff1c4" }], ["timer", 80, 150, { s: 0.9, t: "04:00", c: "#c9d3dc" }], ["timer", 200, 150, { s: 0.9, t: "05:30", c: "#c9d3dc" }], ["timer", 320, 150, { s: 0.9, t: "07:00", c: "#ffe27a", m: "pop" }]],
+          n: "그리고 그날 밤, 우리 집에 기적이 일어났다.",
+          sfx: [FX("쿨~쿨~", 220, 260, { rot: -6, c: "#6c8fd6" })],
+        },
+        {
+          h: 380, bg: "living",
+          chars: [C("eomma", 150, "love", "hug", { m: "pop" }), C("taeo", 290, "happy", "lick", { o: "pajama", m: "hop" })],
+          b: [B("태오 새벽에 엄마 안 불렀네~", 150, 80, "b", { w: 160 })],
+        },
+        {
+          h: 400, bg: "sparkle:fff0d6",
+          chars: [bust("taeo", 200, 240, 1.3, "proud", "point", { o: "pajama", m: "hop" })],
+          fp: [["plushies", 200, 380, { n: 6, w: 300, s: 1.3, m: "float" }]],
+          b: [B("인형들이 날 지켜 줘서 안 깼어. 누나랑 인형들이…", 200, 50, "", { w: 260 })],
+        },
+        {
+          h: 400, bg: "living",
+          chars: [C("eomma", 110, "teary", "cheeks", { m: "bob" }), C("jaei", 300, "sleepy", "stand", { o: "pajama", tilt: 8, m: "shake" })],
+          b: [B("어머, 우리 재이가 밤새 동생을 지켜 줬구나! 역시 누나밖에 없네~", 120, 70, "b", { w: 180 })],
+          sfx: [FX("비틀비틀", 300, 380, { rot: -6, c: "#7a5c3b", size: 0.8 })],
+        },
+        {
+          h: 440, bg: "living",
+          sh: true,
+          chars: [C("jaei", 80, "angry", "point", { o: "pajama", m: "stomp" }), C("appa", 220, "sly", "up", { o: "work", s: 0.85, m: "bob" }), C("taeo", 340, "shock", "lick", { o: "pajama", m: "shake" })],
+          fp: [["minitoy", 170, 290, { kind: "bear", s: 1.1, rot: 30, m: "drop" }]],
+          b: [B("아니야! 인형이 너무 많아서 태오가 굴러다니다가 밤새 나한테 인형 폭탄만 던졌단 말이야!", 115, 55, "b", { k: "shout", w: 210 }), B("후후… 침대 인형의 절반을 없애야 집안의 균형이 맞겠군.", 240, 200, "b", { w: 140 }), B("안 돼! 맛있는 거 죠!", 345, 120, "b", { k: "shout", w: 100 })],
+        },
+      ],
+    },
   ];
 
   root.WebtoonData = { CHARACTERS, EPISODES };
