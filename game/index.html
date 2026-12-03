@@ -1231,6 +1231,12 @@
   .lobby-shell footer > span { display: none; }
 </style>
 <style id="lobby-daylight">
+  /* 2026-12-03 글씨체: 영어·숫자 = 프레도카(둥글고 두꺼움), 한글 = 주아. 사이트 안 파일이라 인터넷 없이도 같다(OFL, assets/fonts).
+     주아는 굵기가 하나뿐이라 가짜 굵게(font-synthesis)를 끈다. */
+  @font-face { font-family: "PG Fredoka"; src: url("assets/fonts/fredoka.woff2") format("woff2"); font-weight: 500 700; font-display: swap; }
+  @font-face { font-family: "PG Jua"; src: url("assets/fonts/jua-ksx.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  :root { --display: "PG Fredoka", "PG Jua", ui-rounded, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  body { font-family: var(--display); font-synthesis: none; }
   /* 2026-11-13 낮 테마: 위 밤하늘 블록들은 테스트가 문자열로 확인하므로 그대로 두고, 색만 여기서 한 번에 덮는다.
      하늘색→크림 배경, 흰 카드, 진한 남색 글자, 포인트 = 햇살 노랑(버튼) + 하늘 파랑(초점·링크). */
   :root {
