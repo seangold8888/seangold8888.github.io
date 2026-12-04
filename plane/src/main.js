@@ -472,12 +472,15 @@ function openGate(pace) {
   const nextFork = forkAt(level + 1);
   const title = level >= MAX_WEAPON ? L("맞히면 별 보너스!") : nextFork ? (nextFork === "main" ? L("맞히면 새 무기를 골라요! ").trim() : L("맞히면 곁무기를 골라요! ").trim()) : L("맞히면 무기가 세져요 → ") + weapon(level + 1, path).name;
   const lines = wrapGate(text, FW < 400 ? 24 : 34);
-  gate = { p, q, text, lines, title, t: 0, first: true, rows: 0, row: [], speed: (EDITION.tiers ? TIERS[tier].gate : 58), hint: EDITION.tiers ? tier === 0 : false, at: performance.now() };
+  // 12-04 채점 "5살은 글을 못 읽음" → 6살 이하(루키)는 문제 밑에 점 그림도 ("1 and 1 make ?" → ●  +  ●  =  ?)
+  const GQ = window.GameQuiz, kid = GQ && GQ.kidById ? GQ.kidById(PILOTS[pilot].kid) : null;
+  const pic = GQ && GQ.picTokens && kid ? GQ.picTokens(text, kid.age) : null;
+  gate = { p, q, text, lines, title, pic, t: 0, first: true, rows: 0, row: [], speed: (EDITION.tiers ? TIERS[tier].gate : 58), hint: EDITION.tiers ? tier === 0 : false, at: performance.now() };
   clearShots(); say2("quiz", 1); S.play("star");
   spawnGateRow();
 }
 function spawnGateRow() {
-  const g = gate, lanes = [0.2, 0.5, 0.8].map(f => f * FW), y0 = hudY() + 132 + g.lines.length * 30;   // 문제 칸 아래에서 시작
+  const g = gate, lanes = [0.2, 0.5, 0.8].map(f => f * FW), y0 = hudY() + 132 + g.lines.length * 30 + (g.pic ? PIC_H : 0);   // 문제 칸 아래에서 시작
   g.rows++; if (g.rows > 1) g.speed *= 0.82;
   g.row = g.p.choices.map((v, i) => ({ x: lanes[i], y: y0, v, ok: Number(v) === Number(g.p.answer), dead: false, pop: 0 }));
 }
@@ -509,14 +512,39 @@ function passGate(d) {
   resume(r.msg, r.leveled, r.fork);
 }
 // 긴 문장제는 여러 줄로(한 줄 n 글자 안팎)
+const PIC_H = 46;
+function drawPic(toks, cx, cy, maxW) {   // 점 그림 한 줄: 수 = 점 묶음(5개씩 두 줄), ? = 점선 네모
+  const parts = toks.map(t => /^\d+$/.test(t) ? { n: +t } : t === "?" ? { q: 1 } : { o: t });
+  let d = 13, gap = 3;
+  const wOf = p => p.n != null ? Math.min(p.n, 5) * (d + gap) + 6 : p.q ? 36 : 22;
+  let tw = parts.reduce((a, p) => a + wOf(p) + 6, -6);
+  if (tw > maxW) { const k = maxW / tw; d *= k; gap *= k; tw = parts.reduce((a, p) => a + wOf(p) + 6, -6); }
+  let x = cx - tw / 2;
+  for (const p of parts) {
+    const w = wOf(p);
+    if (p.n != null) {
+      const rows = p.n > 5 ? 2 : 1;
+      for (let i = 0; i < p.n; i++) {
+        const r = Math.floor(i / 5), c = i % 5, px = x + 3 + c * (d + gap) + d / 2, py = cy + (rows === 2 ? (r ? 1 : -1) * (d + gap) / 2 : 0);
+        ctx.fillStyle = "#ffc531"; ctx.beginPath(); ctx.arc(px, py, d / 2, 0, 7); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.beginPath(); ctx.arc(px - d * 0.15, py - d * 0.15, d * 0.18, 0, 7); ctx.fill();
+      }
+    } else if (p.q) {
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = "#ffd95a"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, cy - 16, w, 32, 8) : ctx.rect(x, cy - 16, w, 32); ctx.stroke(); ctx.setLineDash([]);
+      FX.label("?", x + w / 2, cy + 1, 22, "#ffd95a");
+    } else FX.label(p.o, x + w / 2, cy + 1, 24, "#ffffff");
+    x += w + 6;
+  }
+}
 function wrapGate(t, n) { if (t.length <= n) return [t]; const out = []; let cur = ""; for (const w of t.split(" ")) { if ((cur + " " + w).trim().length > n && cur) { out.push(cur); cur = w; } else cur = (cur + " " + w).trim(); } if (cur) out.push(cur); return out.slice(0, 4); }
 function drawGate() {
   const g = gate, n = g.lines.length, big = n === 1 && g.text.length <= 18, fs = big ? 28 : 19, ty = hudY() + 74;   // 필살기 게이지(HUD+36px) 아래
-  const ph = 30 + n * (fs + 6), pw = Math.min(FW - 20, 360);
+  const ph = 30 + n * (fs + 6) + (g.pic ? PIC_H : 0), pw = Math.min(FW - 20, 360);
   ctx.fillStyle = "rgba(10,16,52,.86)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(FW / 2 - pw / 2, ty - 22, pw, ph, 18) : ctx.rect(FW / 2 - pw / 2, ty - 22, pw, ph); ctx.fill();
   ctx.strokeStyle = "rgba(255,217,90,.6)"; ctx.lineWidth = 2; ctx.stroke();
   FX.label(g.title, FW / 2, ty - 6, 13, "#ffd95a");
   g.lines.forEach((ln, i) => FX.label(ln, FW / 2, ty + 18 + i * (fs + 6) + (big ? 4 : 0), fs, "#ffffff"));
+  if (g.pic) drawPic(g.pic, FW / 2, ty + 18 + n * (fs + 6) + PIC_H / 2 - 4, pw - 24);
   for (const d of g.row) {
     const a = d.dead ? Math.max(0, 1 - d.pop * 3) : 1; if (a <= 0) continue;
     const glow = g.hint && !g.first && d.ok ? 0.5 + 0.5 * Math.sin(clock * 8) : 0;

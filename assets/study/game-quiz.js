@@ -719,15 +719,20 @@
   function show() { layer.hidden = false; }
   /* 12-04 채점 "5살은 글을 못 읽음" → 6살 이하에게 작은 덧셈·뺄셈·모으기 문제를 점 그림으로도 보여 준다.
      "2 + 1 = □", "2 and ? make 3", "3 − 1 = □" 처럼 숫자(10 이하)·+·−·=·?/□ 로만 이루어진 문제만. 나머지는 그림 없음. */
-  function picAid(text, kid) {
-    var box = els.pic; box.hidden = true; box.textContent = "";
-    if (!kid || kid.age > 6) return;
+  /* picTokens(text, age) → ["2","+","?","=","3"] 또는 null. 게임이 자기 화면에 그릴 때도 쓴다(비행기 숫자 방울 문제). */
+  function picTokens(text, age) {
+    if (!(age > 0) || age > 6) return null;
     var t0 = String(text || "").replace(/\b(and|make|take away)\b/gi, " ");
-    if (/[A-Za-z가-힣]/.test(t0)) return;   // 다른 낱말이 섞인 문제(문장제·비교 등)는 그림 없음
+    if (/[A-Za-z가-힣]/.test(t0)) return null;   // 다른 낱말이 섞인 문제(문장제·비교 등)는 그림 없음
     var raw = String(text).match(/\d+|[?□]|[+−-]|=|\band\b|\bmake\b|\btake away\b/gi) || [];
     var toks = raw.map(function (t) { t = t.toLowerCase(); return t === "and" ? "+" : t === "make" ? "=" : (t === "-" || t === "take away") ? "−" : t === "□" ? "?" : t; });
-    if (!/^(\d+|\?)([+−](\d+|\?))+=(\d+|\?)$/.test(toks.join("")) || toks.indexOf("?") < 0) return;
-    if (toks.some(function (t) { return /^\d+$/.test(t) && +t > 10; })) return;
+    if (!/^(\d+|\?)([+−](\d+|\?))+=(\d+|\?)$/.test(toks.join("")) || toks.indexOf("?") < 0) return null;
+    if (toks.some(function (t) { return /^\d+$/.test(t) && +t > 10; })) return null;
+    return toks;
+  }
+  function picAid(text, kid) {
+    var box = els.pic; box.hidden = true; box.textContent = "";
+    var toks = kid ? picTokens(text, kid.age) : null; if (!toks) return;
     toks.forEach(function (t) {
       var el = document.createElement("span");
       if (/^\d+$/.test(t)) { el.className = "g"; for (var i = 0; i < +t; i++) { var d = document.createElement("i"); d.className = "d"; el.appendChild(d); } }
@@ -869,7 +874,7 @@
     TUNE: TUNE, ADAPT_V: ADAPT_V, buildChoices: buildChoices, cleanState: cleanState,
     PASS_KEY: PASS_KEY, PASS_LEND_MS: PASS_LEND_MS, lendPlayTime: lendPlayTime, settlePlayTime: settlePlayTime,
     forKid: forKid, currentKid: currentKid, setKid: setKid, levels: levels, setLevel: setLevel,
-    ask: ask, pickKid: pickKid, isOpen: isOpen, close: close, peek: peek, panel: panelElement, configure: configure,
+    picTokens: picTokens, ask: ask, pickKid: pickKid, isOpen: isOpen, close: close, peek: peek, panel: panelElement, configure: configure,
     voiceEnabled: true
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
