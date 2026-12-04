@@ -47,7 +47,7 @@ let tier = 1; try { const t = parseInt(localStorage.getItem(TIER_KEY), 10); if (
 // 12-04 2차 채점 "5살 시작 화면에 고를 것이 너무 많다": Rookie(5~6세)면 시작·끝 화면을 그림과 버튼만 남긴다(나이는 홈에서 이미 골랐다)
 const young = () => !!EDITION.tiers && tier === 0;
 function applyTier() {
-  document.body.classList.toggle("young", young());
+  if (!applyTier.done) { applyTier.done = 1; document.body.classList.toggle("young", young()); }   // 처음 열 때만(판 안에서 Rookie 를 눌러 등급 줄이 사라져 못 돌아가는 일 없게)
   if (!EDITION.tiers || !window.GameQuiz || !window.GameQuiz.configure) return;
   const T0 = TIERS[tier];
   window.GameQuiz.configure({ profiles: [Object.assign({ id: T0.id, name: EN ? T0.en : T0.ko }, T0.profile)] });
