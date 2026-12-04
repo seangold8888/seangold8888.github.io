@@ -227,7 +227,7 @@
         {
           h: 360, bg: "entrance:evening",
           bp: [["opendoor", 90, 336, {}]],
-          chars: [C("appa", 90, "happy", "stand", { o: "work", y: 336, m: "pop" }), C("taeo", 230, "laugh", "up", { y: 336, m: "hop" }), C("jaei", 330, "happy", "cheer", { y: 336, m: "hop" })],
+          chars: [C("appa", 90, "happy", "stand", { o: "work", y: 336, m: "pop" }), C("taeo", 230, "laugh", "up", { y: 336, m: "hop" }), C("jaei", 330, "love", "cheer", { y: 336, m: "hop" })],
           b: [B("아빠다아아!", 240, 44, "bl", { k: "shout" }), B("아빠 목말 태워 줘!", 345, 112, "b", { w: 110 }), B("공룡 놀이도 해!", 200, 140, "b", { w: 100 })],
         },
         {
@@ -1518,7 +1518,7 @@
           h: 460, bg: "kitchen",
           chars: [C("halmeoni", 80, "happy", "hold", { o: "apron", y: 460, m: "hop" }), C("taeo", 200, "determined", "hold", { y: 390, m: "stomp" }), C("jaei", 320, "happy", "hold", { y: 396, m: "hop" })],
           fp: [["table", 200, 360, { w: 400 }], ["kimbap", 200, 360, { n: 2 }]],
-          b: [B("그럼~ 싫어하는 것도 먹어야 튼튼해지지.", 120, 50, "b", { w: 200 }), B("시금치도 넣어야 해?", 255, 160, "bl", { w: 150 })],
+          b: [B("그럼~ 싫어하는 것도 먹어야 튼튼해지지.", 120, 50, "b", { w: 200 }), B("시금치도 넣어야 해?", 255, 160, "bl", { w: 150 }), B("난 소고기 넣어 줘! 재슐랭 고정 메뉴 맛!", 340, 55, "b", { w: 120 })],
         },
         {
           h: 300, bg: "burst:ffe27a",
@@ -1720,7 +1720,7 @@
           h: 380, bg: "kitchen",
           chars: [C("eomma", 100, "smile", "hold", { m: "bob" }), C("jaei", 220, "smile", "stand", { m: "bob" }), C("taeo", 330, "surprised", "stand", { m: "shake" })],
           n: "저녁 시간.",
-          b: [B("재이야~ 밥 먹자!", 100, 80, "b")],
+          b: [B("재이야~ 밥 먹자! 오늘은 차돌박이된장이야.", 100, 80, "b")],
         },
         {
           h: 300, bg: "burst:ffe27a",
@@ -1857,7 +1857,7 @@
         {
           h: 280, bg: "sparkle:e6e0ff",
           chars: [bust("jaei", 200, 190, 1.35, "smile", "stand", { m: "bob" })],
-          b: [B("맛있는데… 지금은 먹기 싫어.", 200, 44, "", { w: 250 })],
+          b: [B("맛있는데… 지금은 먹기 싫어. (댓짱돈까스라면 모를까.)", 200, 44, "", { w: 250 })],
         },
         {
           h: 360, bg: "kitchen",
@@ -2405,7 +2405,7 @@
         },
         {
           h: 360, bg: "living",
-          chars: [C("jaei", 110, "smile", "hold", { m: "bob" }), C("eomma", 300, "smile", "stand", { m: "bob" })],
+          chars: [C("jaei", 110, "smile", "hold", { book: "#ffb84d", m: "bob" }), C("eomma", 300, "smile", "stand", { m: "bob" })],
           b: [B("그래. 누가 누구 할까?", 120, 90, "b", { w: 150 })],
         },
         {
@@ -2763,14 +2763,14 @@
         },
         {
           h: 400, bg: "living",
-          chars: [C("taeo", 210, "laugh", "cheer", { o: "dobok", m: "hop" }), C("jaei", 90, "surprised", "stand", { m: "shake" })],
+          chars: [C("taeo", 210, "laugh", "cheer", { o: "dobok", m: "hop" }), C("jaei", 90, "surprised", "hold", { book: true, m: "shake" })],
           bp: [["cape", 210, 232, { s: 0.85 }]],
           b: [B("와! 무지개빛 망토다!!", 200, 60, "b", { k: "shout", w: 190 })],
           sfx: [FX("휙!", 330, 150, { rot: 8, c: "#3b6fd6", size: 1.1 })],
         },
         {
           h: 380, bg: "living",
-          chars: [C("taeo", 210, "proud", "hip", { o: "dobok", m: "hop" }), C("jaei", 90, "smile", "stand", { m: "bob" })],
+          chars: [C("taeo", 210, "proud", "hip", { o: "dobok", m: "hop" }), C("jaei", 90, "smile", "hold", { book: true, m: "bob" })],
           bp: [["cape", 210, 212, { s: 0.85 }]],
           b: [B("파라큘라 나가신다!", 200, 60, "b", { k: "shout", w: 190 }), B("…드라큘라야.", 90, 130, "b", { w: 120 })],
         },
@@ -2956,6 +2956,14 @@
           chars: [C("taeo", 120, "laugh", "run", { f: -1, m: "hop" }), C("jaei", 280, "happy", "run", { m: "hop" })],
           n: "콩콩, 콩콩!",
           sfx: [FX("콩콩콩", 330, 240, { rot: -6, c: "#3b6fd6" })],
+        },
+        {
+          h: 440, bg: "street:morning",
+          bp: [["schoolgate", 255, 400, { w: 190 }]],
+          chars: [C("jaei", 255, "love", "cheer", { s: 0.6, y: 385, m: "hop" }), C("appa", 65, "love", "wave", { o: "work", s: 0.85, m: "bob" }), C("taeo", 150, "happy", "wave", { s: 0.7, m: "hop" })],
+          fp: [["heart", 225, 175, { s: 0.7, m: "float" }], ["heart", 268, 150, { m: "float" }], ["heart", 240, 112, { s: 0.6, m: "float" }], ["heart", 300, 190, { s: 0.8, m: "float" }], ["heart", 285, 95, { s: 0.5, m: "float" }]],
+          n: "교문 앞. 누나는 교문 안으로 들어가면서, 아빠 눈에 안 보일 때까지 머리 위로 하트를 날린다.",
+          b: [B("아빠 사랑해~!", 345, 120, "bl", { w: 100 }), B("(이건 둔쫀떡 효과 아니고, 매일이지.)", 95, 165, "b", { k: "think", w: 150 })],
         },
         {
           h: 400, bg: "street:morning",
@@ -3224,7 +3232,7 @@
       panels: [
         {
           h: 400, bg: "living-night",
-          chars: [C("taeo", 110, "happy", "cheer", { o: "pajama", m: "hop" }), C("jaei", 305, "smile", "stand", { m: "bob" })],
+          chars: [C("taeo", 110, "happy", "cheer", { o: "pajama", m: "hop" }), C("jaei", 305, "smile", "hold", { book: true, m: "bob" })],
           n: "저녁, 거실. 다섯 살 태오의 놀이 시간.",
           b: [B("배스틴라빈스 하자!", 120, 120, "b", { k: "shout", w: 170 }), B("배스킨라빈스야.", 300, 150, "b", { w: 160 })],
         },
@@ -3775,7 +3783,7 @@
         {
           h: 340, bg: "plain:fff3d6",
           chars: [bust("jaei", 200, 215, 1.45, "blank", "stand", { m: "bob" })],
-          b: [B("음… 맛있는데 지금은 먹기 싫어.", 200, 50, "", { w: 250 })],
+          b: [B("음… 맛있는데 지금은 먹기 싫어. 재슐랭에 없는 메뉴거든.", 200, 50, "", { w: 250 })],
           sfx: [FX("꼴깍", 330, 270, { rot: 8, c: "#8b5a2b", size: 1.1 })],
         },
         {
@@ -4004,7 +4012,7 @@
           chars: [bust("taeo", 120, 225, 1.1, "teary", "lick", { m: "shake" }), bust("jaei", 300, 225, 1.0, "proud", "hold", { m: "bob" })],
           fp: [["notebook", 300, 320, { s: 0.6 }]],
           n: "호텔 가는 길.",
-          b: [B("엄마 보고 싶어!", 120, 80, "b", { k: "shout", w: 140 }), B("수영 4시, 숙제 5시, 저녁 6시…", 300, 90, "b", { w: 160 })],
+          b: [B("엄마 보고 싶어!", 120, 80, "b", { k: "shout", w: 140 }), B("수영 4시, 숙제 5시, 저녁 6시, 자기 전엔 책 읽기!", 300, 90, "b", { w: 160 })],
         },
         {
           h: 470, bg: "plain:fdf3e3",
@@ -4148,8 +4156,9 @@
         },
         {
           h: 400, bg: "living-night",
-          chars: [C("jaei", 110, "smile", "stand", { m: "pop" }), C("taeo", 290, "proud", "hip", { m: "bob" })],
-          n: "그날 저녁, 학교에서 돌아온 누나.",
+          chars: [C("appa", 55, "love", "hug", { s: 0.8, m: "bob" }), C("jaei", 135, "love", "hug", { f: -1, s: 0.8, m: "hop" }), C("taeo", 300, "proud", "hip", { m: "bob" })],
+          fp: [["heart", 95, 150, { s: 0.7, m: "float" }], ["heart", 130, 125, { s: 0.5, m: "float" }]],
+          n: "그날 저녁, 학교에서 돌아오자마자 아빠한테 달려가 와락 안기는 누나.",
           b: [B("누나! 엄마도 얼음이고, 아빠는 대장 얼음이래! 나도 크면 얼음 될 거야!", 290, 110, "b", { k: "shout", w: 200 })],
         },
         {
@@ -4192,7 +4201,7 @@
         {
           h: 400, bg: "living",
           bp: [["table", 200, 400, { w: 300 }]],
-          chars: [C("taeo", 90, "sly", "hold", { m: "wiggle" }), C("jaei", 300, "angry", "point", { m: "pop" })],
+          chars: [C("taeo", 90, "sly", "hold", { m: "wiggle" }), C("jaei", 300, "angry", "hold", { book: "#b57be0", m: "pop" })],
           fp: [["jellybag", 120, 330, { t: "포도", s: 0.8 }]],
           b: [B("누나, 이거 일본 포도 젤리야. 먹고 싶지? 안 줄 건데~", 100, 80, "b", { w: 170 }), B("아니야! 안 먹고 싶거든? 내 물건 건드리지 마.", 300, 80, "b", { w: 160 })],
         },
@@ -4539,7 +4548,7 @@
         {
           h: 400, bg: "living",
           chars: [C("jaei", 110, "happy", "wave", { m: "hop" }), C("taeo", 300, "happy", "lick", { m: "hop" })],
-          n: "비 오는 주말 오후. 다섯 살 태오가 가게 놀이를 시작했다.",
+          n: "비 오는 주말 오후. 책 한 권을 다 읽은 누나가 책을 탁 덮었다. 다섯 살 태오가 가게 놀이를 시작했다.",
           b: [B("우리 가게 놀이 할까?", 120, 120, "b", { w: 160 })],
         },
         {

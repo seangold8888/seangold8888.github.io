@@ -354,6 +354,11 @@
     g += `<g filter="url(#wt-pencil)">${arm(c, o, pose[0], -1, c.headY) + arm(c, o, pose[1], 1, c.headY)}</g>`;
     // 태오의 트레이드마크: 늘 들고 다니며 핥아 먹는 반쪽 레몬. nl: true 면 뺀다.
     if (c.lemon && !spec.nl && !spec.rot) g += heldLemon(c, o, pose);
+    // 두 손으로 펼쳐 든 책(재이는 책 읽기를 좋아한다). book: true 또는 표지 색.
+    if (spec.book) {
+      const bc = typeof spec.book === "string" ? spec.book : "#4c9fe0", by = o.top[1] + 30;
+      g += `<g transform="translate(0 ${by})"><path d="M0 -14 L-30 -18 L-30 12 L0 16 L30 12 L30 -18Z" fill="${bc}" stroke="${INK}" stroke-width="2"/><path d="M0 -12 Q-14 -18 -27 -15 L-27 9 Q-14 6 0 13Z" fill="#fffdf5" stroke="${INK}" stroke-width="1.4"/><path d="M0 -12 Q14 -18 27 -15 L27 9 Q14 6 0 13Z" fill="#fffdf5" stroke="${INK}" stroke-width="1.4"/><path d="M-22 -8 h16 M-22 -2 h16 M-22 4 h12 M6 -8 h16 M6 -2 h16 M6 4 h12" stroke="#b8c4d0" stroke-width="1.4"/></g>`;
+    }
     const rot = spec.rot ? ` rotate(${spec.rot})` : "";
     return `<g transform="translate(${spec.x} ${spec.y})${rot} scale(${s * f} ${s})">${g}</g>`;
   }
@@ -862,6 +867,11 @@
     wrapped(x, y, o) {
       const c = o.c || "#8fc7ff";
       return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${o.s || 1})"><path d="M-50 0 Q-60 -40 -34 -70 Q-6 -92 26 -78 Q58 -60 52 -20 Q50 0 40 0Z" fill="${c}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M-30 -60 q20 12 50 -4 M-40 -30 q30 14 80 0" stroke="${INK}" stroke-width="1.6" fill="none" opacity=".45"/><path d="M0 -82 q-10 -16 4 -24 q10 8 4 22" fill="${c}" stroke="${INK}" stroke-width="2.2"/><path d="M-6 -78 q8 -6 16 0" stroke="#e8564f" stroke-width="5" stroke-linecap="round" fill="none"/>${[[-30, -46], [6, -50], [30, -34], [-12, -20], [18, -14]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="4" fill="#fff" opacity=".6"/>`).join("")}</g>`;
+    },
+    // 학교 교문 (벽돌 기둥 두 개와 현판). w: 기둥 사이 폭
+    schoolgate(x, y, o) {
+      const w = o.w || 220, pill = (px) => `<rect x="${px - 18}" y="-170" width="36" height="170" fill="#c9714f" stroke="${INK}" stroke-width="2.4"/><path d="M${px - 18} -130 h36 M${px - 18} -90 h36 M${px - 18} -50 h36 M${px} -170 v40 M${px - 9} -130 v40 M${px + 9} -90 v40 M${px} -50 v50" stroke="#8e4a32" stroke-width="1.2"/><rect x="${px - 22}" y="-180" width="44" height="12" rx="3" fill="#9aa3ad" stroke="${INK}" stroke-width="2"/>`;
+      return `<g transform="translate(${x} ${y}) scale(${o.s || 1})">${pill(-w / 2)}${pill(w / 2)}<rect x="${-w / 2 - 6}" y="-158" width="${w + 12}" height="26" rx="4" fill="#2f6b4f" stroke="${INK}" stroke-width="2.2"/><text x="0" y="-139" text-anchor="middle" font-size="15" font-family="Jua, sans-serif" fill="#fff">${o.t || "햇살초등학교"}</text></g>`;
     },
     // 주방 타이머 (숫자 창). t: 표시 글자
     timer(x, y, o) {
