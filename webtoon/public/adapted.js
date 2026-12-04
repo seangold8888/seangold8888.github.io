@@ -4422,8 +4422,8 @@
         },
         {
           h: 420, bg: "living",
-          chars: [C("halmeoni", 80, "laugh", "hip", { s: 0.85, m: "bob" }), C("appa", 220, "sad", "stand", { o: "work", s: 0.85, m: "bob" }), C("taeo", 340, "happy", "hold", { s: 0.9, m: "hop" })],
-          b: [B("김서방, 재이한테 한 방 먹었네요.", 90, 70, "b", { w: 140 }), B("아빠, 나는 아빠 좋아! …근데 마트 가면 맛있는 거 죠!", 320, 120, "b", { w: 150 })],
+          chars: [C("halmeoni", 60, "laugh", "hip", { s: 0.8, m: "bob" }), C("appa", 175, "love", "hug", { o: "work", s: 0.85, m: "bob" }), C("jaei", 245, "love", "hug", { s: 0.72, f: -1, m: "hop" }), C("taeo", 350, "happy", "hold", { s: 0.8, m: "hop" })],
+          b: [B("김서방, 재이한테 한 방 먹었네요.", 75, 60, "b", { w: 130 }), B("그래도 이건 운동 아니야! 아빠 반가워서 안아 주는 거야.", 280, 60, "bl", { w: 170 }), B("나도! 나도 안아 줘!", 395, 200, "b", { k: "shout", w: 80 })],
         },
         {
           h: 420, bg: "entrance",
