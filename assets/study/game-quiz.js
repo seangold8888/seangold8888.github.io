@@ -562,6 +562,11 @@
     ".gq-panel *{box-sizing:border-box}",
     ".gq-kicker{margin:0 0 4px;font-size:15px;font-weight:800;line-height:1.35;color:var(--gq-accent,#ffd95a);word-break:keep-all}",
     ".gq-kicker:empty{display:none}",
+    ".gq-pic{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;margin:-4px 0 12px}.gq-pic[hidden]{display:none}" +
+    ".gq-pic .g{display:grid;grid-template-columns:repeat(5,auto);gap:4px;padding:6px;border-radius:14px;background:rgba(255,255,255,.1)}" +
+    ".gq-pic .d{width:clamp(16px,4.6vmin,26px);height:clamp(16px,4.6vmin,26px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6b0,#ffc531 55%,#e08a00);box-shadow:0 2px 0 rgba(0,0,0,.25)}" +
+    ".gq-pic .q{display:grid;place-items:center;min-width:clamp(40px,10vmin,58px);height:clamp(40px,10vmin,58px);border:3px dashed var(--gq-accent,#ffd84a);border-radius:14px;font-size:clamp(22px,6vmin,34px);font-weight:900;color:var(--gq-accent,#ffd84a)}" +
+    ".gq-pic .o{font-size:clamp(24px,6.4vmin,38px);font-weight:900;color:var(--gq-text,#fff)}" +
     ".gq-formula{margin:6px 0 12px;font-size:clamp(24px,min(6.4vw,7vh),40px);font-weight:900;line-height:1.25;letter-spacing:-.02em;color:var(--gq-text,#fff);word-break:keep-all}",
     ".gq-hint{margin:-4px 0 10px;font-size:14px;font-weight:700;color:var(--gq-sub,#cfd8ff);word-break:keep-all}",
     ".gq-hint:empty{display:none}",
@@ -588,10 +593,11 @@
     panel = document.createElement("section"); panel.className = "gq-panel"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-live", "polite");
     els.kicker = document.createElement("p"); els.kicker.className = "gq-kicker";
     els.formula = document.createElement("p"); els.formula.className = "gq-formula";
+    els.pic = document.createElement("div"); els.pic.className = "gq-pic"; els.pic.hidden = true; els.pic.setAttribute("aria-hidden", "true");
     els.hint = document.createElement("p"); els.hint.className = "gq-hint";
     els.choices = document.createElement("div"); els.choices.className = "gq-choices";
     els.say = document.createElement("p"); els.say.className = "gq-say";
-    panel.append(els.kicker, els.formula, els.hint, els.choices, els.say);
+    panel.append(els.kicker, els.formula, els.pic, els.hint, els.choices, els.say);
     layer.appendChild(panel);
     // 패널 위에서 새로 누른 것이 게임(window·document 의 누름 리스너)으로 새지 않게 "누름"만 막는다.
     // 뗌(pointerup/cancel/touchend)은 막지 않는다 — 게임 조이스틱을 쥐던 손가락이 패널 위에서 떨어져도 게임이 알아야 한다.
@@ -711,6 +717,26 @@
   var closeTimer = 0;
 
   function show() { layer.hidden = false; }
+  /* 12-04 채점 "5살은 글을 못 읽음" → 6살 이하에게 작은 덧셈·뺄셈·모으기 문제를 점 그림으로도 보여 준다.
+     "2 + 1 = □", "2 and ? make 3", "3 − 1 = □" 처럼 숫자(10 이하)·+·−·=·?/□ 로만 이루어진 문제만. 나머지는 그림 없음. */
+  function picAid(text, kid) {
+    var box = els.pic; box.hidden = true; box.textContent = "";
+    if (!kid || kid.age > 6) return;
+    var t0 = String(text || "").replace(/\b(and|make|take away)\b/gi, " ");
+    if (/[A-Za-z가-힣]/.test(t0)) return;   // 다른 낱말이 섞인 문제(문장제·비교 등)는 그림 없음
+    var raw = String(text).match(/\d+|[?□]|[+−-]|=|\band\b|\bmake\b|\btake away\b/gi) || [];
+    var toks = raw.map(function (t) { t = t.toLowerCase(); return t === "and" ? "+" : t === "make" ? "=" : (t === "-" || t === "take away") ? "−" : t === "□" ? "?" : t; });
+    if (!/^(\d+|\?)([+−](\d+|\?))+=(\d+|\?)$/.test(toks.join("")) || toks.indexOf("?") < 0) return;
+    if (toks.some(function (t) { return /^\d+$/.test(t) && +t > 10; })) return;
+    toks.forEach(function (t) {
+      var el = document.createElement("span");
+      if (/^\d+$/.test(t)) { el.className = "g"; for (var i = 0; i < +t; i++) { var d = document.createElement("i"); d.className = "d"; el.appendChild(d); } }
+      else if (t === "?") { el.className = "q"; el.textContent = "?"; }
+      else { el.className = "o"; el.textContent = t; }
+      box.appendChild(el);
+    });
+    box.hidden = false;
+  }
   function hide() { if (layer) layer.hidden = true; }
 
   /* ask(opts) → Promise<{ firstTry, correct:true, problem, growth }>
@@ -733,6 +759,7 @@
     applyTheme(opts.theme);
     els.kicker.textContent = opts.title || "";
     els.formula.textContent = (uiText.textFor && (function () { try { return uiText.textFor(problem); } catch (_) { return null; } })()) || problem.text;   // 판이 준 번역(예: 영어판 QuizEN.text). 보기·정답은 그대로
+    picAid(els.formula.textContent, kidById(kidId));
     els.hint.textContent = opts.hint || "";
     els.say.textContent = "";
     var values = problem.choices.slice();
@@ -786,7 +813,7 @@
     applyTheme(opts.theme);
     els.kicker.textContent = opts.kicker || "";
     els.formula.textContent = opts.title || "누가 해요?";
-    els.hint.textContent = opts.hint || "";
+    els.pic.hidden = true; els.hint.textContent = opts.hint || "";
     els.say.textContent = "";
     var buttons = makeButtons(KIDS.map(function (k) { return k.name; }), "gq-kids");
     var now = currentKid();
