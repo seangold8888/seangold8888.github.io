@@ -350,7 +350,7 @@ function startWave() {
   if (demo && wave >= DEMO_LAST_WAVE) { wave = 1; demoWeapon(); }   // 미리보기는 대장 없이 2~4번째 파도만 돈다
   wave++;
   queue = formation(wave, Math.random, tune, BOSS_LIST).map(f => Object.assign({}, f));
-  if (!demo && wave <= 2 && !isBossWave(wave)) { let k = 0; queue = queue.filter(f => f.kind === "gift" || (k++ % 3) !== 1); }   // 12-04 대표님 "초반에 적이 너무 많이 와": 1~2파도는 2/3만
+  if (!demo && wave <= 1 && !isBossWave(wave)) { let k = 0; queue = queue.filter(f => f.kind === "gift" || (k++ % 3) !== 1); }   // 12-04 대표님 "초반에 적이 너무 많이 와": 1~2파도는 2/3만
   if (EXTRA.length && !isBossWave(wave)) {
     if (wave >= 3 && Math.random() < 0.45) queue.push({ kind: "dryer", x: 0.2 + Math.random() * 0.6, delay: 0.7 });
     if (EDITION.zones && zone === 3) queue.push({ kind: "dryer", x: 0.25 + Math.random() * 0.2, delay: 0.4 }, { kind: "dryer", x: 0.55 + Math.random() * 0.2, delay: 1.6 });   // 12-01 15차 "드라이어 협곡인데 드라이어가 없음"
@@ -491,7 +491,7 @@ function updGate(dt) {
     alive++;
     if (Math.abs(player.x - d.x) < 40 && Math.abs(player.y - d.y) < 42) {
       if (d.ok) return passGate(d);
-      d.dead = true; g.first = false; sfx.no(); FX.hit(d.x, d.y, "#ff6b6b", 3); const hadCombo = FX.comboNow && FX.comboNow() >= 2; if (FX.breakCombo) FX.breakCombo(); shake = Math.max(shake || 0, 0.25); FX.callout(hadCombo ? (EN ? "Oops! Combo lost · try another door!" : "앗! 콤보가 끊겼어요 · 다른 문으로!") : (EN ? "Oops! Try another door!" : "앗! 다른 문으로!"), 5, "#ffb3b3", 1.4, true);
+      d.dead = true; g.first = false; sfx.no(); FX.hit(d.x, d.y, "#ff6b6b", 3); const hadCombo = FX.comboNow && FX.comboNow() >= 2; if (FX.breakCombo) FX.breakCombo(); shake = Math.max(shake || 0, 0.25); FX.callout(hadCombo ? (EN ? "Oops! Combo lost · pick another bubble!" : "앗! 콤보가 끊겼어요 · 다른 방울로!") : (EN ? "Oops! Pick another bubble!" : "앗! 다른 방울로!"), 5, "#ffb3b3", 1.4, true);
     }
   }
   if (!alive || g.row.every(d => d.dead || d.y > FH + 50)) {
@@ -637,6 +637,7 @@ function paintGauge() {
   if (v === gaugeShown) return; gaugeShown = v;
   el.hidden = !live; el.classList.toggle("full", gauge >= ULT_RULES.gaugeMax);
   $("ultFill").style.width = Math.min(100, v % 1000) + "%";
+  $("ultBar").classList.toggle("boss", enemies.some(e => e.kind === "boss"));   // 12-04 채점 "Full! 칩이 대장 체력 막대를 덮음" → 대장전엔 막대 아래로
   $("ultText").textContent = ultStar ? L("별을 잡아요!") : gauge >= ULT_RULES.gaugeMax ? L("가득!") : L("필살기");
 }
 // 매 프레임(놀이 중): 게이지가 차면 별을 내보내고, 별을 움직이고, 잡으면 어려운 문제
@@ -809,7 +810,7 @@ function gameOver() {
     const pts = d + (firstTries || 0) * 60, R = [[0, "🥉", "Cadet", "훈련생"], [700, "🥈", "Pilot", "조종사"], [1800, "🥇", "Ace Pilot", "에이스 조종사"], [3500, "🏅", "Top Pup", "톱 퍼프"], [6000, "👑", "Legend", "전설"]];
     let k = 0; for (let i = 0; i < R.length; i++) if (pts >= R[i][0]) k = i;
     const nx = R[k + 1], rk = R[k];
-    $("overText").insertAdjacentHTML("afterbegin", '<p class="orank">' + rk[1] + " " + (EN ? "Rank: <b>" + rk[2] + "</b>" : "등급: <b>" + rk[3] + "</b>") + ('<small>' + (EN ? "Score <b>" + pts + "</b> pts" : "점수 <b>" + pts + "</b>점") + " = " + (EN ? d + "m + " + (firstTries || 0) + "×60" : d + "m + " + (firstTries || 0) + "×60") + (nx ? (EN ? " · Next: " + nx[2] + " in " + (nx[0] - pts) : " · 다음 " + nx[3] + "까지 " + (nx[0] - pts) + "점") : "") + "</small>") + "</p>");
+    $("overText").insertAdjacentHTML("afterbegin", '<p class="orank">' + rk[1] + " " + (EN ? "Rank: <b>" + rk[2] + "</b>" : "등급: <b>" + rk[3] + "</b>") + ('<small>' + (EN ? "Score <b>" + pts + "</b> pts" : "점수 <b>" + pts + "</b>점") + (nx ? (EN ? " · Next: " + nx[2] + " in " + (nx[0] - pts) : " · 다음 " + nx[3] + "까지 " + (nx[0] - pts) + "점") : "") + "</small>") + "</p>");
   }
   $("over").hidden = false;
 }
@@ -963,7 +964,7 @@ function update(dt, rdt = dt) {
   fireT -= dt; if (fireT <= 0) { fire(); fireT = W().every; }
   // 파도
   if (gate) updGate(dt);
-  if (!gate && !queue.length && !enemies.some(e => e.kind !== "mini") && !warns.length) { waveGap -= dt; if (waveGap <= 0) { startWave(); waveGap = (fightOf() ? fightOf().gap : 1.1) + (wave <= 3 ? 0.6 : 0); } }   // 12-04 초반 파도 사이 조금 더   // 꼬마(skyFill)는 다음 파도를 막지 않는다
+  if (!gate && !queue.length && !enemies.some(e => e.kind !== "mini") && !warns.length) { waveGap -= dt; if (waveGap <= 0) { startWave(); waveGap = (fightOf() ? fightOf().gap : 1.1) + (wave <= 2 ? 0.4 : 0); } }   // 12-04 초반 파도 사이 조금 더 (채점 "첫 10초 비어 보임" → 1파도만 2/3, 쉬는 시간 짧게)   // 꼬마(skyFill)는 다음 파도를 막지 않는다
   if (SKYFILL && !gate) skyFill(dt);
   if (!gate) for (const f of queue) f.delay -= dt;
   while (queue.length && queue[0].delay <= 0) spawn(queue.shift());
