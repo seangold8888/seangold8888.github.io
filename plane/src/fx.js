@@ -747,8 +747,9 @@ export function drawTop() {
     for (let x = -40 + off; x < FW + 40; x += 40) { ctx.beginPath(); ctx.moveTo(x, hudTop); ctx.lineTo(x + 18, hudTop); ctx.lineTo(x - 2, hudTop + 30); ctx.lineTo(x - 20, hudTop + 30); ctx.fill(); ctx.beginPath(); ctx.moveTo(x, FH - 30); ctx.lineTo(x + 18, FH - 30); ctx.lineTo(x - 2, FH); ctx.lineTo(x - 20, FH); ctx.fill(); }
     ctx.restore();
     const pop = easeBack(Math.min(1, boss.t / 0.35));
-    ctx.save(); ctx.translate(FW / 2, FH * 0.36); ctx.scale(pop, pop); ctx.globalAlpha = out;
-    if (boss.img && boss.img.width) { const bw = Math.min(FW * 0.5, 190), bh = bw * boss.img.height / boss.img.width, bob = Math.sin(boss.t * 6) * 4; ctx.drawImage(boss.img, -bw / 2, 34 + bob, bw, bh); }   // 11-29: 대장 그림을 크게 먼저 보여 준다
+    const short = FW > FH;   // 12-04 2차 채점(패드 가로): 진짜 대장이 위에서 내려오는데 큰 그림을 또 그려 대장이 둘, 체력 막대가 이름 판 밑에 깔림 → 낮은 화면은 그림 없이 판만 아래쪽에
+    ctx.save(); ctx.translate(FW / 2, short ? FH * 0.54 : FH * 0.36); ctx.scale(pop, pop); ctx.globalAlpha = out;
+    if (!short && boss.img && boss.img.width) { const bw = Math.min(FW * 0.5, 190), bh = bw * boss.img.height / boss.img.width, bob = Math.sin(boss.t * 6) * 4; ctx.drawImage(boss.img, -bw / 2, 34 + bob, bw, bh); }   // 11-29: 대장 그림을 크게 먼저 보여 준다
     { const pw = Math.min(FW - 24, 360); ctx.fillStyle = "rgba(18,12,58,.78)"; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-pw / 2, -50, pw, 80, 20); else ctx.rect(-pw / 2, -50, pw, 80); ctx.fill(); ctx.strokeStyle = "rgba(255,210,58,.9)"; ctx.lineWidth = 3; ctx.stroke(); }   // 14차: 대장 이름이 레이저·게이지와 겹쳐 안 읽힘 → 받침 판
     outlined(boss.line || L("조심! 대장이 와요"), 0, -24, boss.line ? 20 : 18, "#ffffff", 800); outlined(boss.name, 0, 8, 32, "#ffd23a");   // 11-30 판이 준 대장 한 줄(이야기)
     ctx.restore(); ctx.globalAlpha = 1;

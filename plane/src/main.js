@@ -44,7 +44,10 @@ const TIERS = [
     fight: { speed: 1.1, hp: 1.15, meteorFrom: 4, gap: 0.9, wave0: 0, extra: true, fill: [1.2, 1.9] } },   // 12-04 대표님 "터보 너무 어렵다·천단위가 너무 커": 문제 13~16단계(곱셈구구·세 자리·나눗셈, 천·만의 자리 없음), 적·문 속도 낮춤   // 12-01 14차 "Turbo 10+ 가 Ace와 같다·11살 유치함" → 6~9단부터, 적 빠르고 단단·파도 촘촘·사이 짧게   // 12-01 13차 "11살에게 유치함" → 새 기록은 13단계(곱셈구구)부터
 ];
 let tier = 1; try { const t = parseInt(localStorage.getItem(TIER_KEY), 10); if (t >= 0 && t < TIERS.length) tier = t; } catch (_) {}
+// 12-04 2차 채점 "5살 시작 화면에 고를 것이 너무 많다": Rookie(5~6세)면 시작·끝 화면을 그림과 버튼만 남긴다(나이는 홈에서 이미 골랐다)
+const young = () => !!EDITION.tiers && tier === 0;
 function applyTier() {
+  document.body.classList.toggle("young", young());
   if (!EDITION.tiers || !window.GameQuiz || !window.GameQuiz.configure) return;
   const T0 = TIERS[tier];
   window.GameQuiz.configure({ profiles: [Object.assign({ id: T0.id, name: EN ? T0.en : T0.ko }, T0.profile)] });
@@ -1384,7 +1387,7 @@ let workMs = 0;
 function begin() {
   document.body.classList.remove("at-start");
   let tut = false; try { tut = !localStorage.getItem(TUT_KEY); localStorage.setItem(TUT_KEY, "1"); } catch (_) {}
-  tutT = tut ? 6 : 0; if (tut) setTimeout(() => say2("drag", 1), 500);
+  tutT = tut ? 6 : young() ? 3.5 : 0; if (tut) setTimeout(() => say2("drag", 1), 500);   // 5살 칸은 판마다 3초 "끌어서 날아요" 손가락
   demo = false; document.body.classList.remove("attract", "ended"); disarm(); if (GameQuiz) { GameQuiz.close(); GameQuiz.setKid(PILOTS[pilot].kid); } quiz = null; $("start").hidden = true; $("over").hidden = true; $("fork").hidden = true; reset(); mode = "play"; last = performance.now(); S.gate(false); document.body.classList.toggle("turbo", !!fightOf()); if (fightOf() && FX.zoneBanner) setTimeout(() => { if (mode === "play") FX.zoneBanner("🔥 TURBO", EN ? "Faster, tougher, harder math!" : "더 빠르고 더 세고 더 어려운 문제!", "#ff9d3c"); }, 400); S.setPilot(PILOTS[pilot].kid); audio(); }
 $("startBtn").addEventListener("click", begin);
 $("againBtn").addEventListener("click", begin);
