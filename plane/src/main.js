@@ -41,7 +41,7 @@ const TIERS = [
   { id: "rookie", en: "Rookie", ko: "루키", sub: "5-6", icon: "🐣", profile: { age: 6 }, gate: 46 },
   { id: "ace", en: "Ace", ko: "에이스", sub: "7-9", icon: "⭐", profile: { age: 8, start: 11, max: 14 }, gate: 64 },   // 12-04 대표님 "천단위가 너무 커": 날면서 푸는 문제라 상한 14(곱셈구구)   // 12-01 15차 "Ace 12−10 수준" → 11단계(받아올림 두 자리)부터. 11-30 13차 "Ace 문제가 5~6세 수준" → 새 기록은 6단계(십몇 계산)부터
   { id: "turbo", en: "Turbo", ko: "터보", sub: "10+", icon: "🔥", profile: { age: 10, start: 13, max: 16 }, gate: 72,
-    fight: { speed: 1.1, hp: 1.15, meteorFrom: 4, gap: 0.9, wave0: 1, extra: true, fill: [1.2, 1.9] } },   // 12-04 대표님 "터보 너무 어렵다·천단위가 너무 커": 문제 13~16단계(곱셈구구·세 자리·나눗셈, 천·만의 자리 없음), 적·문 속도 낮춤   // 12-01 14차 "Turbo 10+ 가 Ace와 같다·11살 유치함" → 6~9단부터, 적 빠르고 단단·파도 촘촘·사이 짧게   // 12-01 13차 "11살에게 유치함" → 새 기록은 13단계(곱셈구구)부터
+    fight: { speed: 1.1, hp: 1.15, meteorFrom: 4, gap: 0.9, wave0: 0, extra: true, fill: [1.2, 1.9] } },   // 12-04 대표님 "터보 너무 어렵다·천단위가 너무 커": 문제 13~16단계(곱셈구구·세 자리·나눗셈, 천·만의 자리 없음), 적·문 속도 낮춤   // 12-01 14차 "Turbo 10+ 가 Ace와 같다·11살 유치함" → 6~9단부터, 적 빠르고 단단·파도 촘촘·사이 짧게   // 12-01 13차 "11살에게 유치함" → 새 기록은 13단계(곱셈구구)부터
 ];
 let tier = 1; try { const t = parseInt(localStorage.getItem(TIER_KEY), 10); if (t >= 0 && t < TIERS.length) tier = t; } catch (_) {}
 function applyTier() {
@@ -350,15 +350,16 @@ function startWave() {
   if (demo && wave >= DEMO_LAST_WAVE) { wave = 1; demoWeapon(); }   // 미리보기는 대장 없이 2~4번째 파도만 돈다
   wave++;
   queue = formation(wave, Math.random, tune, BOSS_LIST).map(f => Object.assign({}, f));
+  if (!demo && wave <= 2 && !isBossWave(wave)) { let k = 0; queue = queue.filter(f => f.kind === "gift" || (k++ % 3) !== 1); }   // 12-04 대표님 "초반에 적이 너무 많이 와": 1~2파도는 2/3만
   if (EXTRA.length && !isBossWave(wave)) {
     if (wave >= 3 && Math.random() < 0.45) queue.push({ kind: "dryer", x: 0.2 + Math.random() * 0.6, delay: 0.7 });
     if (EDITION.zones && zone === 3) queue.push({ kind: "dryer", x: 0.25 + Math.random() * 0.2, delay: 0.4 }, { kind: "dryer", x: 0.55 + Math.random() * 0.2, delay: 1.6 });   // 12-01 15차 "드라이어 협곡인데 드라이어가 없음"
     if (wave >= 5 && Math.random() < 0.35) queue.push({ kind: "cat", x: Math.random() < 0.5 ? 0 : 1, delay: 1.4 });
     if (FW > 560) { const add = []; for (const f of queue) if (f.kind === "cloud" || f.kind === "zig") add.push(Object.assign({}, f, { x: Math.min(0.97, f.x + 0.1), delay: f.delay + 0.3 })); queue.push(...add); }   // 11-30 넓은 패드 판: 같은 수의 적이 넓게 퍼져 비어 보이던 것 — 사이사이 한 마리씩 더
     if (fightOf() && fightOf().extra) {   // 12-01 Turbo: 파도마다 지그재그 둘 + 3파도부터 구름 한 줄 더
-      queue.push({ kind: "zig", x: 0.2 + Math.random() * 0.25, delay: 0.9 }, { kind: "zig", x: 0.55 + Math.random() * 0.25, delay: 1.3 });
-      if (wave >= 3) { const gap = Math.floor(Math.random() * 5); for (let i = 0; i < 5; i++) if (i !== gap) queue.push({ kind: "cloud", x: (i + 0.5) / 5, delay: 1.8 }); }
-      if (wave >= 2 && Math.random() < 0.4) queue.push({ kind: "dryer", x: 0.2 + Math.random() * 0.6, delay: 2.4 });
+      if (wave >= 3) queue.push({ kind: "zig", x: 0.2 + Math.random() * 0.25, delay: 0.9 }, { kind: "zig", x: 0.55 + Math.random() * 0.25, delay: 1.3 });   // 12-04 1~2파도는 Turbo도 덜
+      if (wave >= 4) { const gap = Math.floor(Math.random() * 5); for (let i = 0; i < 5; i++) if (i !== gap) queue.push({ kind: "cloud", x: (i + 0.5) / 5, delay: 1.8 }); }
+      if (wave >= 3 && Math.random() < 0.4) queue.push({ kind: "dryer", x: 0.2 + Math.random() * 0.6, delay: 2.4 });
     }
     if (wave >= 6 && Math.random() < 0.5) { const gap = Math.floor(Math.random() * 5); for (let i = 0; i < 5; i++) if (i !== gap) queue.push({ kind: "cloud", x: (i + 0.5) / 5, delay: 2.2 }); }   // 11-30 중반이 비어 보이던 것
   }
@@ -962,7 +963,7 @@ function update(dt, rdt = dt) {
   fireT -= dt; if (fireT <= 0) { fire(); fireT = W().every; }
   // 파도
   if (gate) updGate(dt);
-  if (!gate && !queue.length && !enemies.some(e => e.kind !== "mini") && !warns.length) { waveGap -= dt; if (waveGap <= 0) { startWave(); waveGap = fightOf() ? fightOf().gap : 1.1; } }   // 꼬마(skyFill)는 다음 파도를 막지 않는다
+  if (!gate && !queue.length && !enemies.some(e => e.kind !== "mini") && !warns.length) { waveGap -= dt; if (waveGap <= 0) { startWave(); waveGap = (fightOf() ? fightOf().gap : 1.1) + (wave <= 3 ? 0.6 : 0); } }   // 12-04 초반 파도 사이 조금 더   // 꼬마(skyFill)는 다음 파도를 막지 않는다
   if (SKYFILL && !gate) skyFill(dt);
   if (!gate) for (const f of queue) f.delay -= dt;
   while (queue.length && queue[0].delay <= 0) spawn(queue.shift());
@@ -1089,9 +1090,10 @@ const MINI_LOOK = ["baby", "bubble", "dust", "ember", "spark", "baby", "acorn"];
 let fillT = 2, snackT = 4, snacks = [];
 function skyFill(dt) {
   if (enemies.some(e => e.kind === "boss") || isBossWave(wave)) return;
+  if (!demo && wave < 2) return;   // 12-04 "초반에 적이 너무 많이": 꼬마 줄은 2파도부터, 6파도 전엔 뜸하게
   let minis = 0; for (const e of enemies) if (e.kind === "mini") minis++;
   if ((fillT -= dt) <= 0) {
-    fillT = fightOf() ? rnd(fightOf().fill[0], fightOf().fill[1]) : rnd(1.3, 2.1);
+    fillT = (fightOf() ? rnd(fightOf().fill[0], fightOf().fill[1]) : rnd(1.3, 2.1)) + (wave < 6 ? 1.2 : 0);
     if (enemies.length < 10 && minis < 6) {
       const x0 = rnd(0.15, 0.85), dir = Math.random() < 0.5 ? -1 : 1, look = MINI_LOOK[Math.min(zone, MINI_LOOK.length - 1)], hp = Math.max(1, Math.ceil(enemyHp(wave) * tune.hp * 0.3));
       for (let i = 0; i < 3; i++) { const x = 26 + clamp(x0 + dir * i * 0.09, 0.04, 0.96) * (FW - 52); enemies.push({ kind: "mini", look, x, bx: x, y: spawnY() - i * 34, r: 14, hp, max: hp, vy: 78, t: i * 0.6 }); }
@@ -1681,5 +1683,5 @@ if (parentBtn) { if (EDITION.parentGate) { parentBtn.hidden = false; parentBtn.t
 addEventListener("resize", () => { resize(); if (demo) measureDemo(); });
 resize(); startDemo();
 // 미리보기·테스트가 프레임 없이도 한 걸음씩 돌려 볼 수 있게 내놓는다(주소에 ?qa=1 일 때만).
-if (new URLSearchParams(location.search).get("qa") === "1") window.__plane = { begin, step: dt => { advance(dt); render(); }, tick: dt => { advance(dt); }, render, fx: () => Object.assign(FX.qa(), { workMs: +workMs.toFixed(2) }), ult: () => startUlt(false), miniUlt: () => startUlt(true), fxApi: FX, ultRules: ULT_RULES, ultState: () => ({ gauge, star: ultStar ? { x: ultStar.x, y: ultStar.y } : null, queued: ultQueued, at: ultAt, tries: ultTries, earned: ultEarned, on: ultOn() }), fillGauge: v => { gauge = v; }, catchUltStar: () => { if (ultStar) { ultStar.x = player.x; ultStar.y = player.y; ultStar.held = true; } }, kill: e => damage(e, e.hp + 1), power: () => ({ over, mul: powerMul(), shield }), solveAt: (lv, first = true) => { level = lv; quiz = { firstTry: first }; return solve(first, null); }, demo: () => ({ on: demo, y: demoY, top: yr.min, wave, level, path, enemies: enemies.length, hearts }), get s() { return { mode, demo, level, hearts, wave, dist, solved, enemies: enemies.length, bullets: bullets.length, drops: drops.length, shield, pilot, stars, trail }; }, set: o => { if (o.level) level = o.level; if (o.main || o.side) path = Object.assign({}, path, o.main ? { main: o.main } : {}, o.side ? { side: o.side } : {}); if (o.shield != null) shield = o.shield; if (o.wave) wave = o.wave; if (o.dist) dist = o.dist; if (o.stars != null) { stars = o.stars; paintTrails(); } if (o.trail != null) trail = o.trail; hud(); }, spawn, player: () => player, answer: () => { const q = GameQuiz && GameQuiz.peek(); return q && q.kind === "ask" ? q.answer : null; }, quiz: () => (GameQuiz ? GameQuiz.peek() : null), setPilot: i => pickPilot(i), world: () => ({ enemies, drops, rain }), drop: () => drops.push({ x: player.x, y: player.y - 60, vy: 70, t: 0 }), hurt, path: () => path, yr: () => yr, openQuiz, openFork: kind => openFork(kind, () => resume(weaponLabel(level, path) + "!", true)), guard: () => { if (guard) return { panel: guard.panel.id, armIn: Math.round(guard.armAt - performance.now()) }; const q = GameQuiz && GameQuiz.peek(); return q ? { panel: "quiz", armIn: q.armIn } : null; }, extra: () => ({ smoke: smoke.length, zaps: zaps.length, bombs: bombs.length, booms: booms.length }), gate: () => gate && { text: gate.text, row: gate.row.map(d => ({ x: d.x, y: d.y, v: d.v, ok: d.ok, dead: d.dead })) }, sfxLog: () => S.qa.log(), sfx: S.qa, solve: firstTry => { const r = solve(firstTry !== false, null); return r; } };
+if (new URLSearchParams(location.search).get("qa") === "1") window.__plane = { begin, count: () => ({ n: enemies.filter(e => e.kind !== "boss" && e.kind !== "gift").length, wave, dist: Math.round(dist || 0), mode }), immortal: () => { try { player.inv = 1e9; } catch (_) {} }, step: dt => { advance(dt); render(); }, tick: dt => { advance(dt); }, render, fx: () => Object.assign(FX.qa(), { workMs: +workMs.toFixed(2) }), ult: () => startUlt(false), miniUlt: () => startUlt(true), fxApi: FX, ultRules: ULT_RULES, ultState: () => ({ gauge, star: ultStar ? { x: ultStar.x, y: ultStar.y } : null, queued: ultQueued, at: ultAt, tries: ultTries, earned: ultEarned, on: ultOn() }), fillGauge: v => { gauge = v; }, catchUltStar: () => { if (ultStar) { ultStar.x = player.x; ultStar.y = player.y; ultStar.held = true; } }, kill: e => damage(e, e.hp + 1), power: () => ({ over, mul: powerMul(), shield }), solveAt: (lv, first = true) => { level = lv; quiz = { firstTry: first }; return solve(first, null); }, demo: () => ({ on: demo, y: demoY, top: yr.min, wave, level, path, enemies: enemies.length, hearts }), get s() { return { mode, demo, level, hearts, wave, dist, solved, enemies: enemies.length, bullets: bullets.length, drops: drops.length, shield, pilot, stars, trail }; }, set: o => { if (o.level) level = o.level; if (o.main || o.side) path = Object.assign({}, path, o.main ? { main: o.main } : {}, o.side ? { side: o.side } : {}); if (o.shield != null) shield = o.shield; if (o.wave) wave = o.wave; if (o.dist) dist = o.dist; if (o.stars != null) { stars = o.stars; paintTrails(); } if (o.trail != null) trail = o.trail; hud(); }, spawn, player: () => player, answer: () => { const q = GameQuiz && GameQuiz.peek(); return q && q.kind === "ask" ? q.answer : null; }, quiz: () => (GameQuiz ? GameQuiz.peek() : null), setPilot: i => pickPilot(i), world: () => ({ enemies, drops, rain }), drop: () => drops.push({ x: player.x, y: player.y - 60, vy: 70, t: 0 }), hurt, path: () => path, yr: () => yr, openQuiz, openFork: kind => openFork(kind, () => resume(weaponLabel(level, path) + "!", true)), guard: () => { if (guard) return { panel: guard.panel.id, armIn: Math.round(guard.armAt - performance.now()) }; const q = GameQuiz && GameQuiz.peek(); return q ? { panel: "quiz", armIn: q.armIn } : null; }, extra: () => ({ smoke: smoke.length, zaps: zaps.length, bombs: bombs.length, booms: booms.length }), gate: () => gate && { text: gate.text, row: gate.row.map(d => ({ x: d.x, y: d.y, v: d.v, ok: d.ok, dead: d.dead })) }, sfxLog: () => S.qa.log(), sfx: S.qa, solve: firstTry => { const r = solve(firstTry !== false, null); return r; } };
 requestAnimationFrame(frame);
