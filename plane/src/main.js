@@ -39,9 +39,9 @@ function applyAge() {
 const TIER_KEY = "plane_tier_v1";
 const TIERS = [
   { id: "rookie", en: "Rookie", ko: "루키", sub: "5-6", icon: "🐣", profile: { age: 6 }, gate: 46 },
-  { id: "ace", en: "Ace", ko: "에이스", sub: "7-9", icon: "⭐", profile: { age: 8, start: 11, cap: 19 }, gate: 64 },   // 12-01 15차 "Ace 12−10 수준" → 11단계(받아올림 두 자리)부터. 11-30 13차 "Ace 문제가 5~6세 수준" → 새 기록은 6단계(십몇 계산)부터
-  { id: "turbo", en: "Turbo", ko: "터보", sub: "10+", icon: "🔥", profile: { age: 10, start: 14, cap: 19 }, gate: 82,
-    fight: { speed: 1.2, hp: 1.35, meteorFrom: 3, gap: 0.65, wave0: 1, extra: true, fill: [0.9, 1.5] } },   // 12-01 14차 "Turbo 10+ 가 Ace와 같다·11살 유치함" → 6~9단부터, 적 빠르고 단단·파도 촘촘·사이 짧게   // 12-01 13차 "11살에게 유치함" → 새 기록은 13단계(곱셈구구)부터
+  { id: "ace", en: "Ace", ko: "에이스", sub: "7-9", icon: "⭐", profile: { age: 8, start: 11, max: 14 }, gate: 64 },   // 12-04 대표님 "천단위가 너무 커": 날면서 푸는 문제라 상한 14(곱셈구구)   // 12-01 15차 "Ace 12−10 수준" → 11단계(받아올림 두 자리)부터. 11-30 13차 "Ace 문제가 5~6세 수준" → 새 기록은 6단계(십몇 계산)부터
+  { id: "turbo", en: "Turbo", ko: "터보", sub: "10+", icon: "🔥", profile: { age: 10, start: 13, max: 16 }, gate: 72,
+    fight: { speed: 1.1, hp: 1.15, meteorFrom: 4, gap: 0.9, wave0: 1, extra: true, fill: [1.2, 1.9] } },   // 12-04 대표님 "터보 너무 어렵다·천단위가 너무 커": 문제 13~16단계(곱셈구구·세 자리·나눗셈, 천·만의 자리 없음), 적·문 속도 낮춤   // 12-01 14차 "Turbo 10+ 가 Ace와 같다·11살 유치함" → 6~9단부터, 적 빠르고 단단·파도 촘촘·사이 짧게   // 12-01 13차 "11살에게 유치함" → 새 기록은 13단계(곱셈구구)부터
 ];
 let tier = 1; try { const t = parseInt(localStorage.getItem(TIER_KEY), 10); if (t >= 0 && t < TIERS.length) tier = t; } catch (_) {}
 function applyTier() {
@@ -406,7 +406,7 @@ function acornSplit(r) {
 // 낮게 튀어 오르고(화면 위로 나가지 않게), 양옆 벽에 튕기며 화면 가운데 아래까지 떨어져 한 번 통 튄 뒤 사라진다.
 function squirrelSpill(who, x, y) {
   const arts = bossInfo(who).spill || ["gift"], y0 = Math.max(y, hudBottom + 90);
-  for (let i = 0; i < 20; i++) spill.push({ x: x + rnd(-24, 24), y: y0 + rnd(-8, 12), vx: rnd(-150, 150), vy: rnd(-230, -90), rot: rnd(0, 6), spin: rnd(-5, 5), w: rnd(28, 38), t: 0, life: rnd(2.6, 3.2), delay: 0.45 + i * 0.028, art: arts[i % arts.length], fx: i === 0 });
+  for (let i = 0; i < 8; i++) spill.push({ x: x + rnd(-24, 24), y: y0 + rnd(-8, 12), vx: rnd(-150, 150), vy: rnd(-230, -90), rot: rnd(0, 6), spin: rnd(-5, 5), w: rnd(28, 38), t: 0, life: rnd(1.4, 1.8), delay: 0.45 + i * 0.05, art: arts[i % arts.length], fx: i === 0 });
   for (const k of [-1, 1]) drops.push({ x: clamp(x + k * 50, 30, FW - 30), y: y + 10, vy: 70, t: 0 });
 }
 function updSpill(dt) {
@@ -490,7 +490,7 @@ function updGate(dt) {
     alive++;
     if (Math.abs(player.x - d.x) < 40 && Math.abs(player.y - d.y) < 42) {
       if (d.ok) return passGate(d);
-      d.dead = true; g.first = false; sfx.no(); FX.hit(d.x, d.y, "#ff6b6b", 3); const hadCombo = FX.comboNow && FX.comboNow() >= 2; if (FX.breakCombo) FX.breakCombo(); shake = Math.max(shake || 0, 0.25); FX.callout(hadCombo ? (EN ? "Oops! Combo lost · try another door!" : "앗! 콤보가 끊겼어요 · 다른 문으로!") : (EN ? "Oops! Try another door!" : "앗! 다른 문으로!"), 5, "#ffb3b3", 1.4);
+      d.dead = true; g.first = false; sfx.no(); FX.hit(d.x, d.y, "#ff6b6b", 3); const hadCombo = FX.comboNow && FX.comboNow() >= 2; if (FX.breakCombo) FX.breakCombo(); shake = Math.max(shake || 0, 0.25); FX.callout(hadCombo ? (EN ? "Oops! Combo lost · try another door!" : "앗! 콤보가 끊겼어요 · 다른 문으로!") : (EN ? "Oops! Try another door!" : "앗! 다른 문으로!"), 5, "#ffb3b3", 1.4, true);
     }
   }
   if (!alive || g.row.every(d => d.dead || d.y > FH + 50)) {
@@ -1097,7 +1097,7 @@ function skyFill(dt) {
       for (let i = 0; i < 3; i++) { const x = 26 + clamp(x0 + dir * i * 0.09, 0.04, 0.96) * (FW - 52); enemies.push({ kind: "mini", look, x, bx: x, y: spawnY() - i * 34, r: 14, hp, max: hp, vy: 78, t: i * 0.6 }); }
     }
   }
-  if (SNACK_ART.length && (snackT -= dt) <= 0) { snackT = rnd(4.5, 7); snacks.push({ x: rnd(40, FW - 40), y: spawnY(), vy: 58, t: rnd(0, 6), art: SNACK_ART[Math.floor(Math.random() * SNACK_ART.length)] }); }
+  if (SNACK_ART.length && (snackT -= dt) <= 0) { snackT = rnd(9, 13); snacks.push({ x: rnd(40, FW - 40), y: spawnY(), vy: 58, t: rnd(0, 6), art: SNACK_ART[Math.floor(Math.random() * SNACK_ART.length)] }); }
 }
 function drawMini(e, hit) {
   const x = e.x, y = e.y + Math.sin(e.t * 4) * 2, L = e.look;
@@ -1178,8 +1178,8 @@ function render() {
   else { ctx.fillStyle = "#2a4f8f"; ctx.fillRect(-12, 0, FW + 24, FH); ctx.globalAlpha = 0.16; for (const c of clouds) puff(c.x, c.y, c.r, "#ffffff"); ctx.globalAlpha = 1; }
   drawZoneTint();                                       // 구역 하늘 색(11-29)
   FX.drawBack(42 + Math.min(60, (wave || 0) * 2), lastRdt);     // 흐르는 구름 두 층 + 빠를 때 속도선
-  for (const s of snacks) { ctx.fillStyle = "rgba(255,170,40,.55)"; ctx.beginPath(); ctx.arc(s.x, s.y, 23, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(120,50,10,.7)"; ctx.lineWidth = 3; ctx.stroke();   // 14차: 흰 구름 위 대비
-    ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.sin(s.t * 2) * 0.25); sprite(s.art, 0, 0, 34); ctx.restore(); }
+  for (const s of snacks) { ctx.globalAlpha = 0.8; ctx.fillStyle = "rgba(255,170,40,.4)"; ctx.beginPath(); ctx.arc(s.x, s.y, 16, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(120,50,10,.6)"; ctx.lineWidth = 2; ctx.stroke();   // 12-04 대표님 "피자 때문에 잘 안 보여": 작게·드물게·살짝 투명   // 14차: 흰 구름 위 대비
+    ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.sin(s.t * 2) * 0.25); sprite(s.art, 0, 0, 24); ctx.restore(); ctx.globalAlpha = 1; }
   for (const d of drops) { ctx.fillStyle = "rgba(255,240,150,.38)"; ctx.beginPath(); ctx.arc(d.x, d.y, 24 + Math.sin(d.t * 6) * 3, 0, 7); ctx.fill(); if (!sprite("star", d.x, d.y, 38)) star(d.x, d.y, 15, "#ffd95a"); }
   for (const e of enemies) {
     const hit = e.flash > 0;

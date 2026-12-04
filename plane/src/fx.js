@@ -202,9 +202,9 @@ const WIND = []; for (let i = 0; i < CAPS.wind; i++) WIND.push({ x: Math.random(
 
 /* ---------- 칭찬 한 칸(callout): 콤보 숫자 바로 아래. 더 높은 등급이 이전 것을 바꿔 쓴다 ---------- */
 const CO = { on: false, text: "", t: 0, dur: 1, pri: 0, color: "#ffe45c", size: 18 };
-export function callout(text, pri = 1, color = "#ffe45c", dur = 1.1) {
+export function callout(text, pri = 1, color = "#ffe45c", dur = 1.1, mid = false) {   // 12-04 mid: 화면 가운데(정답 문 띠 아래)에 — 틀린 문 문구가 문제 글자를 덮던 것
   if (CO.on && CO.t < CO.dur && pri < CO.pri && CO.t < 0.6) return;          // 더 낮은 문구는 막 뜬 높은 문구를 덮지 않는다
-  CO.on = true; CO.text = text; CO.t = 0; CO.dur = dur; CO.pri = pri; CO.color = color; CO.size = pri >= 4 ? 21 : pri >= 3 ? 19 : 17;
+  CO.on = true; CO.text = text; CO.t = 0; CO.dur = dur; CO.pri = pri; CO.color = color; CO.mid = !!mid; CO.size = pri >= 4 ? 21 : pri >= 3 ? 19 : 17;
 }
 // 예전 이름(text)으로 부르는 곳도 같은 한 칸으로 보낸다
 export function text(str, x, y, size = 20, color = "#ffe45c", dur = 0.9) { callout(str, 2, color, dur); }
@@ -781,8 +781,8 @@ export function drawTop() {
   }
   if (CO.on && !OFF.text) {              // 칭찬 한 칸: 콤보 바로 아래 오른쪽(적 위가 아닌 고정 자리)
     const k = CO.t / CO.dur, pop = 1 + 0.4 * (1 - easeBack(Math.min(1, CO.t / 0.15))), a = k > 0.88 ? (1 - k) / 0.12 : 1;   // 15차 "Mission complete 반투명": 끝 12%만 흐려짐
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(FW - 12, hudTop + 100); ctx.scale(pop, pop);
-    outlined(CO.text, 0, 0, CO.size, CO.color, 900, "right"); ctx.restore(); ctx.globalAlpha = 1;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(CO.mid ? FW / 2 : FW - 12, CO.mid ? FH * 0.42 : hudTop + 100); ctx.scale(pop, pop);
+    outlined(CO.text, 0, 0, CO.size, CO.color, 900, CO.mid ? "center" : "right"); ctx.restore(); ctx.globalAlpha = 1;
   }
   if (flashA > 0.005) { ctx.globalAlpha = flashA; ctx.fillStyle = flashColor; ctx.fillRect(-20, -20, FW + 40, FH + 40); ctx.globalAlpha = 1; }
 }

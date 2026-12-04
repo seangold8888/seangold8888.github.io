@@ -58,6 +58,7 @@
       var o = { id: k.id, name: String(k.name || k.id), age: parseInt(k.age, 10) || 8 };
       if (k.start) o.start = parseInt(k.start, 10) || 0;
       if (k.cap) o.cap = parseInt(k.cap, 10) || 0;
+      if (k.max) o.max = parseInt(k.max, 10) || 0;   // 12-04 꼭대기를 낮추는 상한(날면서 푸는 게임: 천·만의 자리 문제 빼기)
       out.push(Object.freeze(o));
     }
     return out.length ? Object.freeze(out) : null;
@@ -143,7 +144,9 @@
   // 게임 문제의 단계 범위: 시작은 나이 칸 start(새 기록만), 바닥은 1(막히면 끝까지 내려갈 수 있다), 꼭대기는 kid.cap 또는 나이 칸 cap.
   function rangeFor(kid) {
     var b = bandForAge(kid.age);
-    return { age: b.age, start: b.start, floor: 1, cap: Math.max(b.cap, kid.cap || 0) };
+    var cap = Math.max(b.cap, kid.cap || 0);
+    if (kid.max > 0) cap = Math.max(1, Math.min(cap, kid.max));
+    return { age: b.age, start: Math.min(b.start, cap), floor: 1, cap: cap };
   }
   function freshState(level) {
     return { v: ADAPT_V, level: level, skills: {}, wrong: [], solved: 0, firstTries: 0, seeded: "", boost: 0,
