@@ -269,3 +269,6 @@ a { color: inherit; }
 .kid-cap b { font-weight: 400; color: var(--ink); font-size: 15px; }
 .kid-art.jaei .kid-cap b { color: #d6457a; }
 .kid-art.taeo .kid-cap b { color: #3b6fd6; }
+
+.hand-link { margin: 14px 0 0; text-align: center; }
+.hand-link a { display: inline-block; color: var(--ink); text-decoration: none; background: #fff; border-radius: 999px; padding: 8px 16px; box-shadow: var(--shadow); font-size: 15px; }

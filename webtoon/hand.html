@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff4e4">
+<link rel="icon" type="image/png" href="../icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<title>재이 글씨 공방</title>
+<style>
+  :root { --bg: #fff4e4; --paper: #fffdf7; --ink: #3a383e; --soft: #7a7480; --line: #e6dccb; --accent: #e2557f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Jua, sans-serif; }
+  header { position: sticky; top: 0; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: rgba(255, 244, 228, .95); border-bottom: 1px solid var(--line); z-index: 2; }
+  header a { color: var(--ink); text-decoration: none; border: 1.5px solid var(--ink); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+  header h1 { font-size: 18px; font-weight: 400; margin: 0; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+  .lead { color: var(--soft); font-size: 14px; margin: 0; line-height: 1.6; }
+  textarea { width: 100%; min-height: 76px; font: inherit; font-size: 18px; padding: 12px; border: 2px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); resize: vertical; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 14px; color: var(--soft); }
+  .controls input[type=range] { width: 120px; }
+  .paper { background: var(--paper); border-radius: 16px; box-shadow: 0 6px 18px rgba(80, 50, 20, .1); padding: 10px; overflow: hidden; }
+  .paper svg { display: block; width: 100%; height: auto; }
+  .missing { font-size: 14px; color: var(--soft); min-height: 1.4em; }
+  .missing b { color: var(--accent); font-weight: 400; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { font: inherit; font-size: 16px; border: 1.5px solid var(--line); background: #fff; border-radius: 10px; padding: 4px 9px; color: var(--ink); cursor: pointer; }
+  .chips button:hover { border-color: var(--accent); }
+  h2 { font-size: 16px; font-weight: 400; margin: 6px 0 0; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btns button { font: inherit; font-size: 15px; border: 0; background: var(--ink); color: #fff; border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+  .btns button.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); }
+</style>
+</head>
+<body>
+<header>
+  <a href="./">◀ 오늘도 우리 집</a>
+  <h1>재이 글씨 공방</h1>
+</header>
+<main>
+  <p class="lead">재이 그림일기 원고지에서 한 글자씩 오려 모은 진짜 재이 글씨예요. 글을 쓰면 모아 둔 글자를 이어 붙여 재이 글씨로 보여 줘요. 아직 모으지 못한 글자는 비슷한 글꼴로 채워요.</p>
+  <textarea id="txt">오늘 정말 멋졌다
+산타 할아버지가 선물을 줄까?</textarea>
+  <div class="controls">
+    <label>글자 크기 <input type="range" id="size" min="24" max="80" value="48"></label>
+    <label>간격 <input type="range" id="gap" min="70" max="110" value="88"></label>
+    <label><input type="checkbox" id="grid" checked> 원고지</label>
+  </div>
+  <div class="paper"><svg id="out" xmlns="http://www.w3.org/2000/svg"></svg></div>
+  <div class="missing" id="missing"></div>
+  <div class="btns">
+    <button id="save">그림으로 저장</button>
+    <button class="ghost" id="shuffle">글씨 바꿔 보기</button>
+  </div>
+  <h2>모아 둔 글자 <small id="count"></small></h2>
+  <div class="chips" id="chips"></div>
+</main>
+<script src="hand.js?v=2"></script>
+<script>
+  const H = window.Handwriting;
+  const $ = (id) => document.getElementById(id);
+  let seed = null;
+  function draw() {
+    const text = $("txt").value;
+    const size = +$("size").value, gap = +$("gap").value / 100;
+    const lines = text.split("\n");
+    const cols = Math.max(4, ...lines.map((l) => [...l].length));
+    const adv = size * gap, lead = size * 1.3, pad = 16;
+    const W = Math.ceil(cols * adv + pad * 2), Hh = Math.ceil(lines.length * lead + pad * 2 - (lead - size));
+    let bg = `<rect width="${W}" height="${Hh}" fill="#fffdf7"/>`;
+    if ($("grid").checked) {
+      for (let li = 0; li < lines.length; li++) {
+        const y = pad + li * lead;
+        for (let c = 0; c < cols; c++) bg += `<rect x="${(pad + c * adv).toFixed(1)}" y="${y}" width="${adv.toFixed(1)}" height="${size}" fill="none" stroke="#d9cfbf" stroke-width="1"/>`;
+      }
+    }
+    $("out").setAttribute("viewBox", `0 0 ${W} ${Hh}`);
+    $("out").innerHTML = bg + H.svg(text, pad, pad, { size, gap, lead: 1.3, mono: $("grid").checked, seed: seed == null ? undefined : seed });
+    const miss = H.missing(text);
+    $("missing").innerHTML = miss.length ? `아직 없는 글자: <b>${miss.join(" ")}</b> (재이 일기가 더 모이면 채워져요)` : "모두 재이 글씨예요! ✏️";
+  }
+  $("count").textContent = `(${H.chars().filter((c) => c.trim()).length}자)`;
+  $("chips").innerHTML = H.chars().map((c) => `<button type="button">${c}</button>`).join("");
+  $("chips").addEventListener("click", (e) => { if (e.target.tagName === "BUTTON") { $("txt").value += e.target.textContent; draw(); } });
+  ["txt", "size", "gap", "grid"].forEach((id) => $(id).addEventListener("input", draw));
+  $("shuffle").addEventListener("click", () => { seed = Math.floor(Math.random() * 1e6); draw(); });
+  $("save").addEventListener("click", async () => {
+    const svg = $("out");
+    const vb = svg.viewBox.baseVal, scale = 2;
+    // 글자 그림을 data URL 로 바꿔 넣어야 캔버스로 옮길 수 있다
+    const sprite = await fetch(H.SETS.jaei.src).then((r) => r.blob()).then((b) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }));
+    const xml = new XMLSerializer().serializeToString(svg).split(H.SETS.jaei.src).join(sprite).replace("<svg", `<svg width="${vb.width}" height="${vb.height}"`);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = vb.width * scale; c.height = vb.height * scale;
+      const g = c.getContext("2d");
+      g.scale(scale, scale);
+      g.drawImage(img, 0, 0);
+      const a = document.createElement("a");
+      a.download = "재이글씨.png";
+      a.href = c.toDataURL("image/png");
+      a.click();
+    };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+  });
+  draw();
+</script>
+</body>
+</html>

@@ -873,6 +873,12 @@
       const w = o.w || 220, pill = (px) => `<rect x="${px - 18}" y="-170" width="36" height="170" fill="#c9714f" stroke="${INK}" stroke-width="2.4"/><path d="M${px - 18} -130 h36 M${px - 18} -90 h36 M${px - 18} -50 h36 M${px} -170 v40 M${px - 9} -130 v40 M${px + 9} -90 v40 M${px} -50 v50" stroke="#8e4a32" stroke-width="1.2"/><rect x="${px - 22}" y="-180" width="44" height="12" rx="3" fill="#9aa3ad" stroke="${INK}" stroke-width="2"/>`;
       return `<g transform="translate(${x} ${y}) scale(${o.s || 1})">${pill(-w / 2)}${pill(w / 2)}<rect x="${-w / 2 - 6}" y="-158" width="${w + 12}" height="26" rx="4" fill="#2f6b4f" stroke="${INK}" stroke-width="2.2"/><text x="0" y="-139" text-anchor="middle" font-size="15" font-family="Jua, sans-serif" fill="#fff">${o.t || "햇살초등학교"}</text></g>`;
     },
+    // 아이 손글씨(hand.js). t: 글, (x, y) = 첫 글자 왼쪽 위, size: 글자 크기, who: "jaei", align: "center" 이면 x 가 가운데
+    hand(x, y, o) {
+      const H = (typeof window !== "undefined" ? window : globalThis).Handwriting;
+      if (!H) return `<text x="${x}" y="${y + (o.size || 30) * 0.8}" font-size="${(o.size || 30) * 0.8}" font-family="Jua, sans-serif" fill="#3a383e">${o.t || ""}</text>`;
+      return `<g transform="rotate(${o.rot || 0} ${x} ${y})">${H.svg(o.t || "", x, y, o)}</g>`;
+    },
     // 주방 타이머 (숫자 창). t: 표시 글자
     timer(x, y, o) {
       return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${o.s || 1})"><rect x="-38" y="-62" width="76" height="62" rx="14" fill="${o.c || "#ffcf5c"}" stroke="${INK}" stroke-width="2.6"/><rect x="-28" y="-52" width="56" height="24" rx="5" fill="#24323a" stroke="${INK}" stroke-width="1.6"/><text x="0" y="-34" text-anchor="middle" font-size="17" font-family="monospace" font-weight="700" fill="#7dff9a">${o.t || "03:00"}</text><circle cx="-14" cy="-14" r="6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="0" cy="-14" r="6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="14" cy="-14" r="6" fill="#ff6b6b" stroke="${INK}" stroke-width="1.6"/></g>`;
