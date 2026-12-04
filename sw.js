@@ -1,7 +1,7 @@
 "use strict";
 
 // Advance this generation whenever a shared shell or optional game's immutable assets change.
-const CACHE_VERSION = "v327";
+const CACHE_VERSION = "v343";
 const CACHE_PREFIX = "adventure-box-";
 // 큰 그림과 소리(삼국지 배경 200MB+, 저장한 이야기 오디오)는 배포 번호와 따로 둔다.
 // 배포마다 이 캐시를 버리면 기기가 236MB를 다시 받고, "여행 전에 이야기 저장"도 지워졌다.
@@ -1041,10 +1041,13 @@ const CORE_SHELL = [
   "./story/english/audio/redhood-7.mp3",
   "./story/english/audio/redhood-8.mp3",
   "./webtoon/",
-  "./webtoon/style.css?v=7",
-  "./webtoon/art.js?v=38",
-  "./webtoon/words.js?v=81",
-  "./webtoon/episodes.js?v=85",
+  "./webtoon/style.css?v=8",
+  "./webtoon/art.js?v=42",
+  "./webtoon/hand.js?v=3",
+  "./webtoon/hand.html",
+  "./webtoon/hand/jaei.webp",
+  "./webtoon/words.js?v=88",
+  "./webtoon/episodes.js?v=98",
   "./webtoon/app.js?v=12",
   "./webtoon/cover.webp",
   "./webtoon/art/taeo-tree.webp",
@@ -1053,6 +1056,7 @@ const CORE_SHELL = [
   "./webtoon/art/taeo-name.webp",
   "./webtoon/art/jaei-diary.webp",
   "./webtoon/art/snowman-cut.webp",
+  "./webtoon/art/jaei-xmas-diary.webp",
   "./webtoon/faces/jaei.webp",
   "./webtoon/faces/halmeoni.webp",
   "./webtoon/faces/eomma.webp",

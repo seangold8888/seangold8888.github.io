@@ -354,6 +354,11 @@
     g += `<g filter="url(#wt-pencil)">${arm(c, o, pose[0], -1, c.headY) + arm(c, o, pose[1], 1, c.headY)}</g>`;
     // 태오의 트레이드마크: 늘 들고 다니며 핥아 먹는 반쪽 레몬. nl: true 면 뺀다.
     if (c.lemon && !spec.nl && !spec.rot) g += heldLemon(c, o, pose);
+    // 두 손으로 펼쳐 든 책(재이는 책 읽기를 좋아한다). book: true 또는 표지 색.
+    if (spec.book) {
+      const bc = typeof spec.book === "string" ? spec.book : "#4c9fe0", by = o.top[1] + 30;
+      g += `<g transform="translate(0 ${by})"><path d="M0 -14 L-30 -18 L-30 12 L0 16 L30 12 L30 -18Z" fill="${bc}" stroke="${INK}" stroke-width="2"/><path d="M0 -12 Q-14 -18 -27 -15 L-27 9 Q-14 6 0 13Z" fill="#fffdf5" stroke="${INK}" stroke-width="1.4"/><path d="M0 -12 Q14 -18 27 -15 L27 9 Q14 6 0 13Z" fill="#fffdf5" stroke="${INK}" stroke-width="1.4"/><path d="M-22 -8 h16 M-22 -2 h16 M-22 4 h12 M6 -8 h16 M6 -2 h16 M6 4 h12" stroke="#b8c4d0" stroke-width="1.4"/></g>`;
+    }
     const rot = spec.rot ? ` rotate(${spec.rot})` : "";
     return `<g transform="translate(${spec.x} ${spec.y})${rot} scale(${s * f} ${s})">${g}</g>`;
   }
@@ -830,15 +835,60 @@
       const paper = o.frame === false ? "" : `<rect x="${-w / 2 - 8}" y="${-h - 8}" width="${w + 16}" height="${h + 16}" fill="#fffaf0" stroke="#b8a898" stroke-width="2"/>`;
       return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0})">${paper}<image href="art/${o.src || "taeo-tree"}.webp" x="${-w / 2}" y="${-h}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>${o.frame === false ? "" : tape}</g>`;
     },
+    // 해외 직구 회색 택배 봉투. t: 송장 글씨
+    parcel(x, y, o) {
+      return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${o.s || 1})"><path d="M-44 0 L-48 -54 Q-46 -62 -36 -62 L36 -62 Q46 -62 48 -54 L44 0Z" fill="#a9b0b8" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M-46 -50 H46" stroke="${INK}" stroke-width="1.2" opacity=".35"/><rect x="-30" y="-42" width="44" height="28" rx="2" fill="#fff" stroke="${INK}" stroke-width="1.4"/><path d="M-26 -34 h30 M-26 -27 h22 M-26 -20 h26" stroke="#8a929a" stroke-width="1.6"/><rect x="18" y="-40" width="18" height="10" fill="#e8564f" opacity=".85"/><text x="0" y="-4" text-anchor="middle" font-size="9" font-family="monospace" fill="#3d3a38">${o.t || "INTL"}</text></g>`;
+    },
+    // 노래하고 춤추는 LED 오리(허술한 직구). lights: 불빛 번쩍, cover: 위장 표지 글씨(대충 쓴 낙서), dice: 주사위 올리기
+    ledduck(x, y, o) {
+      let g = `<ellipse cx="0" cy="-4" rx="46" ry="8" fill="#000" opacity=".12"/><rect x="-34" y="-22" width="68" height="20" rx="6" fill="#4c9fe0" stroke="${INK}" stroke-width="2.2"/><circle cx="-18" cy="-12" r="5" fill="#e0443e" stroke="${INK}" stroke-width="1.6"/><circle cx="0" cy="-12" r="3" fill="#fff" stroke="${INK}" stroke-width="1.2"/><circle cx="12" cy="-12" r="3" fill="#fff" stroke="${INK}" stroke-width="1.2"/><circle cx="24" cy="-12" r="3" fill="#fff" stroke="${INK}" stroke-width="1.2"/>`;
+      g += `<ellipse cx="-2" cy="-48" rx="34" ry="26" fill="#ffd34d" stroke="${INK}" stroke-width="2.6"/><path d="M-30 -56 q-14 -6 -12 8 q6 0 12 -2" fill="#ffd34d" stroke="${INK}" stroke-width="2"/><path d="M-8 -50 q10 10 22 -2" stroke="#e3a600" stroke-width="2.2" fill="none"/><circle cx="18" cy="-86" r="20" fill="#ffd34d" stroke="${INK}" stroke-width="2.6"/><path d="M34 -86 l18 2 l-18 8Z" fill="#ff9f1c" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/><circle cx="16" cy="-92" r="3.4" fill="${INK}"/><circle cx="27" cy="-89" r="2.2" fill="${INK}"/><path d="M8 -106 l-3 -9 M16 -107 l1 -10 M23 -105 l5 -8" stroke="${INK}" stroke-width="2" stroke-linecap="round"/><path d="M-4 -70 h40" stroke="#ff5c7c" stroke-width="5" stroke-linecap="round"/>`;
+      if (o.lights) {
+        const cs = ["#ff5c7c", "#4cd2ff", "#7dff9a", "#ffe066", "#c77dff", "#ff9f1c"];
+        let rays = "";
+        for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, r1 = 78, r2 = 104; rays += `<path d="M${Math.cos(a) * r1} ${-56 + Math.sin(a) * r1 * 0.8} L${Math.cos(a) * r2} ${-56 + Math.sin(a) * r2 * 0.8}" stroke="${cs[i % 6]}" stroke-width="5" stroke-linecap="round"/>`; }
+        g = rays + g;
+        [-26, -10, 6, 22].forEach((dx, i) => { g += `<circle cx="${dx}" cy="-30" r="4" fill="${cs[i]}" stroke="${INK}" stroke-width="1"/>`; });
+      }
+      if (o.cover) {
+        g += `<g transform="rotate(-6)"><rect x="-48" y="-78" width="70" height="54" rx="2" fill="#fffdf5" stroke="${INK}" stroke-width="2"/><path d="M-48 -78 v54" stroke="#e8564f" stroke-width="4"/>`;
+        String(o.cover).split("|").forEach((l, i) => { g += `<text x="-12" y="${-60 + i * 13}" text-anchor="middle" font-size="11" font-family="Jua, sans-serif" fill="${["#e0443e", "#4c9fe0", "#2f8f5b", "#b57be0"][i % 4]}" transform="rotate(${(i % 2 ? 4 : -5)} -12 ${-60 + i * 13})">${l}</text>`; });
+        g += `<path d="M-40 -30 q8 -6 14 0 t14 0" stroke="#ff9f1c" stroke-width="2" fill="none"/></g>`;
+      }
+      if (o.dice) g += PROPS.dice(-26, -2, { s: 0.7, n: 5 }) + PROPS.dice(30, -2, { s: 0.7, n: 3, rot: 14 });
+      return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${o.s || 1})">${g}</g>`;
+    },
+    // 주사위. n: 윗면 눈(1~6)
+    dice(x, y, o) {
+      const P = { 1: [[0, 0]], 2: [[-6, -6], [6, 6]], 3: [[-6, -6], [0, 0], [6, 6]], 4: [[-6, -6], [6, -6], [-6, 6], [6, 6]], 5: [[-6, -6], [6, -6], [0, 0], [-6, 6], [6, 6]], 6: [[-6, -7], [6, -7], [-6, 0], [6, 0], [-6, 7], [6, 7]] }[o.n || 5];
+      return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${o.s || 1})"><rect x="-13" y="-26" width="26" height="26" rx="5" fill="#fff" stroke="${INK}" stroke-width="2.2"/>${P.map(([a, b]) => `<circle cx="${a}" cy="${b - 13}" r="2.6" fill="${(o.n || 5) === 1 ? "#e0443e" : INK}"/>`).join("")}</g>`;
+    },
+    // 담요로 꽁꽁 싸맨 꾸러미(속에서 뭔가 들썩). c: 담요 색
+    wrapped(x, y, o) {
+      const c = o.c || "#8fc7ff";
+      return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${o.s || 1})"><path d="M-50 0 Q-60 -40 -34 -70 Q-6 -92 26 -78 Q58 -60 52 -20 Q50 0 40 0Z" fill="${c}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M-30 -60 q20 12 50 -4 M-40 -30 q30 14 80 0" stroke="${INK}" stroke-width="1.6" fill="none" opacity=".45"/><path d="M0 -82 q-10 -16 4 -24 q10 8 4 22" fill="${c}" stroke="${INK}" stroke-width="2.2"/><path d="M-6 -78 q8 -6 16 0" stroke="#e8564f" stroke-width="5" stroke-linecap="round" fill="none"/>${[[-30, -46], [6, -50], [30, -34], [-12, -20], [18, -14]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="4" fill="#fff" opacity=".6"/>`).join("")}</g>`;
+    },
+    // 학교 교문 (벽돌 기둥 두 개와 현판). w: 기둥 사이 폭
+    schoolgate(x, y, o) {
+      const w = o.w || 220, pill = (px) => `<rect x="${px - 18}" y="-170" width="36" height="170" fill="#c9714f" stroke="${INK}" stroke-width="2.4"/><path d="M${px - 18} -130 h36 M${px - 18} -90 h36 M${px - 18} -50 h36 M${px} -170 v40 M${px - 9} -130 v40 M${px + 9} -90 v40 M${px} -50 v50" stroke="#8e4a32" stroke-width="1.2"/><rect x="${px - 22}" y="-180" width="44" height="12" rx="3" fill="#9aa3ad" stroke="${INK}" stroke-width="2"/>`;
+      return `<g transform="translate(${x} ${y}) scale(${o.s || 1})">${pill(-w / 2)}${pill(w / 2)}<rect x="${-w / 2 - 6}" y="-158" width="${w + 12}" height="26" rx="4" fill="#2f6b4f" stroke="${INK}" stroke-width="2.2"/><text x="0" y="-139" text-anchor="middle" font-size="15" font-family="Jua, sans-serif" fill="#fff">${o.t || "햇살초등학교"}</text></g>`;
+    },
+    // 아이 손글씨(hand.js). t: 글, (x, y) = 첫 글자 왼쪽 위, size: 글자 크기, who: "jaei", align: "center" 이면 x 가 가운데
+    hand(x, y, o) {
+      const H = (typeof window !== "undefined" ? window : globalThis).Handwriting;
+      if (!H) return `<text x="${x}" y="${y + (o.size || 30) * 0.8}" font-size="${(o.size || 30) * 0.8}" font-family="Jua, sans-serif" fill="#3a383e">${o.t || ""}</text>`;
+      return `<g transform="rotate(${o.rot || 0} ${x} ${y})">${H.svg(o.t || "", x, y, o)}</g>`;
+    },
     // 주방 타이머 (숫자 창). t: 표시 글자
     timer(x, y, o) {
       return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${o.s || 1})"><rect x="-38" y="-62" width="76" height="62" rx="14" fill="${o.c || "#ffcf5c"}" stroke="${INK}" stroke-width="2.6"/><rect x="-28" y="-52" width="56" height="24" rx="5" fill="#24323a" stroke="${INK}" stroke-width="1.6"/><text x="0" y="-34" text-anchor="middle" font-size="17" font-family="monospace" font-weight="700" fill="#7dff9a">${o.t || "03:00"}</text><circle cx="-14" cy="-14" r="6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="0" cy="-14" r="6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="14" cy="-14" r="6" fill="#ff6b6b" stroke="${INK}" stroke-width="1.6"/></g>`;
     },
-    // 스프링 말 (아기 놀이기구). 인물은 따로 그려서 안장(y - 92 쯤)에 앉힌다.
-    springhorse(x, y, o) {
+    // 점핑 곰돌이 (스프링 달린 아기 놀이기구). 인물은 따로 그려서 등(y - 92 쯤)에 앉힌다.
+    springbear(x, y, o) {
       let coil = "";
       for (let i = 0; i < 5; i++) coil += `<ellipse cx="0" cy="${-12 - i * 9}" rx="16" ry="4" fill="none" stroke="#9aa3ad" stroke-width="3.4"/>`;
-      return `<g transform="translate(${x} ${y}) scale(${o.s || 1})"><ellipse cx="0" cy="-4" rx="46" ry="9" fill="#ff8fb8" stroke="${INK}" stroke-width="2.4"/>${coil}<path d="M-46 -76 Q-50 -100 -20 -100 L22 -100 Q40 -100 44 -116 L52 -138 Q58 -150 70 -142 L72 -120 Q70 -106 58 -96 Q52 -70 30 -64 L-30 -64 Q-46 -64 -46 -76Z" fill="${o.c || "#ffd34d"}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M44 -132 Q34 -128 30 -112" stroke="#e2557f" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="58" cy="-128" r="3" fill="${INK}"/><path d="M-46 -84 q-14 4 -18 18" stroke="#e2557f" stroke-width="6" fill="none" stroke-linecap="round"/><rect x="-22" y="-108" width="34" height="10" rx="5" fill="#4c9fe0" stroke="${INK}" stroke-width="1.8"/></g>`;
+      const c = o.c || "#d9a066", d = "#f3d3a8";
+      return `<g transform="translate(${x} ${y}) scale(${o.s || 1})"><ellipse cx="0" cy="-4" rx="46" ry="9" fill="#8fd0ff" stroke="${INK}" stroke-width="2.4"/>${coil}<ellipse cx="-4" cy="-82" rx="50" ry="26" fill="${c}" stroke="${INK}" stroke-width="2.6"/><ellipse cx="-34" cy="-62" rx="10" ry="8" fill="${c}" stroke="${INK}" stroke-width="2.2"/><ellipse cx="24" cy="-62" rx="10" ry="8" fill="${c}" stroke="${INK}" stroke-width="2.2"/><circle cx="-54" cy="-92" r="7" fill="${c}" stroke="${INK}" stroke-width="2"/><circle cx="46" cy="-116" r="26" fill="${c}" stroke="${INK}" stroke-width="2.6"/><circle cx="30" cy="-138" r="9" fill="${c}" stroke="${INK}" stroke-width="2.2"/><circle cx="30" cy="-138" r="4.5" fill="${d}"/><circle cx="64" cy="-136" r="9" fill="${c}" stroke="${INK}" stroke-width="2.2"/><circle cx="64" cy="-136" r="4.5" fill="${d}"/><ellipse cx="54" cy="-106" rx="12" ry="9" fill="${d}" stroke="${INK}" stroke-width="1.6"/><ellipse cx="56" cy="-109" rx="4" ry="3" fill="${INK}"/><path d="M52 -101 q4 4 8 0" stroke="${INK}" stroke-width="1.6" fill="none"/><circle cx="38" cy="-120" r="3" fill="${INK}"/><circle cx="58" cy="-122" r="3" fill="${INK}"/><circle cx="32" cy="-108" r="4" fill="#ff9fb8" opacity=".7"/><path d="M28 -96 h36" stroke="#e2557f" stroke-width="5" stroke-linecap="round"/><rect x="-22" y="-112" width="34" height="10" rx="5" fill="#ff8fb8" stroke="${INK}" stroke-width="1.8"/></g>`;
     },
     // 호텔 금고 (번호 키패드)
     safe(x, y, o) {
