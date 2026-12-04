@@ -830,6 +830,39 @@
       const paper = o.frame === false ? "" : `<rect x="${-w / 2 - 8}" y="${-h - 8}" width="${w + 16}" height="${h + 16}" fill="#fffaf0" stroke="#b8a898" stroke-width="2"/>`;
       return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0})">${paper}<image href="art/${o.src || "taeo-tree"}.webp" x="${-w / 2}" y="${-h}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>${o.frame === false ? "" : tape}</g>`;
     },
+    // 해외 직구 회색 택배 봉투. t: 송장 글씨
+    parcel(x, y, o) {
+      return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${o.s || 1})"><path d="M-44 0 L-48 -54 Q-46 -62 -36 -62 L36 -62 Q46 -62 48 -54 L44 0Z" fill="#a9b0b8" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M-46 -50 H46" stroke="${INK}" stroke-width="1.2" opacity=".35"/><rect x="-30" y="-42" width="44" height="28" rx="2" fill="#fff" stroke="${INK}" stroke-width="1.4"/><path d="M-26 -34 h30 M-26 -27 h22 M-26 -20 h26" stroke="#8a929a" stroke-width="1.6"/><rect x="18" y="-40" width="18" height="10" fill="#e8564f" opacity=".85"/><text x="0" y="-4" text-anchor="middle" font-size="9" font-family="monospace" fill="#3d3a38">${o.t || "INTL"}</text></g>`;
+    },
+    // 노래하고 춤추는 LED 오리(허술한 직구). lights: 불빛 번쩍, cover: 위장 표지 글씨(대충 쓴 낙서), dice: 주사위 올리기
+    ledduck(x, y, o) {
+      let g = `<ellipse cx="0" cy="-4" rx="46" ry="8" fill="#000" opacity=".12"/><rect x="-34" y="-22" width="68" height="20" rx="6" fill="#4c9fe0" stroke="${INK}" stroke-width="2.2"/><circle cx="-18" cy="-12" r="5" fill="#e0443e" stroke="${INK}" stroke-width="1.6"/><circle cx="0" cy="-12" r="3" fill="#fff" stroke="${INK}" stroke-width="1.2"/><circle cx="12" cy="-12" r="3" fill="#fff" stroke="${INK}" stroke-width="1.2"/><circle cx="24" cy="-12" r="3" fill="#fff" stroke="${INK}" stroke-width="1.2"/>`;
+      g += `<ellipse cx="-2" cy="-48" rx="34" ry="26" fill="#ffd34d" stroke="${INK}" stroke-width="2.6"/><path d="M-30 -56 q-14 -6 -12 8 q6 0 12 -2" fill="#ffd34d" stroke="${INK}" stroke-width="2"/><path d="M-8 -50 q10 10 22 -2" stroke="#e3a600" stroke-width="2.2" fill="none"/><circle cx="18" cy="-86" r="20" fill="#ffd34d" stroke="${INK}" stroke-width="2.6"/><path d="M34 -86 l18 2 l-18 8Z" fill="#ff9f1c" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/><circle cx="16" cy="-92" r="3.4" fill="${INK}"/><circle cx="27" cy="-89" r="2.2" fill="${INK}"/><path d="M8 -106 l-3 -9 M16 -107 l1 -10 M23 -105 l5 -8" stroke="${INK}" stroke-width="2" stroke-linecap="round"/><path d="M-4 -70 h40" stroke="#ff5c7c" stroke-width="5" stroke-linecap="round"/>`;
+      if (o.lights) {
+        const cs = ["#ff5c7c", "#4cd2ff", "#7dff9a", "#ffe066", "#c77dff", "#ff9f1c"];
+        let rays = "";
+        for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, r1 = 78, r2 = 104; rays += `<path d="M${Math.cos(a) * r1} ${-56 + Math.sin(a) * r1 * 0.8} L${Math.cos(a) * r2} ${-56 + Math.sin(a) * r2 * 0.8}" stroke="${cs[i % 6]}" stroke-width="5" stroke-linecap="round"/>`; }
+        g = rays + g;
+        [-26, -10, 6, 22].forEach((dx, i) => { g += `<circle cx="${dx}" cy="-30" r="4" fill="${cs[i]}" stroke="${INK}" stroke-width="1"/>`; });
+      }
+      if (o.cover) {
+        g += `<g transform="rotate(-6)"><rect x="-48" y="-78" width="70" height="54" rx="2" fill="#fffdf5" stroke="${INK}" stroke-width="2"/><path d="M-48 -78 v54" stroke="#e8564f" stroke-width="4"/>`;
+        String(o.cover).split("|").forEach((l, i) => { g += `<text x="-12" y="${-60 + i * 13}" text-anchor="middle" font-size="11" font-family="Jua, sans-serif" fill="${["#e0443e", "#4c9fe0", "#2f8f5b", "#b57be0"][i % 4]}" transform="rotate(${(i % 2 ? 4 : -5)} -12 ${-60 + i * 13})">${l}</text>`; });
+        g += `<path d="M-40 -30 q8 -6 14 0 t14 0" stroke="#ff9f1c" stroke-width="2" fill="none"/></g>`;
+      }
+      if (o.dice) g += PROPS.dice(-26, -2, { s: 0.7, n: 5 }) + PROPS.dice(30, -2, { s: 0.7, n: 3, rot: 14 });
+      return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${o.s || 1})">${g}</g>`;
+    },
+    // 주사위. n: 윗면 눈(1~6)
+    dice(x, y, o) {
+      const P = { 1: [[0, 0]], 2: [[-6, -6], [6, 6]], 3: [[-6, -6], [0, 0], [6, 6]], 4: [[-6, -6], [6, -6], [-6, 6], [6, 6]], 5: [[-6, -6], [6, -6], [0, 0], [-6, 6], [6, 6]], 6: [[-6, -7], [6, -7], [-6, 0], [6, 0], [-6, 7], [6, 7]] }[o.n || 5];
+      return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${o.s || 1})"><rect x="-13" y="-26" width="26" height="26" rx="5" fill="#fff" stroke="${INK}" stroke-width="2.2"/>${P.map(([a, b]) => `<circle cx="${a}" cy="${b - 13}" r="2.6" fill="${(o.n || 5) === 1 ? "#e0443e" : INK}"/>`).join("")}</g>`;
+    },
+    // 담요로 꽁꽁 싸맨 꾸러미(속에서 뭔가 들썩). c: 담요 색
+    wrapped(x, y, o) {
+      const c = o.c || "#8fc7ff";
+      return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${o.s || 1})"><path d="M-50 0 Q-60 -40 -34 -70 Q-6 -92 26 -78 Q58 -60 52 -20 Q50 0 40 0Z" fill="${c}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M-30 -60 q20 12 50 -4 M-40 -30 q30 14 80 0" stroke="${INK}" stroke-width="1.6" fill="none" opacity=".45"/><path d="M0 -82 q-10 -16 4 -24 q10 8 4 22" fill="${c}" stroke="${INK}" stroke-width="2.2"/><path d="M-6 -78 q8 -6 16 0" stroke="#e8564f" stroke-width="5" stroke-linecap="round" fill="none"/>${[[-30, -46], [6, -50], [30, -34], [-12, -20], [18, -14]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="4" fill="#fff" opacity=".6"/>`).join("")}</g>`;
+    },
     // 주방 타이머 (숫자 창). t: 표시 글자
     timer(x, y, o) {
       return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${o.s || 1})"><rect x="-38" y="-62" width="76" height="62" rx="14" fill="${o.c || "#ffcf5c"}" stroke="${INK}" stroke-width="2.6"/><rect x="-28" y="-52" width="56" height="24" rx="5" fill="#24323a" stroke="${INK}" stroke-width="1.6"/><text x="0" y="-34" text-anchor="middle" font-size="17" font-family="monospace" font-weight="700" fill="#7dff9a">${o.t || "03:00"}</text><circle cx="-14" cy="-14" r="6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="0" cy="-14" r="6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="14" cy="-14" r="6" fill="#ff6b6b" stroke="${INK}" stroke-width="1.6"/></g>`;
