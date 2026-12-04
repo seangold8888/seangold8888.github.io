@@ -665,7 +665,8 @@ function paintGauge() {
   if (v === gaugeShown) return; gaugeShown = v;
   el.hidden = !live; el.classList.toggle("full", gauge >= ULT_RULES.gaugeMax);
   $("ultFill").style.width = Math.min(100, v % 1000) + "%";
-  $("ultBar").classList.toggle("boss", enemies.some(e => e.kind === "boss"));   // 12-04 채점 "Full! 칩이 대장 체력 막대를 덮음" → 대장전엔 막대 아래로
+  $("ultBar").classList.toggle("boss", enemies.some(e => e.kind === "boss"));
+  $("ultBar").classList.toggle("away", !!gate || FX.ultActive());   // 12-04 2차 채점 "Super 칩이 문제 띠·필살기 띠를 덮음" → 그동안 숨김   // 12-04 채점 "Full! 칩이 대장 체력 막대를 덮음" → 대장전엔 막대 아래로
   $("ultText").textContent = ultStar ? L("별을 잡아요!") : gauge >= ULT_RULES.gaugeMax ? L("가득!") : L("필살기");
 }
 // 매 프레임(놀이 중): 게이지가 차면 별을 내보내고, 별을 움직이고, 잡으면 어려운 문제
