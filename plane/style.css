@@ -5,7 +5,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #101a47; col
 
 .hud { position: fixed; z-index: 3; left: 0; right: 0; top: 0; display: flex; gap: 8px; align-items: center; padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left)); pointer-events: none; }
 .hud > * { pointer-events: auto; }
-.chip, .back { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; background: rgba(10,16,52,.62); color: #fff; font: inherit; font-weight: 800; font-size: 16px; text-decoration: none; }
+.chip, .back { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; background: rgba(10,16,52,.9); color: #fff; font: inherit; font-weight: 800; font-size: 16px; text-decoration: none; }
 .back { width: 44px; justify-content: center; padding: 0; font-size: 20px; }
 .chip.grow { flex: 1 1 auto; min-width: 0; justify-content: center; }
 .chip.grow b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -50,7 +50,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #101a47; col
 
 .pick span { margin-left: 6px; color: #fff; }
 /* 필살기 게이지: HUD 바로 아래 왼쪽(위치는 main.js 가 놀이판 왼쪽 끝에 맞춘다). 손가락을 막지 않게 눌리지 않는다. */
-.ultbar { position: fixed; z-index: 2; top: 60px; left: 8px; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px 0 8px; border-radius: 999px; background: rgba(10,16,52,.6); border: 1px solid rgba(255,217,90,.35); pointer-events: none; }
+.ultbar { position: fixed; z-index: 2; top: 60px; left: 8px; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px 0 8px; border-radius: 999px; background: rgba(10,16,52,.85); border: 1px solid rgba(255,217,90,.35); pointer-events: none; }
 .ultbar[hidden] { display: none; }
 .ultbar.boss { top: 132px; }
 .ultbar.away { opacity: 0; transition: opacity .2s; }
@@ -283,3 +283,6 @@ body.turbo .hud #dist { color: #ffb347; }   /* 12-01 Turbo 표시 */
 /* 12-04 2차 채점: 5살(Rookie) 칸은 시작·끝 화면을 그림·숫자·버튼만 */
 body.young #start .tag, body.young #start #ages, body.young #start .goals, body.young #start .trails, body.young #start .missions { display: none !important; }
 body.young #over .orank, body.young #over .ostory, body.young #over .ocol2, body.young #over .otrail { display: none !important; }
+/* 12-05 3rd review: HUD pills more solid (enemies showed through); 5-year-old end screen = title + 3 numbers + buttons */
+#over.young .orank, #over.young .ostory, #over.young .ocol2, #over.young .otrail { display: none; }
+#over .ocol2 .ozmap ~ .onext { display: none; }

@@ -442,7 +442,10 @@ function factForBuild(kind) {
   if (!world || !world.map || !world.map.facts) return;
   world.factSeen = world.factSeen || {};
   if (world.factSeen[kind]) return; world.factSeen[kind] = 1;
-  if (world.phase === "prep") showFact(world.map.facts[kind], kind); else factQ.push([world.map.facts[kind], kind]);
+  const f = world.map.facts[kind];
+  if (world.phase !== "prep") { factQ.push([f, kind]); return; }
+  // 12-05 3rd review "설명 카드가 무지개 보상을 덮고, 패드에선 퀴즈 창 양옆으로 삐져나옴": 보상이 끝난 뒤(1.8초), 퀴즈가 떠 있지 않을 때만
+  setTimeout(() => { if (mode === "play" && world && world.phase === "prep" && !(window.GameQuiz && GameQuiz.isOpen && GameQuiz.isOpen())) showFact(f, kind); else factQ.push([f, kind]); }, 1800);
 }
 function factBreak() {
   if (!world || !world.map) return;

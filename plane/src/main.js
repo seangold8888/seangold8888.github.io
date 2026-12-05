@@ -664,12 +664,13 @@ function paintGauge() {
   if (!ultOn()) { el.hidden = true; return; }
   const live = mode === "play" || mode === "quiz";
   const pct = gauge >= ULT_RULES.gaugeMax ? 100 : Math.floor(gauge / ULT_RULES.gaugeMax * 20) * 5;     // 5% 단위로만 다시 그린다(DOM 갱신을 줄인다)
-  const v = pct + (ultStar ? 1000 : 0) + (live ? 0 : 2000);
+  const away = !!gate || FX.ultActive(), bossOn = enemies.some(e => e.kind === "boss");
+  const v = pct + (ultStar ? 1000 : 0) + (live ? 0 : 2000) + (away ? 4000 : 0) + (bossOn ? 8000 : 0);   // 12-05 3rd review "Super 칩이 필살기 띠 위로": 숨김·대장 상태가 바뀌어도 다시 그린다(전엔 게이지 값이 같으면 건너뜀)
   if (v === gaugeShown) return; gaugeShown = v;
   el.hidden = !live; el.classList.toggle("full", gauge >= ULT_RULES.gaugeMax);
   $("ultFill").style.width = Math.min(100, v % 1000) + "%";
-  $("ultBar").classList.toggle("boss", enemies.some(e => e.kind === "boss"));
-  $("ultBar").classList.toggle("away", !!gate || FX.ultActive());   // 12-04 2차 채점 "Super 칩이 문제 띠·필살기 띠를 덮음" → 그동안 숨김   // 12-04 채점 "Full! 칩이 대장 체력 막대를 덮음" → 대장전엔 막대 아래로
+  $("ultBar").classList.toggle("boss", bossOn);
+  $("ultBar").classList.toggle("away", away);   // 12-04 2차 채점 "Super 칩이 문제 띠·필살기 띠를 덮음" → 그동안 숨김   // 12-04 채점 "Full! 칩이 대장 체력 막대를 덮음" → 대장전엔 막대 아래로
   $("ultText").textContent = ultStar ? L("별을 잡아요!") : gauge >= ULT_RULES.gaugeMax ? L("가득!") : L("필살기");
 }
 // 매 프레임(놀이 중): 게이지가 차면 별을 내보내고, 별을 움직이고, 잡으면 어려운 문제
@@ -815,7 +816,7 @@ function solve(firstTry, growth) {
 
 /* ---------- 진행 ---------- */
 function hurt() {
-  if (demo || player.inv > 0 || gate) return;
+  if (demo || player.inv > 0 || gate || hearts <= 0 || mode === "over") return;   // 12-05 3rd review: 끝난 뒤에도 맞아 하트 -4
   if (shield > 0) { shield--; player.inv = 1.2; FX.callout(L("보호막이 막아 줬어요"), 6, "#9ff0ff", 1.6); S.play("shieldBreak"); return; }
   hearts--; player.inv = 1.8; shake = 0.35; FX.shake(0.45); sfx.hit(); hud();
   if (hearts === 1) say2("lowHeart", 2, 0.3);
@@ -852,6 +853,7 @@ function gameOver() {
     const nx = R[k + 1], rk = R[k];
     $("overText").insertAdjacentHTML("afterbegin", '<p class="orank">' + rk[1] + " " + (EN ? "Rank: <b>" + rk[2] + "</b>" : "등급: <b>" + rk[3] + "</b>") + ('<small>' + (EN ? "Score <b>" + pts + "</b> pts" : "점수 <b>" + pts + "</b>점") + (nx ? (EN ? " · Next: " + nx[2] + " in " + (nx[0] - pts) : " · 다음 " + nx[3] + "까지 " + (nx[0] - pts) + "점") : "") + "</small>") + "</p>");
   }
+  { const GQ = window.GameQuiz, kid = GQ && GQ.kidById ? GQ.kidById(PILOTS[pilot].kid) : null; $("over").classList.toggle("young", !!(kid && kid.age <= 6)); }   // 12-05 3rd review "5살 끝 화면 글 과다": 제목·숫자 셋·버튼만
   $("over").hidden = false;
 }
 // 레이저 줄기의 시작점·방향(각 줄기마다). 그리기와 맞히기가 같은 값을 쓴다.
@@ -1225,8 +1227,9 @@ function render() {
     ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.sin(s.t * 2) * 0.25); sprite(s.art, 0, 0, 24); ctx.restore(); ctx.globalAlpha = 1; }
   for (const d of drops) { ctx.fillStyle = "rgba(255,240,150,.38)"; ctx.beginPath(); ctx.arc(d.x, d.y, 24 + Math.sin(d.t * 6) * 3, 0, 7); ctx.fill(); if (!sprite("star", d.x, d.y, 38)) star(d.x, d.y, 15, "#ffd95a"); }
   for (const e of enemies) {
-    const hit = e.flash > 0;
-    ctx.globalAlpha = (e.age || 0) < 0.3 ? Math.max(0, (e.age || 0) / 0.3) : 1;   // 막 나온 적은 0.3초 동안 스르르 나타난다(HUD 바로 아래에서 툭 튀어나오지 않게)
+    const hit = e.flash > 0 && mode !== "over";   // 12-05 3rd review: 끝 화면 뒤 적이 번쩍임(하얀 실루엣) 그대로 멈춤
+    ctx.globalAlpha = (e.age || 0) < 0.3 ? Math.max(0, (e.age || 0) / 0.3) : 1;
+    if (e.kind !== "boss" && e.y < hudBottom + 6) ctx.globalAlpha *= 0.3;   // 12-05 3rd review "적 구름이 위 HUD 위로": 표시줄 뒤에선 흐리게   // 막 나온 적은 0.3초 동안 스르르 나타난다(HUD 바로 아래에서 툭 튀어나오지 않게)
     const bob = Math.sin(e.t * 3) * 1.5;                 // 살짝 둥실거린다
     if (e.kind === "boss" && e.wind > 0) {               // 다람쥐 두목 예고: 몸을 흔들고 도토리를 들어 올린다(빛 + 점점 커짐)
       const k = 1 - e.wind / SQ.wind, wx = e.x + Math.sin(e.wind * 60) * 5, art = bossInfo(e.who).shot || "acorn";
