@@ -410,6 +410,7 @@ export function ultimate(pilot, art, api) {
   const U = ULTS[pilot] || ULTS[0];
   if (banner) banner.dur = Math.min(banner.dur, banner.t + 0.3);
   ult = { p: pilot, U, art, api, t: 0, list: [], done: new Set(), sweep: -1.05, stomps: 0, strikes: 0, strikeT: 0, ghostY: 0, fired: 0, order: null };
+  boss = null;   // 12-06 5th review: 필살기 띠와 대장 이름판이 같이 뜨던 것 - 필살기가 나오면 이름판은 접는다
   stop(0.11); slow(0.3, 2.1); dim(0.38, U.dark); flash(U.color, 0.22); shake(0.25); speedLines(1);
 }
 // 작은 필살기: 주변 radius 안의 적만, 적 탄은 모두 지운다(그 판정은 main 의 api 가 한다)

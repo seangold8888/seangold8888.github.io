@@ -237,7 +237,7 @@ function reset() {
   path = {}; missileT = 0; boltT = 0; bombT = 1; boomT = 0.5; ultAt = -1; ultMini = false; gauge = 0; ultStar = null; ultQueued = false; ultTries = 0; ultEarned = 0; FX.reset();
   zone = 0; runDone = []; runIds = []; runBeat = []; runCombo = 0; if (!demo) { S.guideReset(["start"]); setTimeout(() => say2("star", 1), 3600); }   // 첫 비행 손가락 안내(0.5초)가 먼저
   gate = null; gqInst = null; newPilotRun = null;
-  over = 0; solved = 0; firstTries = 0; shield = 0; shake = 0; banner = ""; bannerT = 0; halfStep = 0; quizCool = 0;
+  over = 0; solved = 0; firstTries = 0; shield = 0; shake = 0; banner = ""; bannerT = 0; halfStep = 0; quizCool = 0; gateWait = 0;
   // 첫 별 보장: 출발 3~4초에 비행기 바로 앞으로 내려온다(별을 못 만나 수십 초 동안 문제·보상이 없던 문제)
   if (!demo) drops.push({ x: FW / 2, y: yr.home - 300, vy: 70, t: 0, first: true });
   hud();
@@ -439,7 +439,7 @@ function drawAcorn(r) {
 
 /* ---------- 문제 ---------- */
 // 문제 화면은 GameQuiz.ask 가 띄운다(위쪽 패널, 0.7초 잠금, 새로 누른 터치만, 숫자키 1~3, 틀리면 그 보기만 꺼짐).
-let quiz = null, quizCool = 0;   // quizCool: 문제를 막 끝낸 뒤 잠깐(선물 별 2개를 연달아 먹어도 문제가 두 번 뜨지 않게)
+let quiz = null, quizCool = 0, gateWait = 0;   // gateWait: 12-06 5th review "한 판에 문제 1개" - 별을 못 먹어도 약 20초마다 정답 문   // quizCool: 문제를 막 끝낸 뒤 잠깐(선물 별 2개를 연달아 먹어도 문제가 두 번 뜨지 않게)
 function openQuiz() {
   if (EDITION.quizGates && GameQuiz && GameQuiz.forKid) return openGate();
   say2("quiz", 1);
@@ -479,7 +479,7 @@ function openGate(pace) {
   const GQ = window.GameQuiz, kid = GQ && GQ.kidById ? GQ.kidById(PILOTS[pilot].kid) : null;
   const pic = GQ && GQ.picTokens && kid ? GQ.picTokens(text, kid.age) : null;
   gate = { p, q, text, lines, title, pic, t: 0, first: true, rows: 0, row: [], speed: (EDITION.tiers ? TIERS[tier].gate : 58), hint: EDITION.tiers ? tier === 0 : false, at: performance.now() };
-  clearShots(); say2("quiz", 1); S.play("star");
+  clearShots(); say2("quiz", 1); S.play("star"); gateWait = 0;
   spawnGateRow();
 }
 function spawnGateRow() {
@@ -507,6 +507,7 @@ function updGate(dt) {
 }
 function passGate(d) {
   const g = gate; gate = null;
+  if (FX.clearCallout) FX.clearCallout();   // 12-06 5th review: "Oops!"와 "Shield +1"이 한 화면에 같이 뜨던 것
   const growth = g.q.record(g.p, g.first, { ms: performance.now() - g.at });
   FX.sparkleBurst(d.x, d.y, 26); FX.hit(d.x, d.y, "#7dffb0", 4);
   quiz = { firstTry: g.first };
@@ -545,7 +546,7 @@ function drawGate() {
   const ph = 30 + n * (fs + 6) + (g.pic ? PIC_H : 0), pw = Math.min(FW - 20, 360);
   ctx.fillStyle = "rgba(10,16,52,.96)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(FW / 2 - pw / 2, ty - 22, pw, ph, 18) : ctx.rect(FW / 2 - pw / 2, ty - 22, pw, ph); ctx.fill();
   ctx.strokeStyle = "rgba(255,217,90,.6)"; ctx.lineWidth = 2; ctx.stroke();
-  FX.label(g.title, FW / 2, ty - 6, 13, "#ffd95a");
+  if (!g.pic) FX.label(g.title, FW / 2, ty - 6, 13, "#ffd95a");   // 12-06 5th review: 5살(점 그림 문제)은 "Get it right to power up" 글자 없이
   g.lines.forEach((ln, i) => FX.label(ln, FW / 2, ty + 18 + i * (fs + 6) + (big ? 4 : 0), fs, "#ffffff"));
   if (g.pic) drawPic(g.pic, FW / 2, ty + 18 + n * (fs + 6) + PIC_H / 2 - 4, pw - 24);
   for (const d of g.row) {
@@ -1371,6 +1372,7 @@ function advance(rdt) {
   const playing = (mode === "play" || demo) && !document.hidden;
   const ts = playing ? FX.timeScale() : 0, dt = rdt * ts;
   if (playing && quizCool > 0) quizCool -= dt;
+  if (playing && !demo && mode === "play" && EDITION.quizGates && !gate && !FX.ultActive()) { gateWait += dt; if (gateWait > 20 && quizCool <= 0) openQuiz(); }
   if (playing && demo) {
     // 미리보기: 효과음·외침을 문제 화면처럼 막아 둔 채 한 걸음(막아도 통과하는 정답 축하음은 미리보기에서 나올 일이 없다)
     demoPilot(rdt); S.gate(true);

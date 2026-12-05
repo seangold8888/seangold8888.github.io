@@ -1058,7 +1058,7 @@ function showOver() {
   $("overTitle").textContent = win ? "You saved the history books! All " + L.WAVES + " waves done" : "The goblins took all the history books. You held back " + plural(rec.wave, "wave") + "!";
   // 문제를 맞혀서 얻은 것: 맨 위에 크게
   const quizBox = rec.solved
-    ? '<div class="quizwin"><p class="qw-title">What your answers won</p><div class="qw-row"><span><b>' + rec.solved + '</b>answers</span><span><b>' + (rec.quizTowers || 0) + '</b>towers</span><span><b>' + rec.blasts + '</b>big spells</span><span><b>' + rec.cards + '</b>cards</span><span><b>' + rec.blastSent + "</b>bubbled</span></div>" + (rec.blastSent ? '<p class="qw-sub">Big spells sent ' + plural(rec.blastSent, "goblin") + " away at once</p>" : "") + "</div>"
+    ? '<div class="quizwin"><p class="qw-title">What your answers won</p><div class="qw-row"><span><b>' + rec.solved + '</b>answers</span><span><b>' + (rec.quizTowers || 0) + '</b>towers</span><span><b>' + rec.blasts + '</b>' + (rec.blasts === 1 ? "big spell" : "big spells") + '</span><span><b>' + rec.cards + '</b>cards</span><span><b>' + rec.blastSent + "</b>bubbled</span></div>" + (rec.blastSent ? '<p class="qw-sub">Big spells sent ' + plural(rec.blastSent, "goblin") + " away at once</p>" : "") + "</div>"
     : '<div class="quizwin dim"><p class="qw-title">Next time, tap the ? owl</p><p class="qw-sub">Right answers make big spells and grow towers to Lv 3, 4 and 5</p></div>';
   const lines = [quizBox,
     win ? '<p class="stars">' + "★".repeat(r.stars) + "☆".repeat(3 - r.stars) + "</p>" : "",
