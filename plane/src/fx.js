@@ -351,7 +351,7 @@ export function levelUp(x, y, title, color = "#ffe45c") {
   const g = part(T_GLOW, x, y, 0, 0, 0.35, 80, "#fff6c8"); if (g) g.grow = 400;
   sparkleBurst(x, y, 22);
   for (let i = 0; i < q(14); i++) { const a = i / 14 * TAU, p = part(T_STREAK, x, y, Math.cos(a) * 420, Math.sin(a) * 420, 0.3, 3, i % 2 ? color : "#ffffff"); if (p) p.drag = 2; }
-  banner = { kick: L("파워 업!"), title, t: 0, dur: 1.15, color, y: Math.max(hudTop + 70, y - 92) };
+  banner = { kick: L("파워 업!"), title, t: 0, dur: 1.15, color, y: Math.max(hudTop + 70, y - 134) };   // 12-05 4th review "POWER UP 띠가 강아지 머리를 덮음"
   planeFlash = 0.32;
 }
 // 11-30 구역 띠: 강화 띠와 같은 모양으로 화면 위쪽에 크게(구역이 바뀐 것을 확실히)
@@ -772,7 +772,7 @@ export function drawTop() {
     outlined(b.title, 0, 12, size, "#ffffff", 900); }
     ctx.restore(); ctx.globalAlpha = 1;
   }
-  if (combo >= 3 && !OFF.text && !hideCombo) {
+  if (combo >= 3 && !OFF.text && !hideCombo && !(ult && ult.t <= 1.1)) {   // 12-05 4th review "7 combo 가 필살기 띠 글자와 겹침"
     // 글자 크기는 4단계로만(같은 콤보 글자 그림을 다시 쓴다 — 매 프레임 새로 그리지 않게)
     const sc = 1 + comboPop * 0.45, a = Math.min(1, comboT * 2), size = combo >= 30 ? 28 : combo >= 20 ? 24 : combo >= 10 ? 21 : 18;
     const col = combo >= 30 ? "#ff9ec4" : combo >= 15 ? "#ffb347" : "#ffe45c";

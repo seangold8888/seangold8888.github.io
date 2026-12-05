@@ -434,7 +434,7 @@ function showFact(f, kind) {
   $("factEn").textContent = f.en; $("factKo").textContent = f.ko;
   const im = $("factImg"); if (kind && towerArt(kind, false)) { im.src = towerArt(kind, false).src; im.hidden = false; } else im.hidden = true;
   $("fact").hidden = false; $("fact").classList.remove("in", "low"); void $("fact").offsetWidth; $("fact").classList.add("in");
-  clearTimeout(factT); factT = setTimeout(() => { $("fact").hidden = true; }, 4500);
+  clearTimeout(factT); factT = setTimeout(() => { $("fact").hidden = true; }, 3500);   // 12-05 4th review "설명 상자가 기지를 오래 가림": 4.5 → 3.5초
 }
 // 사실 띠는 파도 사이(준비 시간)에만 4.5초. 싸우는 중에 처음 세운 탑의 사실은 줄 세워 두었다가 다음 쉬는 시간에.
 let factQ = [];
@@ -2122,7 +2122,7 @@ function drawBigBirth(g) {
   // 단계 숫자 "2" 가 솟아오른다
   const ny = gy - 60 * VS - kk * 50 * VS, ns = Math.round(44 * VS * (kk < 0.12 ? 0.5 + kk * 4.2 : 1));
   ctx.font = "900 " + ns + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
-  ctx.lineWidth = 7; ctx.strokeStyle = "rgba(40,20,80,.95)"; ctx.strokeText("Lv 2!", gx, ny); ctx.fillStyle = "#ffe27a"; ctx.fillText("Lv 2!", gx, ny);
+  if (false) { ctx.lineWidth = 7; ctx.strokeStyle = "rgba(40,20,80,.95)"; ctx.strokeText("Lv 2!", gx, ny); ctx.fillStyle = "#ffe27a"; ctx.fillText("Lv 2!", gx, ny); }   // 12-05 4th review "Lv 2! 글자가 폭발에 반쯤 지워짐": 위 띠(First try! Lv 2 …)와 중복이라 끔
   ctx.globalAlpha = 1;
 }
 function cakeIconCtx(x, y, s) { cakeIcon(ctx, x, y, s); }
@@ -2627,7 +2627,7 @@ if (QA) {
     gems: n => { if (world) { world.gems = n; hudKey = ""; hud(); } },
     cake: n => { if (world) { world.cake = n; hudKey = ""; hud(); } },
     setWave: n => { if (world) { world.wave = n; world.phase = "prep"; world.prepT = 0.01; } },
-    win: () => { if (world) { world.wave = L.WAVES; world.phase = "wave"; world.queue = []; world.monsters = []; } },
+    win: () => { if (world) { world.wave = L.WAVES; world.phase = "wave"; world.queue = []; world.monsters = []; hud(); } },   // 12-05 4th review: 강제 승리 뒤 HUD 가 Wave 4/8 로 남던 것(QA 훅)
     setPilot: pickPilot, cards: () => cardsShown, quiz: () => (GameQuiz ? GameQuiz.peek() : null),
     answer: () => { const q = GameQuiz && GameQuiz.peek(); return q && q.kind === "ask" ? q.answer : null; },
     guard: () => { if (guard) return { panel: guard.panel.id, armIn: Math.round(guard.armAt - performance.now()) }; const q = GameQuiz && GameQuiz.peek(); return q ? { panel: "quiz", armIn: q.armIn } : null; },

@@ -543,7 +543,7 @@ function wrapGate(t, n) { if (t.length <= n) return [t]; const out = []; let cur
 function drawGate() {
   const g = gate, n = g.lines.length, big = n === 1 && g.text.length <= 18, fs = big ? 28 : 19, ty = hudY() + 74;   // 필살기 게이지(HUD+36px) 아래
   const ph = 30 + n * (fs + 6) + (g.pic ? PIC_H : 0), pw = Math.min(FW - 20, 360);
-  ctx.fillStyle = "rgba(10,16,52,.86)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(FW / 2 - pw / 2, ty - 22, pw, ph, 18) : ctx.rect(FW / 2 - pw / 2, ty - 22, pw, ph); ctx.fill();
+  ctx.fillStyle = "rgba(10,16,52,.96)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(FW / 2 - pw / 2, ty - 22, pw, ph, 18) : ctx.rect(FW / 2 - pw / 2, ty - 22, pw, ph); ctx.fill();
   ctx.strokeStyle = "rgba(255,217,90,.6)"; ctx.lineWidth = 2; ctx.stroke();
   FX.label(g.title, FW / 2, ty - 6, 13, "#ffd95a");
   g.lines.forEach((ln, i) => FX.label(ln, FW / 2, ty + 18 + i * (fs + 6) + (big ? 4 : 0), fs, "#ffffff"));
@@ -857,7 +857,7 @@ function gameOver() {
   $("over").hidden = false;
 }
 // 레이저 줄기의 시작점·방향(각 줄기마다). 그리기와 맞히기가 같은 값을 쓴다.
-function beamGeo(b) { const a = b[0]; return { ox: player.x + b[1], oy: player.y - 26, sx: Math.sin(a), sy: -Math.cos(a), a }; }
+function beamGeo(b) { const a = b[0]; return { ox: player.x + b[1], oy: player.y - 60, sx: Math.sin(a), sy: -Math.cos(a), a }; }
 const targetable = e => e.kind !== "meteor" && e.y > -10 && !e.dead;
 function explode(x, y, r, dmg, direct, big) {
   for (const m of enemies) if (targetable(m) && (m.x - x) ** 2 + (m.y - y) ** 2 < (r + m.r) ** 2) damage(m, m === direct ? dmg : dmg * 0.6);
@@ -1229,7 +1229,8 @@ function render() {
   for (const e of enemies) {
     const hit = e.flash > 0 && mode !== "over";   // 12-05 3rd review: 끝 화면 뒤 적이 번쩍임(하얀 실루엣) 그대로 멈춤
     ctx.globalAlpha = (e.age || 0) < 0.3 ? Math.max(0, (e.age || 0) / 0.3) : 1;
-    if (e.kind !== "boss" && e.y < hudBottom + 6) ctx.globalAlpha *= 0.3;   // 12-05 3rd review "적 구름이 위 HUD 위로": 표시줄 뒤에선 흐리게   // 막 나온 적은 0.3초 동안 스르르 나타난다(HUD 바로 아래에서 툭 튀어나오지 않게)
+    if (e.kind !== "boss" && e.y < hudBottom + 6) ctx.globalAlpha *= 0.3;
+    if (gate && e.kind !== "boss" && e.y < (gate.row[0] ? gate.row[0].y : hudBottom + 200) + 46) ctx.globalAlpha *= 0.22;   // 12-05 4th review "적이 문제 칸·답 방울 위에 겹침": 문이 떠 있는 동안 문제 칸 높이의 적은 흐리게   // 12-05 3rd review "적 구름이 위 HUD 위로": 표시줄 뒤에선 흐리게   // 막 나온 적은 0.3초 동안 스르르 나타난다(HUD 바로 아래에서 툭 튀어나오지 않게)
     const bob = Math.sin(e.t * 3) * 1.5;                 // 살짝 둥실거린다
     if (e.kind === "boss" && e.wind > 0) {               // 다람쥐 두목 예고: 몸을 흔들고 도토리를 들어 올린다(빛 + 점점 커짐)
       const k = 1 - e.wind / SQ.wind, wx = e.x + Math.sin(e.wind * 60) * 5, art = bossInfo(e.who).shot || "acorn";
@@ -1260,7 +1261,7 @@ function render() {
   // 레이저 줄기(미리 그려 둔 띠를 늘여 붙인다) — 바깥 번짐 + 속 줄기 + 줄기를 타고 오르는 빛 고리 + 총구 빛
   const wNow = mode !== "start" || demo ? W() : null;
   const hiQ = FX.qualityNow() >= 0.6, topQ = FX.qualityNow() >= 0.9;
-  if (wNow && wNow.laser) {
+  if (wNow && wNow.laser && !(mode === "quiz" && !$("fork").hidden)) {   // 12-05 4th review: 무기 고르는 창 뒤로 고르기 전 레이저가 보이던 것
     const L = wNow.laser, tex = BEAM[L.color] || BEAM.pink, flick = 0.82 + Math.sin(clock * 40) * 0.12, hx = beamHex[L.color] || "#ff60aa";
     for (const b of L.beams) {
       // 굵기가 1초에 10번 ±15% 꿈틀거린다. 어두운 받침 → 바깥 번짐 → 속 줄기 → 단단한 흰 심(단계가 높을수록 굵게)
