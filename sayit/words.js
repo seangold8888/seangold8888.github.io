@@ -6,6 +6,8 @@
  * - pic: 사진이 없을 때·끝 화면 작은 그림에 쓰는 이모지(기기 글꼴, 무료).
  * - ask: 그림 위 질문 종류. thing / action / feel / sky / color / shape / body (아래 ASK)
  * - ko: 맞힌 뒤에 보여 주는 한글 뜻(맞히기 전에는 안 보인다).
+ * - rev: 사진을 다시 만든 카드만 올리는 번호(sw.js 목록의 ?v= 와 같이). 없으면 game.js ART_REV.
+ * - near: 그림 속 사물 이름(fly 그림의 "bird" 등). 말하면 틀림으로 세지 않고 한 번 첫 글자로 이끈다.
  * - accept: 같이 맞다고 볼 말(복수형·-ing형·흔히 붙여 말하는 꼴). 인식기 오타 허용은 english-reading.js 의 sameWord 가 한다.
  *
  * - src: 미국 교과과정 근거(어느 학년·어느 단원). photo: 사진 그림을 만들 때 쓴 장면 설명. img: 사진 그림(art/<word>.webp) 사용 여부(기본 true, 사진이 안 뜨면 이모지 pic으로 대신 보인다).
@@ -69,7 +71,7 @@
     card(1, "door", "🚪", "문", {"accept": ["doors"], "src": "PreK home·Dolch", "photo": "a wooden front door"}),
     card(1, "house", "🏠", "집", {"accept": ["houses", "home"], "src": "PreK home·Dolch", "photo": "a small house with a red roof"}),
     card(1, "red", "🟥", "빨간색", {"ask": "color", "src": "PreK colors (CCSS L.K.5a)", "photo": "a splash of bright red paint"}),
-    card(1, "blue", "🟦", "파란색", {"ask": "color", "src": "PreK colors", "photo": "a splash of bright blue paint"}),
+    card(1, "blue", "🟦", "파란색", {"rev": 2, "ask": "color", "src": "PreK colors", "photo": "a big splash of bright blue paint"}),
     card(1, "green", "🟩", "초록색", {"ask": "color", "src": "PreK colors", "photo": "a splash of bright green paint"}),
     card(1, "yellow", "🟨", "노란색", {"ask": "color", "src": "PreK colors", "photo": "a splash of bright yellow paint"}),
     card(1, "pink", "🌷", "분홍색", {"ask": "color", "src": "PreK colors", "photo": "a splash of bright pink paint"}),
@@ -92,7 +94,7 @@
     card(2, "wolf", "🐺", "늑대", {"accept": ["wolves"], "src": "K animals (fairy tales)", "photo": "a grey wolf standing"}),
     card(2, "lamb", "🐑", "어린 양", {"accept": ["lambs"], "src": "K farm", "photo": "a baby lamb"}),
     card(2, "puppy", "🐶", "강아지", {"accept": ["puppies", "dog"], "src": "K animals", "photo": "a small fluffy puppy"}),
-    card(2, "dinosaur", "🦕", "공룡", {"accept": ["dinosaurs", "dino"], "src": "K favorite topic", "photo": "a toy dinosaur model"}),
+    card(2, "dinosaur", "🦕", "공룡", {"rev": 2, "accept": ["dinosaurs", "dino"], "src": "K favorite topic", "photo": "a realistic green long-necked dinosaur model"}),
     card(2, "carrot", "🥕", "당근", {"accept": ["carrots"], "src": "K food·NGSS K-LS1 plants", "photo": "one orange carrot with green leaves"}),
     card(2, "cheese", "🧀", "치즈", {"src": "K food", "photo": "a wedge of yellow cheese"}),
     card(2, "pizza", "🍕", "피자", {"src": "K food", "photo": "a slice of pizza"}),
@@ -122,7 +124,7 @@
     card(2, "glue", "🧴", "풀(접착제)", {"src": "K school", "photo": "a glue stick"}),
     card(2, "backpack", "🎒", "책가방", {"accept": ["backpacks", "bag"], "src": "K school", "photo": "a child's school backpack"}),
     card(2, "box", "📦", "상자", {"accept": ["boxes"], "src": "K home·Dolch", "photo": "a cardboard box"}),
-    card(2, "table", "🪑", "탁자", {"accept": ["tables"], "src": "K home·Dolch", "photo": "a small wooden table"}),
+    card(2, "table", "🪑", "탁자", {"rev": 2, "accept": ["tables"], "src": "K home·Dolch", "photo": "a small wooden kitchen table with all four legs clearly visible"}),
     card(2, "pillow", "🛏️", "베개", {"accept": ["pillows"], "src": "K home", "photo": "a white pillow"}),
     card(2, "soap", "🧼", "비누", {"src": "K health (CCSS L.K.5c)", "photo": "a bar of soap with bubbles"}),
     card(2, "kite", "🪁", "연", {"accept": ["kites"], "src": "K toys", "photo": "a colorful kite flying in the sky"}),
@@ -139,7 +141,7 @@
     card(3, "cocoon", "🫘", "고치", {"accept": ["cocoons", "chrysalis"], "src": "G1 life cycle·NGSS 1-LS3", "photo": "a butterfly cocoon hanging from a twig"}),
     card(3, "grasshopper", "🦗", "메뚜기", {"accept": ["grasshoppers", "cricket"], "src": "G1 bugs", "photo": "a green grasshopper"}),
     card(3, "tortoise", "🐢", "육지 거북", {"accept": ["tortoises", "turtle"], "src": "G1 animals (fables)", "photo": "a tortoise walking"}),
-    card(3, "bees", "🐝", "벌", {"accept": ["bee"], "src": "G1 bugs·NGSS 1-LS1", "photo": "a honey bee on a flower"}),
+    card(3, "bees", "🐝", "벌", {"rev": 2, "accept": ["bee"], "src": "G1 bugs·NGSS 1-LS1", "photo": "three honey bees flying around one yellow flower"}),
     card(3, "sunflower", "🌻", "해바라기", {"accept": ["sunflowers"], "src": "G1 plants·NGSS 1-LS1", "photo": "a tall sunflower"}),
     card(3, "sprout", "🌱", "새싹", {"accept": ["sprouts"], "src": "G1 plants·NGSS 1-LS1", "photo": "a tiny green sprout in soil"}),
     card(3, "seed", "🌰", "씨앗", {"accept": ["seeds"], "src": "G1 plants·Dolch", "photo": "a few seeds in a child's palm"}),
@@ -214,9 +216,9 @@
     card(4, "carry", "📦", "들고 가요", {"ask": "action", "accept": ["carrying", "carries"], "src": "G2 verbs", "photo": "a child carrying a box"}),
     card(4, "build", "🧱", "만들어요(쌓아요)", {"ask": "action", "accept": ["building", "builds"], "src": "G2 verbs", "photo": "a child building a tower of blocks"}),
     card(4, "feed", "🐔", "먹이를 줘요", {"ask": "action", "accept": ["feeding", "feeds"], "src": "G2 verbs", "photo": "a child feeding chickens"}),
-    card(4, "hug", "🤗", "안아요", {"ask": "action", "accept": ["hugging", "hugs"], "src": "G2 verbs (SEL)", "photo": "a child hugging a teddy bear"}),
+    card(4, "hug", "🤗", "안아요", {"rev": 2, "ask": "action", "accept": ["hugging", "hugs"], "near": ["mom", "mommy", "mother", "love"], "src": "G2 verbs (SEL)", "photo": "a mother and a young child hugging"}),
     card(4, "cut", "✂️", "잘라요", {"ask": "action", "accept": ["cutting", "cuts"], "src": "G2 verbs", "photo": "a child cutting paper with scissors"}),
-    card(4, "fly", "🪁", "날려요(날아요)", {"ask": "action", "accept": ["flying", "flies"], "src": "G2 verbs", "photo": "a child flying a kite"}),
+    card(4, "fly", "🕊️", "날아요", {"rev": 2, "ask": "action", "accept": ["flying", "flies"], "near": ["bird", "birds", "seagull"], "src": "G2 verbs", "photo": "a seagull flying with wings spread"}),
     card(4, "smell", "🌷", "냄새 맡아요", {"ask": "action", "accept": ["smelling", "smells"], "src": "G2 five senses (K/G1)", "photo": "a child smelling a flower"}),
     card(4, "happy", "😄", "행복해요", {"ask": "feel", "accept": ["glad"], "src": "G2 feelings (SEL·CCSS L.2.5b)", "photo": "a happy smiling child"}),
     card(4, "sad", "😢", "슬퍼요", {"ask": "feel", "src": "G2 feelings (SEL)", "photo": "a sad child with a frown"}),

@@ -333,7 +333,7 @@
   }
   function card() { return state.round.cards[state.index]; }
   // 사진 그림이 있으면 사진, 없으면 이모지. 사진을 못 불러오면(오프라인 첫 방문 등) 이모지로 바꾼다.
-  function artUrl(c) { return "art/" + c.word + ".webp?v=" + ART_REV; }
+  function artUrl(c) { return "art/" + c.word + ".webp?v=" + (c.rev || ART_REV); }
   function paintPicture(node, c) {
     node.textContent = ""; node.dataset.word = c.word;
     if (!c.img) { node.textContent = c.pic; node.classList.remove("photo"); return; }
@@ -354,7 +354,7 @@
     stopListening(); stopSound();
     if (state.index >= ROUND) return finishRound();
     var c = card();
-    state.misses = 0; state.heardAny = false; state.clipHeard = false; state.busy = false;
+    state.misses = 0; state.nearUsed = false; state.heardAny = false; state.clipHeard = false; state.busy = false;
     var pic = $("pic"); paintPicture(pic, c); pic.classList.remove("win", "pop"); void pic.offsetWidth; pic.classList.add("pop");
     pic.setAttribute("aria-label", "그림 " + (state.index + 1) + "번");
     $("ask").textContent = W.ask[c.ask] || W.ask.thing;
@@ -411,6 +411,7 @@
       root.clearTimeout(recTimer); rec = null;
       if (matched) { controls(); return; }
       if (!heard.length) { setStatus("잘 안 들렸어요. 🎤 누르고 또박또박 말해 줘요", "soft"); controls(); return; }
+      if (nearMiss(heard)) return;
       miss();
     };
     try { r.start(); } catch (_) { rec = null; setStatus("마이크를 준비하고 있어요. 한 번 더 눌러 주세요.", "soft"); controls(); return; }
@@ -425,6 +426,19 @@
 
   /* ----- 못 알아들었을 때: 힌트가 한 칸씩 ----- */
   var MISS_LINES = ["거의 다 왔어요! 한 번 더 말해 볼까요?", "좋아요, 이번엔 첫 글자를 보여 줄게요!", "들어 보고 똑같이 따라 말해요 👂"];
+  // 그림 속 사물 이름을 말했을 때(새 그림에 "bird"): 틀린 게 아니라 본 걸 말한 것. 한 번은 기회를 쓰지 않고 첫 글자로 이끈다.
+  function nearMiss(heard) {
+    var c = card();
+    if (state.nearUsed || !c.near || !c.near.length) return false;
+    var said = null;
+    heard.some(function (t) { return wordsOf(t).some(function (w) { return c.near.some(function (n) { if (n === w || ER.sameWord(n, w)) { said = n; return true; } return false; }); }); });
+    if (!said) return false;
+    state.nearUsed = true;
+    $("hint").textContent = hintText(c.word); $("hint").hidden = false;
+    setStatus("맞아요, " + said + "! 그런데 " + (c.ask === "action" ? "뭐 하고 있어요?" : "이건 뭐라고 할까요?") + " 첫 글자를 보여 줄게요", "soft");
+    controls();
+    return true;
+  }
   function miss() {
     var c = card();
     state.misses++;
