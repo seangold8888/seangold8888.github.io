@@ -55,7 +55,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #101a47; col
 .ultbar.boss { top: 132px; }
 .ultbar.away { opacity: 0; visibility: hidden; }
 .onextm div:nth-of-type(n+2) { display: none; }
-#over .orank small, #over .onext, #over .ozmap, #over .orec:not(.hit) { display: none; }   /* 12-06 7th review "끝 화면 8~9줄": 숫자 셋 + 랭크 + 미션 하나 */   /* 12-06 6th review "끝 화면 13줄": 다음 미션은 하나만 */   /* 12-06 6th review: 문제 띠 뒤로 반투명 잔상 - 바로 숨김 */
+#over .orank small, #over .onext, #over .ozmap, #over .orec:not(.hit), #over .ostory { display: none; }   /* 12-06 8th review "4801m to go"가 기운 빠짐 */   /* 12-06 7th review "끝 화면 8~9줄": 숫자 셋 + 랭크 + 미션 하나 */   /* 12-06 6th review "끝 화면 13줄": 다음 미션은 하나만 */   /* 12-06 6th review: 문제 띠 뒤로 반투명 잔상 - 바로 숨김 */
 .ultbar b { font-size: 13px; font-weight: 900; color: #ffd95a; white-space: nowrap; }
 .ultbar-track { position: relative; width: 70px; height: 10px; border-radius: 6px; background: rgba(255,255,255,.18); overflow: hidden; }
 .ultbar-track i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 6px; background: linear-gradient(90deg, #ffb24a, #ffe45c); }

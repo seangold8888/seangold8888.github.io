@@ -366,6 +366,7 @@
         var p = m.C.makeProblem(lv, rng, type);
         if (p.key === lastKey || (s.last && p.key === s.last.k)) continue;
         if (i < 5 && recentSigs.indexOf(sigOf(p)) >= 0) continue;
+        if (i < 5 && p.type === "seq" && band.age >= 7) { type = pickType(m, s, lv, pace); continue; }   // 12-06 8th review: 8살에 "55, 56, 57, ?" 빈칸 수열은 너무 쉬움 → 7살+는 셈 문제로
         if (pace === "quick" && String(p.text).length > TUNE.shortText) { if (!best || p.text.length < best.text.length) best = p; type = pickType(m, s, lv, pace); continue; }
         return p;
       }
@@ -377,7 +378,9 @@
       var real3 = s.hist.filter(function (h) { return !h.tap; }).slice(-3), lastMiss = real3.length && !real3[real3.length - 1].ok;
       // 받침 문제: 바로 앞 문제를 처음에 틀렸으면(단계를 막 옮겼어도) 한 단계 아래에서
       // 두 번 연속 놓쳤으면 두 단계 아래(한 단계 아래도 어렵다는 뜻)
-      if (s.missRun >= 1 || lastMiss) return canDown ? { slot: "builder", lv: Math.max(1, H - (s.missRun >= 2 ? 2 : 1)) } : { slot: "builder", lv: H };
+      // 12-06 8th review "8살 37+34 → 11−4": 받침도 아이 시작 단계(KIDS.start)의 한 단계 아래까지만 내려간다
+      var floor = kid.start ? Math.max(1, Math.min(H, kid.start - 1)) : 1;
+      if (s.missRun >= 1 || lastMiss) return canDown ? { slot: "builder", lv: Math.max(floor, H - (s.missRun >= 2 ? 2 : 1)) } : { slot: "builder", lv: H };
       if (real3.some(function (h) { return !h.ok; })) canUp = false;     // 최근 3문제에 오답이 있으면 도전 문제는 쉰다
       // 지루함 끊기: 6문제 연속 첫 정답이면 다음은 한 단계 위(빠른 문제 자리면 적어도 집 단계)
       var last6 = s.hist.slice(-6), streak6 = last6.length === 6 && last6.every(function (h) { return h.ok; });

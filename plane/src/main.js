@@ -754,6 +754,9 @@ function startUlt(mini) {
     return;
   }
   if (R.invuln) player.inv = Math.max(player.inv, 2.8);
+  // 12-06 8th review "필살기가 빈 화면에 터짐 (Nice!만)": 적이 적으면 구름 떼를 화면 위쪽에 깔고 함께 쓸어 버린다
+  { const live = enemies.filter(e => targetable(e) && e.kind !== "boss" && e.kind !== "gift").length;
+    if (live < 6 && !enemies.some(e => e.kind === "boss")) for (let i = 0; i < 8 - live; i++) { spawn({ kind: "cloud", x: 0.06 + 0.88 * ((i * 0.381 + 0.13) % 1) }); const e = enemies[enemies.length - 1]; e.y = hudY() + 110 + (i % 3) * 64 + rnd(0, 26); e.vy *= 0.25; FX.ring(e.x, e.y, 40, "#ffffff", 0.3, 3); } }
   S.play("ultStart", u); S.shout("ult", true);
   FX.ultimate(u, ART[PILOTS[pilot].art], {
     targets: () => (R.popEnemies ? enemies.filter(e => targetable(e) && e.kind !== "boss" && e.kind !== "gift") : []),

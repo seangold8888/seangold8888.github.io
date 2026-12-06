@@ -652,7 +652,8 @@ let hudKey = "";
 function hud() {
   if (!world) return;
   const prep = world.phase === "prep", left = Math.ceil(Math.max(0, world.prepT)), haste = E.hasteOn(world);
-  const k = world.cake + "/" + world.gems + "/" + world.wave + "/" + prep + "/" + left + "/" + haste;
+  const spell = wandT > 0;   // 12-06 8th review: 대마법 중에 "Start now"·⏱3이 보이던 것
+  const k = world.cake + "/" + world.gems + "/" + world.wave + "/" + prep + "/" + left + "/" + haste + "/" + spell;
   if (k === hudKey) return; hudKey = k;
   hudEls.cake.textContent = world.cake;
   // 지금 이기면 받을 별: 책을 잃으면 별이 꺼진다(판 안에서도 목표가 보이게)
@@ -664,9 +665,9 @@ function hud() {
     hudStars = st;
   }
   hudEls.gems.textContent = world.gems;
-  hudEls.wave.textContent = (prep ? "Wave " + world.wave + "/" + L.WAVES + " · ⏱" + left : "Wave " + world.wave + "/" + L.WAVES) + (haste ? " · Quick Spell" : "");
+  hudEls.wave.textContent = (prep && !spell ? "Wave " + world.wave + "/" + L.WAVES + " · ⏱" + left : "Wave " + world.wave + "/" + L.WAVES) + (haste ? " · Quick Spell" : "");
   hudEls.wave.classList.toggle("prep", prep); hudEls.wave.classList.toggle("haste", haste);
-  hudEls.go.hidden = !prep;
+  hudEls.go.hidden = !prep || spell;
 }
 
 /* ---------- 실수 터치 막기(탑 세우기·강화·카드) ----------
@@ -2394,7 +2395,7 @@ function drawOwl() {
   const o = world.owl; if (!o) return;
   const wp = E.owlPos(o), p = { x: SX(wp.x, wp.y), y: SY(wp.x, wp.y) }, flap = Math.sin(clock * 9), s = Math.max(66 * VS, 76 / mapS);   // 화면에서 최소 76px(누르는 대상)
   const fade = o.life - o.t < 1.5 ? (o.life - o.t) / 1.5 : Math.min(1, o.t / 0.5);
-  ctx.globalAlpha = fade;
+  ctx.globalAlpha = fade * (wandT > 0 ? 0.3 : 1);   // 12-06 8th review: 대마법 때 부엉이가 강아지와 겹쳐 보임 → 그동안 흐리게
   const R = s * (1.1 + Math.sin(clock * 5) * 0.1);
   ctx.drawImage(GLOW.owl, p.x - R, p.y - R, R * 2, R * 2);
   if (ART.owl) { const h = s * aspect("owl"); ctx.save(); ctx.translate(p.x, p.y); if (o.dir < 0 && !ROT) ctx.scale(-1, 1); ctx.scale(1, 1 + flap * 0.06); ctx.drawImage(ART.owl, -s / 2, -h / 2, s, h); ctx.restore(); }
@@ -2624,6 +2625,7 @@ if (QA) {
     world: () => world, E, L,
     build: (pad, kind) => { const t = world && E.build(world, pad, kind); hudKey = ""; hud(); return !!t; },
     setLevel: (pad, lv, branch = "a") => { const t = world && E.towerOf(world, pad); if (!t) return false; t.lv = lv; t.branch = lv >= 3 ? branch : null; return true; },
+    owlTap: () => { if (world && world.owl && mode === "play") { E.tapOwl(world); openQuiz(); return true; } return false; },   // QA: 아이처럼 ? 부엉이 누르기
     owlHere: () => { if (world) { world.owl = { x: 0, y: L.OWL_Y, dir: 1, t: L.OWL_LIFE * 0.45, life: L.OWL_LIFE }; } return world && E.owlPos(world.owl); },
     spawn: (kind, n = 1, path = null) => { for (let i = 0; i < n; i++) { const e = E.spawnMonster(world, kind, path); if (e) { e.s = Math.random() * e.path.len * 0.8; } } },
     gems: n => { if (world) { world.gems = n; hudKey = ""; hud(); } },
