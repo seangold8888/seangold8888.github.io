@@ -824,7 +824,7 @@ function openBuildQuiz(padIdx, kind) {
   const ba = buildAsk = { pad: padIdx, kind, wrong: false, done: false, t: null };
   showBack(true);
   GameQuiz.ask({
-    kid: L.PILOTS[pilot].kid, voice: soundOn, title: "Right on the first try = Lv 2 tower!", pace: "quick",
+    kid: L.PILOTS[pilot].kid, voice: soundOn, title: "Right on the first try = Lv 2 tower!", pace: window.TDAge && window.TDAge.get() >= 7 ? undefined : "quick",   /* 12-06 6th review: 8살 첫 문제가 숫자 읽기(56/57/58) - 7살+는 몸풀기 없이 */
     hint: T.name + " · " + plural(cost, "gem") + " · Fix a mistake and you still get it", theme: QUIZ_THEME, closeDelay: 520,
     onWrong: () => { sfx.no(); if (buildAsk === ba) { ba.wrong = true; showBack(false); } },
     onCorrect: r => {
@@ -1080,8 +1080,8 @@ function nextGoalBox(win, stars, cakeMax) {
   const g = L.eraGoal(save), need = L.booksFor3(cakeMax || 10);
   let en, ko;
   if (g.kind === "soon") { en = "★★★! " + (g.era ? "The " + g.era.en + " is being built — coming next" : "You cleared every age!"); ko = g.era ? g.era.ko + "를 만들고 있어요. 곧 열려요!" : "모든 시대 완료!"; }
-  else if (!win) { en = "Next goal: clear all " + L.WAVES + " waves for a ★ (" + plural(g.winsLeft, "win") + " opens the " + (g.next ? g.next.en : "next age") + ")"; ko = L.WAVES + "번째 파도까지 막으면 별! " + g.winsLeft + "번 이기면 " + (g.next ? g.next.ko : "다음 시대"); }
-  else { en = "Next goal: " + g.era.en + " ★★★ (keep " + need + "+ books) or " + plural(g.winsLeft, "more win") + " → " + (g.next ? g.next.en : "next age"); ko = g.era.ko + " 별 3개 또는 " + g.winsLeft + "번 더 이기면 → " + (g.next ? g.next.ko : "다음 시대"); }
+  else if (!win) { en = "Next: clear all " + L.WAVES + " waves for a ★";   /* 12-06 6th review "8살 끝 화면 글자 많음" */ ko = L.WAVES + "번째 파도까지 막으면 별! " + g.winsLeft + "번 이기면 " + (g.next ? g.next.ko : "다음 시대"); }
+  else { en = plural(g.winsLeft, "more win") + " → " + (g.next ? g.next.en : "next age");   /* 12-06 6th review: 한 줄로 */ ko = g.era.ko + " 별 3개 또는 " + g.winsLeft + "번 더 이기면 → " + (g.next ? g.next.ko : "다음 시대"); }
   return '<div class="nextgoal">' + eraRoadHtml(g, true) + '<p class="ng-en">' + en + '</p><p class="ng-ko">' + ko + "</p></div>";
 }
 function eraRoadHtml(g, small) {

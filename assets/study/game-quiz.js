@@ -282,8 +282,10 @@
     var pos = Math.floor(rng() * 3), can = [0, 1, 2].filter(function (k) { return below.length >= k && above.length >= 2 - k; });
     if (can.indexOf(pos) < 0) pos = can.length ? can[Math.floor(rng() * can.length)] : 0;
     // 각 쪽에서 문제 유형 오답을 먼저, 그 안에서는 정답에 가까운 것부터
+    /* 12-06 6th review "82/83/84 - 답이 늘 붙어 있음": 두 자리 이상은 ±10(자리 실수)을 ±1 보다 먼저 써서 계산해야 고를 수 있게 */
+    function near(v) { var d = Math.abs(v - ans); return ans >= 20 && d === 10 ? 0.5 : d; }
     function take(list, typedCount, n) {
-      var t = list.slice(0, typedCount), rest = list.slice(typedCount).sort(function (x, y) { return Math.abs(x - ans) - Math.abs(y - ans); });
+      var t = list.slice(0, typedCount), rest = list.slice(typedCount).sort(function (x, y) { return near(x) - near(y); });
       return t.concat(rest).slice(0, n);
     }
     var out = [ans].concat(take(below, nb, pos), take(above, na, 2 - pos));
@@ -763,7 +765,7 @@
     openLend();
     applyTheme(opts.theme);
     els.kicker.textContent = opts.title || "";
-    els.formula.textContent = (uiText.textFor && (function () { try { return uiText.textFor(problem); } catch (_) { return null; } })()) || problem.text;   // 판이 준 번역(예: 영어판 QuizEN.text). 보기·정답은 그대로
+    els.formula.textContent = (uiText.textFor && (function () { try { return uiText.textFor(problem); } catch (_) { return null; } })()) || problem.text; els.formula.textContent = els.formula.textContent.replace(/([a-z])-([a-z])/g, "$1\u2011$2");   /* 12-06 6th review "fifty- / seven" 줄바꿈 → 안 끊기는 하이픈 */   // 판이 준 번역(예: 영어판 QuizEN.text). 보기·정답은 그대로
     picAid(els.formula.textContent, kidById(kidId));
     els.hint.textContent = opts.hint || "";
     els.say.textContent = "";

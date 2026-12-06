@@ -1230,7 +1230,7 @@ function render() {
   for (const e of enemies) {
     const hit = e.flash > 0 && mode !== "over";   // 12-05 3rd review: 끝 화면 뒤 적이 번쩍임(하얀 실루엣) 그대로 멈춤
     ctx.globalAlpha = (e.age || 0) < 0.3 ? Math.max(0, (e.age || 0) / 0.3) : 1;
-    if (e.kind !== "boss" && e.y < hudBottom + 6) ctx.globalAlpha *= 0.3;
+    if (e.kind !== "boss" && e.y < hudBottom + 44) ctx.globalAlpha *= 0.3;   // 12-06 6th review: Super 게이지 줄(HUD+36)까지 흐리게
     if (gate && e.kind !== "boss" && e.y < (gate.row[0] ? gate.row[0].y : hudBottom + 200) + 46) ctx.globalAlpha *= 0.22;   // 12-05 4th review "적이 문제 칸·답 방울 위에 겹침": 문이 떠 있는 동안 문제 칸 높이의 적은 흐리게   // 12-05 3rd review "적 구름이 위 HUD 위로": 표시줄 뒤에선 흐리게   // 막 나온 적은 0.3초 동안 스르르 나타난다(HUD 바로 아래에서 툭 튀어나오지 않게)
     const bob = Math.sin(e.t * 3) * 1.5;                 // 살짝 둥실거린다
     if (e.kind === "boss" && e.wind > 0) {               // 다람쥐 두목 예고: 몸을 흔들고 도토리를 들어 올린다(빛 + 점점 커짐)
