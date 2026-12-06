@@ -109,3 +109,19 @@ test("page wiring: no speech synthesis, fresh recognizer with five alternatives,
   assert.match(html, /english-reading\.js\?v=26/);
   assert.match(html, /bgm-player\.js\?v=66/);
 });
+
+test("photo cards have a small webp that the worker saves for offline play", () => {
+  const sw = require("../../sw.js");
+  const all = [...sw.CORE_SHELL, ...sw.OPTIONAL_SHELL];
+  for (const c of W.cards.filter((c) => c.img)) {
+    const file = path.join(root, "sayit/art", c.word + ".webp");
+    assert.ok(fs.existsSync(file), c.word + " photo");
+    assert.ok(fs.statSync(file).size < 160 * 1024, c.word + " photo size");
+    assert.ok(all.some((p) => p.startsWith("./sayit/art/" + c.word + ".webp")), c.word + " precache");
+  }
+});
+
+test("tiers follow the US grade plan with fifty words each and a curriculum source", () => {
+  for (let t = 1; t <= 4; t++) assert.equal(W.cards.filter((c) => c.tier === t).length, 50, "tier " + t);
+  for (const c of W.cards) assert.match(c.src || "", /PreK|K |K\b|G1|G2|G3/, c.word);
+});

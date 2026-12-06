@@ -214,6 +214,7 @@
   var touchIOS = /iPad|iPhone|iPod/.test(nav.userAgent || "") || (nav.platform === "MacIntel" && nav.maxTouchPoints > 1);
   var samsung = /SamsungBrowser/i.test(nav.userAgent || "");
   var WORD_DIR = "../assets/study/words/";
+  var ART_REV = 1;          // 사진을 다시 만들면 올린다(sw.js 캐시 목록의 ?v= 와 같이)
   var FIRST_PRAISE = ["excellent", "perfect", "awesome", "wonderful"];
   var RETRY_PRAISE = ["great", "verygood", "youdidit", "super"];
   var bgm = root.HubBgm ? root.HubBgm.create({ basePath: "../assets/bgm/", storageKey: "hub_bgm_muted", volume: 0.5 }) : null;
@@ -331,6 +332,15 @@
     nextCard();
   }
   function card() { return state.round.cards[state.index]; }
+  // 사진 그림이 있으면 사진, 없으면 이모지. 사진을 못 불러오면(오프라인 첫 방문 등) 이모지로 바꾼다.
+  function artUrl(c) { return "art/" + c.word + ".webp?v=" + ART_REV; }
+  function paintPicture(node, c) {
+    node.textContent = ""; node.dataset.word = c.word;
+    if (!c.img) { node.textContent = c.pic; node.classList.remove("photo"); return; }
+    var img = doc.createElement("img"); img.alt = ""; img.decoding = "async"; img.src = artUrl(c); img.draggable = false;
+    img.onerror = function () { if (node.dataset.word === c.word) { node.textContent = c.pic; node.classList.remove("photo"); } };
+    node.classList.add("photo"); node.appendChild(img);
+  }
   function renderDots() {
     var d = $("dots"); d.textContent = "";
     for (var i = 0; i < ROUND; i++) {
@@ -345,7 +355,7 @@
     if (state.index >= ROUND) return finishRound();
     var c = card();
     state.misses = 0; state.heardAny = false; state.clipHeard = false; state.busy = false;
-    var pic = $("pic"); pic.textContent = c.pic; pic.classList.remove("win", "pop"); void pic.offsetWidth; pic.classList.add("pop");
+    var pic = $("pic"); paintPicture(pic, c); pic.classList.remove("win", "pop"); void pic.offsetWidth; pic.classList.add("pop");
     pic.setAttribute("aria-label", "그림 " + (state.index + 1) + "번");
     $("ask").textContent = W.ask[c.ask] || W.ask.thing;
     $("answer").textContent = ""; $("answer").hidden = true; $("meaning").textContent = "";
@@ -354,7 +364,7 @@
     setStatus(Recognition ? "🎤 를 누르고 영어로 말해요" : "", "");
     renderDots(); controls();
     var after = state.round.cards[state.index + 1];
-    if (after) preload([wordUrl(after)]);
+    if (after) { preload([wordUrl(after)]); if (after.img) { var im = new Image(); im.src = artUrl(after); } }
     if (!Recognition) offerChoices();
   }
   function controls() {
@@ -520,7 +530,7 @@
     var row = $("endCards"); row.textContent = "";
     state.round.cards.forEach(function (c, i) {
       var r = state.results[i], f = doc.createElement("figure"); f.className = r === "pass" ? "pass" : r === "first" ? "first" : "got";
-      var p = doc.createElement("span"); p.textContent = c.pic;
+      var p = doc.createElement("span"); paintPicture(p, c);
       var w = doc.createElement("figcaption"); w.textContent = c.word; w.lang = "en";
       f.appendChild(p); f.appendChild(w);
       f.addEventListener("click", function () { prime(); playSeq([{ url: wordUrl(c) }]); });

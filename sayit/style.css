@@ -136,3 +136,9 @@ main > section { width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   .pic.pop, .pic.win, .mic.listening, .burst span { animation: none; }
 }
+
+/* 사진 그림 */
+.pic.photo { overflow: hidden; padding: 0; }
+.pic.photo img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; }
+.end-cards figure span.photo { width: 100%; aspect-ratio: 1; border-radius: 12px; overflow: hidden; }
+.end-cards figure span.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
