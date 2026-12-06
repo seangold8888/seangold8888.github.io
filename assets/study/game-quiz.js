@@ -307,6 +307,8 @@
     var rng = opts.rng || Math.random;
     var band = rangeFor(kid);
     var lastKey = null, recentSigs = [];   // 12-06 7th review: 5살 "4와 ?로 5 / 4+1 / 1+4" 같은 셈 반복 → 숫자 묶음이 최근 3문제와 같으면 다시 뽑기
+    // 12-06 9th review: 8살+에게 수 읽기·크기 비교·하나 더 같은 1학년 문제는 빼고 셈 문제로
+    var EASY8 = { readKor: 1, readSino: 1, nextNum: 1, prevNum: 1, tenMore: 1, bigger: 1, smaller: 1, hundred: 1, tensCount: 1, tensOnes: 1, evenPick: 1, oddPick: 1, split: 1, join: 1, split10: 1 };
     function sigOf(p) { var n = String(p.text).match(/\d+/g) || []; return n.concat([String(p.answer)]).sort().join(","); }
 
     function today() { var m = mods(); return m.S && m.S.today ? m.S.today(opts.now) : dayOf(opts.now ? new Date(opts.now).getTime() : Date.now()); }
@@ -366,7 +368,7 @@
         var p = m.C.makeProblem(lv, rng, type);
         if (p.key === lastKey || (s.last && p.key === s.last.k)) continue;
         if (i < 5 && recentSigs.indexOf(sigOf(p)) >= 0) continue;
-        if (i < 5 && p.type === "seq" && band.age >= 7) { type = pickType(m, s, lv, pace); continue; }   // 12-06 8th review: 8살에 "55, 56, 57, ?" 빈칸 수열은 너무 쉬움 → 7살+는 셈 문제로
+        if (i < 5 && (p.type === "seq" && band.age >= 7 || band.age >= 8 && EASY8[p.type])) { type = pickType(m, s, lv, pace); continue; }   // 12-06 8th review: 8살에 "55, 56, 57, ?" 빈칸 수열은 너무 쉬움 → 7살+는 셈 문제로
         if (pace === "quick" && String(p.text).length > TUNE.shortText) { if (!best || p.text.length < best.text.length) best = p; type = pickType(m, s, lv, pace); continue; }
         return p;
       }

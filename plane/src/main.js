@@ -1546,6 +1546,7 @@ function drawZoneTint() { const z = ZONES[demo ? 0 : zone]; if (z && z.tint) { c
 // 다음 대장까지 막대(6파도마다 대장): HUD 아래 가운데, 끝에 다음 대장 그림
 function drawBossBar() {
   if (demo || mode === "over") return;
+  if (enemies.some(e => e.kind === "boss") || (FX.bossIntroOn && FX.bossIntroOn())) return;   // 12-06 9th review: 대장 체력바·경고 줄무늬와 진행바가 한 줄에 겹침 → 대장전엔 진행바 숨김
   const k = isBossWave(wave) ? 1 : (wave % 6) / 6, w = Math.min(150, FW * 0.36), x = FW / 2 - w / 2, y = hudY() + 14;
   ctx.fillStyle = "rgba(10,16,52,.55)"; ctx.beginPath(); ctx.roundRect(x - 4, y - 6, w + 36, 14, 7); ctx.fill();
   ctx.fillStyle = isBossWave(wave) ? (Math.sin(clock * 10) > 0 ? "#ff7a9c" : "#ffd95a") : "#ffd95a"; ctx.beginPath(); ctx.roundRect(x, y - 3, Math.max(4, w * k), 8, 4); ctx.fill();

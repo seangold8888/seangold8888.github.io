@@ -43,7 +43,7 @@ export const L = s => (EN && D[s] != null ? D[s] : s);
 export const T = {
   wlabel: (lv, name, side) => (EN ? "Lv " + lv + " " : lv + "단계 ") + name + (side ? " + " + side : ""),
   lvShort: lv => (EN ? "Lv " + lv : lv + "단계"),
-  mathUp: lv => (EN ? "Math level " + lv + "! · " : "수학 " + lv + "단계로 올라갔어요! · "),
+  mathUp: lv => "",   // 12-06 9th review: "Math level 13!"은 아이에게 뜻 없는 숫자(개발자 말) → 안 보임
   bossBeat: (name, heart) => (EN ? name + " defeated!" + (heart ? " Heart +1" : "") : name + "을 물리쳤어요!" + (heart ? " 하트 +1" : "")),
   go: name => (EN ? "Go, " + name + "!" : name + " 출발!"),
   overTitle: name => (EN ? "Great flight, Captain " + name + "!" : name + " 조종사, 잘 날았어요!"),

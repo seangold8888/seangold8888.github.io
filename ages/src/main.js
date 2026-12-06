@@ -431,6 +431,7 @@ function buildBg() {
 let factT = 0;
 function showFact(f, kind) {
   if (!f || !$("fact")) return;
+  if (wandT > 0) { factQ.push([f, kind]); return; }   // 12-06 9th review: 역사 카드가 대마법 컷인 위에 겹침 → 끝난 뒤로 미룸
   $("factEn").textContent = f.en; $("factKo").textContent = f.ko;
   const im = $("factImg"); if (kind && towerArt(kind, false)) { im.src = towerArt(kind, false).src; im.hidden = false; } else im.hidden = true;
   $("fact").hidden = false; $("fact").classList.remove("in", "low"); void $("fact").offsetWidth; $("fact").classList.add("in");
@@ -855,7 +856,7 @@ function birthFx(t, big) {
   if (big) {
     addFx("mega", t.x, t.y, 300 * VS, { dur: 0.8, oy: -40 * VS });
     lightAt(t.x, t.y, 200, -60 * VS);
-    flashFx(0.22, "255,236,150"); shake(0.35); wandT = 1.2;
+    flashFx(0.22, "255,236,150"); shake(0.35); wandT = 1.2; hideFact();
     towerUpFx(t, false, true);
   } else { padFx(t.pad); flashFx(0.1, "255,255,255"); towerUpFx(t, false, true, true); }
 }
@@ -894,7 +895,7 @@ function rewardBlast(firstTry, hold = false) {
   const r = E.quizBlast(world, firstTry);
   armSpell(snap, firstTry, null);
   handleEvents();
-  wandT = firstTry ? 2.2 : 1.2;
+  wandT = firstTry ? 2.2 : 1.2; hideFact();
   hudKey = ""; hud();
   if (!hold) startSpell();
   const msg = (firstTry ? "Big spell! " : "Little spell! ") + (r.n ? "Sent " + plural(r.n, "goblin") + " away in bubbles" : "The path is clear") + " · +" + r.gems + " gems" + (r.cake ? " · +1 history book" : "");
@@ -1828,7 +1829,7 @@ function render() {
   if (!SKIP.bossbar) drawBossBar();
   drawCallouts();
   drawGuide();
-  if (bannerT > 0 && mode !== "over" && !(quietTxt && mode !== "cards")) {   // 대마법·대장 마무리 중에는 숨김
+  if (bannerT > 0 && mode !== "over" && mode !== "cards" && !quietTxt) {   // 12-06 9th review: 카드판과 아래 알림이 동시에 → 카드판 동안 숨김   // 대마법·대장 마무리 중에는 숨김
     // 안내 글은 싸움터 한가운데가 아니라 HUD 바로 아래 한 줄(카드·문제 화면에서는 아래쪽)
     const by = mode === "cards" || mode === "quiz" ? vh * 0.86 : topRow();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

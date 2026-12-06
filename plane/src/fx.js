@@ -351,7 +351,7 @@ export function levelUp(x, y, title, color = "#ffe45c") {
   const g = part(T_GLOW, x, y, 0, 0, 0.35, 80, "#fff6c8"); if (g) g.grow = 400;
   sparkleBurst(x, y, 22);
   for (let i = 0; i < q(14); i++) { const a = i / 14 * TAU, p = part(T_STREAK, x, y, Math.cos(a) * 420, Math.sin(a) * 420, 0.3, 3, i % 2 ? color : "#ffffff"); if (p) p.drag = 2; }
-  banner = { kick: L("파워 업!"), title, t: 0, dur: 1.15, color, y: Math.max(hudTop + 70, y - 134) };   // 12-05 4th review "POWER UP 띠가 강아지 머리를 덮음"
+  banner = { kick: L("파워 업!"), title, t: 0, dur: 1.15, color, y: hudTop + 120 };   /* 12-06 9th review: POWER UP 띠가 강아지 바로 위 놀이판을 가림 → 늘 화면 위쪽 */   // 12-05 4th review "POWER UP 띠가 강아지 머리를 덮음"
   planeFlash = 0.32;
 }
 // 11-30 구역 띠: 강화 띠와 같은 모양으로 화면 위쪽에 크게(구역이 바뀐 것을 확실히)
