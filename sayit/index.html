@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style id="no-zoom-style">*{touch-action:manipulation}</style>
+<meta name="theme-color" content="#cfe9ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="말해 봐! 영단어">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="icon" type="image/png" href="../icon.png">
+<link rel="manifest" href="../manifest.json">
+<link rel="stylesheet" href="style.css?v=1">
+<title>말해 봐! 영단어</title>
+</head>
+<body data-screen="pick">
+<header class="bar">
+  <a class="back" href="../game/">◀ PLAYGROUND</a>
+  <h1>말해 봐! <span lang="en">Say It!</span></h1>
+  <span class="bar-gap"></span>
+</header>
+
+<main>
+  <section id="pick" class="pick" aria-labelledby="pickTitle">
+    <h2 id="pickTitle">누가 말해 볼까요?</h2>
+    <p class="pick-sub">그림이 나오면 영어로 말해요. 알아들으면 바로 다음 그림!</p>
+    <div class="kids" id="kids"></div>
+    <p class="note" id="micNote"></p>
+  </section>
+
+  <section id="play" class="play" hidden aria-live="polite">
+    <div class="play-top">
+      <button class="chip" id="home" type="button" aria-label="아이 다시 고르기">👤 <span id="who"></span></button>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+    </div>
+    <p class="ask" id="ask"></p>
+    <div class="stage">
+      <div class="pic" id="pic" role="img"></div>
+      <div class="burst" id="burst" aria-hidden="true"></div>
+    </div>
+    <p class="hint" id="hint" lang="en" hidden></p>
+    <p class="answer" id="answer" lang="en" hidden></p>
+    <p class="meaning" id="meaning"></p>
+    <p class="status" id="status" role="status"></p>
+    <div class="actions">
+      <button class="listen" id="listen" type="button" aria-label="원어민 소리 듣기">🔊<small>들어 보기</small></button>
+      <button class="mic" id="mic" type="button"><span class="mic-icon" aria-hidden="true">🎤</span><span id="micLabel">말하기</span></button>
+      <button class="skip" id="skip" type="button" hidden>다음 그림<small>→</small></button>
+    </div>
+    <div class="choices" id="choices" hidden></div>
+    <p class="privacy">부모님 안내: 🎤를 누를 때만 마이크를 켜요. 말소리는 브라우저 음성 인식 서비스로 보내질 수 있고, 녹음하거나 저장하지 않아요. 이 기기에는 맞힌 그림 수만 기억해요.</p>
+  </section>
+
+  <section id="end" class="end" hidden aria-live="polite">
+    <h2 id="endTitle"></h2>
+    <p class="end-score" id="endScore"></p>
+    <div class="end-cards" id="endCards"></div>
+    <p class="note" id="endNext"></p>
+    <div class="end-actions">
+      <button class="big" id="again" type="button">한 판 더! ▶</button>
+      <button class="soft" id="change" type="button">다른 사람</button>
+      <a class="soft" href="../game/">PLAYGROUND</a>
+    </div>
+  </section>
+</main>
+
+<script src="../assets/bgm/bgm-player.js?v=66"></script>
+<script src="../assets/study/english-reading.js?v=26"></script>
+<script src="words.js?v=1"></script>
+<script src="game.js?v=1"></script>
+</body>
+</html>

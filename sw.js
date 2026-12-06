@@ -1,7 +1,7 @@
 "use strict";
 
 // Advance this generation whenever a shared shell or optional game's immutable assets change.
-const CACHE_VERSION = "v343";
+const CACHE_VERSION = "v344";
 const CACHE_PREFIX = "adventure-box-";
 // 큰 그림과 소리(삼국지 배경 200MB+, 저장한 이야기 오디오)는 배포 번호와 따로 둔다.
 // 배포마다 이 캐시를 버리면 기기가 236MB를 다시 받고, "여행 전에 이야기 저장"도 지워졌다.
@@ -1063,6 +1063,54 @@ const CORE_SHELL = [
   "./webtoon/faces/appa.webp",
   "./webtoon/faces/harabeoji.webp",
   "./webtoon/faces/taeo.webp",
+  // 말해 봐! 영단어(12-06): 화면 + 그림 카드에 쓰는 원어민 단어 녹음 중 아직 없던 것
+  "./sayit/",
+  "./sayit/index.html",
+  "./sayit/style.css?v=1",
+  "./sayit/words.js?v=1",
+  "./sayit/game.js?v=1",
+  "./sayit/cover.webp",
+  "./assets/study/words/pig.mp3",
+  "./assets/study/words/frog.mp3",
+  "./assets/study/words/banana.mp3",
+  "./assets/study/words/egg.mp3",
+  "./assets/study/words/cake.mp3",
+  "./assets/study/words/car.mp3",
+  "./assets/study/words/bus.mp3",
+  "./assets/study/words/tree.mp3",
+  "./assets/study/words/rabbit.mp3",
+  "./assets/study/words/mouse.mp3",
+  "./assets/study/words/turtle.mp3",
+  "./assets/study/words/shark.mp3",
+  "./assets/study/words/ant.mp3",
+  "./assets/study/words/dragon.mp3",
+  "./assets/study/words/carrot.mp3",
+  "./assets/study/words/cookie.mp3",
+  "./assets/study/words/bread.mp3",
+  "./assets/study/words/orange.mp3",
+  "./assets/study/words/kite.mp3",
+  "./assets/study/words/flower.mp3",
+  "./assets/study/words/bed.mp3",
+  "./assets/study/words/butterfly.mp3",
+  "./assets/study/words/caterpillar.mp3",
+  "./assets/study/words/umbrella.mp3",
+  "./assets/study/words/snowman.mp3",
+  "./assets/study/words/sunflower.mp3",
+  "./assets/study/words/pencil.mp3",
+  "./assets/study/words/pancakes.mp3",
+  "./assets/study/words/noodles.mp3",
+  "./assets/study/words/honey.mp3",
+  "./assets/study/words/tomatoes.mp3",
+  "./assets/study/words/shell.mp3",
+  "./assets/study/words/leaf.mp3",
+  "./assets/study/words/tent.mp3",
+  "./assets/study/words/tooth.mp3",
+  "./assets/study/words/heart.mp3",
+  "./assets/study/words/sleep.mp3",
+  "./assets/study/words/laugh.mp3",
+  "./assets/study/words/rainy.mp3",
+  "./assets/study/words/grasshopper.mp3",
+  "./assets/study/words/camping.mp3",
   "./cards/",
   "./cards/index.html",
   "./cards/styles.css?v=73",
@@ -2487,7 +2535,7 @@ const BACKGROUND_RETRY_MS = 5 * 60 * 1000;
 const AUDIO_FETCH_TIMEOUT_MS = 45000;
 const NAVIGATION_ROUTES = [
   "game", "cards", "story", "multiverse", "avengers", "bori", "magic", "kart", "kart3d",
-  "kedehun", "odyssey", "princess", "sanguo", "slime", "math", "webtoon", "plane", "dive", "towers", "sleigh",
+  "kedehun", "odyssey", "princess", "sanguo", "slime", "math", "webtoon", "sayit", "plane", "dive", "towers", "sleigh",
 ];
 
 const CARD_ART_FILES = [
