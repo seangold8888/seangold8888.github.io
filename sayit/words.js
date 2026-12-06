@@ -8,7 +8,7 @@
  * - ko: 맞힌 뒤에 보여 주는 한글 뜻(맞히기 전에는 안 보인다).
  * - accept: 같이 맞다고 볼 말(복수형·-ing형·흔히 붙여 말하는 꼴). 인식기 오타 허용은 english-reading.js 의 sameWord 가 한다.
  *
- * - src: 미국 교과과정 근거(어느 학년·어느 단원). photo: 사진 그림을 만들 때 쓴 장면 설명. img: 사진 그림(art/<word>.webp)이 있으면 true.
+ * - src: 미국 교과과정 근거(어느 학년·어느 단원). photo: 사진 그림을 만들 때 쓴 장면 설명. img: 사진 그림(art/<word>.webp) 사용 여부(기본 true, 사진이 안 뜨면 이모지 pic으로 대신 보인다).
  *
  * 단계(tier)와 기준 학년(12-06 대표님 "미국 어린이 교과과정에 맞춰서"):
  *   1 태오(5살)=Pre-K · 2 윤건(7살)=Kindergarten · 3 재이(8살, 초1)=1st grade · 4 윤찬(10살)=2nd~3rd grade.
@@ -23,14 +23,15 @@
   "use strict";
 
   function card(tier, word, pic, ko, extra) {
-    var c = { tier: tier, word: word, pic: pic, ko: ko, ask: "thing", accept: [] };
+    // 12-06: 200장 모두 사진(art/<word>.webp, 뮤즈 생성)이 있어서 기본값이 사진. 사진을 빼려면 카드에 img:false.
+    var c = { tier: tier, word: word, pic: pic, ko: ko, ask: "thing", accept: [], img: true };
     if (extra) for (var k in extra) c[k] = extra[k];
     return Object.freeze(c);
   }
 
   var CARDS = Object.freeze([
     // 1단계 · 태오(5살) = Pre-K: 동물·음식·탈것·색깔·모양·몸 — 매일 보는 것
-    card(1, "cat", "🐱", "고양이", {"accept": ["cats", "kitty"], "src": "PreK animals·Dolch(kitty)", "photo": "a fluffy orange tabby cat sitting", "img": true}),
+    card(1, "cat", "🐱", "고양이", {"accept": ["cats", "kitty"], "src": "PreK animals·Dolch(kitty)", "photo": "a fluffy orange tabby cat sitting"}),
     card(1, "dog", "🐶", "강아지", {"accept": ["dogs", "puppy", "doggy"], "src": "PreK animals·Dolch", "photo": "a friendly golden retriever dog sitting"}),
     card(1, "fish", "🐟", "물고기", {"accept": ["fishes"], "src": "PreK animals·Dolch", "photo": "a bright orange goldfish swimming"}),
     card(1, "duck", "🦆", "오리", {"accept": ["ducks", "ducky"], "src": "PreK farm·Dolch", "photo": "a white duck standing"}),
