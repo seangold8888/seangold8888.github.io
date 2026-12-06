@@ -75,16 +75,43 @@
     if (!owners || owners[card.word]) return false;
     return true;
   }
-  function tokenMatches(target, token, card) {
+  // 12-06 대표님 "음성인식 안 되면 짜증 나니 확실하게": 아이 발음·인식기 실수를 넓게 받아 준다.
+  // level 1(처음) = 소리가 비슷하면 맞음, level 2(한 번 못 알아들은 뒤) = 첫소리와 길이가 비슷하면 맞음.
+  // 다른 그림 이름을 또렷이 말한 경우만 빼고(otherPicture), 틀렸다고 하지 않는 쪽으로 기운다.
+  function editDistance(a, b) {
+    var prev = [], cur, i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur = [i];
+      for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  function looseToken(target, token, level) {
+    if (!token || token.length < 2 || !/^[a-z]+$/.test(target)) return false;
+    var L = target.length, d = editDistance(target, token);
+    if (d <= (level >= 2 ? Math.max(1, Math.ceil(L / 2)) : (L <= 3 ? 1 : Math.floor(L / 3)))) return true;
+    var kt = ER.phoneticKey(target), kg = ER.phoneticKey(token);
+    if (kt.length >= 2 && kt === kg) return true;
+    if (L >= 5 && token.length >= 3 && (target.indexOf(token) === 0 || token.indexOf(target.slice(0, 4)) === 0)) return true;   // "dino", "butter"
+    if (level >= 2 && kt.charAt(0) === kg.charAt(0) && Math.abs(token.length - L) <= 2) return true;
+    return false;
+  }
+  function tokenMatches(target, token, card, level) {
     if (target === token) return true;
     if (card && otherPicture(card, token)) return false;
     if (ER.sameWord(target, token)) return true;
     var extra = EXTRA_ALIASES[target];
-    return !!(extra && extra.indexOf(token) >= 0);
+    if (extra && extra.indexOf(token) >= 0) return true;
+    if (!level || (CARD_WORDS[token] && token !== target)) return false;   // "sand" 는 sandcastle 이 아니라 sand 그림
+    return looseToken(target, token, level);
   }
+  var CARD_WORDS = {};
+  W.cards.forEach(function (c) { CARD_WORDS[c.word] = true; });
   // 들은 말 하나(대안 하나)가 정답인가: 정답(또는 accept) 이 한 단어든 두 단어든 차례대로 들어 있으면 된다.
   // "it's a cat", "cat cat" 처럼 앞뒤에 다른 말이 붙어도 된다(이름 맞히기는 문장 읽기와 다르다).
-  function textMatches(card, text) {
+  function textMatches(card, text, level) {
     var got = wordsOf(text);
     if (!got.length) return false;
     return targets(card).some(function (answer) {
@@ -92,17 +119,24 @@
       if (!want.length) return false;
       for (var i = 0; i + want.length <= got.length; i++) {
         var ok = true;
-        for (var j = 0; j < want.length; j++) if (!tokenMatches(want[j], got[i + j], card)) { ok = false; break; }
+        for (var j = 0; j < want.length; j++) if (!tokenMatches(want[j], got[i + j], card, level)) { ok = false; break; }
         if (ok) return true;
       }
       // 붙여 들림: "sun flower" → sunflower, "back pack" → backpack
       return got.join("") === want.join("") || (want.length === 1 && got.length > 1 && got.some(function (_, k) {
-        return k + 1 < got.length && tokenMatches(want[0], got[k] + got[k + 1], card);
+        return k + 1 < got.length && tokenMatches(want[0], got[k] + got[k + 1], card, level);
       }));
     });
   }
-  function anyMatches(card, texts) {
-    return (texts || []).some(function (t) { return textMatches(card, t); });
+  function anyMatches(card, texts, level) {
+    return (texts || []).some(function (t) { return textMatches(card, t, level); });
+  }
+  // 원어민 소리를 듣고 따라 말하는 단계: 무슨 말이든 들렸으면 맞음. 다른 그림 이름만 말한 경우는 뺀다.
+  function repeatedAfterClip(card, texts) {
+    var first = wordsOf((texts || [])[0] || "");
+    if (!first.length) return false;
+    if (anyMatches(card, texts, 2)) return true;
+    return !first.some(function (w) { return otherPicture(card, w); });
   }
   // 힌트: 첫 글자만 보이고 나머지는 빈칸. "c _ _"
   function hintText(word) {
@@ -198,7 +232,7 @@
 
   var api = {
     ROUND: ROUND, STORE_KEY: STORE_KEY, KID_KEY: KID_KEY, EXTRA_ALIASES: EXTRA_ALIASES,
-    textMatches: textMatches, anyMatches: anyMatches, hintText: hintText,
+    textMatches: textMatches, anyMatches: anyMatches, repeatedAfterClip: repeatedAfterClip, looseToken: looseToken, hintText: hintText,
     loadStore: loadStore, saveStore: saveStore, kidRecord: kidRecord, recordResult: recordResult, firstRate: firstRate,
     roundPlan: roundPlan, pickRound: pickRound, choicesFor: choicesFor, kidById: kidById
   };
@@ -354,7 +388,7 @@
     stopListening(); stopSound();
     if (state.index >= ROUND) return finishRound();
     var c = card();
-    state.misses = 0; state.nearUsed = false; state.heardAny = false; state.clipHeard = false; state.busy = false;
+    state.misses = 0; state.nearUsed = false; state.revealed = false; state.silent = 0; state.netRetried = false; state.heardAny = false; state.clipHeard = false; state.busy = false;
     var pic = $("pic"); paintPicture(pic, c); pic.classList.remove("win", "pop"); void pic.offsetWidth; pic.classList.add("pop");
     pic.setAttribute("aria-label", "그림 " + (state.index + 1) + "번");
     $("ask").textContent = W.ask[c.ask] || W.ask.thing;
@@ -389,7 +423,7 @@
     try { r = new Recognition(); } catch (_) { setStatus("마이크를 열 수 없어요. 아래 글자 고르기로 해 봐요.", "soft"); offerChoices(); return; }
     rec = r; matched = false;
     r.lang = "en-US"; r.continuous = false; r.interimResults = true; r.maxAlternatives = 5;
-    var heard = [];
+    var heard = [], netErr = false;
     r.onresult = function (ev) {
       if (id !== recSerial) return;
       for (var i = ev.resultIndex || 0; i < ev.results.length; i++) {
@@ -397,20 +431,27 @@
         for (var j = 0; j < res.length; j++) if (res[j] && res[j].transcript) heard.push(res[j].transcript);
       }
       if (heard.length) state.heardAny = true;
-      if (!matched && anyMatches(card(), heard)) { matched = true; win(); try { r.abort(); } catch (_) {} }
+      if (!matched && anyMatches(card(), heard, state.misses ? 2 : 1)) { matched = true; win(); try { r.abort(); } catch (_) {} }
     };
     r.onerror = function (ev) {
       if (id !== recSerial) return;
       var code = ev && ev.error;
       if (code === "not-allowed" || code === "service-not-allowed") { setStatus("마이크를 허락해 주세요. 주소창 옆 🔒 → 마이크 허용. 안 되면 아래 글자 고르기!", "soft"); offerChoices(); }
-      else if (code === "network") setStatus("인터넷이 약해서 못 들었어요. 다시 눌러 볼까요?", "soft");
+      else if (code === "network") { if (!state.netRetried) netErr = true; else setStatus("인터넷이 약해서 못 들었어요. 다시 눌러 볼까요?", "soft"); }
       else if (code === "audio-capture") { setStatus("마이크를 찾지 못했어요. 아래 글자 고르기로 해 봐요.", "soft"); offerChoices(); }
     };
     r.onend = function () {
       if (id !== recSerial) return;
       root.clearTimeout(recTimer); rec = null;
       if (matched) { controls(); return; }
-      if (!heard.length) { setStatus("잘 안 들렸어요. 🎤 누르고 또박또박 말해 줘요", "soft"); controls(); return; }
+      if (netErr && !heard.length) { state.netRetried = true; setStatus("한 번 더 듣고 있어요…", "listen"); root.setTimeout(startListening, 350); return; }
+      if (!heard.length) {
+        state.silent++;
+        if (state.silent >= 2) { setStatus("작게 들렸어요. 🎤 다시 말하거나 아래 글자를 골라도 돼요!", "soft"); offerChoices(); }
+        else setStatus("잘 안 들렸어요. 🎤 누르고 또박또박 말해 줘요", "soft");
+        controls(); return;
+      }
+      if (state.revealed && repeatedAfterClip(card(), heard)) { matched = true; win(); return; }
       if (nearMiss(heard)) return;
       miss();
     };
@@ -447,7 +488,7 @@
     if (state.misses >= 2 || young) { $("hint").textContent = hintText(c.word); $("hint").hidden = false; }
     if (state.misses >= 2) $("skip").hidden = false;
     setStatus(reveal ? MISS_LINES[2] : !hintWasShown && !$("hint").hidden ? MISS_LINES[1] : MISS_LINES[0], "soft");
-    if (reveal) { $("hint").hidden = true; revealWord(false); listenClip(); }
+    if (reveal) { state.revealed = true; $("hint").hidden = true; revealWord(false); listenClip(); }
     if (state.misses >= 3) offerChoices();
     controls();
   }

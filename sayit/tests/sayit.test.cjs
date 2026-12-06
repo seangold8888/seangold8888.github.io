@@ -125,3 +125,20 @@ test("tiers follow the US grade plan with fifty words each and a curriculum sour
   for (let t = 1; t <= 4; t++) assert.equal(W.cards.filter((c) => c.tier === t).length, 50, "tier " + t);
   for (const c of W.cards) assert.match(c.src || "", /PreK|K |K\b|G1|G2|G3/, c.word);
 });
+
+test("kid pronunciation and recognizer slips are accepted, more loosely after a miss", () => {
+  assert.ok(S.textMatches(byWord("grasshopper"), "grass hoper", 1));
+  assert.ok(S.textMatches(byWord("butterfly"), "butterfli", 1));
+  assert.ok(S.textMatches(byWord("rabbit"), "rabbi", 1));
+  assert.ok(S.textMatches(byWord("dog"), "dork", 2));
+  assert.ok(!S.textMatches(byWord("dog"), "hello", 2));
+  assert.ok(!S.textMatches(byWord("sandcastle"), "sand", 1), "another picture's exact name stays wrong");
+  assert.ok(!S.textMatches(byWord("fish"), "bird", 2));
+});
+
+test("after the native clip, any attempt to repeat counts unless it is another picture's name", () => {
+  assert.ok(S.repeatedAfterClip(byWord("scissors"), ["sizzle"]));
+  assert.ok(S.repeatedAfterClip(byWord("scissors"), ["uh huh"]));
+  assert.ok(!S.repeatedAfterClip(byWord("fish"), ["banana"]));
+  assert.ok(!S.repeatedAfterClip(byWord("fish"), [""]));
+});
