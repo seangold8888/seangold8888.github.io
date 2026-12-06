@@ -454,7 +454,7 @@ function openQuiz() {
   let outcome = null;
   GameQuiz.ask({
     kid: PILOTS[pilot].kid, title, voice: false,
-    pace: solved < 2 ? "quick" : undefined,               // 11-30 몸풀기: 판마다 처음 두 문제는 집 단계 또는 한 단계 아래의 짧은 문제(초반에 긴 문장제가 나오던 것)
+    pace: warmPace(),               // 11-30 몸풀기: 판마다 처음 두 문제는 집 단계 또는 한 단계 아래의 짧은 문제(초반에 긴 문장제가 나오던 것)
     // 외침은 스카이 샷이 직접 낸다(무기 강화·보호막 때). 겹치지 않게 GameQuiz 외침은 끈다
     theme: { top: 62, bg: "rgb(12,18,58)", accent: "#ffd95a" },
     onWrong: () => sfx.no(),
@@ -468,9 +468,11 @@ function openQuiz() {
    - 틀린 문: 그 문만 터지고 나머지는 계속 내려온다(첫 답 틀림으로 기록). 루키는 정답 문이 반짝여 힌트.
    - 셋 다 놓치면 위에서 다시(조금 더 천천히). 문이 떠 있는 동안 새 적은 안 나오고 다치지 않는다. */
 let gate = null;
+// 12-06 7th review: 8살 폰 13−9 vs 패드 54+38 — 몸풀기 묶음에서 무작위로 뽑혀 생긴 차이. 7살 이상(Ace·Turbo)은 몸풀기 없이 집 단계부터(TD와 같게)
+function warmPace() { const older = EDITION.tiers ? tier >= 1 : age >= 7; return solved < 2 && !older ? "quick" : undefined; }
 function openGate(pace) {
   if (FX.clearBanner) FX.clearBanner();
-  const q = quizInst(), p = q.next({ pace: pace || (solved < 2 ? "quick" : undefined) });
+  const q = quizInst(), p = q.next({ pace: pace || warmPace() });
   const text = (EN && window.QuizEN && (() => { try { return window.QuizEN.text(p); } catch (_) { return null; } })()) || String(p.text).replace(/□/g, "?");
   const nextFork = forkAt(level + 1);
   const title = level >= MAX_WEAPON ? L("맞히면 별 보너스!") : nextFork ? (nextFork === "main" ? L("맞히면 새 무기를 골라요! ").trim() : L("맞히면 곁무기를 골라요! ").trim()) : L("맞히면 무기가 세져요 → ") + weapon(level + 1, path).name;
@@ -493,9 +495,9 @@ function updGate(dt) {
   let alive = 0;
   for (const d of g.row) {
     if (d.dead) { d.pop += dt; continue; }
-    if (go) d.y += g.speed * dt;
+    if (go) d.y += g.speed * dt * (d.y < player.y - 240 ? 2.2 : 1);   // 12-06 7th review "문제판이 30m→106m 동안 떠 있음": 멀 때는 빨리 내려오고 비행기 근처에서만 천천히
     alive++;
-    if (Math.abs(player.x - d.x) < 40 && Math.abs(player.y - d.y) < 42) {
+    if (Math.abs(player.x - d.x) < 50 && Math.abs(player.y - d.y) < 46) {
       if (d.ok) return passGate(d);
       d.dead = true; g.first = false; sfx.no(); FX.hit(d.x, d.y, "#ff6b6b", 3); const hadCombo = FX.comboNow && FX.comboNow() >= 2; if (FX.breakCombo) FX.breakCombo(); shake = Math.max(shake || 0, 0.25); FX.callout(hadCombo ? (EN ? "Oops! Combo lost · pick another bubble!" : "앗! 콤보가 끊겼어요 · 다른 방울로!") : (EN ? "Oops! Pick another bubble!" : "앗! 다른 방울로!"), 5, "#ffb3b3", 1.4, true);
     }
@@ -550,7 +552,8 @@ function drawGate() {
   g.lines.forEach((ln, i) => FX.label(ln, FW / 2, ty + 18 + i * (fs + 6) + (big ? 4 : 0), fs, "#ffffff"));
   if (g.pic) drawPic(g.pic, FW / 2, ty + 18 + n * (fs + 6) + PIC_H / 2 - 4, pw - 24);
   for (const d of g.row) {
-    const a = d.dead ? Math.max(0, 1 - d.pop * 3) : 1; if (a <= 0) continue;
+    const near = !d.dead && Math.abs(player.x - d.x) < 90 && Math.abs(player.y - d.y) < 80;   // 12-06 7th review: 답 방울 "2"가 강아지 얼굴을 덮던 것 → 비행기 근처를 지날 땐 흐리게
+    const a = d.dead ? Math.max(0, 1 - d.pop * 3) : near ? 0.45 : 1; if (a <= 0) continue;
     const glow = g.hint && !g.first && d.ok ? 0.5 + 0.5 * Math.sin(clock * 8) : 0;
     ctx.globalAlpha = a;
     const r = 34 * (d.dead ? 1 + d.pop * 1.5 : 1);
@@ -835,7 +838,7 @@ function gameOver() {
       : { dist: "날아간 거리", stars: "모은 별", solved: "푼 문제", rec: "새 기록!", best: "최고 ", trail: "새 꼬리: " };
     const tr = unlockedTrails(stars) > unlockedTrails(starsAtStart) ? TRAILS[unlockedTrails(stars) - 1].name : "";
     $("overText").innerHTML = '<div class="ostats"><div><b>' + d + 'm</b><span>' + R.dist + '</span></div><div><b>⭐+' + runStars + '</b><span>' + R.stars + ' ' + stars + '</span></div><div><b>' + solved + '</b><span>' + R.solved + '</span></div></div>' +
-      '<p class="orec">' + (record ? "🏆 " + R.rec : R.best + best + "m") + '</p>' + (tr ? '<p class="otrail">✨ ' + R.trail + tr + '</p>' : "") + (newPilotRun ? '<p class="otrail">🐶 ' + (EN ? "New pilot: " : "새 조종사: ") + newPilotRun + "!</p>" : ""); }
+      '<p class="orec' + (record ? " hit" : "") + '">' + (record ? "🏆 " + R.rec : R.best + best + "m") + '</p>' + (tr ? '<p class="otrail">✨ ' + R.trail + tr + '</p>' : "") + (newPilotRun ? '<p class="otrail">🐶 ' + (EN ? "New pilot: " : "새 조종사: ") + newPilotRun + "!</p>" : ""); }
   paintTrails(); paintGoals(); paintMissions();
   { const nz = ZONES[zone + 1]; const compact = !!EDITION.ranks;   // 14차 "끝 화면 글 과다": 이룬 미션은 한 줄, 구역은 지도 막대
     const doneHtml = !runDone.length ? "" : compact ? '<p class="omiss1">✅ ' + (EN ? runDone.length + (runDone.length > 1 ? " missions" : " mission") + " done! ⭐+" + runDone.length * 3 : "미션 " + runDone.length + "개 성공! ⭐+" + runDone.length * 3) + "</p>" : '<div class="omiss">' + runDone.map(x => "<div>✅ " + x + "</div>").join("") + "</div>";
@@ -1332,8 +1335,8 @@ function render() {
   for (const w of warns) {
     if (Math.floor(w.t * 8) % 2) continue;
     ctx.fillStyle = "rgba(255,90,90,.16)"; ctx.fillRect(w.x - 18, 0, 36, FH);
-    ctx.fillStyle = "#ff5a5a"; ctx.beginPath(); ctx.arc(w.x, hudBottom + 34, 15, 0, 7); ctx.fill();
-    ctx.fillStyle = "#ffffff"; ctx.font = "900 22px 'Pretendard Variable', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", w.x, hudBottom + 42);
+    ctx.fillStyle = "#ff5a5a"; ctx.beginPath(); ctx.arc(w.x, hudBottom + 62, 15, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.font = "900 22px 'Pretendard Variable', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", w.x, hudBottom + 70);   // 12-06 7th review: 경고 "!"가 진행바·Super 게이지 위에 겹치던 것
   }
   if (mode !== "start" || demo) drawPlane();
   if (wNow && wNow.orb) {
@@ -1613,7 +1616,7 @@ function drawTut() {
   const a = Math.min(1, tutT), x = player.x + Math.sin(clock * 3) * 60, y = player.y + 70;
   ctx.globalAlpha = a; ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fill();
   ctx.font = "40px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("👆", x, y + 6);
-  FX.label(EN ? "Drag to fly!" : "끌어서 날아요!", player.x, player.y + 118, 16, "#ffffff"); ctx.globalAlpha = 1;
+  if (!young()) FX.label(EN ? "Drag to fly!" : "끌어서 날아요!", player.x, player.y + 118, 16, "#ffffff"); ctx.globalAlpha = 1;   // 12-06 7th review: 5살은 손가락만
 }
 /* ---------- 11-29: 화면 글자(영어판)·멈춤·부모 확인·언어 ---------- */
 (function applyTexts() {

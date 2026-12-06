@@ -1071,6 +1071,7 @@ function showOver() {
   for (const k of r.newTowers) news.push("New find! " + L.TOWERS[k].name);
   for (const k of r.newBranches) { const [kind, br] = k.split(":"); news.push("New find! " + L.TOWERS[kind].branches[br].name); }
   if (r.newMonsters.length) news.push("New in your collection: " + r.newMonsters.map(k => L.MONSTERS[k].name).join(" · "));
+  $("againBtn").textContent = r.newMaps.length ? "Go to the " + L.mapOf(r.newMaps[r.newMaps.length - 1]).name + " ▶" : "Play again";   // 12-06 7th review: "Bronze Age is open!"인데 버튼은 Play again뿐 → 새 시대로 바로 가는 주 버튼
   $("overText").innerHTML = lines.join("") + (news.length ? '<p class="news">' + news.join("<br>") + "</p>" : "") + nextGoalBox(win, r.stars, rec.cakeMax);
   $("over").hidden = false;
   paintStart();
@@ -1799,8 +1800,8 @@ function render() {
   if (!SKIP.parts) parts.draw(ctx, k, ox, oy, quality < 0.6);
   if (!SKIP.comets) drawComets();
   setScr();
-  drawWizard();
   drawOwl();
+  drawWizard();   // 12-06 7th review: 부엉이가 강아지 위로 지나가며 덮던 것 → 강아지를 위에
   // 떠오르는 숫자(수정·역사책)
   ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
   const quietTxt = textQuiet();
@@ -2060,16 +2061,17 @@ function drawGuide() {
   ctx.globalAlpha = a * (1 - q); ctx.lineWidth = 3; ctx.strokeStyle = "#ffffff";
   ctx.beginPath(); ctx.ellipse(c.x, c.y, r * (1 + q), r * 0.62 * (1 + q), 0, 0, TAU); ctx.stroke();
   ctx.globalAlpha = a;
-  const fs = Math.round(22 * k); ctx.font = "900 " + fs + "px " + FONT;
-  const tw = ctx.measureText(GUIDE_TEXT).width + 30 * k, th = fs + 20 * k, gap = r * 0.7 + 4, len = 80 * k, bob = Math.abs(Math.sin(clock * 5)) * 16 * k;
+  const yg = !!(window.TDAge && window.TDAge.get() <= 6), GT = yg ? "👆" : GUIDE_TEXT;   // 12-06 7th review: 5살은 글 대신 손가락만
+  const fs = Math.round((yg ? 34 : 22) * k); ctx.font = "900 " + fs + "px " + FONT;
+  const tw = ctx.measureText(GT).width + 30 * k, th = fs + 20 * k, gap = r * 0.7 + 4, len = 80 * k, bob = Math.abs(Math.sin(clock * 5)) * 16 * k;
   const reach = gap + len + 16 * k + 10 + th;              // 받침에서 글 끝까지
   const dir = c.y - reach > HUD_SAFE + 6 ? 1 : -1;          // 위에 자리가 있으면 위에서 아래로
   drawArrow(c.x, c.y - dir * (gap + bob), dir, k);
   const cy = c.y - dir * (gap + len + 16 * k + 10 + th / 2), cx = Math.max(tw / 2 + 8, Math.min(vw - tw / 2 - 8, c.x));
   pillPath(cx - tw / 2, cy - th / 2, tw, th); ctx.fillStyle = "rgba(34,20,78,.94)"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#ffe27a"; ctx.stroke();
-  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(GUIDE_TEXT, cx, cy + 1);
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(GT, cx, cy + 1);
   const ks = Math.round(16 * k), ky = dir === 1 ? cy - th / 2 - ks * 0.8 : cy + th / 2 + ks * 0.8;
-  ctx.font = "800 " + ks + "px " + FONT; outlined("여기 눌러 탑 세우기!", cx, ky, ks, "#dff3ff", "center", 1, 800, 5);
+  if (!yg) ctx.font = "800 " + ks + "px " + FONT, outlined("여기 눌러 탑 세우기!", cx, ky, ks, "#dff3ff", "center", 1, 800, 5);
   ctx.globalAlpha = 1;
   // 역사 카드가 안내(고리·화살표·글)를 가리면 카드를 화면 아래로 내린다
   const fe = $("fact");

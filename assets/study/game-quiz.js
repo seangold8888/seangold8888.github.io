@@ -306,7 +306,8 @@
     var storage = opts.storage !== undefined ? opts.storage : defaultStorage();
     var rng = opts.rng || Math.random;
     var band = rangeFor(kid);
-    var lastKey = null;
+    var lastKey = null, recentSigs = [];   // 12-06 7th review: 5살 "4와 ?로 5 / 4+1 / 1+4" 같은 셈 반복 → 숫자 묶음이 최근 3문제와 같으면 다시 뽑기
+    function sigOf(p) { var n = String(p.text).match(/\d+/g) || []; return n.concat([String(p.answer)]).sort().join(","); }
 
     function today() { var m = mods(); return m.S && m.S.today ? m.S.today(opts.now) : dayOf(opts.now ? new Date(opts.now).getTime() : Date.now()); }
     function load() {
@@ -364,6 +365,7 @@
       for (var i = 0; i < 6; i++) {
         var p = m.C.makeProblem(lv, rng, type);
         if (p.key === lastKey || (s.last && p.key === s.last.k)) continue;
+        if (i < 5 && recentSigs.indexOf(sigOf(p)) >= 0) continue;
         if (pace === "quick" && String(p.text).length > TUNE.shortText) { if (!best || p.text.length < best.text.length) best = p; type = pickType(m, s, lv, pace); continue; }
         return p;
       }
@@ -419,7 +421,7 @@
             }
           }
           if (!p) p = make(m, s, pl.lv, pace);
-          lastKey = p.key;
+          lastKey = p.key; recentSigs.push(sigOf(p)); if (recentSigs.length > 3) recentSigs.shift();
           return { text: p.text, answer: Number(p.answer), choices: buildChoices(p, rng), level: p.level, type: p.type, key: p.key, review: !!p.review, slot: pl.slot, home: s.level, raw: p };
         } catch (_) {}
       }
@@ -579,7 +581,7 @@
     ".gq-btn:focus-visible{outline:4px solid var(--gq-accent,#ffd95a);outline-offset:2px}",
     ".gq-btn.gq-no{background:var(--gq-no,#56608f);color:#aeb7dd}",
     ".gq-btn.gq-ok{background:var(--gq-ok,#7dffb0);color:#06361c}",
-    ".gq-panel.gq-locked .gq-btn{opacity:.35;filter:grayscale(.5)}",
+    ".gq-panel.gq-locked .gq-btn{opacity:.85}",   // 12-06 7th review: 잠금 0.7초 동안 회색이라 \"못 누르나?\" → 거의 흰색으로
     ".gq-say{min-height:24px;margin:8px 0 0;font-size:16px;font-weight:700;line-height:1.4;color:var(--gq-sub,#dfe5ff);word-break:keep-all}"
   ].join("\n");
 
