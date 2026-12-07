@@ -198,7 +198,7 @@
     { src: "jaei-diary", who: "jaei", title: "그림일기 「찾아오는 음악회」", when: "학교에 찾아온 가야금 음악회. “그중에서도 징글벨이 제일 멋졌다. 가야금 소리가 너무 예뻐서 가야금을 배워 보고 싶다.”" },
     { src: "jaei-xmas-diary", who: "jaei", title: "그림일기 「크리스마스를 기다리며…」", when: "12월 4일 금요일. “크리스마스로부터 21일 남았다. 어드벤트 캘린더를 매일 아침에 뜯어서 매일 아침이 정말 설레이고 기대된다.” 트리 아래 ‘동생 것’, ‘내 것’ 선물 상자와 나, 그리고 산타 할아버지. 글이 칸을 넘쳐서 ‘오늘의 착한 일’ 칸까지 이어 썼어요" },
     { src: "taeo-flags", who: "taeo", title: "태극기 친구들", when: "태극기에 얼굴을 그리고 왕관·리본·다리를 달아 준 두 친구. 옆에는 파란 바다와 구름" },
-    { src: "taeo-green", who: "taeo", title: "초록 친구와 우리 가족", when: "크레용으로 그린 초록 친구, 빨간 뿔 친구, 그리고 나란히 선 가족 얼굴들. 글자도 직접 썼어요", family: true },
+    { src: "taeo-green", who: "taeo", title: "그린치와 우리 가족", when: "어제 그린치 애니메이션을 보고 그렸어요. 초록 그린치, 빨간 뿔 친구, 그리고 나란히 선 가족 얼굴들. 글자도 직접 썼어요", family: true },
     { src: "jaei-grinch", who: "jaei", title: "그린치와 맥스", when: "크리스마스 영화 속 그린치와 강아지 맥스를 영어 이름까지 써서. 옆에는 양갈래 머리 친구들", family: true },
     { src: "snowman-cut", who: "taeo", title: "산타 모자 눈사람", when: "가위로 오려 만든 눈사람. 빨간 산타 모자, 당근 코, 나뭇가지 팔, 단추 세 개" },
     { src: "taeo-yellow", who: "taeo", title: "귀 쫑긋 노란 친구", when: "제일 좋아하는 노란 전기 몬스터", family: true },
