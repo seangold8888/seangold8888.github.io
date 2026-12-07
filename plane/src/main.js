@@ -1200,7 +1200,10 @@ function drawPlane() {
   const PS = EDITION.pilotScale || 1;   // 11-30 판마다 조종사 그림 크기(강아지 비행기는 옆으로 넓어 1.3배)
   const dk = EDITION.pilotDark === false ? null : DARK[PILOTS[pilot].art]; if (dk && !FX.OFF.plane) {   // 11-30 판 설정 pilotDark:false = 짙은 테 없이(강아지 비행기는 크림 테가 이미 있음)
    const im = ART[PILOTS[pilot].art], hw = 64 * PS, hh = hw * im.height / im.width; ctx.drawImage(dk, -hw / 2, -hh / 2, hw, hh); }   // 짙은 테: 흰 빛 속에서도 비행기가 보이게
+  const ZW = window.ZIZZAN && window.ZIZZAN.wear, PIM = ART[PILOTS[pilot].art], PW = 56 * PS, PH = PIM ? PW * PIM.height / PIM.width : 0;   // 12-07 ZIZZAN app: Closet outfit on the pilot pup
+  if (ZW && PIM) ZW(ctx, PIM, -PW / 2, -PH / 2, PW, PH, "back");
   if (!sprite(PILOTS[pilot].art, 0, 0, 56 * PS)) { ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(0, 0, 10, 24, 0, 0, 7); ctx.fill(); ctx.fillStyle = "#ff8fb4"; ctx.fillRect(-30, 4, 60, 9); }
+  if (ZW && PIM) ZW(ctx, PIM, -PW / 2, -PH / 2, PW, PH, "front");
   if (FX.planeFlash > 0 && WHITE[PILOTS[pilot].art]) { ctx.globalAlpha = Math.min(1, FX.planeFlash * 4); sprite(PILOTS[pilot].art, 0, 0, 56 * PS * (1 + FX.planeFlash * 0.5), true); ctx.globalAlpha = 1; }
   const GUNS = EDITION.pilotGuns !== false;   // 11-30 망토 영웅 판은 날개가 없어 날개 위 기관총 그림을 뺀다(탄은 그대로)
   if (GUNS && w.guns >= 2) for (const k of [-1, 1]) sprite("gun", k * 17, 2, 15);                                     // 날개 위 기관총

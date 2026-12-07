@@ -2431,7 +2431,10 @@ function drawMonster(e, ex, ey, face) {
   const wa = -0.5 - up * 0.9, wx = x + 12, wy = y;
   ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(wa) * 34, wy + Math.sin(wa) * 34); ctx.stroke();
   ctx.drawImage(up > 0 ? STAR.gold : STAR.pink, wx + Math.cos(wa) * 34 - 11, wy + Math.sin(wa) * 34 - 11, 22, 22);
-  if (ART[art]) { const w = 44 * VS, h = w * aspect(art); ctx.drawImage(ART[art], x - w / 2, y - h / 2, w, h); }
+  if (ART[art]) { const w = 44 * VS, h = w * aspect(art), ZW = window.ZIZZAN && window.ZIZZAN.wear;   // 12-07 ZIZZAN app: Closet outfit on the hero pup
+    if (ZW) ZW(ctx, ART[art], x - w / 2, y - h / 2, w, h, "back");
+    ctx.drawImage(ART[art], x - w / 2, y - h / 2, w, h);
+    if (ZW) ZW(ctx, ART[art], x - w / 2, y - h / 2, w, h, "front"); }
   else {
     ctx.fillStyle = PILOT_COLOR[world.kid]; ctx.beginPath(); ctx.ellipse(x, y + 8, 14, 16, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = "#ffe0c2"; ctx.beginPath(); ctx.arc(x, y - 6, 10, 0, TAU); ctx.fill();
