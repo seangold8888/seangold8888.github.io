@@ -1,4 +1,4 @@
-// 얼음짐방 컬러링북 만들기 (아마존 KDP 규격: 8.5x11in 흑백 속지 + 300dpi 앞표지)
+// 얼음짐방 컬러링북 만들기 (아마존 KDP 규격: 8.5x11in 흑백 속지 PDF + 표지 한 장 PDF + 앞표지 PNG)
 // 사용법(저장소 루트에서): node webtoon/tools/coloring/make.cjs [출력폴더]
 //   1) 웹툰 컷을 말풍선·해설 없이 컬러로 찍고(얼굴은 faces/ 의 머리카락 테두리판)
 //   2) line.py 로 색칠 도안으로 바꾸고
@@ -12,7 +12,7 @@ const HERE = __dirname, root = path.resolve(HERE, "../..", ".."), WT = path.join
 const OUT = path.resolve(process.argv[2] || "coloring-book"), TMP = path.join(OUT, "work");
 fs.mkdirSync(TMP, { recursive: true });
 const cfg = JSON.parse(fs.readFileSync(path.join(HERE, "pages.json"), "utf8"));
-const specs = [...new Set([...cfg.pages.map((p) => p[0]), ...cfg.cover])];
+const specs = [...new Set([...cfg.pages.map((p) => p[0]), ...cfg.cover, ...(cfg.back || [])])];
 const page = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/webtoon/style.css"><body style="margin:0;background:#fff"><base href="/webtoon/"><div id="s" style="width:480px"></div><script src="art.js"></script><script src="words.js"></script><script src="hand.js"></script><script src="episodes.js"></script><script>
 window.draw=(id,i,line)=>{const e=WebtoonData.EPISODES.find(e=>e.id===id);const p=Object.assign({},e.panels[i]);["b","n","n2","sfx","sh"].forEach(k=>delete p[k]);
 document.getElementById("s").innerHTML='<figure class="panel in" style="margin:0;border:0;box-shadow:none;border-radius:0">'+WebtoonArt.panelSVG(p)+'</figure>';
@@ -73,6 +73,27 @@ h1{font-size:74px;margin:58px 0 0;color:#e2557f;text-shadow:3px 3px 0 #fff}h2{fo
   const c = await b.newPage({ viewport: { width: 816, height: 1056 }, deviceScaleFactor: 3.125 });
   await c.setContent(cover, { waitUntil: "networkidle" });
   await c.screenshot({ path: path.join(OUT, "cover-front.png") });
+  // KDP 표지 한 장(뒤표지 + 책등 + 앞표지, 사방 0.125in 재단 여유). 흰 종이 흑백 책등 = 쪽수 x 0.002252in
+  const nPages = 4 + cfg.pages.length * 2, spine = +(nPages * 0.002252).toFixed(4), bleed = 0.125, W = bleed * 2 + 8.5 * 2 + spine, H = 11 + bleed * 2;
+  const wrap = `<!doctype html><meta charset="utf-8">${font}<style>@page{size:${W}in ${H}in;margin:0}body{margin:0;font-family:Jua,sans-serif;color:#3a383e}
+.w{position:relative;width:${W}in;height:${H}in;background:#fff1d9;overflow:hidden}
+.back{position:absolute;left:${bleed}in;top:${bleed}in;width:8.5in;height:11in;padding:.75in .7in;box-sizing:border-box}
+.spine{position:absolute;left:${bleed + 8.5}in;top:0;width:${spine}in;height:${H}in;background:#e2557f}
+.front{position:absolute;left:${bleed + 8.5 + spine}in;top:${bleed}in;width:8.5in;height:11in;display:flex;flex-direction:column;align-items:center}
+.front h1{font-size:74px;margin:.6in 0 0;color:#e2557f;text-shadow:3px 3px 0 #fff}.front h2{font-size:30px;font-weight:400;margin:6px 0 .27in}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:.19in;width:7.3in}.grid img{width:100%;height:3.1in;object-fit:cover;border:5px solid #3a383e;border-radius:22px;background:#fff}
+.grid img:nth-child(1){transform:rotate(-2deg)}.grid img:nth-child(2){transform:rotate(2deg)}.grid img:nth-child(3){transform:rotate(1.5deg)}.grid img:nth-child(4){transform:rotate(-1.5deg)}
+.f{margin-top:.3in;font-size:26px}.back h3{font-size:30px;margin:0 0 .15in;color:#e2557f}.back p{font-size:17px;line-height:1.55;margin:0 0 .15in}.back ul{font-size:16px;line-height:1.6;margin:0 0 .25in;padding-left:.25in}
+.samples{display:flex;gap:.15in}.samples img{width:2.25in;height:2.4in;object-fit:cover;background:#fff;border:3px solid #3a383e;border-radius:14px}
+.bar{position:absolute;right:.25in;bottom:.25in;width:2in;height:1.2in;background:#fff}</style>
+<div class="w"><div class="back"><h3>${cfg.title}</h3><p>${cfg.blurb}</p><ul>${(cfg.bullets || []).map((x) => `<li>${x}</li>`).join("")}</ul>
+<div class="samples">${(cfg.back || []).map((s) => `<img src="${img("l_c" + key(s) + ".png")}">`).join("")}</div><div class="bar"></div></div>
+<div class="spine"></div><div class="front"><h1>${cfg.title}</h1><h2>${cfg.subtitle}</h2><div class="grid">${cfg.cover.map((s) => `<img src="${img("k" + key(s) + ".png")}">`).join("")}</div>
+<div class="f">${cfg.pages.length} everyday scenes to color · 얼음짐방 컬러링북</div></div></div>`;
+  const wp = await b.newPage();
+  await wp.setContent(wrap, { waitUntil: "networkidle" });
+  await wp.pdf({ path: path.join(OUT, "cover-full.pdf"), width: W + "in", height: H + "in", printBackground: true });
+  console.log(`표지: ${W.toFixed(3)} x ${H}in (책등 ${spine}in, ${nPages}쪽)`);
   await b.close();
   console.log(`저장: ${OUT}/interior.pdf (${4 + cfg.pages.length * 2}쪽), ${OUT}/cover-front.png`);
 })();
