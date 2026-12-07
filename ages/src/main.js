@@ -1008,7 +1008,11 @@ function begin(opts = {}) {
 }
 // 도깨비가 들어오는 길 시작에 가장 가까운 빈 받침
 function guidePad() {
-  const s = world.paths[0].pts[0]; let best = -1, bd = Infinity;
+  // 12-07 10th/11th review "goblins never seen on the road": the first tower used to go right next to the portal, so every goblin popped as it came out.
+  // Point the kid at a stone about 40% down the road instead: goblins walk into view first, then get hit.
+  const P = world.paths[0].pts; let tot = 0; for (let i = 1; i < P.length; i++) tot += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+  let s = P[P.length - 1], acc = 0; for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc + d >= tot * 0.4) { const k = (tot * 0.4 - acc) / d; s = [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k]; break; } acc += d; }
+  let best = -1, bd = Infinity;
   for (const p of world.pads) { if (p.tower) continue; const d = (p.x - s[0]) ** 2 + (p.y - s[1]) ** 2; if (d < bd) { bd = d; best = p.i; } }
   return best;
 }
@@ -2331,7 +2335,7 @@ function drawMonster(e, ex, ey, face) {
   const y = M.fly ? ey + bob - 18 : ey + M.r * 0.7 + bob, foot = !M.fly;
   if (!M.fly) { ctx.fillStyle = "rgba(30,20,40,.2)"; ctx.beginPath(); ctx.ellipse(ex, ey + M.r * 0.6, M.r * VS, M.r * 0.35 * VS, 0, 0, TAU); ctx.fill(); }
   const alpha = hidden ? 0.16 : e.kind === "ghost" ? 0.85 : 1;
-  const MW = M.w * VS;
+  const MW = M.w * VS * (e.kind === "boss" ? 1 : 1.18);   // 12-07: goblins a bit bigger so a kid can follow them along the road
   // 맞는 순간 젤리처럼 납작(1.2 × 0.82) → 0.15초에 통 돌아온다 + 흰 덮개
   if (e.fl > 0) { if (!e._flS) { e._flS = true; e._hitT = clock; } } else e._flS = false;
   const hk = e._hitT != null ? (clock - e._hitT) / 0.15 : 9;
@@ -2631,7 +2635,7 @@ if (QA) {
     begin, toMenu, pause, unpause, tapAt: (x, y) => (world && mode === "play" ? tapAt(x, y) : null), tapMapPx,
     // 화면 CSS px 를 누른 것처럼(역변환 확인용)
     tapClient: (cx, cy) => { if (!world || mode !== "play") return null; const p = toMap(cx, cy); return tapAt(p.x, p.y); },
-    padScreen: i => (world ? toScreen(world.pads[i].x, world.pads[i].y) : null), focusPad: () => focusPad,
+    padScreen: i => (world ? toScreen(world.pads[i].x, world.pads[i].y) : null), focusPad: () => focusPad, guidePad: () => (guide ? guide.pad : -1),
     tick: (dt = 1 / 60, n = 1) => { for (let i = 0; i < n && mode === "play"; i++) update(dt); },
     step: (dt = 1 / 60, n = 1) => { for (let i = 0; i < n; i++) { ui(dt); if (mode === "play") update(dt); render(); } },
     get s() { if (DEMO) return { mode, pilot, map: mapId, demo: true, monsters: world ? world.monsters.length : 0, towers: world ? world.towers.map(t => t.kind + t.lv + "@" + t.pad) : [] }; return world ? { mode, t: +world.t.toFixed(2), wave: world.wave, phase: world.phase, cake: world.cake, gems: world.gems, monsters: world.monsters.length, shots: world.shots.length, towers: world.towers.map(t => t.kind + t.lv + (t.branch || "") + "@" + t.pad), owl: !!world.owl, sent: world.sent, solved: world.solved, streak: world.streak, blasts: world.blasts, cards: world.cards, quizTowers: world.quizTowers, prepT: +world.prepT.toFixed(2), waveT: +world.waveT.toFixed(2), pending: world.pending, over: world.over, rescueUsed: world.rescueUsed, pilot, map: mapId, speed, haste: E.hasteOn(world) } : { mode, pilot, map: mapId }; },
