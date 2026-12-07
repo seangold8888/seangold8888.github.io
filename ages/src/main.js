@@ -935,8 +935,18 @@ function showCardRow(cards, onPick) {
     const tip = document.createElement("span"); tip.textContent = t.say;
     b.append(iconFor(c.icon || c), name, tip); row.appendChild(b); return b;
   });
-  $("cards").hidden = false;
+  $("cards").hidden = false; placeCards(cards);
   armChoices($("cards"), buttons, (b, i) => { disarm(); buttons.forEach(x => { x.disabled = true; }); b.classList.add("ok"); pickedCardBtn = b; onPick(cards[i], b); });
+}
+// 12-07: 카드창이 바꿀 탑을 가리면 창을 화면 아래로 내린다(아래가 덜 가릴 때만)
+function placeCards(cards) {
+  const el = $("cards"); el.classList.remove("low");
+  if (!world || !world.towers.length) return;
+  const kind = cards[0] && cards[0].kind, ts = world.towers.filter(t => !kind || t.kind === kind).map(t => toScreen(t.x, t.y));
+  if (!ts.length) return;
+  const r = el.getBoundingClientRect(), h = r.height, under = (top, bot) => ts.filter(q => q.y + 8 > top && q.y - 70 * mapS < bot && q.x > r.left - 20 && q.x < r.right + 20).length;
+  const nTop = under(r.top, r.bottom), nLow = under(vh - 10 - h, vh - 10);
+  if (nTop > 0 && nLow < nTop) el.classList.add("low");
 }
 // 3단계 갈림길: 두 모양 중 하나
 function openBranch(c) {
@@ -2078,12 +2088,37 @@ function drawGuide() {
   const fs = Math.round((yg ? 34 : 22) * k); ctx.font = "900 " + fs + "px " + FONT;
   const tw = ctx.measureText(GT).width + 30 * k, th = fs + 20 * k, gap = r * 0.7 + 4, len = 80 * k, bob = Math.abs(Math.sin(clock * 5)) * 16 * k;
   const reach = gap + len + 16 * k + 10 + th;              // 받침에서 글 끝까지
-  const dir = c.y - reach > HUD_SAFE + 6 ? 1 : -1;          // 위에 자리가 있으면 위에서 아래로
-  drawArrow(c.x, c.y - dir * (gap + bob), dir, k);
-  const cy = c.y - dir * (gap + len + 16 * k + 10 + th / 2), cx = Math.max(tw / 2 + 8, Math.min(vw - tw / 2 - 8, c.x));
+  // 12-07: 화살표·손가락 자리 = 위/아래/왼쪽/오른쪽 중 길·다른 받침을 가장 덜 덮는 쪽(같으면 위>아래>왼>오)
+  const ks = Math.round(16 * k), sub = yg ? 0 : ks * 1.6, gx = r + 4, wide = gx + len + 10 + tw;
+  if (guide.dir == null) {
+    const segs = world.paths.map(pp => pp.pts.map(q => toScreen(q[0], q[1]))), RH = 30 * mapS + 8, PR = PAD_R * mapS * 1.3;
+    const pads = world.pads.filter((_, i) => i !== guide.pad).map(q => toScreen(q.x, q.y));
+    const hit = (x, y) => { let n = 0;
+      for (const S of segs) { let on = false; for (let j = 1; j < S.length && !on; j++) { const A = S[j - 1], B = S[j], dx = B.x - A.x, dy = B.y - A.y, t = Math.max(0, Math.min(1, ((x - A.x) * dx + (y - A.y) * dy) / (dx * dx + dy * dy || 1))); on = Math.hypot(A.x + dx * t - x, A.y + dy * t - y) < RH; } if (on) { n += 2; break; } }
+      for (const q of pads) if (Math.hypot(q.x - x, (q.y - y) * 1.5) < PR) { n++; break; }
+      return n; };
+    const score = (x0, y0, x1, y1, bx, by) => { let n = 0; for (let i = 0; i <= 8; i++) n += hit(x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8); for (const [ox, oy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) n += hit(bx + ox * tw / 2, by + oy * th / 2); return n; };
+    const C = [];
+    if (c.y - reach - sub > HUD_SAFE + 6) C.push(["u", score(c.x, c.y - gap, c.x, c.y - reach, c.x, c.y - reach + th / 2)]);
+    if (c.y + reach + sub < vh - 84) C.push(["d", score(c.x, c.y + gap, c.x, c.y + reach, c.x, c.y + reach - th / 2)]);
+    if (c.x - wide > 8 && c.y - th / 2 - sub > HUD_SAFE + 6) C.push(["l", score(c.x - gx, c.y, c.x - wide, c.y, c.x - wide + tw / 2, c.y)]);
+    if (c.x + wide < vw - 8 && c.y - th / 2 - sub > HUD_SAFE + 6) C.push(["r", score(c.x + gx, c.y, c.x + wide, c.y, c.x + wide - tw / 2, c.y)]);
+    guide.dir = C.length ? C.reduce((m, e) => (e[1] < m[1] ? e : m))[0] : (c.y - reach > HUD_SAFE + 6 ? "u" : "d");
+  }
+  const D = guide.dir;
+  let cx, cy;
+  if (D === "u" || D === "d") {
+    const dir = D === "u" ? 1 : -1;
+    drawArrow(c.x, c.y - dir * (gap + bob), dir, k);
+    cy = c.y - dir * (gap + len + 16 * k + 10 + th / 2); cx = Math.max(tw / 2 + 8, Math.min(vw - tw / 2 - 8, c.x));
+  } else {
+    const sd = D === "l" ? -1 : 1, tx = c.x + sd * (gx + bob);
+    ctx.save(); ctx.translate(tx, c.y); ctx.rotate(sd * Math.PI / 2); drawArrow(0, 0, 1, k); ctx.restore();   // 옆에서 받침 쪽을 가리킴
+    cx = c.x + sd * (gx + len + 10 + tw / 2); cy = c.y;
+  }
   pillPath(cx - tw / 2, cy - th / 2, tw, th); ctx.fillStyle = "rgba(34,20,78,.94)"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#ffe27a"; ctx.stroke();
   ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(GT, cx, cy + 1);
-  const ks = Math.round(16 * k), ky = dir === 1 ? cy - th / 2 - ks * 0.8 : cy + th / 2 + ks * 0.8;
+  const ky = D === "d" ? cy + th / 2 + ks * 0.8 : cy - th / 2 - ks * 0.8;
   if (!yg) ctx.font = "800 " + ks + "px " + FONT, outlined("여기 눌러 탑 세우기!", cx, ky, ks, "#dff3ff", "center", 1, 800, 5);
   ctx.globalAlpha = 1;
   // 역사 카드가 안내(고리·화살표·글)를 가리면 카드를 화면 아래로 내린다
