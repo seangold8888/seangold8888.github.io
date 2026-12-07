@@ -467,7 +467,7 @@ test("recognizer alternatives can pass; display uses the first guess; session sh
 
 test("the hub clears stale permanent silence and the worker precaches every clip", () => {
   const sw = require("../../sw.js"), html = fs.readFileSync(path.join(__dirname, "../../game/index.html"), "utf8");
-  assert.equal(sw.CACHE_VERSION, "v352");
+  assert.equal(sw.CACHE_VERSION, "v353");
   assert.ok(sw.CORE_SHELL.includes("./assets/study/english-reading.js?v=26"));
   assert.ok(sw.CORE_SHELL.includes("./assets/study/praise/perfect-v2.wav"));
   assert.match(html, /english-reading\.js\?v=26/);
@@ -479,8 +479,12 @@ test("the hub clears stale permanent silence and the worker precaches every clip
   assert.equal(clips.length, 9);
   for (const clip of clips) assert.ok(fs.statSync(path.join(__dirname, "../..", clip)).size > 0);
   const words = sw.CORE_SHELL.filter(p => p.includes("/words/"));
-  assert.equal(words.length, Object.keys(reading.wordClips).length);
-  assert.equal(words.length, 431);
+  // 영어 읽기 관문 단어 431개 + 말해 봐! 영단어 그림 카드에만 쓰는 단어(12-06)
+  const sayit = require("../../sayit/words.js").cards.map(c => "./assets/study/words/" + (c.clip || c.word) + ".mp3");
+  const want = new Set(Object.keys(reading.wordClips).map(w => "./assets/study/words/" + w + ".mp3").concat(sayit));
+  assert.equal(Object.keys(reading.wordClips).length, 431);
+  assert.equal(words.length, want.size);
+  for (const w of want) assert.ok(words.includes(w), w);
   const source = fs.readFileSync(path.join(__dirname, "../../assets/study/english-reading.js"), "utf8");
   assert.doesNotMatch(source, /speechSynthesis|SpeechSynthesisUtterance|new Audio|MediaRecorder|localStorage|sessionStorage/);
   assert.match(source, /AudioContext/);
