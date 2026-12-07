@@ -2,50 +2,370 @@
   "title": "Eoreum Jimbang",
   "subtitle": "A Cozy Korean Family Coloring Book",
   "tagline": "얼음짐방 컬러링북 · Taeo, Jaei and the whole noisy family",
-  "cover": ["52:5", "1:0", "53:3", "27:12"],
-  "back": ["8:12", "44:7", "51:0"],
+  "cover": [
+    "52:5",
+    "1:0",
+    "53:3",
+    "27:12"
+  ],
+  "back": [
+    "8:12",
+    "44:7",
+    "51:0"
+  ],
   "blurb": "Meet Taeo, a lemon-loving five-year-old who calls every grown-up \"Ice\", his big sister Jaei, the tidy planner who says \"No!\" to everything, and a dad who turns into a space villain at playtime. Color 40 warm, funny scenes from one Korean family's everyday life: sharing the last strawberry, brushing teeth, rainy walks to school, plushie guards at 4 a.m., and a singing duck that just won't stop.",
-  "bullets": ["40 single-sided scenes, blank backs for markers", "Big 8.5 x 11 in pages with bold, simple lines", "English titles with a little Korean on every page", "Great for kids ages 3-8 and family coloring time"],
+  "bullets": [
+    "40 single-sided scenes, blank backs for markers",
+    "Big 8.5 x 11 in pages with bold, simple lines",
+    "English titles with a little Korean on every page",
+    "Great for kids ages 3-8 and family coloring time"
+  ],
   "pages": [
-    ["1:0", "One Strawberry Left!", "딸기 한 알 남았다!"],
-    ["2:5", "Welcome Home!", "다녀왔습니다!"],
-    ["2:9", "A Secret Drawing", "비밀 그림"],
-    ["3:1", "Daddy's Home!", "아빠 왔다!"],
-    ["3:6", "Daddy Charging Station", "아빠 충전소"],
-    ["4:5", "Laundry Helpers", "빨래 도우미"],
-    ["4:7", "Toy Clean-Up Time", "장난감 정리"],
-    ["4:10", "Porridge for Mom", "엄마를 위한 죽"],
-    ["5:0", "Video Call with Grandpa", "할아버지와 영상통화"],
-    ["5:7", "Spoon by Spoon with Grandpa", "할아버지와 한 숟가락씩"],
-    ["6:5", "Grandma's Side Dishes", "할머니표 반찬"],
-    ["8:12", "Strawberry Birthday Cake", "딸기 생일 케이크"],
-    ["9:1", "That's My Hair Tie!", "내 머리끈이야!"],
-    ["11:5", "A Bandage for a Hero", "영웅에게 반창고를"],
-    ["13:1", "Broccoli for Dinner?", "저녁은 브로콜리?"],
-    ["13:15", "Lemon Lover", "레몬이 좋아"],
-    ["14:11", "Making Kimbap with Grandma", "할머니와 김밥 만들기"],
-    ["16:16", "The Whole Family", "우리 가족 다 모였다"],
-    ["20:9", "Bath Time Bubbles", "목욕 거품 놀이"],
-    ["21:0", "Brush Your Teeth!", "이 닦기 대작전"],
-    ["27:8", "Walking to School", "학교 가는 길"],
-    ["27:12", "Hearts at the School Gate", "교문 앞 하트"],
-    ["32:8", "Card Game Night", "원카드 한 판"],
-    ["33:4", "The Little Fruit Shop", "과일 가게 놀이"],
-    ["34:2", "How Tall Am I Today?", "오늘 키는 몇?"],
-    ["37:11", "Look at My Drawing!", "내 그림 좀 봐!"],
-    ["38:2", "Tidy-Up Captain", "정리대장"],
-    ["39:10", "Candy Rain!", "사탕이 우수수"],
-    ["44:7", "Rainy Day Umbrellas", "비 오는 날 우산"],
-    ["45:5", "Splash! Pool Day", "첨벙첨벙 수영장"],
-    ["47:1", "Grape Jelly Show-Off", "포도 젤리 자랑"],
-    ["48:0", "Playtime in the Living Room", "거실 놀이 시간"],
-    ["49:5", "Bouncy Bear Time", "점핑 곰돌이"],
-    ["50:2", "Fruit Basket Surprise", "과일 바구니"],
-    ["51:0", "24 Days of Surprises", "24칸 선물 달력"],
-    ["51:2", "Daddy's Midnight Mission", "아빠의 한밤중 작전"],
-    ["52:3", "4 A.M. Wake-Up Call", "새벽 4시의 손님"],
-    ["52:5", "The Plushie Guards", "인형 경호대"],
-    ["53:0", "Shh! Mom Is Napping", "쉿! 엄마 낮잠 중"],
-    ["53:3", "Save the Singing Duck!", "노래하는 오리를 지켜라"]
-  ]
+    [
+      "1:0",
+      "One Strawberry Left!",
+      "딸기 한 알 남았다!"
+    ],
+    [
+      "2:5",
+      "Welcome Home!",
+      "다녀왔습니다!"
+    ],
+    [
+      "2:9",
+      "A Secret Drawing",
+      "비밀 그림"
+    ],
+    [
+      "3:1",
+      "Daddy's Home!",
+      "아빠 왔다!"
+    ],
+    [
+      "3:6",
+      "Daddy Charging Station",
+      "아빠 충전소"
+    ],
+    [
+      "4:5",
+      "Laundry Helpers",
+      "빨래 도우미"
+    ],
+    [
+      "4:7",
+      "Toy Clean-Up Time",
+      "장난감 정리"
+    ],
+    [
+      "4:10",
+      "Porridge for Mom",
+      "엄마를 위한 죽"
+    ],
+    [
+      "5:0",
+      "Video Call with Grandpa",
+      "할아버지와 영상통화"
+    ],
+    [
+      "5:7",
+      "Spoon by Spoon with Grandpa",
+      "할아버지와 한 숟가락씩"
+    ],
+    [
+      "6:5",
+      "Grandma's Side Dishes",
+      "할머니표 반찬"
+    ],
+    [
+      "8:12",
+      "Strawberry Birthday Cake",
+      "딸기 생일 케이크"
+    ],
+    [
+      "9:1",
+      "That's My Hair Tie!",
+      "내 머리끈이야!"
+    ],
+    [
+      "11:5",
+      "A Bandage for a Hero",
+      "영웅에게 반창고를"
+    ],
+    [
+      "13:1",
+      "Broccoli for Dinner?",
+      "저녁은 브로콜리?"
+    ],
+    [
+      "13:15",
+      "Lemon Lover",
+      "레몬이 좋아"
+    ],
+    [
+      "14:11",
+      "Making Kimbap with Grandma",
+      "할머니와 김밥 만들기"
+    ],
+    [
+      "16:16",
+      "The Whole Family",
+      "우리 가족 다 모였다"
+    ],
+    [
+      "20:9",
+      "Bath Time Bubbles",
+      "목욕 거품 놀이"
+    ],
+    [
+      "21:0",
+      "Brush Your Teeth!",
+      "이 닦기 대작전"
+    ],
+    [
+      "27:8",
+      "Walking to School",
+      "학교 가는 길"
+    ],
+    [
+      "27:12",
+      "Hearts at the School Gate",
+      "교문 앞 하트"
+    ],
+    [
+      "32:8",
+      "Card Game Night",
+      "원카드 한 판"
+    ],
+    [
+      "33:4",
+      "The Little Fruit Shop",
+      "과일 가게 놀이"
+    ],
+    [
+      "34:2",
+      "How Tall Am I Today?",
+      "오늘 키는 몇?"
+    ],
+    [
+      "37:11",
+      "Look at My Drawing!",
+      "내 그림 좀 봐!"
+    ],
+    [
+      "38:2",
+      "Tidy-Up Captain",
+      "정리대장"
+    ],
+    [
+      "39:10",
+      "Candy Rain!",
+      "사탕이 우수수"
+    ],
+    [
+      "44:7",
+      "Rainy Day Umbrellas",
+      "비 오는 날 우산"
+    ],
+    [
+      "45:5",
+      "Splash! Pool Day",
+      "첨벙첨벙 수영장"
+    ],
+    [
+      "47:1",
+      "Grape Jelly Show-Off",
+      "포도 젤리 자랑"
+    ],
+    [
+      "48:0",
+      "Playtime in the Living Room",
+      "거실 놀이 시간"
+    ],
+    [
+      "49:5",
+      "Bouncy Bear Time",
+      "점핑 곰돌이"
+    ],
+    [
+      "50:2",
+      "Fruit Basket Surprise",
+      "과일 바구니"
+    ],
+    [
+      "51:0",
+      "24 Days of Surprises",
+      "24칸 선물 달력"
+    ],
+    [
+      "51:2",
+      "Daddy's Midnight Mission",
+      "아빠의 한밤중 작전"
+    ],
+    [
+      "52:3",
+      "4 A.M. Wake-Up Call",
+      "새벽 4시의 손님"
+    ],
+    [
+      "52:5",
+      "The Plushie Guards",
+      "인형 경호대"
+    ],
+    [
+      "53:0",
+      "Shh! Mom Is Napping",
+      "쉿! 엄마 낮잠 중"
+    ],
+    [
+      "53:3",
+      "Save the Singing Duck!",
+      "노래하는 오리를 지켜라"
+    ]
+  ],
+  "speech": {
+    "1:0": [
+      "Strawberries!!"
+    ],
+    "2:5": [
+      "I'm home!",
+      "Sis, you look so pretty today! Can I carry your bag?"
+    ],
+    "2:9": [
+      "Sis... I spilled milk on your drawing.",
+      "I'm sorry..."
+    ],
+    "3:1": [
+      "Daddy's home!",
+      "Piggyback ride!",
+      "Dinos too!"
+    ],
+    "3:6": [
+      "Taekwondo massage! Hi-yah!",
+      "Ahh... that feels good..."
+    ],
+    "4:5": [
+      "My red socks go in too!"
+    ],
+    "4:7": [
+      "Mom does this every day?",
+      "Every day... plus cooking and laundry..."
+    ],
+    "4:10": [
+      "Mom! We made porridge for you!"
+    ],
+    "5:0": [
+      "Jaei, how does this video call thing work?",
+      "I'll show you, Grandpa!"
+    ],
+    "5:7": [
+      "That's it! Good job, Jaei!"
+    ],
+    "6:5": [
+      "Taeo, try Grandma's braised burdock."
+    ],
+    "8:12": [
+      "When you ask so nicely, of course you get some!"
+    ],
+    "9:1": [
+      "Your hair tie is mine now!",
+      "(Stay calm. I'm the big sister.)"
+    ],
+    "11:5": [
+      "It's a little sprain. No running for a few days.",
+      "It's okay! I'll hop on one foot!"
+    ],
+    "13:1": [
+      "Eat your veggies and you'll grow big and strong!"
+    ],
+    "13:15": [
+      "Your turn, Sis! Lick the lemon!"
+    ],
+    "14:11": [
+      "Even yucky veggies make you strong!",
+      "Spinach too?",
+      "Beef for me, please!"
+    ],
+    "16:16": [
+      "I'm a son, a little brother, AND a grandson!"
+    ],
+    "20:9": [
+      "Whoo... one, two, three... splash!"
+    ],
+    "21:0": [
+      "Taeo, time to brush your teeth!"
+    ],
+    "27:8": [
+      "Look! A circle-circle car!!",
+      "It's called an Audi. I told you before!"
+    ],
+    "27:12": [
+      "Love you, Daddy!",
+      "(She does this every single day.)"
+    ],
+    "32:8": [
+      "Taeo, want to play cards?"
+    ],
+    "33:4": [
+      "Here's some real fruit!",
+      "Wow! Grandma's fruit!"
+    ],
+    "34:2": [
+      "I'll put my hand on top of your head!"
+    ],
+    "37:11": [
+      "Shall we draw a picture for your best friends?",
+      "Yes!"
+    ],
+    "39:10": [
+      "Mom!! Daddy ate candy but not his dinner!!"
+    ],
+    "44:7": [
+      "A big test? Sounds fun! I want to try!",
+      "Wait... what?!"
+    ],
+    "45:5": [
+      "Here comes the gorilla jump!",
+      "No gorilla jump! It's scary!",
+      "Again!"
+    ],
+    "47:1": [
+      "Grape jelly from Japan. Want some? Too bad!",
+      "No! I don't want any. Don't touch my stuff."
+    ],
+    "48:0": [
+      "Everybody sit! You too, Ice people!",
+      "We're called grown-ups!",
+      "Today I'll pick a master for everyone!"
+    ],
+    "49:5": [
+      "...So this means she's happy to see me?"
+    ],
+    "50:2": [
+      "Mom, I'm hungry! Give me fruit!",
+      "Here you go! Apple and orange!"
+    ],
+    "51:0": [
+      "Ta-da! A surprise every day!",
+      "Wow, Ice Santa! Is it yummy?",
+      "No! It's not food. One door every morning at 8!"
+    ],
+    "51:2": [
+      "Every family needs a secret Santa dad."
+    ],
+    "52:3": [
+      "Mommy, come iiin~",
+      "Mmm... even the ruler of space sleeps at night..."
+    ],
+    "52:5": [
+      "Tonight's mission: protect my sleep plan!",
+      "Wow! All the plushies in my bed?"
+    ],
+    "53:0": [
+      "(Everyone loved the advent calendar... right?)"
+    ],
+    "53:3": [
+      "Hmph! You Ice people don't get it! It's mine!",
+      "No! I have a plan. We'll make it educational!"
+    ]
+  }
 }

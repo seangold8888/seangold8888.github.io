@@ -3,7 +3,7 @@
 //   1) 웹툰 컷을 말풍선·해설 없이 컬러로 찍고(얼굴은 faces/ 의 머리카락 테두리판)
 //   2) line.py 로 색칠 도안으로 바꾸고
 //   3) 속지 PDF(색칠 쪽 뒷면은 비움)와 앞표지 PNG 를 만든다.
-// 장면·제목은 pages.json 에서 고친다. 얼굴판 다시 만들기: python3 webtoon/tools/coloring/faces.py
+// 장면·제목·영어 말풍선(speech: 원래 말풍선 순서대로, 빈 문자열이면 그 말풍선은 뺀다)은 pages.json 에서 고친다. 얼굴판 다시 만들기: python3 webtoon/tools/coloring/faces.py
 // 도안을 찍을 때는 진한 판 위의 흰 글씨(간판·달력 숫자)를 흰 판 위의 진한 글씨로 바꿔, 글씨가 뭉개지지 않고 색칠도 할 수 있게 한다.
 // 필요한 것: node, playwright, python3, pillow, numpy
 const http = require("http"), fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
@@ -13,9 +13,13 @@ const OUT = path.resolve(process.argv[2] || "coloring-book"), TMP = path.join(OU
 fs.mkdirSync(TMP, { recursive: true });
 const cfg = JSON.parse(fs.readFileSync(path.join(HERE, "pages.json"), "utf8"));
 const specs = [...new Set([...cfg.pages.map((p) => p[0]), ...cfg.cover, ...(cfg.back || [])])];
-const page = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/webtoon/style.css"><body style="margin:0;background:#fff"><base href="/webtoon/"><div id="s" style="width:480px"></div><script src="art.js"></script><script src="words.js"></script><script src="hand.js"></script><script src="episodes.js"></script><script>
-window.draw=(id,i,line)=>{const e=WebtoonData.EPISODES.find(e=>e.id===id);const p=Object.assign({},e.panels[i]);["b","n","n2","sfx","sh"].forEach(k=>delete p[k]);
-document.getElementById("s").innerHTML='<figure class="panel in" style="margin:0;border:0;box-shadow:none;border-radius:0">'+WebtoonArt.panelSVG(p)+'</figure>';
+const page = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap"><link rel="stylesheet" href="/webtoon/style.css"><body style="margin:0;background:#fff"><base href="/webtoon/"><div id="s" style="width:480px"></div><script src="art.js"></script><script src="words.js"></script><script src="hand.js"></script><script src="episodes.js"></script><script>
+window.draw=(id,i,line,say)=>{const e=WebtoonData.EPISODES.find(e=>e.id===id);const p=Object.assign({},e.panels[i]);const orig=p.b||[];["b","n","n2","sfx","sh"].forEach(k=>delete p[k]);
+if(say)p.b=orig.map((x,j)=>say[j]?Object.assign({},x,{t:say[j]}):null).filter(Boolean);
+const esc=(t)=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");const H=p.h||320;
+const bub=(p.b||[]).map(x=>'<div class="'+["bubble",x.k||"",x.tail?"tail-"+x.tail:""].join(" ").trim()+'" style="left:'+(x.x/4)+'%;top:'+(x.y/H*100)+'%;'+(x.w?"max-width:"+(x.w/4)+"%;":"")+'">'+esc(x.t)+'</div>').join("");
+document.getElementById("s").innerHTML='<figure class="panel in" style="margin:0;border:0;box-shadow:none;border-radius:0">'+WebtoonArt.panelSVG(p)+bub+'</figure>';
+const fig=document.querySelector("#s figure"),box=fig.getBoundingClientRect(),pad=6;fig.querySelectorAll(".bubble").forEach(el=>{const r=el.getBoundingClientRect();let dx=0,dy=0;if(r.left<box.left+pad)dx=box.left+pad-r.left;else if(r.right>box.right-pad)dx=box.right-pad-r.right;if(r.top<box.top+pad)dy=box.top+pad-r.top;else if(r.bottom>box.bottom-pad)dy=box.bottom-pad-r.bottom;el.style.marginLeft=dx+"px";el.style.marginTop=dy+"px";});
 if(line)document.querySelectorAll("#s text").forEach(t=>{const f=(t.getAttribute("fill")||"").toLowerCase();if(f!=="#fff"&&f!=="white"&&f!=="#ffffff")return;t.setAttribute("fill","#333");let r=t.previousElementSibling;while(r&&r.tagName!=="rect")r=r.previousElementSibling;if(r)r.setAttribute("fill","#fff");});};document.body.dataset.ready=1;</script>`;
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".webp": "image/webp", ".png": "image/png" };
 function server(lineFaces) {
@@ -37,9 +41,9 @@ async function shoot(b, lineFaces, prefix) {
   await p.waitForSelector("body[data-ready]");
   for (const sp of specs) {
     const [id, i] = sp.split(":").map(Number);
-    await p.evaluate(([a, c, l]) => window.draw(a, c, l), [id, i, lineFaces]);
+    await p.evaluate(([a, c, l, w]) => window.draw(a, c, l, w), [id, i, lineFaces, lineFaces ? (cfg.speech || {})[sp] || null : null]);
     await p.waitForTimeout(1500);
-    await (await p.$("#s svg")).screenshot({ path: path.join(TMP, `${prefix}${id}_${i}.png`) });
+    await (await p.$("#s figure")).screenshot({ path: path.join(TMP, `${prefix}${id}_${i}.png`) });
   }
   await p.close();
   srv.close();
