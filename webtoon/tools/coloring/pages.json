@@ -1,0 +1,19 @@
+{
+  "title": "Eoreum Jimbang",
+  "subtitle": "A Cozy Korean Family Coloring Book",
+  "tagline": "얼음짐방 컬러링북 · Taeo, Jaei and the whole noisy family",
+  "cover": ["52:5", "1:0", "53:3", "27:12"],
+  "pages": [
+    ["1:0", "One Strawberry Left!", "딸기 한 알 남았다!"],
+    ["3:6", "Daddy Charging Station", "아빠 충전소"],
+    ["4:10", "Porridge for Mom", "엄마를 위한 죽"],
+    ["5:0", "Video Call with Grandpa", "할아버지와 영상통화"],
+    ["14:11", "Making Kimbap with Grandma", "할머니와 김밥 만들기"],
+    ["27:12", "Hearts at the School Gate", "교문 앞 하트"],
+    ["34:2", "How Tall Am I Today?", "오늘 키는 몇?"],
+    ["49:5", "Bouncy Bear Time", "점핑 곰돌이"],
+    ["51:0", "24 Days of Surprises", "24칸 선물 달력"],
+    ["52:5", "The Plushie Guards", "인형 경호대"],
+    ["53:3", "Save the Singing Duck!", "노래하는 오리를 지켜라"]
+  ]
+}
