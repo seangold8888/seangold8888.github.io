@@ -2088,14 +2088,14 @@ function drawGuide() {
   const fs = Math.round((yg ? 34 : 22) * k); ctx.font = "900 " + fs + "px " + FONT;
   const tw = ctx.measureText(GT).width + 30 * k, th = fs + 20 * k, gap = r * 0.7 + 4, len = 80 * k, bob = Math.abs(Math.sin(clock * 5)) * 16 * k;
   const reach = gap + len + 16 * k + 10 + th;              // 받침에서 글 끝까지
-  // 12-07: 화살표·손가락 자리 = 위/아래/왼쪽/오른쪽 중 길·다른 받침을 가장 덜 덮는 쪽(같으면 위>아래>왼>오)
+  // 12-07: 화살표·손가락 자리 = 위/아래/왼쪽/오른쪽 중 덜 덮는 쪽(같으면 위>아래>왼>오). 다른 받침 가림=3점(엉뚱한 칸 누름), 빈 길=1점
   const ks = Math.round(16 * k), sub = yg ? 0 : ks * 1.6, gx = r + 4, wide = gx + len + 10 + tw;
   if (guide.dir == null) {
     const segs = world.paths.map(pp => pp.pts.map(q => toScreen(q[0], q[1]))), RH = 30 * mapS + 8, PR = PAD_R * mapS * 1.3;
     const pads = world.pads.filter((_, i) => i !== guide.pad).map(q => toScreen(q.x, q.y));
     const hit = (x, y) => { let n = 0;
-      for (const S of segs) { let on = false; for (let j = 1; j < S.length && !on; j++) { const A = S[j - 1], B = S[j], dx = B.x - A.x, dy = B.y - A.y, t = Math.max(0, Math.min(1, ((x - A.x) * dx + (y - A.y) * dy) / (dx * dx + dy * dy || 1))); on = Math.hypot(A.x + dx * t - x, A.y + dy * t - y) < RH; } if (on) { n += 2; break; } }
-      for (const q of pads) if (Math.hypot(q.x - x, (q.y - y) * 1.5) < PR) { n++; break; }
+      for (const S of segs) { let on = false; for (let j = 1; j < S.length && !on; j++) { const A = S[j - 1], B = S[j], dx = B.x - A.x, dy = B.y - A.y, t = Math.max(0, Math.min(1, ((x - A.x) * dx + (y - A.y) * dy) / (dx * dx + dy * dy || 1))); on = Math.hypot(A.x + dx * t - x, A.y + dy * t - y) < RH; } if (on) { n += 1; break; } }
+      for (const q of pads) if (Math.hypot(q.x - x, (q.y - y) * 1.5) < PR) { n += 3; break; }
       return n; };
     const score = (x0, y0, x1, y1, bx, by) => { let n = 0; for (let i = 0; i <= 8; i++) n += hit(x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8); for (const [ox, oy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) n += hit(bx + ox * tw / 2, by + oy * th / 2); return n; };
     const C = [];
