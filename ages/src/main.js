@@ -1077,6 +1077,7 @@ function showOver() {
   const out = endRun(false); if (!out) return;
   const { rec, r } = out, win = rec.result === "win";
   if (win) sfx.win();
+  if (window.ZIZZAN && window.ZIZZAN.earn) window.ZIZZAN.earn(rec.solved || 0);   // 12-07 ZIZZAN app: bones + sticker for the shared album
   $("overTitle").textContent = win ? "You saved the history books! All " + L.WAVES + " waves done" : "The goblins took all the history books. You held back " + plural(rec.wave, "wave") + "!";
   // 문제를 맞혀서 얻은 것: 맨 위에 크게
   const quizBox = rec.solved

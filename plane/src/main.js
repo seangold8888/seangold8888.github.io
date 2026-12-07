@@ -835,6 +835,7 @@ function gameOver() {
   const d = Math.floor(dist), record = d > best;
   if (record) { try { localStorage.setItem(BEST_KEY, String(d)); } catch (_) {} }
   checkMissions(); say2(record && best > 0 ? "record" : "over", 1, 0.6);
+  if (window.ZIZZAN && window.ZIZZAN.earn) window.ZIZZAN.earn(solved);   // 12-07 ZIZZAN app: bones + sticker for the shared album (family hub has no ZIZZAN)
   try { if (level > (parseInt(localStorage.getItem(BEST_LV_KEY) || "0", 10) || 0)) localStorage.setItem(BEST_LV_KEY, String(level)); } catch (_) {}   // 시작 화면 목표 칸: 가장 높이 올린 무기 단계
   FX.clearText(); bannerT = 0;   // 끝난 뒤 콤보·칭찬·짧은 알림 글자 지우기(14차: 끝 화면 뒤 Shield +1 잔상)
   { const R = EN ? { dist: "Distance", stars: "Total", solved: "Solved", rec: "New record!", best: "Best ", trail: "New trail: " }
