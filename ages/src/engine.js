@@ -336,7 +336,8 @@ function beginWave(w) {
 }
 function endWave(w) {
   w.gems += L.WAVE_GEMS;
-  num(w, w.map.castle.x, w.map.castle.y - 60, "+" + L.WAVE_GEMS, "gem");
+  { const c = w.map.castle, op = w.owl ? owlPos(w.owl) : null, near = op && Math.abs(op.x - c.x) < 120 && Math.abs(op.y - (c.y - 60)) < 90;   // 12-07 overlap check: "+20" sat on the owl "?" when the owl flew past the castle
+    num(w, near ? c.x + (op.x > c.x ? -90 : 90) : c.x, c.y - 60, "+" + L.WAVE_GEMS, "gem"); }
   emit(w, "wave-clear", { n: w.wave });
   if (w.wave >= L.WAVES) { finish(w, "win"); return; }
   w.wave++; w.phase = "prep"; w.prepT = L.PREP_TIME;

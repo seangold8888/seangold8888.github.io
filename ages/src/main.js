@@ -622,6 +622,12 @@ function iconFor(c, w = 96, h = 112) {
         x.setTransform(sc, 0, 0, sc, w / 2, h - 6);
         towerShape(x, c.kind, lv, br, W);
         x.setTransform(1, 0, 0, 1, 0, 0);
+        if (c.type === "branch" && br) {   // 12-07 10th review "5살 변신 카드 두 장 그림이 같다": a = 작은 공 셋(많이·빨리), b = 큰 폭발 별(한 방 세게)
+          const bx = w * 0.78, by = h * 0.2, R = w * 0.17;
+          x.lineWidth = 3; x.strokeStyle = "#ffffff";
+          if (br === "a") { x.fillStyle = "#7fd8ff"; for (const [dx, dy] of [[-0.55, 0.45], [0, -0.1], [0.55, -0.65]]) { x.beginPath(); x.arc(bx + dx * R, by + dy * R + R * 0.1, R * 0.38, 0, TAU); x.fill(); x.stroke(); } }
+          else { x.fillStyle = "#ff8a3c"; x.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 - Math.PI / 2, rr = i % 2 ? R * 0.5 : R * 1.05; x.lineTo(bx + Math.cos(a) * rr, by + Math.sin(a) * rr); } x.closePath(); x.fill(); x.stroke(); }
+        }
       } else if (c.type === "spell") {
         x.drawImage(GLOW.gold, 0, 4, w, w);
         x.strokeStyle = "#ffe27a"; x.lineWidth = 7; x.beginPath(); x.arc(w / 2, h / 2, w * 0.28, -Math.PI / 2, Math.PI * 1.15); x.stroke();
@@ -1582,12 +1588,13 @@ function drawCutIn() {
   ctx.globalAlpha = 0.85; ctx.drawImage(GLOW.white, wx - ww * 0.3, wy + hh * 0.05, ww * 1.6, ww * 1.6); ctx.globalAlpha = 1;
   if (im) ctx.drawImage(im, wx, wy, ww, hh);
   // 주문 이름(오른쪽에서 들어온다). 화면이 좁으면 글자를 줄인다
-  const tx0 = wx0 + ww + 12, tx = tx0 + (1 - easeBack(inK)) * W * 0.6;
+  const tx0 = wx0 + ww + 12, tx = tx0 + (1 - easeBack(inK)) * W * 0.12;   // 12-07 overlap check: the name slid in from W*0.6, so for a beat it hung half off the right edge -> short slide + fade
   let big = Math.min(bandH * 0.3, 52); ctx.font = "900 " + Math.round(big) + "px " + FONT;
   const tw = ctx.measureText(s.name).width, room = Math.max(80, W / 2 - tx0 - 14);
   if (tw > room) { big = Math.max(16, big * room / tw); ctx.font = "900 " + Math.round(big) + "px " + FONT; }
   ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
   const small = Math.max(14, Math.round(big * 0.5));
+  ctx.globalAlpha = inK * (1 - outK);
   outlined(s.who + "'s", tx, -big * 0.62, small, "#ffffff", "left", 1, 800, 5);
   outlined(s.name, tx, big * 0.38, Math.round(big), "#ffe27a", "left", 1, 900, 8);
   ctx.restore();

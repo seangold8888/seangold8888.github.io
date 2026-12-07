@@ -553,7 +553,7 @@ function drawGate() {
   if (g.pic) drawPic(g.pic, FW / 2, ty + 18 + n * (fs + 6) + PIC_H / 2 - 4, pw - 24);
   for (const d of g.row) {
     const near = !d.dead && Math.abs(player.x - d.x) < 90 && Math.abs(player.y - d.y) < 80;   // 12-06 7th review: 답 방울 "2"가 강아지 얼굴을 덮던 것 → 비행기 근처를 지날 땐 흐리게
-    const a = d.dead ? Math.max(0, 1 - d.pop * 3) : near ? 0.45 : 1; if (a <= 0) continue;
+    const a = d.dead ? Math.max(0, 1 - d.pop * 3) : near ? 0.8 : 1;   /* 12-07 10th review "answer 4 fades behind the pup, can't see the hit": 0.45 -> 0.8 */ if (a <= 0) continue;
     const glow = g.hint && !g.first && d.ok ? 0.5 + 0.5 * Math.sin(clock * 8) : 0;
     ctx.globalAlpha = a;
     const r = 34 * (d.dead ? 1 + d.pop * 1.5 : 1);
@@ -639,7 +639,7 @@ const ULT_RULES = {
   // 큰 필살기(한 번에 맞혔을 때)
   popEnemies: true,       // 화면의 보통 적(선물 풍선·대장 제외)을 모두 터뜨린다
   clearShots: true,       // 적 탄을 모두 지운다
-  bossDamagePct: 10,      // 대장 최대 체력의 몇 % 를 한 번에
+  bossDamagePct: 30,      // 12-07 10th review "after the ult the boss bar barely moves": 10 -> 30. 대장 최대 체력의 몇 % 를 한 번에
   invuln: true,           // 2.2초(+여유) 동안 비행기가 다치지 않는다
   // 작은 필살기(고쳐서 맞혔을 때)
   miniRadius: 130,        // 비행기 둘레 이 거리 안의 보통 적만 터뜨린다(대장 피해 없음, 적 탄은 모두 지움)
@@ -1047,7 +1047,7 @@ function update(dt, rdt = dt) {
     e.t += dt; e.age = (e.age || 0) + dt; e.flash = (e.flash || 0) - dt; if (e.cdOrb > 0) e.cdOrb -= dt; if (e.cdBoom > 0) e.cdBoom -= dt;
     if (e.kind === "boss") {
       if (e.t > BOSS_STAY) { e.y -= 90 * dt; if (e.y < -90) { e.dead = true; rain = []; say(L("대장이 도망갔어요")); } }
-      else if (e.y < bossHoverY()) e.y += e.vy * dt; else e.x = FW / 2 + Math.sin(e.t * (bossAct(e.who) === "typhoon" ? 1.5 : 0.9)) * (FW / 2 - 70);
+      else if (e.y < bossHoverY()) e.y += e.vy * dt; else { const lo = FW > 400 ? Math.min(FW / 2, 170 / scale + 90) : 70, hi = FW - 70; e.x = (lo + hi) / 2 + Math.sin(e.t * (bossAct(e.who) === "typhoon" ? 1.5 : 0.9)) * (hi - lo) / 2; }   // 12-07 10th review: pad boss crown sat on the Super gauge (top-left)
       e.shot -= dt;
       // 비는 두 줄기만, 천천히. 가운데는 늘 비워 둔다.
       if (e.shot <= 0 && e.y >= bossHoverY() - 1 && e.t <= BOSS_STAY) {
@@ -1287,6 +1287,7 @@ function render() {
     }
   }
   for (const b of bullets) {
+    ctx.globalAlpha = b.y < hudBottom + 8 ? 0.25 : 1;   // 12-07 10th review: shots drew over the top progress bar
     if (b.kind === "missile") {
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
       ctx.drawImage(FX.glow("#ff9b3d"), -12, 6, 24, 24);
@@ -1306,6 +1307,7 @@ function render() {
       if (b.art !== "pellet" && b.art && topQ) sprite(b.art, b.x, b.y - 6, s * 0.8);
     }
   }
+  ctx.globalAlpha = 1;
   for (const m of bombs) { ctx.drawImage(FX.glow("#ffd23a"), m.x - 22, m.y - 22, 44, 44); ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.t * 5); ctx.drawImage(bombTex, -15, -16, 30, 32); ctx.restore(); }
   for (const m of booms) {
     // 잔상 셋 + 빛
@@ -1620,7 +1622,7 @@ function drawTut() {
   const a = Math.min(1, tutT), x = player.x + Math.sin(clock * 3) * 60, y = player.y + 70;
   ctx.globalAlpha = a; ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fill();
   ctx.font = "40px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("👆", x, y + 6);
-  if (!young()) FX.label(EN ? "Drag to fly!" : "끌어서 날아요!", player.x, player.y + 118, 16, "#ffffff"); ctx.globalAlpha = 1;   // 12-06 7th review: 5살은 손가락만
+  if (!young()) FX.label(EN ? "Drag to fly!" : "끌어서 날아요!", player.x, player.y + 118 > FH - 16 ? player.y - 84 : player.y + 118, 16, "#ffffff");   // 12-07 overlap check: 패드에서 화면 아래 밖으로 나가던 것 ctx.globalAlpha = 1;   // 12-06 7th review: 5살은 손가락만
 }
 /* ---------- 11-29: 화면 글자(영어판)·멈춤·부모 확인·언어 ---------- */
 (function applyTexts() {

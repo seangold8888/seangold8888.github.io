@@ -368,7 +368,7 @@
         var p = m.C.makeProblem(lv, rng, type);
         if (p.key === lastKey || (s.last && p.key === s.last.k)) continue;
         if (i < 5 && recentSigs.indexOf(sigOf(p)) >= 0) continue;
-        if (i < 5 && (p.type === "seq" && band.age >= 7 || band.age >= 8 && EASY8[p.type])) { type = pickType(m, s, lv, pace); continue; }   // 12-06 8th review: 8살에 "55, 56, 57, ?" 빈칸 수열은 너무 쉬움 → 7살+는 셈 문제로
+        if (i < 5 && (p.type === "seq" && band.age >= 7 || band.age >= 8 && EASY8[p.type] || band.age <= 5 && (p.type === "split" || p.type === "split10"))) {   /* 12-07 10th review: 5살에게 "1 and ? make 5" 빈칸 덧셈은 한 단계 어려움 */ type = pickType(m, s, lv, pace); continue; }   // 12-06 8th review: 8살에 "55, 56, 57, ?" 빈칸 수열은 너무 쉬움 → 7살+는 셈 문제로
         if (pace === "quick" && String(p.text).length > TUNE.shortText) { if (!best || p.text.length < best.text.length) best = p; type = pickType(m, s, lv, pace); continue; }
         return p;
       }

@@ -61,6 +61,9 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #101a47; col
 .ultbar-track i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 6px; background: linear-gradient(90deg, #ffb24a, #ffe45c); }
 .ultbar.full { border-color: #ffe45c; background: rgba(70,44,6,.85); box-shadow: 0 0 0 3px rgba(255,217,90,.35); }
 .ultbar.full b { color: #fff6a8; }
+.ultbar.full { animation: ultFull .7s ease-in-out infinite alternate; }   /* 12-07 10th review: a full Super gauge had no "ready" sparkle */
+@keyframes ultFull { from { box-shadow: 0 0 0 3px rgba(255,217,90,.35); transform: scale(1); } to { box-shadow: 0 0 14px 6px rgba(255,228,92,.85); transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .ultbar.full { animation: none; } }
 @media (max-height: 420px) { .ultbar { height: 22px; } .ultbar-track { width: 54px; } }
 .trails { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 6px; }
 .trail { min-height: 54px; padding: 4px 0; border: 2px solid transparent; border-radius: 14px; background: rgba(255,255,255,.10); color: #fff; font: inherit; font-weight: 800; font-size: 12px; line-height: 1.2; }
