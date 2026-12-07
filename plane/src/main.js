@@ -1210,7 +1210,7 @@ function drawPlane() {
 }
 let paneled = false;
 function render() {
-  if (FX.setHideCombo) FX.setHideCombo(!!gate); { const pn = mode === "quiz" || mode === "pause"; if (pn !== paneled) { paneled = pn; document.body.classList.toggle("paneled", pn); } } if (mode === "over") FX.clearCallout();   // 14차: 끝난 뒤 필살기 끝 칭찬(All gone!)이 끝 화면 뒤로   // 14차: 창 뒤로 HUD(Super 게이지) 비침
+  if (FX.setHideCombo) FX.setHideCombo(!!gate || warns.length > 0);   /* 12-07 overlap check: the danger "!" sat under "10 combo" -> combo steps away while a warning is up */ { const pn = mode === "quiz" || mode === "pause"; if (pn !== paneled) { paneled = pn; document.body.classList.toggle("paneled", pn); } } if (mode === "over") FX.clearCallout();   // 14차: 끝난 뒤 필살기 끝 칭찬(All gone!)이 끝 화면 뒤로   // 14차: 창 뒤로 HUD(Super 게이지) 비침
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (bg) ctx.drawImage(bg, 0, 0);
   // 카메라: 흔들림(cam.x/y) + 살짝 당겨 보기(cam.z, 놀이판 가운데 기준)

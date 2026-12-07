@@ -1594,7 +1594,7 @@ function drawCutIn() {
   if (tw > room) { big = Math.max(16, big * room / tw); ctx.font = "900 " + Math.round(big) + "px " + FONT; }
   ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
   const small = Math.max(14, Math.round(big * 0.5));
-  ctx.globalAlpha = inK * (1 - outK);
+  ctx.globalAlpha = outK > 0 ? Math.max(0, 1 - outK * 12) : inK;   // gone within a few frames once the band starts to leave, so the name never hangs off the edge
   outlined(s.who + "'s", tx, -big * 0.62, small, "#ffffff", "left", 1, 800, 5);
   outlined(s.name, tx, big * 0.38, Math.round(big), "#ffe27a", "left", 1, 900, 8);
   ctx.restore();
@@ -1816,7 +1816,7 @@ function render() {
   const quietTxt = textQuiet();
   for (const n of fx.nums) {
     if (n.small || quietTxt || DEMO) continue;     // 작은 +2 는 HUD 로 날아가는 수정이 대신 보여 준다 · 대마법·대장 마무리 중엔 숫자 숨김
-    const dur = n.small ? 0.8 : 1.6, kk = n.t / dur, nx = SX(n.x, n.y), y = SY(n.x, n.y) - (n.small ? 26 : 50) * Math.min(1, kk * 1.6), a = kk < 0.7 ? 1 : (1 - kk) / 0.3, s = (n.small ? 16 : 30 * (kk < 0.15 ? 0.6 + kk * 2.7 : 1)) * (VS > 1.3 ? 1.15 : 1);
+    const dur = n.small ? 0.8 : 1.6, kk = n.t / dur, nx = SX(n.x, n.y) + owlDodge(SX(n.x, n.y), SY(n.x, n.y)), y = SY(n.x, n.y) - (n.small ? 26 : 50) * Math.min(1, kk * 1.6), a = kk < 0.7 ? 1 : (1 - kk) / 0.3, s = (n.small ? 16 : 30 * (kk < 0.15 ? 0.6 + kk * 2.7 : 1)) * (VS > 1.3 ? 1.15 : 1);
     ctx.globalAlpha = Math.max(0, a);
     if (n.icon === "cake") cakeIconCtx(nx - s * 0.5, y, s * 1.2); else gemIconCtx(nx - s * 0.5, y, s * 1.1);
     ctx.font = "900 " + Math.round(s) + "px " + FONT; ctx.lineWidth = n.small ? 3 : 6; ctx.strokeStyle = "rgba(40,20,80,.9)"; ctx.strokeText(n.text, nx + s * 0.2, y + 1);
@@ -2398,6 +2398,12 @@ function drawMonster(e, ex, ey, face) {
     ctx.fillStyle = PILOT_COLOR[world.kid]; ctx.beginPath(); ctx.moveTo(x - 14, y - 10); ctx.lineTo(x + 14, y - 10); ctx.lineTo(x + 2, y - 36); ctx.closePath(); ctx.fill();
     ctx.fillStyle = "#2a1c50"; ctx.beginPath(); ctx.arc(x - 3, y - 6, 1.8, 0, TAU); ctx.arc(x + 4, y - 6, 1.8, 0, TAU); ctx.fill();
   }
+}
+// 12-07 overlap check: "+20" gems drew over the owl's "?" badge -> step the number sideways while the owl is there
+function owlDodge(x, y) {
+  const o = world && world.owl; if (!o) return 0;
+  const wp = E.owlPos(o), bx = SX(wp.x, wp.y) + 30, by = SY(wp.x, wp.y) - 29;
+  return Math.abs(x - bx) < 80 && Math.abs(y - 30 - by) < 70 ? (x < bx ? -90 : 60) : 0;
 }
 function drawOwl() {
   const o = world.owl; if (!o) return;
