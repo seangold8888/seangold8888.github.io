@@ -1,0 +1,293 @@
+@font-face { font-family: "Pretendard Variable"; src: url("vendor/fonts/PretendardVariable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #101a47; color: #fff; font-family: "Pretendard Variable", system-ui, sans-serif; overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+#sky { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+.hud { position: fixed; z-index: 3; left: 0; right: 0; top: 0; display: flex; gap: 8px; align-items: center; padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left)); pointer-events: none; }
+.hud > * { pointer-events: auto; }
+.chip, .back { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; background: rgba(10,16,52,.9); color: #fff; font: inherit; font-weight: 800; font-size: 16px; text-decoration: none; }
+.back { width: 44px; justify-content: center; padding: 0; font-size: 20px; }
+.chip.grow { flex: 1 1 auto; min-width: 0; justify-content: center; }
+.chip.grow b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hearts { color: #ff7a9c; letter-spacing: 2px; }
+#sound[aria-pressed="false"] { opacity: .5; }
+.pips { display: inline-flex; gap: 3px; }
+.pips i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.25); }
+.pips i.on { background: #ffd95a; }
+
+.panel { position: fixed; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 520px); padding: 24px 22px; border: 1px solid rgba(255,255,255,.24); border-radius: 26px; background: rgba(12,18,58,.92); text-align: center; }
+.panel[hidden] { display: none; }
+.panel h1 { margin: 0 0 8px; font-size: clamp(28px, 6vw, 40px); letter-spacing: -.03em; }
+.panel p { margin: 6px 0; font-size: 17px; line-height: 1.55; color: #dfe5ff; }
+.panel b { color: #ffd95a; }
+.go { margin-top: 14px; width: 100%; min-height: 60px; border: 0; border-radius: 18px; background: linear-gradient(180deg, #ffe58a, #ffc93c); color: #2a1c00; font: inherit; font-weight: 900; font-size: 22px; }
+.go:active { transform: translateY(2px); }
+.home { display: inline-block; margin-top: 14px; color: #b9c6ff; font-weight: 700; }
+.best { font-size: 14px !important; color: #9fb0ee !important; }
+
+/* 갈림길은 화면 위쪽에 띄운다: 비행기를 끄는 손가락은 아래쪽에 있다. (수학 문제 패널은 공통 모듈 assets/study/game-quiz.js 가 그린다) */
+#fork { top: calc(62px + env(safe-area-inset-top)); transform: translateX(-50%); max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); background: rgba(12,18,58,.96); }
+/* 막 떴을 때 잠깐 잠긴 버튼: 흐리게 보이다가 풀린다 */
+.forks button { transition: opacity .2s, filter .2s; }
+.panel.locked .forks button { opacity: .8; }   /* 11-30 잠긴 0.7초에도 꺼진 것처럼 안 보이게(심사 지적 반복) */
+.fork-title { margin: 2px 0 12px !important; font-size: clamp(20px, 5vw, 26px) !important; font-weight: 900; color: #fff !important; }
+.forks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.fork { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 150px; padding: 10px 4px 12px; border: 3px solid rgba(255,255,255,.18); border-radius: 20px; background: rgba(255,255,255,.10); color: #fff; font: inherit; }
+.fork canvas { width: 72px; height: 72px; pointer-events: none; }
+.fork b { font-size: clamp(18px, 4.6vw, 22px); font-weight: 900; color: #ffd95a; word-break: keep-all; pointer-events: none; }
+.fork span { font-size: 13px; font-weight: 700; color: #cfd8ff; line-height: 1.3; word-break: keep-all; pointer-events: none; }
+.fork:active { transform: translateY(2px); }
+.fork.ok { border-color: #7dffb0; background: rgba(125,255,176,.25); }
+.quiz-kicker { font-size: 14px !important; font-weight: 800; color: #ffd95a !important; }
+
+.pick { font-size: 15px !important; font-weight: 800; color: #ffd95a !important; margin-top: 12px !important; }
+.pilots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 6px; }
+.pilot { padding: 8px 2px 6px; border: 3px solid transparent; border-radius: 18px; background: rgba(255,255,255,.10); color: #fff; font: inherit; font-weight: 800; font-size: 16px; }
+.pilot img { display: block; width: 100%; max-width: 78px; height: auto; margin: 0 auto 2px; pointer-events: none; }
+.pilot[aria-pressed="true"] { border-color: #ffd95a; background: rgba(255,217,90,.22); }
+.pilot:active { transform: translateY(2px); }
+@media (max-width: 520px) { .pips i { width: 6px; height: 6px; } .pips { gap: 2px; } .chip { padding: 0 11px; font-size: 15px; } }
+
+.pick span { margin-left: 6px; color: #fff; }
+/* 필살기 게이지: HUD 바로 아래 왼쪽(위치는 main.js 가 놀이판 왼쪽 끝에 맞춘다). 손가락을 막지 않게 눌리지 않는다. */
+.ultbar { position: fixed; z-index: 2; top: 60px; left: 8px; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px 0 8px; border-radius: 999px; background: rgba(10,16,52,.85); border: 1px solid rgba(255,217,90,.35); pointer-events: none; }
+.ultbar[hidden] { display: none; }
+.ultbar.boss { top: 132px; }
+.ultbar.away { opacity: 0; visibility: hidden; }
+.onextm div:nth-of-type(n+2) { display: none; }
+#over .orank small, #over .onext, #over .ozmap, #over .orec:not(.hit), #over .ostory { display: none; }   /* 12-06 8th review "4801m to go"가 기운 빠짐 */   /* 12-06 7th review "끝 화면 8~9줄": 숫자 셋 + 랭크 + 미션 하나 */   /* 12-06 6th review "끝 화면 13줄": 다음 미션은 하나만 */   /* 12-06 6th review: 문제 띠 뒤로 반투명 잔상 - 바로 숨김 */
+.ultbar b { font-size: 13px; font-weight: 900; color: #ffd95a; white-space: nowrap; }
+.ultbar-track { position: relative; width: 70px; height: 10px; border-radius: 6px; background: rgba(255,255,255,.18); overflow: hidden; }
+.ultbar-track i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 6px; background: linear-gradient(90deg, #ffb24a, #ffe45c); }
+.ultbar.full { border-color: #ffe45c; background: rgba(70,44,6,.85); box-shadow: 0 0 0 3px rgba(255,217,90,.35); }
+.ultbar.full b { color: #fff6a8; }
+.ultbar.full { animation: ultFull .7s ease-in-out infinite alternate; }   /* 12-07 10th review: a full Super gauge had no "ready" sparkle */
+@keyframes ultFull { from { box-shadow: 0 0 0 3px rgba(255,217,90,.35); transform: scale(1); } to { box-shadow: 0 0 14px 6px rgba(255,228,92,.85); transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .ultbar.full { animation: none; } }
+@media (max-height: 420px) { .ultbar { height: 22px; } .ultbar-track { width: 54px; } }
+.trails { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 6px; }
+.trail { min-height: 54px; padding: 4px 0; border: 2px solid transparent; border-radius: 14px; background: rgba(255,255,255,.10); color: #fff; font: inherit; font-weight: 800; font-size: 12px; line-height: 1.2; }
+.trail i { display: block; font-style: normal; font-size: 20px; }
+.trail[aria-pressed="true"] { border-color: #ffd95a; background: rgba(255,217,90,.22); }
+.trail:disabled { opacity: .45; }
+.panel { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; }
+/* 폰 보정: 소리 버튼 44폭, 꼬리 버튼 6개가 360px에서도 44px 이상 */
+@media (max-width: 520px), (max-height: 500px) { #sound { min-width: 44px; justify-content: center; padding: 0; } }
+@media (max-width: 400px) { .trails { gap: 3px; } .trail { font-size: 12px; } }
+/* 시작 화면: 아래쪽에 낮고 반투명하게 깐다 — 뒤에서 미리보기 비행(main.js startDemo)이 보이게. 글은 제목 + 한 줄만. */
+body.attract #hearts, body.attract .chip.grow, body.attract #dist { visibility: hidden; }
+#start { top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 12px 16px 14px; background: rgba(12,18,58,.58); border-color: rgba(255,255,255,.3); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+#start h1 { margin: 0; text-shadow: 0 2px 0 rgba(10,16,52,.75); }
+#start .tag { margin: 0 0 10px; font-size: 16px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px rgba(0,0,0,.7); color: #fff; }
+#start .pilot { background: rgba(10,16,52,.55); }
+#start .pilot img { width: auto; max-width: 100%; height: clamp(50px, 8.5vh, 76px); object-fit: contain; }
+.goals { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+.goal { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; background: rgba(10,16,52,.62); color: #fff; font: inherit; font-weight: 800; font-size: 15px; white-space: nowrap; }
+.goal[hidden] { display: none; }
+.goal.deco { border-color: rgba(255,217,90,.6); }
+.goal.deco[aria-expanded="true"] { background: rgba(255,217,90,.24); }
+.goal.deco:active { transform: translateY(2px); }
+.meter { position: relative; display: inline-block; width: 44px; height: 8px; border-radius: 5px; background: rgba(255,255,255,.22); overflow: hidden; }
+.meter i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 5px; background: linear-gradient(90deg, #ffb24a, #ffe45c); }
+.trails[hidden] { display: none; }
+#start .trails { margin-top: 8px; }
+#start .go { margin-top: 12px; min-height: 64px; font-size: 24px; }
+@media (max-width: 400px) { .goal { padding: 0 10px; font-size: 14px; gap: 5px; } .meter { width: 34px; } #start { padding: 10px 12px 12px; } }
+/* 폰 가로(키 낮음): 왼쪽=고르기, 오른쪽=큰 출발 버튼이 항상 보이게 2단 */
+@media (max-height: 500px) {
+  #start:not([hidden]) { top: 50%; bottom: auto; transform: translate(-50%, -50%); width: min(94vw, 760px); padding: 10px 14px; border-radius: 20px; background: rgba(12,18,58,.5);
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(150px, 26vw, 220px); column-gap: 16px; text-align: center; align-content: center; }
+  #start > * { grid-column: 1; }
+  #start h1 { font-size: 24px; margin: 0; }
+  #start .tag { margin: 0 0 4px; font-size: 14px; }
+  #start .pilots { gap: 6px; margin-top: 2px; }
+  #start .pilot { padding: 4px 2px 3px; border-radius: 14px; font-size: 14px; }
+  #start .pilot img { height: 44px; margin-bottom: 0; }
+  #start .goals { margin-top: 6px; }
+  #start .goal { min-height: 40px; font-size: 13px; padding: 0 10px; }
+  #start .trails { margin-top: 4px; }
+  #start .trail { min-height: 46px; padding: 2px 0; }
+  #start .trail i { font-size: 18px; }
+  #start .go { grid-column: 2; grid-row: 1 / span 5; align-self: center; margin: 0; min-height: 110px; height: 60%; font-size: 24px; }
+}
+/* ---- 11-29 출시 검수 반영 ---- */
+.panel p { word-break: keep-all; }                     /* 끝 화면 '요.' 혼자 줄바꿈 방지 */
+body.attract #sky { filter: brightness(.74) saturate(.92); }   /* 첫 화면: 뒤 시연 비행을 어둡게(고르기 화면이 앞에 보이게) */
+.gq-layer:not([hidden]) { background: rgba(6,10,36,.42); }     /* 문제 창이 뜨면 뒤를 어둡게 = 멈춤이 보이게 */
+body.attract #pauseBtn { visibility: hidden; }
+.go.alt { background: linear-gradient(180deg, #8ea2ff, #5b6fe0); color: #fff; }
+#pause h1 { margin-bottom: 4px; }
+#parent .pcode { font-size: 26px; letter-spacing: 1px; }
+#parent .pin { font-size: 34px; letter-spacing: 10px; color: #ffd95a !important; min-height: 44px; margin: 4px 0 !important; }
+#parent .pad { display: grid; grid-template-columns: repeat(3, 80px); gap: 10px; justify-content: center; }
+#parent .pad button { min-height: 56px; border: 0; border-radius: 16px; background: #34407a; color: #fff; font: inherit; font-weight: 900; font-size: 26px; }
+#parent .pmenu { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+#parent .pmenu button { min-height: 52px; border: 0; border-radius: 16px; background: #3b5bd6; color: #fff; font: inherit; font-weight: 800; font-size: 18px; }
+#parent .pmenu .warn { background: #c2414b; }
+/* 가로(패드): 위쪽 글자·게이지를 크게 */
+@media (orientation: landscape) and (min-height: 600px) {
+  .chip, .back { min-height: 54px; font-size: 20px; padding: 0 18px; }
+  .ultbar { height: 32px; padding: 0 12px; } .ultbar b { font-size: 16px; } .ultbar-track { width: 110px; height: 13px; }
+  .pips i { width: 11px; height: 11px; }
+}
+
+.panel h1, .panel p { text-wrap: balance; }            /* 영어 줄바꿈: 한두 단어만 떨어지지 않게 */
+.ultbar b { font-size: 14px; }
+body.ended #sky { filter: brightness(.6) saturate(.85); }   /* 끝 화면: 뒤 레이저·별을 어둡게 */
+body.ended .hud .chip.grow, body.ended #pauseBtn, body.ended .ultbar, body.ended #hearts, body.ended #dist { visibility: hidden; }   /* 12-01 13차: 끝 화면 위 하트·거리 남음 */
+.chip.grow b { flex-shrink: 0; }
+.chip.grow .pips { min-width: 0; overflow: hidden; }   /* 좁으면 점이 잘리고 단계 글자는 남게 */
+
+/* 미션·대장 도감(시작 화면 🎯) */
+.missions { margin-top: 8px; padding: 8px 10px; border-radius: 16px; background: rgba(10,16,52,.55); text-align: left; }
+.missions[hidden] { display: none; }
+.missions .mtitle { margin: 4px 0 !important; font-size: 14px !important; font-weight: 900; color: #ffd95a !important; }
+.missions .mrow { display: flex; align-items: center; gap: 8px; justify-content: space-between; font-size: 14px; font-weight: 700; padding: 3px 0; }
+.missions .mrow .meter { flex: 0 0 60px; }
+.bossbook { display: flex; gap: 8px; justify-content: center; }
+.bossbook img { width: 54px; height: 54px; object-fit: contain; }
+.bossbook img.unseen { filter: brightness(0) opacity(.35); }
+
+/* ---- 11-30 4차 검수 반영 ---- */
+/* 끝 화면: 글 대신 카드 3칸 + 미션 체크 */
+#over .ostats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 6px; }
+#over .ostats div { padding: 10px 4px 8px; border-radius: 16px; background: rgba(255,255,255,.09); }
+#over .ostats b { display: block; font-size: clamp(20px, 6vw, 28px); line-height: 1.2; color: #ffd95a; }
+#over .ostats span { font-size: 13px; font-weight: 700; color: #cfd8ff; }
+#over .orec { margin: 6px 0; font-size: 18px; font-weight: 900; color: #fff; }
+#over .otrail { margin: 4px 0; font-size: 16px; font-weight: 800; color: #ffd95a; }
+#over .omiss { margin: 8px 0; padding: 8px 12px; border-radius: 14px; background: rgba(125,255,176,.12); text-align: left; font-size: 15px; font-weight: 800; line-height: 1.35; color: #c4ffd9; }
+#over .omiss div { padding: 2px 0; }
+#over .onext { margin: 6px 0 2px; font-size: 15px; color: #cfd8ff; }
+#over #changeBtn { margin-top: 8px; min-height: 52px; font-size: 18px; }
+/* 패드 가로: 시작·끝·멈춤·부모 판을 크게, 무기 알약은 글자 폭만큼(가로 전체로 늘어나 비어 보이지 않게), 문제 창 넓게 */
+@media (orientation: landscape) and (min-height: 700px) and (min-width: 900px) {
+  #start:not([hidden]) { zoom: 1.2; max-height: calc((100dvh - 24px) / 1.2); }
+  #over:not([hidden]), #pause:not([hidden]), #parent:not([hidden]) { zoom: 1.3; max-height: calc((100dvh - 24px) / 1.3); }
+  .hud .chip.grow { flex: 0 1 auto; margin-right: auto; padding: 0 22px; }
+  .gq-panel { --gq-width: 680px; }
+}
+
+/* 11-30 나이 고르기(공개판) */
+#start .ages { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#start .ages .alabel { margin-right: 2px; font-size: 14px; font-weight: 800; color: #cfd8ff; }
+#start .ages .age { min-width: 42px; min-height: 42px; padding: 0 6px; border-radius: 999px; border: 2px solid rgba(255,255,255,.28); background: rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 16px; font-weight: 900; cursor: pointer; }
+#start .ages .age.on { background: #ffd95a; border-color: #ffd95a; color: #2a1a00; }
+
+/* 11-30 브랜드 표기 */
+#start .brand { margin: 0 0 -4px; font-size: 13px; font-weight: 900; letter-spacing: .32em; color: #ffd95a; text-indent: .32em; }
+
+/* 11-30 5차 검수: 문제 창 윗글 크게, 패드 시작 판 조금 더 크게 */
+.gq-kicker { font-size: 17px !important; }
+@media (orientation: landscape) and (min-height: 700px) and (min-width: 900px) {
+  .missions .mrow { font-size: 15px; }
+}
+
+/* 11-30 6차: 첫 화면 판을 조금 더 짙게 + 뒤 게임을 살짝 흐리게(움직임은 보이되 로고 뒤 잔상이 지저분해 보이지 않게) */
+#start { background: rgba(12,18,58,.8); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+
+/* 11-30 7차: 필살기 막대가 조금만 찼을 때 둥근 조각이 "(" 처럼 보이던 것 — 최소 너비 */
+.ultbar-track i { min-width: 10px; }
+
+/* 11-30 패드 화면 더: 문제 창을 키운다(글자·답 단추가 폰 크기 그대로라 작아 보이던 것) */
+@media (orientation: landscape) and (min-height: 700px) and (min-width: 900px) {
+  .gq-panel { zoom: 1.25; }
+}
+
+/* 11-30 패드 첫 화면·미션 */
+#over .onextm { margin: 8px 0 2px; padding: 8px 12px; border-radius: 14px; background: rgba(255,255,255,.07); text-align: left; font-size: 14px; font-weight: 700; line-height: 1.35; color: #e4e9ff; }
+#over .onextm b { display: block; margin-bottom: 2px; font-size: 14px; color: #ffd95a; }
+.padart { display: none; }
+@media (orientation: landscape) and (min-height: 700px) and (min-width: 900px) {
+  body.at-start .padart { position: fixed; z-index: 3; top: 50%; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; transform: translate(-50%, -50%); filter: drop-shadow(0 10px 18px rgba(0,0,0,.35)); }
+  body.at-start .padart.left { left: calc((100vw - 640px) / 4); gap: 0; }
+  body.at-start .padart.left img { width: clamp(56px, 6.4vw, 96px); margin: 0 -8px; animation: padbob 2.6s ease-in-out infinite; }
+  body.at-start .padart.left img:nth-child(2) { width: clamp(72px, 8vw, 120px); margin-bottom: 40px; animation-delay: -.9s; }
+  body.at-start .padart.left img:nth-child(3) { animation-delay: -1.7s; }
+  body.at-start .padart.right { left: calc(100vw - (100vw - 640px) / 4); }
+  body.at-start .padart.right img { width: clamp(150px, 17vw, 240px); animation: padbob 3.2s ease-in-out infinite; }
+  .chip, .back { min-height: 60px; font-size: 23px; }
+}
+@media (orientation: landscape) and (min-height: 700px) and (min-width: 900px) and (prefers-reduced-motion: reduce) { .padart img { animation: none !important; } }
+@keyframes padbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+
+/* 11-30 난이도 등급 버튼(Rookie/Ace/Turbo) */
+#start .ages .tier { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 92px; min-height: 52px; padding: 2px 12px; border-radius: 16px; line-height: 1.1; }
+#start .ages .tier small { font-size: 11px; font-weight: 800; opacity: .75; }
+
+/* 11-30 숨겨진 조종사: 검은 실루엣 + 자물쇠 */
+.pilot.locked img { filter: brightness(0) opacity(.55); }
+.pilot.locked span { color: #9aa6d6; }
+
+/* 11-30 강아지 비행기(옆으로 넓은 그림): 조종사 카드에서 폭을 꽉 채워 크게 */
+body.wide-pilots #start .pilot img { width: 100%; max-width: 92px; height: auto; max-height: clamp(62px, 10.5vh, 94px); }
+@media (max-height: 700px) { body.wide-pilots #start .pilot img { max-height: 56px; } }
+@media (max-height: 500px) { body.wide-pilots #start .pilot img { max-height: 46px; } }
+/* 11-30 강아지 비행기 넷: 패드 첫 화면 양옆 그림은 2×2, 패드 카드는 더 크게 */
+@media (min-width: 700px) and (min-height: 760px) { body.wide-pilots #start .pilot img { max-width: 124px; max-height: 120px; } }
+@media (orientation: landscape) and (min-height: 700px) and (min-width: 900px) {
+  body.wide-pilots.at-start .padart.left { display: grid; grid-template-columns: repeat(2, auto); gap: 10px 4px; align-items: center; }
+  body.wide-pilots.at-start .padart.left img, body.wide-pilots.at-start .padart.left img:nth-child(2) { width: clamp(90px, 9.5vw, 150px); margin: 0; }
+  body.wide-pilots.at-start .padart.left img:nth-child(4) { animation-delay: -2.2s; }
+}
+/* 11-30 망토 영웅: 휴대폰 카드는 얼굴 쪽을 당겨 크게(카드 밖은 잘림) */
+body.wide-pilots #start .pilot { overflow: hidden; }
+@media (max-width: 699px) { body.wide-pilots #start .pilot img { transform: scale(1.3); transform-origin: 50% 22%; } }
+body.wide-pilots #start .pilot span { position: relative; z-index: 1; display: block; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0,0,0,.8); }
+
+/* 11-30 12차 심사: 폰 HUD 무기 이름·작은 글자 키우기 */
+@media (max-width: 520px) { .chip.grow .pips { display: none; } .chip.grow b { flex-shrink: 1; font-size: 14px; letter-spacing: -.2px; } }
+#start .ages .tier small { font-size: 13px; opacity: .9; }
+.ultbar b { font-size: 16px; }
+#over .omiss { font-size: 16px; }
+#over .onextm, #over .onextm b { font-size: 15px; }
+
+/* 11-30 이야기 한 줄(판 tagEn/tagKo)은 두 줄까지 줄바꿈 */
+body.has-story #start .tag { white-space: normal; text-wrap: balance; overflow: visible; }
+
+/* 11-30 대표 그림: 첫 화면 위쪽(시작 판이 보일 때만). 폭·숨김은 main.js 가 시작 판 위 빈 공간에 맞춘다 */
+.keyart { position: fixed; z-index: 3; left: 50%; top: 10px; transform: translateX(-50%); width: min(92vw, 640px); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 18px; border: 2px solid rgba(255,255,255,.55); box-shadow: 0 8px 28px rgba(5,10,40,.55); pointer-events: none; }
+.keyart:has(+ #start[hidden]) { display: none !important; }
+
+/* 11-30 끝 화면 이야기 한 줄(판 설정 story) */
+.panel p.ostory { margin: 0 0 10px; font-size: 18px; font-weight: 800; color: #ffd95a; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+/* 12-01 13차 패드 가로: 대표 그림을 왼쪽에 크게, 시작 판은 오른쪽으로(양옆 장식 그림은 숨김) */
+body.ka-side #start:not([hidden]) { left: auto; right: 24px; transform: none; }
+@media (orientation: landscape) and (min-height: 700px) and (min-width: 900px) { body.ka-side #start:not([hidden]) { right: 20px; } }
+body.ka-side.at-start .padart { display: none !important; }
+body.ka-side .keyart { border-radius: 22px; border-width: 3px; }
+.panel p.orank { margin: 0 0 8px; font-size: 20px; font-weight: 900; color: #fff; }
+.panel p.orank b { color: #7fe3ff; }
+.panel p.orank small { display: block; margin-top: 2px; font-size: 15px; font-weight: 800; color: #cfd8ff; }
+
+/* 12-01 14차 */
+body.paneled .ultbar { visibility: hidden; }   /* 창 뒤로 Super 게이지가 비치던 것 */
+.panel p.omiss1 { margin: 6px 0; font-size: 16px; font-weight: 800; color: #c4ffd9; }
+.panel .ozmap { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 0; margin: 10px 18px 2px; padding-right: 22px; }
+.panel .ozmap::before { content: ""; position: absolute; left: 6px; right: 28px; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: rgba(255,255,255,.22); }
+.panel .ozmap i { position: relative; width: 14px; height: 14px; border-radius: 50%; background: #3b4580; border: 2px solid rgba(255,255,255,.5); }
+.panel .ozmap i.on { background: #ffd95a; border-color: #fff; }
+.panel .ozmap i.cur { width: 20px; height: 20px; box-shadow: 0 0 10px #ffd95a; }
+.panel .ozmap b { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 20px; }
+@media (max-width: 520px) { .hud .chip { padding: 0 8px; } .hud .chip.grow { padding: 0 7px; } .chip.grow b { font-size: 13.5px; letter-spacing: -.3px; } }   /* 14차: 거리 4자리일 때 무기 이름 잘림 */
+@media (max-width: 379px) { .hud .chip { padding: 0 6px; } .chip.grow b { font-size: 12px; letter-spacing: -.4px; } .hud { gap: 4px; } }   /* 14차: 360px 폰 */
+body.turbo .hud #dist { color: #ffb347; }   /* 12-01 Turbo 표시 */
+/* 12-01 15차: 패드 가로 끝 화면 버튼이 아래로 잘림 → 두 칸(왼쪽 결과·오른쪽 미션), 첫 화면 뒤 시연은 흐리게(대표 그림 뒤로 적이 비침) */
+@media (orientation: landscape) and (min-height: 700px) and (min-width: 900px) {
+  #over:not([hidden]) { zoom: 1.15; width: min(calc(92vw / 1.15), 860px); max-height: calc((100dvh - 24px) / 1.15); }
+  #over #overText { column-count: 2; column-gap: 26px; text-align: center; }
+  #over #overText > * { break-inside: avoid; }
+  #over #overText .ocol2 { break-before: column; }
+  #over #againBtn, #over #changeBtn { display: inline-block; width: calc(50% - 8px); margin: 10px 4px 0; vertical-align: top; }
+  body.attract #sky { filter: brightness(.55) saturate(.85) blur(3px); }
+}
+#over .onext { font-size: 16px; font-weight: 700; }
+#over .onextm { font-size: 16px; }
+#over .onextm b { font-size: 16px; }
+.panel p.orank small { font-size: 16px; }
+/* 12-04 2차 채점: 5살(Rookie) 칸은 시작·끝 화면을 그림·숫자·버튼만 */
+body.young #start .tag, body.young #start #ages, body.young #start .goals, body.young #start .trails, body.young #start .missions { display: none !important; }
+body.young #over .orank, body.young #over .ostory, body.young #over .ocol2, body.young #over .otrail { display: none !important; }
+/* 12-05 3rd review: HUD pills more solid (enemies showed through); 5-year-old end screen = title + 3 numbers + buttons */
+#over.young .orank, #over.young .ostory, #over.young .ocol2, #over.young .otrail { display: none; }
+#over .ocol2 .ozmap ~ .onext { display: none; }

@@ -1,7 +1,7 @@
 "use strict";
 
 // Advance this generation whenever a shared shell or optional game's immutable assets change.
-const CACHE_VERSION = "v353";
+const CACHE_VERSION = "v354";
 const CACHE_PREFIX = "adventure-box-";
 // 큰 그림과 소리(삼국지 배경 200MB+, 저장한 이야기 오디오)는 배포 번호와 따로 둔다.
 // 배포마다 이 캐시를 버리면 기기가 236MB를 다시 받고, "여행 전에 이야기 저장"도 지워졌다.
@@ -3330,7 +3330,7 @@ if (typeof self !== "undefined" && typeof self.addEventListener === "function") 
     if (url.origin !== SITE_ROOT_URL.origin) return;
     // 같은 도메인의 다른 사이트(점심 사이트 SIKPAN, 옛 주소 포함, K뷰티 아빠 사이트 glowdad)는 이 워커 범위(/) 안에 있지만
     // 모험 상자 것이 아니다. 캐시하면 어제 메뉴를 먼저 보여 주므로 손대지 않는다.
-    if (/^\/(?:sikpan|gasan-lunch|glowdad)(?:\/|$)/.test(url.pathname)) return;
+    if (/^\/(?:sikpan|gasan-lunch|glowdad|zizzan)(?:\/|$)/.test(url.pathname)) return;   // zizzan = 앱 출시판 웹 사본(12-08), 허브 캐시와 따로
     // 여행 사진은 나중에 같은 이름으로 넣거나 바꾸므로 캐시하지 않고 늘 서버에서 받는다.
     if (/^\/usa\/photos\//.test(url.pathname)) return;
     if (!backgroundWarmupFinished) {

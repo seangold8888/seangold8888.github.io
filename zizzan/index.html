@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="zz-storage.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2a1366">
+<meta name="format-detection" content="telephone=no">
+<title>ZIZZAN</title>
+<link rel="preload" href="fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1 class="wordmark" aria-label="ZIZZAN"><span>Z</span><span>I</span><span>Z</span><span>Z</span><span>A</span><span>N</span></h1>
+    <div class="tools">
+      <button type="button" class="pill kid" id="stickerBtn" aria-label="My stickers"><img src="pups/art/star.webp" alt=""><span>Stickers</span></button>
+      <button type="button" class="pill kid" id="closetBtn" aria-label="Pup closet"><img src="parade/art/g/acc_cap.webp" alt=""><span>Closet</span></button>
+      <span class="pill bank" id="bank" aria-label="Bones"><img src="parade/art/treat1.webp" alt=""><b id="bankN">0</b></span>
+      <button type="button" class="round" id="soundBtn" aria-pressed="true" aria-label="Sound">
+        <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#fff"/><path d="m15.5 9.5 5 5m0-5-5 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </button>
+      <button type="button" class="pill" id="parentBtn" aria-label="Parents">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#fff"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#fff" stroke-width="2.4"/></svg>
+        <span>Parents</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="agebar" aria-label="How old are you?">
+    <span class="agelabel">My age</span>
+    <div class="ages" id="ages" role="radiogroup" aria-label="My age"></div>
+  </section>
+
+  <main class="games" id="games"></main>
+</div>
+
+<!-- Parent gate + parent area -->
+<div class="modal" id="gate" hidden>
+  <div class="sheet gate-sheet" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+    <button type="button" class="x" id="gateClose" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+    </button>
+    <div class="gate-left">
+      <h2 id="gateTitle">Grown-ups only</h2>
+      <p class="q" id="gateQ" aria-live="polite">3 × 4 = ?</p>
+      <p class="typed" id="gateTyped">&nbsp;</p>
+    </div>
+    <div class="pad" id="gatePad"></div>
+  </div>
+</div>
+
+<div class="modal" id="parent" hidden>
+  <div class="sheet parent-sheet" role="dialog" aria-modal="true" aria-labelledby="parentTitle">
+    <button type="button" class="x" id="parentClose" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+    </button>
+    <h2 id="parentTitle">For Parents</h2>
+    <p class="note">No ads · No tracking · No accounts · No purchases.<br>Progress stays on this device.</p>
+    <section class="report" id="report" aria-label="This week"></section>
+    <section class="practice" id="practice" aria-label="Practice"></section>
+    <div class="plist">
+      <a class="pbtn" href="privacy.html" id="privacyLink">Privacy Policy</a>
+      <a class="pbtn" href="credits.html" id="creditsLink">Credits &amp; Licenses</a>
+      <button type="button" class="pbtn warn" id="resetBtn">Reset all progress</button>
+    </div>
+    <p class="ver" id="ver"></p>
+  </div>
+</div>
+
+<!-- 12-07 shared rewards: sticker album (all three games) + pup closet (bones from any game) -->
+<div class="modal" id="album" hidden>
+  <div class="sheet album-sheet" role="dialog" aria-modal="true" aria-labelledby="albumTitle">
+    <button type="button" class="x" id="albumClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button>
+    <h2 id="albumTitle">My Stickers <small id="albumN"></small></h2>
+    <div class="tabs" id="albumTabs" role="tablist"></div>
+    <p class="hint" id="albumHint"></p>
+    <div class="stkgrid" id="albumGrid"></div>
+  </div>
+</div>
+<div class="modal" id="closet" hidden>
+  <div class="sheet closet-sheet" role="dialog" aria-modal="true" aria-labelledby="closetTitle">
+    <button type="button" class="x" id="closetClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button>
+    <div class="pupview"><img class="pup" src="parade/art/g/dog_dough_1.webp" alt="Dough"><img class="wear" id="closetWear" alt="" hidden></div>
+    <div class="closet-right">
+      <h2 id="closetTitle">Pup Closet</h2>
+      <p class="hint">Your pup wears it in every game. You have <img src="parade/art/treat1.webp" alt="bones"> <b id="closetN">0</b>.</p>
+      <div class="accgrid" id="accGrid"></div>
+    </div>
+  </div>
+</div>
+
+<script src="games.js"></script>
+<script src="home.js"></script>
+</body>
+</html>

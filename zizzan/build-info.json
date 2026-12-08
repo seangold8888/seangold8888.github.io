@@ -1,0 +1,25 @@
+{
+  "app": "ZIZZAN",
+  "version": "0.1.0",
+  "builtAt": "2026-12-08T09:29:44.893Z",
+  "zizzanCommit": "6b74849",
+  "games": [
+    {
+      "id": "parade",
+      "ready": true
+    },
+    {
+      "id": "pups",
+      "ready": true
+    },
+    {
+      "id": "time-defenders",
+      "ready": true
+    }
+  ],
+  "pupsSource": {
+    "sourceCommit": "7a1491187d58382004592c5bed8e55580b5a220c",
+    "builtAt": "2026-12-08T09:29:44.306Z"
+  },
+  "files": 436
+}
