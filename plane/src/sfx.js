@@ -301,6 +301,7 @@ export function unlock() {
     if (!unlocked) { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); }   // 옛 iOS 깨우기
   } catch (_) {}
   unlocked = true;
+  loadSfx();
   if (pilotId) loadPilot(pilotId);
   loadGuide();
 }
@@ -333,7 +334,11 @@ export function play(name, lv = 1) {
   last[name] = t;
   let dur = 0.3, g = null;
   if (ac && ac.state === "running" && !hiddenPaused) {
-    try { g = ac.createGain(); g.connect(sfxBus); dur = recipe(ac, g, ac.currentTime + 0.005, lv); setTimeout(() => { try { g.disconnect(); } catch (_) {} }, (dur + 0.3) * 1000); }
+    try {
+      g = ac.createGain(); g.connect(sfxBus); const at = ac.currentTime + 0.005, sd = playSmp(name, g, at, lv);
+      if (sd) { const lay = LAYER[name] || 0; dur = sd; if (lay) { const lg = ac.createGain(); lg.gain.value = lay; lg.connect(g); dur = Math.max(sd, recipe(ac, lg, at, lv)); } }
+      else dur = recipe(ac, g, at, lv);
+      setTimeout(() => { try { g.disconnect(); } catch (_) {} }, (dur + 0.3) * 1000); }
     catch (_) { g = null; }
   } else { e.silent = true; dur = DUR[name] || 0.3; }
   voices.push({ name, end: t + dur * 1000, gain: g, prio: PRIO.has(name) });
@@ -342,6 +347,33 @@ export function play(name, lv = 1) {
   return true;
 }
 const DUR = { shot: 0.1, laser: 0.17, missile: 0.42, missileHit: 0.32, bolt: 0.42, orb: 0.28, bombDrop: 0.2, bomb: 0.85, boom: 0.72, hit: 0.04, pop: 0.08, bossHit: 0.1, bossDown: 1.65, playerHit: 0.38, shieldOn: 0.46, shieldBreak: 0.32, star: 0.38, levelup: 0.98, correct: 0.6, fork: 0.42, bossWarn: 1.0, warn: 0.36, wrong: 0.22, tap: 0.07, bigPop: 0.28, levelBlast: 0.62, ultStart: 1.15, ultHit: 0.3, bossRumble: 1.5, bossPhase: 0.5, chainBoom: 2.3, ultStar: 0.9, ultStarGet: 0.45 };
+
+/* ---------- 녹음 효과음(12-08 대표님 "무기 사운드가 1차원적") ----------
+   sfx/ 의 CC0 녹음 소리를 먼저 쓴다. 이름마다 여러 개 중 무작위 한 개, 높낮이 ±6%, 단계가 오르면 조금 낮고 크게.
+   LAYER: 녹음 소리 밑에 합성음을 몇 배로 깔지(0 = 안 깖). 못 읽은 소리는 예전 합성음 그대로. */
+const SFX_N = { shot: 3, laser: 3, missile: 3, missileHit: 2, bolt: 3, orb: 3, bomb: 2, boom: 2, hit: 3, pop: 3, bossHit: 2, shieldOn: 1, shieldBreak: 1 };   // 출처 sfx/CREDITS.txt (전부 CC0)
+const SFX_FILES = W ? { base: new URL("../sfx/", import.meta.url).href, map: Object.fromEntries(Object.entries(SFX_N).map(([k, n]) => [k, Array.from({ length: n }, (_, i) => k + (i + 1) + ".mp3")])),
+  vol: { shot: 0.45, laser: 0.5, missile: 0.55, missileHit: 0.6, bolt: 0.5, orb: 0.5, bomb: 0.8, boom: 0.75, hit: 0.35, pop: 0.5, bossHit: 0.6, shieldOn: 0.6, shieldBreak: 0.7 } } : null;
+const LAYER = { bomb: 0.5, boom: 0.5, bossDown: 0.6, chainBoom: 0.6, levelBlast: 0.5, ultStart: 0.5 };
+const smpBufs = {}; let sfxLoading = false;
+function loadSfx() {
+  if (SILENT || !ac || sfxLoading || !SFX_FILES) return;
+  sfxLoading = true;
+  for (const [k, files] of Object.entries(SFX_FILES.map)) {
+    smpBufs[k] = [];
+    files.forEach(f => fetch(SFX_FILES.base + f).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+      .then(buf => new Promise((ok, no) => { const p = ac.decodeAudioData(buf, ok, no); if (p && p.catch) p.catch(no); }))
+      .then(b => smpBufs[k].push(b)).catch(() => {}));
+  }
+}
+function playSmp(name, out, t, lv) {
+  const L = smpBufs[name]; if (!L || !L.length) return 0;
+  const b = L[Math.floor(Math.random() * L.length)], s = ac.createBufferSource(), g = ac.createGain();
+  s.buffer = b; s.playbackRate.value = (0.94 + Math.random() * 0.12) * (1 - Math.min(6, lv - 1) * 0.015);
+  g.gain.value = (SFX_FILES.vol && SFX_FILES.vol[name] || 0.8) * (0.85 + Math.min(8, lv) * 0.04);
+  s.connect(g); g.connect(out); s.start(t);
+  return b.duration / s.playbackRate.value;
+}
 
 /* ---------- 조종사 외침: 표는 판 설정(edition.js voices)에 있다 ----------
    가족판: 공통 표(edition voices.lookup)를 먼저, 못 읽으면 edition voices.table 의 옛 목록. shouts=false 인 판은 외침이 없다(합성 효과음만).

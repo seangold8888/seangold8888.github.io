@@ -1,0 +1,7 @@
+Recorded weapon sounds (added 2026-12-08). All CC0 1.0 (public domain), no attribution required.
+- shot*, laser*, missile*: lentikula "Sci-Fi Weapon Shots" https://lentikula.itch.io/sci-fi-weapon-shots-sfx-freecc0
+- bolt*, orb*: lentikula "Basic Spell Impacts" https://lentikula.itch.io/freecc0-basic-spell-impacts-sfx
+- missileHit*, bomb*, boom*, shieldOn1: Kenney "Sci-fi Sounds" https://kenney.nl/assets/sci-fi-sounds
+- hit*, bossHit*, shieldBreak1: Kenney "Impact Sounds" https://kenney.nl/assets/impact-sounds
+- pop*: OpenGameArt "3 pop sounds" (CC0) https://opengameart.org/content/3-pop-sounds
+Collected via OpenGameArt "150 Combat Sound Effects" (CC0 compilation). Trimmed, normalized, mono 96 kbps.

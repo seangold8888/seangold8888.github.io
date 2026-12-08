@@ -4,7 +4,7 @@
 // 그림은 art/ 의 그림 파일을 쓰고, 못 읽으면 캔버스 도형으로 대신 그린다. shadowBlur 와 매 프레임 그라데이션은 쓰지 않는다.
 import * as L from "./logic.js?v=8";
 import * as E from "./engine.js?v=10";
-import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=2";
+import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=3";
 
 const $ = id => document.getElementById(id);
 const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");   // 영어 단수·복수: plural(3, "gem") → "3 gems"
@@ -262,7 +262,9 @@ function beep(freq, dur, type = "sine", vol = 0.1, slide = 0) {
 const lastSfx = {};
 const once = (k, gap, fn) => { const now = performance.now(); if (now - (lastSfx[k] || 0) < gap) return; lastSfx[k] = now; fn(); };
 // 겹소리(쿵 + 몸통 + 반짝 꼬리). 소리 끔이면 audio() 가 null 이라 아무것도 안 난다.
-const synth = createSynth(audio);
+// 12-08 녹음 효과음(CC0: lentikula 주문 소리, Kenney, OGA pops) — 무기마다 5개 중 무작위. 출처는 sfx/CREDITS.txt
+const SFX_N = { fire: 5, ice: 5, bolt: 5, wind: 5, light: 5, fhit: 3, freeze: 3, pop: 3, blast: 1 };
+const synth = createSynth(audio, { base: "sfx/", map: Object.fromEntries(Object.entries(SFX_N).map(([k, n]) => [k, Array.from({ length: n }, (_, i) => k + (i + 1) + ".mp3")])) });
 const sfx = {
   home: step => once("home", 55, () => synth.pop(step || 0)),
   fire: (lv = 1, br) => once("fire", 120, () => synth.fire(lv, br)),
