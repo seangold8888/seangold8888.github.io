@@ -764,8 +764,7 @@ export function drawTop() {
     const b = banner, k = b.t / b.dur, pop = easeBack(Math.min(1, b.t / 0.25)), out = k > 0.86 ? (1 - k) / 0.14 : 1, y = b.y, H = b.big ? 84 : 56;   // 12-01 패드 잔상: 사라지는 시간 짧게
     ctx.save(); ctx.globalAlpha = out * 0.92;   // 11-30 심사 '띠 둘째 줄이 작고 비침' → 더 크고 진하게
     const bandW = Math.min(FW * 0.94, 350) * Math.min(1, b.t / 0.14);
-    ctx.fillStyle = "rgba(20,24,90,.9)"; ctx.fillRect(FW / 2 - bandW / 2, y - H / 2, bandW, H);
-    ctx.fillStyle = b.color; ctx.fillRect(FW / 2 - bandW / 2, y - H / 2 - 1, bandW, b.big ? 5 : 3); ctx.fillRect(FW / 2 - bandW / 2, y + H / 2 - 2, bandW, b.big ? 5 : 3);
+    void bandW;   // 12-08 대표님 "바탕 검은색 없애기": 남색 띠·색 줄 없이 테두리 글자만
     ctx.globalAlpha = out; ctx.translate(FW / 2, y); ctx.scale(pop, pop);
     if (b.big) { outlined(b.kick, 0, -18, 18, b.color, 900); outlined(b.title, 0, 14, b.title.length > 18 ? 24 : 30, "#ffffff", 900); }
     else { outlined(b.kick, 0, -11, 15, b.color, 900);
