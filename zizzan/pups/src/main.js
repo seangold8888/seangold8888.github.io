@@ -1,6 +1,6 @@
 import { weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails } from "./logic.js?v=7";
 import * as S from "./sfx.js?v=13";
-import * as FX from "./fx.js?v=15";
+import * as FX from "./fx.js?v=16";
 import { EDITION } from "./edition.js?v=1";
 import { EN, LANG, L, T, nm, setLang, QUIZ_UI } from "./i18n.js?v=4";
 const $ = id => document.getElementById(id);
