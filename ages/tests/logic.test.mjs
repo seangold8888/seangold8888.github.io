@@ -92,7 +92,7 @@ test("길 함수: 점 목록 → 길이 매개변수로 위치(끝은 붙는다)
 });
 
 test("맵: 받침은 길 밖·맵 안, 모든 받침에 길이 닿고, 장식은 길을 막지 않는다", () => {
-  assert.deepEqual(L.MAPS.map(m => m.pads.length), [8, 7, 6]);
+  assert.deepEqual(L.MAPS.map(m => m.pads.length), [9, 7, 6]);
   assert.deepEqual(L.MAPS.map(m => m.need), [0, 0, 0]);
   assert.deepEqual(L.MAPS.map(m => m.after || null), [null, "stone", "bronze"], "청동기는 석기 뒤, 고대는 청동기 뒤");
   for (const m of L.MAPS) for (const k of L.TOWER_IDS) assert.ok(m.facts[k] && m.facts[k].en && m.facts[k].ko, m.id + " 역사 카드 " + k);
