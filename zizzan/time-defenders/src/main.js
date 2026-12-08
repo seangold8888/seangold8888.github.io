@@ -1,6 +1,6 @@
 import * as L from "./logic.js?v=8";
 import * as E from "./engine.js?v=10";
-import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=2";
+import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=3";
 const $ = id => document.getElementById(id);
 const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
 const canvas = $("map"), ctx = canvas.getContext("2d", { alpha: false });
@@ -224,7 +224,8 @@ function beep(freq, dur, type = "sine", vol = 0.1, slide = 0) {
 }
 const lastSfx = {};
 const once = (k, gap, fn) => { const now = performance.now(); if (now - (lastSfx[k] || 0) < gap) return; lastSfx[k] = now; fn(); };
-const synth = createSynth(audio);
+const SFX_N = { fire: 5, ice: 5, bolt: 5, wind: 5, light: 5, fhit: 3, freeze: 3, pop: 3, blast: 1 };
+const synth = createSynth(audio, { base: "sfx/", map: Object.fromEntries(Object.entries(SFX_N).map(([k, n]) => [k, Array.from({ length: n }, (_, i) => k + (i + 1) + ".mp3")])) });
 const sfx = {
   home: step => once("home", 55, () => synth.pop(step || 0)),
   fire: (lv = 1, br) => once("fire", 120, () => synth.fire(lv, br)),

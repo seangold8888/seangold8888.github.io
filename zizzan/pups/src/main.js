@@ -1,5 +1,5 @@
 import { weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails } from "./logic.js?v=7";
-import * as S from "./sfx.js?v=12";
+import * as S from "./sfx.js?v=13";
 import * as FX from "./fx.js?v=15";
 import { EDITION } from "./edition.js?v=1";
 import { EN, LANG, L, T, nm, setLang, QUIZ_UI } from "./i18n.js?v=4";
@@ -464,8 +464,6 @@ function wrapGate(t, n) { if (t.length <= n) return [t]; const out = []; let cur
 function drawGate() {
   const g = gate, n = g.lines.length, big = n === 1 && g.text.length <= 18, fs = big ? 28 : 19, ty = hudY() + 74;
   const ph = 30 + n * (fs + 6) + (g.pic ? PIC_H : 0), pw = Math.min(FW - 20, 360);
-  ctx.fillStyle = "rgba(10,16,52,.96)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(FW / 2 - pw / 2, ty - 22, pw, ph, 18) : ctx.rect(FW / 2 - pw / 2, ty - 22, pw, ph); ctx.fill();
-  ctx.strokeStyle = "rgba(255,217,90,.6)"; ctx.lineWidth = 2; ctx.stroke();
   if (!g.pic) FX.label(g.title, FW / 2, ty - 6, 13, "#ffd95a");
   g.lines.forEach((ln, i) => FX.label(ln, FW / 2, ty + 18 + i * (fs + 6) + (big ? 4 : 0), fs, "#ffffff"));
   if (g.pic) drawPic(g.pic, FW / 2, ty + 18 + n * (fs + 6) + PIC_H / 2 - 4, pw - 24);

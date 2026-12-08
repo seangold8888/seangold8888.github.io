@@ -510,6 +510,11 @@ function iconify(root) {
 const op = (o, v) => ({ op: o, v });
 const R10 = (lo, hi) => (hi < lo ? null : ri(Math.ceil(lo / 10), Math.floor(hi / 10)) * 10);
 const R100 = (lo, hi) => (hi < lo ? null : ri(Math.ceil(lo / 100), Math.floor(hi / 100)) * 100);
+const sig = n => { n = Math.abs(n); if (!n) return 0; while (n % 10 === 0) n /= 10; return String(n).length; };   // 12-08 암산 난이도: 0 빼고 남는 자리 수
+// 12-08 대표님 "13살 문제 짧은 시간에 암산 가능해?": 11~13살 ×·÷는 암산되는 모양만.
+// ×2는 늘, ×3~9는 0 빼고 두 자리 이하 수(430×7), 큰 수(×12·×25)는 한 자리 수(300×15)·50 이하에만. ÷는 몫도 두 자리 이하.
+const mulE = (c, M, big) => { const vs = [2]; if (sig(c) <= 2) for (let v = 3; v <= 9; v++) vs.push(v); if (sig(c) === 1 || c <= 50) vs.push(...big); const ok = vs.filter(v => c * v <= M); return ok.length ? op("×", pick(ok)) : null; };
+const divE = (c, ds, minQ) => { const ok = ds.filter(v => c % v === 0 && c / v >= minQ && sig(c / v) <= 2); return ok.length ? op("÷", pick(ok)) : null; };
 const nz = (o, v) => (v == null || v < 1 ? null : op(o, v));
 const rr = (o, lo, hi) => (hi < lo ? null : op(o, ri(lo, hi)));
 const curTier = () => (S && S.tier != null ? S.tier : 1);
@@ -547,19 +552,18 @@ const AGE = {
   11: { start: 40, max: 3000, ms: [500, 1000, 2000], slow: 0.65, label: "5학년", ops: [
     [2, c => nz("+", c < 1000 ? R10(10, Math.min(990, 3000 - c)) : R100(100, Math.min(1000, 3000 - c)))],
     [2, c => c < 200 ? null : nz("−", c < 1000 ? R10(10, Math.min(500, c - 20)) : R100(100, Math.min(2000, c - 100)))],
-    [3, c => c * 2 <= 3000 ? op("×", ri(2, Math.max(2, Math.min(12, Math.floor(3000 / c))))) : null],
-    [3, c => { const ds = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter(v => c % v === 0 && c / v >= 10); return ds.length ? op("÷", pick(ds)) : null; }]] },
+    [3, c => mulE(c, 3000, [10, 11, 12])],
+    [3, c => divE(c, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 10)]] },
   12: { start: 60, max: 6000, ms: [1000, 3000, 5000], slow: 0.65, label: "6학년", ops: [
     [2, c => nz("+", c < 1000 ? R10(50, Math.min(900, 6000 - c)) : R100(100, Math.min(2000, 6000 - c)))],
     [2, c => c < 500 ? null : nz("−", c < 2000 ? R10(10, Math.min(900, c - 50)) : R100(500, Math.min(9000, c - 500)))],
-    [3, c => c * 2 <= 6000 ? op("×", ri(2, Math.max(2, Math.min(15, Math.floor(6000 / c))))) : null],
-    [1, c => c * 25 <= 6000 ? op("×", pick([20, 25])) : null],
-    [3, c => { const ds = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15].filter(v => c % v === 0 && c / v >= 20); return ds.length ? op("÷", pick(ds)) : null; }]] },
+    [3, c => mulE(c, 6000, [10, 11, 12, 15, 20, 25])],
+    [3, c => divE(c, [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15], 20)]] },
   13: { start: 100, max: 9999, ms: [2000, 5000, 9000], slow: 0.7, label: "중1", ops: [
     [2, c => nz("+", c < 1000 ? R10(100, Math.min(900, 9999 - c)) : R100(100, Math.min(3000, 9999 - c)))],
     [2, c => c < 300 ? null : nz("−", c < 2000 ? R10(50, Math.min(900, c - 50)) : R100(100, Math.min(3000, c - 100)))],
-    [3, c => c * 2 <= 9999 ? op("×", ri(2, Math.max(2, Math.min(20, Math.floor(9999 / c))))) : null],
-    [3, c => { const ds = [2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 20].filter(v => c % v === 0 && c / v >= 20); return ds.length ? op("÷", pick(ds)) : null; }]] },
+    [3, c => mulE(c, 9999, [10, 11, 12, 15, 16, 20, 25])],
+    [3, c => divE(c, [2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 20], 20)]] },
 };
 const opLabel = o => o.steps ? o.steps.map(t => t.op + t.v).join(" → ") : o.op + o.v;
 const opHead = o => o.steps ? o.steps[0].op : o.op;
@@ -660,18 +664,18 @@ function anyPair(c, age, M = AGE[age].max) {
   return c > 3 ? [op("−", 1), op("−", 2)] : [op("+", 1), op("+", 2)];
 }
 function genTarget2(c, age) {
-  const M = AGE[age].max, unit = M >= 6000 ? 100 : 50;
+  const M = AGE[age].max, unit = 100;   // 12-08: 목표는 늘 몇백
   const mulDiv = () => { for (let t = 0; t < 60; t++) { const o = randOp(c, age); if (o && (o.op === "×" || o.op === "÷")) return o; } return null; };
   for (let t = 0; t < 300; t++) {
     const s1 = mulDiv(); if (!s1) return null;
-    const c1 = applyOp(s1, c); if (c1 < 4 || c1 > M || c1 % 10) continue;   // 둘째 단계 수가 둥글게
+    const c1 = applyOp(s1, c); if (c1 < 4 || c1 > M || c1 % 10 || sig(c1) > 2) continue;   // 둘째 단계 수가 둥글게
     const T = Math.round((c * rand(1.15, 1.9)) / unit) * unit;   // 무리가 늘어나는 둥근 목표
-    if (T < unit || T > M || Math.abs(T - c1) < 10) continue;
+    if (T < unit || T > M || Math.abs(T - c1) < 10 || sig(T - c1) > 2) continue;   // 둘째 걸음도 암산되는 수
     const s2 = T > c1 ? op("+", T - c1) : op("−", c1 - T);
     const s1b = mulDiv(); if (!s1b || (s1b.op === s1.op && s1b.v === s1.v)) continue;
-    const c1b = applyOp(s1b, c); if (c1b < 4 || c1b > M || c1b % 10) continue;
+    const c1b = applyOp(s1b, c); if (c1b < 4 || c1b > M || c1b % 10 || sig(c1b) > 2) continue;
     const B0 = T * (1 + (Math.random() < 0.5 ? -1 : 1) * rand(0.1, 0.3)), B = c1b + Math.round((B0 - c1b) / 10) * 10;   // 둘째 단계도 10 단위로
-    if (B === T || B < 1 || B > M || Math.abs(B - c1b) < 10) continue;
+    if (B === T || B < 1 || B > M || Math.abs(B - c1b) < 10 || sig(B - c1b) > 2) continue;
     const s2b = B > c1b ? op("+", B - c1b) : op("−", c1b - B);
     const A = { steps: [s1, s2] }, Bo = { steps: [s1b, s2b] };
     return { opts: Math.random() < 0.5 ? [A, Bo] : [Bo, A], target: T };
@@ -679,7 +683,7 @@ function genTarget2(c, age) {
   return null;
 }
 function genTarget(c, age) {
-  if (age >= 11 && Math.random() < 0.65) { const g2 = genTarget2(c, age); if (g2) return g2; }
+  if (age >= 11 && Math.random() < 0.5) { const g2 = genTarget2(c, age); if (g2) return g2; }
   const M = AGE[age].max;
   if (age === 7 && c < 10 && Math.random() < 0.5) { // 1학년 핵심: 10 만들기
     const want = 10 - c, others = [];
@@ -1028,13 +1032,13 @@ function update(dt) {
 
 function updateRun(dt) {
   if (S.demo && S.d > S.end - 2600) { newGame(7, true, S.lvl); return; } // 첫 화면: 대장 앞에서 처음부터 다시
-  let f = 1, think = false; S.slip = false;
+  let f = 1, think = false, think2 = false; S.slip = false;
   for (const e of S.ev) {
     if (e.done) continue;
     const z = e.p - S.d;
     if (!e.spawned && z < SPAWN) spawnEv(e);
     if (!e.spawned) continue;
-    if ((e.type === "gate" || e.type === "target") && z < 900 && z > 120) { think = true; }
+    if ((e.type === "gate" || e.type === "target") && z < 900 && z > 120) { think = true; if (S.age >= 11 && e.opts && e.opts.some(o => o.steps)) think2 = true; }
     if ((e.type === "gate" || e.type === "target") && z <= 0) passGate(e);
     if (e.type === "swarm" && z <= 70 && !S.battle) { S.battle = { e, tick: 0 }; banner(t("charge"), "#fb7185"); vo("charge"); SFX.whoosh(); }
     if (e.type === "boss" && z <= BOSS_Z) { startBoss(e); return; }
@@ -1045,7 +1049,7 @@ function updateRun(dt) {
     if (e.type === "slip") { if (z <= 0 && z > -e.len) { S.slip = true; if (!e.said) { e.said = true; banner(t("slip"), "#7dd3fc"); } } if (z <= -e.len) e.done = true; }
     if (e.type === "finish" && z <= 0) { finishRun(e); return; }
   }
-  if (think) f = S.demo ? 0.7 : Math.min(0.8, AGE[S.age].slow + 0.15); // 생각 시간: 5살 약 4초, 6살 3.5초, 7살+ 3초
+  if (think) f = S.demo ? 0.7 : think2 ? 0.55 : Math.min(0.8, AGE[S.age].slow + 0.15);   // 12-08: 11살+ 두 걸음 문은 생각 구간 더 느리게(약 2.3→3.3초) // 생각 시간: 5살 약 4초, 6살 3.5초, 7살+ 3초
   music.duck = think ? 0.55 : 1;
   if (S.battle) { f = 0.3; battleTick(dt); }
   if (S.stormT > 0 && !think && !S.battle) f *= 1.1;   // 12-04 대표님 "너무 어려워": 1.35 → 1.1 // 폭풍: 생각 구간 밖에서만 빨라짐
@@ -1148,9 +1152,9 @@ function genOrder(c, age) {
 function genCage(c, age) {
   const M = AGE[age].max;
   for (let t = 0; t < 300; t++) {
-    const N = Math.max(1, Math.round(c * rand(0.2, 0.65))), cr = (c - N) * 2;
+    const rnd = c >= 1000 ? 100 : c >= 100 ? 10 : 1, N = Math.max(1, Math.round(c * rand(0.2, 0.65) / rnd) * rnd), cr = (c - N) * 2;   // 12-08: 큰 무리는 몇십·몇백만 내기
     if (c - N < 1 || cr > M) continue;
-    const alt = c + Math.max(1, Math.round(c * rand(0.25, 1.0))), d = alt - c;
+    const d = Math.max(1, Math.round(c * rand(0.25, 1.0) / rnd) * rnd), alt = c + d;
     if (alt > M || Math.abs(alt - cr) < 2) continue;
     const A = { steps: [op("−", N), op("×", 2)], cage: true }, B = op("+", d);
     return shuffle([A, B]);
@@ -1868,7 +1872,7 @@ function drawTutorial() {
   const msg = neutral ? t("tutN") : good === 0 ? t("tutL", { unit: CROWD_UNIT }) : t("tutR", { unit: CROWD_UNIT });
   S.tutOn = true; const pw = Math.min(W - 80, 520);
   if (S.age <= 6 || e.target != null) { ctx.restore(); return; }   /* 8th review: "Make exactly N" 문이면 안내 띠는 빼고 손가락만(안내 세 겹) */   /* 12-06 7th review: 5살은 영어 글 못 읽음 → 손가락·화살표만 */
-  panel(W / 2 - pw / 2, 72, pw, 56, 28); // 문을 가리지 않게 화면 위 띠에
+  /* 12-08 대표님 "문제·대화가 게임 화면을 최소한으로 가리게": 판 없이 테두리 글자만 */
   gtext(msg, W / 2, 101, 34, { font: FONT, c1: "#fffbe0", c2: "#ffe066", c3: "#ffb703", max: pw - 30 });
   ctx.restore();
 }
@@ -1899,7 +1903,7 @@ function drawGateCard() {
   S.cardOn = true;   // 12-05 4th review: 칭찬 띠(Pizza time 등)가 이 카드 위에 겹침 → 카드가 떠 있는 동안 띠는 안 그림
   ctx.save(); ctx.globalAlpha = clamp((1750 - g.z) / 250, 0, 1);
   if (UIS !== 1) { ctx.translate(W / 2, y0); ctx.scale(UIS, UIS); ctx.translate(-W / 2, -y0); }
-  panel(x0, y0, cw, ch, 22, { top: "#2b1f6e", bot: "#120a33" });
+  /* 12-08 대표님 "문제·대화가 게임 화면을 최소한으로 가리게": 판 없이 테두리 글자만 */
   if (e.target != null && !S.tut) vo("make");
   const side = gateSide(e), NG = e.opts.length, rowY = hasT ? y0 + 74 : cy;
   if (hasT) gtext(e.target != null ? t("cardMake", { t: e.target }) : t("cardMore", { n: S.boss.shield }), W / 2, y0 + 25, 28, { font: FONT, c1: "#fffbe0", c2: "#ffd23f", c3: "#ff8a00", stroke: "#5a1a00", max: cw - 30 });
@@ -1917,7 +1921,7 @@ function drawMiss() {
   S.miss.t -= 1 / 60;
   const k = S.miss.t, a = Math.max(0, Math.min(1, k * 3, (2.1 - k) * 8)), pop = 1 + Math.max(0, (k - 1.95)) * 0.8;
   ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, Math.max(VHOR - 108, 194 + SAFE_T)); ctx.scale(pop * UIS, pop * UIS);   // 식 카드 자리에
-  panel(-215, -62, 430, 124, 26, { top: "#4c1d24", bot: "#1f0a0e", rim: "#fca5a5" });
+  /* 12-08 대표님 "문제·대화가 게임 화면을 최소한으로 가리게": 판 없이 테두리 글자만 */
   gtext(t("missT"), 0, -32, 36, { c1: "#fff", c2: "#fecaca", c3: "#f87171", stroke: "#3b0a10" });
   gtext(S.miss.mine || "", 0, 6, 22, { font: FONT, c1: "#e7e5e4", c2: "#e7e5e4", c3: "#d6d3d1", max: 400 });
   gtext(S.miss.line, 0, 38, 28, { font: FONT, c1: "#fff", c2: "#fde68a", c3: "#facc15", max: 400 });
@@ -1971,7 +1975,7 @@ function drawHUD() {
   if (S.bannerT > 0 && !(S.cardOn && S.mode === "run")) {
     const k = S.bannerT, sc = k > 1.4 ? 1 + (k - 1.4) * 1.2 : 1;
     ctx.save(); ctx.globalAlpha = clamp(k * 8 - 0.4, 0, 1); /* 12-06 7th review: 사라질 때 반투명 잔상 → 짧게 */ ctx.translate(W / 2, S.mode === "boss" ? Math.max(VHOR - 108, 150 * UIS + 56 + SAFE_T) : (W > 760 ? 100 : 70) + SAFE_T + 66 * UIS);   /* 12-05 3rd review "WOW·Pizza time 띠가 문 숫자를 가림": 달리는 중엔 길(문이 오는 곳) 대신 위 하늘에 */ const runK = S.mode === "boss" ? 1 : 0.64; ctx.scale(sc * UIS * runK, sc * UIS * runK); ctx.rotate(-0.04);   /* 12-06 5th review "Pizza time 띠가 하늘 대장 모자·얼굴 덮음" → 달리는 중엔 작게 */   // 대장전: 대장 얼굴을 가리지 않게 위쪽 카드 자리
-    const rw = Math.min((W - 40) / UIS, 600); ctx.fillStyle = "rgba(12,6,34,.72)"; ctx.beginPath(); ctx.roundRect(-rw / 2, -44, rw, 88, 44); ctx.fill();   // 11-29: 어두운 띠 — 밝은 배경에서도 글자 대비
+    const rw = Math.min((W - 40) / UIS, 600); /* 12-08 대표님 "문제·대화가 게임 화면을 최소한으로 가리게": 판 없이 테두리 글자만 */   // 11-29: 어두운 띠 — 밝은 배경에서도 글자 대비
     gtext(S.banner, 0, 0, 62, { c1: "#ffffff", c2: S.bannerCol, c3: S.bannerCol, max: rw - 30 });
     ctx.restore();
   }

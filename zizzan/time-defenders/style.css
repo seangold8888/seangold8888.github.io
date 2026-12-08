@@ -319,3 +319,17 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2c1f5c; col
   .lstars { font-size: 14px; }
 }
 @media (max-width: 340px) { .hud .chip { padding: 0 6px; font-size: 14px; } .lstars { font-size: 14px; letter-spacing: -2px; } }
+
+
+.gq-layer:not([hidden]) { background: transparent !important; }
+.gq-panel { background: transparent !important; border: 0 !important; box-shadow: none !important; padding-top: 4px !important; padding-bottom: 4px !important; }
+.gq-formula, .gq-kicker, .gq-hint, .gq-say { text-shadow: 0 2px 0 #0d1440, 0 -2px 0 #0d1440, 2px 0 0 #0d1440, -2px 0 0 #0d1440, 2px 2px 0 #0d1440, -2px 2px 0 #0d1440, 2px -2px 0 #0d1440, -2px -2px 0 #0d1440, 0 4px 8px rgba(0,0,0,.55); }
+.gq-formula { margin: 0 0 8px !important; }
+.gq-say:empty { display: none; }
+.gq-btn { min-height: 60px !important; box-shadow: 0 4px 0 rgba(13,20,64,.75), 0 8px 16px rgba(0,0,0,.35); }
+.gq-pic .g { background: rgba(13,20,64,.35) !important; }
+
+.fact { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+.fact-en { color: #fff !important; text-shadow: 0 2px 0 #0d1440, 0 -2px 0 #0d1440, 2px 0 0 #0d1440, -2px 0 0 #0d1440, 2px 2px 0 #0d1440, -2px 2px 0 #0d1440, 2px -2px 0 #0d1440, -2px -2px 0 #0d1440, 0 4px 8px rgba(0,0,0,.55); }
+.fact-ko { color: #ffe9a8 !important; text-shadow: 0 2px 0 #0d1440, 0 -2px 0 #0d1440, 2px 0 0 #0d1440, -2px 0 0 #0d1440, 2px 2px 0 #0d1440, -2px 2px 0 #0d1440, 2px -2px 0 #0d1440, -2px -2px 0 #0d1440, 0 4px 8px rgba(0,0,0,.55); }
+.fact img { filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
