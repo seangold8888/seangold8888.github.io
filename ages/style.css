@@ -23,6 +23,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2c1f5c; col
 .chip.icon { width: 56px; justify-content: center; padding: 0; font-size: 19px; }
 .chip.go-now { background: linear-gradient(180deg, #ffe58a, #ffc93c); color: #2a1c00; border: 0; font-weight: 900; }
 .chip.go-now[hidden] { display: none; }
+.mchip[hidden] { display: none; }   /* 12-08: .mchip display beat [hidden], so the app's hidden badge chip still showed */
 #fastBtn[aria-pressed="true"] { background: #ffc93c; color: #2a1c00; }
 #sound[aria-pressed="false"] { opacity: .5; }
 .tip { position: fixed; z-index: 2; left: 16px; right: 16px; margin: 0; text-align: center; font-size: 19px; font-weight: 800; color: #e6dcff; line-height: 1.5; pointer-events: none; }

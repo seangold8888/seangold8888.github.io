@@ -26,13 +26,13 @@ const D = {
   "불꽃 로켓 돌진": "Rocket Rush", "공룡 쿵쿵 발자국": "Dino Stomp", "작은 필살기!": "Mini super move!", "싹 다 펑! 최고예요!": "All gone! Amazing!",
   "조심! 대장이 와요": "Watch out! A boss is coming", " 콤보": " combo", "필살기!": "SUPER!",
   // main.js
-  "간식을 되찾았어요!": "Treats recovered!", "맞히면 별 보너스!": "Get it right for a star bonus!", "맞히면 파워 업! 공격 +15%": "Get it right for even more power!",
-  "맞히면 새 무기를 골라요! ": "Get it right to pick a new weapon! ", "맞히면 곁무기를 골라요! ": "Get it right to add a side weapon! ", "맞히면 무기가 세져요 → ": "Get it right to power up → ",
+  "간식을 되찾았어요!": "Treats recovered!", "맞히면 별 보너스!": "⭐ bonus!", "맞히면 파워 업! 공격 +15%": "More power!",
+  "맞히면 새 무기를 골라요! ": "New weapon! ", "맞히면 곁무기를 골라요! ": "Side weapon! ", "맞히면 무기가 세져요 → ": "Power up → ",
   "새 무기를 골라요!": "Pick a new weapon!", "곁무기를 하나 더 달아요!": "Add a side weapon!", "어떤 무기가 좋아요?": "Which weapon do you want?", "무엇을 더 달까요?": "What should we add?",
-  "필살기": "Super", "별을 잡아요!": "Grab the star!", "가득!": "Full!", "필살기 별!": "Super star!", "어려운 문제! 맞히면 필살기!": "Super question! Get it right for a super move!",
+  "필살기": "Super", "별을 잡아요!": "Grab the star!", "가득!": "Full!", "필살기 별!": "Super star!", "어려운 문제! 맞히면 필살기!": "Super question!",
   "정답! 필살기 발사!": "Correct! Super move!", "정답! 작은 필살기!": "Correct! Mini super move!",
   "기관총 +": "Blasters +", "호위기 +": "Wingmen +", "보호막 +1": "Shield +1", "파워 최대! 공격 2.5배": "Max power! Attack ×2.5", "파워 업! 공격 +": "Power up! Attack +",
-  " · 보호막 +1": " · Shield +1", "정답! 보호막 +1 · 한 번 더 맞히면 무기 강화": "Shield +1! One more to power up",
+  " · 보호막 +1": " · Shield +1", "정답! 보호막 +1 · 한 번 더 맞히면 무기 강화": "Shield +1!",
   "새 무기를 고를 수 있어요!": "You can pick a new weapon!", "곁무기를 고를 수 있어요!": "You can add a side weapon!", "보호막이 막아 줬어요": "Your shield saved you!",
   "좋아요! 조금만 더!": "Great! Keep going!", "거의 다 왔어요!": "Almost there!", "대장이 도망갔어요": "The boss got away",
   // 화면(index.html)

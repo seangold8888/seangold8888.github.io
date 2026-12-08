@@ -832,8 +832,8 @@ function openBuildQuiz(padIdx, kind) {
   const ba = buildAsk = { pad: padIdx, kind, wrong: false, done: false, t: null };
   showBack(true);
   GameQuiz.ask({
-    kid: L.PILOTS[pilot].kid, voice: soundOn, title: "Right on the first try = Lv 2 tower!", pace: window.TDAge && window.TDAge.get() >= 7 ? undefined : "quick",   /* 12-06 6th review: 8살 첫 문제가 숫자 읽기(56/57/58) - 7살+는 몸풀기 없이 */
-    hint: T.name + " · " + plural(cost, "gem") + " · Fix a mistake and you still get it", theme: QUIZ_THEME, closeDelay: 520,
+    kid: L.PILOTS[pilot].kid, voice: soundOn, title: "First try = Lv 2 tower!", pace: window.TDAge && window.TDAge.get() >= 7 ? undefined : "quick",   /* 12-06 6th review: 8살 첫 문제가 숫자 읽기(56/57/58) - 7살+는 몸풀기 없이 */
+    hint: T.name + " · " + plural(cost, "gem"),   /* 12-08 store blind round 3 "too much text": dropped "Fix a mistake and you still get it" */ theme: QUIZ_THEME, closeDelay: 520,
     onWrong: () => { sfx.no(); if (buildAsk === ba) { ba.wrong = true; showBack(false); } },
     onCorrect: r => {
       if (buildAsk !== ba || !world) return "";
@@ -1128,7 +1128,7 @@ function paintEras() {
   }));
   const need = L.booksFor3(L.tuning(pilot).cake);
   if (g.kind === "soon") line.innerHTML = "★★★! " + (g.era ? "The " + g.era.en + " is coming next" : "Every age cleared!") + '<small>' + (g.era ? g.era.ko + "를 만들고 있어요" : "모든 시대 완료") + "</small>";
-  else line.innerHTML = (g.stars ? "★".repeat(g.stars) + " · " : "") + "★★★ or " + plural(g.winsLeft, "more win") + " opens the " + (g.next ? g.next.en : "next age") + '<small>별 3개(책 ' + need + "권 지키기) 또는 " + g.winsLeft + "번 더 이기면 " + (g.next ? g.next.ko : "다음 시대") + "가 열려요</small>";
+  else line.innerHTML = (g.stars ? "★".repeat(g.stars) + " · " : "") + "★★★ or " + plural(g.winsLeft, "win") + " → " + (g.next ? g.next.en : "next age") + '<small>별 3개(책 ' + need + "권 지키기) 또는 " + g.winsLeft + "번 더 이기면 " + (g.next ? g.next.ko : "다음 시대") + "가 열려요</small>";
   $("eraGoalWrap") && $("eraGoalWrap").setAttribute("aria-label", "Ages: " + L.ERAS.map(e => e.en).join(", "));
 }
 function pause() {
