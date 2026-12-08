@@ -1,0 +1,7 @@
+# 비밀값과 통화 기록은 절대 커밋하지 않는다 (공개 저장소)
+.env
+*.json.key
+service-account*.json
+data/
+__pycache__/
+.pytest_cache/
