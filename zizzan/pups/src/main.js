@@ -1015,9 +1015,9 @@ function skyFill(dt) {
   if (!demo && wave < 2) return;
   let minis = 0; for (const e of enemies) if (e.kind === "mini") minis++;
   if ((fillT -= dt) <= 0) {
-    fillT = (fightOf() ? rnd(fightOf().fill[0], fightOf().fill[1]) : rnd(1.3, 2.1)) + (wave < 3 ? 1.2 : 0);
-    const busy = !demo && wave >= 3, rowN = busy ? 4 : 3;
-    if (enemies.length < (busy ? 13 : 10) && minis < (busy ? 9 : 6)) {
+    fillT = (fightOf() ? rnd(fightOf().fill[0], fightOf().fill[1]) : rnd(1.3, 2.1)) + (wave < 3 ? 1.2 : wave < 4 ? 0.5 : 0.2);
+    const busy = !demo && wave >= 4, rowN = busy ? 4 : 3;
+    if (enemies.length < (busy ? 11 : 9) && minis < (busy ? 7 : 6)) {
       const x0 = rnd(0.15, 0.85), dir = Math.random() < 0.5 ? -1 : 1, look = MINI_LOOK[Math.min(zone, MINI_LOOK.length - 1)], hp = Math.max(1, Math.ceil(enemyHp(wave) * tune.hp * 0.3));
       for (let i = 0; i < rowN; i++) { const x = 26 + clamp(x0 + dir * i * 0.09, 0.04, 0.96) * (FW - 52); enemies.push({ kind: "mini", look, x, bx: x, y: spawnY() - i * 34, r: 14, hp, max: hp, vy: 78, t: i * 0.6 }); }
     }
