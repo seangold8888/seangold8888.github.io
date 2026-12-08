@@ -1084,10 +1084,9 @@ function showOver() {
     ? '<div class="quizwin"><p class="qw-title">What your answers won</p><div class="qw-row"><span><b>' + rec.solved + '</b>answers</span><span><b>' + (rec.quizTowers || 0) + '</b>towers</span><span><b>' + rec.blasts + '</b>' + (rec.blasts === 1 ? "big spell" : "big spells") + '</span><span><b>' + rec.cards + '</b>cards</span><span><b>' + rec.blastSent + "</b>bubbled</span></div>" + (rec.blastSent ? '<p class="qw-sub">Big spells sent ' + plural(rec.blastSent, "goblin") + " away at once</p>" : "") + "</div>"
     : '<div class="quizwin dim"><p class="qw-title">Next time, tap the ? owl</p><p class="qw-sub">Right answers make big spells and grow towers to Lv 3, 4 and 5</p></div>';
   const lines = [quizBox,
-    win ? '<p class="stars">' + "★".repeat(r.stars) + "☆".repeat(3 - r.stars) + "</p>" : "",
-    "<p>History books left <b>" + rec.cake + "</b> · Goblins sent home <b>" + rec.sent + "</b></p>"];
+    win ? '<p class="stars">' + "★".repeat(r.stars) + "☆".repeat(3 - r.stars) + "</p>" : ""];   // 12-08 store blind "results too wordy": books/goblins line dropped (title + stars say it)
   const news = [];
-  for (const m of r.newMaps) { const E2 = L.ERAS.find(e => e.map === m); news.push('<b class="newera">🎉 The ' + L.mapOf(m).name + " is open!" + (E2 ? "<small>" + E2.ko + "가 열렸어요! 다음 판은 " + E2.ko + "로 출발</small>" : "") + "</b>"); }
+  for (const m of r.newMaps) { const E2 = L.ERAS.find(e => e.map === m); if (!window.ZIZZAN) news.push('<b class="newera">🎉 The ' + L.mapOf(m).name + " is open!" + (E2 ? "<small>" + E2.ko + "가 열렸어요! 다음 판은 " + E2.ko + "로 출발</small>" : "") + "</b>"); }
   // 새 시대가 열리면 다음 판은 그 시대로(다음 목표로 바로 이어지게)
   if (r.newMaps.length) { mapId = r.newMaps[r.newMaps.length - 1]; save.map = mapId; L.setEra(mapId); writeSave(); bgKey = ""; }
   for (const b of r.newBadges) { const B = L.BADGES.find(x => x.id === b); if (B) news.push("Magic badge: " + B.name); }
@@ -2602,6 +2601,7 @@ function paintChips() {
   dexChip.innerHTML = "Collection <b>" + d.n + "/" + d.all + "</b>";
   const next = L.BADGES.find(g => save.solved < g.need), got = L.BADGES.filter(g => save.solved >= g.need).length;
   goalChip.innerHTML = '<i class="ic ic-gem"></i>' + (next ? plural(next.need - save.solved, "question") + " to badge" : "Badges " + got + "/" + L.BADGES.length);
+  goalChip.hidden = !!window.ZIZZAN;   // 12-08 store blind "menu too wordy": the app's home has the shared sticker album; badge goal chip hidden there
   goalChip.setAttribute("aria-label", "Magic badges: " + got + (next ? " · Answer " + plural(next.need - save.solved, "more question") + " for " + next.name : ""));
 }
 function toggleDrawer(chip, id) {

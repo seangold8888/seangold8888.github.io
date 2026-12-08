@@ -331,7 +331,7 @@ export function sparkle(w, x, y) {
 /* ---------- 파도 ---------- */
 export function startWaveNow(w) { if (w.phase === "prep" && !w.over) w.prepT = 0; }
 function beginWave(w) {
-  w.phase = "wave"; w.waveT = 0; w.queue = L.waveList(w.wave, w.tune, w.rng, w.map.span || 1); w.spawnedAll = false; w.midOwl = false;
+  w.phase = "wave"; w.waveT = 0; w.queue = L.waveList(w.wave, w.tune, w.rng, (w.map.span || 1) * (w.wave === 1 && typeof window !== "undefined" && window.ZIZZAN ? 0.65 : 1));   // 12-08 store blind "first wave looks empty": ZIZZAN app bunches wave 1 (same goblins, closer together) w.spawnedAll = false; w.midOwl = false;
   emit(w, "wave", { n: w.wave, boss: L.isBossWave(w.wave) });
 }
 function endWave(w) {

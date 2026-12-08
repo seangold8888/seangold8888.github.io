@@ -842,13 +842,13 @@ function gameOver() {
       : { dist: "날아간 거리", stars: "모은 별", solved: "푼 문제", rec: "새 기록!", best: "최고 ", trail: "새 꼬리: " };
     const tr = unlockedTrails(stars) > unlockedTrails(starsAtStart) ? TRAILS[unlockedTrails(stars) - 1].name : "";
     $("overText").innerHTML = '<div class="ostats"><div><b>' + d + 'm</b><span>' + R.dist + '</span></div><div><b>⭐+' + runStars + '</b><span>' + R.stars + ' ' + stars + '</span></div><div><b>' + solved + '</b><span>' + R.solved + '</span></div></div>' +
-      '<p class="orec' + (record ? " hit" : "") + '">' + (record ? "🏆 " + R.rec : R.best + best + "m") + '</p>' + (tr ? '<p class="otrail">✨ ' + R.trail + tr + '</p>' : "") + (newPilotRun ? '<p class="otrail">🐶 ' + (EN ? "New pilot: " : "새 조종사: ") + newPilotRun + "!</p>" : ""); }
+      '<p class="orec' + (record ? " hit" : "") + '">' + [record ? "🏆 " + R.rec : R.best + best + "m", tr ? "✨ " + R.trail + tr : "", newPilotRun ? "🐶 " + (EN ? "New pilot: " : "새 조종사: ") + newPilotRun + "!" : ""].filter(Boolean).join(" · ") + '</p>'; }   // 12-08 store blind "results too wordy": record · trail · pilot on one line
   paintTrails(); paintGoals(); paintMissions();
   { const nz = ZONES[zone + 1]; const compact = !!EDITION.ranks;   // 14차 "끝 화면 글 과다": 이룬 미션은 한 줄, 구역은 지도 막대
     const doneHtml = !runDone.length ? "" : compact ? '<p class="omiss1">✅ ' + (EN ? runDone.length + (runDone.length > 1 ? " missions" : " mission") + " done! ⭐+" + runDone.length * 3 : "미션 " + runDone.length + "개 성공! ⭐+" + runDone.length * 3) + "</p>" : '<div class="omiss">' + runDone.map(x => "<div>✅ " + x + "</div>").join("") + "</div>";
     const zmap = compact ? '<div class="ozmap" aria-hidden="true">' + ZONES.map((z, i) => '<i class="' + (i < zone ? "on" : i === zone ? "on cur" : "") + '"></i>').join("") + "<b>🐿️</b></div>" : "";
     $("overText").innerHTML += '<div class="ocol2">' + doneHtml + zmap + (nz ? '<p class="onext">' + (EN ? "Next zone: " + zoneName(nz) + " · " + nz.at + "m" : "다음 구역: " + zoneName(nz) + " · " + nz.at + "m") + "</p>" : "") +
-    '<div class="onextm"><b>' + (storyTxt("nextMissions") || (EN ? "🎯 Next missions" : "🎯 다음 미션")) + "</b>" + missions.map(m => "<div>" + MPOOL[m.id].txt(target(m)) + "</div>").join("") + "</div>" + "</div>"; }   // 11-30 다음 목표가 끝 화면에서 사라지던 것
+    (missions.length ? '<p class="onext">🎯 ' + MPOOL[missions[0].id].txt(target(missions[0])) + "</p>" : "") + "</div>"; }   // 12-08: next goal as one line (was a titled box)   // 11-30 다음 목표가 끝 화면에서 사라지던 것
   $("overTitle").textContent = storyTxt("overTitle", { name: nm(PILOTS[pilot]) }) || T.overTitle(nm(PILOTS[pilot]));
   if (STORY) {   // 11-30 이야기 한 줄: 두목을 잡았나 → 소굴에 닿았나 → 소굴까지 남은 거리
     const hide = ZONES[ZONES.length - 1].at, d = Math.floor(dist);
@@ -1150,7 +1150,12 @@ function skyFill(dt) {
       for (let i = 0; i < 3; i++) { const x = 26 + clamp(x0 + dir * i * 0.09, 0.04, 0.96) * (FW - 52); enemies.push({ kind: "mini", look, x, bx: x, y: spawnY() - i * 34, r: 14, hp, max: hp, vy: 78, t: i * 0.6 }); }
     }
   }
-  if (SNACK_ART.length && (snackT -= dt) <= 0) { snackT = rnd(9, 13); snacks.push({ x: rnd(40, FW - 40), y: spawnY(), vy: 58, t: rnd(0, 6), art: SNACK_ART[Math.floor(Math.random() * SNACK_ART.length)] }); }
+  if (SNACK_ART.length && (snackT -= dt) <= 0) {
+    // 12-08 store blind "first screens look empty" (enemy count stays low on purpose, 12-04): early waves get an arc of 3 pizza slices, more often
+    const early = wave <= 2, n = early ? 3 : 1, x0 = rnd(80, FW - 80), art = SNACK_ART[Math.floor(Math.random() * SNACK_ART.length)];
+    snackT = early ? rnd(4.5, 6.5) : rnd(9, 13);
+    for (let i = 0; i < n; i++) snacks.push({ x: clamp(x0 + (i - (n - 1) / 2) * 46, 30, FW - 30), y: spawnY() - Math.abs(i - (n - 1) / 2) * 28, vy: 58, t: rnd(0, 6), art });
+  }
 }
 function drawMini(e, hit) {
   const x = e.x, y = e.y + Math.sin(e.t * 4) * 2, L = e.look;
