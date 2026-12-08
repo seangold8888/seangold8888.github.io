@@ -204,6 +204,20 @@
   }
 
   /* ---------- 예비 문제(수학 모듈을 못 읽었을 때) ---------- */
+  /* 12-08 ZIZZAN app: parent picks which operations to practise. ZIZZAN.ops() -> null (all) or {add:1, mul:1, ...}.
+     Problem kind: by type when the type is one operation, else by the sign in the text. Family hub has no ZIZZAN -> no filter. */
+  var TYPE_OP = { join: "add", add: "add", make10: "add", teenAdd: "add", carry: "add", carry2: "add", add3: "add",
+    split: "sub", split10: "sub", from10: "sub", sub: "sub", teenSub: "sub", borrow: "sub", borrow2: "sub", sub3: "sub",
+    mulFact: "mul", mulGroups: "mul", mulTimes: "mul", mulMissing: "mul", mulTens: "mul", mul21: "mul", mul21Story: "mul",
+    divFact: "div", divShare: "div", divGroups: "div", divQuot: "div", divRem: "div" };
+  function opOf(p) {
+    if (p && TYPE_OP[p.type]) return TYPE_OP[p.type];
+    var q = String(p && p.text || "");
+    return /[×*]/.test(q) ? "mul" : /[÷\/]/.test(q) ? "div" : /[−\-]/.test(q) ? "sub" : /\+/.test(q) ? "add" : "other";
+  }
+  function opsAllowed() {
+    try { var Z = typeof window !== "undefined" && window.ZIZZAN; return Z && Z.ops ? Z.ops() : null; } catch (_) { return null; }
+  }
   function rint(rng, a, b) { return a + Math.floor(rng() * (b - a + 1)); }
   function choicesFor(answer, rng, distractors) {
     var m = mods();
@@ -426,6 +440,23 @@
             }
           }
           if (!p) p = make(m, s, pl.lv, pace);
+          var allow = opsAllowed();
+          if (allow) {
+            // one of the chosen kinds at random (so "− and ÷" really mixes), from the nearest level that has it (below first, then above)
+            var want = Object.keys(allow), aim = want[Math.floor(rng() * want.length)];
+            if (opOf(p) !== aim) {
+              var top = (m.C.LEVELS || []).length || 19, q = null;
+              [aim, null].forEach(function (k) {
+                for (var d = 0; d < top && !q; d++) {
+                  [pl.lv - d, pl.lv + d].forEach(function (lv) {
+                    if (q || lv < 1 || lv > top || (d === 0 && lv !== pl.lv)) return;
+                    for (var t = 0; t < 6 && !q; t++) { var c = m.C.makeProblem(lv, rng), o = opOf(c); if ((k ? o === k : allow[o]) && c.key !== lastKey) q = c; }
+                  });
+                }
+              });
+              if (q) { p = q; pl = { slot: "ops", lv: q.level }; }
+            }
+          }
           lastKey = p.key; recentSigs.push(sigOf(p)); if (recentSigs.length > 3) recentSigs.shift();
           return { text: p.text, answer: Number(p.answer), choices: buildChoices(p, rng), level: p.level, type: p.type, key: p.key, review: !!p.review, slot: pl.slot, home: s.level, raw: p };
         } catch (_) {}
@@ -489,7 +520,7 @@
         state = load();
         var s = state, before = s.level, bestBefore = s.best || s.level, ok = !!firstTry, ms = info && typeof info.ms === "number" && isFinite(info.ms) ? info.ms : null;
         s.solved++; if (ok) s.firstTries++;
-        if (window.ZIZZAN && window.ZIZZAN.logAnswer) window.ZIZZAN.logAnswer({ q: problem.text, ok: ok });   // 12-07 ZIZZAN app parent report (family hub has no ZIZZAN)
+        if (window.ZIZZAN && window.ZIZZAN.logAnswer) window.ZIZZAN.logAnswer({ q: problem.text, k: opOf(problem), ok: ok });   // 12-07 ZIZZAN app parent report (family hub has no ZIZZAN)
         s.last = { k: problem.key, t: problem.type, l: problem.level };
         // 함부로 누른 오답(잠금 풀린 뒤 0.7초 안, 또는 그런 누름 뒤 5문제 안의 오답): 내려가는 증거로 세지 않는다.
         // 복습 목록에도 넣지 않는다. 다만 올라가는 창에서는 오답으로 센다(마구 눌러 맞힌 것만 모여 올라가지 않게).
