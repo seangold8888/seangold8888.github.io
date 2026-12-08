@@ -546,8 +546,7 @@ function wrapGate(t, n) { if (t.length <= n) return [t]; const out = []; let cur
 function drawGate() {
   const g = gate, n = g.lines.length, big = n === 1 && g.text.length <= 18, fs = big ? 28 : 19, ty = hudY() + 74;   // 필살기 게이지(HUD+36px) 아래
   const ph = 30 + n * (fs + 6) + (g.pic ? PIC_H : 0), pw = Math.min(FW - 20, 360);
-  ctx.fillStyle = "rgba(10,16,52,.96)"; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(FW / 2 - pw / 2, ty - 22, pw, ph, 18) : ctx.rect(FW / 2 - pw / 2, ty - 22, pw, ph); ctx.fill();
-  ctx.strokeStyle = "rgba(255,217,90,.6)"; ctx.lineWidth = 2; ctx.stroke();
+  /* 12-08 대표님 "문제·대화가 게임 화면을 최소한으로 가리게, 바탕 검은색 없애기": 남색 판 없이 테두리 글자만 */
   if (!g.pic) FX.label(g.title, FW / 2, ty - 6, 13, "#ffd95a");   // 12-06 5th review: 5살(점 그림 문제)은 "Get it right to power up" 글자 없이
   g.lines.forEach((ln, i) => FX.label(ln, FW / 2, ty + 18 + i * (fs + 6) + (big ? 4 : 0), fs, "#ffffff"));
   if (g.pic) drawPic(g.pic, FW / 2, ty + 18 + n * (fs + 6) + PIC_H / 2 - 4, pw - 24);
