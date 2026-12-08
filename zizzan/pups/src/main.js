@@ -191,7 +191,7 @@ function reset() {
   bullets = []; enemies = []; drops = []; rain = []; sparks = []; pops = []; rings = []; warns = []; smoke = []; zaps = []; bombs = []; booms = []; spill = []; snacks = []; fillT = 0.3; snackT = 2.5; flash = 0;
   tune = tuning(tuneOf(pilot)); runStars = 0; starsAtStart = stars;
   { const TF = fightOf(); if (TF) tune = Object.assign({}, tune, { speed: tune.speed * TF.speed, hp: tune.hp * TF.hp, meteorFrom: Math.min(tune.meteorFrom, TF.meteorFrom) }); }
-  level = 1; hearts = tune.hearts; dist = 0; wave = (fightOf() && fightOf().wave0) || 0; queue = []; waveGap = 1.2; fireT = 0;
+  level = 1; hearts = tune.hearts; bumps = 0; dist = 0; wave = (fightOf() && fightOf().wave0) || 0; queue = []; waveGap = 1.2; fireT = 0;
   path = {}; missileT = 0; boltT = 0; bombT = 1; boomT = 0.5; ultAt = -1; ultMini = false; gauge = 0; ultStar = null; ultQueued = false; ultTries = 0; ultEarned = 0; FX.reset();
   zone = 0; runDone = []; runIds = []; runBeat = []; runCombo = 0; if (!demo) { S.guideReset(["start"]); setTimeout(() => say2("star", 1), 3600); }
   gate = null; gqInst = null; newPilotRun = null;
@@ -707,10 +707,17 @@ function solve(firstTry, growth) {
   quiz = null;
   return { msg, leveled, fork: fork ? { kind: fork, levelMsg } : null };
 }
+var bumps = 0;
+function bumpMini(e) {
+  e.dead = true; FX.kill(e.x, e.y, e.r, { silentCombo: true }); FX.breakCombo();
+  bumps++; shake = 0.2; FX.shake(0.25); S.play("bossHit");
+  if (bumps >= 3) { bumps = 0; hurt(); }
+  else { player.inv = 0.5; FX.callout(EN ? "Bonk! " + bumps + "/3" : "쿵! " + bumps + "/3", 5, "#ffb3b3", 1.0); }
+}
 function hurt() {
   if (demo || player.inv > 0 || gate || hearts <= 0 || mode === "over") return;
   if (shield > 0) { shield--; player.inv = 1.2; FX.callout(L("보호막이 막아 줬어요"), 6, "#9ff0ff", 1.6); S.play("shieldBreak"); return; }
-  hearts--; player.inv = 1.8; shake = 0.35; FX.shake(0.45); sfx.hit(); hud();
+  hearts--; bumps = 0; player.inv = 1.8; shake = 0.35; FX.shake(0.45); sfx.hit(); hud();
   if (hearts === 1) say2("lowHeart", 2, 0.3);
   if (hearts <= 0) gameOver();
 }
@@ -951,8 +958,8 @@ function update(dt, rdt = dt) {
       if (b.pierce) b.hitT = 0.12; else b.dead = true;
       if (e.dead) break;
     }
-    if (!e.dead && e.kind === "mini" && (player.x - e.x) ** 2 + (player.y - e.y) ** 2 < (e.r + 18) ** 2) damage(e, e.hp + 999);
-    if (!e.dead && e.kind !== "gift" && e.kind !== "mini" && (player.x - e.x) ** 2 + (player.y - e.y) ** 2 < (e.r + 12) ** 2) { hurt(); if (e.kind !== "boss") { e.dead = true; FX.kill(e.x, e.y, e.r, { silentCombo: true }); } }
+    if (!e.dead && e.kind === "mini" && player.inv <= 0 && !gate && (player.x - e.x) ** 2 + (player.y - e.y) ** 2 < (e.r + 14) ** 2) bumpMini(e);
+    if (!e.dead && e.kind !== "gift" && e.kind !== "mini" && player.inv <= 0 && (player.x - e.x) ** 2 + (player.y - e.y) ** 2 < (e.r + 12) ** 2) { hurt();     if (e.kind !== "boss") { e.dead = true; FX.kill(e.x, e.y, e.r, { silentCombo: true }); } }
   }
   arms(dt, W());
   for (const r of rain) {
