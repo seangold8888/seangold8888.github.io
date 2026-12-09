@@ -6,6 +6,7 @@ const easeBack = k => { const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) +
 let REDUCED = false;
 let REDUCED_OS = false, REDUCED_USER = false;
 try { const mq = matchMedia("(prefers-reduced-motion: reduce)"); REDUCED_OS = REDUCED = mq.matches; mq.addEventListener && mq.addEventListener("change", e => { REDUCED_OS = e.matches; REDUCED = REDUCED_OS || REDUCED_USER; }); } catch (_) {}
+export const reduced = () => REDUCED;
 export function setReduced(v) { REDUCED_USER = !!v; REDUCED = REDUCED_OS || REDUCED_USER; }
 export const reducedNow = () => REDUCED;
 export const CAPS = { particles: 220, sheets: 30, rings: 24, lines: 26, wind: 11 };

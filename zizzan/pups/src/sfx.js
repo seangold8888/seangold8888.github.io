@@ -256,7 +256,7 @@ export function unlock() {
     if (!unlocked) { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); }
   } catch (_) {}
   unlocked = true;
-  loadSfx();
+  loadSfx(); loadMusic();
   if (pilotId) loadPilot(pilotId);
   loadGuide();
 }
@@ -268,6 +268,31 @@ export function setEnabled(on, gesture = false) {
   record({ name: "toggle", on: enabled });
 }
 export const isEnabled = () => enabled;
+const MUSIC_URL = W ? new URL("../sfx/music/boss_theme.mp3", import.meta.url).href : null;
+const MUSIC_VOL = 0.34, MUSIC_LOOP_END = 5443201 / 44100;
+let musicBuf = null, musicLoading = false, musicSrc = null, musicGain = null, musicWant = false;
+function loadMusic() {
+  if (SILENT || !ac || musicLoading || musicBuf || !MUSIC_URL) return; musicLoading = true;
+  fetch(MUSIC_URL).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => new Promise((res, rej) => ac.decodeAudioData(b, res, rej)))
+    .then(buf => { musicBuf = buf; if (musicWant) startMusic(); }).catch(() => { musicLoading = false; });
+}
+function startMusic() {
+  if (!ac || !musicBuf || musicSrc || !enabled) return;
+  try {
+    musicGain = ac.createGain(); musicGain.gain.value = 0; musicGain.connect(master);
+    const src = ac.createBufferSource(); src.buffer = musicBuf; src.loop = true; src.loopEnd = Math.min(musicBuf.duration, MUSIC_LOOP_END);
+    src.connect(musicGain); src.start(); musicSrc = src;
+    musicGain.gain.setTargetAtTime(MUSIC_VOL, ac.currentTime, 0.4);
+  } catch (_) { musicSrc = null; }
+}
+function stopMusic(fast) {
+  if (!musicSrc) return; const src = musicSrc, g = musicGain; musicSrc = null; musicGain = null;
+  try { const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, fast ? 0.05 : 0.6); src.stop(t + (fast ? 0.4 : 3)); } catch (_) {}
+}
+export function bossMusic(on, fast = false) {
+  on = !!on; if (on === musicWant) return; musicWant = on; record({ name: "music", on });
+  if (on) { loadMusic(); startMusic(); } else stopMusic(fast);
+}
 export function gate(on) { gated = !!on; }
 function prune(t) { for (let i = voices.length - 1; i >= 0; i--) if (voices[i].end <= t) voices.splice(i, 1); }
 export function play(name, lv = 1) {

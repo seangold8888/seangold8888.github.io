@@ -1,9 +1,9 @@
 {
   "edition": "zap-aces",
   "title": "ZIZZAN: Pizza Top Pups",
-  "sourceCommit": "6f865750cf1d2ea5a668d9d4d86b98bc591069cd",
+  "sourceCommit": "e8418801b4fbcc175813853cbb5b3bbd674ef274",
   "sourceUncommitted": [],
-  "builtAt": "2026-12-09T00:28:41.561Z",
+  "builtAt": "2026-12-09T00:48:35.052Z",
   "files": [
     "art/acorn.webp",
     "art/baby.webp",
@@ -68,6 +68,7 @@
     "sfx/missile3.mp3",
     "sfx/missileHit1.mp3",
     "sfx/missileHit2.mp3",
+    "sfx/music/boss_theme.mp3",
     "sfx/orb1.mp3",
     "sfx/orb2.mp3",
     "sfx/orb3.mp3",
