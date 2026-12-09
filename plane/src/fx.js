@@ -14,6 +14,7 @@ const easeBack = k => { const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) +
 let REDUCED = false;
 let REDUCED_OS = false, REDUCED_USER = false;   // 기기 설정(움직임 줄이기) 또는 부모 화면의 "효과 줄이기"(11-30)
 try { const mq = matchMedia("(prefers-reduced-motion: reduce)"); REDUCED_OS = REDUCED = mq.matches; mq.addEventListener && mq.addEventListener("change", e => { REDUCED_OS = e.matches; REDUCED = REDUCED_OS || REDUCED_USER; }); } catch (_) {}
+export const reduced = () => REDUCED;
 export function setReduced(v) { REDUCED_USER = !!v; REDUCED = REDUCED_OS || REDUCED_USER; }
 export const reducedNow = () => REDUCED;
 

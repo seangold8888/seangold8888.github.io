@@ -301,7 +301,7 @@ export function unlock() {
     if (!unlocked) { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); }   // 옛 iOS 깨우기
   } catch (_) {}
   unlocked = true;
-  loadSfx();
+  loadSfx(); loadMusic();
   if (pilotId) loadPilot(pilotId);
   loadGuide();
 }
@@ -314,6 +314,34 @@ export function setEnabled(on, gesture = false) {
   record({ name: "toggle", on: enabled });
 }
 export const isEnabled = () => enabled;
+
+/* ---------- 대장 음악(12-09 대표님 "대장이 나오면 분위기가 바뀌어야 돼, 음악도 긴장되는 음악으로") ----------
+   sfx/music/boss_theme.mp3 = Juhani Junkala "Epic Boss Battle [Seamlessly Looping]" (CC0, OpenGameArt). 평소엔 음악 없음 → 대장이 나오면 들어오고, 사라지면 천천히 빠진다. */
+const MUSIC_URL = W ? new URL("../sfx/music/boss_theme.mp3", import.meta.url).href : null;
+const MUSIC_VOL = 0.34, MUSIC_LOOP_END = 5443201 / 44100;   // 원본 wav 길이(mp3 끝 여백을 빼고 돈다)
+let musicBuf = null, musicLoading = false, musicSrc = null, musicGain = null, musicWant = false;
+function loadMusic() {
+  if (SILENT || !ac || musicLoading || musicBuf || !MUSIC_URL) return; musicLoading = true;
+  fetch(MUSIC_URL).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => new Promise((res, rej) => ac.decodeAudioData(b, res, rej)))
+    .then(buf => { musicBuf = buf; if (musicWant) startMusic(); }).catch(() => { musicLoading = false; });
+}
+function startMusic() {
+  if (!ac || !musicBuf || musicSrc || !enabled) return;
+  try {
+    musicGain = ac.createGain(); musicGain.gain.value = 0; musicGain.connect(master);
+    const src = ac.createBufferSource(); src.buffer = musicBuf; src.loop = true; src.loopEnd = Math.min(musicBuf.duration, MUSIC_LOOP_END);
+    src.connect(musicGain); src.start(); musicSrc = src;
+    musicGain.gain.setTargetAtTime(MUSIC_VOL, ac.currentTime, 0.4);
+  } catch (_) { musicSrc = null; }
+}
+function stopMusic(fast) {
+  if (!musicSrc) return; const src = musicSrc, g = musicGain; musicSrc = null; musicGain = null;
+  try { const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, fast ? 0.05 : 0.6); src.stop(t + (fast ? 0.4 : 3)); } catch (_) {}
+}
+export function bossMusic(on, fast = false) {
+  on = !!on; if (on === musicWant) return; musicWant = on; record({ name: "music", on });
+  if (on) { loadMusic(); startMusic(); } else stopMusic(fast);
+}
 // 문제·갈림길 화면이 떠 있는 동안 true. 그동안은 정답 축하음만 난다.
 export function gate(on) { gated = !!on; }
 

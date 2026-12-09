@@ -1,8 +1,8 @@
 // 스카이 샷 — 세로로 나는 비행기 슈팅. 별을 먹고 수학 문제를 맞히면 무기가 한 단계씩 세진다.
 // 그림은 art/ 의 그림책풍 그림 파일을 쓴다(못 읽으면 캔버스 도형으로 대신 그린다). shadowBlur 는 쓰지 않는다 — 아이패드에서 가장 느리다.
 import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails } from "./logic.js?v=7";
-import * as S from "./sfx.js?v=13";
-import * as FX from "./fx.js?v=17";
+import * as S from "./sfx.js?v=14";
+import * as FX from "./fx.js?v=18";
 import { EDITION } from "./edition.js?v=1";
 import { EN, LANG, L, T, nm, setLang, QUIZ_UI } from "./i18n.js?v=4";   // 화면 글자(11-29 영어판)   // 판마다 다른 값(조종사·제목·돌아가기 링크·수학 아이 목록·외침)
 
@@ -1447,17 +1447,18 @@ let last = performance.now(), lastRdt = 0, lastFrameAt = 0;
 // 한 걸음: 실제 시간 rdt → 효과 엔진이 정한 세계 빠르기(잠깐 멈춤·느린 화면)를 곱해 세계를 움직인다. 비행기는 rdt 로.
 function advance(rdt) {
   lastRdt = rdt;
+  updBossMood(rdt);
   const playing = (mode === "play" || demo) && !document.hidden;
   const ts = playing ? FX.timeScale() : 0, dt = rdt * ts;
   if (playing && quizCool > 0) quizCool -= dt;
-  if (playing && !demo && mode === "play" && EDITION.quizGates && !gate && !FX.ultActive()) { gateWait += dt; if (gateWait > 20 && quizCool <= 0) openQuiz(); }
+  if (playing && !demo && mode === "play" && EDITION.quizGates && !gate && !FX.ultActive() && bossMood < 0.05) { gateWait += dt;   /* 12-09 대장전엔 시간 문제 없음(대장에 집중) */ if (gateWait > 20 && quizCool <= 0) openQuiz(); }
   if (playing && demo) {
     // 미리보기: 효과음·외침을 문제 화면처럼 막아 둔 채 한 걸음(막아도 통과하는 정답 축하음은 미리보기에서 나올 일이 없다)
     demoPilot(rdt); S.gate(true);
     try { update(dt, rdt); } finally { S.gate(false); }
   } else if (playing) {
     if (!FX.ultActive()) FX.speedLines(level >= 8 ? 0.6 : level >= 5 ? 0.3 : 0);
-    FX.edgeGlow(weaponColor(), level >= 8 ? 1 : level >= 7 ? 0.5 : 0);
+    if (bossMood > 0.3) FX.edgeGlow("#ff3355", 0.4 + 0.25 * Math.sin(clock * 3)); else FX.edgeGlow(weaponColor(), level >= 8 ? 1 : level >= 7 ? 0.5 : 0);   // 12-09 대장전: 붉은 가장자리가 숨 쉬듯
     update(dt, rdt);
   } else if (mode !== "play" && mode !== "pause") { skyY += rdt * 42; for (const c of clouds) { c.y += c.v * rdt; if (c.y - c.r > FH) { c.y = -c.r; c.x = rnd(0, FW); } } }
   FX.update(mode === "quiz" || mode === "pause" ? 0 : dt || (mode === "play" || demo ? 0 : rdt), rdt);
@@ -1614,7 +1615,32 @@ function updZone() {
   const z = zoneAt(dist); if (z <= zone) return;
   zone = z; if (FX.clearText) FX.clearText(); if (FX.zoneBanner) FX.zoneBanner((EN ? "Zone " : "구역 ") + (z + 1), zoneName(ZONES[z])); else FX.callout((EN ? "Zone " : "구역 ") + (z + 1) + " · " + zoneName(ZONES[z]), 6, "#9fe8ff", 2.2); S.play("star"); say2("zone", 9);
 }
-function drawZoneTint() { const z = ZONES[demo ? 0 : zone]; if (z && z.tint) { ctx.fillStyle = z.tint; ctx.fillRect(0, 0, FW, FH); } }
+function drawZoneTint() { const z = ZONES[demo ? 0 : zone]; if (z && z.tint) { ctx.fillStyle = z.tint; ctx.fillRect(0, 0, FW, FH); } if (bossMood > 0.01) drawBossSky(); }
+// 12-09 대표님 "대장이 나오면 분위기가 바뀌어야 돼 · 배경도 바뀌고": 대장전엔 하늘이 보랏빛 폭풍으로 어두워지고, 비가 비스듬히 오고, 가끔 먼 번개가 번쩍, 가장자리가 붉게
+let bossMood = 0, bossMusicOn = false, thunderT = 3, thunder = null;
+const RAIN = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), v: 0.9 + Math.random() * 0.6, l: 14 + Math.random() * 16 }));
+function updBossMood(rdt) {
+  const bossOn = !demo && (mode === "play" || mode === "quiz") && (enemies.some(e => e.kind === "boss") || (FX.bossIntroOn && FX.bossIntroOn()));
+  bossMood += ((bossOn ? 1 : 0) - bossMood) * Math.min(1, rdt * (bossOn ? 1.6 : 0.9));
+  const want = bossOn && soundOn;
+  if (want !== bossMusicOn) { bossMusicOn = want; S.bossMusic(want, mode !== "play" && mode !== "quiz"); }
+  if (bossMood > 0.5 && !FX.reduced() && (thunderT -= rdt) <= 0) { thunderT = rnd(3, 6.5); thunder = { t: 0, x: rnd(FW * 0.1, FW * 0.9), seed: Math.random() * 99 }; }
+  if (thunder && (thunder.t += rdt) > 0.5) thunder = null;
+  for (const r of RAIN) { r.y += r.v * rdt * 1.4; r.x -= rdt * 0.18; if (r.y > 1.05) { r.y = -0.05; r.x = Math.random() * 1.2; } if (r.x < -0.05) r.x += 1.1; }
+}
+function drawBossSky() {
+  const m = bossMood, g = ctx.createLinearGradient(0, 0, 0, FH);
+  g.addColorStop(0, "rgba(34,8,58," + (0.62 * m).toFixed(3) + ")"); g.addColorStop(0.55, "rgba(70,14,60," + (0.42 * m).toFixed(3) + ")"); g.addColorStop(1, "rgba(120,24,40," + (0.34 * m).toFixed(3) + ")");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, FW, FH);
+  if (thunder) {   // 먼 번개: 하늘 전체가 잠깐 하얗게 + 지그재그 빛줄기(구름 뒤)
+    const k = thunder.t / 0.5, a = (k < 0.12 ? 1 : k < 0.2 ? 0.3 : k < 0.3 ? 0.8 : 1 - k) * m;
+    ctx.fillStyle = "rgba(220,200,255," + (0.22 * a).toFixed(3) + ")"; ctx.fillRect(0, 0, FW, FH);
+    ctx.strokeStyle = "rgba(240,230,255," + (0.85 * a).toFixed(3) + ")"; ctx.lineWidth = 3; ctx.beginPath();
+    let x = thunder.x, y = 0; ctx.moveTo(x, y); for (let i = 1; i <= 9; i++) { y = FH * 0.5 * i / 9; x += Math.sin(thunder.seed + i * 2.7) * 22; ctx.lineTo(x, y); } ctx.stroke();
+  }
+  ctx.strokeStyle = "rgba(200,190,255," + (0.28 * m).toFixed(3) + ")"; ctx.lineWidth = 1.5; ctx.beginPath();   // 비스듬한 비
+  for (const r of RAIN) { const x = r.x * FW, y = r.y * FH; ctx.moveTo(x, y); ctx.lineTo(x - r.l * 0.3, y + r.l); } ctx.stroke();
+}
 // 다음 대장까지 막대(6파도마다 대장): HUD 아래 가운데, 끝에 다음 대장 그림
 function drawBossBar() {
   if (demo || mode === "over") return;
