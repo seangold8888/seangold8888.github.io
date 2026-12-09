@@ -453,6 +453,7 @@ function updUlt(dt) {
   const u = ult, t0 = u.t; u.t += dt; const t = u.t, A = 0.75, B = 1.85;
   const pl = u.api.player();
   // 모으기(0.1~0.6초): 빛 알갱이가 비행기로 빨려 들어온다
+  if (t0 < 0.26 && t >= 0.26) { ring(FW / 2, FH * 0.4 + Math.min(FW * 0.6, FH * 0.32, 240) * 0.74, FW * 0.7, u.U.color, 0.4, 9); shake(0.35); zoom(0.04); }   // 12-09 이름이 쾅 박힐 때
   if (t > 0.1 && t < 0.6) for (let i = 0; i < 2; i++) { const a = rnd(0, TAU), r = rnd(120, 170); part(T_IN, pl.x + Math.cos(a) * r, pl.y + Math.sin(a) * r, -Math.cos(a) * r / 0.42, -Math.sin(a) * r / 0.42, 0.4, rnd(10, 18), i ? u.U.color : "#ffffff"); }
   if (t0 < 0.55 && t >= 0.55) { const g = part(T_GLOW, pl.x, pl.y - 10, 0, 0, 0.3, 40, "#ffffff"); if (g) g.grow = 260; ring(pl.x, pl.y, 90, u.U.color, 0.3, 8); zoom(0.06); }
   if (t0 < A && t >= A) { u.list = u.api.targets(); u.order = u.list.slice().sort((a, b) => a.x - b.x); u.api.clearShots(); shake(0.4); flash("#ffffff", 0.2); }
@@ -787,27 +788,43 @@ export function drawTop() {
   }
   if (flashA > 0.005) { ctx.globalAlpha = flashA; ctx.fillStyle = flashColor; ctx.fillRect(-20, -20, FW + 40, FH + 40); ctx.globalAlpha = 1; }
 }
-// 조종사 띠: 비스듬한 색 띠 + 뒤에서 도는 빛갈래·반짝이 + 조종사 그림 + 필살기 이름. 세로 화면에서는 낮게(60%) HUD 바로 아래.
+// 12-09 대표님 "필살기가 너무 피피티 같아": 옆에서 미끄러져 들어오는 색 띠(슬라이드) 대신 —
+// 조종사가 화면 가운데로 크게 튀어나오고(집중선·도는 빛·흔들림), 이름이 쾅 박히고, 마지막에 비행기 자리로 휙 빨려 들어간다.
 function drawCutIn() {
   const u = ult, t = u.t; if (t > 1.05) return;
-  const tall = FH > FW * 1.45, h = tall ? 72 : 120, y = tall ? hudTop + 74 : FH * 0.42;
-  const inK = easeOut(Math.min(1, t / 0.16)), out = t > 0.85 ? Math.max(0, 1 - (t - 0.85) / 0.2) : 1;
-  ctx.save(); ctx.globalAlpha = out; ctx.translate((1 - inK) * -FW, 0);
-  ctx.fillStyle = u.U.color; ctx.beginPath(); ctx.moveTo(-10, y - h / 2 + 14); ctx.lineTo(FW + 10, y - h / 2 - 10); ctx.lineTo(FW + 10, y + h / 2 - 10); ctx.lineTo(-10, y + h / 2 + 14); ctx.fill();
-  ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillRect(-10, y + h / 2 + 2, FW + 20, 4);
-  ctx.fillStyle = "rgba(255,255,255,.35)";
-  for (let i = 0; i < 7; i++) { const lx = ((t * 900 + i * 70) % (FW + 100)) - 50; ctx.fillRect(FW - lx, y - h * 0.36 + i * h * 0.11, 46, 3); }
-  const ax = tall ? 48 : 70, as = tall ? 62 : 92;
-  if (u.art) {
-    ctx.save(); ctx.translate(ax, y + 2); ctx.save(); ctx.rotate(t * 3); ctx.drawImage(burstTex, -as * 0.95, -as * 0.95, as * 1.9, as * 1.9); ctx.restore();
-    for (let i = 0; i < 5; i++) { const a = t * 4 + i * 1.26, r = as * 0.62; ctx.drawImage(starTex("#fff6a8"), Math.cos(a) * r - 6, Math.sin(a) * r - 6, 12, 12); }
-    ctx.rotate(-0.35); const hh = as * u.art.height / u.art.width; ctx.drawImage(u.art, -as / 2, -hh / 2, as, hh); ctx.restore();
+  const cx = FW / 2, cy = FH * 0.4, S0 = Math.min(FW * 0.6, FH * 0.32, 240);
+  const leave = t > 0.78 ? Math.min(1, (t - 0.78) / 0.24) : 0, lk = leave * leave;
+  const ax = cx + (player.x - cx) * lk, ay = cy + (player.y - cy) * lk;
+  // 집중선: 가장자리에서 가운데로 모이는 가는 삼각형들(돌면서 깜빡)
+  if (!REDUCED && leave < 1) {
+    ctx.save(); ctx.translate(cx, cy); ctx.globalAlpha = (1 - leave) * 0.55;
+    const R = Math.hypot(FW, FH), n = 30;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU + Math.sin(i * 7.3) * 0.08 + t * 0.6, w = 0.012 + ((i * 37) % 5) * 0.004, r0 = S0 * (0.62 + ((i * 13) % 7) * 0.05 + Math.sin(t * 40 + i) * 0.04);
+      ctx.fillStyle = i % 3 ? "#ffffff" : u.U.color; ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a - w) * R, Math.sin(a - w) * R); ctx.lineTo(Math.cos(a + w) * R, Math.sin(a + w) * R); ctx.fill();
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
   }
-  const pop = easeBack(Math.min(1, Math.max(0, (t - 0.1) / 0.25)));
-  ctx.translate(FW * (tall ? 0.6 : 0.62), y); ctx.scale(pop, pop);
-  outlined(L("필살기!"), 0, tall ? -15 : -24, tall ? 13 : 16, "#ffffff", 900);
-  outlined(u.U.name, 0, tall ? 8 : 10, tall ? (u.U.name.length > 6 ? 19 : 22) : (u.U.name.length > 6 ? 24 : 28), "#fff6a8", 900);
+  // 조종사: 작게 → 크게 튀어나옴(되튐), 살짝 떨림, 뒤에 도는 빛 + 색 빛무리, 끝에 비행기 자리로 작아지며 빨려 감
+  const pop = easeBack(Math.min(1, t / 0.24)), sz = S0 * (0.35 + 0.65 * pop) * (1 - lk * 0.8);
+  const jit = t < 0.6 && !REDUCED ? Math.sin(t * 90) * 2.2 : 0;
+  ctx.save(); ctx.translate(ax + jit, ay);
+  ctx.globalAlpha = 1 - lk * 0.3;
+  ctx.drawImage(glow(u.U.color), -sz * 1.15, -sz * 1.15, sz * 2.3, sz * 2.3);
+  ctx.save(); ctx.rotate(t * 2.4); ctx.drawImage(burstTex, -sz * 0.95, -sz * 0.95, sz * 1.9, sz * 1.9); ctx.restore();
+  for (let i = 0; i < 6; i++) { const a = t * 3.2 + i * 1.047, r = sz * 0.6; ctx.drawImage(starTex("#fff6a8"), Math.cos(a) * r - 8, Math.sin(a) * r * 0.8 - 8, 16, 16); }
+  if (u.art) { const w = sz * 0.82, h = w * u.art.height / u.art.width; ctx.rotate(Math.sin(t * 5) * 0.06); ctx.drawImage(u.art, -w / 2, -h / 2, w, h); }
   ctx.restore(); ctx.globalAlpha = 1;
+  // 이름: 0.14초에 크게(2배)에서 쾅 내려앉음, 사라질 땐 위로 흩어지듯
+  if (t > 0.14 && leave < 1) {
+    const k = Math.min(1, (t - 0.14) / 0.12), slam = 1 + (1 - k) * (1 - k) * 0.6, ty = cy + S0 * 0.74;
+    ctx.save(); ctx.globalAlpha = (1 - leave) * Math.min(1, k * 1.5); ctx.translate(cx, ty - leave * 30); ctx.scale(slam, slam);
+    const big = FW < 420 ? (u.U.name.length > 6 ? 26 : 30) : 34;
+    outlined(u.U.name, 0, 0, big, "#fff6a8", 900);
+    outlined(L("필살기!"), 0, -S0 * 1.46 + leave * 30, Math.round(big * 0.7), "#ffffff", 900);   // 머리 위
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
 }
 const countOn = a => { let n = 0; for (let i = 0; i < a.length; i++) if (a[i].on) n++; return n; };
 export const qa = () => ({ particles: pCount, sheets: countOn(SH), rings: countOn(RG), callout: CO.on ? CO.text : null, quality, avgMs: +avgMs.toFixed(2), ult: ult ? { p: ult.p, t: +ult.t.toFixed(2) } : null, mini: !!mini, combo, scale: timeScale(), sheetsReady: sheetsReady(), reduced: REDUCED });

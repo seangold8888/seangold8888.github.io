@@ -305,3 +305,8 @@ body.young #over .orank, body.young #over .ostory, body.young #over .ocol2, body
 #fork { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 #fork .fork-title, #fork .quiz-kicker { text-shadow: 0 2px 0 #0d1440, 0 -2px 0 #0d1440, 2px 0 0 #0d1440, -2px 0 0 #0d1440, 2px 2px 0 #0d1440, -2px 2px 0 #0d1440, 2px -2px 0 #0d1440, -2px -2px 0 #0d1440, 0 4px 8px rgba(0,0,0,.55); }
 #fork .fork { background: rgba(13,20,64,.62); }
+/* 12-09 대표님 "피자 먹으면 뭐가 되는지 모르겠어": 피자가 꽂힐 때 필살기 칸이 통 튄다 */
+.ultbar.bump { animation: ultBump .35s ease-out; transform-origin: left center; }
+.ultbar.full.bump { animation: ultBump .35s ease-out, ultFull .7s ease-in-out .35s infinite alternate; }
+@keyframes ultBump { 0% { transform: scale(1); } 35% { transform: scale(1.22); box-shadow: 0 0 0 4px rgba(255,217,90,.6); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .ultbar.bump { animation: none; } }

@@ -1,8 +1,8 @@
 // 스카이 샷 — 세로로 나는 비행기 슈팅. 별을 먹고 수학 문제를 맞히면 무기가 한 단계씩 세진다.
 // 그림은 art/ 의 그림책풍 그림 파일을 쓴다(못 읽으면 캔버스 도형으로 대신 그린다). shadowBlur 는 쓰지 않는다 — 아이패드에서 가장 느리다.
-import { weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails } from "./logic.js?v=7";
+import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails } from "./logic.js?v=7";
 import * as S from "./sfx.js?v=13";
-import * as FX from "./fx.js?v=16";
+import * as FX from "./fx.js?v=17";
 import { EDITION } from "./edition.js?v=1";
 import { EN, LANG, L, T, nm, setLang, QUIZ_UI } from "./i18n.js?v=4";   // 화면 글자(11-29 영어판)   // 판마다 다른 값(조종사·제목·돌아가기 링크·수학 아이 목록·외침)
 
@@ -230,7 +230,7 @@ function W() { if (level !== wLv || path.main !== wMain || path.side !== wSide) 
 
 function reset() {
   player = { x: FW / 2, y: yr.home, tx: FW / 2, ty: yr.home, inv: 0, tilt: 0 };
-  bullets = []; enemies = []; drops = []; rain = []; sparks = []; pops = []; rings = []; warns = []; smoke = []; zaps = []; bombs = []; booms = []; spill = []; snacks = []; fillT = 0.3; snackT = 2.5; flash = 0;
+  bullets = []; enemies = []; drops = []; rain = []; sparks = []; pops = []; rings = []; warns = []; smoke = []; zaps = []; bombs = []; booms = []; spill = []; snacks = []; flyers = []; pizzaTold = false; fillT = 0.3; snackT = 2.5; flash = 0;
   tune = tuning(tuneOf(pilot)); runStars = 0; starsAtStart = stars;
   { const TF = fightOf(); if (TF) tune = Object.assign({}, tune, { speed: tune.speed * TF.speed, hp: tune.hp * TF.hp, meteorFrom: Math.min(tune.meteorFrom, TF.meteorFrom) }); }   // 12-01 Turbo 전투 배수
   level = 1; hearts = tune.hearts; bumps = 0; dist = 0; wave = (fightOf() && fightOf().wave0) || 0; queue = []; waveGap = 1.2; fireT = 0;
@@ -370,8 +370,8 @@ function startWave() {
   if (isBossWave(wave)) { const bo = bossOf(wave, BOSS_LIST); say2("boss", 9, 0.5); FX.bossIntro(nm(bo), ART[bossArt(bo.id)], EN ? bo.lineEn : bo.line); sfx.boss(); S.play("bossRumble"); setTimeout(() => S.shout("boss"), 1100); addGauge(ULT_RULES.gaugeBossIntro); }
 }
 function spawn(f) {
-  const x = 26 + f.x * (FW - 52), hp = Math.max(1, Math.round(enemyHp(wave) * tune.hp)), speed = enemySpeed(wave) * tune.speed;
-  if (f.kind === "boss") { const bh = Math.round(bossHp(wave) * tune.hp); enemies.push({ kind: "boss", who: f.who || "boss", x: FW / 2, y: spawnY() - 40, r: 54, hp: bh, max: bh, vy: 110, t: 0, shot: 1.5 }); }
+  const x = 26 + f.x * (FW - 52), hp = Math.max(1, Math.round(enemyHp(wave) * tune.hp), powerHp(0.2)), speed = enemySpeed(wave) * tune.speed;
+  if (f.kind === "boss") { const bh = Math.max(Math.round(bossHp(wave) * tune.hp), powerHp(12)); enemies.push({ kind: "boss", who: f.who || "boss", x: FW / 2, y: spawnY() - 40, r: 54, hp: bh, max: bh, vy: 110, t: 0, shot: 1.5 }); }
   else if (f.kind === "tornado") enemies.push({ kind: "tornado", x, y: spawnY(), r: 19, hp, max: hp, vy: speed * 0.85, vx: (Math.random() < 0.5 ? -1 : 1) * 105 * tune.speed, t: 0 });
   else if (f.kind === "hail") { const hh = Math.ceil(hp * 2.5); enemies.push({ kind: "hail", x, y: spawnY() - 4, r: 27, hp: hh, max: hh, vy: speed * 0.6, t: rnd(0, 6) }); }
   else if (f.kind === "gift") enemies.push({ kind: "gift", x, y: spawnY(), r: 20, hp: Math.max(1, Math.ceil(hp * 0.5)), max: Math.max(1, Math.ceil(hp * 0.5)), vy: 62, t: rnd(0, 6) });
@@ -548,7 +548,20 @@ function drawGate() {
   const ph = 30 + n * (fs + 6) + (g.pic ? PIC_H : 0), pw = Math.min(FW - 20, 360);
   /* 12-08 대표님 "문제·대화가 게임 화면을 최소한으로 가리게, 바탕 검은색 없애기": 남색 판 없이 테두리 글자만 */
   if (!g.pic) FX.label(g.title, FW / 2, ty - 6, 13, "#ffd95a");   // 12-06 5th review: 5살(점 그림 문제)은 "Get it right to power up" 글자 없이
-  g.lines.forEach((ln, i) => FX.label(ln, FW / 2, ty + 18 + i * (fs + 6) + (big ? 4 : 0), fs, "#ffffff"));
+  // 12-09 대표님 "문제도 너무 피피티 같아": 한 줄 식은 숫자·기호가 하나씩 통통 떨어져 들어오고 계속 살랑, ? 는 두근두근. 긴 문장은 줄마다 튀어 들어옴
+  g.lines.forEach((ln, i) => {
+    const y = ty + 18 + i * (fs + 6) + (big ? 14 : 0), toks = /^[\d\s+\-−×÷=?.,()]+$/.test(ln) ? ln.split(/\s+/).filter(Boolean) : null;
+    if (!toks) { const k = clamp((g.t - i * 0.12) / 0.3, 0, 1), sc = 0.6 + 0.4 * (1 - Math.pow(1 - k, 3)) + (k < 1 ? Math.sin(k * Math.PI) * 0.12 : 0); if (k <= 0) return; ctx.save(); ctx.globalAlpha = k; ctx.translate(FW / 2, y); ctx.scale(sc, sc); FX.label(ln, 0, 0, fs, "#ffffff"); ctx.restore(); ctx.globalAlpha = 1; return; }
+    const fz = big ? 40 : fs + 6, wOf = t => t.length * fz * 0.6 + 10, tw = toks.reduce((a, t) => a + wOf(t), 0);
+    let x = FW / 2 - tw / 2;
+    toks.forEach((t, j) => {
+      const w = wOf(t), k = clamp((g.t - j * 0.09) / 0.28, 0, 1); x += w; if (k <= 0) return;
+      const drop = (1 - k) * (1 - k) * -46, bounce = k < 1 ? Math.sin(k * Math.PI) * 6 : 0, idle = Math.sin(clock * 3 + j * 1.3) * 2.5;
+      const q = t === "?", op = /^[+\-−×÷=]$/.test(t), sc = q ? 1 + Math.sin(clock * 7) * 0.12 : 1;
+      ctx.save(); ctx.translate(x - w / 2, y + drop - bounce + idle); ctx.rotate(Math.sin(clock * 2 + j) * 0.05); ctx.scale(sc, sc);
+      FX.label(t, 0, 0, op ? Math.round(fz * 0.85) : fz, q ? "#ffd95a" : op ? "#ff9ec4" : "#ffffff"); ctx.restore();
+    });
+  });
   if (g.pic) drawPic(g.pic, FW / 2, ty + 18 + n * (fs + 6) + PIC_H / 2 - 4, pw - 24);
   for (const d of g.row) {
     const near = !d.dead && Math.abs(player.x - d.x) < 90 && Math.abs(player.y - d.y) < 80;   // 12-06 7th review: 답 방울 "2"가 강아지 얼굴을 덮던 것 → 비행기 근처를 지날 땐 흐리게
@@ -557,10 +570,16 @@ function drawGate() {
     ctx.globalAlpha = a;
     const r = 34 * (d.dead ? 1 + d.pop * 1.5 : 1);
     if (glow) ctx.drawImage(FX.glow("#7dffb0"), d.x - r * 2, d.y - r * 2, r * 4, r * 4);
-    ctx.fillStyle = d.dead ? "#c2414b" : "rgba(30,60,150,.9)"; ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, 7); ctx.fill();
-    ctx.lineWidth = 4; ctx.strokeStyle = d.dead ? "#ffb3b3" : glow ? "#7dffb0" : "#ffd95a"; ctx.stroke();
-    ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.beginPath(); ctx.arc(d.x, d.y, r - 7, 0, 7); ctx.stroke();
-    FX.label(String(d.v), d.x, d.y + 1, String(d.v).length > 3 ? 20 : 28, "#ffffff");
+    // 12-09 "피피티 같아": 납작한 원 대신 반짝이는 구슬 방울 — 말랑말랑 흔들리고, 둘레에 작은 별이 돈다, 숫자는 크게
+    const ix = g.row.indexOf(d), wob = d.dead ? 0 : Math.sin(clock * 4 + ix * 2.1), bx = d.x, by = d.y + wob * 3, rx = r * (1 + wob * 0.04), ry = r * (1 - wob * 0.04);
+    const gr = ctx.createRadialGradient(bx - r * 0.35, by - r * 0.4, r * 0.1, bx, by, r);
+    if (d.dead) { gr.addColorStop(0, "#ff9aa2"); gr.addColorStop(1, "#b0303c"); } else { gr.addColorStop(0, "#8fd0ff"); gr.addColorStop(0.55, "#3a6fe0"); gr.addColorStop(1, "#1d2f8c"); }
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(bx, by, rx, ry, 0, 0, 7); ctx.fill();
+    ctx.lineWidth = 3.5; ctx.strokeStyle = d.dead ? "#ffb3b3" : glow ? "#7dffb0" : "#ffd95a"; ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.beginPath(); ctx.ellipse(bx - r * 0.38, by - r * 0.45, r * 0.32, r * 0.16, -0.6, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(bx + r * 0.42, by + r * 0.4, r * 0.09, 0, 7); ctx.fill();
+    if (!d.dead) for (let k = 0; k < 4; k++) { const an = clock * 1.8 + k * 1.571 + ix, sr = r + 9; FX.label("✦", bx + Math.cos(an) * sr, by + Math.sin(an) * sr * 0.9, 11, k % 2 ? "#fff6a8" : "#ffd95a"); }
+    FX.label(String(d.v), bx, by + 1, String(d.v).length > 3 ? 22 : 32, "#ffffff");
     ctx.globalAlpha = 1;
   }
 }
@@ -984,6 +1003,11 @@ function fire() {
 }
 // 11-21 최고 단계(8) 뒤에도 계속 강해진다: 맞힐 때마다 파워 +15%(최대 10번 = 2.5배). 예전엔 보호막만 쌓였다.
 const powerMul = () => 1 + 0.15 * over;
+// 12-09 대표님 "문제를 계속 맞히면 너무 쉬워져 금방 다 죽어 · 대장들이 너무 약해": 적·대장 체력이 지금 내 화력(무기 단계·파워)을 따라 오른다.
+// k = 지금 1초 화력의 몇 배. 루키는 덜, 터보는 더. 미리보기(demo)는 예전 그대로.
+const tierHpK = () => EDITION.tiers ? [0.6, 1, 1.15][tier] || 1 : 1;
+const powerHp = k => demo ? 0 : Math.round(dps(level, path) * powerMul() * k * tierHpK());
+const BOSS_STAY_NOW = BOSS_STAY + 10;   // 대장이 단단해진 만큼 오래 머문다(26 → 36초, 그래도 못 이기면 물러나 판은 안 막힌다)
 function damage(e, amount) {
   amount *= powerMul();
   const before = e.hp;
@@ -1053,18 +1077,18 @@ function update(dt, rdt = dt) {
   for (const e of enemies) {
     e.t += dt; e.age = (e.age || 0) + dt; e.flash = (e.flash || 0) - dt; if (e.cdOrb > 0) e.cdOrb -= dt; if (e.cdBoom > 0) e.cdBoom -= dt;
     if (e.kind === "boss") {
-      if (e.t > BOSS_STAY) { e.y -= 90 * dt; if (e.y < -90) { e.dead = true; rain = []; say(L("대장이 도망갔어요")); } }
+      if (e.t > BOSS_STAY_NOW) { e.y -= 90 * dt; if (e.y < -90) { e.dead = true; rain = []; say(L("대장이 도망갔어요")); } }
       else if (e.y < bossHoverY()) e.y += e.vy * dt; else { const lo = FW > 400 ? Math.min(FW / 2, 170 / scale + 90) : 70, hi = FW - 70; e.x = (lo + hi) / 2 + Math.sin(e.t * (bossAct(e.who) === "typhoon" ? 1.5 : 0.9)) * (hi - lo) / 2; }   // 12-07 10th review: pad boss crown sat on the Super gauge (top-left)
       e.shot -= dt;
       // 비는 두 줄기만, 천천히. 가운데는 늘 비워 둔다.
-      if (e.shot <= 0 && e.y >= bossHoverY() - 1 && e.t <= BOSS_STAY) {
-        e.shot = Math.max(1.1, 1.8 - wave * 0.02) / Math.max(0.75, tune.speed);
+      if (e.shot <= 0 && e.y >= bossHoverY() - 1 && e.t <= BOSS_STAY_NOW) {
+        e.shot = Math.max(1.1, 1.8 - wave * 0.02) / Math.max(0.75, tune.speed) * (e.hp < e.max * 0.5 ? 0.7 : 1);   // 12-09 체력 절반 아래면 화나서 더 자주
         if (bossAct(e.who) === "snowking") { for (const k of [-1, 0, 1]) if (rain.length < 30) rain.push({ x: e.x + k * 44, y: e.y + 44, vx: 0, vy: 92 * tune.speed, art: "flake", sway: rnd(0, 6), bx: e.x + k * 44 }); e.shot *= 1.25; }      // 눈송이는 느리지만 좌우로 흔들린다
         else if (bossAct(e.who) === "squirrel") { e.wind = SQ.wind; e.shot *= SQ.every; }     // 몸을 흔드는 예고 뒤에 던진다(아래)
-        else if (bossAct(e.who) === "typhoon") { if (enemies.filter(m => m.kind === "tornado").length < 3) { const mh = Math.max(1, Math.round(enemyHp(wave) * tune.hp * 0.6)); enemies.push({ kind: "tornado", x: e.x, y: e.y + 40, r: 19, hp: mh, max: mh, vy: 70 * tune.speed, vx: (Math.random() < 0.5 ? -1 : 1) * 105 * tune.speed, t: 0 }); } e.shot *= 1.5; }   // 회오리 부하를 내보낸다
+        else if (bossAct(e.who) === "typhoon") { if (enemies.filter(m => m.kind === "tornado").length < 3) { const mh = Math.max(1, Math.round(enemyHp(wave) * tune.hp * 0.6), powerHp(0.1)); enemies.push({ kind: "tornado", x: e.x, y: e.y + 40, r: 19, hp: mh, max: mh, vy: 70 * tune.speed, vx: (Math.random() < 0.5 ? -1 : 1) * 105 * tune.speed, t: 0 }); } e.shot *= 1.5; }   // 회오리 부하를 내보낸다
         else for (const k of [-1, 1]) if (rain.length < 30) rain.push({ x: e.x + k * 34, y: e.y + 40, vx: k * 22, vy: 118 * tune.speed });
       }
-      if (e.wind > 0 && (e.wind -= dt) <= 0 && e.t <= BOSS_STAY) squirrelThrow(e);
+      if (e.wind > 0 && (e.wind -= dt) <= 0 && e.t <= BOSS_STAY_NOW) squirrelThrow(e);
     } else {
       e.y += e.vy * dt;
       if (e.kind === "zig") e.x = Math.min(FW - 24, Math.max(24, e.bx + Math.sin(e.t * 2.6) * 70));
@@ -1102,11 +1126,12 @@ function update(dt, rdt = dt) {
     if (r.y > FH + 20) r.dead = true; else if ((player.x - r.x) ** 2 + (player.y - r.y) ** 2 < hr * hr) { r.dead = true; hurt(); }
   }
   if (spill.length) updSpill(dt);
+  if (flyers.length) updFlyers(rdt);
   for (const s of snacks) {   // 12-01 둥실 피자 조각: 먹으면 필살기 게이지 조금
     s.t += dt; s.y += s.vy * dt; s.x += Math.sin(s.t * 1.6) * 16 * dt;
     const sd = Math.hypot(player.x - s.x, player.y - s.y);
     if (sd < tune.magnet * 0.8) { s.x += (player.x - s.x) * Math.min(1, dt * 5); s.y += (player.y - s.y) * Math.min(1, dt * 5); }
-    if (sd < 30) { s.dead = true; sfx.star(); if (mode === "play" && !FX.ultActive()) addGauge(6); pops.push({ x: s.x, y: s.y - 16, t: -0.5, w: 40, art: s.art }); burst(s.x, s.y, "#ffd95a", 6); }
+    if (sd < 30) { s.dead = true; sfx.star(); eatPizza(s); burst(s.x, s.y, "#ffd95a", 6); }
     else if (s.y > FH + 30) s.dead = true;
   }
   if (snacks.length) snacks = snacks.filter(s => !s.dead);
@@ -1144,7 +1169,35 @@ function update(dt, rdt = dt) {
    둥실 떠내려오는 피자 조각(먹으면 필살기 게이지 조금)으로 화면을 채운다. 대장전·정답 문 중에는 쉰다. 꼬마는 필살기 게이지를 안 채운다. */
 const SKYFILL = !!EDITION.skyFill, SNACK_ART = (EDITION.skyFill && EDITION.skyFill.snacks) || [];
 const MINI_LOOK = ["baby", "bubble", "dust", "ember", "spark", "baby", "acorn"];   // 구역마다 다른 꼬마: 천둥 꼬마구름·비누 방울·먼지 뭉치·뜨거운 바람·폭죽 불꽃·폭풍 꼬마·도토리
-let fillT = 2, snackT = 4, snacks = [];
+let fillT = 2, snackT = 4, snacks = [], flyers = [], pizzaTold = false;
+// 12-09 대표님 "피자 먹으면 뭐가 되는지 모르겠어": 먹은 피자가 필살기 칸으로 날아가 꽂히고, 칸이 통 튀며 "+12" — 처음 한 번은 말로도
+const PIZZA_GAUGE = 12;
+function gaugeSpot() {
+  const el = $("ultFill"), bar = $("ultBar");
+  if (el && bar && !bar.hidden && !bar.classList.contains("away")) { const r = el.getBoundingClientRect(); if (r.width) return { x: toField(r.left + Math.min(r.width, 60) * 0.5), y: toFieldY(r.top + r.height / 2) }; }
+  return { x: 60, y: hudY() + 14 };
+}
+function eatPizza(s) {
+  const can = mode === "play" && !FX.ultActive() && ultOn() && !ultStar && gauge < ULT_RULES.gaugeMax;
+  flyers.push({ x: s.x, y: s.y, sx: s.x, sy: s.y, t: 0, art: s.art, give: can });
+  if (!pizzaTold && can) { pizzaTold = true; FX.callout(EN ? "Pizza fills your SUPER!" : "피자를 먹으면 필살기가 차요!", 4, "#ffd95a", 2.2); }
+}
+function updFlyers(rdt) {
+  for (const f of flyers) {
+    f.t += rdt; const k = Math.min(1, f.t / 0.5), e = k * k, T = gaugeSpot();
+    f.x = f.sx + (T.x - f.sx) * e; f.y = f.sy + (T.y - f.sy) * e - Math.sin(k * Math.PI) * 60;
+    if (k >= 1 && !f.done) {
+      f.done = true;
+      if (f.give) { addGauge(PIZZA_GAUGE); const b = $("ultBar"); if (b) { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); } S.play("ultStarGet"); }
+      FX.sparkleBurst(T.x, T.y, 8, ["#ffd95a", "#ffb24a", "#ffffff"]);
+      pops.push({ x: T.x + 46, y: T.y + 4, t: -0.5, w: 0, txt: f.give ? "+" + PIZZA_GAUGE : (ultStar || gauge >= ULT_RULES.gaugeMax ? (EN ? "FULL" : "가득") : "") });
+    }
+  }
+  if (flyers.length) flyers = flyers.filter(f => !f.done);
+}
+function drawFlyers() {
+  for (const f of flyers) { const k = Math.min(1, f.t / 0.5), w = 40 * (1 - k * 0.45); ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.t * 9); sprite(f.art, 0, 0, w); ctx.restore(); }
+}
 function skyFill(dt) {
   if (enemies.some(e => e.kind === "boss") || isBossWave(wave)) return;
   if (!demo && wave < 2) return;   // 12-04 "초반에 적이 너무 많이": 꼬마 줄은 2파도부터, 6파도 전엔 뜸하게
@@ -1153,7 +1206,7 @@ function skyFill(dt) {
     fillT = (fightOf() ? rnd(fightOf().fill[0], fightOf().fill[1]) : rnd(1.3, 2.1)) + (wave < 3 ? 1.2 : wave < 4 ? 0.5 : 0.2);   // 12-08 store blind "few enemies, weak shooting": from wave 3 rows come at full pace (waves 1-2 stay calm, 12-04)
     const busy = !demo && wave >= 4, rowN = busy ? 4 : 3;   // 12-08 대표님 "부딪히면 손해 → 조금 어려워": 붐비는 줄은 4파도부터, 한도 13/9 → 11/7
     if (enemies.length < (busy ? 11 : 9) && minis < (busy ? 7 : 6)) {
-      const x0 = rnd(0.15, 0.85), dir = Math.random() < 0.5 ? -1 : 1, look = MINI_LOOK[Math.min(zone, MINI_LOOK.length - 1)], hp = Math.max(1, Math.ceil(enemyHp(wave) * tune.hp * 0.3));
+      const x0 = rnd(0.15, 0.85), dir = Math.random() < 0.5 ? -1 : 1, look = MINI_LOOK[Math.min(zone, MINI_LOOK.length - 1)], hp = Math.max(1, Math.ceil(enemyHp(wave) * tune.hp * 0.3), powerHp(0.035));
       for (let i = 0; i < rowN; i++) { const x = 26 + clamp(x0 + dir * i * 0.09, 0.04, 0.96) * (FW - 52); enemies.push({ kind: "mini", look, x, bx: x, y: spawnY() - i * 34, r: 14, hp, max: hp, vy: 78, t: i * 0.6 }); }
     }
   }
@@ -1350,7 +1403,8 @@ function render() {
     else if (s.shape === "rainbow") { ctx.beginPath(); ctx.arc(s.x, s.y, 4.5, 0, 7); ctx.fill(); }
     else ctx.fillRect(s.x - 2, s.y - 2, 4, 4);
   } ctx.globalAlpha = 1;
-  for (const p of pops) { if (p.art) { const k = (p.t + 0.5) / 0.8; ctx.globalAlpha = Math.min(1, (1 - k) * 2.5); sprite(p.art, p.x, p.y - k * 50, p.w); continue; } const k = p.t / 0.3; ctx.globalAlpha = 1 - k * k; sprite("pop", p.x, p.y, p.w * (0.45 + k * 0.75)); } ctx.globalAlpha = 1;
+  for (const p of pops) { if (p.txt !== undefined) { if (p.txt) { const k = (p.t + 0.5) / 0.8; ctx.globalAlpha = Math.min(1, (1 - k) * 2.5); FX.label(p.txt, p.x, p.y - k * 18, 20, "#ffe45c"); } continue; } if (p.art) { const k = (p.t + 0.5) / 0.8; ctx.globalAlpha = Math.min(1, (1 - k) * 2.5); sprite(p.art, p.x, p.y - k * 50, p.w); continue; } const k = p.t / 0.3; ctx.globalAlpha = 1 - k * k; sprite("pop", p.x, p.y, p.w * (0.45 + k * 0.75)); } ctx.globalAlpha = 1;
+  if (flyers.length) drawFlyers();
   FX.drawWorld();                                       // 폭발·불꽃·고리·필살기(적 탄과 비행기 아래)
   for (const s of spill) { if (s.delay > 0) continue; ctx.globalAlpha = Math.min(1, (s.life - s.t) * 2.5, s.t * 8); ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot); sprite(s.art, 0, 0, s.w); ctx.restore(); } ctx.globalAlpha = 1;   // 쏟아지는 간식(대장 폭발 위)
   for (const w of warns) {
@@ -1755,5 +1809,5 @@ if (parentBtn) { if (EDITION.parentGate) { parentBtn.hidden = false; parentBtn.t
 addEventListener("resize", () => { resize(); if (demo) measureDemo(); });
 resize(); startDemo();
 // 미리보기·테스트가 프레임 없이도 한 걸음씩 돌려 볼 수 있게 내놓는다(주소에 ?qa=1 일 때만).
-if (new URLSearchParams(location.search).get("qa") === "1") window.__plane = { begin, kinds: () => enemies.map(e => e.kind + (e.ph != null ? ":" + e.ph : "")), count: () => ({ n: enemies.filter(e => e.kind !== "boss" && e.kind !== "gift").length, wave, dist: Math.round(dist || 0), mode }), immortal: () => { try { player.inv = 1e9; } catch (_) {} }, step: dt => { advance(dt); render(); }, tick: dt => { advance(dt); }, render, fx: () => Object.assign(FX.qa(), { workMs: +workMs.toFixed(2) }), ult: () => startUlt(false), miniUlt: () => startUlt(true), fxApi: FX, ultRules: ULT_RULES, ultState: () => ({ gauge, star: ultStar ? { x: ultStar.x, y: ultStar.y } : null, queued: ultQueued, at: ultAt, tries: ultTries, earned: ultEarned, on: ultOn() }), fillGauge: v => { gauge = v; }, catchUltStar: () => { if (ultStar) { ultStar.x = player.x; ultStar.y = player.y; ultStar.held = true; } }, kill: e => damage(e, e.hp + 1), power: () => ({ over, mul: powerMul(), shield }), solveAt: (lv, first = true) => { level = lv; quiz = { firstTry: first }; return solve(first, null); }, demo: () => ({ on: demo, y: demoY, top: yr.min, wave, level, path, enemies: enemies.length, hearts }), get s() { return { mode, demo, level, hearts, wave, dist, solved, enemies: enemies.length, bullets: bullets.length, drops: drops.length, shield, pilot, stars, trail }; }, set: o => { if (o.level) level = o.level; if (o.main || o.side) path = Object.assign({}, path, o.main ? { main: o.main } : {}, o.side ? { side: o.side } : {}); if (o.shield != null) shield = o.shield; if (o.wave) wave = o.wave; if (o.dist) dist = o.dist; if (o.stars != null) { stars = o.stars; paintTrails(); } if (o.trail != null) trail = o.trail; hud(); }, spawn, player: () => player, answer: () => { const q = GameQuiz && GameQuiz.peek(); return q && q.kind === "ask" ? q.answer : null; }, quiz: () => (GameQuiz ? GameQuiz.peek() : null), setPilot: i => pickPilot(i), world: () => ({ enemies, drops, rain }), drop: () => drops.push({ x: player.x, y: player.y - 60, vy: 70, t: 0 }), hurt, path: () => path, yr: () => yr, openQuiz, openFork: kind => openFork(kind, () => resume(weaponLabel(level, path) + "!", true)), guard: () => { if (guard) return { panel: guard.panel.id, armIn: Math.round(guard.armAt - performance.now()) }; const q = GameQuiz && GameQuiz.peek(); return q ? { panel: "quiz", armIn: q.armIn } : null; }, extra: () => ({ smoke: smoke.length, zaps: zaps.length, bombs: bombs.length, booms: booms.length }), gate: () => gate && { text: gate.text, row: gate.row.map(d => ({ x: d.x, y: d.y, v: d.v, ok: d.ok, dead: d.dead })) }, sfxLog: () => S.qa.log(), sfx: S.qa, solve: firstTry => { const r = solve(firstTry !== false, null); return r; } };
+if (new URLSearchParams(location.search).get("qa") === "1") window.__plane = { begin, kinds: () => enemies.map(e => e.kind + (e.ph != null ? ":" + e.ph : "")), count: () => ({ n: enemies.filter(e => e.kind !== "boss" && e.kind !== "gift").length, wave, dist: Math.round(dist || 0), mode }), immortal: () => { try { player.inv = 1e9; } catch (_) {} }, step: dt => { advance(dt); render(); }, tick: dt => { advance(dt); }, render, fx: () => Object.assign(FX.qa(), { workMs: +workMs.toFixed(2) }), ult: () => startUlt(false), miniUlt: () => startUlt(true), fxApi: FX, ultRules: ULT_RULES, ultState: () => ({ gauge, star: ultStar ? { x: ultStar.x, y: ultStar.y } : null, queued: ultQueued, at: ultAt, tries: ultTries, earned: ultEarned, on: ultOn() }), fillGauge: v => { gauge = v; }, catchUltStar: () => { if (ultStar) { ultStar.x = player.x; ultStar.y = player.y; ultStar.held = true; } }, kill: e => damage(e, e.hp + 1), power: () => ({ over, mul: powerMul(), shield }), solveAt: (lv, first = true) => { level = lv; quiz = { firstTry: first }; return solve(first, null); }, demo: () => ({ on: demo, y: demoY, top: yr.min, wave, level, path, enemies: enemies.length, hearts }), get s() { return { mode, demo, level, hearts, wave, dist, solved, enemies: enemies.length, bullets: bullets.length, drops: drops.length, shield, pilot, stars, trail }; }, set: o => { if (o.level) level = o.level; if (o.main || o.side) path = Object.assign({}, path, o.main ? { main: o.main } : {}, o.side ? { side: o.side } : {}); if (o.shield != null) shield = o.shield; if (o.wave) wave = o.wave; if (o.dist) dist = o.dist; if (o.stars != null) { stars = o.stars; paintTrails(); } if (o.trail != null) trail = o.trail; hud(); }, spawn, player: () => player, answer: () => { const q = GameQuiz && GameQuiz.peek(); return q && q.kind === "ask" ? q.answer : null; }, quiz: () => (GameQuiz ? GameQuiz.peek() : null), setPilot: i => pickPilot(i), world: () => ({ enemies, drops, rain }), pizza: () => eatPizza({ x: player.x, y: player.y - 40, art: SNACK_ART[0] || "pop" }), drop: () => drops.push({ x: player.x, y: player.y - 60, vy: 70, t: 0 }), hurt, path: () => path, yr: () => yr, openQuiz, openFork: kind => openFork(kind, () => resume(weaponLabel(level, path) + "!", true)), guard: () => { if (guard) return { panel: guard.panel.id, armIn: Math.round(guard.armAt - performance.now()) }; const q = GameQuiz && GameQuiz.peek(); return q ? { panel: "quiz", armIn: q.armIn } : null; }, extra: () => ({ smoke: smoke.length, zaps: zaps.length, bombs: bombs.length, booms: booms.length }), gate: () => gate && { text: gate.text, row: gate.row.map(d => ({ x: d.x, y: d.y, v: d.v, ok: d.ok, dead: d.dead })) }, sfxLog: () => S.qa.log(), sfx: S.qa, solve: firstTry => { const r = solve(firstTry !== false, null); return r; } };
 requestAnimationFrame(frame);
