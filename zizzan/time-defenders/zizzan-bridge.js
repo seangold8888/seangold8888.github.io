@@ -7,6 +7,29 @@
  *   data-pos   "tl" (top-left, default) | "tr" | "bl" | "br"
  * Games may also use window.ZIZZAN: { age, sound, goHome(), hideHome(bool), earn(rightAnswers) }.
  */
+/* 12-10 대표님 "아이패드에서 피자퍼레이드 나이를 눌렀는데 반응이 없어": iPadOS 15 이하 사파리에는 canvas roundRect 가 없다.
+ * 퍼레이드는 시작할 때 roundRect 로 그림을 미리 만들어서, 없으면 거기서 스크립트가 멈추고 나이 버튼에 손이 안 붙었다.
+ * 세 게임 모두 이 파일을 먼저 읽으므로 여기서 한 번 채운다(있는 기기에서는 아무것도 안 함). */
+(function () {
+  if (typeof CanvasRenderingContext2D === "undefined" || CanvasRenderingContext2D.prototype.roundRect) return;
+  function roundRect(x, y, w, h, r) {
+    var rr = Array.isArray(r) ? r : [r === undefined ? 0 : r];
+    var tl = +(rr[0] && rr[0].x !== undefined ? rr[0].x : rr[0]) || 0;
+    var tr = rr.length > 1 ? +rr[1] || 0 : tl, br = rr.length > 2 ? +rr[2] || 0 : tl, bl = rr.length > 3 ? +rr[3] || 0 : tr;
+    if (rr.length === 2) { br = tl; bl = tr; }
+    if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
+    var k = Math.min(1, w / Math.max(1e-6, Math.max(tl + tr, bl + br)), h / Math.max(1e-6, Math.max(tl + bl, tr + br)));
+    tl *= k; tr *= k; br *= k; bl *= k;
+    this.moveTo(x + tl, y);
+    this.lineTo(x + w - tr, y); this.arcTo(x + w, y, x + w, y + tr, tr);
+    this.lineTo(x + w, y + h - br); this.arcTo(x + w, y + h, x + w - br, y + h, br);
+    this.lineTo(x + bl, y + h); this.arcTo(x, y + h, x, y + h - bl, bl);
+    this.lineTo(x, y + tl); this.arcTo(x, y, x + tl, y, tl);
+    this.closePath();
+  }
+  CanvasRenderingContext2D.prototype.roundRect = roundRect;
+  if (typeof Path2D !== "undefined" && !Path2D.prototype.roundRect) Path2D.prototype.roundRect = roundRect;
+})();
 (function () {
   "use strict";
   var me = document.currentScript;
