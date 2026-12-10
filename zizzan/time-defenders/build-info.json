@@ -2,8 +2,8 @@
   "edition": "time-defenders",
   "title": "ZIZZAN: Time Defenders",
   "source": "worktree",
-  "sourceCommit": "ce7b6f48de9c60700d360779c256e1aabeb59fb8",
-  "builtAt": "2026-12-08T12:25:54.381Z",
+  "sourceCommit": "80310129c22a995195e37a16896e2cded5ee674d",
+  "builtAt": "2026-12-10T05:59:15.291Z",
   "files": [
     "art/bat.webp",
     "art/bat_1.webp",

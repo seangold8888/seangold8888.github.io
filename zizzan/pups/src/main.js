@@ -888,7 +888,7 @@ const BOSS_STAY_NOW = BOSS_STAY + 10;
 function damage(e, amount) {
   amount *= powerMul();
   const before = e.hp;
-  e.hp -= amount; if (!(e.flash > -0.14)) { e.flash = 0.06; if (e.hp > 0 && e.kind !== "mini" && e.kind !== "boss") e.y -= 2; }
+  e.hp -= amount; if (!(e.flash > -0.14)) { e.flash = 0.06; if (e.hp > 0 && e.kind !== "mini" && e.kind !== "boss") { e.y -= 2; if (!demo) { FX.ring(e.x, e.y, e.r * 1.5 + 8, "#ffffff", 0.16, 4, e.r * 0.8); FX.sparkleBurst(e.x, e.y - e.r * 0.4, 3, ["#ffffff", "#fff3a0"]); } } }
   if (e.kind === "boss" && e.hp > 0 && !demo && !((e.numT || 0) > clock - 0.12)) { e.numT = clock; pops.push({ x: e.x + rnd(-44, 44), y: e.y - 30 + rnd(-10, 10), t: -0.5, w: 0, txt: String(Math.max(1, Math.round(amount))) }); }
   if (e.kind === "boss" && e.hp > 0) for (const f of [2 / 3, 1 / 3]) if (before > e.max * f && e.hp <= e.max * f) { FX.bossPhase(e.x, e.y, f > 0.5 ? L("좋아요! 조금만 더!") : L("거의 다 왔어요!")); S.play("bossPhase"); }
   if (e.hp > 0) return;
