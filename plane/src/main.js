@@ -485,7 +485,7 @@ function openGate(pace) {
   spawnGateRow();
 }
 function spawnGateRow() {
-  const g = gate, lanes = [0.2, 0.5, 0.8].map(f => f * FW), y0 = hudY() + 132 + g.lines.length * 30 + (g.pic ? PIC_H : 0);   // 문제 칸 아래에서 시작
+  const g = gate, lanes = [0.2, 0.5, 0.8].map(f => f * FW), y0 = hudY() + 152 + g.lines.length * 30 + (g.pic ? PIC_H : 0);   // 문제 칸 아래에서 시작
   g.rows++; if (g.rows > 1) g.speed *= 0.82;
   g.row = g.p.choices.map((v, i) => ({ x: lanes[i], y: y0, v, ok: Number(v) === Number(g.p.answer), dead: false, pop: 0 }));
 }
@@ -552,13 +552,15 @@ function drawGate() {
   g.lines.forEach((ln, i) => {
     const y = ty + 18 + i * (fs + 6) + (big ? 14 : 0), toks = /^[\d\s+\-−×÷=?.,()]+$/.test(ln) ? ln.split(/\s+/).filter(Boolean) : null;
     if (!toks) { const k = clamp((g.t - i * 0.12) / 0.3, 0, 1), sc = 0.6 + 0.4 * (1 - Math.pow(1 - k, 3)) + (k < 1 ? Math.sin(k * Math.PI) * 0.12 : 0); if (k <= 0) return; ctx.save(); ctx.globalAlpha = k; ctx.translate(FW / 2, y); ctx.scale(sc, sc); FX.label(ln, 0, 0, fs, "#ffffff"); ctx.restore(); ctx.globalAlpha = 1; return; }
-    const fz = big ? 40 : fs + 6, wOf = t => t.length * fz * 0.6 + 10, tw = toks.reduce((a, t) => a + wOf(t), 0);
+    const fz = big ? 48 : fs + 8, wOf = t => t.length * fz * 0.6 + 10, tw = toks.reduce((a, t) => a + wOf(t), 0);
     let x = FW / 2 - tw / 2;
     toks.forEach((t, j) => {
-      const w = wOf(t), k = clamp((g.t - j * 0.09) / 0.28, 0, 1); x += w; if (k <= 0) return;
-      const drop = (1 - k) * (1 - k) * -46, bounce = k < 1 ? Math.sin(k * Math.PI) * 6 : 0, idle = Math.sin(clock * 3 + j * 1.3) * 2.5;
-      const q = t === "?", op = /^[+\-−×÷=]$/.test(t), sc = q ? 1 + Math.sin(clock * 7) * 0.12 : 1;
-      ctx.save(); ctx.translate(x - w / 2, y + drop - bounce + idle); ctx.rotate(Math.sin(clock * 2 + j) * 0.05); ctx.scale(sc, sc);
+      // 12-10 대표님 "퍼프에서 문제가 더 잘 보이게"(부모 채점 뮤즈 '배움 3점, 그냥 슈팅으로 보임'): 위에서 떨어지던 숫자가 제목과 겹치고 흩어져 보였다
+      // → 제자리에서 퐁 커지며 0.4초 안에 식 전체가 다 보이게, 글자도 더 크게. 살랑·두근은 그대로
+      const w = wOf(t), k = clamp((g.t - j * 0.04) / 0.2, 0, 1); x += w;   // 첫 장면부터 식 전체가 보임(0.8배에서 퐁)
+      const pop = k < 1 ? 0.8 + 0.2 * k + Math.sin(k * Math.PI) * 0.18 : 1, idle = Math.sin(clock * 3 + j * 1.3) * 2;
+      const q = t === "?", op = /^[+\-−×÷=]$/.test(t), sc = (q ? 1 + Math.sin(clock * 7) * 0.12 : 1) * pop;
+      ctx.save(); ctx.translate(x - w / 2, y + idle); ctx.rotate(Math.sin(clock * 2 + j) * 0.04); ctx.scale(sc, sc);
       FX.label(t, 0, 0, op ? Math.round(fz * 0.85) : fz, q ? "#ffd95a" : op ? "#ff9ec4" : "#ffffff"); ctx.restore();
     });
   });
