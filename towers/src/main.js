@@ -1198,6 +1198,7 @@ function killFx(x, y, kind) {
   confetti(sx, sy, QN(6));
   spinBurst(sx, sy, QN(3), TX.star, 210, 16, 0.6, 300, 60);
   if (!DEMO) gemsToHud(sx, sy, M.gem > 4 ? 3 : M.gem > 2 ? 2 : 1);
+  if (!DEMO && M.gem > 2) { hitStop = Math.max(hitStop, M.gem > 4 ? 0.06 : 0.035); shake(M.gem > 4 ? 0.22 : 0.12); }   // 12-10 "때리는 맛": 큰 몬스터를 보낼 때 찰나 멈칫
   sfx.home(combo);
 }
 let bossFinU = -9;   // 대장 마무리 장면이 끝나는 화면 시각(그동안 안내 글·수정 숫자 숨김)
@@ -1996,7 +1997,7 @@ function drawMonster(e, ex, ey, face) {
   // 맞는 순간 젤리처럼 납작(1.2 × 0.82) → 0.15초에 통 돌아온다 + 흰 덮개
   if (e.fl > 0) { if (!e._flS) { e._flS = true; e._hitT = clock; } } else e._flS = false;
   const hk = e._hitT != null ? (clock - e._hitT) / 0.15 : 9;
-  if (hk < 1 && !hidden && !SKIP.squash) { const c2 = Math.cos(hk * Math.PI * 1.5) * (1 - hk); SQX = 1 + 0.2 * c2; SQY = 1 - 0.18 * c2; }
+  if (hk < 1 && !hidden && !SKIP.squash) { const c2 = Math.cos(hk * Math.PI * 1.5) * (1 - hk); SQX = 1 + 0.2 * c2; SQY = 1 - 0.18 * c2; ex -= face * 7 * VS * Math.sin(Math.min(1, hk * 2.2) * Math.PI) * (1 - hk); }   // 12-10 대표님 "때리는 맛": 맞으면 뒤로 툭 튕겼다 돌아옴(그림만, 길·속도는 그대로)
   const MWd = MW;
   drawMon(e.kind, ex, y, MWd, face > 0, false, alpha, foot);
   if (e.fl > 0 && !hidden) drawMon(e.kind, ex, y, MWd, face > 0, true, 0.65, foot);

@@ -104,6 +104,7 @@ for (const n of new Set([...EXTRA, ...PILOT_ART, "cloud", "zig", "bolt", "gift",
 // 가운데 (x, y), 너비 w 로 그린다. 그림이 아직 없으면 false.
 function sprite(n, x, y, w, hit) {
   const im = ART[n]; if (!im) return false;
+  if (hit) w *= 1.12;   // 12-10 대표님 "때리는 맛을 올리자": 맞는 순간 몸이 퐁 부푼다
   const h = w * im.height / im.width;
   ctx.drawImage(hit && WHITE[n] ? WHITE[n] : im, x - w / 2, y - h / 2, w, h);
   return true;
@@ -1013,11 +1014,14 @@ const BOSS_STAY_NOW = BOSS_STAY + 10;   // 대장이 단단해진 만큼 오래 
 function damage(e, amount) {
   amount *= powerMul();
   const before = e.hp;
-  e.hp -= amount; if (!(e.flash > -0.14)) e.flash = 0.06;      // 연사로 맞아도 계속 하얗게 남지 않도록 번쩍임 사이를 띄운다
+  // 12-10 "때리는 맛": 번쩍일 때마다(0.2초에 한 번) 뒤로 2px 툭 밀린다 — 초당 10px 이하라 판 난이도는 그대로. 대장은 깎인 숫자가 튄다
+  e.hp -= amount; if (!(e.flash > -0.14)) { e.flash = 0.06; if (e.hp > 0 && e.kind !== "mini" && e.kind !== "boss") e.y -= 2; }
+  if (e.kind === "boss" && e.hp > 0 && !demo && !((e.numT || 0) > clock - 0.12)) { e.numT = clock; pops.push({ x: e.x + rnd(-44, 44), y: e.y - 30 + rnd(-10, 10), t: -0.5, w: 0, txt: String(Math.max(1, Math.round(amount))) }); }      // 연사로 맞아도 계속 하얗게 남지 않도록 번쩍임 사이를 띄운다
   // 대장 고비: 체력 2/3·1/3 을 넘을 때 크게 번쩍(효과만)
   if (e.kind === "boss" && e.hp > 0) for (const f of [2 / 3, 1 / 3]) if (before > e.max * f && e.hp <= e.max * f) { FX.bossPhase(e.x, e.y, f > 0.5 ? L("좋아요! 조금만 더!") : L("거의 다 왔어요!")); S.play("bossPhase"); }
   if (e.hp > 0) return;
   e.dead = true;
+  if (!demo) { if (e.kind === "boss") { FX.stop(0.26); FX.flash("#ffffff", 0.36); FX.zoom(0.03); FX.shake(0.6); } else if (e.r >= 26) { FX.stop(0.045); FX.zoom(0.008); } }   // 12-10 "때리는 맛": 큰 적·대장 쓰러질 때 찰나 멈칫
   if (e.kind === "boss") { if (!demo) { bossBeaten(e.who); say2("bossDown", 9, 0.8); } S.play("bossDown"); setTimeout(() => S.shout("bossDown", true), 900); FX.bossDefeat(e.x, e.y, 170); S.play("chainBoom"); }
   else { sfx.kill(e.r >= 26); if (!FX.ultActive() && e.kind !== "mini") addGauge(ULT_RULES.gaugePerKill + (FX.comboNow() >= 10 ? ULT_RULES.gaugeComboBonus : 0)); FX.kill(e.x, e.y, e.r, { silentCombo: demo, color: e.kind === "gift" ? "#ffd95a" : e.kind === "zig" ? "#c3a8ff" : e.kind === "tornado" ? "#9fe8ff" : "#ffb347" }); }
   if (e.kind === "gift") burst(e.x, e.y, "#ffd95a", 8);
