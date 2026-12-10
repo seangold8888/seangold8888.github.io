@@ -35,7 +35,7 @@
     return `<path d="M${x} ${y} q${-6 * u} ${10 * u} 0 ${13 * u} q${6 * u} ${-3 * u} 0 ${-13 * u}Z" fill="#9fdcff" stroke="#3a6f99" stroke-width="${1.3 * u}"/>`;
   }
 
-  // 엄마의 트레이드마크: 소리에 예민해서 늘 끼고 있는 은색 오버이어 헤드폰(노이즈 캔슬링). 얼굴 그림 좌표(px)로 그린다.
+  // 엄마의 트레이드마크: 재택근무 화상회의용으로 늘 끼고 있는 은색 오버이어 헤드폰(노이즈 캔슬링, 소리에 예민한 엄마에게 딱). 얼굴 그림 좌표(px)로 그린다.
   function headphones() {
     const cup = (x, y, rot) => `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="-30" y="-50" width="60" height="100" rx="24" fill="#e4e6ea" stroke="#2b211d" stroke-width="5"/><rect x="-19" y="-38" width="38" height="76" rx="16" fill="#c9ccd2" stroke="#2b211d" stroke-width="3"/><path d="M-12 -46 v-14" stroke="#2b211d" stroke-width="5" stroke-linecap="round"/></g>`;
     return `<g class="headphones"><path d="M30 208 Q22 120 92 70 Q170 18 250 52 Q312 82 300 166" fill="none" stroke="#2b211d" stroke-width="22" stroke-linecap="round"/><path d="M30 208 Q22 120 92 70 Q170 18 250 52 Q312 82 300 166" fill="none" stroke="#d6dae0" stroke-width="13" stroke-linecap="round"/><path d="M44 196 Q40 128 100 86 Q170 42 244 70 Q292 94 286 160" fill="none" stroke="#2b211d" stroke-width="3" stroke-dasharray="7 6" opacity=".55"/>${cup(26, 258, 8)}${cup(300, 214, -12)}</g>`;
