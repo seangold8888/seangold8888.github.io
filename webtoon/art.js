@@ -945,6 +945,55 @@
       if (o.bags) cols.slice(0, 5).forEach((c, i) => { g += `<rect x="${w / 2 - 40 - i * 22}" y="-56" width="18" height="26" rx="3" fill="${c}" stroke="${INK}" stroke-width="1.6" opacity=".95"/><text x="${w / 2 - 31 - i * 22}" y="-38" text-anchor="middle" font-size="9" font-family="Jua, sans-serif" fill="#3a383e">${i + 1}</text>`; });
       return `<g transform="translate(${x} ${y})">${g}</g>`;
     },
+    // 줄넘기. (x, y) = 뛰는 사람 발 가운데. w: 손잡이 사이 폭, h: 사람 키, up: 줄이 머리 위(기본은 발밑), blur: 휙휙 잔상, c: 줄 색
+    jumprope(x, y, o) {
+      const w = o.w || 70, h = o.h || 120, c = o.c || "#e2557f", hy = y - h * 0.45;
+      const arc = (k, op) => o.up
+        ? `<path d="M${x - w / 2} ${hy} Q${x} ${y - h - 50 - k} ${x + w / 2} ${hy}" fill="none" stroke="${c}" stroke-width="${3.2 - k / 12}" opacity="${op}"/>`
+        : `<path d="M${x - w / 2} ${hy} Q${x} ${y + 30 + k} ${x + w / 2} ${hy}" fill="none" stroke="${c}" stroke-width="${3.2 - k / 12}" opacity="${op}"/>`;
+      let g = arc(0, 1);
+      if (o.blur) g += arc(14, 0.45) + arc(26, 0.25) + (o.up ? "" : `<path d="M${x - w / 2} ${hy} Q${x} ${y - h - 50} ${x + w / 2} ${hy}" fill="none" stroke="${c}" stroke-width="2" opacity=".35"/>`);
+      const hd = (hx) => `<rect x="${hx - 4}" y="${hy - 13}" width="8" height="20" rx="4" fill="#ffd34d" stroke="${INK}" stroke-width="1.8"/>`;
+      return `<g>${g}${hd(x - w / 2)}${hd(x + w / 2)}</g>`;
+    },
+    // 몸에 칭칭 감긴 줄넘기 줄(번데기). (x, y) = 감긴 몸 가운데
+    ropewrap(x, y, o) {
+      const c = o.c || "#4c9fe0", w = o.w || 50;
+      let g = "";
+      for (let i = 0; i < 5; i++) g += `<ellipse cx="${x}" cy="${y - 30 + i * 13}" rx="${w / 2}" ry="7" fill="none" stroke="${c}" stroke-width="4" transform="rotate(${i % 2 ? 8 : -8} ${x} ${y - 30 + i * 13})"/>`;
+      g += `<path d="M${x + w / 2} ${y + 20} q20 10 34 0" fill="none" stroke="${c}" stroke-width="4"/><rect x="${x + w / 2 + 30}" y="${y + 10}" width="8" height="18" rx="4" fill="#ffd34d" stroke="${INK}" stroke-width="1.6"/>`;
+      return `<g>${g}</g>`;
+    },
+    // 체크 목록 판(하교 루틴 등). t: 제목, items: [["알림장 확인", true], ...], w: 폭
+    checklist(x, y, o) {
+      const items = o.items || [], w = o.w || 170, lh = 22, h = 34 + items.length * lh;
+      let g = `<rect x="${x - w / 2}" y="${y}" width="${w}" height="${h}" rx="10" fill="#fffdf5" stroke="${INK}" stroke-width="2.4"/><text x="${x}" y="${y + 22}" text-anchor="middle" font-size="14" font-family="Jua, sans-serif" fill="#d2462f">${o.t || ""}</text>`;
+      items.forEach(([t, ok], i) => {
+        const yy = y + 34 + i * lh;
+        g += `<rect x="${x - w / 2 + 12}" y="${yy}" width="14" height="14" rx="3" fill="#fff" stroke="${INK}" stroke-width="1.6"/>${ok ? `<path d="M${x - w / 2 + 14} ${yy + 7} l4 4 l9 -10" stroke="#2f8f5b" stroke-width="2.6" fill="none" stroke-linecap="round"/>` : ""}<text x="${x - w / 2 + 34}" y="${yy + 12}" font-size="13" font-family="Jua, sans-serif" fill="#3a383e">${t}</text>`;
+      });
+      return `<g transform="rotate(${o.rot || 0} ${x} ${y})">${g}</g>`;
+    },
+    // 벽 달력. t: 달 이름, mark: 동그라미 칠 칸 번호(1~35), note: 칸 위 작은 글씨
+    calendar(x, y, o) {
+      const s = o.s || 1;
+      let g = `<rect x="-46" y="-56" width="92" height="96" rx="5" fill="#fff" stroke="${INK}" stroke-width="2.4"/><rect x="-46" y="-56" width="92" height="20" rx="5" fill="#e8564f" stroke="${INK}" stroke-width="2.4"/><text x="0" y="-41" text-anchor="middle" font-size="12" font-family="Jua, sans-serif" fill="#fff">${o.t || "12월"}</text>`;
+      for (let i = 0; i < 35; i++) { const cx = -38 + (i % 7) * 12.6, cy = -26 + Math.floor(i / 7) * 13; g += `<rect x="${cx - 4}" y="${cy - 4}" width="8" height="8" fill="${i % 7 === 0 ? "#ffe0e0" : "#f2f4f7"}"/>`; if (o.mark === i + 1) g += `<circle cx="${cx}" cy="${cy}" r="7" fill="none" stroke="#e0443e" stroke-width="2"/>`; }
+      if (o.note) g += `<text x="0" y="52" text-anchor="middle" font-size="11" font-family="Jua, sans-serif" fill="#d2462f">${o.note}</text>`;
+      return `<g transform="translate(${x} ${y}) scale(${s})">${g}</g>`;
+    },
+    // 노트북(화상회의 화면). on: 화면에 작은 얼굴 칸들
+    laptop(x, y, o) {
+      const s = o.s || 1;
+      let scr = `<rect x="-46" y="-64" width="92" height="58" rx="4" fill="#2f3440" stroke="${INK}" stroke-width="2.4"/><rect x="-41" y="-59" width="82" height="48" fill="#cfe6ff"/>`;
+      if (o.on) [[-30, -48], [-2, -48], [26, -48], [-16, -26], [12, -26]].forEach(([fx, fy], i) => { scr += `<rect x="${fx - 11}" y="${fy - 9}" width="22" height="18" fill="${["#ffe0b8", "#d8f0d8", "#e8dcff", "#fff1a8", "#ffd6e0"][i]}" stroke="#7a8796" stroke-width="1"/><circle cx="${fx}" cy="${fy - 1}" r="4" fill="#fff" stroke="#7a8796" stroke-width="1"/>`; });
+      return `<g transform="translate(${x} ${y}) scale(${s})">${scr}<path d="M-56 -6 H56 L48 4 H-48Z" fill="#c9ced6" stroke="${INK}" stroke-width="2.2"/></g>`;
+    },
+    // 놀이터 미끄럼틀
+    slide(x, y, o) {
+      const s = o.s || 1;
+      return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-40 0 V-110 M-10 0 V-110" stroke="#4c9fe0" stroke-width="7"/><path d="M-44 -110 H-6" stroke="#4c9fe0" stroke-width="7"/>${[0, 1, 2, 3].map((i) => `<path d="M-40 ${-22 - i * 24} H-10" stroke="#4c9fe0" stroke-width="4"/>`).join("")}<path d="M-10 -110 Q30 -100 50 -30 Q60 0 90 0" fill="none" stroke="#ffd34d" stroke-width="16" stroke-linecap="round"/><path d="M-10 -110 Q30 -100 50 -30 Q60 0 90 0" fill="none" stroke="${INK}" stroke-width="2" opacity=".3"/><path d="M-50 -110 L-25 -140 L0 -110Z" fill="#e8564f" stroke="${INK}" stroke-width="2"/></g>`;
+    },
     // 주방 타이머 (숫자 창). t: 표시 글자
     timer(x, y, o) {
       return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${o.s || 1})"><rect x="-38" y="-62" width="76" height="62" rx="14" fill="${o.c || "#ffcf5c"}" stroke="${INK}" stroke-width="2.6"/><rect x="-28" y="-52" width="56" height="24" rx="5" fill="#24323a" stroke="${INK}" stroke-width="1.6"/><text x="0" y="-34" text-anchor="middle" font-size="17" font-family="monospace" font-weight="700" fill="#7dff9a">${o.t || "03:00"}</text><circle cx="-14" cy="-14" r="6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="0" cy="-14" r="6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="14" cy="-14" r="6" fill="#ff6b6b" stroke="${INK}" stroke-width="1.6"/></g>`;
