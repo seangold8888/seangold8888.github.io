@@ -82,7 +82,7 @@ addEventListener("resize", resize); resize();
 const IMG = {};
 function img(n) { if (!IMG[n]) { IMG[n] = new Image(); IMG[n].src = "art/" + n + ".webp?v=8"; } return IMG[n]; }
 const ok = im => im && im.complete && im.naturalWidth > 0;
-["bg_sky", "bg_city", "bg_forest", "bg_santa", "bg_plaza", "boss", "sleigh", "kid0", "kid1", "kid2", "kid3"].concat(Object.keys(SPR)).forEach(img);
+["bg_sky", "bg_city", "bg_forest", "bg_santa", "bg_plaza", "boss", "sleigh", "kid0", "kid1", "kid2", "kid3", "gift_red", "gift_blue", "gift_green", "gift_purple", "gift_gold"].concat(Object.keys(SPR)).forEach(img);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -649,9 +649,13 @@ function drawStar(x, y, r, c, t) {
   if (r > 10) { ctx.strokeStyle = "#b8860b"; ctx.lineWidth = 2; ctx.stroke(); }
   ctx.restore();
 }
+// 12-10 대표님 "선물도 플로우로 그리자": 선물 = Flow Nano Banana 3 그림(색 5가지), 못 불러오면 예전 벡터 그림
+const GIFT_ART = { "#ff4d6d": "gift_red", "#3ec1ff": "gift_blue", "#7ee36a": "gift_green", "#c47dff": "gift_purple", "#ffb13b": "gift_red", "#ffd84a": "gift_gold" };
 function drawGift(x, y, rot, col, s) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
   if (col === "#ffd84a") { ctx.fillStyle = "rgba(255,220,90,.35)"; ctx.beginPath(); ctx.arc(0, 0, 26, 0, 7); ctx.fill(); }
+  const gi = IMG[GIFT_ART[col]];
+  if (ok(gi)) { ctx.drawImage(gi, -19, -21, 38, 38); ctx.restore(); return; }
   ctx.fillStyle = col; rr(-14, -12, 28, 24, 4); ctx.fill(); ctx.strokeStyle = "rgba(40,20,40,.55)"; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = "rgba(0,0,0,.15)"; ctx.fillRect(-14, 6, 28, 6);
   ctx.fillStyle = "#fff"; ctx.fillRect(-3, -12, 6, 24); ctx.fillRect(-14, -3, 28, 6);
