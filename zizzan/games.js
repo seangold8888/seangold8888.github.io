@@ -80,4 +80,4 @@ window.ZZ_GAMES = [
   }
  }
 ];
-window.ZZ_BUILD = {"version":"0.1.0","builtAt":"2026-12-09T23:52:07.113Z"};
+window.ZZ_BUILD = {"version":"0.1.0","builtAt":"2026-12-10T02:20:36.476Z"};

@@ -1,8 +1,8 @@
 {
   "app": "ZIZZAN",
   "version": "0.1.0",
-  "builtAt": "2026-12-09T23:52:07.113Z",
-  "zizzanCommit": "6ed828a",
+  "builtAt": "2026-12-10T02:20:36.476Z",
+  "zizzanCommit": "c179fae",
   "games": [
     {
       "id": "parade",
@@ -19,7 +19,7 @@
   ],
   "pupsSource": {
     "sourceCommit": "e8418801b4fbcc175813853cbb5b3bbd674ef274",
-    "builtAt": "2026-12-09T00:48:35.052Z"
+    "builtAt": "2026-12-10T02:20:35.226Z"
   },
   "files": 503
 }
