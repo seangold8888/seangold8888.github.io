@@ -885,6 +885,66 @@
       if (!H) return `<text x="${x}" y="${y + (o.size || 30) * 0.8}" font-size="${(o.size || 30) * 0.8}" font-family="Jua, sans-serif" fill="#3a383e">${o.t || ""}</text>`;
       return `<g transform="rotate(${o.rot || 0} ${x} ${y})">${H.svg(o.t || "", x, y, o)}</g>`;
     },
+    // 벽시계 + 경과 시간 띠. h: 시침 위치(시), t: 띠 글자("1시간 경과")
+    wallclock(x, y, o) {
+      const h = o.h == null ? 3 : o.h, m = o.m || 0, s = o.s || 1;
+      const ha = ((h % 12) + m / 60) * 30 - 90, ma = m * 6 - 90, rad = (d) => (d * Math.PI) / 180;
+      let ticks = "";
+      for (let i = 0; i < 12; i++) { const a = rad(i * 30); ticks += `<path d="M${Math.cos(a) * 22} ${Math.sin(a) * 22} L${Math.cos(a) * 26} ${Math.sin(a) * 26}" stroke="${INK}" stroke-width="2"/>`; }
+      const tag = o.t ? `<rect x="-40" y="36" width="80" height="22" rx="11" fill="${o.c || "#ff8fa3"}" stroke="${INK}" stroke-width="2"/><text x="0" y="52" text-anchor="middle" font-size="13" font-family="Jua, sans-serif" fill="#fff">${o.t}</text>` : "";
+      return `<g transform="translate(${x} ${y}) scale(${s})"><circle r="31" fill="#fffdf5" stroke="${INK}" stroke-width="3"/>${ticks}<path d="M0 0 L${Math.cos(rad(ha)) * 14} ${Math.sin(rad(ha)) * 14}" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/><path d="M0 0 L${Math.cos(rad(ma)) * 21} ${Math.sin(rad(ma)) * 21}" stroke="#e0443e" stroke-width="2.2" stroke-linecap="round"/><circle r="2.6" fill="${INK}"/>${tag}</g>`;
+    },
+    // 블록 오르골 (생일 선물). lights: 불빛, done: false 면 반쯤 조립(받침과 꽃밭만), cats: 작은 흰 고양이 인형 두 개
+    orgel(x, y, o) {
+      const s = o.s || 1, done = o.done !== false;
+      const fl = (fx, fy, c, r = 6) => `<g transform="translate(${fx} ${fy})">${[0, 72, 144, 216, 288].map((d) => `<circle cx="${(Math.cos((d * Math.PI) / 180) * r * 0.7).toFixed(1)}" cy="${(Math.sin((d * Math.PI) / 180) * r * 0.7).toFixed(1)}" r="${r * 0.55}" fill="${c}" stroke="${INK}" stroke-width="1"/>`).join("")}<circle r="${r * 0.35}" fill="#fff3a8"/></g>`;
+      const cols = ["#ffb3c7", "#ffd6e0", "#bfeee0", "#fff1a8", "#f7a1c4", "#cfe9ff"];
+      let g = `<path d="M-62 0 L-70 -30 L70 -30 L62 0Z" fill="#bfeee0" stroke="${INK}" stroke-width="2.6"/><path d="M-70 -30 L-64 -42 L64 -42 L70 -30Z" fill="#f7c6d4" stroke="${INK}" stroke-width="2.2"/>`;
+      [-40, 0, 40].forEach((hx) => { g += `<path d="M${hx - 6} -16 q6 -6 12 0 q-6 6 -12 0Z" fill="#f78fb3"/>`; });
+      // 꽃밭
+      for (let i = 0; i < 14; i++) g += fl(-56 + i * 8.6, -48 - ((i * 37) % 3) * 6, cols[i % 6], 6);
+      if (done) {
+        g += `<rect x="-14" y="-118" width="34" height="66" fill="#ffd1df" stroke="${INK}" stroke-width="2.2"/><path d="M-14 -118 h34 M-14 -100 h34 M-14 -82 h34" stroke="${INK}" stroke-width="1" opacity=".4"/>`;
+        g += `<rect x="-6" y="-158" width="18" height="44" fill="#ff8fb3" stroke="${INK}" stroke-width="2.2"/><path d="M-10 -158 L3 -186 L16 -158Z" fill="#ffe3ee" stroke="${INK}" stroke-width="2"/><path d="M3 -186 V-204" stroke="#d4a017" stroke-width="2.6"/><path d="M3 -204 l14 4 l-14 4Z" fill="#ffd34d" stroke="${INK}" stroke-width="1.2"/>`;
+        g += `<path d="M24 -110 L32 -150 L40 -110Z" fill="#ffe3ee" stroke="${INK}" stroke-width="2"/><path d="M32 -150 V-162" stroke="#d4a017" stroke-width="2.2"/>`;
+        g += `<path d="M-40 -150 A32 32 0 1 0 -40 -86 A44 44 0 0 1 -40 -150Z" fill="#fff3a0" stroke="${INK}" stroke-width="2.4"/>`;
+        for (let i = 0; i < 12; i++) g += fl(-30 + ((i * 23) % 70), -60 - ((i * 31) % 70), cols[(i + 2) % 6], 5.5);
+        if (o.cats !== false) {
+          const cat = (cx, cy, c) => `<g transform="translate(${cx} ${cy})"><rect x="-8" y="-6" width="16" height="16" rx="4" fill="${c}" stroke="${INK}" stroke-width="1.6"/><ellipse cx="0" cy="-14" rx="12" ry="10" fill="#fff" stroke="${INK}" stroke-width="1.8"/><path d="M-10 -20 l2 -9 l6 6Z M10 -20 l-2 -9 l-6 6Z" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="-4" cy="-14" r="1.4" fill="${INK}"/><circle cx="4" cy="-14" r="1.4" fill="${INK}"/><ellipse cx="0" cy="-11" rx="1.6" ry="1.1" fill="#ffd34d"/></g>`;
+          g += cat(44, -96, "#ff9fc0") + cat(-26, -58, "#9fd8e8");
+        }
+      }
+      if (o.lights) {
+        let glow = `<ellipse cx="0" cy="-90" rx="${done ? 110 : 80}" ry="${done ? 120 : 50}" fill="#fff3b0" opacity=".35"/>`;
+        let bulbs = "";
+        for (let i = 0; i < 16; i++) { const bx = -60 + ((i * 41) % 120), by = -30 - ((i * 53) % (done ? 170 : 40)); bulbs += `<circle cx="${bx}" cy="${by}" r="3" fill="${i % 3 ? "#ffd34d" : "#ff9fc0"}"/><circle cx="${bx}" cy="${by}" r="7" fill="#fff6a8" opacity=".45"/>`; }
+        g = glow + g + bulbs;
+      }
+      return `<g transform="translate(${x} ${y}) scale(${s})">${g}</g>`;
+    },
+    // 오르골 블록 상자. side: true 면 옆면 문구(두뇌 발달·집중력 향상)를 크게
+    orgelbox(x, y, o) {
+      const s = o.s || 1;
+      let g = `<rect x="-62" y="-80" width="124" height="80" rx="4" fill="#ffd6e4" stroke="${INK}" stroke-width="2.6"/><rect x="-54" y="-72" width="74" height="64" rx="3" fill="#eef7ff" stroke="${INK}" stroke-width="1.6"/>`;
+      g += `<g transform="translate(-17 -8) scale(0.32)">${PROPS.orgel(0, 0, { done: true })}</g>`;
+      g += `<text x="42" y="-50" text-anchor="middle" font-size="11" font-family="Jua, sans-serif" fill="#d2462f">블록</text><text x="42" y="-36" text-anchor="middle" font-size="11" font-family="Jua, sans-serif" fill="#d2462f">오르골</text><text x="42" y="-18" text-anchor="middle" font-size="9" font-family="Jua, sans-serif" fill="#7a5c3b">1,288pcs</text>`;
+      if (o.side) g += `<rect x="-60" y="4" width="120" height="22" rx="5" fill="#fff4c2" stroke="${INK}" stroke-width="2"/><text x="0" y="20" text-anchor="middle" font-size="12" font-family="Jua, sans-serif" fill="#3a383e">두뇌 발달·집중력 향상</text>`;
+      return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${s})">${g}</g>`;
+    },
+    // 바닥에 쏟아진 초소형 파스텔 블록 더미. w: 퍼지는 폭, n: 개수, bags: 색깔별 봉지 줄 세우기
+    tinybricks(x, y, o) {
+      const w = o.w || 300, n = o.n || 60;
+      const cols = ["#ffb3c7", "#ffd6e0", "#bfeee0", "#fff1a8", "#f7a1c4", "#cfe9ff", "#e6d4ff"];
+      let g = "";
+      for (let i = 0; i < n; i++) {
+        const bx = -w / 2 + ((i * 61) % 100) / 100 * w, by = -((i * 37) % 23) - (Math.abs((i * 61) % 100 - 50) < 20 ? ((i * 13) % 14) : 0), c = cols[i % 7];
+        g += i % 3 === 0
+          ? `<g transform="translate(${bx.toFixed(1)} ${by})">${[0, 72, 144, 216, 288].map((d) => `<circle cx="${(Math.cos((d * Math.PI) / 180) * 3).toFixed(1)}" cy="${(Math.sin((d * Math.PI) / 180) * 3).toFixed(1)}" r="2.6" fill="${c}" stroke="${INK}" stroke-width=".8"/>`).join("")}</g>`
+          : `<rect x="${(bx - 4).toFixed(1)}" y="${by - 4}" width="8" height="6" rx="1" fill="${c}" stroke="${INK}" stroke-width=".9" transform="rotate(${((i * 29) % 60) - 30} ${bx.toFixed(1)} ${by})"/>`;
+      }
+      if (o.bags) cols.slice(0, 5).forEach((c, i) => { g += `<rect x="${w / 2 - 40 - i * 22}" y="-56" width="18" height="26" rx="3" fill="${c}" stroke="${INK}" stroke-width="1.6" opacity=".95"/><text x="${w / 2 - 31 - i * 22}" y="-38" text-anchor="middle" font-size="9" font-family="Jua, sans-serif" fill="#3a383e">${i + 1}</text>`; });
+      return `<g transform="translate(${x} ${y})">${g}</g>`;
+    },
     // 주방 타이머 (숫자 창). t: 표시 글자
     timer(x, y, o) {
       return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${o.s || 1})"><rect x="-38" y="-62" width="76" height="62" rx="14" fill="${o.c || "#ffcf5c"}" stroke="${INK}" stroke-width="2.6"/><rect x="-28" y="-52" width="56" height="24" rx="5" fill="#24323a" stroke="${INK}" stroke-width="1.6"/><text x="0" y="-34" text-anchor="middle" font-size="17" font-family="monospace" font-weight="700" fill="#7dff9a">${o.t || "03:00"}</text><circle cx="-14" cy="-14" r="6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="0" cy="-14" r="6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="14" cy="-14" r="6" fill="#ff6b6b" stroke="${INK}" stroke-width="1.6"/></g>`;
