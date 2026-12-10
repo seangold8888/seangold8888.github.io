@@ -236,6 +236,9 @@ function flashFx(a, col) {
 }
 // 떠오르는 큰 글자(콤보·한꺼번에·변신·대왕). 화면 CSS px. world 가 있으면 그 자리 위에
 const callouts = [];
+// 12-10 7th blind "no reaction on the enemy body": a comic word pops over the monster that got hit (separate from combo/hint text, max 8)
+const hitWords = [], HIT_WORDS = ["POP!", "BOP!", "PING!"];
+function hitWord(wx, wy, h, big) { if (hitWords.length >= 8) hitWords.shift(); hitWords.push({ text: big ? "POP!" : HIT_WORDS[(Math.random() * 3) | 0], wx, wy, h, big, dx: (Math.random() - 0.5) * 24, t: 0, T: big ? 0.6 : 0.45 }); }
 function callout(text, { size = 34, col = "#ffe27a", x = null, y = null, wx = null, wy = null, T = 1.3, rise = 30, top = false } = {}) {
   if (callouts.length >= 6) callouts.shift();
   for (const c of callouts) if (c.t > 0.15) c.t = Math.max(c.t, c.T * 0.78);   // 앞 글자는 얼른 비켜 준다(겹쳐 읽기 어렵지 않게)
@@ -1340,7 +1343,9 @@ function killFx(x, y, kind) {
   ringAt(sx, sy, TX.cWhite, 8, 48 * VS, 0.35, 5);
   confetti(sx, sy, QN(6));
   spinBurst(sx, sy, QN(3), TX.star, 210, 16, 0.6, 300, 60);
+  if (!DEMO) { hitWord(x, y, M.r * 1.4 + 30, true); ringAt(sx, sy, TX.cPink, 14, 92 * VS, 0.32, 4); }   // bubble pops: big ring + POP!
   if (!DEMO) gemsToHud(sx, sy, M.gem > 4 ? 3 : M.gem > 2 ? 2 : 1);
+  if (!DEMO && M.gem > 2) { hitStop = Math.max(hitStop, M.gem > 4 ? 0.06 : 0.035); shake(M.gem > 4 ? 0.22 : 0.12); }   // 12-10 hit feel: tiny freeze when a big monster is sent home
   sfx.home(combo);
 }
 let bossFinU = -9;   // 대장 마무리 장면이 끝나는 화면 시각(그동안 안내 글·수정 숫자 숨김)
@@ -2135,6 +2140,12 @@ function drawCallouts() {
   bannerShown = bannerT > 0 && mode !== "over" && mode !== "cards" && mode !== "quiz" && !textQuiet();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cut = textQuiet();
+  if (!cut) for (const w of hitWords) {
+    const q = w.t / w.T, sc = q < 0.18 ? 0.5 + 0.7 * easeOutBack(q / 0.18) : 1.2 - 0.2 * Math.min(1, (q - 0.18) / 0.3), a = q > 0.6 ? (1 - q) / 0.4 : 1;
+    const p = toScreen(w.wx, w.wy), base = Math.round((w.big ? 30 : 21) * (PHONE ? 0.85 : 1));
+    ctx.globalAlpha = Math.max(0, a); outlined(w.text, p.x + w.dx, p.y - w.h * VS * mapS - 26 * q, base, w.big ? "#ff9ee0" : "#ffffff", "center", sc);
+  }
+  ctx.globalAlpha = 1;
   for (const c of callouts) {
     if (cut && !c.top) continue;
     const q = c.t / c.T, sc = q < 0.12 ? 0.4 + 0.6 * easeOutBack(q / 0.12) : 1, a = q > 0.75 ? (1 - q) / 0.25 : 1;
@@ -2374,9 +2385,9 @@ function drawMonster(e, ex, ey, face) {
   const alpha = hidden ? 0.16 : e.kind === "ghost" ? 0.85 : 1;
   const MW = M.w * VS * (e.kind === "boss" ? 1 : 1.18);   // 12-07: goblins a bit bigger so a kid can follow them along the road
   // 맞는 순간 젤리처럼 납작(1.2 × 0.82) → 0.15초에 통 돌아온다 + 흰 덮개
-  if (e.fl > 0) { if (!e._flS) { e._flS = true; e._hitT = clock; } } else e._flS = false;
+  if (e.fl > 0) { if (!e._flS) { e._flS = true; e._hitT = clock; if (!DEMO && !hidden && !(e._wT > clock - 0.35)) { e._wT = clock; hitWord(e.x, e.y, M.r * 1.4 + 22, false); ringAt(ex, y - M.r * 0.5 * VS, TX.cWhite, 6, (M.r + 18) * VS, 0.2, 3); } } } else e._flS = false;
   const hk = e._hitT != null ? (clock - e._hitT) / 0.15 : 9;
-  if (hk < 1 && !hidden && !SKIP.squash) { const c2 = Math.cos(hk * Math.PI * 1.5) * (1 - hk); SQX = 1 + 0.2 * c2; SQY = 1 - 0.18 * c2; }
+  if (hk < 1 && !hidden && !SKIP.squash) { const c2 = Math.cos(hk * Math.PI * 1.5) * (1 - hk); SQX = 1 + 0.2 * c2; SQY = 1 - 0.18 * c2; ex -= face * 7 * VS * Math.sin(Math.min(1, hk * 2.2) * Math.PI) * (1 - hk); }   // 12-10 hit feel: knocked back a touch and springs back (drawing only)
   const MWd = MW;
   // 걷기 장면: 빠를수록 빨리 넘김(얼면 멈춤)
   MONFRAME = e.freezeT > 0 ? 0 : Math.floor(e.t * (M.fly ? 10 : 5 + (e.sp || M.speed) / 12)) % 4;
@@ -2506,6 +2517,7 @@ function ui(dt) {
     for (const z of echoes) z.t += dt; while (echoes.length && echoes[0].t >= echoes[0].T) echoes.shift();
     syncRibbons(dt);
     for (const c of callouts) c.t += dt; while (callouts.length && callouts[0].t >= callouts[0].T) callouts.shift();
+    for (const w of hitWords) w.t += dt; while (hitWords.length && hitWords[0].t >= hitWords[0].T) hitWords.shift();
     for (let i = sched.length - 1; i >= 0; i--) if (clock >= sched[i].at) { const f = sched[i].fn; sched.splice(i, 1); if (world) f(); }
     updateSpell(dt);
     if (cardTrail) { const r = cardTrail.getBoundingClientRect(); if (r.width) { const sx = (r.left + r.width / 2 - mapX) / mapS, sy = (r.top + r.height / 2 - mapY) / mapS; glowAt(sx, sy, TX.gGold, 30, 90, 0.3, 1, 0.8); pa(P_SPIN, TX.star[(clock * 30 | 0) % 4], sx, sy, (rr() - 0.5) * 80, (rr() - 0.5) * 80, 0.5, 22, 6, 0, 1, 0, rr() * TAU, 6); } }

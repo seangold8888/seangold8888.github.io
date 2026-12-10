@@ -1015,7 +1015,7 @@ function damage(e, amount) {
   amount *= powerMul();
   const before = e.hp;
   // 12-10 "때리는 맛": 번쩍일 때마다(0.2초에 한 번) 뒤로 2px 툭 밀린다 — 초당 10px 이하라 판 난이도는 그대로. 대장은 깎인 숫자가 튄다
-  e.hp -= amount; if (!(e.flash > -0.14)) { e.flash = 0.06; if (e.hp > 0 && e.kind !== "mini" && e.kind !== "boss") e.y -= 2; }
+  e.hp -= amount; if (!(e.flash > -0.14)) { e.flash = 0.06; if (e.hp > 0 && e.kind !== "mini" && e.kind !== "boss") { e.y -= 2; if (!demo) { FX.ring(e.x, e.y, e.r * 1.5 + 8, "#ffffff", 0.16, 4, e.r * 0.8); FX.sparkleBurst(e.x, e.y - e.r * 0.4, 3, ["#ffffff", "#fff3a0"]); } } }   // 12-10 7차 채점 "졸개는 작은 점뿐": 졸개도 맞을 때마다 몸 둘레로 하얀 고리가 퐁 퍼진다
   if (e.kind === "boss" && e.hp > 0 && !demo && !((e.numT || 0) > clock - 0.12)) { e.numT = clock; pops.push({ x: e.x + rnd(-44, 44), y: e.y - 30 + rnd(-10, 10), t: -0.5, w: 0, txt: String(Math.max(1, Math.round(amount))) }); }      // 연사로 맞아도 계속 하얗게 남지 않도록 번쩍임 사이를 띄운다
   // 대장 고비: 체력 2/3·1/3 을 넘을 때 크게 번쩍(효과만)
   if (e.kind === "boss" && e.hp > 0) for (const f of [2 / 3, 1 / 3]) if (before > e.max * f && e.hp <= e.max * f) { FX.bossPhase(e.x, e.y, f > 0.5 ? L("좋아요! 조금만 더!") : L("거의 다 왔어요!")); S.play("bossPhase"); }
