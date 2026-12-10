@@ -2,6 +2,11 @@
 // 조작: 손가락 위아래 = 썰매 높이, 톡 = 선물. 아이 넷 중 하나를 골라 탄다(아이마다 난이도·수학 단계가 다름).
 // 밤 5개 + 밤 끝마다 크리스마스 트리 광장(선물 더미에 던지기 보너스). 하늘 아이템: 쿠키(선물 세 개씩)·황금 방울(선물이 굴뚝으로 휘어 감).
 // 2번째 밤부터 출발 전 보너스 문제(맞히면 황금 선물 = 굴뚝 판정 넓게). 문제 없이 황금 선물은 안 준다.
+// 12-10 옛 아이패드(iPadOS 15 이하) 사파리에는 canvas roundRect 가 없어 그림이 멈춘다 → 없을 때만 채운다
+if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+  r = Math.max(0, Math.min(Array.isArray(r) ? +r[0] || 0 : +r || 0, Math.abs(w) / 2, Math.abs(h) / 2));
+  this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+};
 const $ = id => document.getElementById(id);
 const GQ = window.GameQuiz || null;
 const cv = $("cv"), ctx = cv.getContext("2d");
@@ -77,7 +82,7 @@ addEventListener("resize", resize); resize();
 const IMG = {};
 function img(n) { if (!IMG[n]) { IMG[n] = new Image(); IMG[n].src = "art/" + n + ".webp?v=8"; } return IMG[n]; }
 const ok = im => im && im.complete && im.naturalWidth > 0;
-["bg_sky", "bg_city", "bg_forest", "bg_santa", "bg_plaza", "boss", "sleigh", "kid0", "kid1", "kid2", "kid3"].concat(Object.keys(SPR)).forEach(img);
+["bg_sky", "bg_city", "bg_forest", "bg_santa", "bg_plaza", "boss", "sleigh", "kid0", "kid1", "kid2", "kid3", "gift_red", "gift_blue", "gift_green", "gift_purple", "gift_gold"].concat(Object.keys(SPR)).forEach(img);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -152,11 +157,11 @@ function spawnSet() {   // 문제 하나 = 숫자가 붙은 불 켜진 집 3채(
   const order = q.choices.slice().sort(() => Math.random() - 0.5);
   order.forEach((num, i) => {
     if (i > 0 && Math.random() < 0.18) { const d = newHouse(spawnX, false); houses.push(d); spawnX += d.w + rnd(40, 90); }
-    const hs = newHouse(spawnX, true); hs.num = num; hs.q = q; houses.push(hs); spawnX += hs.w + rnd(50, 120);
+    const hs = newHouse(spawnX, true); hs.num = num; hs.q = q; houses.push(hs); spawnX += hs.w + rnd(130, 210);   // 12-10 선택지 사이를 넓게
   });
-  spawnX += Math.max(rnd(300, 420), W * 0.42);
+  spawnX += Math.max(rnd(620, 760), W * 0.62);   // 12-10 다음 문제까지 여유
 }
-const curQ = () => qList.find(q => !q.solved && !q.missed && houses.some(h => h.q === q && h.x < W + 120)) || null;
+const curQ = () => qList.find(q => !q.solved && !q.missed && houses.some(h => h.q === q && h.x < W + 560)) || null;   // 12-10 문제가 먼저 뜨고 집은 뒤에 들어옴
 function newHouse(x, wait) {
   const set = cfg.set[Math.floor(Math.random() * cfg.set.length)], name = SET_N[set][Math.floor(Math.random() * SET_N[set].length)], d = SPR[name];
   const h = SET_H[set] * rnd(0.92, 1.08), w = h * d.ar;
@@ -178,8 +183,8 @@ function begin(n) {
   waitsLeft = cfg.waits; delivered = 0; sack = cfg.endless ? 10 : cfg.waits + K.gifts + 4; combo = 0; runStars = 0; score = 0; shownScore = 0; endT = 0; cool = 0; clock = 0; songI = 0;
   spill = []; tut = n === 0 ? 5 : 0; triple = 0; magnet = 0; fever = 0; boss = null; bossDone = !cfg.boss; snowballs = []; plaza = null; treeGifts = 0; slow = 0; sleigh.stun = 0;
   sleigh.x = Math.max(190, W * 0.24); sleigh.y = sleigh.ty = clamp(240, 120, GROUND - 260);
-  spawnX = W + 60;
-  $("title").hidden = true; $("result").hidden = true; $("hud").hidden = false; $("hWind").hidden = !cfg.wind;
+  spawnX = W + 360;   // 12-10 첫 문제도 먼저 보이고 집은 조금 뒤에
+  $("title").hidden = true; $("result").hidden = true; $("hud").hidden = false; $("throwBtn").hidden = false; $("hWind").hidden = !cfg.wind;
   if (cfg.wind) $("hWind").textContent = cfg.wind > 0 ? "바람 ➜➜➜" : "⬅⬅⬅ 바람";
   mode = "play"; hud();
   banner(cfg.ic + " " + cfg.name, cfg.endless ? "정답 집마다 선물 +2! 얼마나 멀리 갈까?" : "문제의 정답 숫자 집에 선물을 던져요!");
@@ -192,7 +197,8 @@ function hud() {
   $("hScore").textContent = "🏆 " + Math.round(shownScore).toLocaleString();
 }
 const bump = id => { const e = $(id); e.classList.remove("bump"); void e.offsetWidth; e.classList.add("bump"); };
-const speed = () => cfg.v * K.spd * (cfg.endless ? 1 + Math.min(0.8, setsDone * 0.03) : 1) * (plaza && plaza.stop ? 0 : 1);
+let calm = 1;   // 12-10 대표님 "선택지가 천천히 나와야": 정답 집들이 화면에 있으면 느리게
+const speed = () => calm * cfg.v * K.spd * (cfg.endless ? 1 + Math.min(0.8, setsDone * 0.03) : 1) * (plaza && plaza.stop ? 0 : 1);
 
 // ---------- 입력 ----------
 let touch = null;
@@ -207,7 +213,7 @@ cv.addEventListener("pointermove", e => {
   if (Math.abs(dy) > 10 || Math.abs(e.clientX - touch.x) > 14) touch.moved = true;
   if (touch.moved) sleigh.ty = clamp(touch.sy + dy * 1.15, yMin(), yMax());
 });
-const up = e => { if (!touch || e.pointerId !== touch.id) return; if (!touch.moved && performance.now() - touch.t < 450) throwGift(); touch = null; };
+const up = e => { if (!touch || e.pointerId !== touch.id) return; const dt = performance.now() - touch.t, d = Math.hypot(e.clientX - touch.x, e.clientY - touch.y); if ((!touch.moved && dt < 450) || (dt < 260 && d < 34)) throwGift(); touch = null; };   // 12-10 살짝 밀려도 톡으로(아이 손가락)
 cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", () => { touch = null; });
 addEventListener("keydown", e => {
   if (mode !== "play") return;
@@ -223,8 +229,9 @@ function throwGift() {
   if (sack <= 0) { pop(sleigh.x, sleigh.y - 80, "선물이 다 떨어졌어요", "#ffb3b3", 22, 1); return; }
   sack--; cool = 0.3; sleigh.cheer = 0.4; if (tut > 1) tut = 1;
   const spread = triple > 0 ? [-55, 0, 55] : [0];
-  const bvx = bossVx();
-  for (const s of spread) gifts.push({ x: sleigh.x + 10, y: sleigh.y + 10, vx: (bvx != null ? bvx * rnd(0.9, 1.1) : TOSS_VX) + s, vy: TOSS_VY, rot: 0, vr: rnd(-6, 6), col: gold ? "#ffd84a" : COLS[Math.floor(Math.random() * COLS.length)], t: 0, dead: false, bounce: false });
+  const bvx = bossVx(), avx = bvx == null ? assistVx() : null;
+  if (avx != null) { pop(sleigh.x + 230, sleigh.y - 120, "슝~ 휘어서 쏙!", "#a8ffb8", 22, 0.8); }
+  for (const s of spread) gifts.push({ x: sleigh.x + 10, y: sleigh.y + 10, vx: (bvx != null ? bvx * rnd(0.9, 1.1) : avx != null ? avx : TOSS_VX) + s, vy: TOSS_VY, rot: 0, vr: rnd(-6, 6), col: gold ? "#ffd84a" : COLS[Math.floor(Math.random() * COLS.length)], t: 0, dead: false, bounce: false });
   sfx.throw(); hud(); bump("hSack");
 }
 function bossVx() {   // 대장전: 대장이 있는 높이에 닿을 때 대장 쪽에 오도록 앞으로 던짐
@@ -233,9 +240,18 @@ function bossVx() {   // 대장전: 대장이 있는 높이에 닿을 때 대장
   const t = (-TOSS_VY + Math.sqrt(TOSS_VY * TOSS_VY + 2 * GRAV * dy)) / GRAV;
   return (boss.x - (sleigh.x + 10)) / t;
 }
-function margin() { return K.margin + (gold ? 16 : 0); }
-function predict() {
-  const bv = bossVx(); let x = sleigh.x + 10, y = sleigh.y + 10, vx = bv != null ? bv : TOSS_VX, vy = TOSS_VY; const dt = 1 / 30, pts = [], v = speed();
+function margin() { return K.margin + 8 + (gold ? 16 : 0); }   // 12-10 굴뚝 판정 +8 (쉽게)
+// 12-10 대표님 "산타 선물 던지기가 직관적이지 않아 · 조금 더 쉽게": 조금 빗나가도 정답 집 굴뚝으로 휘어 들어간다(아이마다 도움 폭)
+const ASSIST = { taeo: 300, yungeon: 240, jaei: 200, yunchan: 150 };   // 던지는 빠르기를 이만큼까지 바꿔 줌(약 ±0.7초 비행 → 착지 ±100~210칸)
+const isGood = hs => hs && hs.wait && !hs.done && (!hs.q || hs.num === hs.q.answer);
+function assistVx() {
+  const base = predict(); if (base.hit === "tree" || isGood(base.hit)) return null;
+  const lim = ASSIST[K.id] || 90; let best = null;
+  for (let d = 10; d <= lim; d += 10) for (const sg of [1, -1]) { const v = TOSS_VX + sg * d, pr = predict(v); if (isGood(pr.hit)) { best = v; break; } if (best != null) break; }
+  return best;
+}
+function predict(vxOver) {
+  const bv = bossVx(); let x = sleigh.x + 10, y = sleigh.y + 10, vx = vxOver != null ? vxOver : bv != null ? bv : TOSS_VX, vy = TOSS_VY; const dt = 1 / 30, pts = [], v = speed();
   for (let i = 0; i < 80; i++) {
     const py = y; vy += GRAV * dt; vx += cfg.wind * dt; x += vx * dt; y += vy * dt;
     const sh = v * dt * (i + 1);
@@ -265,6 +281,7 @@ function pop(x, y, text, color, size = 28, life = 1) {
 function update(rdt) {
   const dt = slow > 0 ? rdt * 0.35 : rdt; slow = Math.max(0, slow - rdt);
   clock += rdt; flash = Math.max(0, flash - rdt * 2); shake = Math.max(0, shake - rdt);
+  { const want = mode === "play" && !boss && houses.some(h => h.q && !h.done && !h.q.solved && !h.q.missed && h.x < W && h.x + h.w > sleigh.x) ? 0.62 : 1; calm += (want - calm) * Math.min(1, rdt * 2.5); }
   const v = mode === "play" ? speed() : mode === "title" ? 110 : 0;
   bgX += v * 0.06 * dt; farX += v * 0.3 * dt;
   for (const f of flakes) { f.y += (f.s * (0.6 + f.z) * dt) / H; f.x += ((cfg.wind * 0.7 - v * (0.15 + f.z * 0.3)) * dt) / W; if (f.y > 1) { f.y = 0; f.x = Math.random(); } if (f.x < 0) f.x += 1; if (f.x > 1) f.x -= 1; }
@@ -470,7 +487,7 @@ function finish() {
     if (c.reward !== "endless") { save.own[id] = save.own[id] || []; if (!save.own[id].includes(c.reward)) save.own[id].push(c.reward); }
   } });
   store(); sfx.end();
-  $("hud").hidden = true; $("result").hidden = false;
+  $("hud").hidden = true; $("throwBtn").hidden = true; $("result").hidden = false;
   $("rTitle").textContent = endless ? "♾️ 끝없는 밤 끝!" : st === 3 ? "완벽한 배달! 🎄" : st ? "배달 끝! 🎁" : "조금만 더! ⛄";
   $("rStars").innerHTML = [0, 1, 2].map(i => '<i class="' + (i < st ? "on" : "") + '" style="transition-delay:' + (0.15 + i * 0.25) + 's">⭐</i>').join("");
   $("rLine").innerHTML = '<span class="rscore">' + Math.round(score).toLocaleString() + "점</span>" + (rec ? '<br><b class="rrec">🏆 최고 기록!</b>' : "") +
@@ -490,7 +507,7 @@ function draw() {
   ctx.save();
   if (shake > 0) ctx.translate(rnd(-1, 1) * shake * 30, rnd(-1, 1) * shake * 30);
   drawBg();
-  const helper = mode === "play" && night < K.helper;
+  const helper = mode === "play";   // 12-10 점선 안내는 모든 밤·모든 아이에게(예전: 앞쪽 밤만)
   const pr = helper ? predict() : null;
   if (plaza) drawPlaza();
   if (boss) drawBoss();
@@ -502,6 +519,7 @@ function draw() {
     const good = pr.hit === "tree" || (pr.hit && pr.hit.wait && !pr.hit.done && (!pr.hit.q || pr.hit.num === pr.hit.q.answer));
     ctx.fillStyle = good ? "rgba(140,255,160,.98)" : "rgba(255,255,255,.75)"; ctx.strokeStyle = "rgba(20,16,60,.6)"; ctx.lineWidth = 2;
     pr.pts.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, good ? 7 : 6, 0, 7); ctx.fill(); ctx.stroke(); });
+    if (good && !boss) { const pu = 1 + Math.sin(clock * 10) * 0.08; ctx.save(); ctx.translate(sleigh.x + 40, sleigh.y - 96); ctx.scale(pu, pu); txt("지금 톡! 🎁", 0, 0, 30, "#a8ffb8"); ctx.restore(); }   // 12-10 언제 던질지 바로 보이게
     const lp = pr.pts[pr.pts.length - 1]; if (lp) { ctx.strokeStyle = good ? "rgba(140,255,160,.95)" : "rgba(255,255,255,.7)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(lp[0], lp[1] + 18, 26, 9, 0, 0, 7); ctx.stroke(); }
   }
   if (cfg.wind && mode === "play") {   // 바람 줄(바람 방향으로 흐름)
@@ -517,10 +535,10 @@ function draw() {
     else drawStar(t.x, t.y, 5, t.c, 0);
   }
   ctx.globalAlpha = 1;
-  for (const g of gifts) drawGift(g.x, g.y, g.rot, g.col, 1.15);
-  for (const g of spill) { ctx.globalAlpha = Math.min(1, g.t); drawGift(g.x, g.y, g.rot, g.col, 1.3); ctx.globalAlpha = 1; }
+  for (const g of spill) { ctx.globalAlpha = Math.min(1, g.t); drawGift(g.x, g.y, g.rot, g.col, 2.1); ctx.globalAlpha = 1; }
   for (const sb of snowballs) { ctx.fillStyle = "rgba(160,220,255,.35)"; ctx.beginPath(); ctx.arc(sb.x, sb.y, 34, 0, 7); ctx.fill(); ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#3f78d0"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sb.x, sb.y, 22, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "rgba(160,190,240,.7)"; ctx.beginPath(); ctx.arc(sb.x + 4, sb.y + 5, 6, 0, 7); ctx.fill(); }
   drawSleigh();
+  for (const g of gifts) drawGift(g.x, g.y, g.rot, g.col, 2.4);   // 12-10 선물 크게 · 썰매 앞에 그려서 던지는 순간부터 보이게
   for (const p of parts) {
     const a = Math.max(0, p.t / p.life);
     if (p.ring) { ctx.globalAlpha = a; ctx.strokeStyle = p.c; ctx.lineWidth = 6 * a + 1; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1.2 - a), 0, 7); ctx.stroke(); continue; }
@@ -631,9 +649,13 @@ function drawStar(x, y, r, c, t) {
   if (r > 10) { ctx.strokeStyle = "#b8860b"; ctx.lineWidth = 2; ctx.stroke(); }
   ctx.restore();
 }
+// 12-10 대표님 "선물도 플로우로 그리자": 선물 = Flow Nano Banana 3 그림(색 5가지), 못 불러오면 예전 벡터 그림
+const GIFT_ART = { "#ff4d6d": "gift_red", "#3ec1ff": "gift_blue", "#7ee36a": "gift_green", "#c47dff": "gift_purple", "#ffb13b": "gift_red", "#ffd84a": "gift_gold" };
 function drawGift(x, y, rot, col, s) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
   if (col === "#ffd84a") { ctx.fillStyle = "rgba(255,220,90,.35)"; ctx.beginPath(); ctx.arc(0, 0, 26, 0, 7); ctx.fill(); }
+  const gi = IMG[GIFT_ART[col]];
+  if (ok(gi)) { ctx.drawImage(gi, -19, -21, 38, 38); ctx.restore(); return; }
   ctx.fillStyle = col; rr(-14, -12, 28, 24, 4); ctx.fill(); ctx.strokeStyle = "rgba(40,20,40,.55)"; ctx.lineWidth = 2; ctx.stroke();
   ctx.fillStyle = "rgba(0,0,0,.15)"; ctx.fillRect(-14, 6, 28, 6);
   ctx.fillStyle = "#fff"; ctx.fillRect(-3, -12, 6, 24); ctx.fillRect(-14, -3, 28, 6);
@@ -699,7 +721,7 @@ function drawPlaza() {
   // 선물 더미 자리
   const pulse = 0.5 + 0.5 * Math.sin(clock * 6);
   if (plaza.stop) { ctx.strokeStyle = "rgba(255,220,90," + (0.5 + pulse * 0.5) + ")"; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(x, plaza.zy + 10, plaza.zw / 2, 22, 0, 0, 7); ctx.stroke(); }
-  plaza.pile.forEach((p, i) => drawGift(x + p.dx * 0.6, base - 16 - Math.floor(i / 6) * 22, p.r, p.col, 1.2));
+  plaza.pile.forEach((p, i) => drawGift(x + p.dx * 0.6, base - 22 - Math.floor(i / 6) * 34, p.r, p.col, 1.7));
   if (plaza.stop) {
     txt("⏱ " + Math.ceil(plaza.t), x, Math.max(120, GROUND - th - 20), 34, "#ffffff");
     const bob2 = Math.sin(clock * 6) * 10; txt("⬇ 트리 아래로 던져요!", x, Math.max(160, GROUND - th - 20) + 44 + bob2, 28, "#ffe45c");
@@ -785,14 +807,21 @@ $("shopGrid").addEventListener("click", e => {
   else bell(988, 0, 0.08);
   save.equip[id] = save.equip[id] || {}; save.equip[id][it.kind] = it.id; store(); paintShop();
 });
-function toTitle() { mode = "title"; cfg = pick === "endless" ? ENDLESS : NIGHTS[pick]; $("shop").hidden = true; houses = []; gifts = []; pops = []; clouds = []; items = []; pickups = []; plaza = null; $("result").hidden = true; $("hud").hidden = true; $("title").hidden = false; paintKids(); paintNights(); }
+function toTitle() { mode = "title"; cfg = pick === "endless" ? ENDLESS : NIGHTS[pick]; $("shop").hidden = true; houses = []; gifts = []; pops = []; clouds = []; items = []; pickups = []; plaza = null; $("result").hidden = true; $("hud").hidden = true; $("throwBtn").hidden = true; $("title").hidden = false; paintKids(); paintNights(); }
 
 // ---------- 출발 ----------
 async function start(n) {
   if (quizBusy) return;
   K = KIDS[kid];
+  if (!save.how) { showHow(() => begin(n)); return; }   // 12-10 처음 한 번은 그림 설명 먼저
   begin(n);
 }
+function showHow(then) {
+  $("title").hidden = true; $("how").hidden = false;
+  $("howOk").onclick = () => { save.how = 1; store(); $("how").hidden = true; then ? then() : toTitle(); };
+}
+$("howBtn").addEventListener("click", () => showHow(null));
+$("throwBtn").addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); audio(); if (mode === "play") throwGift(); });
 $("goBtn").addEventListener("click", () => start(pick));
 $("againBtn").addEventListener("click", () => start(night));
 $("nextBtn").addEventListener("click", () => { pick = night + 1; start(night + 1); });
