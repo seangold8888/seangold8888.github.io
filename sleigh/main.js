@@ -157,11 +157,11 @@ function spawnSet() {   // 문제 하나 = 숫자가 붙은 불 켜진 집 3채(
   const order = q.choices.slice().sort(() => Math.random() - 0.5);
   order.forEach((num, i) => {
     if (i > 0 && Math.random() < 0.18) { const d = newHouse(spawnX, false); houses.push(d); spawnX += d.w + rnd(40, 90); }
-    const hs = newHouse(spawnX, true); hs.num = num; hs.q = q; houses.push(hs); spawnX += hs.w + rnd(50, 120);
+    const hs = newHouse(spawnX, true); hs.num = num; hs.q = q; houses.push(hs); spawnX += hs.w + rnd(130, 210);   // 12-10 선택지 사이를 넓게
   });
-  spawnX += Math.max(rnd(300, 420), W * 0.42);
+  spawnX += Math.max(rnd(620, 760), W * 0.62);   // 12-10 다음 문제까지 여유
 }
-const curQ = () => qList.find(q => !q.solved && !q.missed && houses.some(h => h.q === q && h.x < W + 120)) || null;
+const curQ = () => qList.find(q => !q.solved && !q.missed && houses.some(h => h.q === q && h.x < W + 560)) || null;   // 12-10 문제가 먼저 뜨고 집은 뒤에 들어옴
 function newHouse(x, wait) {
   const set = cfg.set[Math.floor(Math.random() * cfg.set.length)], name = SET_N[set][Math.floor(Math.random() * SET_N[set].length)], d = SPR[name];
   const h = SET_H[set] * rnd(0.92, 1.08), w = h * d.ar;
@@ -183,7 +183,7 @@ function begin(n) {
   waitsLeft = cfg.waits; delivered = 0; sack = cfg.endless ? 10 : cfg.waits + K.gifts + 4; combo = 0; runStars = 0; score = 0; shownScore = 0; endT = 0; cool = 0; clock = 0; songI = 0;
   spill = []; tut = n === 0 ? 5 : 0; triple = 0; magnet = 0; fever = 0; boss = null; bossDone = !cfg.boss; snowballs = []; plaza = null; treeGifts = 0; slow = 0; sleigh.stun = 0;
   sleigh.x = Math.max(190, W * 0.24); sleigh.y = sleigh.ty = clamp(240, 120, GROUND - 260);
-  spawnX = W + 60;
+  spawnX = W + 360;   // 12-10 첫 문제도 먼저 보이고 집은 조금 뒤에
   $("title").hidden = true; $("result").hidden = true; $("hud").hidden = false; $("throwBtn").hidden = false; $("hWind").hidden = !cfg.wind;
   if (cfg.wind) $("hWind").textContent = cfg.wind > 0 ? "바람 ➜➜➜" : "⬅⬅⬅ 바람";
   mode = "play"; hud();
@@ -197,7 +197,8 @@ function hud() {
   $("hScore").textContent = "🏆 " + Math.round(shownScore).toLocaleString();
 }
 const bump = id => { const e = $(id); e.classList.remove("bump"); void e.offsetWidth; e.classList.add("bump"); };
-const speed = () => cfg.v * K.spd * (cfg.endless ? 1 + Math.min(0.8, setsDone * 0.03) : 1) * (plaza && plaza.stop ? 0 : 1);
+let calm = 1;   // 12-10 대표님 "선택지가 천천히 나와야": 정답 집들이 화면에 있으면 느리게
+const speed = () => calm * cfg.v * K.spd * (cfg.endless ? 1 + Math.min(0.8, setsDone * 0.03) : 1) * (plaza && plaza.stop ? 0 : 1);
 
 // ---------- 입력 ----------
 let touch = null;
@@ -229,7 +230,7 @@ function throwGift() {
   sack--; cool = 0.3; sleigh.cheer = 0.4; if (tut > 1) tut = 1;
   const spread = triple > 0 ? [-55, 0, 55] : [0];
   const bvx = bossVx(), avx = bvx == null ? assistVx() : null;
-  if (avx != null) { pop(sleigh.x + 60, sleigh.y - 70, "슝~ 휘어서 쏙!", "#a8ffb8", 22, 0.8); }
+  if (avx != null) { pop(sleigh.x + 230, sleigh.y - 120, "슝~ 휘어서 쏙!", "#a8ffb8", 22, 0.8); }
   for (const s of spread) gifts.push({ x: sleigh.x + 10, y: sleigh.y + 10, vx: (bvx != null ? bvx * rnd(0.9, 1.1) : avx != null ? avx : TOSS_VX) + s, vy: TOSS_VY, rot: 0, vr: rnd(-6, 6), col: gold ? "#ffd84a" : COLS[Math.floor(Math.random() * COLS.length)], t: 0, dead: false, bounce: false });
   sfx.throw(); hud(); bump("hSack");
 }
@@ -280,6 +281,7 @@ function pop(x, y, text, color, size = 28, life = 1) {
 function update(rdt) {
   const dt = slow > 0 ? rdt * 0.35 : rdt; slow = Math.max(0, slow - rdt);
   clock += rdt; flash = Math.max(0, flash - rdt * 2); shake = Math.max(0, shake - rdt);
+  { const want = mode === "play" && !boss && houses.some(h => h.q && !h.done && !h.q.solved && !h.q.missed && h.x < W && h.x + h.w > sleigh.x) ? 0.62 : 1; calm += (want - calm) * Math.min(1, rdt * 2.5); }
   const v = mode === "play" ? speed() : mode === "title" ? 110 : 0;
   bgX += v * 0.06 * dt; farX += v * 0.3 * dt;
   for (const f of flakes) { f.y += (f.s * (0.6 + f.z) * dt) / H; f.x += ((cfg.wind * 0.7 - v * (0.15 + f.z * 0.3)) * dt) / W; if (f.y > 1) { f.y = 0; f.x = Math.random(); } if (f.x < 0) f.x += 1; if (f.x > 1) f.x -= 1; }
@@ -533,10 +535,10 @@ function draw() {
     else drawStar(t.x, t.y, 5, t.c, 0);
   }
   ctx.globalAlpha = 1;
-  for (const g of gifts) drawGift(g.x, g.y, g.rot, g.col, 1.15);
-  for (const g of spill) { ctx.globalAlpha = Math.min(1, g.t); drawGift(g.x, g.y, g.rot, g.col, 1.3); ctx.globalAlpha = 1; }
+  for (const g of spill) { ctx.globalAlpha = Math.min(1, g.t); drawGift(g.x, g.y, g.rot, g.col, 2.1); ctx.globalAlpha = 1; }
   for (const sb of snowballs) { ctx.fillStyle = "rgba(160,220,255,.35)"; ctx.beginPath(); ctx.arc(sb.x, sb.y, 34, 0, 7); ctx.fill(); ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#3f78d0"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sb.x, sb.y, 22, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "rgba(160,190,240,.7)"; ctx.beginPath(); ctx.arc(sb.x + 4, sb.y + 5, 6, 0, 7); ctx.fill(); }
   drawSleigh();
+  for (const g of gifts) drawGift(g.x, g.y, g.rot, g.col, 2.4);   // 12-10 선물 크게 · 썰매 앞에 그려서 던지는 순간부터 보이게
   for (const p of parts) {
     const a = Math.max(0, p.t / p.life);
     if (p.ring) { ctx.globalAlpha = a; ctx.strokeStyle = p.c; ctx.lineWidth = 6 * a + 1; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1.2 - a), 0, 7); ctx.stroke(); continue; }
@@ -715,7 +717,7 @@ function drawPlaza() {
   // 선물 더미 자리
   const pulse = 0.5 + 0.5 * Math.sin(clock * 6);
   if (plaza.stop) { ctx.strokeStyle = "rgba(255,220,90," + (0.5 + pulse * 0.5) + ")"; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(x, plaza.zy + 10, plaza.zw / 2, 22, 0, 0, 7); ctx.stroke(); }
-  plaza.pile.forEach((p, i) => drawGift(x + p.dx * 0.6, base - 16 - Math.floor(i / 6) * 22, p.r, p.col, 1.2));
+  plaza.pile.forEach((p, i) => drawGift(x + p.dx * 0.6, base - 22 - Math.floor(i / 6) * 34, p.r, p.col, 1.7));
   if (plaza.stop) {
     txt("⏱ " + Math.ceil(plaza.t), x, Math.max(120, GROUND - th - 20), 34, "#ffffff");
     const bob2 = Math.sin(clock * 6) * 10; txt("⬇ 트리 아래로 던져요!", x, Math.max(160, GROUND - th - 20) + 44 + bob2, 28, "#ffe45c");
