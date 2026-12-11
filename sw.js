@@ -923,6 +923,7 @@ const CORE_SHELL = [
   "./sayit/words.js?v=3",
   "./sayit/game.js?v=3",
   "./sayit/cover.webp",
+  "./wonder/cover.webp",
   "./assets/study/words/pig.mp3",
   "./assets/study/words/frog.mp3",
   "./assets/study/words/rabbit.mp3",
