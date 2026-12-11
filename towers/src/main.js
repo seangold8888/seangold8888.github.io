@@ -1477,7 +1477,7 @@ function drawCutIn() {
   ctx.restore();
 }
 function resetJuice() {
-  parts.clear(); comets.length = 0; decals.length = 0; echoes.length = 0; ribbons.length = 0; bossFinU = -9; multiText = ""; spell = null; rewardNext = null; cols.length = 0; callouts.length = 0; sched.length = 0;
+  parts.clear(); comets.length = 0; decals.length = 0; echoes.length = 0; ribbons.length = 0; bossFinU = -9; multiText = ""; spell = null; rewardNext = null; cols.length = 0; callouts.length = 0; hitWords.length = 0; sched.length = 0;
   trauma = 0; hitStop = 0; slowT = 0; zoomP = 0; combo = 0; comboAt = -9; cardTrail = null;
 }
 // 화면 가운데 큰 무지개 충격파(대마법·대장)
@@ -1898,7 +1898,7 @@ function drawCallouts() {
   bannerShown = bannerT > 0 && mode !== "over" && mode !== "cards" && mode !== "quiz" && !textQuiet();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cut = textQuiet();
-  if (!cut) for (const w of hitWords) {
+  if (!cut && mode !== "paused") for (const w of hitWords) {
     const q = w.t / w.T, sc = q < 0.18 ? 0.5 + 0.7 * easeOutBack(q / 0.18) : 1.2 - 0.2 * Math.min(1, (q - 0.18) / 0.3), a = q > 0.6 ? (1 - q) / 0.4 : 1;
     const p = toScreen(w.wx, w.wy), base = Math.round((w.big ? 30 : 21) * (PHONE ? 0.85 : 1));
     ctx.globalAlpha = Math.max(0, a); outlined(w.text, p.x + w.dx, p.y - w.h * VS * mapS - 26 * q, base, w.big ? "#ff9ee0" : "#ffffff", "center", sc);
