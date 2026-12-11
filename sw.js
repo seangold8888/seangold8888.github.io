@@ -1492,7 +1492,7 @@ const OPTIONAL_SHELL = [
   "./ages/index.html",
   "./ages/style.css?v=16",
   "./ages/cover.webp",
-  "./ages/src/main.js?v=23",
+  "./ages/src/main.js?v=24",
   "./ages/src/logic.js?v=8",
   "./ages/src/engine.js?v=10",
   "./ages/src/juice.js?v=2",
