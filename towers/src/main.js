@@ -1914,7 +1914,7 @@ function drawCallouts() {
     const hw = sp._w * sc / 2; x = Math.max(hw, Math.min(vw - hw, x)); y = Math.max(HUD_SAFE + base * sc / 2, y);
     ctx.globalAlpha = Math.max(0, a); outlined(c.text, x, y, base, c.col, "center", sc);
   }
-  if (combo >= 3 && clock - comboAt < 1.8 && mode !== "over" && world) {
+  if (combo >= 3 && clock - comboAt < 1.8 && mode !== "over" && mode !== "quiz" && mode !== "buildquiz" && mode !== "cards" && world) {   // 12-11 review: combo text sat on the owl quiz title
     const a = Math.min(1, (1.8 - (clock - comboAt)) / 0.4), sc = 1 + comboPop * 0.45, base = PHONE ? 22 : 28;
     const tx = "콤보 " + combo + "!", x = 14, y = topRow() + (bannerShown ? (PHONE ? 30 : 36) : 0);
     ctx.globalAlpha = a;
