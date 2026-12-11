@@ -22,8 +22,8 @@ window.ZZ_GAMES = [
  },
  {
   "id": "time-defenders",
-  "title": "Time Defenders",
-  "how": "Answer right to build towers, stop the goblins!",
+  "title": "Pizza Defenders",
+  "how": "Answer right to build towers, save the pizza!",
   "href": "time-defenders/index.html",
   "ready": true,
   "cover": {
@@ -31,4 +31,4 @@ window.ZZ_GAMES = [
   }
  }
 ];
-window.ZZ_BUILD = {"version":"0.1.0","builtAt":"2026-12-11T05:50:07.518Z"};
+window.ZZ_BUILD = {"version":"0.1.0","builtAt":"2026-12-11T07:46:39.642Z"};

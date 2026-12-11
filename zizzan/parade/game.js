@@ -446,7 +446,7 @@ ED.cast.forEach((c, b) => [1, 2].forEach(f => loadArt(`back_${c.id}_${f}`, im =>
 ["broccoli_cheeseball", "carrot_cake", "eggplant_pizza"].forEach((n, k) => loadArt(`dish_${n}`, im => { DISH[k] = im; }));
 const BALL_NAMES = ["ball_red", "ball_blue", "ball_green", "ball_yellow", "ball_purple", "ball_pink", "ball_glitter"];
 [...BALL_NAMES, "ball_big"].forEach(n => loadArt(n));
-["cap", "headphones", "ninja", "viking", "cape", "helmet", "wings", "crown"].forEach(n => loadArt("acc_" + n));
+["cap", "headphones", "ninja", "viking", "cape", "helmet", "wings", "crown", "pepperoni", "mushroom", "olive", "cheese", "pineapple", "tomato"].forEach(n => loadArt("acc_" + n));
 for (const st of STAGES) if (st.emo) [`bg_${st.id}`, `foe_${st.id}_1`, `foe_${st.id}_2`, `foe_${st.id}_3`, `good_${st.id}`, `boss_${st.id}`, `boss_${st.id}_hit`, ...st.props.map(p => p[0])].forEach(n => loadArt(n));
 ["boss_pot", "boss_pot_hit", "boss_pizza", "fx_bark_wave", "bg_room", "gate_frame", "prop_candle", "prop_juice", "prop_plate", "prop_salt", "cloth_tile"].forEach(n => loadArt(n));
 function drawFit(im, cx, by, box) { if (!im || (im instanceof HTMLImageElement && !(im.complete && im.naturalWidth))) return; const r = im.width / im.height, w = r >= 1 ? box : box * r, h = r >= 1 ? box / r : box; ctx.drawImage(im, cx - w / 2, by - h, w, h); }

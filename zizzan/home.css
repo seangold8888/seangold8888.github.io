@@ -229,6 +229,7 @@ body.noage .agelabel { animation: nudge 1.6s ease-in-out infinite; }
 .acc img { width: 54px; height: 54px; object-fit: contain; }
 .acc b { font-size: 12px; line-height: 1.1; }
 .acc span { font-size: 13px; color: #fde68a; }
+.acc.locked img { filter: brightness(0) opacity(.4); }   /* 12-11 topping hat not won yet: dark shape */
 .acc.on { background: #fde68a; color: var(--ink); border-color: #fff; }
 .acc.on span { color: var(--ink); }
 .acc:disabled { opacity: .45; }

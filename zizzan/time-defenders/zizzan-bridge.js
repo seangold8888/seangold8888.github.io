@@ -120,7 +120,9 @@
   /* [layer, size, centre y]: head items = size x head width, centre at headTop + y x head width;
      back items = size x sprite width, centre at y x sprite height */
   var FIT = { cap: ["front", 0.95, 0.12], headphones: ["front", 1.2, 0.42], ninja: ["front", 0.92, 0.2], viking: ["front", 1.05, 0.1],
-    helmet: ["front", 1.3, 0.5], crown: ["front", 0.72, -0.08], cape: ["back", 0.95, 0.58], wings: ["back", 1.55, 0.45] };
+    helmet: ["front", 1.3, 0.5], crown: ["front", 0.72, -0.08], cape: ["back", 0.95, 0.58], wings: ["back", 1.55, 0.45],
+    /* 12-11 topping hats: won in Pizza Defenders, worn in every game */
+    pepperoni: ["front", 1.0, 0.1], mushroom: ["front", 1.05, 0.06], olive: ["front", 1.0, 0.22], cheese: ["front", 0.95, 0.08], pineapple: ["front", 0.8, -0.2], tomato: ["front", 0.95, 0.1] };
   if (OUTFIT && FIT[OUTFIT]) { OUT_IMG = new Image(); OUT_IMG.src = "../parade/art/g/acc_" + OUTFIT + ".webp"; }
   var HEAD = typeof WeakMap === "function" ? new WeakMap() : null;
   function headOf(img) {
@@ -185,6 +187,17 @@
       set("zizzan:runs", JSON.stringify(R));
     } catch (e) {}
   }
+  /* 12-11 Pizza Defenders -> toppings: a game with 2+ right answers saves one new topping (6 in all).
+     Each topping is a hat in the shared closet (tp_accs_app = owned outfits), so it can be worn in Parade, Pups and Pizza Defenders. */
+  var TOPPINGS = ["pepperoni", "mushroom", "olive", "cheese", "pineapple", "tomato"];
+  function earnTopping(right) {
+    if (GAME !== "time-defenders" || right < 2) return null;
+    var own = []; try { own = JSON.parse(get("tp_accs_app") || "[]"); } catch (e) {}
+    var left = TOPPINGS.filter(function (x) { return own.indexOf(x) < 0; });
+    if (!left.length) return null;
+    var t = left[Math.floor(Math.random() * left.length)]; own.push(t); set("tp_accs_app", JSON.stringify(own));
+    return t;
+  }
   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function earn(right, opts) {
     right = Math.max(0, right | 0);
@@ -200,10 +213,11 @@
       var left = ids.filter(function (x) { return own.indexOf(x) < 0; });
       if (left.length) { sticker = left[Math.floor(Math.random() * left.length)]; own.push(sticker); set(bk, JSON.stringify(own)); }
     }
-    setTimeout(function () { toast(bones, daily, sticker); }, (opts && opts.delay) || 900);
-    return { bones: bones, daily: daily, sticker: sticker };
+    var topping = earnTopping(right);
+    setTimeout(function () { toast(bones, daily, sticker, topping); }, (opts && opts.delay) || 900);
+    return { bones: bones, daily: daily, sticker: sticker, topping: topping };
   }
-  function toast(bones, daily, sticker) {
+  function toast(bones, daily, sticker, topping) {
     if (!document.getElementById("zzToastCss")) {
       var c = document.createElement("style"); c.id = "zzToastCss";
       c.textContent = ".zz-toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));z-index:2147483001;transform:translate(-50%,-30px);opacity:0;" +
@@ -216,9 +230,10 @@
       document.head.appendChild(c);
     }
     var t = document.createElement("div"); t.className = "zz-toast"; t.setAttribute("role", "status");
-    var sub = [daily ? "x2 first game" : "", sticker ? "new sticker" : ""].filter(Boolean).join(" · ");   // one short line (12-08: 3-line toast covered the top buttons)
+    var sub = topping ? "new topping hat!" : [daily ? "x2 first game" : "", sticker ? "new sticker" : ""].filter(Boolean).join(" · ");   // one short line (12-08: 3-line toast covered the top buttons)
     t.innerHTML = '<span class="b">🦴</span><span>+' + bones + "</span>" + (sub ? "<small>" + sub + "</small>" : "") +
-      (sticker ? '<img alt="" src="' + STK_SRC[GAME] + sticker + '.webp">' : "");
+      (sticker && !topping ? '<img alt="" src="' + STK_SRC[GAME] + sticker + '.webp">' : "") +
+      (topping ? '<img alt="" src="../parade/art/g/acc_' + topping + '.webp">' : "");
     document.body.appendChild(t);
     requestAnimationFrame(function () { requestAnimationFrame(function () { t.classList.add("in"); }); });
     setTimeout(function () { t.classList.remove("in"); }, 3600);

@@ -345,7 +345,7 @@ export function cardText(c) {
   if (c.type === "legend") return { name: T.name, tag: "Legend Lv " + c.lv, say: "Two levels at once!" };
   if (c.type === "new") return { name: T.name, tag: "New tower!", say: "Builds free on an empty stone" };
   if (c.type === "spell") return { name: "Quick Spell", tag: "Special spell", say: "All towers shoot faster next wave" };
-  return { name: "Find Books", tag: "History books", say: "+" + CAKE_CARD + " history books" };
+  return { name: "Bake Pizza", tag: "Pizza", say: "+" + CAKE_CARD + " pizza slices" };
 }
 export function gainText(c, branch) {
   const T = TOWERS[c.kind];
@@ -356,12 +356,12 @@ export function gainText(c, branch) {
   }
   if (c.type === "new") return "Ta-da! A new " + T.name + "!";
   if (c.type === "spell") return "Quick Spell! All towers shoot faster";
-  return "+" + CAKE_CARD + " history books!";
+  return "+" + CAKE_CARD + " pizza slices!";
 }
 export const BADGES = [
   { id: "gems20", need: 10, name: "+20 starting gems" },
   { id: "freeTower", need: 30, name: "First tower free" },
-  { id: "cake1", need: 60, name: "+1 history book" },
+  { id: "cake1", need: 60, name: "+1 pizza slice" },
   { id: "gems40", need: 100, name: "+40 more starting gems" },
 ];
 export const openBadges = solved => BADGES.filter(b => solved >= b.need).map(b => b.id);

@@ -158,15 +158,18 @@
       ["olivehero", "pups/art/olivehero", "Pilot Olive"], ["ronihero", "pups/art/ronihero", "Pilot Roni"], ["cheddarhero", "pups/art/cheddarhero", "Pilot Cheddar"], ["doughhero", "pups/art/doughhero", "Pilot Dough"],
       ["squirrelboss", "pups/art/squirrelboss", "Squirrel Boss"], ["snowking", "pups/art/snowking", "Bubble Tub"], ["boss", "pups/art/boss", "Storm King"], ["cat", "pups/art/cat", "Rival Cat"],
       ["tornado", "pups/art/tornado", "Vacuum Bot"], ["dryer", "pups/art/dryer", "Hair Dryer"], ["cloud", "pups/art/cloud", "Grumpy Cloud"], ["zig", "pups/art/zig", "Squirrel Thief"]] },
-    { id: "time-defenders", name: "Time Defenders", key: "zizzan:book:time-defenders", hint: "3 right answers in one game = 1 new sticker.", list: [
+    { id: "time-defenders", name: "Pizza Defenders", key: "zizzan:book:time-defenders", hint: "3 right answers in one game = 1 new sticker.", list: [
       ["hero_olive", "time-defenders/art/hero_olive", "Olive"], ["hero_roni", "time-defenders/art/hero_roni", "Roni"], ["hero_cheddar", "time-defenders/art/hero_cheddar", "Cheddar"], ["hero_dough", "time-defenders/art/hero_dough", "Dough"],
       ["owl", "time-defenders/art/owl", "Wise Owl"], ["boss", "time-defenders/art/boss", "Goblin Boss"], ["troll", "time-defenders/art/troll", "Troll"], ["slime", "time-defenders/art/slime", "Goblin"],
       ["ghost", "time-defenders/art/ghost", "Ghost"], ["imp", "time-defenders/art/imp", "Sneaky Imp"], ["bat", "time-defenders/art/bat", "Bat Goblin"], ["shell", "time-defenders/art/shell", "Shield Goblin"]] }
   ];
   var ACCS = [["cap", "Backward Cap", 30], ["headphones", "Gamer Headphones", 50], ["ninja", "Ninja Headband", 60], ["viking", "Viking Helmet", 80],
-    ["cape", "Hero Cape", 100], ["helmet", "Space Helmet", 120], ["wings", "Rainbow Wings", 150], ["crown", "Golden Crown", 200]];
+    ["cape", "Hero Cape", 100], ["helmet", "Space Helmet", 120], ["wings", "Rainbow Wings", 150], ["crown", "Golden Crown", 200],
+    /* 12-11 topping hats: no price, unlocked by saving the topping in Pizza Defenders (zizzan-bridge.js earnTopping) */
+    ["pepperoni", "Pepperoni Beret", 0], ["mushroom", "Mushroom Cap", 0], ["olive", "Olive Headband", 0], ["cheese", "Cheese Hat", 0], ["pineapple", "Pineapple Crown", 0], ["tomato", "Tomato Hat", 0]];
   /* where each outfit sits on Dough (dog_dough_1, head = x 61%, y 14-34% of the square view): [top %, width %, centre x %, behind dog] */
-  var WEAR = { cap: [5, 26, 62], headphones: [11, 30, 62], ninja: [10, 24, 62], viking: [3, 28, 62], cape: [30, 30, 50], helmet: [9, 40, 62], wings: [22, 62, 42, 1], crown: [1, 22, 62] };
+  var WEAR = { cap: [5, 26, 62], headphones: [11, 30, 62], ninja: [10, 24, 62], viking: [3, 28, 62], cape: [30, 30, 50], helmet: [9, 40, 62], wings: [22, 62, 42, 1], crown: [1, 22, 62],
+    pepperoni: [5, 26, 62], mushroom: [3, 28, 62], olive: [4, 26, 62], cheese: [3, 26, 62], pineapple: [-6, 22, 62], tomato: [4, 26, 62] };
   function jget(k) { try { return JSON.parse(get(k) || "[]"); } catch (e) { return []; } }
   function bones() { return Math.max(0, parseInt(get(BANK), 10) || 0); }
   var bankN = $("bankN"), lastBank = null;
@@ -209,14 +212,14 @@
     if (on && WEAR[on]) { w.src = PG + "acc_" + on + ".webp"; w.style.setProperty("--wy", WEAR[on][0] + "%"); w.style.setProperty("--ww", WEAR[on][1] + "%"); w.style.setProperty("--wx", WEAR[on][2] + "%"); w.classList.toggle("back", !!WEAR[on][3]); w.hidden = false; } else w.hidden = true;
     $("accGrid").innerHTML = ACCS.map(function (a) {
       var has = own.indexOf(a[0]) >= 0, eq = on === a[0];
-      var tag = eq ? "Wearing" : has ? "Wear" : "🦴 " + a[2];
-      return '<button type="button" class="acc' + (eq ? " on" : "") + '" data-acc="' + a[0] + '"' + (!has && n < a[2] ? " disabled" : "") + '><img src="' + PG + "acc_" + a[0] + '.webp" alt=""><b>' + a[1] + "</b><span>" + tag + "</span></button>";
+      var top = !a[2], tag = eq ? "Wearing" : has ? "Wear" : top ? "🍕 Pizza Defenders" : "🦴 " + a[2];
+      return '<button type="button" class="acc' + (eq ? " on" : "") + (top && !has ? " locked" : "") + '" data-acc="' + a[0] + '"' + (!has && (top || n < a[2]) ? " disabled" : "") + '><img src="' + PG + "acc_" + a[0] + '.webp" alt=""><b>' + a[1] + "</b><span>" + tag + "</span></button>";
     }).join("");
   }
   $("accGrid").addEventListener("click", function (e) {
     var b = e.target.closest("[data-acc]"); if (!b || b.disabled) return;
     var id = b.dataset.acc, a = ACCS.filter(function (x) { return x[0] === id; })[0], own = jget(ACC_OWN);
-    if (own.indexOf(id) < 0) { if (bones() < a[2]) return; set(BANK, String(bones() - a[2])); own.push(id); set(ACC_OWN, JSON.stringify(own)); blip(990); }
+    if (own.indexOf(id) < 0) { if (!a[2] || bones() < a[2]) return; set(BANK, String(bones() - a[2])); own.push(id); set(ACC_OWN, JSON.stringify(own)); blip(990); }
     else blip(660);
     set(ACC_ON, get(ACC_ON) === id ? "" : id);
     drawCloset(); drawBank();

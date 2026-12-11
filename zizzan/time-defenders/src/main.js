@@ -331,11 +331,17 @@ function buildBg() {
     } else if (ART["bg_" + map.id]) {
       x.drawImage(featherOf(ART["bg_" + map.id], L.MAP_W, L.MAP_H, k), 0, 0, L.MAP_W, L.MAP_H);
     }
-    x.lineJoin = "round"; x.lineCap = "round";
+    x.lineJoin = "miter"; x.lineCap = "square";
     const stroke = (pts, wdt, col) => { x.strokeStyle = col; x.lineWidth = wdt; x.beginPath(); pts.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.stroke(); };
-    x.save(); x.shadowColor = "rgba(0,0,0,.35)"; x.shadowBlur = 14 * k; x.shadowOffsetY = 4 * k;
-    for (const p of map.paths) stroke(p, 60, map.edge);
+    const DH = 18, shift = (pts, d) => pts.map(([px, py]) => (ROT ? [px + d, py] : [px, py + d]));
+    x.save(); x.shadowColor = "rgba(0,0,0,.4)"; x.shadowBlur = 16 * k; x.shadowOffsetY = 6 * k;
+    for (const p of map.paths) stroke(shift(p, DH), 60, map.edge);
     x.restore();
+    for (const p of map.paths) for (let d = DH; d > 0; d -= 2) stroke(shift(p, d), 60, map.edge);
+    for (const p of map.paths) { stroke(shift(p, DH * 0.55), 60, "rgba(0,0,0,.30)"); stroke(shift(p, DH), 60, "rgba(0,0,0,.22)"); }
+    for (const p of map.paths) { x.setLineDash([3, 19]); stroke(shift(p, DH * 0.5), 60, "rgba(0,0,0,.22)"); x.setLineDash([]); }
+    for (const p of map.paths) stroke(p, 60, map.edge);
+    for (const p of map.paths) stroke(p, 60, "rgba(255,255,255,.12)");
     const pArt = ART["path_" + map.id];
     if (pArt) { const pat = x.createPattern(canvasOf(160, 160 * pArt.height / pArt.width, (y, w, h) => y.drawImage(pArt, 0, 0, w, h)), "repeat"); pat.setTransform && pat.setTransform(new DOMMatrix().scale(0.6)); for (const p of map.paths) stroke(p, 48, pat); }
     else { for (const p of map.paths) stroke(p, 48, map.dirt); for (const p of map.paths) { x.setLineDash([6, 18]); stroke(p, 4, "rgba(255,255,255,.35)"); x.setLineDash([]); } }
@@ -571,7 +577,7 @@ function hud() {
   const st = L.starsFor("win", world.cake, world.cakeMax);
   if (hudEls.stars && st !== hudStars) {
     hudEls.stars.innerHTML = "★".repeat(st) + '<i class="st0">' + "☆".repeat(3 - st) + "</i>";
-    hudEls.stars.parentElement.setAttribute("aria-label", "History books left: " + world.cake + " · Stars if you win now: " + st);
+    hudEls.stars.parentElement.setAttribute("aria-label", "Pizza slices left: " + world.cake + " · Stars if you win now: " + st);
     if (hudStars > st && !DEMO) { hudEls.stars.classList.remove("drop"); void hudEls.stars.offsetWidth; hudEls.stars.classList.add("drop"); }
     hudStars = st;
   }
@@ -782,7 +788,7 @@ function rewardBlast(firstTry, hold = false) {
   wandT = firstTry ? 2.2 : 1.2; hideFact();
   hudKey = ""; hud();
   if (!hold) startSpell();
-  const msg = (firstTry ? "Big spell! " : "Little spell! ") + (r.n ? "Sent " + plural(r.n, "goblin") + " away in bubbles" : "The path is clear") + " · +" + r.gems + " gems" + (r.cake ? " · +1 history book" : "");
+  const msg = (firstTry ? "Big spell! " : "Little spell! ") + (r.n ? "Sent " + plural(r.n, "goblin") + " away in bubbles" : "The path is clear") + " · +" + r.gems + " gems" + (r.cake ? " · +1 pizza slice" : "");
   say(msg, true);
   return msg;
 }
@@ -853,11 +859,11 @@ function applyChosen(c, branch) {
 function startResume() { mode = "resume"; resumeT = 1; closePanels(); }
 function closePanels() { disarm(); ["build", "info", "cards"].forEach(id => { $(id).hidden = true; }); focusPad = -1; }
 function openRescue() {
-  mode = "quiz"; closePanels(); say("The goblins took all the history books!", true, "");
-  const done = () => { const snap = prepSpell(); E.rescue(world); armSpell(snap, true, "Rescue Spell!"); handleEvents(); startSpell(); wandT = 2.2; hudKey = ""; hud(); say("Rescue Spell! +" + plural(L.RESCUE_CAKE, "history book") + " · All goblins float away", true, "" + L.RESCUE_CAKE + ""); startResume(); };
+  mode = "quiz"; closePanels(); say("The goblins took all the pizza!", true, "");
+  const done = () => { const snap = prepSpell(); E.rescue(world); armSpell(snap, true, "Rescue Spell!"); handleEvents(); startSpell(); wandT = 2.2; hudKey = ""; hud(); say("Rescue Spell! +" + plural(L.RESCUE_CAKE, "pizza slice") + " · All goblins float away", true, "" + L.RESCUE_CAKE + ""); startResume(); };
   if (!GameQuiz) { done(); return; }
   GameQuiz.ask({
-    kid: L.PILOTS[pilot].kid, voice: soundOn, title: "All the books are gone · Answer to get " + plural(L.RESCUE_CAKE, "book") + " back!", hint: "Answer right and every goblin floats away in a bubble", theme: QUIZ_THEME, pace: "quick",
+    kid: L.PILOTS[pilot].kid, voice: soundOn, title: "All the pizza is gone · Answer to get " + plural(L.RESCUE_CAKE, "slice") + " back!", hint: "Answer right and every goblin floats away in a bubble", theme: QUIZ_THEME, pace: "quick",
     onWrong: () => sfx.no(),
     onCorrect: r => { E.recordQuiz(world, r.firstTry); return "Rescue Spell!"; },
     onDone: () => { if (mode !== "quiz") return; done(); },
@@ -941,7 +947,7 @@ function showOver() {
   const { rec, r } = out, win = rec.result === "win";
   if (win) sfx.win();
   if (window.ZIZZAN && window.ZIZZAN.earn) window.ZIZZAN.earn(rec.solved || 0);
-  $("overTitle").textContent = win ? "You saved the history books! All " + L.WAVES + " waves done" : "The goblins took all the history books. You held back " + plural(rec.wave, "wave") + "!";
+  $("overTitle").textContent = win ? "You saved the pizza! All " + L.WAVES + " waves done" : "The goblins took all the pizza. You held back " + plural(rec.wave, "wave") + "!";
   const quizBox = rec.solved
     ? '<div class="quizwin"><p class="qw-title">What your answers won</p><div class="qw-row"><span><b>' + rec.solved + '</b>answers</span><span><b>' + (rec.quizTowers || 0) + '</b>towers</span><span><b>' + rec.blasts + '</b>' + (rec.blasts === 1 ? "big spell" : "big spells") + '</span><span><b>' + rec.cards + '</b>cards</span><span><b>' + rec.blastSent + "</b>bubbled</span></div>" + (rec.blastSent ? '<p class="qw-sub">Big spells sent ' + plural(rec.blastSent, "goblin") + " away at once</p>" : "") + "</div>"
     : '<div class="quizwin dim"><p class="qw-title">Next time, tap the ? owl</p><p class="qw-sub">Right answers make big spells and grow towers to Lv 3, 4 and 5</p></div>';
@@ -1459,7 +1465,7 @@ function handleEvents() {
     else if (e.type === "card") { if (e.pad >= 0 && !cardFlying) padFx(e.pad); }
     else if (e.type === "shot") onShot(e);
     else if (e.type === "owl") { sfx.owl(); if (!saidOwl && !guide) { saidOwl = true; say("The ? owl is here! Tap it!", true, ""); } }
-    else if (e.type === "steal") { sfx.steal(); flashFx(0.12, "255,150,170"); say(L.MONSTERS[e.kind].name + " stole " + plural(e.n, "history book") + "!", false); }
+    else if (e.type === "steal") { sfx.steal(); flashFx(0.12, "255,150,170"); say(L.MONSTERS[e.kind].name + " stole " + plural(e.n, "pizza slice") + "!", false); }
     else if (e.type === "wave") { if (e.boss) { sfx.boss(); megaFx(1.0, 0.8); shake(0.35); say("Wave " + e.n + " · The Goblin King is coming!", true, ""); } else { sfx.wave(); } waveFx = { n: e.n, boss: !!e.boss, t: 0 }; hideFact(); }
     else if (e.type === "wave-clear") { if (e.n < L.WAVES) { say("Wave " + e.n + " done! +" + L.WAVE_GEMS + " gems", false, e.n + "" + L.WAVE_GEMS); setTimeout(() => { if (mode === "play" && world && world.phase === "prep") factBreak(); }, 1400); } }
     else if (e.type === "meet" && e.kind === "ghost") say("Hide-and-seek ghost! Tap it to find it with sparkle dust", false, "");
