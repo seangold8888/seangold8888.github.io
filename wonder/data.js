@@ -3,7 +3,8 @@
  * 글은 모두 이 프로젝트를 위해 새로 쓴 것이에요(어떤 책의 문장도 옮기지 않음).
  * 카드 하나 = 쉬운 부분(easy, 5~7세, 2문장) + 더 알아보기(more, 8~10세, 2~3문장) + OX 퀴즈 1개.
  *
- * 그림: art/<id>.webp — image 칸의 프롬프트로 나중에 만들어 넣는다. 그림이 없으면 화면은 큰 이모지를 보여 준다.
+ * 그림: art/<id>.webp — image 칸의 프롬프트로 제미나이에서 만든 800x600 webp(12-11). 그림을 바꾸면 ART_REV 와 sw.js 의 ?v= 를 같이 올린다.
+ *        그림을 못 불러오면 화면은 큰 이모지를 보여 준다.
  * 소리: audio/<id>-ko.mp3, audio/<id>-en.mp3 — tools/wonder-audio.py 가 edge-tts(무료)로 만든다.
  *        글을 고치면 그 카드의 mp3를 다시 만들고 sw.js 의 ?v= 와 CACHE_VERSION 을 올린다.
  *
@@ -1034,12 +1035,14 @@
   var AUDIO_REV = 1;
   function audioFile(id, lang) { return "audio/" + id + "-" + (lang === "en" ? "en" : "ko") + ".mp3"; }
   function audioPath(id, lang) { return audioFile(id, lang) + "?v=" + AUDIO_REV; }
-  function artPath(id) { return "art/" + id + ".webp"; }
+  var ART_REV = 1;
+  function artFile(id) { return "art/" + id + ".webp"; }
+  function artPath(id) { return artFile(id) + "?v=" + ART_REV; }
   // 소리로 읽는 글: 제목 + 쉬운 부분 + 더 알아보기.
   function narration(card, lang) {
     var l = lang === "en" ? "en" : "ko";
     return [card.title[l], card.body[l].easy, card.body[l].more].join("\n");
   }
 
-  return { version: 1, sets: sets, cards: cards, byId: byId, AUDIO_REV: AUDIO_REV, audioFile: audioFile, audioPath: audioPath, artPath: artPath, narration: narration };
+  return { version: 1, sets: sets, cards: cards, byId: byId, AUDIO_REV: AUDIO_REV, ART_REV: ART_REV, artFile: artFile, audioFile: audioFile, audioPath: audioPath, artPath: artPath, narration: narration };
 });

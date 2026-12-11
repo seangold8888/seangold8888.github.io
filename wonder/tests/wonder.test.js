@@ -89,7 +89,10 @@ test("each card has a small Korean and English mp3 that matches the current text
 });
 
 test("art paths point at art/<id>.webp and the page falls back to the emoji", () => {
-  for (const card of Data.cards) assert.equal(Data.artPath(card.id), "art/" + card.id + ".webp");
+  for (const card of Data.cards) {
+    assert.equal(Data.artPath(card.id), "art/" + card.id + ".webp?v=" + Data.ART_REV);
+    assert.ok(fs.existsSync(path.join(__dirname, "..", Data.artFile(card.id))), "missing art for " + card.id);
+  }
   const app = fs.readFileSync(path.join(wonderRoot, "app.js"), "utf8");
   assert.match(app, /onerror/);
   assert.match(app, /has-art/);
@@ -150,9 +153,9 @@ test("the page has a PLAYGROUND back button, language toggle, listen button and 
   assert.match(html, /id="listen"/);
   assert.match(html, /id="answerO"/);
   assert.match(html, /id="answerX"/);
-  for (const file of ["data.js", "progress.js", "app.js", "style.css"]) assert.match(html, new RegExp(file.replace(".", "\\.") + "\\?v=1"), file);
+  for (const [file, v] of [["data.js", 2], ["progress.js", 1], ["app.js", 1], ["style.css", 1]]) assert.match(html, new RegExp(file.replace(".", "\\.") + "\\?v=" + v), file);
   const sw = require("../../sw.js");
-  for (const asset of ["./wonder/", "./wonder/index.html", "./wonder/style.css?v=1", "./wonder/data.js?v=1", "./wonder/progress.js?v=1", "./wonder/app.js?v=1"]) {
+  for (const asset of ["./wonder/", "./wonder/index.html", "./wonder/style.css?v=1", "./wonder/data.js?v=2", "./wonder/progress.js?v=1", "./wonder/app.js?v=1"]) {
     assert.ok(sw.CORE_SHELL.includes(asset), asset);
   }
   const hub = fs.readFileSync(path.join(siteRoot, "game", "index.html"), "utf8");

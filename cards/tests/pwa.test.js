@@ -120,7 +120,7 @@ test("Wonder Card voices are warmed in the background and the retired Story Thea
     assert.ok(fs.existsSync(path.join(siteRoot, localPath(entry))), entry);
     assert.equal(sw.backgroundCacheName(entry), sw.AUDIO_CACHE, entry);
   }
-  for (const asset of ["./wonder/index.html", "./wonder/style.css?v=1", "./wonder/data.js?v=1", "./wonder/progress.js?v=1", "./wonder/app.js?v=1"]) {
+  for (const asset of ["./wonder/index.html", "./wonder/style.css?v=1", "./wonder/data.js?v=2", "./wonder/progress.js?v=1", "./wonder/app.js?v=1"]) {
     assert.equal(sw.CORE_SHELL.filter(entry => entry === asset).length, 1, asset);
     assert.ok(fs.existsSync(path.join(siteRoot, localPath(asset))), asset);
   }
