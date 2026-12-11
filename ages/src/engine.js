@@ -139,13 +139,13 @@ export function applyCard(w, c, branch = null) {
 export const hasteOn = w => w.haste > 0 && w.haste >= w.wave;
 
 /* ---------- 괴물 ---------- */
-export function spawnMonster(w, kind, pathIdx = null) {
+export function spawnMonster(w, kind, pathIdx = null, buddy = false) {
   const M = L.MONSTERS[kind]; if (!M) return null;
   let n = 0; for (const e of w.monsters) if (e.kind !== "boss") n++;
   if (n >= L.MAX_MONSTERS && kind !== "boss") return null;   // 상한(성능): 넘치면 잠깐 미룬다
   const path = M.fly ? w.fly : w.paths[pathIdx] || w.paths[Math.floor(w.rng() * w.paths.length)];
-  const hp = L.monsterHp(kind, w.wave, w.tune, w.map.hp * (w.map.bal || 1));
-  const e = { id: w.nextId++, kind, path, s: 0, x: 0, y: 0, face: 1, hp, max: hp, sp: L.monsterSpeed(kind, w.wave, w.tune), r: M.r,
+  const hp = Math.max(1, Math.round(L.monsterHp(kind, w.wave, w.tune, w.map.hp * (w.map.bal || 1)) * (w.pairs ? (buddy ? 0.5 : 0.75) : 1)));
+  const e = { id: w.nextId++, kind, buddy, path, s: 0, x: 0, y: 0, face: 1, hp, max: hp, sp: L.monsterSpeed(kind, w.wave, w.tune), r: M.r,
     slowT: 0, slowK: 1, freezeT: 0, fl: -1, lane: M.fly || kind === "boss" ? 0 : ((w.nextId * 0.618) % 1 - 0.5) * 2, t: w.rng() * 6, hideT: kind === "ghost" ? 2 + w.rng() * 2 : 0, hidden: false, revealT: 0 };
   posOf(e);
   w.monsters.push(e);
@@ -169,16 +169,16 @@ export function damage(w, e, amount) {
 function sendHome(w, e, via = null) {
   if (e.gone) return;
   e.gone = true; e.hp = 0; w.sent++; w.dex[e.kind] = (w.dex[e.kind] || 0) + 1;
-  const g = L.MONSTERS[e.kind].gem; w.gems += g;
+  const g = e.buddy ? 0 : L.MONSTERS[e.kind].gem; w.gems += g;
   if (w.fx.homes.length >= 60) w.fx.homes.shift();
   w.fx.homes.push({ kind: e.kind, x: e.x, y: e.y, t: 0, face: e.face, vx: (w.rng() - 0.5) * 40, delay: via === "storm" ? w.rng() * 0.35 : 0 });
-  if (via !== "storm") num(w, e.x, e.y - 20, "+" + g, "gem", true);
+  if (via !== "storm" && g) num(w, e.x, e.y - 20, "+" + g, "gem", true);
   emit(w, "home", { kind: e.kind, x: e.x, y: e.y, via });
 }
 function num(w, x, y, text, icon, small = false) { if (w.fx.nums.length >= 30) w.fx.nums.shift(); w.fx.nums.push({ x, y, text, icon, t: 0, small }); }
 function reachCastle(w, e) {
   e.gone = true;
-  const c = L.MONSTERS[e.kind].cake;
+  const c = e.buddy ? 0 : L.MONSTERS[e.kind].cake;
   w.cake = Math.max(0, w.cake - c); w.stolen += c;
   if (w.fx.steals.length >= 12) w.fx.steals.shift();
   w.fx.steals.push({ kind: e.kind, x: e.x, y: e.y, t: 0, n: c });
@@ -331,12 +331,17 @@ export function sparkle(w, x, y) {
 /* ---------- 파도 ---------- */
 export function startWaveNow(w) { if (w.phase === "prep" && !w.over) w.prepT = 0; }
 function beginWave(w) {
-  w.phase = "wave"; w.waveT = 0; w.queue = L.waveList(w.wave, w.tune, w.rng, w.map.span || 1); w.spawnedAll = false; w.midOwl = false;
+  w.phase = "wave"; w.waveT = 0; w.queue = L.waveList(w.wave, w.tune, w.rng, (w.map.span || 1) * (w.wave === 1 && typeof window !== "undefined" && window.ZIZZAN ? 0.65 : 1)); w.spawnedAll = false; w.midOwl = false;   // 12-08 store blind "first wave looks empty": ZIZZAN app bunches wave 1 (same goblins, closer together)
+  // 12-08 store blind "few towers/enemies, battle looks sparse": in the ZIZZAN app, from wave 2 each small goblin (slime/imp)
+  // brings a buddy right behind it. Same total toughness (0.75 + 0.5 hp), buddies give no gems and steal no cake.
+  w.pairs = w.wave >= 2 && typeof window !== "undefined" && !!window.ZIZZAN;
+  if (w.pairs) { for (const q of w.queue.slice()) if (q.kind === "slime" || q.kind === "imp") w.queue.push({ kind: q.kind, at: +(q.at + 0.35).toFixed(2), buddy: true }); w.queue.sort((a, b) => a.at - b.at); }
   emit(w, "wave", { n: w.wave, boss: L.isBossWave(w.wave) });
 }
 function endWave(w) {
   w.gems += L.WAVE_GEMS;
-  num(w, w.map.castle.x, w.map.castle.y - 60, "+" + L.WAVE_GEMS, "gem");
+  { const c = w.map.castle, op = w.owl ? owlPos(w.owl) : null, near = op && Math.abs(op.x - c.x) < 120 && Math.abs(op.y - (c.y - 60)) < 90;   // 12-07 overlap check: "+20" sat on the owl "?" when the owl flew past the castle
+    num(w, near ? c.x + (op.x > c.x ? -90 : 90) : c.x, c.y - 60, "+" + L.WAVE_GEMS, "gem"); }
   emit(w, "wave-clear", { n: w.wave });
   if (w.wave >= L.WAVES) { finish(w, "win"); return; }
   w.wave++; w.phase = "prep"; w.prepT = L.PREP_TIME;
@@ -365,7 +370,7 @@ export function stepWorld(w, dt) {
       const q = w.queue[0];
       // 포털 바로 앞이 붐비면 0.2초 미룬다(같이 나와 겹치지 않게). 나는 것·대장은 그대로
       if (!L.MONSTERS[q.kind].fly && q.kind !== "boss" && w.monsters.some(m => !L.MONSTERS[m.kind].fly && m.s < 30)) { q.at = w.waveT + 0.2; w.queue.sort((a, b) => a.at - b.at); break; }
-      if (!spawnMonster(w, q.kind)) { q.at = w.waveT + 0.5; w.queue.sort((a, b) => a.at - b.at); break; }
+      if (!spawnMonster(w, q.kind, null, !!q.buddy)) { q.at = w.waveT + 0.5; w.queue.sort((a, b) => a.at - b.at); break; }
       w.queue.shift();
     }
     // 파도 중반 부엉이는 대장 파도에만(11-28 대표님 "부엉이가 자주 나와서 필살기를 너무 자주 쓰더라" → 중반 부엉이는 4·6·8파도만: 판당 16번 → 11번)

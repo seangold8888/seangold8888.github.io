@@ -58,6 +58,7 @@
       var o = { id: k.id, name: String(k.name || k.id), age: parseInt(k.age, 10) || 8 };
       if (k.start) o.start = parseInt(k.start, 10) || 0;
       if (k.cap) o.cap = parseInt(k.cap, 10) || 0;
+      if (k.max) o.max = parseInt(k.max, 10) || 0;   // 12-04 꼭대기를 낮추는 상한(날면서 푸는 게임: 천·만의 자리 문제 빼기)
       out.push(Object.freeze(o));
     }
     return out.length ? Object.freeze(out) : null;
@@ -143,7 +144,9 @@
   // 게임 문제의 단계 범위: 시작은 나이 칸 start(새 기록만), 바닥은 1(막히면 끝까지 내려갈 수 있다), 꼭대기는 kid.cap 또는 나이 칸 cap.
   function rangeFor(kid) {
     var b = bandForAge(kid.age);
-    return { age: b.age, start: b.start, floor: 1, cap: Math.max(b.cap, kid.cap || 0) };
+    var cap = Math.max(b.cap, kid.cap || 0);
+    if (kid.max > 0) cap = Math.max(1, Math.min(cap, kid.max));
+    return { age: b.age, start: Math.min(b.start, cap), floor: 1, cap: cap };
   }
   function freshState(level) {
     return { v: ADAPT_V, level: level, skills: {}, wrong: [], solved: 0, firstTries: 0, seeded: "", boost: 0,
@@ -201,6 +204,20 @@
   }
 
   /* ---------- 예비 문제(수학 모듈을 못 읽었을 때) ---------- */
+  /* 12-08 ZIZZAN app: parent picks which operations to practise. ZIZZAN.ops() -> null (all) or {add:1, mul:1, ...}.
+     Problem kind: by type when the type is one operation, else by the sign in the text. Family hub has no ZIZZAN -> no filter. */
+  var TYPE_OP = { join: "add", add: "add", make10: "add", teenAdd: "add", carry: "add", carry2: "add", add3: "add",
+    split: "sub", split10: "sub", from10: "sub", sub: "sub", teenSub: "sub", borrow: "sub", borrow2: "sub", sub3: "sub",
+    mulFact: "mul", mulGroups: "mul", mulTimes: "mul", mulMissing: "mul", mulTens: "mul", mul21: "mul", mul21Story: "mul",
+    divFact: "div", divShare: "div", divGroups: "div", divQuot: "div", divRem: "div" };
+  function opOf(p) {
+    if (p && TYPE_OP[p.type]) return TYPE_OP[p.type];
+    var q = String(p && p.text || "");
+    return /[×*]/.test(q) ? "mul" : /[÷\/]/.test(q) ? "div" : /[−\-]/.test(q) ? "sub" : /\+/.test(q) ? "add" : "other";
+  }
+  function opsAllowed() {
+    try { var Z = typeof window !== "undefined" && window.ZIZZAN; return Z && Z.ops ? Z.ops() : null; } catch (_) { return null; }
+  }
   function rint(rng, a, b) { return a + Math.floor(rng() * (b - a + 1)); }
   function choicesFor(answer, rng, distractors) {
     var m = mods();
@@ -279,8 +296,10 @@
     var pos = Math.floor(rng() * 3), can = [0, 1, 2].filter(function (k) { return below.length >= k && above.length >= 2 - k; });
     if (can.indexOf(pos) < 0) pos = can.length ? can[Math.floor(rng() * can.length)] : 0;
     // 각 쪽에서 문제 유형 오답을 먼저, 그 안에서는 정답에 가까운 것부터
+    /* 12-06 6th review "82/83/84 - 답이 늘 붙어 있음": 두 자리 이상은 ±10(자리 실수)을 ±1 보다 먼저 써서 계산해야 고를 수 있게 */
+    function near(v) { var d = Math.abs(v - ans); return ans >= 20 && d === 10 ? 0.5 : d; }
     function take(list, typedCount, n) {
-      var t = list.slice(0, typedCount), rest = list.slice(typedCount).sort(function (x, y) { return Math.abs(x - ans) - Math.abs(y - ans); });
+      var t = list.slice(0, typedCount), rest = list.slice(typedCount).sort(function (x, y) { return near(x) - near(y); });
       return t.concat(rest).slice(0, n);
     }
     var out = [ans].concat(take(below, nb, pos), take(above, na, 2 - pos));
@@ -301,7 +320,10 @@
     var storage = opts.storage !== undefined ? opts.storage : defaultStorage();
     var rng = opts.rng || Math.random;
     var band = rangeFor(kid);
-    var lastKey = null;
+    var lastKey = null, recentSigs = [];   // 12-06 7th review: 5살 "4와 ?로 5 / 4+1 / 1+4" 같은 셈 반복 → 숫자 묶음이 최근 3문제와 같으면 다시 뽑기
+    // 12-06 9th review: 8살+에게 수 읽기·크기 비교·하나 더 같은 1학년 문제는 빼고 셈 문제로
+    var EASY8 = { readKor: 1, readSino: 1, nextNum: 1, prevNum: 1, tenMore: 1, bigger: 1, smaller: 1, hundred: 1, tensCount: 1, tensOnes: 1, evenPick: 1, oddPick: 1, split: 1, join: 1, split10: 1 };
+    function sigOf(p) { var n = String(p.text).match(/\d+/g) || []; return n.concat([String(p.answer)]).sort().join(","); }
 
     function today() { var m = mods(); return m.S && m.S.today ? m.S.today(opts.now) : dayOf(opts.now ? new Date(opts.now).getTime() : Date.now()); }
     function load() {
@@ -359,6 +381,8 @@
       for (var i = 0; i < 6; i++) {
         var p = m.C.makeProblem(lv, rng, type);
         if (p.key === lastKey || (s.last && p.key === s.last.k)) continue;
+        if (i < 5 && recentSigs.indexOf(sigOf(p)) >= 0) continue;
+        if (i < 5 && (p.type === "seq" && band.age >= 7 || band.age >= 8 && EASY8[p.type] || band.age <= 5 && (p.type === "split" || p.type === "split10"))) {   /* 12-07 10th review: 5살에게 "1 and ? make 5" 빈칸 덧셈은 한 단계 어려움 */ type = pickType(m, s, lv, pace); continue; }   // 12-06 8th review: 8살에 "55, 56, 57, ?" 빈칸 수열은 너무 쉬움 → 7살+는 셈 문제로
         if (pace === "quick" && String(p.text).length > TUNE.shortText) { if (!best || p.text.length < best.text.length) best = p; type = pickType(m, s, lv, pace); continue; }
         return p;
       }
@@ -370,7 +394,9 @@
       var real3 = s.hist.filter(function (h) { return !h.tap; }).slice(-3), lastMiss = real3.length && !real3[real3.length - 1].ok;
       // 받침 문제: 바로 앞 문제를 처음에 틀렸으면(단계를 막 옮겼어도) 한 단계 아래에서
       // 두 번 연속 놓쳤으면 두 단계 아래(한 단계 아래도 어렵다는 뜻)
-      if (s.missRun >= 1 || lastMiss) return canDown ? { slot: "builder", lv: Math.max(1, H - (s.missRun >= 2 ? 2 : 1)) } : { slot: "builder", lv: H };
+      // 12-06 8th review "8살 37+34 → 11−4": 받침도 아이 시작 단계(KIDS.start)의 한 단계 아래까지만 내려간다
+      var floor = kid.start ? Math.max(1, Math.min(H, kid.start - 1)) : 1;
+      if (s.missRun >= 1 || lastMiss) return canDown ? { slot: "builder", lv: Math.max(floor, H - (s.missRun >= 2 ? 2 : 1)) } : { slot: "builder", lv: H };
       if (real3.some(function (h) { return !h.ok; })) canUp = false;     // 최근 3문제에 오답이 있으면 도전 문제는 쉰다
       // 지루함 끊기: 6문제 연속 첫 정답이면 다음은 한 단계 위(빠른 문제 자리면 적어도 집 단계)
       var last6 = s.hist.slice(-6), streak6 = last6.length === 6 && last6.every(function (h) { return h.ok; });
@@ -414,7 +440,24 @@
             }
           }
           if (!p) p = make(m, s, pl.lv, pace);
-          lastKey = p.key;
+          var allow = opsAllowed();
+          if (allow) {
+            // one of the chosen kinds at random (so "− and ÷" really mixes), from the nearest level that has it (below first, then above)
+            var want = Object.keys(allow), aim = want[Math.floor(rng() * want.length)];
+            if (opOf(p) !== aim) {
+              var top = (m.C.LEVELS || []).length || 19, q = null;
+              [aim, null].forEach(function (k) {
+                for (var d = 0; d < top && !q; d++) {
+                  [pl.lv - d, pl.lv + d].forEach(function (lv) {
+                    if (q || lv < 1 || lv > top || (d === 0 && lv !== pl.lv)) return;
+                    for (var t = 0; t < 6 && !q; t++) { var c = m.C.makeProblem(lv, rng), o = opOf(c); if ((k ? o === k : allow[o]) && c.key !== lastKey) q = c; }
+                  });
+                }
+              });
+              if (q) { p = q; pl = { slot: "ops", lv: q.level }; }
+            }
+          }
+          lastKey = p.key; recentSigs.push(sigOf(p)); if (recentSigs.length > 3) recentSigs.shift();
           return { text: p.text, answer: Number(p.answer), choices: buildChoices(p, rng), level: p.level, type: p.type, key: p.key, review: !!p.review, slot: pl.slot, home: s.level, raw: p };
         } catch (_) {}
       }
@@ -477,6 +520,7 @@
         state = load();
         var s = state, before = s.level, bestBefore = s.best || s.level, ok = !!firstTry, ms = info && typeof info.ms === "number" && isFinite(info.ms) ? info.ms : null;
         s.solved++; if (ok) s.firstTries++;
+        if (window.ZIZZAN && window.ZIZZAN.logAnswer) window.ZIZZAN.logAnswer({ q: problem.text, k: opOf(problem), ok: ok });   // 12-07 ZIZZAN app parent report (family hub has no ZIZZAN)
         s.last = { k: problem.key, t: problem.type, l: problem.level };
         // 함부로 누른 오답(잠금 풀린 뒤 0.7초 안, 또는 그런 누름 뒤 5문제 안의 오답): 내려가는 증거로 세지 않는다.
         // 복습 목록에도 넣지 않는다. 다만 올라가는 창에서는 오답으로 센다(마구 눌러 맞힌 것만 모여 올라가지 않게).
@@ -559,6 +603,11 @@
     ".gq-panel *{box-sizing:border-box}",
     ".gq-kicker{margin:0 0 4px;font-size:15px;font-weight:800;line-height:1.35;color:var(--gq-accent,#ffd95a);word-break:keep-all}",
     ".gq-kicker:empty{display:none}",
+    ".gq-pic{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;margin:-4px 0 12px}.gq-pic[hidden]{display:none}" +
+    ".gq-pic .g{display:grid;grid-template-columns:repeat(5,auto);gap:4px;padding:6px;border-radius:14px;background:rgba(255,255,255,.1)}" +
+    ".gq-pic .d{width:clamp(16px,4.6vmin,26px);height:clamp(16px,4.6vmin,26px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6b0,#ffc531 55%,#e08a00);box-shadow:0 2px 0 rgba(0,0,0,.25)}" +
+    ".gq-pic .q{display:grid;place-items:center;min-width:clamp(40px,10vmin,58px);height:clamp(40px,10vmin,58px);border:3px dashed var(--gq-accent,#ffd84a);border-radius:14px;font-size:clamp(22px,6vmin,34px);font-weight:900;color:var(--gq-accent,#ffd84a)}" +
+    ".gq-pic .o{font-size:clamp(24px,6.4vmin,38px);font-weight:900;color:var(--gq-text,#fff)}" +
     ".gq-formula{margin:6px 0 12px;font-size:clamp(24px,min(6.4vw,7vh),40px);font-weight:900;line-height:1.25;letter-spacing:-.02em;color:var(--gq-text,#fff);word-break:keep-all}",
     ".gq-hint{margin:-4px 0 10px;font-size:14px;font-weight:700;color:var(--gq-sub,#cfd8ff);word-break:keep-all}",
     ".gq-hint:empty{display:none}",
@@ -569,7 +618,7 @@
     ".gq-btn:focus-visible{outline:4px solid var(--gq-accent,#ffd95a);outline-offset:2px}",
     ".gq-btn.gq-no{background:var(--gq-no,#56608f);color:#aeb7dd}",
     ".gq-btn.gq-ok{background:var(--gq-ok,#7dffb0);color:#06361c}",
-    ".gq-panel.gq-locked .gq-btn{opacity:.35;filter:grayscale(.5)}",
+    ".gq-panel.gq-locked .gq-btn{opacity:.85}",   // 12-06 7th review: 잠금 0.7초 동안 회색이라 \"못 누르나?\" → 거의 흰색으로
     ".gq-say{min-height:24px;margin:8px 0 0;font-size:16px;font-weight:700;line-height:1.4;color:var(--gq-sub,#dfe5ff);word-break:keep-all}"
   ].join("\n");
 
@@ -585,10 +634,11 @@
     panel = document.createElement("section"); panel.className = "gq-panel"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-live", "polite");
     els.kicker = document.createElement("p"); els.kicker.className = "gq-kicker";
     els.formula = document.createElement("p"); els.formula.className = "gq-formula";
+    els.pic = document.createElement("div"); els.pic.className = "gq-pic"; els.pic.hidden = true; els.pic.setAttribute("aria-hidden", "true");
     els.hint = document.createElement("p"); els.hint.className = "gq-hint";
     els.choices = document.createElement("div"); els.choices.className = "gq-choices";
     els.say = document.createElement("p"); els.say.className = "gq-say";
-    panel.append(els.kicker, els.formula, els.hint, els.choices, els.say);
+    panel.append(els.kicker, els.formula, els.pic, els.hint, els.choices, els.say);
     layer.appendChild(panel);
     // 패널 위에서 새로 누른 것이 게임(window·document 의 누름 리스너)으로 새지 않게 "누름"만 막는다.
     // 뗌(pointerup/cancel/touchend)은 막지 않는다 — 게임 조이스틱을 쥐던 손가락이 패널 위에서 떨어져도 게임이 알아야 한다.
@@ -708,6 +758,31 @@
   var closeTimer = 0;
 
   function show() { layer.hidden = false; }
+  /* 12-04 채점 "5살은 글을 못 읽음" → 6살 이하에게 작은 덧셈·뺄셈·모으기 문제를 점 그림으로도 보여 준다.
+     "2 + 1 = □", "2 and ? make 3", "3 − 1 = □" 처럼 숫자(10 이하)·+·−·=·?/□ 로만 이루어진 문제만. 나머지는 그림 없음. */
+  /* picTokens(text, age) → ["2","+","?","=","3"] 또는 null. 게임이 자기 화면에 그릴 때도 쓴다(비행기 숫자 방울 문제). */
+  function picTokens(text, age) {
+    if (!(age > 0) || age > 6) return null;
+    var t0 = String(text || "").replace(/\b(and|make|take away)\b/gi, " ");
+    if (/[A-Za-z가-힣]/.test(t0)) return null;   // 다른 낱말이 섞인 문제(문장제·비교 등)는 그림 없음
+    var raw = String(text).match(/\d+|[?□]|[+−-]|=|\band\b|\bmake\b|\btake away\b/gi) || [];
+    var toks = raw.map(function (t) { t = t.toLowerCase(); return t === "and" ? "+" : t === "make" ? "=" : (t === "-" || t === "take away") ? "−" : t === "□" ? "?" : t; });
+    if (!/^(\d+|\?)([+−](\d+|\?))+=(\d+|\?)$/.test(toks.join("")) || toks.indexOf("?") < 0) return null;
+    if (toks.some(function (t) { return /^\d+$/.test(t) && +t > 10; })) return null;
+    return toks;
+  }
+  function picAid(text, kid) {
+    var box = els.pic; box.hidden = true; box.textContent = "";
+    var toks = kid ? picTokens(text, kid.age) : null; if (!toks) return;
+    toks.forEach(function (t) {
+      var el = document.createElement("span");
+      if (/^\d+$/.test(t)) { el.className = "g"; for (var i = 0; i < +t; i++) { var d = document.createElement("i"); d.className = "d"; el.appendChild(d); } }
+      else if (t === "?") { el.className = "q"; el.textContent = "?"; }
+      else { el.className = "o"; el.textContent = t; }
+      box.appendChild(el);
+    });
+    box.hidden = false;
+  }
   function hide() { if (layer) layer.hidden = true; }
 
   /* ask(opts) → Promise<{ firstTry, correct:true, problem, growth }>
@@ -729,7 +804,8 @@
     openLend();
     applyTheme(opts.theme);
     els.kicker.textContent = opts.title || "";
-    els.formula.textContent = (uiText.textFor && (function () { try { return uiText.textFor(problem); } catch (_) { return null; } })()) || problem.text;   // 판이 준 번역(예: 영어판 QuizEN.text). 보기·정답은 그대로
+    els.formula.textContent = (uiText.textFor && (function () { try { return uiText.textFor(problem); } catch (_) { return null; } })()) || problem.text; els.formula.textContent = els.formula.textContent.replace(/([a-z])-([a-z])/g, "$1\u2011$2");   /* 12-06 6th review "fifty- / seven" 줄바꿈 → 안 끊기는 하이픈 */   // 판이 준 번역(예: 영어판 QuizEN.text). 보기·정답은 그대로
+    picAid(els.formula.textContent, kidById(kidId));
     els.hint.textContent = opts.hint || "";
     els.say.textContent = "";
     var values = problem.choices.slice();
@@ -783,7 +859,7 @@
     applyTheme(opts.theme);
     els.kicker.textContent = opts.kicker || "";
     els.formula.textContent = opts.title || "누가 해요?";
-    els.hint.textContent = opts.hint || "";
+    els.pic.hidden = true; els.hint.textContent = opts.hint || "";
     els.say.textContent = "";
     var buttons = makeButtons(KIDS.map(function (k) { return k.name; }), "gq-kids");
     var now = currentKid();
@@ -839,7 +915,7 @@
     TUNE: TUNE, ADAPT_V: ADAPT_V, buildChoices: buildChoices, cleanState: cleanState,
     PASS_KEY: PASS_KEY, PASS_LEND_MS: PASS_LEND_MS, lendPlayTime: lendPlayTime, settlePlayTime: settlePlayTime,
     forKid: forKid, currentKid: currentKid, setKid: setKid, levels: levels, setLevel: setLevel,
-    ask: ask, pickKid: pickKid, isOpen: isOpen, close: close, peek: peek, panel: panelElement, configure: configure,
+    picTokens: picTokens, ask: ask, pickKid: pickKid, isOpen: isOpen, close: close, peek: peek, panel: panelElement, configure: configure,
     voiceEnabled: true
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

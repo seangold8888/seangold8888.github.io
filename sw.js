@@ -1,7 +1,7 @@
 "use strict";
 
 // Advance this generation whenever a shared shell or optional game's immutable assets change.
-const CACHE_VERSION = "v361";
+const CACHE_VERSION = "v362";
 const CACHE_PREFIX = "adventure-box-";
 // 큰 그림과 소리(삼국지 배경 200MB+, 궁금해요 낭독 등)는 배포 번호와 따로 둔다.
 // 배포마다 이 캐시를 버리면 기기가 236MB를 다시 받는다.
@@ -1540,9 +1540,9 @@ const OPTIONAL_SHELL = [
   "./usa/art/taeo-surf.webp",
   "./plane/",
   "./plane/index.html",
-  "./plane/style.css?v=41",
+  "./plane/style.css?v=45",
   "./plane/cover.webp",
-  "./plane/src/main.js?v=53",
+  "./plane/src/main.js?v=65",
   "./plane/src/sfx.js?v=12",
   "./plane/src/fx.js?v=15",
   "./plane/src/logic.js?v=7",
@@ -1755,9 +1755,9 @@ const OPTIONAL_SHELL = [
   "./sports/art/taeo/cheer.json?v=1",
   "./sports/art/taeo/cheer.webp?v=1",
   "./ages/index.html",
-  "./ages/style.css?v=13",
+  "./ages/style.css?v=16",
   "./ages/cover.webp",
-  "./ages/src/main.js?v=20",
+  "./ages/src/main.js?v=25",
   "./ages/src/logic.js?v=8",
   "./ages/src/engine.js?v=10",
   "./ages/src/juice.js?v=2",
@@ -1942,9 +1942,9 @@ const OPTIONAL_SHELL = [
   "./ages/art/wiz2.webp?v=1",
   "./ages/art/wiz3.webp?v=1",
   "./towers/index.html",
-  "./towers/style.css?v=7",
+  "./towers/style.css?v=9",
   "./towers/cover.webp",
-  "./towers/src/main.js?v=12",
+  "./towers/src/main.js?v=16",
   "./towers/src/logic.js?v=4",
   "./towers/src/engine.js?v=6",
   "./towers/src/juice.js?v=2",

@@ -4,7 +4,7 @@
 // 그림은 art/ 의 그림 파일을 쓰고, 못 읽으면 캔버스 도형으로 대신 그린다. shadowBlur 와 매 프레임 그라데이션은 쓰지 않는다.
 import * as L from "./logic.js?v=8";
 import * as E from "./engine.js?v=10";
-import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=2";
+import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=3";
 
 const $ = id => document.getElementById(id);
 const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");   // 영어 단수·복수: plural(3, "gem") → "3 gems"
@@ -236,6 +236,9 @@ function flashFx(a, col) {
 }
 // 떠오르는 큰 글자(콤보·한꺼번에·변신·대왕). 화면 CSS px. world 가 있으면 그 자리 위에
 const callouts = [];
+// 12-10 7th blind "no reaction on the enemy body": a comic word pops over the monster that got hit (separate from combo/hint text, max 8)
+const hitWords = [], HIT_WORDS = ["POP!", "BOP!", "PING!"];
+function hitWord(wx, wy, h, big) { if (hitWords.length >= 8) hitWords.shift(); hitWords.push({ text: big ? "POP!" : HIT_WORDS[(Math.random() * 3) | 0], wx, wy, h, big, dx: (Math.random() - 0.5) * 24, t: 0, T: big ? 0.6 : 0.45 }); }
 function callout(text, { size = 34, col = "#ffe27a", x = null, y = null, wx = null, wy = null, T = 1.3, rise = 30, top = false } = {}) {
   if (callouts.length >= 6) callouts.shift();
   for (const c of callouts) if (c.t > 0.15) c.t = Math.max(c.t, c.T * 0.78);   // 앞 글자는 얼른 비켜 준다(겹쳐 읽기 어렵지 않게)
@@ -262,7 +265,9 @@ function beep(freq, dur, type = "sine", vol = 0.1, slide = 0) {
 const lastSfx = {};
 const once = (k, gap, fn) => { const now = performance.now(); if (now - (lastSfx[k] || 0) < gap) return; lastSfx[k] = now; fn(); };
 // 겹소리(쿵 + 몸통 + 반짝 꼬리). 소리 끔이면 audio() 가 null 이라 아무것도 안 난다.
-const synth = createSynth(audio);
+// 12-08 녹음 효과음(CC0: lentikula 주문 소리, Kenney, OGA pops) — 무기마다 5개 중 무작위. 출처는 sfx/CREDITS.txt
+const SFX_N = { fire: 5, ice: 5, bolt: 5, wind: 5, light: 5, fhit: 3, freeze: 3, pop: 3, blast: 1 };
+const synth = createSynth(audio, { base: "sfx/", map: Object.fromEntries(Object.entries(SFX_N).map(([k, n]) => [k, Array.from({ length: n }, (_, i) => k + (i + 1) + ".mp3")])) });
 const sfx = {
   home: step => once("home", 55, () => synth.pop(step || 0)),
   fire: (lv = 1, br) => once("fire", 120, () => synth.fire(lv, br)),
@@ -439,10 +444,11 @@ function buildBg() {
 let factT = 0;
 function showFact(f, kind) {
   if (!f || !$("fact")) return;
+  if (wandT > 0) { factQ.push([f, kind]); return; }   // 12-06 9th review: 역사 카드가 대마법 컷인 위에 겹침 → 끝난 뒤로 미룸
   $("factEn").textContent = f.en; $("factKo").textContent = f.ko;
   const im = $("factImg"); if (kind && towerArt(kind, false)) { im.src = towerArt(kind, false).src; im.hidden = false; } else im.hidden = true;
   $("fact").hidden = false; $("fact").classList.remove("in", "low"); void $("fact").offsetWidth; $("fact").classList.add("in");
-  clearTimeout(factT); factT = setTimeout(() => { $("fact").hidden = true; }, 4500);
+  clearTimeout(factT); factT = setTimeout(() => { $("fact").hidden = true; }, 3500);   // 12-05 4th review "설명 상자가 기지를 오래 가림": 4.5 → 3.5초
 }
 // 사실 띠는 파도 사이(준비 시간)에만 4.5초. 싸우는 중에 처음 세운 탑의 사실은 줄 세워 두었다가 다음 쉬는 시간에.
 let factQ = [];
@@ -450,7 +456,10 @@ function factForBuild(kind) {
   if (!world || !world.map || !world.map.facts) return;
   world.factSeen = world.factSeen || {};
   if (world.factSeen[kind]) return; world.factSeen[kind] = 1;
-  if (world.phase === "prep") showFact(world.map.facts[kind], kind); else factQ.push([world.map.facts[kind], kind]);
+  const f = world.map.facts[kind];
+  if (world.phase !== "prep") { factQ.push([f, kind]); return; }
+  // 12-05 3rd review "설명 카드가 무지개 보상을 덮고, 패드에선 퀴즈 창 양옆으로 삐져나옴": 보상이 끝난 뒤(1.8초), 퀴즈가 떠 있지 않을 때만
+  setTimeout(() => { if (mode === "play" && world && world.phase === "prep" && !(window.GameQuiz && GameQuiz.isOpen && GameQuiz.isOpen())) showFact(f, kind); else factQ.push([f, kind]); }, 1800);
 }
 function factBreak() {
   if (!world || !world.map) return;
@@ -626,6 +635,12 @@ function iconFor(c, w = 96, h = 112) {
         x.setTransform(sc, 0, 0, sc, w / 2, h - 6);
         towerShape(x, c.kind, lv, br, W);
         x.setTransform(1, 0, 0, 1, 0, 0);
+        if (c.type === "branch" && br) {   // 12-07 10th review "5살 변신 카드 두 장 그림이 같다": a = 작은 공 셋(많이·빨리), b = 큰 폭발 별(한 방 세게)
+          const bx = w * 0.78, by = h * 0.2, R = w * 0.17;
+          x.lineWidth = 3; x.strokeStyle = "#ffffff";
+          if (br === "a") { x.fillStyle = "#7fd8ff"; for (const [dx, dy] of [[-0.55, 0.45], [0, -0.1], [0.55, -0.65]]) { x.beginPath(); x.arc(bx + dx * R, by + dy * R + R * 0.1, R * 0.38, 0, TAU); x.fill(); x.stroke(); } }
+          else { x.fillStyle = "#ff8a3c"; x.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 - Math.PI / 2, rr = i % 2 ? R * 0.5 : R * 1.05; x.lineTo(bx + Math.cos(a) * rr, by + Math.sin(a) * rr); } x.closePath(); x.fill(); x.stroke(); }
+        }
       } else if (c.type === "spell") {
         x.drawImage(GLOW.gold, 0, 4, w, w);
         x.strokeStyle = "#ffe27a"; x.lineWidth = 7; x.beginPath(); x.arc(w / 2, h / 2, w * 0.28, -Math.PI / 2, Math.PI * 1.15); x.stroke();
@@ -657,7 +672,8 @@ let hudKey = "";
 function hud() {
   if (!world) return;
   const prep = world.phase === "prep", left = Math.ceil(Math.max(0, world.prepT)), haste = E.hasteOn(world);
-  const k = world.cake + "/" + world.gems + "/" + world.wave + "/" + prep + "/" + left + "/" + haste;
+  const spell = wandT > 0;   // 12-06 8th review: 대마법 중에 "Start now"·⏱3이 보이던 것
+  const k = world.cake + "/" + world.gems + "/" + world.wave + "/" + prep + "/" + left + "/" + haste + "/" + spell;
   if (k === hudKey) return; hudKey = k;
   hudEls.cake.textContent = world.cake;
   // 지금 이기면 받을 별: 책을 잃으면 별이 꺼진다(판 안에서도 목표가 보이게)
@@ -669,9 +685,9 @@ function hud() {
     hudStars = st;
   }
   hudEls.gems.textContent = world.gems;
-  hudEls.wave.textContent = (prep ? "Wave " + world.wave + "/" + L.WAVES + " · ⏱" + left : "Wave " + world.wave + "/" + L.WAVES) + (haste ? " · Quick Spell" : "");
+  hudEls.wave.textContent = (prep && !spell ? "Wave " + world.wave + "/" + L.WAVES + " · ⏱" + left : "Wave " + world.wave + "/" + L.WAVES) + (haste ? " · Quick Spell" : "");
   hudEls.wave.classList.toggle("prep", prep); hudEls.wave.classList.toggle("haste", haste);
-  hudEls.go.hidden = !prep;
+  hudEls.go.hidden = !prep || spell;
 }
 
 /* ---------- 실수 터치 막기(탑 세우기·강화·카드) ----------
@@ -829,8 +845,8 @@ function openBuildQuiz(padIdx, kind) {
   const ba = buildAsk = { pad: padIdx, kind, wrong: false, done: false, t: null };
   showBack(true);
   GameQuiz.ask({
-    kid: L.PILOTS[pilot].kid, voice: soundOn, title: "Right on the first try = Lv 2 tower!", pace: "quick",
-    hint: T.name + " · " + plural(cost, "gem") + " · Fix a mistake and you still get it", theme: QUIZ_THEME, closeDelay: 520,
+    kid: L.PILOTS[pilot].kid, voice: soundOn, title: "First try = Lv 2 tower!", pace: window.TDAge && window.TDAge.get() >= 7 ? undefined : "quick",   /* 12-06 6th review: 8살 첫 문제가 숫자 읽기(56/57/58) - 7살+는 몸풀기 없이 */
+    hint: T.name + " · " + plural(cost, "gem"),   /* 12-08 store blind round 3 "too much text": dropped "Fix a mistake and you still get it" */ theme: QUIZ_THEME, closeDelay: 520,
     onWrong: () => { sfx.no(); if (buildAsk === ba) { ba.wrong = true; showBack(false); } },
     onCorrect: r => {
       if (buildAsk !== ba || !world) return "";
@@ -859,7 +875,7 @@ function birthFx(t, big) {
   if (big) {
     addFx("mega", t.x, t.y, 300 * VS, { dur: 0.8, oy: -40 * VS });
     lightAt(t.x, t.y, 200, -60 * VS);
-    flashFx(0.22, "255,236,150"); shake(0.35); wandT = 1.2;
+    flashFx(0.22, "255,236,150"); shake(0.35); wandT = 1.2; hideFact();
     towerUpFx(t, false, true);
   } else { padFx(t.pad); flashFx(0.1, "255,255,255"); towerUpFx(t, false, true, true); }
 }
@@ -898,7 +914,7 @@ function rewardBlast(firstTry, hold = false) {
   const r = E.quizBlast(world, firstTry);
   armSpell(snap, firstTry, null);
   handleEvents();
-  wandT = firstTry ? 2.2 : 1.2;
+  wandT = firstTry ? 2.2 : 1.2; hideFact();
   hudKey = ""; hud();
   if (!hold) startSpell();
   const msg = (firstTry ? "Big spell! " : "Little spell! ") + (r.n ? "Sent " + plural(r.n, "goblin") + " away in bubbles" : "The path is clear") + " · +" + r.gems + " gems" + (r.cake ? " · +1 history book" : "");
@@ -932,8 +948,18 @@ function showCardRow(cards, onPick) {
     const tip = document.createElement("span"); tip.textContent = t.say;
     b.append(iconFor(c.icon || c), name, tip); row.appendChild(b); return b;
   });
-  $("cards").hidden = false;
+  $("cards").hidden = false; placeCards(cards);
   armChoices($("cards"), buttons, (b, i) => { disarm(); buttons.forEach(x => { x.disabled = true; }); b.classList.add("ok"); pickedCardBtn = b; onPick(cards[i], b); });
+}
+// 12-07: 카드창이 바꿀 탑을 가리면 창을 화면 아래로 내린다(아래가 덜 가릴 때만)
+function placeCards(cards) {
+  const el = $("cards"); el.classList.remove("low");
+  if (!world || !world.towers.length) return;
+  const kind = cards[0] && cards[0].kind, ts = world.towers.filter(t => !kind || t.kind === kind).map(t => toScreen(t.x, t.y));
+  if (!ts.length) return;
+  const r = el.getBoundingClientRect(), h = r.height, under = (top, bot) => ts.filter(q => q.y + 8 > top && q.y - 70 * mapS < bot && q.x > r.left - 20 && q.x < r.right + 20).length;
+  const nTop = under(r.top, r.bottom), nLow = under(vh - 10 - h, vh - 10);
+  if (nTop > 0 && nLow < nTop) el.classList.add("low");
 }
 // 3단계 갈림길: 두 모양 중 하나
 function openBranch(c) {
@@ -1005,7 +1031,11 @@ function begin(opts = {}) {
 }
 // 도깨비가 들어오는 길 시작에 가장 가까운 빈 받침
 function guidePad() {
-  const s = world.paths[0].pts[0]; let best = -1, bd = Infinity;
+  // 12-07 10th/11th review "goblins never seen on the road": the first tower used to go right next to the portal, so every goblin popped as it came out.
+  // Point the kid at a stone about 40% down the road instead: goblins walk into view first, then get hit.
+  const P = world.paths[0].pts; let tot = 0; for (let i = 1; i < P.length; i++) tot += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+  let s = P[P.length - 1], acc = 0; for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc + d >= tot * 0.4) { const k = (tot * 0.4 - acc) / d; s = [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k]; break; } acc += d; }
+  let best = -1, bd = Infinity;
   for (const p of world.pads) { if (p.tower) continue; const d = (p.x - s[0]) ** 2 + (p.y - s[1]) ** 2; if (d < bd) { bd = d; best = p.i; } }
   return best;
 }
@@ -1060,22 +1090,23 @@ function showOver() {
   const out = endRun(false); if (!out) return;
   const { rec, r } = out, win = rec.result === "win";
   if (win) sfx.win();
+  if (window.ZIZZAN && window.ZIZZAN.earn) window.ZIZZAN.earn(rec.solved || 0);   // 12-07 ZIZZAN app: bones + sticker for the shared album
   $("overTitle").textContent = win ? "You saved the history books! All " + L.WAVES + " waves done" : "The goblins took all the history books. You held back " + plural(rec.wave, "wave") + "!";
   // 문제를 맞혀서 얻은 것: 맨 위에 크게
   const quizBox = rec.solved
-    ? '<div class="quizwin"><p class="qw-title">What your answers won</p><div class="qw-row"><span><b>' + rec.solved + '</b>answers</span><span><b>' + (rec.quizTowers || 0) + '</b>towers</span><span><b>' + rec.blasts + '</b>big spells</span><span><b>' + rec.cards + '</b>cards</span><span><b>' + rec.blastSent + "</b>bubbled</span></div>" + (rec.blastSent ? '<p class="qw-sub">Big spells sent ' + plural(rec.blastSent, "goblin") + " away at once</p>" : "") + "</div>"
+    ? '<div class="quizwin"><p class="qw-title">What your answers won</p><div class="qw-row"><span><b>' + rec.solved + '</b>answers</span><span><b>' + (rec.quizTowers || 0) + '</b>towers</span><span><b>' + rec.blasts + '</b>' + (rec.blasts === 1 ? "big spell" : "big spells") + '</span><span><b>' + rec.cards + '</b>cards</span><span><b>' + rec.blastSent + "</b>bubbled</span></div>" + (rec.blastSent ? '<p class="qw-sub">Big spells sent ' + plural(rec.blastSent, "goblin") + " away at once</p>" : "") + "</div>"
     : '<div class="quizwin dim"><p class="qw-title">Next time, tap the ? owl</p><p class="qw-sub">Right answers make big spells and grow towers to Lv 3, 4 and 5</p></div>';
   const lines = [quizBox,
-    win ? '<p class="stars">' + "★".repeat(r.stars) + "☆".repeat(3 - r.stars) + "</p>" : "",
-    "<p>History books left <b>" + rec.cake + "</b> · Goblins sent home <b>" + rec.sent + "</b></p>"];
+    win ? '<p class="stars">' + "★".repeat(r.stars) + "☆".repeat(3 - r.stars) + "</p>" : ""];   // 12-08 store blind "results too wordy": books/goblins line dropped (title + stars say it)
   const news = [];
-  for (const m of r.newMaps) { const E2 = L.ERAS.find(e => e.map === m); news.push('<b class="newera">🎉 The ' + L.mapOf(m).name + " is open!" + (E2 ? "<small>" + E2.ko + "가 열렸어요! 다음 판은 " + E2.ko + "로 출발</small>" : "") + "</b>"); }
+  for (const m of r.newMaps) { const E2 = L.ERAS.find(e => e.map === m); if (!window.ZIZZAN) news.push('<b class="newera">🎉 The ' + L.mapOf(m).name + " is open!" + (E2 ? "<small>" + E2.ko + "가 열렸어요! 다음 판은 " + E2.ko + "로 출발</small>" : "") + "</b>"); }
   // 새 시대가 열리면 다음 판은 그 시대로(다음 목표로 바로 이어지게)
   if (r.newMaps.length) { mapId = r.newMaps[r.newMaps.length - 1]; save.map = mapId; L.setEra(mapId); writeSave(); bgKey = ""; }
   for (const b of r.newBadges) { const B = L.BADGES.find(x => x.id === b); if (B) news.push("Magic badge: " + B.name); }
   for (const k of r.newTowers) news.push("New find! " + L.TOWERS[k].name);
   for (const k of r.newBranches) { const [kind, br] = k.split(":"); news.push("New find! " + L.TOWERS[kind].branches[br].name); }
   if (r.newMonsters.length) news.push("New in your collection: " + r.newMonsters.map(k => L.MONSTERS[k].name).join(" · "));
+  $("againBtn").textContent = r.newMaps.length ? "Go to the " + L.mapOf(r.newMaps[r.newMaps.length - 1]).name + " ▶" : "Play again";   // 12-06 7th review: "Bronze Age is open!"인데 버튼은 Play again뿐 → 새 시대로 바로 가는 주 버튼
   $("overText").innerHTML = lines.join("") + (news.length ? '<p class="news">' + news.join("<br>") + "</p>" : "") + nextGoalBox(win, r.stars, rec.cakeMax);
   $("over").hidden = false;
   paintStart();
@@ -1085,8 +1116,8 @@ function nextGoalBox(win, stars, cakeMax) {
   const g = L.eraGoal(save), need = L.booksFor3(cakeMax || 10);
   let en, ko;
   if (g.kind === "soon") { en = "★★★! " + (g.era ? "The " + g.era.en + " is being built — coming next" : "You cleared every age!"); ko = g.era ? g.era.ko + "를 만들고 있어요. 곧 열려요!" : "모든 시대 완료!"; }
-  else if (!win) { en = "Next goal: clear all " + L.WAVES + " waves for a ★ (" + plural(g.winsLeft, "win") + " opens the " + (g.next ? g.next.en : "next age") + ")"; ko = L.WAVES + "번째 파도까지 막으면 별! " + g.winsLeft + "번 이기면 " + (g.next ? g.next.ko : "다음 시대"); }
-  else { en = "Next goal: " + g.era.en + " ★★★ (keep " + need + "+ books) or " + plural(g.winsLeft, "more win") + " → " + (g.next ? g.next.en : "next age"); ko = g.era.ko + " 별 3개 또는 " + g.winsLeft + "번 더 이기면 → " + (g.next ? g.next.ko : "다음 시대"); }
+  else if (!win) { en = "Next: clear all " + L.WAVES + " waves for a ★";   /* 12-06 6th review "8살 끝 화면 글자 많음" */ ko = L.WAVES + "번째 파도까지 막으면 별! " + g.winsLeft + "번 이기면 " + (g.next ? g.next.ko : "다음 시대"); }
+  else { en = plural(g.winsLeft, "more win") + " → " + (g.next ? g.next.en : "next age");   /* 12-06 6th review: 한 줄로 */ ko = g.era.ko + " 별 3개 또는 " + g.winsLeft + "번 더 이기면 → " + (g.next ? g.next.ko : "다음 시대"); }
   return '<div class="nextgoal">' + eraRoadHtml(g, true) + '<p class="ng-en">' + en + '</p><p class="ng-ko">' + ko + "</p></div>";
 }
 function eraRoadHtml(g, small) {
@@ -1110,7 +1141,7 @@ function paintEras() {
   }));
   const need = L.booksFor3(L.tuning(pilot).cake);
   if (g.kind === "soon") line.innerHTML = "★★★! " + (g.era ? "The " + g.era.en + " is coming next" : "Every age cleared!") + '<small>' + (g.era ? g.era.ko + "를 만들고 있어요" : "모든 시대 완료") + "</small>";
-  else line.innerHTML = (g.stars ? "★".repeat(g.stars) + " · " : "") + "★★★ or " + plural(g.winsLeft, "more win") + " opens the " + (g.next ? g.next.en : "next age") + '<small>별 3개(책 ' + need + "권 지키기) 또는 " + g.winsLeft + "번 더 이기면 " + (g.next ? g.next.ko : "다음 시대") + "가 열려요</small>";
+  else line.innerHTML = (g.stars ? "★".repeat(g.stars) + " · " : "") + "★★★ or " + plural(g.winsLeft, "win") + " → " + (g.next ? g.next.en : "next age") + '<small>별 3개(책 ' + need + "권 지키기) 또는 " + g.winsLeft + "번 더 이기면 " + (g.next ? g.next.ko : "다음 시대") + "가 열려요</small>";
   $("eraGoalWrap") && $("eraGoalWrap").setAttribute("aria-label", "Ages: " + L.ERAS.map(e => e.en).join(", "));
 }
 function pause() {
@@ -1320,7 +1351,9 @@ function killFx(x, y, kind) {
   ringAt(sx, sy, TX.cWhite, 8, 48 * VS, 0.35, 5);
   confetti(sx, sy, QN(6));
   spinBurst(sx, sy, QN(3), TX.star, 210, 16, 0.6, 300, 60);
+  if (!DEMO) { hitWord(x, y, M.r * 1.4 + 30, true); ringAt(sx, sy, TX.cPink, 14, 92 * VS, 0.32, 4); }   // bubble pops: big ring + POP!
   if (!DEMO) gemsToHud(sx, sy, M.gem > 4 ? 3 : M.gem > 2 ? 2 : 1);
+  if (!DEMO && M.gem > 2) { hitStop = Math.max(hitStop, M.gem > 4 ? 0.06 : 0.035); shake(M.gem > 4 ? 0.22 : 0.12); }   // 12-10 hit feel: tiny freeze when a big monster is sent home
   sfx.home(combo);
 }
 let bossFinU = -9;   // 대장 마무리 장면이 끝나는 화면 시각(그동안 안내 글·수정 숫자 숨김)
@@ -1584,18 +1617,19 @@ function drawCutIn() {
   ctx.globalAlpha = 0.85; ctx.drawImage(GLOW.white, wx - ww * 0.3, wy + hh * 0.05, ww * 1.6, ww * 1.6); ctx.globalAlpha = 1;
   if (im) ctx.drawImage(im, wx, wy, ww, hh);
   // 주문 이름(오른쪽에서 들어온다). 화면이 좁으면 글자를 줄인다
-  const tx0 = wx0 + ww + 12, tx = tx0 + (1 - easeBack(inK)) * W * 0.6;
+  const tx0 = wx0 + ww + 12, tx = tx0 + (1 - easeBack(inK)) * W * 0.12;   // 12-07 overlap check: the name slid in from W*0.6, so for a beat it hung half off the right edge -> short slide + fade
   let big = Math.min(bandH * 0.3, 52); ctx.font = "900 " + Math.round(big) + "px " + FONT;
   const tw = ctx.measureText(s.name).width, room = Math.max(80, W / 2 - tx0 - 14);
   if (tw > room) { big = Math.max(16, big * room / tw); ctx.font = "900 " + Math.round(big) + "px " + FONT; }
   ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
   const small = Math.max(14, Math.round(big * 0.5));
+  ctx.globalAlpha = outK > 0 ? Math.max(0, 1 - outK * 12) : inK;   // gone within a few frames once the band starts to leave, so the name never hangs off the edge
   outlined(s.who + "'s", tx, -big * 0.62, small, "#ffffff", "left", 1, 800, 5);
   outlined(s.name, tx, big * 0.38, Math.round(big), "#ffe27a", "left", 1, 900, 8);
   ctx.restore();
 }
 function resetJuice() {
-  parts.clear(); comets.length = 0; decals.length = 0; echoes.length = 0; ribbons.length = 0; bossFinU = -9; multiText = ""; spell = null; rewardNext = null; cols.length = 0; callouts.length = 0; sched.length = 0;
+  parts.clear(); comets.length = 0; decals.length = 0; echoes.length = 0; ribbons.length = 0; bossFinU = -9; multiText = ""; spell = null; rewardNext = null; cols.length = 0; callouts.length = 0; hitWords.length = 0; sched.length = 0;
   trauma = 0; hitStop = 0; slowT = 0; zoomP = 0; combo = 0; comboAt = -9; cardTrail = null;
 }
 // 화면 가운데 큰 무지개 충격파(대마법·대장)
@@ -1804,14 +1838,14 @@ function render() {
   if (!SKIP.parts) parts.draw(ctx, k, ox, oy, quality < 0.6);
   if (!SKIP.comets) drawComets();
   setScr();
-  drawWizard();
   drawOwl();
+  drawWizard();   // 12-06 7th review: 부엉이가 강아지 위로 지나가며 덮던 것 → 강아지를 위에
   // 떠오르는 숫자(수정·역사책)
   ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
   const quietTxt = textQuiet();
   for (const n of fx.nums) {
     if (n.small || quietTxt || DEMO) continue;     // 작은 +2 는 HUD 로 날아가는 수정이 대신 보여 준다 · 대마법·대장 마무리 중엔 숫자 숨김
-    const dur = n.small ? 0.8 : 1.6, kk = n.t / dur, nx = SX(n.x, n.y), y = SY(n.x, n.y) - (n.small ? 26 : 50) * Math.min(1, kk * 1.6), a = kk < 0.7 ? 1 : (1 - kk) / 0.3, s = (n.small ? 16 : 30 * (kk < 0.15 ? 0.6 + kk * 2.7 : 1)) * (VS > 1.3 ? 1.15 : 1);
+    const dur = n.small ? 0.8 : 1.6, kk = n.t / dur, nx = SX(n.x, n.y) + owlDodge(SX(n.x, n.y), SY(n.x, n.y)), y = SY(n.x, n.y) - (n.small ? 26 : 50) * Math.min(1, kk * 1.6), a = kk < 0.7 ? 1 : (1 - kk) / 0.3, s = (n.small ? 16 : 30 * (kk < 0.15 ? 0.6 + kk * 2.7 : 1)) * (VS > 1.3 ? 1.15 : 1);
     ctx.globalAlpha = Math.max(0, a);
     if (n.icon === "cake") cakeIconCtx(nx - s * 0.5, y, s * 1.2); else gemIconCtx(nx - s * 0.5, y, s * 1.1);
     ctx.font = "900 " + Math.round(s) + "px " + FONT; ctx.lineWidth = n.small ? 3 : 6; ctx.strokeStyle = "rgba(40,20,80,.9)"; ctx.strokeText(n.text, nx + s * 0.2, y + 1);
@@ -1831,7 +1865,7 @@ function render() {
   if (!SKIP.bossbar) drawBossBar();
   drawCallouts();
   drawGuide();
-  if (bannerT > 0 && mode !== "over" && !(quietTxt && mode !== "cards")) {   // 대마법·대장 마무리 중에는 숨김
+  if (bannerT > 0 && mode !== "over" && mode !== "cards" && !quietTxt) {   // 12-06 9th review: 카드판과 아래 알림이 동시에 → 카드판 동안 숨김   // 대마법·대장 마무리 중에는 숨김
     // 안내 글은 싸움터 한가운데가 아니라 HUD 바로 아래 한 줄(카드·문제 화면에서는 아래쪽)
     const by = mode === "cards" || mode === "quiz" ? vh * 0.86 : topRow();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2065,16 +2099,42 @@ function drawGuide() {
   ctx.globalAlpha = a * (1 - q); ctx.lineWidth = 3; ctx.strokeStyle = "#ffffff";
   ctx.beginPath(); ctx.ellipse(c.x, c.y, r * (1 + q), r * 0.62 * (1 + q), 0, 0, TAU); ctx.stroke();
   ctx.globalAlpha = a;
-  const fs = Math.round(22 * k); ctx.font = "900 " + fs + "px " + FONT;
-  const tw = ctx.measureText(GUIDE_TEXT).width + 30 * k, th = fs + 20 * k, gap = r * 0.7 + 4, len = 80 * k, bob = Math.abs(Math.sin(clock * 5)) * 16 * k;
+  const yg = !!(window.TDAge && window.TDAge.get() <= 6), GT = yg ? "👆" : GUIDE_TEXT;   // 12-06 7th review: 5살은 글 대신 손가락만
+  const fs = Math.round((yg ? 34 : 22) * k); ctx.font = "900 " + fs + "px " + FONT;
+  const tw = ctx.measureText(GT).width + 30 * k, th = fs + 20 * k, gap = r * 0.7 + 4, len = 80 * k, bob = Math.abs(Math.sin(clock * 5)) * 16 * k;
   const reach = gap + len + 16 * k + 10 + th;              // 받침에서 글 끝까지
-  const dir = c.y - reach > HUD_SAFE + 6 ? 1 : -1;          // 위에 자리가 있으면 위에서 아래로
-  drawArrow(c.x, c.y - dir * (gap + bob), dir, k);
-  const cy = c.y - dir * (gap + len + 16 * k + 10 + th / 2), cx = Math.max(tw / 2 + 8, Math.min(vw - tw / 2 - 8, c.x));
+  // 12-07: 화살표·손가락 자리 = 위/아래/왼쪽/오른쪽 중 덜 덮는 쪽(같으면 위>아래>왼>오). 다른 받침 가림=3점(엉뚱한 칸 누름), 빈 길=1점
+  const ks = Math.round(16 * k), sub = yg ? 0 : ks * 1.6, gx = r + 4, wide = gx + len + 10 + tw;
+  if (guide.dir == null) {
+    const segs = world.paths.map(pp => pp.pts.map(q => toScreen(q[0], q[1]))), RH = 30 * mapS + 8, PR = PAD_R * mapS * 1.3;
+    const pads = world.pads.filter((_, i) => i !== guide.pad).map(q => toScreen(q.x, q.y));
+    const hit = (x, y) => { let n = 0;
+      for (const S of segs) { let on = false; for (let j = 1; j < S.length && !on; j++) { const A = S[j - 1], B = S[j], dx = B.x - A.x, dy = B.y - A.y, t = Math.max(0, Math.min(1, ((x - A.x) * dx + (y - A.y) * dy) / (dx * dx + dy * dy || 1))); on = Math.hypot(A.x + dx * t - x, A.y + dy * t - y) < RH; } if (on) { n += 1; break; } }
+      for (const q of pads) if (Math.hypot(q.x - x, (q.y - y) * 1.5) < PR) { n += 3; break; }
+      return n; };
+    const score = (x0, y0, x1, y1, bx, by) => { let n = 0; for (let i = 0; i <= 8; i++) n += hit(x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8); for (const [ox, oy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) n += hit(bx + ox * tw / 2, by + oy * th / 2); return n; };
+    const C = [];
+    if (c.y - reach - sub > HUD_SAFE + 6) C.push(["u", score(c.x, c.y - gap, c.x, c.y - reach, c.x, c.y - reach + th / 2)]);
+    if (c.y + reach + sub < vh - 84) C.push(["d", score(c.x, c.y + gap, c.x, c.y + reach, c.x, c.y + reach - th / 2)]);
+    if (c.x - wide > 8 && c.y - th / 2 - sub > HUD_SAFE + 6) C.push(["l", score(c.x - gx, c.y, c.x - wide, c.y, c.x - wide + tw / 2, c.y)]);
+    if (c.x + wide < vw - 8 && c.y - th / 2 - sub > HUD_SAFE + 6) C.push(["r", score(c.x + gx, c.y, c.x + wide, c.y, c.x + wide - tw / 2, c.y)]);
+    guide.dir = C.length ? C.reduce((m, e) => (e[1] < m[1] ? e : m))[0] : (c.y - reach > HUD_SAFE + 6 ? "u" : "d");
+  }
+  const D = guide.dir;
+  let cx, cy;
+  if (D === "u" || D === "d") {
+    const dir = D === "u" ? 1 : -1;
+    drawArrow(c.x, c.y - dir * (gap + bob), dir, k);
+    cy = c.y - dir * (gap + len + 16 * k + 10 + th / 2); cx = Math.max(tw / 2 + 8, Math.min(vw - tw / 2 - 8, c.x));
+  } else {
+    const sd = D === "l" ? -1 : 1, tx = c.x + sd * (gx + bob);
+    ctx.save(); ctx.translate(tx, c.y); ctx.rotate(sd * Math.PI / 2); drawArrow(0, 0, 1, k); ctx.restore();   // 옆에서 받침 쪽을 가리킴
+    cx = c.x + sd * (gx + len + 10 + tw / 2); cy = c.y;
+  }
   pillPath(cx - tw / 2, cy - th / 2, tw, th); ctx.fillStyle = "rgba(34,20,78,.94)"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#ffe27a"; ctx.stroke();
-  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(GUIDE_TEXT, cx, cy + 1);
-  const ks = Math.round(16 * k), ky = dir === 1 ? cy - th / 2 - ks * 0.8 : cy + th / 2 + ks * 0.8;
-  ctx.font = "800 " + ks + "px " + FONT; outlined("여기 눌러 탑 세우기!", cx, ky, ks, "#dff3ff", "center", 1, 800, 5);
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(GT, cx, cy + 1);
+  const ky = D === "d" ? cy + th / 2 + ks * 0.8 : cy - th / 2 - ks * 0.8;
+  if (!yg) ctx.font = "800 " + ks + "px " + FONT, outlined("여기 눌러 탑 세우기!", cx, ky, ks, "#dff3ff", "center", 1, 800, 5);
   ctx.globalAlpha = 1;
   // 역사 카드가 안내(고리·화살표·글)를 가리면 카드를 화면 아래로 내린다
   const fe = $("fact");
@@ -2088,6 +2148,12 @@ function drawCallouts() {
   bannerShown = bannerT > 0 && mode !== "over" && mode !== "cards" && mode !== "quiz" && !textQuiet();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cut = textQuiet();
+  if (!cut && mode !== "paused") for (const w of hitWords) {
+    const q = w.t / w.T, sc = q < 0.18 ? 0.5 + 0.7 * easeOutBack(q / 0.18) : 1.2 - 0.2 * Math.min(1, (q - 0.18) / 0.3), a = q > 0.6 ? (1 - q) / 0.4 : 1;
+    const p = toScreen(w.wx, w.wy), base = Math.round((w.big ? 30 : 21) * (PHONE ? 0.85 : 1));
+    ctx.globalAlpha = Math.max(0, a); outlined(w.text, p.x + w.dx, p.y - w.h * VS * mapS - 26 * q, base, w.big ? "#ff9ee0" : "#ffffff", "center", sc);
+  }
+  ctx.globalAlpha = 1;
   for (const c of callouts) {
     if (cut && !c.top) continue;
     const q = c.t / c.T, sc = q < 0.12 ? 0.4 + 0.6 * easeOutBack(q / 0.12) : 1, a = q > 0.75 ? (1 - q) / 0.25 : 1;
@@ -2098,7 +2164,7 @@ function drawCallouts() {
     const hw = sp._w * sc / 2; x = Math.max(hw, Math.min(vw - hw, x)); y = Math.max(HUD_SAFE + base * sc / 2, y);
     ctx.globalAlpha = Math.max(0, a); outlined(c.text, x, y, base, c.col, "center", sc);
   }
-  if (combo >= 3 && clock - comboAt < 1.8 && mode !== "over" && world) {
+  if (combo >= 3 && clock - comboAt < 1.8 && mode !== "over" && mode !== "quiz" && mode !== "buildquiz" && mode !== "cards" && world) {   // 12-11 review: combo text sat on the owl quiz title
     const a = Math.min(1, (1.8 - (clock - comboAt)) / 0.4), sc = 1 + comboPop * 0.45, base = PHONE ? 22 : 28;
     const tx = "x" + combo + " combo!", x = 14, y = topRow() + (bannerShown ? (PHONE ? 30 : 36) : 0);
     ctx.globalAlpha = a;
@@ -2127,7 +2193,7 @@ function drawBigBirth(g) {
   // 단계 숫자 "2" 가 솟아오른다
   const ny = gy - 60 * VS - kk * 50 * VS, ns = Math.round(44 * VS * (kk < 0.12 ? 0.5 + kk * 4.2 : 1));
   ctx.font = "900 " + ns + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
-  ctx.lineWidth = 7; ctx.strokeStyle = "rgba(40,20,80,.95)"; ctx.strokeText("Lv 2!", gx, ny); ctx.fillStyle = "#ffe27a"; ctx.fillText("Lv 2!", gx, ny);
+  if (false) { ctx.lineWidth = 7; ctx.strokeStyle = "rgba(40,20,80,.95)"; ctx.strokeText("Lv 2!", gx, ny); ctx.fillStyle = "#ffe27a"; ctx.fillText("Lv 2!", gx, ny); }   // 12-05 4th review "Lv 2! 글자가 폭발에 반쯤 지워짐": 위 띠(First try! Lv 2 …)와 중복이라 끔
   ctx.globalAlpha = 1;
 }
 function cakeIconCtx(x, y, s) { cakeIcon(ctx, x, y, s); }
@@ -2325,11 +2391,11 @@ function drawMonster(e, ex, ey, face) {
   const y = M.fly ? ey + bob - 18 : ey + M.r * 0.7 + bob, foot = !M.fly;
   if (!M.fly) { ctx.fillStyle = "rgba(30,20,40,.2)"; ctx.beginPath(); ctx.ellipse(ex, ey + M.r * 0.6, M.r * VS, M.r * 0.35 * VS, 0, 0, TAU); ctx.fill(); }
   const alpha = hidden ? 0.16 : e.kind === "ghost" ? 0.85 : 1;
-  const MW = M.w * VS;
+  const MW = M.w * VS * (e.kind === "boss" ? 1 : 1.18);   // 12-07: goblins a bit bigger so a kid can follow them along the road
   // 맞는 순간 젤리처럼 납작(1.2 × 0.82) → 0.15초에 통 돌아온다 + 흰 덮개
-  if (e.fl > 0) { if (!e._flS) { e._flS = true; e._hitT = clock; } } else e._flS = false;
+  if (e.fl > 0) { if (!e._flS) { e._flS = true; e._hitT = clock; if (!DEMO && !hidden && !(e._wT > clock - 0.35)) { e._wT = clock; hitWord(e.x, e.y, M.r * 1.4 + 22, false); ringAt(ex, y - M.r * 0.5 * VS, TX.cWhite, 6, (M.r + 18) * VS, 0.2, 3); } } } else e._flS = false;
   const hk = e._hitT != null ? (clock - e._hitT) / 0.15 : 9;
-  if (hk < 1 && !hidden && !SKIP.squash) { const c2 = Math.cos(hk * Math.PI * 1.5) * (1 - hk); SQX = 1 + 0.2 * c2; SQY = 1 - 0.18 * c2; }
+  if (hk < 1 && !hidden && !SKIP.squash) { const c2 = Math.cos(hk * Math.PI * 1.5) * (1 - hk); SQX = 1 + 0.2 * c2; SQY = 1 - 0.18 * c2; ex -= face * 7 * VS * Math.sin(Math.min(1, hk * 2.2) * Math.PI) * (1 - hk); }   // 12-10 hit feel: knocked back a touch and springs back (drawing only)
   const MWd = MW;
   // 걷기 장면: 빠를수록 빨리 넘김(얼면 멈춤)
   MONFRAME = e.freezeT > 0 ? 0 : Math.floor(e.t * (M.fly ? 10 : 5 + (e.sp || M.speed) / 12)) % 4;
@@ -2385,7 +2451,10 @@ function drawMonster(e, ex, ey, face) {
   const wa = -0.5 - up * 0.9, wx = x + 12, wy = y;
   ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(wa) * 34, wy + Math.sin(wa) * 34); ctx.stroke();
   ctx.drawImage(up > 0 ? STAR.gold : STAR.pink, wx + Math.cos(wa) * 34 - 11, wy + Math.sin(wa) * 34 - 11, 22, 22);
-  if (ART[art]) { const w = 44 * VS, h = w * aspect(art); ctx.drawImage(ART[art], x - w / 2, y - h / 2, w, h); }
+  if (ART[art]) { const w = 44 * VS, h = w * aspect(art), ZW = window.ZIZZAN && window.ZIZZAN.wear;   // 12-07 ZIZZAN app: Closet outfit on the hero pup
+    if (ZW) ZW(ctx, ART[art], x - w / 2, y - h / 2, w, h, "back");
+    ctx.drawImage(ART[art], x - w / 2, y - h / 2, w, h);
+    if (ZW) ZW(ctx, ART[art], x - w / 2, y - h / 2, w, h, "front"); }
   else {
     ctx.fillStyle = PILOT_COLOR[world.kid]; ctx.beginPath(); ctx.ellipse(x, y + 8, 14, 16, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = "#ffe0c2"; ctx.beginPath(); ctx.arc(x, y - 6, 10, 0, TAU); ctx.fill();
@@ -2393,11 +2462,17 @@ function drawMonster(e, ex, ey, face) {
     ctx.fillStyle = "#2a1c50"; ctx.beginPath(); ctx.arc(x - 3, y - 6, 1.8, 0, TAU); ctx.arc(x + 4, y - 6, 1.8, 0, TAU); ctx.fill();
   }
 }
+// 12-07 overlap check: "+20" gems drew over the owl's "?" badge -> step the number sideways while the owl is there
+function owlDodge(x, y) {
+  const o = world && world.owl; if (!o) return 0;
+  const wp = E.owlPos(o), bx = SX(wp.x, wp.y) + 30, by = SY(wp.x, wp.y) - 29;
+  return Math.abs(x - bx) < 80 && Math.abs(y - 30 - by) < 70 ? (x < bx ? -90 : 60) : 0;
+}
 function drawOwl() {
   const o = world.owl; if (!o) return;
   const wp = E.owlPos(o), p = { x: SX(wp.x, wp.y), y: SY(wp.x, wp.y) }, flap = Math.sin(clock * 9), s = Math.max(66 * VS, 76 / mapS);   // 화면에서 최소 76px(누르는 대상)
   const fade = o.life - o.t < 1.5 ? (o.life - o.t) / 1.5 : Math.min(1, o.t / 0.5);
-  ctx.globalAlpha = fade;
+  ctx.globalAlpha = fade * (wandT > 0 ? 0.3 : 1);   // 12-06 8th review: 대마법 때 부엉이가 강아지와 겹쳐 보임 → 그동안 흐리게
   const R = s * (1.1 + Math.sin(clock * 5) * 0.1);
   ctx.drawImage(GLOW.owl, p.x - R, p.y - R, R * 2, R * 2);
   if (ART.owl) { const h = s * aspect("owl"); ctx.save(); ctx.translate(p.x, p.y); if (o.dir < 0 && !ROT) ctx.scale(-1, 1); ctx.scale(1, 1 + flap * 0.06); ctx.drawImage(ART.owl, -s / 2, -h / 2, s, h); ctx.restore(); }
@@ -2450,6 +2525,7 @@ function ui(dt) {
     for (const z of echoes) z.t += dt; while (echoes.length && echoes[0].t >= echoes[0].T) echoes.shift();
     syncRibbons(dt);
     for (const c of callouts) c.t += dt; while (callouts.length && callouts[0].t >= callouts[0].T) callouts.shift();
+    for (const w of hitWords) w.t += dt; while (hitWords.length && hitWords[0].t >= hitWords[0].T) hitWords.shift();
     for (let i = sched.length - 1; i >= 0; i--) if (clock >= sched[i].at) { const f = sched[i].fn; sched.splice(i, 1); if (world) f(); }
     updateSpell(dt);
     if (cardTrail) { const r = cardTrail.getBoundingClientRect(); if (r.width) { const sx = (r.left + r.width / 2 - mapX) / mapS, sy = (r.top + r.height / 2 - mapY) / mapS; glowAt(sx, sy, TX.gGold, 30, 90, 0.3, 1, 0.8); pa(P_SPIN, TX.star[(clock * 30 | 0) % 4], sx, sy, (rr() - 0.5) * 80, (rr() - 0.5) * 80, 0.5, 22, 6, 0, 1, 0, rr() * TAU, 6); } }
@@ -2547,6 +2623,7 @@ function paintChips() {
   dexChip.innerHTML = "Collection <b>" + d.n + "/" + d.all + "</b>";
   const next = L.BADGES.find(g => save.solved < g.need), got = L.BADGES.filter(g => save.solved >= g.need).length;
   goalChip.innerHTML = '<i class="ic ic-gem"></i>' + (next ? plural(next.need - save.solved, "question") + " to badge" : "Badges " + got + "/" + L.BADGES.length);
+  goalChip.hidden = !!window.ZIZZAN;   // 12-08 store blind "menu too wordy": the app's home has the shared sticker album; badge goal chip hidden there
   goalChip.setAttribute("aria-label", "Magic badges: " + got + (next ? " · Answer " + plural(next.need - save.solved, "more question") + " for " + next.name : ""));
 }
 function toggleDrawer(chip, id) {
@@ -2619,7 +2696,7 @@ if (QA) {
     begin, toMenu, pause, unpause, tapAt: (x, y) => (world && mode === "play" ? tapAt(x, y) : null), tapMapPx,
     // 화면 CSS px 를 누른 것처럼(역변환 확인용)
     tapClient: (cx, cy) => { if (!world || mode !== "play") return null; const p = toMap(cx, cy); return tapAt(p.x, p.y); },
-    padScreen: i => (world ? toScreen(world.pads[i].x, world.pads[i].y) : null), focusPad: () => focusPad,
+    padScreen: i => (world ? toScreen(world.pads[i].x, world.pads[i].y) : null), focusPad: () => focusPad, guidePad: () => (guide ? guide.pad : -1),
     tick: (dt = 1 / 60, n = 1) => { for (let i = 0; i < n && mode === "play"; i++) update(dt); },
     step: (dt = 1 / 60, n = 1) => { for (let i = 0; i < n; i++) { ui(dt); if (mode === "play") update(dt); render(); } },
     get s() { if (DEMO) return { mode, pilot, map: mapId, demo: true, monsters: world ? world.monsters.length : 0, towers: world ? world.towers.map(t => t.kind + t.lv + "@" + t.pad) : [] }; return world ? { mode, t: +world.t.toFixed(2), wave: world.wave, phase: world.phase, cake: world.cake, gems: world.gems, monsters: world.monsters.length, shots: world.shots.length, towers: world.towers.map(t => t.kind + t.lv + (t.branch || "") + "@" + t.pad), owl: !!world.owl, sent: world.sent, solved: world.solved, streak: world.streak, blasts: world.blasts, cards: world.cards, quizTowers: world.quizTowers, prepT: +world.prepT.toFixed(2), waveT: +world.waveT.toFixed(2), pending: world.pending, over: world.over, rescueUsed: world.rescueUsed, pilot, map: mapId, speed, haste: E.hasteOn(world) } : { mode, pilot, map: mapId }; },
@@ -2627,12 +2704,13 @@ if (QA) {
     world: () => world, E, L,
     build: (pad, kind) => { const t = world && E.build(world, pad, kind); hudKey = ""; hud(); return !!t; },
     setLevel: (pad, lv, branch = "a") => { const t = world && E.towerOf(world, pad); if (!t) return false; t.lv = lv; t.branch = lv >= 3 ? branch : null; return true; },
+    owlTap: () => { if (world && world.owl && mode === "play") { E.tapOwl(world); openQuiz(); return true; } return false; },   // QA: 아이처럼 ? 부엉이 누르기
     owlHere: () => { if (world) { world.owl = { x: 0, y: L.OWL_Y, dir: 1, t: L.OWL_LIFE * 0.45, life: L.OWL_LIFE }; } return world && E.owlPos(world.owl); },
     spawn: (kind, n = 1, path = null) => { for (let i = 0; i < n; i++) { const e = E.spawnMonster(world, kind, path); if (e) { e.s = Math.random() * e.path.len * 0.8; } } },
     gems: n => { if (world) { world.gems = n; hudKey = ""; hud(); } },
     cake: n => { if (world) { world.cake = n; hudKey = ""; hud(); } },
     setWave: n => { if (world) { world.wave = n; world.phase = "prep"; world.prepT = 0.01; } },
-    win: () => { if (world) { world.wave = L.WAVES; world.phase = "wave"; world.queue = []; world.monsters = []; } },
+    win: () => { if (world) { world.wave = L.WAVES; world.phase = "wave"; world.queue = []; world.monsters = []; hud(); } },   // 12-05 4th review: 강제 승리 뒤 HUD 가 Wave 4/8 로 남던 것(QA 훅)
     setPilot: pickPilot, cards: () => cardsShown, quiz: () => (GameQuiz ? GameQuiz.peek() : null),
     answer: () => { const q = GameQuiz && GameQuiz.peek(); return q && q.kind === "ask" ? q.answer : null; },
     guard: () => { if (guard) return { panel: guard.panel.id, armIn: Math.round(guard.armAt - performance.now()) }; const q = GameQuiz && GameQuiz.peek(); return q ? { panel: "quiz", armIn: q.armIn } : null; },
