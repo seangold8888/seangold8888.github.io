@@ -1,4 +1,6 @@
 /* ZIZZAN home. Font: Pretendard Variable (SIL OFL 1.1, fonts/OFL.txt). No external resources. */
+@font-face { font-family: "Fredoka"; src: url("fonts/Fredoka.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Lilita One"; src: url("fonts/LilitaOne.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Pretendard"; src: url("fonts/PretendardVariable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 :root {
   --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
@@ -315,3 +317,12 @@ body.noage .agelabel { animation: nudge 1.6s ease-in-out infinite; }
   .tile .play { width: 64px; height: 64px; }
   .tile .play svg { width: 36px; height: 36px; }
 }
+
+/* 12-11 owner feedback "the lettering looks dated": game names, buttons and chips in Fredoka (rounded game font), big names in Lilita One.
+   Pretendard stays for long text (how-to lines, parent pages). The green play circle is gone: the whole card is the button. */
+.tile .name { font-family: "Lilita One", "Fredoka", "Pretendard", sans-serif; font-weight: 400; letter-spacing: .01em; }
+.pill, .round, .age, .agelabel, .badge, .sheet h2, .tile .how { font-family: "Fredoka", "Pretendard", sans-serif; font-weight: 600; }
+.age { font-weight: 600; }
+.tile .how { font-weight: 500; opacity: .85; }
+.tile .label { justify-content: flex-start; }
+.tile .play { display: none; }

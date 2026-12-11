@@ -35,8 +35,7 @@
   games.innerHTML = GAMES.map(function (g, i) {
     return '<a class="tile t' + i + (g.ready ? "" : " soon") + '" id="tile-' + g.id + '" href="' + g.href + '" data-game="' + g.id + '">' +
       '<span class="cover">' + coverHTML(g) + (g.ready ? "" : '<span class="badge">Coming soon</span>') + '</span>' +
-      '<span class="label"><span class="txt"><span class="name">' + g.title + '</span>' + (g.how ? '<span class="how">' + g.how + '</span>' : '') + '</span>' +
-      '<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="#fff"/></svg></span></span></a>';
+      '<span class="label"><span class="txt"><span class="name">' + g.title + '</span>' + (g.how ? '<span class="how">' + g.how + '</span>' : '') + '</span></span></a>';   // 12-11: no separate play button, the whole card is the button
   }).join("");
 
   /* ---------- age ---------- */
