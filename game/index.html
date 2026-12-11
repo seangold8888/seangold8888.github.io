@@ -816,6 +816,7 @@
   .shop .open-sign { z-index: 4; top: 13px; right: 13px; color: #10152c; background: var(--lime); font-size: 9px; border-radius: 9px 3px; }
   .shop.story { --cover-pos: 50% 33%; background: #25204e; }
   .shop.webtoon { grid-column: 1 / -1; --cover-pos: 50% 40%; }
+  .shop.wonder { grid-column: 1 / -1; --cover: radial-gradient(circle at 82% 24%, rgba(255,217,61,.85), transparent 30%), radial-gradient(circle at 18% 80%, rgba(127,180,232,.75), transparent 38%), linear-gradient(140deg, #3d2f7a, #1b4a6e); }
   .shop.sayit { grid-column: 1 / -1; --cover-pos: 70% 60%; }
   .shop.craft { --cover: repeating-linear-gradient(135deg, transparent 0 26px, rgba(255,255,255,.06) 27px 29px), radial-gradient(circle at 78% 28%, #ffd56a 0 9%, transparent 10%), linear-gradient(145deg, #66415f, #24335f); }
   .lock-notice { position: fixed; z-index: 80; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom,0px)); width: min(440px, calc(100% - 28px)); transform: translateX(-50%); padding: 14px 15px; border: 1px solid rgba(255,213,106,.35); border-radius: 17px 6px; background: rgba(10,13,35,.96); color: var(--text); box-shadow: 0 22px 50px rgba(0,0,0,.45); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 11px; }
@@ -1652,24 +1653,14 @@
       <span class="go">Start Talking ▶</span>
     </span>
   </a>
-  <a class="shop story" href="story/" aria-label="Story Theater — Always open" style="--cover:url('cards/art/cinderella.webp')">
-    <span class="open-sign">No ticket</span>
-    <span class="badge">🎧</span>
+  <a class="shop story wonder" href="wonder/" aria-label="Wonder Cards — science, history, math and myth questions in Korean and English, always open">
+    <span class="open-sign">New</span>
+    <span class="badge">💡</span>
     <span class="meta">
-      <span class="name">Story Theater</span>
-        <span class="tags"><span class="genre">🎧 Audiobook</span></span>
-      <span class="desc">Travel through old tales with your ears. No study needed.</span>
-      <span class="go">Enter Theater ▶</span>
-    </span>
-  </a>
-  <a class="shop story" href="story/english/" aria-label="English Books — Always open" style="--cover:url('cards/art/threepigs.webp')">
-    <span class="open-sign">No ticket</span>
-    <span class="badge">📚</span>
-    <span class="meta">
-      <span class="name">English Books</span>
-        <span class="tags"><span class="genre">📚 English</span></span>
-      <span class="desc">Listen and read along. No study needed.</span>
-      <span class="go">Open Book ▶</span>
+      <span class="name">Wonder Cards 궁금해요</span>
+        <span class="tags"><span class="genre">💡 Science · History · Myths</span></span>
+      <span class="desc">Why does it rain? Who is Zeus? Read, listen in Korean or English, and win a star with the O/X quiz. No ticket needed.</span>
+      <span class="go">Start Wondering ▶</span>
     </span>
   </a>
   <a class="shop story webtoon" href="webtoon/" aria-label="Our Home — Family Webtoon, always open" style="--cover:url('webtoon/cover.webp')">
@@ -1692,7 +1683,7 @@
   </a>
 
   <footer>
-    <details class="lobby-help"><summary>Travel &amp; Offline Info</summary><span class="tip">Before you travel, save the stories you want to hear in Story Theater. Check storage and progress in the settings above.</span></details>
+    <details class="lobby-help"><summary>Travel &amp; Offline Info</summary><span class="tip">Before you travel, open PLAYGROUND once on Wi-Fi so games and the Wonder Cards voices are saved for offline play. Check storage and progress in the settings above.</span></details>
     <span>PLAYGROUND · Our Little World</span>
   </footer>
 </main>
@@ -1918,7 +1909,7 @@
   ];
   var EXTRA_TYPES = ['proverb', 'word', 'clock', 'english'];
   var EXTRA_RATE = 0.35;   // 새 과목이 나올 확률 (나머지는 가르기 수학)
-  /* 영어 읽기 = 회화 문장 집중 읽기(2026-11-15). 그림책은 /story/english/ 에서 듣기만 한다.
+  /* 영어 읽기 = 회화 문장 집중 읽기(2026-11-15). 옛 그림책(/story/english/)은 2026-12-11에 없어졌다.
      옛 그림책 진도(hub2_book_cursor)는 지우지 않고 그대로 둔다(더는 읽지 않음). */
   var readingFocus = { s: {}, open: [] };
   try { readingFocus = window.EnglishReading.cleanFocus(JSON.parse(localStorage.getItem('hub2_reading_focus') || 'null')); } catch (_) {}

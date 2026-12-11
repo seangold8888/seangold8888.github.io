@@ -1,10 +1,10 @@
 "use strict";
 
 // Advance this generation whenever a shared shell or optional game's immutable assets change.
-const CACHE_VERSION = "v359";
+const CACHE_VERSION = "v360";
 const CACHE_PREFIX = "adventure-box-";
-// 큰 그림과 소리(삼국지 배경 200MB+, 저장한 이야기 오디오)는 배포 번호와 따로 둔다.
-// 배포마다 이 캐시를 버리면 기기가 236MB를 다시 받고, "여행 전에 이야기 저장"도 지워졌다.
+// 큰 그림과 소리(삼국지 배경 200MB+, 궁금해요 낭독 등)는 배포 번호와 따로 둔다.
+// 배포마다 이 캐시를 버리면 기기가 236MB를 다시 받는다.
 // 같은 이름의 그림·소리 파일을 새 내용으로 덮어썼을 때만 이 번호를 올린다.
 const MEDIA_REVISION = "r1";
 const STATIC_CACHE = `${CACHE_PREFIX}${CACHE_VERSION}-static`;
@@ -20,106 +20,6 @@ const workerScriptUrl = typeof self === "undefined"
   : new URL(self.location.href);
 const SITE_ROOT_URL = new URL("./", workerScriptUrl);
 
-const ENGLISH_PRACTICE_AUDIO_FILES = [
-  "./story/english/audio/practice-v1/line-8391bed7.mp3",
-  "./story/english/audio/practice-v1/line-94564374.mp3",
-  "./story/english/audio/practice-v1/line-8debff7f.mp3",
-  "./story/english/audio/practice-v1/line-b5926f6d.mp3",
-  "./story/english/audio/practice-v1/line-163c5602.mp3",
-  "./story/english/audio/practice-v1/line-0ffcdec1.mp3",
-  "./story/english/audio/practice-v1/line-73ef5301.mp3",
-  "./story/english/audio/practice-v1/line-e95c9509.mp3",
-  "./story/english/audio/practice-v1/line-8f1cfcaa.mp3",
-  "./story/english/audio/practice-v1/line-005213c4.mp3",
-  "./story/english/audio/practice-v1/line-1304019c.mp3",
-  "./story/english/audio/practice-v1/line-71b3e6d1.mp3",
-  "./story/english/audio/practice-v1/line-5d8befce.mp3",
-  "./story/english/audio/practice-v1/line-0b31a582.mp3",
-  "./story/english/audio/practice-v1/line-c37475ab.mp3",
-  "./story/english/audio/practice-v1/line-03c5613b.mp3",
-  "./story/english/audio/practice-v1/line-6c8762df.mp3",
-  "./story/english/audio/practice-v1/line-a5833d79.mp3",
-  "./story/english/audio/practice-v1/line-b25253ee.mp3",
-  "./story/english/audio/practice-v1/line-3b8412ed.mp3",
-  "./story/english/audio/practice-v1/line-c82ac5e4.mp3",
-  "./story/english/audio/practice-v1/line-7b7454f3.mp3",
-  "./story/english/audio/practice-v1/line-7ede4f35.mp3",
-  "./story/english/audio/practice-v1/line-da4350ee.mp3",
-  "./story/english/audio/practice-v1/line-3e4a76b1.mp3",
-  "./story/english/audio/practice-v1/line-8328a51d.mp3",
-  "./story/english/audio/practice-v1/line-e61973b6.mp3",
-  "./story/english/audio/practice-v1/line-260bffec.mp3",
-  "./story/english/audio/practice-v1/line-8177c1f1.mp3",
-  "./story/english/audio/practice-v1/line-0770f74f.mp3",
-  "./story/english/audio/practice-v1/line-21e53912.mp3",
-  "./story/english/audio/practice-v1/line-d557fe18.mp3",
-  "./story/english/audio/practice-v1/line-103eb9e3.mp3",
-  "./story/english/audio/practice-v1/line-fd74381e.mp3",
-  "./story/english/audio/practice-v1/line-1285b2df.mp3",
-  "./story/english/audio/practice-v1/line-84f3e8e0.mp3",
-  "./story/english/audio/practice-v1/line-f13b52f3.mp3",
-  "./story/english/audio/practice-v1/line-bce2f49c.mp3",
-  "./story/english/audio/practice-v1/line-2da3a235.mp3",
-  "./story/english/audio/practice-v1/line-d6f07cfa.mp3",
-  "./story/english/audio/practice-v1/line-e8a3177d.mp3",
-  "./story/english/audio/practice-v1/line-002cea80.mp3",
-  "./story/english/audio/practice-v1/line-0a76e7e9.mp3",
-  "./story/english/audio/practice-v1/line-41bdf0bd.mp3",
-  "./story/english/audio/practice-v1/line-a415332b.mp3",
-  "./story/english/audio/practice-v1/line-75f40fdd.mp3",
-  "./story/english/audio/practice-v1/line-aa6316de.mp3",
-  "./story/english/audio/practice-v1/line-7024384e.mp3",
-  "./story/english/audio/practice-v1/line-09453072.mp3",
-  "./story/english/audio/practice-v1/line-57d2af2c.mp3",
-  "./story/english/audio/practice-v1/line-4e4ba0b9.mp3",
-  "./story/english/audio/practice-v1/line-26235ac0.mp3",
-  "./story/english/audio/practice-v1/line-933b398f.mp3",
-  "./story/english/audio/practice-v1/line-416f0d5a.mp3",
-  "./story/english/audio/practice-v1/line-7f7239c8.mp3",
-  "./story/english/audio/practice-v1/line-b89be0a0.mp3",
-  "./story/english/audio/practice-v1/line-52c44b30.mp3",
-  "./story/english/audio/practice-v1/line-fd45d9b0.mp3",
-  "./story/english/audio/practice-v1/line-d73faee6.mp3",
-  "./story/english/audio/practice-v1/line-6b80b83c.mp3",
-  "./story/english/audio/practice-v1/line-d4314d79.mp3",
-  "./story/english/audio/practice-v1/line-c90a1d92.mp3",
-  "./story/english/audio/practice-v1/line-ecea4827.mp3",
-  "./story/english/audio/practice-v1/line-e881a296.mp3",
-  "./story/english/audio/practice-v1/line-63db13e7.mp3",
-  "./story/english/audio/practice-v1/line-e6bf7dba.mp3",
-  "./story/english/audio/practice-v1/line-bcd39b91.mp3",
-  "./story/english/audio/practice-v1/line-cf4dc5bf.mp3",
-  "./story/english/audio/practice-v1/line-222f280b.mp3",
-  "./story/english/audio/practice-v1/line-726ed172.mp3",
-  "./story/english/audio/practice-v1/line-3e754aae.mp3",
-  "./story/english/audio/practice-v1/line-8ff8e1aa.mp3",
-  "./story/english/audio/practice-v1/line-73715d3a.mp3",
-  "./story/english/audio/practice-v1/line-9a3ed34a.mp3",
-  "./story/english/audio/practice-v1/line-c2af65a7.mp3",
-  "./story/english/audio/practice-v1/line-52c54a51.mp3",
-  "./story/english/audio/practice-v1/line-f0bffc79.mp3",
-  "./story/english/audio/practice-v1/line-df3f7609.mp3",
-  "./story/english/audio/practice-v1/line-28295c60.mp3",
-  "./story/english/audio/practice-v1/line-a42ff18d.mp3",
-  "./story/english/audio/practice-v1/line-30ea4146.mp3",
-  "./story/english/audio/practice-v1/line-c4c042fc.mp3",
-  "./story/english/audio/practice-v1/line-d5249ef3.mp3",
-  "./story/english/audio/practice-v1/line-27067b61.mp3",
-  "./story/english/audio/practice-v1/line-156dd373.mp3",
-  "./story/english/audio/practice-v1/line-0edef6d8.mp3",
-  "./story/english/audio/practice-v1/line-dba5277a.mp3",
-  "./story/english/audio/practice-v1/line-e56a3864.mp3",
-  "./story/english/audio/practice-v1/line-929eeee1.mp3",
-  "./story/english/audio/practice-v1/line-5ec5e808.mp3",
-  "./story/english/audio/practice-v1/line-d0c25ac5.mp3",
-  "./story/english/audio/practice-v1/line-45232f56.mp3",
-  "./story/english/audio/practice-v1/line-40a4ff7b.mp3",
-  "./story/english/audio/practice-v1/line-d55c5c08.mp3",
-  "./story/english/audio/practice-v1/line-d978db7b.mp3",
-  "./story/english/audio/practice-v1/line-085aa1b1.mp3",
-  "./story/english/audio/practice-v1/line-33cc5f34.mp3",
-  "./story/english/audio/practice-v1/line-fd8ad662.mp3",
-];
 // 허브 회화 읽기 문장 녹음(먼저 듣기). english-reading.js 의 linePlan() 과 같아야 한다.
 const ENGLISH_LINE_AUDIO_FILES = [
   "./assets/study/lines/line-c38f4896.mp3",
@@ -501,7 +401,6 @@ const ENGLISH_LINE_AUDIO_FILES = [
   "./assets/study/lines/line-b41dedbf.mp3",
 ];
 const CORE_SHELL = [
-  ...ENGLISH_PRACTICE_AUDIO_FILES,
   ...ENGLISH_LINE_AUDIO_FILES,
   "./multiverse/",
   "./multiverse/index.html",
@@ -979,67 +878,13 @@ const CORE_SHELL = [
   "./assets/hub/pg-brand.webp",
   "./assets/hub/pg-bg-wide.webp",
   "./assets/hub/pg-bg-tall.webp",
-  "./story/",
-  "./story/index.html",
-  "./story/english/",
-  "./story/english/index.html",
-  "./story/english/books.js?v=7",
-  "./story/english/audio/cinderella-1.mp3",
-  "./story/english/audio/cinderella-2.mp3",
-  "./story/english/audio/cinderella-3.mp3",
-  "./story/english/audio/cinderella-4.mp3",
-  "./story/english/audio/cinderella-5.mp3",
-  "./story/english/audio/cinderella-6.mp3",
-  "./story/english/audio/cinderella-7.mp3",
-  "./story/english/audio/cinderella-8.mp3",
-  "./story/english/audio/jack-1.mp3",
-  "./story/english/audio/jack-2.mp3",
-  "./story/english/audio/jack-3.mp3",
-  "./story/english/audio/jack-4.mp3",
-  "./story/english/audio/jack-5.mp3",
-  "./story/english/audio/jack-6.mp3",
-  "./story/english/audio/jack-7.mp3",
-  "./story/english/audio/jack-8.mp3",
-  "./story/english/audio/momo-1.mp3",
-  "./story/english/audio/momo-2.mp3",
-  "./story/english/audio/momo-3.mp3",
-  "./story/english/audio/momo-4.mp3",
-  "./story/english/audio/momo-5.mp3",
-  "./story/english/audio/momo-6.mp3",
-  "./story/english/audio/momo-7.mp3",
-  "./story/english/audio/momo-8.mp3",
-  "./story/english/audio/picnic-1.mp3",
-  "./story/english/audio/picnic-2.mp3",
-  "./story/english/audio/picnic-3.mp3",
-  "./story/english/audio/picnic-4.mp3",
-  "./story/english/audio/picnic-5.mp3",
-  "./story/english/audio/picnic-6.mp3",
-  "./story/english/audio/picnic-7.mp3",
-  "./story/english/audio/picnic-8.mp3",
-  "./story/english/audio/pigs-1.mp3",
-  "./story/english/audio/pigs-2.mp3",
-  "./story/english/audio/pigs-3.mp3",
-  "./story/english/audio/pigs-4.mp3",
-  "./story/english/audio/pigs-5.mp3",
-  "./story/english/audio/pigs-6.mp3",
-  "./story/english/audio/pigs-7.mp3",
-  "./story/english/audio/pigs-8.mp3",
-  "./story/english/audio/race-1.mp3",
-  "./story/english/audio/race-2.mp3",
-  "./story/english/audio/race-3.mp3",
-  "./story/english/audio/race-4.mp3",
-  "./story/english/audio/race-5.mp3",
-  "./story/english/audio/race-6.mp3",
-  "./story/english/audio/race-7.mp3",
-  "./story/english/audio/race-8.mp3",
-  "./story/english/audio/redhood-1.mp3",
-  "./story/english/audio/redhood-2.mp3",
-  "./story/english/audio/redhood-3.mp3",
-  "./story/english/audio/redhood-4.mp3",
-  "./story/english/audio/redhood-5.mp3",
-  "./story/english/audio/redhood-6.mp3",
-  "./story/english/audio/redhood-7.mp3",
-  "./story/english/audio/redhood-8.mp3",
+  // 궁금해요 · Wonder Cards(2026-12-11, 이야기 극장 자리). data.js 는 카드 대결 화면도 같은 주소로 불러온다.
+  "./wonder/",
+  "./wonder/index.html",
+  "./wonder/style.css?v=1",
+  "./wonder/data.js?v=1",
+  "./wonder/progress.js?v=1",
+  "./wonder/app.js?v=1",
   "./webtoon/",
   "./webtoon/style.css?v=8",
   "./webtoon/art.js?v=44",
@@ -1176,11 +1021,11 @@ const CORE_SHELL = [
   "./cards/js/family-voices.js?v=4",
   "./cards/js/card-view.js?v=71",
   "./cards/js/vfx-recipes.js?v=70",
-  "./cards/js/story-gates.js?v=70",
+  "./cards/js/story-gates.js?v=71",
   "./cards/js/campaign.js?v=70",
   "./cards/js/boss-stage.js?v=1",
   "./cards/js/campaign-ui.js?v=72",
-  "./cards/js/app.js?v=76",
+  "./cards/js/app.js?v=77",
   "./cards/js/element-theater.js?v=1",
   "./cards/element-theater.css?v=1",
   "./cards/js/tactics.js?v=1",
@@ -1204,6 +1049,114 @@ const PRINCESS_STUDIO_ASSETS = Object.entries({
   `./princess/assets/studio-v3/${category}-${id}.${category === "bg" ? "jpg" : "webp"}`
 ));
 const OPTIONAL_SHELL = [
+  // 궁금해요 낭독(edge-tts, 32kbps). 소리를 덮어쓰면 wonder/data.js AUDIO_REV 와 이 목록의 ?v= 를 같이 올린다. MEDIA_REVISION은 그대로.
+  // 그림(wonder/art/*.webp)은 아직 없다. 넣은 뒤에 여기에 ./wonder/art/<id>.webp 를 더하면 미리 받는다(없는 파일을 넣으면 미리 받기가 끝나지 않는다).
+  "./wonder/audio/wind-ko.mp3?v=1",
+  "./wonder/audio/wind-en.mp3?v=1",
+  "./wonder/audio/cloud-ko.mp3?v=1",
+  "./wonder/audio/cloud-en.mp3?v=1",
+  "./wonder/audio/thunder-ko.mp3?v=1",
+  "./wonder/audio/thunder-en.mp3?v=1",
+  "./wonder/audio/rain-ko.mp3?v=1",
+  "./wonder/audio/rain-en.mp3?v=1",
+  "./wonder/audio/snow-ko.mp3?v=1",
+  "./wonder/audio/snow-en.mp3?v=1",
+  "./wonder/audio/rainbow-ko.mp3?v=1",
+  "./wonder/audio/rainbow-en.mp3?v=1",
+  "./wonder/audio/sweat-ko.mp3?v=1",
+  "./wonder/audio/sweat-en.mp3?v=1",
+  "./wonder/audio/goosebumps-ko.mp3?v=1",
+  "./wonder/audio/goosebumps-en.mp3?v=1",
+  "./wonder/audio/cold-ko.mp3?v=1",
+  "./wonder/audio/cold-en.mp3?v=1",
+  "./wonder/audio/sleepy-ko.mp3?v=1",
+  "./wonder/audio/sleepy-en.mp3?v=1",
+  "./wonder/audio/beedance-ko.mp3?v=1",
+  "./wonder/audio/beedance-en.mp3?v=1",
+  "./wonder/audio/antsmell-ko.mp3?v=1",
+  "./wonder/audio/antsmell-en.mp3?v=1",
+  "./wonder/audio/whalesong-ko.mp3?v=1",
+  "./wonder/audio/whalesong-en.mp3?v=1",
+  "./wonder/audio/horse-ko.mp3?v=1",
+  "./wonder/audio/horse-en.mp3?v=1",
+  "./wonder/audio/kangaroo-ko.mp3?v=1",
+  "./wonder/audio/kangaroo-en.mp3?v=1",
+  "./wonder/audio/fastest-ko.mp3?v=1",
+  "./wonder/audio/fastest-en.mp3?v=1",
+  "./wonder/audio/tadpole-ko.mp3?v=1",
+  "./wonder/audio/tadpole-en.mp3?v=1",
+  "./wonder/audio/meerkat-ko.mp3?v=1",
+  "./wonder/audio/meerkat-en.mp3?v=1",
+  "./wonder/audio/roots-ko.mp3?v=1",
+  "./wonder/audio/roots-en.mp3?v=1",
+  "./wonder/audio/flowers-ko.mp3?v=1",
+  "./wonder/audio/flowers-en.mp3?v=1",
+  "./wonder/audio/sunlight-ko.mp3?v=1",
+  "./wonder/audio/sunlight-en.mp3?v=1",
+  "./wonder/audio/seeds-ko.mp3?v=1",
+  "./wonder/audio/seeds-en.mp3?v=1",
+  "./wonder/audio/greenfruit-ko.mp3?v=1",
+  "./wonder/audio/greenfruit-en.mp3?v=1",
+  "./wonder/audio/universe-ko.mp3?v=1",
+  "./wonder/audio/universe-en.mp3?v=1",
+  "./wonder/audio/moon-ko.mp3?v=1",
+  "./wonder/audio/moon-en.mp3?v=1",
+  "./wonder/audio/earthcore-ko.mp3?v=1",
+  "./wonder/audio/earthcore-en.mp3?v=1",
+  "./wonder/audio/dinosaurs-ko.mp3?v=1",
+  "./wonder/audio/dinosaurs-en.mp3?v=1",
+  "./wonder/audio/fire-ko.mp3?v=1",
+  "./wonder/audio/fire-en.mp3?v=1",
+  "./wonder/audio/walking-ko.mp3?v=1",
+  "./wonder/audio/walking-en.mp3?v=1",
+  "./wonder/audio/farming-ko.mp3?v=1",
+  "./wonder/audio/farming-en.mp3?v=1",
+  "./wonder/audio/ricewheat-ko.mp3?v=1",
+  "./wonder/audio/ricewheat-en.mp3?v=1",
+  "./wonder/audio/ishango-ko.mp3?v=1",
+  "./wonder/audio/ishango-en.mp3?v=1",
+  "./wonder/audio/thales-ko.mp3?v=1",
+  "./wonder/audio/thales-en.mp3?v=1",
+  "./wonder/audio/pythagoras-ko.mp3?v=1",
+  "./wonder/audio/pythagoras-en.mp3?v=1",
+  "./wonder/audio/eratosthenes-ko.mp3?v=1",
+  "./wonder/audio/eratosthenes-en.mp3?v=1",
+  "./wonder/audio/binary-ko.mp3?v=1",
+  "./wonder/audio/binary-en.mp3?v=1",
+  "./wonder/audio/zeus-ko.mp3?v=1",
+  "./wonder/audio/zeus-en.mp3?v=1",
+  "./wonder/audio/poseidon-ko.mp3?v=1",
+  "./wonder/audio/poseidon-en.mp3?v=1",
+  "./wonder/audio/hermes-ko.mp3?v=1",
+  "./wonder/audio/hermes-en.mp3?v=1",
+  "./wonder/audio/apollo-ko.mp3?v=1",
+  "./wonder/audio/apollo-en.mp3?v=1",
+  "./wonder/audio/hades-ko.mp3?v=1",
+  "./wonder/audio/hades-en.mp3?v=1",
+  "./wonder/audio/athena-ko.mp3?v=1",
+  "./wonder/audio/athena-en.mp3?v=1",
+  "./wonder/audio/artemis-ko.mp3?v=1",
+  "./wonder/audio/artemis-en.mp3?v=1",
+  "./wonder/audio/prometheus-ko.mp3?v=1",
+  "./wonder/audio/prometheus-en.mp3?v=1",
+  "./wonder/audio/orpheus-ko.mp3?v=1",
+  "./wonder/audio/orpheus-en.mp3?v=1",
+  "./wonder/audio/heracles-ko.mp3?v=1",
+  "./wonder/audio/heracles-en.mp3?v=1",
+  "./wonder/audio/perseus-ko.mp3?v=1",
+  "./wonder/audio/perseus-en.mp3?v=1",
+  "./wonder/audio/odysseus-ko.mp3?v=1",
+  "./wonder/audio/odysseus-en.mp3?v=1",
+  "./wonder/audio/theseus-ko.mp3?v=1",
+  "./wonder/audio/theseus-en.mp3?v=1",
+  "./wonder/audio/achilles-ko.mp3?v=1",
+  "./wonder/audio/achilles-en.mp3?v=1",
+  "./wonder/audio/atalanta-ko.mp3?v=1",
+  "./wonder/audio/atalanta-en.mp3?v=1",
+  "./wonder/audio/midas-ko.mp3?v=1",
+  "./wonder/audio/midas-en.mp3?v=1",
+  "./wonder/audio/sphinx-ko.mp3?v=1",
+  "./wonder/audio/sphinx-en.mp3?v=1",
   // 말해 봐! 영단어 사진(12-06, 뮤즈 생성·720px webp). 200장 평균 35KB(합 7.5MB). 사진을 바꾸면 game.js ART_REV와 이 목록의 ?v= 를 같이 올린다. MEDIA_REVISION은 그대로.
   "./sayit/art/cat.webp?v=1",
   "./sayit/art/dog.webp?v=1",
@@ -1420,62 +1373,6 @@ const OPTIONAL_SHELL = [
   "./math/story/engine.js?v=1",
   "./math/focus-music.js?v=31",
   "./math/assets/playground-scene.webp",
-  "./story/english/art/cinderella-1.webp",
-  "./story/english/art/cinderella-2.webp",
-  "./story/english/art/cinderella-3.webp",
-  "./story/english/art/cinderella-4.webp",
-  "./story/english/art/cinderella-5.webp",
-  "./story/english/art/cinderella-6.webp",
-  "./story/english/art/cinderella-7.webp",
-  "./story/english/art/cinderella-8.webp",
-  "./story/english/art/jack-1.webp",
-  "./story/english/art/jack-2.webp",
-  "./story/english/art/jack-3.webp",
-  "./story/english/art/jack-4.webp",
-  "./story/english/art/jack-5.webp",
-  "./story/english/art/jack-6.webp",
-  "./story/english/art/jack-7.webp",
-  "./story/english/art/jack-8.webp",
-  "./story/english/art/momo-1.webp",
-  "./story/english/art/momo-2.webp",
-  "./story/english/art/momo-3.webp",
-  "./story/english/art/momo-4.webp",
-  "./story/english/art/momo-5.webp",
-  "./story/english/art/momo-6.webp",
-  "./story/english/art/momo-7.webp",
-  "./story/english/art/momo-8.webp",
-  "./story/english/art/picnic-1.webp",
-  "./story/english/art/picnic-2.webp",
-  "./story/english/art/picnic-3.webp",
-  "./story/english/art/picnic-4.webp",
-  "./story/english/art/picnic-5.webp",
-  "./story/english/art/picnic-6.webp",
-  "./story/english/art/picnic-7.webp",
-  "./story/english/art/picnic-8.webp",
-  "./story/english/art/pigs-1.webp",
-  "./story/english/art/pigs-2.webp",
-  "./story/english/art/pigs-3.webp",
-  "./story/english/art/pigs-4.webp",
-  "./story/english/art/pigs-5.webp",
-  "./story/english/art/pigs-6.webp",
-  "./story/english/art/pigs-7.webp",
-  "./story/english/art/pigs-8.webp",
-  "./story/english/art/race-1.webp",
-  "./story/english/art/race-2.webp",
-  "./story/english/art/race-3.webp",
-  "./story/english/art/race-4.webp",
-  "./story/english/art/race-5.webp",
-  "./story/english/art/race-6.webp",
-  "./story/english/art/race-7.webp",
-  "./story/english/art/race-8.webp",
-  "./story/english/art/redhood-1.webp",
-  "./story/english/art/redhood-2.webp",
-  "./story/english/art/redhood-3.webp",
-  "./story/english/art/redhood-4.webp",
-  "./story/english/art/redhood-5.webp",
-  "./story/english/art/redhood-6.webp",
-  "./story/english/art/redhood-7.webp",
-  "./story/english/art/redhood-8.webp",
   "./multiverse/art/yunchan-attack.webp?v=2",
   "./multiverse/art/yunchan-hurt.webp",
   "./multiverse/art/yunchan-idle.webp",
@@ -2788,7 +2685,7 @@ const BACKGROUND_WARM_CONCURRENCY = 2;
 const BACKGROUND_RETRY_MS = 5 * 60 * 1000;
 const AUDIO_FETCH_TIMEOUT_MS = 45000;
 const NAVIGATION_ROUTES = [
-  "game", "cards", "story", "multiverse", "avengers", "bori", "magic", "kart", "kart3d",
+  "game", "cards", "wonder", "multiverse", "avengers", "bori", "magic", "kart", "kart3d",
   "kedehun", "odyssey", "princess", "sanguo", "slime", "math", "webtoon", "sayit", "plane", "dive", "towers", "sleigh",
 ];
 
@@ -2819,29 +2716,6 @@ const VFX_ART_FILES = [
   "monster-impact",
   "stone-arc",
 ].map((id) => `./cards/art/vfx/${id}.webp`);
-
-const AUDIO_FILES = [
-  ["cinderella", "신데렐라"],
-  ["odyssey_cyclops", "오디세이 1화"],
-  ["jack_story", "잭과 콩나무"],
-  ["redhood_story", "빨간 모자"],
-  ["threepigs", "아기돼지 삼형제"],
-  ["tortoisehare", "토끼와 거북"],
-  ["pinocchio", "피노키오"],
-  ["witch", "헨젤과 그레텔"],
-  ["bremen", "브레멘 음악대"],
-  ["snowqueen", "눈의 여왕"],
-  ["mermaid", "인어공주"],
-  ["genie", "알라딘과 요술 램프"],
-  ["heracles", "영웅 헤라클레스"],
-  ["perseus", "페르세우스와 메두사"],
-  ["midas", "미다스 왕의 황금 손"],
-  ["sunwukong", "손오공"],
-  ["honggildong", "홍길동전"],
-  ["sunmoon", "해와 달이 된 오누이"],
-  ["arthur", "아서왕과 전설의 검"],
-  ["bongi", "봉이 김선달"],
-].map(([id, title]) => ({ id, title, path: `./story/audio/${id}.mp3` }));
 
 const audioWarmups = new Map();
 
@@ -3089,83 +2963,6 @@ async function handleGenericRangeRequest(request) {
   return fetch(request);
 }
 
-function reply(target, payload) {
-  if (target && typeof target.postMessage === "function") target.postMessage(payload);
-}
-
-function safeAudioList(items) {
-  if (!Array.isArray(items) || items.length === 0) return AUDIO_FILES.map((item) => ({
-    ...item,
-    url: scopedUrl(item.path),
-  }));
-  const safe = [];
-  for (const item of items) {
-    if (!item || typeof item.url !== "string") continue;
-    const url = new URL(item.url, SITE_ROOT_URL);
-    if (url.origin !== SITE_ROOT_URL.origin || !/\/story\/audio\/[^/]+\.mp3$/i.test(url.pathname)) continue;
-    safe.push({ id: String(item.id || ""), title: String(item.title || ""), url: url.href });
-  }
-  return safe;
-}
-
-async function audioCacheCount(items) {
-  const cache = await openCacheSafely(AUDIO_CACHE);
-  if (!cache) return 0;
-  const found = await Promise.all(items.map((item) => (
-    cache.match(item.url, { ignoreVary: true }).catch(() => null)
-  )));
-  return found.filter(Boolean).length;
-}
-
-async function cacheAllAudio(target, requestId, requestedItems) {
-  const items = safeAudioList(requestedItems);
-  const total = items.length;
-  let completed = 0;
-  let saved = await audioCacheCount(items);
-  const failures = [];
-  reply(target, { type: "AUDIO_CACHE_START", requestId, completed, saved, total });
-  for (const item of items) {
-    try {
-      await warmFullAudio(item.url);
-      if (!(await cachedAudioResponse(item.url))) {
-        throw new Error("기기 저장 공간이 부족해요");
-      }
-      saved = await audioCacheCount(items);
-    } catch (error) {
-      failures.push(item.id);
-      reply(target, {
-        type: "AUDIO_CACHE_ERROR",
-        requestId,
-        completed,
-        saved,
-        total,
-        id: item.id,
-        title: item.title,
-        message: error && error.message ? error.message : "저장할 수 없어요",
-      });
-    }
-    completed += 1;
-    reply(target, {
-      type: "AUDIO_CACHE_PROGRESS",
-      requestId,
-      completed,
-      saved,
-      total,
-      id: item.id,
-      title: item.title,
-    });
-  }
-  reply(target, {
-    type: "AUDIO_CACHE_COMPLETE",
-    requestId,
-    completed,
-    saved,
-    total,
-    failed: failures.length,
-    failures,
-  });
-}
-
 function backgroundCacheName(path) {
   const shellLike = path.endsWith("/")
     || /\.(?:html?|js|css|json)(?:[?#]|$)/i.test(path);
@@ -3312,9 +3109,9 @@ if (typeof self !== "undefined" && typeof self.addEventListener === "function") 
       await Promise.all(keys
         .filter((key) => key.startsWith(CACHE_PREFIX) && !current.has(key))
         .map((key) => caches.delete(key)));
-      // Retire removed games only; preserve family art and downloaded stories.
-      const retiredRoots = ["./starkart/", "./picnic/", "./keycap/"].map(path => new URL(path, SITE_ROOT_URL));
-      for (const name of [STATIC_CACHE, RUNTIME_CACHE]) {
+      // Retire removed games only; preserve family art. 이야기 극장(story/)은 2026-12-11에 없어져 저장한 낭독(약 39MB)도 지운다.
+      const retiredRoots = ["./starkart/", "./picnic/", "./keycap/", "./story/"].map(path => new URL(path, SITE_ROOT_URL));
+      for (const name of [STATIC_CACHE, RUNTIME_CACHE, AUDIO_CACHE]) {
         const cache = await caches.open(name);
         const requests = await cache.keys();
         await Promise.all(requests.filter((request) => {
@@ -3366,20 +3163,7 @@ if (typeof self !== "undefined" && typeof self.addEventListener === "function") 
   });
   self.addEventListener("message", (event) => {
     const data = event.data || {};
-    const target = event.ports && event.ports[0] ? event.ports[0] : event.source;
-    const items = safeAudioList(data.episodes);
-    if (data.type === "CACHE_ALL_AUDIO") {
-      event.waitUntil(cacheAllAudio(target, data.requestId || "", items));
-    } else if (data.type === "CACHE_AUDIO") {
-      event.waitUntil(Promise.allSettled(items.map((item) => warmFullAudio(item.url))));
-    } else if (data.type === "GET_AUDIO_CACHE_STATUS") {
-      event.waitUntil(audioCacheCount(items).then((saved) => reply(target, {
-        type: "AUDIO_CACHE_STATUS",
-        requestId: data.requestId || "",
-        saved,
-        total: items.length,
-      })));
-    } else if (data.type === "SKIP_WAITING") {
+    if (data.type === "SKIP_WAITING") {
       event.waitUntil(self.skipWaiting());
     } else if (data.type === "CLAIM_CLIENTS") {
       event.waitUntil(self.clients.claim());
@@ -3398,7 +3182,6 @@ if (typeof module !== "undefined" && module.exports) {
     LEGACY_MEDIA_CACHE,
     migrateLegacyMediaCaches,
     CORE_SHELL,
-    ENGLISH_PRACTICE_AUDIO_FILES,
     ENGLISH_LINE_AUDIO_FILES,
     OPTIONAL_SHELL,
     APP_SHELL,
@@ -3410,7 +3193,6 @@ if (typeof module !== "undefined" && module.exports) {
     NAVIGATION_ROUTES,
     CARD_ART_FILES,
     VFX_ART_FILES,
-    AUDIO_FILES,
     navigationCacheKey,
     canCache,
     putIfCacheable,
@@ -3421,7 +3203,6 @@ if (typeof module !== "undefined" && module.exports) {
     rangeResponse,
     handleGenericRangeRequest,
     handleAudioRequest,
-    safeAudioList,
     runBounded,
     backgroundCacheName,
     matchCacheSafely,

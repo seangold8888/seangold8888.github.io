@@ -88,7 +88,7 @@ const server=http.createServer((req,res)=>{
    await page.locator("#collectionSort").selectOption("name");
    await page.reload();await page.waitForFunction(()=>document.querySelectorAll(".card-gallery-item").length===90);
    assert.equal(await page.locator("#collectionSort").inputValue(),"name");
-   for(const [id,destination] of [["jaei","/math/"],["guanyu","/sanguo/"],["circe","/odyssey/"],["cinderella","/story/"]]){
+   for(const [id,destination] of [["jaei","/math/"],["guanyu","/sanguo/"],["circe","/odyssey/"],["perseus","/wonder/?card=perseus&from=cards"]]){
      await page.locator('#collectionGrid [data-card-id="'+id+'"]').click();
      assert.ok(await page.locator("#cardDetailDialog").isVisible());
      assert.ok(await page.locator("#detailSelectButton").isDisabled());

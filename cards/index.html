@@ -70,7 +70,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 <strong id="unlockCount">0 / 84</strong>
           <span>오픈 카드</span>
         </div>
-        <a class="story-link" href="../story/">🎧 이야기</a>
+        <a class="story-link" href="../wonder/?from=cards">💡 궁금해요</a>
       </div>
 
       <div class="collection-guide">
@@ -187,9 +187,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     <button class="dialog-close" data-close-dialog type="button" aria-label="닫기">×</button>
     <div class="dialog-art" id="lockedArt"></div>
     <p class="kicker">아직 잠든 카드</p>
-    <h2 id="lockedTitle">이야기를 들으면 만날 수 있어요</h2>
+    <h2 id="lockedTitle">조건을 채우면 만날 수 있어요</h2>
     <p id="lockedDescription"></p>
-    <a class="primary-button dialog-action" href="../story/">🎧 이야기 극장으로</a>
+    <a class="primary-button dialog-action" href="../wonder/?from=cards">💡 궁금해요 카드로</a>
   </dialog>
 
   <dialog class="card-detail-dialog" id="cardDetailDialog" aria-labelledby="cardDetailTitle" aria-describedby="cardDetailStatus">
@@ -234,14 +234,15 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 <script src="js/family-voices.js?v=4" defer></script>
 <script src="js/card-view.js?v=71" defer></script>
 <script src="js/vfx-recipes.js?v=70" defer></script>
-<script src="js/story-gates.js?v=70" defer></script>
+<script src="../wonder/data.js?v=1" defer></script>
+<script src="js/story-gates.js?v=71" defer></script>
 <script src="js/campaign.js?v=70" defer></script>
 <script src="js/boss-stage.js?v=1" defer></script>
 <script src="js/campaign-ui.js?v=72" defer></script>
 <script src="js/combat-cinema.js?v=70" defer></script>
 <script src="js/tactics.js?v=1" defer></script>
 <script src="js/element-theater.js?v=1" defer></script>
-<script src="js/app.js?v=76" defer></script>
+<script src="js/app.js?v=77" defer></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () {

@@ -467,7 +467,7 @@ test("recognizer alternatives can pass; display uses the first guess; session sh
 
 test("the hub clears stale permanent silence and the worker precaches every clip", () => {
   const sw = require("../../sw.js"), html = fs.readFileSync(path.join(__dirname, "../../game/index.html"), "utf8");
-  assert.equal(sw.CACHE_VERSION, "v359");
+  assert.equal(sw.CACHE_VERSION, "v360");
   assert.ok(sw.CORE_SHELL.includes("./assets/study/english-reading.js?v=26"));
   assert.ok(sw.CORE_SHELL.includes("./assets/study/praise/perfect-v2.wav"));
   assert.match(html, /english-reading\.js\?v=26/);
@@ -624,7 +624,7 @@ test("diagnostics keep codes and scores only, survive a reload and stay at 30 li
  assert.ok(logNode);assert.match(logNode.textContent,/try wrong read \d+/,'a reload still shows what failed before');
 });
 test("no speech synthesis anywhere in the reading module or its pages",()=>{
- for(const rel of ["../../assets/study/english-reading.js","../../game/index.html","../../story/english/index.html"]){
+ for(const rel of ["../../assets/study/english-reading.js","../../game/index.html","../../wonder/app.js","../../wonder/index.html","../../sayit/game.js"]){
   const source=fs.readFileSync(path.join(__dirname,rel),"utf8");
   assert.doesNotMatch(source,/speechSynthesis\.speak|new SpeechSynthesisUtterance/,rel);
  }

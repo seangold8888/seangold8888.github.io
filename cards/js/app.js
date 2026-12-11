@@ -1,27 +1,21 @@
 (function () {
   "use strict";
 
+  // 이야기 극장(story/)은 2026-12-11에 없어졌다. 옛 해금 토큰(cards.json unlock)은 그대로 두고 이렇게 읽는다.
+  //   그리스 신화 이야기 4편 → 궁금해요 카드(wonder/)를 읽고 OX 퀴즈를 맞히면 완료(옛 story_done_* 기록도 인정).
+  //   나머지 동화 → 이미 완료로 본다(카드는 수학 등급 목표만 남음).
+  const STORY_WONDER = { heracles: "heracles", perseus: "perseus", odyssey_cyclops: "odysseus", midas: "midas" };
+  const RETIRED_STORIES = ["cinderella", "jack_story", "redhood_story", "threepigs", "tortoisehare", "pinocchio",
+    "witch", "bremen", "snowqueen", "mermaid", "genie", "sunwukong", "honggildong", "sunmoon", "arthur", "bongi"];
+  const WONDER_PROGRESS_KEY = "wonder_progress_v1";  // wonder/progress.js 와 같은 형식
+  const WONDER_NAMES = {
+    zeus: "제우스", poseidon: "포세이돈", hermes: "헤르메스", apollo: "아폴론", hades: "하데스",
+    athena: "아테나", artemis: "아르테미스", prometheus: "프로메테우스", orpheus: "오르페우스",
+    heracles: "헤라클레스", perseus: "페르세우스", odysseus: "오디세우스", theseus: "테세우스",
+    achilles: "아킬레우스", atalanta: "아탈란테", midas: "미다스 왕", sphinx: "스핑크스의 수수께끼"
+  };
+
   const STORY_NAMES = {
-    cinderella: "신데렐라",
-    odyssey_cyclops: "오디세이 1화 · 외눈박이 거인",
-    jack_story: "잭과 콩나무",
-    redhood_story: "빨간 모자",
-    threepigs: "아기돼지 삼형제",
-    tortoisehare: "토끼와 거북",
-    pinocchio: "피노키오",
-    witch: "헨젤과 그레텔",
-    bremen: "브레멘 음악대",
-    snowqueen: "눈의 여왕",
-    mermaid: "인어공주",
-    genie: "알라딘과 요술 램프",
-    heracles: "영웅 헤라클레스",
-    perseus: "페르세우스와 메두사",
-    midas: "미다스 왕의 황금 손",
-    sunwukong: "손오공",
-    honggildong: "홍길동전",
-    sunmoon: "해와 달이 된 오누이",
-    arthur: "아서왕과 전설의 검",
-    bongi: "봉이 김선달",
     "game:sanguo/hulao": "삼국지 · 호로관 전투",
     "game:sanguo/changban": "삼국지 · 장판 전투",
     "game:sanguo/chushi": "삼국지 · 출사표",
@@ -57,6 +51,8 @@
   let selectedFragmentIndex = null;
   let enemyIntent = null;
   let storyChallenge = null;
+  // 옛 동화 관문 카드(관문 없음): 필살기가 처음부터 열려 있다.
+  let openUltimate = false;
   let game = null;
   let busy = false;
   let effectTimer = 0;
@@ -197,13 +193,42 @@
     return ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   }
 
-  function isStoryDone(storyId) {
-    if (!storyId || isPreviewMode()) return true;
+  function isWonderDone(wonderId) {
     try {
-      return localStorage.getItem("story_done_" + storyId) === "1";
+      const saved = JSON.parse(localStorage.getItem(WONDER_PROGRESS_KEY) || "null");
+      const entry = saved && saved.version === 1 && saved.cards && typeof saved.cards === "object"
+        ? saved.cards[wonderId] : null;
+      return Boolean(entry && entry.read && entry.quiz);
     } catch (error) {
       return false;
     }
+  }
+
+  function wonderName(wonderId) {
+    const data = window.WonderData && typeof window.WonderData.byId === "function" ? window.WonderData.byId(wonderId) : null;
+    return WONDER_NAMES[wonderId] || (data && data.title && data.title.ko) || "궁금해요";
+  }
+
+  function wonderHref(wonderId) {
+    return "../wonder/?card=" + encodeURIComponent(wonderId) + "&from=cards";
+  }
+
+  let migratingLedger = false;
+  function isStoryDone(storyId) {
+    if (!storyId || isPreviewMode()) return true;
+    if (storyId.indexOf("wonder:") === 0) return isWonderDone(storyId.slice(7));
+    // 게임 관문(game:sanguo/…, game:odyssey/…)은 그 게임이 실제로 남기는 클리어 기록으로 본다.
+    // (예전에는 아무도 쓰지 않는 story_done_game:… 키를 읽어서 늘 잠겨 있었다.)
+    if (storyId.indexOf("game:") === 0) return isGameDone(storyId.slice(5));
+    // 옛 동화 관문은 없어져 완료로 본다. 단, 처음 업그레이드할 때 이미 모은 카드를 옮겨 적는
+    // 장부 이전(loadCollectionLedger)에서는 실제로 들었던 기록(story_done_)만 인정한다.
+    if (RETIRED_STORIES.indexOf(storyId) >= 0 && !migratingLedger) return true;
+    try {
+      if (localStorage.getItem("story_done_" + storyId) === "1") return true;
+    } catch (error) {
+      return false;
+    }
+    return Object.prototype.hasOwnProperty.call(STORY_WONDER, storyId) && isWonderDone(STORY_WONDER[storyId]);
   }
 
   function isGameDone(token, asOf) {
@@ -414,11 +439,14 @@
       try { stamps=(JSON.parse(localStorage.getItem("math10_state")||"{}")||{}).stamps||{}; } catch (_) {}
       const dates=Object.keys(stamps).filter(date=>Number.isSafeInteger(stamps[date]) && stamps[date]>0 &&
         /^\d{4}-\d{2}-\d{2}$/.test(date) && date<=FAMILY_MIGRATION_DAY && addCalendarDays(date,0)===date);
-      cards.filter(tierGoal).forEach(card=>{
-        const goal=tierGoal(card);
-        const earned=goal.mathOnly ? dates.some(date=>isGameDone(card.unlock.slice(5),date)) : originalCardUnlocked(card);
-        if (earned) collectionLedger.unlocked.push(card.id);
-      });
+      migratingLedger=true;
+      try {
+        cards.filter(tierGoal).forEach(card=>{
+          const goal=tierGoal(card);
+          const earned=goal.mathOnly ? dates.some(date=>isGameDone(card.unlock.slice(5),date)) : originalCardUnlocked(card);
+          if (earned) collectionLedger.unlocked.push(card.id);
+        });
+      } finally { migratingLedger=false; }
       saveCollectionLedger();
     }
     return collectionLedger;
@@ -457,7 +485,8 @@
     const tier=tierGoal(card);
     if (tier && (tier.studyDays || tier.problems)) {
       if (tier.mathOnly) return tierProgressPhrase(card) + "를 채우면 ";
-      const source=originalUnlockLeadPhrase(card).trim().replace(/들으면$/, "듣고").replace(/이기면$/, "이기고");
+      const source=originalUnlockLeadPhrase(card).trim().replace(/맞히면$/, "맞히고").replace(/이기면$/, "이기고");
+      if (!source) return tierProgressPhrase(card) + "를 채우면 ";
       return source + (originalCardUnlocked(card) ? " (완료) " : " ") + tierProgressPhrase(card) + "를 채우면 ";
     }
     return originalUnlockLeadPhrase(card);
@@ -484,15 +513,23 @@
     if (mathToken) {
       return "수학을 " + (mathToken.endsWith("streak3") ? 3 : 7) + "일 이어서 하면 ";
     }
-    const labels = stories.map(function (id) {
-      return "「" + (STORY_NAMES[id] || "새로운 이야기") + "」";
-    }).join(stories.length === 2 ? "와 " : ", ");
     if (typeof card.unlock === "string" && card.unlock.indexOf("game:") === 0) {
-      return labels + "에서 이기면 ";
+      const gameLabels = stories.map(function (id) {
+        return "「" + (STORY_NAMES[id] || "새로운 이야기") + "」";
+      }).join(stories.length === 2 ? "와 " : ", ");
+      return gameLabels + "에서 이기면 ";
     }
-    return labels + (stories.length > 1
-      ? " 이야기를 모두 끝까지 들으면 "
-      : " 이야기를 끝까지 들으면 ");
+    // 없어진 동화 토큰은 이미 완료라 안내에서 뺀다. 남는 것은 그리스 신화 → 궁금해요 카드.
+    const wonders = stories.filter(function (id) {
+      return Object.prototype.hasOwnProperty.call(STORY_WONDER, id);
+    });
+    if (!wonders.length) return "";
+    const labels = wonders.map(function (id) {
+      return "「" + wonderName(STORY_WONDER[id]) + "」";
+    }).join(wonders.length === 2 ? "와 " : ", ");
+    return labels + (wonders.length > 1
+      ? " 궁금해요 카드를 모두 읽고 퀴즈를 맞히면 "
+      : " 궁금해요 카드를 읽고 퀴즈를 맞히면 ");
   }
 
   function unlockDestination(card) {
@@ -505,7 +542,8 @@
     if (token.startsWith("game:math/")) return {href:"../math/",label:"🔢 수학 공부하러 가기"};
     if (token.startsWith("game:sanguo/")) return {href:"../sanguo/",label:"⚔️ 레전드 워 게임으로"};
     if (token.startsWith("game:odyssey/")) return {href:"../odyssey/",label:"⛵ 히어로 고 게임으로"};
-    return {href:"../story/",label:"🎧 이야기 극장으로"};
+    if (Object.prototype.hasOwnProperty.call(STORY_WONDER, token)) return {href:wonderHref(STORY_WONDER[token]),label:"💡 궁금해요 카드 읽기"};
+    return {href:"../wonder/",label:"💡 궁금해요 카드로"};
   }
 
   function setUnlockLink(link, destination) {
@@ -739,6 +777,7 @@
     selectedFragmentIndex = null;
     enemyIntent = null;
     storyChallenge = null;
+    openUltimate = false;
     if (dom.coinDialog && dom.coinDialog.open) dom.coinDialog.close();
     if (dom.storyQuizDialog && dom.storyQuizDialog.open) dom.storyQuizDialog.close();
   }
@@ -778,11 +817,14 @@
         })
       : null;
     if (storyChallenge) rememberQuizId(selectedCard.id, storyChallenge.id);
+    openUltimate = !storyChallenge && Boolean(window.CardStoryGates &&
+      typeof window.CardStoryGates.isOpenGate === "function" && window.CardStoryGates.isOpenGate(selectedCard));
     game = window.CardEngine.createGame(selectedCard, enemy, {
       ...(expedition ? expedition.options : {}),
       playerFragments: window.CardEngine.drawFragments(fragmentPool, Math.random, 3),
       enemyFragments: window.CardEngine.drawFragments(fragmentPool, Math.random, 3)
     });
+    if (openUltimate) game.sides.player.flags.ultimateUnlocked = true;
     prepareEnemyIntent(true);
     busy = false;
     showScreen("battle");
@@ -2211,9 +2253,33 @@
     return cardEl;
   }
 
+  function storyGateWonderId() {
+    const id = storyChallenge && storyChallenge.storyId || "";
+    return id.indexOf("wonder:") === 0 ? id.slice(7) : null;
+  }
+
   function storyGateStoryName() {
     if (!storyChallenge) return "새로운 이야기";
+    const wonderId = storyGateWonderId();
+    if (wonderId) return wonderName(wonderId);
     return STORY_NAMES[storyChallenge.storyId] || storyChallenge.title || "새로운 이야기";
+  }
+
+  // 받침이 있으면 "을", 없으면 "를".
+  function objectParticle(word) {
+    const code = String(word || "").charCodeAt(String(word || "").length - 1);
+    if (!(code >= 0xAC00 && code <= 0xD7A3)) return "을(를)";
+    return (code - 0xAC00) % 28 ? "을" : "를";
+  }
+
+  // 게임 관문 잠김 안내: "삼국지 「호로관 전투」를 깨면". 게임 관문이 아니면 null.
+  function gameGateClearPhrase(storyId) {
+    const id = storyId === undefined ? (storyChallenge && storyChallenge.storyId || "") : storyId;
+    if (id.indexOf("game:") !== 0 || !STORY_NAMES[id]) return null;
+    const parts = STORY_NAMES[id].split(" · ");
+    const stage = parts.length > 1 ? parts.slice(1).join(" · ") : parts[0];
+    const series = parts.length > 1 ? parts[0] + " " : "";
+    return series + "「" + stage + "」" + objectParticle(stage) + " 깨면";
   }
 
   // 가족 카드는 오디오 이야기가 없고 카드 자체를 묻는다. 이야기 제목을 붙이면
@@ -2227,11 +2293,12 @@
       });
       return (owner ? owner.name : "우리 가족") + " 카드 관문";
     }
+    if (storyGateWonderId()) return "「" + storyGateStoryName() + "」 궁금해요 관문";
     return "「" + storyGateStoryName() + "」 이야기 관문";
   }
 
   function storyGateHasListeningProof() {
-    if (!storyChallenge) return false;
+    if (!storyChallenge) return openUltimate;
     if (/^(?:family|legend):/.test(storyChallenge.storyId || "")) {
       const challengeCard = cards.find(function (card) {
         return card.id === storyChallenge.cardId;
@@ -2324,14 +2391,18 @@
   function renderStoryGate() {
     if (!dom.storyGateBar) return;
     const flags = game && game.sides && game.sides.player.flags;
-    dom.storyGateBar.hidden = !game || !storyChallenge;
-    if (!game || !storyChallenge || !flags) return;
+    dom.storyGateBar.hidden = !game || !(storyChallenge || openUltimate);
+    if (!game || !(storyChallenge || openUltimate) || !flags) return;
     dom.storyGateBar.classList.remove("is-locked", "is-ready", "is-awake", "is-used", "is-failed", "is-waiting");
     const canInteract = !busy && game.turn === "player" && !game.winner;
     if (!storyGateHasListeningProof()) {
       dom.storyGateBar.classList.add("is-locked");
-      dom.storyGateStatus.textContent = "「" + storyGateStoryName() + "」을 들으면 필살기 관문이 열려요";
-      dom.storyGateButton.textContent = "이야기 듣기";
+      const gamePhrase = gameGateClearPhrase();
+      dom.storyGateStatus.textContent = storyGateWonderId()
+        ? "궁금해요 「" + storyGateStoryName() + "」 카드를 읽고 OX 퀴즈를 맞히면 필살기 관문이 열려요"
+        : gamePhrase ? gamePhrase + " 필살기 관문이 열려요"
+        : "「" + storyGateStoryName() + "」을 들으면 필살기 관문이 열려요";
+      dom.storyGateButton.textContent = storyGateWonderId() ? "카드 읽으러 가기" : gamePhrase ? "게임하러 가기" : "이야기 듣기";
       dom.storyGateButton.disabled = !canInteract;
       return;
     }
@@ -2368,20 +2439,34 @@
     }
     dom.storyGateBar.classList.add("is-awake");
     const cardGate = /^(?:family|legend):/.test(storyChallenge.storyId || "");
+    const wonderGate = Boolean(storyGateWonderId());
     dom.storyGateStatus.textContent = flags.ultimateAttempts
-      ? (cardGate ? "마지막 기회! 카드의 기술과 특징을 떠올려 봐요" : "마지막 기회! 이야기를 잘 떠올려 봐요")
-      : (cardGate ? "카드 문제를 풀면 강력한 필살기가 깨어나요" : "이야기를 기억하면 강력한 필살기가 깨어나요");
+      ? (cardGate ? "마지막 기회! 카드의 기술과 특징을 떠올려 봐요" : wonderGate ? "마지막 기회! 궁금해요 카드를 떠올려 봐요" : "마지막 기회! 이야기를 잘 떠올려 봐요")
+      : (cardGate ? "카드 문제를 풀면 강력한 필살기가 깨어나요" : wonderGate ? "궁금해요 카드에서 읽은 것을 떠올리면 필살기가 깨어나요" : "이야기를 기억하면 강력한 필살기가 깨어나요");
     dom.storyGateButton.textContent = flags.ultimateAttempts ? "다시 도전" : "문제 열기";
     dom.storyGateButton.disabled = !canInteract;
   }
 
   function showStoryListeningGate() {
-    setUnlockLink(dom.lockedDialog.querySelector(".dialog-action"), {href:"../story/",label:"🎧 이야기 극장으로"});
+    const wonderId = storyGateWonderId();
+    const storyId = storyChallenge && storyChallenge.storyId || "";
+    // 이야기 극장이 없어져서 legend:/family:/game: 관문의 잠금 안내는 그 게임으로만 보낸다(관문 판정 자체는 그대로).
+    setUnlockLink(dom.lockedDialog.querySelector(".dialog-action"), wonderId
+      ? {href:wonderHref(wonderId),label:"💡 궁금해요 카드 읽기"}
+      : storyId.startsWith("game:sanguo/") ? {href:"../sanguo/",label:"⚔️ 레전드 워 게임으로"}
+      : storyId.startsWith("game:odyssey/") ? {href:"../odyssey/",label:"⛵ 히어로 고 게임으로"}
+      : storyId.startsWith("game:math/") ? {href:"../math/",label:"🔢 수학 공부하러 가기"}
+      : null);
     const storyName = storyGateStoryName();
     dom.lockedArt.style.backgroundImage = 'linear-gradient(rgba(17,13,37,.22), rgba(17,13,37,.42)), url("' + artUrl(selectedCard) + '")';
     dom.lockedArt.style.backgroundPosition = window.CardView.artPosition[selectedCard.id] || "50% 40%";
-    dom.lockedTitle.textContent = "이야기를 듣고 관문을 열어요";
-    dom.lockedDescription.textContent = "「" + storyName + "」을 끝까지 들으면, 대결 중 문제를 풀고 강력한 필살기를 깨울 수 있어요.";
+    const gamePhrase = gameGateClearPhrase();
+    dom.lockedTitle.textContent = wonderId ? "궁금해요 카드를 읽고 관문을 열어요"
+      : gamePhrase ? "게임을 깨고 관문을 열어요" : "이야기를 듣고 관문을 열어요";
+    dom.lockedDescription.textContent = wonderId
+      ? "궁금해요 「" + storyName + "」 카드를 읽고 OX 퀴즈를 맞히면, 대결 중 문제를 풀고 강력한 필살기를 깨울 수 있어요."
+      : gamePhrase ? gamePhrase + ", 대결 중 문제를 풀고 강력한 필살기를 깨울 수 있어요."
+      : "「" + storyName + "」을 끝까지 들으면, 대결 중 문제를 풀고 강력한 필살기를 깨울 수 있어요.";
     dom.lockedDialog.showModal();
   }
 
@@ -2555,7 +2640,7 @@
   function showFragmentPreview(fragment, prompt) {
     dom.fragmentPreview.replaceChildren();
     if (!fragment) {
-      dom.fragmentPreview.textContent = prompt || "이야기를 들으면 대결에서 쓸 조각이 생겨요.";
+      dom.fragmentPreview.textContent = prompt || "궁금해요 카드를 읽으면 대결에서 쓸 조각이 생겨요.";
       return;
     }
     const name = document.createElement("strong");
@@ -2617,7 +2702,7 @@
     if (!hand.length) {
       const empty = document.createElement("div");
       empty.className = "fragment-empty";
-      empty.textContent = "이야기를 더 들으면 대결에서 쓸 조각이 찾아와요.";
+      empty.textContent = "궁금해요 카드를 더 읽으면 대결에서 쓸 조각이 찾아와요.";
       dom.fragmentHand.appendChild(empty);
       showFragmentPreview(null);
       return;
@@ -2742,7 +2827,7 @@
     guard.addEventListener("click", function () { performPlayerAction({ type: "guard" }); });
     dom.actionList.appendChild(guard);
 
-    if (storyChallenge) {
+    if (storyChallenge || openUltimate) {
       const ultimate = document.createElement("button");
       const flags = side.flags;
       const listeningDone = storyGateHasListeningProof();
@@ -2761,9 +2846,10 @@
       if (flags.ultimateUsed) {
         detail.textContent = "이번 대결에서 이미 사용했어요";
       } else if (!listeningDone) {
-        detail.textContent = "이야기를 끝까지 듣고 관문을 열어요";
+        detail.textContent = storyGateWonderId() ? "궁금해요 카드를 읽고 관문을 열어요"
+          : gameGateClearPhrase() ? "게임 스테이지를 깨고 관문을 열어요" : "이야기를 끝까지 듣고 관문을 열어요";
       } else if (!flags.ultimateUnlocked) {
-        detail.textContent = "이야기 문제를 맞히면 해금 · 중립 피해 50";
+        detail.textContent = (storyGateWonderId() ? "OX 문제를 맞히면 해금" : gameGateClearPhrase() ? "관문 문제를 맞히면 해금" : "이야기 문제를 맞히면 해금") + " · 중립 피해 50";
       } else if (!ready) {
         detail.textContent = "별사탕을 더 모아요 · 중립 피해 50";
       } else {

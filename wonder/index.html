@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style id="no-zoom-style">*{touch-action:manipulation}</style>
+<meta name="theme-color" content="#cfe9ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="궁금해요">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="icon" type="image/png" href="../icon.png">
+<link rel="manifest" href="../manifest.json">
+<link rel="stylesheet" href="style.css?v=1">
+<title>궁금해요 · Wonder Cards</title>
+</head>
+<body data-screen="home">
+<header class="bar">
+  <a class="back" href="../game/">◀ PLAYGROUND</a>
+  <h1><span id="brandKo">궁금해요</span> <span class="brand-en" lang="en">Wonder Cards</span></h1>
+  <div class="lang" role="group" aria-label="언어 / Language">
+    <button type="button" data-lang="ko" aria-pressed="true">한국어</button>
+    <button type="button" data-lang="en" aria-pressed="false" lang="en">English</button>
+  </div>
+</header>
+
+<main>
+  <a class="to-cards" id="toCards" href="../cards/" hidden></a>
+
+  <section id="home" class="home" aria-labelledby="homeTitle">
+    <h2 id="homeTitle"></h2>
+    <p class="home-sub" id="homeSub"></p>
+    <p class="stars-total" id="starsTotal"></p>
+    <div class="sets" id="sets"></div>
+  </section>
+
+  <section id="set" class="set" hidden aria-labelledby="setTitle">
+    <div class="row-top">
+      <button class="chip" id="setBack" type="button"></button>
+      <span class="set-stars" id="setStars"></span>
+    </div>
+    <h2 id="setTitle"></h2>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section id="card" class="card" hidden aria-labelledby="cardTitle">
+    <div class="row-top">
+      <button class="chip" id="cardBack" type="button"></button>
+      <span class="count" id="cardCount"></span>
+    </div>
+    <article class="sheet">
+      <div class="pic" id="pic">
+        <img id="picImg" alt="" decoding="async">
+        <span class="pic-emoji" id="picEmoji" aria-hidden="true"></span>
+        <span class="done-badge" id="doneBadge" hidden>⭐</span>
+      </div>
+      <h2 id="cardTitle"></h2>
+      <p class="easy" id="cardEasy"></p>
+      <button class="more-toggle" id="moreToggle" type="button" aria-expanded="false" aria-controls="cardMore"></button>
+      <p class="more" id="cardMore" hidden></p>
+      <button class="listen" id="listen" type="button"></button>
+      <p class="listen-note" id="listenNote" role="status"></p>
+
+      <div class="quiz" id="quiz">
+        <p class="quiz-label" id="quizLabel"></p>
+        <p class="quiz-q" id="quizQ"></p>
+        <div class="ox">
+          <button type="button" class="o" id="answerO"></button>
+          <button type="button" class="x" id="answerX"></button>
+        </div>
+        <p class="quiz-result" id="quizResult" role="status" aria-live="polite"></p>
+        <p class="quiz-why" id="quizWhy" hidden></p>
+        <div class="burst" id="burst" aria-hidden="true"></div>
+      </div>
+      <p class="game-note" id="gameNote" hidden></p>
+    </article>
+    <div class="nav">
+      <button class="soft" id="prevCard" type="button"></button>
+      <button class="soft" id="nextCard" type="button"></button>
+    </div>
+  </section>
+</main>
+
+<script src="data.js?v=1"></script>
+<script src="progress.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

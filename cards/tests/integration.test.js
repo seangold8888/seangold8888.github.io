@@ -126,10 +126,12 @@ function loadAudioRuntimeWithFakeContext() {
 test("이야기 조각 데이터는 9종 효과·완청 키·초기 3장 풀 계약을 지킨다", () => {
   const data = JSON.parse(read("cards.json"));
   const fragments = data.fragments;
-  const storySource = fs.readFileSync(path.join(siteRoot, "story", "index.html"), "utf8");
-  const episodeIds = new Set(
-    Array.from(storySource.matchAll(/\{ id: "([^"]+)"/g), (match) => match[1])
-  );
+  // 이야기 극장(story/)은 2026-12-11에 없어졌다. 조각 키는 궁금해요 카드로 옮긴 그리스 이야기이거나,
+  // 동화처럼 관문 없이 이미 열린(retired) 이야기여야 한다.
+  const appSource = read(path.join("js", "app.js"));
+  const wonderMap = Function("return " + appSource.match(/const STORY_WONDER = (\{[^}]+\});/)[1])();
+  const retired = Function("return " + appSource.match(/const RETIRED_STORIES = (\[[^\]]+\]);/)[1])();
+  const episodeIds = new Set([...Object.keys(wonderMap), ...retired]);
   const ids = fragments.map((fragment) => fragment.id);
 
   assert.equal(fragments.length, 9);
@@ -173,7 +175,7 @@ test("손패·원정 UI와 캐시 버전 43이 함께 배포되도록 묶여 있
   });
   assert.match(html, /styles\.css\?v=73/);
   ["engine", "audio", "card-view", "vfx-recipes", "story-gates", "campaign", "campaign-ui", "combat-cinema", "app"].forEach((file) => {
-    const version = file === "app" ? "76" : file === "campaign-ui" ? "72" : ["audio", "card-view"].includes(file) ? "71" : "70";
+    const version = file === "app" ? "77" : file === "campaign-ui" ? "72" : ["audio", "card-view", "story-gates"].includes(file) ? "71" : "70";
     assert.match(html, new RegExp("js/" + file + "\\.js\\?v=" + version));
   });
   assert.doesNotMatch(html, /\?v=(?:19|20|21|22|23|24|25|26|27|28|29|30|31)/);
