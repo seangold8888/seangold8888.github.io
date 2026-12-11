@@ -217,6 +217,9 @@
   function isStoryDone(storyId) {
     if (!storyId || isPreviewMode()) return true;
     if (storyId.indexOf("wonder:") === 0) return isWonderDone(storyId.slice(7));
+    // 게임 관문(game:sanguo/…, game:odyssey/…)은 그 게임이 실제로 남기는 클리어 기록으로 본다.
+    // (예전에는 아무도 쓰지 않는 story_done_game:… 키를 읽어서 늘 잠겨 있었다.)
+    if (storyId.indexOf("game:") === 0) return isGameDone(storyId.slice(5));
     // 옛 동화 관문은 없어져 완료로 본다. 단, 처음 업그레이드할 때 이미 모은 카드를 옮겨 적는
     // 장부 이전(loadCollectionLedger)에서는 실제로 들었던 기록(story_done_)만 인정한다.
     if (RETIRED_STORIES.indexOf(storyId) >= 0 && !migratingLedger) return true;
@@ -2262,6 +2265,23 @@
     return STORY_NAMES[storyChallenge.storyId] || storyChallenge.title || "새로운 이야기";
   }
 
+  // 받침이 있으면 "을", 없으면 "를".
+  function objectParticle(word) {
+    const code = String(word || "").charCodeAt(String(word || "").length - 1);
+    if (!(code >= 0xAC00 && code <= 0xD7A3)) return "을(를)";
+    return (code - 0xAC00) % 28 ? "을" : "를";
+  }
+
+  // 게임 관문 잠김 안내: "삼국지 「호로관 전투」를 깨면". 게임 관문이 아니면 null.
+  function gameGateClearPhrase(storyId) {
+    const id = storyId === undefined ? (storyChallenge && storyChallenge.storyId || "") : storyId;
+    if (id.indexOf("game:") !== 0 || !STORY_NAMES[id]) return null;
+    const parts = STORY_NAMES[id].split(" · ");
+    const stage = parts.length > 1 ? parts.slice(1).join(" · ") : parts[0];
+    const series = parts.length > 1 ? parts[0] + " " : "";
+    return series + "「" + stage + "」" + objectParticle(stage) + " 깨면";
+  }
+
   // 가족 카드는 오디오 이야기가 없고 카드 자체를 묻는다. 이야기 제목을 붙이면
   // "「새로운 이야기」 이야기 관문"처럼 읽혀서 카드 이름으로 바꾼다.
   function storyGateTitle() {
@@ -2377,10 +2397,12 @@
     const canInteract = !busy && game.turn === "player" && !game.winner;
     if (!storyGateHasListeningProof()) {
       dom.storyGateBar.classList.add("is-locked");
+      const gamePhrase = gameGateClearPhrase();
       dom.storyGateStatus.textContent = storyGateWonderId()
         ? "궁금해요 「" + storyGateStoryName() + "」 카드를 읽고 OX 퀴즈를 맞히면 필살기 관문이 열려요"
+        : gamePhrase ? gamePhrase + " 필살기 관문이 열려요"
         : "「" + storyGateStoryName() + "」을 들으면 필살기 관문이 열려요";
-      dom.storyGateButton.textContent = storyGateWonderId() ? "카드 읽으러 가기" : "이야기 듣기";
+      dom.storyGateButton.textContent = storyGateWonderId() ? "카드 읽으러 가기" : gamePhrase ? "게임하러 가기" : "이야기 듣기";
       dom.storyGateButton.disabled = !canInteract;
       return;
     }
@@ -2438,9 +2460,12 @@
     const storyName = storyGateStoryName();
     dom.lockedArt.style.backgroundImage = 'linear-gradient(rgba(17,13,37,.22), rgba(17,13,37,.42)), url("' + artUrl(selectedCard) + '")';
     dom.lockedArt.style.backgroundPosition = window.CardView.artPosition[selectedCard.id] || "50% 40%";
-    dom.lockedTitle.textContent = wonderId ? "궁금해요 카드를 읽고 관문을 열어요" : "이야기를 듣고 관문을 열어요";
+    const gamePhrase = gameGateClearPhrase();
+    dom.lockedTitle.textContent = wonderId ? "궁금해요 카드를 읽고 관문을 열어요"
+      : gamePhrase ? "게임을 깨고 관문을 열어요" : "이야기를 듣고 관문을 열어요";
     dom.lockedDescription.textContent = wonderId
       ? "궁금해요 「" + storyName + "」 카드를 읽고 OX 퀴즈를 맞히면, 대결 중 문제를 풀고 강력한 필살기를 깨울 수 있어요."
+      : gamePhrase ? gamePhrase + ", 대결 중 문제를 풀고 강력한 필살기를 깨울 수 있어요."
       : "「" + storyName + "」을 끝까지 들으면, 대결 중 문제를 풀고 강력한 필살기를 깨울 수 있어요.";
     dom.lockedDialog.showModal();
   }
@@ -2821,9 +2846,10 @@
       if (flags.ultimateUsed) {
         detail.textContent = "이번 대결에서 이미 사용했어요";
       } else if (!listeningDone) {
-        detail.textContent = storyGateWonderId() ? "궁금해요 카드를 읽고 관문을 열어요" : "이야기를 끝까지 듣고 관문을 열어요";
+        detail.textContent = storyGateWonderId() ? "궁금해요 카드를 읽고 관문을 열어요"
+          : gameGateClearPhrase() ? "게임 스테이지를 깨고 관문을 열어요" : "이야기를 끝까지 듣고 관문을 열어요";
       } else if (!flags.ultimateUnlocked) {
-        detail.textContent = (storyGateWonderId() ? "OX 문제를 맞히면 해금" : "이야기 문제를 맞히면 해금") + " · 중립 피해 50";
+        detail.textContent = (storyGateWonderId() ? "OX 문제를 맞히면 해금" : gameGateClearPhrase() ? "관문 문제를 맞히면 해금" : "이야기 문제를 맞히면 해금") + " · 중립 피해 50";
       } else if (!ready) {
         detail.textContent = "별사탕을 더 모아요 · 중립 피해 50";
       } else {
