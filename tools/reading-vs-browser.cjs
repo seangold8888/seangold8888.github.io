@@ -51,13 +51,8 @@ async function settings(p){await p.locator('#lobbySettings > summary').click();a
       let cursor=await p.evaluate(()=>JSON.parse(localStorage.getItem('hub2_book_cursor')));a.equal(cursor.i,0);a.equal(cursor.part,1);a.deepEqual(cursor.done,["momo"]);
       await p.reload();await p.waitForSelector('.reading-sentence');a.equal(await line(p),"Jay wants a picnic.");
       await read(p);await p.waitForFunction(()=>JSON.parse(localStorage.getItem('hub2_book_cursor')).i===1);
-      await p.goto(base+'/story/english/?book=picnic');await p.waitForSelector('#reader:not([hidden])');
-      await p.locator('#bookReadingMode').selectOption('easy');a.equal(await p.locator('#page .text').innerText(),"It is sunny.");
-      await p.locator('#page .read').click();await read(p);
-      await p.waitForFunction(()=>document.querySelector('#page .text')?.textContent==='Mom makes sandwiches.');
-      await p.locator('#bookReadingMode').selectOption('page');a.equal(await p.locator('#page .text').innerText(),"Mom makes sandwiches.");
       a.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
-      a.deepEqual(errors,[]);await context.close();console.log('PASS '+name+': easy default, wrong answers do not advance, sentence checkpoint survives reload, standalone mode shares setting');
+      a.deepEqual(errors,[]);await context.close();console.log('PASS '+name+': easy default, wrong answers do not advance, sentence checkpoint survives reload');
     }
     let reproduced=false;
     for(const [width,height] of [[320,720],[390,844],[768,900],[820,1180],[1024,650],[1180,700],[1366,904]]){

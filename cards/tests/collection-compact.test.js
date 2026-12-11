@@ -139,20 +139,21 @@ test("plain-language abilities explain costs, damage, timing and limits without 
   assert.match(view.describeAttack({cost:1,dmg:0,fx:"heal_40"}),/처음 체력보다 높아지지는/);
   assert.match(view.describeAttack({cost:1,dmg:0,fx:"dmg_half_enemy_hp"}),/최소 피해는 10/);
 });
-test("unlock links follow the actual requirement and never send math cards to the audio theater", () => {
+test("unlock links follow the actual requirement and never send math cards to the Wonder Cards", () => {
   const box={window:{},document:{addEventListener(){}},location:{hostname:"example.test",search:""},localStorage:{getItem(){return null;}},URLSearchParams};
   const source=app.replace('document.addEventListener("DOMContentLoaded", init);','window.Qa = {unlockDestination, setUnlockLink};');
   vm.runInNewContext(source,box);
   const qa=box.window.Qa;
-  for(const [id,href] of [["jaei","../math/"],["taeo","../math/"],["guanyu","../sanguo/"],["circe","../odyssey/"],["cinderella","../story/"]])
+  for(const [id,href] of [["jaei","../math/"],["taeo","../math/"],["guanyu","../sanguo/"],["circe","../odyssey/"],["cinderella","../wonder/"],["zeus","../wonder/?card=heracles&from=cards"],["poseidon","../wonder/?card=odysseus&from=cards"]])
     assert.equal(qa.unlockDestination(data.cards.find(c=>c.id===id)).href,href);
   assert.equal(qa.unlockDestination(data.cards.find(c=>c.id==="sseugumi")),null);
   const link={};
   qa.setUnlockLink(link,qa.unlockDestination(data.cards.find(c=>c.id==="jaei")));
   assert.match(link.textContent,/수학 공부/);
   qa.setUnlockLink(link,null);assert.equal(link.hidden,true);
-  qa.setUnlockLink(link,{href:"../story/",label:"🎧 이야기 극장으로"});
-  assert.equal(link.hidden,false);assert.equal(link.href,"../story/");
+  qa.setUnlockLink(link,{href:"../wonder/",label:"💡 궁금해요 카드로"});
+  assert.equal(link.hidden,false);assert.equal(link.href,"../wonder/");
+  assert.doesNotMatch(app,/\.\.\/story\//,"the retired Story Theater is never linked");
 });
 
 test("오디세이 확장 75장 모두 공격력·방어력·정신력 1~5 별점을 가진다", () => {
@@ -263,13 +264,17 @@ test("양쪽 전투 카드가 같은 전투 정보 렌더러를 사용하고 카
   assert.match(app, /syncBattleCard\(dom\.enemyCardSlot/);
   assert.match(app, /CardView\.create\(side\.card, \{[\s\S]*?compact: true/);
   assert.match(viewSource, /else if \(options\.compact\) \{[\s\S]*?crown, facts, art/);
-  assert.equal((html.match(/\?v=70/g) || []).length, 5);
+  assert.equal((html.match(/\?v=70/g) || []).length, 4);
   assert.match(html, /js\/audio\.js\?v=71/);
-  assert.match(html, /js\/app\.js\?v=76/);
+  assert.match(html, /js\/story-gates\.js\?v=71/);
+  assert.match(html, /\.\.\/wonder\/data\.js\?v=1/);
+  assert.match(html, /js\/app\.js\?v=77/);
   assert.match(html, /js\/tactics\.js\?v=1/);
   assert.match(html, /bgm-player\.js\?v=66/);
   assert.doesNotMatch(html, /\?v=(?:25|26|27|28|29|30|31)/);
-  assert.equal((sw.match(/\.\/cards\/[^"\n]+\?v=70/g) || []).length, 5);
+  assert.equal((sw.match(/\.\/cards\/[^"\n]+\?v=70/g) || []).length, 4);
+  assert.equal((sw.match(/\.\/cards\/js\/story-gates\.js\?v=71/g) || []).length, 1);
+  assert.equal((sw.match(/\.\/wonder\/data\.js\?v=1"/g) || []).length, 1);
   assert.equal((sw.match(/\.\/cards\/js\/tactics\.js\?v=1/g) || []).length, 1);
 });
 

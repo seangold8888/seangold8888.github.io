@@ -106,19 +106,32 @@ test("all 75 collection cards have an install-time webp", () => {
   }
 });
 
-test("all story episode mp3 files match the service worker fallback list", () => {
-  const story = fs.readFileSync(path.join(siteRoot, "story", "index.html"), "utf8");
-  const episodeIds = [...story.matchAll(/src:\s*"audio\/([^"]+)\.mp3"/g)].map(match => match[1]);
-  assert.equal(episodeIds.length, 20);
-  assert.deepEqual(sw.AUDIO_FILES.map(item => item.id), episodeIds);
-  for (const item of sw.AUDIO_FILES) {
-    assert.ok(fs.existsSync(path.join(siteRoot, localPath(item.path))), item.path);
+test("Wonder Card voices are warmed in the background and the retired Story Theater is gone", () => {
+  // 이야기 극장(story/) 20편은 2026-12-11에 궁금해요(wonder/)로 바뀌었다.
+  assert.equal(fs.existsSync(path.join(siteRoot, "story")), false);
+  assert.equal(sw.AUDIO_FILES, undefined);
+  assert.doesNotMatch(swSource, /"\.\/story\/[^"]+"/, "no Story Theater file is cached; only the retirement root remains");
+  const wonder = require("../../wonder/data.js");
+  const voices = sw.OPTIONAL_SHELL.filter(entry => entry.startsWith("./wonder/audio/"));
+  assert.equal(voices.length, wonder.cards.length * 2);
+  for (const card of wonder.cards) for (const lang of ["ko", "en"]) {
+    const entry = "./wonder/" + wonder.audioPath(card.id, lang);
+    assert.equal(voices.filter(item => item === entry).length, 1, entry);
+    assert.ok(fs.existsSync(path.join(siteRoot, localPath(entry))), entry);
+    assert.equal(sw.backgroundCacheName(entry), sw.AUDIO_CACHE, entry);
   }
+  for (const asset of ["./wonder/index.html", "./wonder/style.css?v=1", "./wonder/data.js?v=1", "./wonder/progress.js?v=1", "./wonder/app.js?v=1"]) {
+    assert.equal(sw.CORE_SHELL.filter(entry => entry === asset).length, 1, asset);
+    assert.ok(fs.existsSync(path.join(siteRoot, localPath(asset))), asset);
+  }
+  assert.ok(sw.CORE_SHELL.includes("./wonder/"));
+  assert.ok(sw.NAVIGATION_ROUTES.includes("wonder"));
+  assert.ok(!sw.NAVIGATION_ROUTES.includes("story"));
 });
 
-test("cache generation v359 preserves versioned card assets and canonical navigation aliases", () => {
-  assert.equal(sw.CACHE_VERSION, "v359");
-  assert.match(sw.STATIC_CACHE, /^adventure-box-v359-/);
+test("cache generation v360 preserves versioned card assets and canonical navigation aliases", () => {
+  assert.equal(sw.CACHE_VERSION, "v360");
+  assert.match(sw.STATIC_CACHE, /^adventure-box-v360-/);
   for (const asset of ["./cards/js/element-theater.js?v=1", "./cards/element-theater.css?v=1"]) {
     assert.equal(sw.CORE_SHELL.filter(entry => entry === asset).length, 1);
     assert.ok(fs.existsSync(path.join(siteRoot, asset.split("?")[0])));
@@ -144,7 +157,7 @@ test("cache generation v359 preserves versioned card assets and canonical naviga
     assert.ok(sw.OPTIONAL_SHELL.includes("./princess/assets/bodies-v4/body-" + id + ".webp"));
   }
   for (const asset of ["styles.css", "campaign.css", "engine.js", "audio.js", "card-view.js", "vfx-recipes.js", "story-gates.js", "campaign.js", "campaign-ui.js", "combat-cinema.js", "app.js"]) {
-    const version = asset === "styles.css" ? 73 : asset === "app.js" ? 76 : asset === "campaign.css" ? 73 : asset === "campaign-ui.js" ? 72 : ["card-view.js", "audio.js"].includes(asset) ? 71 : 70;
+    const version = asset === "styles.css" ? 73 : asset === "app.js" ? 77 : asset === "campaign.css" ? 73 : asset === "campaign-ui.js" ? 72 : ["card-view.js", "audio.js", "story-gates.js"].includes(asset) ? 71 : 70;
     assert.ok(sw.CORE_SHELL.some(entry => entry.endsWith(asset + "?v=" + version)), asset);
   }
   assert.doesNotMatch(swSource, /\.\/cards\/[^"\n]+\?v=(?:19|2\d|30|31)|adventure-box-v(?:19|2\d|3\d|4\d|5\d|6[0-5])-/);
@@ -159,8 +172,8 @@ test("cache generation v359 preserves versioned card assets and canonical naviga
   const cases = new Map([
     ["https://example.test/cards?preview=all", "https://example.test/cards/"],
     ["https://example.test/cards/index.html", "https://example.test/cards/"],
-    ["https://example.test/story", "https://example.test/story/"],
-    ["https://example.test/story/index.html?x=1", "https://example.test/story/"],
+    ["https://example.test/wonder", "https://example.test/wonder/"],
+    ["https://example.test/wonder/index.html?x=1", "https://example.test/wonder/"],
     ["https://example.test/index.html?x=1", "https://example.test/"],
   ]);
   for (const [input, expected] of cases) {
@@ -333,17 +346,11 @@ test("non-mp3 Range slices a cached full body and passes uncached 206 through wi
   }
 });
 
-test("audio messages accept only same-origin story mp3 URLs", () => {
-  const safe = sw.safeAudioList([
-    { id: "ok", title: "ok", url: "http://localhost/story/audio/cinderella.mp3" },
-    { id: "bad-origin", url: "https://example.com/story/audio/cinderella.mp3" },
-    { id: "bad-path", url: "http://localhost/cards/cards.json" },
-  ]);
-  assert.deepEqual(safe.map(item => item.id), ["ok"]);
-  assert.match(swSource, /CACHE_AUDIO/);
-  assert.match(swSource, /CACHE_ALL_AUDIO/);
-  assert.match(swSource, /GET_AUDIO_CACHE_STATUS/);
-  assert.match(swSource, /AUDIO_CACHE_PROGRESS[\s\S]{0,180}saved/);
+test("the worker no longer accepts story-audio save messages after the Story Theater retired", () => {
+  assert.equal(sw.safeAudioList, undefined);
+  assert.doesNotMatch(swSource, /CACHE_ALL_AUDIO|GET_AUDIO_CACHE_STATUS|AUDIO_CACHE_PROGRESS/);
+  assert.match(swSource, /SKIP_WAITING/);
+  assert.match(swSource, /CLAIM_CLIENTS/);
 });
 
 test("manifest icons have truthful 180, 192 and 512 pixel declarations", () => {
@@ -362,29 +369,17 @@ test("manifest icons have truthful 180, 192 and 512 pixel declarations", () => {
   }
 });
 
-test("hub, story and cards expose the unified root PWA", () => {
-  for (const relative of ["game/index.html", "story/index.html", "cards/index.html"]) {
+test("hub, Wonder Cards and cards expose the unified root PWA", () => {
+  for (const relative of ["game/index.html", "cards/index.html"]) {
     const html = fs.readFileSync(path.join(siteRoot, relative), "utf8");
     assert.match(html, /rel="manifest"/i, relative);
     assert.match(html, /serviceWorker[\s\S]{0,180}\.register/i, relative);
   }
+  assert.match(fs.readFileSync(path.join(siteRoot, "wonder/index.html"), "utf8"), /rel="manifest" href="\.\.\/manifest\.json"/);
+  assert.match(fs.readFileSync(path.join(siteRoot, "wonder/app.js"), "utf8"), /serviceWorker[\s\S]{0,260}\.register\(new URL\("\.\.\/sw\.js"/);
 });
 
-test("story save UI uses saved count and reports service-worker readiness timeout", () => {
-  const story = fs.readFileSync(path.join(siteRoot, "story", "index.html"), "utf8");
-  assert.match(story, /id="saveAllAudio"/);
-  assert.match(story, />📥 모두 저장</);
-  assert.match(story, /id="offlineProgress"/);
-  assert.match(story, /aria-live="polite"/);
-  assert.match(story, /SERVICE_WORKER_READY_TIMEOUT_MS\s*=\s*12000/);
-  assert.match(story, /AUDIO_SAVE_WATCHDOG_MS\s*=\s*55000/);
-  assert.match(story, /armAudioSaveWatchdog\(\)/);
-  assert.match(story, /Promise\.race\(/);
-  assert.match(story, /offlineProgress\.value = saved/);
-  assert.doesNotMatch(story, /offlineProgress\.value\s*=\s*data\.completed/);
-  assert.match(story, /total - saved/);
-  assert.match(story, /is-complete/);
-  assert.match(story, /is-error/);
+test("audio downloads still time out instead of hanging", () => {
   assert.equal(sw.AUDIO_FETCH_TIMEOUT_MS, 45000);
   assert.match(swSource, /AbortController/);
   assert.match(swSource, /fetchWithTimeout\(key\)/);
@@ -413,8 +408,8 @@ test("Avengers migrates the legacy child scope before its bundle and tombstones 
   assert.match(swSource, /key\.startsWith\(CACHE_PREFIX\)/);
 });
 
-test("big media and saved stories live in caches that survive a deploy", () => {
-  assert.match(sw.STATIC_CACHE, /^adventure-box-v359-static$/);
+test("big media and saved voices live in caches that survive a deploy", () => {
+  assert.match(sw.STATIC_CACHE, /^adventure-box-v360-static$/);
   assert.equal(sw.RUNTIME_CACHE, "adventure-box-media-" + sw.MEDIA_REVISION);
   assert.equal(sw.AUDIO_CACHE, "adventure-box-audio-" + sw.MEDIA_REVISION);
   assert.doesNotMatch(sw.RUNTIME_CACHE, /v\d+/, "the media cache name must not carry the deploy number");

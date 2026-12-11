@@ -34,22 +34,24 @@ test("retired picnic game is absent from menu, deployment and cache warmup", () 
   assert.ok(!sw.BACKGROUND_ASSETS.some(asset => asset.startsWith("./picnic/")));
   assert.ok(!sw.CORE_SHELL.some(asset => asset.startsWith("./picnic/")));
 });
-test("retirement purges only removed games, not family art, other games or story downloads", async () => {
+test("retirement purges only removed games and the retired Story Theater, not family art or other games", async () => {
   const start = workerSource.indexOf("      const retiredRoots =");
   const end = workerSource.indexOf("      await self.clients.claim();", start);
   assert.ok(start > 0 && end > start);
   const origin = "https://example.test/hub/";
-  const assets = ["picnic/", "picnic/index.html", "picnic", "starkart/src/main.js?v=1", "keycap/", "keycap", "keycap/stl.js?v=1", "picnic-other/", "keycap-other/", "assets/study/jaei.jpg", "story/story.mp3", "cards/index.html"];
+  const assets = ["picnic/", "picnic/index.html", "picnic", "starkart/src/main.js?v=1", "keycap/", "keycap", "keycap/stl.js?v=1", "picnic-other/", "keycap-other/", "assets/study/jaei.jpg", "story/story.mp3", "cards/index.html", "math/story/engine.js?v=1", "wonder/audio/zeus-ko.mp3?v=1"];
   const deleted = [], opened = [];
   await vm.runInNewContext("(async () => {" + workerSource.slice(start, end) + "})()", {
-    URL, SITE_ROOT_URL: new URL(origin), STATIC_CACHE: "static", RUNTIME_CACHE: "runtime",
+    URL, SITE_ROOT_URL: new URL(origin), STATIC_CACHE: "static", RUNTIME_CACHE: "runtime", AUDIO_CACHE: "audio",
     caches: { open: async name => {
       opened.push(name);
       return { keys: async () => assets.map(asset => ({ url: origin + asset })), delete: async request => { deleted.push(request.url); } };
     } },
   });
-  assert.deepEqual(opened, ["static", "runtime"]);
-  assert.deepEqual(deleted, [...assets.slice(0, 7), ...assets.slice(0, 7)].map(asset => origin + asset));
+  assert.deepEqual(opened, ["static", "runtime", "audio"]);
+  // 이야기 극장(story/)은 2026-12-11에 없어져 저장한 낭독도 지운다. math/story 와 궁금해요 소리는 남는다.
+  const retired = [...assets.slice(0, 7), "story/story.mp3"];
+  assert.deepEqual(deleted, [...retired, ...retired, ...retired].map(asset => origin + asset));
 });
 
 test("keycap is removed from the hub and offline warmup while its source is retained", () => {
