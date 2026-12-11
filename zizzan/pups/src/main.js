@@ -469,7 +469,8 @@ function drawGate() {
   g.lines.forEach((ln, i) => {
     const y = ty + 18 + i * (fs + 6) + (big ? 14 : 0), toks = /^[\d\s+\-−×÷=?.,()]+$/.test(ln) ? ln.split(/\s+/).filter(Boolean) : null;
     if (!toks) { const k = clamp((g.t - i * 0.12) / 0.3, 0, 1), sc = 0.6 + 0.4 * (1 - Math.pow(1 - k, 3)) + (k < 1 ? Math.sin(k * Math.PI) * 0.12 : 0); if (k <= 0) return; ctx.save(); ctx.globalAlpha = k; ctx.translate(FW / 2, y); ctx.scale(sc, sc); FX.label(ln, 0, 0, fs, "#ffffff"); ctx.restore(); ctx.globalAlpha = 1; return; }
-    const fz = big ? 48 : fs + 8, wOf = t => t.length * fz * 0.6 + 10, tw = toks.reduce((a, t) => a + wOf(t), 0);
+    let fz = big ? 48 : fs + 8; const tw0 = toks.reduce((a, t) => a + t.length * fz * 0.6 + 10, 0); if (tw0 > FW - 40) fz *= (FW - 40) / tw0;
+    const wOf = t => t.length * fz * 0.6 + 10, tw = toks.reduce((a, t) => a + wOf(t), 0);
     let x = FW / 2 - tw / 2;
     toks.forEach((t, j) => {
       const w = wOf(t), k = clamp((g.t - j * 0.04) / 0.2, 0, 1); x += w;
@@ -888,7 +889,7 @@ const BOSS_STAY_NOW = BOSS_STAY + 10;
 function damage(e, amount) {
   amount *= powerMul();
   const before = e.hp;
-  e.hp -= amount; if (!(e.flash > -0.14)) { e.flash = 0.06; if (e.hp > 0 && e.kind !== "mini" && e.kind !== "boss") { e.y -= 2; if (!demo) { FX.ring(e.x, e.y, e.r * 1.5 + 8, "#ffffff", 0.16, 4, e.r * 0.8); FX.sparkleBurst(e.x, e.y - e.r * 0.4, 3, ["#ffffff", "#fff3a0"]); } } }
+  e.hp -= amount; if (!(e.flash > -0.14)) { e.flash = 0.06; if (e.hp > 0 && e.kind !== "mini" && e.kind !== "boss") { if (e.y > hudY() + 60) e.y -= 2; if (!demo) { FX.ring(e.x, e.y, e.r * 1.5 + 8, "#ffffff", 0.16, 4, e.r * 0.8); FX.sparkleBurst(e.x, e.y - e.r * 0.4, 3, ["#ffffff", "#fff3a0"]); } } }
   if (e.kind === "boss" && e.hp > 0 && !demo && !((e.numT || 0) > clock - 0.12)) { e.numT = clock; pops.push({ x: e.x + rnd(-44, 44), y: e.y - 30 + rnd(-10, 10), t: -0.5, w: 0, txt: String(Math.max(1, Math.round(amount))) }); }
   if (e.kind === "boss" && e.hp > 0) for (const f of [2 / 3, 1 / 3]) if (before > e.max * f && e.hp <= e.max * f) { FX.bossPhase(e.x, e.y, f > 0.5 ? L("좋아요! 조금만 더!") : L("거의 다 왔어요!")); S.play("bossPhase"); }
   if (e.hp > 0) return;
@@ -1043,7 +1044,7 @@ function gaugeSpot() {
 function eatPizza(s) {
   const can = mode === "play" && !FX.ultActive() && ultOn() && !ultStar && gauge < ULT_RULES.gaugeMax;
   flyers.push({ x: s.x, y: s.y, sx: s.x, sy: s.y, t: 0, art: s.art, give: can });
-  if (!pizzaTold && can) { pizzaTold = true; FX.callout(EN ? "Pizza fills your SUPER!" : "피자를 먹으면 필살기가 차요!", 4, "#ffd95a", 2.2); }
+  if (!pizzaTold && can) { pizzaTold = true; FX.callout(EN ? "Pizza fills your SUPER!" : "피자를 먹으면 필살기가 차요!", 4, "#ffd95a", 2.2, !!gate); }
 }
 function updFlyers(rdt) {
   for (const f of flyers) {

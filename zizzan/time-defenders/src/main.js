@@ -1438,7 +1438,7 @@ function drawCutIn() {
   ctx.restore();
 }
 function resetJuice() {
-  parts.clear(); comets.length = 0; decals.length = 0; echoes.length = 0; ribbons.length = 0; bossFinU = -9; multiText = ""; spell = null; rewardNext = null; cols.length = 0; callouts.length = 0; sched.length = 0;
+  parts.clear(); comets.length = 0; decals.length = 0; echoes.length = 0; ribbons.length = 0; bossFinU = -9; multiText = ""; spell = null; rewardNext = null; cols.length = 0; callouts.length = 0; hitWords.length = 0; sched.length = 0;
   trauma = 0; hitStop = 0; slowT = 0; zoomP = 0; combo = 0; comboAt = -9; cardTrail = null;
 }
 function megaFx(k = 1.4, dur = 0.7) {
@@ -1905,7 +1905,7 @@ function drawCallouts() {
   bannerShown = bannerT > 0 && mode !== "over" && mode !== "cards" && mode !== "quiz" && !textQuiet();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cut = textQuiet();
-  if (!cut) for (const w of hitWords) {
+  if (!cut && mode !== "paused") for (const w of hitWords) {
     const q = w.t / w.T, sc = q < 0.18 ? 0.5 + 0.7 * easeOutBack(q / 0.18) : 1.2 - 0.2 * Math.min(1, (q - 0.18) / 0.3), a = q > 0.6 ? (1 - q) / 0.4 : 1;
     const p = toScreen(w.wx, w.wy), base = Math.round((w.big ? 30 : 21) * (PHONE ? 0.85 : 1));
     ctx.globalAlpha = Math.max(0, a); outlined(w.text, p.x + w.dx, p.y - w.h * VS * mapS - 26 * q, base, w.big ? "#ff9ee0" : "#ffffff", "center", sc);
@@ -1921,7 +1921,7 @@ function drawCallouts() {
     const hw = sp._w * sc / 2; x = Math.max(hw, Math.min(vw - hw, x)); y = Math.max(HUD_SAFE + base * sc / 2, y);
     ctx.globalAlpha = Math.max(0, a); outlined(c.text, x, y, base, c.col, "center", sc);
   }
-  if (combo >= 3 && clock - comboAt < 1.8 && mode !== "over" && world) {
+  if (combo >= 3 && clock - comboAt < 1.8 && mode !== "over" && mode !== "quiz" && mode !== "buildquiz" && mode !== "cards" && world) {
     const a = Math.min(1, (1.8 - (clock - comboAt)) / 0.4), sc = 1 + comboPop * 0.45, base = PHONE ? 22 : 28;
     const tx = "x" + combo + " combo!", x = 14, y = topRow() + (bannerShown ? (PHONE ? 30 : 36) : 0);
     ctx.globalAlpha = a;

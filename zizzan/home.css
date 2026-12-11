@@ -236,6 +236,11 @@ body.noage .agelabel { animation: nudge 1.6s ease-in-out infinite; }
   .pill.kid img { width: 22px; height: 22px; }
   .pill.kid span { display: block; font-size: 14px; line-height: 1; letter-spacing: -.02em; }
   #parentBtn { padding: 0 12px; gap: 4px; font-size: 16px; }
+  /* 12-11 review: on 360-390px phones Stickers/Closet/Parents labels ran past their borders */
+  .tools { gap: 4px; }
+  .pill.kid { flex: none; min-width: 66px; padding: 0 4px; }
+  .pill.bank { padding: 0 10px 0 6px; font-size: 20px; }
+  #parentBtn { padding: 0 10px; font-size: 15px; white-space: nowrap; }
 }
 
 /* ---------- 12-07 parent report ---------- */

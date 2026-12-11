@@ -1,9 +1,9 @@
 {
   "edition": "zap-aces",
   "title": "ZIZZAN: Pizza Top Pups",
-  "sourceCommit": "80310129c22a995195e37a16896e2cded5ee674d",
+  "sourceCommit": "c8cdd4bf8a318a51f0316da25b7d1cb31d52a3a5",
   "sourceUncommitted": [],
-  "builtAt": "2026-12-10T05:59:17.503Z",
+  "builtAt": "2026-12-11T02:57:09.419Z",
   "files": [
     "art/acorn.webp",
     "art/baby.webp",
