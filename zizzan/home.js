@@ -24,6 +24,7 @@
     var c = g.cover || {};
     if (c.svg === "td") return TD_ART;
     var h = "";
+    if (c.full) return '<img class="blur" src="' + c.full + '" alt="" draggable="false"><img class="full" src="' + c.full + '" alt="" draggable="false">';   /* 12-11: whole picture always visible, blurred copy fills the rest */
     if (c.bg) h += '<img class="bg" src="' + c.bg + '" alt="" draggable="false">';
     (c.sprites || []).forEach(function (s) {
       h += '<img class="spr" src="' + s.src + '" alt="" draggable="false" style="left:' + s.x + '%;bottom:' + s.y + '%;height:' + s.h + '%;' + (s.flip ? "transform:scaleX(-1);" : "") + '">';
@@ -34,7 +35,7 @@
   games.innerHTML = GAMES.map(function (g, i) {
     return '<a class="tile t' + i + (g.ready ? "" : " soon") + '" id="tile-' + g.id + '" href="' + g.href + '" data-game="' + g.id + '">' +
       '<span class="cover">' + coverHTML(g) + (g.ready ? "" : '<span class="badge">Coming soon</span>') + '</span>' +
-      '<span class="label"><span class="name">' + g.title + '</span>' +
+      '<span class="label"><span class="txt"><span class="name">' + g.title + '</span>' + (g.how ? '<span class="how">' + g.how + '</span>' : '') + '</span>' +
       '<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="#fff"/></svg></span></span></a>';
   }).join("");
 

@@ -211,7 +211,8 @@
         "background:linear-gradient(#7c3aed,#4c1d95);box-shadow:0 6px 18px rgba(0,0,0,.4);color:#fff;font:900 18px/1.1 Pretendard,system-ui,sans-serif;" +
         "pointer-events:none;transition:transform .45s cubic-bezier(.2,1.6,.4,1),opacity .3s}" +
         ".zz-toast.in{transform:translate(-50%,0);opacity:1}.zz-toast .b{font-size:22px}.zz-toast small{font:800 13px/1 Pretendard,system-ui,sans-serif;color:#fde68a;white-space:nowrap}" +
-        ".zz-toast img{width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}";
+        ".zz-toast img{width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}" +
+        "@media (max-height:600px){.zz-toast{top:calc(10px + env(safe-area-inset-top))}}";   /* 12-11: on short screens the toast sat on the result title; the top row has room between the home and sound buttons */
       document.head.appendChild(c);
     }
     var t = document.createElement("div"); t.className = "zz-toast"; t.setAttribute("role", "status");

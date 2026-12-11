@@ -105,7 +105,7 @@
   .map .st em{position:absolute;font-style:normal;font-size:18px;top:-8px}
   .map .st em.daily{right:-2px;animation:hop 1s ease-in-out infinite}
   .map .st em.crown{left:-2px}
-  #result .row button{font-size:22px;padding:12px 20px}
+  #result .row button{font-size:28px;padding:16px 26px;min-width:170px}  /* 12-11 small phones: Play again / Home were too small for a child finger */
   .map .st i{font-style:normal;font-size:26px;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.35)}
   .map .st small{font-size:12px;font-weight:400;margin-top:3px;text-shadow:0 2px 0 #000a}
   .map .st.lock i{filter:grayscale(1);opacity:.55;background:#d6d3d1}
@@ -219,11 +219,14 @@
   #parent .note{font-size:17px;opacity:.85;line-height:1.5}
   #parent .x{background:linear-gradient(#78716c,#44403c);box-shadow:0 5px 0 #292524;font-size:22px;padding:12px 28px}
 #result.young #rinfo,#result.young .coingain small,#result.young .coingain .unlock,#result.young .nst span,#result.young .bookprog,#result.young .nlab{display:none}
+  /* 12-11 small phones (SE 375x667, 360x740): the English logo ran under the home button and the top chips -> smaller logo, a little lower */
+  @media (max-aspect-ratio:3/5),(max-width:380px){body.en .logo h1{font-size:62px} #menu .logo{margin-top:22px}}
   /* ZIZZAN app: room for the home button (top-left) */
   #parentBtn{left:96px}
   @font-face{font-family:"Pretendard Variable";src:url(../fonts/PretendardVariable.woff2) format("woff2");font-weight:100 900;font-display:swap}
   #result .hint,#result .coingain,#result .newstk,#result button,#result #score{font-family:"Pretendard Variable",sans-serif;font-weight:800;letter-spacing:-.3px}
 </style>
+<link rel="icon" href="../icon.png">
 </head>
 <body>
 <div id="safeProbe" style="position:fixed;left:0;top:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none"></div>
