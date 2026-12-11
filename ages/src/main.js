@@ -393,11 +393,19 @@ function buildBg() {
       x.drawImage(featherOf(ART["bg_" + map.id], L.MAP_W, L.MAP_H, k), 0, 0, L.MAP_W, L.MAP_H);
     }
     // 길: 가장자리 → 흙길 → 가운데 밝은 줄
-    x.lineJoin = "round"; x.lineCap = "round";
+    x.lineJoin = "miter"; x.lineCap = "square";   // 12-11 블록 길: 모서리도 각지게
     const stroke = (pts, wdt, col) => { x.strokeStyle = col; x.lineWidth = wdt; x.beginPath(); pts.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.stroke(); };
-    x.save(); x.shadowColor = "rgba(0,0,0,.35)"; x.shadowBlur = 14 * k; x.shadowOffsetY = 4 * k;
-    for (const p of map.paths) stroke(p, 60, map.edge);
+    // 12-11 대표님 "마인크래프트인긴한데 길은 왜 2d야?" → 길을 한 칸 두께의 블록 판으로: 화면 아래쪽으로 옆면(어두운 벽)을 쌓고 그 위에 윗면.
+    //   세로 화면(ROT)에서는 월드 +x가 화면 아래쪽이라 옆면 방향도 그에 맞춘다. 옆면엔 블록 이음매 세로줄.
+    const DH = 18, shift = (pts, d) => pts.map(([px, py]) => (ROT ? [px + d, py] : [px, py + d]));
+    x.save(); x.shadowColor = "rgba(0,0,0,.4)"; x.shadowBlur = 16 * k; x.shadowOffsetY = 6 * k;
+    for (const p of map.paths) stroke(shift(p, DH), 60, map.edge);
     x.restore();
+    for (const p of map.paths) for (let d = DH; d > 0; d -= 2) stroke(shift(p, d), 60, map.edge);
+    for (const p of map.paths) { stroke(shift(p, DH * 0.55), 60, "rgba(0,0,0,.30)"); stroke(shift(p, DH), 60, "rgba(0,0,0,.22)"); }
+    for (const p of map.paths) { x.setLineDash([3, 19]); stroke(shift(p, DH * 0.5), 60, "rgba(0,0,0,.22)"); x.setLineDash([]); }
+    for (const p of map.paths) stroke(p, 60, map.edge);
+    for (const p of map.paths) stroke(p, 60, "rgba(255,255,255,.12)");
     const pArt = ART["path_" + map.id];
     if (pArt) { const pat = x.createPattern(canvasOf(160, 160 * pArt.height / pArt.width, (y, w, h) => y.drawImage(pArt, 0, 0, w, h)), "repeat"); pat.setTransform && pat.setTransform(new DOMMatrix().scale(0.6)); for (const p of map.paths) stroke(p, 48, pat); }
     else { for (const p of map.paths) stroke(p, 48, map.dirt); for (const p of map.paths) { x.setLineDash([6, 18]); stroke(p, 4, "rgba(255,255,255,.35)"); x.setLineDash([]); } }
