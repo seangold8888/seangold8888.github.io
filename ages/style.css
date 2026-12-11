@@ -335,3 +335,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2c1f5c; col
 .fact-en { color: #fff !important; text-shadow: 0 2px 0 #0d1440, 0 -2px 0 #0d1440, 2px 0 0 #0d1440, -2px 0 0 #0d1440, 2px 2px 0 #0d1440, -2px 2px 0 #0d1440, 2px -2px 0 #0d1440, -2px -2px 0 #0d1440, 0 4px 8px rgba(0,0,0,.55); }
 .fact-ko { color: #ffe9a8 !important; text-shadow: 0 2px 0 #0d1440, 0 -2px 0 #0d1440, 2px 0 0 #0d1440, -2px 0 0 #0d1440, 2px 2px 0 #0d1440, -2px 2px 0 #0d1440, 2px -2px 0 #0d1440, -2px -2px 0 #0d1440, 0 4px 8px rgba(0,0,0,.55); }
 .fact img { filter: drop-shadow(0 3px 4px rgba(0,0,0,.5)); }
+/* 12-11 review (phone landscape 844x390): Go! and Play again sat below the panel fold, so a child saw no button.
+   The main button now sticks to the bottom of the scrolling panel. */
+@media (max-height: 499px) {
+  .panel > .go { position: sticky; bottom: -14px; z-index: 2; box-shadow: 0 -10px 18px rgba(34,20,78,.95); }
+}

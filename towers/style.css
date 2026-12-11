@@ -253,3 +253,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2c1f5c; col
 #build.first .tbtn.rec::after { content: "이거 눌러요!"; top: -16px; padding: 3px 12px; font-size: 15px; white-space: nowrap; animation: recBob .7s ease-in-out infinite alternate; }
 @keyframes recBob { from { transform: translate(-50%, 0); } to { transform: translate(-50%, -6px); } }
 @media (prefers-reduced-motion: reduce) { #build.first .tbtn.rec, #build.first .tbtn.rec::after { animation: none; } }
+/* 12-11 review (phone landscape 844x390): Go! and Play again sat below the panel fold, so a child saw no button.
+   The main button now sticks to the bottom of the scrolling panel. */
+@media (max-height: 499px) {
+  .panel > .go { position: sticky; bottom: -14px; z-index: 2; box-shadow: 0 -10px 18px rgba(34,20,78,.95); }
+}
