@@ -3,81 +3,32 @@ window.ZZ_GAMES = [
  {
   "id": "parade",
   "title": "Pizza Parade",
+  "how": "Pick the right gate, grow your pup pack!",
   "href": "parade/index.html",
   "ready": true,
   "cover": {
-   "bg": "parade/art/g/bg_room.webp",
-   "sprites": [
-    {
-     "src": "parade/art/g/boss_pizza.webp",
-     "x": 50,
-     "y": 18,
-     "h": 74
-    },
-    {
-     "src": "parade/art/g/dog_olive_1.webp",
-     "x": 4,
-     "y": 4,
-     "h": 52
-    },
-    {
-     "src": "parade/art/g/dog_dough_1.webp",
-     "x": 24,
-     "y": 2,
-     "h": 56
-    },
-    {
-     "src": "parade/art/g/dog_cheddar_1.webp",
-     "x": 36,
-     "y": 0,
-     "h": 40
-    }
-   ]
+   "full": "cards/card_parade.webp"
   }
  },
  {
   "id": "pups",
   "title": "Pizza Top Pups",
+  "how": "Fly up and pop the right answer!",
   "href": "pups/index.html",
   "ready": true,
   "cover": {
-   "bg": "pups/art/keyart.webp"
+   "full": "cards/card_pups.webp"
   }
  },
  {
   "id": "time-defenders",
   "title": "Time Defenders",
+  "how": "Answer right to build towers, stop the goblins!",
   "href": "time-defenders/index.html",
   "ready": true,
   "cover": {
-   "bg": "time-defenders/art/bg_stone.webp",
-   "sprites": [
-    {
-     "src": "time-defenders/art/hero_dough.webp",
-     "x": 2,
-     "y": 2,
-     "h": 50
-    },
-    {
-     "src": "time-defenders/art/hero_roni.webp",
-     "x": 24,
-     "y": 6,
-     "h": 46
-    },
-    {
-     "src": "time-defenders/art/hero_olive.webp",
-     "x": 44,
-     "y": 0,
-     "h": 56
-    },
-    {
-     "src": "time-defenders/art/hero_cheddar.webp",
-     "x": 68,
-     "y": 2,
-     "h": 48
-    }
-   ]
+   "full": "cards/card_td.webp"
   }
  }
 ];
-window.ZZ_BUILD = {"version":"0.1.0","builtAt":"2026-12-11T02:57:10.354Z"};
+window.ZZ_BUILD = {"version":"0.1.0","builtAt":"2026-12-11T05:50:07.518Z"};
