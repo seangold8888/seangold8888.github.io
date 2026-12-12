@@ -13,9 +13,10 @@ export function seeded(seed) { let s = (seed * 2654435761) >>> 0 || 1; return ()
 
 function value(w, kind, lv, padIdx) {
   const s = L.towerStats(kind, lv), c = L.padCoverage(w.map, padIdx, s.range);
-  const airShare = w.wave >= 3 ? 0.35 : 0.1;
+  const airShare = w.wave >= 2 ? 0.35 : 0.1;   // 12-12 bats from wave 2
   let v = L.towerDps(kind, lv) * (c.ground + (s.air ? c.air * airShare * 2 : 0));
-  if (w.wave >= 3 && s.air && !w.towers.some(t => L.TOWERS[t.kind].air)) v *= 2;
+  if (w.wave >= 2 && s.air && !w.towers.some(t => L.TOWERS[t.kind].air)) v *= 2;
+  v *= L.elemFit(w.wave, kind);   // 12-12: a kid follows the "strong here" glow on the build panel
   return v;
 }
 // quizBuild(pad, kind): 새 탑을 문제로 세운다(없으면 옛 방식 — 수정만 내고 바로)
@@ -51,6 +52,12 @@ export function botCard(w, cards) {
 
 // buildQuiz: 새 탑마다 문제(지금 규칙). false 면 옛 규칙(수정만)으로 비교용.
 // buildRate: 탑 문제를 한 번에 맞히는 비율(없으면 부엉이와 같은 rate)
+// 12-12: question time is no longer frozen time: step the world at L.QUIZ_FLOW for `sec` seconds of answering
+function flow(w, pending, sec, dt = 1 / 20) {
+  w.pending = pending;
+  for (let t = sec * L.QUIZ_FLOW; t > 0 && !w.over; t -= dt) E.stepFlow(w, Math.min(dt, t));
+  if (pending === "build") E.resumeAfter(w);
+}
 export function runSim({ kid = 1, policy = "all", seed = 1, map = "field", dt = 1 / 20, firstTryRate = null, buildQuiz = true, buildRate = null, badges = [] } = {}) {
   const rng = seeded(seed), qrng = seeded(seed * 7 + 3), brng = seeded(seed * 13 + 5);
   const w = E.createWorld({ kid, map, rng, badges });
@@ -59,12 +66,15 @@ export function runSim({ kid = 1, policy = "all", seed = 1, map = "field", dt = 
   let quizzes = 0, buildQuizzes = 0, firstSteal = null, maxMon = 0, act = 0, quizTime = 0, owlSeen = null, owlWait = 0, owlTap = false;
   // 탑 문제: 탑 고르기 1~2초 + 풀이 4~8초(게임 정지), 한 번에 맞히면 2단계
   const quizBuild = buildQuiz ? (pad, kind) => {
-    buildQuizzes++; quizTime += 5 + brng() * 5;
+    buildQuizzes++; const qt = 5 + brng() * 5; quizTime += qt;
+    flow(w, "build", qt - 1.5);   // 12-12: the world keeps moving (slowly) while the kid answers; the tower appears after
+    if (w.over) return;
     const first = brng() < bRate; E.recordQuiz(w, first); E.buildByQuiz(w, pad, kind, first);
   } : null;
   while (!w.over) {
     if (w.pending === "quiz") {
-      quizzes++; quizTime += 4 + qrng() * 4;
+      quizzes++; const qt = 4 + qrng() * 4; quizTime += qt; flow(w, "quiz", qt);
+      if (w.over) continue;
       const first = qrng() < rate; E.recordQuiz(w, first); E.quizBlast(w, first);
       const { cards } = E.drawCardsFor(w, { firstTry: first, rng });
       if (cards.length) { const { pick, branch } = botCard(w, cards); E.applyCard(w, pick, branch); }

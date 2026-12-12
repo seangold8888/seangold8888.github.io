@@ -95,10 +95,12 @@ const DARK = {};
 function darken(im) { const c = whiten(im), x = c.getContext("2d"); x.globalCompositeOperation = "source-in"; x.fillStyle = "rgba(16,14,60,.78)"; x.fillRect(0, 0, c.width, c.height); return c; }
 // 11-30 새 적 둘(공개판 extraEnemies): dryer 헤어드라이어(내려와 멈춰 떨다가 아래로 돌진), cat 경쟁 고양이 조종사(옆으로 가로질러 날고, 맞히면 별)
 const EXTRA = EDITION.extraEnemies ? ["dryer", "cat"] : [];
+// 12-11 density: blind review "enemies look faint against the sky" -> enemy sprites get a dark navy rim (pre-baked silhouette drawn 10% bigger behind them, one extra drawImage).
+const RIM = {}, RIM_ART = new Set([...EXTRA, "cloud", "zig", "bolt", "tornado", "hail", "baby", "acorn"]);
 const FLASHY = new Set([...EXTRA, ...PILOT_ART, "cloud", "zig", "bolt", "gift", "boss", "tornado", "hail", "baby", "snowking", "typhoon", ...BOSS_EXTRA_ART]);
 for (const n of new Set([...EXTRA, ...PILOT_ART, "cloud", "zig", "bolt", "gift", "boss", "star", "drop", "sky", "gun", "helper", "pellet", "candy", "comet", "rainbow", "pop", "meteor", "tornado", "hail", "baby", "flake", "snowking", "typhoon", "heart", ...BOSS_EXTRA_ART])) {
   const im = new Image();
-  im.onload = () => { ART[n] = im; if (n === "sky") skyTile = null; else if (FLASHY.has(n)) WHITE[n] = whiten(im); if (PILOT_ART.has(n)) DARK[n] = darken(im); };
+  im.onload = () => { ART[n] = im; if (n === "sky") skyTile = null; else if (FLASHY.has(n)) WHITE[n] = whiten(im); if (PILOT_ART.has(n)) DARK[n] = darken(im); if (RIM_ART.has(n)) RIM[n] = darken(im); };
   im.src = "art/" + n + ".webp?v=" + (PILOT_ART.has(n) ? EDITION.pilotArtV : 1);
 }
 // 가운데 (x, y), 너비 w 로 그린다. 그림이 아직 없으면 false.
@@ -106,6 +108,7 @@ function sprite(n, x, y, w, hit) {
   const im = ART[n]; if (!im) return false;
   if (hit) w *= 1.12;   // 12-10 대표님 "때리는 맛을 올리자": 맞는 순간 몸이 퐁 부푼다
   const h = w * im.height / im.width;
+  if (!hit && RIM[n]) { const rw = w * 1.1, rh = h * 1.1; ctx.drawImage(RIM[n], x - rw / 2, y - rh / 2 + 1.5, rw, rh); }   // 12-11 density: dark rim for contrast
   ctx.drawImage(hit && WHITE[n] ? WHITE[n] : im, x - w / 2, y - h / 2, w, h);
   return true;
 }
@@ -142,6 +145,10 @@ const BEAM = {
 };
 const RAINBOW4 = ["#ff7a9c", "#ffd95a", "#7dffb0", "#6fd3ff"];
 const beamHex = { pink: "#ff60aa", cyan: "#46d7ff", gold: "#ffc83c", rainbow: "#ff9ec4" };
+// 12-11 density: blind review "too few bullets, weak shooting feel". STREAM: volleys per original fire interval.
+// WING_W: damage share of one wing bullet vs a center bullet. SHOT_CAP leaves room under the 140 cap for missiles/homing.
+const STREAM = 2, WING_W = 0.5, SHOT_CAP = 120, WING_GUNS = [[-17, -6, 0], [17, -6, 0], [-25, -1, -0.05], [25, -1, 0.05]];
+var volley = 0;   // var: safe even if fire() runs before this line is reached
 // 바탕 탄 그림마다: 빛 색, 그릴 크기(예전보다 크게), 꼬리 길이
 const SHOT_LOOK = { pellet: { c: "#ffb627", s: 17, tl: 70 }, candy: { c: "#ff5aa8", s: 21, tl: 74 }, comet: { c: "#2fbfff", s: 20, tl: 84 }, rainbow: { c: "#ff9ec4", s: 25, tl: 92 } };
 const CREAM = "#fff6dc";
@@ -999,11 +1006,19 @@ function fire() {
     if (w.guns >= 2) for (const k of [-1, 1]) FX.muzzle(player.x + k * 17, player.y - 6, look.c, mz * 0.7);
     if (w.guns >= 4) for (const k of [-1, 1]) FX.muzzle(player.x + k * 25, player.y - 1, look.c, mz * 0.6);
   }
+  // 12-11 density: base shots fire STREAM x as often; one volley's damage (w.dmg * shots) is split over the
+  // center shots plus wing-gun streams (wing = WING_W share), so total DPS equals dps() exactly (enemy HP scaling unchanged).
+  const loud = (++volley % STREAM) === 0, outer = w.guns >= 4 && loud, nW = (w.guns >= 2 ? 2 : 0) + (outer ? 2 : 0);
+  const per = w.dmg * w.shots.length / STREAM / (w.shots.length + nW * WING_W);
   for (const [angle, dx] of w.shots) {
-    if (bullets.length >= 140) break;
-    bullets.push({ x: player.x + dx, y: player.y - 22, vx: Math.sin(angle) * 520, vy: -Math.cos(angle) * 520, dmg: w.dmg, pierce: !!w.pierce, beam: !!w.beam, art: w.bullet, hitT: 0 });
+    if (bullets.length >= SHOT_CAP) break;
+    bullets.push({ x: player.x + dx, y: player.y - 22, vx: Math.sin(angle) * 520, vy: -Math.cos(angle) * 520, dmg: per, pierce: !!w.pierce, beam: !!w.beam, art: w.bullet, hitT: 0 });
   }
-  if (w.homing) for (let i = 0; i < w.homing && bullets.length < 140; i++) bullets.push({ x: player.x + (i ? 48 : -48), y: player.y + 4, vx: i ? 60 : -60, vy: -380, dmg: w.dmg, home: true, life: 2.2, hist: new Float32Array(16).fill(NaN), hi: 0 });
+  if (nW) for (const [wx, wy, wa] of WING_GUNS) {   // 12-11 density: wing guns now actually shoot (they only flashed before)
+    if ((Math.abs(wx) > 20 && !outer) || bullets.length >= SHOT_CAP) continue;
+    bullets.push({ x: player.x + wx, y: player.y + wy - 16, vx: Math.sin(wa) * 520, vy: -Math.cos(wa) * 520, dmg: per * WING_W, pierce: !!w.pierce, beam: false, art: w.bullet, hitT: 0, wing: true });
+  }
+  if (w.homing && loud) for (let i = 0; i < w.homing && bullets.length < 140; i++) bullets.push({ x: player.x + (i ? 48 : -48), y: player.y + 4, vx: i ? 60 : -60, vy: -380, dmg: w.dmg, home: true, life: 2.2, hist: new Float32Array(16).fill(NaN), hi: 0 });
 }
 // 11-21 최고 단계(8) 뒤에도 계속 강해진다: 맞힐 때마다 파워 +15%(최대 10번 = 2.5배). 예전엔 보호막만 쌓였다.
 const powerMul = () => 1 + 0.15 * over;
@@ -1048,7 +1063,7 @@ function update(dt, rdt = dt) {
   FX.setPlayer(player.x, player.y); FX.engine(player.x, player.y, level, rdt);
   updUlt(dt, rdt);
   // 발사
-  fireT -= dt; if (fireT <= 0) { fire(); fireT = W().every; }
+  fireT -= dt; if (fireT <= 0) { fire(); fireT = W().every / STREAM; }   // 12-11 density: STREAM x fire rate (damage per bullet split in fire())
   // 파도
   if (gate) updGate(dt);
   if (!gate && !queue.length && !enemies.some(e => e.kind !== "mini") && !warns.length) { waveGap -= dt; if (waveGap <= 0) { startWave(); waveGap = (fightOf() ? fightOf().gap : 1.1) + (wave <= 2 ? 0.4 : 0); } }   // 12-04 초반 파도 사이 조금 더 (채점 "첫 10초 비어 보임" → 1파도만 2/3, 쉬는 시간 짧게)   // 꼬마(skyFill)는 다음 파도를 막지 않는다
@@ -1210,11 +1225,20 @@ function skyFill(dt) {
   if (!demo && wave < 2) return;   // 12-04 "초반에 적이 너무 많이": 꼬마 줄은 2파도부터, 6파도 전엔 뜸하게
   let minis = 0; for (const e of enemies) if (e.kind === "mini") minis++;
   if ((fillT -= dt) <= 0) {
-    fillT = (fightOf() ? rnd(fightOf().fill[0], fightOf().fill[1]) : rnd(1.3, 2.1)) + (wave < 3 ? 1.2 : wave < 4 ? 0.5 : 0.2);   // 12-08 store blind "few enemies, weak shooting": from wave 3 rows come at full pace (waves 1-2 stay calm, 12-04)
-    const busy = !demo && wave >= 4, rowN = busy ? 4 : 3;   // 12-08 대표님 "부딪히면 손해 → 조금 어려워": 붐비는 줄은 4파도부터, 한도 13/9 → 11/7
-    if (enemies.length < (busy ? 11 : 9) && minis < (busy ? 7 : 6)) {
-      const x0 = rnd(0.15, 0.85), dir = Math.random() < 0.5 ? -1 : 1, look = MINI_LOOK[Math.min(zone, MINI_LOOK.length - 1)], hp = Math.max(1, Math.ceil(enemyHp(wave) * tune.hp * 0.3), powerHp(0.035));
-      for (let i = 0; i < rowN; i++) { const x = 26 + clamp(x0 + dir * i * 0.09, 0.04, 0.96) * (FW - 52); enemies.push({ kind: "mini", look, x, bx: x, y: spawnY() - i * 34, r: 14, hp, max: hp, vy: 78, t: i * 0.6 }); }
+    fillT = (fightOf() ? rnd(fightOf().fill[0], fightOf().fill[1]) : rnd(1.3, 2.1)) * 0.7 + (wave < 3 ? 1.2 : wave < 4 ? 0.5 : 0.2);   // 12-08 store blind "few enemies, weak shooting": from wave 3 rows come at full pace (waves 1-2 stay calm, 12-04)   // 12-11 density: base gap x0.7
+    // 12-11 density: blind review "too few enemies/bullets". Mini rows grow 3/4 -> 4-6 and come as formations (stair / flat row with a gap / V),
+    // each mini has ~0.6x HP so the whole row takes the same total damage to clear as the old row (pops in 1-2 volleys). Caps 9/11 -> 16/20 total incl. the new row.
+    const busy = !demo && wave >= 4, rowN = busy ? 6 : wave >= 3 ? 5 : 4;   // 12-08 대표님 "부딪히면 손해 → 조금 어려워": 붐비는 줄은 4파도부터
+    if (enemies.length + rowN <= (busy ? 20 : 16) && minis + rowN <= (busy ? 14 : 11)) {   // 12-11 density: hard cap incl. the new row (phones)
+      const look = MINI_LOOK[Math.min(zone, MINI_LOOK.length - 1)], hp0 = Math.max(1, Math.ceil(enemyHp(wave) * tune.hp * 0.3), powerHp(0.035)), hp = Math.max(1, Math.round(hp0 * 0.6 * 2) / 2);
+      const shape = Math.random(), dir = Math.random() < 0.5 ? -1 : 1, sp = 0.12, half = (rowN - 1) / 2;
+      // 12-11 density: formation width stays <= ~0.6 of the screen so there is always open sky to dodge into; flat rows also leave one hole.
+      const x0 = shape < 0.4 ? rnd(0.15, 0.85) : rnd(0.12 + half * sp, 0.88 - half * sp), hole = shape >= 0.4 && shape < 0.7 ? Math.floor(rnd(0, rowN)) : -1;
+      for (let i = 0; i < rowN; i++) {
+        if (i === hole) continue;
+        const fx = shape < 0.4 ? x0 + dir * i * 0.09 : x0 + (i - half) * sp, fy = shape < 0.4 ? i * 34 : shape < 0.7 ? 0 : Math.abs(i - half) * 30;
+        const x = 26 + clamp(fx, 0.04, 0.96) * (FW - 52); enemies.push({ kind: "mini", look, x, bx: x, y: spawnY() - fy, r: 14, hp, max: hp, vy: 78, t: shape < 0.4 ? i * 0.6 : 0 });
+      }
     }
   }
   if (SNACK_ART.length && (snackT -= dt) <= 0) {
@@ -1226,7 +1250,7 @@ function skyFill(dt) {
 }
 function drawMini(e, hit) {
   const x = e.x, y = e.y + Math.sin(e.t * 4) * 2, L = e.look;
-  ctx.fillStyle = "rgba(24,30,84,.42)"; ctx.beginPath(); ctx.arc(x, y + 3, 19, 0, 7); ctx.fill();   // 14차: 흰 구름 위에서 안 보임 → 짙은 그림자 원
+  ctx.fillStyle = "rgba(24,30,84,.55)"; ctx.beginPath(); ctx.arc(x, y + 3, 19, 0, 7); ctx.fill();   // 14차: 흰 구름 위에서 안 보임 → 짙은 그림자 원   // 12-11 density: shadow .42 -> .55 for contrast
   if (L === "baby" || L === "acorn") { ctx.save(); ctx.translate(x, y); if (L === "acorn") ctx.rotate(e.t * 2); const ok = sprite(L, 0, 0, L === "acorn" ? 28 : 34, hit); ctx.restore(); if (ok) return; }
   if (L === "bubble") {
     ctx.fillStyle = hit ? "rgba(255,255,255,.9)" : "rgba(170,235,255,.45)"; ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.fill();
@@ -1379,8 +1403,9 @@ function render() {
     else {
       // 늘어난 캡슐 탄(흰 심 + 색 몸통 + 바깥 번짐) + 끝이 가늘어지는 리본 꼬리. 사탕·혜성·무지개 탄은 그 위에 그림을 얹는다.
       const look = SHOT_LOOK[b.art] || SHOT_LOOK.pellet, c = b.art === "rainbow" ? RAINBOW4[Math.floor((b.y + b.x) / 24) & 3] : look.c, s = look.s;
-      if (!FX.OFF.bglow) { if (hiQ) ctx.drawImage(FX.bullet(c, look.tl), b.x - 16, b.y - 32); else ctx.drawImage(FX.capsule(c), b.x - 9, b.y - 20, 18, 32); }   // 꼬리+캡슐 한 장(느린 기기는 꼬리 없이)
-      if (b.art !== "pellet" && b.art && topQ) sprite(b.art, b.x, b.y - 6, s * 0.8);
+      const bs = b.wing ? 0.85 : 1.18;   // 12-11 density: center shots ~18% bigger (reads as a bright stream), wing streams a bit smaller
+      if (!FX.OFF.bglow) { if (hiQ) { const im = FX.bullet(c, look.tl); ctx.drawImage(im, b.x - 16 * bs, b.y - 32 * bs, 32 * bs, im.height * bs); } else ctx.drawImage(FX.capsule(c), b.x - 9 * bs, b.y - 20 * bs, 18 * bs, 32 * bs); }   // 꼬리+캡슐 한 장(느린 기기는 꼬리 없이)
+      if (b.art !== "pellet" && b.art && topQ && !b.wing) sprite(b.art, b.x, b.y - 6, s * 0.8);   // 12-11 density: no sprite on wing shots (draw cost)
     }
   }
   ctx.globalAlpha = 1;
