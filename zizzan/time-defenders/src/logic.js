@@ -3,6 +3,7 @@ export const MAP_W = 960, MAP_H = 600;
 export const WAVES = 8, PREP_TIME = 3, OWL_LIFE = 12, OWL_Y = 100, OWL_HIT_R = 56;
 export const MAX_MONSTERS = 50, MAX_SHOTS = 120;
 export const START_GEMS = 220, WAVE_GEMS = 20, MAX_LV = 5, GEM_MAX_LV = 2;
+export const STARTER = { n: 3, k: 0.6 };
 export const QUIZ_FLOW = 0.3;
 export const BLAST_GEMS = 30, SMALL_GEMS = 20, SMALL_MIN = 6, BOSS_BLAST = 0.2, BOSS_SMALL = 0.08;
 export const smallCount = alive => Math.min(alive, Math.max(SMALL_MIN, Math.ceil(alive / 2)));
@@ -211,7 +212,7 @@ export const MAPS = [
       { en: "Dogs were the first animals to become friends with people.", ko: "" },
       { en: "People moved with the seasons to follow the animals they hunted.", ko: "" },
     ] },
-  { id: "bronze", name: "Bronze Age", en: "Bronze Age", need: 0, after: "stone", hp: 1.35, bal: 1.1, span: 1.1, tint: null, ground: "#b9c86a", dirt: "#e0c48a", edge: "#a07a48", bg: true, towerArt: true, kidArt: false, monArt: true, arrow: true,
+  { id: "bronze", name: "Bronze Age", en: "Bronze Age", need: 0, after: "stone", hp: 1.35, bal: 1.06, span: 1.1, tint: null, ground: "#b9c86a", dirt: "#e0c48a", edge: "#a07a48", bg: true, towerArt: true, kidArt: false, monArt: true, arrow: true,
     ambient: { smoke: [[905, 262]], river: [[40, 450], [280, 560]] },
     paths: [[[-40, 300], [230, 300], [230, 430], [430, 430], [430, 200], [610, 200], [610, 440], [780, 440], [780, 195]],
       [[-40, 300], [230, 300], [430, 300], [430, 200], [610, 200], [610, 440], [780, 440], [780, 195]]],

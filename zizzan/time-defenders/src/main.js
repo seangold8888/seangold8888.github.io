@@ -577,14 +577,14 @@ let speed = 1, resumeT = 0, runSaved = false, saidOwl = false, saidPad = false, 
 const PILOT_COLOR = L.PILOTS.map(p => p.color);
 let DEMO = false, guide = null;
 function say(text, big, ko) { banner = text; bannerKo = ko || ""; bannerT = big ? 3.2 : 2.6; bannerBig = !!big; }
-const hudEls = { cake: $("cake"), gems: $("gems"), wave: $("wave"), go: $("goBtn"), stars: $("lstars") };
+const hudEls = { cake: $("cake"), gems: $("gems"), wave: $("wave"), go: $("goBtn"), stars: $("lstars"), next: $("nextWave") };
 let hudStars = -1;
 let hudKey = "";
 function hud() {
   if (!world) return;
   const prep = world.phase === "prep", left = Math.ceil(Math.max(0, world.prepT)), haste = E.hasteOn(world);
   const spell = wandT > 0;
-  const k = world.cake + "/" + world.gems + "/" + world.wave + "/" + prep + "/" + left + "/" + haste + "/" + spell;
+  const k = world.cake + "/" + world.gems + "/" + world.wave + "/" + prep + "/" + left + "/" + haste + "/" + spell + "/" + mode;
   if (k === hudKey) return; hudKey = k;
   hudEls.cake.textContent = world.cake;
   const st = L.starsFor("win", world.cake, world.cakeMax);
@@ -598,6 +598,20 @@ function hud() {
   hudEls.wave.textContent = (prep && !spell ? "Wave " + world.wave + "/" + L.WAVES + " · ⏱" + left : "Wave " + world.wave + "/" + L.WAVES) + (haste ? " · Quick Spell" : "");
   hudEls.wave.classList.toggle("prep", prep); hudEls.wave.classList.toggle("haste", haste);
   hudEls.go.hidden = !prep || spell;
+  nextWaveChip(prep && !spell && (mode === "play" || mode === "build"));
+}
+let nextKey = "";
+function nextWaveChip(on) {
+  const el = hudEls.next; if (!el) return;
+  if (!on || DEMO) { el.hidden = true; nextKey = ""; return; }
+  const s = E.waveSummary(world), key = world.wave + JSON.stringify(s);
+  el.hidden = false; if (key === nextKey) return; nextKey = key;
+  el.innerHTML = "";
+  const k = document.createElement("span"); k.className = "k"; k.textContent = "Next:"; el.appendChild(k);
+  for (const id of L.ELEM_IDS) { const n = s.els[id]; if (!n) continue; const b = document.createElement("span"); b.className = "e"; b.style.setProperty("--el", L.ELEM_COLOR[id]); b.textContent = L.ELEM_ICON[id] + "\u00d7" + n; el.appendChild(b); }
+  if (s.fly) { const b = document.createElement("span"); b.className = "e"; b.style.setProperty("--el", "#9aa6c8"); b.textContent = "\ud83e\udd87\u00d7" + s.fly; el.appendChild(b); }
+  if (s.boss) { const b = document.createElement("span"); b.className = "e"; b.style.setProperty("--el", "#ffd24a"); b.textContent = "\ud83d\udc51"; el.appendChild(b); }
+  el.setAttribute("aria-label", "Next wave: " + L.ELEM_IDS.filter(id => s.els[id]).map(id => s.els[id] + " " + L.ELEM_NAME[id]).join(", ") + (s.fly ? ", " + s.fly + " flying" : "") + (s.boss ? ", Goblin King" : ""));
 }
 const LOCK_MS = 700;
 let guard = null, freshKeyAt = 0;
@@ -666,7 +680,7 @@ function openBuild(padIdx) {
     const name = document.createElement("b"); name.textContent = T.name;
     const price = document.createElement("span"); price.innerHTML = cost ? '<i class="ic ic-gem"></i>' + cost : "Free!";
     const el = L.ELEM[kind], tag = document.createElement("em"); tag.className = "eltag"; tag.style.setProperty("--el", L.ELEM_COLOR[el]); tag.textContent = L.ELEM_ICON[el] + " " + L.ELEM_NAME[el] + (T.air ? " \u00b7 \ud83e\udd87" : "");
-    if (L.elemFit(world.wave, kind) >= 1.25) b.classList.add("strong");
+    if (E.elemFitW(world, kind) >= 1.25) b.classList.add("strong");
     b.append(iconFor({ kind, lv: 1 }, 96, 114), name, tag, price);
     row.appendChild(b); return b;
   });
@@ -978,7 +992,7 @@ function showOver() {
   if (r.newMonsters.length) news.push("New in your collection: " + r.newMonsters.map(k => L.MONSTERS[k].name).join(" · "));
   $("againBtn").textContent = r.newMaps.length ? "Go to the " + L.mapOf(r.newMaps[r.newMaps.length - 1]).name + " ▶" : "Play again";
   $("overText").innerHTML = lines.join("") + (news.length ? '<p class="news">' + news.join("<br>") + "</p>" : "") + nextGoalBox(win, r.stars, rec.cakeMax);
-  $("over").hidden = false;
+  $("over").hidden = false; nextWaveChip(false);
   paintStart();
 }
 function nextGoalBox(win, stars, cakeMax) {
@@ -1018,7 +1032,7 @@ function pause() {
   mode = "paused"; $("pause").hidden = false;
 }
 function unpause() { if (mode !== "paused") return; $("pause").hidden = true; mode = "play"; last = performance.now(); }
-function toMenu() {
+function toMenu() { nextWaveChip(false);
   if (world && mode !== "over" && mode !== "start") endRun(true);
   disarm(); dropBuildQuiz(); if (GameQuiz) GameQuiz.close();
   mode = "start"; world = null; resetJuice();

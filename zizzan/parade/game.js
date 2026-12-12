@@ -64,6 +64,10 @@ const I18N = {
     langSwitch: "🌐 한국어로 보기", voOn: "Voice guide: ON", voOff: "Voice guide: OFF", reset: "🗑️ Erase all progress", resetQ: "Erase all stickers, stars and bones on this device? This can't be undone.",
     pNote: "No ads · No tracking · No accounts · No purchases in this version.<br>Progress is saved only on this device.", nextGoal: "Next goal: {g}",
     goal3: "3 stars here → Super Boss", goal2: "2 stars → open {icon} {name}",
+    // 12-12: wipe stakes, swarm volley, boss finisher
+    oneRescue: "Careful! Only one rescue per stage!", capNote: "A rescue was used: max 2 stars", tired: "Oh no! Everyone's tired!",
+    failTitle: "So close! Try again!", failHint: "Keep your crowd safe to reach the end!",
+    tapThrow: "TAP to throw!", finStart: "Final hits! Pick MORE!", finLabel: "Super hit {g}/{n}", finHit: "BIG HIT!", shrug: "Boss shrugged it off! New one!",
   },
   ko: {
     lv: "{lv} 판", clear: "{lv} 판 통과!", goal: "도착", unlockOk: "잠금 해제! {r}", locked: "잠겼다!", slip: "미끄러워! 미리 움직여요!",
@@ -90,6 +94,10 @@ const I18N = {
     langSwitch: "🌐 View in English", voOn: "음성 안내: 켜짐", voOff: "음성 안내: 꺼짐", reset: "🗑️ 기록 모두 지우기", resetQ: "이 기기의 스티커·별·뼈다귀를 모두 지울까요? 되돌릴 수 없어요.",
     pNote: "광고 없음 · 추적 없음 · 계정 없음 · 이 판엔 결제 없음.<br>기록은 이 기기 안에만 저장돼요.", nextGoal: "다음 목표: {g}",
     goal3: "이 판 별 3개 → 슈퍼 대장", goal2: "별 2개 → {icon} {name} 열림",
+    // 12-12: wipe stakes, swarm volley, boss finisher
+    oneRescue: "조심! 구조는 한 판에 한 번!", capNote: "구조를 받았어요: 이번 판은 별 최대 2개", tired: "앗! 모두 지쳤어요!",
+    failTitle: "아깝다! 다시 해 볼까?", failHint: "친구들을 지키면 끝까지 갈 수 있어요!",
+    tapThrow: "눌러서 던져요!", finStart: "마무리! 더 많아지는 문으로!", finLabel: "필살 {g}/{n}", finHit: "크게 한 방!", shrug: "대장이 버텼어! 다시!",
   },
 };
 const t = (k, v = {}) => String(I18N[LANG][k] ?? I18N.en[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => v[n] ?? "");
@@ -839,6 +847,7 @@ function newGame(age, demo, lvl) {
     boss: null, battle: null, resultT: -1, bannerT: 0, banner: "", bannerCol: "#fff",
     trapLeft: 4, gatesMade: 0, gateIdx: 0, stormT: 0, stormRain: 0, tut: !demo && !lsGet("tp_tut_done"), crowdZ: 0, jump: 0, ultBtn: false, ultGauge: 0,
     tier: demo ? 1 : loadTier(age), hist: [], wrongRun: 0, lastMoveT: -1, log: [], demo: !!demo,
+    credit: 0, wipes: 0, failed: false, volleys: [], tapT: 0,   // 12-12: star credit (half for stay-put), wipe count, swarm volleys
   };
   if (demo) { S.count = S.shown = 14; S.dogs = []; } else for (const k in voCount) if (k !== "ask") delete voCount[k];
   syncDogs(true);
@@ -924,6 +933,7 @@ function projected() {
 
 // ---------- 문 통과 ----------
 const GX3 = [-0.62, 0, 0.62];
+const STAY_CREDIT = 0.75;   // 12-12: star credit for a right answer reached without steering or holding
 function gateSide(e) { return e.opts.length === 3 ? (S.cx < -0.32 ? 0 : S.cx > 0.32 ? 2 : 1) : (S.cx < 0 ? 0 : 1); }
 function bestIdx(e, c) { const rs = e.opts.map(o => applyOp(o, c)); let bi = 0; rs.forEach((r, i) => { if (e.target != null ? Math.abs(r - e.target) < Math.abs(rs[bi] - e.target) : r > rs[bi]) bi = i; }); return bi; }
 function passGate(e, z = 0) {
@@ -937,10 +947,13 @@ function passGate(e, z = 0) {
   S.total++;
   if (!S.demo && window.ZIZZAN && window.ZIZZAN.logAnswer) window.ZIZZAN.logAnswer({ q: c + ": " + e.opts.map(opLabel).join(" or "), k: ({ "+": "add", "−": "sub", "-": "sub", "×": "mul", "÷": "div" })[(o.steps ? o.steps[0].op : o.op)] || "other", ok });   // 12-07 ZIZZAN parent report
   const moved = S.lastMoveT >= (e.spawnT ?? -1);
-  S.log.push({ c, opts: e.opts.map(opLabel), rs, ok, genTier: e.genTier, tier: S.tier, target: e.target, moved });
+  // 12-12: a right answer earns full star credit only if it was a real choice: the kid steered after the gate appeared,
+  // or was holding the crowd (finger down / arrow key) during the think zone. Right-by-standing-still = half credit.
+  const credit = ok ? (moved || e.held ? 1 : STAY_CREDIT) : 0;
+  S.log.push({ c, opts: e.opts.map(opLabel), rs, ok, genTier: e.genTier, tier: S.tier, target: e.target, moved, held: !!e.held, credit });
   if (!S.demo && e.genTier != null) adaptTier(ok, moved);
   if (ok) {
-    S.correct++; S.streak++; S.best = Math.max(S.best, S.streak);
+    S.correct++; S.credit += credit; S.streak++; S.best = Math.max(S.best, S.streak);
     const exact = e.target != null && mine === e.target;
     const gain = 10 * S.streak * (exact ? 2 : 1) * (S.stormT > 0 ? 2 : 1); S.score += gain;
     if (S.streak % 5 === 0) startStorm();
@@ -960,14 +973,14 @@ function passGate(e, z = 0) {
     burst(p.x, p.y - 40, 20, ["#e7e5e4", "#a8a29e"], 4, 0.7);
     text(t("oops", { op: opLabel(o) }), p.x + (gx < 0 ? -60 : 60), p.y - 260, o.steps ? 34 : 42, "#fecaca", 0.9);
     const best = e.opts[alt];
-    if (N === 2 && !o.steps && !best.steps && e.target == null && !e.shieldGate) S.retry = [o.op, best.op].sort().join("");   // 다음 보통 문에서 같은 유형 다시
+    if (N === 2 && !o.steps && !best.steps && e.target == null && !e.shieldGate && !e.finGate) S.retry = [o.op, best.op].sort().join("");   // 다음 보통 문에서 같은 유형 다시
     S.miss = { t: 2.1, mine: t("missMine", { op: opLabel(o), r: mine }), line: t("missBest", { op: opLabel(best), r: other }) };   // 어두운 카드로(바닥 위에서도 읽히게)
   }
   updateMusicLayers();
   setCount(mine, gx, 80);
   if (e.spawnT != null) regenFar();
   if (S.tut && e.gateIdx != null && e.gateIdx >= 1) { S.tut = false; lsSet("tp_tut_done", "1"); }
-  if (S.count <= 0) rescue();
+  if (S.count <= 0) wipe();
   return ok;
 }
 function castOf(id) { return ED.cast.find(c => c.id === id) || ED.cast[0]; }
@@ -981,9 +994,26 @@ function rescue() {
   const r = rescuer(); S.rescueImg = r.front;
   banner(EN ? t("rescue", { name: r.name }) : `${josa(r.name, "이가", "가")} 친구들을 데리고 왔어!`, "#93c5fd"); SFX.fanfare(); vo("rescue", 0.2); S.rescueT = 1.6; if (ED.id !== "hub") { SFX.bark(0); SFX.bark(0.15); }
 }
+// 12-12: crowd hit 0. Ages 5-6: free rescue every time (they cannot read the rule yet), but stars cap at 2 (2 still unlocks).
+// Ages 7+: one rescue per stage (stars cap at 2); a second wipe ends the stage gently with a "try again" result (max 1 star).
+const FREE_RESCUE_AGE = 6;
+function wipe() {
+  if (S.demo || S.failed) { if (S.demo) rescue(); return; }
+  S.wipes++;
+  if (S.age <= FREE_RESCUE_AGE || S.wipes === 1) {
+    rescue();
+    if (S.age > FREE_RESCUE_AGE) { S.note = t("oneRescue"); S.noteT = 1.7; }
+    return;
+  }
+  S.failed = true; S.battle = null; S.balls = []; S.notes = []; S.volleys = [];
+  if (S.boss) { S.boss.gate = null; S.boss.charge = 0; S.crowdZ = 0; }
+  S.mode = "end"; S.resultT = 1.4; S.speed = 0; S.noteT = 0;
+  banner(t("tired"), "#93c5fd"); SFX.soft(); shake(0.2);
+}
 
 // ---------- 갱신 ----------
 let keys = {};
+const holding = () => !!drag || !!(keys.ArrowLeft || keys.ArrowRight);   // 12-12: finger on screen / arrow held = deliberate lane choice
 function update(dt) {
   S.t += dt;
   if (S.flashA > 0) S.flashA = Math.max(0, S.flashA - dt * 1.2);
@@ -1015,6 +1045,7 @@ function update(dt) {
 
   if (S.mode === "run") updateRun(dt);
   else if (S.mode === "boss") updateBoss(dt);
+  if (S.volleys.length) volleyTick(dt);   // 12-12
   else if (S.mode === "end") { S.resultT += dt; if (S.resultT > 3.6 && !S.resultShown) showResult(); }
 
   // 입자
@@ -1034,13 +1065,14 @@ function updateRun(dt) {
   if (S.demo && S.d > S.end - 2600) { newGame(7, true, S.lvl); return; } // 첫 화면: 대장 앞에서 처음부터 다시
   let f = 1, think = false, think2 = false; S.slip = false;
   for (const e of S.ev) {
+    if (S.mode !== "run") return;   // 12-12: a wipe can end the stage mid-loop
     if (e.done) continue;
     const z = e.p - S.d;
     if (!e.spawned && z < SPAWN) spawnEv(e);
     if (!e.spawned) continue;
-    if ((e.type === "gate" || e.type === "target") && z < 900 && z > 120) { think = true; if (S.age >= 11 && e.opts && e.opts.some(o => o.steps)) think2 = true; }
-    if ((e.type === "gate" || e.type === "target") && z <= 0) passGate(e);
-    if (e.type === "swarm" && z <= 70 && !S.battle) { S.battle = { e, tick: 0 }; banner(t("charge"), "#fb7185"); vo("charge"); SFX.whoosh(); }
+    if ((e.type === "gate" || e.type === "target") && z < 900 && z > 120) { think = true; if (S.age >= 11 && e.opts && e.opts.some(o => o.steps)) think2 = true; if (holding()) e.held = true; }
+    if ((e.type === "gate" || e.type === "target") && z <= 0) { passGate(e); if (S.mode !== "run") return; }
+    if (e.type === "swarm" && z <= 300 && !S.battle) startBattle(e);   // 12-12: 70 -> 300, the fight now holds the army in front of the crowd
     if (e.type === "boss" && z <= BOSS_Z) { startBoss(e); return; }
     if (e.moving && e.opts && z > 260) { e.swapT = (e.swapT || 0) + dt; if (e.swapT > 1.5) { e.swapT = 0; e.opts.reverse(); e.swapFx = 0.4; SFX.whoosh(); } }
     if (e.swapFx > 0) e.swapFx -= dt;
@@ -1051,7 +1083,7 @@ function updateRun(dt) {
   }
   if (think) f = S.demo ? 0.7 : think2 ? 0.55 : Math.min(0.8, AGE[S.age].slow + 0.15);   // 12-08: 11살+ 두 걸음 문은 생각 구간 더 느리게(약 2.3→3.3초) // 생각 시간: 5살 약 4초, 6살 3.5초, 7살+ 3초
   music.duck = think ? 0.55 : 1;
-  if (S.battle) { f = 0.3; battleTick(dt); }
+  if (S.battle) { f = 0.08; battleTick(dt); if (S.mode !== "run") return; }   // 12-12: nearly stop during the volley fight (was 0.3) so the army stays in view
   if (S.stormT > 0 && !think && !S.battle) f *= 1.1;   // 12-04 대표님 "너무 어려워": 1.35 → 1.1 // 폭풍: 생각 구간 밖에서만 빨라짐
   S.speed += (V * f - S.speed) * Math.min(1, dt * 2.2);
   S.d += S.speed * dt;
@@ -1210,7 +1242,7 @@ function passRoll(e) {
   if (Math.abs(S.cx - e.lane) < 0.36) {
     const lose = Math.max(1, Math.round(S.count * 0.08)); setCount(S.count - lose); shake(0.35); SFX.soft();
     burst(p.x, p.y - 30, 26, ["#fde047", "#f472b6", "#fff"], 6, 0.7); text(t("ouch", { n: lose }), p.x, p.y - 90, 40, "#fecaca"); S.streak = 0; updateMusicLayers();
-    if (S.count <= 0) rescue();
+    if (S.count <= 0) wipe();
   } else { text(t("dodged"), p.x, p.y - 90, 34, "#bbf7d0", 0.8); S.score += 5; SFX.ding(2); }
 }
 function drawRoll(e, rz) {
@@ -1244,31 +1276,73 @@ function drawFinish(e, z) {
   if (ART.boss_pizza) { ctx.translate((a.x + b.x) / 2, a.y - ph - 120 * a.s); ctx.rotate(S.t * 0.8); drawFit(ART.boss_pizza, 0, 50 * a.s, 100 * a.s); }
   ctx.restore();
 }
+// 12-12: swarm fight with player input. The army still trades 1:1 with the crowd (slowly, ~3s for the whole army),
+// but every tap throws a ball volley that pops ceil(n/6) veggies for free. Tapping 3-4/s saves most of the pups;
+// no taps = the old outcome (lose n). A 0.5s grace lets the kid read "TAP" before any pup is lost.
+const BATTLE_GRACE = 0.5, BATTLE_SECS = 3.2, VOLLEY_PARTS = 6, TAP_GAP = 0.12;
+function startBattle(e) {
+  S.battle = { e, t: 0, acc: 0, rate: Math.max(4, e.n / BATTLE_SECS), dmg: Math.max(1, Math.ceil(e.n / VOLLEY_PARTS)), saved: 0, lost: 0 }; S.speed *= 0.35;
+  banner(t("charge"), "#fb7185"); vo("charge"); SFX.whoosh();
+}
+function popVeg(e, costly) {
+  e.left--; S.combo++; S.comboT = 1.2; S.score += costly ? 1 : 2;
+  const alive = e.veg.filter(v => v.alive);
+  const shownLeft = Math.min(alive.length, Math.ceil(e.left * e.veg.length / e.n));
+  let v = null;
+  if (alive.length > shownLeft) { v = alive[0]; v.alive = false; }
+  const zz = e.p - S.d + (v ? v.z : 0), p = proj(v ? v.x : S.cx + rand(-0.4, 0.4), Math.max(zz, 5));
+  // 팝콘처럼 터지고 맛있는 요리로 변신
+  burst(p.x, p.y - 20, 10, ["#fff", "#fef3c7", "#fde047"], 5, 0.6, "pop");
+  S.parts.push({ kind: "img", x: p.x, y: p.y - 20, vx: rand(-160, 160), vy: rand(-620, -420), g: 900, life: 1.1, max: 1.1, img: goodImg(v ? v.k : ri(0, 2)), r: 56, pop: 1, rot: 0, vr: rand(-6, 6) });
+  SFX.pop(S.combo % 25);
+  if (costly) setCount(S.count - 1);
+}
+function throwVolley() {
+  const b = S.battle; if (!b || S.mode !== "run" || S.t - S.tapT < TAP_GAP) return;
+  S.tapT = S.t; b.taps = (b.taps || 0) + 1;
+  const e = b.e, alive = e.veg.filter(v => v.alive), balls = [];
+  for (let i = 0; i < 4; i++) {
+    const d = S.dogs.length ? pick(S.dogs) : null, sp = proj(S.cx + (d ? d.ox : rand(-0.2, 0.2)), (d ? d.oz : 40) + S.crowdZ);
+    balls.push({ sx: sp.x, sy: sp.y - 40, v: alive.length ? pick(alive.slice(0, 8)) : null, dx: rand(-0.3, 0.3), hue: ri(0, 359), bi: ri(0, BALL_NAMES.length - 1), d: i * 0.03 });
+  }
+  S.volleys.push({ e, t: 0, T: 0.3, balls, hit: false });
+  if (ED.id !== "hub" && Math.random() < 0.4) SFX.bark(); else SFX.whoosh();
+  vib(15);
+}
+function volleyTick(dt) {
+  for (const vl of S.volleys) {
+    vl.t += dt;
+    if (!vl.hit && vl.t >= vl.T) {
+      vl.hit = true;
+      const b = S.battle;
+      if (b && b.e === vl.e) for (let j = 0; j < b.dmg && vl.e.left > 0; j++) { popVeg(vl.e, false); b.saved++; }
+      if (S.parts.length < 860) for (const bl of vl.balls) { const p = volleyPos(vl, bl, 1); S.parts.push({ kind: "ball", x: p.x, y: p.y, vx: rand(-260, 260), vy: rand(-480, -300), g: 1500, life: 0.9, max: 0.9, r: 14, hue: bl.hue, rot: 0, vr: rand(-12, 12), bounce: 1, bi: bl.bi, sqT: 0.2 }); }
+      SFX.ballHit(ri(0, 9)); shake(0.08);
+    }
+  }
+  S.volleys = S.volleys.filter(v => v.t < v.T + 0.05);
+}
+function volleyPos(vl, bl, k) {
+  const z = vl.e.p - S.d, tp = proj(bl.v ? bl.v.x : bl.dx, Math.max((bl.v ? bl.v.z : 60) + z, 5));
+  const tx = tp.x, ty = tp.y - 50 * tp.s - 20;
+  return { x: bl.sx + (tx - bl.sx) * k, y: bl.sy + (ty - bl.sy) * k - Math.sin(k * Math.PI) * 160 };
+}
+function drawVolleys() {
+  for (const vl of S.volleys) for (const bl of vl.balls) {
+    const k = clamp((vl.t - bl.d) / (vl.T - bl.d), 0, 1); if (k <= 0 || vl.hit) continue;
+    const p = volleyPos(vl, bl, k); drawBall(p.x, p.y, 20 - k * 6, bl.hue, vl.t * 14, 0, bl.bi);
+  }
+}
 function battleTick(dt) {
   const b = S.battle, e = b.e;
-  b.tick -= dt;
-  if (b.tick > 0) return;
-  b.tick = 0.045;
-  const k = Math.max(1, Math.ceil(Math.min(S.count, e.left) / 18));
-  for (let j = 0; j < k && e.left > 0 && S.count > 0; j++) {
-    e.left--; S.combo++; S.comboT = 1.2; S.score += 1;
-    const alive = e.veg.filter(v => v.alive);
-    const shownLeft = Math.min(alive.length, Math.ceil(e.left * e.veg.length / e.n));
-    let v = null;
-    if (alive.length > shownLeft) { v = alive[0]; v.alive = false; }
-    const zz = e.p - S.d + (v ? v.z : 0), p = proj(v ? v.x : S.cx + rand(-0.4, 0.4), Math.max(zz, 5));
-    // 팝콘처럼 터지고 맛있는 요리로 변신
-    burst(p.x, p.y - 20, 10, ["#fff", "#fef3c7", "#fde047"], 5, 0.6, "pop");
-    S.parts.push({ kind: "img", x: p.x, y: p.y - 20, vx: rand(-160, 160), vy: rand(-620, -420), g: 900, life: 1.1, max: 1.1, img: goodImg(v ? v.k : ri(0, 2)), r: 56, pop: 1, rot: 0, vr: rand(-6, 6) });
-    SFX.pop(S.combo % 25);
-    setCount(S.count - 1);
-  }
+  b.t += dt;
+  if (b.t > BATTLE_GRACE) b.acc += b.rate * dt;
+  while (b.acc >= 1 && e.left > 0 && S.count > 0) { b.acc -= 1; b.lost++; popVeg(e, true); }
   if (S.combo > 0 && S.combo % 50 === 0) { SFX.ding(4); shake(0.1); }   // 콤보 글자는 HUD 하나만(겹침 방지)
-  shake(0.06);
   if (e.left <= 0 || S.count <= 0) {
     e.done = true; S.battle = null;
     if (S.count > 0) { banner(t("pizza"), "#fbbf24"); confetti(80); SFX.fanfare(); S.score += 20; vib(40); pizzaPop(true); }
-    else rescue();
+    else wipe();
   }
 }
 
@@ -1335,7 +1409,7 @@ function updateBoss(dt) {
           const lose = Math.max(1, Math.round(S.count * (ball.big ? 0.14 : 0.06))); setCount(S.count - lose); if (ball.big) shake(0.4);
           burst(p.x, p.y - 20, 30, ["#22c55e", "#86efac", "#f97316"], 6, 0.8); shake(0.35); SFX.soft();
           text(t("ouch", { n: lose }), p.x, p.y - 80, 40, "#fecaca"); S.streak = 0; updateMusicLayers();
-          if (S.count <= 0) rescue();
+          if (S.count <= 0) wipe();
         } else { text(t("dodged"), p.x, p.y - 80, 32, "#bbf7d0", 0.8); S.score += 5; SFX.ding(2); burst(p.x, p.y - 10, 12, ["#bbf7d0", "#fff"], 4, 0.5, "star"); }
       }
     }
@@ -1345,8 +1419,8 @@ function updateBoss(dt) {
     const g = b.gate;
     if (g && !g.done) {
       g.z -= dt * 150; const think = g.z > 90;
-      music.duck = think ? 0.55 : 1;
-      if (g.z <= 0) { passGate(g, 1); b.charge = 0.0001; }
+      music.duck = think ? 0.55 : 1; if (think && holding()) g.held = true;
+      if (g.z <= 0) { passGate(g, 1); if (S.mode !== "boss") return; b.charge = 0.0001; }
     }
     if (b.charge > 0) {
       b.charge += dt; S.crowdZ = Math.sin(Math.min(1, b.charge / 0.9) * Math.PI) * (BOSS_Z - 60);
@@ -1364,12 +1438,56 @@ function updateBoss(dt) {
       }
       if (b.charge >= 0.9) {
         b.charge = 0; S.crowdZ = 0; b.chargeHit = false;
-        if (b.next === 3) startUlt(); else newShieldGate();
+        if (b.next === 3) startFinisher(); else newShieldGate();
       }
     }
   } else if (b.phase === 3) {
-    if (b.ultT < 0) { S.ultGauge = Math.min(1, S.ultGauge + dt / (1.2 / (1 + 0.25 * (S.up.ult || 0)))); S.ultBtn = S.ultGauge >= 1; if (AUTO && S.ultBtn && b.t > 1) fireUlt(); }
-    else ultTick(dt);
+    if (b.ultT >= 0) ultTick(dt);
+    else finisherTick(dt);
+  }
+}
+// 12-12: boss finisher (replaces the single ult tap). 2 right answers (ages 5-6) or 3 (7+) on fast boss gates; each right
+// answer = a big hit (pups lunge, boss HP drops a step). Wrong = the boss shrugs it off and a new, easier problem comes.
+// The last hit triggers the old hero super move as the KO animation. Gate travel: 2.3s (<=6) / 1.9s (7+), so ~6-10s total.
+const FIN_SPEED = () => (S.age <= 6 ? 130 : 160);
+function startFinisher() {
+  const b = S.boss; b.phase = 3; b.t = 0; b.fin = { need: S.age <= 6 ? 2 : 3, got: 0, miss: 0, wait: 0.9, lunge: 0 };
+  banner(t("finStart"), "#fde047"); vo("ult", 0.2); SFX.ding(0);
+}
+function newFinGate() {
+  const b = S.boss, c = S.count, f = b.fin;
+  // after a miss, generate at the easiest tier (bigger gap, no traps) so the kid can land it
+  const keepTier = S.tier; if (f.miss > 0) S.tier = 0;
+  let opts = null;
+  try { opts = genPair(c, S.age, false, S.age <= 8 ? 1 : 1.6); } finally { S.tier = keepTier; }
+  b.gate = { opts, z: BOSS_Z - 40, done: false, finGate: true, spawnT: S.t };
+  SFX.whoosh();
+}
+function finisherTick(dt) {
+  const b = S.boss, f = b.fin; if (!f) return;
+  if (f.lunge > 0) { f.lunge += dt; S.crowdZ = Math.sin(Math.min(1, f.lunge / 0.7) * Math.PI) * (BOSS_Z - 60); if (f.lunge >= 0.7) { f.lunge = 0; S.crowdZ = 0; } }
+  if (f.wait > 0) {
+    f.wait -= dt;
+    if (f.wait <= 0) { if (f.got >= f.need) fireUlt(); else newFinGate(); }
+    return;
+  }
+  const g = b.gate; if (!g || g.done) return;
+  g.z -= dt * FIN_SPEED(); const think = g.z > 90;
+  music.duck = think ? 0.55 : 1; if (think && holding()) g.held = true;
+  if (g.z > 0) return;
+  const ok = passGate(g, 1); if (S.mode !== "boss") return;
+  const bp = bossPos();
+  if (ok) {
+    f.got++; f.lunge = 0.0001;
+    S.hitstop = 0.18; shards(bp.x, bp.y - 60, 260, 240, 90); SFX.boom(); shake(0.7); vib(60);
+    ring(bp.x, bp.y - 120, "rainbow", 480, 0.8, 26); flash("#fde047", 0.22); burst(bp.x, bp.y - 140, 60, ["#fde047", "#fff", "#fb923c"], 10, 1.0, "star");
+    b.hp = Math.max(0.08, 0.38 * (f.need - f.got) / f.need); b.hitT = 0.35; b.hitPop = 1; S.score += 40;
+    text(t("finHit"), bp.x, bp.y - 300 * bp.s - 40, 56, "#fde047", 0.9);
+    f.wait = f.got >= f.need ? 0.8 : 0.9;
+  } else {
+    f.miss++; b.hitPop = 0.5; SFX.soft(); shake(0.15);
+    banner(t("shrug"), "#fde68a");
+    f.wait = 1.2;
   }
 }
 function startShield() {
@@ -1384,10 +1502,6 @@ function newShieldGate() {
   if (b.shield < 1) b.shield = 1;
   b.gate = { opts, z: BOSS_Z - 40, done: false, shieldGate: true };
   banner(t("shieldNum"), "#7dd3fc"); vo("shield", 0.4); SFX.whoosh();
-}
-function startUlt() {
-  const b = S.boss; b.phase = 3; b.t = 0; S.ultGauge = 0;
-  banner(t("ultReady"), "#fde047"); vo("ult", 0.2); SFX.ding(0);
 }
 function fireUlt() {
   const b = S.boss; if (b.ultT >= 0) return;
@@ -1453,7 +1567,9 @@ function renderBook() {
 function showResult() {
   S.resultShown = true;
   if (window.ZIZZAN && window.ZIZZAN.logRun) window.ZIZZAN.logRun();   // 12-07 ZIZZAN parent report: games played
-  const ratio = S.total ? S.correct / S.total : 0, stars = ratio >= 0.8 ? 3 : ratio >= 0.5 ? 2 : 1;
+  // 12-12: stars use credit (stay-put right answers = 0.5), capped at 2 after a rescue and at 1 when the stage ended in a wipe
+  const ratio = S.total ? S.credit / S.total : 0, stars0 = ratio >= 0.8 ? 3 : ratio >= 0.5 ? 2 : 1;
+  const stars = S.failed ? Math.min(1, stars0) : S.wipes > 0 ? Math.min(2, stars0) : stars0;
   const aw = awardStickers(stars), box = $("newStk");
   // 코인: 정답 2 + 별 5 + 처음 깬 판 20. 별 2개 이상이면 다음 스테이지 열림
   const li = S.lvl, LV = LEVELS[li], last = LEVELS.length - 1;
@@ -1468,13 +1584,14 @@ function showResult() {
   $("next").classList.toggle("hide", !canNext && !allDone);
   if (canNext) { $("next").textContent = t("next", { icon: nxt.icon, name: `${lvLabel(li + 1)} ${nxt.name}` }); $("next").dataset.to = String(li + 1); }
   else if (allDone) { $("next").innerHTML = t("allDone"); $("next").dataset.to = "4"; }
-  $("rtitle").textContent = LV.boss ? STG().win : t("clear", { lv: lvLabel(li) });
+  $("rtitle").textContent = S.failed ? t("failTitle") : LV.boss ? STG().win : t("clear", { lv: lvLabel(li) });
   // 11-29: 결과 화면 축하 — 주인공 넷이 위에서 통통 뛴다(별 수만큼 높이)
   $("rdogs").innerHTML = ED.cast.map((c, i) => `<img src="${c.sticker}" alt="" style="animation-delay:${i * 0.12}s;--hop:${8 + stars * 6}px" onerror="this.remove()">`).join("");
   const why = [S.daily ? t("whyDaily", { coin: ED.coin.name }) : "", S.super ? t("whySuper", { coin: ED.coin.name }) : ""].filter(Boolean).join(" · ");
   const superNew = stars >= 3 && wasBest < 3 && LV.boss;
   // 12-08 store blind "results too wordy": no "New stage unlocked!" line (Next button names it), no "New sticker!" label
-  $("coinGain").innerHTML = `${ED.coin.icon} +${earn}${why ? ` <small>${why}</small>` : ""}` + (allDone && wasBest < 2 ? `<div class="unlock">${t("allClear")}</div>` : "") + (superNew && !firstClear ? `<div class="unlock">${t("superNext")}</div>` : "") + (firstClear ? "" : stars < 2 && li < last && unlockedL() === li ? `<div class="unlock dim">${t("need2")}</div>` : stars < 3 && !superNew && LV.boss ? `<div class="unlock dim">${t("nextGoal", { g: t("goal3") })}</div>` : "");
+  const wipeNote = S.failed ? `<div class="unlock">${t("failHint")}</div>` : S.wipes > 0 && stars0 > 2 ? `<div class="unlock dim">${t("capNote")}</div>` : "";   // 12-12
+  $("coinGain").innerHTML = `${ED.coin.icon} +${earn}${why ? ` <small>${why}</small>` : ""}` + wipeNote + (allDone && wasBest < 2 ? `<div class="unlock">${t("allClear")}</div>` : "") + (superNew && !firstClear ? `<div class="unlock">${t("superNext")}</div>` : "") + (firstClear || S.failed ? "" : stars < 2 && li < last && unlockedL() === li ? `<div class="unlock dim">${t("need2")}</div>` : stars < 3 && !superNew && LV.boss ? `<div class="unlock dim">${t("nextGoal", { g: t("goal3") })}</div>` : "");
   if (firstClear) setTimeout(() => { SFX.fanfare(); confetti(80); vo("stage"); }, 2600);
   else if (aw.got.length) setTimeout(() => vo("sticker"), 1900);
   box.innerHTML = aw.got.length ? aw.got.map(([, src, name], i) => `<div class="nst" style="animation-delay:${1.9 + i * 0.35}s"><img src="${src}" alt="" onerror="this.className='noimg';this.insertAdjacentHTML('afterend','<div class=emo>⭐</div>')"><span>${name}</span></div>`).join("")
@@ -1490,7 +1607,7 @@ function showResult() {
   els.forEach((e, i) => setTimeout(() => { e.classList.add("slam"); if (i < stars) { e.classList.add("on"); SFX.slam(i); shake(0.4); confetti(30); } else SFX.soft(); }, 400 + i * 450));
   const sc = $("score"); let shown = 0; const target = S.score, t0 = performance.now();
   (function up() { const k = Math.min(1, (performance.now() - t0) / 1400); shown = Math.round(target * (1 - Math.pow(1 - k, 3))); sc.textContent = t("pts", { n: shown }); if (k < 1) requestAnimationFrame(up); else SFX.ding(5); })();
-  window.__TP_RESULT = { stars, score: S.score, correct: S.correct, total: S.total, count: S.count };
+  window.__TP_RESULT = { stars, stars0, credit: S.credit, wipes: S.wipes, failed: S.failed, score: S.score, correct: S.correct, total: S.total, count: S.count };
 }
 
 // ---------- 그리기 ----------
@@ -1646,8 +1763,8 @@ function drawGate(e, z) {
     ctx.globalAlpha = 1;
   }
   if (e.moving && !e.done) { const pm = proj(0, z); ctx.globalAlpha = fade; gtext("⇄", pm.x, pm.y - 95 * pm.s, 70 * pm.s * (1 + Math.max(0, e.swapFx || 0)), { c1: "#fff", c2: "#fde047", c3: "#f59e0b" }); ctx.globalAlpha = 1; }
-  if (!e.done && e.shieldGate && e.target == null) {   // 12-08: "Make N" is already on the top card; only the shield rule keeps a label over the gates
-    const p = proj(0, z), label = e.target != null ? t("make", { t: e.target }) : t("more", { n: S.boss.shield });
+  if (!e.done && (e.shieldGate || e.finGate) && e.target == null) {   // 12-08: "Make N" is already on the top card; only the shield rule keeps a label over the gates
+    const p = proj(0, z), label = e.finGate ? t("finLabel", { g: S.boss.fin.got + 1, n: S.boss.fin.need }) : t("more", { n: S.boss.shield });   // 12-12: finisher gates show the hit count
     ctx.globalAlpha = fade; gtext(label, p.x, p.y - 232 * p.s, 64 * p.s, { c1: "#fffbe0", c2: "#ffd23f", c3: "#ff8a00", stroke: "#5a1a00" }); ctx.globalAlpha = 1;
   }
 }
@@ -1979,24 +2096,14 @@ function drawHUD() {
     gtext(S.banner, 0, 0, 62, { c1: "#ffffff", c2: S.bannerCol, c3: S.bannerCol, max: rw - 30 });
     ctx.restore();
   }
-  // 필살기 버튼
-  if (S.mode === "boss" && S.boss.phase === 3 && S.boss.ultT < 0) {
-    const r = 78, x = W / 2, y = H - 120, k = S.ultGauge;
-    ctx.fillStyle = "rgba(20,10,50,.7)"; ctx.beginPath(); ctx.arc(x, y, r + 10, 0, 7); ctx.fill();
-    if (!S.ultBtn) { // 차오르는 동안: 아래부터 노랗게 차오름 + 글자
-      ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.clip();
-      ctx.fillStyle = "rgba(250,204,21,.55)"; ctx.fillRect(x - r, y + r - 2 * r * k, 2 * r, 2 * r * k); ctx.restore();
-      gtext(t("ultCharge"), x, y, 30, { font: FONT, c1: "#fff", c2: "#fde68a", c3: "#fbbf24" });
-    }
-    ctx.strokeStyle = "#fde047"; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(x, y, r + 4, -Math.PI / 2, -Math.PI / 2 + k * 6.283); ctx.stroke();
-    if (S.ultBtn && !S.ultBuzz) { S.ultBuzz = true; vib([40, 60, 40]); SFX.ding(6); }
-    if (S.ultBtn) {
-      const pz = 1 + Math.sin(S.t * 10) * 0.08; ctx.save(); ctx.translate(x, y); ctx.scale(pz, pz);
-      const g = ctx.createRadialGradient(0, -20, 10, 0, 0, r); g.addColorStop(0, "#fef08a"); g.addColorStop(1, "#f97316"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
-      ctx.font = `26px ${FONT}`; ctx.textAlign = "center"; ctx.fillStyle = "#7c2d12"; ctx.fillText(ED.id === "hub" ? t("ultTopHub") : t("ultTop"), 0, -12); ctx.fillText(t("ultBot"), 0, 20); ctx.restore();
-      gtext(t("tap"), x, y - r - 34, 30, { font: FONT });
-      drawIco("hand", x + 70 + Math.sin(S.t * 8) * 8, y + 70 + Math.abs(Math.sin(S.t * 8)) * 10, 64);
-    }
+  // 12-12: swarm fight prompt (the old ult button is gone; the boss now ends with math finisher gates)
+  if (S.battle && S.mode === "run") {
+    const y = H - 58, pz = 1 + Math.sin(S.t * 12) * 0.07, tap = Math.abs(Math.sin(S.t * 9));
+    ctx.save(); ctx.translate(W / 2, y); ctx.scale(pz, pz);
+    gtext(S.age <= 6 ? t("tap") : t("tapThrow"), 0, 0, S.age <= 6 ? 54 : 44, { c1: "#ffffff", c2: "#ffe066", c3: "#ff9f1c", max: W - 160 });
+    ctx.restore();
+    drawIco("hand", W - 70, y - 20 + tap * 14, 70 - tap * 8);
+    drawIco("hand", 70, y - 20 + (1 - tap) * 14, 62 + tap * 8);
   }
 }
 function render() {
@@ -2027,6 +2134,7 @@ function render() {
   drawUltBeam();
   drawPizzaPop();
   drawParts();
+  drawVolleys();   // 12-12
   ctx.restore();
   if (S.flashA > 0) { ctx.fillStyle = S.flashCol; ctx.globalAlpha = S.flashA; ctx.fillRect(-20, -20, W + 40, H + 40); ctx.globalAlpha = 1; }
   // 테두리 어둡게
@@ -2039,6 +2147,7 @@ function render() {
 // ---------- 자동 진행 (점검용) ----------
 function autoplay() {
   let best = null;
+  if (S.battle && S.t - S.tapT > 0.3) throwVolley();   // 12-12: auto/demo taps during swarm fights
   const gs = S.ev.filter(e => e.spawned && !e.done && e.opts).map(e => ({ e, z: e.p - S.d }));
   if (S.boss && S.boss.gate && !S.boss.gate.done) gs.push({ e: S.boss.gate, z: S.boss.gate.z });
   gs.sort((a, b) => a.z - b.z);
@@ -2057,13 +2166,13 @@ cv.addEventListener("pointerdown", ev => {
   touched = true; audioInit(); if (AC && AC.state === "suspended") AC.resume();
   if (!S) return;
   const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / scale, y = (ev.clientY - r.top) / scale;
-  if (S.mode === "boss" && S.ultBtn && Math.hypot(x - W / 2, y - (H - 110)) < 95) { fireUlt(); return; }
+  if (S.battle) throwVolley();   // 12-12: any tap during a swarm fight throws a volley (still starts a drag so steering works)
   drag = { x: ev.clientX, tx: S.tx }; cv.setPointerCapture(ev.pointerId);
 });
 cv.addEventListener("pointermove", ev => { if (!drag || !S) return; S.lastMoveT = S.t; S.tx = drag.tx + (ev.clientX - drag.x) / scale / ZOOM / ROADPX * 1.3; });
 const endDrag = () => { drag = null; };
 cv.addEventListener("pointerup", endDrag); cv.addEventListener("pointercancel", endDrag);
-addEventListener("keydown", e => { keys[e.key] = true; if (e.key === " " && S && S.ultBtn) fireUlt(); });
+addEventListener("keydown", e => { keys[e.key] = true; if (e.key === " " && S && S.battle) throwVolley(); });
 addEventListener("keyup", e => { keys[e.key] = false; });
 
 function start(age, kid) {
@@ -2180,7 +2289,7 @@ if (ED.picker === "kid") { // 허브판: 아이 얼굴 4개 + 큰 출발. 고른
       <div class="card"><div class="stat">${ED.coin.icon} ${coins()}</div><div class="stat">📒 ${bookGet().length} / ${STICKERS.length}</div></div>`;
   }
   // 양옆 빈 곳을 밀어도 무리가 움직인다(아이 손가락이 게임판 밖에 있어도)
-  bg.addEventListener("pointerdown", ev => { if (!S || S.demo || S.resultShown) return; drag = { x: ev.clientX, tx: S.tx }; bg.setPointerCapture(ev.pointerId); });
+  bg.addEventListener("pointerdown", ev => { if (!S || S.demo || S.resultShown) return; if (S.battle) throwVolley(); drag = { x: ev.clientX, tx: S.tx }; bg.setPointerCapture(ev.pointerId); });
   bg.addEventListener("pointermove", ev => { if (!drag || !S) return; S.lastMoveT = S.t; S.tx = drag.tx + (ev.clientX - drag.x) / scale / ZOOM / ROADPX * 1.3; });
   bg.addEventListener("pointerup", () => { drag = null; }); bg.addEventListener("pointercancel", () => { drag = null; });
   addEventListener("resize", () => { last = ""; upd(); });
@@ -2266,6 +2375,10 @@ if (QA) window.__TP_API = {
   get music() { return { ac: AC ? AC.state : "none", name: trackName, loopEnd: trackSrc ? trackSrc.loopEnd : null, tracks: Object.keys(TRACK) }; },
   vo: () => ({ loaded: Object.keys(VOB).length, count: Object.assign({}, voCount), ac: AC && AC.state }),
   start, get S() { return S; }, fireUlt, STAGES, ups, coins, unlocked, renderMap, genPair, genTarget, applyOp, rescue,
+  // 12-12 QA: play a given level, jump just before the next event of a type, force a wipe, throw a volley
+  play(age, li) { if (unlockedL() < li) lsSet(KEY("lvl"), String(li)); lsSet(KEY("lvlsel"), String(li)); start(age); },
+  skipTo(type, before = 1500) { const e = S.ev.find(x => !x.done && x.type === type); if (!e) return false; for (const x of S.ev) if (x !== e && x.p < e.p && !x.done) x.done = true; S.d = Math.max(S.d, e.p - before); return true; },
+  wipe() { setCount(0); wipe(); }, throwVolley, LEVELS: () => LEVELS.map(L => ({ i: L.i, boss: L.boss, course: L.course.map(c => c[0]).join(",") })),
   sim(sec) { const n = Math.round(sec * 60); for (let i = 0; i < n && S; i++) { if (S.hitstop > 0) { S.hitstop -= 1 / 60; continue; } update(1 / 60); } render(); },
 };
 })();

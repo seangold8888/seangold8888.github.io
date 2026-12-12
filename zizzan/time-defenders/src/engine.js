@@ -22,14 +22,16 @@ export function createWorld({ kid = 1, map = "stone", rng = Math.random, badges 
     towersUsed: new Set(), branchesUsed: new Set(),
     pending: null, over: null, events: [],
   };
+  w.next = planWave(w);
   spawnOwl(w);
   return w;
 }
 export function canBuild(w, padIdx, kind) {
   const p = w.pads[padIdx], T = L.TOWERS[kind];
-  return !!(p && T && !p.tower && !w.over && (w.freeTower || w.gems >= T.cost));
+  return !!(p && T && !p.tower && !w.over && (w.freeTower || w.gems >= buildCost(w, kind)));
 }
-export const buildCost = (w, kind) => (w.freeTower ? 0 : L.TOWERS[kind].cost);
+export const buildCost = (w, kind) => (w.freeTower ? 0 : w.towers.length < L.STARTER.n ? Math.round(L.TOWERS[kind].cost * L.STARTER.k / 5) * 5 : L.TOWERS[kind].cost);
+export const starterPrice = w => !w.freeTower && w.towers.length < L.STARTER.n;
 export function placeTower(w, padIdx, kind, lv = 1) {
   const p = w.pads[padIdx];
   const t = { id: w.nextId++, pad: padIdx, kind, lv, branch: null, x: p.x, y: p.y, cd: 0.3, fcd: 1.5, flash: 0, aim: Math.PI, grow: 0 };
@@ -38,7 +40,8 @@ export function placeTower(w, padIdx, kind, lv = 1) {
 }
 export function build(w, padIdx, kind) {
   if (!canBuild(w, padIdx, kind)) return null;
-  if (w.freeTower) w.freeTower = false; else w.gems -= L.TOWERS[kind].cost;
+  const c = buildCost(w, kind);
+  if (w.freeTower) w.freeTower = false; else w.gems -= c;
   const t = placeTower(w, padIdx, kind);
   t.grow = 0.6;
   emit(w, "build", { kind, pad: padIdx });
@@ -48,7 +51,8 @@ export const buildNeedsQuiz = w => !w.freeTower;
 export function buildByQuiz(w, padIdx, kind, firstTry) {
   const p = w.pads[padIdx], T = L.TOWERS[kind];
   if (!p || !T || p.tower || w.over) return null;
-  if (w.freeTower) w.freeTower = false; else w.gems -= Math.min(w.gems, T.cost);
+  const c = buildCost(w, kind);
+  if (w.freeTower) w.freeTower = false; else w.gems -= Math.min(w.gems, c);
   const lv = firstTry ? 2 : 1, t = placeTower(w, padIdx, kind, lv);
   t.grow = 0.6; w.quizTowers++;
   emit(w, "build", { kind, pad: padIdx, lv, quiz: true, firstTry: !!firstTry });
@@ -86,12 +90,12 @@ export function recommendKind(w, padIdx) {
   let best = null, bv = -1;
   for (const kind of L.TOWER_IDS) {
     if (!canBuild(w, padIdx, kind)) continue;
-    if (!w.towers.length && !w.freeTower && L.TOWERS[kind].cost > Math.min(100, w.gems - 70)) continue;
+    if (!w.towers.length && !w.freeTower && buildCost(w, kind) > Math.min(100, w.gems - 70)) continue;
     const s = L.towerStats(kind, 1), c = L.padCoverage(w.map, padIdx, s.range);
     let v = L.towerDps(kind, 1) * (c.ground + (s.air ? c.air * 0.6 : 0)) / Math.max(30, buildCost(w, kind));
     if (!owned.has(kind)) v *= 1.35;
     if (needAir && s.air) v *= 1.6;
-    v *= L.elemFit(w.wave, kind);
+    v *= elemFitW(w, kind);
     if (v > bv) { bv = v; best = kind; }
   }
   return best;
@@ -307,15 +311,31 @@ export function sparkle(w, x, y) {
   return best;
 }
 export function startWaveNow(w) { if (w.phase === "prep" && !w.over) w.prepT = 0; }
-function beginWave(w) {
-  w.phase = "wave"; w.waveT = 0; w.queue = L.waveList(w.wave, w.tune, w.rng, (w.map.span || 1) * (w.wave === 1 && typeof window !== "undefined" && window.ZIZZAN ? 0.65 : 1)); w.spawnedAll = false; w.midOwl = false;
-  for (const q of w.queue.slice()) {
+function planWave(w) {
+  const q0 = L.waveList(w.wave, w.tune, w.rng, (w.map.span || 1) * (w.wave === 1 && typeof window !== "undefined" && window.ZIZZAN ? 0.65 : 1));
+  for (const q of q0.slice()) {
     const C = L.CROWD[q.kind]; if (!C) continue;
     q.hpK = C.lead; q.path = Math.floor(w.rng() * w.paths.length); q.grp = []; q.lane = 0; q.el = L.MON_ELEM[q.kind] || L.ELEM_IDS[Math.floor(w.rng() * L.ELEM_IDS.length)];
-    for (let i = 1; i <= C.buddies; i++) { const b = { kind: q.kind, at: +(q.at + i * L.CROWD_GAP).toFixed(2), buddy: true, wait: q, hpK: C.buddy, path: q.path, el: q.el, lane: i % 2 ? 1.5 : -1.5 }; q.grp.push(b); w.queue.push(b); }
+    for (let i = 1; i <= C.buddies; i++) { const b = { kind: q.kind, at: +(q.at + i * L.CROWD_GAP).toFixed(2), buddy: true, wait: q, hpK: C.buddy, path: q.path, el: q.el, lane: i % 2 ? 1.5 : -1.5 }; q.grp.push(b); q0.push(b); }
   }
-  w.queue.sort((a, b) => a.at - b.at);
+  for (const q of q0) if (q.el === undefined && q.kind !== "boss") q.el = L.MON_ELEM[q.kind] || L.ELEM_IDS[Math.floor(w.rng() * L.ELEM_IDS.length)];
+  q0.sort((a, b) => a.at - b.at);
+  return q0;
+}
+function beginWave(w) {
+  w.phase = "wave"; w.waveT = 0; w.queue = w.next || planWave(w); w.next = null; w.spawnedAll = false; w.midOwl = false;
   emit(w, "wave", { n: w.wave, boss: L.isBossWave(w.wave) });
+}
+export function upcoming(w) { return w.phase === "prep" ? (w.next || []) : [...w.queue, ...w.monsters.filter(e => !e.gone)]; }
+export function waveSummary(w) {
+  const els = {}, r = { els, fly: 0, boss: false, n: 0 };
+  for (const q of upcoming(w)) { if (q.kind === "boss") { r.boss = true; continue; } r.n++; if (L.MONSTERS[q.kind].fly) r.fly++; if (q.el) els[q.el] = (els[q.el] || 0) + 1; }
+  return r;
+}
+export function elemFitW(w, kind) {
+  const air = L.TOWERS[kind].air; let sum = 0, n = 0;
+  for (const q of upcoming(w)) { if (q.kind === "boss" || (L.MONSTERS[q.kind].fly && !air)) continue; sum += L.elemMul(kind, q.el); n++; }
+  return n ? sum / n : L.elemFit(w.wave, kind);
 }
 function endWave(w) {
   w.gems += L.WAVE_GEMS;
@@ -323,7 +343,7 @@ function endWave(w) {
     num(w, near ? c.x + (op.x > c.x ? -90 : 90) : c.x, c.y - 60, "+" + L.WAVE_GEMS, "gem"); }
   emit(w, "wave-clear", { n: w.wave });
   if (w.wave >= L.WAVES) { finish(w, "win"); return; }
-  w.wave++; w.phase = "prep"; w.prepT = L.PREP_TIME;
+  w.wave++; w.phase = "prep"; w.prepT = L.PREP_TIME; w.next = planWave(w);
   if (!w.owl) spawnOwl(w);
 }
 function finish(w, result) {
