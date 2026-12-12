@@ -165,3 +165,23 @@ export function formation(wave, rng = Math.random, tune = PILOT_TUNING[1], bosse
   if (hasGift(wave)) out.push({ kind: "gift", x: 0.2 + rng() * 0.6, delay: 0.8 });
   return out;
 }
+
+// 12-12: enemy HP floor that follows the player's firepower (main.js powerHp). Before 12-12 the floor was
+// 0.2 s of *current* DPS for every enemy, so each right answer was cancelled at once (kill time stayed ~0.2 s).
+// Now normal enemies follow a lagged DPS (exponential chase, tau 30 s) with k 0.18: right after a level-up
+// kills get visibly faster (e.g. Lv7->8: DPS 88->151, floor 14 HP instead of 30 = ~40% faster kills) and the
+// edge fades over ~30-60 s. Bosses keep k 12 on the *current* DPS (still a 12 s+ fight, BOSS_STAY_NOW 36 s).
+export const POWER_HP = { k: 0.18, boss: 12, tau: 30 };
+export function chaseHpDps(cur, target, dt, tau = POWER_HP.tau) {
+  if (!(cur > 0) || !(target > cur) || !(tau > 0)) return target;   // first frame / power went down: snap
+  return cur + (target - cur) * (1 - Math.exp(-Math.max(0, dt) / tau));
+}
+// 12-12: answer gates are no longer a free pause. Light pressure for ages 5-10:
+//  - a thin trickle of weak clouds keeps coming (HP x0.5, speed x0.75, at most 2-3 alive)
+//  - touching danger: shield first; little kids (Rookie / age <= 6) only get a short daze, older kids lose a heart
+//  - a wrong bubble never costs a heart: shield if any, else the same short daze + knockback
+export const GATE_TRICKLE = { every: 2.8, littleEvery: 3.8, first: 1.6, hpK: 0.5, speedK: 0.75, max: 3, maxLittle: 2, stun: 0.7 };
+export function gateHazard({ shield = 0, little = false, wrongBubble = false } = {}) {
+  if (shield > 0) return "shield";
+  return wrongBubble || little ? "stun" : "heart";
+}

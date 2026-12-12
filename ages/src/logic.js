@@ -7,6 +7,8 @@ export const MAP_W = 960, MAP_H = 600;
 export const WAVES = 8, PREP_TIME = 5, OWL_LIFE = 12, OWL_Y = 100, OWL_HIT_R = 56;
 export const MAX_MONSTERS = 50, MAX_SHOTS = 120;
 export const START_GEMS = 220, WAVE_GEMS = 20, MAX_LV = 5, GEM_MAX_LV = 2;   // 12-12 r9 "few towers, empty stones": 150 -> 220, a third tower from the start (LATE 1-3 tougher to match)
+// 12-12 "more towers on the map" (blind r11/r12: two towers at 1 min): the first 3 towers cost 60%
+export const STARTER = { n: 3, k: 0.6 };
 export const QUIZ_FLOW = 0.3;   // 12-12: game speed while a tower/owl question is open (was frozen)
 export const BLAST_GEMS = 30, SMALL_GEMS = 20, SMALL_MIN = 6, BOSS_BLAST = 0.2, BOSS_SMALL = 0.08;
 // 고쳐 맞힘 작은 마법: 길 위 괴물 절반(최소 6마리, 그보다 적으면 전부)
@@ -257,7 +259,7 @@ export const MAPS = [
     ] },
   // 2판 청동기(11-29): 석기 ★★★ 이면 열림(after). 탑은 같은 힘·다른 모습/이름(towers), 탑 그림 tw_bronze_<kind>.
   // 12-12 forks + Five Elements: bal 0.9 -> 1.1 (no-quiz kid still loses by wave ~6)
-  { id: "bronze", name: "Bronze Age", en: "Bronze Age", need: 0, after: "stone", hp: 1.35, bal: 1.1, span: 1.1, tint: null, ground: "#b9c86a", dirt: "#e0c48a", edge: "#a07a48", bg: true, towerArt: true, kidArt: true, monArt: true, arrow: true,
+  { id: "bronze", name: "Bronze Age", en: "Bronze Age", need: 0, after: "stone", hp: 1.35, bal: 1.06, span: 1.1, tint: null, ground: "#b9c86a", dirt: "#e0c48a", edge: "#a07a48", bg: true, towerArt: true, kidArt: true, monArt: true, arrow: true,
     ambient: { smoke: [[905, 262]], river: [[40, 450], [280, 560]] },
     paths: [[[-40, 300], [230, 300], [230, 430], [430, 430], [430, 200], [610, 200], [610, 440], [780, 440], [780, 195]],
       [[-40, 300], [230, 300], [430, 300], [430, 200], [610, 200], [610, 440], [780, 440], [780, 195]]],   // 12-12 fork: short cut between stones 0 and 1

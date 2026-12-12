@@ -1,6 +1,6 @@
 // 스카이 샷 — 세로로 나는 비행기 슈팅. 별을 먹고 수학 문제를 맞히면 무기가 한 단계씩 세진다.
 // 그림은 art/ 의 그림책풍 그림 파일을 쓴다(못 읽으면 캔버스 도형으로 대신 그린다). shadowBlur 는 쓰지 않는다 — 아이패드에서 가장 느리다.
-import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails } from "./logic.js?v=7";
+import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=8";
 import * as S from "./sfx.js?v=14";
 import * as FX from "./fx.js?v=18";
 import { EDITION } from "./edition.js?v=1";
@@ -244,7 +244,7 @@ function reset() {
   level = 1; hearts = tune.hearts; bumps = 0; dist = 0; wave = (fightOf() && fightOf().wave0) || 0; queue = []; waveGap = 1.2; fireT = 0;
   path = {}; missileT = 0; boltT = 0; bombT = 1; boomT = 0.5; ultAt = -1; ultMini = false; gauge = 0; ultStar = null; ultQueued = false; ultTries = 0; ultEarned = 0; FX.reset();
   zone = 0; runDone = []; runIds = []; runBeat = []; runCombo = 0; if (!demo) { S.guideReset(["start"]); setTimeout(() => say2("star", 1), 3600); }   // 첫 비행 손가락 안내(0.5초)가 먼저
-  gate = null; gqInst = null; newPilotRun = null;
+  gate = null; gqInst = null; newPilotRun = null; hpDps = 0; trickleT = 0;   // 12-12: lagged HP floor + gate trickle restart each run
   over = 0; solved = 0; firstTries = 0; shield = 0; shake = 0; banner = ""; bannerT = 0; halfStep = 0; quizCool = 0; gateWait = 0;
   // 첫 별 보장: 출발 3~4초에 비행기 바로 앞으로 내려온다(별을 못 만나 수십 초 동안 문제·보상이 없던 문제)
   if (!demo) drops.push({ x: FW / 2, y: yr.home - 300, vy: 70, t: 0, first: true });
@@ -378,8 +378,8 @@ function startWave() {
   if (isBossWave(wave)) { const bo = bossOf(wave, BOSS_LIST); say2("boss", 9, 0.5); FX.bossIntro(nm(bo), ART[bossArt(bo.id)], EN ? bo.lineEn : bo.line); sfx.boss(); S.play("bossRumble"); setTimeout(() => S.shout("boss"), 1100); addGauge(ULT_RULES.gaugeBossIntro); }
 }
 function spawn(f) {
-  const x = 26 + f.x * (FW - 52), hp = Math.max(1, Math.round(enemyHp(wave) * tune.hp), powerHp(0.2)), speed = enemySpeed(wave) * tune.speed;
-  if (f.kind === "boss") { const bh = Math.max(Math.round(bossHp(wave) * tune.hp), powerHp(12)); enemies.push({ kind: "boss", who: f.who || "boss", x: FW / 2, y: spawnY() - 40, r: 54, hp: bh, max: bh, vy: 110, t: 0, shot: 1.5 }); }
+  const x = 26 + f.x * (FW - 52), hp = Math.max(1, Math.round(enemyHp(wave) * tune.hp), powerHp(POWER_HP.k)), speed = enemySpeed(wave) * tune.speed;   // 12-12: k 0.2 -> 0.18 on lagged DPS (logic.js POWER_HP)
+  if (f.kind === "boss") { const bh = Math.max(Math.round(bossHp(wave) * tune.hp), bossPowerHp(POWER_HP.boss)); enemies.push({ kind: "boss", who: f.who || "boss", x: FW / 2, y: spawnY() - 40, r: 54, hp: bh, max: bh, vy: 110, t: 0, shot: 1.5 }); }
   else if (f.kind === "tornado") enemies.push({ kind: "tornado", x, y: spawnY(), r: 19, hp, max: hp, vy: speed * 0.85, vx: (Math.random() < 0.5 ? -1 : 1) * 105 * tune.speed, t: 0 });
   else if (f.kind === "hail") { const hh = Math.ceil(hp * 2.5); enemies.push({ kind: "hail", x, y: spawnY() - 4, r: 27, hp: hh, max: hh, vy: speed * 0.6, t: rnd(0, 6) }); }
   else if (f.kind === "gift") enemies.push({ kind: "gift", x, y: spawnY(), r: 20, hp: Math.max(1, Math.ceil(hp * 0.5)), max: Math.max(1, Math.ceil(hp * 0.5)), vy: 62, t: rnd(0, 6) });
@@ -478,22 +478,54 @@ function openQuiz() {
 let gate = null;
 // 12-06 7th review: 8살 폰 13−9 vs 패드 54+38 — 몸풀기 묶음에서 무작위로 뽑혀 생긴 차이. 7살 이상(Ace·Turbo)은 몸풀기 없이 집 단계부터(TD와 같게)
 function warmPace() { const older = EDITION.tiers ? tier >= 1 : age >= 7; return solved < 2 && !older ? "quick" : undefined; }
-function openGate(pace) {
+// 12-12: Rookie tier, or (no tiers) a quiz profile aged 6 or under (family: taeo 5). Gets the gentlest gate pressure.
+function littleKid() {
+  if (EDITION.tiers) return tier === 0;
+  const GQ = window.GameQuiz, k = GQ && GQ.kidById && PILOTS[pilot] ? GQ.kidById(PILOTS[pilot].kid) : null;
+  return k && k.age > 0 ? k.age <= 6 : age <= 6;
+}
+// 12-12: enemies inside the question block are drawn at 22% while a gate is up -> they also can't touch the pup.
+function gateHidden(e) { return !!gate && e.kind !== "boss" && e.y < gate.qy; }
+// 12-12: shield pops, or a short daze + knockback (never a heart). from: x of what was touched.
+function gateBump(from, wrongBubble) {
+  const c = gateHazard({ shield, little: littleKid(), wrongBubble });
+  if (c === "shield") { shield--; player.inv = Math.max(player.inv, 1.0); S.play("shieldBreak"); if (!wrongBubble) FX.callout(L("보호막이 막아 줬어요"), 6, "#9ff0ff", 1.4, true); hud(); return c; }
+  if (c !== "stun") return c;
+  player.stun = GATE_TRICKLE.stun; player.inv = Math.max(player.inv, 1.0);
+  player.kbx = (player.x < from ? -1 : 1) * 170; player.kby = 230;     // shoved down and away, finger control comes back after the daze
+  shake = Math.max(shake || 0, 0.25); FX.shake(0.2); S.play("bossHit");
+  if (!wrongBubble) FX.callout(EN ? "Bonk! Dizzy pup!" : "쿵! 어지러워요!", 5, "#ffb3b3", 1.0, true);
+  return c;
+}
+// 12-12: thin trickle of weak clouds while a gate is up (was: zero spawns = a safe pause in disguise).
+function gateTrickle(dt) {
+  if (enemies.some(e => e.kind === "boss")) return;
+  const little = littleKid();
+  if ((trickleT -= dt) > 0) return;
+  if (enemies.filter(e => e.trickle && !e.dead).length >= (little ? GATE_TRICKLE.maxLittle : GATE_TRICKLE.max)) { trickleT = 0.5; return; }
+  trickleT = little ? GATE_TRICKLE.littleEvery : GATE_TRICKLE.every;
+  spawn({ kind: "cloud", x: rnd(0.06, 0.94) });
+  const e = enemies[enemies.length - 1], hp = Math.max(1, Math.round(enemyHp(wave) * tune.hp * GATE_TRICKLE.hpK));
+  e.trickle = true; e.hp = e.max = hp; e.vy *= GATE_TRICKLE.speedK;
+}
+var trickleT = 0;   // var: reset() may run before this line
+function openGate(pace, ult) {
   if (FX.clearBanner) FX.clearBanner();
   const q = quizInst(), p = q.next({ pace: pace || warmPace() });
   const text = (EN && window.QuizEN && (() => { try { return window.QuizEN.text(p); } catch (_) { return null; } })()) || String(p.text).replace(/□/g, "?");
   const nextFork = forkAt(level + 1);
-  const title = level >= MAX_WEAPON ? L("맞히면 별 보너스!") : nextFork ? (nextFork === "main" ? L("맞히면 새 무기를 골라요! ").trim() : L("맞히면 곁무기를 골라요! ").trim()) : L("맞히면 무기가 세져요 → ") + weapon(level + 1, path).name;
+  const title = ult ? L("어려운 문제! 맞히면 필살기!") : level >= MAX_WEAPON ? L("맞히면 별 보너스!") : nextFork ? (nextFork === "main" ? L("맞히면 새 무기를 골라요! ").trim() : L("맞히면 곁무기를 골라요! ").trim()) : L("맞히면 무기가 세져요 → ") + weapon(level + 1, path).name;
   const lines = wrapGate(text, FW < 400 ? 24 : 34);
   // 12-04 채점 "5살은 글을 못 읽음" → 6살 이하(루키)는 문제 밑에 점 그림도 ("1 and 1 make ?" → ●  +  ●  =  ?)
   const GQ = window.GameQuiz, kid = GQ && GQ.kidById ? GQ.kidById(PILOTS[pilot].kid) : null;
   const pic = GQ && GQ.picTokens && kid ? GQ.picTokens(text, kid.age) : null;
-  gate = { p, q, text, lines, title, pic, t: 0, first: true, rows: 0, row: [], speed: (EDITION.tiers ? TIERS[tier].gate : 58), hint: EDITION.tiers ? tier === 0 : false, at: performance.now() };
-  clearShots(); say2("quiz", 1); S.play("star"); gateWait = 0;
+  gate = { p, q, text, lines, title, pic, t: 0, first: true, rows: 0, row: [], speed: (EDITION.tiers ? TIERS[tier].gate : 58), hint: littleKid(), ult: !!ult, at: performance.now() };   // 12-12: hint for little kids in every edition (was Rookie only)
+  clearShots(); say2("quiz", 1); S.play("star"); gateWait = 0; trickleT = GATE_TRICKLE.first;
   spawnGateRow();
 }
 function spawnGateRow() {
   const g = gate, lanes = [0.2, 0.5, 0.8].map(f => f * FW), y0 = hudY() + 152 + g.lines.length * 30 + (g.pic ? PIC_H : 0);   // 문제 칸 아래에서 시작
+  if (!g.qy) g.qy = y0 + 40;   // 12-12: bottom of the question block incl. the first bubble row (dim + no-touch zone)
   g.rows++; if (g.rows > 1) g.speed *= 0.82;
   g.row = g.p.choices.map((v, i) => ({ x: lanes[i], y: y0, v, ok: Number(v) === Number(g.p.answer), dead: false, pop: 0 }));
 }
@@ -507,11 +539,12 @@ function updGate(dt) {
     alive++;
     if (Math.abs(player.x - d.x) < 50 && Math.abs(player.y - d.y) < 46) {
       if (d.ok) return passGate(d);
-      d.dead = true; g.first = false; sfx.no(); FX.hit(d.x, d.y, "#ff6b6b", 3); const hadCombo = FX.comboNow && FX.comboNow() >= 2; if (FX.breakCombo) FX.breakCombo(); shake = Math.max(shake || 0, 0.25); FX.callout(hadCombo ? (EN ? "Oops! Combo lost · pick another bubble!" : "앗! 콤보가 끊겼어요 · 다른 방울로!") : (EN ? "Oops! Pick another bubble!" : "앗! 다른 방울로!"), 5, "#ffb3b3", 1.4, true);
+      d.dead = true; g.first = false; sfx.no(); FX.hit(d.x, d.y, "#ff6b6b", 3); const cost = gateBump(d.x, true); const hadCombo = FX.comboNow && FX.comboNow() >= 2; if (FX.breakCombo) FX.breakCombo(); shake = Math.max(shake || 0, 0.25);
+      FX.callout(cost === "shield" ? (EN ? "Oops! Shield popped · pick another bubble!" : "앗! 보호막이 터졌어요 · 다른 방울로!") : hadCombo ? (EN ? "Oops! Combo lost · pick another bubble!" : "앗! 콤보가 끊겼어요 · 다른 방울로!") : (EN ? "Oops! Pick another bubble!" : "앗! 다른 방울로!"), 5, "#ffb3b3", 1.4, true);   // 12-12: a wrong bubble costs the shield, else a short daze
     }
   }
   if (!alive || g.row.every(d => d.dead || d.y > FH + 50)) {
-    if (g.rows >= 2) { gate = null; quizCool = 3; FX.callout(EN ? "Next star, next try!" : "다음 별에서 또!", 5, "#cfd8ff", 1.4); return; }   // 두 번 다 지나치면 그만(적이 안 나오는 채로 멈춰 있지 않게)
+    if (g.rows >= 2) { gate = null; quizCool = 3; FX.callout(g.ult ? (EN ? "Super star comes back!" : "필살기 별이 다시 와요!") : EN ? "Next star, next try!" : "다음 별에서 또!", 5, "#cfd8ff", 1.4); return; }   // 12-12: a missed super question keeps the full gauge, the star returns   // 두 번 다 지나치면 그만(적이 안 나오는 채로 멈춰 있지 않게)
     g.first = false; spawnGateRow();
   }
 }
@@ -520,6 +553,8 @@ function passGate(d) {
   if (FX.clearCallout) FX.clearCallout();   // 12-06 5th review: "Oops!"와 "Shield +1"이 한 화면에 같이 뜨던 것
   const growth = g.q.record(g.p, g.first, { ms: performance.now() - g.at });
   FX.sparkleBurst(d.x, d.y, 26); FX.hit(d.x, d.y, "#7dffb0", 4);
+  player.stun = 0;
+  if (g.ult) return ultReward(g.first);   // 12-12: super question answered through the same bubbles
   quiz = { firstTry: g.first };
   const r = solve(g.first, growth);
   mode = "quiz";                      // 갈림길(무기 고르기)이 있으면 resume 이 판을 연다
@@ -584,7 +619,7 @@ function drawGate() {
     // 12-09 "피피티 같아": 납작한 원 대신 반짝이는 구슬 방울 — 말랑말랑 흔들리고, 둘레에 작은 별이 돈다, 숫자는 크게
     const ix = g.row.indexOf(d), wob = d.dead ? 0 : Math.sin(clock * 4 + ix * 2.1), bx = d.x, by = d.y + wob * 3, rx = r * (1 + wob * 0.04), ry = r * (1 - wob * 0.04);
     const gr = ctx.createRadialGradient(bx - r * 0.35, by - r * 0.4, r * 0.1, bx, by, r);
-    if (d.dead) { gr.addColorStop(0, "#ff9aa2"); gr.addColorStop(1, "#b0303c"); } else { gr.addColorStop(0, "#8fd0ff"); gr.addColorStop(0.55, "#3a6fe0"); gr.addColorStop(1, "#1d2f8c"); }
+    if (d.dead) { gr.addColorStop(0, "#ff9aa2"); gr.addColorStop(1, "#b0303c"); } else if (g.ult) { gr.addColorStop(0, "#d9b8ff"); gr.addColorStop(0.55, "#8a3fd6"); gr.addColorStop(1, "#47157a"); } /* 12-12: super question bubbles are purple (like the old super panel) */ else { gr.addColorStop(0, "#8fd0ff"); gr.addColorStop(0.55, "#3a6fe0"); gr.addColorStop(1, "#1d2f8c"); }
     ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(bx, by, rx, ry, 0, 0, 7); ctx.fill();
     ctx.lineWidth = 3.5; ctx.strokeStyle = d.dead ? "#ffb3b3" : glow ? "#7dffb0" : "#ffd95a"; ctx.stroke();
     ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.beginPath(); ctx.ellipse(bx - r * 0.38, by - r * 0.45, r * 0.32, r * 0.16, -0.6, 0, 7); ctx.fill();
@@ -716,7 +751,7 @@ function updUlt(dt, rdt) {
     const busy = FX.ultActive() || (FX.bossIntroOn && FX.bossIntroOn()) || ultAt >= 0 || playT - levelUpAt < ULT_RULES.holdAfterLevelUp || drops.length > 0;
     ultQueued = busy;
     // 별은 왼쪽 가운데에서 나온다(오른쪽 위 칭찬 글자와 겹치지 않게)
-    if (!busy) { ultStar = { x: FW / 2, bx: rnd(FW * 0.22, FW * 0.38), y: hudY() + 96, t: 0 }; S.play("ultStar"); say2("ultStar", 2); FX.callout(L("필살기 별!"), 3, "#ffd23a", 1.6); }
+    if (!busy && !gate) { ultStar = { x: FW / 2, bx: rnd(FW * 0.22, FW * 0.38), y: hudY() + 96, t: 0 }; S.play("ultStar"); say2("ultStar", 2); FX.callout(L("필살기 별!"), 3, "#ffd23a", 1.6); }
   }
   if (ultStar) {
     const u = ultStar; u.t += dt;
@@ -729,7 +764,7 @@ function updUlt(dt, rdt) {
       if (u.y > FH + 40) u.y = hudY() + 30;               // 놓쳐도 위에서 다시 내려온다(사라지지 않음)
     }
     d = Math.hypot(player.x - u.x, player.y - u.y);
-    if (d < 34 && mode === "play" && !FX.ultActive() && ultAt < 0) openUltQuiz();
+    if (d < 34 && mode === "play" && !gate && !FX.ultActive() && ultAt < 0) openUltQuiz();
   }
   if (ultAt >= 0) { ultAt -= rdt; if (ultAt < 0) startUlt(ultMini); }
 }
@@ -748,6 +783,8 @@ function dashLane(x, y0, t) {
 }
 const bossHoverY = () => Math.max(138, Math.min(hudBottom + 140, yr.min - 110));   // 12-05 2nd review "대장 윗부분이 HUD에 가려짐": +92 → +140 (왕관이 Super 줄 아래로)     // 비행기가 올라갈 수 있는 곳과는 늘 떨어져 있게
 function openUltQuiz() {
+  // 12-12: with quizGates the super question uses the same fly-into-bubble gate (pace "challenge"); no modal pause
+  if (EDITION.quizGates && GameQuiz && GameQuiz.forKid) { S.play("ultStarGet"); ultTries++; FX.clearCallout(); ultStar = null; openGate("challenge", true); return; }
   mode = "quiz"; grab = null; S.gate(true); S.play("ultStarGet"); ultTries++; FX.clearCallout();   // 14차: 창 옆에 "Super star!" 잘린 잔상
   let res = null;
   GameQuiz.ask({
@@ -761,12 +798,23 @@ function openUltQuiz() {
     },
     onDone: () => {
       if (mode !== "quiz") return;
-      ultStar = null; gauge = 0; gaugeShown = -1; ultEarned++;
-      ultMini = !(res && res.firstTry); ultAt = 0.2;
-      player.inv = Math.max(player.inv, 1.2);
+      armUlt(!(res && res.firstTry));
       mode = "play"; S.gate(false); last = performance.now(); hud();
     },
   });
+}
+// 12-12: reward for a super question answered via the gate (same rules as the old panel's onCorrect + onDone)
+function ultReward(first) {
+  solved++; if (first) firstTries++; stars++; runStars++; try { localStorage.setItem(STAR_KEY, String(stars)); } catch (_) {}
+  S.play("levelup", 8);
+  FX.callout(first ? L("정답! 필살기 발사!") : L("정답! 작은 필살기!"), 5, "#ffd23a", 1.4);
+  armUlt(!first); quizCool = 3; hud();
+}
+// The one place a super move is scheduled (only after a correct super question): first try = big, corrected = mini.
+function armUlt(mini) {
+  ultStar = null; gauge = 0; gaugeShown = -1; ultEarned++;
+  ultMini = mini; ultAt = 0.2;
+  player.inv = Math.max(player.inv, 1.2);
 }
 // 큰 필살기: 조종사마다 다른 큰 공격(2.2초). 작은 필살기: 주변만 1초.
 function startUlt(mini) {
@@ -858,8 +906,9 @@ function bumpMini(e) {
   if (bumps >= 3) { bumps = 0; hurt(); }
   else { player.inv = 0.5; FX.callout(EN ? "Bonk! " + bumps + "/3" : "쿵! " + bumps + "/3", 5, "#ffb3b3", 1.0); }
 }
-function hurt() {
-  if (demo || player.inv > 0 || gate || hearts <= 0 || mode === "over") return;   // 12-05 3rd review: 끝난 뒤에도 맞아 하트 -4
+function hurt(from) {
+  if (demo || player.inv > 0 || hearts <= 0 || mode === "over") return;   // 12-05 3rd review: 끝난 뒤에도 맞아 하트 -4
+  if (gate && gateBump(from == null ? player.x : from, false) !== "heart") return;   // 12-12: gates are no longer invulnerable: shield / daze (little kids) / heart (older kids, visible danger only)
   if (shield > 0) { shield--; player.inv = 1.2; FX.callout(L("보호막이 막아 줬어요"), 6, "#9ff0ff", 1.6); S.play("shieldBreak"); return; }
   hearts--; bumps = 0; player.inv = 1.8; shake = 0.35; FX.shake(0.45); sfx.hit(); hud();
   if (hearts === 1) say2("lowHeart", 2, 0.3);
@@ -1025,7 +1074,11 @@ const powerMul = () => 1 + 0.15 * over;
 // 12-09 대표님 "문제를 계속 맞히면 너무 쉬워져 금방 다 죽어 · 대장들이 너무 약해": 적·대장 체력이 지금 내 화력(무기 단계·파워)을 따라 오른다.
 // k = 지금 1초 화력의 몇 배. 루키는 덜, 터보는 더. 미리보기(demo)는 예전 그대로.
 const tierHpK = () => EDITION.tiers ? [0.6, 1, 1.15][tier] || 1 : 1;
-const powerHp = k => demo ? 0 : Math.round(dps(level, path) * powerMul() * k * tierHpK());
+// 12-12: normal enemies follow a lagged DPS (hpDps, logic.js chaseHpDps tau 30 s) so a right answer visibly speeds up kills for a while; bosses use the current DPS.
+const powerNow = () => dps(level, path) * powerMul() * tierHpK();
+var hpDps = 0;   // var: reset() may run before this line
+const powerHp = k => demo ? 0 : Math.round((hpDps || powerNow()) * k);
+const bossPowerHp = k => demo ? 0 : Math.round(powerNow() * k);
 const BOSS_STAY_NOW = BOSS_STAY + 10;   // 대장이 단단해진 만큼 오래 머문다(26 → 36초, 그래도 못 이기면 물러나 판은 안 막힌다)
 function damage(e, amount) {
   amount *= powerMul();
@@ -1057,9 +1110,12 @@ function update(dt, rdt = dt) {
   if (kx) player.tx = clamp(player.tx + kx * 300 * rdt, 30, FW - 30);
   if (ky) player.ty = clamp(player.ty + ky * 260 * rdt, yr.min, yr.max);
   if (!demo) player.ty = clamp(player.ty, yr.min, yr.max);
-  const dx = player.tx - player.x; player.x += dx * Math.min(1, rdt * 18); player.tilt += (Math.max(-1, Math.min(1, dx / 30)) - player.tilt) * Math.min(1, rdt * 10);
-  player.y += (player.ty - player.y) * Math.min(1, rdt * 18);
+  const stun = player.stun > 0, follow = stun ? 2.5 : 18;   // 12-12: gate daze = sluggish controls + knockback for ~0.7 s
+  if (stun) { player.stun -= rdt; const kd = Math.exp(-6 * rdt); player.x = clamp(player.x + (player.kbx || 0) * rdt, 30, FW - 30); player.y = clamp(player.y + (player.kby || 0) * rdt, yr.min, yr.max); player.kbx = (player.kbx || 0) * kd; player.kby = (player.kby || 0) * kd; }
+  const dx = player.tx - player.x; player.x += dx * Math.min(1, rdt * follow); player.tilt += (Math.max(-1, Math.min(1, dx / 30)) - player.tilt) * Math.min(1, rdt * 10);
+  player.y += (player.ty - player.y) * Math.min(1, rdt * follow);
   if (player.inv > 0) player.inv -= dt;
+  if (!demo) hpDps = chaseHpDps(hpDps, powerNow(), dt);   // 12-12: lagged HP floor
   FX.setPlayer(player.x, player.y); FX.engine(player.x, player.y, level, rdt);
   updUlt(dt, rdt);
   // 발사
@@ -1069,6 +1125,7 @@ function update(dt, rdt = dt) {
   if (!gate && !queue.length && !enemies.some(e => e.kind !== "mini") && !warns.length) { waveGap -= dt; if (waveGap <= 0) { startWave(); waveGap = (fightOf() ? fightOf().gap : 1.1) + (wave <= 2 ? 0.4 : 0); } }   // 12-04 초반 파도 사이 조금 더 (채점 "첫 10초 비어 보임" → 1파도만 2/3, 쉬는 시간 짧게)   // 꼬마(skyFill)는 다음 파도를 막지 않는다
   if (SKYFILL && !gate) skyFill(dt);
   if (!gate) for (const f of queue) f.delay -= dt;
+  else if (!demo) gateTrickle(dt);   // 12-12: thin trickle of weak clouds during a gate
   while (queue.length && queue[0].delay <= 0) spawn(queue.shift());
   queue = queue.filter(f => { if (f.delay <= 0) { spawn(f); return false; } return true; });
   // 탄
@@ -1107,7 +1164,7 @@ function update(dt, rdt = dt) {
         e.shot = Math.max(1.1, 1.8 - wave * 0.02) / Math.max(0.75, tune.speed) * (e.hp < e.max * 0.5 ? 0.7 : 1);   // 12-09 체력 절반 아래면 화나서 더 자주
         if (bossAct(e.who) === "snowking") { for (const k of [-1, 0, 1]) if (rain.length < 30) rain.push({ x: e.x + k * 44, y: e.y + 44, vx: 0, vy: 92 * tune.speed, art: "flake", sway: rnd(0, 6), bx: e.x + k * 44 }); e.shot *= 1.25; }      // 눈송이는 느리지만 좌우로 흔들린다
         else if (bossAct(e.who) === "squirrel") { e.wind = SQ.wind; e.shot *= SQ.every; }     // 몸을 흔드는 예고 뒤에 던진다(아래)
-        else if (bossAct(e.who) === "typhoon") { if (enemies.filter(m => m.kind === "tornado").length < 3) { const mh = Math.max(1, Math.round(enemyHp(wave) * tune.hp * 0.6), powerHp(0.1)); enemies.push({ kind: "tornado", x: e.x, y: e.y + 40, r: 19, hp: mh, max: mh, vy: 70 * tune.speed, vx: (Math.random() < 0.5 ? -1 : 1) * 105 * tune.speed, t: 0 }); } e.shot *= 1.5; }   // 회오리 부하를 내보낸다
+        else if (bossAct(e.who) === "typhoon") { if (enemies.filter(m => m.kind === "tornado").length < 3) { const mh = Math.max(1, Math.round(enemyHp(wave) * tune.hp * 0.6), powerHp(POWER_HP.k * 0.5)); enemies.push({ kind: "tornado", x: e.x, y: e.y + 40, r: 19, hp: mh, max: mh, vy: 70 * tune.speed, vx: (Math.random() < 0.5 ? -1 : 1) * 105 * tune.speed, t: 0 }); } e.shot *= 1.5; }   // 회오리 부하를 내보낸다
         else for (const k of [-1, 1]) if (rain.length < 30) rain.push({ x: e.x + k * 34, y: e.y + 40, vx: k * 22, vy: 118 * tune.speed });
       }
       if (e.wind > 0 && (e.wind -= dt) <= 0 && e.t <= BOSS_STAY_NOW) squirrelThrow(e);
@@ -1134,7 +1191,7 @@ function update(dt, rdt = dt) {
       if (e.dead) break;
     }
     if (!e.dead && e.kind === "mini" && player.inv <= 0 && !gate && (player.x - e.x) ** 2 + (player.y - e.y) ** 2 < (e.r + 14) ** 2) bumpMini(e);   // 12-08 대표님 "부딪혀도 마이너스가 없어": 꼬마에 부딪히면 콤보가 끊기고 점수 없음, 3번째엔 하트 -1
-    if (!e.dead && e.kind !== "gift" && e.kind !== "mini" && player.inv <= 0 && (player.x - e.x) ** 2 + (player.y - e.y) ** 2 < (e.r + 12) ** 2) { hurt();   /* 12-08: 다친 뒤 깜빡이는 동안엔 몸통 박치기로 적을 잡지 못하고 그냥 지나간다 */ if (e.kind !== "boss") { e.dead = true; FX.kill(e.x, e.y, e.r, { silentCombo: true }); } }
+    if (!e.dead && e.kind !== "gift" && e.kind !== "mini" && player.inv <= 0 && !gateHidden(e) && (player.x - e.x) ** 2 + (player.y - e.y) ** 2 < (e.r + 12) ** 2) { hurt(e.x);   /* 12-08: 다친 뒤 깜빡이는 동안엔 몸통 박치기로 적을 잡지 못하고 그냥 지나간다 */ if (e.kind !== "boss") { e.dead = true; FX.kill(e.x, e.y, e.r, { silentCombo: true }); } }
   }
   arms(dt, W());
   for (const r of rain) {
@@ -1145,7 +1202,7 @@ function update(dt, rdt = dt) {
     if (r.spin) r.rot += r.spin * dt;
     if (r.big && r.vy && r.y >= r.burstY) { r.vy = 0; r.warn = SQ.bigWarn; S.play("warn"); }
     const hr = r.big ? 20 : r.spin ? 13 : 15;
-    if (r.y > FH + 20) r.dead = true; else if ((player.x - r.x) ** 2 + (player.y - r.y) ** 2 < hr * hr) { r.dead = true; hurt(); }
+    if (r.y > FH + 20) r.dead = true; else if ((player.x - r.x) ** 2 + (player.y - r.y) ** 2 < hr * hr) { r.dead = true; hurt(r.x); }
   }
   if (spill.length) updSpill(dt);
   if (flyers.length) updFlyers(rdt);
@@ -1337,7 +1394,7 @@ function render() {
     const hit = e.flash > 0 && mode !== "over";   // 12-05 3rd review: 끝 화면 뒤 적이 번쩍임(하얀 실루엣) 그대로 멈춤
     ctx.globalAlpha = (e.age || 0) < 0.3 ? Math.max(0, (e.age || 0) / 0.3) : 1;
     if (e.kind !== "boss" && e.y < hudBottom + 44) ctx.globalAlpha *= 0.3;   // 12-06 6th review: Super 게이지 줄(HUD+36)까지 흐리게
-    if (gate && e.kind !== "boss" && e.y < (gate.row[0] ? gate.row[0].y : hudBottom + 200) + 46) ctx.globalAlpha *= 0.22;   // 12-05 4th review "적이 문제 칸·답 방울 위에 겹침": 문이 떠 있는 동안 문제 칸 높이의 적은 흐리게   // 12-05 3rd review "적 구름이 위 HUD 위로": 표시줄 뒤에선 흐리게   // 막 나온 적은 0.3초 동안 스르르 나타난다(HUD 바로 아래에서 툭 튀어나오지 않게)
+    if (gateHidden(e)) ctx.globalAlpha *= 0.22;   /* 12-12: fixed question-block zone (was: everything above the falling bubble row, which reached the pup); hidden enemies cannot touch the pup */   // 12-05 4th review "적이 문제 칸·답 방울 위에 겹침": 문이 떠 있는 동안 문제 칸 높이의 적은 흐리게   // 12-05 3rd review "적 구름이 위 HUD 위로": 표시줄 뒤에선 흐리게   // 막 나온 적은 0.3초 동안 스르르 나타난다(HUD 바로 아래에서 툭 튀어나오지 않게)
     const bob = Math.sin(e.t * 3) * 1.5;                 // 살짝 둥실거린다
     if (e.kind === "boss" && e.wind > 0) {               // 다람쥐 두목 예고: 몸을 흔들고 도토리를 들어 올린다(빛 + 점점 커짐)
       const k = 1 - e.wind / SQ.wind, wx = e.x + Math.sin(e.wind * 60) * 5, art = bossInfo(e.who).shot || "acorn";
@@ -1458,6 +1515,7 @@ function render() {
   }
   for (const r of rings) { const k = r.t / 0.6; ctx.globalAlpha = 1 - k; ctx.strokeStyle = r.color || "#ffe45c"; ctx.lineWidth = 7 * (1 - k) + 1; ctx.beginPath(); ctx.arc(r.x, r.y, 20 + k * (r.max || 330), 0, 7); ctx.stroke(); } ctx.globalAlpha = 1;
   drawUltStar();
+  if (player.stun > 0 && !demo) for (let k = 0; k < 3; k++) { const an = clock * 6 + k * 2.094; FX.label("✦", player.x + Math.cos(an) * 22, player.y - 52 + Math.sin(an) * 7, 15, "#fff6a8"); }   // 12-12: dizzy stars over the pup during a gate daze
   // 적 탄·별똥별은 맨 위(비행기·모든 아군 효과 위): 빨강 ↔ 짙은 색으로 깜빡이는 위험 고리(아군 효과는 이 모양·색을 쓰지 않는다)
   for (const r of rain) { FX.drawDanger(r.x, r.y, r.big ? 24 : 14); if (r.spin) { drawAcorn(r); continue; } if (r.art !== "flake") { ctx.fillStyle = "rgba(20,30,80,.55)"; ctx.beginPath(); ctx.arc(r.x, r.y + 1, 11, 0, 7); ctx.fill(); }
     if (r.art === "flake" ? sprite("flake", r.x, r.y, 24) : sprite("drop", r.x, r.y, 20)) continue; ctx.fillStyle = "#9fe2ff"; ctx.beginPath(); ctx.ellipse(r.x, r.y, 5, 8, 0, 0, 7); ctx.fill(); }
