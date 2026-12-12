@@ -99,3 +99,27 @@ test("대장 셋이 번갈아 나오고, 꼬리는 별을 모을수록 열린다
   for (let i = 1; i < L.TRAILS.length; i++) assert.ok(L.TRAILS[i].need > L.TRAILS[i - 1].need);
   assert.equal(L.unlockedTrails(0), 1); assert.equal(L.unlockedTrails(5), 2); assert.equal(L.unlockedTrails(9999), L.TRAILS.length);
 });
+// 12-12: enemy HP floor lags behind the player's firepower, so a right answer is felt for a while
+test("12-12 HP floor chases DPS slowly upward, snaps down", () => {
+  const lo = L.dps(7), hi = L.dps(8);
+  assert.equal(L.chaseHpDps(0, lo, 0.016), lo, "first frame snaps");
+  const after1s = L.chaseHpDps(lo, hi, 1);
+  assert.ok(after1s > lo && after1s < lo + (hi - lo) * 0.05, "1 s after a level-up the floor has barely moved");
+  let v = lo; for (let i = 0; i < 30 * 60; i++) v = L.chaseHpDps(v, hi, 1 / 60);
+  assert.ok(Math.abs(v - (lo + (hi - lo) * (1 - Math.exp(-1)))) < 0.5, "about 63% caught up after tau (30 s)");
+  for (let i = 0; i < 300 * 60; i++) v = L.chaseHpDps(v, hi, 1 / 60);
+  assert.ok(hi - v < 0.1, "fully caught up after a few minutes");
+  assert.equal(L.chaseHpDps(hi, lo, 0.016), lo, "never above the current DPS");
+  // right after Lv7 -> 8 the floor HP is well below the old rule (0.2 x current DPS)
+  assert.ok(L.POWER_HP.k * lo < 0.2 * hi * 0.6);
+  assert.equal(L.POWER_HP.boss, 12, "bosses keep their 12 s floor");
+});
+test("12-12 gate danger: shield first, never a heart for a wrong bubble or for little kids", () => {
+  assert.equal(L.gateHazard({ shield: 1, wrongBubble: true }), "shield");
+  assert.equal(L.gateHazard({ shield: 2, little: true }), "shield");
+  assert.equal(L.gateHazard({ shield: 0, wrongBubble: true }), "stun");
+  assert.equal(L.gateHazard({ shield: 0, wrongBubble: true, little: true }), "stun");
+  assert.equal(L.gateHazard({ shield: 0, little: true }), "stun");
+  assert.equal(L.gateHazard({ shield: 0, little: false }), "heart");
+  assert.ok(L.GATE_TRICKLE.hpK < 1 && L.GATE_TRICKLE.speedK < 1 && L.GATE_TRICKLE.maxLittle <= L.GATE_TRICKLE.max);
+});
