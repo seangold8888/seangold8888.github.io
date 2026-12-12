@@ -6,7 +6,8 @@ export function josa(w, a, b) { const c = (w || "").charCodeAt(w.length - 1) - 0
 export const MAP_W = 960, MAP_H = 600;
 export const WAVES = 8, PREP_TIME = 5, OWL_LIFE = 12, OWL_Y = 100, OWL_HIT_R = 56;
 export const MAX_MONSTERS = 50, MAX_SHOTS = 120;
-export const START_GEMS = 150, WAVE_GEMS = 20, MAX_LV = 5, GEM_MAX_LV = 2;
+export const START_GEMS = 220, WAVE_GEMS = 20, MAX_LV = 5, GEM_MAX_LV = 2;   // 12-12 r9 "few towers, empty stones": 150 -> 220, a third tower from the start (LATE 1-3 tougher to match)
+export const QUIZ_FLOW = 0.3;   // 12-12: game speed while a tower/owl question is open (was frozen)
 export const BLAST_GEMS = 30, SMALL_GEMS = 20, SMALL_MIN = 6, BOSS_BLAST = 0.2, BOSS_SMALL = 0.08;
 // 고쳐 맞힘 작은 마법: 길 위 괴물 절반(최소 6마리, 그보다 적으면 전부)
 export const smallCount = alive => Math.min(alive, Math.max(SMALL_MIN, Math.ceil(alive / 2)));
@@ -56,7 +57,7 @@ export const TOWERS = {
       a: { name: "Wildfire", say: "Fire jumps to 3 more goblins", tiers: [{ range: 160, every: 0.9, dmg: 26, chain: 7, size: 6 }, { range: 170, every: 0.85, dmg: 34, chain: 8, size: 7 }, { range: 180, every: 0.8, dmg: 43, chain: 9, size: 8 }] },
       b: { name: "Bonfire", say: "One super strong hit", tiers: [{ range: 170, every: 1.25, dmg: 110, chain: 2, size: 9 }, { range: 182, every: 1.15, dmg: 154, chain: 2, size: 11 }, { range: 195, every: 1.05, dmg: 211, chain: 3, size: 13 }] },
     } },
-  wind: { name: "War Drum", short: "Drum", say: "Boom! Pushes goblins back", cost: 80, up: 85, air: true, color: "#9ff0c0",
+  wind: { name: "War Drum", short: "Drum", say: "Boom! Pushes goblins back", cost: 80, up: 85, air: false, color: "#9ff0c0",   // 12-12: ground only (wood drum), bats need Torch or Spear
     tiers: [{ range: 130, every: 2.4, dmg: 7, push: 55, n: 1, size: 18 }, { range: 140, every: 2.2, dmg: 10, push: 65, n: 2, size: 22 }],
     branches: {
       a: { name: "Thunder Drum", say: "Pushes lots of goblins at once", tiers: [{ range: 150, every: 2.0, dmg: 14, push: 72, n: 4, size: 26 }, { range: 160, every: 1.9, dmg: 19, push: 80, n: 5, size: 29 }, { range: 170, every: 1.8, dmg: 26, push: 90, n: 7, size: 32 }] },
@@ -70,6 +71,29 @@ export const TOWERS = {
     } },
 };
 export const TOWER_IDS = Object.keys(TOWERS);
+// 12-12 Five Elements (wuxing). Each tower has an element; each goblin has one. Beating element hits x2, losing element x0.5.
+// Cycle: wood > earth > water > fire > metal > wood
+export const BEATS = { wood: "earth", earth: "water", water: "fire", fire: "metal", metal: "wood" };
+export const ELEM_IDS = Object.keys(BEATS);
+export const ELEM = { fire: "earth", ice: "water", bolt: "fire", wind: "wood", light: "metal" };   // tower kind -> element (Sling earth, Mud water, Torch fire, Drum wood, Spear metal)
+export const MON_ELEM = { slime: "wood", shell: "earth", troll: "fire", ghost: "water", bat: "metal", imp: null, boss: null };   // imp: random each time, boss: none
+export const ELEM_STRONG = 2, ELEM_WEAK = 0.5;
+export const ELEM_NAME = { wood: "Wood", fire: "Fire", earth: "Earth", metal: "Metal", water: "Water" };
+export const ELEM_COLOR = { wood: "#35c24a", fire: "#ff4636", earth: "#f0a830", metal: "#dfe8f2", water: "#2f86ff" };
+export function elemMul(towerKind, monEl) {
+  const t = ELEM[towerKind]; if (!t || !monEl) return 1;
+  return BEATS[t] === monEl ? ELEM_STRONG : BEATS[monEl] === t ? ELEM_WEAK : 1;
+}
+// which tower kind beats this element
+export const beaterOf = el => TOWER_IDS.find(k => BEATS[ELEM[k]] === el) || null;
+export const ELEM_ICON = { wood: "\ud83c\udf33", fire: "\ud83d\udd25", earth: "\u26f0\ufe0f", metal: "\u2694\ufe0f", water: "\ud83d\udca7" };
+// how well a tower kind fits the goblins of the next wave (mean damage multiplier 0.5..2; sky goblins only count if it can hit them)
+export function elemFit(wave, kind) {
+  const n = Math.min(WAVES, wave + 1), ks = Object.keys(MONSTERS).filter(k => k !== "boss" && MONSTERS[k].from <= n && (!MONSTERS[k].fly || TOWERS[kind].air));
+  if (!ks.length) return 1;
+  let sum = 0; for (const k of ks) sum += MON_ELEM[k] ? elemMul(kind, MON_ELEM[k]) : 1.1;
+  return sum / ks.length;
+}
 // 단계 색: 1 흰빛 · 2 하늘 · 3 초록 · 4 보라 · 5 금 (보석 칸·후광·탄 테두리에 쓴다)
 export const LV_COLORS = ["#e8f4ff", "#6fd0ff", "#6ee59a", "#c08cff", "#ffd24a"];
 // 단계마다 탑 그림 너비(논리 칸) — 단계가 오르면 반드시 커진다
@@ -88,9 +112,13 @@ export function towerStats(kind, lv, branch = null, buff = 1) {
   const L = clampLv(lv), br = L >= 3 ? (T.branches[branch] ? branch : "a") : null;
   const base = L <= 2 ? T.tiers[L - 1] : T.branches[br].tiers[L - 3];
   const s = Object.assign({ kind, lv: L, branch: br, air: T.air, name: br ? T.branches[br].name : T.name, w: TOWER_W[L - 1], color: LV_COLORS[L - 1] }, base);
+  // 12-11 density: towers shoot more often with smaller hits (same damage per second, so balance holds)
+  const k = FIRE_RATE[kind]; if (k) { s.every *= k; s.dmg *= k; }
   if (buff !== 1) s.every /= buff;
   return s;
 }
+// 12-11 density: interval/damage scale per tower kind (wind keeps its slow push rhythm)
+export const FIRE_RATE = { fire: 0.75, ice: 0.8, bolt: 0.6, light: 0.6 };
 export const towerName = (kind, lv, branch) => (towerStats(kind, lv, branch) || {}).name || "";
 // 1초에 주는 양(어림). 여럿을 한꺼번에 맞히는 것은 대충 곱을 붙였다(밀기·느리게 하는 몫도 조금 친다).
 export function towerDps(kind, lv, branch = null) {
@@ -124,16 +152,20 @@ export const MONSTERS = {
   slime: { name: "Little Goblin", hp: 12, speed: 46, cake: 1, gem: 2, r: 16, from: 1, w: 46 },
   imp: { name: "Speedy Goblin", hp: 8, speed: 80, cake: 1, gem: 2, r: 14, from: 2, w: 42 },
   shell: { name: "Rock-Shell Goblin", hp: 34, speed: 33, cake: 1, gem: 4, r: 18, from: 3, w: 52 },
-  bat: { name: "Bat Goblin", hp: 14, speed: 56, cake: 1, gem: 3, r: 15, from: 4, w: 46, fly: true },
+  bat: { name: "Bat Goblin", hp: 11, speed: 52, cake: 1, gem: 3, r: 15, from: 2, w: 46, fly: true },   // 12-12: from wave 2 (was 4) so sky defence matters early; hp 14->11, speed 56->52 to keep balance
   ghost: { name: "Ghost Goblin", hp: 18, speed: 50, cake: 1, gem: 4, r: 16, from: 5, w: 46 },
   troll: { name: "Big Goblin", hp: 90, speed: 30, cake: 2, gem: 6, r: 24, from: 6, w: 70 },
   boss: { name: "Goblin King", hp: 330, speed: 26, cake: 3, gem: 30, r: 34, from: 4, w: 104 },
 };
 export const MONSTER_IDS = Object.keys(MONSTERS);
+// 12-11 density: small goblins march in groups. Each listed kind brings this many buddies right behind it.
+// hp splits to ~0.82 of one old goblin (sim: win rate and books kept same or better); buddies give no gems and steal no books.
+export const CROWD = { slime: { buddies: 2, lead: 0.42, buddy: 0.2 }, imp: { buddies: 1, lead: 0.5, buddy: 0.32 } };
+export const CROWD_GAP = 0.18;   // 12-11 density: seconds between group members (12-12: 0.3 -> 0.18, buddies walk beside the leader as a wedge)
 const MIX = { slime: 3, imp: 2, shell: 1.4, bat: 1.2, ghost: 1.2, troll: 0.6 };
 // 파도마다 체력 배수(단조 증가)
 // 5파도부터는 LATE 배를 더 곱해 가파르게(문제를 풀어 탑을 3~5단계로 키워야 버틴다). 칸 수 = WAVES
-export const LATE = [1, 1, 1.05, 1.15, 2, 3.8, 9.5, 17], BOSS_LAST = 20;
+export const LATE = [1.3, 1.25, 1.15, 1.15, 2, 3.8, 9.5, 17], BOSS_LAST = 20;   // 12-12: waves 1-3 x1.3/1.25/1.15 (was 1/1/1.05) to pay for the extra starting tower; sim win rate same
 export const hpMul = n => (1 + 0.16 * (n - 1) + 0.04 * (n - 1) * (n - 1)) * LATE[Math.max(0, Math.min(LATE.length - 1, n - 1))];
 export const speedMul = n => 1 + 0.025 * (n - 1);
 export const waveCount = n => 8 + 2 * n;               // 대장 빼고 나오는 수(트롤은 3칸)
@@ -201,9 +233,10 @@ export function coverage(path, x, y, r, step = 8) {
 export const MAPS = [
   { id: "stone", name: "Stone Age", en: "Stone Age", need: 0, hp: 1.25, bal: 0.88, span: 1.12, tint: null, ground: "#8fcf6a", dirt: "#d9b07a", edge: "#9a7448", bg: true,
     ambient: { smoke: [[768, 206]], river: [[6, 436], [252, 584]] },   // 가로 배경 그림의 모닥불·냇물 자리(살아 움직이는 장식)
-    paths: [[[-40, 270], [290, 270], [290, 160], [500, 160], [500, 440], [700, 440], [700, 260], [855, 260], [855, 185]]],
+    paths: [[[-40, 270], [290, 270], [290, 160], [500, 160], [500, 440], [700, 440], [700, 260], [855, 260], [855, 185]],
+      [[-40, 270], [230, 270], [230, 440], [700, 440], [700, 260], [855, 260], [855, 185]]],   // 12-12 fork through the empty lower-left grass (12-12 \ub300\ud45c\ub2d8 "\ub108\ubb34 \ud611\ud574 \uae38\uc744 \ub9cc\ub4e4\ub358\uc9c0")
     castle: { x: 862, y: 168 },
-    pads: [[150, 350], [395, 262], [395, 405], [600, 230], [600, 340], [780, 350], [600, 520], [420, 510], [265, 395]],   // 11-29 안쪽 두 받침 간격 넓힘(탑 겹침) · 12-08 대표님 "왼쪽 윗칸 왜 비워둬": 입구 모퉁이 받침 추가
+    pads: [[140, 350], [395, 262], [395, 355], [600, 230], [600, 340], [780, 350], [600, 520], [400, 510], [310, 360]],   // 12-12: stones 0/2/7/8 moved for the lower road   // 11-29 안쪽 두 받침 간격 넓힘(탑 겹침) · 12-08 대표님 "왼쪽 윗칸 왜 비워둬": 입구 모퉁이 받침 추가
     decor: [],
     intro: { en: "Long ago, people lived in caves and hunted with stone tools.", ko: "아주 먼 옛날, 사람들은 동굴에 살며 돌 도구로 사냥했어요." },
     facts: {
@@ -223,9 +256,11 @@ export const MAPS = [
       { en: "People moved with the seasons to follow the animals they hunted.", ko: "사람들은 사냥할 동물을 따라 계절마다 옮겨 다녔어요." },
     ] },
   // 2판 청동기(11-29): 석기 ★★★ 이면 열림(after). 탑은 같은 힘·다른 모습/이름(towers), 탑 그림 tw_bronze_<kind>.
-  { id: "bronze", name: "Bronze Age", en: "Bronze Age", need: 0, after: "stone", hp: 1.35, bal: 0.9, span: 1.1, tint: null, ground: "#b9c86a", dirt: "#e0c48a", edge: "#a07a48", bg: true, towerArt: true, kidArt: true, monArt: true, arrow: true,
+  // 12-12 forks + Five Elements: bal 0.9 -> 1.1 (no-quiz kid still loses by wave ~6)
+  { id: "bronze", name: "Bronze Age", en: "Bronze Age", need: 0, after: "stone", hp: 1.35, bal: 1.1, span: 1.1, tint: null, ground: "#b9c86a", dirt: "#e0c48a", edge: "#a07a48", bg: true, towerArt: true, kidArt: true, monArt: true, arrow: true,
     ambient: { smoke: [[905, 262]], river: [[40, 450], [280, 560]] },
-    paths: [[[-40, 300], [230, 300], [230, 430], [430, 430], [430, 200], [610, 200], [610, 440], [780, 440], [780, 195]]],
+    paths: [[[-40, 300], [230, 300], [230, 430], [430, 430], [430, 200], [610, 200], [610, 440], [780, 440], [780, 195]],
+      [[-40, 300], [230, 300], [430, 300], [430, 200], [610, 200], [610, 440], [780, 440], [780, 195]]],   // 12-12 fork: short cut between stones 0 and 1
     castle: { x: 795, y: 178 },
     pads: [[330, 240], [330, 365], [520, 130], [520, 300], [520, 480], [695, 320], [695, 215]],
     decor: [],
@@ -253,11 +288,13 @@ export const MAPS = [
       { en: "Bronze tools were harder and sharper than stone tools.", ko: "청동 도구는 돌 도구보다 단단하고 날카로웠어요." },
     ] },
   // 3판 고대(그리스·로마·중국, 11-29): 청동기 ★★★ 또는 3승이면 열림. 탄은 다시 돌(투석기)
-  { id: "ancient", name: "Ancient World", en: "Ancient World", need: 0, after: "bronze", hp: 1.5, bal: 0.9, span: 1.1, tint: null, ground: "#a8d36a", dirt: "#e6d3a8", edge: "#8f8a7a", bg: true, towerArt: true, kidArt: true, monArt: true,
+  // 12-12 forks + Five Elements: bal 0.9 -> 0.72 (sim: careless kid wins 25%, loose 0.83 like before), stones 2/5 moved for the new road
+  { id: "ancient", name: "Ancient World", en: "Ancient World", need: 0, after: "bronze", hp: 1.5, bal: 0.72, span: 1.1, tint: null, ground: "#a8d36a", dirt: "#e6d3a8", edge: "#8f8a7a", bg: true, towerArt: true, kidArt: true, monArt: true,
     ambient: { river: [[60, 470], [240, 560]] },
-    paths: [[[-40, 360], [180, 360], [180, 170], [400, 170], [400, 430], [620, 430], [620, 265], [850, 265]]],
+    paths: [[[-40, 360], [180, 360], [180, 170], [400, 170], [400, 430], [620, 430], [620, 265], [850, 265]],
+      [[-40, 360], [180, 360], [180, 170], [400, 170], [620, 170], [620, 265], [850, 265]]],   // 12-12 fork: short cut over stone 1 (stones 1/2 cover both roads)
     castle: { x: 860, y: 262 },
-    pads: [[290, 265], [510, 300], [510, 170], [735, 360], [830, 375], [290, 440]],
+    pads: [[290, 265], [510, 300], [560, 228], [735, 360], [830, 375], [100, 450]],
     decor: [],
     towers: {
       fire: { name: "Catapult", short: "Catapult", ko: "투석기", say: "Throws big rocks fast at one goblin", branches: { a: "Quick Catapult", b: "Boulder Catapult" } },

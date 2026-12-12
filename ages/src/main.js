@@ -598,7 +598,21 @@ function monSprite(kind0, white = false) {
 const aspectOf = kind => { const s = monSprite(kind); return s ? s.height / s.width : 1; };
 // 가운데 (x,y), 너비 w. 그림은 왼쪽을 본다 → 오른쪽으로 갈 때 뒤집는다.
 // foot: y 가 발 위치(그림 아래 가운데가 y 에 닿는다). 아니면 y 가 그림 가운데.
-function drawMon(kind, x, y, w, faceRight, white, alpha = 1, foot = false) { drawMonSrc(monSprite(kind, white), x, y, w, faceRight, alpha, foot); }
+function drawMon(kind, x, y, w, faceRight, white, alpha = 1, foot = false) {
+  if (white) { drawMonSrc(monSprite(kind, true), x, y, w, faceRight, alpha, foot); return; }
+  const src = monSprite(kind, false), o = rimmed(src); if (!o) return;
+  drawMonSrc(o, x, y, w * o.width / src.width, faceRight, alpha, foot);
+}
+// 12-12 B/W check: goblin 160 / road 163 / grass 166 brightness -> one grey blob. A dark rim (cached per sprite frame) separates them.
+const OUTL = new Map();
+function rimmed(src) {
+  if (!src || !src.width) return src;
+  let c = OUTL.get(src); if (c) return c;
+  const t = Math.max(2, Math.round(src.width * 0.03)), W = src.width + t * 2, H = src.height + t * 2;
+  const sil = canvasOf(W, H, x => { for (let a = 0; a < 8; a++) x.drawImage(src, t + Math.round(Math.cos(a * Math.PI / 4) * t), t + Math.round(Math.sin(a * Math.PI / 4) * t)); x.globalCompositeOperation = "source-in"; x.fillStyle = "#1c1026"; x.fillRect(0, 0, W, H); });
+  c = canvasOf(W, H, x => { x.drawImage(sil, 0, 0); x.drawImage(src, t, t); });
+  OUTL.set(src, c); return c;
+}
 let SQX = 1, SQY = 1;   // 맞은 도깨비 납작 비율(그리는 동안만)
 function drawMonSrc(src, x, y, w0, faceRight, alpha = 1, foot = false) {
   if (!src) return;
@@ -767,7 +781,10 @@ function openBuild(padIdx) {
     b.disabled = !E.canBuild(world, padIdx, kind);
     const name = document.createElement("b"); name.textContent = T.name;
     const price = document.createElement("span"); price.innerHTML = cost ? '<i class="ic ic-gem"></i>' + cost : "Free!";
-    b.append(iconFor({ kind, lv: 1 }, 96, 114), name, price);
+    // 12-12 Five Elements + ground/sky: element chip and a bat mark when it can hit the sky; gold edge when it beats the goblins coming next
+    const el = L.ELEM[kind], tag = document.createElement("em"); tag.className = "eltag"; tag.style.setProperty("--el", L.ELEM_COLOR[el]); tag.textContent = L.ELEM_ICON[el] + " " + L.ELEM_NAME[el] + (T.air ? " \u00b7 \ud83e\udd87" : "");
+    if (L.elemFit(world.wave, kind) >= 1.25) b.classList.add("strong");
+    b.append(iconFor({ kind, lv: 1 }, 96, 114), name, tag, price);
     row.appendChild(b); return b;
   });
   if (!buttons.some(b => !b.disabled)) $("buildKicker").textContent = "Not enough gems · Send goblins home or answer the ? owl to get more";
@@ -841,7 +858,7 @@ backBtn.addEventListener("click", e => { if (e.detail === 0 && performance.now()
 function openBuildQuiz(padIdx, kind) {
   const T = L.TOWERS[kind], cost = E.buildCost(world, kind);
   $("build").hidden = true; mode = "buildquiz"; focusPad = padIdx;   // 받침 강조는 그대로(어디에 생길지 보이게)
-  world.pending = "build";                                            // 파도 시계·도깨비·탑 모두 멈춤
+  world.pending = "build";                                            // 12-12: the world keeps moving slowly while the question is open (flowUpdate)
   const ba = buildAsk = { pad: padIdx, kind, wrong: false, done: false, t: null };
   showBack(true);
   GameQuiz.ask({
@@ -1030,11 +1047,13 @@ function begin(opts = {}) {
   if (world.map.intro) setTimeout(() => { if (mode === "play") showFact(world.map.intro, null); }, 900);
 }
 // 도깨비가 들어오는 길 시작에 가장 가까운 빈 받침
+// 12-12 r9 blind "enemies barely seen, road half empty": 0.4 -> 0.55. Sim: goblins pop at ~55% of the road on all 3 maps, a lone Lv1 tower still loses no books in wave 1.
+const GUIDE_AT = 0.55;
 function guidePad() {
   // 12-07 10th/11th review "goblins never seen on the road": the first tower used to go right next to the portal, so every goblin popped as it came out.
   // Point the kid at a stone about 40% down the road instead: goblins walk into view first, then get hit.
   const P = world.paths[0].pts; let tot = 0; for (let i = 1; i < P.length; i++) tot += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
-  let s = P[P.length - 1], acc = 0; for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc + d >= tot * 0.4) { const k = (tot * 0.4 - acc) / d; s = [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k]; break; } acc += d; }
+  let s = P[P.length - 1], acc = 0; for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc + d >= tot * GUIDE_AT) { const k = (tot * GUIDE_AT - acc) / d; s = [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k]; break; } acc += d; }
   let best = -1, bd = Infinity;
   for (const p of world.pads) { if (p.tower) continue; const d = (p.x - s[0]) ** 2 + (p.y - s[1]) ** 2; if (d < bd) { bd = d; best = p.i; } }
   return best;
@@ -1652,12 +1671,19 @@ function handleEvents() {
     else if (e.type === "shot") onShot(e);
     else if (e.type === "owl") { sfx.owl(); if (!saidOwl && !guide) { saidOwl = true; say("The ? owl is here! Tap it!", true, "? 부엉이를 눌러요!"); } }
     else if (e.type === "steal") { sfx.steal(); flashFx(0.12, "255,150,170"); say(L.MONSTERS[e.kind].name + " stole " + plural(e.n, "history book") + "!", false); }
-    else if (e.type === "wave") { if (e.boss) { sfx.boss(); megaFx(1.0, 0.8); shake(0.35); say("Wave " + e.n + " · The Goblin King is coming!", true, "도깨비 대왕이 와요!"); } else { sfx.wave(); } waveFx = { n: e.n, boss: !!e.boss, t: 0 }; hideFact(); }
+    else if (e.type === "wave") { if (e.boss) { sfx.boss(); megaFx(1.0, 0.8); shake(0.35); say("Wave " + e.n + " · The Goblin King is coming!", true, "도깨비 대왕이 와요!"); } else { sfx.wave(); if (e.n === 2 && !DEMO) say("Match colours! \ud83c\udf33 > \u26f0\ufe0f > \ud83d\udca7 > \ud83d\udd25 > \u2694\ufe0f > \ud83c\udf33 \u00b7 Bats: \ud83d\udd25 \u2694\ufe0f", true, "\uc0c9\uc744 \ub9de\ucdb0\uc694! \ubc15\uc950\ub294 \ud83d\udd25 \u2694\ufe0f \ud0d1\ub9cc"); } waveFx = { n: e.n, boss: !!e.boss, t: 0 }; hideFact(); }   /* 12-12 Five Elements intro on wave 2 (first bats) */
     else if (e.type === "wave-clear") { if (e.n < L.WAVES) { say("Wave " + e.n + " done! +" + L.WAVE_GEMS + " gems", false, e.n + "번째 파도 끝! 보석 +" + L.WAVE_GEMS); setTimeout(() => { if (mode === "play" && world && world.phase === "prep") factBreak(); }, 1400); } }
     else if (e.type === "meet" && e.kind === "ghost") say("Hide-and-seek ghost! Tap it to find it with sparkle dust", false, "숨바꼭질 유령! 눌러서 찾아요");
     else if (e.type === "meet" && e.kind === "bat") { const air = L.TOWER_IDS.filter(k => L.TOWERS[k].air); say("Only " + air.slice(0, -1).map(k => L.TOWERS[k].name).join(", ") + " and " + L.TOWERS[air[air.length - 1]].name + " can hit flying bats", false, "🦇 박쥐는 " + air.map(k => L.TOWERS[k].ko || { bolt: "횃불", wind: "북", light: "창" }[k]).join("·") + " 탑만 맞혀요"); }
   }
   ev.length = 0;
+}
+// 12-12: tower/owl questions no longer freeze the game. The world runs at L.QUIZ_FLOW speed behind the question panel.
+const flowing = () => !!world && !world.over && (mode === "buildquiz" || mode === "quiz") && (world.pending === "build" || world.pending === "quiz");
+function flowUpdate(dt) {
+  const total = dt * L.QUIZ_FLOW, n = Math.max(1, Math.ceil(total / 0.034));
+  for (let i = 0; i < n; i++) { E.stepFlow(world, total / n); handleEvents(); }
+  hud();
 }
 function update(dt) {
   // 빨리 감기는 게임 시간만 두 배(작게 나눠서). 문제·카드는 이 밖이라 정상 속도.
@@ -1844,6 +1870,12 @@ function render() {
   ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
   const quietTxt = textQuiet();
   for (const n of fx.nums) {
+    if ((n.icon === "strong" || n.icon === "weak") && !quietTxt && !DEMO) {   // 12-12 Five Elements: "Strong!" (x2) / "Weak" (x0.5) over the goblin
+      const kk = n.t / 0.8, nx = SX(n.x, n.y), y = SY(n.x, n.y) - 22 * Math.min(1, kk * 2), st = n.icon === "strong", s = (st ? 22 : 16) * (PHONE ? 0.9 : 1);
+      ctx.globalAlpha = Math.max(0, kk < 0.6 ? 1 : (1 - kk) / 0.4); ctx.textAlign = "center";
+      ctx.font = "900 " + Math.round(s) + "px " + FONT; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(40,20,60,.95)"; ctx.strokeText(n.text, nx, y);
+      ctx.fillStyle = st ? "#ffe066" : "#c9c3d6"; ctx.fillText(n.text, nx, y); ctx.textAlign = "left"; continue;
+    }
     if (n.small || quietTxt || DEMO) continue;     // 작은 +2 는 HUD 로 날아가는 수정이 대신 보여 준다 · 대마법·대장 마무리 중엔 숫자 숨김
     const dur = n.small ? 0.8 : 1.6, kk = n.t / dur, nx = SX(n.x, n.y) + owlDodge(SX(n.x, n.y), SY(n.x, n.y)), y = SY(n.x, n.y) - (n.small ? 26 : 50) * Math.min(1, kk * 1.6), a = kk < 0.7 ? 1 : (1 - kk) / 0.3, s = (n.small ? 16 : 30 * (kk < 0.15 ? 0.6 + kk * 2.7 : 1)) * (VS > 1.3 ? 1.15 : 1);
     ctx.globalAlpha = Math.max(0, a);
@@ -2225,6 +2257,8 @@ function drawOrb(t, x, y, lv) {
 }
 function drawTower(t, x, y) {
   const lv = t.lv, sp = towerSprite(t.kind, lv, t.branch, mapS * dpr, false);
+  // 12-12 Five Elements: the stone wears the tower element colour
+  { const el = L.ELEM[t.kind]; if (el) { const rx = 40 * VS, ry = rx * 0.5; ctx.lineWidth = 6 * VS; ctx.strokeStyle = "#1c1026"; ctx.beginPath(); ctx.ellipse(x, y + 6, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = 3.6 * VS; ctx.strokeStyle = L.ELEM_COLOR[el]; ctx.stroke(); } }
   // 받침 아래 숨 쉬는 속성 빛(1.8초 주기 ±12%) — 쉬는 탑도 살아 있게
   if (world && !SKIP.aura && quality >= 0.45) { const br2 = 1 + Math.sin(clock * 3.49 + t.id) * 0.12, aw = (56 + lv * 4) * VS * br2, ah = aw * 0.52; ctx.globalAlpha = Math.min(1, 0.8 + lv * 0.05); ctx.drawImage(AURA[t.kind], x - aw, y + 4 - ah, aw * 2, ah * 2);
     // 천천히 도는 점 고리(미리 그린 그림을 돌려 납작하게 붙인다 — 점선 그리기보다 싸다)
@@ -2389,9 +2423,11 @@ function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo
 function drawMonster(e, ex, ey, face) {
   const M = L.MONSTERS[e.kind], hidden = e.hidden && e.revealT <= 0, bob = M.fly ? Math.sin(e.t * 8) * 4 : Math.abs(Math.sin(e.t * 6)) * -3;
   const y = M.fly ? ey + bob - 18 : ey + M.r * 0.7 + bob, foot = !M.fly;
-  if (!M.fly) { ctx.fillStyle = "rgba(30,20,40,.2)"; ctx.beginPath(); ctx.ellipse(ex, ey + M.r * 0.6, M.r * VS, M.r * 0.35 * VS, 0, 0, TAU); ctx.fill(); }
+  if (!M.fly) { ctx.fillStyle = "rgba(30,20,40,.34)"; ctx.beginPath(); ctx.ellipse(ex, ey + M.r * 0.6, M.r * 1.15 * VS, M.r * 0.4 * VS, 0, 0, TAU); ctx.fill(); }   // 12-11 density: darker, wider shadow so goblins pop off the road
   const alpha = hidden ? 0.16 : e.kind === "ghost" ? 0.85 : 1;
-  const MW = M.w * VS * (e.kind === "boss" ? 1 : 1.18);   // 12-07: goblins a bit bigger so a kid can follow them along the road
+  // 12-12 Five Elements: ring under every goblin in its own element colour (towers carry theirs on the stone)
+  if (e.el && !hidden) { const rx = M.r * 1.2 * VS, ry = M.r * 0.46 * VS, ry0 = M.fly ? ey + 14 : ey + M.r * 0.6; ctx.lineWidth = 4 * VS; ctx.strokeStyle = "#1c1026"; ctx.beginPath(); ctx.ellipse(ex, ry0, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = 2.6 * VS; ctx.strokeStyle = L.ELEM_COLOR[e.el]; ctx.stroke(); }
+  const MW = M.w * VS * (e.kind === "boss" ? 1 : e.buddy ? 1.12 : 1.3);   // 12-07 bigger goblins; 12-11 density: leaders 1.3, group buddies a bit smaller
   // 맞는 순간 젤리처럼 납작(1.2 × 0.82) → 0.15초에 통 돌아온다 + 흰 덮개
   if (e.fl > 0) { if (!e._flS) { e._flS = true; e._hitT = clock; if (!DEMO && !hidden && !(e._wT > clock - 0.35)) { e._wT = clock; hitWord(e.x, e.y, M.r * 1.4 + 22, false); ringAt(ex, y - M.r * 0.5 * VS, TX.cWhite, 6, (M.r + 18) * VS, 0.2, 3); } } } else e._flS = false;
   const hk = e._hitT != null ? (clock - e._hitT) / 0.15 : 9;
@@ -2533,7 +2569,7 @@ function ui(dt) {
   if (mode === "reward" && rewardNext && world && (!spell || !spell.on || spell.t >= spell.T)) { const r = rewardNext; rewardNext = null; openCards(r); }
   if (fxList.length) { for (const f of fxList) f.t += dt; fxList = fxList.filter(f => f.t < f.dur); }
   if (world && mode !== "play" && mode !== "paused" && mode !== "over" && mode !== "start") {
-    E.stepFx(world, dt);
+    if (!flowing()) E.stepFx(world, dt);
     for (const t of world.towers) { if (t.grow > 0) t.grow -= dt * 1.6; if (t.flash > 0) t.flash -= dt; }
   }
   if (mode === "resume") { resumeT -= dt; if (resumeT <= 0) { E.resumeAfter(world); mode = "play"; last = performance.now(); } }
@@ -2560,6 +2596,7 @@ function frame(now) {
   ui(dt);
   const t0 = performance.now();
   if (mode === "play" && world && !document.hidden && !frozen) update(dt);
+  else if (flowing() && !document.hidden && !frozen) flowUpdate(dt);
   else if (mode === "start" && DEMO && world && !document.hidden && !frozen) demoStep(dt);
   const t1 = performance.now();
   render();

@@ -299,3 +299,18 @@ test("균형: 세 아이(부엉이 절반만) — 꼼꼼(한 번에)·60%·덤�
     assert.ok(careful.cakeAll > mid.cakeAll && mid.cakeAll > careless.cakeAll, "케이크: 꼼꼼 > 60% > 덤벙 " + tag);
   }
 });
+test("12-12 Five Elements: cycle, every tower and goblin has an element, strong x2 / weak x0.5, damage uses it", () => {
+  assert.deepEqual(Object.values(L.BEATS).sort(), L.ELEM_IDS.slice().sort());
+  for (const k of L.TOWER_IDS) assert.ok(L.ELEM_IDS.includes(L.ELEM[k]), "tower " + k);
+  assert.equal(new Set(Object.values(L.ELEM)).size, 5);
+  for (const el of L.ELEM_IDS) { const b = L.beaterOf(el); assert.ok(b && L.elemMul(b, el) === 2, "beater " + el); }
+  assert.equal(L.elemMul("fire", "wood"), 0.5); assert.equal(L.elemMul("light", "wood"), 2); assert.equal(L.elemMul("fire", "metal"), 1); assert.equal(L.elemMul("fire", null), 1);
+  assert.ok(!L.TOWERS.fire.air && !L.TOWERS.ice.air && !L.TOWERS.wind.air && L.TOWERS.bolt.air && L.TOWERS.light.air, "ground / air split");
+  assert.ok(L.beaterOf(L.MON_ELEM.bat) && L.TOWERS[L.beaterOf(L.MON_ELEM.bat)].air, "bat beater can hit the sky");
+  const w = E.createWorld({ kid: 1, map: "stone" }); w.wave = 2;
+  const a = E.spawnMonster(w, "slime"), b = E.spawnMonster(w, "slime");
+  const h = a.hp; E.damage(w, a, 1, "light"); E.damage(w, b, 2, "fire");
+  assert.equal(h - a.hp, 2); assert.equal(h - b.hp, 1);
+  assert.ok(L.ELEM_IDS.includes(E.spawnMonster(w, "imp").el), "imp gets an element");
+  for (const m of L.MAPS) assert.ok(m.paths.length >= 2, m.id + " has a fork");
+});
