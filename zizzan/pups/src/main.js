@@ -71,16 +71,18 @@ function whiten(im) {
 const DARK = {};
 function darken(im) { const c = whiten(im), x = c.getContext("2d"); x.globalCompositeOperation = "source-in"; x.fillStyle = "rgba(16,14,60,.78)"; x.fillRect(0, 0, c.width, c.height); return c; }
 const EXTRA = EDITION.extraEnemies ? ["dryer", "cat"] : [];
+const RIM = {}, RIM_ART = new Set([...EXTRA, "cloud", "zig", "bolt", "tornado", "hail", "baby", "acorn"]);
 const FLASHY = new Set([...EXTRA, ...PILOT_ART, "cloud", "zig", "bolt", "gift", "boss", "tornado", "hail", "baby", "snowking", "typhoon", ...BOSS_EXTRA_ART]);
 for (const n of new Set([...EXTRA, ...PILOT_ART, "cloud", "zig", "bolt", "gift", "boss", "star", "drop", "sky", "gun", "helper", "pellet", "candy", "comet", "rainbow", "pop", "meteor", "tornado", "hail", "baby", "flake", "snowking", "typhoon", "heart", ...BOSS_EXTRA_ART])) {
   const im = new Image();
-  im.onload = () => { ART[n] = im; if (n === "sky") skyTile = null; else if (FLASHY.has(n)) WHITE[n] = whiten(im); if (PILOT_ART.has(n)) DARK[n] = darken(im); };
+  im.onload = () => { ART[n] = im; if (n === "sky") skyTile = null; else if (FLASHY.has(n)) WHITE[n] = whiten(im); if (PILOT_ART.has(n)) DARK[n] = darken(im); if (RIM_ART.has(n)) RIM[n] = darken(im); };
   im.src = "art/" + n + ".webp?v=" + (PILOT_ART.has(n) ? EDITION.pilotArtV : 1);
 }
 function sprite(n, x, y, w, hit) {
   const im = ART[n]; if (!im) return false;
   if (hit) w *= 1.12;
   const h = w * im.height / im.width;
+  if (!hit && RIM[n]) { const rw = w * 1.1, rh = h * 1.1; ctx.drawImage(RIM[n], x - rw / 2, y - rh / 2 + 1.5, rw, rh); }
   ctx.drawImage(hit && WHITE[n] ? WHITE[n] : im, x - w / 2, y - h / 2, w, h);
   return true;
 }
@@ -115,6 +117,8 @@ const BEAM = {
 };
 const RAINBOW4 = ["#ff7a9c", "#ffd95a", "#7dffb0", "#6fd3ff"];
 const beamHex = { pink: "#ff60aa", cyan: "#46d7ff", gold: "#ffc83c", rainbow: "#ff9ec4" };
+const STREAM = 2, WING_W = 0.5, SHOT_CAP = 120, WING_GUNS = [[-17, -6, 0], [17, -6, 0], [-25, -1, -0.05], [25, -1, 0.05]];
+var volley = 0;
 const SHOT_LOOK = { pellet: { c: "#ffb627", s: 17, tl: 70 }, candy: { c: "#ff5aa8", s: 21, tl: 74 }, comet: { c: "#2fbfff", s: 20, tl: 84 }, rainbow: { c: "#ff9ec4", s: 25, tl: 92 } };
 const CREAM = "#fff6dc";
 const missileTex = canvasOf(24, 56, (x) => {
@@ -876,11 +880,17 @@ function fire() {
     if (w.guns >= 2) for (const k of [-1, 1]) FX.muzzle(player.x + k * 17, player.y - 6, look.c, mz * 0.7);
     if (w.guns >= 4) for (const k of [-1, 1]) FX.muzzle(player.x + k * 25, player.y - 1, look.c, mz * 0.6);
   }
+  const loud = (++volley % STREAM) === 0, outer = w.guns >= 4 && loud, nW = (w.guns >= 2 ? 2 : 0) + (outer ? 2 : 0);
+  const per = w.dmg * w.shots.length / STREAM / (w.shots.length + nW * WING_W);
   for (const [angle, dx] of w.shots) {
-    if (bullets.length >= 140) break;
-    bullets.push({ x: player.x + dx, y: player.y - 22, vx: Math.sin(angle) * 520, vy: -Math.cos(angle) * 520, dmg: w.dmg, pierce: !!w.pierce, beam: !!w.beam, art: w.bullet, hitT: 0 });
+    if (bullets.length >= SHOT_CAP) break;
+    bullets.push({ x: player.x + dx, y: player.y - 22, vx: Math.sin(angle) * 520, vy: -Math.cos(angle) * 520, dmg: per, pierce: !!w.pierce, beam: !!w.beam, art: w.bullet, hitT: 0 });
   }
-  if (w.homing) for (let i = 0; i < w.homing && bullets.length < 140; i++) bullets.push({ x: player.x + (i ? 48 : -48), y: player.y + 4, vx: i ? 60 : -60, vy: -380, dmg: w.dmg, home: true, life: 2.2, hist: new Float32Array(16).fill(NaN), hi: 0 });
+  if (nW) for (const [wx, wy, wa] of WING_GUNS) {
+    if ((Math.abs(wx) > 20 && !outer) || bullets.length >= SHOT_CAP) continue;
+    bullets.push({ x: player.x + wx, y: player.y + wy - 16, vx: Math.sin(wa) * 520, vy: -Math.cos(wa) * 520, dmg: per * WING_W, pierce: !!w.pierce, beam: false, art: w.bullet, hitT: 0, wing: true });
+  }
+  if (w.homing && loud) for (let i = 0; i < w.homing && bullets.length < 140; i++) bullets.push({ x: player.x + (i ? 48 : -48), y: player.y + 4, vx: i ? 60 : -60, vy: -380, dmg: w.dmg, home: true, life: 2.2, hist: new Float32Array(16).fill(NaN), hi: 0 });
 }
 const powerMul = () => 1 + 0.15 * over;
 const tierHpK = () => EDITION.tiers ? [0.6, 1, 1.15][tier] || 1 : 1;
@@ -917,7 +927,7 @@ function update(dt, rdt = dt) {
   if (player.inv > 0) player.inv -= dt;
   FX.setPlayer(player.x, player.y); FX.engine(player.x, player.y, level, rdt);
   updUlt(dt, rdt);
-  fireT -= dt; if (fireT <= 0) { fire(); fireT = W().every; }
+  fireT -= dt; if (fireT <= 0) { fire(); fireT = W().every / STREAM; }
   if (gate) updGate(dt);
   if (!gate && !queue.length && !enemies.some(e => e.kind !== "mini") && !warns.length) { waveGap -= dt; if (waveGap <= 0) { startWave(); waveGap = (fightOf() ? fightOf().gap : 1.1) + (wave <= 2 ? 0.4 : 0); } }
   if (SKYFILL && !gate) skyFill(dt);
@@ -1067,11 +1077,17 @@ function skyFill(dt) {
   if (!demo && wave < 2) return;
   let minis = 0; for (const e of enemies) if (e.kind === "mini") minis++;
   if ((fillT -= dt) <= 0) {
-    fillT = (fightOf() ? rnd(fightOf().fill[0], fightOf().fill[1]) : rnd(1.3, 2.1)) + (wave < 3 ? 1.2 : wave < 4 ? 0.5 : 0.2);
-    const busy = !demo && wave >= 4, rowN = busy ? 4 : 3;
-    if (enemies.length < (busy ? 11 : 9) && minis < (busy ? 7 : 6)) {
-      const x0 = rnd(0.15, 0.85), dir = Math.random() < 0.5 ? -1 : 1, look = MINI_LOOK[Math.min(zone, MINI_LOOK.length - 1)], hp = Math.max(1, Math.ceil(enemyHp(wave) * tune.hp * 0.3), powerHp(0.035));
-      for (let i = 0; i < rowN; i++) { const x = 26 + clamp(x0 + dir * i * 0.09, 0.04, 0.96) * (FW - 52); enemies.push({ kind: "mini", look, x, bx: x, y: spawnY() - i * 34, r: 14, hp, max: hp, vy: 78, t: i * 0.6 }); }
+    fillT = (fightOf() ? rnd(fightOf().fill[0], fightOf().fill[1]) : rnd(1.3, 2.1)) * 0.7 + (wave < 3 ? 1.2 : wave < 4 ? 0.5 : 0.2);
+    const busy = !demo && wave >= 4, rowN = busy ? 6 : wave >= 3 ? 5 : 4;
+    if (enemies.length + rowN <= (busy ? 20 : 16) && minis + rowN <= (busy ? 14 : 11)) {
+      const look = MINI_LOOK[Math.min(zone, MINI_LOOK.length - 1)], hp0 = Math.max(1, Math.ceil(enemyHp(wave) * tune.hp * 0.3), powerHp(0.035)), hp = Math.max(1, Math.round(hp0 * 0.6 * 2) / 2);
+      const shape = Math.random(), dir = Math.random() < 0.5 ? -1 : 1, sp = 0.12, half = (rowN - 1) / 2;
+      const x0 = shape < 0.4 ? rnd(0.15, 0.85) : rnd(0.12 + half * sp, 0.88 - half * sp), hole = shape >= 0.4 && shape < 0.7 ? Math.floor(rnd(0, rowN)) : -1;
+      for (let i = 0; i < rowN; i++) {
+        if (i === hole) continue;
+        const fx = shape < 0.4 ? x0 + dir * i * 0.09 : x0 + (i - half) * sp, fy = shape < 0.4 ? i * 34 : shape < 0.7 ? 0 : Math.abs(i - half) * 30;
+        const x = 26 + clamp(fx, 0.04, 0.96) * (FW - 52); enemies.push({ kind: "mini", look, x, bx: x, y: spawnY() - fy, r: 14, hp, max: hp, vy: 78, t: shape < 0.4 ? i * 0.6 : 0 });
+      }
     }
   }
   if (SNACK_ART.length && (snackT -= dt) <= 0) {
@@ -1082,7 +1098,7 @@ function skyFill(dt) {
 }
 function drawMini(e, hit) {
   const x = e.x, y = e.y + Math.sin(e.t * 4) * 2, L = e.look;
-  ctx.fillStyle = "rgba(24,30,84,.42)"; ctx.beginPath(); ctx.arc(x, y + 3, 19, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(24,30,84,.55)"; ctx.beginPath(); ctx.arc(x, y + 3, 19, 0, 7); ctx.fill();
   if (L === "baby" || L === "acorn") { ctx.save(); ctx.translate(x, y); if (L === "acorn") ctx.rotate(e.t * 2); const ok = sprite(L, 0, 0, L === "acorn" ? 28 : 34, hit); ctx.restore(); if (ok) return; }
   if (L === "bubble") {
     ctx.fillStyle = hit ? "rgba(255,255,255,.9)" : "rgba(170,235,255,.45)"; ctx.beginPath(); ctx.arc(x, y, 14, 0, 7); ctx.fill();
@@ -1224,8 +1240,9 @@ function render() {
     }
     else {
       const look = SHOT_LOOK[b.art] || SHOT_LOOK.pellet, c = b.art === "rainbow" ? RAINBOW4[Math.floor((b.y + b.x) / 24) & 3] : look.c, s = look.s;
-      if (!FX.OFF.bglow) { if (hiQ) ctx.drawImage(FX.bullet(c, look.tl), b.x - 16, b.y - 32); else ctx.drawImage(FX.capsule(c), b.x - 9, b.y - 20, 18, 32); }
-      if (b.art !== "pellet" && b.art && topQ) sprite(b.art, b.x, b.y - 6, s * 0.8);
+      const bs = b.wing ? 0.85 : 1.18;
+      if (!FX.OFF.bglow) { if (hiQ) { const im = FX.bullet(c, look.tl); ctx.drawImage(im, b.x - 16 * bs, b.y - 32 * bs, 32 * bs, im.height * bs); } else ctx.drawImage(FX.capsule(c), b.x - 9 * bs, b.y - 20 * bs, 18 * bs, 32 * bs); }
+      if (b.art !== "pellet" && b.art && topQ && !b.wing) sprite(b.art, b.x, b.y - 6, s * 0.8);
     }
   }
   ctx.globalAlpha = 1;

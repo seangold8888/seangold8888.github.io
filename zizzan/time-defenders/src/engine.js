@@ -82,15 +82,16 @@ export function bestPad(w, kind) {
 }
 export function recommendKind(w, padIdx) {
   const owned = new Set(w.towers.map(t => t.kind));
-  const airSoon = w.wave >= 3, needAir = airSoon && !w.towers.some(t => L.TOWERS[t.kind].air);
+  const airSoon = w.wave >= 2, needAir = airSoon && !w.towers.some(t => L.TOWERS[t.kind].air);
   let best = null, bv = -1;
   for (const kind of L.TOWER_IDS) {
     if (!canBuild(w, padIdx, kind)) continue;
-    if (!w.towers.length && !w.freeTower && L.TOWERS[kind].cost > 80) continue;
+    if (!w.towers.length && !w.freeTower && L.TOWERS[kind].cost > Math.min(100, w.gems - 70)) continue;
     const s = L.towerStats(kind, 1), c = L.padCoverage(w.map, padIdx, s.range);
     let v = L.towerDps(kind, 1) * (c.ground + (s.air ? c.air * 0.6 : 0)) / Math.max(30, buildCost(w, kind));
     if (!owned.has(kind)) v *= 1.35;
     if (needAir && s.air) v *= 1.6;
+    v *= L.elemFit(w.wave, kind);
     if (v > bv) { bv = v; best = kind; }
   }
   return best;
@@ -121,14 +122,15 @@ export function applyCard(w, c, branch = null) {
   return { text: L.gainText(c, branch), pad };
 }
 export const hasteOn = w => w.haste > 0 && w.haste >= w.wave;
-export function spawnMonster(w, kind, pathIdx = null, buddy = false) {
+export function spawnMonster(w, kind, pathIdx = null, buddy = false, hpK = 1, lane = null, el = undefined) {
   const M = L.MONSTERS[kind]; if (!M) return null;
   let n = 0; for (const e of w.monsters) if (e.kind !== "boss") n++;
   if (n >= L.MAX_MONSTERS && kind !== "boss") return null;
   const path = M.fly ? w.fly : w.paths[pathIdx] || w.paths[Math.floor(w.rng() * w.paths.length)];
-  const hp = Math.max(1, Math.round(L.monsterHp(kind, w.wave, w.tune, w.map.hp * (w.map.bal || 1)) * (w.pairs ? (buddy ? 0.5 : 0.75) : 1)));
+  const hp = Math.max(1, Math.round(L.monsterHp(kind, w.wave, w.tune, w.map.hp * (w.map.bal || 1)) * hpK));
   const e = { id: w.nextId++, kind, buddy, path, s: 0, x: 0, y: 0, face: 1, hp, max: hp, sp: L.monsterSpeed(kind, w.wave, w.tune), r: M.r,
-    slowT: 0, slowK: 1, freezeT: 0, fl: -1, lane: M.fly || kind === "boss" ? 0 : ((w.nextId * 0.618) % 1 - 0.5) * 2, t: w.rng() * 6, hideT: kind === "ghost" ? 2 + w.rng() * 2 : 0, hidden: false, revealT: 0 };
+    slowT: 0, slowK: 1, freezeT: 0, fl: -1, lane: M.fly || kind === "boss" ? 0 : lane != null ? lane : ((w.nextId * 0.618) % 1 - 0.5) * 2, t: w.rng() * 6, hideT: kind === "ghost" ? 2 + w.rng() * 2 : 0, hidden: false, revealT: 0,
+    el: el !== undefined ? el : kind === "boss" ? null : L.MON_ELEM[kind] || L.ELEM_IDS[Math.floor(w.rng() * L.ELEM_IDS.length)], strongT: 0, weakT: 0 };
   posOf(e);
   w.monsters.push(e);
   w.dexSeen = w.dexSeen || {}; if (!w.dexSeen[kind]) { w.dexSeen[kind] = true; emit(w, "meet", { kind }); }
@@ -139,8 +141,13 @@ const LANE = 11;
 function posOf(e) { L.pathPoint(e.path, e.s, PT); const o = (e.lane || 0) * LANE; e.x = PT.x - PT.dy * o; e.y = PT.y + PT.dx * o; if (Math.abs(PT.dx) > 0.2) e.face = PT.dx < 0 ? -1 : 1; }
 export const progress = e => e.s / e.path.len;
 const targetable = (e, air) => e.hp > 0 && !e.gone && (air || !L.MONSTERS[e.kind].fly) && !(e.hidden && e.revealT <= 0);
-export function damage(w, e, amount) {
+export function damage(w, e, amount, src = null) {
   if (e.hp <= 0 || e.gone) return;
+  if (src) {
+    const k = L.elemMul(src, e.el); amount *= k;
+    if (k > 1 && (e.strongT || 0) <= 0) { e.strongT = 0.9; if (w.fx.nums.length < 30) num(w, e.x, e.y - 34, "Strong!", "strong", true); }
+    else if (k < 1 && (e.weakT || 0) <= 0) { e.weakT = 1.4; if (w.fx.nums.length < 30) num(w, e.x, e.y - 34, "Weak", "weak", true); }
+  }
   e.hp -= amount; if (e.fl <= -0.12) e.fl = 0.08;
   if (e.hp > 0) return;
   sendHome(w, e);
@@ -163,6 +170,7 @@ function reachCastle(w, e) {
   w.fx.steals.push({ kind: e.kind, x: e.x, y: e.y, t: 0, n: c });
   emit(w, "steal", { kind: e.kind, n: c });
   if (w.cake <= 0) {
+    if (w.flowing) { w.rescueDue = true; return; }
     if (!w.rescueUsed) { w.pending = "rescue"; emit(w, "nocake"); }
     else finish(w, "lose");
   }
@@ -193,7 +201,7 @@ function iceTower(w, t, s) {
     if (!targetable(e, false) || d2(e.x, e.y, t.x, t.y) > r2) continue;
     e.slowK = Math.min(e.slowT > 0 ? e.slowK : 1, s.slow); e.slowT = Math.max(e.slowT, s.slowT);
     if (freeze) e.freezeT = Math.max(e.freezeT, s.freezeT * (e.kind === "boss" ? 0.4 : e.kind === "troll" ? 0.7 : 1));
-    damage(w, e, s.dmg);
+    damage(w, e, s.dmg, "ice");
   }
   if (w.fx.rings.length < 24) w.fx.rings.push({ x: t.x, y: t.y, t: 0, T: 0.5, R: s.range, color: freeze ? "#ffffff" : s.color, k: "ice", lv: s.lv });
   hitFx(w, "ice", t.x, t.y, s.lv, s.branch, s.range);
@@ -209,7 +217,7 @@ function boltTower(w, t, s) {
     if (!best) break; hit.push(best); from = best;
   }
   const pts = [[t.x, t.y - s.w * 0.7]];
-  for (const e of hit) { pts.push([e.x, e.y]); hitFx(w, "bolt", e.x, e.y, s.lv, s.branch); damage(w, e, s.dmg); }
+  for (const e of hit) { pts.push([e.x, e.y]); hitFx(w, "bolt", e.x, e.y, s.lv, s.branch); damage(w, e, s.dmg, "bolt"); }
   if (w.fx.bolts.length >= 14) w.fx.bolts.shift();
   w.fx.bolts.push({ pts, t: 0.25, lv: s.lv, size: s.size, seed: w.rng() * 100 });
   emit(w, "shot", { kind: "bolt", x: t.x, y: t.y, lv: s.lv, br: s.branch, pad: t.pad });
@@ -224,7 +232,7 @@ function windTower(w, t, s) {
     if (w.fx.gusts.length < 20) w.fx.gusts.push({ x0: t.x, y0: t.y - 20, x1: e.x, y1: e.y, t: 0, size: s.size, lv: s.lv });
     hitFx(w, "wind", e.x, e.y, s.lv, s.branch);
     e.s = Math.max(0, e.s - s.push * resist); posOf(e);
-    damage(w, e, s.dmg);
+    damage(w, e, s.dmg, "wind");
   }
   emit(w, "shot", { kind: "wind", x: t.x, y: t.y, lv: s.lv, br: s.branch, pad: t.pad });
   return true;
@@ -239,7 +247,7 @@ function lightTower(w, t, s) {
     const x1 = ox + Math.cos(a) * s.range, y1 = oy + Math.sin(a) * s.range;
     for (const m of w.monsters) {
       if (m.hp <= 0 || m.gone || hitIds.has(m.id)) continue;
-      if (L.distToSeg(m.x, m.y, ox, oy, x1, y1) <= s.size * 0.5 + m.r) { hitIds.add(m.id); m.revealT = Math.max(m.revealT, 1); hitFx(w, "light", m.x, m.y, s.lv, s.branch); damage(w, m, s.dmg); }
+      if (L.distToSeg(m.x, m.y, ox, oy, x1, y1) <= s.size * 0.5 + m.r) { hitIds.add(m.id); m.revealT = Math.max(m.revealT, 1); hitFx(w, "light", m.x, m.y, s.lv, s.branch); damage(w, m, s.dmg, "light"); }
     }
     if (w.fx.beams.length < 18) w.fx.beams.push({ x0: ox, y0: oy, x1, y1, t: 0, T: 0.32, size: s.size, lv: s.lv });
   }
@@ -301,8 +309,12 @@ export function sparkle(w, x, y) {
 export function startWaveNow(w) { if (w.phase === "prep" && !w.over) w.prepT = 0; }
 function beginWave(w) {
   w.phase = "wave"; w.waveT = 0; w.queue = L.waveList(w.wave, w.tune, w.rng, (w.map.span || 1) * (w.wave === 1 && typeof window !== "undefined" && window.ZIZZAN ? 0.65 : 1)); w.spawnedAll = false; w.midOwl = false;
-  w.pairs = w.wave >= 2 && typeof window !== "undefined" && !!window.ZIZZAN;
-  if (w.pairs) { for (const q of w.queue.slice()) if (q.kind === "slime" || q.kind === "imp") w.queue.push({ kind: q.kind, at: +(q.at + 0.35).toFixed(2), buddy: true }); w.queue.sort((a, b) => a.at - b.at); }
+  for (const q of w.queue.slice()) {
+    const C = L.CROWD[q.kind]; if (!C) continue;
+    q.hpK = C.lead; q.path = Math.floor(w.rng() * w.paths.length); q.grp = []; q.lane = 0; q.el = L.MON_ELEM[q.kind] || L.ELEM_IDS[Math.floor(w.rng() * L.ELEM_IDS.length)];
+    for (let i = 1; i <= C.buddies; i++) { const b = { kind: q.kind, at: +(q.at + i * L.CROWD_GAP).toFixed(2), buddy: true, wait: q, hpK: C.buddy, path: q.path, el: q.el, lane: i % 2 ? 1.5 : -1.5 }; q.grp.push(b); w.queue.push(b); }
+  }
+  w.queue.sort((a, b) => a.at - b.at);
   emit(w, "wave", { n: w.wave, boss: L.isBossWave(w.wave) });
 }
 function endWave(w) {
@@ -332,15 +344,17 @@ export function stepWorld(w, dt) {
     w.waveT += dt;
     while (w.queue.length && w.queue[0].at <= w.waveT) {
       const q = w.queue[0];
-      if (!L.MONSTERS[q.kind].fly && q.kind !== "boss" && w.monsters.some(m => !L.MONSTERS[m.kind].fly && m.s < 30)) { q.at = w.waveT + 0.2; w.queue.sort((a, b) => a.at - b.at); break; }
-      if (!spawnMonster(w, q.kind, null, !!q.buddy)) { q.at = w.waveT + 0.5; w.queue.sort((a, b) => a.at - b.at); break; }
+      if (q.wait) { q.at = q.wait.at + 0.01; w.queue.sort((a, b) => a.at - b.at); continue; }
+      if (!q.buddy && !L.MONSTERS[q.kind].fly && q.kind !== "boss" && w.monsters.some(m => !m.buddy && !L.MONSTERS[m.kind].fly && m.s < 30)) { q.at = w.waveT + 0.2; w.queue.sort((a, b) => a.at - b.at); break; }
+      if (!spawnMonster(w, q.kind, q.path != null ? q.path : null, !!q.buddy, q.hpK || 1, q.lane != null ? q.lane : null, q.el)) { q.at = w.waveT + 0.5; w.queue.sort((a, b) => a.at - b.at); break; }
       w.queue.shift();
+      if (q.grp) { q.grp.forEach((b, i) => { b.wait = null; b.at = +(w.waveT + (i + 1) * L.CROWD_GAP).toFixed(2); }); w.queue.sort((a, b) => a.at - b.at); }
     }
     if (!w.midOwl && w.wave >= 4 && w.wave % 2 === 0 && w.waveT >= L.waveSpan(w.wave) * (w.map.span || 1) * 0.45) { w.midOwl = true; if (!w.owl) spawnOwl(w); }
   }
   for (const e of w.monsters) {
     if (e.gone) continue;
-    e.t += dt; if (e.fl > -1) e.fl -= dt; if (e.revealT > 0) e.revealT -= dt;
+    e.t += dt; if (e.fl > -1) e.fl -= dt; if (e.revealT > 0) e.revealT -= dt; if (e.strongT > 0) e.strongT -= dt; if (e.weakT > 0) e.weakT -= dt;
     if (e.kind === "ghost") {
       e.hideT -= dt;
       if (e.hideT <= 0) { e.hidden = !e.hidden; e.hideT = e.hidden ? 2.6 : 2.4; }
@@ -360,9 +374,9 @@ export function stepWorld(w, dt) {
     if (d <= step + 6) {
       s.dead = true;
       hitFx(w, "fire", s.tx, s.ty, s.lv, s.br, s.splash || 0);
-      if (s.target && !s.target.gone) damage(w, s.target, s.dmg);
+      if (s.target && !s.target.gone) damage(w, s.target, s.dmg, "fire");
       if (s.splash) {
-        for (const e of w.monsters) if (e !== s.target && targetable(e, false) && d2(e.x, e.y, s.tx, s.ty) <= s.splash * s.splash) damage(w, e, s.dmg * 0.6);
+        for (const e of w.monsters) if (e !== s.target && targetable(e, false) && d2(e.x, e.y, s.tx, s.ty) <= s.splash * s.splash) damage(w, e, s.dmg * 0.6, "fire");
         if (w.fx.rings.length < 24) w.fx.rings.push({ x: s.tx, y: s.ty, t: 0, T: 0.4, R: s.splash, color: "#ffb04a", k: "boom", lv: s.lv });
       } else if (w.fx.pops.length < 40) w.fx.pops.push({ x: s.tx, y: s.ty, t: 0, lv: s.lv });
     } else { s.x += dx / d * step; s.y += dy / d * step; }
@@ -371,7 +385,7 @@ export function stepWorld(w, dt) {
   w.monsters = w.monsters.filter(e => !e.gone);
   stepFx(w, dt);
   if (w.pending || w.over) return;
-  if (w.phase === "wave" && !w.queue.length && (!w.monsters.length || (w.wave < L.WAVES && w.waveT >= L.waveSpan(w.wave) * (w.map.span || 1) + L.WAVE_TAIL))) endWave(w);
+  if (!w.flowing && w.phase === "wave" && !w.queue.length && (!w.monsters.length || (w.wave < L.WAVES && w.waveT >= L.waveSpan(w.wave) * (w.map.span || 1) + L.WAVE_TAIL))) endWave(w);
 }
 export function stepFx(w, dt) {
   const fx = w.fx;
@@ -424,7 +438,17 @@ export function rescue(w) {
   num(w, w.map.castle.x, w.map.castle.y - 90, "+" + L.RESCUE_CAKE, "cake");
   resumeAfter(w);
 }
-export function resumeAfter(w) { if (w.pending) w.pending = null; }
+export function resumeAfter(w) {
+  if (w.pending) w.pending = null;
+  if (w.rescueDue && !w.over) { w.rescueDue = false; if (!w.rescueUsed) { w.pending = "rescue"; emit(w, "nocake"); } else finish(w, "lose"); }
+}
+export function stepFlow(w, dt) {
+  if (w.over || !w.pending || w.pending === "rescue") return;
+  const p = w.pending; w.pending = null; w.flowing = true;
+  stepWorld(w, dt);
+  w.flowing = false;
+  if (!w.over) w.pending = p;
+}
 export function giveUp(w) { finish(w, "lose"); }
 export function runRecord(w) {
   const pilot = L.PILOTS[w.kid] || L.PILOTS[1];

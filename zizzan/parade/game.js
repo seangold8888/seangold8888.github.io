@@ -852,7 +852,7 @@ function newGame(age, demo, lvl) {
 
 // 강아지 배치 (해바라기 씨 배열)
 const DOG_CAP = 120;
-function slot(i) { const r = 0.05 * Math.sqrt(i + 0.5), a = i * 2.39996; return { x: Math.cos(a) * r, z: Math.sin(a) * r * 260 + r * 120 }; }
+function slot(i) { const r = 0.064 * Math.sqrt(i + 0.5), a = i * 2.39996; return { x: Math.cos(a) * r, z: Math.sin(a) * r * 260 + r * 120 }; }   // 12-11 blind r8 "pups too small, read as a black lump": wider spread for bigger pups
 function syncDogs(instant, fromX, fromZ) {
   const n = Math.min(DOG_CAP, S.count);
   while (S.dogs.length < n) {
@@ -1684,7 +1684,7 @@ function drawDogs() {
   const drawOne = (d, x, y, s, lead) => {   // 12-08: outfit only on the lead pup (whole crowd in one outfit read as a lump in blind pairs)
     const bob = Math.abs(Math.sin(d.ph)) * 5 * s, img0 = DOG[d.b][Math.sin(d.ph) > 0 ? 1 : 0], img = lead ? img0 : small(img0), yy = y + 4 * s - bob - d.y * 6 * s;
     if (lead) { ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(x, y, 16 * s, 6 * s, 0, 0, 7); ctx.fill(); }
-    if (img0 instanceof HTMLImageElement) drawFit(img, x, yy, 76 * s * (ED.cast[d.b].scale || 1));
+    if (img0 instanceof HTMLImageElement) drawFit(img, x, yy, (lead ? 76 : 104) * s * (ED.cast[d.b].scale || 1));   // 12-11: crowd pups 76 -> 104 (lead already x1.9)
     else ctx.drawImage(img, x - 32 * s, y - 60 * s - bob - d.y * 6 * s, 64 * s, 64 * s);
     if (accImg && lead) { const box = 76 * s * (ED.cast[d.b].scale || 1), low = accId === "cape" || accId === "wings"; drawFit(accImg, x, yy - box * (low ? 0.18 : 0.64), box * (low ? 0.6 : 0.42)); }
   };

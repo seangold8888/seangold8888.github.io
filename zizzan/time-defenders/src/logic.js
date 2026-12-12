@@ -2,7 +2,8 @@ export function josa(w, a, b) { const c = (w || "").charCodeAt(w.length - 1) - 0
 export const MAP_W = 960, MAP_H = 600;
 export const WAVES = 8, PREP_TIME = 3, OWL_LIFE = 12, OWL_Y = 100, OWL_HIT_R = 56;
 export const MAX_MONSTERS = 50, MAX_SHOTS = 120;
-export const START_GEMS = 150, WAVE_GEMS = 20, MAX_LV = 5, GEM_MAX_LV = 2;
+export const START_GEMS = 220, WAVE_GEMS = 20, MAX_LV = 5, GEM_MAX_LV = 2;
+export const QUIZ_FLOW = 0.3;
 export const BLAST_GEMS = 30, SMALL_GEMS = 20, SMALL_MIN = 6, BOSS_BLAST = 0.2, BOSS_SMALL = 0.08;
 export const smallCount = alive => Math.min(alive, Math.max(SMALL_MIN, Math.ceil(alive / 2)));
 export const RESCUE_CAKE = 5, CAKE_CARD = 2;
@@ -40,7 +41,7 @@ export const TOWERS = {
       a: { name: "Wildfire", say: "Fire jumps to 3 more goblins", tiers: [{ range: 160, every: 0.9, dmg: 26, chain: 7, size: 6 }, { range: 170, every: 0.85, dmg: 34, chain: 8, size: 7 }, { range: 180, every: 0.8, dmg: 43, chain: 9, size: 8 }] },
       b: { name: "Bonfire", say: "One super strong hit", tiers: [{ range: 170, every: 1.25, dmg: 110, chain: 2, size: 9 }, { range: 182, every: 1.15, dmg: 154, chain: 2, size: 11 }, { range: 195, every: 1.05, dmg: 211, chain: 3, size: 13 }] },
     } },
-  wind: { name: "War Drum", short: "Drum", say: "Boom! Pushes goblins back", cost: 80, up: 85, air: true, color: "#9ff0c0",
+  wind: { name: "War Drum", short: "Drum", say: "Boom! Pushes goblins back", cost: 80, up: 85, air: false, color: "#9ff0c0",
     tiers: [{ range: 130, every: 2.4, dmg: 7, push: 55, n: 1, size: 18 }, { range: 140, every: 2.2, dmg: 10, push: 65, n: 2, size: 22 }],
     branches: {
       a: { name: "Thunder Drum", say: "Pushes lots of goblins at once", tiers: [{ range: 150, every: 2.0, dmg: 14, push: 72, n: 4, size: 26 }, { range: 160, every: 1.9, dmg: 19, push: 80, n: 5, size: 29 }, { range: 170, every: 1.8, dmg: 26, push: 90, n: 7, size: 32 }] },
@@ -54,6 +55,25 @@ export const TOWERS = {
     } },
 };
 export const TOWER_IDS = Object.keys(TOWERS);
+export const BEATS = { wood: "earth", earth: "water", water: "fire", fire: "metal", metal: "wood" };
+export const ELEM_IDS = Object.keys(BEATS);
+export const ELEM = { fire: "earth", ice: "water", bolt: "fire", wind: "wood", light: "metal" };
+export const MON_ELEM = { slime: "wood", shell: "earth", troll: "fire", ghost: "water", bat: "metal", imp: null, boss: null };
+export const ELEM_STRONG = 2, ELEM_WEAK = 0.5;
+export const ELEM_NAME = { wood: "Wood", fire: "Fire", earth: "Earth", metal: "Metal", water: "Water" };
+export const ELEM_COLOR = { wood: "#35c24a", fire: "#ff4636", earth: "#f0a830", metal: "#dfe8f2", water: "#2f86ff" };
+export function elemMul(towerKind, monEl) {
+  const t = ELEM[towerKind]; if (!t || !monEl) return 1;
+  return BEATS[t] === monEl ? ELEM_STRONG : BEATS[monEl] === t ? ELEM_WEAK : 1;
+}
+export const beaterOf = el => TOWER_IDS.find(k => BEATS[ELEM[k]] === el) || null;
+export const ELEM_ICON = { wood: "\ud83c\udf33", fire: "\ud83d\udd25", earth: "\u26f0\ufe0f", metal: "\u2694\ufe0f", water: "\ud83d\udca7" };
+export function elemFit(wave, kind) {
+  const n = Math.min(WAVES, wave + 1), ks = Object.keys(MONSTERS).filter(k => k !== "boss" && MONSTERS[k].from <= n && (!MONSTERS[k].fly || TOWERS[kind].air));
+  if (!ks.length) return 1;
+  let sum = 0; for (const k of ks) sum += MON_ELEM[k] ? elemMul(kind, MON_ELEM[k]) : 1.1;
+  return sum / ks.length;
+}
 export const LV_COLORS = ["#e8f4ff", "#6fd0ff", "#6ee59a", "#c08cff", "#ffd24a"];
 export const TOWER_W = [62, 70, 86, 94, 104];
 export const TOWER_DECOR = [
@@ -69,9 +89,11 @@ export function towerStats(kind, lv, branch = null, buff = 1) {
   const L = clampLv(lv), br = L >= 3 ? (T.branches[branch] ? branch : "a") : null;
   const base = L <= 2 ? T.tiers[L - 1] : T.branches[br].tiers[L - 3];
   const s = Object.assign({ kind, lv: L, branch: br, air: T.air, name: br ? T.branches[br].name : T.name, w: TOWER_W[L - 1], color: LV_COLORS[L - 1] }, base);
+  const k = FIRE_RATE[kind]; if (k) { s.every *= k; s.dmg *= k; }
   if (buff !== 1) s.every /= buff;
   return s;
 }
+export const FIRE_RATE = { fire: 0.75, ice: 0.8, bolt: 0.6, light: 0.6 };
 export const towerName = (kind, lv, branch) => (towerStats(kind, lv, branch) || {}).name || "";
 export function towerDps(kind, lv, branch = null) {
   const s = towerStats(kind, lv, branch); if (!s) return 0;
@@ -101,14 +123,16 @@ export const MONSTERS = {
   slime: { name: "Little Goblin", hp: 12, speed: 46, cake: 1, gem: 2, r: 16, from: 1, w: 46 },
   imp: { name: "Speedy Goblin", hp: 8, speed: 80, cake: 1, gem: 2, r: 14, from: 2, w: 42 },
   shell: { name: "Rock-Shell Goblin", hp: 34, speed: 33, cake: 1, gem: 4, r: 18, from: 3, w: 52 },
-  bat: { name: "Bat Goblin", hp: 14, speed: 56, cake: 1, gem: 3, r: 15, from: 4, w: 46, fly: true },
+  bat: { name: "Bat Goblin", hp: 11, speed: 52, cake: 1, gem: 3, r: 15, from: 2, w: 46, fly: true },
   ghost: { name: "Ghost Goblin", hp: 18, speed: 50, cake: 1, gem: 4, r: 16, from: 5, w: 46 },
   troll: { name: "Big Goblin", hp: 90, speed: 30, cake: 2, gem: 6, r: 24, from: 6, w: 70 },
   boss: { name: "Goblin King", hp: 330, speed: 26, cake: 3, gem: 30, r: 34, from: 4, w: 104 },
 };
 export const MONSTER_IDS = Object.keys(MONSTERS);
+export const CROWD = { slime: { buddies: 2, lead: 0.42, buddy: 0.2 }, imp: { buddies: 1, lead: 0.5, buddy: 0.32 } };
+export const CROWD_GAP = 0.18;
 const MIX = { slime: 3, imp: 2, shell: 1.4, bat: 1.2, ghost: 1.2, troll: 0.6 };
-export const LATE = [1, 1, 1.05, 1.15, 2, 3.8, 9.5, 17], BOSS_LAST = 20;
+export const LATE = [1.3, 1.25, 1.15, 1.15, 2, 3.8, 9.5, 17], BOSS_LAST = 20;
 export const hpMul = n => (1 + 0.16 * (n - 1) + 0.04 * (n - 1) * (n - 1)) * LATE[Math.max(0, Math.min(LATE.length - 1, n - 1))];
 export const speedMul = n => 1 + 0.025 * (n - 1);
 export const waveCount = n => 8 + 2 * n;
@@ -166,9 +190,10 @@ export function coverage(path, x, y, r, step = 8) {
 export const MAPS = [
   { id: "stone", name: "Stone Age", en: "Stone Age", need: 0, hp: 1.25, bal: 0.88, span: 1.12, tint: null, ground: "#8fcf6a", dirt: "#d9b07a", edge: "#9a7448", bg: true,
     ambient: { smoke: [[768, 206]], river: [[6, 436], [252, 584]] },
-    paths: [[[-40, 270], [290, 270], [290, 160], [500, 160], [500, 440], [700, 440], [700, 260], [855, 260], [855, 185]]],
+    paths: [[[-40, 270], [290, 270], [290, 160], [500, 160], [500, 440], [700, 440], [700, 260], [855, 260], [855, 185]],
+      [[-40, 270], [230, 270], [230, 440], [700, 440], [700, 260], [855, 260], [855, 185]]],
     castle: { x: 862, y: 168 },
-    pads: [[150, 350], [395, 262], [395, 405], [600, 230], [600, 340], [780, 350], [600, 520], [420, 510], [265, 395]],
+    pads: [[140, 350], [395, 262], [395, 355], [600, 230], [600, 340], [780, 350], [600, 520], [400, 510], [310, 360]],
     decor: [],
     intro: { en: "Long ago, people lived in caves and hunted with stone tools.", ko: "" },
     facts: {
@@ -186,9 +211,10 @@ export const MAPS = [
       { en: "Dogs were the first animals to become friends with people.", ko: "" },
       { en: "People moved with the seasons to follow the animals they hunted.", ko: "" },
     ] },
-  { id: "bronze", name: "Bronze Age", en: "Bronze Age", need: 0, after: "stone", hp: 1.35, bal: 0.9, span: 1.1, tint: null, ground: "#b9c86a", dirt: "#e0c48a", edge: "#a07a48", bg: true, towerArt: true, kidArt: false, monArt: true, arrow: true,
+  { id: "bronze", name: "Bronze Age", en: "Bronze Age", need: 0, after: "stone", hp: 1.35, bal: 1.1, span: 1.1, tint: null, ground: "#b9c86a", dirt: "#e0c48a", edge: "#a07a48", bg: true, towerArt: true, kidArt: false, monArt: true, arrow: true,
     ambient: { smoke: [[905, 262]], river: [[40, 450], [280, 560]] },
-    paths: [[[-40, 300], [230, 300], [230, 430], [430, 430], [430, 200], [610, 200], [610, 440], [780, 440], [780, 195]]],
+    paths: [[[-40, 300], [230, 300], [230, 430], [430, 430], [430, 200], [610, 200], [610, 440], [780, 440], [780, 195]],
+      [[-40, 300], [230, 300], [430, 300], [430, 200], [610, 200], [610, 440], [780, 440], [780, 195]]],
     castle: { x: 795, y: 178 },
     pads: [[330, 240], [330, 365], [520, 130], [520, 300], [520, 480], [695, 320], [695, 215]],
     decor: [],
@@ -215,11 +241,12 @@ export const MAPS = [
       { en: "Sailors traded copper and tin across the seas to make bronze.", ko: "" },
       { en: "Bronze tools were harder and sharper than stone tools.", ko: "" },
     ] },
-  { id: "ancient", name: "Ancient World", en: "Ancient World", need: 0, after: "bronze", hp: 1.5, bal: 0.9, span: 1.1, tint: null, ground: "#a8d36a", dirt: "#e6d3a8", edge: "#8f8a7a", bg: true, towerArt: true, kidArt: false, monArt: true,
+  { id: "ancient", name: "Ancient World", en: "Ancient World", need: 0, after: "bronze", hp: 1.5, bal: 0.72, span: 1.1, tint: null, ground: "#a8d36a", dirt: "#e6d3a8", edge: "#8f8a7a", bg: true, towerArt: true, kidArt: false, monArt: true,
     ambient: { river: [[60, 470], [240, 560]] },
-    paths: [[[-40, 360], [180, 360], [180, 170], [400, 170], [400, 430], [620, 430], [620, 265], [850, 265]]],
+    paths: [[[-40, 360], [180, 360], [180, 170], [400, 170], [400, 430], [620, 430], [620, 265], [850, 265]],
+      [[-40, 360], [180, 360], [180, 170], [400, 170], [620, 170], [620, 265], [850, 265]]],
     castle: { x: 860, y: 262 },
-    pads: [[290, 265], [510, 300], [510, 170], [735, 360], [830, 375], [290, 440]],
+    pads: [[290, 265], [510, 300], [560, 228], [735, 360], [830, 375], [100, 450]],
     decor: [],
     towers: {
       fire: { name: "Catapult", short: "Catapult", ko: "", say: "Throws big rocks fast at one goblin", branches: { a: "Quick Catapult", b: "Boulder Catapult" } },

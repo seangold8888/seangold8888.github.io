@@ -506,7 +506,20 @@ function monSprite(kind0, white = false) {
   return c;
 }
 const aspectOf = kind => { const s = monSprite(kind); return s ? s.height / s.width : 1; };
-function drawMon(kind, x, y, w, faceRight, white, alpha = 1, foot = false) { drawMonSrc(monSprite(kind, white), x, y, w, faceRight, alpha, foot); }
+function drawMon(kind, x, y, w, faceRight, white, alpha = 1, foot = false) {
+  if (white) { drawMonSrc(monSprite(kind, true), x, y, w, faceRight, alpha, foot); return; }
+  const src = monSprite(kind, false), o = rimmed(src); if (!o) return;
+  drawMonSrc(o, x, y, w * o.width / src.width, faceRight, alpha, foot);
+}
+const OUTL = new Map();
+function rimmed(src) {
+  if (!src || !src.width) return src;
+  let c = OUTL.get(src); if (c) return c;
+  const t = Math.max(2, Math.round(src.width * 0.03)), W = src.width + t * 2, H = src.height + t * 2;
+  const sil = canvasOf(W, H, x => { for (let a = 0; a < 8; a++) x.drawImage(src, t + Math.round(Math.cos(a * Math.PI / 4) * t), t + Math.round(Math.sin(a * Math.PI / 4) * t)); x.globalCompositeOperation = "source-in"; x.fillStyle = "#1c1026"; x.fillRect(0, 0, W, H); });
+  c = canvasOf(W, H, x => { x.drawImage(sil, 0, 0); x.drawImage(src, t, t); });
+  OUTL.set(src, c); return c;
+}
 let SQX = 1, SQY = 1;
 function drawMonSrc(src, x, y, w0, faceRight, alpha = 1, foot = false) {
   if (!src) return;
@@ -652,7 +665,9 @@ function openBuild(padIdx) {
     b.disabled = !E.canBuild(world, padIdx, kind);
     const name = document.createElement("b"); name.textContent = T.name;
     const price = document.createElement("span"); price.innerHTML = cost ? '<i class="ic ic-gem"></i>' + cost : "Free!";
-    b.append(iconFor({ kind, lv: 1 }, 96, 114), name, price);
+    const el = L.ELEM[kind], tag = document.createElement("em"); tag.className = "eltag"; tag.style.setProperty("--el", L.ELEM_COLOR[el]); tag.textContent = L.ELEM_ICON[el] + " " + L.ELEM_NAME[el] + (T.air ? " \u00b7 \ud83e\udd87" : "");
+    if (L.elemFit(world.wave, kind) >= 1.25) b.classList.add("strong");
+    b.append(iconFor({ kind, lv: 1 }, 96, 114), name, tag, price);
     row.appendChild(b); return b;
   });
   if (!buttons.some(b => !b.disabled)) $("buildKicker").textContent = "Not enough gems · Send goblins home or answer the ? owl to get more";
@@ -890,9 +905,10 @@ function begin(opts = {}) {
   if (!guide || veteran) say("Save the " + world.map.name + "! Tap an empty stone to build a tower", true, "");
   if (world.map.intro) setTimeout(() => { if (mode === "play") showFact(world.map.intro, null); }, 900);
 }
+const GUIDE_AT = 0.55;
 function guidePad() {
   const P = world.paths[0].pts; let tot = 0; for (let i = 1; i < P.length; i++) tot += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
-  let s = P[P.length - 1], acc = 0; for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc + d >= tot * 0.4) { const k = (tot * 0.4 - acc) / d; s = [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k]; break; } acc += d; }
+  let s = P[P.length - 1], acc = 0; for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc + d >= tot * GUIDE_AT) { const k = (tot * GUIDE_AT - acc) / d; s = [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * k, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * k]; break; } acc += d; }
   let best = -1, bd = Infinity;
   for (const p of world.pads) { if (p.tower) continue; const d = (p.x - s[0]) ** 2 + (p.y - s[1]) ** 2; if (d < bd) { bd = d; best = p.i; } }
   return best;
@@ -1466,12 +1482,18 @@ function handleEvents() {
     else if (e.type === "shot") onShot(e);
     else if (e.type === "owl") { sfx.owl(); if (!saidOwl && !guide) { saidOwl = true; say("The ? owl is here! Tap it!", true, ""); } }
     else if (e.type === "steal") { sfx.steal(); flashFx(0.12, "255,150,170"); say(L.MONSTERS[e.kind].name + " stole " + plural(e.n, "pizza slice") + "!", false); }
-    else if (e.type === "wave") { if (e.boss) { sfx.boss(); megaFx(1.0, 0.8); shake(0.35); say("Wave " + e.n + " · The Goblin King is coming!", true, ""); } else { sfx.wave(); } waveFx = { n: e.n, boss: !!e.boss, t: 0 }; hideFact(); }
+    else if (e.type === "wave") { if (e.boss) { sfx.boss(); megaFx(1.0, 0.8); shake(0.35); say("Wave " + e.n + " · The Goblin King is coming!", true, ""); } else { sfx.wave(); if (e.n === 2 && !DEMO) say("Match colours! \ud83c\udf33 > \u26f0\ufe0f > \ud83d\udca7 > \ud83d\udd25 > \u2694\ufe0f > \ud83c\udf33 \u00b7 Bats: \ud83d\udd25 \u2694\ufe0f", true, "\uc0c9\uc744 \ub9de\ucdb0\uc694! \ubc15\uc950\ub294 \ud83d\udd25 \u2694\ufe0f \ud0d1\ub9cc"); } waveFx = { n: e.n, boss: !!e.boss, t: 0 }; hideFact(); }
     else if (e.type === "wave-clear") { if (e.n < L.WAVES) { say("Wave " + e.n + " done! +" + L.WAVE_GEMS + " gems", false, e.n + "" + L.WAVE_GEMS); setTimeout(() => { if (mode === "play" && world && world.phase === "prep") factBreak(); }, 1400); } }
     else if (e.type === "meet" && e.kind === "ghost") say("Hide-and-seek ghost! Tap it to find it with sparkle dust", false, "");
     else if (e.type === "meet" && e.kind === "bat") { const air = L.TOWER_IDS.filter(k => L.TOWERS[k].air); say("Only " + air.slice(0, -1).map(k => L.TOWERS[k].name).join(", ") + " and " + L.TOWERS[air[air.length - 1]].name + " can hit flying bats", false, "" + air.map(k => L.TOWERS[k].ko || { bolt: "", wind: "", light: "" }[k]).join("·") + ""); }
   }
   ev.length = 0;
+}
+const flowing = () => !!world && !world.over && (mode === "buildquiz" || mode === "quiz") && (world.pending === "build" || world.pending === "quiz");
+function flowUpdate(dt) {
+  const total = dt * L.QUIZ_FLOW, n = Math.max(1, Math.ceil(total / 0.034));
+  for (let i = 0; i < n; i++) { E.stepFlow(world, total / n); handleEvents(); }
+  hud();
 }
 function update(dt) {
   if (hitStop > 0) { hud(); return; }
@@ -1631,6 +1653,12 @@ function render() {
   ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
   const quietTxt = textQuiet();
   for (const n of fx.nums) {
+    if ((n.icon === "strong" || n.icon === "weak") && !quietTxt && !DEMO) {
+      const kk = n.t / 0.8, nx = SX(n.x, n.y), y = SY(n.x, n.y) - 22 * Math.min(1, kk * 2), st = n.icon === "strong", s = (st ? 22 : 16) * (PHONE ? 0.9 : 1);
+      ctx.globalAlpha = Math.max(0, kk < 0.6 ? 1 : (1 - kk) / 0.4); ctx.textAlign = "center";
+      ctx.font = "900 " + Math.round(s) + "px " + FONT; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(40,20,60,.95)"; ctx.strokeText(n.text, nx, y);
+      ctx.fillStyle = st ? "#ffe066" : "#c9c3d6"; ctx.fillText(n.text, nx, y); ctx.textAlign = "left"; continue;
+    }
     if (n.small || quietTxt || DEMO) continue;
     const dur = n.small ? 0.8 : 1.6, kk = n.t / dur, nx = SX(n.x, n.y) + owlDodge(SX(n.x, n.y), SY(n.x, n.y)), y = SY(n.x, n.y) - (n.small ? 26 : 50) * Math.min(1, kk * 1.6), a = kk < 0.7 ? 1 : (1 - kk) / 0.3, s = (n.small ? 16 : 30 * (kk < 0.15 ? 0.6 + kk * 2.7 : 1)) * (VS > 1.3 ? 1.15 : 1);
     ctx.globalAlpha = Math.max(0, a);
@@ -1980,6 +2008,7 @@ function drawOrb(t, x, y, lv) {
 }
 function drawTower(t, x, y) {
   const lv = t.lv, sp = towerSprite(t.kind, lv, t.branch, mapS * dpr, false);
+  { const el = L.ELEM[t.kind]; if (el) { const rx = 40 * VS, ry = rx * 0.5; ctx.lineWidth = 6 * VS; ctx.strokeStyle = "#1c1026"; ctx.beginPath(); ctx.ellipse(x, y + 6, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = 3.6 * VS; ctx.strokeStyle = L.ELEM_COLOR[el]; ctx.stroke(); } }
   if (world && !SKIP.aura && quality >= 0.45) { const br2 = 1 + Math.sin(clock * 3.49 + t.id) * 0.12, aw = (56 + lv * 4) * VS * br2, ah = aw * 0.52; ctx.globalAlpha = Math.min(1, 0.8 + lv * 0.05); ctx.drawImage(AURA[t.kind], x - aw, y + 4 - ah, aw * 2, ah * 2);
     if (quality >= 0.6) { const rt = clock * 0.6 + t.id, k2 = curK, c2 = Math.cos(rt), s2 = Math.sin(rt), ringW = aw * 0.8; ctx.globalAlpha = 0.6; ctx.setTransform(c2 * k2, s2 * k2 * 0.52, -s2 * k2, c2 * k2 * 0.52, curOX + x * k2, curOY + (y + 4) * k2); ctx.drawImage(RING_DOTS[t.kind], -ringW, -ringW, ringW * 2, ringW * 2); ctx.setTransform(k2, 0, 0, k2, curOX, curOY); }
     ctx.globalAlpha = 1; }
@@ -2127,9 +2156,10 @@ function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo
 function drawMonster(e, ex, ey, face) {
   const M = L.MONSTERS[e.kind], hidden = e.hidden && e.revealT <= 0, bob = M.fly ? Math.sin(e.t * 8) * 4 : Math.abs(Math.sin(e.t * 6)) * -3;
   const y = M.fly ? ey + bob - 18 : ey + M.r * 0.7 + bob, foot = !M.fly;
-  if (!M.fly) { ctx.fillStyle = "rgba(30,20,40,.2)"; ctx.beginPath(); ctx.ellipse(ex, ey + M.r * 0.6, M.r * VS, M.r * 0.35 * VS, 0, 0, TAU); ctx.fill(); }
+  if (!M.fly) { ctx.fillStyle = "rgba(30,20,40,.34)"; ctx.beginPath(); ctx.ellipse(ex, ey + M.r * 0.6, M.r * 1.15 * VS, M.r * 0.4 * VS, 0, 0, TAU); ctx.fill(); }
   const alpha = hidden ? 0.16 : e.kind === "ghost" ? 0.85 : 1;
-  const MW = M.w * VS * (e.kind === "boss" ? 1 : 1.18);
+  if (e.el && !hidden) { const rx = M.r * 1.2 * VS, ry = M.r * 0.46 * VS, ry0 = M.fly ? ey + 14 : ey + M.r * 0.6; ctx.lineWidth = 4 * VS; ctx.strokeStyle = "#1c1026"; ctx.beginPath(); ctx.ellipse(ex, ry0, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = 2.6 * VS; ctx.strokeStyle = L.ELEM_COLOR[e.el]; ctx.stroke(); }
+  const MW = M.w * VS * (e.kind === "boss" ? 1 : e.buddy ? 1.12 : 1.3);
   if (e.fl > 0) { if (!e._flS) { e._flS = true; e._hitT = clock; if (!DEMO && !hidden && !(e._wT > clock - 0.35)) { e._wT = clock; hitWord(e.x, e.y, M.r * 1.4 + 22, false); ringAt(ex, y - M.r * 0.5 * VS, TX.cWhite, 6, (M.r + 18) * VS, 0.2, 3); } } } else e._flS = false;
   const hk = e._hitT != null ? (clock - e._hitT) / 0.15 : 9;
   if (hk < 1 && !hidden && !SKIP.squash) { const c2 = Math.cos(hk * Math.PI * 1.5) * (1 - hk); SQX = 1 + 0.2 * c2; SQY = 1 - 0.18 * c2; ex -= face * 7 * VS * Math.sin(Math.min(1, hk * 2.2) * Math.PI) * (1 - hk); }
@@ -2259,7 +2289,7 @@ function ui(dt) {
   if (mode === "reward" && rewardNext && world && (!spell || !spell.on || spell.t >= spell.T)) { const r = rewardNext; rewardNext = null; openCards(r); }
   if (fxList.length) { for (const f of fxList) f.t += dt; fxList = fxList.filter(f => f.t < f.dur); }
   if (world && mode !== "play" && mode !== "paused" && mode !== "over" && mode !== "start") {
-    E.stepFx(world, dt);
+    if (!flowing()) E.stepFx(world, dt);
     for (const t of world.towers) { if (t.grow > 0) t.grow -= dt * 1.6; if (t.flash > 0) t.flash -= dt; }
   }
   if (mode === "resume") { resumeT -= dt; if (resumeT <= 0) { E.resumeAfter(world); mode = "play"; last = performance.now(); } }
@@ -2284,6 +2314,7 @@ function frame(now) {
   ui(dt);
   const t0 = performance.now();
   if (mode === "play" && world && !document.hidden && !frozen) update(dt);
+  else if (flowing() && !document.hidden && !frozen) flowUpdate(dt);
   else if (mode === "start" && DEMO && world && !document.hidden && !frozen) demoStep(dt);
   const t1 = performance.now();
   render();
