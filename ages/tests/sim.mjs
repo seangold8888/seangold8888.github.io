@@ -16,7 +16,7 @@ function value(w, kind, lv, padIdx) {
   const airShare = w.wave >= 2 ? 0.35 : 0.1;   // 12-12 bats from wave 2
   let v = L.towerDps(kind, lv) * (c.ground + (s.air ? c.air * airShare * 2 : 0));
   if (w.wave >= 2 && s.air && !w.towers.some(t => L.TOWERS[t.kind].air)) v *= 2;
-  v *= L.elemFit(w.wave, kind);   // 12-12: a kid follows the "strong here" glow on the build panel
+  v *= E.elemFitW(w, kind);   // 12-12: a kid follows the "strong here" glow on the build panel
   return v;
 }
 // quizBuild(pad, kind): 새 탑을 문제로 세운다(없으면 옛 방식 — 수정만 내고 바로)

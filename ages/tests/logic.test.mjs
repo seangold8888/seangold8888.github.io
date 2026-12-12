@@ -156,7 +156,7 @@ test("저장: 깨진 값은 기본값으로, 판 결과로 별·맵·배지·도
 test("엔진: 탑 세우기·수정 강화는 2단계까지, 카드로 3단계(갈림길)·전설", () => {
   const w = E.createWorld({ kid: 1, map: "field", rng: seeded(4) });
   assert.equal(w.gems, L.START_GEMS); assert.equal(w.cake, 10);
-  assert.ok(E.build(w, 0, "fire")); assert.equal(w.gems, L.START_GEMS - L.TOWERS.fire.cost);
+  const sp = E.buildCost(w, "fire"); assert.equal(sp, Math.round(L.TOWERS.fire.cost * L.STARTER.k / 5) * 5, "12-12 starter price"); assert.ok(E.build(w, 0, "fire")); assert.equal(w.gems, L.START_GEMS - sp);
   assert.equal(E.build(w, 0, "ice"), null, "이미 탑이 있는 자리");
   w.gems = 1000; assert.ok(E.upgradeWithGems(w, 0)); assert.equal(E.towerOf(w, 0).lv, 2);
   assert.equal(E.upgradeWithGems(w, 0), false, "수정으로는 2단계까지"); assert.equal(E.upgradeCost(w, 0), null);
@@ -176,12 +176,12 @@ test("엔진: 탑 세우기·수정 강화는 2단계까지, 카드로 3단계(�
 test("탑 문제: 한 번에 맞히면 2단계·고쳐 맞히면 1단계, 수정은 맞힌 순간에만 한 번", () => {
   const w = E.createWorld({ kid: 1, rng: seeded(11) });
   assert.ok(E.buildNeedsQuiz(w), "보통은 새 탑마다 문제");
-  const g0 = w.gems, a = E.buildByQuiz(w, 0, "fire", true);
-  assert.equal(a.lv, 2, "한 번에 → 2단계"); assert.equal(w.gems, g0 - L.TOWERS.fire.cost); assert.equal(w.quizTowers, 1);
+  const g0 = w.gems, c0 = E.buildCost(w, "fire"), a = E.buildByQuiz(w, 0, "fire", true);
+  assert.equal(a.lv, 2, "한 번에 → 2단계"); assert.equal(w.gems, g0 - c0); assert.equal(w.quizTowers, 1);
   assert.ok(w.events.some(e => e.type === "build" && e.quiz && e.firstTry && e.lv === 2));
   assert.equal(E.upgradeCost(w, 0), null, "2단계로 태어나면 수정 강화 끝(3단계부터 카드)");
-  w.gems = 200; const b = E.buildByQuiz(w, 1, "ice", false);
-  assert.equal(b.lv, 1, "고쳐 맞힘 → 1단계"); assert.equal(w.gems, 200 - L.TOWERS.ice.cost); assert.equal(w.quizTowers, 2);
+  w.gems = 200; const c1 = E.buildCost(w, "ice"), b = E.buildByQuiz(w, 1, "ice", false);
+  assert.equal(b.lv, 1, "고쳐 맞힘 → 1단계"); assert.equal(w.gems, 200 - c1); assert.equal(w.quizTowers, 2);
   // 두 번 눌러도: 같은 자리는 한 번만, 수정도 한 번만
   const g1 = w.gems; assert.equal(E.buildByQuiz(w, 1, "ice", true), null); assert.equal(w.gems, g1);
   // 수정을 내고 아무것도 못 받는 일은 없다: 모자라도 탑은 생기고 수정은 0 아래로 안 간다
