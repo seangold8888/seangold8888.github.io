@@ -1,7 +1,7 @@
 "use strict";
 
 // Advance this generation whenever a shared shell or optional game's immutable assets change.
-const CACHE_VERSION = "v362";
+const CACHE_VERSION = "v363";
 const CACHE_PREFIX = "adventure-box-";
 // 큰 그림과 소리(삼국지 배경 200MB+, 궁금해요 낭독 등)는 배포 번호와 따로 둔다.
 // 배포마다 이 캐시를 버리면 기기가 236MB를 다시 받는다.
@@ -1542,7 +1542,7 @@ const OPTIONAL_SHELL = [
   "./plane/index.html",
   "./plane/style.css?v=45",
   "./plane/cover.webp",
-  "./plane/src/main.js?v=65",
+  "./plane/src/main.js?v=66",
   "./plane/src/sfx.js?v=12",
   "./plane/src/fx.js?v=15",
   "./plane/src/logic.js?v=7",
@@ -1755,9 +1755,9 @@ const OPTIONAL_SHELL = [
   "./sports/art/taeo/cheer.json?v=1",
   "./sports/art/taeo/cheer.webp?v=1",
   "./ages/index.html",
-  "./ages/style.css?v=16",
+  "./ages/style.css?v=17",
   "./ages/cover.webp",
-  "./ages/src/main.js?v=25",
+  "./ages/src/main.js?v=26",
   "./ages/src/logic.js?v=8",
   "./ages/src/engine.js?v=10",
   "./ages/src/juice.js?v=2",
