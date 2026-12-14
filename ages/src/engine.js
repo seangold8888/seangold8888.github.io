@@ -27,6 +27,7 @@ export function createWorld({ kid = 1, map = "stone", rng = Math.random, badges 
     towersUsed: new Set(), branchesUsed: new Set(),
     pending: null, over: null, events: [],
   };
+  w.next = planWave(w);
   spawnOwl(w);
   return w;
 }
@@ -34,9 +35,10 @@ export function createWorld({ kid = 1, map = "stone", rng = Math.random, badges 
 /* ---------- 탑 ---------- */
 export function canBuild(w, padIdx, kind) {
   const p = w.pads[padIdx], T = L.TOWERS[kind];
-  return !!(p && T && !p.tower && !w.over && (w.freeTower || w.gems >= T.cost));
+  return !!(p && T && !p.tower && !w.over && (w.freeTower || w.gems >= buildCost(w, kind)));
 }
-export const buildCost = (w, kind) => (w.freeTower ? 0 : L.TOWERS[kind].cost);
+export const buildCost = (w, kind) => (w.freeTower ? 0 : w.towers.length < L.STARTER.n ? Math.round(L.TOWERS[kind].cost * L.STARTER.k / 5) * 5 : L.TOWERS[kind].cost);
+export const starterPrice = w => !w.freeTower && w.towers.length < L.STARTER.n;
 export function placeTower(w, padIdx, kind, lv = 1) {
   const p = w.pads[padIdx];
   const t = { id: w.nextId++, pad: padIdx, kind, lv, branch: null, x: p.x, y: p.y, cd: 0.3, fcd: 1.5, flash: 0, aim: Math.PI, grow: 0 };
@@ -45,7 +47,8 @@ export function placeTower(w, padIdx, kind, lv = 1) {
 }
 export function build(w, padIdx, kind) {
   if (!canBuild(w, padIdx, kind)) return null;
-  if (w.freeTower) w.freeTower = false; else w.gems -= L.TOWERS[kind].cost;
+  const c = buildCost(w, kind);
+  if (w.freeTower) w.freeTower = false; else w.gems -= c;
   const t = placeTower(w, padIdx, kind);
   t.grow = 0.6;
   emit(w, "build", { kind, pad: padIdx });
@@ -59,7 +62,8 @@ export const buildNeedsQuiz = w => !w.freeTower;
 export function buildByQuiz(w, padIdx, kind, firstTry) {
   const p = w.pads[padIdx], T = L.TOWERS[kind];
   if (!p || !T || p.tower || w.over) return null;
-  if (w.freeTower) w.freeTower = false; else w.gems -= Math.min(w.gems, T.cost);   // 멈춘 동안 수정이 줄 일은 없지만, 모자라도 탑은 준다
+  const c = buildCost(w, kind);
+  if (w.freeTower) w.freeTower = false; else w.gems -= Math.min(w.gems, c);   // 멈춘 동안 수정이 줄 일은 없지만, 모자라도 탑은 준다
   const lv = firstTry ? 2 : 1, t = placeTower(w, padIdx, kind, lv);
   t.grow = 0.6; w.quizTowers++;
   emit(w, "build", { kind, pad: padIdx, lv, quiz: true, firstTry: !!firstTry });
@@ -95,15 +99,16 @@ export function bestPad(w, kind) {
 // 탑 고르기 화면에서 반짝일 추천 한 개(살 수 있는 것 중)
 export function recommendKind(w, padIdx) {
   const owned = new Set(w.towers.map(t => t.kind));
-  const airSoon = w.wave >= 3, needAir = airSoon && !w.towers.some(t => L.TOWERS[t.kind].air);
+  const airSoon = w.wave >= 2, needAir = airSoon && !w.towers.some(t => L.TOWERS[t.kind].air);
   let best = null, bv = -1;
   for (const kind of L.TOWER_IDS) {
     if (!canBuild(w, padIdx, kind)) continue;
-    if (!w.towers.length && !w.freeTower && L.TOWERS[kind].cost > 80) continue;   // 판의 첫 탑: 싼 탑만 권해 수정이 70 이상 남게(바로 둘째 탑)
+    if (!w.towers.length && !w.freeTower && buildCost(w, kind) > Math.min(100, w.gems - 70)) continue;   // 12-12: up to 100 now (start 220) so the first tip can be the element that wins · // 판의 첫 탑: 싼 탑만 권해 수정이 70 이상 남게(바로 둘째 탑)
     const s = L.towerStats(kind, 1), c = L.padCoverage(w.map, padIdx, s.range);
     let v = L.towerDps(kind, 1) * (c.ground + (s.air ? c.air * 0.6 : 0)) / Math.max(30, buildCost(w, kind));
     if (!owned.has(kind)) v *= 1.35;
     if (needAir && s.air) v *= 1.6;
+    v *= elemFitW(w, kind);   // 12-12 Five Elements: suggest the tower that beats the goblins coming next
     if (v > bv) { bv = v; best = kind; }
   }
   return best;
@@ -139,14 +144,15 @@ export function applyCard(w, c, branch = null) {
 export const hasteOn = w => w.haste > 0 && w.haste >= w.wave;
 
 /* ---------- 괴물 ---------- */
-export function spawnMonster(w, kind, pathIdx = null) {
+export function spawnMonster(w, kind, pathIdx = null, buddy = false, hpK = 1, lane = null, el = undefined) {   // 12-12: lane lets a group walk side by side
   const M = L.MONSTERS[kind]; if (!M) return null;
   let n = 0; for (const e of w.monsters) if (e.kind !== "boss") n++;
   if (n >= L.MAX_MONSTERS && kind !== "boss") return null;   // 상한(성능): 넘치면 잠깐 미룬다
   const path = M.fly ? w.fly : w.paths[pathIdx] || w.paths[Math.floor(w.rng() * w.paths.length)];
-  const hp = L.monsterHp(kind, w.wave, w.tune, w.map.hp * (w.map.bal || 1));
-  const e = { id: w.nextId++, kind, path, s: 0, x: 0, y: 0, face: 1, hp, max: hp, sp: L.monsterSpeed(kind, w.wave, w.tune), r: M.r,
-    slowT: 0, slowK: 1, freezeT: 0, fl: -1, lane: M.fly || kind === "boss" ? 0 : ((w.nextId * 0.618) % 1 - 0.5) * 2, t: w.rng() * 6, hideT: kind === "ghost" ? 2 + w.rng() * 2 : 0, hidden: false, revealT: 0 };
+  const hp = Math.max(1, Math.round(L.monsterHp(kind, w.wave, w.tune, w.map.hp * (w.map.bal || 1)) * hpK));   // 12-11 density: hpK splits a group's hp
+  const e = { id: w.nextId++, kind, buddy, path, s: 0, x: 0, y: 0, face: 1, hp, max: hp, sp: L.monsterSpeed(kind, w.wave, w.tune), r: M.r,
+    slowT: 0, slowK: 1, freezeT: 0, fl: -1, lane: M.fly || kind === "boss" ? 0 : lane != null ? lane : ((w.nextId * 0.618) % 1 - 0.5) * 2, t: w.rng() * 6, hideT: kind === "ghost" ? 2 + w.rng() * 2 : 0, hidden: false, revealT: 0,
+    el: el !== undefined ? el : kind === "boss" ? null : L.MON_ELEM[kind] || L.ELEM_IDS[Math.floor(w.rng() * L.ELEM_IDS.length)], strongT: 0, weakT: 0 };   // 12-12 element (imp: random)
   posOf(e);
   w.monsters.push(e);
   w.dexSeen = w.dexSeen || {}; if (!w.dexSeen[kind]) { w.dexSeen[kind] = true; emit(w, "meet", { kind }); }
@@ -159,8 +165,13 @@ function posOf(e) { L.pathPoint(e.path, e.s, PT); const o = (e.lane || 0) * LANE
 export const progress = e => e.s / e.path.len;
 const targetable = (e, air) => e.hp > 0 && !e.gone && (air || !L.MONSTERS[e.kind].fly) && !(e.hidden && e.revealT <= 0);
 
-export function damage(w, e, amount) {
+export function damage(w, e, amount, src = null) {
   if (e.hp <= 0 || e.gone) return;
+  if (src) {   // 12-12 Five Elements: tower element vs goblin element
+    const k = L.elemMul(src, e.el); amount *= k;
+    if (k > 1 && (e.strongT || 0) <= 0) { e.strongT = 0.9; if (w.fx.nums.length < 30) num(w, e.x, e.y - 34, "Strong!", "strong", true); }
+    else if (k < 1 && (e.weakT || 0) <= 0) { e.weakT = 1.4; if (w.fx.nums.length < 30) num(w, e.x, e.y - 34, "Weak", "weak", true); }
+  }
   e.hp -= amount; if (e.fl <= -0.12) e.fl = 0.08;
   if (e.hp > 0) return;
   sendHome(w, e);
@@ -169,21 +180,22 @@ export function damage(w, e, amount) {
 function sendHome(w, e, via = null) {
   if (e.gone) return;
   e.gone = true; e.hp = 0; w.sent++; w.dex[e.kind] = (w.dex[e.kind] || 0) + 1;
-  const g = L.MONSTERS[e.kind].gem; w.gems += g;
+  const g = e.buddy ? 0 : L.MONSTERS[e.kind].gem; w.gems += g;
   if (w.fx.homes.length >= 60) w.fx.homes.shift();
   w.fx.homes.push({ kind: e.kind, x: e.x, y: e.y, t: 0, face: e.face, vx: (w.rng() - 0.5) * 40, delay: via === "storm" ? w.rng() * 0.35 : 0 });
-  if (via !== "storm") num(w, e.x, e.y - 20, "+" + g, "gem", true);
+  if (via !== "storm" && g) num(w, e.x, e.y - 20, "+" + g, "gem", true);
   emit(w, "home", { kind: e.kind, x: e.x, y: e.y, via });
 }
 function num(w, x, y, text, icon, small = false) { if (w.fx.nums.length >= 30) w.fx.nums.shift(); w.fx.nums.push({ x, y, text, icon, t: 0, small }); }
 function reachCastle(w, e) {
   e.gone = true;
-  const c = L.MONSTERS[e.kind].cake;
+  const c = e.buddy ? 0 : L.MONSTERS[e.kind].cake;
   w.cake = Math.max(0, w.cake - c); w.stolen += c;
   if (w.fx.steals.length >= 12) w.fx.steals.shift();
   w.fx.steals.push({ kind: e.kind, x: e.x, y: e.y, t: 0, n: c });
   emit(w, "steal", { kind: e.kind, n: c });
   if (w.cake <= 0) {
+    if (w.flowing) { w.rescueDue = true; return; }   // 12-12 quiz flow: decide rescue/lose after the question closes
     if (!w.rescueUsed) { w.pending = "rescue"; emit(w, "nocake"); }
     else finish(w, "lose");
   }
@@ -216,7 +228,7 @@ function iceTower(w, t, s) {
     if (!targetable(e, false) || d2(e.x, e.y, t.x, t.y) > r2) continue;
     e.slowK = Math.min(e.slowT > 0 ? e.slowK : 1, s.slow); e.slowT = Math.max(e.slowT, s.slowT);
     if (freeze) e.freezeT = Math.max(e.freezeT, s.freezeT * (e.kind === "boss" ? 0.4 : e.kind === "troll" ? 0.7 : 1));
-    damage(w, e, s.dmg);
+    damage(w, e, s.dmg, "ice");
   }
   if (w.fx.rings.length < 24) w.fx.rings.push({ x: t.x, y: t.y, t: 0, T: 0.5, R: s.range, color: freeze ? "#ffffff" : s.color, k: "ice", lv: s.lv });
   hitFx(w, "ice", t.x, t.y, s.lv, s.branch, s.range);
@@ -232,7 +244,7 @@ function boltTower(w, t, s) {
     if (!best) break; hit.push(best); from = best;
   }
   const pts = [[t.x, t.y - s.w * 0.7]];
-  for (const e of hit) { pts.push([e.x, e.y]); hitFx(w, "bolt", e.x, e.y, s.lv, s.branch); damage(w, e, s.dmg); }
+  for (const e of hit) { pts.push([e.x, e.y]); hitFx(w, "bolt", e.x, e.y, s.lv, s.branch); damage(w, e, s.dmg, "bolt"); }
   if (w.fx.bolts.length >= 14) w.fx.bolts.shift();
   w.fx.bolts.push({ pts, t: 0.25, lv: s.lv, size: s.size, seed: w.rng() * 100 });
   emit(w, "shot", { kind: "bolt", x: t.x, y: t.y, lv: s.lv, br: s.branch, pad: t.pad });
@@ -247,7 +259,7 @@ function windTower(w, t, s) {
     if (w.fx.gusts.length < 20) w.fx.gusts.push({ x0: t.x, y0: t.y - 20, x1: e.x, y1: e.y, t: 0, size: s.size, lv: s.lv });
     hitFx(w, "wind", e.x, e.y, s.lv, s.branch);
     e.s = Math.max(0, e.s - s.push * resist); posOf(e);
-    damage(w, e, s.dmg);
+    damage(w, e, s.dmg, "wind");
   }
   emit(w, "shot", { kind: "wind", x: t.x, y: t.y, lv: s.lv, br: s.branch, pad: t.pad });
   return true;
@@ -262,7 +274,7 @@ function lightTower(w, t, s) {
     const x1 = ox + Math.cos(a) * s.range, y1 = oy + Math.sin(a) * s.range;
     for (const m of w.monsters) {
       if (m.hp <= 0 || m.gone || hitIds.has(m.id)) continue;      // 빛은 숨은 유령도 맞힌다(관통)
-      if (L.distToSeg(m.x, m.y, ox, oy, x1, y1) <= s.size * 0.5 + m.r) { hitIds.add(m.id); m.revealT = Math.max(m.revealT, 1); hitFx(w, "light", m.x, m.y, s.lv, s.branch); damage(w, m, s.dmg); }
+      if (L.distToSeg(m.x, m.y, ox, oy, x1, y1) <= s.size * 0.5 + m.r) { hitIds.add(m.id); m.revealT = Math.max(m.revealT, 1); hitFx(w, "light", m.x, m.y, s.lv, s.branch); damage(w, m, s.dmg, "light"); }
     }
     if (w.fx.beams.length < 18) w.fx.beams.push({ x0: ox, y0: oy, x1, y1, t: 0, T: 0.32, size: s.size, lv: s.lv });
   }
@@ -330,16 +342,44 @@ export function sparkle(w, x, y) {
 
 /* ---------- 파도 ---------- */
 export function startWaveNow(w) { if (w.phase === "prep" && !w.over) w.prepT = 0; }
+// 12-12 "show what comes next": the next wave is planned when the previous one ends, so the prep screen can show its elements
+function planWave(w) {
+  const q0 = L.waveList(w.wave, w.tune, w.rng, (w.map.span || 1) * (w.wave === 1 && typeof window !== "undefined" && window.ZIZZAN ? 0.65 : 1));
+  // 12-11 density (replaces 12-08 ZIZZAN-only pairs): on every wave and platform, small goblins come as a group on one path.
+  // Group hp adds up to one old goblin (L.CROWD), buddies give no gems and steal no books, so the threat stays the same.
+  for (const q of q0.slice()) {
+    const C = L.CROWD[q.kind]; if (!C) continue;
+    q.hpK = C.lead; q.path = Math.floor(w.rng() * w.paths.length); q.grp = []; q.lane = 0; q.el = L.MON_ELEM[q.kind] || L.ELEM_IDS[Math.floor(w.rng() * L.ELEM_IDS.length)];
+    for (let i = 1; i <= C.buddies; i++) { const b = { kind: q.kind, at: +(q.at + i * L.CROWD_GAP).toFixed(2), buddy: true, wait: q, hpK: C.buddy, path: q.path, el: q.el, lane: i % 2 ? 1.5 : -1.5 }; q.grp.push(b); q0.push(b); }   // 12-12 r9 "one stacked column": buddies flank the leader
+  }
+  for (const q of q0) if (q.el === undefined && q.kind !== "boss") q.el = L.MON_ELEM[q.kind] || L.ELEM_IDS[Math.floor(w.rng() * L.ELEM_IDS.length)];   // every goblin knows its element before it walks in
+  q0.sort((a, b) => a.at - b.at);
+  return q0;
+}
 function beginWave(w) {
-  w.phase = "wave"; w.waveT = 0; w.queue = L.waveList(w.wave, w.tune, w.rng, w.map.span || 1); w.spawnedAll = false; w.midOwl = false;
+  w.phase = "wave"; w.waveT = 0; w.queue = w.next || planWave(w); w.next = null; w.spawnedAll = false; w.midOwl = false;   // 12-08 store blind "first wave looks empty": ZIZZAN app bunches wave 1 (same goblins, closer together)
   emit(w, "wave", { n: w.wave, boss: L.isBossWave(w.wave) });
+}
+// What is coming: during prep the planned next wave, during a wave the goblins still to come plus the ones on the road
+export function upcoming(w) { return w.phase === "prep" ? (w.next || []) : [...w.queue, ...w.monsters.filter(e => !e.gone)]; }
+export function waveSummary(w) {
+  const els = {}, r = { els, fly: 0, boss: false, n: 0 };
+  for (const q of upcoming(w)) { if (q.kind === "boss") { r.boss = true; continue; } r.n++; if (L.MONSTERS[q.kind].fly) r.fly++; if (q.el) els[q.el] = (els[q.el] || 0) + 1; }
+  return r;
+}
+// Mean element multiplier of a tower against what is coming (sky goblins only if the tower hits the sky); falls back to the wave table
+export function elemFitW(w, kind) {
+  const air = L.TOWERS[kind].air; let sum = 0, n = 0;
+  for (const q of upcoming(w)) { if (q.kind === "boss" || (L.MONSTERS[q.kind].fly && !air)) continue; sum += L.elemMul(kind, q.el); n++; }
+  return n ? sum / n : L.elemFit(w.wave, kind);
 }
 function endWave(w) {
   w.gems += L.WAVE_GEMS;
-  num(w, w.map.castle.x, w.map.castle.y - 60, "+" + L.WAVE_GEMS, "gem");
+  { const c = w.map.castle, op = w.owl ? owlPos(w.owl) : null, near = op && Math.abs(op.x - c.x) < 120 && Math.abs(op.y - (c.y - 60)) < 90;   // 12-07 overlap check: "+20" sat on the owl "?" when the owl flew past the castle
+    num(w, near ? c.x + (op.x > c.x ? -90 : 90) : c.x, c.y - 60, "+" + L.WAVE_GEMS, "gem"); }
   emit(w, "wave-clear", { n: w.wave });
   if (w.wave >= L.WAVES) { finish(w, "win"); return; }
-  w.wave++; w.phase = "prep"; w.prepT = L.PREP_TIME;
+  w.wave++; w.phase = "prep"; w.prepT = L.PREP_TIME; w.next = planWave(w);
   if (!w.owl) spawnOwl(w);
 }
 function finish(w, result) {
@@ -364,9 +404,12 @@ export function stepWorld(w, dt) {
     while (w.queue.length && w.queue[0].at <= w.waveT) {
       const q = w.queue[0];
       // 포털 바로 앞이 붐비면 0.2초 미룬다(같이 나와 겹치지 않게). 나는 것·대장은 그대로
-      if (!L.MONSTERS[q.kind].fly && q.kind !== "boss" && w.monsters.some(m => !L.MONSTERS[m.kind].fly && m.s < 30)) { q.at = w.waveT + 0.2; w.queue.sort((a, b) => a.at - b.at); break; }
-      if (!spawnMonster(w, q.kind)) { q.at = w.waveT + 0.5; w.queue.sort((a, b) => a.at - b.at); break; }
+      // 12-11 density: buddies skip this wait and do not block the next leader (side lanes keep them apart)
+      if (q.wait) { q.at = q.wait.at + 0.01; w.queue.sort((a, b) => a.at - b.at); continue; }   // 12-11 density: buddy stays just behind its waiting leader
+      if (!q.buddy && !L.MONSTERS[q.kind].fly && q.kind !== "boss" && w.monsters.some(m => !m.buddy && !L.MONSTERS[m.kind].fly && m.s < 30)) { q.at = w.waveT + 0.2; w.queue.sort((a, b) => a.at - b.at); break; }
+      if (!spawnMonster(w, q.kind, q.path != null ? q.path : null, !!q.buddy, q.hpK || 1, q.lane != null ? q.lane : null, q.el)) { q.at = w.waveT + 0.5; w.queue.sort((a, b) => a.at - b.at); break; }
       w.queue.shift();
+      if (q.grp) { q.grp.forEach((b, i) => { b.wait = null; b.at = +(w.waveT + (i + 1) * L.CROWD_GAP).toFixed(2); }); w.queue.sort((a, b) => a.at - b.at); }
     }
     // 파도 중반 부엉이는 대장 파도에만(11-28 대표님 "부엉이가 자주 나와서 필살기를 너무 자주 쓰더라" → 중반 부엉이는 4·6·8파도만: 판당 16번 → 11번)
     if (!w.midOwl && w.wave >= 4 && w.wave % 2 === 0 && w.waveT >= L.waveSpan(w.wave) * (w.map.span || 1) * 0.45) { w.midOwl = true; if (!w.owl) spawnOwl(w); }
@@ -374,7 +417,7 @@ export function stepWorld(w, dt) {
   // 괴물 움직임
   for (const e of w.monsters) {
     if (e.gone) continue;
-    e.t += dt; if (e.fl > -1) e.fl -= dt; if (e.revealT > 0) e.revealT -= dt;
+    e.t += dt; if (e.fl > -1) e.fl -= dt; if (e.revealT > 0) e.revealT -= dt; if (e.strongT > 0) e.strongT -= dt; if (e.weakT > 0) e.weakT -= dt;
     if (e.kind === "ghost") {
       e.hideT -= dt;
       if (e.hideT <= 0) { e.hidden = !e.hidden; e.hideT = e.hidden ? 2.6 : 2.4; }
@@ -395,9 +438,9 @@ export function stepWorld(w, dt) {
     if (d <= step + 6) {
       s.dead = true;
       hitFx(w, "fire", s.tx, s.ty, s.lv, s.br, s.splash || 0);
-      if (s.target && !s.target.gone) damage(w, s.target, s.dmg);
+      if (s.target && !s.target.gone) damage(w, s.target, s.dmg, "fire");
       if (s.splash) {
-        for (const e of w.monsters) if (e !== s.target && targetable(e, false) && d2(e.x, e.y, s.tx, s.ty) <= s.splash * s.splash) damage(w, e, s.dmg * 0.6);
+        for (const e of w.monsters) if (e !== s.target && targetable(e, false) && d2(e.x, e.y, s.tx, s.ty) <= s.splash * s.splash) damage(w, e, s.dmg * 0.6, "fire");
         if (w.fx.rings.length < 24) w.fx.rings.push({ x: s.tx, y: s.ty, t: 0, T: 0.4, R: s.splash, color: "#ffb04a", k: "boom", lv: s.lv });
       } else if (w.fx.pops.length < 40) w.fx.pops.push({ x: s.tx, y: s.ty, t: 0, lv: s.lv });
     } else { s.x += dx / d * step; s.y += dy / d * step; }
@@ -407,7 +450,7 @@ export function stepWorld(w, dt) {
   stepFx(w, dt);
   if (w.pending || w.over) return;
   // 다 나온 뒤 길이 비면 파도 끝. 마지막 파도가 아니면 WAVE_TAIL 초 뒤엔 남은 괴물이 걸어가는 중에도 다음 준비로(한 판 5분 안)
-  if (w.phase === "wave" && !w.queue.length && (!w.monsters.length || (w.wave < L.WAVES && w.waveT >= L.waveSpan(w.wave) * (w.map.span || 1) + L.WAVE_TAIL))) endWave(w);
+  if (!w.flowing && w.phase === "wave" && !w.queue.length && (!w.monsters.length || (w.wave < L.WAVES && w.waveT >= L.waveSpan(w.wave) * (w.map.span || 1) + L.WAVE_TAIL))) endWave(w);
 }
 
 // 꾸밈만 진행. 문제·카드 화면이 떠 있는 동안에도 main 이 불러 방울·숫자가 움직이게 한다.
@@ -467,7 +510,19 @@ export function rescue(w) {
   num(w, w.map.castle.x, w.map.castle.y - 90, "+" + L.RESCUE_CAKE, "cake");
   resumeAfter(w);
 }
-export function resumeAfter(w) { if (w.pending) w.pending = null; }
+export function resumeAfter(w) {
+  if (w.pending) w.pending = null;
+  if (w.rescueDue && !w.over) { w.rescueDue = false; if (!w.rescueUsed) { w.pending = "rescue"; emit(w, "nocake"); } else finish(w, "lose"); }
+}
+// 12-12 대표님 "디펜스 문제 안 멈추게": while a tower/owl question is open the world keeps going in slow motion (L.QUIZ_FLOW).
+// Goblins walk, towers shoot, books can be stolen. The wave cannot end and the rescue question waits until the answer is in.
+export function stepFlow(w, dt) {
+  if (w.over || !w.pending || w.pending === "rescue") return;
+  const p = w.pending; w.pending = null; w.flowing = true;
+  stepWorld(w, dt);
+  w.flowing = false;
+  if (!w.over) w.pending = p;
+}
 export function giveUp(w) { finish(w, "lose"); }
 
 // 판이 끝났을 때 저장에 넘길 기록

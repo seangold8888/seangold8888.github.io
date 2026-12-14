@@ -85,9 +85,14 @@ test("게임 클리어 해금은 카드와 삼국지 승리 저장 양쪽에 연
   for (const id of newIds) assert.ok(get(id).unlock.startsWith("game:sanguo/"), id);
 });
 
-test("동양 12장 모두 필살기 문항 5개와 실제 이야기 출처를 가진다", () => {
+test("동양 신규 11장은 필살기 문항 5개와 실제 이야기 출처를 가지고, 손오공은 관문 없이 필살기가 열려 있다", () => {
   const gates = loadGates();
-  eastIds.forEach(id => {
+  // 손오공 관문은 옛 이야기 극장(story/) 오디오였다. 2026-12-11부터 관문 없음.
+  assert.equal(gates.countForCard("sunwukong"), 0);
+  assert.equal(gates.storyIdForCard("sunwukong"), null);
+  assert.equal(gates.isOpenGate("sunwukong"), true);
+  newIds.forEach(id => {
+    assert.equal(gates.isOpenGate(id), false, id);
     assert.equal(gates.countForCard(id), 5, id);
     assert.equal(gates.storyIdForCard(id), get(id).unlock, id);
     const questions = gates.all.filter(question => question.cardId === id);
@@ -96,7 +101,7 @@ test("동양 12장 모두 필살기 문항 5개와 실제 이야기 출처를 �
       assert.equal(question.choices.length, 3, question.id);
       assert.ok(question.choices.some(choice => choice.id === question.correctChoiceId), question.id);
       assert.ok(question.source.refs.length > 0, question.id);
-      if (id !== "sunwukong") assert.match(question.source.refs[0], /^sanguo\//, question.id);
+      assert.match(question.source.refs[0], /^sanguo\//, question.id);
     });
   });
 });

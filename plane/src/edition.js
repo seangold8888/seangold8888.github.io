@@ -21,6 +21,8 @@ export const EDITION = {
   playTimer: true,                       // 놀이 시간 표(../assets/study/play-timer.js)를 쓰는가(빌드 도구가 읽는다)
   // GameQuiz 아이 목록. null 이면 game-quiz.js 에 들어 있는 기본 목록(아이 넷)을 그대로 쓴다.
   quizProfiles: null,
+  // 12-12: answer by flying into the right bubble (no modal pause), same as the ZIZZAN app. Star and super questions both.
+  quizGates: true,
   // 조종사 외침(녹음 클립). shouts=false 면 외침 없이 합성 효과음만.
   shouts: true,
   voices: {

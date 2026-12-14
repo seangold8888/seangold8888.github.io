@@ -180,61 +180,99 @@ test("local preview can unlock G1 through G4, but a public preview query cannot 
   assert.equal(api.isUnlocked(get("zeus")), false);
   assert.equal(api.isUnlocked(get("redhood")), true);
 });
-test("locked dialog names every required story and refresh snapshot sees the final completion", () => {
+// 2026-12-11: 이야기 극장이 없어져 그리스 이야기 4편 대신 같은 영웅의 궁금해요 카드(wonder/)를 읽고 퀴즈를 맞히면 된다.
+const wonderDone = (...wonderIds) => JSON.stringify({version: 1, cards: Object.fromEntries(wonderIds.map(id => [id, {read: 1, quiz: 1, tries: 1}]))});
+test("locked dialog names every required Wonder card and refresh snapshot sees the final completion", () => {
   const {api, store, dom} = appRuntime();
   api.openLockedDialog(get("zeus"));
   assert.equal(dom.lockedDialog.open, true);
-  assert.match(dom.lockedDescription.textContent, /영웅 헤라클레스/);
-  assert.match(dom.lockedDescription.textContent, /페르세우스와 메두사/);
-  assert.match(dom.lockedDescription.textContent, /모두 끝까지/);
+  assert.match(dom.lockedDescription.textContent, /「헤라클레스」/);
+  assert.match(dom.lockedDescription.textContent, /「페르세우스」/);
+  assert.match(dom.lockedDescription.textContent, /궁금해요 카드를 모두 읽고/);
+  assert.doesNotMatch(dom.lockedDescription.textContent, /들으면|이야기 극장/);
   api.openLockedDialog(get("hades"));
-  assert.match(dom.lockedDescription.textContent, /영웅 헤라클레스/);
-  assert.match(dom.lockedDescription.textContent, /오디세이 1화/);
+  assert.match(dom.lockedDescription.textContent, /「헤라클레스」/);
+  assert.match(dom.lockedDescription.textContent, /「오디세우스」/);
   api.openLockedDialog(get("apollo"));
-  assert.match(dom.lockedDescription.textContent, /미다스 왕의 황금 손/);
+  assert.match(dom.lockedDescription.textContent, /「미다스 왕」/);
   assert.doesNotMatch(dom.lockedDescription.textContent, /모두/);
   api.openLockedDialog(get("minotaur"));
-  assert.match(dom.lockedDescription.textContent, /영웅 헤라클레스/);
-  assert.match(dom.lockedDescription.textContent, /오디세이 1화/);
-  assert.match(dom.lockedDescription.textContent, /모두 끝까지/);
+  assert.match(dom.lockedDescription.textContent, /「헤라클레스」/);
+  assert.match(dom.lockedDescription.textContent, /「오디세우스」/);
+  assert.match(dom.lockedDescription.textContent, /모두 읽고/);
   api.openLockedDialog(get("sphinx"));
-  assert.match(dom.lockedDescription.textContent, /페르세우스와 메두사/);
-  assert.match(dom.lockedDescription.textContent, /오디세이 1화/);
+  assert.match(dom.lockedDescription.textContent, /「페르세우스」/);
+  assert.match(dom.lockedDescription.textContent, /「오디세우스」/);
   api.openLockedDialog(get("achilles"));
-  assert.match(dom.lockedDescription.textContent, /영웅 헤라클레스/);
-  assert.match(dom.lockedDescription.textContent, /페르세우스와 메두사/);
-  assert.match(dom.lockedDescription.textContent, /오디세이 1화/);
+  assert.match(dom.lockedDescription.textContent, /「헤라클레스」/);
+  assert.match(dom.lockedDescription.textContent, /「페르세우스」/);
+  assert.match(dom.lockedDescription.textContent, /「오디세우스」/);
   api.openLockedDialog(get("artemis"));
-  assert.match(dom.lockedDescription.textContent, /페르세우스와 메두사/);
-  assert.match(dom.lockedDescription.textContent, /미다스 왕의 황금 손/);
+  assert.match(dom.lockedDescription.textContent, /「페르세우스」/);
+  assert.match(dom.lockedDescription.textContent, /「미다스 왕」/);
   api.openLockedDialog(get("athena"));
-  assert.match(dom.lockedDescription.textContent, /페르세우스와 메두사/);
-  assert.doesNotMatch(dom.lockedDescription.textContent, /모두 끝까지/);
+  assert.match(dom.lockedDescription.textContent, /「페르세우스」/);
+  assert.doesNotMatch(dom.lockedDescription.textContent, /모두 읽고/);
   assert.equal(api.unlockLeadPhrase({unlockAll: ["heracles", "perseus", "midas"]}).split(", ").length, 3);
-  store.set("story_done_heracles", "1");
+  // 옛 동화 토큰만 있으면 이미 완료라 안내에서 빠진다.
+  assert.equal(api.unlockLeadPhrase({unlock: "cinderella"}), "");
+  store.set("wonder_progress_v1", wonderDone("heracles"));
   const before = api.getUnlockSnapshot();
-  store.set("story_done_perseus", "1");
+  store.set("wonder_progress_v1", wonderDone("heracles", "perseus"));
   assert.notEqual(api.getUnlockSnapshot(), before);
   assert.match(api.getUnlockSnapshot(), /zeus:1/);
 });
-test("G1 through G4 have 80 independent questions, all traceable to the accepted matching-story bank", () => {
-  const gates = gatesRuntime();
-  for (const id of ids) {
-    const card = get(id);
-    assert.equal(gates.countForCard(id), 5);
-    assert.equal(gates.storyIdForCard(id), card.unlockAll ? card.unlockAll[0] : card.unlock);
-    for (const question of gates.all.filter(q => q.cardId === id)) {
-      const ref = question.source.refs[0];
-      assert.match(ref, /^cards\/js\/story-gates.js#/);
-      const source = gates.all.find(q => q.id === ref.split("#")[1]);
-      assert.ok(source);
-      assert.equal(source.storyId, question.storyId);
-      assert.equal(source.prompt, question.prompt);
-      assert.equal(source.correctChoiceId, question.correctChoiceId);
-      assert.notStrictEqual(source.choices, question.choices);
-      assert.notEqual(source.id, question.id);
-    }
+test("Wonder Card progress opens the same Greek cards as the old story flags (AND, not OR)", () => {
+  const {api, store} = appRuntime();
+  const wonders = ["heracles", "perseus", "odysseus", "midas"];
+  for (let mask = 0; mask < 16; mask++) {
+    store.clear();
+    store.set("wonder_progress_v1", wonderDone(...wonders.filter((_, index) => mask & (1 << index))));
+    assert.equal(api.isUnlocked(get("zeus")), (mask & 3) === 3);
+    assert.equal(api.isUnlocked(get("hades")), (mask & 5) === 5);
+    assert.equal(api.isUnlocked(get("poseidon")), !!(mask & 4));
+    assert.equal(api.isUnlocked(get("apollo")), !!(mask & 8));
+    assert.equal(api.isUnlocked(get("sphinx")), (mask & 6) === 6);
+    assert.equal(api.isUnlocked(get("achilles")), (mask & 7) === 7);
+    assert.equal(api.isUnlocked(get("heracles")), !!(mask & 1));
   }
+  // 읽기만 하고 퀴즈를 아직 못 맞혔으면 완료가 아니다.
+  store.clear();
+  store.set("wonder_progress_v1", JSON.stringify({version: 1, cards: {heracles: {read: 1, quiz: 0}}}));
+  assert.equal(api.isUnlocked(get("heracles")), false);
+  store.set("wonder_progress_v1", "broken");
+  assert.equal(api.isUnlocked(get("heracles")), false);
+  // 옛 동화만 필요하던 카드는 관문이 사라져 바로 열린다.
+  store.clear();
+  for (const id of ["cinderella", "mermaid", "wolf", "tiger", "beanstalkgiant", "fairygodmother"]) assert.equal(api.isUnlocked(get(id)), true, id);
+});
+const WONDER_GATE_EXPECTED = {
+  zeus: "zeus", poseidon: "poseidon", hades: "hades", apollo: "apollo",
+  minotaur: "theseus", cerberus: "heracles", hydra: "heracles", sphinx: "sphinx",
+  achilles: "achilles", theseus: "theseus", artemis: "artemis", atalanta: "atalanta",
+  athena: "athena", hermes: "hermes", orpheus: "orpheus", prometheus: "prometheus"
+};
+test("G1 through G4 special-move gates ask their matching Wonder card's O/X quiz", () => {
+  const sandbox = {window: {}};
+  vm.runInNewContext(fs.readFileSync(path.join(root, "..", "wonder", "data.js"), "utf8"), sandbox);
+  sandbox.window.WonderData = sandbox.WonderData;
+  vm.runInNewContext(fs.readFileSync(path.join(root, "js/story-gates.js"), "utf8"), sandbox);
+  const gates = sandbox.window.CardStoryGates;
+  const wonder = require("../../wonder/data.js");
+  for (const id of ids) {
+    const wonderId = WONDER_GATE_EXPECTED[id];
+    assert.equal(gates.storyIdForCard(id), "wonder:" + wonderId, id);
+    assert.equal(gates.wonderIdForCard(id), wonderId, id);
+    assert.equal(gates.countForCard(id), 1, id);
+    const question = gates.getForCard(id, () => 0);
+    const card = wonder.byId(wonderId);
+    assert.equal(question.prompt, card.quiz.ko);
+    assert.deepEqual(Array.from(question.choices, choice => choice.id), ["o", "x"]);
+    assert.deepEqual(Array.from(question.source.refs), ["wonder/data.js#" + wonderId]);
+    assert.equal(question.correctChoiceId, card.quiz.answer ? "o" : "x");
+  }
+  // 궁금해요 데이터를 못 불러오면 문제를 지어내지 않는다.
+  assert.equal(gatesRuntime().countForCard("zeus"), 0);
 });
 test("Zeus breaks a new first-hit barrier instead of waiting behind it", () => {
   const make = () => {

@@ -2,28 +2,17 @@
 const test = require("node:test"), assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
 const reading = require("../../assets/study/english-reading.js");
-test("family picture-book names are Jay and Teo without changing progress or asset IDs", () => {
-  const book = require("../../story/english/books.js").books.find(b => b.id === "picnic");
-  assert.equal(book.title, "Jay and Teo Go on a Picnic");
-  assert.equal(book.cover, "jaei");
-  assert.equal(book.pages[0].art, "jaei");
-  assert.equal(book.pages[3].art, "taeo");
-  assert.equal(book.pages[0].audio, "audio/picnic-1.mp3");
-  assert.doesNotMatch([book.title, ...book.pages.map(p => p.text)].join(" "), /\b(?:Jaei|Taeo)\b/);
-  for (const page of [book.pages[0], book.pages[3], book.pages[4]]) {
-    assert.ok(reading.matches(page.text, page.text));
-    assert.ok(reading.matches(page.text, page.text.replace(/Jay/g, "Jaei").replace(/Teo/g, "Taeo")));
+test("family names Jay and Teo are still accepted when read as Jaei and Taeo", () => {
+  // 옛 그림책(story/english/)은 2026-12-11에 없어졌다. 이름 인식 약속은 읽기 모듈에 그대로 남는다.
+  for (const text of ["It is a sunny day. Jay wants a picnic.", "Teo runs to the park.", "Jay and Teo share the sandwiches."]) {
+    assert.ok(reading.matches(text, text));
+    assert.ok(reading.matches(text, text.replace(/Jay/g, "Jaei").replace(/Teo/g, "Taeo")));
   }
   assert.ok(reading.matches("Jay sees a butterfly.", "J sees a butterfly"));
   assert.ok(reading.matches("Teo runs to the park.", "Theo runs to the park"));
   assert.ok(!reading.matches("Jay sees a butterfly.", "Mom sees a butterfly"));
-  for (const page of book.pages) {
-    assert.ok(fs.existsSync(path.resolve(__dirname, "../../story/english", page.audio)));
-  }
   const root = path.resolve(__dirname, "../..");
-  // 그림책은 듣기 전용(책 도우미만), 허브는 회화 읽기(읽기 모듈만)를 불러온다.
-  const hub = fs.readFileSync(path.join(root, "game/index.html"), "utf8"), story = fs.readFileSync(path.join(root, "story/english/index.html"), "utf8");
-  assert.match(story, /books\.js\?v=7/); assert.doesNotMatch(story, /english-reading\.js/);
+  const hub = fs.readFileSync(path.join(root, "game/index.html"), "utf8");
   assert.match(hub, /english-reading\.js\?v=26/); assert.doesNotMatch(hub, /story\/english\/books\.js/);
 });
 function target() {

@@ -1,4 +1,6 @@
 /* ZIZZAN home. Font: Pretendard Variable (SIL OFL 1.1, fonts/OFL.txt). No external resources. */
+@font-face { font-family: "Fredoka"; src: url("fonts/Fredoka.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Lilita One"; src: url("fonts/LilitaOne.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Pretendard"; src: url("fonts/PretendardVariable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 :root {
   --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px);
@@ -91,6 +93,11 @@ body.noage .agelabel { animation: nudge 1.6s ease-in-out infinite; }
 .tile .cover img.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .tile .cover img.spr { position: absolute; width: auto; filter: drop-shadow(0 4px 4px rgba(0,0,0,.35)); }
 .tile .cover .td-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* 12-11 one picture per game that shows how it is played: never cropped, blurred copy fills the spare space */
+.tile .cover img.blur { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(16px) saturate(1.2) brightness(.9); }
+.tile .cover img.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0,0,0,.35)); }
+.tile .txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tile .how { font-size: clamp(14px, 1.7vmin, 17px); font-weight: 700; line-height: 1.25; opacity: .78; }
 .tile.t0 .cover { background: #f59e0b; }
 .tile .label { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px 10px 16px; color: var(--ink); }
 .tile.t0 .label { background: linear-gradient(#ffedd5, #fed7aa); }
@@ -224,6 +231,7 @@ body.noage .agelabel { animation: nudge 1.6s ease-in-out infinite; }
 .acc img { width: 54px; height: 54px; object-fit: contain; }
 .acc b { font-size: 12px; line-height: 1.1; }
 .acc span { font-size: 13px; color: #fde68a; }
+.acc.locked img { filter: brightness(0) opacity(.4); }   /* 12-11 topping hat not won yet: dark shape */
 .acc.on { background: #fde68a; color: var(--ink); border-color: #fff; }
 .acc.on span { color: var(--ink); }
 .acc:disabled { opacity: .45; }
@@ -236,6 +244,11 @@ body.noage .agelabel { animation: nudge 1.6s ease-in-out infinite; }
   .pill.kid img { width: 22px; height: 22px; }
   .pill.kid span { display: block; font-size: 14px; line-height: 1; letter-spacing: -.02em; }
   #parentBtn { padding: 0 12px; gap: 4px; font-size: 16px; }
+  /* 12-11 review: on 360-390px phones Stickers/Closet/Parents labels ran past their borders */
+  .tools { gap: 4px; }
+  .pill.kid { flex: none; min-width: 66px; padding: 0 4px; }
+  .pill.bank { padding: 0 10px 0 6px; font-size: 20px; }
+  #parentBtn { padding: 0 10px; font-size: 15px; white-space: nowrap; }
 }
 
 /* ---------- 12-07 parent report ---------- */
@@ -271,3 +284,45 @@ body.noage .agelabel { animation: nudge 1.6s ease-in-out infinite; }
 .pop[aria-pressed="true"] { background: #4ade80; border-color: #4ade80; color: #12304a; }
 .pop[aria-pressed="true"]::before { content: "✓ "; }
 .practice { margin-bottom: 16px; }
+
+/* 12-11 360px phones (Galaxy A): Parents ran past its border */
+@media (max-width: 380px) {
+  .pill.kid { min-width: 60px; }
+  #parentBtn { padding: 0 8px; font-size: 14px; gap: 3px; }
+  #parentBtn svg { width: 20px; height: 20px; }
+  .pill.bank { padding: 0 8px 0 4px; font-size: 18px; }
+}
+/* 12-11 iPad mini portrait (744px): logo + five buttons did not fit one row, Parents went off screen -> buttons get their own centered row */
+@media (min-width: 521px) and (max-width: 860px) {
+  .top { flex-wrap: wrap; justify-content: center; row-gap: 10px; }
+  .tools { width: 100%; justify-content: center; }
+}
+/* 12-11 portrait phones: square picture on the left so the whole scene shows, name + how-to on the right */
+@media (max-aspect-ratio: 4/5) {
+  .tile .cover { flex: none; width: auto; height: 100%; aspect-ratio: 1; max-width: 62%; }
+  .tile .label { min-width: 0; }
+  .tile .how { font-size: clamp(14px, 3.6vw, 17px); }
+}
+@media (max-aspect-ratio: 4/5) {
+  .games { min-height: 0; }
+  .tile, .tile .cover { min-height: 0; }
+}
+/* short phones (SE 375x667): third tile ran off the screen -> drop the how-to line there */
+@media (max-aspect-ratio: 4/5) and (max-height: 700px) { .tile .how { display: none; } }
+/* tablets in portrait: wide tiles had small text next to the picture */
+@media (max-aspect-ratio: 4/5) and (min-width: 700px) {
+  .tile .name { font-size: 36px; }
+  .tile .how { font-size: 21px; }
+  .tile .label { padding: 16px 22px; gap: 16px; }
+  .tile .play { width: 64px; height: 64px; }
+  .tile .play svg { width: 36px; height: 36px; }
+}
+
+/* 12-11 owner feedback "the lettering looks dated": game names, buttons and chips in Fredoka (rounded game font), big names in Lilita One.
+   Pretendard stays for long text (how-to lines, parent pages). The green play circle is gone: the whole card is the button. */
+.tile .name { font-family: "Lilita One", "Fredoka", "Pretendard", sans-serif; font-weight: 400; letter-spacing: .01em; }
+.pill, .round, .age, .agelabel, .badge, .sheet h2, .tile .how { font-family: "Fredoka", "Pretendard", sans-serif; font-weight: 600; }
+.age { font-weight: 600; }
+.tile .how { font-weight: 500; opacity: .85; }
+.tile .label { justify-content: flex-start; }
+.tile .play { display: none; }

@@ -122,8 +122,22 @@ export function createParticles(cap) {
 
 /* ---------- 겹소리: 낮은 쿵 + 몸통 + 반짝 꼬리 ----------
    getAc() 가 null 이면(소리 끔·오디오 없음) 아무것도 안 한다. 모든 소리는 압축기 하나를 거쳐 너무 커지지 않게. */
-export function createSynth(getAc) {
+export function createSynth(getAc, samples = null) {
   let bus = null, busAc = null, noiseBuf = null;
+  // 12-08 대표님 "무기 사운드가 1차원적": 녹음된 효과음(CC0, sfx/)을 먼저 쓰고, 합성음은 밑에 까는 쿵·못 읽었을 때 대신.
+  // samples = { base: "sfx/", map: { fire: ["fire1.mp3", ...] } } — 소리 켜질 때 한 번 읽는다. 쏠 때마다 무작위 한 개, 높낮이 ±6%.
+  const SMP = {};
+  function loadSamples(a) {
+    if (!samples) return;
+    for (const [k, files] of Object.entries(samples.map)) { SMP[k] = []; files.forEach(f => fetch(samples.base + f).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+      .then(buf => new Promise((ok, no) => { const pr = a.decodeAudioData(buf, ok, no); if (pr && pr.catch) pr.catch(no); })).then(b => SMP[k].push(b)).catch(() => {})); }
+  }
+  function smp(k, vol = 1, rate = 1, delay = 0) {
+    const a = out(), L = SMP[k]; if (!a || !L || !L.length) return false;
+    const s = a.createBufferSource(), g = a.createGain(); s.buffer = L[Math.floor(Math.random() * L.length)];
+    s.playbackRate.value = rate * (0.94 + Math.random() * 0.12); g.gain.value = vol; s.connect(g); g.connect(bus); s.start(a.currentTime + delay);
+    return true;
+  }
   function out() {
     const a = getAc(); if (!a) return null;
     if (busAc !== a) {
@@ -134,6 +148,7 @@ export function createSynth(getAc) {
       master.connect(comp); comp.connect(a.destination); bus = master;
       const len = Math.floor(a.sampleRate * 0.8); noiseBuf = a.createBuffer(1, len, a.sampleRate);
       const d = noiseBuf.getChannelData(0); let s = 7; for (let i = 0; i < len; i++) { s = (s * 16807) % 2147483647; d[i] = (s / 2147483647) * 2 - 1; }
+      loadSamples(a);
     }
     return a;
   }
@@ -157,6 +172,7 @@ export function createSynth(getAc) {
     tone, noise,
     fire(lv, br) {
       const k = L(lv);
+      if (smp("fire", 0.42 * k, br === "b" ? 0.86 : 1)) { tone(150, 55, 0.12, "sine", 0.07 * k); if (br === "b") tone(90, 40, 0.25, "sine", 0.1 * k, 0.02); return; }
       tone(150, 55, 0.12, "sine", 0.11 * k);                           // 쿵
       noise(0.14, 0.05 * k, "bandpass", 1600, 500, 0.9);               // 휙(불꽃 바람)
       tone(520, 300, 0.07, "triangle", 0.03 * k);
@@ -165,19 +181,22 @@ export function createSynth(getAc) {
     },
     fireHit(lv, big) {
       const k = L(lv);
+      if (big && smp("fhit", 0.5 * k)) return;
       tone(big ? 110 : 180, big ? 40 : 70, big ? 0.3 : 0.12, "sine", (big ? 0.16 : 0.07) * k);
       noise(big ? 0.35 : 0.12, (big ? 0.09 : 0.04) * k, "lowpass", big ? 1800 : 2600, 300, 0.7);
       if (big) noise(0.25, 0.03 * k, "highpass", 5000, 0, 0.7, 0.05);
     },
     ice(lv) {
       const k = L(lv);
+      if (smp("ice", 0.42 * k)) { tone(110, 60, 0.18, "sine", 0.05 * k); return; }
       tone(110, 60, 0.18, "sine", 0.07 * k);
       noise(0.3, 0.035 * k, "highpass", 3000, 7000, 0.7);               // 서리 쏴아
       [1568, 2093, 2637].slice(0, 1 + Math.min(2, lv >> 1)).forEach((f, i) => tone(f, f * 0.98, 0.18, "sine", 0.025 * k, 0.03 + i * 0.05));
     },
-    freeze() { tone(2400, 1800, 0.12, "square", 0.02); tone(3136, 3000, 0.25, "sine", 0.04, 0.03); noise(0.15, 0.03, "highpass", 6000, 0, 0.8); },
+    freeze() { if (smp("freeze", 0.5)) return; tone(2400, 1800, 0.12, "square", 0.02); tone(3136, 3000, 0.25, "sine", 0.04, 0.03); noise(0.15, 0.03, "highpass", 6000, 0, 0.8); },
     bolt(lv, br) {
       const k = L(lv);
+      if (smp("bolt", 0.4 * k, br === "b" ? 0.82 : 1)) { tone(br === "b" ? 70 : 120, 40, br === "b" ? 0.35 : 0.15, "sine", 0.09 * k); return; }
       tone(br === "b" ? 70 : 120, 40, br === "b" ? 0.35 : 0.15, "sine", 0.13 * k);
       noise(br === "b" ? 0.4 : 0.18, 0.07 * k, "bandpass", 2500, 900, 0.6);   // 지지직
       tone(1800, 500, 0.08, "sawtooth", 0.02 * k);
@@ -185,12 +204,14 @@ export function createSynth(getAc) {
     },
     wind(lv) {
       const k = L(lv);
+      if (smp("wind", 0.45 * k)) { tone(90, 60, 0.15, "sine", 0.05 * k, 0.05); return; }
       noise(0.42, 0.07 * k, "bandpass", 400, 1600, 1.2, 0, 0.06);        // 휘이잉
       tone(200, 420, 0.3, "sine", 0.04 * k, 0, 0.05);
       tone(90, 60, 0.15, "sine", 0.06 * k, 0.05);
     },
     light(lv, br) {
       const k = L(lv);
+      if (smp("light", 0.45 * k, br === "b" ? 0.85 : 1)) { tone(140, 70, 0.14, "sine", 0.06 * k); if (br === "b") tone(60, 50, 0.4, "sine", 0.08 * k); return; }
       tone(140, 70, 0.14, "sine", 0.08 * k);
       tone(880, 1760, 0.22, "sine", 0.04 * k);
       tone(1320, 2640, 0.22, "triangle", 0.02 * k, 0.02);
@@ -200,6 +221,7 @@ export function createSynth(getAc) {
     pop(step) {
       // 비눗방울 퐁 — 연속일수록 음이 올라간다
       const f = 620 * Math.pow(1.06, Math.min(14, step));
+      if (smp("pop", 0.4, Math.pow(1.04, Math.min(14, step)))) return;
       tone(f, f * 2.1, 0.09, "sine", 0.07); tone(f * 2, f * 3, 0.06, "triangle", 0.025, 0.02);
       noise(0.05, 0.02, "highpass", 5000, 0, 0.8);
     },
@@ -219,6 +241,7 @@ export function createSynth(getAc) {
     },
     // 대마법: 끌어올림(0~0.5초) → 쿵 + 화음 → 반짝 꼬리
     stinger(big = true, hit = 0.5) {
+      smp("blast", big ? 0.75 : 0.45, big ? 0.9 : 1.1, hit);
       noise(hit + 0.05, 0.06, "bandpass", 300, 3500, 1.4, 0, hit * 0.9);
       tone(110, 440, hit + 0.05, "sawtooth", 0.025, 0, hit * 0.8);
       tone(70, 30, 0.9, "sine", big ? 0.22 : 0.14, hit);

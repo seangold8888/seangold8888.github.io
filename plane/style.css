@@ -5,7 +5,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #101a47; col
 
 .hud { position: fixed; z-index: 3; left: 0; right: 0; top: 0; display: flex; gap: 8px; align-items: center; padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left)); pointer-events: none; }
 .hud > * { pointer-events: auto; }
-.chip, .back { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; background: rgba(10,16,52,.62); color: #fff; font: inherit; font-weight: 800; font-size: 16px; text-decoration: none; }
+.chip, .back { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; background: rgba(10,16,52,.9); color: #fff; font: inherit; font-weight: 800; font-size: 16px; text-decoration: none; }
 .back { width: 44px; justify-content: center; padding: 0; font-size: 20px; }
 .chip.grow { flex: 1 1 auto; min-width: 0; justify-content: center; }
 .chip.grow b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -50,13 +50,20 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #101a47; col
 
 .pick span { margin-left: 6px; color: #fff; }
 /* 필살기 게이지: HUD 바로 아래 왼쪽(위치는 main.js 가 놀이판 왼쪽 끝에 맞춘다). 손가락을 막지 않게 눌리지 않는다. */
-.ultbar { position: fixed; z-index: 2; top: 60px; left: 8px; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px 0 8px; border-radius: 999px; background: rgba(10,16,52,.6); border: 1px solid rgba(255,217,90,.35); pointer-events: none; }
+.ultbar { position: fixed; z-index: 2; top: 60px; left: 8px; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px 0 8px; border-radius: 999px; background: rgba(10,16,52,.85); border: 1px solid rgba(255,217,90,.35); pointer-events: none; }
 .ultbar[hidden] { display: none; }
+.ultbar.boss { top: 132px; }
+.ultbar.away { opacity: 0; visibility: hidden; }
+.onextm div:nth-of-type(n+2) { display: none; }
+#over .orank small, #over .onext, #over .ozmap, #over .orec:not(.hit), #over .ostory { display: none; }   /* 12-06 8th review "4801m to go"가 기운 빠짐 */   /* 12-06 7th review "끝 화면 8~9줄": 숫자 셋 + 랭크 + 미션 하나 */   /* 12-06 6th review "끝 화면 13줄": 다음 미션은 하나만 */   /* 12-06 6th review: 문제 띠 뒤로 반투명 잔상 - 바로 숨김 */
 .ultbar b { font-size: 13px; font-weight: 900; color: #ffd95a; white-space: nowrap; }
 .ultbar-track { position: relative; width: 70px; height: 10px; border-radius: 6px; background: rgba(255,255,255,.18); overflow: hidden; }
 .ultbar-track i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 6px; background: linear-gradient(90deg, #ffb24a, #ffe45c); }
 .ultbar.full { border-color: #ffe45c; background: rgba(70,44,6,.85); box-shadow: 0 0 0 3px rgba(255,217,90,.35); }
 .ultbar.full b { color: #fff6a8; }
+.ultbar.full { animation: ultFull .7s ease-in-out infinite alternate; }   /* 12-07 10th review: a full Super gauge had no "ready" sparkle */
+@keyframes ultFull { from { box-shadow: 0 0 0 3px rgba(255,217,90,.35); transform: scale(1); } to { box-shadow: 0 0 14px 6px rgba(255,228,92,.85); transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .ultbar.full { animation: none; } }
 @media (max-height: 420px) { .ultbar { height: 22px; } .ultbar-track { width: 54px; } }
 .trails { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 6px; }
 .trail { min-height: 54px; padding: 4px 0; border: 2px solid transparent; border-radius: 14px; background: rgba(255,255,255,.10); color: #fff; font: inherit; font-weight: 800; font-size: 12px; line-height: 1.2; }
@@ -227,6 +234,7 @@ body.wide-pilots #start .pilot img { width: 100%; max-width: 92px; height: auto;
 body.wide-pilots #start .pilot { overflow: hidden; }
 @media (max-width: 699px) { body.wide-pilots #start .pilot img { transform: scale(1.3); transform-origin: 50% 22%; } }
 body.wide-pilots #start .pilot span { position: relative; z-index: 1; display: block; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0,0,0,.8); }
+@media (max-width: 380px) { body.wide-pilots #start .pilot span { font-size: 13px; letter-spacing: -.3px; white-space: nowrap; } }   /* 12-11 360px phones: Cheddar was cut */
 
 /* 11-30 12차 심사: 폰 HUD 무기 이름·작은 글자 키우기 */
 @media (max-width: 520px) { .chip.grow .pips { display: none; } .chip.grow b { flex-shrink: 1; font-size: 14px; letter-spacing: -.2px; } }
@@ -239,7 +247,7 @@ body.wide-pilots #start .pilot span { position: relative; z-index: 1; display: b
 body.has-story #start .tag { white-space: normal; text-wrap: balance; overflow: visible; }
 
 /* 11-30 대표 그림: 첫 화면 위쪽(시작 판이 보일 때만). 폭·숨김은 main.js 가 시작 판 위 빈 공간에 맞춘다 */
-.keyart { position: fixed; z-index: 3; left: 50%; top: 10px; transform: translateX(-50%); width: min(92vw, 640px); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 18px; border: 2px solid rgba(255,255,255,.55); box-shadow: 0 8px 28px rgba(5,10,40,.55); pointer-events: none; }
+.keyart { position: fixed; z-index: 2;   /* 12-11 small phones: the key art sat over the sound button */  left: 50%; top: 10px; transform: translateX(-50%); width: min(92vw, 640px); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 18px; border: 2px solid rgba(255,255,255,.55); box-shadow: 0 8px 28px rgba(5,10,40,.55); pointer-events: none; }
 .keyart:has(+ #start[hidden]) { display: none !important; }
 
 /* 11-30 끝 화면 이야기 한 줄(판 설정 story) */
@@ -278,3 +286,35 @@ body.turbo .hud #dist { color: #ffb347; }   /* 12-01 Turbo 표시 */
 #over .onextm { font-size: 16px; }
 #over .onextm b { font-size: 16px; }
 .panel p.orank small { font-size: 16px; }
+/* 12-04 2차 채점: 5살(Rookie) 칸은 시작·끝 화면을 그림·숫자·버튼만 */
+body.young #start .tag, body.young #start #ages, body.young #start .goals, body.young #start .trails, body.young #start .missions { display: none !important; }
+body.young #over .orank, body.young #over .ostory, body.young #over .ocol2, body.young #over .otrail { display: none !important; }
+/* 12-05 3rd review: HUD pills more solid (enemies showed through); 5-year-old end screen = title + 3 numbers + buttons */
+#over.young .orank, #over.young .ostory, #over.young .ocol2, #over.young .otrail { display: none; }
+#over .ocol2 .ozmap ~ .onext { display: none; }
+
+/* 12-08 대표님 "중간중간 나오는 문제·대화가 게임 화면을 최소한으로 가리게, 바탕 검은색 없애기":
+   문제 창은 판(남색 바탕·테두리·그림자) 없이 테두리 글자 + 보기 단추만. 뒤 화면은 어둡게 하지 않는다. */
+.gq-layer:not([hidden]) { background: transparent !important; }
+.gq-panel { background: transparent !important; border: 0 !important; box-shadow: none !important; padding-top: 4px !important; padding-bottom: 4px !important; }
+.gq-formula, .gq-kicker, .gq-hint, .gq-say { text-shadow: 0 2px 0 #0d1440, 0 -2px 0 #0d1440, 2px 0 0 #0d1440, -2px 0 0 #0d1440, 2px 2px 0 #0d1440, -2px 2px 0 #0d1440, 2px -2px 0 #0d1440, -2px -2px 0 #0d1440, 0 4px 8px rgba(0,0,0,.55); }
+.gq-formula { margin: 0 0 8px !important; }
+.gq-say:empty { display: none; }
+.gq-btn { min-height: 60px !important; box-shadow: 0 4px 0 rgba(13,20,64,.75), 0 8px 16px rgba(0,0,0,.35); }
+.gq-pic .g { background: rgba(13,20,64,.35) !important; }
+/* 갈림길(무기 고르기) 창도 바깥 판 없이 단추만 */
+#fork { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+#fork .fork-title, #fork .quiz-kicker { text-shadow: 0 2px 0 #0d1440, 0 -2px 0 #0d1440, 2px 0 0 #0d1440, -2px 0 0 #0d1440, 2px 2px 0 #0d1440, -2px 2px 0 #0d1440, 2px -2px 0 #0d1440, -2px -2px 0 #0d1440, 0 4px 8px rgba(0,0,0,.55); }
+#fork .fork { background: rgba(13,20,64,.62); }
+/* 12-09 대표님 "피자 먹으면 뭐가 되는지 모르겠어": 피자가 꽂힐 때 필살기 칸이 통 튄다 */
+.ultbar.bump { animation: ultBump .35s ease-out; transform-origin: left center; }
+.ultbar.full.bump { animation: ultBump .35s ease-out, ultFull .7s ease-in-out .35s infinite alternate; }
+@keyframes ultBump { 0% { transform: scale(1); } 35% { transform: scale(1.22); box-shadow: 0 0 0 4px rgba(255,217,90,.6); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .ultbar.bump { animation: none; } }
+/* 12-11 tablet portrait (iPad mini 744x1133, Android 800x1280, iPad Pro): start and result panels looked phone-sized -> scale them up */
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 1000px) {
+  #start { scale: 1.3; transform-origin: 50% 100%; }
+  #over { scale: 1.3; }
+}
+@media (orientation: portrait) and (min-width: 1000px) and (min-height: 1300px) { #start, #over { scale: 1.5; } }
+@media (orientation: landscape) and (min-width: 1200px) and (min-height: 900px) { #over { scale: 1.25; } }

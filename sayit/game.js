@@ -225,7 +225,8 @@
   function choicesFor(card, random) {
     random = random || Math.random;
     var others = shuffle(W.cards.filter(function (c) {
-      return c.tier === card.tier && c.word !== card.word && c.word[0] !== card.word[0];
+      // 이 그림이 같이 받아 주는 말(coat 그림의 jacket 등)은 틀린 보기로 내지 않는다.
+      return c.tier === card.tier && c.word !== card.word && c.word[0] !== card.word[0] && (card.accept || []).indexOf(c.word) < 0;
     }).slice(), random).slice(0, 2).map(function (c) { return c.word; });
     return shuffle([card.word].concat(others), random);
   }

@@ -124,3 +124,13 @@ export function formation(wave, rng = Math.random, tune = PILOT_TUNING[1], bosse
   if (hasGift(wave)) out.push({ kind: "gift", x: 0.2 + rng() * 0.6, delay: 0.8 });
   return out;
 }
+export const POWER_HP = { k: 0.18, boss: 12, tau: 30 };
+export function chaseHpDps(cur, target, dt, tau = POWER_HP.tau) {
+  if (!(cur > 0) || !(target > cur) || !(tau > 0)) return target;
+  return cur + (target - cur) * (1 - Math.exp(-Math.max(0, dt) / tau));
+}
+export const GATE_TRICKLE = { every: 2.8, littleEvery: 3.8, first: 1.6, hpK: 0.5, speedK: 0.75, max: 3, maxLittle: 2, stun: 0.7 };
+export function gateHazard({ shield = 0, little = false, wrongBubble = false } = {}) {
+  if (shield > 0) return "shield";
+  return wrongBubble || little ? "stun" : "heart";
+}

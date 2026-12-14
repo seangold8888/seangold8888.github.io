@@ -109,15 +109,16 @@ test("기존 게임 링크·티켓 게임과 상시 개방 구분을 보존한�
     const query=route==='princess/'?'\\?heads=natural&amp;v=picnic-1':'';
     assert.match(html, new RegExp('class="card [^"]*" href="' + route.replace("/", "\\/") + query + '"'));
   });
-  assert.match(html, /class="shop story" href="story\//);
+  // 이야기 극장·영어 그림책(story/)은 2026-12-11에 궁금해요(wonder/)로 바뀌었다.
+  assert.doesNotMatch(html, /href="story\//);
+  assert.match(html, /class="shop story wonder" href="wonder\/"/);
   assert.doesNotMatch(html, /키캡|href="keycap\//);
   assert.equal(count(/<a class="card /g), ticketRoutes.length);
   assert.doesNotMatch(html, /href="starkart\//);
   assert.equal(fs.existsSync(path.join(root, "starkart", "index.html")), false);
-  assert.equal(count(/<a class="shop /g), 4);
+  assert.equal(count(/<a class="shop /g), 3);
   assert.match(html, /class="shop story sayit" href="sayit\/"/);
   assert.match(html, /class="shop story webtoon" href="webtoon\/"/);
-  assert.match(html, /class="shop story" href="story\/english\/"/);
   assert.match(html, /querySelectorAll\('\.card, \.shop'\)/);
 });
 

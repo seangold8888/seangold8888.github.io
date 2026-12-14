@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Time Defenders · PLAYGROUND</title>
 <link rel="preload" href="../sanguo/fonts/pretendard/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=18">
 <script src="../assets/study/play-timer.js?v=4"></script>
 <script src="../assets/touch-guard.js?v=1"></script>
 <script src="../math/curriculum.js?v=21"></script>
@@ -27,6 +27,7 @@
   <div class="chip" aria-label="Gems"><i class="ic ic-gem"></i><b id="gems">120</b></div>
   <div class="chip" id="wave">Wave 1/8</div>
 </header>
+<div class="chip nextwave" id="nextWave" hidden aria-live="polite"></div>
 <div class="ctrl" id="ctrl" hidden>
   <button class="chip go-now" id="goBtn" type="button">Start now</button>
   <button class="chip icon" id="fastBtn" type="button" aria-pressed="false" aria-label="Fast forward">▶▶</button>
@@ -109,6 +110,6 @@
   <a class="home" href="../game/">← PLAYGROUND</a>
 </section>
 
-<script type="module" src="src/main.js?v=19"></script>
+<script type="module" src="src/main.js?v=27"></script>
 </body>
 </html>

@@ -47,8 +47,12 @@ test("필살기는 어려운 문제(challenge)로만: 보통 별 문제의 한 �
   assert.equal((outsideQa.match(/startUlt\(ultMini\)/g) || []).length, 1, "필살기 시작은 한 곳");
   assert.equal((outsideQa.match(/[^=!<>]ultAt = 0\.2/g) || []).length, 1, "필살기 예약은 한 곳");
   const uq = body(main, "function openUltQuiz(");
-  assert.ok(/pace: "challenge"/.test(uq) && /ultAt = 0\.2/.test(uq), "어려운 문제의 정답 뒤에만");
-  assert.ok(/ultMini = !\(res && res\.firstTry\)/.test(uq), "고쳐 맞히면 작은 필살기");
+  // 12-12: the schedule lives in armUlt(); it is called only from the super question (modal onDone, or ultReward for the gate path)
+  assert.ok(/ultAt = 0\.2/.test(body(main, "function armUlt(")) && /ultMini = mini/.test(body(main, "function armUlt(")));
+  assert.equal((outsideQa.match(/armUlt\(/g) || []).length, 3, "armUlt: defined once, called from the modal and from ultReward");
+  assert.ok(/pace: "challenge"/.test(uq) && /openGate\("challenge", true\)/.test(uq), "어려운 문제의 정답 뒤에만");
+  assert.ok(/armUlt\(!\(res && res\.firstTry\)\)/.test(uq), "고쳐 맞히면 작은 필살기");
+  assert.ok(/armUlt\(!first\)/.test(body(main, "function ultReward(")) && /if \(g\.ult\) return ultReward\(g\.first\)/.test(body(main, "function passGate(")), "gate path: first try = big, corrected = mini");
   // 규칙 숫자는 ULT_RULES 한 곳
   assert.ok(/const ULT_RULES = \{/.test(main));
   for (const k of ["popEnemies", "clearShots", "bossDamagePct", "invuln", "miniRadius", "gaugePerSec", "gaugePerKill", "pickupSpeed", "pickupLife"]) assert.ok(new RegExp("\\b" + k + ":").test(body(main, "const ULT_RULES =")), k);

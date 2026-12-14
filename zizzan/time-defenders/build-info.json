@@ -1,9 +1,9 @@
 {
   "edition": "time-defenders",
-  "title": "ZIZZAN: Time Defenders",
+  "title": "ZIZZAN: Pizza Defenders",
   "source": "worktree",
-  "sourceCommit": "ce7b6f48de9c60700d360779c256e1aabeb59fb8",
-  "builtAt": "2026-12-08T12:25:54.381Z",
+  "sourceCommit": "119db0307d510227dbbb076662256c7f461b53f5",
+  "builtAt": "2026-12-12T04:27:09.668Z",
   "files": [
     "art/bat.webp",
     "art/bat_1.webp",

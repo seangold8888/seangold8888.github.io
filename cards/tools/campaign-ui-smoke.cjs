@@ -196,9 +196,11 @@ async function main() {
     await p.locator("#detailSelectButton").click();
     assert.ok(await p.locator("#campaignBattleLabel").isHidden());
     assert.equal(await p.evaluate(()=>window.__testGame.aiMistakeRate),.3);
-    assert.equal(await p.locator("#storyGateButton").innerText(),"이야기 듣기");
-    await p.locator("#storyGateButton").click();
-    assert.ok(await p.locator("#lockedDialog").isVisible(),"ordinary unlistened story still requires listening");
+    // 2026-12-11: 옛 동화 카드는 관문 없이 필살기가 처음부터 열려 있다.
+    assert.match(await p.locator("#storyGateButton").innerText(),/해금 완료|준비 완료/);
+    assert.ok(await p.locator("#storyGateButton").isDisabled());
+    assert.equal(await p.evaluate(()=>window.__testGame.sides.player.flags.ultimateUnlocked),true,"fairy-tale cards start with the special move open");
+    assert.ok(!await p.locator("#lockedDialog").isVisible());
     assert.ok(!await p.locator("#storyQuizDialog").isVisible());
     assert.deepEqual(last.errors,[]);await last.context.close();
     console.log("PASS boss copy / chapter two continuation / recruit unlock / ordinary battle preserved");

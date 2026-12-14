@@ -20,7 +20,7 @@ test("새 탑은 문제를 거친다: 문제 모듈이 있고 배지 공짜가 �
   assert.match(main, /const t = E\.build\(world, padIdx, kind\);/, "문제 모듈이 없으면 바로 세움");
   assert.match(main, /world\.pending = "build";/, "문제 동안 게임 정지");
   assert.match(main, /E\.buildByQuiz\(world, padIdx, kind, r\.firstTry\)/, "맞힌 순간(onCorrect)에 세움");
-  assert.match(main, /title: "Right on the first try = Lv 2 tower!"/);
+  assert.match(main, /title: "First try = Lv 2 tower!"/);
   assert.match(main, /onWrong: \(\) => \{ sfx\.no\(\); if \(buildAsk === ba\) \{ ba\.wrong = true; showBack\(false\); \} \}/, "틀린 뒤에는 그만두기 없음");
   assert.match(main, /if \(mode !== "build" \|\| focusPad !== padIdx\) return;/, "두 번 눌러도 한 번");
   assert.ok(!/KidVoices/.test(main), "아이 외침은 GameQuiz 가 한 번만");
