@@ -220,7 +220,8 @@ body.noage .agelabel { animation: nudge 1.6s ease-in-out infinite; }
 .stk.own { background: linear-gradient(#fff7d6, #fde68a); border: 3px solid #fff; box-shadow: 0 3px 0 rgba(0,0,0,.3); transform: rotate(var(--tilt, 0deg)); }
 .stk.own img { filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
 .stk.own span { color: var(--ink); }
-.closet-sheet { display: flex; gap: 18px; align-items: center; }
+.closet-sheet { display: flex; gap: 18px; align-items: flex-start; }   /* 12-14: center clipped the top (pup row) on short screens */
+.closet-sheet .pupview { align-self: center; }
 .pupview { position: relative; flex: none; width: min(34vw, 260px); aspect-ratio: 1; }
 .pupview .pup { position: absolute; z-index: 1; inset: 14% 0 0 0; width: 100%; height: 86%; object-fit: contain; }
 .pupview .wear { position: absolute; z-index: 2; left: var(--wx, 50%); top: var(--wy, 4%); width: var(--ww, 44%); transform: translateX(-50%); object-fit: contain; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); }
@@ -266,6 +267,13 @@ body.noage .agelabel { animation: nudge 1.6s ease-in-out infinite; }
 .rday i { display: block; width: 70%; min-height: 3px; border-radius: 6px 6px 2px 2px; background: #a78bfa; }
 .rday i.good { background: #4ade80; } .rday i.mid { background: #facc15; } .rday i.low { background: #fb7185; }
 .rday em { font-style: normal; font-size: 11px; color: #fff; }
+/* 12-14 shared math level row on the parent report */
+.rlv { display: flex; align-items: center; gap: 12px; }
+.rlv > div { flex: 1; display: grid; text-align: center; }
+.rlv b { font-size: 20px; }
+.rlv span { font-size: 14px; opacity: .85; }
+.rlv button { width: 52px; height: 52px; border-radius: 16px; border: 0; font-family: inherit; font-size: 28px; font-weight: 900; line-height: 1; background: rgba(255,255,255,.16); color: inherit; cursor: pointer; }
+.rlv button:disabled { opacity: .35; cursor: default; }
 .rops { display: grid; gap: 6px; }
 .rop { display: grid; grid-template-columns: 110px 1fr 92px; gap: 10px; align-items: center; font-weight: 800; font-size: 15px; }
 .rop .bar { height: 14px; background: rgba(255,255,255,.12); border-radius: 8px; overflow: hidden; }
@@ -326,3 +334,106 @@ body.noage .agelabel { animation: nudge 1.6s ease-in-out infinite; }
 .tile .how { font-weight: 500; opacity: .85; }
 .tile .label { justify-content: flex-start; }
 .tile .play { display: none; }
+
+.learning-trail{display:flex;gap:14px;align-items:center;max-width:760px;margin:12px auto 20px;padding:16px 22px;border:1px solid #ffe5a966;border-radius:22px;background:linear-gradient(120deg,#493259dd,#25345add);color:#fff4d5;text-align:left}
+.trail-icon{font-size:36px;color:#ffd86f}.learning-trail b{font-size:17px}.learning-trail p{font-size:14px;margin:4px 0 8px;line-height:1.4}.learning-trail progress{accent-color:#ffc965;height:12px;width:min(200px,55vw);vertical-align:middle}.learning-trail small{margin-left:10px;font-size:14px}
+@media(max-width:600px){.learning-trail{margin:8px 14px 16px;padding:12px 16px;gap:10px}.learning-trail b{font-size:15px}.learning-trail p{font-size:14px}}
+
+@media(max-height:500px) and (min-aspect-ratio:1/1){.learning-trail{display:none}}
+
+/* Launcher */
+body{background:radial-gradient(ellipse at 25% 0,#234a48 0%,#102a30 48%,#081921 100%) fixed;color:#fff7e7}
+.app .wordmark span{animation:none;color:#fff4d3;transform:none;text-shadow:none;-webkit-text-stroke:0}
+.app .wordmark span:nth-child(2),.app .wordmark span:nth-child(5){color:#f6ce83}
+.app .wordmark{font-family:Fredoka,system-ui,sans-serif;font-weight:700;letter-spacing:-.035em}
+.app .pill,.app .round,.app .age,.app .agebar{border:1px solid #9fb7ac59;background:#0d262cc2;color:#eff5e6;box-shadow:none;text-shadow:none}
+.app .pill,.app .round,.app .age{border-radius:13px}
+.app .age.on{background:#f3cd86;border-color:#fff0c4;color:#172b2a;box-shadow:none}
+.app .agelabel{color:#f4e8cb;text-shadow:none;animation:none}
+.app #clubOpen,.app #villageOpen,.app .tile{background:#142e33;border:1px solid #adbfaa66;border-radius:18px;box-shadow:0 6px 24px #07131842}
+.app #clubOpen{background:linear-gradient(105deg,#265651,#142f35)}
+.app #clubOpen .puppy{border:1px solid #ddc38b;border-radius:15px;box-shadow:none}
+.app #villageOpen span{background:#e3c58e;color:#193032;text-shadow:none;font-family:Fredoka,sans-serif;font-weight:600}
+.app .tile .cover{border-radius:0;background:#15323a}
+.trail-view{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}
+.trail-view.painted{display:block}
+.app .tile .cover:has(.painted) img{display:none}
+.app .tile .label{background:linear-gradient(105deg,#1d3a3e,#142d33);color:#fff2d5;border:none;position:relative}
+.app .tile .label .name{font-family:Fredoka,sans-serif;font-weight:650;letter-spacing:-.024em;color:#fff4d8;text-shadow:none}
+.app .tile .how{color:#dbebe4;opacity:1;font-weight:450;text-shadow:none}
+.app .tile:focus-visible{outline:3px solid #ffdc91;outline-offset:2px}
+#closet .sheet,#album .sheet,#club,#club header{background:#102b32;border-color:#cdbd91;box-shadow:none}
+#closet .acc{background:#1b4244;box-shadow:none;border:1px solid #b8d3bd55}
+#closet .acc.on{border-color:#f5ce84;background:#33574a}
+@media(prefers-reduced-motion:no-preference){
+ #closetWear:not([hidden]),.acc.on img{animation:wear-pop .6s cubic-bezier(.2,.72,.36,1.32)}
+ @keyframes wear-pop{0%{translate:0 -24%;rotate:-12deg}65%{translate:0 8%;rotate:7deg}100%{translate:0;rotate:0deg}}
+}
+@media(max-width:460px){.app .tile .label{padding:8px 11px}.app .tile .how{line-height:1.16}.app .tile .label .name{line-height:1.04;font-size:clamp(18px,5.4vw,24px)}}
+
+.app .tile .label{justify-content:center;align-items:flex-start}
+.app .tile .txt{justify-content:center;flex:1}
+.app .tile .label .name{font-family:system-ui,sans-serif;font-weight:750;letter-spacing:-.045em}
+.app .club-link{background:#f3d18e;border:0;box-shadow:none;color:#133332}
+.app #clubOpen progress::-webkit-progress-value{background:#fbce81}
+.app #clubOpen .puppy-2,.app #club .puppy-2,body #club .puppy-2{background:#47382b url(parade/art/g/dog_roni_1.webp) right top / 124% auto no-repeat}
+@media(max-aspect-ratio:4/5){
+ .app .tile .cover{max-width:51%;width:46%;aspect-ratio:auto}
+ .app .tile .label{align-items:stretch}
+ .app .tile .label .name{font-size:clamp(17px,4.9vw,32px)}
+}
+
+/* One finish for the launcher and every game: deep teal lacquer, sunlit brass.
+   Paint only: sizes, padding and border widths are unchanged, so touch areas
+   and the phone / tablet layouts above still hold. Shadows are short offsets. */
+.app{
+ --teal-face:linear-gradient(180deg,#245457 0%,#173e42 52%,#0f2f33 100%);
+ --teal-edge:inset 0 1px 0 #ffffff26,inset 0 -2px 0 #0000004d,0 2px 0 #04161a;
+ --brass-face:linear-gradient(180deg,#fff3c9 0%,#f6d48c 40%,#e6ae55 100%);
+ --brass-edge:inset 0 1px 0 #ffffffb3,inset 0 -2px 0 #c0832f,0 2px 0 #5a3a14;
+}
+.app .pill,.app .round,.app .age{background:var(--teal-face);border-color:#d8c48b66;box-shadow:var(--teal-edge)}
+.app .pill:active,.app .round:active,.app .age:active{box-shadow:inset 0 1px 0 #ffffff1a,inset 0 -1px 0 #0000004d}
+.app .round.muted{background:linear-gradient(180deg,#5a2d34,#3b1c24)}
+.app .pill.bank{border-color:#f3d593a6}
+.app .pill.bank b{color:#ffd98a}
+.app .agebar{background:linear-gradient(180deg,#123236e6,#0b2428e6);border-color:#d8c48b4d;box-shadow:inset 0 1px 0 #ffffff14}
+.app .agelabel{color:#f7dc9c}
+.app .age{color:#f6f1e2}
+.app .age.on{background:var(--brass-face);border-color:#fff2c8;color:#1a2b2a;box-shadow:var(--brass-edge)}
+/* Game cards: keep the real game picture; add a brass hairline, a top edge
+   reflection and a short base shadow. The overlay never takes taps. */
+.app .tile{box-shadow:0 4px 0 #061a1e,0 6px 10px #04121640}
+.app .tile:active{box-shadow:0 1px 0 #061a1e}
+.app .tile::after{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;
+ box-shadow:inset 0 0 0 1px #f1d08a73,inset 0 1px 0 1px #fff4d633,inset 0 -2px 0 1px #00000038}
+.app .tile .label{background:linear-gradient(180deg,#1f4547 0%,#163a3d 55%,#10302f 100%);box-shadow:inset 0 1px 0 #e9c98066}
+.app .tile .label .name{color:#fff3d2}
+.app .tile .badge{background:var(--brass-face);box-shadow:inset 0 1px 0 #ffffffb3,0 2px 0 #5a3a14;color:#1a2b2a}
+@media(max-aspect-ratio:4/5){
+ .app .tile .label{box-shadow:inset 1px 0 0 #e9c98066}
+}
+/* 12-14 stage B: skill medals tab in the sticker album (code-drawn medal, number = curriculum step) */
+.stk.medal b { display: grid; place-items: center; width: 64px; height: 64px; margin: 2px auto 6px; border-radius: 50%; font: 900 26px/1 Pretendard, system-ui, sans-serif; color: rgba(255,255,255,.35); border: 3px dashed rgba(255,255,255,.3); }
+.stk.medal span { display: block; line-height: 1.15; }
+.stk.medal em { display: block; font: 800 12px/1 Pretendard, system-ui, sans-serif; color: #fde68a; margin-top: 4px; font-style: normal; }
+.stk.medal.own b { color: #7a4b00; background: radial-gradient(circle at 35% 30%, #fff6c2, #f5c242 55%, #c98a10); border: 3px solid #fff; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+/* 12-14 stage C: pick which pup to dress (each pup keeps its own outfit) */
+.closet-pups { display: flex; gap: 8px; margin: 2px 0 8px; flex-wrap: wrap; }
+.cpup { position: relative; display: flex; flex-direction: column; align-items: center; width: 64px; padding: 4px 2px 3px; border-radius: 14px; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; font: 800 12px/1 Pretendard, system-ui, sans-serif; cursor: pointer; }
+.cpup img { width: 46px; height: 46px; object-fit: contain; }
+.cpup i { position: absolute; right: -4px; top: -6px; width: 24px; height: 24px; background: center/contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+.cpup span { margin-top: 2px; }
+.cpup.on { background: linear-gradient(#fff7d6, #fde68a); border-color: #fff; color: var(--ink); box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+@media (max-height: 480px) { .cpup { width: 54px; } .cpup img { width: 34px; height: 34px; } .closet-pups { margin: 0 0 4px; } }
+/* 12-14 stage C: backup code */
+.backup .bkrow { display: flex; gap: 10px; flex-wrap: wrap; }
+.backup .bkrow .pbtn { flex: 1 1 180px; }
+#bkText { display: block; width: 100%; box-sizing: border-box; margin-top: 10px; padding: 8px 10px; border-radius: 12px; border: 2px solid rgba(255,255,255,.3); background: rgba(0,0,0,.25); color: #fff; font: 600 12px/1.3 ui-monospace, Consolas, monospace; word-break: break-all; resize: vertical; }
+#bkText[hidden] { display: none; }
+
+/* 12-14 cycle 6 pizza recipes in the closet */
+.rechead{margin:12px 0 6px;font:700 17px/1.2 Fredoka,sans-serif;color:#fff}.rechead small{display:block;font-size:12px;font-weight:500;color:#fde68a}
+.recgrid{grid-template-columns:repeat(5,1fr)}.rec i{font-size:30px;font-style:normal;line-height:1.1}.rec small{font-size:10px;line-height:1.1;color:#d8f3ff;text-align:center;min-height:22px}
+.rec.on{border-color:#ffd66b;background:rgba(120,70,10,.6)}.rec[disabled]{opacity:.45}
+@media (max-width:420px){.recgrid{grid-template-columns:repeat(3,1fr)}}

@@ -1,0 +1,244 @@
+@font-face{font-family:Fredoka;src:url(../fonts/Fredoka.woff2) format("woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:Lilita;src:url(../fonts/LilitaOne.woff2) format("woff2");font-display:swap}
+:root{--sea:linear-gradient(#3973ca 0%,#1a438d 16%,#102557 68%,#0a143f);--gold:#ffe196;--depth:inset 0 2px 2px #fff6,inset 0 -3px 2px #010b3980,0 4px 0 #071541,0 7px 10px #06153655}
+body,body button,.panel,.hud,.ctrl,#wrap button{font-family:Fredoka,system-ui,sans-serif;font-weight:650}
+#hud .chip,#ctrl .chip:not(.go-now):not([aria-pressed=true]),#build .ghost,#pause .ghost{background:var(--sea);border:1.5px solid var(--gold);box-shadow:var(--depth);color:#fff}
+#hud .chip{font-variant-numeric:tabular-nums}
+#build,#info,#cards,#pause,#fact{background:linear-gradient(158deg,#214f9a,#102a63 38%,#091844 85%);border:2px solid var(--gold);box-shadow:var(--depth),0 18px 36px #070e4755}
+#build .cards-title,#cards .cards-title,#info .info-name,#result h2{font-family:Lilita,Fredoka,sans-serif;font-weight:400;letter-spacing:.2px;color:white;text-shadow:0 2px #071541}
+#build .cards-title{font-size:clamp(17px,4.5vw,24px);margin:3px auto 12px}
+#buildKicker{color:#ffe495;font-size:clamp(13px,3.5vw,17px)}
+#buildRow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-items:stretch;justify-content:center;padding:4px 0 8px}
+#buildRow .tbtn{--glint:#f68756;width:100%;min-width:0;min-height:0;background:radial-gradient(ellipse at 50% 25%,var(--glint),transparent 44%),linear-gradient(#235098,#142965 75%);padding:6px 2px 7px;border:2px solid #709bdc;box-shadow:inset 0 2px 1px #fff5,0 4px #060f3a;gap:1px;line-height:1.1}
+#buildRow .tbtn[data-kind=ice]{--glint:#44def4}
+#buildRow .tbtn[data-kind=bolt]{--glint:#ffbd38}
+#buildRow .tbtn[data-kind=wind]{--glint:#55e898}
+#buildRow .tbtn[data-kind=light]{--glint:#dc99ff}
+#buildRow .tbtn canvas{width:68px;height:78px;filter:drop-shadow(0 4px 3px #051134aa)}
+#buildRow .tbtn .eltag{position:absolute;right:3px;top:5px;width:22px;height:22px;border:1px solid var(--el);border-radius:50%;background:#05153d;padding:2px 0 0;font-size:13px;white-space:nowrap;overflow:hidden;text-indent:1px}
+#buildRow .tbtn.rec .eltag{top:12px}
+#start.panel,#over.panel,#nextWave{background:linear-gradient(165deg,#224a8af5,#101e50f2 75%);border:1.5px solid #ffdc87;box-shadow:var(--depth)}
+#fact{top:auto!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;background:#092459ed!important;border:1px solid #ffe19a!important;padding:8px 14px!important;border-radius:18px;pointer-events:none}
+#fact .fact-en{font-size:clamp(13px,3.6vw,18px);font-weight:600;text-shadow:none!important}
+body:has(:is(#build,#info,#cards,#pause):not([hidden])) #fact{display:none}
+#nextWave{font-size:clamp(12px,3.1vw,16px)}
+#buildRow .tbtn{position:relative}
+#buildRow .tbtn b{font-size:clamp(14px,3.6vw,18px)}
+#buildRow .tower-role{font:550 clamp(12px,3.2vw,15px)/1.1 Fredoka,sans-serif;color:#d6eeff}
+#buildRow strong{color:#7dffb5;font-size:13px}
+#buildRow span{margin-top:auto;color:var(--gold);font-size:17px}
+#buildRow .tbtn.rec{border-color:#ffe477;box-shadow:0 0 0 2px #dc801c,0 0 15px #ffdc5c9c}
+#buildRow .tbtn.rec:after{top:-11px;font-size:12px}
+#buildRow .tbtn:disabled{opacity:.56}
+#buildClose{margin-top:3px}
+body:has(.gq-layer:not([hidden])) :is(#nextWave,#fact){display:none}
+body .gq-layer .gq-panel{
+  font-family:Fredoka,system-ui,sans-serif;
+  background:linear-gradient(170deg,#224698 0%,#0c205a 53%,#091942 100%)!important;
+  border:2px solid var(--gold)!important;box-shadow:var(--depth),0 14px 26px #0416425e!important;
+  padding:clamp(8px,2.8vmin,16px) clamp(10px,3vmin,20px) 16px!important
+}
+.gq-panel :is(.gq-hint,.gq-kicker,.gq-say,.gq-formula){text-shadow:0 2px 0 #060f34!important}
+.gq-panel .gq-formula{font-size:clamp(25px,8.5vmin,42px);font-variant-numeric:tabular-nums}
+.gq-panel .gq-btn:not(.gq-ok):not(.gq-no){
+  font-family:Fredoka,system-ui,sans-serif;color:white;border:2px solid #ffe592;
+  background:radial-gradient(ellipse at 50% 18%,#518dff,#184bc9 48%,#092e90 74%,#00185e);
+  text-shadow:0 2px 1px #061942;box-shadow:inset 0 3px 4px #ffffff66,0 4px #db842a,0 8px 9px #05133288
+}
+.gq-panel .gq-btn:focus-visible{outline-offset:3px;outline:3px solid white}
+@media (max-width:600px) and (orientation:portrait){
+  #buildRow{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:15px}
+  #buildRow .tbtn{grid-column:span 2}
+  #buildRow .tbtn:nth-child(4){grid-column:2/span 2}
+  #buildRow .tbtn canvas{width:54px;height:62px}
+}
+@media(max-height:690px){
+  #buildRow .tbtn canvas{width:39px;height:45px}
+  #buildRow .tbtn{padding:4px 1px}
+  #buildRow strong,#buildRow .tower-role{font-size:12px}
+  #buildRow .tbtn b{font-size:13px}
+  #build .cards-title{font-size:16px;margin-bottom:8px}
+  #build{max-height:calc(100dvh - 74px);overflow:auto}
+}
+
+#menu #rally{display:block;flex:1 1 0;min-height:0;width:94%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 10px 8px #15083785)}
+#menu:has(#rally){background:linear-gradient(#0b255d8c,#0b234126 33%,#102c5777 59%,#102858e6);gap:10px}
+#menu:has(#rally) .logo{transform:rotate(-1.5deg)}
+@media(min-aspect-ratio:1/1){#menu #rally{display:none}}
+@media(prefers-reduced-motion:no-preference){
+ #menu:not(.hide) #rally{animation:rally-entry .52s cubic-bezier(.22,.82,.25,1.15) both}
+ @keyframes rally-entry{from{opacity:0;transform:translateY(18px) scale(.86)}to{opacity:1;transform:none}}
+}
+
+/* Matte instruments with enough contrast over every sky. */
+body #hud .chip,body #ctrl .chip,body .hud .chip,body #fact,body .gq-panel,body #build,body #info,body #cards,body #pause,body #fork,body #over{
+ background:#102427ed;border:1px solid #e5d7b784;border-radius:13px;box-shadow:0 3px 10px #040c102b;text-shadow:none;color:#fffaf0
+}
+body #ctrl .go-now{background:#eed198;color:#152722;border-color:#ffebc4}
+body #ctrl button[aria-pressed=true]{background:#26675a;color:#fff}
+body #hud .chip,body .hud .chip{font-weight:570}
+#menu:has(#rally){background:linear-gradient(#10261fa8,#07221920 43%,#081914b8)}
+#menu:has(#rally) .logo{transform:none;color:#fff4d5;text-shadow:0 3px 9px #182723}
+
+body #start.panel,body #over.panel,body #pause.panel{
+  background:linear-gradient(150deg,#152e32f5,#0c1e23f7);
+  border:1px solid #efe6cf88;border-radius:19px;box-shadow:0 9px 32px #061c215e;
+}
+body #start h1,body #over h2{font-family:system-ui,sans-serif;font-weight:750;text-shadow:none;color:#fff7e6;letter-spacing:-.025em}
+body #start .pilot{background:#ffffff10;box-shadow:none;border:1.5px solid #ebf0d748;border-radius:13px;overflow:hidden}
+body #start .pilot[aria-pressed=true]{box-shadow:none;background:#396058;border:2px solid #fedb91}
+body #start #startBtn,body #over .go,body #menu .bottom .go{
+ background:#f6cf87;color:#172329;text-shadow:none;box-shadow:none;
+ border-radius:14px;border:1px solid #fce6ac;animation:none;transform:none;
+}
+body #start .mchip,body #start .mini,body #start .lang,body #nextWave.chip,body #hud .chip,body #ctrl button.chip:not(.go-now){
+ background:#122b2ef7;border:1px solid #e5d7b784;box-shadow:none;text-shadow:none;border-radius:12px
+}
+body #start #eras{background:#091c1e75}
+body #start .pilot span{text-shadow:none}
+body #hud .chip.grow b,body .hud .chip.grow b{font-family:system-ui,sans-serif;font-weight:650}
+.field-ready body #start .pilot img{
+ object-fit:none!important;object-position:-8000px -8000px!important;
+ background-image:url(wildlife.png);background-size:300% 200%;
+ border-radius:9px;box-shadow:none;aspect-ratio:1/1;
+}
+.field-ready body #start .pilot.locked img{filter:brightness(.05)}
+.field-ready body #keyart{display:none!important}
+.field-ready #start .pilot:nth-child(1) img{background-position:0% 100%}
+.field-ready #start .pilot:nth-child(2) img{background-position:50% 0%}
+.field-ready #start .pilot:nth-child(3) img{background-position:0% 0%}
+.field-ready #start .pilot:nth-child(4) img{background-position:100% 0%}
+
+#menu:has(#rally) .logo h1 span{color:#fff4d8;background:none;-webkit-text-fill-color:#fff4d8;-webkit-text-stroke:0;filter:none;animation:none;text-shadow:0 4px 12px #112721cd}
+#menu #stTitle{color:#f7d79a;-webkit-text-stroke:0;text-shadow:0 2px 6px #141e1f}
+#menu #map,#menu .bookbtn,#menu #ageChg{background:#102428ed;box-shadow:none;border:1.5px solid #f1e8ce7a;color:#fff8e9;text-shadow:none;border-radius:16px}
+#menu #ageGo{background:#f8d18d;color:#102326;box-shadow:0 3px 12px #0002;text-shadow:none;animation:none;border:0;border-radius:16px}
+.pack-preview:not(.painted-pack) #menu #rally{visibility:hidden}
+.pack-preview #menu:has(#rally){background:linear-gradient(#0e2a4a59,#0e2a4a1a 28%,transparent 42%,transparent 72%,#2a1a0a59 97%)}
+body #ctrl #fastBtn,body #ctrl #pauseBtn{background:#122b2ef7;box-shadow:none;border:1px solid #e5d7b784}
+body #ctrl #fastBtn[aria-pressed=true]{background:#265f54}
+
+.field-ready body #start .pilot img[src*="roni"]{
+ background:#4d4134 url(../parade/art/g/dog_roni_1.webp) 100% 0 / 123% auto no-repeat;
+}
+
+/* Trail and results share the ink, cream and brass of the bridge. */
+body #wrap #result{
+ background:linear-gradient(180deg,#051d2400 0%,#051d2400 30%,#071e2688 44%,#081d24fa 54%,#08191eff 100%);
+ justify-content:flex-end;gap:6px;padding:0 22px calc(23px + env(safe-area-inset-bottom)/var(--s));
+ text-shadow:none;letter-spacing:0;font-family:Fredoka,system-ui,sans-serif;
+}
+/* 12-14 painted pups: the four pups from the title art cheer above the result card over the 3D bridge. */
+.painted-pack body #wrap #result.podium{
+ background:linear-gradient(180deg,#051d2400 0%,#051d2400 40%,#071e2688 50%,#081d24fa 58%,#08191eff 100%),url(../quest/rally.png) 50% 13%/min(90%,540px) auto no-repeat;
+}
+#wrap #result #rdogs{display:flex;height:27px;align-items:center;letter-spacing:5px;color:#ffdf98;font:bold 20px system-ui;margin:0}
+#wrap #result #rtitle{font:700 43px/1.08 Fredoka,system-ui;letter-spacing:-.8px;color:#fff9e7;-webkit-text-stroke:0;text-shadow:none}
+#wrap #result .stars{height:59px;gap:14px}
+#wrap #result .star{font-size:53px;color:#435859;text-shadow:none}
+#wrap #result .star.on{color:#ffce71}
+#wrap #result #score{font:700 45px/1 Fredoka;color:#fff9e7;-webkit-text-stroke:0;text-shadow:none}
+#wrap #result #rinfo{color:#cbe6df;font-size:22px!important}
+#wrap #result #coinGain{font-size:23px;background:none;box-shadow:none;color:#ffcf7c;text-shadow:none;padding:2px 0}
+#wrap #result .unlock{font-size:17px;color:#fff9e7;text-shadow:none}
+#wrap #result #newStk{min-height:64px;height:auto;flex:none;gap:8px;max-width:100%;flex-wrap:nowrap;align-items:center;padding:0 0 5px}
+#wrap #newStk .nst img{height:53px;width:56px;object-fit:contain}
+#wrap #result .nst span{color:#d6e6de;font:500 15px/1.12 Fredoka;text-shadow:none;max-width:100%;text-align:center;text-wrap:balance;overflow-wrap:anywhere}
+#wrap #result .bookprog,#wrap #result .nlab{font:550 19px/1.1 Fredoka;color:#c2ddd5;text-shadow:none;flex-basis:auto}
+#wrap #result #next,#wrap #result .row{width:min(448px,100%);min-height:66px}
+#wrap #result .row{gap:10px}
+#wrap #result button,#wrap #menu .bookbtn,#wrap #menu #ageChg{
+ background:#163a3c!important;border:1.8px solid #789894!important;box-shadow:none!important;text-shadow:none!important;
+ color:#fff9eb;border-radius:17px;animation:none;transition:background .12s,transform .12s}
+#wrap #result .row button{flex:1;min-width:0;font:600 25px Fredoka;padding:9px 6px}
+#wrap #result #next,#wrap #menu #ageGo{background:#f4cf88!important;color:#192c2b;border:0!important;font:650 30px Fredoka;padding:10px 20px;box-shadow:none!important}
+#wrap #result #next{margin:8px 0 4px}
+#wrap #result button:active,#wrap #menu button:active{transform:scale(.97)}
+#wrap #menu .logo h1,#wrap #menu .logo h1 span{font-family:Fredoka,sans-serif;letter-spacing:-1px;font-weight:700;text-shadow:0 3px 16px #10212588}
+#wrap #menu .lvls .lv,#wrap #menu #map button{background:#142f36ed;color:#fffaea;border:1.4px solid #acc3b89c;box-shadow:none;text-shadow:none;border-radius:12px}
+#wrap #menu .lvls .lv.now,#wrap #menu #map button.now,#wrap #menu #map button.on{background:#efca82;color:#153336;border-color:#fff1cb;box-shadow:none}
+#wrap #menu .lvls .lv s{color:#ffdc90}
+#wrap #menu .lvls .lv.now s{color:#4a3827}
+#wrap #shop,#wrap #book,#wrap #parent{background:#0b2128f7}
+#wrap :is(#shop,#book,#parent) button{background:#1a4244;color:#fff5d9;border:1.5px solid #b9c6aa99;box-shadow:none;text-shadow:none}
+#wrap :is(#shop,#book) h2{text-shadow:none;-webkit-text-stroke:0;color:#ffda91}
+@media(min-aspect-ratio:1/1){
+ #wrap #result button,#wrap #result #next{min-height:96px}
+ #wrap #result #next,#wrap #result .row{width:min(670px,89%)}
+ #wrap #result .row button,#wrap #result #next{font-size:34px}
+ #wrap #result .stars{height:50px}
+ #wrap #result #newStk{min-height:58px}
+ #wrap #result #rtitle{font-size:46px}
+}
+body #over.panel:not([hidden]),body #pause.panel:not([hidden]),body #build,body #info,body #cards{
+ background:linear-gradient(150deg,#193c3ef5,#0b1d25fa)!important;border:1px solid #d4d3ac88!important;box-shadow:0 10px 28px #06202a4d!important;border-radius:20px;color:#fff8e6}
+body #over #overTitle,body #start h1,body #over h1{color:#fff9ec!important;font:700 clamp(23px,5.1vmin,38px)/1.1 Fredoka,system-ui!important;letter-spacing:-.5px;text-shadow:none!important}
+body #over button,body #pause button,body #ctrl .chip,body #build .tbtn,body #info button,body #cards button{
+ background:#214448!important;box-shadow:none!important;color:#faf5df!important;border:1px solid #c5d6ca77!important;text-shadow:none!important;border-radius:13px}
+body #over #againBtn,body #start #startBtn,body #ctrl .go-now,body #pause .go{background:#f2ce8a!important;color:#192c2b!important;box-shadow:none!important;text-shadow:none!important}
+body #over #overText,body #over #overText *{text-shadow:none!important}
+body #over #overText .orec,body #over #overText .big{color:#ffd98c}
+body #over #overText .stars{height:auto}
+body #fact{background:#102d30ef!important;border-color:#e8d8ad8c!important}
+body #build .tbtn.rec{border:2px solid #ffe3a1!important;background:#345844!important}
+
+#wrap #result #rtitle,#wrap #result #score{font-family:system-ui,sans-serif;font-weight:750;letter-spacing:-1.3px}
+#wrap #result #rtitle{font-size:40px}
+#wrap #result #score{font-size:38px}
+#wrap #result #rdogs{font-size:19px}
+#wrap #result #rinfo:empty{display:none}
+#wrap #result .nst{max-width:111px;min-width:0;height:auto;gap:3px;transform-origin:bottom center;animation-name:stickerRise;animation-timing-function:ease-out}
+@keyframes stickerRise{
+ 0%{transform:translateY(6px) scale(.78);opacity:0}
+ 65%{transform:translateY(-4px);opacity:1}
+ 100%{transform:translateY(0);opacity:1}
+}
+#wrap #menu #map button:not(.now):not(.on){color:#fff6dd}
+@media(min-aspect-ratio:1/1){
+ #wrap #result #rdogs{display:none}
+ #wrap #result .stars{height:43px}
+ #wrap #result .star{font-size:43px}
+ #wrap #result #newStk{min-height:52px}
+ #wrap #result{gap:5px}
+}
+@media(prefers-reduced-motion:reduce){
+ #wrap #result .star.slam,#wrap #result .nst{transform:scale(1);animation:none}
+}
+/* Shared finish with the launcher: deep teal lacquer, sunlit brass and stars.
+   Paint only. Sizes, padding and border widths stay as above, so touch areas
+   and the small-phone / landscape-tablet rules keep working. */
+body{
+ --teal-face:linear-gradient(180deg,#245457 0%,#173e42 52%,#0f2f33 100%);
+ --teal-edge:inset 0 1px 0 #ffffff26,inset 0 -3px 0 #0000004d,0 3px 0 #04161a;
+ --brass-face:linear-gradient(180deg,#fff3c9 0%,#f6d48c 40%,#e6ae55 100%);
+ --brass-edge:inset 0 1px 0 #ffffffb3,inset 0 -3px 0 #c0832f,0 3px 0 #5a3a14;
+ --pressed:inset 0 1px 0 #ffffff1a,inset 0 -1px 0 #0000004d,0 1px 0 #04161a;
+}
+#wrap #result button,#wrap #menu .bookbtn,#wrap #menu #ageChg,
+#wrap #menu .lvls .lv,#wrap #menu #map button,
+body #over button,body #pause button,body #info button,body #cards button,
+body #start .mchip,body #start .mini,body #start .lang,body #ctrl button.chip:not(.go-now),body #ctrl #fastBtn,body #ctrl #pauseBtn{
+ background:var(--teal-face)!important;border-color:#d8c48b70!important;box-shadow:var(--teal-edge)!important;color:#fff8e8}
+#wrap #result #next,#wrap #menu #ageGo,body #over #againBtn,body #start #startBtn,body #ctrl .go-now,body #pause .go,body #menu .bottom .go,
+#wrap #menu .lvls .lv.now,#wrap #menu #map button.now,#wrap #menu #map button.on,body #ctrl button[aria-pressed=true]{
+ background:var(--brass-face)!important;border-color:#fff2c8!important;box-shadow:var(--brass-edge)!important;color:#1a2b2a!important}
+#wrap #result button:active,#wrap #menu button:active,body #over button:active,body #pause button:active,body #start button:active,body #ctrl button:active{box-shadow:var(--pressed)!important}
+#wrap #menu .lvls .lv.now s{color:#6a4518}
+body #start .pilot{box-shadow:inset 0 1px 0 #ffffff1f}
+body #start .pilot[aria-pressed=true]{background:linear-gradient(180deg,#2f6a60,#1f4a45);box-shadow:inset 0 1px 0 #ffffff3a,0 0 0 1px #f6d48c}
+/* Panels: a brass hairline and a lit top edge instead of a wide blurred shadow. */
+body #start.panel,body #over.panel:not([hidden]),body #pause.panel:not([hidden]),body #info,body #cards,body #build{
+ box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #e9c9802e,0 4px 0 #04161a99,0 6px 12px #04121640!important}
+/* Tower cards keep their painted towers; only the rim gets the shared brass. */
+body #build .tbtn{box-shadow:inset 0 1px 0 #ffffff26,0 3px 0 #04161a!important}
+body #build .tbtn.rec{background:linear-gradient(180deg,#3d6a52,#2b4f3f)!important;box-shadow:inset 0 1px 0 #ffffff33,0 0 0 1px #f6d48c,0 3px 0 #04161a!important}
+/* Result stars: sunlit brass with a thin dark rim; unearned ones sit in the teal. */
+#wrap #result .star{color:transparent;background:linear-gradient(180deg,#3e6264 0%,#244447 60%,#163234 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke:1px #0b2124}
+#wrap #result .star.on{background:linear-gradient(180deg,#fff6d2 0%,#ffd774 42%,#eda743 72%,#c47a23 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-stroke:1px #7a4a14}
+body #over #overText .stars{text-shadow:0 1px 0 #7a4a14,0 2px 0 #04161a!important}
+/* Phones and tablets: swap blurred drop shadows for cheap offset shadows. */
+@media(pointer:coarse){
+ #buildRow .tbtn canvas{filter:none}
+ #menu #rally{filter:none}
+ #build,#info,#cards,#pause,#fact{box-shadow:var(--depth)}
+}

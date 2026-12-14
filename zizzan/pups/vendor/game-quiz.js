@@ -232,6 +232,8 @@
       }
       var st = kid.start ? clamp(kid.start, band.start, band.cap) : 0;
       if (st && s.boost !== st) { if (s.level < st) s.level = st; s.boost = st; }
+      var zl = root.ZIZZAN && root.ZIZZAN.level ? root.ZIZZAN.level() : 0;
+      if (zl && clamp(zl, 1, band.cap) !== s.level) { s.level = clamp(zl, 1, band.cap); s.placing = false; }
       s.best = Math.max(s.best || 0, s.level);
       var t = today();
       if (!s.day || s.day.d !== t) s.day = { d: t, start: s.level };
@@ -391,7 +393,7 @@
         state = load();
         var s = state, before = s.level, bestBefore = s.best || s.level, ok = !!firstTry, ms = info && typeof info.ms === "number" && isFinite(info.ms) ? info.ms : null;
         s.solved++; if (ok) s.firstTries++;
-        if (window.ZIZZAN && window.ZIZZAN.logAnswer) window.ZIZZAN.logAnswer({ q: problem.text, k: opOf(problem), ok: ok });
+        if (window.ZIZZAN && window.ZIZZAN.logAnswer) window.ZIZZAN.logAnswer({ q: problem.text, k: opOf(problem), ok: ok, lv: problem.level, en: root.QuizEN && root.QuizEN.text ? root.QuizEN.text(problem) : "", a: problem.answer, c: problem.choices });
         s.last = { k: problem.key, t: problem.type, l: problem.level };
         var tap = !ok && ((ms !== null && ms < TUNE.tapMs) || (s.lastTap != null && s.solved - s.lastTap <= 5));
         if (!ok && ms !== null && ms < TUNE.tapMs) { s.taps++; s.lastTap = s.solved; s.placing = false; }
@@ -407,6 +409,7 @@
         var reentry = s.downFrom && s.downFrom.l === s.level + 1 && s.solved - s.downFrom.at < TUNE.reentrySpan;
         if (ok && s.level === before && s.level < band.cap && !s.placing && !reentry && m.L.ready(s, s.level)) move(s, s.level + 1, "mastery");
         save(s);
+        if (root.ZIZZAN && root.ZIZZAN.noteLevel) root.ZIZZAN.noteLevel(before, s.level, s.placing);
         return { promoted: s.level > before && s.level > bestBefore, rose: s.level > before, demoted: s.level < before, level: s.level };
       } catch (_) { return null; }
     }
@@ -636,6 +639,7 @@
     els.kicker.textContent = opts.title || "";
     els.formula.textContent = (uiText.textFor && (function () { try { return uiText.textFor(problem); } catch (_) { return null; } })()) || problem.text; els.formula.textContent = els.formula.textContent.replace(/([a-z])-([a-z])/g, "$1\u2011$2");
     picAid(els.formula.textContent, kidById(kidId));
+    if (root.ZZRead) { var zzS = session; setTimeout(function () { if (session && session === zzS) root.ZZRead.say(els.formula.textContent); }, 500); }
     els.hint.textContent = opts.hint || "";
     els.say.textContent = "";
     var values = problem.choices.slice();
@@ -648,6 +652,10 @@
       if (Number(values[i]) !== Number(problem.answer)) {
         s.firstTry = false; b.disabled = true; b.classList.add("gq-no");
         els.say.textContent = opts.retryText || uiText.retry || "괜찮아요. 천천히 다시 골라 봐요.";
+        if (uiText.textFor && root.QuizEN && root.QuizEN.explain) {
+          var help = root.QuizEN.explain(problem);
+          if (help) els.hint.textContent = help;
+        }
         if (typeof opts.onWrong === "function") { try { opts.onWrong({ problem: problem, value: values[i] }); } catch (_) {} }
         return;
       }
@@ -705,7 +713,7 @@
   function isOpen() { return !!session; }
   function close() {
     if (closeTimer) { clearTimeout(closeTimer); closeTimer = 0; }
-    session = null; disarm(); hide(); closeLend();
+    session = null; disarm(); hide(); closeLend(); if (root.ZZRead) root.ZZRead.hush();
   }
   function peek() {
     if (!session) return null;

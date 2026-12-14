@@ -73,6 +73,16 @@
   }
   sync("age", age, m.age);
   sync("sound", soundOn, m.sound);
+  /* 12-14 one math level for every game: zizzan:level = curriculum step 1-19. Top Pups and Pizza Defenders move it (their
+     quiz climbs when sums get easy and drops when they get hard); the parent screen can set it. Parade and Number Fetch
+     have no curriculum steps, so they get the matching age / tier. Written only when the level changed since that game's
+     last launch, so a choice made inside a game (or a new age on the home screen) still holds until the level moves. */
+  function ageForLv(l) { return l <= 2 ? 5 : l <= 4 ? 6 : l <= 10 ? 7 : l <= 14 ? 8 : 9; }
+  var lvl = parseInt(get("zizzan:level"), 10); if (!(lvl >= 1 && lvl <= 19)) lvl = null;
+  MAP.parade.level = function (l) { return [["tp_age_app", String(ageForLv(l))]]; };
+  MAP.pups.level = function (l) { return [["plane_tier_v1", String(l <= 4 ? 0 : l <= 14 ? 1 : 2)], ["plane_age_v1", String(ageForLv(l))]]; };
+  MAP["time-defenders"].level = function (l) { return [["td_age_v1", String(ageForLv(l))]]; };
+  sync("level", lvl, m.level);
 
   /* Sound off: route all Web Audio to a silent node and keep media elements muted.
      Works for games that have no own sound switch. */
@@ -99,7 +109,7 @@
 
   var hidden = false;
   window.ZIZZAN = {
-    age: age, sound: soundOn, game: GAME,
+    age: age, sound: soundOn, game: GAME, thinkTime: get("zizzan:thinkTime") !== "0",
     goHome: function () { location.href = HOME; },
     hideHome: function (h) { hidden = !!h; update(); },
     earn: earn,
@@ -107,7 +117,16 @@
     logAnswer: logAnswer,
     logRun: logRun,
     ops: ops,
-    wearAs: function (id) { OUTFIT = id || ""; OUT_IMG = null; if (FIT[OUTFIT]) { OUT_IMG = new Image(); OUT_IMG.src = "../parade/art/g/acc_" + OUTFIT + ".webp"; } }   /* QA / preview */
+    settle: settle,
+    takeBuff: takeBuff,
+    level: level,
+    noteLevel: noteLevel,
+    slices: slices,
+    badges: badges,
+    skills: SKILL,
+    wearAs: function (id) { FORCE = id !== undefined && id !== null; FORCE_ID = id || ""; },   /* QA / preview: same outfit on every pup; wearAs(null) = per-pup again */
+    setWear: setWear,
+    wearMap: wearMap,
   };
 
   /* ---------- 12-07 outfits in every game ----------
@@ -124,6 +143,35 @@
     /* 12-11 topping hats: won in Pizza Defenders, worn in every game */
     pepperoni: ["front", 1.0, 0.1], mushroom: ["front", 1.05, 0.06], olive: ["front", 1.0, 0.22], cheese: ["front", 0.95, 0.08], pineapple: ["front", 0.8, -0.2], tomato: ["front", 0.95, 0.1] };
   if (OUTFIT && FIT[OUTFIT]) { OUT_IMG = new Image(); OUT_IMG.src = "../parade/art/g/acc_" + OUTFIT + ".webp"; }
+  /* 12-14 token loop stage C: each pup wears its own outfit. zizzan:wear = {0: Olive, 1: Dough, 2: Roni, 3: Cheddar} -> outfit id.
+     The pup is read from the sprite file name (dog_olive_1, olivehero, hero_olive ...); unknown sprites use the active pup.
+     Before the first per-pup choice, every pup wears the old shared outfit (tp_acc_app). Parade's lead pup is the active
+     pup, so tp_acc_app is kept = the active pup's outfit (Parade reads that key). */
+  var FORCE_ID = "", WEARK = "zizzan:wear", PUPN = ["olive", "dough", "roni", "cheddar"], FORCE = false, ACC_IMG = {};
+  function activePup() { var v = parseInt(get("zizzan:pack:v1:active"), 10); return v >= 0 && v < 4 ? v : 0; }
+  var WM = null;   // cached: wear() runs every frame
+  function wearMap() {
+    if (WM) return WM;
+    var m = null; try { m = JSON.parse(get(WEARK) || "null"); } catch (e) {}
+    if (!m || typeof m !== "object") { var o = get("tp_acc_app") || ""; m = { 0: o, 1: o, 2: o, 3: o }; }
+    return (WM = m);
+  }
+  window.addEventListener("storage", function (e) { if (!e.key || e.key === WEARK || e.key === "tp_acc_app") WM = null; });
+  function setWear(pup, id) {
+    var m = wearMap(); m[pup] = id || ""; set(WEARK, JSON.stringify(m));
+    if (pup === activePup()) set("tp_acc_app", id || "");
+  }
+  if (GAME === "parade" && get(WEARK)) set("tp_acc_app", wearMap()[activePup()] || "");
+  function pupOf(img) {
+    var s = String((img && (img.currentSrc || img.src || (img.dataset && img.dataset.pup))) || "").toLowerCase();
+    for (var i = 0; i < 4; i++) if (s.indexOf(PUPN[i]) >= 0) return i;
+    return -1;
+  }
+  function accImg(id) {
+    if (!id || !FIT[id]) return null;
+    if (!ACC_IMG[id]) { ACC_IMG[id] = new Image(); ACC_IMG[id].src = "../parade/art/g/acc_" + id + ".webp"; }
+    return ACC_IMG[id];
+  }
   var HEAD = typeof WeakMap === "function" ? new WeakMap() : null;
   function headOf(img) {
     var h = HEAD && HEAD.get(img); if (h) return h;
@@ -141,13 +189,20 @@
     if (HEAD) HEAD.set(img, h);
     return h;
   }
-  function wear(ctx, img, x, y, w, h, layer) {
+  function wear(ctx, img, x, y, w, h, layer, pup) {
+    var OUTFIT, OUT_IMG;
+    if (FORCE) { OUTFIT = FORCE_ID; OUT_IMG = accImg(OUTFIT); }
+    else { var p = typeof pup === "string" ? pupOf({ src: pup }) : pup >= 0 && pup < 4 ? pup : pupOf(img); if (p < 0) p = pupOf(img); if (p < 0) p = activePup(); OUTFIT = wearMap()[p] || ""; OUT_IMG = accImg(OUTFIT); }
     if (!OUT_IMG || !OUT_IMG.complete || !OUT_IMG.naturalWidth || !img || !img.width) return;
     var f = FIT[OUTFIT]; if (f[0] !== layer) return;
     var ar = OUT_IMG.naturalHeight / OUT_IMG.naturalWidth, ow, cx, cy;
     if (layer === "back") { ow = w * f[1]; cx = x + w / 2; cy = y + h * f[2]; }
     else { var hd = headOf(img), hw = hd.w * w; ow = hw * f[1]; cx = x + hd.cx * w; cy = y + hd.top * h + hw * f[2]; }
-    ctx.drawImage(OUT_IMG, cx - ow / 2, cy - ow * ar / 2, ow, ow * ar);
+    if(TOPPINGS.indexOf(OUTFIT)>=0 && !matchMedia("(prefers-reduced-motion: reduce)").matches){
+      const step=performance.now()*.006;
+      ctx.save();ctx.translate(cx,cy-Math.abs(Math.sin(step))*ow*.084);ctx.rotate(.12*Math.sin(step*.83));
+      ctx.drawImage(OUT_IMG,-ow/2,-ow*ar/2,ow,ow*ar);ctx.restore();
+    }else ctx.drawImage(OUT_IMG, cx - ow / 2, cy - ow * ar / 2, ow, ow * ar);
   }
 
   /* ---------- 12-07 shared rewards: one bone bank + sticker pages for all three games ----------
@@ -172,11 +227,38 @@
   }
   function kindOf(q) { q = String(q || ""); return /[×*]/.test(q) ? "mul" : /[÷\/]/.test(q) ? "div" : /[−\-]/.test(q) ? "sub" : /\+/.test(q) ? "add" : "other"; }
   function logAnswer(a) {
+    if (a && a.ok) runFT++;
+    if (a) { runN++; if (a.ok) { runOk++; if (++streak % 5 === 0) runStreak++; } else streak = 0; }
+    /* 12-14 Revenge Pizza: a sum missed on the first try is kept (English text + answer + the choices it had) and comes back
+       in the village the next day (village.js). Parade gate picks have no single answer, so they are not kept. */
+    if (a && !a.ok && a.en && a.a !== "" && isFinite(+a.a) && String(a.en).length <= 110) {
+      try {
+        var M = JSON.parse(get("zizzan:misses") || "[]"); if (!Array.isArray(M)) M = [];
+        M = M.filter(function (m) { return m && m.q !== a.en; });
+        var c = Array.isArray(a.c) ? a.c.map(Number).filter(function (x) { return isFinite(x); }).slice(0, 4) : [];
+        M.push({ d: today(), q: String(a.en), a: +a.a, c: c, l: a.lv | 0, g: GAME });
+        set("zizzan:misses", JSON.stringify(M.slice(-40)));
+      } catch (e) {}
+    }
+    // Award practice even after a retry. Results and rerenders pay nothing extra.
+    if (window.ZPack && a && ZPack.record(GAME) && btn && ZPack.read().fresh) {
+      btn.classList.add("zz-earned");
+      btn.setAttribute("aria-label","ZIZZAN home, new pup reward");
+    }
     try {
       var L = []; try { L = JSON.parse(get("zizzan:log") || "[]"); } catch (e) {}
-      L.push({ d: today(), g: GAME, q: String(a.q || "").slice(0, 40), k: a.k || kindOf(a.q), ok: a.ok ? 1 : 0 });
+      var row = { d: today(), g: GAME, q: String(a.q || "").slice(0, 40), k: a.k || kindOf(a.q), ok: a.ok ? 1 : 0 };
+      if (a.lv >= 1 && a.lv <= 19) row.l = a.lv | 0;   // curriculum level (Pups / Pizza Defenders) -> skill badges
+      L.push(row);
       if (L.length > 800) L = L.slice(L.length - 800);
       set("zizzan:log", JSON.stringify(L));
+      /* 12-14 Medal Chase (cycle 4 with Gemini): a right first try at a level without its medal shows how close the medal is
+         (7 or 8 of the 9 needed), and the 9th right answer pays the medal at once instead of at the end of the run. */
+      if (a.ok && row.l && !badges()[row.l]) {
+        var mp = medalAt(L, row.l);
+        if (mp.ok >= 9) checkBadges().forEach(function (lv, i) { runMedal++; setTimeout(function () { badgeToast(lv); }, 400 + i * 4200); });
+        else if (mp.ok === 7 || mp.ok === 8) chaseToast(row.l, 9 - mp.ok, false);
+      }
     } catch (e) {}
   }
   function logRun() {
@@ -199,13 +281,153 @@
     return t;
   }
   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+
+  /* ---------- 12-14 token loop, stage A (review/plan_1214/선순환_계획.md v3) ----------
+     - Every finished run with 1+ right answer = 1 pizza slice (+1 more for 8+ right). Slices are baked in the Pizza Lounge.
+     - Bones per run by today's run number across all games: runs 1-3 full, 4-5 half, 6+ none ("Pups are full!").
+     - Pups / Pizza Defenders: first-try answers pay 2 bones, answers found after a retry pay 1.
+     - Cheer slot (zizzan:buff): the pup fed a pizza in the Lounge cheers in the next run of its game. */
+  var SLICES = "zizzan:slices", BUFF = "zizzan:buff", SLICE_MAX = 6, runFT = 0;
+  /* ---------- 12-14 stage B (v2, same day): the RIGHT level pays, not the hardest ----------
+     - "Just right" run: 4+ answers and 60-90% right on the first try = bones x1.25. Too easy or too hard = x1.
+       (v1 paid harder levels more, which made picking an older age pay; dropped.)
+     - Level up: the shared level (zizzan:level) passes its best ever = +10 bones per new step.
+     - Every 5 first-try answers in a row = +3 bones.
+     - Skill badge: the last 10 answers at a curriculum level, 9+ right first try = badge + 30 bones (once, not halved). */
+  var runMedal = 0, BADGES = "zizzan:badges", BADGE_BONES = 30, runN = 0, runOk = 0, runUp = 0, streak = 0, runStreak = 0, LEVEL = "zizzan:level";
+  function level() { var v = parseInt(get(LEVEL), 10); return v >= 1 && v <= 19 ? v : 0; }
+  /* Called by the quiz after each answer with its level before and after. The shared level follows the quiz only when the
+     quiz was at the shared level (a game clamped to an easier tier must not drag it down). */
+  function noteLevel(before, after, placing) {
+    if (!(after >= 1 && after <= 19)) return;
+    var cur = level();
+    if (cur && (after === before || cur !== before)) return;
+    set(LEVEL, String(after));
+    var best = parseInt(get(LEVEL + "Best"), 10) || 0;
+    if (after > best) { set(LEVEL + "Best", String(after)); if (best && !placing && after > before) runUp++; }
+  }
+  var SKILL = ["", "Make 5", "Make 9", "Add & take to 9", "Make 10", "Numbers to 100", "Teen sums", "Two-digit + one",
+    "Tens & two-digit", "Carry over 10", "Borrow from 10", "Two-digit carry", "Two-digit borrow", "Times 2·3·4·5",
+    "Times 6·7·8·9", "Three-digit sums", "Sharing ÷", "Two-digit × one", "Remainders", "Fractions & big numbers"];
+  function badges() { try { var b = JSON.parse(get(BADGES) || "{}"); return b && typeof b === "object" ? b : {}; } catch (e) { return {}; } }
+  function checkBadges() {
+    var L = []; try { L = JSON.parse(get("zizzan:log") || "[]"); } catch (e) {}
+    if (!Array.isArray(L)) return [];
+    var own = badges(), got = [];
+    for (var lv = 1; lv < SKILL.length; lv++) {
+      if (own[lv]) continue;
+      var last = L.filter(function (r) { return r && r.l === lv; }).slice(-10);
+      // 9 right first try among the last 10 (9 of 9 counts too: Gemini review, 8 in a row said "1 more" and the 9th must pay)
+      if (last.length >= 9 && last.reduce(function (s, r) { return s + (r.ok ? 1 : 0); }, 0) >= 9) { own[lv] = today(); got.push(lv); }
+    }
+    if (got.length) { set(BADGES, JSON.stringify(own)); set(BANK, String((parseInt(get(BANK), 10) || 0) + BADGE_BONES * got.length)); }
+    return got;
+  }
+  function medalAt(L, lv) {
+    var last = L.filter(function (r) { return r && r.l === lv; }).slice(-10);
+    return { n: last.length, ok: last.reduce(function (s, r) { return s + (r.ok ? 1 : 0); }, 0) };
+  }
+  function nearMedal() {
+    var L = []; try { L = JSON.parse(get("zizzan:log") || "[]"); } catch (e) {}
+    if (!Array.isArray(L)) return null;
+    var own = badges(), best = null;
+    for (var lv = 1; lv < SKILL.length; lv++) {
+      if (own[lv]) continue;
+      var mp = medalAt(L, lv);
+      if (mp.ok >= 7 && mp.ok < 9 && (!best || mp.ok > best.ok)) best = { lv: lv, ok: mp.ok };
+    }
+    return best && { lv: best.lv, need: 9 - best.ok };
+  }
+  function chaseToast(lv, need, end) {
+    toastCss();
+    var t = document.createElement("div"); t.className = "zz-toast zz-badge" + (end ? "" : " zz-chase"); t.setAttribute("role", "status");
+    t.innerHTML = '<span class="b">' + (end ? "🔥" : "🏅") + "</span><span>" + SKILL[lv] + " " + (9 - need) + "/9</span><small>" +
+      (end ? "So close! " + need + " more for a medal (+" + BADGE_BONES + " bones)" : need === 1 ? "1 more for a medal!" : "2 more for a medal!") + "</small>";
+    if (end) t.style.top = "calc(122px + env(safe-area-inset-top))";   // in play: small, at the bottom (.zz-chase), so the next sum stays visible
+    show(t, end ? 3600 : 1800);
+  }
+  function badgeToast(lv) {
+    var t = document.createElement("div"); t.className = "zz-toast zz-badge"; t.setAttribute("role", "status");
+    t.innerHTML = '<span class="b">🏅</span><span>' + SKILL[lv] + '</span><small>new medal · 🦴+' + BADGE_BONES + "</small>";
+    t.style.top = "calc(122px + env(safe-area-inset-top))";
+    show(t, 3800);
+  }
+  var CHEER = {
+    0: { name: "Olive", game: "parade", pic: "olive_sit", text: "+3 pups!" },
+    1: { name: "Dough", game: "time-defenders", pic: "dough_wag", text: "+1 cake!" },
+    2: { name: "Roni", game: "pups", pic: "roni_nip", text: "+1 heart!" },
+    3: { name: "Cheddar", game: "*", pic: "cheddar_sit", text: "bones x1.2!" }
+  };
+  function slices() { return Math.max(0, parseInt(get(SLICES), 10) || 0); }
+  function runsToday() {
+    try { var R = JSON.parse(get("zizzan:runs") || "{}")[today()] || {}, n = 0; for (var k in R) n += R[k] | 0; return n; } catch (e) { return 1; }
+  }
+  function buff() { try { var b = JSON.parse(get(BUFF) || "null"); return b && CHEER[b.pup] ? b : null; } catch (e) { return null; } }
+  /* 12-14 cycle 6 pizza recipes (zizzan:buff.r): mushroom = stronger cheer (takeBuff returns 2), pineapple = 2 games
+     (left: 2), golden cheese = a second pup cheers too (also), pepperoni = +5 bones after the cheered run. */
+  var runRecipe = "";
+  function useBuff(b, who) {
+    if (who === b.pup) {
+      if (b.left > 1) b.left--;
+      else if (b.also != null && CHEER[b.also]) { b.pup = b.also; delete b.also; b.left = 1; }
+      else { try { localStorage.removeItem(BUFF); } catch (e) {} return; }
+    } else delete b.also;
+    set(BUFF, JSON.stringify(b));
+  }
+  function takeBuff(game) {
+    // Every game calls this once when a run starts (Parade newGame, Pups play, TD realm start): a fresh run starts counting
+    // here, so a run quit without a result screen does not carry its streak / level weight into the next one (12-14 Gemini review).
+    runFT = runN = runOk = runUp = streak = runStreak = runMedal = 0;
+    runRecipe = "";
+    var b = buff(); if (!b) return false;
+    var who = CHEER[b.pup].game === game ? b.pup : b.also != null && CHEER[b.also] && CHEER[b.also].game === game ? b.also : -1;
+    if (who < 0) return false;
+    runRecipe = b.r || "";
+    useBuff(b, who);
+    setTimeout(function () { cheer(who); }, 900);
+    return runRecipe === "mushroom" ? 2 : 1;
+  }
+  /* Called once per run after logRun(). base = the game's own bones for this run. opts.bank=false: the game saves the bones itself. */
+  function settle(base, right, opts) {
+    opts = opts || {};
+    var rate = runN ? runOk / runN : 0, zone = runN >= 4 && rate >= 0.6 && rate <= 0.9, mult = zone ? 1.25 : 1,
+      up = runUp * 10, extra = runStreak * 3 + up;
+    runN = runOk = runUp = streak = runStreak = 0;
+    var n = runsToday(), tier = n <= 3 ? 1 : n <= 5 ? 0.5 : 0, bones = Math.round((Math.max(0, base) * mult + extra) * tier), cheddar = false;
+    var b = buff();
+    if (b && (b.pup === 3 || b.also === 3) && bones > 0) { bones = Math.round(bones * (b.r === "mushroom" ? 1.3 : 1.2)); cheddar = true; runRecipe = b.r || ""; useBuff(b, 3); }
+    if (runRecipe === "pepperoni" && tier > 0) bones += 5;
+    runRecipe = "";
+    if (opts.bank !== false) set(BANK, String((parseInt(get(BANK), 10) || 0) + bones));
+    var got = right >= 1 && tier > 0 ? (right >= 8 ? 2 : 1) : 0, have = slices();   // "Pups are full" (6th run+) = no slices either
+    got = Math.max(0, Math.min(got, SLICE_MAX - have));
+    if (got) set(SLICES, String(have + got));
+    var won = checkBadges();
+    var r = { bones: bones, slices: got, tier: tier, cheddar: cheddar, mult: mult, zone: zone, up: up, streak: extra - up, badges: won };
+    if (opts.toast) setTimeout(function () { toast(null, false, null, null, r); }, opts.delay || 1200);
+    if (cheddar) setTimeout(function () { cheer(3); }, (opts.delay || 1200) + 1800);
+    won.forEach(function (lv, i) { setTimeout(function () { badgeToast(lv); }, (opts.delay || 1200) + (cheddar ? 5400 : 1800) + i * 4200); });
+    var near = won.length || runMedal ? null : nearMedal(); runMedal = 0;
+    if (near) setTimeout(function () { chaseToast(near.lv, near.need, true); }, (opts.delay || 1200) + (cheddar ? 5400 : 3800));
+    r.near = near;
+    return r;
+  }
+  function cheer(id) {
+    var c = CHEER[id]; if (!c) return;
+    var t = document.createElement("div"); t.className = "zz-toast zz-cheer"; t.setAttribute("role", "status");
+    t.innerHTML = '<img alt="" src="../village/' + c.pic + '.webp"><span>' + c.name + " cheers!</span><small>" + c.text + "</small>";
+    t.style.top = "calc(122px + env(safe-area-inset-top))";
+    show(t, 3400);
+  }
   function earn(right, opts) {
+    if (window.ZZRead) window.ZZRead.hush();   // run over (game over / win): stop reading, hide the 🔊 button
     right = Math.max(0, right | 0);
     logRun();
     var dkey = "zizzan:daily:" + GAME, daily = get(dkey) !== today();
-    var bones = (right * 2 + 5) * (daily ? 2 : 1);
+    var ft = Math.min(runFT, right); runFT = 0;
+    var r = settle(right ? (ft * 2 + (right - ft) + 5) * (daily ? 2 : 1) : 0, right);   // 0 right = 0 bones (no quit-farming)
+    var bones = r.bones;
     if (daily) set(dkey, today());
-    set(BANK, String((parseInt(get(BANK), 10) || 0) + bones));
     var sticker = null, ids = PAGE[GAME];
     if (ids && right >= 3) {                      /* 3+ right answers in a run = one new sticker */
       var bk = "zizzan:book:" + GAME, own = [];
@@ -214,30 +436,52 @@
       if (left.length) { sticker = left[Math.floor(Math.random() * left.length)]; own.push(sticker); set(bk, JSON.stringify(own)); }
     }
     var topping = earnTopping(right);
-    setTimeout(function () { toast(bones, daily, sticker, topping); }, (opts && opts.delay) || 900);
-    return { bones: bones, daily: daily, sticker: sticker, topping: topping };
+    setTimeout(function () { toast(bones, daily, sticker, topping, r); }, (opts && opts.delay) || 900);
+    return { bones: bones, daily: daily, sticker: sticker, topping: topping, slices: r.slices, tier: r.tier, mult: r.mult, zone: r.zone, up: r.up, streak: r.streak, badges: r.badges };
   }
-  function toast(bones, daily, sticker, topping) {
+  function toast(bones, daily, sticker, topping, r) {
+    toastCss();
+    var t = document.createElement("div"); t.className = "zz-toast"; t.setAttribute("role", "status");
+    r = r || { slices: 0, tier: 1 };
+    var pizza = r.slices ? '<span class="b">🍕</span><span>+' + r.slices + "</span>" : "";
+    if (bones === null) {   // Parade shows its own bones; this toast only adds the slice / daily-limit line
+      var note = r.tier === 0 ? "Pups are full! Bones come back tomorrow" : r.tier < 1 ? "half bones after 3 games" : "";
+      if (!pizza && !note) return;
+      t.innerHTML = pizza + (note ? "<small>" + note + "</small>" : "");
+      show(t, 3600); return;
+    }
+    // one short line (12-08: 3-line toast covered the top buttons)
+    var sub = topping ? "new topping hat!" : r.tier === 0 ? "Pups are full! Bones tomorrow" : r.tier < 1 ? "half bones" :
+      [r.up ? "level up! +" + r.up : "", r.zone ? "just right x1.25" : "", daily ? "x2 first game" : "", r.streak ? "streak +" + r.streak : "", sticker ? "new sticker" : ""].filter(Boolean).slice(0, 2).join(" · ");
+    t.innerHTML = '<span class="b">🦴</span><span>+' + bones + "</span>" + pizza + (sub ? "<small>" + sub + "</small>" : "") +
+      (sticker && !topping ? '<img alt="" src="' + STK_SRC[GAME] + sticker + '.webp">' : "") +
+      (topping ? '<img alt="" src="../parade/art/g/acc_' + topping + '.webp">' : "");
+    show(t, 3600);
+    if(topping && t.querySelector("img")?.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      t.querySelector("img").animate([{transform:"translateY(-18px) rotate(-28deg)"},{transform:"translateY(4px) rotate(12deg)"},{transform:"translateY(-6px) rotate(-7deg)"},{transform:"none"}],{duration:680,delay:300});
+  }
+  function show(t, ms) {
+    toastCss();
+    document.body.appendChild(t);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { t.classList.add("in"); }); });
+    setTimeout(function () { t.classList.remove("in"); }, ms);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, ms + 600);
+  }
+  function toastCss() {
     if (!document.getElementById("zzToastCss")) {
       var c = document.createElement("style"); c.id = "zzToastCss";
       c.textContent = ".zz-toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));z-index:2147483001;transform:translate(-50%,-30px);opacity:0;" +
-        "display:flex;align-items:center;gap:10px;padding:4px 14px 4px 8px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;white-space:nowrap;border-radius:999px;border:3px solid #fde68a;" +
-        "background:linear-gradient(#7c3aed,#4c1d95);box-shadow:0 6px 18px rgba(0,0,0,.4);color:#fff;font:900 18px/1.1 Pretendard,system-ui,sans-serif;" +
+        "display:flex;align-items:center;gap:10px;padding:4px 14px 4px 8px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;white-space:nowrap;border-radius:999px;border:1px solid #f3cf91;" +
+        "background:#122b2f;box-shadow:0 6px 18px rgba(0,0,0,.4);color:#fff;font:900 18px/1.1 Pretendard,system-ui,sans-serif;" +
         "pointer-events:none;transition:transform .45s cubic-bezier(.2,1.6,.4,1),opacity .3s}" +
         ".zz-toast.in{transform:translate(-50%,0);opacity:1}.zz-toast .b{font-size:22px}.zz-toast small{font:800 13px/1 Pretendard,system-ui,sans-serif;color:#fde68a;white-space:nowrap}" +
         ".zz-toast img{width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}" +
+        ".zz-cheer{background:#3b1f5e;border-color:#ffd66b}.zz-cheer img{width:48px;height:48px;margin:-8px 0}" +
+        ".zz-badge{background:#5a3b06;border-color:#ffd66b}.zz-badge .b{font-size:26px}" +
+        ".zz-chase{top:auto!important;bottom:calc(14px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;font-size:15px;padding:2px 12px 2px 6px}.zz-chase.in{transform:translate(-50%,0);opacity:.92}.zz-chase .b{font-size:20px}" +
         "@media (max-height:600px){.zz-toast{top:calc(10px + env(safe-area-inset-top))}}";   /* 12-11: on short screens the toast sat on the result title; the top row has room between the home and sound buttons */
       document.head.appendChild(c);
     }
-    var t = document.createElement("div"); t.className = "zz-toast"; t.setAttribute("role", "status");
-    var sub = topping ? "new topping hat!" : [daily ? "x2 first game" : "", sticker ? "new sticker" : ""].filter(Boolean).join(" · ");   // one short line (12-08: 3-line toast covered the top buttons)
-    t.innerHTML = '<span class="b">🦴</span><span>+' + bones + "</span>" + (sub ? "<small>" + sub + "</small>" : "") +
-      (sticker && !topping ? '<img alt="" src="' + STK_SRC[GAME] + sticker + '.webp">' : "") +
-      (topping ? '<img alt="" src="../parade/art/g/acc_' + topping + '.webp">' : "");
-    document.body.appendChild(t);
-    requestAnimationFrame(function () { requestAnimationFrame(function () { t.classList.add("in"); }); });
-    setTimeout(function () { t.classList.remove("in"); }, 3600);
-    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 4200);
   }
 
   /* Floating home button */
@@ -262,7 +506,8 @@
       "background:linear-gradient(#8b5cf6,#5b21b6);box-shadow:0 4px 0 #3b0f80,0 8px 14px rgba(0,0,0,.35);" +
       "-webkit-tap-highlight-color:transparent;touch-action:manipulation;text-decoration:none;cursor:pointer}" +
       ".zz-home[hidden]{display:none}.zz-home:active{transform:translateY(3px);box-shadow:0 1px 0 #3b0f80}" +
-      ".zz-home svg{width:28px;height:28px;display:block}";
+      ".zz-home svg{width:28px;height:28px;display:block}" +
+      ".zz-home.zz-earned:after{content:'★';position:absolute;right:-6px;bottom:-6px;color:#44215d;background:#ffde60;border:2px solid white;border-radius:50%;font:700 17px/22px system-ui;width:22px;text-align:center}";
     document.head.appendChild(css);
     btn = document.createElement("a");
     btn.className = "zz-home"; btn.href = HOME; btn.setAttribute("aria-label", "ZIZZAN home"); btn.id = "zzHome";

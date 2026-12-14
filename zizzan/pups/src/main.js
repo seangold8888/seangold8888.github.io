@@ -5,6 +5,7 @@ import { EDITION } from "./edition.js?v=2";
 import { EN, LANG, L, T, nm, setLang, QUIZ_UI } from "./i18n.js?v=4";
 const $ = id => document.getElementById(id);
 const canvas = $("sky"), ctx = canvas.getContext("2d", { alpha: false });
+const flight = window.ZizzanFlight || null;
 FX.init(ctx); FX.loadSheets("art/", 1);
 (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => FX.prewarm(["#ffb627", "#ff5aa8", "#2fbfff", "#ff9ec4", "#ff7a9c", "#ffd95a", "#7dffb0", "#6fd3ff", "#fff6c8", "#fff2c0", "#ffb24a", "#ffcf5a", "#9fe8ff", "#8fe8ff", "#7fe8ff", "#ff9b3d", "#ffd23a", "#ff60aa", "#46d7ff", "#ffc83c", "#6fdcff", "#4fd0ff", "#ff7ab8", "#ffcc00", "#ff6a00", "#ffffff", "#ffe45c"], Object.values(SHOT_LOOK).map(l => [l.c, l.tl]).concat(RAINBOW4.map(c => [c, 92])))).catch(() => {});
 let FW = 360;
@@ -79,6 +80,7 @@ for (const n of new Set([...EXTRA, ...PILOT_ART, "cloud", "zig", "bolt", "gift",
   im.src = "art/" + n + ".webp?v=" + (PILOT_ART.has(n) ? EDITION.pilotArtV : 1);
 }
 function sprite(n, x, y, w, hit) {
+  if (flight && n === "boss" && flight.king(ctx, x, y, w, hit)) return true;
   const im = ART[n]; if (!im) return false;
   if (hit) w *= 1.12;
   const h = w * im.height / im.width;
@@ -192,6 +194,7 @@ let wCache = null, wKey = "";
 let wLv = -1, wMain, wSide;
 function W() { if (level !== wLv || path.main !== wMain || path.side !== wSide) { wLv = level; wMain = path.main; wSide = path.side; wCache = weapon(level, path); } return wCache; }
 function reset() {
+  flight?.reset();
   player = { x: FW / 2, y: yr.home, tx: FW / 2, ty: yr.home, inv: 0, tilt: 0 };
   bullets = []; enemies = []; drops = []; rain = []; sparks = []; pops = []; rings = []; warns = []; smoke = []; zaps = []; bombs = []; booms = []; spill = []; snacks = []; flyers = []; pizzaTold = false; fillT = 0.3; snackT = 2.5; flash = 0;
   tune = tuning(tuneOf(pilot)); runStars = 0; starsAtStart = stars;
@@ -233,6 +236,14 @@ function resize() {
   if (player) hud();
   const oldYr = yr; yr = playerYRange(FH);
   if (player && oldYr) { const f = clamp((player.ty - oldYr.min) / Math.max(1, oldYr.max - oldYr.min), 0, 1); player.ty = player.y = yr.min + f * (yr.max - yr.min); }
+  if (flight && gate) {
+    const prevY = gate.row[0].y, prevStart = gate.startY;
+    flight.layout(gate, FW, FH, hudY(), enemies.some(e => e.kind === "boss"));
+    const progress = clamp((prevY - prevStart) / Math.max(1, gate.room), 0, 1);
+    gate.room = FH + 50 - gate.startY;
+    gate.row.forEach((d, i) => { d.x = FW * (0.2 + i * 0.3); d.y = gate.startY + progress * gate.room; });
+    grab = null;
+  }
   skyTile = null;
   bg = document.createElement("canvas"); bg.width = canvas.width; bg.height = canvas.height;
   const b = bg.getContext("2d"), g = b.createLinearGradient(0, 0, 0, bg.height);
@@ -244,14 +255,28 @@ function resize() {
 }
 let grab = null;
 const toField = clientX => (clientX - offX) / scale, toFieldY = clientY => clientY / scale;
-canvas.addEventListener("pointerdown", e => { audio(); if (mode !== "play") return; grab = { id: e.pointerId, dx: player.tx - toField(e.clientX), dy: player.ty - toFieldY(e.clientY) }; });
+canvas.addEventListener("pointerdown", e => { audio(); if (mode !== "play") return; grab = { id: e.pointerId, dx: player.tx - toField(e.clientX), dy: player.ty - toFieldY(e.clientY) };
+  if (flight && gate && !demo && e.isPrimary && e.button === 0) {
+    const x = toField(e.clientX), y = toFieldY(e.clientY);
+    const target = gate.row.find(d => !d.dead && Math.hypot(d.x - x, d.y - y) <= gate.radius + 3);
+    if (target) grab.tap = { target, x: e.clientX, y: e.clientY, at: performance.now() };
+  }
+});
 canvas.addEventListener("pointermove", e => {
   if (mode !== "play" || !grab || grab.id !== e.pointerId) return;
+  if (grab.tap && Math.hypot(e.clientX - grab.tap.x, e.clientY - grab.tap.y) > 12) grab.tap = null;
   player.tx = clamp(toField(e.clientX) + grab.dx, 30, FW - 30);
   player.ty = clamp(toFieldY(e.clientY) + grab.dy, yr.min, yr.max);
 });
 const release = e => { if (grab && (!e || grab.id === e.pointerId)) grab = null; };
-canvas.addEventListener("pointerup", release); canvas.addEventListener("pointercancel", release);
+canvas.addEventListener("pointerup", e => {
+  const tap = grab && grab.id === e.pointerId && grab.tap;
+  release(e);
+  if (tap && mode === "play" && gate && gate.row.includes(tap.target) && !tap.target.dead &&
+      performance.now() - tap.at < 420 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= 12) {
+    chooseBubble(tap.target);
+  }
+}); canvas.addEventListener("pointercancel", release);
 addEventListener("blur", () => { release(); for (const k in keys) keys[k] = false; });
 const keys = {};
 addEventListener("keydown", e => {
@@ -324,6 +349,7 @@ function spawn(f) {
   else if (f.kind === "cat") { const ch = Math.ceil(hp * 1.6), dir = f.x < 0.5 ? 1 : -1, cy = FH * rnd(0.2, 0.32); enemies.push({ kind: "cat", x: dir > 0 ? -40 : FW + 40, y: cy, by: cy, r: 24, hp: ch, max: ch, vy: 0, vx: dir * 95 * tune.speed, t: 0 }); }
   else if (f.kind === "bolt") enemies.push({ kind: "bolt", x, y: spawnY(), r: 16, hp: Math.ceil(hp * 0.6), max: Math.ceil(hp * 0.6), vy: 150, t: 0 });
   else enemies.push({ kind: "cloud", x, y: spawnY(), r: 24, hp, max: hp, vy: speed, t: rnd(0, 6) });
+  if (f.intro) { const e = enemies[enemies.length - 1]; e.hp = e.max = hp; e.vy = Math.min(e.vy, speed); e.intro = true; }
 }
 function burst(x, y, color, n = 8) {
   for (let i = 0; i < n && sparks.length < 90; i++) sparks.push({ x, y, vx: rnd(-120, 120), vy: rnd(-140, 80), life: rnd(0.25, 0.55), color });
@@ -432,38 +458,57 @@ function openGate(pace, ult) {
   const GQ = window.GameQuiz, kid = GQ && GQ.kidById ? GQ.kidById(PILOTS[pilot].kid) : null;
   const pic = GQ && GQ.picTokens && kid ? GQ.picTokens(text, kid.age) : null;
   gate = { p, q, text, lines, title, pic, t: 0, first: true, rows: 0, row: [], speed: (EDITION.tiers ? TIERS[tier].gate : 58), hint: littleKid(), ult: !!ult, at: performance.now() };
-  clearShots(); say2("quiz", 1); S.play("star"); gateWait = 0; trickleT = GATE_TRICKLE.first;
+  clearShots(); say2("quiz", 1); S.play("star"); if (!demo) { const __g = gate; setTimeout(() => { if (gate === __g) window.ZZRead?.say(text); }, 900); } gateWait = 0; trickleT = GATE_TRICKLE.first;
   spawnGateRow();
 }
 function spawnGateRow() {
   const g = gate, lanes = [0.2, 0.5, 0.8].map(f => f * FW), y0 = hudY() + 152 + g.lines.length * 30 + (g.pic ? PIC_H : 0);
   if (!g.qy) g.qy = y0 + 40;
+  if (flight) {
+    flight.layout(g, FW, FH, hudY(), enemies.some(e => e.kind === "boss"));
+    g.room = FH + 50 - g.startY;
+  }
   g.rows++; if (g.rows > 1) g.speed *= 0.82;
-  g.row = g.p.choices.map((v, i) => ({ x: lanes[i], y: y0, v, ok: Number(v) === Number(g.p.answer), dead: false, pop: 0 }));
+  g.row = g.p.choices.map((v, i) => ({ x: lanes[i], y: flight ? g.startY : y0, v, ok: Number(v) === Number(g.p.answer), dead: false, pop: 0 }));
 }
 function updGate(dt) {
   const g = gate; g.t += dt;
+  if (flight && g.retryTime > 0) g.retryTime -= dt;
   const go = g.t > 0.9;
   let alive = 0;
   for (const d of g.row) {
     if (d.dead) { d.pop += dt; continue; }
-    if (go) d.y += g.speed * dt * (d.y < player.y - 240 ? 2.2 : 1);
+    if (go && !(g.retryTime > 0)) d.y += g.speed * dt * (d.y < player.y - 240 ? 2.2 : 1);
     alive++;
-    if (Math.abs(player.x - d.x) < 50 && Math.abs(player.y - d.y) < 46) {
-      if (d.ok) return passGate(d);
-      d.dead = true; g.first = false; sfx.no(); FX.hit(d.x, d.y, "#ff6b6b", 3); const cost = gateBump(d.x, true); const hadCombo = FX.comboNow && FX.comboNow() >= 2; if (FX.breakCombo) FX.breakCombo(); shake = Math.max(shake || 0, 0.25);
-      FX.callout(cost === "shield" ? (EN ? "Oops! Shield popped · pick another bubble!" : "앗! 보호막이 터졌어요 · 다른 방울로!") : hadCombo ? (EN ? "Oops! Combo lost · pick another bubble!" : "앗! 콤보가 끊겼어요 · 다른 방울로!") : (EN ? "Oops! Pick another bubble!" : "앗! 다른 방울로!"), 5, "#ffb3b3", 1.4, true);
+    if ((!flight || (go && !(g.retryTime > 0))) && Math.abs(player.x - d.x) < 50 && Math.abs(player.y - d.y) < 46) {
+      chooseBubble(d);
+      if (!gate) return;
     }
   }
   if (!alive || g.row.every(d => d.dead || d.y > FH + 50)) {
-    if (g.rows >= 2) { gate = null; quizCool = 3; FX.callout(g.ult ? (EN ? "Super star comes back!" : "필살기 별이 다시 와요!") : EN ? "Next star, next try!" : "다음 별에서 또!", 5, "#cfd8ff", 1.4); return; }
+    if (g.rows >= 2) { flight?.miss(); gate = null; quizCool = 3; FX.callout(g.ult ? (EN ? "Super star comes back!" : "필살기 별이 다시 와요!") : EN ? "Next star, next try!" : "다음 별에서 또!", 5, "#cfd8ff", 1.4); return; }
     g.first = false; spawnGateRow();
   }
 }
+function chooseBubble(d) {
+  const g = gate;
+  if (d.ok) return passGate(d);
+  d.dead = true; g.first = false; sfx.no(); FX.hit(d.x, d.y, "#ff6b6b", 3); const cost = gateBump(d.x, true); const hadCombo = FX.comboNow && FX.comboNow() >= 2; if (FX.breakCombo) FX.breakCombo(); shake = Math.max(shake || 0, 0.25);
+  FX.callout(cost === "shield" ? (EN ? "Oops! Shield popped · pick another bubble!" : "앗! 보호막이 터졌어요 · 다른 방울로!") : hadCombo ? (EN ? "Oops! Combo lost · pick another bubble!" : "앗! 콤보가 끊겼어요 · 다른 방울로!") : (EN ? "Oops! Pick another bubble!" : "앗! 다른 방울로!"), 5, "#ffb3b3", 1.4, true);
+  if (flight) flight.retry(g, window.QuizEN);
+}
 function passGate(d) {
-  const g = gate; gate = null;
+  const g = gate; gate = null; window.ZZRead?.hush();
   if (FX.clearCallout) FX.clearCallout();
   const growth = g.q.record(g.p, g.first, { ms: performance.now() - g.at });
+  if (flight && !demo) {
+    player.inv = Math.max(player.inv, 1.2);
+    flight.reward(g, d, () => {
+      const before = gauge;
+      addGauge(20);
+      return Math.round(gauge - before);
+    });
+  }
   FX.sparkleBurst(d.x, d.y, 26); FX.hit(d.x, d.y, "#7dffb0", 4);
   player.stun = 0;
   if (g.ult) return ultReward(g.first);
@@ -475,7 +520,7 @@ function passGate(d) {
 const PIC_H = 46;
 function drawPic(toks, cx, cy, maxW) {
   const parts = toks.map(t => /^\d+$/.test(t) ? { n: +t } : t === "?" ? { q: 1 } : { o: t });
-  let d = 13, gap = 3;
+  let d = flight ? 16 : 13, gap = 3;
   const wOf = p => p.n != null ? Math.min(p.n, 5) * (d + gap) + 6 : p.q ? 36 : 22;
   let tw = parts.reduce((a, p) => a + wOf(p) + 6, -6);
   if (tw > maxW) { const k = maxW / tw; d *= k; gap *= k; tw = parts.reduce((a, p) => a + wOf(p) + 6, -6); }
@@ -498,6 +543,7 @@ function drawPic(toks, cx, cy, maxW) {
 }
 function wrapGate(t, n) { if (t.length <= n) return [t]; const out = []; let cur = ""; for (const w of t.split(" ")) { if ((cur + " " + w).trim().length > n && cur) { out.push(cur); cur = w; } else cur = (cur + " " + w).trim(); } if (cur) out.push(cur); return out.slice(0, 4); }
 function drawGate() {
+  if (flight) return flight.question(ctx, gate, FW, drawPic, calmUser || FX.reduced());
   const g = gate, n = g.lines.length, big = n === 1 && g.text.length <= 18, fs = big ? 28 : 19, ty = hudY() + 74;
   const ph = 30 + n * (fs + 6) + (g.pic ? PIC_H : 0), pw = Math.min(FW - 20, 360);
   if (!g.pic) FX.label(g.title, FW / 2, ty - 6, 13, "#ffd95a");
@@ -960,7 +1006,8 @@ function damage(e, amount) {
 }
 let missionT = 0;
 function update(dt, rdt = dt) {
-  dist += dt * (9 + wave * 0.6);
+  const thinking = flight && gate && !demo;
+  if (!thinking) dist += dt * (9 + wave * 0.6);
   if (!demo) { updZone(); if ((missionT -= rdt) <= 0) { missionT = 0.5; checkMissions(); } if (tutT > 0) { tutT -= rdt; if (grab || level >= 2 || gate) tutT = Math.min(tutT, 0.6); } }
   const kx = (keys.ArrowRight || keys.d || keys.D ? 1 : 0) - (keys.ArrowLeft || keys.a || keys.A ? 1 : 0);
   const ky = (keys.ArrowDown || keys.s || keys.S ? 1 : 0) - (keys.ArrowUp || keys.w || keys.W ? 1 : 0);
@@ -971,6 +1018,11 @@ function update(dt, rdt = dt) {
   if (stun) { player.stun -= rdt; const kd = Math.exp(-6 * rdt); player.x = clamp(player.x + (player.kbx || 0) * rdt, 30, FW - 30); player.y = clamp(player.y + (player.kby || 0) * rdt, yr.min, yr.max); player.kbx = (player.kbx || 0) * kd; player.kby = (player.kby || 0) * kd; }
   const dx = player.tx - player.x; player.x += dx * Math.min(1, rdt * follow); player.tilt += (Math.max(-1, Math.min(1, dx / 30)) - player.tilt) * Math.min(1, rdt * 10);
   player.y += (player.ty - player.y) * Math.min(1, rdt * follow);
+  if (thinking) {
+    updGate(rdt);
+    if (!gate) player.inv = Math.max(1.2,player.inv);
+    return;
+  }
   if (player.inv > 0) player.inv -= dt;
   if (!demo) hpDps = chaseHpDps(hpDps, powerNow(), dt);
   FX.setPlayer(player.x, player.y); FX.engine(player.x, player.y, level, rdt);
@@ -1177,54 +1229,105 @@ function star(x, y, r, color) {
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.46 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
   ctx.closePath(); ctx.fill();
 }
+let solidFlight=false;
+function drawFlightLayer(focus) {
+  if(!flight || !window.ZDepth?.fly)return false;
+  const visible = mode !== "start" || demo;
+  return window.ZDepth.fly(ctx,FW,FH,player,clock,PILOTS[pilot].art,FX.planeFlash,enemies,focus,calmUser||FX.reduced(),level,visible,skyY,snacks,drops);
+}
 function drawPlane() {
   const w = W();
-  if (!FX.OFF.plane) FX.engineGlow(player.x, player.y);
-  if (!FX.OFF.plane) FX.muzzleAura(player.x, player.y - 34, level, weaponColor());
-  const blink = player.inv > 0 && !FX.ultActive() && FX.planeFlash <= 0 && Math.floor(player.inv * 12) % 2;
+  if (!solidFlight && !FX.OFF.plane) FX.engineGlow(player.x, player.y);
+  if (!solidFlight && !FX.OFF.plane && !(flight && gate)) FX.muzzleAura(player.x, player.y - 34, level, weaponColor());
+  const blink = !(flight && gate) && player.inv > 0 && !FX.ultActive() && FX.planeFlash <= 0 && Math.floor(player.inv * 12) % 2;
   ctx.save(); ctx.translate(player.x, player.y); if (blink) ctx.globalAlpha = 0.35;
-  if (w.aura) { ctx.save(); ctx.rotate(clock * 1.8); ctx.drawImage(aura, -52, -50, 104, 104); ctx.restore(); }
-  if (w.helpers) for (const k of [-1, 1]) sprite("helper", k * 48, 12 + Math.sin(clock * 4 + k) * 3, 30);
+  if (w.aura && !(flight && gate)) { ctx.save(); ctx.rotate(clock * 1.8); ctx.drawImage(aura, -52, -50, 104, 104); ctx.restore(); }
+  if (w.helpers && !(flight && gate)) for (const k of [-1, 1]) sprite("helper", k * 48, 12 + Math.sin(clock * 4 + k) * 3, 30);
   const sq = FX.squash;
   ctx.save(); ctx.translate(0, sq.dy); ctx.rotate(player.tilt * 0.2); ctx.scale((1 - Math.abs(player.tilt) * 0.16) * sq.sx, sq.sy);
+  if (solidFlight && !window.ZDepth.paintedPlane) {
+    const wear=window.ZIZZAN?.wear, im=ART[PILOTS[pilot].art];
+    if(wear&&im&&!window.ZDepth.pilotHat)for(const side of ["back","front"])wear(ctx,im,-25,-42,50,51,side,PILOTS[pilot].art);
+    if(blink){ctx.globalAlpha=.8;ctx.drawImage(bubble,-43,-45,86,86);}
+  } else if (!(flight && flight.pilot(ctx, PILOTS[pilot].art, window.ZIZZAN?.wear, demo, !!gate, clock, calmUser || FX.reduced(), FX.planeFlash,player.tilt))) {
   const PS = EDITION.pilotScale || 1;
   const dk = EDITION.pilotDark === false ? null : DARK[PILOTS[pilot].art]; if (dk && !FX.OFF.plane) {
    const im = ART[PILOTS[pilot].art], hw = 64 * PS, hh = hw * im.height / im.width; ctx.drawImage(dk, -hw / 2, -hh / 2, hw, hh); }
   const ZW = window.ZIZZAN && window.ZIZZAN.wear, PIM = ART[PILOTS[pilot].art], PW = 56 * PS, PH = PIM ? PW * PIM.height / PIM.width : 0;
-  if (ZW && PIM) ZW(ctx, PIM, -PW / 2, -PH / 2, PW, PH, "back");
+  if (ZW && PIM) ZW(ctx, PIM, -PW / 2, -PH / 2, PW, PH, "back", PILOTS[pilot].art);
   if (!sprite(PILOTS[pilot].art, 0, 0, 56 * PS)) { ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(0, 0, 10, 24, 0, 0, 7); ctx.fill(); ctx.fillStyle = "#ff8fb4"; ctx.fillRect(-30, 4, 60, 9); }
-  if (ZW && PIM) ZW(ctx, PIM, -PW / 2, -PH / 2, PW, PH, "front");
+  if (ZW && PIM) ZW(ctx, PIM, -PW / 2, -PH / 2, PW, PH, "front", PILOTS[pilot].art);
   if (FX.planeFlash > 0 && WHITE[PILOTS[pilot].art]) { ctx.globalAlpha = Math.min(1, FX.planeFlash * 4); sprite(PILOTS[pilot].art, 0, 0, 56 * PS * (1 + FX.planeFlash * 0.5), true); ctx.globalAlpha = 1; }
+  }
   const GUNS = EDITION.pilotGuns !== false;
   if (GUNS && w.guns >= 2) for (const k of [-1, 1]) sprite("gun", k * 17, 2, 15);
   if (GUNS && w.guns >= 4) for (const k of [-1, 1]) sprite("gun", k * 25, 7, 13);
   ctx.restore();
-  if (shield > 0) { ctx.drawImage(bubble, -46, -44, 92, 92); if (shield > 1) { ctx.globalAlpha = 0.7; ctx.drawImage(bubble, -54, -52, 108, 108); ctx.globalAlpha = 1; } }
+  if (shield > 0 && !(flight && gate)) { ctx.drawImage(bubble, -46, -44, 92, 92); if (shield > 1) { ctx.globalAlpha = 0.7; ctx.drawImage(bubble, -54, -52, 108, 108); ctx.globalAlpha = 1; } }
   ctx.restore();
 }
 let paneled = false;
 function render() {
   if (FX.setHideCombo) FX.setHideCombo(!!gate || warns.length > 0);     { const pn = mode === "quiz" || mode === "pause"; if (pn !== paneled) { paneled = pn; document.body.classList.toggle("paneled", pn); } } if (mode === "over") FX.clearCallout();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (bg) ctx.drawImage(bg, 0, 0);
-  const k = scale * dpr, cz = FX.cam.z, cx = FW / 2, cy = FH / 2;
-  ctx.setTransform(k * cz, 0, 0, k * cz, offX * dpr + k * (cx * (1 - cz) + FX.cam.x), k * (cy * (1 - cz) + FX.cam.y));
+  const focus = flight && gate && !demo;
+  const scenery = flight && flight.sea(ctx, canvas.width, canvas.height, player.x / FW, skyY, calmUser || FX.reduced(),focus);
+  if (!scenery && bg) ctx.drawImage(bg, 0, 0);
+  const k = scale * dpr, cz = focus ? 1 : FX.cam.z, cx = FW / 2, cy = FH / 2;
+  ctx.setTransform(k * cz, 0, 0, k * cz, offX * dpr + k * (cx * (1 - cz) + (focus ? 0 : FX.cam.x)), k * (cy * (1 - cz) + (focus ? 0 : FX.cam.y)));
+  solidFlight=drawFlightLayer(!!focus);
   if (offX > 4) {
-    const side = offX / scale + 30, st = sky(0.4);
+    const side = offX / scale + 30, st = !scenery && sky(0.4);
     if (st) { const tw = FW + 24, th = tw * st.height / st.width; for (let y = (skyY % th) - th; y < FH + 12; y += th) for (let x = -tw; x > -side - tw; x -= tw) { ctx.drawImage(st, x, y, tw, th + 0.5); ctx.drawImage(st, FW - x - tw, y, tw, th + 0.5); } }
     ctx.fillStyle = "rgba(8,12,40,.42)"; ctx.fillRect(-side, 0, side, FH); ctx.fillRect(FW, 0, side, FH);
     ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.fillRect(-2, 0, 2, FH); ctx.fillRect(FW, 0, 2, FH);
   }
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, FW, FH); ctx.clip();
+  if (!solidFlight && !scenery) {
   const tile = sky(FX.OFF.tint ? 0 : isBossWave(wave) && enemies.length ? 0.36 : level >= 7 ? 0.32 : 0.24);
   if (tile) { const th = FW * tile.height / tile.width; for (let y = (skyY % th) - th; y < FH + 12; y += th) ctx.drawImage(tile, -12, y, FW + 24, th + 0.5); }
   else { ctx.fillStyle = "#2a4f8f"; ctx.fillRect(-12, 0, FW + 24, FH); ctx.globalAlpha = 0.16; for (const c of clouds) puff(c.x, c.y, c.r, "#ffffff"); ctx.globalAlpha = 1; }
-  drawZoneTint();
-  FX.drawBack(42 + Math.min(60, (wave || 0) * 2), lastRdt);
-  for (const s of snacks) { ctx.globalAlpha = 0.8; ctx.fillStyle = "rgba(255,170,40,.4)"; ctx.beginPath(); ctx.arc(s.x, s.y, 16, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(120,50,10,.6)"; ctx.lineWidth = 2; ctx.stroke();
+  }
+  if (flight) flight.thinking(!!focus);
+  if (focus) {
+    const boss = enemies.find(e => e.kind === "boss");
+    flight.scene(ctx, FW, FH, gate, hudY(), !solidFlight && boss && bossArt(boss.who || "boss"), sprite);
+    drawPlane();
+    drawGate();
+    ctx.restore();
+    return;
+  }
+  if(!solidFlight)drawZoneTint();
+  if(!solidFlight)FX.drawBack(42 + Math.min(60, (wave || 0) * 2), lastRdt);
+  if(!solidFlight)for (const s of snacks) { ctx.globalAlpha = 0.8; ctx.fillStyle = "rgba(255,170,40,.4)"; ctx.beginPath(); ctx.arc(s.x, s.y, 16, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(120,50,10,.6)"; ctx.lineWidth = 2; ctx.stroke();
     ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.sin(s.t * 2) * 0.25); sprite(s.art, 0, 0, 24); ctx.restore(); ctx.globalAlpha = 1; }
-  for (const d of drops) { ctx.fillStyle = "rgba(255,240,150,.38)"; ctx.beginPath(); ctx.arc(d.x, d.y, 24 + Math.sin(d.t * 6) * 3, 0, 7); ctx.fill(); if (!sprite("star", d.x, d.y, 38)) star(d.x, d.y, 15, "#ffd95a"); }
+  const solidStars = solidFlight && window.ZDepth?.starPickups;
+  for (const d of drops) {
+    if (solidStars) {
+      const pulse = FX.reduced() ? 0 : Math.sin(d.t * 6);
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      ctx.drawImage(FX.glow("#ffd36b"), d.x - 30, d.y - 30, 60, 60);
+      ctx.globalAlpha = 0.55 + 0.25 * pulse; ctx.strokeStyle = "#fff0a0"; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(d.x, d.y, 25 + pulse * 3, 0, 7); ctx.stroke();
+      ctx.restore();
+      continue;
+    }
+    ctx.fillStyle = "rgba(255,240,150,.38)"; ctx.beginPath(); ctx.arc(d.x, d.y, 24 + Math.sin(d.t * 6) * 3, 0, 7); ctx.fill(); if (!sprite("star", d.x, d.y, 38)) star(d.x, d.y, 15, "#ffd95a");
+  }
   for (const e of enemies) {
+    if(solidFlight && window.ZDepth.storm(e)){
+      ctx.globalAlpha=1;
+      if(e.kind==="dryer" && e.ph===1)dashLane(e.x,e.y+34,e.t);
+      if(e.kind==="boss"){
+        if(e.wind>0){
+          const k=1-e.wind/SQ.wind;
+          ctx.drawImage(FX.glow("#ffd36b"),e.x-30,e.y+10,60,60);
+          sprite(bossInfo(e.who).shot||"acorn",e.x,e.y+40-k*6,12+k*14);
+        }
+        bossBar(e);
+      }
+      continue;
+    }
     const hit = e.flash > 0 && mode !== "over";
     ctx.globalAlpha = (e.age || 0) < 0.3 ? Math.max(0, (e.age || 0) / 0.3) : 1;
     if (e.kind !== "boss" && e.y < hudBottom + 44) ctx.globalAlpha *= 0.3;
@@ -1257,16 +1360,17 @@ function render() {
   if (smoke.length) { ctx.fillStyle = "#eef2ff"; for (const s of smoke) { const k = s.t / 0.5; ctx.globalAlpha = (1 - k) * 0.6; ctx.beginPath(); ctx.arc(s.x, s.y, 3.5 + k * 11, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
   const wNow = mode !== "start" || demo ? W() : null;
   const hiQ = FX.qualityNow() >= 0.6, topQ = FX.qualityNow() >= 0.9;
+  const soft = flight && (level >= 7 || demo || flight.rewarding());
   if (wNow && wNow.laser && !(mode === "quiz" && !$("fork").hidden)) {
     const L = wNow.laser, tex = BEAM[L.color] || BEAM.pink, flick = 0.82 + Math.sin(clock * 40) * 0.12, hx = beamHex[L.color] || "#ff60aa";
     for (const b of L.beams) {
-      const cw = calmUser ? 0.62 : EDITION.calmFx ? 0.8 : 1, ca = calmUser ? 0.5 : EDITION.calmFx ? 0.72 : 1;
+      const cw = soft ? 0.46 : calmUser ? 0.62 : EDITION.calmFx ? 0.8 : 1, ca = soft ? 0.32 : calmUser ? 0.5 : EDITION.calmFx ? 0.72 : 1;
       const g = beamGeo(b), len = (g.oy + 20) / Math.max(0.3, -g.sy), half = cw * L.w * (1.1 + Math.sin(clock * 62.8 + b[1]) * (cw < 1 ? 0.06 : 0.15));
       ctx.save(); ctx.translate(g.ox, g.oy); ctx.rotate(g.a);
       if (hiQ && cw === 1) { ctx.globalAlpha = 1; ctx.drawImage(FX.darkStrip, -half * 2.6, -len, half * 5.2, len); }
       if (hiQ) { ctx.globalAlpha = 0.32 * ca * ca; ctx.drawImage(tex, -half * 2.2, -len, half * 4.4, len); }
       ctx.globalAlpha = (cw < 1 ? 0.8 : flick) * ca; ctx.drawImage(tex, -half, -len, half * 2, len);
-      ctx.globalAlpha = 1; ctx.fillStyle = "#ffffff"; const core = Math.max(2.5, L.w * 0.32); ctx.fillRect(-core / 2, -len, core, len);
+      ctx.globalAlpha = soft ? 0.45 : 1; ctx.fillStyle = "#ffffff"; const core = Math.max(2.5, L.w * 0.32); ctx.fillRect(-core / 2, -len, core, len);
       ctx.globalAlpha = 0.7; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6;
       if (hiQ && cw === 1) for (let i = 0; i < 4; i++) { const yy = -((clock * 520 + i * len / 4) % len); ctx.beginPath(); ctx.ellipse(0, yy, half * 1.3, half * 0.35, 0, 0, 7); ctx.stroke(); }
       ctx.globalAlpha = 1; const mz = L.w * (hiQ ? 3.4 : 1.8) + Math.sin(clock * 30) * 3; ctx.drawImage(FX.glow(hx), -mz, -mz, mz * 2, mz * 2);
@@ -1289,9 +1393,10 @@ function render() {
     }
     else {
       const look = SHOT_LOOK[b.art] || SHOT_LOOK.pellet, c = b.art === "rainbow" ? RAINBOW4[Math.floor((b.y + b.x) / 24) & 3] : look.c, s = look.s;
-      const bs = b.wing ? 0.85 : 1.18;
+      const bs = solidFlight ? (b.wing ? .4 : .54) : soft ? 0.71 : b.wing ? 0.85 : 1.18;
+      if (soft) ctx.globalAlpha *= .54;
       if (!FX.OFF.bglow) { if (hiQ) { const im = FX.bullet(c, look.tl); ctx.drawImage(im, b.x - 16 * bs, b.y - 32 * bs, 32 * bs, im.height * bs); } else ctx.drawImage(FX.capsule(c), b.x - 9 * bs, b.y - 20 * bs, 18 * bs, 32 * bs); }
-      if (b.art !== "pellet" && b.art && topQ && !b.wing) sprite(b.art, b.x, b.y - 6, s * 0.8);
+      if (!solidFlight && b.art !== "pellet" && b.art && topQ && !b.wing) sprite(b.art, b.x, b.y - 6, s * 0.8);
     }
   }
   ctx.globalAlpha = 1;
@@ -1354,11 +1459,13 @@ function render() {
     const lines = []; let cur = ""; for (const w of String(banner).split(" ")) { const t = cur ? cur + " " + w : w; if (cur && ctx.measureText(t).width > FW - 28) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur);
     const lh = bannerBig ? 27 : 24, y0 = FH * 0.56 - (lines.length - 1) * lh / 2;
     lines.forEach((ln, i) => { ctx.strokeText(ln, FW / 2, y0 + i * lh); ctx.fillText(ln, FW / 2, y0 + i * lh); }); ctx.globalAlpha = 1; }
+  if (flight && !demo && mode === "play") flight.celebrate(ctx, FW, FH, hudY(), player, calmUser || FX.reduced());
   ctx.restore();
 }
 let last = performance.now(), lastRdt = 0, lastFrameAt = 0;
 function advance(rdt) {
   lastRdt = rdt;
+  if (flight && mode === "play") flight.tick(rdt);
   updBossMood(rdt);
   const playing = (mode === "play" || demo) && !document.hidden;
   const ts = playing ? FX.timeScale() : 0, dt = rdt * ts;
@@ -1368,7 +1475,7 @@ function advance(rdt) {
     demoPilot(rdt); S.gate(true);
     try { update(dt, rdt); } finally { S.gate(false); }
   } else if (playing) {
-    if (!FX.ultActive()) FX.speedLines(level >= 8 ? 0.6 : level >= 5 ? 0.3 : 0);
+    if (!FX.ultActive()) FX.speedLines(window.ZDepth ? 0 : level >= 8 ? 0.6 : level >= 5 ? 0.3 : 0);
     if (bossMood > 0.3) FX.edgeGlow("#ff3355", 0.4 + 0.25 * Math.sin(clock * 3)); else FX.edgeGlow(weaponColor(), level >= 8 ? 1 : level >= 7 ? 0.5 : 0);
     update(dt, rdt);
   } else if (mode !== "play" && mode !== "pause") { skyY += rdt * 42; for (const c of clouds) { c.y += c.v * rdt; if (c.y - c.r > FH) { c.y = -c.r; c.x = rnd(0, FW); } } }
@@ -1390,7 +1497,7 @@ function begin() {
   document.body.classList.remove("at-start");
   let tut = false; try { tut = !localStorage.getItem(TUT_KEY); localStorage.setItem(TUT_KEY, "1"); } catch (_) {}
   tutT = tut ? 6 : young() ? 3.5 : 0; if (tut) setTimeout(() => say2("drag", 1), 500);
-  demo = false; document.body.classList.remove("attract", "ended"); disarm(); if (GameQuiz) { GameQuiz.close(); GameQuiz.setKid(PILOTS[pilot].kid); } quiz = null; $("start").hidden = true; $("over").hidden = true; $("fork").hidden = true; reset(); mode = "play"; last = performance.now(); S.gate(false); document.body.classList.toggle("turbo", !!fightOf()); if (fightOf() && FX.zoneBanner) setTimeout(() => { if (mode === "play") FX.zoneBanner("🔥 TURBO", EN ? "Faster, tougher, harder math!" : "더 빠르고 더 세고 더 어려운 문제!", "#ff9d3c"); }, 400); S.setPilot(PILOTS[pilot].kid); audio(); }
+  demo = false; document.body.classList.remove("attract", "ended"); disarm(); if (GameQuiz) { GameQuiz.close(); GameQuiz.setKid(PILOTS[pilot].kid); } quiz = null; $("start").hidden = true; $("over").hidden = true; $("fork").hidden = true; reset(); { const __zb = window.ZIZZAN?.takeBuff?.("pups"); if (__zb) { hearts += __zb > 1 ? 2 : 1; hud(); } } mode = "play"; last = performance.now(); S.gate(false); document.body.classList.toggle("turbo", !!fightOf()); if (fightOf() && FX.zoneBanner) setTimeout(() => { if (mode === "play") FX.zoneBanner("🔥 TURBO", EN ? "Faster, tougher, harder math!" : "더 빠르고 더 세고 더 어려운 문제!", "#ff9d3c"); }, 400); S.setPilot(PILOTS[pilot].kid); audio(); }
 $("startBtn").addEventListener("click", begin);
 $("againBtn").addEventListener("click", begin);
 { const cb = $("changeBtn"); if (cb) { cb.textContent = (EDITION.story && EDITION.story[EN ? "changeEn" : "changeKo"]) || (EN ? "Change pilot" : "조종사 바꾸기");
@@ -1468,7 +1575,7 @@ function measureDemo() {
   try { const r = $("start").getBoundingClientRect(); if (r.height) top = r.top; } catch (_) {}
   demoY = clamp(top / scale - 78, Math.min(yr.home, hudBottom + 150), yr.home);
   const ka = document.getElementById("keyart");
-  if (ka && ka.style.display !== "none" && !$("start").hidden && !document.body.classList.contains("ka-side")) { const r = ka.getBoundingClientRect(); if (r.height > 0) demoY = Math.max(yr.min, (r.top + r.height * 0.55) / scale); }
+  if (ka && ka.style.display !== "none" && !$("start").hidden && !document.body.classList.contains("ka-side")) { const r = ka.getBoundingClientRect(); if (r.height > 0) demoY = flight ? (r.bottom+top)/(2*scale) : Math.max(yr.min, (r.top + r.height * 0.55) / scale); }
 }
 function startDemo() {
   document.body.classList.add("at-start");

@@ -122,6 +122,11 @@ export function formation(wave, rng = Math.random, tune = PILOT_TUNING[1], bosse
   if (wave >= 7 && rng() < 0.38) out.push({ kind: "hail", x: 0.3 + rng() * 0.4, delay: 0.5 });
   if (wave >= tune.meteorFrom && rng() < 0.45) out.push({ kind: "meteor", x: 0.5, delay: 1.6 });
   if (hasGift(wave)) out.push({ kind: "gift", x: 0.2 + rng() * 0.6, delay: 0.8 });
+  const intro = wave === 1 ? "zig" : wave === 2 ? "tornado" : wave === 3 ? "hail" : null;
+  if (intro && !out.some(e => e.kind === intro)) {
+    const candidate = out.find(e => e.kind === "cloud") || out.find(e => e.kind === "zig");
+    if (candidate) { candidate.kind = intro; candidate.delay = Math.max(1.2, candidate.delay); candidate.intro = true; }
+  }
   return out;
 }
 export const POWER_HP = { k: 0.18, boss: 12, tau: 30 };

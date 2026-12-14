@@ -8,7 +8,10 @@
 <meta name="format-detection" content="telephone=no">
 <title>ZIZZAN</title>
 <link rel="preload" href="fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="pack/club.css">
+<link rel="stylesheet" href="village/village.css">
+<link rel="stylesheet" href="village/cove.css">
+<link rel="stylesheet" href="home.css?v=mxnpq90l" media="all">
 <link rel="icon" href="icon.png">
 </head>
 <body>
@@ -35,6 +38,12 @@
     <div class="ages" id="ages" role="radiogroup" aria-label="My age"></div>
   </section>
 
+  <div class="journey-row">
+    <section class="learning-trail" id="learningTrail" aria-label="Practice journey"></section>
+    <button id="villageOpen" type="button" aria-haspopup="dialog" aria-controls="village">
+      <canvas width="176" height="142" aria-hidden="true"></canvas><span>Village</span>
+    </button>
+  </div>
   <main class="games" id="games"></main>
 </div>
 
@@ -59,9 +68,16 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
     </button>
     <h2 id="parentTitle">For Parents</h2>
-    <p class="note">No ads · No tracking · No accounts · No purchases.<br>Progress stays on this device.</p>
+    <p class="note">No ads · No tracking · No accounts · No in-app purchases.<br>Progress stays on this device.</p>
     <section class="report" id="report" aria-label="This week"></section>
     <section class="practice" id="practice" aria-label="Practice"></section>
+    <section class="practice"><h3>Thinking time</h3><p>Pause Pizza Defenders while a math question is open. Turn this off for a moving challenge.</p><button class="pbtn" id="thinkTimeBtn" type="button" aria-pressed="true">Thinking time: on</button></section>
+    <section class="practice backup" aria-label="Backup"><h3>Backup</h3>
+      <p>New phone or reinstalling? Copy the backup code and keep it somewhere safe, like a note or an email to yourself. Paste it here later to bring back pups, bones, outfits, medals and progress.</p>
+      <div class="bkrow"><button class="pbtn" id="bkCopy" type="button">Copy backup code</button><button class="pbtn" id="bkRestore" type="button">Restore from code</button></div>
+      <textarea id="bkText" rows="3" spellcheck="false" autocomplete="off" hidden aria-label="Backup code"></textarea>
+      <p class="rnote" id="bkNote" role="status"></p>
+    </section>
     <div class="plist">
       <a class="pbtn" href="privacy.html" id="privacyLink">Privacy Policy</a>
       <a class="pbtn" href="credits.html" id="creditsLink">Credits &amp; Licenses</a>
@@ -84,16 +100,83 @@
 <div class="modal" id="closet" hidden>
   <div class="sheet closet-sheet" role="dialog" aria-modal="true" aria-labelledby="closetTitle">
     <button type="button" class="x" id="closetClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button>
-    <div class="pupview"><img class="pup" src="parade/art/g/dog_dough_1.webp" alt="Dough"><img class="wear" id="closetWear" alt="" hidden></div>
+    <div class="pupview"><img class="pup" id="closetPup" src="parade/art/g/dog_dough_1.webp" alt="Dough"><img class="wear" id="closetWear" alt="" hidden></div>
     <div class="closet-right">
       <h2 id="closetTitle">Pup Closet</h2>
-      <p class="hint">Your pup wears it in every game. You have <img src="parade/art/treat1.webp" alt="bones"> <b id="closetN">0</b>.</p>
+      <div class="closet-pups" id="closetPups" role="tablist" aria-label="Which pup"></div>
+      <p class="hint">Each pup wears its own outfit in every game. You have <img src="parade/art/treat1.webp" alt="bones"> <b id="closetN">0</b>.</p>
       <div class="accgrid" id="accGrid"></div>
+      <h3 class="rechead">Pizza recipes <small>for the lounge oven: tap one to bake it next</small></h3>
+      <div class="accgrid recgrid" id="recGrid"></div>
     </div>
   </div>
 </div>
 
 <script src="games.js"></script>
+<dialog id="club" aria-labelledby="clubTitle">
+  <header><h2 id="clubTitle">My Pup Club</h2><button type="button" id="clubClose" aria-label="Close pup club" autofocus>×</button></header>
+  <div class="club-body">
+    <div id="clubPups" role="group" aria-label="Choose your practice buddy"></div>
+    <section class="buddy-detail" id="buddyDetail" aria-live="polite"></section>
+    <p id="badgeGuide">Try 3 sums in each game to earn its badge.</p>
+    <div id="clubGames"></div>
+    <p id="clubNote" role="status"></p>
+  </div>
+</dialog>
+<script src="pack/pack.js"></script>
+<script src="pack/club.js"></script>
+<dialog id="village" aria-labelledby="vTitle">
+  <div class="v-layout">
+    <div class="v-view">
+      <canvas id="vScene" tabindex="0" role="button" aria-label="Tap a pup to pet it or tap the grass to throw a ball. Press enter to play fetch."></canvas>
+      <canvas hidden id="cScene" tabindex="0" role="button" aria-label="Pet Olive or throw the ball on the lawn. Press Enter to throw."></canvas>
+      <div class="v-banner"><h2 id="vTitle">Pup Village</h2>
+        <button id="cTown" hidden>3D Village</button><button id="vClose" aria-label="Close village" autofocus>×</button>
+      </div>
+      <button id="cReturn" hidden>Visit Olive’s Cove ›</button>
+      <div id="vCamera" hidden role="group" aria-label="3D view">
+        <button data-view="reset" aria-label="Reset camera">3D ↺</button>
+        <button data-view="zoom" id="vZoom" aria-label="Zoom in or out" aria-pressed="false">＋</button>
+      </div>
+      <span id="vHint">Tap a pup or toss a ball!</span>
+    </div>
+    <section class="v-menu">
+      <div class="v-bar"><b id="vLabel">My village</b>
+        <button hidden id="cPet"><svg viewBox="0 0 32 32" width="30" height="30" fill="currentColor" aria-hidden="true"><ellipse cx="5" cy="14" rx="3.7" ry="4.6" transform="rotate(-25 5 14)"/><ellipse cx="12" cy="7" rx="3.7" ry="4.8"/><ellipse cx="21" cy="7" rx="3.7" ry="4.8"/><ellipse cx="28" cy="14" rx="3.7" ry="4.6" transform="rotate(25 28 14)"/><path d="M16 14C11 14 3 23 6 28Q8 31 13 29Q16 28 19 29Q28 32 27 24Q22 14 16 14"/></svg>Pet</button>
+        <button id="vRevenge" hidden>Revenge Pizza</button>
+        <button id="vMode">Number Fetch</button>
+        <button hidden id="cThrow"><i aria-hidden="true"></i>Throw</button>
+      </div>
+      <div id="vDecor">
+        <div id="vTabs" role="group" aria-label="Decorate"><button>House</button><button>Play</button><button>Garden</button></div>
+        <div id="vChoices" role="group" aria-label="Choose a decoration"></div>
+      </div>
+      <div id="vQuiz" hidden>
+        <b id="vSum"></b>
+        <div id="vBalls" role="group" aria-label="Pick the answer"></div>
+      </div>
+      <div id="vNote" role="status"></div>
+    </section>
+  </div>
+</dialog>
+<script src="village/gl.js"></script>
+<script src="village/models.js"></script>
+<script src="village/world.js"></script>
+<script src="village/scene.js"></script>
+<script src="village/pupsounds.js"></script>
+<script src="village/cove.js"></script>
+<script src="village/yard.js"></script>
+<script src="village/lounge.js"></script>
+<script src="pups/vendor/curriculum.js"></script><script src="pups/vendor/quiz-en.js"></script>
+<script src="readaloud.js"></script>
+<script src="village/village.js"></script>
 <script src="home.js"></script>
+<script src="quest/relief.js?v=mxnpq90l"></script>
+<script src="quest/pantry.js?v=mxnpq90l"></script><script src="quest/depth.js?v=mxnpq90l"></script>
+<script src="quest/encounters.js?v=mxnpq90l"></script>
+<script src="quest/coast.js?v=mxnpq90l"></script>
+<script src="quest/citadel.js?v=mxnpq90l"></script>
+<script src="quest/runway.js?v=mxnpq90l"></script>
+<script src="quest/gallery.js?v=mxnpq90l"></script>
 </body>
 </html>

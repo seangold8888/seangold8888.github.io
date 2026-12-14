@@ -358,3 +358,20 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2c1f5c; col
   .panel.startp { scale: 1.25; transform-origin: 50% 100%; }
   #over { scale: 1.25; }
 }
+
+
+.sharebox { margin: 10px 0 4px; padding: 10px 12px; border-radius: 18px; background: rgba(255,201,60,.12); border: 1px solid rgba(255,201,60,.35); }
+.sharebox .sb-line { margin: 0; font-weight: 900; color: #fff; }
+.sharebox .sb-shield { margin: 4px 0 0; font-size: 15px; color: #cdeeff; }
+.sharebox small, .fam small { display: block; font-size: 14px; color: #ffd6ea; font-weight: 700; }
+.sharebtn { margin-top: 8px !important; }
+.sharebtn small { color: #ffe27a; }
+.fam { z-index: 6; }
+.fam .fg-q { font-size: 34px; font-weight: 900; color: #ffe27a; margin: 10px 0; }
+.fam-in { display: block; width: 100%; box-sizing: border-box; margin: 10px 0 4px; min-height: 52px; padding: 0 14px; border: 2px solid rgba(255,255,255,.35); border-radius: 14px; background: rgba(255,255,255,.1); color: #fff; font: inherit; font-size: 20px; font-weight: 800; text-align: center; }
+.fam-in::placeholder { color: rgba(230,220,255,.6); }
+.fam-card { display: block; width: 100%; max-width: 360px; margin: 8px auto 0; border-radius: 16px; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+.fam-note { font-size: 15px !important; color: #d6c8ff !important; }
+
+
+.tower-role{display:block;font-size: 14px;line-height:1.3;color:#fff4cf;font-weight:700}
