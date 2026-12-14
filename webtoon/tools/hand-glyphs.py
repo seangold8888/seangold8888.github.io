@@ -1,7 +1,7 @@
 # 아이 손글씨 글자 모음(webtoon/hand/jaei.webp + webtoon/hand.js 의 글자 표)을 만든다.
 # 일기 원고지 사진에서 글자 칸을 손으로 정해 두고(PAGES), 원고지 선을 지운 뒤 잉크만 오려 낸다.
 # 사용법(저장소 루트에서):
-#   python3 webtoon/tools/hand-glyphs.py xmas=크리스마스일기.jpg music=음악회일기.jpg diary2=수학일기.jpg g1=1급.jpg g1b=마음이반짝.jpg g2=2급.jpg g3=할아버지.jpg g4=새하얀우유.jpg card1=할아버지카드.jpg diary3=할머니깁스일기(바로세움).jpg diary4=1호팬일기(바로세움).jpg
+#   python3 webtoon/tools/hand-glyphs.py xmas=크리스마스일기.jpg music=음악회일기.jpg diary2=수학일기.jpg g1=1급.jpg g1b=마음이반짝.jpg g2=2급.jpg g3=할아버지.jpg g4=새하얀우유.jpg card1=할아버지카드.jpg diary3=할머니깁스일기(바로세움).jpg diary4=1호팬일기(바로세움).jpg sheet1=영준형활동지.jpg
 #   → webtoon/hand/jaei.webp 를 새로 쓰고, webtoon/hand.js 의 glyphs 표를 바꾼다.
 # 새 일기를 더할 때: 사진을 900px 폭으로 줄여 줄(y0, y1)과 글자 칸(글자:x0-x1)을 재서 PAGES 에 한 덩어리 더한다.
 #   글자 뒤에 ! 를 붙이면 그 칸은 버린다(선이 걸렸거나 흐린 글자).
@@ -303,6 +303,21 @@ BOXES = {
         boxrow(305, 326, '거:619-640'),
         boxrow(392, 423, '칭!:478-500'),
         boxrow(395, 420, '찬!:509-545'),
+    ],
+    'sheet1': [  # 질문 상상하기 활동지 (영준 형, 왜 편의점에서 아르바이트를 해?)
+        boxrow(322, 378, '영:408-462'),
+        boxrow(318, 378, '준:463-500'),
+        boxrow(322, 378, '형:496-542'),
+        boxrow(322, 378, '왜:598-647'),
+        boxrow(402, 447, '르:633-667'),
+        boxrow(398, 447, '바:663-712'),
+        boxrow(857, 908, '먹!:493-547'),
+        boxrow(937, 992, '먹!:833-882'),
+        boxrow(857, 917, '못:613-667'),
+        boxrow(862, 917, '든:783-837'),
+        boxrow(937, 992, '편!:353-402'),
+        boxrow(937, 1002, '끔:708-760'),
+        boxrow(937, 997, '씩:753-802'),
     ],
     'card1': [  # 할아버지 생신 카드 (원고지 없이 쓴 글씨)
         boxrow(9, 51, '생:199-231'),
