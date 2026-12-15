@@ -1,6 +1,8 @@
 // Pizza Lounge (12-14): the back room of the pizza shop where all four pups hang out. Same stage contract as OliveCove:
 // load() then start(canvas,art,sound,hasGold,free). Design: review/lounge_1214/SPEC.md (Claude x Gemini Neon debate).
-// - No draining meters, no care buttons. One pup is in front ("focus"); the other three play in the back on their own.
+// - 12-15 care (care.js, 대표님 "다마고치에서 하는 거"): poop to scoop, a water bowl, dusty pups to wash, a sick pup to treat.
+//   Water, soap and medicine come only from math (3 right answers = 1 item). Nobody dies or leaves.
+// - One pup is in front ("focus"); the other three play in the back on their own.
 // - Tap a pup in the back and it trots to the front.  Rub the front pup, drag a treat to its mouth, tap the floor to throw
 //   the ball, tap the delivery boxes. Every pup answers in its own way (real personalities: Olive cat-like and greedy,
 //   Roni never still and nippy, Dough the calm Jindo leader, Cheddar the big clumsy baby).
@@ -70,10 +72,13 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   let ball=null,stroke=null,treat=null,toast=null,eventAt=8,closing=0,night=false,hint=null,lastToss=-1e9;
   let slices=num(SLICES),cheer=cheerPup(),baking=0,pizzaPop=st.out?1:0,pizza=null,receipt=0;
   const hearts=[];
+  let care=window.ZCare?.state()||null,wash=null;   // 12-15 care.js
   // bg placement, refreshed every frame
   let bx=0,by=0,bw=1000,bh=1500;
   const P=(u,v)=>[bx+u*bw,by+v*bh];
   let focus=(()=>{let a=1;try{a=parseInt(localStorage.getItem(ACTIVE),10);}catch{}return a>=0&&a<4?a:1;})();
+  // 12-15 대표님 "4마리 다 있으니 정신이 없네, 한 마리만": only my own pup (mypup.js) lives in the lounge; the others are not drawn
+  const solo=(()=>{const m=window.ZMyPup?.current?.();return m>=0&&m<4?m:focus;})();focus=solo;
   const dogs=PUPS.map((p,id)=>({id,p,pose:"idle",prev:null,fade:1,hold:0,x:.5,y:.6,tx:.5,ty:.6,walk:0,face:1,scale:1,
     tilt:0,poke:0,hop:0,rubs:0,blush:0,box:{x:0,top:0,w:0,feet:0},busy:0,quiet:0}));
   function layout(instant){
@@ -110,7 +115,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     for(let i=0;i<(motion.matches?1:n);i++)hearts.push({x:x+(motion.matches?0:(i-(n-1)/2)*34),y,ch,t:0,v:(i-(n-1)/2)*40,vy:-170-60*sin(i*7.1)});
   }
   const front=()=>dogs[focus];
-  const depth=d=>{const t=clamp((d.y-.55)/(FRONT[1]-.55),0,1);return mix(.5,1,t)*d.scale;};
+  const depth=d=>{const t=clamp((d.y-.55)/(FRONT[1]-.55),0,1);return mix(.62,1,t)*d.scale;};   // 12-15 back pups were toy-small
   function drawDog(d,t){
     const reduced=motion.matches,k=depth(d),[fx,fy]=P(d.x,d.y);
     const kid=window.ZMyPup?.look(d.id),unit=(kid?kid.h:d.p.size)*bh*k;   // 12-15 my pup as a baby / junior (mypup.js)
@@ -133,13 +138,21 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       }
       const flip=(right?1:-1)*d.face<0?-1:1;
       if(alpha>.5){d.box={x:fx,top:fy-h+y,w,feet:fy};}
-      // contact shadow
-      c.save();c.globalAlpha=alpha*.9;c.translate(fx,fy-2);c.scale(w*.4,h*.05+6);
+      // contact shadow: wide soft pool + dark core under the feet, cast a bit away from the oven light (12-15)
+      c.save();c.globalAlpha=alpha;c.translate(fx+w*.06,fy-2);c.scale(w*.48,h*.07+6);
       const g=c.createRadialGradient(0,0,0,0,0,1);
-      g.addColorStop(0,"rgba(40,20,5,.45)");g.addColorStop(.6,"rgba(40,20,5,.18)");g.addColorStop(1,"rgba(40,20,5,0)");
+      g.addColorStop(0,"rgba(30,12,2,.62)");g.addColorStop(.45,"rgba(30,12,2,.3)");g.addColorStop(1,"rgba(30,12,2,0)");
       c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+      // 12-15 warm grade so studio-lit pup art sits in the firelit room (filter where supported)
       c.save();c.globalAlpha=alpha;c.translate(fx,fy+y);c.rotate(r);c.scale(sx*flip,sy);
-      c.drawImage(img,-w/2,-h,w,h);c.restore();
+      const dusty=!night&&care?.dirty.includes(d.id);
+      c.filter=night?"brightness(.72) saturate(.85)":dusty?"sepia(.55) saturate(.8) brightness(.76) contrast(1.05)":"sepia(.3) saturate(1.1) brightness(.86) contrast(1.05)";
+      c.drawImage(img,-w/2,-h,w,h);
+      c.filter="none";
+      if(dusty&&ready(careImg.dust)){const s=w*.5;c.globalAlpha=alpha*.7;c.drawImage(careImg.dust,w*.12,-s*.75,s,s*careImg.dust.naturalHeight/careImg.dust.naturalWidth);}
+      c.restore();
+      if(alpha>.5&&!night&&care?.sick===d.id&&ready(careImg.thermo)){const th=min(90,h*.45),bob=reduced?0:sin(t*3)*5;c.drawImage(careImg.thermo,fx+w*.22,fy-h-th*.6+bob,th*careImg.thermo.naturalWidth/careImg.thermo.naturalHeight,th);}
+      if(alpha>.5&&wash&&wash.id===d.id&&ready(careImg.bubbles)){const u=wash.t/1.8,s=w*1.25*(1+.08*sin(t*6));c.save();c.globalAlpha=min(1,u*4,(1-u)*3);c.drawImage(careImg.bubbles,fx-s/2,fy-h*.95-(reduced?0:u*30),s,s*careImg.bubbles.naturalHeight/careImg.bubbles.naturalWidth);c.restore();}
     };
     if(d.prev&&d.fade<1)one(d.prev,1-d.fade);
     one(d.pose,d.fade);
@@ -162,7 +175,10 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     return w;
   }
   // A dog biscuit drawn in code (no emoji fonts).
-  const boneImg=new Image();boneImg.src="village/bone.webp";   // 12-15 bone art from Flow (Nano Banana 3)
+  const boneImg=new Image();boneImg.src="village/bone.webp";
+  const pawImg=new Image();pawImg.src="village/paw.webp";   // 12-15 bone, paw and care art from Flow (Nano Banana 3)
+  const careImg={};for(const n of ["poop","water_empty","water_full","soap","med","bubbles","dust","thermo"]){const im=new Image();im.src="village/care_"+n+".webp";careImg[n]=im;}
+  const ready=im=>!!im&&im.naturalWidth>0;
   function biscuit(x,y,s,rot=0){
     c.save();c.translate(x,y);c.rotate(rot);
     if(boneImg.naturalWidth){const w=s*1.5,h=w*boneImg.naturalHeight/boneImg.naturalWidth;c.drawImage(boneImg,-w/2,-h/2,w,h);c.restore();return;}c.fillStyle="#d9954a";c.strokeStyle="#8a4f1c";c.lineWidth=s*.08;
@@ -223,10 +239,63 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     c.save();c.fillStyle="#9a6332";c.strokeStyle="#5e3a1a";c.lineWidth=5;c.beginPath();c.ellipse(p.x,p.y+14,p.r*1.25,p.r*.45,0,0,2*PI);c.fill();c.stroke();c.restore();
     drawPizza(p.x,p.y-bounce-(1-u)*120,p.r*mix(.4,1,u),t*.2);
   }
-  const plate=()=>({x:P(.5,.875)[0],y:P(.5,.875)[1],r:58});
+  const plate=()=>({x:P(.41,.875)[0],y:P(.41,.875)[1],r:58});   // 12-15 moved left to make room for the water bowl
+  const waterAt=()=>{const [x,y]=P(.6,.885);return {x,y,r:50};};
+  const TOOLS=["water","soap","med"],ITEM={water:"water",soap:"soap",med:"medicine"};
+  const toolAt=i=>({x:78,y:H*.44+i*118,r:50});
+  function drawCare(t){ // poop on the floor + the water bowl (under the pups)
+    if(!care)return;
+    for(const p of care.poops){if(!ready(careImg.poop))break;const [x,y]=P(p.u,p.v),h=64,w=h*careImg.poop.naturalWidth/careImg.poop.naturalHeight;
+      c.save();c.globalAlpha=.35;c.fillStyle="#1e0c02";c.beginPath();c.ellipse(x,y,w*.5,10,0,0,2*PI);c.fill();c.restore();
+      c.drawImage(careImg.poop,x-w/2,y-h+6,w,h);}
+    if(night)return;
+    const wa=waterAt(),im=care.thirsty?careImg.water_empty:careImg.water_full;
+    if(ready(im)){const pulse=care.thirsty&&care.items.water>0&&!motion.matches?1+.05*sin(t*4):1,w=wa.r*2.6*pulse,h=w*im.naturalHeight/im.naturalWidth;
+      const sh=c.createRadialGradient(0,0,0,0,0,1);sh.addColorStop(0,"rgba(30,12,2,.5)");sh.addColorStop(1,"rgba(30,12,2,0)");
+      c.save();c.translate(wa.x+6,wa.y+wa.r*.45);c.scale(wa.r*1.4,wa.r*.45);c.fillStyle=sh;c.fillRect(-1,-1,2,2);c.restore();
+      c.drawImage(im,wa.x-w/2,wa.y-h*.62,w,h);}
+  }
+  function drawTools(t){ // left column: water / soap / medicine with counts, and how many sums to the next item
+    if(!care||night)return;
+    const want={water:care.thirsty,soap:care.dirty.includes(solo),med:care.sick===solo};
+    TOOLS.forEach((k,i)=>{const b=toolAt(i),n=care.items[k]|0,im=k==="water"?careImg.water_full:careImg[k],glow=want[k]&&n>0&&!motion.matches?.5+.5*sin(t*5):0;
+      c.save();c.fillStyle="rgba(60,35,20,.74)";c.beginPath();c.arc(b.x,b.y,b.r,0,2*PI);c.fill();
+      c.lineWidth=4;c.strokeStyle=want[k]?(n>0?"rgba(255,214,107,"+(.55+.45*glow)+")":"#ff8a7a"):"#fff8dd";c.stroke();
+      if(ready(im)){const s=b.r*1.45,h=s*im.naturalHeight/im.naturalWidth;c.globalAlpha=n>0?1:.45;c.drawImage(im,b.x-s/2,b.y-h/2,s,h);}
+      c.globalAlpha=1;c.fillStyle=n>0?"#2e965a":"#8a6a55";c.beginPath();c.arc(b.x+b.r*.72,b.y+b.r*.7,20,0,2*PI);c.fill();c.lineWidth=3;c.strokeStyle="#fff8dd";c.stroke();
+      c.font="400 26px 'Lilita One',Fredoka,sans-serif";c.fillStyle="#fff8dd";c.textAlign="center";c.textBaseline="middle";c.fillText(n,b.x+b.r*.72,b.y+b.r*.7+1);c.restore();});
+    const b=toolAt(3);
+    pill(b.x+30,b.y-22,care.credit+"/"+(window.ZCare.PER_ITEM)+" sums",24,"rgba(46,150,90,.9)");
+  }
+  function useTool(kind){
+    const Z=window.ZCare;if(!Z||!care)return;
+    let id=-1;
+    if(kind==="soap"){id=care.dirty.includes(solo)?solo:-1;if(id<0){say(PUPS[solo].name+" is clean!",1.8);return;}}
+    if(kind==="med"){id=care.sick===solo?solo:-1;if(id<0){say(PUPS[solo].name+" is not sick. Yay!",1.8);return;}}
+    const r=Z.use(kind,id);
+    if(r==="no-need"){say("The water bowl is full.",1.8);return;}
+    if(r==="none"){const left=Z.PER_ITEM-care.credit;say("Solve "+left+" more sum"+(left>1?"s":"")+" to get "+ITEM[kind]+"!",2.6);return;}
+    care=Z.state();
+    if(kind==="water"){const w=waterAt();burst(w.x,w.y-30,"s",4);say("Fresh water!",1.6);dogs.forEach(d=>{if(d.pose!=="sleep")d.hop=.001;});return;}
+    const d=dogs[id];
+    if(kind==="soap"){wash={id,t:0};say(d.p.name+" is squeaky clean!",2);}
+    else{set(d,"idle");d.hop=.001;burst(d.box.x,d.box.top+30,"h",6);say(d.p.name+" feels better!",2.2);}
+    voice(id,"bark",{gap:.3});
+  }
+  function scoop(i){
+    const p=care.poops[i];if(!window.ZCare.scoop(i))return;
+    care=window.ZCare.state();const [x,y]=P(p.u,p.v);burst(x,y-30,"s",3);say("Clean!",1);
+  }
+  const onTool=(x,y)=>care&&!night?TOOLS.find((k,i)=>{const b=toolAt(i);return hypot(x-b.x,y-b.y)<b.r+10;}):null;
+  const onPoop=(x,y)=>care?care.poops.findIndex(p=>{const [px,py]=P(p.u,p.v);return hypot(x-px,y-(py-28))<52;}):-1;
+  const onWater=(x,y)=>{const w=waterAt();return hypot((x-w.x)/1.3,y-w.y)<w.r+16;};
+  const bowlImg=new Image();bowlImg.src="village/bowl.webp";   // 12-15 treat bowl from Flow (Nano Banana 3)
   function drawPlate(t){
     const p=plate(),pulse=!treat&&!st.fed&&!night&&!motion.matches?1+.05*sin(t*4):1;
     c.save();c.translate(p.x,p.y);c.scale(pulse,pulse);
+    const sh=c.createRadialGradient(0,0,0,0,0,1);sh.addColorStop(0,"rgba(30,12,2,.5)");sh.addColorStop(1,"rgba(30,12,2,0)");
+    c.save();c.translate(6,p.r*.42);c.scale(p.r*1.55,p.r*.5);c.fillStyle=sh;c.fillRect(-1,-1,2,2);c.restore();
+    if(bowlImg.naturalWidth){const w=p.r*2.9,h=w*bowlImg.naturalHeight/bowlImg.naturalWidth;c.drawImage(bowlImg,-w/2,-h*.62,w,h);c.restore();return;}
     c.fillStyle="rgba(255,248,221,.92)";c.strokeStyle="#b5652b";c.lineWidth=6;
     c.beginPath();c.ellipse(0,0,p.r*1.25,p.r*.72,0,0,2*PI);c.fill();c.stroke();c.restore();
     biscuit(p.x-26,p.y-4,58,-.3);biscuit(p.x+24,p.y+6,58,.25);
@@ -242,7 +311,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   }
   // Today's goals: a small column at the top right, under the header buttons.
   function drawGoals(){
-    const items=[["Say hi "+st.greet.length+"/4",st.greet.length>=4],["Treat",st.fed],["Pizza",st.pizza]];
+    const items=[["Say hi",st.greet.length>=1],["Treat",st.fed],["Pizza",st.pizza]];
     const y0=max(230,H*.11);
     items.forEach(([s,done],i)=>{
       c.save();c.font="400 30px 'Lilita One',Fredoka,sans-serif";const w=c.measureText("✓ "+s).width+34;c.restore();
@@ -261,22 +330,25 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(night){c.fillStyle="rgba(10,15,45,"+min(.42,closing*.3)+")";c.fillRect(0,0,1000,H);}
     drawNeon(t);
     drawOven(t);
-    for(const d of [...dogs].sort((a,b)=>a.y-b.y))drawDog(d,t);
+    drawCare(t);
+    drawDog(dogs[solo],t);
     drawWaitingPizza(t);
     if(ball){
       const f=front(),u=clamp(ball.age/.7,0,1),x=mix(ball.x0,f.box.x,u),y=mix(ball.y0,f.box.feet-20,u)-H*.22*4*u*(1-u);
       drawBall(x,y,mix(58,36,u),ball.age*14,ball.n);
     }
     if(!night)drawPlate(t);
+    drawTools(t);
     if(treat)biscuit(treat.x,treat.y,70,sin(time*8)*.15);
     if(pizza)drawPizza(pizza.x,pizza.y,66,sin(time*6)*.1);
     c.save();c.textAlign="center";
     for(const p of hearts){
       const u=p.t/.9;c.globalAlpha=min(1,(1-u)*3);
+      const px=p.x+(motion.matches?0:p.v*u),py=p.y+(motion.matches?0:p.vy*u);
+      if(p.ch==="s"&&pawImg.naturalWidth){const s=54*(1-u*.3),hh=s*pawImg.naturalHeight/pawImg.naturalWidth;c.drawImage(pawImg,px-s/2,py-hh*.75,s,hh);continue;}   // 12-15 tap mark = Flow paw, not yellow ✦
       c.font="bold "+(p.ch==="z"?54:60)+"px sans-serif";
       const ch=p.ch==="z"?"z":p.ch==="h"?"♥":p.ch==="a"?"Ang!":"✦";
       c.fillStyle=p.ch==="h"?"#fb4771":p.ch==="z"?"#7fb3ff":p.ch==="a"?"#ff7a2f":"#ffdb30";c.strokeStyle="#fffae5";c.lineWidth=7;
-      const px=p.x+(motion.matches?0:p.v*u),py=p.y+(motion.matches?0:p.vy*u);
       c.strokeText(ch,px,py);c.fillText(ch,px,py);
     }
     c.restore();
@@ -291,17 +363,16 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   function greet(id){
     if(st.greet.includes(id))return;
     st.greet.push(id);
-    if(st.greet.length===4){bones(GOAL_BONES);say("Hi to everyone! +"+GOAL_BONES+" bones");}
+    if(st.greet.length===1){bones(GOAL_BONES);say("Hi, "+PUPS[id].name+"! +"+GOAL_BONES+" bones");}
     check();
   }
   function goal(k,text){if(st[k])return;st[k]=true;bones(GOAL_BONES);say(text+" +"+GOAL_BONES+" bones");check();}
   function check(){
     save(st);
-    if(!st.bonus&&st.greet.length>=4&&st.fed&&st.pizza){
+    if(!st.bonus&&st.greet.length>=1&&st.fed&&st.pizza){
       st.bonus=true;save(st);bones(BONUS_BONES);
       setTimeout(()=>{if(stopped)return;say("All done today! +"+BONUS_BONES+" bones",2.6);
-        for(const d of dogs){burst(d.box.x,d.box.top+30,"h",4);d.hop=.001;}
-        voice(1,"yip");setTimeout(()=>voice(2,"bark"),200);setTimeout(()=>voice(3,"bark"),380);setTimeout(()=>voice(0,"bark"),520);
+        {const d=front();burst(d.box.x,d.box.top+30,"h",6);d.hop=.001;voice(d.id,"bark");}
         setTimeout(tryClose,3200);},900);
     }
   }
@@ -380,7 +451,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     set(d,"play",1.8);burst(d.box.x+d.box.w*.4,d.box.feet-60,"s",5);voice(1,"bark",{gap:.3});
   }
   function boxes(){
-    dogs.forEach(d=>{
+    [front()].forEach(d=>{
       if(d.id===1){d.hop=.001;voice(1,"bark");if(d.id===focus)set(d,"idle",1.5);}
       else if(d.id===0){set(d,"sneak",2);}
       else if(d.id===2){setTimeout(()=>voice(2,"bark",{gap:.1}),250);d.poke=.001;}
@@ -415,6 +486,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   }
   // ---- little things the back pups do on their own ----
   function incident(){
+    if(solo>=0)return;   // 12-15 one pup only: no back-pup antics (kept for a later multi-pup room)
     const back=dogs.filter(d=>d.id!==focus&&d.pose!=="sleep"&&d.walk<=0);
     const has=id=>back.find(d=>d.id===id);
     const pick=[];
@@ -437,6 +509,8 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(pizzaPop>0&&pizzaPop<1)pizzaPop=min(1,pizzaPop+dt*2.5);
     if(((time*2)|0)!==(((time-dt)*2)|0))slices=num(SLICES); // games and Number Fetch add slices
     if(toast&&(toast.t+=dt)>toast.life)toast=null;
+    if(((time*.5)|0)!==(((time-dt)*.5)|0)&&window.ZCare){care=window.ZCare.state();const g=window.ZCare.takeGift();if(g)say("Math gift: +1 "+ITEM[g]+"!",2.4);}   // 12-15 sums -> care items
+    if(wash&&(wash.t+=dt)>1.8)wash=null;
     for(let i=hearts.length-1;i>=0;i--)if((hearts[i].t+=dt)>=.9)hearts.splice(i,1);
     for(const d of dogs){
       d.fade=min(1,d.fade+dt/.28);d.tilt*=max(0,1-dt*3);d.blush=max(0,d.blush-dt*.04);
@@ -447,7 +521,8 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
         if(abs(dx)>.01&&d.pose!=="run")d.face=dx>0?1:-1;
         if(dist<=sp){d.x=d.tx;d.y=d.ty;d.walk=0;}else{d.x+=dx/dist*sp;d.y+=dy/dist*sp;}
       }
-      if(d.hold>0){d.hold-=dt;if(d.hold<=0&&!night)set(d,"idle");}
+      if(d.hold>0){d.hold-=dt;if(d.hold<=0&&!night)set(d,care?.sick===d.id?"sleep":"idle");}
+      else if(!night&&care?.sick===d.id&&d.pose==="idle"&&d.walk<=0)set(d,"sleep");   // a sick pup lies down
       else if(d.pose==="sleep"&&(d.quiet+=dt)>2.6){d.quiet=0;burst(d.box.x-d.box.w*.25,d.box.top+30,"z",1);}
     }
     if(ball){const b=ball.age;ball.age+=dt;if(b<.7&&ball.age>=.7)caught();if(ball.age>=.7)ball=null;}
@@ -461,7 +536,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     return {x:(e.clientX-r.left)*1000/r.width,y:(e.clientY-r.top)*H/r.height};
   }
   const inBox=(d,x,y,pad=20)=>abs(x-d.box.x)<d.box.w*.48+pad&&y>d.box.top-pad&&y<d.box.feet+pad;
-  const hit=(x,y)=>[...dogs].sort((a,b)=>b.y-a.y).find(d=>inBox(d,x,y,d.id===focus?24:14));
+  const hit=(x,y)=>inBox(dogs[solo],x,y,24)?dogs[solo]:undefined;
   const onPlate=(x,y)=>{const p=plate();return hypot((x-p.x)/1.25,y-p.y)<p.r+20;};
   const onOven=(x,y)=>{const o=oven();return abs(x-o.x)<o.r*1.1&&y>o.y-o.r*1.2&&y<o.y+o.r*1.35;};
   const onPizza=(x,y)=>{const p=pizzaAt();return hypot(x-p.x,y-p.y)<p.r+36;};
@@ -516,6 +591,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     }
     if(e.type!=="pointerup"||!free())return;
     if(night||asleepNow()){wakeAll();return;}
+    {const k=onTool(x,y);if(k){useTool(k);return;}const pi=onPoop(x,y);if(pi>=0){scoop(pi);return;}if(!night&&onWater(x,y)){useTool("water");return;}}
     const d=hit(x,y);
     if(d&&d.id!==focus){bringForward(d.id);return;}
     if(onOven(x,y)){tapOven();return;}

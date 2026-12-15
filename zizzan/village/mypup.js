@@ -11,7 +11,7 @@ const NAMES=["Olive","Dough","Roni","Cheddar"],FILE=["olive","dough","roni","che
 const CLASS=[["Treat Hunter","Sniffs out every snack."],["Guardian","Calm, brave pack leader."],["Speedster","Never stops running!"],["Big Paw","Strong, clumsy, full of love."]];
 const STAGE=["Baby","Junior","Grown"],MUL=[.55,.76,1];
 // lounge height of a baby / junior (same scale as lounge.js size); babies are all about one size, Dough only a bit bigger
-const KIDH=[[.1,.12,.085,.1],[.15,.2,.13,.145]];
+const KIDH=[[.12,.145,.105,.12],[.17,.23,.15,.165]];   // 12-15 a bit bigger so pups don't look like toys in the room
 const $=id=>document.getElementById(id);
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();};
 const num=k=>{try{return Math.max(0,parseInt(localStorage.getItem(k),10)||0);}catch{return 0;}};
