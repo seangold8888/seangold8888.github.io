@@ -41,16 +41,18 @@
   /* ---------- age ---------- */
   var agesEl = $("ages");
   var age = parseInt(get("zizzan:age"), 10);
-  if (!(age >= 5 && age <= 13)) age = null;
+  /* 12-15 owner decision: ages 6-12 (store target audience). An old saved 5 or 13 moves to the nearest end. */
+  if (age === 5) age = 6; else if (age === 13) age = 12;
+  if (!(age >= 6 && age <= 12)) age = null; else set("zizzan:age", String(age));
   function drawAges() {
     var h = "";
-    for (var a = 5; a <= 13; a++) h += '<button type="button" role="radio" class="age' + (a === age ? " on" : "") + '" data-age="' + a + '" aria-checked="' + (a === age) + '" aria-label="Age ' + a + '">' + a + "</button>";
+    for (var a = 6; a <= 12; a++) h += '<button type="button" role="radio" class="age' + (a === age ? " on" : "") + '" data-age="' + a + '" aria-checked="' + (a === age) + '" aria-label="Age ' + a + '">' + a + "</button>";
     agesEl.innerHTML = h;
     document.body.classList.toggle("noage", age === null);
   }
   agesEl.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-age]"); if (!b) return;
-    age = +b.dataset.age; set("zizzan:age", String(age)); drawAges(); blip(520 + (age - 5) * 40);
+    age = +b.dataset.age; set("zizzan:age", String(age)); drawAges(); blip(520 + (age - 6) * 45);
   });
   drawAges();
   function drawJourney() {
@@ -195,6 +197,13 @@
     }, function (err) { bkArmed = 0; bkRestore.textContent = "Restore"; bkNote.textContent = err && err.message === "old" ? "This phone's browser is too old to open this code. Update it and try again." : "That code does not look right. Copy the whole code and try again."; });
   });
   $("ver").textContent = BUILD.version ? "Version " + BUILD.version : "";
+  /* 12-15 closed test: feedback email (parent area only, behind the grown-up check). Subject carries the version so reports can be matched to a build. */
+  (function () {
+    var fb = $("fbLink"); if (!fb) return;
+    var v = (BUILD.version || "?") + (BUILD.builtAt ? " build " + String(BUILD.builtAt).slice(0, 16).replace("T", " ") : "");
+    var body = "What happened:\n\n\nChild's age: \nPhone or tablet model: \n\n(ZIZZAN " + v + ")";
+    fb.href = "mailto:hello@zoopan.app?subject=" + encodeURIComponent("ZIZZAN feedback (" + v + ")") + "&body=" + encodeURIComponent(body);
+  })();
 
   /* Opened with #parent (from privacy/credits Back): reopen the parent area without a new gate in this visit */
   if (location.hash === "#parent" && sessionStorage.getItem("zizzan:parentOk") === "1") openParent();

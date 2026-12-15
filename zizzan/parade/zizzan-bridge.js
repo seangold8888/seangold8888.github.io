@@ -42,7 +42,8 @@
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
   var age = parseInt(get("zizzan:age"), 10);
-  if (!(age >= 5 && age <= 13)) age = null;
+  if (age === 5) age = 6; else if (age === 13) age = 12;   /* 12-15: ages 6-12 */
+  if (!(age >= 6 && age <= 12)) age = null;
   var soundOn = get("zizzan:sound") !== "0";
 
   /* Per-game keys. A value is written only when the ZIZZAN setting changed since the last
@@ -228,7 +229,8 @@
   function kindOf(q) { q = String(q || ""); return /[×*]/.test(q) ? "mul" : /[÷\/]/.test(q) ? "div" : /[−\-]/.test(q) ? "sub" : /\+/.test(q) ? "add" : "other"; }
   function logAnswer(a) {
     if (a && a.ok) runFT++;
-    if (a) { runN++; if (a.ok) { runOk++; if (++streak % 5 === 0) runStreak++; } else streak = 0; }
+    if (a) { runN++; if (a.ok) runOk++; }
+    var hot = a ? streakStep(!!a.ok) : 0;   // 12-15 cycle 8 Streak Fever: first-try right answers in a row, kept all day
     /* 12-14 Revenge Pizza: a sum missed on the first try is kept (English text + answer + the choices it had) and comes back
        in the village the next day (village.js). Parade gate picks have no single answer, so they are not kept. */
     if (a && !a.ok && a.en && a.a !== "" && isFinite(+a.a) && String(a.en).length <= 110) {
@@ -257,7 +259,7 @@
       if (a.ok && row.l && !badges()[row.l]) {
         var mp = medalAt(L, row.l);
         if (mp.ok >= 9) checkBadges().forEach(function (lv, i) { runMedal++; setTimeout(function () { badgeToast(lv); }, 400 + i * 4200); });
-        else if (mp.ok === 7 || mp.ok === 8) chaseToast(row.l, 9 - mp.ok, false);
+        else if ((mp.ok === 7 || mp.ok === 8) && !hot) chaseToast(row.l, 9 - mp.ok, false);   // a streak toast owns the bottom spot
       }
     } catch (e) {}
   }
@@ -338,6 +340,37 @@
     }
     return best && { lv: best.lv, need: 9 - best.ok };
   }
+  /* 12-15 cycle 8 Streak Fever (Gemini pick): the 5-in-a-row bonus existed but was invisible.
+     zizzan:streak {d, n}: right first tries in a row, carried across runs the same day (wrong answer or new day = 0).
+     Every 5th: +5 bones paid at once (so quitting the run cannot lose it), scaled like the run bones (4th-5th game half,
+     6th+ none), and a small toast at the bottom. Wrong answers show nothing. */
+  // Gemini review: runsToday() only grows at the end of a run, so quitting runs early could farm streak bones past the
+  // daily run tiers -> streak bones also stop at STREAK_DAY a day (p = paid today).
+  var STREAK = "zizzan:streak", STREAK_BONES = 5, STREAK_DAY = 30;
+  function streakRow() { try { var s = JSON.parse(get(STREAK) || "null"); return s && s.d === today() ? s : { d: today(), n: 0, p: 0 }; } catch (e) { return { d: today(), n: 0, p: 0 }; } }
+  function streakNow() { return streakRow().n | 0; }
+  function streakPay() {   // the run being played = runs logged + 1
+    var k = runsToday() + 1, left = Math.max(0, STREAK_DAY - (streakRow().p | 0));
+    return Math.min(left, Math.round(STREAK_BONES * (k <= 3 ? 1 : k <= 5 ? 0.5 : 0)));
+  }
+  function streakStep(ok) {
+    var s = streakRow(), n = ok ? (s.n | 0) + 1 : 0, pay = n && !(n % 5) ? streakPay() : 0;
+    set(STREAK, JSON.stringify({ d: today(), n: n, p: (s.p | 0) + pay }));
+    if (!n || n % 5) return 0;
+    if (pay) set(BANK, String((parseInt(get(BANK), 10) || 0) + pay));
+    runStreak += pay;
+    streakToast(n, pay, false);
+    return n;
+  }
+  function streakToast(n, pay, end) {
+    toastCss();
+    var t = document.createElement("div"); t.className = "zz-toast zz-badge" + (end ? "" : " zz-chase"); t.setAttribute("role", "status");
+    var need = 5 - n % 5;
+    t.innerHTML = '<span class="b">🔥</span><span>' + n + " in a row!</span><small>" +
+      (end ? need + " more for +" + pay + " bones · play again!" : pay ? "+" + pay + " bones" : "keep going!") + "</small>";
+    if (end) t.style.top = "calc(122px + env(safe-area-inset-top))";
+    show(t, end ? 3600 : 1800);
+  }
   function chaseToast(lv, need, end) {
     toastCss();
     var t = document.createElement("div"); t.className = "zz-toast zz-badge" + (end ? "" : " zz-chase"); t.setAttribute("role", "status");
@@ -391,7 +424,7 @@
   function settle(base, right, opts) {
     opts = opts || {};
     var rate = runN ? runOk / runN : 0, zone = runN >= 4 && rate >= 0.6 && rate <= 0.9, mult = zone ? 1.25 : 1,
-      up = runUp * 10, extra = runStreak * 3 + up;
+      up = runUp * 10, paid = runStreak, extra = up;   // streak bones were already paid as they happened (streakStep)
     runN = runOk = runUp = streak = runStreak = 0;
     var n = runsToday(), tier = n <= 3 ? 1 : n <= 5 ? 0.5 : 0, bones = Math.round((Math.max(0, base) * mult + extra) * tier), cheddar = false;
     var b = buff();
@@ -403,12 +436,13 @@
     got = Math.max(0, Math.min(got, SLICE_MAX - have));
     if (got) set(SLICES, String(have + got));
     var won = checkBadges();
-    var r = { bones: bones, slices: got, tier: tier, cheddar: cheddar, mult: mult, zone: zone, up: up, streak: extra - up, badges: won };
+    var r = { bones: bones, slices: got, tier: tier, cheddar: cheddar, mult: mult, zone: zone, up: up, streak: paid, badges: won };
     if (opts.toast) setTimeout(function () { toast(null, false, null, null, r); }, opts.delay || 1200);
     if (cheddar) setTimeout(function () { cheer(3); }, (opts.delay || 1200) + 1800);
     won.forEach(function (lv, i) { setTimeout(function () { badgeToast(lv); }, (opts.delay || 1200) + (cheddar ? 5400 : 1800) + i * 4200); });
-    var near = won.length || runMedal ? null : nearMedal(); runMedal = 0;
+    var medalRun = won.length || runMedal, near = medalRun ? null : nearMedal(); runMedal = 0;
     if (near) setTimeout(function () { chaseToast(near.lv, near.need, true); }, (opts.delay || 1200) + (cheddar ? 5400 : 3800));
+    else if (!medalRun) { var sn = streakNow(), np = streakPay(); if (sn % 5 >= 3 && np) setTimeout(function () { streakToast(sn, np, true); }, (opts.delay || 1200) + (cheddar ? 5400 : 3800)); }   // next run's payout
     r.near = near;
     return r;
   }

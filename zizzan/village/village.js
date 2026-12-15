@@ -18,7 +18,7 @@
   function sum(){
     // 12-14: the shared math level (zizzan:level, set by Top Pups / Pizza Defenders or the parent) wins over the home age.
     const lv=parseInt(read("zizzan:level"),10);
-    const age=lv>=1&&lv<=19?(lv<=2?5:lv<=4?6:lv<=10?7:lv<=14?8:9):Math.min(13,Math.max(5,parseInt(read("zizzan:age"),10)||6));
+    const age=lv>=1&&lv<=19?(lv<=4?6:lv<=10?7:lv<=14?8:9):Math.min(12,Math.max(6,parseInt(read("zizzan:age"),10)||6));
     const filter=(read("zizzan:ops")||"").split(",");
     const allowed=ops.filter(x=>filter.includes(x));
     const op=pick(allowed.length?allowed:ops.slice(0,age<7?1:age<8?2:age<9?3:4));
@@ -98,7 +98,7 @@
         if(++tryo.i<TRY_N){next();return;}
         // Gemini review: a lucky guess must not lock a high step. Level = best step right first try, but below the lowest miss.
         const level=Math.min(19,Math.max(1,tryo.best?Math.min(tryo.best,tryo.fail-1):tryo.fail-1));
-        try{localStorage.setItem("zizzan:level",String(level));localStorage.setItem("zizzan:levelBest",String(level));
+        try{localStorage.setItem("zizzan:level",String(level));localStorage.setItem("zizzan:levelBest",String(level));localStorage.setItem("zizzan:tryDay",dayKey(new Date()));
           const s=parseInt(localStorage.getItem("zizzan:slices"),10)||0;if(s<6)localStorage.setItem("zizzan:slices",String(s+1));}catch{}
         addBones(10);tryo=null;mode(false);play(990);refresh();
         note("You made the pack! Math step "+level+". +10 bones, +1 pizza slice");
@@ -111,7 +111,8 @@
       WISH_TEXT=["Olive wants 5 yummy answers for a treat!","Dough needs 5 strong answers to guard the shop!","Roni is too fast! Catch 5 answers with me!","Cheddar got stuck! Help with 5 puzzles?"],
       OP_LV={add:[3,6,7,9,11,15],sub:[3,10,12,15],mul:[13,14,17],div:[16,18]},OP_NAME={add:"adding",sub:"taking away",mul:"times",div:"sharing"};
     function wishPup(){return Math.floor(new Date().setHours(12,0,0,0)/864e5)%4;}
-    function wishReady(){return !!(window.Curriculum&&window.QuizEN)&&read("zizzan:wishDay")!==dayKey(new Date())&&!tryReady();}
+    // 12-15 closed-test trim: no wish on the tryout day, so day one is just tryout + games + lounge (wishes start tomorrow)
+    function wishReady(){const t=dayKey(new Date());return !!(window.Curriculum&&window.QuizEN)&&read("zizzan:wishDay")!==t&&read("zizzan:tryDay")!==t&&!tryReady();}
     function weakOp(){
       const L=parse("zizzan:log"),by={};
       (Array.isArray(L)?L:[]).filter(r=>r&&OP_LV[r.k]&&daysAgo(r.d)<=7).forEach(r=>{(by[r.k]=by[r.k]||[]).push(r.ok?1:0);});
