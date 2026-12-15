@@ -1,7 +1,7 @@
 "use strict";
 
 // Advance this generation whenever a shared shell or optional game's immutable assets change.
-const CACHE_VERSION = "v368";
+const CACHE_VERSION = "v369";
 const CACHE_PREFIX = "adventure-box-";
 // 큰 그림과 소리(삼국지 배경 200MB+, 궁금해요 낭독 등)는 배포 번호와 따로 둔다.
 // 배포마다 이 캐시를 버리면 기기가 236MB를 다시 받는다.
@@ -891,7 +891,7 @@ const CORE_SHELL = [
   "./webtoon/hand.js?v=7",
   "./webtoon/hand.html",
   "./webtoon/hand/jaei.webp",
-  "./webtoon/words.js?v=106",
+  "./webtoon/words.js?v=107",
   "./webtoon/episodes.js?v=106",
   "./webtoon/app.js?v=12",
   "./webtoon/cover.webp",
