@@ -294,6 +294,7 @@
         play(335);return;
       }
       problem.done=true;
+      window.ZMyPup?.solved();myBar();   // 12-15 every village sum grows my pup too
       if(wish)return wishAnswer(b,n);
       if(tryo)return tryAnswer(b,n);
       if(rev)return revAnswer(b,n);
@@ -349,7 +350,7 @@
     }
     function startRevenge(){const list=revQueue();if(!list.length)return;rev={list,i:0,won:0};mode(true);}
     function mode(on){
-      clearTimeout(timer);quiz=on;if(!on){rev=null;tryo=null;wish=null;window.ZZRead?.hush();}
+      const was=quiz;clearTimeout(timer);quiz=on;if(on)$("vMode").classList.remove("nudge");if(!on){rev=null;tryo=null;wish=null;window.ZZRead?.hush();}
       world?.settle?.();
       ui.classList.toggle("solving",on);
       $("vMode").textContent=on?(cove?"Free play":"Decorate"):"Number Fetch";
@@ -359,6 +360,7 @@
       $("cTown").hidden=!cove||on;
       $("cReturn").hidden=cove||on||!stage();
       if(stage())$("cReturn").textContent="Visit "+stage().title+" ›";
+      myBar();if(was&&!on&&cove&&$("myPup").hidden)M?.grow(play);   // a sum round just ended: celebrate a new stage
       $("vHint").classList.remove("counting");
       $("vHint").textContent=on?"Find the right ball!":$("vScene").dataset.renderer==="2d"?"Tap a pup or toss a ball!":"Drag to look · Tap to play";
       mark();
@@ -373,6 +375,24 @@
       if(i===-1)world.toss(x,y,null,gold);
       else{showTab(i);play(610);}
     }
+    /* 12-15 My Pup (mypup.js): first visit = pizza box birth; then birthday, growth party, and one ask a day
+       (a pup's wish, else my pup is hungry). Three rubs in a row = the pup asks for sums. */
+    const M=window.ZMyPup;let rubs=0;
+    function myBar(){M?.bar($("myBar"));}
+    function myStart(token){
+      myBar();
+      const ask=()=>setTimeout(()=>{if(token!==generation||quiz)return;
+        if(wishReady())world?.ask?.(wishPup(),WISH_TEXT[wishPup()]);
+        else if(M?.hungryToday()){const g=M.progress();world?.ask?.(g.id,g.name+": Hungry! Play Number Fetch!");$("vMode").classList.add("nudge");}},1200);
+      if(!M)return ask();
+      const age=M.birthday();
+      if(!M.has())return M.birth(play,()=>open());
+      if(age)return M.party(age,()=>M.grow(play,ask));
+      M.grow(play,ask);
+    }
+    $("cScene").addEventListener("zz-pet",e=>{if(quiz||++rubs<3)return;rubs=-6;
+      world?.ask?.(e.detail,(M?.current()===e.detail?M.progress().name:PUPW[e.detail])+": Bring me pizza! Solve sums!");$("vMode").classList.add("nudge");});
+    $("myBar").addEventListener("click",()=>{if(quiz||!M)return;play(620);M.shop(play,changed=>{if(changed)open();});});
     function stop(){
       generation++;clearTimeout(timer);world?.stop();world=null;
     }
@@ -391,7 +411,7 @@
           const Stage=stage().mod(),art=await Stage.load();
           if(token!==generation||!ui.open)return;
           world=Stage.start($("cScene"),art,play,()=>gold,()=>!quiz);
-          if(wishReady())setTimeout(()=>{if(token===generation&&!quiz)world?.ask?.(wishPup(),WISH_TEXT[wishPup()]);},1200);
+          myStart(token);
           $("cScene").setAttribute("aria-busy","false");
         }catch{
           if(token===generation&&ui.open)return open(false);

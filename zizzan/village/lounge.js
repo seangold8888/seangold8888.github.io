@@ -113,9 +113,11 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   const depth=d=>{const t=clamp((d.y-.55)/(FRONT[1]-.55),0,1);return mix(.5,1,t)*d.scale;};
   function drawDog(d,t){
     const reduced=motion.matches,k=depth(d),[fx,fy]=P(d.x,d.y);
-    const unit=d.p.size*bh*k;
+    const unit=d.p.size*bh*k,kid=window.ZMyPup?.look(d.id);   // 12-15 my pup as a baby / junior (mypup.js)
     const one=(pose,alpha)=>{
-      const [name,hh,right]=d.p.poses[pose],img=pics[name],h=unit*hh,w=img.width*h/img.height;
+      let [name,hh,right]=d.p.poses[pose],img=pics[name];
+      if(kid){if(kid.img){img=kid.img;hh=1;right=false;}hh*=kid.mul;}
+      const h=unit*hh,w=img.width*h/img.height;
       let y=0,r=d.tilt,sx=1,sy=1;
       if(!reduced){
         if(pose==="idle"){r+=sin(t*2.2+d.id)*.015;sy=1+sin(t*2.4+d.id)*.012;}
@@ -334,6 +336,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const d=front();greet(d.id);
     if(d.pose==="sleep"){set(d,"idle");d.hop=.001;return;}
     d.rubs++;d.blush=min(1,d.blush+.2);
+    canvas.dispatchEvent(new CustomEvent("zz-pet",{detail:d.id}));   // village.js: 3 rubs -> the pup asks for sums
     const hx=x??d.box.x,hy=(y??d.box.top+50)-20;
     if(d.id===1){ // Dough checks first, then wags
       if(d.rubs<3){d.tilt=.05;return;}

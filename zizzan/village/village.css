@@ -169,3 +169,39 @@
 
 /* 12-15: Games button (old close) shows the icon only on phones so the banner fits */
 @media(max-width:430px){#vClose span{display:none}#vClose{padding:0;width:45px;font-size:22px!important}}
+/* 12-15 My Pup (mypup.js): growth bar under the title, and the birth / grow / pup list card over the lounge */
+#myBar{position:absolute;top:clamp(58px,15.5cqw,78px);left:8px;z-index:3;display:grid;grid-template-columns:auto 1fr;gap:1px 8px;align-items:center;
+ min-width:min(62%,250px);max-width:72%;padding:6px 12px 7px;border:2px solid #fff;border-radius:16px;background:#fffdf4ee;color:#5a2d0c;
+ box-shadow:0 3px 0 #e3a43b,0 6px 14px #0003;font:600 14px/1.15 Fredoka,system-ui,sans-serif;text-align:left;cursor:pointer}
+#myBar b{font-size:17px;color:#e2471c}
+#myBar small{font-size:12px;color:#8a5a22;justify-self:end}
+#myBar .mp-meter{grid-column:1/-1;height:10px;border-radius:6px;background:#f3dfb8;overflow:hidden}
+#myBar .mp-meter i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#ffb52e,#ff6a3d)}
+#myBar em{grid-column:1/-1;font-style:normal;font-size:12px;color:#7a4a18}
+#myPup{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:12px;background:#2b1a4dcc;overflow:auto}
+#myPup[hidden]{display:none}
+.mp-card{width:min(100%,460px);padding:18px 16px 16px;border-radius:24px;background:linear-gradient(#fff9e8,#ffe9c2);border:3px solid #fff;
+ box-shadow:0 6px 0 #f0a93c,0 14px 30px #0006;color:#5a2d0c;text-align:center;font:500 16px/1.3 Fredoka,system-ui,sans-serif}
+.mp-card>img,.mp-glow img{height:clamp(110px,32cqw,170px);max-width:80%;object-fit:contain;display:block;margin:0 auto 6px}
+.mp-card img.small{transform:scale(var(--m));transform-origin:50% 90%}
+.mp-big{font-size:clamp(20px,5.4cqw,27px);font-weight:700;color:#e2471c;margin:4px 0 8px}
+.mp-card button{font:700 18px Fredoka,system-ui,sans-serif;border:0;border-radius:18px;cursor:pointer}
+.mp-go{margin-top:10px;padding:10px 30px;background:#ff7a2f;color:#fff;box-shadow:0 4px 0 #c24d12}
+.mp-back{margin:10px 0 0 8px;padding:8px 18px;background:#eee1c8;color:#6b4a22}
+.mp-box{display:grid;place-items:center;width:min(70%,240px);aspect-ratio:1.25;margin:6px auto;background:linear-gradient(#e7b36a,#c98a3e);color:#fff;
+ box-shadow:0 6px 0 #8f5a1f;animation:mpShake 1.1s ease-in-out infinite}
+.mp-box span{font-size:64px;line-height:1}.mp-box b{font-size:17px;letter-spacing:1px;color:#fff6dc;text-shadow:0 2px 0 #8f5a1f}
+@keyframes mpShake{0%,55%,100%{transform:rotate(0)}62%{transform:rotate(-5deg)}70%{transform:rotate(5deg)}78%{transform:rotate(-3deg)}86%{transform:rotate(2deg)}}
+.mp-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mp-pick button{display:grid;justify-items:center;gap:1px;padding:8px 6px;background:#fff;color:#5a2d0c;font-size:16px;box-shadow:0 3px 0 #e9c58a}
+.mp-pick button img{height:clamp(58px,17cqw,92px);max-width:100%;object-fit:contain}
+.mp-pick small{color:#e2471c;font-size:13px}.mp-pick i{font-style:normal;font-size:12px;font-weight:500;color:#7a5a32}
+.mp-pick .cur{outline:3px solid #ff7a2f}
+#mpName{display:block;width:min(80%,260px);margin:4px auto 0;padding:9px 12px;border:3px solid #ffb52e;border-radius:14px;font:700 22px Fredoka,system-ui,sans-serif;text-align:center;color:#5a2d0c}
+.mp-glow{animation:mpGlow 1.4s ease-in-out infinite}
+@keyframes mpGlow{50%{filter:drop-shadow(0 0 14px #ffd84a) brightness(1.08);transform:scale(1.04)}}
+#vMode.nudge{animation:mpNudge 1s ease-in-out 4}
+@keyframes mpNudge{50%{transform:scale(1.12);box-shadow:0 0 0 5px #ffd84a}}
+#village:has(#myPup:not([hidden])) .v-menu{pointer-events:none;opacity:.55}
+#village:has(#myPup:not([hidden])) #myBar{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.mp-box,.mp-glow,#vMode.nudge{animation:none}}
