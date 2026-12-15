@@ -1,0 +1,92 @@
+/* Olive's Cove shares the village quiz and the same local reward balance. */
+#village #cReturn{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);padding:7px 15px;
+ font-weight:650;font-size:16px;white-space:nowrap;border:2px solid #ffe79d;border-radius:24px;
+ background:linear-gradient(#266c87,#122f62);color:#fffbe6;min-height:44px;box-shadow:0 3px #1e1743}
+#cReturn:not([hidden])~#vHint{display:none}
+#village.cove{--ink:#133755;--milk:#fff8dd;background:#11244c;color:var(--milk);
+ background-image:radial-gradient(ellipse at 20% 10%,#338d9e,transparent 65%),radial-gradient(ellipse at bottom,#196b81,transparent 60%)}
+#village.cove .v-layout{position:relative;min-height:100%;height:100%;gap:0;padding:0;margin:auto;
+ width:min(100%,82dvh);background:#0c455c;box-shadow:0 0 55px #10254a77}
+#village.cove .v-view{width:100%;height:auto;flex:1;min-height:0;aspect-ratio:auto;
+ border:0;border-radius:0;box-shadow:none;background:#4ba5c7 url(cove.png) center/cover}
+#cScene{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
+#village.cove .v-banner{inset:calc(var(--sat) + 14px) 3% auto 4%;gap:8px;z-index:1}
+#village.cove #vTitle{max-width:none;white-space:nowrap;letter-spacing:-.018em;
+ color:#fff9d7;font:400 clamp(22px,8.15cqw,48px)/1 'Lilita One',sans-serif;
+ -webkit-text-stroke:6px #153650;text-shadow:0 5px #153650,0 6px 10px #0b335773;paint-order:stroke fill}
+#village.cove #vClose,#village.cove #cTown{background:linear-gradient(180deg,#276782,#133858);
+ border:2px solid #fffbdb;box-shadow:inset 0 2px 1px #acdfea55,0 3px 0 #14233d;pointer-events:auto;flex:none}
+#village.cove #cTown{margin-left:auto;border-radius:24px;color:white;
+ height:44px;font-weight:650;font-size:clamp(14px,3.8cqw,19px);padding:0 12px;white-space:nowrap}
+#village.cove #vHint{bottom:4%;padding:7px 14px;background:#133c47cd;border:1px solid #fff9d6;
+ box-shadow:0 2px 4px #17312270;font-size:clamp(14px,3.9cqw,19px);color:#fffdeb}
+#village.cove .v-menu{width:100%;padding:16px max(12px,4%) calc(var(--sab) + 9px);
+ overflow:visible;position:relative;border:0;border-top:3px solid #fff4ad;
+ box-shadow:inset 0 4px 1px #6fd8cc5c,0 -7px 14px #2540254a;
+ border-radius:0;gap:9px;align-content:center;
+ background:radial-gradient(ellipse at top,#17848a,transparent 85%),linear-gradient(#115c74,#0a375a)}
+#village.cove:not(.solving) .v-bar{justify-content:center;gap:clamp(10px,4vw,26px)}
+/* 12-15 대표님 "오른쪽 화면이 잘려": Pet + Tryout + mode + Throw overflowed ~40px on a 400px phone */
+#village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])){gap:clamp(5px,1.6vw,26px)}
+#village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #vMode{font-size:clamp(15px,4.4vw,28px)!important;padding:0 8px}
+#village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cPet,#village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cThrow{min-width:clamp(48px,12vw,82px)}
+#village.cove #vMode{height:clamp(52px,7.8dvh,78px);padding:0 14px;
+ font:400 clamp(18px,5.5vw,28px)/1 'Lilita One',sans-serif!important;
+ border:3px solid #fff9c5;color:#582b16;min-width:0;white-space:nowrap;
+ background:linear-gradient(#ffef91,#ffc138 64%,#ffa922);
+ border-radius:24px;box-shadow:inset 0 3px 0 #ffffffa3,0 4px #bd5715,0 7px 9px #06335584}
+#village.cove:not(.solving) #vMode{flex:1;max-width:290px}
+#village.cove #cPet:not([hidden]),#village.cove #cThrow:not([hidden]){
+ display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #c7ffef;
+ background:linear-gradient(#23baba,#087081);box-shadow:inset 0 3px #ffffff54,0 4px #0b3954;
+ color:#fff7d9;border-radius:21px;font:650 clamp(14px,3.5vw,18px)/1 Fredoka,sans-serif;
+ padding:3px 0 5px;gap:2px;min-width:clamp(56px,16vw,82px);height:clamp(58px,8.3dvh,80px)}
+#cThrow i{display:block;width:34px;height:34px;background:url(toy.png) 0 0/400% 400%;margin:-2px 0}
+.has-gold #cThrow i{background-position:0 66.666%}
+#village.cove #vNote{height:auto;min-height:24px;font-size:clamp(14px,3.76vw,18px);color:#f9fee9}
+#village.cove #vLabel{color:#ffe65a;letter-spacing:3px;text-shadow:0 2px 1px #68360a;font-size:26px}
+#village.cove:not(.solving) #vLabel{display:none}
+#village.cove #vBalls button{border-color:#fffdd9}
+#village.cove #vBalls button:not(.correct):nth-child(2){background:radial-gradient(circle at 29% 18%,#ccffff,#26adec 26%,#1367bd 62%,#0e3f99)}
+#village.cove #vBalls button:not(.correct):nth-child(3){background:radial-gradient(circle at 29% 18%,#feecff,#c575f2 26%,#8f3ac4 62%,#58257d)}
+#village.cove #vBalls .correct{border-color:#ffdf54}
+#village.cove.solving .v-menu{padding-top:10px;gap:4px}
+#village.cove.solving #vMode{font:650 16px/1 Fredoka,sans-serif!important;height:44px;border-width:2px}
+#village.cove.solving #vQuiz{height:clamp(120px,17dvh,176px);grid-template-rows:auto 1fr;gap:4px}
+#village.cove #vBalls button{width:min(68px,17vw,9.2dvh);font-size:clamp(22px,7vw,34px)}
+#village.cove #vSum{font-size:clamp(31px,5.2dvh,50px)}
+#village.cove #vHint.counting{gap:4px}
+@container(max-width:355px){
+ #village.cove .v-banner{gap:5px}
+ #village.cove #cTown{padding:0 8px}
+ #village.cove #vTitle{font-size:clamp(19px,7.6cqw,26px);-webkit-text-stroke-width:5px}
+}
+@media(max-height:650px) and (orientation:portrait){
+ #village.cove .v-menu{padding-top:9px;gap:6px;padding-bottom:calc(var(--sab) + 5px)}
+ #village.cove #vHint{padding:4px 10px;bottom:2%}
+ #village.cove.solving #vQuiz{height:102px}
+ #village.cove.solving .v-menu{padding-top:6px}
+}
+@media(orientation:landscape) and (min-width:535px){
+ #village.cove .v-layout{flex-direction:row;gap:12px;justify-content:center;width:100%;padding:10px max(8px,var(--sar)) 10px max(8px,var(--sal));box-shadow:none;background:none}
+ #village.cove .v-view{height:min(100%,85vw);width:min(53%,87dvh);flex:none;border-radius:28px;border:3px solid #fff5c6;box-shadow:0 6px #0b244d}
+ #village.cove .v-banner{top:10px}
+ #village.cove .v-menu{width:min(44%,435px);border:3px solid #fff4b8;border-radius:28px;padding:20px 14px;gap:17px}
+ #village.cove .v-bar{gap:8px;justify-content:space-around}
+ #village.cove:not(.solving) .v-bar{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+ #village.cove:not(.solving) #vMode{grid-column:1/3;grid-row:1;max-width:none}
+ #village.cove #vNote{font-size:16px}
+ #village.cove.solving #vQuiz{height:150px}
+ #village.cove #vBalls button{width:min(9vw,19dvh,92px)}
+ #village.cove #vSum{font-size:34px}
+ #village.cove.solving #vMode{padding:0 10px}
+ #village.cove #vLabel{font-size:22px;letter-spacing:1px}
+ #village.cove #vHint.counting i{width:12px}
+}
+@media(max-height:410px) and (orientation:landscape){
+ #village.cove.solving .v-menu{padding:9px 7px}
+ #village.cove.solving #vQuiz{height:119px}
+ #village.cove #vNote{font-size:14px}
+ #village.cove #vMode{font-size:23px!important}
+ #village.cove #vHint{font-size:14px;bottom:2%;padding:4px 8px}
+}

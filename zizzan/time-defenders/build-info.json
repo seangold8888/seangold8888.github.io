@@ -3,8 +3,9 @@
   "title": "ZIZZAN: Pizza Defenders",
   "source": "worktree",
   "sourceCommit": "119db0307d510227dbbb076662256c7f461b53f5",
-  "builtAt": "2026-12-12T04:27:09.668Z",
+  "builtAt": "2026-12-15T03:52:32.873Z",
   "files": [
+    "LICENSE-SFX.txt",
     "art/bat.webp",
     "art/bat_1.webp",
     "art/bat_2.webp",
@@ -219,6 +220,7 @@
     "src/juice.js",
     "src/logic.js",
     "src/main.js",
+    "src/share.js",
     "style.css",
     "vendor/curriculum.js",
     "vendor/fonts/OFL.txt",

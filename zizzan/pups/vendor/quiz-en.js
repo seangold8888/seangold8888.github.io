@@ -98,7 +98,18 @@
     if (typeof out !== "string" || !out || HANGUL.test(out) || out.indexOf("□") >= 0) return null;
     return out;
   }
-  var api = { text: text, words: words, NOUNS: NOUNS };
+  function explain(problem) {
+    var display = text(problem), m = display && display.match(/^\s*(\d+)\s*([+\-−×*÷/])\s*(\d+)\s*(?:=\s*\?)?\s*$/);
+    if (!m) return null;
+    var a = +m[1], b = +m[3], op = m[2], n = Number(problem.answer);
+    if (a > 1000 || b > 1000) return null;
+    if (op === "+" && a + b === n) return "Start at " + a + ". Count on " + b + ".";
+    if ((op === "−" || op === "-") && a - b === n) return "Start at " + a + ". Count back " + b + ".";
+    if ((op === "×" || op === "*") && a * b === n) return "Think of " + a + " equal groups of " + b + ".";
+    if ((op === "÷" || op === "/") && b > 0 && a / b === n) return "Share " + a + " into " + b + " equal groups.";
+    return null;
+  }
+  var api = { text: text, explain: explain, words: words, NOUNS: NOUNS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.QuizEN = api;
 })(typeof window !== "undefined" ? window : globalThis);

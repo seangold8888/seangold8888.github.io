@@ -41,18 +41,33 @@
   /* ---------- age ---------- */
   var agesEl = $("ages");
   var age = parseInt(get("zizzan:age"), 10);
-  if (!(age >= 5 && age <= 13)) age = null;
+  /* 12-15 owner decision: ages 6-12 (store target audience). An old saved 5 or 13 moves to the nearest end. */
+  if (age === 5) age = 6; else if (age === 13) age = 12;
+  if (!(age >= 6 && age <= 12)) age = null; else set("zizzan:age", String(age));
   function drawAges() {
     var h = "";
-    for (var a = 5; a <= 13; a++) h += '<button type="button" role="radio" class="age' + (a === age ? " on" : "") + '" data-age="' + a + '" aria-checked="' + (a === age) + '" aria-label="Age ' + a + '">' + a + "</button>";
+    for (var a = 6; a <= 12; a++) h += '<button type="button" role="radio" class="age' + (a === age ? " on" : "") + '" data-age="' + a + '" aria-checked="' + (a === age) + '" aria-label="Age ' + a + '">' + a + "</button>";
     agesEl.innerHTML = h;
     document.body.classList.toggle("noage", age === null);
   }
   agesEl.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-age]"); if (!b) return;
-    age = +b.dataset.age; set("zizzan:age", String(age)); drawAges(); blip(520 + (age - 5) * 40);
+    age = +b.dataset.age; set("zizzan:age", String(age)); drawAges(); blip(520 + (age - 6) * 45);
   });
   drawAges();
+  function drawJourney() {
+    var rows = []; try { rows = JSON.parse(get("zizzan:log") || "[]"); } catch (e) {}
+    if (!Array.isArray(rows)) rows = [];
+    var count = rows.filter(function (a) { return a && a.d === dayKey(new Date()); }).length;
+    ZClub.renderHome(count);
+  }
+  drawJourney();
+  ZClub.init(drawJourney,blip);
+  ZVillage.init(drawJourney,blip,dayKey);
+  var thinkBtn = $("thinkTimeBtn");
+  function drawThinkTime() { var on = get("zizzan:thinkTime") !== "0"; thinkBtn.setAttribute("aria-pressed", String(on)); thinkBtn.textContent = "Thinking time: " + (on ? "on" : "off"); }
+  thinkBtn.addEventListener("click", function () { set("zizzan:thinkTime", get("zizzan:thinkTime") === "0" ? "1" : "0"); drawThinkTime(); });
+  drawThinkTime();
 
   /* ---------- sound ---------- */
   var soundOn = get("zizzan:sound") !== "0";
@@ -116,7 +131,8 @@
 
   /* ---------- parent area ---------- */
   var resetBtn = $("resetBtn"), resetArmed = 0;
-  function openParent() { drawReport(); drawPractice(); parent.hidden = false; resetBtn.textContent = "Reset all progress"; resetArmed = 0; }
+  function openParent() { drawReport(); drawPractice(); parent.hidden = false; resetBtn.textContent = "Reset all progress"; resetArmed = 0;
+    var t = $("bkText"); if (t) { t.hidden = true; t.value = ""; $("bkNote").textContent = ""; $("bkRestore").textContent = "Restore from code"; } }
   $("parentClose").addEventListener("click", function () { parent.hidden = true; });
   resetBtn.addEventListener("click", function () {
     if (Date.now() - resetArmed > 4000) { resetArmed = Date.now(); resetBtn.textContent = "Tap again to erase everything"; return; }
@@ -124,9 +140,70 @@
     try { localStorage.clear(); } catch (e) {}
     if (keepSound !== null) set("zizzan:sound", keepSound);
     resetBtn.textContent = "All progress erased";
-    age = null; drawAges(); drawBank(); resetArmed = 0;
+    age = null; drawAges(); drawBank(); drawJourney(); drawThinkTime(); drawReport(); drawPractice(); resetArmed = 0;
+  });
+  /* ---------- 12-14 token loop stage C: backup code (everything is on this device only) ----------
+     Code = "ZZ1." + base64(gzip(JSON {v:1, at, data:{every localStorage key: value}})). Restore replaces all progress
+     (asks twice, like Reset). No server: the parent keeps the code wherever they like. */
+  var bkText = $("bkText"), bkNote = $("bkNote"), bkRestore = $("bkRestore"), bkArmed = 0;
+  function b64(bytes) { var s = "", i; for (i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
+  function unb64(t) { var s = atob(t), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+  function pipe(bytes, Stream, mode) { return new Response(new Blob([bytes]).stream().pipeThrough(new Stream(mode))).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
+  function makeBackup() {
+    var data = {};
+    for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf("__") !== 0) data[k] = localStorage.getItem(k); }
+    var raw = new TextEncoder().encode(JSON.stringify({ v: 1, at: new Date().toISOString().slice(0, 10), data: data }));
+    if (typeof CompressionStream !== "function") return Promise.resolve("ZZ0." + b64(raw));
+    return pipe(raw, CompressionStream, "gzip").then(function (z) { return "ZZ1." + b64(z); });
+  }
+  function readBackup(code) {
+    code = String(code || "").replace(/\s+/g, "");
+    var m = /^ZZ([01])\.([A-Za-z0-9+\/=]+)$/.exec(code);
+    if (!m) return Promise.reject(new Error("bad"));
+    if (m[1] === "1" && typeof DecompressionStream !== "function") return Promise.reject(new Error("old"));
+    var bytes; try { bytes = unb64(m[2]); } catch (e) { return Promise.reject(new Error("bad")); }
+    return (m[1] === "1" ? pipe(bytes, DecompressionStream, "gzip") : Promise.resolve(bytes)).then(function (b) {
+      var o = JSON.parse(new TextDecoder().decode(b));
+      if (!o || o.v !== 1 || !o.data || typeof o.data !== "object" || Array.isArray(o.data)) throw new Error("bad");
+      return o;
+    });
+  }
+  $("bkCopy").addEventListener("click", function () {
+    bkArmed = 0; bkRestore.textContent = "Restore from code";
+    makeBackup().then(function (code) {
+      bkText.hidden = false; bkText.readOnly = true; bkText.value = code;
+      var done = function () { bkNote.textContent = "Backup code copied (" + Math.ceil(code.length / 1024) + " KB of text). Paste it into a note or an email to yourself."; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, function () { bkText.select(); bkNote.textContent = "Select the code above and copy it."; });
+      else { bkText.select(); bkNote.textContent = "Select the code above and copy it."; }
+    }, function () { bkNote.textContent = "Could not make a backup on this device."; });
+  });
+  bkRestore.addEventListener("click", function () {
+    if (bkText.hidden || bkText.readOnly) { bkText.hidden = false; bkText.readOnly = false; bkText.value = ""; bkText.focus(); bkNote.textContent = "Paste your backup code above, then tap Restore."; bkRestore.textContent = "Restore"; bkArmed = 0; return; }
+    readBackup(bkText.value).then(function (o) {
+      var n = Object.keys(o.data).length;
+      if (Date.now() - bkArmed > 6000) { bkArmed = Date.now(); bkRestore.textContent = "Tap again to replace this device's progress"; bkNote.textContent = "Backup from " + o.at + " (" + n + " saved items). It replaces everything on this device."; return; }
+      // 12-14 Gemini review: keep a copy of this device's progress and put it back if any write fails (storage full etc.)
+      var old = {}, i, k;
+      for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); old[k] = localStorage.getItem(k); }
+      try {
+        localStorage.clear();
+        for (k in o.data) localStorage.setItem(k, String(o.data[k]));
+        if (old["zizzan:sound"] != null && !("zizzan:sound" in o.data)) localStorage.setItem("zizzan:sound", old["zizzan:sound"]);
+      } catch (e) {
+        try { localStorage.clear(); for (k in old) localStorage.setItem(k, old[k]); } catch (e2) {}
+        bkArmed = 0; bkRestore.textContent = "Restore"; bkNote.textContent = "Could not restore (not enough space). Nothing was changed."; return;
+      }
+      bkNote.textContent = "Restored! Reloading…"; setTimeout(function () { location.reload(); }, 700);
+    }, function (err) { bkArmed = 0; bkRestore.textContent = "Restore"; bkNote.textContent = err && err.message === "old" ? "This phone's browser is too old to open this code. Update it and try again." : "That code does not look right. Copy the whole code and try again."; });
   });
   $("ver").textContent = BUILD.version ? "Version " + BUILD.version : "";
+  /* 12-15 closed test: feedback email (parent area only, behind the grown-up check). Subject carries the version so reports can be matched to a build. */
+  (function () {
+    var fb = $("fbLink"); if (!fb) return;
+    var v = (BUILD.version || "?") + (BUILD.builtAt ? " build " + String(BUILD.builtAt).slice(0, 16).replace("T", " ") : "");
+    var body = "What happened:\n\n\nChild's age: \nPhone or tablet model: \n\n(ZIZZAN " + v + ")";
+    fb.href = "mailto:hello@zoopan.app?subject=" + encodeURIComponent("ZIZZAN feedback (" + v + ")") + "&body=" + encodeURIComponent(body);
+  })();
 
   /* Opened with #parent (from privacy/credits Back): reopen the parent area without a new gate in this visit */
   if (location.hash === "#parent" && sessionStorage.getItem("zizzan:parentOk") === "1") openParent();
@@ -162,6 +239,20 @@
       ["owl", "time-defenders/art/owl", "Wise Owl"], ["boss", "time-defenders/art/boss", "Goblin Boss"], ["troll", "time-defenders/art/troll", "Troll"], ["slime", "time-defenders/art/slime", "Goblin"],
       ["ghost", "time-defenders/art/ghost", "Ghost"], ["imp", "time-defenders/art/imp", "Sneaky Imp"], ["bat", "time-defenders/art/bat", "Bat Goblin"], ["shell", "time-defenders/art/shell", "Shield Goblin"]] }
   ];
+  /* 12-14 token loop stage B: skill medals = curriculum levels (same names as zizzan-bridge.js SKILL). Earned in Pups /
+     Pizza Defenders: the last 10 sums at a level, 9+ right first try. zizzan:badges = {level: day}. */
+  var SKILLS = ["Make 5", "Make 9", "Add & take to 9", "Make 10", "Numbers to 100", "Teen sums", "Two-digit + one",
+    "Tens & two-digit", "Carry over 10", "Borrow from 10", "Two-digit carry", "Two-digit borrow", "Times 2·3·4·5",
+    "Times 6·7·8·9", "Three-digit sums", "Sharing ÷", "Two-digit × one", "Remainders", "Fractions & big numbers"];
+  function medals() { try { var b = JSON.parse(get("zizzan:badges") || "{}"); return b && typeof b === "object" && !Array.isArray(b) ? b : {}; } catch (e) { return {}; } }
+  function medalTries() {   // level -> right-first-try count in the last 10 sums at that level
+    var L = []; try { L = JSON.parse(get("zizzan:log") || "[]"); } catch (e) {}
+    var by = {}; (Array.isArray(L) ? L : []).forEach(function (r) { if (r && r.l) (by[r.l] = by[r.l] || []).push(r.ok ? 1 : 0); });
+    var out = {}; for (var k in by) { var a = by[k].slice(-10); out[k] = { n: a.length, ok: a.reduce(function (s, x) { return s + x; }, 0) }; }
+    return out;
+  }
+  PAGES.push({ id: "medals", name: "Medals", medal: true, hint: "Get 9 of 10 sums right on the first try in Top Pups or Pizza Defenders.",
+    list: SKILLS.map(function (n, i) { return [String(i + 1), null, n]; }) });
   var ACCS = [["cap", "Backward Cap", 30], ["headphones", "Gamer Headphones", 50], ["ninja", "Ninja Headband", 60], ["viking", "Viking Helmet", 80],
     ["cape", "Hero Cape", 100], ["helmet", "Space Helmet", 120], ["wings", "Rainbow Wings", 150], ["crown", "Golden Crown", 200],
     /* 12-11 topping hats: no price, unlocked by saving the topping in Pizza Defenders (zizzan-bridge.js earnTopping) */
@@ -183,7 +274,7 @@
 
   /* album */
   var album = $("album"), tab = 0;
-  function owned(pg) { var o = jget(pg.key); return pg.list.filter(function (x) { return o.indexOf(x[0]) >= 0; }).length; }
+  function owned(pg) { if (pg.medal) return Object.keys(medals()).length; var o = jget(pg.key); return pg.list.filter(function (x) { return o.indexOf(x[0]) >= 0; }).length; }
   function drawAlbum() {
     var total = 0, have = 0;
     PAGES.forEach(function (pg) { total += pg.list.length; have += owned(pg); });
@@ -191,8 +282,16 @@
     $("albumTabs").innerHTML = PAGES.map(function (pg, i) {
       return '<button type="button" role="tab" aria-selected="' + (i === tab) + '" class="' + (i === tab ? "on" : "") + '" data-tab="' + i + '">' + pg.name + "<small>" + owned(pg) + "/" + pg.list.length + "</small></button>";
     }).join("");
-    var pg = PAGES[tab], own = jget(pg.key);
+    var pg = PAGES[tab], own = pg.medal ? [] : jget(pg.key);
     $("albumHint").textContent = owned(pg) === pg.list.length ? "Page complete! Great job!" : pg.hint;
+    if (pg.medal) {
+      var M = medals(), T = medalTries();
+      $("albumGrid").innerHTML = pg.list.map(function (x) {
+        var has = !!M[x[0]], t = T[x[0]], prog = has ? "" : t ? '<em>' + t.ok + "/10</em>" : "";
+        return '<div class="stk medal' + (has ? " own" : "") + '"><b>' + x[0] + "</b><span>" + x[2] + "</span>" + prog + "</div>";
+      }).join("");
+      return;
+    }
     $("albumGrid").innerHTML = pg.list.map(function (x, i) {
       var has = own.indexOf(x[0]) >= 0;
       return '<div class="stk' + (has ? " own" : "") + '" style="--tilt:' + ((i * 37 % 7) - 3) + 'deg"><img src="' + x[1] + '.webp" alt="" loading="lazy"><span>' + (has ? x[2] : "?") + "</span></div>";
@@ -202,13 +301,85 @@
   $("stickerBtn").addEventListener("click", function () { drawAlbum(); album.hidden = false; blip(780); });
   $("albumClose").addEventListener("click", function () { album.hidden = true; });
 
-  /* closet */
-  var closet = $("closet");
+  /* closet: 12-14 token loop stage C = each pup has its own outfit (zizzan:wear {0..3: id}, same as zizzan-bridge.js).
+     The outfit is fitted to the pup's head found from the picture's outline (same rule as the games), so all four pups work. */
+  var closet = $("closet"), PUPS4 = [["olive", "Olive"], ["dough", "Dough"], ["roni", "Roni"], ["cheddar", "Cheddar"]];
+  var FIT = { cap: ["front", 0.95, 0.12], headphones: ["front", 1.2, 0.42], ninja: ["front", 0.92, 0.2], viking: ["front", 1.05, 0.1],
+    helmet: ["front", 1.3, 0.5], crown: ["front", 0.72, -0.08], cape: ["back", 0.95, 0.58], wings: ["back", 1.55, 0.45],
+    pepperoni: ["front", 1.0, 0.1], mushroom: ["front", 1.05, 0.06], olive: ["front", 1.0, 0.22], cheese: ["front", 0.95, 0.08], pineapple: ["front", 0.8, -0.2], tomato: ["front", 0.95, 0.1] };
+  function activePup() { var v = parseInt(get("zizzan:pack:v1:active"), 10); return v >= 0 && v < 4 ? v : 0; }
+  var closetPup = null;
+  function wearMap() {
+    var m = null; try { m = JSON.parse(get("zizzan:wear") || "null"); } catch (e) {}
+    if (!m || typeof m !== "object") { var o = get(ACC_ON) || ""; m = { 0: o, 1: o, 2: o, 3: o }; }
+    return m;
+  }
+  function setWear(p, id) { var m = wearMap(); m[p] = id || ""; set("zizzan:wear", JSON.stringify(m)); if (p === activePup()) set(ACC_ON, id || ""); }
+  function headOf(img) {
+    var h = { cx: 0.5, top: 0, w: 0.4 };
+    try {
+      var W = 96, H = Math.max(1, Math.round(96 * img.naturalHeight / img.naturalWidth)), c = document.createElement("canvas"); c.width = W; c.height = H;
+      var x = c.getContext("2d"); x.drawImage(img, 0, 0, W, H); var d = x.getImageData(0, 0, W, H).data, top = -1, xx, yy;
+      for (yy = 0; yy < H && top < 0; yy++) for (xx = 0; xx < W; xx++) if (d[(yy * W + xx) * 4 + 3] > 120) { top = yy; break; }
+      if (top >= 0) {
+        var row = Math.min(H - 1, top + Math.round(H * 0.14)), a = -1, b = -1;
+        for (xx = 0; xx < W; xx++) if (d[(row * W + xx) * 4 + 3] > 120) { if (a < 0) a = xx; b = xx; }
+        if (a >= 0) h = { cx: (a + b) / 2 / W, top: top / H, w: Math.max(0.18, (b - a) / W) };
+      }
+    } catch (e) {}
+    return h;
+  }
+  function fitWear() {   // place #closetWear on #closetPup (both must be loaded)
+    var pup = $("closetPup"), w = $("closetWear"), id = w.dataset.id, f = FIT[id];
+    if (!f || !pup.naturalWidth || !w.naturalWidth) return;
+    var box = pup.getBoundingClientRect(), view = pup.parentNode.getBoundingClientRect();
+    var s = Math.min(box.width / pup.naturalWidth, box.height / pup.naturalHeight), dw = pup.naturalWidth * s, dh = pup.naturalHeight * s;
+    var ox = box.left - view.left + (box.width - dw) / 2, oy = box.top - view.top + (box.height - dh) / 2, ar = w.naturalHeight / w.naturalWidth, ow, cx, cy;
+    if (f[0] === "back") { ow = dw * f[1]; cx = ox + dw / 2; cy = oy + dh * f[2]; }
+    else { var hd = headOf(pup), hw = hd.w * dw; ow = hw * f[1]; cx = ox + hd.cx * dw; cy = oy + hd.top * dh + hw * f[2]; }
+    w.style.cssText = "left:" + (cx - ow / 2) + "px;top:" + (cy - ow * ar / 2) + "px;width:" + ow + "px;transform:none";
+    w.classList.toggle("back", f[0] === "back");
+    w.style.visibility = "";
+  }
+  $("closetPup").addEventListener("load", fitWear); $("closetWear").addEventListener("load", fitWear);
+  /* 12-14 cycle 6 pizza recipes (Gemini prices, about 10 days of bones in all). The lounge oven bakes the chosen one
+     (zizzan:recipe) and draws its toppings; feeding it gives the stronger cheer (zizzan-bridge.js takeBuff/settle). */
+  var RECIPES = [["", "Cheese", 0, "🧀", "Plain cheer"], ["pepperoni", "Pepperoni", 150, "🍕", "+5 bones after the game"],
+    ["mushroom", "Mushroom", 250, "🍄", "Stronger cheer"], ["pineapple", "Pineapple", 400, "🍍", "Cheer lasts 2 games"],
+    ["golden", "Golden Cheese", 650, "👑", "Two pups cheer"]];
+  function drawRecipes() {
+    var own = jget("zizzan:recipes"), on = get("zizzan:recipe") || "", n = bones();
+    if (own.indexOf(on) < 0) on = "";
+    $("recGrid").innerHTML = RECIPES.map(function (r) {
+      var has = !r[2] || own.indexOf(r[0]) >= 0, eq = on === r[0];
+      return '<button type="button" class="acc rec' + (eq ? " on" : "") + '" data-rec="' + r[0] + '"' + (!has && n < r[2] ? " disabled" : "") +
+        ' aria-label="' + r[1] + ": " + r[4] + (has ? "" : ", " + r[2] + " bones") + '"><i aria-hidden="true">' + r[3] + "</i><b>" + r[1] + "</b><small>" + r[4] + "</small><span>" +
+        (eq ? "Baking next" : has ? "Use" : "🦴 " + r[2]) + "</span></button>";
+    }).join("");
+  }
+  $("recGrid").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-rec]"); if (!b || b.disabled) return;
+    var id = b.dataset.rec, r = RECIPES.filter(function (x) { return x[0] === id; })[0], own = jget("zizzan:recipes");
+    if (r[2] && own.indexOf(id) < 0) { if (bones() < r[2]) return; set(BANK, String(bones() - r[2])); own.push(id); set("zizzan:recipes", JSON.stringify(own)); blip(990); }
+    else blip(660);
+    set("zizzan:recipe", id);
+    drawCloset(); drawBank();
+  });
   function drawCloset() {
-    var own = jget(ACC_OWN), on = get(ACC_ON) || "", n = bones();
+    drawRecipes();
+    if (closetPup === null) closetPup = activePup();
+    var own = jget(ACC_OWN), on = wearMap()[closetPup] || "", n = bones();
     $("closetN").textContent = n;
+    var M = wearMap();
+    $("closetPups").innerHTML = PUPS4.map(function (p, i) {
+      return '<button type="button" role="tab" aria-selected="' + (i === closetPup) + '" class="cpup' + (i === closetPup ? " on" : "") + '" data-pup="' + i + '"><img src="' + PG + "dog_" + p[0] + '_1.webp" alt="">' +
+        (M[i] && FIT[M[i]] ? '<i style="background-image:url(' + PG + "acc_" + M[i] + '.webp)"></i>' : "") + "<span>" + p[1] + "</span></button>";
+    }).join("");
+    var pupImg = $("closetPup"), src = PG + "dog_" + PUPS4[closetPup][0] + "_1.webp";
+    if (pupImg.getAttribute("src") !== src) { pupImg.src = src; pupImg.alt = PUPS4[closetPup][1]; }
     var w = $("closetWear");
-    if (on && WEAR[on]) { w.src = PG + "acc_" + on + ".webp"; w.style.setProperty("--wy", WEAR[on][0] + "%"); w.style.setProperty("--ww", WEAR[on][1] + "%"); w.style.setProperty("--wx", WEAR[on][2] + "%"); w.classList.toggle("back", !!WEAR[on][3]); w.hidden = false; } else w.hidden = true;
+    if (on && FIT[on]) { w.dataset.id = on; w.style.visibility = "hidden"; w.hidden = false; var ws = PG + "acc_" + on + ".webp"; if (w.getAttribute("src") !== ws) w.src = ws; else requestAnimationFrame(fitWear); }
+    else { w.hidden = true; w.dataset.id = ""; }
     $("accGrid").innerHTML = ACCS.map(function (a) {
       var has = own.indexOf(a[0]) >= 0, eq = on === a[0];
       var top = !a[2], tag = eq ? "Wearing" : has ? "Wear" : top ? "🍕 Pizza Defenders" : "🦴 " + a[2];
@@ -220,11 +391,12 @@
     var id = b.dataset.acc, a = ACCS.filter(function (x) { return x[0] === id; })[0], own = jget(ACC_OWN);
     if (own.indexOf(id) < 0) { if (!a[2] || bones() < a[2]) return; set(BANK, String(bones() - a[2])); own.push(id); set(ACC_OWN, JSON.stringify(own)); blip(990); }
     else blip(660);
-    set(ACC_ON, get(ACC_ON) === id ? "" : id);
+    setWear(closetPup, (wearMap()[closetPup] || "") === id ? "" : id);
     drawCloset(); drawBank();
   });
-  $("closetBtn").addEventListener("click", function () { drawCloset(); closet.hidden = false; blip(780); });
-  $("bank").addEventListener("click", function () { drawCloset(); closet.hidden = false; blip(780); });
+  $("closetPups").addEventListener("click", function (e) { var b = e.target.closest("[data-pup]"); if (!b) return; closetPup = +b.dataset.pup; drawCloset(); blip(620 + closetPup * 60); });
+  $("closetBtn").addEventListener("click", function () { closetPup = null; drawCloset(); closet.hidden = false; blip(780); });
+  $("bank").addEventListener("click", function () { closetPup = null; drawCloset(); closet.hidden = false; blip(780); });
   $("closetClose").addEventListener("click", function () { closet.hidden = true; });
   [album, closet].forEach(function (m) { m.addEventListener("click", function (e) { if (e.target === m) m.hidden = true; }); });
   /* ---------- 12-07 parent report: last 7 days, from zizzan:log / zizzan:runs written by zizzan-bridge.js ---------- */
@@ -239,12 +411,25 @@
     for (var i = 6; i >= 0; i--) { var dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); days.push({ k: dayKey(dt), name: i === 0 ? "Today" : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dt.getDay()], n: 0, ok: 0 }); }
     var inWeek = {}; days.forEach(function (d) { inWeek[d.k] = d; });
     var W = L.filter(function (a) { return inWeek[a.d]; });
-    if (!W.length) { el.innerHTML = '<h3>This week</h3><p class="empty">No questions answered yet this week. After your child plays, their progress shows here.</p>'; return; }
+    /* 12-14 one math level for all games (zizzan:level). Parent can nudge it with - / +. */
+    var LV = parseInt(get("zizzan:level"), 10); if (!(LV >= 1 && LV <= 19)) LV = 0;
+    var atLv = L.filter(function (a) { return LV && a.l === LV; }).slice(-20), lvPct = atLv.length >= 5 ? Math.round(100 * atLv.reduce(function (s, a) { return s + a.ok; }, 0) / atLv.length) : null;
+    var lvH = '<h3>Math level</h3><div class="rlv"><button type="button" data-lv="-1" aria-label="Easier"' + (LV === 1 ? " disabled" : "") + '>−</button><div>' +
+      (LV ? "<b>Step " + LV + " of 19</b><span>" + esc(SKILLS[LV - 1]) + "</span>" : "<b>Not set yet</b><span>Do the Pup Tryout in the village (6 quick sums)</span>") +
+      '</div><button type="button" data-lv="1" aria-label="Harder"' + (LV === 19 ? " disabled" : "") + ">+</button></div>" +
+      '<p class="rnote">Every game follows this level. It goes up when sums get easy and down when they get hard.' +
+      (lvPct !== null ? " Right now " + lvPct + "% right first try at this step " + (lvPct > 90 ? "(easy: it should move up soon)" : lvPct < 60 ? "(hard: try − if your child is stuck)" : "(just right)") + "." : "") + "</p>";
+    el.onclick = function (e) {
+      var b = e.target.closest("[data-lv]"); if (!b) return;
+      var n = Math.min(19, Math.max(1, (LV || 5) + parseInt(b.dataset.lv, 10)));
+      set("zizzan:level", String(n)); drawReport();
+    };
+    if (!W.length) { el.innerHTML = lvH + '<h3>This week</h3><p class="empty">No questions answered yet this week. After your child plays, their progress shows here.</p>'; return; }
     W.forEach(function (a) { var d = inWeek[a.d]; d.n++; d.ok += a.ok; });
     var runs = 0; days.forEach(function (d) { var r = R[d.k] || {}; for (var g in r) runs += r[g]; });
     var ok = W.reduce(function (s, a) { return s + a.ok; }, 0), pct = Math.round(100 * ok / W.length), played = days.filter(function (d) { return d.n; }).length;
     var max = Math.max.apply(null, days.map(function (d) { return d.n; }));
-    var h = '<h3>This week</h3><div class="rtiles">' +
+    var h = lvH + '<h3>This week</h3><div class="rtiles">' +
       '<div class="rtile"><b>' + W.length + '</b><span>questions</span></div>' +
       '<div class="rtile"><b>' + pct + '%</b><span>right first try</span></div>' +
       '<div class="rtile"><b>' + runs + '</b><span>games played</span></div>' +
@@ -259,6 +444,17 @@
       var p = Math.round(100 * A.reduce(function (s, a) { return s + a.ok; }, 0) / A.length);
       return '<div class="rop"><span>' + o[1] + '</span><div class="bar"><i style="width:' + p + '%"></i></div><small>' + p + "% of " + A.length + "</small></div>";
     }).join("") + "</div>";
+    var skills = OPS.filter(function (o) { return o[0] !== "other"; }).map(function (o) {
+      var a = W.filter(function (r) { return r.k === o[0]; });
+      return { name: o[1], n: a.length, p: a.length ? a.reduce(function (s, r) { return s + r.ok; }, 0) / a.length : 0 };
+    }).filter(function (o) { return o.n >= 5; }).sort(function (a, b) { return a.p - b.p; });
+    var MD = medals(), MT = medalTries(), mk = Object.keys(MD).map(Number).sort(function (a, b) { return a - b; });
+    var near = Object.keys(MT).map(Number).filter(function (k) { return !MD[k]; }).sort(function (a, b) { return MT[b].ok - MT[a].ok; }).slice(0, 2);
+    if (mk.length || near.length) h += '<h3>Skill medals ' + mk.length + '/' + SKILLS.length + '</h3><p class="rnote">' +
+      (mk.length ? "Earned: " + mk.map(function (k) { return esc(SKILLS[k - 1]); }).join(", ") + ". " : "") +
+      (near.length ? "Working on: " + near.map(function (k) { return esc(SKILLS[k - 1]) + " (" + MT[k].ok + "/10)"; }).join(", ") + ". " : "") +
+      "A medal = 9 of the last 10 sums at that step right on the first try.</p>";
+    h += '<h3>Next small step</h3><p class="rnote">' + (!skills.length ? 'Try a few more sums of each type before choosing a focus.' : skills[0].p < 0.8 ? 'Practise ' + skills[0].name.toLowerCase() + ' together. Use the Practice buttons below to focus on it.' : 'A strong start this week. Try a mix of sums and explain one answer together.') + ' This is practice feedback, not a school assessment.</p>';
     var miss = {}; W.forEach(function (a) { if (!a.ok && a.q) miss[a.q] = (miss[a.q] || 0) + 1; });
     var top = Object.keys(miss).sort(function (a, b) { return miss[b] - miss[a]; }).slice(0, 6);
     if (top.length) h += '<h3>Worth practising</h3><div class="rmiss">' + top.map(function (q) { return "<span>" + esc(q) + (miss[q] > 1 ? "<small>×" + miss[q] + "</small>" : "") + "</span>"; }).join("") + "</div>";

@@ -1,0 +1,123 @@
+/* Shared buddy card */
+#learningTrail{display:block;width:100%;max-width:780px;margin:4px auto;padding:0;border:0;background:none}
+#clubOpen,#club{font:550 16px/1.22 Fredoka,system-ui,sans-serif;color:#fff;letter-spacing:0}
+#clubOpen{width:100%;display:flex;align-items:center;gap:clamp(8px,2vw,18px);padding:9px 13px 9px 9px;border:2px solid #ffe79e;text-align:left;border-radius:25px;
+ background:radial-gradient(ellipse at top left,#2773c8,transparent 65%),linear-gradient(120deg,#184788,#172263 75%,#351b80);
+ box-shadow:inset 0 3px 2px #fff4,0 5px #160f49,0 9px 15px #19084b66}
+#clubOpen:active{transform:translateY(2px)}
+.puppy{display:block;flex:none;background-image:url(pals.png);background-position:0 0;background-size:201% 201%;aspect-ratio:1;border:2px solid #ffdf99;border-radius:20%;box-shadow:0 4px 8px #08133688}
+.puppy.royal{background-image:url(champions.png);outline:2px solid #ffb52c;box-shadow:0 0 19px #f5bb4d99}
+.puppy-1{background-position:100% 0}.puppy-2{background-position:0 100%}.puppy-3{background-position:100% 100%}
+#clubOpen .puppy{width:clamp(64px,19vw,92px)}
+.buddy-info{flex:1;min-width:0;display:grid;gap:4px;font-size:clamp(13px,3.7vw,16px);color:#dcf5ff}
+.buddy-info b{font-size:clamp(21px,5.6vw,29px);line-height:1.1;color:#fff}
+.buddy-info em{font:650 .64em Fredoka,sans-serif;color:#ffe18b;white-space:nowrap}
+.buddy-today{display:flex;align-items:center;gap:8px}
+#clubOpen small{font-size:14px;white-space:nowrap;color:#fff;margin:0}
+#clubOpen em{font-size:max(14px,.64em)}
+#clubOpen progress,#club progress{display:block;appearance:none;-webkit-appearance:none;accent-color:#ffcc54;overflow:hidden;height:11px;width:100%;max-width:208px;border:0;background:#060f3c;border-radius:9px}
+#clubOpen progress{flex:1;width:0}
+#club progress::-webkit-progress-bar,#clubOpen progress::-webkit-progress-bar{background:#061137}
+#club progress::-webkit-progress-value,#clubOpen progress::-webkit-progress-value{background:linear-gradient(#fff5a2,#ffc129 65%,#f49015);border-radius:9px}
+.club-link{display:flex;align-items:center;gap:4px;justify-content:center;padding:0 12px;min-height:46px;color:#271451;background:linear-gradient(#fff297,#ffbe35);border:1px solid #fffaba;border-radius:18px;box-shadow:0 4px #be610c;font-weight:700}
+.club-link i{font:700 23px/1 Fredoka,sans-serif}
+.earned .buddy-info>span:first-of-type{color:#ffdd68;font-weight:700}
+#club{padding:0;width:min(482px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 20px - var(--sat) - var(--sab));margin:auto;border:2px solid #ffe69b;border-radius:30px;background:linear-gradient(160deg,#184a99,#11194f 62%,#22144a);overflow:auto;overscroll-behavior:contain;box-shadow:0 6px 0 #b37332,0 14px 44px #070d3eaa}
+#club::backdrop{background:#060b31c9;backdrop-filter:blur(5px)}
+#club header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(#265bab,#183780);border-bottom:1px solid #c4dfff66;padding:8px 12px 8px 20px;z-index:2}
+#club h2{font:400 clamp(24px,6.8vw,32px)/1 "Lilita One",Fredoka,sans-serif;color:#ffea9a;text-shadow:0 3px #040c41;margin:0}
+#clubClose{height:44px;width:44px;border:2px solid #dcf1ff;border-radius:50%;background:#121c54;font-size:29px}
+.club-body{padding:16px;display:grid;gap:16px}
+#clubPups,#clubGames{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+#clubPups button,.club-game{display:grid;justify-items:center;align-content:start;gap:3px;padding:5px 4px;border:2px solid #668ce0;border-radius:16px;background:#10265d;box-shadow:0 4px #050e36;font-size:15px}
+#clubPups button[aria-pressed=true],.club-game.collected{border-color:#ffdf72;background:linear-gradient(#80400d,#58295b);box-shadow:0 4px #b46d1f,inset 0 0 12px #f9c08355}
+#clubPups .puppy{width:100%;border:0;margin-bottom:3px}
+#clubPups small,.club-game small{font-size:13px;color:#cbe7ff}
+#clubPups button[aria-pressed=true] small,.club-game.collected small{color:#ffe582}
+.buddy-detail{display:flex;align-items:center;gap:15px;padding:10px;border-radius:22px;border:1px solid #87a9ef;background:linear-gradient(130deg,#426dcc,#192968);box-shadow:0 5px #06143e}
+.buddy-detail.royal-card{background:linear-gradient(145deg,#884685,#46145f);border-color:#ffe37e}
+.buddy-detail .puppy{width:45%;border-radius:15%}
+.buddy-detail div{flex:1;display:grid;gap:4px;min-width:0}
+.buddy-detail b{font-size:clamp(21px,6vw,29px);color:#fff4bb;font-family:"Lilita One",Fredoka,sans-serif;font-weight:400}
+.buddy-detail span,.buddy-detail strong{font-size:15px}
+.buddy-detail small{font-size:14px;color:#d9efff}
+.buddy-detail progress{margin:5px 0}
+#club p{font-size:15px;text-align:center;margin:0}
+#clubGames{grid-template-columns:repeat(3,minmax(0,1fr))}
+.club-game{text-decoration:none;gap:4px;padding:7px 3px;border-radius:18px}
+.badge-picture{position:relative;width:min(70%,72px);aspect-ratio:1;margin-bottom:4px}
+.badge-picture img{width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid #aeccff}
+.badge-picture i{position:absolute;right:-6px;bottom:-3px;background:#168365;border:2px solid #d0fffe;border-radius:50%;font:700 13px/24px system-ui;width:28px;text-align:center}
+.collected .badge-picture img{border-color:#ffe37e}
+.collected .badge-picture i{background:#ffd260;color:#943805;border-color:#fff3c9;font-size:18px}
+#clubNote{color:#ffdf8c}
+#club :focus-visible,#clubOpen:focus-visible{outline:3px solid white;outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){
+ .celebrate .puppy,.earned .puppy{animation:puppy-pop .65s ease-out}
+ @keyframes puppy-pop{0%,100%{transform:none}36%{transform:translateY(-5px) rotate(-6deg) scale(1.04)}70%{transform:rotate(4deg)}}
+}
+@media(max-width:550px){
+ .club-link{font-size:14px;padding:0 8px}
+ #clubOpen{gap:10px}
+ #clubOpen .puppy{width:clamp(52px,17vw,78px)}
+ .club-body{padding:12px;gap:13px}
+}
+@media(max-width:370px){
+ #clubOpen{padding:7px;gap:6px}
+ #clubOpen .club-link{padding:0 5px;font-size:13px}
+ #clubOpen small{font-size:11px}
+ .club-body{padding:10px}
+ #clubPups,#clubGames{gap:5px}
+ #clubPups button,.club-game{font-size:13px;padding:4px 2px}
+ .buddy-detail{gap:9px;padding:7px}
+ .buddy-detail span,.buddy-detail strong,.buddy-detail small{font-size:13px}
+}
+@media(max-width:380px){
+ #parentBtn svg{display:none}
+ #parentBtn{padding:0 6px;font-size:13px}
+ .tools .pill.bank{padding:0 3px;gap:0;flex-direction:column;justify-content:center;font-size:14px}
+ .tools .pill.bank img{width:23px;height:23px}
+ .tools .pill.kid{min-width:55px}
+ .tools .pill.kid span{font-size:12px}
+ .tools .round{width:44px;min-width:44px}
+}
+@media(max-height:640px) and (orientation:portrait){
+ .app .agebar{padding:5px 8px}
+ .agebar .age{height:40px}
+ #club .club-body{gap:9px}
+ #club #clubNote,#club #badgeGuide{font-size:13px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .app .tile .how{display:none}
+ .app .tile .name{font-size:clamp(16px,2.5vw,21px)}
+ .app .top{flex-wrap:nowrap;justify-content:space-between}
+ .app .tools{width:auto;gap:6px}
+ .app .pill.kid span{display:none}
+ .app .pill.kid{padding:0 7px;min-width:44px}
+ .app .pill.bank{padding:0 7px}
+ .app .wordmark{font-size:clamp(23px,4vw,32px)}
+ .app .agebar{gap:6px}
+ .buddy-info>span:first-of-type{font-size:14px}
+ .club-game{align-content:center}
+ .app .tile .cover{min-height:66px}
+ #learningTrail{margin:0}
+ #clubOpen{height:55px;padding:4px 12px 4px 6px;border-radius:16px}
+ #clubOpen .puppy{width:43px}
+ .buddy-info{display:flex;align-items:center;gap:12px;font-size:14px}
+ .buddy-info b{font-size:19px}
+ .buddy-today{flex:1}
+ .club-link{min-height:36px;font-size:14px}
+ #club{width:min(770px,95vw)}
+ #club header{padding:3px 10px 3px 17px}
+ .club-body{grid-template-columns:1fr 1fr;gap:9px 16px;padding:10px 14px}
+ #clubPups{grid-row:1/3}
+ #clubPups button{grid-template-columns:1fr;gap:0;font-size:13px}
+ #clubPups .puppy{width:50px}
+ .buddy-detail{grid-row:3/5;gap:10px}
+ .buddy-detail .puppy{width:100px}
+ .buddy-detail div{gap:1px}
+ .buddy-detail b{font-size:19px}
+ #clubGames{grid-row:2/4}
+ #club p{font-size:14px}
+ .badge-picture{width:54px}
+}

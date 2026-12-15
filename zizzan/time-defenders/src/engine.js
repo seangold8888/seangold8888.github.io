@@ -4,7 +4,7 @@ const d2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 const cap = (arr, n) => { if (arr.length > n) arr.splice(0, arr.length - n); };
 const emit = (w, type, data) => { if (w.events.length < 160) w.events.push(Object.assign({ type }, data)); };
 const hitFx = (w, kind, x, y, lv, br, R = 0) => { if (w.events.length < 120) w.events.push({ type: "hit", kind, x, y, lv, br, R }); };
-export function createWorld({ kid = 1, map = "stone", rng = Math.random, badges = [] } = {}) {
+export function createWorld({ kid = 1, map = "stone", rng = Math.random, badges = [], shield = 0 } = {}) {
   const tune = L.tuning(kid), m = L.mapOf(map), { paths, fly } = L.mapPaths(m);
   const cakeMax = tune.cake + (badges.includes("cake1") ? 1 : 0);
   const w = {
@@ -21,6 +21,7 @@ export function createWorld({ kid = 1, map = "stone", rng = Math.random, badges 
     sent: 0, dex: {}, solved: 0, firstTries: 0, streak: 0, blasts: 0, blastSent: 0, cards: 0, stolen: 0, rescueUsed: false, quizTowers: 0,
     towersUsed: new Set(), branchesUsed: new Set(),
     pending: null, over: null, events: [],
+    shield: Math.max(0, shield | 0), shieldUsed: 0,
   };
   w.next = planWave(w);
   spawnOwl(w);
@@ -32,9 +33,18 @@ export function canBuild(w, padIdx, kind) {
 }
 export const buildCost = (w, kind) => (w.freeTower ? 0 : w.towers.length < L.STARTER.n ? Math.round(L.TOWERS[kind].cost * L.STARTER.k / 5) * 5 : L.TOWERS[kind].cost);
 export const starterPrice = w => !w.freeTower && w.towers.length < L.STARTER.n;
+export function linkPartners(w, pad, kind) {
+  const p = w.pads[pad];
+  return w.teamPlay && p ? w.towers.filter(t => t.kind !== kind && t.pad !== pad && d2(t.x,t.y,p.x,p.y) <= 205 ** 2) : [];
+}
 export function placeTower(w, padIdx, kind, lv = 1) {
   const p = w.pads[padIdx];
   const t = { id: w.nextId++, pad: padIdx, kind, lv, branch: null, x: p.x, y: p.y, cd: 0.3, fcd: 1.5, flash: 0, aim: Math.PI, grow: 0 };
+  if (w.teamPlay) {
+    const near = linkPartners(w, padIdx, kind);
+    t.partners = near.map(a => a.pad);
+    for (const a of near) a.partners.push(padIdx);
+  }
   p.tower = t; w.towers.push(t); w.towersUsed.add(kind);
   return t;
 }
@@ -135,6 +145,7 @@ export function spawnMonster(w, kind, pathIdx = null, buddy = false, hpK = 1, la
   const e = { id: w.nextId++, kind, buddy, path, s: 0, x: 0, y: 0, face: 1, hp, max: hp, sp: L.monsterSpeed(kind, w.wave, w.tune), r: M.r,
     slowT: 0, slowK: 1, freezeT: 0, fl: -1, lane: M.fly || kind === "boss" ? 0 : lane != null ? lane : ((w.nextId * 0.618) % 1 - 0.5) * 2, t: w.rng() * 6, hideT: kind === "ghost" ? 2 + w.rng() * 2 : 0, hidden: false, revealT: 0,
     el: el !== undefined ? el : kind === "boss" ? null : L.MON_ELEM[kind] || L.ELEM_IDS[Math.floor(w.rng() * L.ELEM_IDS.length)], strongT: 0, weakT: 0 };
+  if (w.teamPlay && (kind === "slime" || kind === "imp")) e.lane *= 1.65;
   posOf(e);
   w.monsters.push(e);
   w.dexSeen = w.dexSeen || {}; if (!w.dexSeen[kind]) { w.dexSeen[kind] = true; emit(w, "meet", { kind }); }
@@ -169,6 +180,7 @@ function num(w, x, y, text, icon, small = false) { if (w.fx.nums.length >= 30) w
 function reachCastle(w, e) {
   e.gone = true;
   const c = e.buddy ? 0 : L.MONSTERS[e.kind].cake;
+  if (c > 0 && w.shield > 0) { w.shield--; w.shieldUsed++; emit(w, "shield", { kind: e.kind, x: e.x, y: e.y }); return; }
   w.cake = Math.max(0, w.cake - c); w.stolen += c;
   if (w.fx.steals.length >= 12) w.fx.steals.shift();
   w.fx.steals.push({ kind: e.kind, x: e.x, y: e.y, t: 0, n: c });
@@ -268,7 +280,7 @@ function towersStep(w, dt) {
       const r2 = s.reveal * s.reveal;
       for (const e of w.monsters) if (e.hidden && d2(e.x, e.y, t.x, t.y) <= r2) e.revealT = Math.max(e.revealT, 0.3);
     }
-    t.cd -= dt; if (t.cd > 0) continue;
+    t.cd -= dt * (t.partners?.length ? 1.2 : 1); if (t.cd > 0) continue;
     let fired = false;
     if (t.kind === "fire") fired = fireTower(w, t, s);
     else if (t.kind === "ice") fired = iceTower(w, t, s);
@@ -474,5 +486,5 @@ export function runRecord(w) {
   const pilot = L.PILOTS[w.kid] || L.PILOTS[1];
   return { kid: pilot.kid, map: w.map.id, result: w.over ? w.over.result : "quit", wave: w.over && w.over.result === "win" ? L.WAVES : Math.max(0, w.wave - 1),
     cake: w.cake, cakeMax: w.cakeMax, solved: w.solved, firstTries: w.firstTries, blasts: w.blasts, blastSent: w.blastSent, cards: w.cards, quizTowers: w.quizTowers,
-    sent: w.sent, stolen: w.stolen, dex: Object.assign({}, w.dex), towersUsed: [...w.towersUsed], branchesUsed: [...w.branchesUsed] };
+    sent: w.sent, stolen: w.stolen, shieldUsed: w.shieldUsed, dex: Object.assign({}, w.dex), towersUsed: [...w.towersUsed], branchesUsed: [...w.branchesUsed] };
 }

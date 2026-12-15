@@ -1,0 +1,264 @@
+// App-only presentation. The shared game owns input, progression and answer records.
+(() => {
+  "use strict";
+  const TAU = Math.PI * 2;
+  const type = '"Flight Round","Pretendard Variable",sans-serif';
+  const image = (name, loaded) => {
+    const img = new Image();
+    img.decoding = "async";
+    if (loaded) img.onload = () => loaded(img);
+    img.src = "skyline/" + name + ".png";
+    return img;
+  };
+  const ready = img => !!(img && img.complete && img.naturalWidth);
+  const sheet = (w, h, paint) => {
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const x = c.getContext("2d");
+    x.imageSmoothingQuality = "high";
+    paint(x);
+    return c;
+  };
+  const scenery = {};
+  function preload() {
+    const name = innerWidth > innerHeight * .9 ? "wide" : "coast";
+    if (!scenery[name]) scenery[name] = image(name);
+  }
+  preload();
+  addEventListener("resize", preload);
+  const pilots = {};
+  // Split the artist's transparent 2x2 sheet once. Keep each canvas available to the closet.
+  image("pilot", a => {
+    const names = ["ronihero","olivehero","cheddarhero","doughhero"];
+    const seam = Math.round(a.height * .481);
+    names.forEach((name, i) => {
+      const x = i % 2 * a.width / 2, y = i < 2 ? 0 : seam;
+      const h = i < 2 ? seam : a.height - seam;
+      pilots[name] = sheet(320, Math.round(640*h/a.width), c =>
+        c.drawImage(a, x, y, a.width/2, h, 0, 0, c.canvas.width, c.canvas.height));
+    });
+  });
+  let crown;
+  image("king", img => { crown = sheet(440,440,c => c.drawImage(img,0,0,440,440)); });
+  const clamp = (x,l,h) => Math.max(l,Math.min(h,x));
+  const grad = (g, colors) => {
+    colors.forEach((c,i) => g.addColorStop(i/(colors.length-1),c));
+    return g;
+  };
+  function disc(c,x,y,r,color) {
+    c.beginPath(); c.arc(x,y,r,0,TAU); c.fillStyle=color; c.fill();
+  }
+  function rect(c,x,y,w,h,r,color) {
+    c.beginPath(); c.roundRect(x,y,w,h,r); c.fillStyle=color; c.fill();
+  }
+  const orb = color => sheet(256,256,c=>{
+    disc(c,128,128,122,"#fcd48b");disc(c,128,128,117,color);
+  });
+  const blue=orb("#153743"),purple=orb("#4d354d"),red=orb("#853521");
+  function plaque(c,cx,y,w,h,green=false){
+    const left=cx-w/2;
+    rect(c,left,y,w,h,13,"#f4dfb8");
+    rect(c,left+1.5,y+1.5,w-3,h-3,12,green?"#164a43":"#102931f5");
+  }
+  function label(c,txt,x,y,size,maxW,color="#fffdf2") {
+    c.font = "700 " + size + "px " + type;
+    c.textAlign="center"; c.textBaseline="middle";
+    c.fillStyle="#040f40"; c.fillText(txt,x,y+2,maxW);
+    c.fillStyle=color; c.fillText(txt,x,y,maxW);
+  }
+  let prize, chain = 0, studying = false;
+const studio=new Image(), horizon=new Image();
+  studio.src="../quest/studio.png";horizon.src="../quest/islands.png";
+  // Separate world, middle and cloud planes. Only the scenery camera moves.
+  function voyage(c,w,h,pan,scroll,calm,focus){
+    if(!horizon.naturalWidth||focus)return;
+    c.save();
+    const phase=calm?0:scroll;
+    const m=Math.min(w,h*.58);
+    const V=(phase*.00051+.31)%1;
+    const sail=m*(.051+.117*V);
+    c.globalAlpha=.92;
+    c.drawImage(horizon,848,842,370,400,w*.5-m*(.22+pan*.032)+m*.053*Math.sin(V*5),h*(.15+.92*V),sail*.925,sail);
+    const D=(phase*.00037+.12)%1;
+    const balloon=m*(.144+.173*D);
+    const x=w*.5+m*(.402-.128*pan+.042*Math.cos(D*10));
+    if(!window.ZDepth?.airborne)c.drawImage(horizon,459,833,330,410,x-balloon*.402,h*(D*1.4-.05)-balloon/2,balloon*.805,balloon);
+    for(let j=0;j<6;j++){
+      const f=(phase*(j%2?.00056:.00089)+j*.364+.187)%1;
+      const size=m*(.334+.194*f);
+      const ax=(j%2?1:-1)*(.438+.094*Math.sin(j+f*5));
+      const cx=w/2+m*(ax-pan*f*.152);
+      c.globalAlpha=.69*f+.134;
+      c.drawImage(horizon,0,883,416,277,cx-size*.5,h*(f*1.41-.166),size,size*.666);
+    }
+    c.restore();
+  }
+  // The body is the collision reference. Wing tips and vapour are cosmetic.
+  function skyrider(c,w,time,tilt,calm,focus){
+    if(!studio.naturalWidth)return;
+    const bank=clamp(tilt||0,-1,1), i=focus?7:Math.round(3+(calm?0:bank*3));
+    const width=w*1.27;
+    c.save();c.translate(0,w*.04);
+    if(!calm)c.rotate(bank*.116);
+    if(!focus){
+      for(const side of [-1,1]){
+        const x=width*side*.218,y=width*.132;
+        const len=width*(.26+(calm?0:Math.sin(time*21+side)*.027));
+        c.fillStyle=grad(c.createLinearGradient(0,y,0,y+len),["#fffeca","#59edffbb","#1379ff00"]);
+        c.beginPath();c.moveTo(x-width*.034,y);c.lineTo(x+width*.034,y);
+        c.quadraticCurveTo(x+width*.023,y+len*.47,x-bank*9,y+len);
+        c.quadraticCurveTo(x-width*.023,y+len*.47,x-width*.034,y);c.fill();
+      }
+    }
+    c.drawImage(studio,i%2*720,Math.floor(i/2)*270,720,270,-width/2,-width*.1875,width,width*.375);
+    c.restore();
+  }
+
+  function sea(c,w,h,steer,scroll,calm,focus) {
+    if(window.ZDepth?.landscape(c,w,h,0,calm||focus?0:steer-.5))return true;
+    const wide = w > h*.9, img = scenery[wide ? "wide" : "coast"];
+    if (!ready(img)) return false;
+    const pan = calm || focus ? 0 : clamp(steer-.5,-.5,.5);
+    const extra = Math.max(4,w*.03), dw=w+2*extra, dh=h*1.045;
+    c.drawImage(img,-extra-pan*extra,-h*.023+(calm||focus?0:Math.sin(scroll*.004)*h*.016),dw,dh);
+    voyage(c,w,h,pan,scroll,calm,focus);
+    if (calm || focus) return true;
+    // A stationary horizon and near sparks moving faster than distant reflections.
+    c.save(); c.fillStyle="#fff8d8";
+    for (let i=0;i<29;i++) {
+      const t=((i*.618+scroll*.00065)%1), depth=t*t;
+      const x=(.5+Math.sin(i*122.3)*(.20+depth*.26)-pan*depth*.09)*w;
+      const y=(.23+.77*depth)*h;
+      c.globalAlpha=(.24+.21*Math.sin(scroll*.05+i*2))*Math.sin(t*Math.PI);
+      c.fillRect(x,y,Math.max(2,(.002+.011*depth)*w),Math.max(1,h*.0013));
+    }
+    c.restore(); return true;
+  }
+  function king(c,x,y,w,hit) {
+    if (!crown) return false;
+    const size = hit ? w*1.035 : w;
+    c.drawImage(crown,x-size/2,y-size/2,size,size);
+    if (hit && w>50) {
+      c.save(); c.globalCompositeOperation="lighter"; c.globalAlpha*=.28;
+      c.drawImage(crown,x-size/2,y-size/2,size,size); c.restore();
+    }
+    return true;
+  }
+  function pilot(c,name,wear,demo,focus,time,calm,flash,tilt) {
+    const a=pilots[name];
+    if (!a) return false;
+    const w=demo ? 123 : focus ? (innerHeight > innerWidth*1.65 ? 158:124) : 114, h=w*a.height/a.width;
+    const left=-w/2, top=-h/2;
+    c.save();
+    const glow=c.createRadialGradient(0,0,w*.23,0,0,w*.57);
+    glow.addColorStop(0,"#fff8b999");glow.addColorStop(1,"#fff8b900");
+    disc(c,0,0,w*.57,glow);
+    const length=calm?44:56+7*Math.sin(time*17);
+    for (const side of [-1,1]) {
+      const x=(side*.066+(name==="olivehero" ? -.045 : .018))*w, y=h*.043;
+      c.fillStyle=grad(c.createLinearGradient(x,y,x,y+length),["#fffbe9","#ffb62acd","#ffedd266","#ffffff00"]);
+      c.beginPath(); c.moveTo(x-5,y); c.lineTo(x+5,y); c.lineTo(x+side*6+3,y+length); c.lineTo(x+side*6-3,y+length); c.fill();
+    }
+    skyrider(c,w,time,tilt,calm,focus);
+    if (wear) wear(c,a,left,top,w,h,"back",name);   // name (e.g. "ronihero") = which pup's outfit
+    c.drawImage(a,left,top,w,h);
+    if (flash>0) {
+      c.save(); c.globalCompositeOperation="lighter"; c.globalAlpha=Math.min(.65,flash*3);
+      c.drawImage(a,left,top,w,h); c.restore();
+    }
+    if (wear) wear(c,a,left,top,w,h,"front",name);
+    c.restore(); return true;
+  }
+  function layout(g,w,h,hud,boss) {
+    const compact = h<600, numeric = g.lines.length===1 && /^[0-9 ?=+×÷−.,()*/-]+$/.test(g.text);
+    const font=numeric ? (compact ? 38:44) : (g.lines.length>1 ? 19:25);
+    const line=font+4, ph=line*g.lines.length+(g.pic?44:0)+33;
+    const r=g.radius=Math.min(46,w*.124);
+    const minTop=hud+(compact?16:46);
+    const ideal=boss ? hud+196 : minTop+(compact ? 0:Math.min(42,h*.042));
+    const top=clamp(ideal,minTop,Math.max(minTop,h*.8-ph-r-132));
+    g.panel={top,ph,font,line};
+    g.startY=top+ph+17+r;
+    g.qy=g.startY+r;
+  }
+  function question(c,g,w,picture,calm) {
+    const {top,ph,font,line}=g.panel, mid=w/2, pw=Math.min(w-26,490);
+    c.save();
+    plaque(c,mid,top,pw,ph);
+    const tip=g.tip || (g.ult ? "Super challenge" : g.first ? "Tap or fly to the answer" : "Try another bubble");
+    label(c,tip,mid,top+18,w<400?16:18,pw-26,"#ffe68a");
+    g.lines.forEach((ln,i)=>label(c,ln,mid,top+26+line*(i+.5),font,pw-28));
+    if (g.pic) picture(g.pic,mid,top+ph-28,pw-22);
+    for (const d of g.row) {
+      c.save();
+      const r=g.radius, y=d.y;
+      if (d.dead) c.globalAlpha=.73;
+      c.drawImage(d.dead?red:g.ult?purple:blue,d.x-r,y-r,2*r,2*r);
+      label(c,String(d.v),d.x,y+1,Math.round(r*.87),r*1.52);
+      if (d.dead) {
+        disc(c,d.x+r*.68,y-r*.63,14,"#7c1929");
+        label(c,"×",d.x+r*.68,y-r*.63,23,20);
+      }
+      c.restore();
+    }
+    c.restore();
+  }
+  function scene(c,w,h,g,hud,boss,sprite) {
+    c.save();
+    c.fillStyle=boss?"#111d542d":"#06155018";
+    c.fillRect(0,0,w,h);
+    if (boss) {
+      const gap=g.panel.top-hud;
+      if (gap>=54) sprite(boss,w/2,hud+gap/2,Math.min(gap-4,186));
+      else if (w>650) sprite(boss,80,g.panel.top+32,96);
+    }
+    c.restore();
+  }
+  function retry(g,en) {
+    const plus=g.text.match(/^\s*(\d{2})\s*\+\s*(\d{2})\s*=\s*\?$/);
+    const [a,b]=plus ? [Number(plus[1]),Number(plus[2])] : [0,0];
+    if (plus && a+b===Number(g.p.answer)) {
+      g.tip="Try "+(a-a%10)+" + "+(b-b%10)+", then "+a%10+" + "+b%10;
+    } else {
+      g.tip=g.pic ? "Count the dots. Try again!" : en?.explain?.(g.p) || "Try another bubble!";
+    }
+    g.retryTime=1.65;
+    for (const d of g.row) d.y=g.startY;
+  }
+  function reward(g,d,charge) {
+    chain=g.first ? chain+1 : 0;
+    const bonus=chain>0 && chain%3===0 && !g.ult ? charge() : 0;
+    const complete=/^[0-9 +×÷−*/-]+\s*=\s*\?$/.test(g.text);
+    const msg=complete ? g.text.replace("?",String(d.v)) : "Answer  " + d.v;
+    prize={msg, age:0, x:d.x,y:d.y, first:g.first,bonus};
+  }
+  function celebrate(c,w,h,hud,p,calm) {
+    if (!prize) return;
+    const {age:t,x,y,msg,first}=prize, a=Math.min(1,(1.5-t)*4);
+    c.save(); c.globalAlpha=a;
+    if (!calm && t<.68) {
+      const f=t/.68;
+      c.beginPath(); c.arc(p.x,p.y,30+f*85,0,TAU);c.strokeStyle="#fff4aa";c.lineWidth=6-5*f;
+      c.globalAlpha=(1-f)*a; c.stroke(); c.globalAlpha=a;
+      for(let i=0;i<18;i++) {
+        const angle=i*TAU/18, r=(1-(1-f)**3)*(74+(i%4)*19);
+        c.save(); c.translate(x+Math.cos(angle)*r,y+Math.sin(angle)*r+f*f*28);
+        c.rotate(angle+t*7); c.globalAlpha=(1-f)*a;
+        rect(c,-3,-7,6,14,3,["#ffe452","#75ffed","#fff9ed"][i%3]); c.restore();
+      }
+    }
+    const top=hud+Math.min(70,h*.105), pw=Math.min(w-30,Math.max(206,Math.min(370,msg.length*18+36)));
+    plaque(c,w/2,top,pw,72,true);
+    const title=prize.bonus ? chain+" in a row!  Super +"+prize.bonus+"%" : first ? (chain>1?chain+" in a row!":"Spot on!") : "You got it!";
+    label(c,title,w/2,top+18,17,pw-20,"#ffe58a");
+    label(c,msg,w/2,top+46,31,pw-22);
+    c.restore();
+  }
+  window.ZizzanFlight = {hasClouds:()=>!!horizon.naturalWidth,sea,king,pilot,layout,question,scene,retry,reward,celebrate,
+    thinking(on){if(studying!==on){studying=on;document.body.classList.toggle("flight-thinking",on);}},
+    rewarding(){return !!prize;},
+    miss(){chain=0;},
+    reset(){prize=null;chain=0;},
+    tick(dt){if (prize && (prize.age+=dt)>=1.5) prize=null;}
+  };
+})();

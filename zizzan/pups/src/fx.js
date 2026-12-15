@@ -498,7 +498,7 @@ export function drawBack(scrollV, rdt) {
     c.y += scrollV * rdt * 0.55;
     const w = 220 * c.s, h = 110 * c.s;
     if (c.y - h > FH) { c.y = -h - rnd(0, 200); c.x = rnd(-40, FW - w + 40); }
-    ctx.drawImage(cloudTex, c.x, c.y, w, h);
+    if (!window.ZizzanFlight?.hasClouds?.()) ctx.drawImage(cloudTex, c.x, c.y, w, h);
   }
   ctx.globalAlpha = 1;
   if (speedK > 0.02) {

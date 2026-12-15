@@ -1,5 +1,6 @@
 import * as L from "./logic.js?v=8";
 import * as E from "./engine.js?v=10";
+import * as S from "./share.js?v=1";
 import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=3";
 const $ = id => document.getElementById(id);
 const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
@@ -12,7 +13,8 @@ if (window.GameQuiz && window.GameQuiz.configure) window.GameQuiz.configure({
 });
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
-const FONT = "'Pretendard Variable', system-ui, sans-serif";
+const realm = window.ZRealm;
+const FONT = realm ? "Fredoka, system-ui, sans-serif" : "'Pretendard Variable', system-ui, sans-serif";
 let save = L.defaultSave();
 try { save = L.normalizeSave(localStorage.getItem(L.SAVE_KEY)); } catch (_) {}
 function writeSave() { try { localStorage.setItem(L.SAVE_KEY, JSON.stringify(save)); } catch (_) {} }
@@ -202,7 +204,9 @@ function flashFx(a, col) {
 }
 const callouts = [];
 const hitWords = [], HIT_WORDS = ["POP!", "BOP!", "PING!"];
-function hitWord(wx, wy, h, big) { if (hitWords.length >= 8) hitWords.shift(); hitWords.push({ text: big ? "POP!" : HIT_WORDS[(Math.random() * 3) | 0], wx, wy, h, big, dx: (Math.random() - 0.5) * 24, t: 0, T: big ? 0.6 : 0.45 }); }
+function hitWord(wx, wy, h, big) {
+  if (realm && (hitWords.length >= 2 || hitWords.some(a => Math.hypot(wx-a.wx, wy-a.wy)<145))) return;
+  if (hitWords.length >= 8) hitWords.shift(); hitWords.push({ text: big ? "POP!" : HIT_WORDS[(Math.random() * 3) | 0], wx, wy, h, big, dx: (Math.random() - 0.5) * 24, t: 0, T: big ? 0.6 : 0.45 }); }
 function callout(text, { size = 34, col = "#ffe27a", x = null, y = null, wx = null, wy = null, T = 1.3, rise = 30, top = false } = {}) {
   if (callouts.length >= 6) callouts.shift();
   for (const c of callouts) if (c.t > 0.15) c.t = Math.max(c.t, c.T * 0.78);
@@ -312,10 +316,15 @@ function padShape(x, cx, cy, r) {
 const PAD_R = 30;
 function buildBg() {
   const k = mapS * dpr, map = world ? world.map : L.mapOf(mapId), key = map.id + ":" + k.toFixed(3) + (ROT ? "r" : "");
-  if (bgCanvas && bgKey === key) return bgCanvas;
+  if (bgCanvas && bgKey === key && !!bgCanvas.decor === !!realm?.decor && !!bgCanvas.realm === !!realm?.ready) return bgCanvas;
   const W0 = SCR_W(), H0 = SCR_H();
   bgCanvas = canvasOf(W0 * k, H0 * k, (x) => {
     x.setTransform(k, 0, 0, k, 0, 0);
+    if (realm?.ready) {
+      x.canvas.realm = true; x.canvas.decor = !!realm.decor;
+      realm.board(x,map,k,ROT,SX,SY,ART.portal);
+      return;
+    }
     const gArt = ART["ground_" + map.id] || ART.ground, src = gArt || GRASS, tile = 320;
     const pat = x.createPattern(canvasOf(tile * k, tile * k * (src.height / src.width), (y, w, h) => y.drawImage(src, 0, 0, w, h)), "repeat");
     const hasBg = !!(ROT ? ART["bgp_" + map.id] : ART["bg_" + map.id]);
@@ -402,7 +411,7 @@ function paintFaces() {
   const m = L.mapOf(mapId);
   [...pilotBox.children].forEach((b, i) => { const im = b.querySelector("img.face"); if (im) { const n = m.kidArt ? L.PILOTS[i].art + "_" + m.id : L.PILOTS[i].art; const src = "art/" + n + ".webp?v=1"; if (!im.src.endsWith(src)) im.src = src; } });
 }
-function artEra() { const m = world ? world.map : L.mapOf(mapId); return m.towerArt ? m.id + "|" : ""; }
+function artEra() { const m = world ? world.map : L.mapOf(mapId); if (realm?.ready) return "quest|" + m.id + "|"; return m.towerArt ? m.id + "|" : ""; }
 function towerArt(kind, big) {
   const m = world ? world.map : L.mapOf(mapId);
   if (m.towerArt && ART["tw_" + m.id + "_" + kind]) return ART["tw_" + m.id + "_" + kind];
@@ -411,7 +420,8 @@ function towerArt(kind, big) {
 const BRANCH_MARK = { "fire:a": "R", "fire:b": "B", "ice:a": "W", "ice:b": "S", "bolt:a": "W", "bolt:b": "B", "wind:a": "T", "wind:b": "H", "light:a": "3", "light:b": "L" };
 function towerShape(x, kind, lv, branch, W) {
   const D = L.TOWER_DECOR[lv - 1], lc = L.LV_COLORS[lv - 1], kc = KIND_COL[kind];
-  const big = lv >= 3, im = towerArt(kind, big);
+  const big = lv >= 3;
+  const im = (realm?.ready && (world ? world.map.id : mapId) === "stone" && realm.towers[kind]) || towerArt(kind, big);
   let top;
   if (im) { const h = W * im.height / im.width; x.drawImage(im, -W / 2, -h + 6, W, h); top = -h + 6; }
   else {
@@ -493,6 +503,8 @@ function monShape(x, kind, r, white) {
 }
 function eraMon(kind) { const m = world ? world.map : L.mapOf(mapId); return m.monArt && ART[kind + "_" + m.id] ? kind + "_" + m.id : kind; }
 function monSprite(kind0, white = false) {
+  const actor = realm?.actor(kind0, MONFRAME, white);
+  if (actor) return actor;
   let kind = eraMon(kind0); const art = ART[kind];
   if (art) { const fn = MONFRAME ? kind + "_" + MONFRAME : kind; if (MONFRAME && ART[fn]) return white ? (WHITE[fn] || WHITE[kind]) : ART[fn]; return white ? WHITE[kind] : art; }
   kind = kind0;
@@ -508,7 +520,9 @@ function monSprite(kind0, white = false) {
 const aspectOf = kind => { const s = monSprite(kind); return s ? s.height / s.width : 1; };
 function drawMon(kind, x, y, w, faceRight, white, alpha = 1, foot = false) {
   if (white) { drawMonSrc(monSprite(kind, true), x, y, w, faceRight, alpha, foot); return; }
-  const src = monSprite(kind, false), o = rimmed(src); if (!o) return;
+  const src = monSprite(kind, false);
+  if (realm?.actor(kind,MONFRAME,false)) { drawMonSrc(src,x,y,w,faceRight,alpha,foot); return; }
+  const o = rimmed(src); if (!o) return;
   drawMonSrc(o, x, y, w * o.width / src.width, faceRight, alpha, foot);
 }
 const OUTL = new Map();
@@ -584,9 +598,9 @@ function hud() {
   if (!world) return;
   const prep = world.phase === "prep", left = Math.ceil(Math.max(0, world.prepT)), haste = E.hasteOn(world);
   const spell = wandT > 0;
-  const k = world.cake + "/" + world.gems + "/" + world.wave + "/" + prep + "/" + left + "/" + haste + "/" + spell + "/" + mode;
+  const k = world.cake + "/" + world.shield + "/" + world.gems + "/" + world.wave + "/" + prep + "/" + left + "/" + haste + "/" + spell + "/" + mode;
   if (k === hudKey) return; hudKey = k;
-  hudEls.cake.textContent = world.cake;
+  hudEls.cake.textContent = world.cake + (world.shield ? " 🛡" : "");
   const st = L.starsFor("win", world.cake, world.cakeMax);
   if (hudEls.stars && st !== hudStars) {
     hudEls.stars.innerHTML = "★".repeat(st) + '<i class="st0">' + "☆".repeat(3 - st) + "</i>";
@@ -673,6 +687,14 @@ function openBuild(padIdx) {
   $("buildKicker").textContent = first ? (quiz ? "Tap the shiny tower · Answer right to build it" : "Tap the shiny tower!") : world.freeTower ? "Magic badge: your first tower is free!" : "You have " + plural(world.gems, "gem") + (quiz ? " · Pick one to get a question" : "");
   const row = $("buildRow"); row.innerHTML = "";
   const kinds = L.TOWER_IDS;
+  if (!first) {
+    const arrivals = [...new Set(L.waveList(world.wave, world.tune, () => 0.5).map(e => e.kind))];
+    $("buildKicker").textContent = "Wave " + world.wave + ": " + arrivals.slice(0, 3).map(k => L.MONSTERS[k].name).join(" / ");
+  }
+  if (realm) {
+    const near = kinds.some(kind => E.linkPartners(world,padIdx,kind).length);
+    $("build").querySelector(".cards-title").textContent = near ? "Link two towers for 20% more speed!" : "Choose a tower";
+  }
   const buttons = kinds.map(kind => {
     const T = L.TOWERS[kind], b = document.createElement("button"), cost = E.buildCost(world, kind);
     b.type = "button"; b.className = "tbtn" + (kind === rec ? " rec" : "");
@@ -681,7 +703,22 @@ function openBuild(padIdx) {
     const price = document.createElement("span"); price.innerHTML = cost ? '<i class="ic ic-gem"></i>' + cost : "Free!";
     const el = L.ELEM[kind], tag = document.createElement("em"); tag.className = "eltag"; tag.style.setProperty("--el", L.ELEM_COLOR[el]); tag.textContent = L.ELEM_ICON[el] + " " + L.ELEM_NAME[el] + (T.air ? " \u00b7 \ud83e\udd87" : "");
     if (E.elemFitW(world, kind) >= 1.25) b.classList.add("strong");
-    b.append(iconFor({ kind, lv: 1 }, 96, 114), name, tag, price);
+    const role = document.createElement("small"); role.className = "tower-role";
+    role.textContent = { fire: "Fast hits", ice: "Slow enemies", bolt: "Chain + sky", wind: "Push back", light: "Long range + sky" }[kind];
+    b.setAttribute("aria-label", T.name + ". " + role.textContent + ". " + cost + " gems.");
+    b.append(iconFor({ kind, lv: 1 }, 96, 114), name, role, tag, price);
+    if (realm) {
+      b.dataset.kind = kind;
+      tag.textContent = L.ELEM_ICON[el];
+      tag.title = L.ELEM_NAME[el];
+      const mates = E.linkPartners(world,padIdx,kind);
+      if (mates.length) {
+        const speed = document.createElement("strong");
+        speed.textContent = "Link +20%";
+        b.appendChild(speed);
+        b.setAttribute("aria-label", b.getAttribute("aria-label") + " Link with " + L.TOWERS[mates[0].kind].name + " for 20% more speed.");
+      }
+    }
     row.appendChild(b); return b;
   });
   if (!buttons.some(b => !b.disabled)) $("buildKicker").textContent = "Not enough gems · Send goblins home or answer the ? owl to get more";
@@ -716,6 +753,7 @@ function openInfo(padIdx) {
     up.hidden = true;
     $("infoNote").textContent = t.lv >= L.MAX_LV ? "Lv 5 · the strongest!" : "To make it stronger, answer the ? owl and pick an upgrade card";
   }
+  if (t.partners?.length) $("infoSay").textContent += " · Linked! +20% speed";
   placeDock($("info"), padIdx);
   $("info").hidden = false; $("build").hidden = true;
   armChoices($("info"), [up], () => {
@@ -906,7 +944,11 @@ function begin(opts = {}) {
   if (opts.map) mapId = opts.map;
   if (!L.openMapsOf(save).includes(mapId)) mapId = "stone";
   L.setEra(mapId);
-  world = E.createWorld({ kid: pilot, map: mapId, badges: L.openBadges(save.solved) });
+  const tk = S.takeShield(lsGet(S.SHIELD_KEY)); if (tk.shield) lsSet(S.SHIELD_KEY, JSON.stringify(tk.store));
+  world = E.createWorld({ kid: pilot, map: mapId, badges: L.openBadges(save.solved), shield: tk.shield ? 1 : 0 });
+  if (realm) world.teamPlay = true;
+  { const __zb = window.ZIZZAN?.takeBuff?.("time-defenders"); if (__zb) { world.cakeMax += __zb > 1 ? 2 : 1; world.cake += __zb > 1 ? 2 : 1; } }
+  if (tk.shield) setTimeout(() => { if (mode === "play" && world && world.shield) say("Cheer shield is on! " + (tk.shield.from ? "From " + tk.shield.from + " " : "") + "🛡", true, (tk.shield.from ? tk.shield.from + "" : "") + ""); }, 3400);
   ["start", "over", "cards", "pause", "dex", "build", "info"].forEach(id => { $(id).hidden = true; });
   $("hud").hidden = false; $("ctrl").hidden = false; hudKey = ""; hud();
   runSaved = false; banner = ""; bannerT = 0; speed = 1; fxList = []; flash = 0; paintFast(); saidOwl = false; saidPad = false;
@@ -968,6 +1010,7 @@ function endRun(quit) {
   if (quit) rec.result = "quit";
   const r = L.applyRun(save, rec);
   save = r.save; save.map = mapId; writeSave();
+  streak = S.logRun(lsGet(S.STREAK_KEY), rec); lsSet(S.STREAK_KEY, JSON.stringify(streak));
   return { rec, r };
 }
 function showOver() {
@@ -982,7 +1025,7 @@ function showOver() {
     ? '<div class="quizwin"><p class="qw-title">What your answers won</p><div class="qw-row"><span><b>' + rec.solved + '</b>answers</span><span><b>' + (rec.quizTowers || 0) + '</b>towers</span><span><b>' + rec.blasts + '</b>' + (rec.blasts === 1 ? "big spell" : "big spells") + '</span><span><b>' + rec.cards + '</b>cards</span><span><b>' + rec.blastSent + "</b>bubbled</span></div>" + (rec.blastSent ? '<p class="qw-sub">Big spells sent ' + plural(rec.blastSent, "goblin") + " away at once</p>" : "") + "</div>"
     : '<div class="quizwin dim"><p class="qw-title">Next time, tap the ? owl</p><p class="qw-sub">Right answers make big spells and grow towers to Lv 3, 4 and 5</p></div>';
   const lines = [quizBox,
-    win ? '<p class="stars">' + "★".repeat(r.stars) + "☆".repeat(3 - r.stars) + "</p>" : ""];
+    win ? '<p class="stars">' + "★".repeat(r.stars) + "☆".repeat(3 - r.stars) + "</p>" : "", shareBoxHtml(rec, r, win)];
   const news = [];
   for (const m of r.newMaps) { const E2 = L.ERAS.find(e => e.map === m); if (!window.ZIZZAN) news.push('<b class="newera">🎉 The ' + L.mapOf(m).name + " is open!" + "" + "</b>"); }
   if (r.newMaps.length) { mapId = r.newMaps[r.newMaps.length - 1]; save.map = mapId; L.setEra(mapId); writeSave(); bgKey = ""; }
@@ -993,6 +1036,7 @@ function showOver() {
   $("againBtn").textContent = r.newMaps.length ? "Go to the " + L.mapOf(r.newMaps[r.newMaps.length - 1]).name + " ▶" : "Play again";
   $("overText").innerHTML = lines.join("") + (news.length ? '<p class="news">' + news.join("<br>") + "</p>" : "") + nextGoalBox(win, r.stars, rec.cakeMax);
   $("over").hidden = false; nextWaveChip(false);
+  const sb = $("shareBtn"); if (sb) sb.addEventListener("click", () => { sfx.tap(); openShareGate(); });
   paintStart();
 }
 function nextGoalBox(win, stars, cakeMax) {
@@ -1039,6 +1083,92 @@ function toMenu() { nextWaveChip(false);
   ["over", "cards", "pause", "dex", "build", "info"].forEach(id => { $(id).hidden = true; });
   $("hud").hidden = true; $("ctrl").hidden = true; layoutCtrl(); paintStart(); $("start").hidden = false; bgKey = "";
   startDemo();
+}
+const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+let streak = S.normalizeStreak(lsGet(S.STREAK_KEY));
+let lastCard = null;
+const fam = document.createElement("section");
+fam.className = "panel fam"; fam.hidden = true; fam.setAttribute("role", "dialog"); fam.setAttribute("aria-modal", "true");
+document.body.appendChild(fam);
+const escHtml = v => String(v).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function famShow(kind, html) { fam.dataset.kind = kind; fam.innerHTML = html; fam.hidden = false; }
+function famHide() { fam.hidden = true; fam.innerHTML = ""; }
+fam.addEventListener("click", e => { const b = e.target.closest("[data-close]"); if (b) { sfx.tap(); famHide(); } });
+const ko = s => (S.HAS_KO && s ? "<small>" + s + "</small>" : "");
+function shareBoxHtml(rec, r, win) {
+  const n = S.liveStreak(streak) || 1, sl = S.streakLine(n);
+  lastCard = { sent: rec.sent || 0, solved: rec.solved || 0, solvedToday: streak.solved, stars: r.stars || 0, win, wave: rec.wave || 0, waves: L.WAVES, streak: n, kid: world ? world.kid : pilot, map: mapId };
+  return '<div class="sharebox"><p class="sb-line">' + (n >= 2 ? "🔥 " : "⭐ ") + escHtml(sl.en) + ko(sl.ko) + "</p>" +
+    (rec.shieldUsed ? '<p class="sb-shield">🛡 The cheer shield blocked a goblin' + ko("") + "</p>" : "") +
+    '<button class="ghost wide sharebtn" id="shareBtn" type="button">📤 Share today\'s card' + ko("") + "</button></div>";
+}
+function openShareGate(tries = 0) {
+  const a = 3 + Math.floor(Math.random() * 7), b = 12 + Math.floor(Math.random() * 8);
+  famShow("gate", '<h2>For grown-ups</h2>' + ko("") + '<p class="fg-q">' + a + " × " + b + ' = ?</p><input id="fgIn" class="fam-in" inputmode="numeric" autocomplete="off" aria-label="Answer"' + (tries ? ' placeholder="Try again"' : "") + '><button class="go" id="fgOk" type="button">OK</button><button class="ghost wide" data-close type="button">Back</button>');
+  const inp = $("fgIn"), ok = () => { if (+inp.value === a * b && inp.value !== "") openShare(); else { sfx.no(); openShareGate(tries + 1); } };
+  $("fgOk").addEventListener("click", ok); inp.addEventListener("keydown", e => { if (e.key === "Enter") ok(); }); setTimeout(() => inp.focus(), 50);
+}
+const shareCv = document.createElement("canvas");
+function cardArt(c) { const m = c.map, a = L.PILOTS[c.kid] ? L.PILOTS[c.kid].art : "wiz1"; return { hero: ART[a + "_" + m] || ART[a] || null, item: ART.cake || null, bg: ART["bg_" + m] || null }; }
+const shareBase = S.publicBase(location);
+function drawShareCard(name) { const d = Object.assign({}, lastCard, { name, link: !!shareBase }); S.drawCard(shareCv, d, cardArt(lastCard), FONT); return d; }
+function openShare() {
+  if (!lastCard) return famHide();
+  const name = lsGet(S.NAME_KEY) || "";
+  famShow("share", '<h2>Share today\'s card</h2>' + ko("") +
+    '<input id="fsName" class="fam-in" maxlength="12" autocomplete="off" placeholder="Child\'s name (optional)" aria-label="Child\'s name" value="' + escHtml(name) + '">' +
+    '<img id="fsImg" class="fam-card" alt="Result card">' +
+    '<button class="go" id="fsSend" type="button">📤 Send</button>' +
+    (shareBase ? '<button class="ghost wide" id="fsCopy" type="button">🔗 Copy the cheer link</button>' +
+    '<p class="fam-note" id="fsNote">The link lets family send a cheer: your next game gets a shield 🛡' + ko("") + "</p>" : '<p class="fam-note" id="fsNote"></p>') +
+    '<button class="ghost wide" data-close type="button">Close</button>');
+  const img = $("fsImg"), inp = $("fsName"), note = $("fsNote");
+  let data = null, tm = 0, blob = null;
+  const paint = () => { data = drawShareCard(inp.value.trim()); img.src = shareCv.toDataURL("image/jpeg", 0.85); blob = null; shareCv.toBlob(b => { blob = b; }, "image/png"); };
+  paint();
+  inp.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(() => { lsSet(S.NAME_KEY, inp.value.trim()); paint(); }, 250); });
+  const link = () => (shareBase ? S.cheerLink(shareBase, inp.value.trim()) : "");
+  $("fsSend").addEventListener("click", async () => {
+    clearTimeout(tm); lsSet(S.NAME_KEY, inp.value.trim());
+    const url = link(); if (url) S.copyText(url);
+    try {
+      const how = await S.shareFiles({ blob, text: S.shareText(data), url, title: S.TITLE });
+      if (how === "none") note.innerHTML = url ? "Press and hold the card to save it, then paste the link (copied)." + ko("") : "Press and hold the card to save it." + ko("");
+      else note.innerHTML = url ? "Sent! The link is copied too." + ko("") : "Sent!" + ko("");
+    } catch (_) { note.innerHTML = "Not sent. Try again any time." + ko(""); }
+  });
+  if ($("fsCopy")) $("fsCopy").addEventListener("click", async () => { const ok = await S.copyText(S.shareText(drawShareCard(inp.value.trim())) + " " + link()); note.innerHTML = ok ? "Link copied!" + ko("") : escHtml(link()); });
+}
+function handleHash(h) {
+  const q = S.parseHash(h);
+  if (!q) return null;
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (_) {}
+  if (q.type === "cheer") openCheer(q.n);
+  else {
+    const r = S.receiveShield(lsGet(S.SHIELD_KEY), q); lsSet(S.SHIELD_KEY, JSON.stringify(r.store));
+    const from = q.from ? escHtml(q.from) : "Your family";
+    const msg = r.status === "new" ? "<h2>🛡 " + from + " sent a cheer!</h2>" + ko((q.from ? escHtml(q.from) + "" : "") + "") + "<p>Your next game starts with a cheer shield. It blocks one goblin at the castle.</p>" + ko("")
+      : r.status === "waiting" ? "<h2>🛡 A shield is already waiting</h2><p>Play a game to use it, then open this cheer again.</p>" + ko("")
+      : "<h2>This cheer was used</h2><p>Each cheer link gives one shield.</p>" + ko("");
+    famShow("shield", msg + '<button class="go" data-close type="button">OK</button>');
+  }
+  return q;
+}
+function openCheer(n) {
+  const who = n ? escHtml(n) : "";
+  famShow("cheer", "<h2>" + (who ? "Send " + who + " a cheer!" : "Send a cheer!") + "</h2>" + ko((who ? who + "" : "") + "") +
+    "<p>Your cheer gives the next game a shield 🛡 that blocks one goblin.</p>" + ko("") +
+    '<input id="fcFrom" class="fam-in" maxlength="12" autocomplete="off" placeholder="Your name (e.g. Grandma)" aria-label="Your name">' +
+    '<button class="go" id="fcSend" type="button">🛡 Send a cheer</button><p class="fam-note" id="fcNote"></p>' +
+    '<button class="ghost wide" data-close type="button">▶ Play the game too</button>');
+  $("fcSend").addEventListener("click", async () => {
+    const from = $("fcFrom").value.trim(), url = S.shieldLink(shareBase || location.origin + location.pathname, S.makeCode(), from, n), note = $("fcNote");
+    const text = (from ? from + " sent " : "A cheer for ") + (n || "you") + "! Open this on the game device for a shield 🛡" + (S.HAS_KO ? " / " + (from ? from + "" : "") + "" : "");
+    S.copyText(text + " " + url);
+    try { const how = await S.shareFiles({ blob: null, text, url, title: S.TITLE }); note.innerHTML = how === "none" ? "Cheer link copied. Paste it to the family chat." + ko("") : "Cheer sent! 💌" + ko(""); }
+    catch (_) { note.innerHTML = "Cheer link copied." + ko(""); }
+  });
 }
 const FX = {}, FX_NAMES = ["fire", "ice", "bolt", "wind", "light", "mega", "burst", "nova"], FXI = {};
 const KIND_TINT = { fire: [150, 146, 140], ice: [130, 82, 40], bolt: [255, 80, 20], wind: [255, 238, 200], light: [190, 140, 80] };
@@ -1495,6 +1625,7 @@ function handleEvents() {
     else if (e.type === "card") { if (e.pad >= 0 && !cardFlying) padFx(e.pad); }
     else if (e.type === "shot") onShot(e);
     else if (e.type === "owl") { sfx.owl(); if (!saidOwl && !guide) { saidOwl = true; say("The ? owl is here! Tap it!", true, ""); } }
+    else if (e.type === "shield") { sfx.sparkle(); flashFx(0.14, "150,210,255"); shake(0.15); say("The cheer shield blocked a goblin! 🛡", true, ""); hudKey = ""; }
     else if (e.type === "steal") { sfx.steal(); flashFx(0.12, "255,150,170"); say(L.MONSTERS[e.kind].name + " stole " + plural(e.n, "pizza slice") + "!", false); }
     else if (e.type === "wave") { if (e.boss) { sfx.boss(); megaFx(1.0, 0.8); shake(0.35); say("Wave " + e.n + " · The Goblin King is coming!", true, ""); } else { sfx.wave(); if (e.n === 2 && !DEMO) say("Match colours! \ud83c\udf33 > \u26f0\ufe0f > \ud83d\udca7 > \ud83d\udd25 > \u2694\ufe0f > \ud83c\udf33 \u00b7 Bats: \ud83d\udd25 \u2694\ufe0f", true, "\uc0c9\uc744 \ub9de\ucdb0\uc694! \ubc15\uc950\ub294 \ud83d\udd25 \u2694\ufe0f \ud0d1\ub9cc"); } waveFx = { n: e.n, boss: !!e.boss, t: 0 }; hideFact(); }
     else if (e.type === "wave-clear") { if (e.n < L.WAVES) { say("Wave " + e.n + " done! +" + L.WAVE_GEMS + " gems", false, e.n + "" + L.WAVE_GEMS); setTimeout(() => { if (mode === "play" && world && world.phase === "prep") factBreak(); }, 1400); } }
@@ -1503,7 +1634,7 @@ function handleEvents() {
   }
   ev.length = 0;
 }
-const flowing = () => !!world && !world.over && (mode === "buildquiz" || mode === "quiz") && (world.pending === "build" || world.pending === "quiz");
+const flowing = () => !(window.ZIZZAN && window.ZIZZAN.thinkTime) && !!world && !world.over && (mode === "buildquiz" || mode === "quiz") && (world.pending === "build" || world.pending === "quiz");
 function flowUpdate(dt) {
   const total = dt * L.QUIZ_FLOW, n = Math.max(1, Math.ceil(total / 0.034));
   for (let i = 0; i < n; i++) { E.stepFlow(world, total / n); handleEvents(); }
@@ -1573,19 +1704,27 @@ function fillGround(ox, oy, k) {
   if (map.artTint && ART["ground_" + map.id]) { ctx.fillStyle = map.artTint; ctx.fillRect(-ox, -oy, canvas.width, canvas.height); }
   ctx.restore();
 }
+let solidBoard = false;
 function render() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const tr = trauma * trauma * (RM ? 0.3 : 1), sh = tr * 8 * dpr, z = 1 + (RM ? 0 : zoomP);
   const k0 = mapS * dpr, k = k0 * z, cxs = canvas.width / 2, cys = canvas.height / 2;
   const ox = cxs - (cxs - mapX * dpr) * z + (sh ? Math.sin(clock * 71.3) * sh + Math.sin(clock * 37.1) * sh * 0.5 : 0);
   const oy = cys - (cys - mapY * dpr) * z + (sh ? Math.cos(clock * 63.7) * sh + Math.sin(clock * 29.3) * sh * 0.5 : 0);
-  fillGround(ox, oy, k0);
+  if (realm?.ready) realm.land(ctx,(world ? world.map.id : mapId),ROT);
+  else fillGround(ox, oy, k0);
+  ctx.setTransform(k,0,0,k,ox,oy);
+  solidBoard = !!(world && realm?.ready && window.ZDepth?.defend?.(ctx,SCR_W(),SCR_H(),world,SX,SY,L.MONSTERS,VS,RM?0:clock,screenFace,L.ELEM_COLOR,L.ELEM));
+  ctx.setTransform(1,0,0,1,0,0);
+  if (!solidBoard) {
   const bgc = buildBg();
   if (z !== 1) ctx.drawImage(bgc, ox, oy, bgc.width * z, bgc.height * z); else ctx.drawImage(bgc, ox, oy);
+  }
   if (!world) { ctx.fillStyle = "rgba(30,18,70,.45)"; ctx.fillRect(0, 0, canvas.width, canvas.height); return; }
   const w = world, fx = w.fx, setScr = () => ctx.setTransform(k, 0, 0, k, ox, oy);
   curK = k; curOX = ox; curOY = oy;
   setWorldTf(k, ox, oy);
+  if (w.teamPlay) realm.links(ctx,w.towers,clock,focusPad,RM);
   if (focusPad >= 0) { const p = w.pads[focusPad], t = p.tower; if (t) { const s = L.towerStats(t.kind, t.lv, t.branch); ctx.globalAlpha = 0.14; ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(p.x, p.y, s.range, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; } }
   for (const r of fx.rings) {
     const kk = r.t / r.T;
@@ -1594,11 +1733,12 @@ function render() {
   }
   ctx.globalAlpha = 1;
   setScr();
+  if (realm?.ready) realm.enchant(ctx,w.map,SX,SY,clock,RM,guideOn()?w.pads[guide.pad]:null,solidBoard);
   if (focusPad >= 0) { const p = w.pads[focusPad], px = SX(p.x, p.y), py = SY(p.x, p.y); ctx.globalAlpha = 0.6 + Math.sin(clock * 8) * 0.3; ctx.strokeStyle = "#ffe27a"; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(px, py, PAD_R + 8, (PAD_R + 8) * 0.62, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
   if (!w.towers.length || (w.t < 30 && w.gems >= 70)) { ctx.globalAlpha = 0.25 + Math.sin(clock * 4) * 0.2; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3; for (const p of w.pads) if (!p.tower) { ctx.beginPath(); ctx.ellipse(SX(p.x, p.y), SY(p.x, p.y), PAD_R + 4, (PAD_R + 4) * 0.62, 0, 0, TAU); ctx.stroke(); } ctx.globalAlpha = 1; }
   if (!SKIP.decals && quality >= 0.45) for (const d of decals) { const q = d.t / d.T, a = d.a * (q < 0.06 ? q / 0.06 : 1 - q); if (a <= 0.01) continue; ctx.globalAlpha = a; const sw2 = d.s * (1 + q * 0.15); ctx.drawImage(d.im, d.x - sw2 / 2, d.y - sw2 * 0.31, sw2, sw2 * 0.62); }
   ctx.globalAlpha = 1;
-  if (!SKIP.books && ART.cake) {
+  if (!realm?.ready && !SKIP.books && ART.cake) {
     const c = w.map.castle, bx = SX(c.x, c.y), by = SY(c.x, c.y) + 22 * VS, n = Math.max(0, Math.min(10, w.cake)), bw = 30 * VS, bh = bw * aspect("cake");
     ctx.globalAlpha = 0.35 + Math.sin(clock * 2.4) * 0.12; ctx.drawImage(GLOW.gold, bx - bw * 1.6, by - bh * 2.6, bw * 3.2, bw * 3.2); ctx.globalAlpha = 1;
     const rows = [4, 3, 2, 1]; let k = 0;
@@ -1606,6 +1746,11 @@ function render() {
       const x0 = bx + (i - (rows[r] - 1) / 2) * bw * 0.78, y0 = by - r * bh * 0.55 + (k === n - 1 ? Math.sin(clock * 3) * 1.5 : 0);
       ctx.drawImage(ART.cake, x0 - bw / 2, y0 - bh / 2, bw, bh);
     }
+  }
+  if (w.shield > 0) {
+    const c = w.map.castle, bx = SX(c.x, c.y), by = SY(c.x, c.y) - 28 * VS, R = 96 * VS * (1 + Math.sin(clock * 3) * 0.03);
+    ctx.globalAlpha = 0.16; ctx.fillStyle = "#9fd4ff"; ctx.beginPath(); ctx.arc(bx, by, R, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.75; ctx.lineWidth = 4 * VS; ctx.strokeStyle = "#cdeeff"; ctx.stroke(); ctx.globalAlpha = 1;
   }
   const items = [];
   for (const t of w.towers) items.push({ o: t, tw: true, sx: SX(t.x, t.y), sy: SY(t.x, t.y) });
@@ -1625,16 +1770,16 @@ function render() {
     const t = h.t - h.delay;
     if (t < 0) {
       const W0 = L.MONSTERS[h.kind].w * VS;
-      drawMon(h.kind, hx, hy, W0, hf > 0, false, 1);
-      drawMon(h.kind, hx, hy, W0, hf > 0, true, 0.35 + Math.sin(clock * 14 + h.x) * 0.2);
+      if (!solidBoard) drawMon(h.kind, hx, hy, W0, hf > 0, false, 1);
+      if (!solidBoard) drawMon(h.kind, hx, hy, W0, hf > 0, true, 0.35 + Math.sin(clock * 14 + h.x) * 0.2);
       continue;
     }
     const W = L.MONSTERS[h.kind].w * VS, rise = t * t * 60 + t * 50, x = hx + Math.sin(t * 5) * 8 + h.vx * t, y = hy - rise, a = t < 1.4 ? 1 : Math.max(0, 1 - (t - 1.4) / 0.4);
     if (y < -SCR_H()) continue;
     const bs = W * 1.35 * Math.min(1, 0.5 + t * 2.5);
     ctx.globalAlpha = a;
-    if (ART.bubble) { const bh = bs * aspect("bubble"); ctx.drawImage(ART.bubble, x - bs / 2, y - bh / 2 - 4, bs, bh); } else ctx.drawImage(BUBBLE, x - bs / 2, y - bs / 2 - 4, bs, bs);
-    drawMon(h.kind, x, y, W * 0.7, hf > 0, false, a);
+    if (solidBoard) ctx.globalAlpha = a * 0.32; if (ART.bubble) { const bh = bs * aspect("bubble"); ctx.drawImage(ART.bubble, x - bs / 2, y - bh / 2 - 4, bs, bh); } else ctx.drawImage(BUBBLE, x - bs / 2, y - bs / 2 - 4, bs, bs);
+    if (!solidBoard) drawMon(h.kind, x, y, W * 0.7, hf > 0, false, a);
     ctx.globalAlpha = a * 0.5; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y - 4, bs * 0.46, 0, TAU); ctx.stroke();
     if (quality >= 0.6) { const hr = clock * 3 + h.x * 0.05; ctx.globalAlpha = a * 0.9; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(x, y - 4, bs * 0.38, hr, hr + 1.1); ctx.stroke(); } ctx.globalAlpha = a;
     if (rdt > 0 && t > 0.05 && a > 0.3 && quality >= 0.5 && rr() < rdt * 10) { if (rr() < 0.75) pa(P_SPIN, TX.miniBubble, x + (rr() - 0.5) * bs * 0.6, y + bs * 0.35, (rr() - 0.5) * 30, 20, 0.65, 7 + rr() * 9, 5, -60, 0.5, 0, 0, 0, 0.9); else pa(P_SPIN, TX.star[(h.x | 0) % 4], x + (rr() - 0.5) * bs * 0.5, y + bs * 0.3, (rr() - 0.5) * 40, 10, 0.5, 10, 3, -40, 0.5, 0, rr() * TAU, 6); }
@@ -1693,7 +1838,11 @@ function render() {
   if (!SKIP.bossbar) drawBossBar();
   drawCallouts();
   drawGuide();
-  if (bannerT > 0 && mode !== "over" && mode !== "cards" && !quietTxt) {
+  if (realm && hudEls.next) {
+    const visibility = mode==="build" || (bannerT > 0 && mode === "play" && !quietTxt) ? "hidden" : "";
+    if (hudEls.next.style.visibility !== visibility) hudEls.next.style.visibility = visibility;
+  }
+  if (bannerT > 0 && mode !== "over" && mode !== "cards" && !quietTxt && (!realm || (mode === "play" && !waveFx && !world.monsters.some(m=>m.kind==="boss")))) {
     const by = mode === "cards" || mode === "quiz" ? vh * 0.86 : topRow();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const size = bannerBig ? Math.min(30, Math.max(16, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05))) : Math.min(21, Math.max(14, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05)));
@@ -1888,12 +2037,24 @@ function pillPath(x, y, w, h) { const r = h / 2; ctx.beginPath(); ctx.moveTo(x +
 function drawArrow(x, y, dir, k) {
   const hl = 34 * k, hw = 30 * k, sw = 12 * k, len = 80 * k;
   ctx.drawImage(GLOW.gold, x - 70 * k, y - dir * len * 0.5 - 70 * k, 140 * k, 140 * k);
-  ctx.beginPath(); ctx.moveTo(x, y);
-  ctx.lineTo(x + hw, y - dir * hl); ctx.lineTo(x + sw, y - dir * hl); ctx.lineTo(x + sw, y - dir * len);
-  ctx.lineTo(x - sw, y - dir * len); ctx.lineTo(x - sw, y - dir * hl); ctx.lineTo(x - hw, y - dir * hl); ctx.closePath();
-  ctx.lineJoin = "round"; ctx.lineWidth = 7 * k; ctx.strokeStyle = "#3a2500"; ctx.stroke();
-  ctx.fillStyle = "#ffe27a"; ctx.fill();
+  const outline = (ox, oy) => {
+    ctx.beginPath(); ctx.moveTo(x + ox, y + oy);
+    ctx.lineTo(x + ox + hw, y + oy - dir * hl); ctx.lineTo(x + ox + sw, y + oy - dir * hl); ctx.lineTo(x + ox + sw, y + oy - dir * len);
+    ctx.lineTo(x + ox - sw, y + oy - dir * len); ctx.lineTo(x + ox - sw, y + oy - dir * hl); ctx.lineTo(x + ox - hw, y + oy - dir * hl); ctx.closePath();
+  };
+  const m = ctx.getTransform(), det = m.a * m.d - m.b * m.c || 1, lx = (m.d * 3 - m.c * 6) / det, ly = (m.a * 6 - m.b * 3) / det, ln = Math.hypot(lx, ly) || 1;
+  const ex = lx / ln * 6.7 * k, ey = ly / ln * 6.7 * k;
+  ctx.lineJoin = "round";
+  outline(ex * 2.2, ey * 2.2); ctx.fillStyle = "rgba(26,15,42,.28)"; ctx.fill();
+  outline(ex, ey); ctx.lineWidth = 7 * k; ctx.strokeStyle = "#3a2500"; ctx.stroke(); ctx.fillStyle = "#b9781a"; ctx.fill();
+  outline(0, 0); ctx.lineWidth = 7 * k; ctx.strokeStyle = "#3a2500"; ctx.stroke();
+  const face = ctx.createLinearGradient(x - hw, 0, x + hw, 0);
+  face.addColorStop(0, "#fff3b0"); face.addColorStop(0.45, "#ffe27a"); face.addColorStop(1, "#e7a93a");
+  ctx.fillStyle = face; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + hw, y - dir * hl); ctx.lineTo(x, y - dir * hl); ctx.closePath();
+  ctx.fillStyle = "rgba(160,92,10,.35)"; ctx.fill();
   ctx.lineWidth = 2.5 * k; ctx.strokeStyle = "#fff8d0"; ctx.beginPath(); ctx.moveTo(x - sw * 0.35, y - dir * (len - 8 * k)); ctx.lineTo(x - sw * 0.35, y - dir * (hl + 4 * k)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - hw * 0.7, y - dir * hl * 0.9); ctx.lineTo(x - 2 * k, y - dir * 6 * k); ctx.stroke();
 }
 const GUIDE_TEXT = "Tap here to build a tower!";
 function guideOn() { return !!(guide && mode === "play" && world && !world.towers.length && guide.t >= guide.wait && world.pads[guide.pad] && !world.pads[guide.pad].tower); }
@@ -1902,8 +2063,12 @@ function drawGuide() {
   const p = world.pads[guide.pad], c = toScreen(p.x, p.y), k = PHONE ? 0.78 : 1, a = Math.min(1, (guide.t - guide.wait) / 0.35);
   const r = Math.max(36, (PAD_R + 10) * mapS), pul = 1 + Math.sin(clock * 6) * 0.08, q = (clock * 0.9) % 1;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalAlpha = a * 0.55; ctx.lineWidth = 7; ctx.strokeStyle = "#3a2500";
+  ctx.beginPath(); ctx.ellipse(c.x, c.y + 3, r * pul, r * 0.62 * pul, 0, 0, TAU); ctx.stroke();
   ctx.globalAlpha = a; ctx.lineWidth = 5; ctx.strokeStyle = "#ffe27a";
   ctx.beginPath(); ctx.ellipse(c.x, c.y, r * pul, r * 0.62 * pul, 0, 0, TAU); ctx.stroke();
+  ctx.lineWidth = 1.6; ctx.strokeStyle = "#fff8d0";
+  ctx.beginPath(); ctx.ellipse(c.x, c.y - 1.2, r * pul, r * 0.62 * pul, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
   ctx.globalAlpha = a * (1 - q); ctx.lineWidth = 3; ctx.strokeStyle = "#ffffff";
   ctx.beginPath(); ctx.ellipse(c.x, c.y, r * (1 + q), r * 0.62 * (1 + q), 0, 0, TAU); ctx.stroke();
   ctx.globalAlpha = a;
@@ -1938,7 +2103,7 @@ function drawGuide() {
     ctx.save(); ctx.translate(tx, c.y); ctx.rotate(sd * Math.PI / 2); drawArrow(0, 0, 1, k); ctx.restore();
     cx = c.x + sd * (gx + len + 10 + tw / 2); cy = c.y;
   }
-  pillPath(cx - tw / 2, cy - th / 2, tw, th); ctx.fillStyle = "rgba(34,20,78,.94)"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#ffe27a"; ctx.stroke();
+  pillPath(cx - tw / 2, cy - th / 2, tw, th); ctx.fillStyle = solidBoard ? "#102427f2" : "rgba(34,20,78,.94)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#ffe2ad"; ctx.stroke();
   ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(GT, cx, cy + 1);
   const ky = D === "d" ? cy + th / 2 + ks * 0.8 : cy - th / 2 - ks * 0.8;
   ctx.globalAlpha = 1;
@@ -1969,12 +2134,12 @@ function drawCallouts() {
     const hw = sp._w * sc / 2; x = Math.max(hw, Math.min(vw - hw, x)); y = Math.max(HUD_SAFE + base * sc / 2, y);
     ctx.globalAlpha = Math.max(0, a); outlined(c.text, x, y, base, c.col, "center", sc);
   }
-  if (combo >= 3 && clock - comboAt < 1.8 && mode !== "over" && mode !== "quiz" && mode !== "buildquiz" && mode !== "cards" && world) {
+  if ((!realm || (!waveFx && !bannerShown && !world?.monsters.some(m=>m.kind==="boss"))) && combo >= 3 && clock - comboAt < 1.8 && mode !== "over" && mode !== "quiz" && mode !== "buildquiz" && mode !== "cards" && world) {
     const a = Math.min(1, (1.8 - (clock - comboAt)) / 0.4), sc = 1 + comboPop * 0.45, base = PHONE ? 22 : 28;
     const tx = "x" + combo + " combo!", x = 14, y = topRow() + (bannerShown ? (PHONE ? 30 : 36) : 0);
     ctx.globalAlpha = a;
     const tw = outlined(tx, x, y, base, combo >= 20 ? "#ff9ee0" : combo >= 10 ? "#ffd24a" : "#ffffff", "left", sc);
-    if (multiText && clock - multiAt < 1.3) {
+    if ((!realm || !PHONE) && multiText && clock - multiAt < 1.3) {
       const mq = (clock - multiAt) / 1.3;
       ctx.globalAlpha = a * (mq > 0.75 ? (1 - mq) / 0.25 : 1);
       outlined(multiText, x + tw + 12, y, PHONE ? 18 : 24, multiCol, "left", 1 + multiPop * 0.35);
@@ -2022,24 +2187,30 @@ function drawOrb(t, x, y, lv) {
 }
 function drawTower(t, x, y) {
   const lv = t.lv, sp = towerSprite(t.kind, lv, t.branch, mapS * dpr, false);
-  { const el = L.ELEM[t.kind]; if (el) { const rx = 40 * VS, ry = rx * 0.5; ctx.lineWidth = 6 * VS; ctx.strokeStyle = "#1c1026"; ctx.beginPath(); ctx.ellipse(x, y + 6, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = 3.6 * VS; ctx.strokeStyle = L.ELEM_COLOR[el]; ctx.stroke(); } }
-  if (world && !SKIP.aura && quality >= 0.45) { const br2 = 1 + Math.sin(clock * 3.49 + t.id) * 0.12, aw = (56 + lv * 4) * VS * br2, ah = aw * 0.52; ctx.globalAlpha = Math.min(1, 0.8 + lv * 0.05); ctx.drawImage(AURA[t.kind], x - aw, y + 4 - ah, aw * 2, ah * 2);
+  { const el = L.ELEM[t.kind]; if (!solidBoard && el) { const rx = 40 * VS, ry = rx * 0.5; ctx.lineWidth = 6 * VS; ctx.strokeStyle = "#1c1026"; ctx.beginPath(); ctx.ellipse(x, y + 6, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = 3.6 * VS; ctx.strokeStyle = L.ELEM_COLOR[el]; ctx.stroke(); } }
+  if (!solidBoard && world && !SKIP.aura && quality >= 0.45) { const br2 = 1 + Math.sin(clock * 3.49 + t.id) * 0.12, aw = (56 + lv * 4) * VS * br2, ah = aw * 0.52; ctx.globalAlpha = Math.min(1, 0.8 + lv * 0.05); ctx.drawImage(AURA[t.kind], x - aw, y + 4 - ah, aw * 2, ah * 2);
     if (quality >= 0.6) { const rt = clock * 0.6 + t.id, k2 = curK, c2 = Math.cos(rt), s2 = Math.sin(rt), ringW = aw * 0.8; ctx.globalAlpha = 0.6; ctx.setTransform(c2 * k2, s2 * k2 * 0.52, -s2 * k2, c2 * k2 * 0.52, curOX + x * k2, curOY + (y + 4) * k2); ctx.drawImage(RING_DOTS[t.kind], -ringW, -ringW, ringW * 2, ringW * 2); ctx.setTransform(k2, 0, 0, k2, curOX, curOY); }
     ctx.globalAlpha = 1; }
-  if (lv >= 3) { const R = (34 + lv * 8 + Math.sin(clock * 3 + t.id) * 4) * VS; ctx.globalAlpha = 0.55; ctx.drawImage(LV_GLOW[lv - 1], x - R, y - 30 * VS - R, R * 2, R * 2); ctx.globalAlpha = 1; }
+  if (!solidBoard && lv >= 3) { const R = (34 + lv * 8 + Math.sin(clock * 3 + t.id) * 4) * VS; ctx.globalAlpha = 0.55; ctx.drawImage(LV_GLOW[lv - 1], x - R, y - 30 * VS - R, R * 2, R * 2); ctx.globalAlpha = 1; }
   if (world && E.hasteOn(world)) { ctx.globalAlpha = 0.3 + Math.sin(clock * 10) * 0.15; ctx.drawImage(GLOW.gold, x - 40 * VS, y - 60 * VS, 80 * VS, 80 * VS); ctx.globalAlpha = 1; }
   if (t.grow <= 0) t.bigGrow = false;
   const kick = t._kick != null && clock - t._kick < 0.14 ? 1 + 0.07 * (1 - (clock - t._kick) / 0.14) : 1;
   if (lv >= 4 && quality >= 0.6 && rr() < rdt * (lv - 2) * 1.2) pa(P_SPIN, TX.star[(t.id + lv) % 4], x + (rr() - 0.5) * 40 * VS, y - topOf(lv) + rr() * 30, (rr() - 0.5) * 20, -40 - rr() * 30, 0.9, 12 + lv * 2, 3, 0, 0, 0, rr() * TAU, 3, 0.9);
   const g = (t.grow > 0 ? 1 + Math.sin(t.grow * Math.PI) * (t.bigGrow ? 0.6 : 0.35) : 1) * kick;
-  if (g !== 1) { ctx.save(); ctx.translate(x, y); ctx.scale(g, g); ctx.drawImage(sp.c, sp.ox, sp.oy, sp.w, sp.h); ctx.restore(); }
-  else ctx.drawImage(sp.c, x + sp.ox, y + sp.oy, sp.w, sp.h);
-  if (world && !SKIP.orb) drawOrb(t, x, y, lv);
+  if (!solidBoard && g !== 1) { ctx.save(); ctx.translate(x, y); ctx.scale(g, g); ctx.drawImage(sp.c, sp.ox, sp.oy, sp.w, sp.h); ctx.restore(); }
+  else if (!solidBoard) ctx.drawImage(sp.c, x + sp.ox, y + sp.oy, sp.w, sp.h);
+  if (!solidBoard && world && !SKIP.orb) drawOrb(t, x, y, lv);
   let gy = y + sp.gemY;
   if (mapY + gy * mapS < HUD_SAFE) gy = y + 26 * VS;
   if (t._seenLv !== lv) { t._seenLv = lv; t._dotU = clock + 2.5; }
   const dotA = DEMO ? 0 : focusPad === t.pad || (world && world.phase === "prep") ? 1 : t._dotU > clock ? Math.min(1, (t._dotU - clock) / 0.4) : 0;
-  if (lv < L.MAX_LV && dotA > 0) { ctx.save(); ctx.globalAlpha = dotA; ctx.translate(x, gy); ctx.scale(VS, VS); gemRow(ctx, lv, 0); ctx.restore(); }
+  if(solidBoard && dotA>0 && lv<L.MAX_LV){
+    ctx.save();ctx.globalAlpha=dotA;ctx.translate(x,gy);
+    ctx.fillStyle="#12232cf2";pillPath(-20,-8,40,16,6);ctx.fill();
+    for(let n=0;n<5;n++){ctx.fillStyle=n<lv?"#ffe1a3":"#657070";ctx.fillRect(n*7-16,-3,4,6);}
+    ctx.restore();
+  }
+  if (!solidBoard && lv < L.MAX_LV && dotA > 0) { ctx.save(); ctx.globalAlpha = dotA; ctx.translate(x, gy); ctx.scale(VS, VS); gemRow(ctx, lv, 0); ctx.restore(); }
   if (t.flash > 0) { ctx.globalAlpha = Math.min(0.8, t.flash); ctx.drawImage(GLOW.white, x - 46 * VS, y - 90 * VS, 92 * VS, 92 * VS); ctx.globalAlpha = 1; }
 }
 let ambKey = "", ambSun = null, ambCloud = null, ambSmoke = null, ambMote = null;
@@ -2143,7 +2314,7 @@ function drawBossBar() {
   ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 function drawWaveFx() {
-  const f = waveFx; f.t += rdt || 0; const T = 1.9;
+  const f = waveFx; f.t += rdt || 0; const T = realm ? 1.18 : 1.9;
   if (f.t >= T || mode === "over") { waveFx = null; return; }
   const q = f.t, ein = Math.min(1, q / 0.35), back = 1 + 2.7 * Math.pow(ein - 1, 3) + 1.7 * Math.pow(ein - 1, 2);
   const out = q > T - 0.35 ? (q - (T - 0.35)) / 0.35 : 0, sc = (RM ? 1 : back) * (1 + out * 0.15), a = 1 - out;
@@ -2170,22 +2341,22 @@ function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo
 function drawMonster(e, ex, ey, face) {
   const M = L.MONSTERS[e.kind], hidden = e.hidden && e.revealT <= 0, bob = M.fly ? Math.sin(e.t * 8) * 4 : Math.abs(Math.sin(e.t * 6)) * -3;
   const y = M.fly ? ey + bob - 18 : ey + M.r * 0.7 + bob, foot = !M.fly;
-  if (!M.fly) { ctx.fillStyle = "rgba(30,20,40,.34)"; ctx.beginPath(); ctx.ellipse(ex, ey + M.r * 0.6, M.r * 1.15 * VS, M.r * 0.4 * VS, 0, 0, TAU); ctx.fill(); }
+  if (!solidBoard && !M.fly) { ctx.fillStyle = "rgba(30,20,40,.34)"; ctx.beginPath(); ctx.ellipse(ex, ey + M.r * 0.6, M.r * 1.15 * VS, M.r * 0.4 * VS, 0, 0, TAU); ctx.fill(); }
   const alpha = hidden ? 0.16 : e.kind === "ghost" ? 0.85 : 1;
-  if (e.el && !hidden) { const rx = M.r * 1.2 * VS, ry = M.r * 0.46 * VS, ry0 = M.fly ? ey + 14 : ey + M.r * 0.6; ctx.lineWidth = 4 * VS; ctx.strokeStyle = "#1c1026"; ctx.beginPath(); ctx.ellipse(ex, ry0, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = 2.6 * VS; ctx.strokeStyle = L.ELEM_COLOR[e.el]; ctx.stroke(); }
-  const MW = M.w * VS * (e.kind === "boss" ? 1 : e.buddy ? 1.12 : 1.3);
+  if (!solidBoard && e.el && !hidden) { const rx = M.r * 1.2 * VS, ry = M.r * 0.46 * VS, ry0 = M.fly ? ey + 14 : ey + M.r * 0.6; ctx.lineWidth = 4 * VS; ctx.strokeStyle = "#1c1026"; ctx.beginPath(); ctx.ellipse(ex, ry0, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = 2.6 * VS; ctx.strokeStyle = L.ELEM_COLOR[e.el]; ctx.stroke(); }
+  const MW = M.w * VS * (e.kind === "boss" ? 1 : e.buddy ? 1.12 : realm ? 1.07 : 1.3);
   if (e.fl > 0) { if (!e._flS) { e._flS = true; e._hitT = clock; if (!DEMO && !hidden && !(e._wT > clock - 0.35)) { e._wT = clock; hitWord(e.x, e.y, M.r * 1.4 + 22, false); ringAt(ex, y - M.r * 0.5 * VS, TX.cWhite, 6, (M.r + 18) * VS, 0.2, 3); } } } else e._flS = false;
   const hk = e._hitT != null ? (clock - e._hitT) / 0.15 : 9;
   if (hk < 1 && !hidden && !SKIP.squash) { const c2 = Math.cos(hk * Math.PI * 1.5) * (1 - hk); SQX = 1 + 0.2 * c2; SQY = 1 - 0.18 * c2; ex -= face * 7 * VS * Math.sin(Math.min(1, hk * 2.2) * Math.PI) * (1 - hk); }
-  const MWd = MW;
+  const MWd = realm && e.kind==="slime" ? MW*.84 : MW;
   MONFRAME = e.freezeT > 0 ? 0 : Math.floor(e.t * (M.fly ? 10 : 5 + (e.sp || M.speed) / 12)) % 4;
-  drawMon(e.kind, ex, y, MWd, face > 0, false, alpha, foot);
-  if (e.fl > 0 && !hidden) drawMon(e.kind, ex, y, MWd, face > 0, true, 0.65, foot);
+  if (!solidBoard || hidden) drawMon(e.kind, ex, y, MWd, face > 0, false, alpha, foot);
+  if (!solidBoard && e.fl > 0 && !hidden) drawMon(e.kind, ex, y, MWd, face > 0, true, 0.65, foot);
   if (!hidden && rdt > 0 && !SKIP.dust) {
     if (!M.fly && quality >= 0.6 && e.freezeT <= 0 && clock > (e._dustT || 0)) { e._dustT = clock + 0.42 + rr() * 0.12; pa(P_GLOW, TX.gDust, ex + (rr() - 0.5) * M.r, ey + M.r * 0.55, (rr() - 0.5) * 24, -12 - rr() * 10, 0.38, 8, 16, 0, 1, 0, 0, 0, 0.55); }
     if (e._hk && clock - e._hitT < 0.8 && rr() < rdt * 6) pa(P_GLOW, e._hk, ex + (rr() - 0.5) * MW * 0.4, y - MW * 0.4, (rr() - 0.5) * 20, -30 - rr() * 20, 0.5, 10, 3, 0, 0, 1);
   }
-  const cy = foot ? y - MW * aspectOf(e.kind) * 0.5 : y, T = TINT[eraMon(e.kind)] || TINT[e.kind];
+  const cy = foot ? y - MW * aspectOf(e.kind) * 0.5 : y, T = !solidBoard && (TINT[eraMon(e.kind)] || TINT[e.kind]);
   if (!hidden && !SKIP.status) {
     if (T && e._burnU > clock && quality >= 0.6) { drawMonSrc(T.fire, ex, y, MWd, face > 0, 0.28 + Math.sin(clock * 24 + e.id) * 0.12, foot); if (rr() < rdt * 9) pa(P_GLOW, TX.gFire, ex + (rr() - 0.5) * MW * 0.5, cy + (rr() - 0.3) * MW * 0.4, (rr() - 0.5) * 20, -50 - rr() * 40, 0.45, 14, 3, 0, 0, 1); }
     if (e.freezeT > 0) {
@@ -2212,7 +2383,7 @@ function drawMonster(e, ex, ey, face) {
       for (let i = -1; i <= 1; i++) { const px = ex - Math.sin(d) * i * MW * 0.28, py = cy + Math.cos(d) * i * MW * 0.28, back = MW * (0.45 + (i & 1) * 0.15); ctx.moveTo(px - Math.cos(d) * back, py - Math.sin(d) * back); ctx.lineTo(px - Math.cos(d) * (back + MW * 0.5), py - Math.sin(d) * (back + MW * 0.5)); }
       ctx.stroke();
     }
-    if (e._litU > clock) drawMon(e.kind, ex, y, MWd, face > 0, true, 0.45 * (e._litU - clock) / 0.25, foot);
+    if (!solidBoard && e._litU > clock) drawMon(e.kind, ex, y, MWd, face > 0, true, 0.45 * (e._litU - clock) / 0.25, foot);
   }
   SQX = 1; SQY = 1; MONFRAME = 0;
   if (e.hp < e.max && !hidden) {
@@ -2222,16 +2393,16 @@ function drawMonster(e, ex, ey, face) {
   }
 }function drawWizard() {
   const c = world.map.castle, art = kidArtName(world.kid), up = wandT > 0 ? Math.min(1, wandT) : 0;
-  const x = SX(c.x, c.y), y = SY(c.x, c.y) - 62 - up * 14 + Math.sin(clock * 2) * 1.5;
+  const x = SX(c.x, c.y) + (realm?.ready ? (ROT ? 68 : -69) : 0), y = SY(c.x, c.y) - (realm?.ready ? 20 : 62) - up * 14 + Math.sin(clock * 2) * 1.5;
   if (up > 0) { const R = 50 + Math.sin(clock * 12) * 6; ctx.globalAlpha = up; ctx.drawImage(GLOW.purple, x - R, y - R, R * 2, R * 2); ctx.globalAlpha = 1; }
   ctx.strokeStyle = "#7a5638"; ctx.lineWidth = 4; ctx.lineCap = "round";
   const wa = -0.5 - up * 0.9, wx = x + 12, wy = y;
   ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(wa) * 34, wy + Math.sin(wa) * 34); ctx.stroke();
   ctx.drawImage(up > 0 ? STAR.gold : STAR.pink, wx + Math.cos(wa) * 34 - 11, wy + Math.sin(wa) * 34 - 11, 22, 22);
   if (ART[art]) { const w = 44 * VS, h = w * aspect(art), ZW = window.ZIZZAN && window.ZIZZAN.wear;
-    if (ZW) ZW(ctx, ART[art], x - w / 2, y - h / 2, w, h, "back");
+    if (ZW) ZW(ctx, ART[art], x - w / 2, y - h / 2, w, h, "back", art);
     ctx.drawImage(ART[art], x - w / 2, y - h / 2, w, h);
-    if (ZW) ZW(ctx, ART[art], x - w / 2, y - h / 2, w, h, "front"); }
+    if (ZW) ZW(ctx, ART[art], x - w / 2, y - h / 2, w, h, "front", art); }
   else {
     ctx.fillStyle = PILOT_COLOR[world.kid]; ctx.beginPath(); ctx.ellipse(x, y + 8, 14, 16, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = "#ffe0c2"; ctx.beginPath(); ctx.arc(x, y - 6, 10, 0, TAU); ctx.fill();
@@ -2251,7 +2422,9 @@ function drawOwl() {
   ctx.globalAlpha = fade * (wandT > 0 ? 0.3 : 1);
   const R = s * (1.1 + Math.sin(clock * 5) * 0.1);
   ctx.drawImage(GLOW.owl, p.x - R, p.y - R, R * 2, R * 2);
-  if (ART.owl) { const h = s * aspect("owl"); ctx.save(); ctx.translate(p.x, p.y); if (o.dir < 0 && !ROT) ctx.scale(-1, 1); ctx.scale(1, 1 + flap * 0.06); ctx.drawImage(ART.owl, -s / 2, -h / 2, s, h); ctx.restore(); }
+  if (realm && window.ZDepth?.portrait(ctx,4,p.x,p.y,s*.44)) {
+    ctx.beginPath();ctx.arc(p.x,p.y,s*.44,0,TAU);ctx.lineWidth=2;ctx.strokeStyle="#fae0a5";ctx.stroke();
+  } else if (ART.owl) { const h = s * aspect("owl"); ctx.save(); ctx.translate(p.x, p.y); if (o.dir < 0 && !ROT) ctx.scale(-1, 1); ctx.scale(1, 1 + flap * 0.06); ctx.drawImage(ART.owl, -s / 2, -h / 2, s, h); ctx.restore(); }
   else {
     ctx.fillStyle = "#a07850"; ctx.beginPath(); ctx.ellipse(p.x, p.y, 20, 24, 0, 0, TAU); ctx.fill();
     ctx.beginPath(); ctx.moveTo(p.x - 16, p.y - 4); ctx.lineTo(p.x - 44, p.y - 10 - flap * 14); ctx.lineTo(p.x - 18, p.y + 12); ctx.closePath(); ctx.fill();
@@ -2454,6 +2627,7 @@ addEventListener("orientationchange", () => setTimeout(resize, 150));
 if (window.visualViewport) visualViewport.addEventListener("resize", resize);
 resize();
 startDemo();
+handleHash(location.hash);
 if (QA) {
   const tapMapPx = (x, y) => { const p = toScreen(x, y); return { clientX: p.x, clientY: p.y }; };
   window.__towers = {
@@ -2497,6 +2671,7 @@ if (QA) {
     demo: () => DEMO, startDemo,
     guide: () => (guide ? { pad: guide.pad, t: +guide.t.toFixed(2), wait: guide.wait, on: guideOn() } : null),
     buildFirst: () => $("build").classList.contains("first"),
+    share: { card: () => lastCard, streak: () => streak, gate: () => openShareGate(), open: () => openShare(), hash: h => handleHash(h), shield: () => S.normalizeShield(lsGet(S.SHIELD_KEY)), panel: () => (fam.hidden ? null : fam.dataset.kind) },
     art: () => Object.keys(ART), view: () => ({ vw, vh, mapS, mapX, mapY, dpr, portrait }),
   };
 }
