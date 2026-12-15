@@ -20,8 +20,14 @@
   const INTRO = "어른을 ‘얼음’이라 부르는 반쪽 레몬 집착남 5살 태오, 아빠 ‘김서방’을 ‘짐방’이라 부르던 정리왕 누나 재이, 그리고 놀 때면 우주 악당이 되는 아빠까지—오늘도 조용할 날 없는 우리 집 이야기.";
   root.SeriesTitle = TITLE;
 
+  // 가명으로 바꾸지 않고 그대로 두는 말(말장난이 실명에 걸려 있어 어쩔 수 없는 경우). 예: “정상” → “내가 왜 정세헌이야!!”
+  const KEEP = ["정세헌"];
   const pairs = Object.entries(NAMES).sort((a, b) => b[0].length - a[0].length);
-  const swap = (s) => pairs.reduce((t, [from, to]) => t.split(from).join(to), s);
+  const swap = (s) => {
+    let t = KEEP.reduce((u, k, i) => u.split(k).join(`\u0000${i}\u0000`), s);
+    t = pairs.reduce((u, [from, to]) => u.split(from).join(to), t);
+    return KEEP.reduce((u, k, i) => u.split(`\u0000${i}\u0000`).join(k), t);
+  };
   function walk(v) {
     if (typeof v === "string") return swap(v);
     if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) v[i] = walk(v[i]); return v; }
