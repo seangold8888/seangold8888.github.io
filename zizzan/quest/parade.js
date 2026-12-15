@@ -154,23 +154,25 @@ const scenes=new Image(),pups=new Image();
     }
     ctx.restore();
   };
-  api.gate = (ctx,a,b,h,selected) => {
+  // 12-15 대표님 "숫자판도 애들이 좋아하는 색깔로": 기호마다 밝은 색 (+파랑 −분홍 ×주황 ÷보라)
+  const BOARD={"+":["#5cc8ff","#1e90e8","#0b5fb0"],"−":["#ff8fb1","#f0457a","#a8204f"],"×":["#ffcf4a","#ff9a1f","#b85e00"],"÷":["#c39bff","#8b5cf6","#5b2bb5"]};
+  api.gate = (ctx,a,b,h,selected,op) => {
+    const col=BOARD[op]||BOARD["+"];
     const w=b.x-a.x, x=a.x, y=a.y-h, r=Math.min(h*.36,w*.36);
     ctx.save();ctx.translate(x,y);
-    const stroke=selected?"#ffdc8e":"#efebd6";
+    const stroke=selected?"#ffe14a":"#ffffff";
     const round=Math.min(11,w*.1),depth=Math.max(3,h*.07);
     // A thick bevelled slab: dark side face, lit face, top gloss. The
     // face colour and rim are unchanged so the sum stays easy to read.
     ctx.fillStyle="#0000004d";
     ctx.beginPath();ctx.roundRect(1+depth*.6,1+depth*1.5,w-2,h-2,round);ctx.fill();
-    ctx.fillStyle=selected?"#0b2a25":"#06161a";
+    ctx.fillStyle=col[2];
     ctx.beginPath();ctx.roundRect(1,1+depth,w-2,h-2,round);ctx.fill();
     const face=ctx.createLinearGradient(0,0,0,h);
-    face.addColorStop(0,selected?"#22675bf7":"#173a41f7");
-    face.addColorStop(.55,selected?"#184941f7":"#10272cf7");
-    face.addColorStop(1,selected?"#113730f7":"#0b1d21f7");
+    face.addColorStop(0,col[0]);
+    face.addColorStop(1,col[1]);
     ctx.fillStyle=face;ctx.strokeStyle=stroke;
-    ctx.lineWidth=Math.max(2,w*.022);
+    ctx.lineWidth=Math.max(2,w*(selected?.04:.022));
     ctx.beginPath();ctx.roundRect(1,1,w-2,h-2,round);ctx.fill();ctx.stroke();
     const gloss=ctx.createLinearGradient(0,0,0,h*.42);
     gloss.addColorStop(0,"#ffffff2e");gloss.addColorStop(1,"#ffffff00");
@@ -187,7 +189,7 @@ const scenes=new Image(),pups=new Image();
     const row = Math.floor((i-1)/5), col=(i-1)%5, n=Math.min(5,count-1-row*5);
     const side = col-(n-1)/2;
     // Stagger neighbouring rows so heads stay visible at the edge of a lane.
-    return {x:side*.294+(row%2?.064:0),z:63+row*76-Math.abs(side)*9};
+    return {x:side*.21+(row%2?.05:0),z:52+row*54-Math.abs(side)*6};   // 12-15 대표님 "멍멍이들 촘촘하게": 간격 약 70%
   };
   api.sum = (c,op,apply) => {
     let v=c;

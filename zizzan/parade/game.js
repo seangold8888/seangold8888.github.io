@@ -183,8 +183,8 @@ function gtext(str, x, y, size, o = {}) {
 // 게임 UI 판: 남색 그라데이션 + 금테 + 위쪽 광택
 function panel(x, y, w, h, r, o = {}) {
   if(parade){
-    ctx.save();ctx.fillStyle="#11272cef";ctx.lineWidth=1.7;
-    ctx.strokeStyle=o.rim||"#efe3b5bb";
+    ctx.save();ctx.fillStyle="#2f6fe8ee";ctx.lineWidth=2.4;   // 12-15 대표님 "칙칙해": 짙은 청록 → 밝은 파랑
+    ctx.strokeStyle=o.rim||"#ffffffdd";
     ctx.beginPath();ctx.roundRect(x,y,w,h,Math.min(r,13));ctx.fill();ctx.stroke();ctx.restore();return;
   }
   ctx.save();
@@ -297,7 +297,7 @@ function musicTick() {
   const want = S && S.mode === "boss" && TRACK.boss ? "boss" : TRACK.run ? "run" : "";
   if (want) {
     if (trackName !== want) playTrack(want);
-    const f = [0, 700, 1600, 4000, 20000][Math.min(4, music.layers)];
+    const f = [0, 5000, 9000, 20000, 20000][Math.min(4, music.layers)];   // 12-15 대표님 "악당 부딪힐 때 소리가 멈춰": 맞으면 1단계로 떨어져 700Hz=거의 무음 → 1단계도 또렷하게
     LP.f.frequency.setTargetAtTime(f, AC.currentTime, 0.25);
     musicBus.gain.setTargetAtTime(0.5 * music.duck * voDuck(), AC.currentTime, 0.1);
     return;
@@ -1823,7 +1823,7 @@ function drawGate(e, z) {
     let alpha = fade * (e.done ? Math.max(0, e.flashT || 0) : 1);
     if (alpha <= 0) continue;
     ctx.globalAlpha = alpha;
-    if (parade) parade.gate(ctx,a,b,hpx,!e.done && gateSide(e)===side);
+    if (parade) parade.gate(ctx,a,b,hpx,!e.done && gateSide(e)===side,(e.opts[side].steps?e.opts[side].steps[0]:e.opts[side]).op);
     else if (ART.gate_frame) { // 그록 전구 문틀: 문 폭에 맞춰 늘림, 생각 구간엔 반짝
       const fw = (b.x - a.x) * 1.04, fh = hpx * 1.12, fx = (a.x + b.x) / 2 - fw / 2, fy = a.y - fh;
       ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse((a.x + b.x) / 2, a.y, fw * 0.5, 10 * a.s, 0, 0, 7); ctx.fill();

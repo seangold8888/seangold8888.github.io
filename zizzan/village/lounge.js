@@ -24,7 +24,7 @@ const PUPS=[
   {name:"Cheddar",size:.19,poses:{idle:["cheddar_sit",1],eat:["cheddar_eat",.74],pet:["cheddar_flop",.6],flop:["cheddar_flop",.6],play:["cheddar_ball",.8,1],sleep:["cheddar_doze",1]}}
 ];
 // Spots on the painted room, in background coordinates (0..1).
-const FRONT=[.5,.8],BACK=[[.17,.63],[.5,.57],[.83,.62]],BACK_BIG=[[.12,.64],[.27,.56],[.86,.62]],CUSHION=[.23,.815],BOXES=[.67,.67,1,.93],NEON=[.13,.08,.44,.16],OVEN=[.55,.305],PIZZA_SPOT=[.845,.705];
+const FRONT=[.5,.8],BACK=[[.17,.63],[.5,.57],[.83,.62]],BACK_BIG=[[.21,.7],[.27,.56],[.86,.62]],CUSHION=[.23,.815],BOXES=[.67,.67,1,.93],NEON=[.13,.08,.44,.16],OVEN=[.55,.305],PIZZA_SPOT=[.845,.705];
 let assets;
 function load(){
   if(!assets){
@@ -79,12 +79,15 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   function layout(instant){
     let k=0;
     for(const d of dogs){
-      const [u,v]=d.id===focus?FRONT:(focus===1?BACK_BIG:BACK)[k++]; // big Dough in front would hide the middle spot
+      const [u0,v]=d.id===focus?FRONT:(focus===1?BACK_BIG:BACK)[k++]; // big Dough in front would hide the middle spot
+      // 12-15 대표님 "올리브가 잘 안보여, 오른쪽 화면이 잘려": the room is cover-cropped on tall phones; keep homes inside the visible width
+      const edge=max(0,-bx/bw)+.09,u=min(1-edge,max(edge,u0));
       d.tx=u;d.ty=v;if(instant){d.x=u;d.y=v;}
       else d.walk=1;
     }
   }
   layout(true);
+  let homeBx=0;
   const asleep=st.away>NAP_AFTER;
   if(asleep){for(const d of dogs){d.pose="sleep";}hint="Shh… they’re napping. Tap to wake them!";}
   function resize(){
@@ -249,6 +252,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   }
   function draw(t){
     const s=max(1000/bg.width,H/bg.height);bw=bg.width*s;bh=bg.height*s;bx=(1000-bw)/2;by=H-bh;
+    if(bx!==homeBx){homeBx=bx;if(dogs.every(d=>!d.busy&&!d.walk))layout(true);}
     c.drawImage(bg,bx,by,bw,bh);
     if(night){c.fillStyle="rgba(10,15,45,"+min(.42,closing*.3)+")";c.fillRect(0,0,1000,H);}
     drawNeon(t);

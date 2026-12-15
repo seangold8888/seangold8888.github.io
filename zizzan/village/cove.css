@@ -26,6 +26,10 @@
  border-radius:0;gap:9px;align-content:center;
  background:radial-gradient(ellipse at top,#17848a,transparent 85%),linear-gradient(#115c74,#0a375a)}
 #village.cove:not(.solving) .v-bar{justify-content:center;gap:clamp(10px,4vw,26px)}
+/* 12-15 대표님 "오른쪽 화면이 잘려": Pet + Tryout + mode + Throw overflowed ~40px on a 400px phone */
+#village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])){gap:clamp(5px,1.6vw,26px)}
+#village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #vMode{font-size:clamp(15px,4.4vw,28px)!important;padding:0 8px}
+#village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cPet,#village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cThrow{min-width:clamp(48px,12vw,82px)}
 #village.cove #vMode{height:clamp(52px,7.8dvh,78px);padding:0 14px;
  font:400 clamp(18px,5.5vw,28px)/1 'Lilita One',sans-serif!important;
  border:3px solid #fff9c5;color:#582b16;min-width:0;white-space:nowrap;
