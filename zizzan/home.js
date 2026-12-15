@@ -354,7 +354,7 @@
       var has = !r[2] || own.indexOf(r[0]) >= 0, eq = on === r[0];
       return '<button type="button" class="acc rec' + (eq ? " on" : "") + '" data-rec="' + r[0] + '"' + (!has && n < r[2] ? " disabled" : "") +
         ' aria-label="' + r[1] + ": " + r[4] + (has ? "" : ", " + r[2] + " bones") + '"><i aria-hidden="true">' + r[3] + "</i><b>" + r[1] + "</b><small>" + r[4] + "</small><span>" +
-        (eq ? "Baking next" : has ? "Use" : "🦴 " + r[2]) + "</span></button>";
+        (eq ? "Baking next" : has ? "Use" : '<img class="zb" src="village/bone.webp" alt="bones"> ' + r[2]) + "</span></button>";
     }).join("");
   }
   $("recGrid").addEventListener("click", function (e) {
@@ -382,7 +382,7 @@
     else { w.hidden = true; w.dataset.id = ""; }
     $("accGrid").innerHTML = ACCS.map(function (a) {
       var has = own.indexOf(a[0]) >= 0, eq = on === a[0];
-      var top = !a[2], tag = eq ? "Wearing" : has ? "Wear" : top ? "🍕 Pizza Defenders" : "🦴 " + a[2];
+      var top = !a[2], tag = eq ? "Wearing" : has ? "Wear" : top ? "🍕 Pizza Defenders" : '<img class="zb" src="village/bone.webp" alt="bones"> ' + a[2];
       return '<button type="button" class="acc' + (eq ? " on" : "") + (top && !has ? " locked" : "") + '" data-acc="' + a[0] + '"' + (!has && (top || n < a[2]) ? " disabled" : "") + '><img src="' + PG + "acc_" + a[0] + '.webp" alt=""><b>' + a[1] + "</b><span>" + tag + "</span></button>";
     }).join("");
   }

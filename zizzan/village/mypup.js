@@ -10,6 +10,8 @@ const KEY="zizzan:mypup:v1",BANK="tp_coin_app",PRICE=150,STEP1=30,STEP2=300,LEVE
 const NAMES=["Olive","Dough","Roni","Cheddar"],FILE=["olive","dough","roni","cheddar"];
 const CLASS=[["Treat Hunter","Sniffs out every snack."],["Guardian","Calm, brave pack leader."],["Speedster","Never stops running!"],["Big Paw","Strong, clumsy, full of love."]];
 const STAGE=["Baby","Junior","Grown"],MUL=[.55,.76,1];
+// lounge height of a baby / junior (same scale as lounge.js size); babies are all about one size, Dough only a bit bigger
+const KIDH=[[.1,.12,.085,.1],[.15,.2,.13,.145]];
 const $=id=>document.getElementById(id);
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();};
 const num=k=>{try{return Math.max(0,parseInt(localStorage.getItem(k),10)||0);}catch{return 0;}};
@@ -38,7 +40,7 @@ const api={
   current(){const s=load();return s.cur;},
   stage(id){return stageOf(load(),id);},
   // lounge.js: how to draw pup id (null = its normal grown-up pictures)
-  look(id){const s=load(),st=stageOf(s,id);if(st<0||st>=2)return null;return {img:pic(id,st),mul:MUL[st]};},
+  look(id){const s=load(),st=Math.max(0,stageOf(s,id));if(st>=2)return null;return {img:pic(id,st),h:KIDH[st][id]};},   // not adopted yet = still a baby
   progress(id=load().cur){
     const s=load(),p=s.pups[id];if(!p)return null;
     const n=grown(s,id),st=stageOf(s,id),up=Math.max(0,levelBest()-p.start);
@@ -114,9 +116,9 @@ api.shop=function(play,done){
   const s=load(),bank=num(BANK),can=api.canBuy();
   const p=panel('<p class="mp-big">My pups</p><div class="mp-pick">'+[0,1,2,3].map(id=>{
     const own=s.pups[id];
-    return '<button data-id="'+id+'" class="'+(own?"own":"")+(id===s.cur?" cur":"")+'">'+face(id,own?stageOf(s,id):2)+'<b>'+(own?own.name:NAMES[id])+'</b><small>'+CLASS[id][0]+'</small><i>'+
-      (own?(id===s.cur?"Out now":STAGE[stageOf(s,id)]+" · tap to play"):can?PRICE+" 🦴 baby":"Grow "+s.pups[s.cur].name+" to Junior")+'</i></button>';}).join("")+
-    '</div><p class="mp-note" role="status">You have '+bank+' 🦴</p><button class="mp-back">Close</button>');
+    return '<button data-id="'+id+'" class="'+(own?"own":"")+(id===s.cur?" cur":"")+'">'+face(id,own?stageOf(s,id):0)+'<b>'+(own?own.name:NAMES[id])+'</b><small>'+CLASS[id][0]+'</small><i>'+
+      (own?(id===s.cur?"Out now":STAGE[stageOf(s,id)]+" · tap to play"):can?PRICE+' <img class="zb" src="village/bone.webp" alt="bones"> baby':"Grow "+s.pups[s.cur].name+" to Junior")+'</i></button>';}).join("")+
+    '</div><p class="mp-note" role="status">You have '+bank+' <img class="zb" src="village/bone.webp" alt="bones"></p><button class="mp-back">Close</button>');
   p.querySelector(".mp-back").onclick=()=>{close();done?.(false);};
   p.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
     const id=+b.dataset.id,note=p.querySelector(".mp-note");

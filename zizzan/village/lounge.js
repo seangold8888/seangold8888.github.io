@@ -113,10 +113,10 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   const depth=d=>{const t=clamp((d.y-.55)/(FRONT[1]-.55),0,1);return mix(.5,1,t)*d.scale;};
   function drawDog(d,t){
     const reduced=motion.matches,k=depth(d),[fx,fy]=P(d.x,d.y);
-    const unit=d.p.size*bh*k,kid=window.ZMyPup?.look(d.id);   // 12-15 my pup as a baby / junior (mypup.js)
+    const kid=window.ZMyPup?.look(d.id),unit=(kid?kid.h:d.p.size)*bh*k;   // 12-15 my pup as a baby / junior (mypup.js)
     const one=(pose,alpha)=>{
       let [name,hh,right]=d.p.poses[pose],img=pics[name];
-      if(kid){if(kid.img){img=kid.img;hh=1;right=false;}hh*=kid.mul;}
+      if(kid?.img){img=kid.img;hh=1;right=false;}
       const h=unit*hh,w=img.width*h/img.height;
       let y=0,r=d.tilt,sx=1,sy=1;
       if(!reduced){
@@ -162,8 +162,10 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     return w;
   }
   // A dog biscuit drawn in code (no emoji fonts).
+  const boneImg=new Image();boneImg.src="village/bone.webp";   // 12-15 bone art from Flow (Nano Banana 3)
   function biscuit(x,y,s,rot=0){
-    c.save();c.translate(x,y);c.rotate(rot);c.fillStyle="#d9954a";c.strokeStyle="#8a4f1c";c.lineWidth=s*.08;
+    c.save();c.translate(x,y);c.rotate(rot);
+    if(boneImg.naturalWidth){const w=s*1.5,h=w*boneImg.naturalHeight/boneImg.naturalWidth;c.drawImage(boneImg,-w/2,-h/2,w,h);c.restore();return;}c.fillStyle="#d9954a";c.strokeStyle="#8a4f1c";c.lineWidth=s*.08;
     c.beginPath();c.roundRect(-s*.55,-s*.16,s*1.1,s*.32,s*.1);
     for(const [a,b] of [[-.55,-.16],[-.55,.16],[.55,-.16],[.55,.16]]){c.moveTo(a*s+s*.2,b*s);c.arc(a*s,b*s,s*.2,0,2*PI);}
     c.fill();c.stroke();

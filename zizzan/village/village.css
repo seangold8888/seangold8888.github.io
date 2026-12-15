@@ -205,3 +205,6 @@
 #village:has(#myPup:not([hidden])) .v-menu{pointer-events:none;opacity:.55}
 #village:has(#myPup:not([hidden])) #myBar{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.mp-box,.mp-glow,#vMode.nudge{animation:none}}
+
+/* 12-15 inline bone picture (Flow art) used in text */
+.zb{height:1em;width:auto;vertical-align:-.15em}

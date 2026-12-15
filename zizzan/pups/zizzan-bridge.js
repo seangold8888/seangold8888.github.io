@@ -381,7 +381,7 @@
   }
   function badgeToast(lv) {
     var t = document.createElement("div"); t.className = "zz-toast zz-badge"; t.setAttribute("role", "status");
-    t.innerHTML = '<span class="b">🏅</span><span>' + SKILL[lv] + '</span><small>new medal · 🦴+' + BADGE_BONES + "</small>";
+    t.innerHTML = '<span class="b">🏅</span><span>' + SKILL[lv] + '</span><small>new medal · <img src="../village/bone.webp" alt="bones" style="height:1em;width:auto;vertical-align:-.15em">+' + BADGE_BONES + "</small>";
     t.style.top = "calc(122px + env(safe-area-inset-top))";
     show(t, 3800);
   }
@@ -487,7 +487,7 @@
     // one short line (12-08: 3-line toast covered the top buttons)
     var sub = topping ? "new topping hat!" : r.tier === 0 ? "Pups are full! Bones tomorrow" : r.tier < 1 ? "half bones" :
       [r.up ? "level up! +" + r.up : "", r.zone ? "just right x1.25" : "", daily ? "x2 first game" : "", r.streak ? "streak +" + r.streak : "", sticker ? "new sticker" : ""].filter(Boolean).slice(0, 2).join(" · ");
-    t.innerHTML = '<span class="b">🦴</span><span>+' + bones + "</span>" + pizza + (sub ? "<small>" + sub + "</small>" : "") +
+    t.innerHTML = '<span class="b"><img src="../village/bone.webp" alt="bones" style="height:1em;width:auto;vertical-align:-.15em"></span><span>+' + bones + "</span>" + pizza + (sub ? "<small>" + sub + "</small>" : "") +
       (sticker && !topping ? '<img alt="" src="' + STK_SRC[GAME] + sticker + '.webp">' : "") +
       (topping ? '<img alt="" src="../parade/art/g/acc_' + topping + '.webp">' : "");
     show(t, 3600);
