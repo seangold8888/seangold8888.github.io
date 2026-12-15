@@ -437,3 +437,28 @@ body{background:radial-gradient(ellipse at 25% 0,#234a48 0%,#102a30 48%,#081921 
 .recgrid{grid-template-columns:repeat(5,1fr)}.rec i{font-size:30px;font-style:normal;line-height:1.1}.rec small{font-size:10px;line-height:1.1;color:#d8f3ff;text-align:center;min-height:22px}
 .rec.on{border-color:#ffd66b;background:rgba(120,70,10,.6)}.rec[disabled]{opacity:.45}
 @media (max-width:420px){.recgrid{grid-template-columns:repeat(3,1fr)}}
+
+/* 12-15 owner asked for a brighter menu: sunny sky launcher. Paint only, same sizes. Dark teal panels -> bright, kid colours. */
+body{background:linear-gradient(180deg,#5ec8ff 0%,#9be0ff 45%,#fff1c4 100%) fixed;color:#173b5c}
+.app{
+ --teal-face:linear-gradient(180deg,#4fb2ff 0%,#2f8ef0 60%,#2477d6 100%);
+ --teal-edge:inset 0 2px 0 #ffffff66,inset 0 -2px 0 #1a5fb055,0 3px 0 #1a5fb0;
+}
+.app .wordmark span{color:#ffffff;-webkit-text-stroke:0;text-shadow:0 3px 0 #2a7bd1,0 5px 8px #1a5fb055}
+.app .wordmark span:nth-child(2),.app .wordmark span:nth-child(5){color:#ffd84a}
+.app .pill,.app .round,.app .age{color:#fff;border-color:#ffffffb3}
+.app .round.muted{background:linear-gradient(180deg,#ff8fa3,#e2556f)}
+.app .agebar{background:#ffffffb8;border-color:#ffffff;box-shadow:0 4px 12px #2477d633}
+.app .agelabel{color:#1f5f9e}
+.app #clubOpen{background:linear-gradient(105deg,#ffb259,#ff7d4d);border-color:#fff}
+.app #clubOpen *{color:#fff}
+.app #villageOpen{background:#fff7dc;border-color:#fff}
+.app .tile{border-color:#ffffff;box-shadow:0 4px 0 #1a5fb055,0 8px 14px #1a5fb033}
+.app .tile:active{box-shadow:0 1px 0 #1a5fb055}
+.app .tile .cover{background:#cfefff}
+.app .tile .label{background:linear-gradient(180deg,#4fb2ff,#2f8ef0);box-shadow:none}
+.app .tile:nth-of-type(3n+2) .label{background:linear-gradient(180deg,#ff9ac0,#f0588d)}
+.app .tile:nth-of-type(3n) .label{background:linear-gradient(180deg,#b693ff,#8a5cf0)}
+.app .tile .label .name{color:#fff;text-shadow:0 2px 0 #0000002e}
+.app .tile .how{color:#ffffffeb}
+@media(max-aspect-ratio:4/5){.app .tile .label{box-shadow:none}}

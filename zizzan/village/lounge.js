@@ -21,7 +21,7 @@ const PUPS=[
   {name:"Olive",size:.23,poses:{idle:["olive_sit",1],eat:["olive_eat",.74],pet:["olive_belly",.92],sleep:["olive_loaf",.62],sneak:["olive_sneak",.82]}},
   {name:"Dough",size:.4,poses:{idle:["dough_wag",1],eat:["dough_eat",.82],pet:["dough_pet",1],play:["dough_play",.86],sleep:["dough_sleep",.58]}},
   {name:"Roni",size:.17,poses:{idle:["roni_nip",1],eat:["roni_eat",.8],pet:["roni_jump",1.25],nip:["roni_nip",1],run:["roni_run",.8,1],sleep:["roni_sleep",.6]}},
-  {name:"Cheddar",size:.19,poses:{idle:["cheddar_sit",1],eat:["cheddar_eat",.74],pet:["cheddar_flop",.6],flop:["cheddar_flop",.6],play:["cheddar_ball",.8,1],sleep:["cheddar_doze",1]}}
+  {name:"Cheddar",size:.155, /* 12-15 대표님 "체다는 너무 확대되어 있어" (.19) */poses:{idle:["cheddar_sit",1],eat:["cheddar_eat",.74],pet:["cheddar_flop",.6],flop:["cheddar_flop",.6],play:["cheddar_ball",.8,1],sleep:["cheddar_doze",1]}}
 ];
 // Spots on the painted room, in background coordinates (0..1).
 const FRONT=[.5,.8],BACK=[[.17,.63],[.5,.57],[.83,.62]],BACK_BIG=[[.21,.7],[.27,.56],[.86,.62]],CUSHION=[.23,.815],BOXES=[.67,.67,1,.93],NEON=[.13,.08,.44,.16],OVEN=[.55,.305],PIZZA_SPOT=[.845,.705];

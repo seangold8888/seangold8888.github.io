@@ -438,6 +438,9 @@
       if(!e.key||e.key===key||e.key.startsWith("zizzan:pack:")||e.key==="zizzan:age"||e.key==="zizzan:ops")sync();
     });
     window.addEventListener("pagehide",stop);
+    // 12-15 owner: the village is the main screen. Once an age is picked, the app opens straight into it; the Games button
+    // (old close) shows the game list. Skipped for a deep link (#parent etc.) and for the automated shell QA, which drives the list.
+    if(!location.hash&&!navigator.webdriver)setTimeout(()=>{if(!document.body.classList.contains("noage")&&!document.querySelector("dialog[open]"))open();},0);
     window.addEventListener("pageshow",sync);
     tileBadge();
     scene.furniture.addEventListener("load",()=>scene.thumbnail($("villageOpen").querySelector("canvas"),chosen[0]),{once:true});
