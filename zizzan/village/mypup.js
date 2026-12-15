@@ -20,10 +20,11 @@ function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));return true;}ca
 const packTotal=id=>window.ZPack?window.ZPack.read(id).total:0;
 const levelBest=()=>Math.max(num("zizzan:levelBest"),num("zizzan:level"));
 // pictures: village/mypup/<pup>_baby.webp, _junior.webp (AI art). Missing art = the grown picture drawn smaller.
+// 12-15 pose art <pup>_<stage>_<happy|sleep|sick|run|play>.webp (Flow pose sheets); a missing pose = the single picture.
 const art={};
-function pic(id,stage){
+function pic(id,stage,pose){
   if(stage>=2)return null;
-  const k=FILE[id]+"_"+(stage?"junior":"baby");
+  const k=FILE[id]+"_"+(stage?"junior":"baby")+(pose?"_"+pose:"");
   if(!(k in art)){art[k]=null;const im=new Image();im.onload=()=>{art[k]=im;};im.src="village/mypup/"+k+".webp";}
   return art[k];
 }
@@ -40,7 +41,7 @@ const api={
   current(){const s=load();return s.cur;},
   stage(id){return stageOf(load(),id);},
   // lounge.js: how to draw pup id (null = its normal grown-up pictures)
-  look(id){const s=load(),st=Math.max(0,stageOf(s,id));if(st>=2)return null;return {img:pic(id,st),h:KIDH[st][id]};},   // not adopted yet = still a baby
+  look(id){const s=load(),st=Math.max(0,stageOf(s,id));if(st>=2)return null;return {img:pic(id,st),h:KIDH[st][id],pose:p=>pic(id,st,p)};},   // not adopted yet = still a baby
   progress(id=load().cur){
     const s=load(),p=s.pups[id];if(!p)return null;
     const n=grown(s,id),st=stageOf(s,id),up=Math.max(0,levelBest()-p.start);

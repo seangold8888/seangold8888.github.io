@@ -26,7 +26,7 @@ const PUPS=[
   {name:"Cheddar",size:.155, /* 12-15 대표님 "체다는 너무 확대되어 있어" (.19) */poses:{idle:["cheddar_sit",1],eat:["cheddar_eat",.74],pet:["cheddar_flop",.6],flop:["cheddar_flop",.6],play:["cheddar_ball",.8,1],sleep:["cheddar_doze",1]}}
 ];
 // Spots on the painted room, in background coordinates (0..1).
-const FRONT=[.5,.8],BACK=[[.17,.63],[.5,.57],[.83,.62]],BACK_BIG=[[.21,.7],[.27,.56],[.86,.62]],CUSHION=[.23,.815],BOXES=[.67,.67,1,.93],NEON=[.13,.08,.44,.16],OVEN=[.55,.305],PIZZA_SPOT=[.845,.705];
+const FRONT=[.5,.8],BACK=[[.17,.63],[.5,.57],[.83,.62]],BACK_BIG=[[.21,.7],[.27,.56],[.86,.62]],CUSHION=[.2,.6],BOXES=[.67,.67,1,.93],NEON=[.13,.08,.44,.16],OVEN=[.55,.305],PIZZA_SPOT=[.845,.705];
 let assets;
 function load(){
   if(!assets){
@@ -104,8 +104,11 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     c.imageSmoothingQuality="high";
     H=1000*canvas.height/canvas.width;
   }
+  // 12-15 대표님 "아파서 누워있고, 만져주면 웃고, 자고, 혼자 뛰어다니고 놀고": baby/junior pose art (mypup.js)
+  const KIDPOSE={pet:"happy",flop:"happy",nip:"happy",sleep:"sleep",sick:"sick",run:"run",sneak:"run",play:"play"};
+  const kidPose=(d,pose)=>{const kid=window.ZMyPup?.look?.(d.id),p=KIDPOSE[pose];return kid&&p?kid.pose(p):null;};
   function set(d,pose,seconds){
-    if(!d.p.poses[pose])pose="idle";
+    if(!d.p.poses[pose]&&!kidPose(d,pose))pose=pose==="sick"?"sleep":"idle";
     if(pose!==d.pose){d.prev=d.pose;d.pose=pose;d.fade=0;}
     d.hold=seconds||0;d.quiet=0;
   }
@@ -120,8 +123,10 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const reduced=motion.matches,k=depth(d),[fx,fy]=P(d.x,d.y);
     const kid=window.ZMyPup?.look(d.id),unit=(kid?kid.h:d.p.size)*bh*k;   // 12-15 my pup as a baby / junior (mypup.js)
     const one=(pose,alpha)=>{
-      let [name,hh,right]=d.p.poses[pose],img=pics[name];
-      if(kid?.img){img=kid.img;hh=1;right=false;}
+      let [name,hh,right]=d.p.poses[pose]||d.p.poses.idle,img=pics[name];
+      if(kid?.img){img=kid.img;hh=1;right=false;
+        const pi=kidPose(d,pose),base=kid.pose("happy");   // pose sheets share one scale: size by the sitting "happy" pose
+        if(pi&&base){img=pi;hh=pi.height/base.height;right=true;}}
       const h=unit*hh,w=img.width*h/img.height;
       let y=0,r=d.tilt,sx=1,sy=1;
       if(!reduced){
@@ -129,6 +134,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
         else if(pose==="eat"){y=max(0,sin(t*6))*5*k;r+=sin(t*6)*.012;}
         else if(pose==="pet"){sy=1+sin(t*1.8)*.016;r+=sin(t*1.2)*.02;}
         else if(pose==="sleep"){sy=1+sin(t*.9+d.id)*.022;}
+        else if(pose==="sick"){sy=1+sin(t*.6)*.012;}
         else if(pose==="run"){y=-abs(sin(t*14))*14*k;}
         else if(pose==="play"){y=-abs(sin(t*3.2))*18*k;}
         else if(pose==="sneak"){y=abs(sin(t*4))*3*k;}
@@ -242,7 +248,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   const plate=()=>({x:P(.41,.875)[0],y:P(.41,.875)[1],r:58});   // 12-15 moved left to make room for the water bowl
   const waterAt=()=>{const [x,y]=P(.6,.885);return {x,y,r:50};};
   const TOOLS=["water","soap","med"],ITEM={water:"water",soap:"soap",med:"medicine"};
-  const toolAt=i=>({x:78,y:H*.44+i*118,r:50});
+  const toolAt=i=>({x:78,y:H*.64+i*118,r:50});   // 12-15 below the corner cushion, on the floor it left free
   function drawCare(t){ // poop on the floor + the water bowl (under the pups)
     if(!care)return;
     for(const p of care.poops){if(!ready(careImg.poop))break;const [x,y]=P(p.u,p.v),h=64,w=h*careImg.poop.naturalWidth/careImg.poop.naturalHeight;
@@ -383,7 +389,8 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     night=true;closing=0;ball=null;treat=null;pizza=null;receipt=mathToday();
     // Three small pups curl up on the cushion; big Dough lies on the floor right beside it, keeping watch.
     const spots=[[-.11,-.02],[.38,-.04],[-.01,.045],[.1,-.035]];
-    dogs.forEach((d,i)=>{d.tx=CUSHION[0]+spots[i][0];d.ty=CUSHION[1]+spots[i][1];d.walk=1;d.scale=d.id===1?.78:.85;set(d,"sleep");});
+    // 12-15 대표님 "방석은 저기 구석으로": the cushion sits in the back-left corner now, my one pup curls up in the middle of it
+    dogs.forEach((d,i)=>{const o=solo>=0?[.01,-.012]:spots[i];d.tx=CUSHION[0]+o[0];d.ty=CUSHION[1]+o[1];d.walk=1;d.scale=d.id===1?.78:.85;set(d,"sleep");});
     voice(1,"yawn",{volume:.6});
     setTimeout(()=>{if(night&&!stopped)say("See you tomorrow!",3.5);},1400);
   }
@@ -400,13 +407,13 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(id===2)set(d,"run",.9);
   }
   function tapFront(x,y){
-    const d=front();greet(d.id);
+    const d=front();greet(d.id);d.napGo=0;
     if(d.pose==="sleep"){set(d,"idle");d.hop=.001;voice(d.id,"bark");return;}
     d.poke=.001;d.tilt=(x<d.box.x?-1:1)*.05;burst(x,y-30,"s",3);voice(d.id,"bark",{gap:.35});
     if(d.id===2){set(d,"pet",1.1);d.hop=.001;}
   }
   function rub(x,y){
-    const d=front();greet(d.id);
+    const d=front();greet(d.id);lastTouch=time;d.napGo=0;
     if(d.pose==="sleep"){set(d,"idle");d.hop=.001;return;}
     d.rubs++;d.blush=min(1,d.blush+.2);
     canvas.dispatchEvent(new CustomEvent("zz-pet",{detail:d.id}));   // village.js: 3 rubs -> the pup asks for sums
@@ -424,14 +431,14 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     }
   }
   function eat(){
-    const d=front();greet(d.id);
+    const d=front();greet(d.id);lastTouch=time;
     const go=()=>{set(d,"eat",3.2);voice(d.id,d.id===1?"chew":"soft",{gap:1,volume:.8});burst(d.box.x,d.box.top+40,"s",4);
       if(d.id===2)d.hop=.001;goal("fed","Yum!");};
     if(d.id===1){d.tilt=.06;setTimeout(()=>{if(!stopped)go();},500);}else go();
   }
   function throwToy(x){
     if(!free()||ball||night)return;
-    const d=front();
+    const d=front();lastTouch=time;
     if(d.pose==="sleep"){set(d,"idle");d.hop=.001;}
     ball={age:0,x0:x??(d.box.x>500?180:820),y0:H*.7,n:null};
   }
@@ -484,6 +491,19 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     say(rc==="golden"?d.p.name+" and "+PUPS[buff.also].name+" will cheer!":rc==="pineapple"?d.p.name+" will cheer for 2 games!":rc==="mushroom"?d.p.name+" is super strong now!":d.p.name+" will cheer in "+CHEER_GAME[d.id]+"!",3);
     check();
   }
+  // ---- 12-15 my pup lives on its own: wanders, zooms, plays, naps when left alone (tap wakes it) ----
+  let lastTouch=0;
+  function roam(){
+    const d=dogs[solo];
+    if(!d||d.pose!=="idle"||d.hold>0||d.walk>0||ball||treat||pizza||stroke||wash||baking||care?.sick===d.id)return;
+    if(time-lastTouch>35&&random()<.5){d.tx=CUSHION[0]+.01;d.ty=CUSHION[1]-.012;d.walk=1;d.napGo=1;return;}   // nobody around: walk to the cushion and nap (tap to wake)
+    const r=random(),edge=max(0,-bx/bw)+.2,spot=()=>[mix(max(.26,edge),min(.74,1-edge),random()),mix(.7,.84,random())];
+    if(r<.4){const [u,v]=spot();d.tx=u;d.ty=v;d.walk=1;}
+    else if(r<.65){const [u,v]=spot(),back=[d.x,d.y];d.face=u>d.x?1:-1;set(d,"run",2.2);d.tx=u;d.ty=v;d.walk=1;voice(d.id,"pant",{volume:.35,gap:3});
+      setTimeout(()=>{if(stopped||d.pose!=="run")return;d.face=-d.face;d.tx=back[0];d.ty=back[1];d.walk=1;},1100);}
+    else if(r<.9){set(d,"play",2.4);d.hop=.001;burst(d.box.x,d.box.top+30,"s",2);}
+    else{d.tx=FRONT[0];d.ty=FRONT[1];d.walk=1;}
+  }
   // ---- little things the back pups do on their own ----
   function incident(){
     if(solo>=0)return;   // 12-15 one pup only: no back-pup antics (kept for a later multi-pup room)
@@ -519,14 +539,15 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       if(d.walk>0){
         const sp=(d.pose==="run"?.9:.45)*dt,dx=d.tx-d.x,dy=d.ty-d.y,dist=hypot(dx,dy);
         if(abs(dx)>.01&&d.pose!=="run")d.face=dx>0?1:-1;
-        if(dist<=sp){d.x=d.tx;d.y=d.ty;d.walk=0;}else{d.x+=dx/dist*sp;d.y+=dy/dist*sp;}
+        if(dist<=sp){d.x=d.tx;d.y=d.ty;d.walk=0;if(d.napGo){d.napGo=0;if(d.pose==="idle")set(d,"sleep");}}else{d.x+=dx/dist*sp;d.y+=dy/dist*sp;}
       }
-      if(d.hold>0){d.hold-=dt;if(d.hold<=0&&!night)set(d,care?.sick===d.id?"sleep":"idle");}
-      else if(!night&&care?.sick===d.id&&d.pose==="idle"&&d.walk<=0)set(d,"sleep");   // a sick pup lies down
+      if(d.hold>0){d.hold-=dt;if(d.hold<=0&&!night)set(d,care?.sick===d.id?"sick":"idle");}
+      else if(!night&&care?.sick===d.id&&(d.pose==="idle"||d.pose==="sleep")&&d.walk<=0)set(d,"sick");   // a sick pup lies down
+      else if(d.pose==="sick"&&care?.sick!==d.id)set(d,"idle");
       else if(d.pose==="sleep"&&(d.quiet+=dt)>2.6){d.quiet=0;burst(d.box.x-d.box.w*.25,d.box.top+30,"z",1);}
     }
     if(ball){const b=ball.age;ball.age+=dt;if(b<.7&&ball.age>=.7)caught();if(ball.age>=.7)ball=null;}
-    if(!night&&!asleepNow()&&(eventAt-=dt)<=0){eventAt=9+random()*6;incident();}
+    if(!night&&!asleepNow()&&(eventAt-=dt)<=0){eventAt=6+random()*5;incident();roam();}
     draw(motion.matches?0:time);
     raf=requestAnimationFrame(tick);
   }
@@ -542,6 +563,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   const onPizza=(x,y)=>{const p=pizzaAt();return hypot(x-p.x,y-p.y)<p.r+36;};
   const onBoxes=(x,y)=>{const [u0,v0]=P(BOXES[0],BOXES[1]),[u1,v1]=P(BOXES[2],BOXES[3]);return x>u0&&x<u1&&y>v0&&y<v1;};
   on(canvas,"pointerdown",e=>{
+    lastTouch=time;
     if(!e.isPrimary||!free())return;
     const {x,y}=point(e);
     if(night||asleepNow())return;
@@ -619,7 +641,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     stop(){stopped=true;save(st);input.abort();observer.disconnect();cancelAnimationFrame(raf);},
     state:()=>({focus,night,slices,cheer,pizzaOut:!!st.out,receipt,goals:{greet:st.greet.slice(),fed:st.fed,pizza:st.pizza,bonus:st.bonus},
       dogs:dogs.map(d=>({id:d.id,pose:d.pose,x:+d.x.toFixed(3),y:+d.y.toFixed(3),box:d.box}))}),
-    _debug:{bringForward,rub,eat,boxes,closeShop,incident,wakeAll,tapOven,feedPizza}
+    _debug:{bringForward,rub,eat,boxes,closeShop,incident,roam,wakeAll,tapOven,feedPizza}
   };
 }
 window.PupLounge={load,start};

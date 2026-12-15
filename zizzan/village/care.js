@@ -15,9 +15,9 @@ function rightByDay(){
   const by={};for(const r of Array.isArray(L)?L:[])if(r&&r.ok===1&&r.d)by[r.d]=(by[r.d]|0)+1;
   return by;
 }
-// a free floor spot: not under the front pup, the bowls, the cushion or the pizza boxes (lounge.js FRONT, plate, CUSHION, BOXES)
+// a free floor spot: not under the front pup, the bowls, the corner cushion (12-15) or the pizza boxes (lounge.js FRONT, plate, CUSHION, BOXES)
 const spot=()=>{for(let i=0;;i++){const u=.16+Math.random()*.68,v=.62+Math.random()*.24;
-  if(i>30||!((Math.abs(u-.5)<.16&&v>.7)||(u<.4&&v>.74)||(u>.64&&v>.66)))return {u:+u.toFixed(3),v:+v.toFixed(3)};}};
+  if(i>30||!((Math.abs(u-.5)<.16&&v>.7)||(u<.34&&v<.66)||(u>.64&&v>.66)))return {u:+u.toFixed(3),v:+v.toFixed(3)};}};
 function load(){
   let s=null;try{s=JSON.parse(localStorage.getItem(KEY));}catch{}
   const now=Date.now();
