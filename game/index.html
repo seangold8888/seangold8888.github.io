@@ -1033,6 +1033,7 @@
   .settings-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .settings-panel .book-open { width: auto; min-height: 46px; align-self: stretch; border: 1px solid #59627e; background: #ffffff08; color: #f6f7ff; border-radius: 11px; padding: 9px; font-size: 13px; box-shadow: none; }
   .settings-panel .parent-entry { grid-column: 1 / -1; min-height: 48px; font-size: 14px; }
+  .settings-panel a.studio-entry { display: flex; align-items: center; justify-content: center; text-decoration: none; }
   .settings-panel .hub-quiet[aria-pressed="true"] { background: var(--gold); color: #172039; box-shadow: none; }
   .settings-panel .hub-music[aria-pressed="true"] { opacity: 1; filter: none; }
   .settings-panel .daily, .settings-panel .reading-label { font-size: 12px; line-height: 1.6; color: #c5c9df; }
@@ -1398,6 +1399,7 @@
             <button class="book-open hub-quiet" id="quietMode" type="button" aria-pressed="false" aria-label="Quiet Mode: math instead of reading aloud on trains and planes" title="Quiet Mode (Travel)">🤫 Quiet Mode</button>
             <button class="book-open hub-music" id="hubMusic" type="button" aria-pressed="false" aria-label="Turn off music">🎵 Music</button>
             <button class="book-open parent-entry" id="bookOpen" type="button" aria-label="Open parent progress report">View Progress Report →</button>
+            <a class="book-open parent-entry studio-entry" href="webtoon/dashboard.html" aria-label="Webtoon production dashboard: webtoon, Naver, animation and Instagram checklist">🎬 Webtoon Dashboard →</a>
           </div>
           <p class="daily" id="daily"></p>
           <p class="reading-label" id="studyModeNote">English Storybooks · 5th is Jay's Math Playground</p>
