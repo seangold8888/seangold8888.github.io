@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>제작 대시보드 · 얼음짐방</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fff4e4">
+<link rel="icon" type="image/png" href="../icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="style.css?v=8">
+<style>
+  .dash { max-width: 860px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 12px) 16px 48px; }
+  .dash-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .dash-top a { text-decoration: none; color: var(--ink-soft); font-size: 15px; }
+  .dash h1 { font-size: clamp(22px, 5vw, 28px); margin: 8px 0 2px; }
+  .dash .sub { color: var(--ink-soft); margin: 0 0 16px; font-size: 14px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+  @media (max-width: 560px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .tile { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; box-shadow: var(--shadow); }
+  .tile small { display: block; color: var(--ink-soft); font-size: 13px; }
+  .tile strong { font-size: 22px; }
+  .tile .bar { height: 6px; border-radius: 6px; background: var(--paper-2); margin-top: 6px; overflow: hidden; }
+  .tile .bar span { display: block; height: 100%; background: var(--c); border-radius: 6px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+  .chip { border: 2px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 14px; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .list { background: var(--card); border: 2px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); }
+  .row { display: grid; grid-template-columns: 44px minmax(0, 1fr) repeat(4, 52px); align-items: center; gap: 4px; padding: 8px 10px; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row.head { background: var(--paper-2); font-size: 12px; color: var(--ink-soft); position: sticky; top: 0; z-index: 2; text-align: center; }
+  .row.head span:nth-child(2) { text-align: left; }
+  @media (max-width: 480px) { .row { grid-template-columns: 34px minmax(0, 1fr) repeat(4, 40px); padding: 8px 6px; } }
+  .num { font-size: 15px; color: var(--ink-soft); text-align: center; }
+  .ttl { min-width: 0; }
+  .ttl b { display: block; font-weight: normal; font-size: 16px; line-height: 1.3; }
+  .ttl small { display: block; color: var(--ink-soft); font-size: 12px; line-height: 1.3; }
+  .ck { display: grid; place-items: center; position: relative; }
+  .ck input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .ck i { width: 34px; height: 34px; border-radius: 10px; border: 2px solid var(--line); display: grid; place-items: center; font-style: normal; font: 900 18px system-ui, sans-serif; background: #fff; transition: transform .1s; }
+  .ck input:checked + i { background: var(--c); border-color: var(--c); color: #fff; }
+  .ck input:focus-visible + i { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+  .ck input:active + i { transform: scale(.92); }
+  .ck input:disabled { cursor: default; }
+  .ck.local i::after { content: ""; position: absolute; top: 2px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  @media (max-width: 480px) { .ck i { width: 30px; height: 30px; font-size: 15px; } .ck.local i::after { right: 2px; } }
+  .web { --c: #4c7fd0; } .naver { --c: #03c75a; } .anim { --c: #8a5cf6; } .insta { --c: #e1306c; }
+  .legend { font-size: 13px; color: var(--ink-soft); margin: 10px 2px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); vertical-align: middle; margin-right: 4px; }
+  .tools { display: grid; gap: 10px; margin: 16px 0; }
+  .box { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 12px 14px; box-shadow: var(--shadow); }
+  .box h2 { font-size: 18px; margin: 0 0 6px; }
+  .box p { margin: 4px 0; font-size: 14px; color: var(--ink-soft); }
+  .range { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .range select, .range input { font: inherit; font-size: 15px; border: 2px solid var(--line); border-radius: 10px; padding: 5px 8px; background: #fff; color: var(--ink); min-width: 0; }
+  .range input { width: 110px; }
+  .btn { border: 0; border-radius: 12px; padding: 8px 14px; background: var(--ink); color: #fff; cursor: pointer; font-size: 15px; }
+  .btn.soft { background: var(--paper-2); color: var(--ink); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  textarea { width: 100%; min-height: 70px; font: 14px/1.5 system-ui, sans-serif; border: 2px solid var(--line); border-radius: 10px; padding: 8px; background: #fff; color: var(--ink); }
+  .ideas { display: grid; gap: 8px; }
+  .idea { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; padding: 8px 0; border-top: 1px dashed var(--line); }
+  .idea:first-child { border-top: 0; }
+  .idea .tag { display: inline-block; font-size: 12px; background: var(--paper-2); border-radius: 999px; padding: 1px 8px; color: var(--ink-soft); }
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 999px; padding: 8px 16px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<main class="dash">
+  <div class="dash-top">
+    <a href="../game/">◀ 모험 상자</a>
+    <a href="./">웹툰 보기 ▶</a>
+  </div>
+  <h1>🎬 얼음짐방 제작 대시보드</h1>
+  <p class="sub" id="sub">화마다 웹툰 · 네이버 · 애니메이션 · 인스타를 체크해요.</p>
+
+  <section class="tiles" id="tiles" aria-label="진행 요약"></section>
+
+  <div class="filters" role="group" aria-label="보기">
+    <button class="chip" type="button" data-f="all" aria-pressed="true">전체</button>
+    <button class="chip" type="button" data-f="naver">네이버 안 올림</button>
+    <button class="chip" type="button" data-f="anim">애니 안 만듦</button>
+    <button class="chip" type="button" data-f="insta">인스타 안 올림</button>
+  </div>
+
+  <section class="list" id="list" aria-label="화별 체크"></section>
+  <p class="legend"><span><span class="dot"></span>분홍 점 = 이 기기에서만 바꾼 것 (아래 ‘바뀐 것 복사’로 보내면 모든 기기에 저장)</span></p>
+
+  <div class="tools">
+    <section class="box">
+      <h2>한꺼번에 체크</h2>
+      <div class="range">
+        <select id="rCol" aria-label="항목">
+          <option value="naver">네이버</option>
+          <option value="anim">애니메이션</option>
+          <option value="insta">인스타</option>
+        </select>
+        <input id="rNums" inputmode="numeric" placeholder="예: 1-12, 15" aria-label="화 번호">
+        <button class="btn" type="button" id="rOn">체크</button>
+        <button class="btn soft" type="button" id="rOff">해제</button>
+      </div>
+    </section>
+
+    <section class="box">
+      <h2>모든 기기에 저장하기</h2>
+      <p>체크는 먼저 이 기기에만 저장돼요. 아래 글을 복사해서 Claude 클라우드 세션에 붙여 넣으면 저장소(status.js)에 옮겨 적어서, 가족 누구의 휴대폰·컴퓨터에서도 같게 보여요.</p>
+      <textarea id="out" readonly aria-label="Claude에게 보낼 글"></textarea>
+      <div class="range" style="margin-top:6px">
+        <button class="btn" type="button" id="copy">바뀐 것 복사</button>
+        <button class="btn soft" type="button" id="reset">이 기기 체크 되돌리기</button>
+      </div>
+    </section>
+
+    <section class="box">
+      <h2>만들 이야기 (아직 웹툰 전)</h2>
+      <div class="ideas" id="ideas"></div>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="art.js?v=47"></script>
+<script src="hand.js?v=7"></script>
+<script src="words.js?v=109"></script>
+<script src="episodes.js?v=106"></script>
+<script src="public/adapted.js?v=419d18bd"></script>
+<script src="status.js?v=1"></script>
+<script>
+(function () {
+  "use strict";
+  const EPS = (window.WebtoonData && window.WebtoonData.EPISODES) || [];
+  const PUB = Object.fromEntries((window.PublicAdapted || []).map((e) => [e.id, e.title]));
+  const S = window.WebtoonStatus || { naver: [], anim: [], insta: [], ideas: [] };
+  const COLS = [
+    { k: "web", name: "웹툰", icon: "✏️" },
+    { k: "naver", name: "네이버", icon: "N" },
+    { k: "anim", name: "애니", icon: "🎞" },
+    { k: "insta", name: "인스타", icon: "📷" },
+  ];
+  const KEY = "webtoon-dashboard-v1";
+
+  function expand(list) {
+    const set = new Set();
+    (list || []).forEach((v) => {
+      const m = String(v).match(/^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/);
+      if (!m) return;
+      const a = +m[1], z = m[2] ? +m[2] : a;
+      for (let i = Math.min(a, z); i <= Math.max(a, z); i++) set.add(i);
+    });
+    return set;
+  }
+  function compress(nums) {
+    const s = [...nums].sort((a, b) => a - b), out = [];
+    for (let i = 0; i < s.length; i++) {
+      let j = i;
+      while (j + 1 < s.length && s[j + 1] === s[j] + 1) j++;
+      out.push(i === j ? String(s[i]) : s[i] + "-" + s[j]);
+      i = j;
+    }
+    return out.join(", ");
+  }
+  const repo = { naver: expand(S.naver), anim: expand(S.anim), insta: expand(S.insta) };
+
+  let local = {};
+  try { local = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { local = {}; }
+  // local: { naver: { "54": true, "3": false }, … }  저장소와 다른 것만 남긴다.
+  function prune() {
+    ["naver", "anim", "insta"].forEach((k) => {
+      const m = local[k] || {};
+      Object.keys(m).forEach((n) => { if (m[n] === repo[k].has(+n)) delete m[n]; });
+      local[k] = m;
+    });
+  }
+  function save() {
+    prune();
+    try { localStorage.setItem(KEY, JSON.stringify(local)); } catch (e) { /* 저장 못 하면 이번 화면에서만 유지 */ }
+  }
+  prune();
+
+  const done = (k, id) => k === "web" ? true : (local[k] && id in local[k] ? local[k][id] : repo[k].has(id));
+  const isLocal = (k, id) => k !== "web" && local[k] && id in local[k];
+
+  let filter = "all";
+  const $ = (id) => document.getElementById(id);
+
+  function tiles() {
+    const total = EPS.length;
+    $("tiles").innerHTML = COLS.map((c) => {
+      const n = EPS.filter((e) => done(c.k, e.id)).length;
+      const extra = c.k === "web" ? ` · 만들 이야기 ${S.ideas.length}` : "";
+      return `<div class="tile ${c.k}"><small>${c.icon} ${c.name}${extra}</small><strong>${n}</strong> / ${total}` +
+        `<div class="bar"><span style="width:${total ? (n / total) * 100 : 0}%"></span></div></div>`;
+    }).join("");
+  }
+
+  function list() {
+    const head = `<div class="row head"><span>화</span><span>제목</span>${COLS.map((c) => `<span>${c.name}</span>`).join("")}</div>`;
+    const rows = EPS.filter((e) => filter === "all" || !done(filter, e.id)).map((e) => {
+      const pub = PUB[e.id] && PUB[e.id] !== e.title ? `<small>네이버: ${esc(PUB[e.id])}</small>` : "";
+      const cks = COLS.map((c) => {
+        const on = done(c.k, e.id);
+        const label = `${e.id}화 ${c.name} ${on ? "완료" : "아직"}`;
+        return `<label class="ck ${c.k}${isLocal(c.k, e.id) ? " local" : ""}" title="${c.name}">` +
+          `<input type="checkbox" data-k="${c.k}" data-id="${e.id}"${on ? " checked" : ""}${c.k === "web" ? " disabled" : ""} aria-label="${label}">` +
+          `<i aria-hidden="true">${on ? "✓" : ""}</i></label>`;
+      }).join("");
+      return `<div class="row"><span class="num">${e.id}</span><span class="ttl"><b>${esc(e.title)}</b>${pub}</span>${cks}</div>`;
+    });
+    $("list").innerHTML = head + (rows.join("") || `<div class="row"><span></span><span class="ttl"><b>다 했어요! 🎉</b></span></div>`);
+  }
+
+  function out() {
+    const parts = [];
+    ["naver", "anim", "insta"].forEach((k) => {
+      const m = local[k] || {};
+      const on = Object.keys(m).filter((n) => m[n]).map(Number);
+      const off = Object.keys(m).filter((n) => !m[n]).map(Number);
+      const name = { naver: "네이버", anim: "애니메이션", insta: "인스타" }[k];
+      if (on.length) parts.push(`${name} 완료: ${compress(on)}화`);
+      if (off.length) parts.push(`${name} 해제: ${compress(off)}화`);
+    });
+    $("out").value = parts.length ? "얼음짐방 대시보드 상태 저장해 줘 → " + parts.join(" / ") : "";
+    $("copy").disabled = $("reset").disabled = !parts.length;
+    $("sub").textContent = `${EPS.length}화까지 · 저장소 기록 ${S.updated || ""}` + (parts.length ? " · 이 기기에서 바꾼 것 있음" : "");
+  }
+
+  function ideas() {
+    $("ideas").innerHTML = (S.ideas || []).map((i) =>
+      `<div class="idea"><span class="num">${esc(i.id)}</span><span class="ttl"><b>${esc(i.title)}</b><small>${esc(i.line || "")}</small><span class="tag">${esc(i.state || "아이디어")}</span></span></div>`
+    ).join("") || "<p>지금은 없어요.</p>";
+  }
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+  function render() { tiles(); list(); out(); }
+  function set(k, id, v) { local[k] = local[k] || {}; local[k][id] = v; }
+  let tt;
+  function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), 1600); }
+
+  $("list").addEventListener("change", (ev) => {
+    const t = ev.target;
+    if (!t.matches("input[data-k]") || t.dataset.k === "web") return;
+    set(t.dataset.k, +t.dataset.id, t.checked);
+    save();
+    const y = window.scrollY;
+    render();
+    window.scrollTo(0, y);
+  });
+  document.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
+    filter = b.dataset.f;
+    document.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    list();
+  }));
+  function bulk(v) {
+    const k = $("rCol").value;
+    const ids = [...expand($("rNums").value.split(","))].filter((n) => EPS.some((e) => e.id === n));
+    if (!ids.length) { toast("화 번호를 적어 주세요 (예: 1-12)"); return; }
+    ids.forEach((n) => set(k, n, v));
+    save(); render();
+    toast(`${compress(ids)}화 ${v ? "체크" : "해제"}`);
+  }
+  $("rOn").addEventListener("click", () => bulk(true));
+  $("rOff").addEventListener("click", () => bulk(false));
+  $("copy").addEventListener("click", async () => {
+    const t = $("out").value;
+    try { await navigator.clipboard.writeText(t); toast("복사했어요. Claude에게 붙여 넣어 주세요"); }
+    catch (e) { $("out").select(); toast("글을 길게 눌러 복사해 주세요"); }
+  });
+  $("reset").addEventListener("click", () => {
+    if (!confirm("이 기기에서 바꾼 체크를 저장소 기록대로 되돌릴까요?")) return;
+    local = {}; save(); render(); toast("되돌렸어요");
+  });
+
+  ideas();
+  render();
+})();
+</script>
+</body>
+</html>
