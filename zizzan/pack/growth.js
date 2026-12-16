@@ -50,7 +50,7 @@ function snapshot(p,id){
   skills[g]=score>=36?3:score>=15?2:score>=5?1:0;
  }
  const next=titles[rank+1]||"Mentor";
- const hint=st<2?"Grow together":rank===5?"Teach a puppy":learn<=rank&&points>=goal?
+ const hint=st<2?"Grow together":rank===5?"Teach a puppy":j?.rankDay===day()&&learn>rank&&points>=goal?next+" tomorrow!":learn<=rank&&points>=goal?
  "Try a new skill or review an old sum":(goal-points)+" new sums to "+next;
  return {id,name:p?.name||window.ZPack?.names?.[id]||["Olive","Dough","Roni","Cheddar"][id],stage:st,
   rank,title:st===2?titles[rank]:st===1?"Junior":"Baby",role:roles[id],talent:talents[id],bond:Math.min(5,Math.floor((j?.bond||0)/3)),
@@ -69,8 +69,10 @@ function update(id,fn){
  if(st===2)remember(j,"adult");
  const changed=fn(j,st);
  if(!changed&&!fresh&&n===j.story.length)return;
- if(st===2&&j.rank<5&&j.points>=marks[j.rank+1]&&j.learn>j.rank){
-  j.rank++;remember(j,"r"+j.rank);
+ // 12-17: one new title a day at most. A single 85-minute play-through took a pup from Grown to Champion (4 of the 5
+ // titles); the ladder now lasts at least five days. Points and skills keep adding up, nothing is lost.
+ if(st===2&&j.rank<5&&j.points>=marks[j.rank+1]&&j.learn>j.rank&&j.rankDay!==day()){
+  j.rank++;j.rankDay=day();remember(j,"r"+j.rank);
  }
  try{localStorage.setItem(KEY,JSON.stringify(s));}catch{return;}
  cache.set(+id,snapshot(p,+id));

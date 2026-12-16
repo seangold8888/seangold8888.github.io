@@ -1,7 +1,7 @@
 {
   "app": "ZIZZAN",
   "version": "0.1.0",
-  "builtAt": "2026-12-16T20:15:14.580Z",
+  "builtAt": "2026-12-16T20:32:10.740Z",
   "zizzanCommit": "fd167d3",
   "games": [
     {
@@ -19,7 +19,7 @@
   ],
   "pupsSource": {
     "sourceCommit": "400686fd545b24c45752fc684cd922ec20d31dd2",
-    "builtAt": "2026-12-16T20:15:13.679Z"
+    "builtAt": "2026-12-16T20:32:09.587Z"
   },
   "files": 697
 }

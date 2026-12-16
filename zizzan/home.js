@@ -66,7 +66,7 @@
     if (vp && g) {
       vp.firstChild.textContent = g.name + " · " + (g.rankName || g.label) + " " + window.ZMyPup.classes[g.id][0];
       vp.lastChild.textContent = g.goal ? Math.min(g.sums, g.goal) + " / " + g.goal + " sums to grow" : window.ZGrowth.view(g.id).hint;
-    }
+    } else if (vp) { vp.firstChild.textContent = ""; vp.lastChild.textContent = "Meet your pup!"; }   // 12-17 after "erase all progress" the old pup's name stayed until a reload
   }
   drawJourney();
   window.addEventListener("pupgrowth",drawJourney);

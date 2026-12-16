@@ -41,7 +41,7 @@
     return {q,op,answer,values,age,a,b,first:true,done:false};
   }
   function init(refresh,play,dayKey){
-    let total,chosen,gold,stars,tab,world,quiz,problem,generation=0,timer,rev=null;
+    let total,chosen,gold,stars,tab,world,quiz,problem,generation=0,timer,rev=null;const fetchSeen=[];
     /* 12-14 Revenge Pizza (cycle 1 with Gemini): sums missed on an earlier day (zizzan:misses, written by zizzan-bridge.js
        and by Number Fetch) come back here, up to 3, once a day. Beat each one on the first try = it leaves the list and
        pays 5 bones; finishing the round = +1 pizza slice. A sum missed again stays for another day. */
@@ -68,7 +68,9 @@
     let tryo=null;
     const TRY_N=6,TRY_START={5:1,6:3,7:5,8:9,9:11,10:13};
     // 12-16 top step by home age: up to 9 -> 19, 10 -> 22, 11 -> 25, 12 -> 27 (steps 20-27 = grades 4-6, Curriculum.UPPER)
-    const lvTop=()=>{const a=parseInt(read("zizzan:age"),10)||0;return a>=12?27:a===11?25:a===10?22:19;};
+    // 12-17b: the youngest had no real top (a 6-year-old who aced the tryout got step 13 and the games then went on to
+    // three-digit sums). Tryout top: 6 -> 8, 7 -> 12, 8 -> 16, 9 -> 19 (a year or so ahead at most); a parent can still set any step.
+    const lvTop=()=>{const a=parseInt(read("zizzan:age"),10)||0;return a>=12?27:a===11?25:a===10?22:a===9?19:a===8?16:a===7?12:a===6?8:19;};
     function tryReady(){const v=parseInt(read("zizzan:level"),10);return !(v>=1&&v<=27)&&!!(window.Curriculum&&window.QuizEN);}
     function tryProblem(lv,seen){
       for(let k=0;k<8;k++){
@@ -267,9 +269,22 @@
         return;
       }
       $("vSum").classList.remove("long");
+      // 12-17 Number Fetch asked sums by a coarse age band: a 12-year-old on step 12 got "3 − 2" and "4 + 4", and the pup
+      // grows on these, so the easiest way to grow it taught the least. With a math step set, the sums come from that
+      // step of the real curriculum (3 in 10 from the step below), as the tryout and the wish already do. A parent's
+      // "only these operations" choice keeps the old sums, which follow it exactly.
+      const lvq=parseInt(read("zizzan:level"),10);
+      if(lvq>=1&&lvq<=27&&window.Curriculum&&window.QuizEN&&!(read("zizzan:ops")||"")){
+        const m=tryProblem(Math.max(1,lvq-(Math.random()<.3?1:0)),fetchSeen);if(fetchSeen.length>12)fetchSeen.splice(0,fetchSeen.length-12);
+        const show=/\?/.test(m.q)?m.q:m.q+" = ?";
+        problem={q:/ = \?$/.test(show)&&!/[A-Za-z]/.test(show)?show.slice(0,-4):m.q,show,answer:m.a,values:revBalls(m),
+          op:/×/.test(m.q)?"mul":/÷/.test(m.q)?"div":/−/.test(m.q)?"sub":/\+/.test(m.q)?"add":"other",a:0,b:0,age:99,first:true,done:false,cur:1};
+        $("vSum").textContent=show;$("vSum").classList.toggle("long",show.length>18);window.ZZRead?.say(m.q);
+      }else{
       const old=problem?.q;
       for(let i=0;i<10;i++){problem=sum();if(old!==problem.q)break;}
       $("vSum").textContent=problem.q+" = ?";
+      }
       const hint=$("vHint");
       const {a,b,op,age}=problem;
       const countable=age<=7 && a+b<=10 && (op==="add"||op==="sub");
@@ -305,13 +320,13 @@
       if(wish)return wishAnswer(b,n);
       if(tryo)return tryAnswer(b,n);
       if(rev)return revAnswer(b,n);
-      if(!problem.first)keepMiss(problem.q+" = ?",problem.answer,problem.values);
+      if(!problem.first)keepMiss(problem.cur?problem.show:problem.q+" = ?",problem.answer,problem.values);
       const log=parse("zizzan:log"),rows=Array.isArray(log)?log:[];
       rows.push({d:dayKey(new Date()),g:"village",q:problem.q,k:problem.op,ok:problem.first?1:0});
       const logged=write("zizzan:log",rows.slice(-800));
       if(logged)refresh();
       b.classList.add("correct");
-      $("vSum").textContent=problem.q+" = "+n;
+      $("vSum").textContent=!problem.cur?problem.q+" = "+n:/[A-Za-z]/.test(problem.show)?n+"!":problem.show.replace("?",n);
       const won=++stars===3;
       mark();
       const reward=won&&!gold;
