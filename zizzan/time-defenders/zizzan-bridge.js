@@ -453,6 +453,7 @@
     opts = opts || {};
     var rate = runN ? runOk / runN : 0, zone = runN >= 4 && rate >= 0.6 && rate <= 0.9, mult = zone ? 1.25 : 1,
       up = runUp * 10, paid = runStreak, extra = up;   // streak bones were already paid as they happened (streakStep)
+    var solved = runN;
     runN = runOk = runUp = streak = runStreak = 0;
     var n = runsToday(), tier = n <= 3 ? 1 : n <= 5 ? 0.5 : 0, bones = Math.round((Math.max(0, base) * mult + extra) * tier), cheddar = false;
     var b = buff();
@@ -472,7 +473,33 @@
     if (near) setTimeout(function () { chaseToast(near.lv, near.need, true); }, (opts.delay || 1200) + (cheddar ? 5400 : 3800));
     else if (!medalRun) { var sn = streakNow(), np = streakPay(); if (sn % 5 >= 3 && np) setTimeout(function () { streakToast(sn, np, true); }, (opts.delay || 1200) + (cheddar ? 5400 : 3800)); }   // next run's payout
     r.near = near;
+    pupChip(solved, (opts.delay || 1200) + 3900 + won.length * 4200);   // after the bones toast and any medal toasts (same spot)
     return r;
+  }
+  /* 12-16 the game endings never mentioned the kid's own pup (a full play-through grew it up unseen). After every run:
+     "Roni +23 · 7 more to Junior", a chip that can be tapped to go and see the pup (home opens the village).
+     Sums are counted as mypup.js counts them: problems finished with this pup out, since its adoption. */
+  function pupChip(n, delay) {
+    if (!(n > 0) || !window.ZPack) return;
+    var s = null; try { s = JSON.parse(get("zizzan:mypup:v1")); } catch (e) {}
+    var id = s && s.cur, p = s && s.pups && s.pups[id];
+    if (!p || !CHEER[id] || ZPack.active() !== id) return;
+    var tot = Math.max(0, ZPack.read(id).total - (p.base | 0)) + (p.extra | 0), was = tot - n;
+    var step = function (x) { return x < 30 ? 0 : x < 300 ? 1 : 2 + Math.floor((x - 300) / 100); };
+    var news = step(tot) > step(was);   // crossed 30, 300 or a rank: mypup.js decides what it is, the village shows it
+    var msg = news ? "has news! Tap to see" : tot < 30 ? (30 - tot) + " more to Junior" : tot < 300 ? tot + " / 300 to Grown" : "Tap to visit";
+    var file = ["olive", "dough", "roni", "cheddar"][id], pic = tot < 30 ? "mypup/" + file + "_baby" : tot < 300 ? "mypup/" + file + "_junior" : CHEER[id].pic;
+    setTimeout(function () {
+      toastCss();
+      var t = document.createElement("button"); t.type = "button"; t.className = "zz-toast zz-pup" + (news ? " zz-news" : "");
+      var im = document.createElement("img"); im.alt = ""; im.src = "../village/" + pic + ".webp"; im.onerror = function () { im.onerror = null; im.src = "../village/" + CHEER[id].pic + ".webp"; };
+      var a = document.createElement("span"); a.textContent = String(p.name || CHEER[id].name).slice(0, 12) + " +" + n;
+      var b = document.createElement("small"); b.textContent = msg + " ▶";
+      t.appendChild(im); t.appendChild(a); t.appendChild(b);
+      t.setAttribute("aria-label", a.textContent + " sums. " + msg + ". Go to your pup");
+      t.addEventListener("click", function () { location.href = HOME; });
+      show(t, news ? 9000 : 6000);
+    }, delay);
   }
   function cheer(id) {
     var c = CHEER[id]; if (!c) return;
@@ -540,6 +567,7 @@
         ".zz-toast img{width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}" +
         ".zz-cheer{background:#3b1f5e;border-color:#ffd66b}.zz-cheer img{width:48px;height:48px;margin:-8px 0}" +
         ".zz-badge{background:#5a3b06;border-color:#ffd66b}.zz-badge .b{font-size:26px}" +
+        ".zz-pup{pointer-events:auto;cursor:pointer;background:#1d4a3f;border-color:#bff3e2;font-size:17px}.zz-pup img{width:40px;height:40px;margin:-4px 0}.zz-pup small{font-size:14px}.zz-news{background:#7a3a12;border-color:#ffd66b}" +
         ".zz-chase{top:auto!important;bottom:calc(14px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;font-size:15px;padding:2px 12px 2px 6px}.zz-chase.in{transform:translate(-50%,0);opacity:.92}.zz-chase .b{font-size:20px}" +
         "@media (max-height:600px){.zz-toast{top:calc(10px + env(safe-area-inset-top))}}";   /* 12-11: on short screens the toast sat on the result title; the top row has room between the home and sound buttons */
       document.head.appendChild(c);

@@ -256,7 +256,7 @@ export function unlock() {
     if (!unlocked) { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); }
   } catch (_) {}
   unlocked = true;
-  loadSfx(); loadMusic();
+  loadSfx(); if (!window.ZScore) loadMusic();
   if (pilotId) loadPilot(pilotId);
   loadGuide();
 }
@@ -454,3 +454,5 @@ export const qa = {
     return out;
   },
 };
+
+export function score(theme, duck) { if (ac) window.ZScore.cue(ac, enabled ? theme : '', duck); }

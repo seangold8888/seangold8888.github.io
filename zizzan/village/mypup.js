@@ -65,6 +65,11 @@ function stageOf(s,id){
   const now=n>=STEP2&&(up>=stepsNeed(p)||badgesOf(p)>=PBN)?2:n>=STEP1?1:0;
   return Math.max(now,Math.min(2,Math.max(0,p.seen|0)));   // a stage already celebrated is never taken back
 }
+// 12-16 ranks: a Grown pup had nothing left to grow into (a full play-through grew it up in about 85 minutes). After
+// Grown, every 100 more sums is a new rank with a title, a celebration and a few bones. Ranks never end.
+const RANK_EVERY=100,RANK_BONES=20,RANKS=["Helper","Scout","Ranger","Captain","Champion","Hero","Legend"];
+const rankOf=(s,id)=>stageOf(s,id)>=2?Math.max(0,Math.floor((grown(s,id)-STEP2)/RANK_EVERY)):0;
+const rankName=r=>r<=0?"":r<=RANKS.length?RANKS[r-1]:"Legend ★"+(r-RANKS.length+1);
 const api={
   names:NAMES,classes:CLASS,price:PRICE,
   state:load,
@@ -78,8 +83,10 @@ const api={
     try{retro();}catch{}
     const s=load(),p=s.pups[id];if(!p)return null;
     const n=grown(s,id),st=stageOf(s,id),up=Math.max(0,levelBest()-p.start);
+    const rank=rankOf(s,id);
     return {id,name:p.name,stage:st,label:STAGE[st],sums:n,goal:st===0?STEP1:st===1?STEP2:0,steps:up,stepsGoal:st===1?stepsNeed(p):0,
-      badges:badgesOf(p),badgesGoal:st===1?PBN:0,badgeLeft:badgesOf(p)<PBN?PB-(p.pp|0)%PB:0};
+      badges:badgesOf(p),badgesGoal:st===1?PBN:0,badgeLeft:badgesOf(p)<PBN?PB-(p.pp|0)%PB:0,
+      rank,rankName:rankName(rank),rankSums:st>=2?Math.max(0,n-STEP2)%RANK_EVERY:0,rankGoal:st>=2?RANK_EVERY:0};
   },
   solved(){const s=load(),p=s.pups[s.cur];if(!p)return;p.extra=(p.extra|0)+1;save(s);},
   // 12-16 tricks the kid taught this pup (village.js): up to 3 move lists, kept with the pup
@@ -140,11 +147,21 @@ api.birth=function(play,done,only,paid){   // paid: a bought baby, bones are tak
     $("mpName").addEventListener("keydown",e=>{if(e.key==="Enter")go();});
   }
 };
+// a new rank reached since the last celebration: title, bones for every rank gained, shown once
+function rankUp(play,done){
+  const s=load(),p=s.pups[s.cur],r=p?rankOf(s,s.cur):0,was=p?p.rank|0:0;
+  if(!p||r<=was){done?.();return;}
+  const bones=RANK_BONES*(r-was);p.rank=r;if(!save(s)){done?.();return;}
+  try{const b=num(BANK)+bones;localStorage.setItem(BANK,String(b));const el=$("bankN");if(el)el.textContent=b;}catch{}
+  play?.(990);
+  panel('<div class="mp-glow">'+face(s.cur,2)+'</div><p class="mp-big">'+p.name+' is a '+rankName(r)+'!</p><p>Rank '+r+' '+CLASS[s.cur][0]+'. +'+bones+' <img class="zb" src="village/bone.webp" alt="bones"> Next rank: '+(RANK_EVERY-Math.max(0,grown(s,s.cur)-STEP2)%RANK_EVERY)+' more sums.</p><button class="mp-go">Wow!</button>')
+    .querySelector(".mp-go").onclick=()=>{close();done?.();};
+}
 api.grow=function(play,done){
-  const st=api.pending();if(st==null){done?.();return;}
+  const st=api.pending();if(st==null){rankUp(play,done);return;}
   const s=load(),p=s.pups[s.cur];play?.(990);
   panel('<div class="mp-glow">'+face(s.cur,st)+'</div><p class="mp-big">'+p.name+' grew up!</p><p>Now a <b>'+STAGE[st]+'</b> '+CLASS[s.cur][0]+'.'+(st===1?' You can adopt a new baby pup with bones.':'')+'</p><button class="mp-go">Wow!</button>')
-    .querySelector(".mp-go").onclick=()=>{api.seen();close();done?.();};
+    .querySelector(".mp-go").onclick=()=>{api.seen();close();rankUp(play,done);};
 };
 api.party=function(age,done){
   panel('<p class="mp-big">🎂 Happy birthday!</p><p>You are '+age+' now. New math steps are open!</p><button class="mp-go">Thanks!</button>').querySelector(".mp-go").onclick=()=>{close();done?.();};
@@ -171,9 +188,9 @@ api.bar=function(el){
   if(!el)return;const g=api.progress();
   if(!g){el.hidden=true;return;}
   el.hidden=false;
-  const pct=g.goal?Math.min(100,Math.round(100*g.sums/g.goal)):100;
-  const need=g.stage===0?g.sums+" / "+g.goal+" sums":g.stage===1?Math.min(g.sums,g.goal)+" / "+g.goal+" sums"+(g.stepsGoal?" · steps "+Math.min(g.steps,g.stepsGoal)+" / "+g.stepsGoal+" or Parade badges "+g.badges+" / "+g.badgesGoal+(g.badgeLeft?" ("+g.badgeLeft+" more right)":""):""):"All grown up!";
-  el.innerHTML='<b>'+g.name+'</b><small>'+g.label+' '+CLASS[g.id][0]+'</small><span class="mp-meter"><i style="width:'+pct+'%"></i></span><em>'+(g.stage>1?need:'<b>Next: '+Math.min(g.sums,g.goal)+' / '+g.goal+' sums</b>'+(g.stage===1&&g.stepsGoal?'<span class="mp-or"><u>Steps '+Math.min(g.steps,g.stepsGoal)+'/'+g.stepsGoal+'</u> or <u>Parade badges '+g.badges+'/'+g.badgesGoal+(g.badgeLeft?'<s> · '+g.badgeLeft+' more right</s>':'')+'</u></span>':''))+'</em>';
+  const pct=g.goal?Math.min(100,Math.round(100*g.sums/g.goal)):g.rankGoal?Math.round(100*g.rankSums/g.rankGoal):100;
+  const need=g.stage===0?g.sums+" / "+g.goal+" sums":g.stage===1?Math.min(g.sums,g.goal)+" / "+g.goal+" sums"+(g.stepsGoal?" · steps "+Math.min(g.steps,g.stepsGoal)+" / "+g.stepsGoal+" or Parade badges "+g.badges+" / "+g.badgesGoal+(g.badgeLeft?" ("+g.badgeLeft+" more right)":""):""):"rank "+g.rank+(g.rankName?" "+g.rankName:"")+", next rank "+g.rankSums+" / "+g.rankGoal+" sums";
+  el.innerHTML='<b>'+g.name+'</b><small>'+(g.rankName||g.label)+' '+CLASS[g.id][0]+'</small><span class="mp-meter"><i style="width:'+pct+'%"></i></span><em>'+(g.stage>1?'<b>Next rank: '+g.rankSums+' / '+g.rankGoal+' sums</b>':'<b>Next: '+Math.min(g.sums,g.goal)+' / '+g.goal+' sums</b>'+(g.stage===1&&g.stepsGoal?'<span class="mp-or"><u>Steps '+Math.min(g.steps,g.stepsGoal)+'/'+g.stepsGoal+'</u> or <u>Parade badges '+g.badges+'/'+g.badgesGoal+(g.badgeLeft?'<s> · '+g.badgeLeft+' more right</s>':'')+'</u></span>':''))+'</em>';
   el.setAttribute("aria-label",g.name+", "+g.label+", "+need);
 };
 window.ZMyPup=api;

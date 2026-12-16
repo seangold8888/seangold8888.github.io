@@ -1,9 +1,9 @@
-// 12-14 Real dog sounds for the village (CC0 recordings from Freesound, see village/SOUNDS.md).
+// Mix of recorded and generated dog sounds. See village/SOUNDS.md and score/music.json.
 // PupSounds.play("olive_bark") plays village/olive_bark.mp3 if app sound is on. Returns false when the file is missing,
 // so callers can fall back to the old synth blip.
 (() => {
 "use strict";
-const FILES=["olive_bark","olive_whine","dough_bark","dough_yip","dough_pant","dough_chew","dough_yawn","dough_whine","dough_sneeze","roni_bark","roni_whine","roni_pant","cheddar_bark","cheddar_barkb","cheddar_pant"];
+const FILES=["olive_bark","olive_barkb","olive_whine","dough_bark","dough_yip","dough_pant","dough_chew","dough_yawn","dough_whine","dough_sneeze","roni_bark","roni_whine","roni_pant","cheddar_bark","cheddar_barkb","cheddar_pant"];
 const BREED=["olive","dough","roni","cheddar"];
 const cache={},last={};
 function get(name){
@@ -20,8 +20,15 @@ function play(name,{gap=0,volume=.8}={}){
   try{const c=a.cloneNode();c.volume=volume;c.play().catch(()=>{});}catch{}
   return true;
 }
-// One bark for pup id (pack order: 0 Olive, 1 Dough, 2 Roni, 3 Cheddar). Cheddar alternates two barks.
-let flip=0;
-function bark(id,opts){const b=BREED[id];if(!b)return false;return play(b==="cheddar"&&(flip++&1)?"cheddar_barkb":b+"_bark",opts);}
+// One cooldown per pup, even when switching between two different recordings.
+const turns=[0,0,0,0];
+function bark(id,opts={}){
+  const b=BREED[id];if(!b)return false;
+  const now=performance.now();
+  if(now-(last[b]??-Infinity)<1000*Math.max(.24,opts.gap||0))return true;
+  last[b]=now;
+  const alt=(id===0||id===3)&&(turns[id]++&1);
+  return play(b+(alt?"_barkb":"_bark"),{...opts,gap:0});
+}
 window.PupSounds={play,bark,warm:()=>FILES.forEach(get)};
 })();

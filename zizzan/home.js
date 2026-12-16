@@ -84,6 +84,25 @@
   drawSound();
 
   var ac = null;
+  // Reuse the home audio context. Opening the village automatically still
+  // waits for the first real gesture, including a tap inside the lounge.
+  const room = $("village");
+  function villageScore(gesture) {
+    if (!room.open || !soundOn) {
+      if (ac) window.ZScore?.cue(ac, "");
+      return;
+    }
+    if (gesture) {
+      try {
+        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+        if (ac.state === "suspended") ac.resume().catch(() => {});
+      } catch { return; }
+    }
+    if (ac) window.ZScore?.cue(ac, "main", room.classList.contains("solving") ? .34 : 1);
+  }
+  new MutationObserver(() => villageScore(false)).observe(room, {attributes:true,attributeFilter:["open","class"]});
+  room.addEventListener("pointerdown", () => villageScore(true), {passive:true});
+  document.addEventListener("click", () => villageScore(true));
   function blip(f) {
     if (!soundOn) return;
     try {

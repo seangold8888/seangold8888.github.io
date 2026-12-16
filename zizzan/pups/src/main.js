@@ -1627,7 +1627,7 @@ function updBossMood(rdt) {
   const bossOn = !demo && (mode === "play" || mode === "quiz") && (enemies.some(e => e.kind === "boss") || (FX.bossIntroOn && FX.bossIntroOn()));
   bossMood += ((bossOn ? 1 : 0) - bossMood) * Math.min(1, rdt * (bossOn ? 1.6 : 0.9));
   const want = bossOn && soundOn;
-  if (want !== bossMusicOn) { bossMusicOn = want; S.bossMusic(want, mode !== "play" && mode !== "quiz"); }
+  if (window.ZScore) S.score(!demo && (mode === "play" || mode === "quiz") ? (bossOn ? "boss" : "main") : "", mode === "quiz" || gate ? .32 : 1); else if (want !== bossMusicOn) { bossMusicOn = want; S.bossMusic(want, mode !== "play" && mode !== "quiz"); }
   if (bossMood > 0.5 && !FX.reduced() && (thunderT -= rdt) <= 0) { thunderT = rnd(3, 6.5); thunder = { t: 0, x: rnd(FW * 0.1, FW * 0.9), seed: Math.random() * 99 }; }
   if (thunder && (thunder.t += rdt) > 0.5) thunder = null;
   for (const r of RAIN) { r.y += r.v * rdt * 1.4; r.x -= rdt * 0.18; if (r.y > 1.05) { r.y = -0.05; r.x = Math.random() * 1.2; } if (r.x < -0.05) r.x += 1.1; }

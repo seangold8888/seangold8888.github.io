@@ -258,7 +258,7 @@ const SFX = {
   plus() { [0, 4, 7, 12].forEach((s, i) => tone(660 * Math.pow(2, s / 12), 0.14, "square", 0.06, 0, i * 0.05)); },
   mult() { [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => tone(440 * Math.pow(2, s / 12), 0.16, "sawtooth", 0.05, 0, i * 0.04)); tone(110, 0.5, "sine", 0.3, 55); },
   soft() { tone(330, 0.25, "triangle", 0.12, 220); },
-  bark(d = 0) { if (smp("bark", 0.45, rand(0.85, 1.25), d)) return; const f = rand(520, 700); tone(f, 0.07, "square", 0.07, f * 0.55, d); tone(f * 0.7, 0.09, "square", 0.05, f * 0.4, d + 0.08); },
+  bark(d = 0) { if (smp("bark", 0.50, rand(0.96, 1.04), d)) return; const f = rand(520, 700); tone(f, 0.07, "square", 0.07, f * 0.55, d); tone(f * 0.7, 0.09, "square", 0.05, f * 0.4, d + 0.08); },
   boom() { if (smp("boom", 0.9)) return; noise(0.9, 0.5, 260, "lowpass"); tone(90, 0.8, "sine", 0.5, 30); },
   ding(i = 0) { tone(1320 * Math.pow(2, i / 12), 0.3, "sine", 0.12); tone(1980 * Math.pow(2, i / 12), 0.25, "sine", 0.05); },
   whoosh() { noise(0.35, 0.18, 900, "bandpass"); },
@@ -285,14 +285,16 @@ async function loadTracks() {
       if (res.ok) bank[key] = await AC.decodeAudioData(await res.arrayBuffer());
     } catch (_) { /* Synthesis remains available offline. */ }
   };
-  const queue = [[TRACK, "run"], [SMP, "bark"], [SMP, "pop"]];
+  const queue = [[SMP, "bark"], [SMP, "pop"]];
+  if (!window.ZScore) queue.unshift([TRACK, "run"]);
+  const pup = ["olive", "dough", "roni", "cheddar"][window.ZPack?.active() || 0];
   if (ED.id === "app") queue.splice(1, 0, ...VO_KEYS.slice(0, 4).map(k => [VOB, k]));
   for (const k of ["shatter", "boom", "fanfare", "ball1", "ball2", "ballhit", "ballbig"]) queue.push([SMP, k]);
   if (ED.id === "app") for (const k of VO_KEYS.slice(4)) queue.push([VOB, k]);
-  queue.push([TRACK, "boss"]);
+  if (!window.ZScore) queue.push([TRACK, "boss"]);
   for (let i = 0; i < queue.length; i += 3) {
     await Promise.all(queue.slice(i, i + 3).map(([bank, k]) =>
-      load(bank === VOB ? `audio/vo/${LANG}_${k}.mp3` : `audio/${k}.mp3`, bank, k)));
+      load(k === "bark" && window.ZScore ? `../village/${pup}_bark.mp3` : bank === VOB ? `audio/vo/${LANG}_${k}.mp3` : `audio/${k}.mp3`, bank, k)));
   }
 }
 // ---------- 음성 안내(11-29, 앱판만): 일레븐랩스 녹음(영어 Laura · 한국어 밝은 소녀), audio/vo/<lang>_<key>.mp3 ----------
@@ -323,6 +325,12 @@ function playTrack(n) {
 function stopTrack() { if (trackSrc) { try { trackSrc.stop(); } catch (e) {} } trackSrc = null; trackName = ""; }
 function musicTick() {
   if (!AC || !music.on) return;
+  if (window.ZScore) {
+    const live = S && !S.demo && S.mode !== "end" && !S.resultShown;
+    trackName = live ? (S.mode === "boss" && !S.boss?.dead ? "boss" : "run") : "";
+    window.ZScore.cue(AC, trackName === "run" ? "main" : trackName, music.duck * voDuck());
+    return;
+  }
   const want = S && S.mode === "boss" && TRACK.boss ? "boss" : TRACK.run ? "run" : "";
   if (want) {
     if (trackName !== want) playTrack(want);
@@ -1622,7 +1630,7 @@ function fireUlt() {
   const b = S.boss; if (b.ultT >= 0) return;
   b.ultT = 0; S.ultBtn = false; S.jump = 1;
   for (const d of S.dogs) d.vy = rand(5, 8);
-  if (ED.id !== "hub") for (let i = 0; i < 8; i++) SFX.bark(i * 0.07); else { SFX.mult(); SFX.fanfare(); }
+  if (ED.id !== "hub") for (let i = 0; i < 3; i++) SFX.bark(i * 0.19); else { SFX.mult(); SFX.fanfare(); }
   banner(ED.id === "hub" ? t("ultKid", { name: castOf(S.kid).name }) : ED.ultName, "#fde047");
 }
 function ultTick(dt) {
@@ -2706,7 +2714,7 @@ if (Q.get("age")) start(+Q.get("age")); else toTitle();
 if (QA) { window.__PROF = {}; const W_ = (n, f) => function (...a) { const t = performance.now(); try { return f.apply(this, a); } finally { const d = performance.now() - t; const o = __PROF[n] || (__PROF[n] = { n: 0, max: 0, sum: 0, arg: "" }); o.n++; o.sum += d; if (d > o.max) { o.max = d; o.arg = String(a[0]).slice(0, 30); } } };
   render = W_("render", render); drawParts = W_("drawParts", drawParts); drawHUD = W_("drawHUD", drawHUD); drawDogs = W_("drawDogs", drawDogs); drawGate = W_("drawGate", drawGate); drawTable = W_("drawTable", drawTable); drawBG = W_("drawBG", drawBG); drawSwarm = W_("drawSwarm", drawSwarm); drawBoss = W_("drawBoss", drawBoss); drawRescue = W_("drawRescue", drawRescue); drawTutorial = W_("drawTutorial", drawTutorial); gtSprite = W_("gtSprite", gtSprite); drawFit = W_("drawFit", drawFit); panel = W_("panel", panel); update = W_("update", update); }
 if (QA) window.__TP_API = {
-  get music() { return { ac: AC ? AC.state : "none", name: trackName, loopEnd: trackSrc ? trackSrc.loopEnd : null, tracks: Object.keys(TRACK) }; },
+  get music() { return { ac: AC ? AC.state : "none", name: trackName, loopEnd: window.ZScore?.loopEnd || (trackSrc ? trackSrc.loopEnd : null), tracks: Object.keys(TRACK) }; },
   vo: () => ({ loaded: Object.keys(VOB).length, count: Object.assign({}, voCount), ac: AC && AC.state }),
   start, get S() { return S; }, fireUlt, STAGES, ups, coins, unlocked, renderMap, genPair, genTarget, applyOp, rescue,
   // 12-12 QA: play a given level, jump just before the next event of a type, force a wipe, throw a volley

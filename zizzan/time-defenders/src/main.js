@@ -2522,6 +2522,11 @@ let bumpAt = 0;
 function bumpChip(id) { const now = performance.now(); if (now - bumpAt < 90) return; bumpAt = now; const el = $(id) && $(id).parentElement; if (!el) return; el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
 function frame(now) {
   tuneQuality(now);
+  if (ac && window.ZScore) {
+    const live = soundOn && !DEMO && world && mode !== "paused" && mode !== "start" && mode !== "over";
+    const boss = live && world.monsters.some(e => e.kind === "boss" && !e.gone && e.hp > 0);
+    window.ZScore.cue(ac, live ? (boss ? "boss" : "main") : "", mode === "play" ? 1 : .32);
+  }
   const dt = frozen ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
   ui(dt);
   const t0 = performance.now();
@@ -2644,7 +2649,7 @@ function paintFast() { fastBtn.setAttribute("aria-pressed", String(speed === 2))
 fastBtn.addEventListener("click", () => { speed = speed === 2 ? 1 : 2; paintFast(); sfx.tap(); });
 const soundBtn = $("sound");
 function paintSound() { soundBtn.setAttribute("aria-pressed", String(soundOn)); soundBtn.textContent = soundOn ? "♪" : "♪×"; }
-soundBtn.addEventListener("click", () => { soundOn = !soundOn; try { localStorage.setItem(L.SOUND_KEY, soundOn ? "1" : "0"); } catch (_) {} paintSound(); });
+soundBtn.addEventListener("click", () => { soundOn = !soundOn; if (soundOn) audio(); try { localStorage.setItem(L.SOUND_KEY, soundOn ? "1" : "0"); } catch (_) {} paintSound(); });
 paintSound();
 paintStart();
 addEventListener("resize", resize);
