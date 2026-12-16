@@ -125,7 +125,7 @@
 <script src="words.js?v=109"></script>
 <script src="episodes.js?v=106"></script>
 <script src="public/adapted.js?v=419d18bd"></script>
-<script src="status.js?v=1"></script>
+<script src="status.js?v=2"></script>
 <script>
 (function () {
   "use strict";
@@ -197,7 +197,8 @@
   function list() {
     const head = `<div class="row head"><span>화</span><span>제목</span>${COLS.map((c) => `<span>${c.name}</span>`).join("")}</div>`;
     const rows = EPS.filter((e) => filter === "all" || !done(filter, e.id)).map((e) => {
-      const pub = PUB[e.id] && PUB[e.id] !== e.title ? `<small>네이버: ${esc(PUB[e.id])}</small>` : "";
+      const pub = (PUB[e.id] && PUB[e.id] !== e.title ? `<small>네이버: ${esc(PUB[e.id])}</small>` : "") +
+        (S.notes && S.notes[e.id] ? `<small>📝 ${esc(S.notes[e.id])}</small>` : "");
       const cks = COLS.map((c) => {
         const on = done(c.k, e.id);
         const label = `${e.id}화 ${c.name} ${on ? "완료" : "아직"}`;
