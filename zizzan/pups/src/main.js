@@ -38,7 +38,9 @@ function applyTier() {
   if (!applyTier.done) { applyTier.done = 1; document.body.classList.toggle("young", young()); }
   if (!EDITION.tiers || !window.GameQuiz || !window.GameQuiz.configure) return;
   const T0 = TIERS[tier];
-  window.GameQuiz.configure({ profiles: [Object.assign({ id: T0.id, name: EN ? T0.en : T0.ko }, T0.profile)] });
+  const zAge = window.ZIZZAN && tier === 1 ? +window.ZIZZAN.age : 0;
+  const zFit = zAge === 7 ? { age: 7, start: 3, max: 10 } : zAge === 8 ? { age: 8, start: 6, max: 14 } : null;
+  window.GameQuiz.configure({ profiles: [Object.assign({ id: T0.id, name: EN ? T0.en : T0.ko }, T0.profile, zFit)] });
   EDITION.pilots.forEach(p => { p.kid = T0.id; });
   try { window.GameQuiz.setKid(T0.id); } catch (_) {}
   gqInst = null;
@@ -52,13 +54,18 @@ const BOSS_LIST = EDITION.bosses || undefined;
 const bossInfo = who => (BOSS_LIST && BOSS_LIST.find(b => b.id === who)) || {};
 const bossArt = who => bossInfo(who).art || who, bossAct = who => bossInfo(who).act || who;
 const BOSS_EXTRA_ART = (BOSS_LIST || []).flatMap(b => [bossArt(b.id), ...(b.shot ? [b.shot] : []), ...(b.spill || [])]);
-const tuneOf = i => (PILOTS[i] && PILOTS[i].tune != null ? PILOTS[i].tune : i);
+const tuneOf = i => (i === adoptIdx && adoptName === "Roni" ? 1 : PILOTS[i] && PILOTS[i].tune != null ? PILOTS[i].tune : i);
 const ultOf = i => (PILOTS[i] && PILOTS[i].ult != null ? PILOTS[i].ult : i);
 const beatenNow = () => { try { const t = JSON.parse(localStorage.getItem("plane_totals_v1") || "null"); return (t && Array.isArray(t.beaten)) ? t.beaten : []; } catch (_) { return []; } };
-const pilotLocked = i => !!(PILOTS[i] && PILOTS[i].unlock && !beatenNow().includes(PILOTS[i].unlock));
+const ADOPT_KEY = "plane_adopt_v1";
+let adoptName = "", adoptIdx = -1;
+try { if (window.ZIZZAN) { const a = localStorage.getItem("zizzan:pack:v1:active"); let own = false; try { const m = JSON.parse(localStorage.getItem("zizzan:mypup:v1")); own = !!(m && m.pups && m.pups[+a]); } catch (_) {}
+    if (a !== null && a !== "" && own) { adoptName = ["Olive", "Dough", "Roni", "Cheddar"][+a] || ""; adoptIdx = adoptName ? PILOTS.findIndex(p => p.nameEn === adoptName) : -1; } } } catch (_) {}
+const pilotLocked = i => i !== adoptIdx && !!(PILOTS[i] && PILOTS[i].unlock && !beatenNow().includes(PILOTS[i].unlock));
 let newPilotRun = null;
 let pilot = EDITION.defaultPilot != null ? EDITION.defaultPilot : 1;
 try { const saved = parseInt(localStorage.getItem(PILOT_KEY), 10); if (saved >= 0 && saved < PILOTS.length && !pilotLocked(saved)) pilot = saved; } catch (_) {}
+try { if (adoptIdx >= 0) { const prev = localStorage.getItem(ADOPT_KEY); if (localStorage.getItem(PILOT_KEY) === null || (prev !== null && prev !== adoptName)) { pilot = adoptIdx; localStorage.setItem(PILOT_KEY, String(adoptIdx)); } if (prev !== adoptName) localStorage.setItem(ADOPT_KEY, adoptName); } } catch (_) {}
 try { const k = window.GameQuiz && window.GameQuiz.currentKid(); const i = PILOTS.findIndex(p => p.kid === k); if (i >= 0 && !(PILOTS[pilot] && PILOTS[pilot].kid === k)) pilot = i; } catch (_) {}
 let stars = 0, trail = 0, tune = tuning(tuneOf(pilot)), runStars = 0, starsAtStart = 0;
 try { stars = Math.max(0, parseInt(localStorage.getItem(STAR_KEY) || "0", 10) || 0); const t = parseInt(localStorage.getItem(TRAIL_KEY), 10); if (t >= 0 && t < unlockedTrails(stars)) trail = t; } catch (_) {}
@@ -845,7 +852,8 @@ function gameOver() {
       : { dist: "날아간 거리", stars: "모은 별", solved: "푼 문제", rec: "새 기록!", best: "최고 ", trail: "새 꼬리: " };
     const tr = unlockedTrails(stars) > unlockedTrails(starsAtStart) ? TRAILS[unlockedTrails(stars) - 1].name : "";
     $("overText").innerHTML = '<div class="ostats"><div><b>' + d + 'm</b><span>' + R.dist + '</span></div><div><b>⭐+' + runStars + '</b><span>' + R.stars + ' ' + stars + '</span></div><div><b>' + solved + '</b><span>' + R.solved + '</span></div></div>' +
-      '<p class="orec' + (record ? " hit" : "") + '">' + [record ? "🏆 " + R.rec : R.best + best + "m", tr ? "✨ " + R.trail + tr : "", newPilotRun ? "🐶 " + (EN ? "New pilot: " : "새 조종사: ") + newPilotRun + "!" : ""].filter(Boolean).join(" · ") + '</p>'; }
+      '<p class="orec' + (record ? " hit" : "") + '">' + [record ? "🏆 " + R.rec : R.best + best + "m", tr ? "✨ " + R.trail + tr : "", newPilotRun ? "🐶 " + (EN ? "New pilot: " : "새 조종사: ") + newPilotRun + "!" : "",
+        adoptIdx >= 0 ? '<img src="art/' + PILOTS[adoptIdx].art + '.webp?v=' + EDITION.pilotArtV + '" alt="" style="height:1.6em;vertical-align:middle"> ' + (pilot === adoptIdx ? "High paw, " + adoptName + "!" : adoptName + " cheers for you!") + " 🐾" : ""].filter(Boolean).join(" · ") + '</p>'; }
   paintTrails(); paintGoals(); paintMissions();
   { const nz = ZONES[zone + 1]; const compact = !!EDITION.ranks;
     const doneHtml = !runDone.length ? "" : compact ? '<p class="omiss1">✅ ' + (EN ? runDone.length + (runDone.length > 1 ? " missions" : " mission") + " done! ⭐+" + runDone.length * 3 : "미션 " + runDone.length + "개 성공! ⭐+" + runDone.length * 3) + "</p>" : '<div class="omiss">' + runDone.map(x => "<div>✅ " + x + "</div>").join("") + "</div>";
@@ -1532,7 +1540,7 @@ function paintPilots() {
   pilotBox.innerHTML = "";
   PILOTS.forEach((p, i) => {
     const lock = pilotLocked(i), b = document.createElement("button"); b.type = "button"; b.className = "pilot" + (lock ? " locked" : ""); b.setAttribute("aria-pressed", String(i === pilot));
-    b.innerHTML = '<img src="art/' + p.art + '.webp?v=' + EDITION.pilotArtV + '" alt="" draggable="false"><span>' + (lock ? "🔒 ???" : nm(p)) + "</span>";
+    b.innerHTML = '<img src="art/' + p.art + '.webp?v=' + EDITION.pilotArtV + '" alt="" draggable="false"><span>' + (lock ? "🔒 ???" : nm(p) + (i === adoptIdx ? " 🐾" : "")) + "</span>";
     if (lock) b.setAttribute("aria-label", EN ? "Locked pilot" : "잠긴 조종사");
     b.addEventListener("click", () => { pickPilot(i); if (!pilotLocked(i)) sfx.star(); });
     pilotBox.appendChild(b);

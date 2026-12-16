@@ -18,20 +18,43 @@ function rightByDay(){
 // a free floor spot: not under the front pup, the bowls, the corner cushion (12-15) or the pizza boxes (lounge.js FRONT, plate, CUSHION, BOXES)
 const spot=()=>{for(let i=0;;i++){const u=.16+Math.random()*.68,v=.62+Math.random()*.24;
   if(i>30||!((Math.abs(u-.5)<.16&&v>.7)||(u<.34&&v<.66)||(u>.64&&v>.66)))return {u:+u.toFixed(3),v:+v.toFixed(3)};}};
+// 12-16: care starts only once the kid has picked a pup (mypup.js). Before that the lounge made the state for the
+// default pup (Dough), so Dough got the first dusty coat and the pup the kid chose never got its first bath.
+const started=()=>{const M=window.ZMyPup;return !M?.has||M.has();};
+const owned=id=>{const M=window.ZMyPup;if(!M?.state)return true;try{return !!M.state().pups[id];}catch{return true;}};
+let lastRaw=null;   // the text last read from / written to storage: an unchanged state is not written again
 function load(){
-  let s=null;try{s=JSON.parse(localStorage.getItem(KEY));}catch{}
+  let s=null,raw=null;try{raw=localStorage.getItem(KEY);s=JSON.parse(raw);}catch{}
+  lastRaw=raw;
   const now=Date.now();
   if(!s||typeof s!=="object"){ // first visit: a starter kit and one poop so the kid sees what to do
     const by=rightByDay(),got={};for(const d in by)got[d]=by[d];
-    const bath={0:now,1:now,2:now,3:now};bath[me()]=now-DIRTY_AFTER-1;
+    const bath={0:now,1:now,2:now,3:now},m=me();bath[m]=now-DIRTY_AFTER-1;
     return {poops:[spot()],water:now-WATER_LASTS-1,bath,sick:-1,safe:now,
-      items:{water:1,soap:1,med:0},got,credit:0,next:now+POOP_EVERY};
+      items:{water:1,soap:1,med:0},got,credit:0,next:now+POOP_EVERY,first:m,gifts:[]};
   }
-  return {poops:Array.isArray(s.poops)?s.poops.slice(0,MAX_POOP):[],water:+s.water||now,bath:{0:now,1:now,2:now,3:now,...(s.bath||{})},
-    sick:Number.isInteger(s.sick)?s.sick:-1,safe:+s.safe||0,items:{water:0,soap:0,med:0,...(s.items||{})},
-    got:s.got&&typeof s.got==="object"?s.got:{},credit:s.credit|0,next:+s.next||now+POOP_EVERY};
+  // gifts = items won by math that the lounge has not announced yet (old saves: lastGift, which load() used to drop)
+  const gifts=(Array.isArray(s.gifts)?s.gifts:KINDS.includes(s.lastGift)?[s.lastGift]:[]).filter(k=>KINDS.includes(k)).slice(-CAP*KINDS.length);
+  return {poops:Array.isArray(s.poops)?s.poops.filter(o=>o&&Number.isFinite(o.u)&&Number.isFinite(o.v)).slice(0,MAX_POOP):[],   // a damaged save must not freeze the lounge (tools/sim-care.mjs)
+    water:+s.water||now,bath:{0:now,1:now,2:now,3:now,...(s.bath||{})},
+    sick:Number.isInteger(s.sick)?s.sick:-1,safe:+s.safe||0,items:Object.fromEntries(KINDS.map(k=>[k,Math.min(CAP,Math.max(0,(s.items&&s.items[k])|0))])),
+    got:s.got&&typeof s.got==="object"?s.got:{},credit:Math.max(0,s.credit|0),next:+s.next||now+POOP_EVERY,
+    first:Number.isInteger(s.first)?s.first:-1,gifts};
 }
-function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}}
+function save(s){try{const j=JSON.stringify(s);if(j===lastRaw)return;localStorage.setItem(KEY,j);lastRaw=j;}catch{}}
+// Old saves (no "first"): move the starter dusty coat from a pup the kid never picked to the kid's own pup (only if that
+// pup was never washed: its bath time is still the save's first moment), and clear a sickness left on a pup nobody owns.
+function fix(s,now){
+  if(s.first>=0)return;
+  const m=me();
+  for(const id of [0,1,2,3]){
+    if(id===m||owned(id)||!(now-s.bath[id]>DIRTY_AFTER))continue;
+    if(s.bath[m]-s.bath[id]===DIRTY_AFTER+1)s.bath[m]=s.bath[id];
+    s.bath[id]=now;
+  }
+  if(s.sick>=0&&!owned(s.sick))s.sick=-1;
+  s.first=m;
+}
 const thirsty=(s,now)=>now-s.water>WATER_LASTS;
 const dirty=(s,now)=>[0,1,2,3].filter(id=>now-s.bath[id]>DIRTY_AFTER);
 function need(s,now){ // the item the room needs most right now
@@ -42,6 +65,7 @@ function need(s,now){ // the item the room needs most right now
 }
 function update(s){
   const now=Date.now();
+  fix(s,now);
   while(s.next<=now){if(s.poops.length<MAX_POOP)s.poops.push(spot());s.next+=POOP_EVERY;}
   if(s.sick<0&&now>s.safe&&(s.poops.length>=SICK_POOPS||now-s.water>WATER_LASTS+SICK_DRY))s.sick=me();
   // math -> items (only answers from the last 7 days; older days are forgotten)
@@ -51,18 +75,34 @@ function update(s){
   s.got=keep;
   while(s.credit>=PER_ITEM){
     const k=need(s,now);if(s.items[k]>=CAP&&KINDS.every(x=>s.items[x]>=CAP)){s.credit=PER_ITEM-1;break;}
-    const kk=s.items[k]<CAP?k:KINDS.find(x=>s.items[x]<CAP);s.items[kk]++;s.credit-=PER_ITEM;s.lastGift=kk;
+    const kk=s.items[k]<CAP?k:KINDS.find(x=>s.items[x]<CAP);s.items[kk]++;s.credit-=PER_ITEM;s.gifts.push(kk);
   }
   save(s);return s;
 }
+const cur=()=>started()?update(load()):null;   // null = no pup picked yet: nothing is made or saved
 const api={
   PER_ITEM,
-  state(){const s=update(load()),now=Date.now();return {poops:s.poops,thirsty:thirsty(s,now),dirty:dirty(s,now),sick:s.sick,items:{...s.items},credit:s.credit,gift:s.lastGift||null};},
-  takeGift(){const s=load();const g=s.lastGift||null;if(g){delete s.lastGift;save(s);}return g;},
-  scoop(i){const s=update(load());if(!s.poops[i])return false;s.poops.splice(i,1);save(s);return true;},
+  state(){const s=cur();if(!s)return null;const now=Date.now();return {poops:s.poops,thirsty:thirsty(s,now),dirty:dirty(s,now),sick:s.sick,items:{...s.items},credit:s.credit,gift:s.gifts[s.gifts.length-1]||null,gifts:s.gifts.slice()};},
+  // every item won since the last call, oldest first ([] = nothing new); each one is handed out once
+  takeGifts(){if(!started())return [];const s=load(),g=s.gifts;if(g.length){s.gifts=[];save(s);}return g;},
+  takeGift(){return api.takeGifts().pop()||null;},
+  // how many more right answers until the next item of this kind, and which kind arrives first (it may be another one:
+  // medicine goes before water when the pup is sick). null = the shelf is full.
+  wait(kind){
+    const s=cur();if(!s)return null;
+    const now=Date.now(),t={...s,items:{...s.items}};let sums=Math.max(1,PER_ITEM-s.credit),first=null;
+    for(let i=0;i<CAP*KINDS.length;i++){
+      let k=need(t,now);if(t.items[k]>=CAP)k=KINDS.find(x=>t.items[x]<CAP);
+      if(!k)return null;
+      first=first||k;if(k===kind)return {sums,first};
+      t.items[k]++;sums+=PER_ITEM;
+    }
+    return null;
+  },
+  scoop(i){const s=cur();if(!s||!s.poops[i])return false;s.poops.splice(i,1);save(s);return true;},
   // kind: water | soap | med. Returns "ok", "none" (no item: solve sums) or "no-need".
   use(kind,id){
-    const s=update(load()),now=Date.now();
+    const s=cur(),now=Date.now();if(!s)return "none";
     if(kind==="water"&&!thirsty(s,now))return "no-need";
     if(kind==="soap"&&!(now-s.bath[id]>DIRTY_AFTER))return "no-need";
     if(kind==="med"&&s.sick!==id)return "no-need";

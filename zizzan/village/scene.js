@@ -21,7 +21,17 @@
     return im;
   }
   const furniture=asset("furnish");
-  let pups;
+  let pups,pics;
+  // Lounge pups by pack id (0 Olive, 1 Dough, 2 Roni, 3 Cheddar). h standing height in garden units: Dough the white Jindo
+  // is the biggest, Roni the smallest. Each pose is [picture, height relative to standing]; rate is step speed, hop pet bounce.
+  const looks=[
+    {h:182,rate:13,hop:.06,idle:["olive_sit",1],walk:["olive_sneak",.82],pet:["olive_loaf",.62]},
+    {h:250,rate:9,hop:.07,idle:["dough_wag",1],walk:["dough_wag",1],pet:["dough_pet",1],run:["dough_junior_run",.8,-1]},
+    {h:118,rate:19,hop:.3,idle:["roni_nip",1],walk:["roni_run",.8],pet:["roni_jump",1.25]},
+    {h:142,rate:15,hop:.04,idle:["cheddar_sit",1],walk:["cheddar_ball",.8],pet:["cheddar_flop",.6],run:["cheddar_baby_run",.8,1]}
+  ];
+  // Run art for the 2D fallback only: [picture, height relative to standing, direction the art faces]. Loaded in start().
+  let runs;
   function thumbnail(el,n){
     const c=el.getContext("2d"),b=items[n],w=el.width,h=el.height;
     const scale=Math.min(w/b[2],h/b[3]);
@@ -29,11 +39,23 @@
     if (furniture.naturalWidth) c.drawImage(furniture,...b,(w-b[2]*scale)/2,h-b[3]*scale,b[2]*scale,b[3]*scale);
   }
   function ready(){
-    pups=pups||asset("romp");
-    return Promise.all([pups.decode(),furniture.decode()]);
+    // The lounge already decoded its pup pictures; reuse them. romp.png is only loaded if that fails.
+    const lounge=window.PupLounge;
+    const art=pics?Promise.resolve():Promise.resolve().then(()=>lounge.load()).then(a=>{
+      if(!looks.every(l=>a.pics[l.idle[0]]&&a.pics[l.walk[0]]))throw new Error("pup art");
+      pics=a.pics;
+    }).catch(()=>{pups=pups||asset("romp");return pups.decode();});
+    return Promise.all([art,furniture.decode()]);
   }
   function start(el,hero,selected,changeTab,play){
     const c=el.getContext("2d");
+    if(!runs){
+      runs={};
+      for(const l of looks)if(l.run){
+        const im=runs[l.run[0]]=new Image();
+        im.src="village/mypup/"+l.run[0]+".webp";
+      }
+    }
     const dogs=seats.map(([x,y],i)=>({x,y,id:(hero+i)%4,homeX:x,homeY:y,tx:x,ty:y,
       facing:x>590?-1:1,rest:1.5+1.4*i,jump:0,walk:false}));
     let previous=0,frame,elapsed=0,ball=null,particles=[],stopped=false;
@@ -68,7 +90,7 @@
     }
     function pet(d){
       d.jump=.5;
-      spark(d.x,d.y-208,true);
+      spark(d.x,d.y-(pics?looks[d.id].h+34:208),true);
       play(620+d.id*55);
     }
     function toss(x,y,number,gold){
@@ -123,7 +145,26 @@
         d.rest=3+Math.random()*4;
       }
     }
+    function drawPup(d){
+      const l=looks[d.id],still=reduced.matches,running=d.walk&&!still;
+      // Run art replaces the walk pose once it has loaded; a missing pet picture falls back to idle.
+      const sprint=running&&!(d.jump>0)&&l.run&&runs[l.run[0]].naturalWidth?l.run:null;
+      const want=d.jump>0?l.pet:running?l.walk:l.idle;
+      const p=sprint||(pics[want[0]]?want:l.idle),im=sprint?runs[p[0]]:pics[p[0]];
+      const h=l.h*p[1]*(1+(d.y-940)/1800),w=h*im.naturalWidth/im.naturalHeight;
+      const phase=elapsed*l.rate+d.id;
+      const lift=still?0:d.jump>0?Math.sin(d.jump*Math.PI*2)*l.h*l.hop:running?Math.abs(Math.cos(phase))*l.h*.05:0;
+      // Draw-only nudge: beside the front furniture, slide right so it never covers the paws.
+      const g=sites[2],edge=g.x+g.w*.5+w*.34;
+      const x=d.x+clamp((d.y-(g.y-g.w*.8))/60,0,1)*Math.max(0,edge-d.x);
+      shadow(x,d.y-2,w*.5*(1-lift/(l.h*2)));
+      c.save();c.translate(x,d.y-lift);c.scale(d.facing*(sprint?sprint[2]:1),1);
+      if(running)c.rotate(Math.sin(phase)*.035);
+      c.drawImage(im,-w/2,-h*.985,w,h);
+      c.restore();
+    }
     function drawDog(d){
+      if(pics)return drawPup(d);
       const running=d.walk&&!reduced.matches;
       const phase=elapsed*13+d.id;
       const b=poses[running?(Math.sin(phase)>0?1:2):0][d.id];

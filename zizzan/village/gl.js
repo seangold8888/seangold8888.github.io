@@ -24,6 +24,7 @@ uniform bool depthOnly;
 out vec3 normal,world,lightPos;
 centroid out vec3 localPosition,restAxis;
 out vec4 pigment;
+#ifndef SCENERY_ONLY
 // Compact approximations of the light blocked by neighbouring surfaces.
 // Measured in the moving rib cage frame, independent of the camera.
 float coverBy(vec3 delta,vec3 radii){
@@ -189,11 +190,13 @@ vec3 muzzleSkin(vec3 position,float gape,float breed,inout vec3 n){
  return v;
 }
 
+#endif
 void main(){
  incidentSky=1.;
  pigment=paint;
  vec4 p=model*vec4(pos,1.);
  vec3 skinNormal=nor;
+#ifndef SCENERY_ONLY
 // One surface includes withers, neck, pelvis and all four legs. The two
 // matrices hold four ordered pairs of joint targets, measured from the deck.
  if(foodUV.z==61.||foodUV.z==62.||foodUV.z==69.){
@@ -900,11 +903,13 @@ if(ear){
    skinNormal.z+=.09*compression*(pos.z<0.?1.:-1.);
  }
 
+#endif
  if(paint.a==16.||paint.a==22.){
    float bend=pos.y*pos.y*length(model[1].xyz);
    p.x+=bend*.024*sin(windClock*1.4+model[3].x*.008+model[3].z*.006);
  }
  pupilLight=0.;gaze=vec2(model[0].w,model[1].w);world=p.xyz;localPosition=pos;restAxis=nor;recipe=foodUV.xy;lipDistance=(fract(foodUV.z)-.2)/.094;foodId=int(foodUV.z+.5);
+#ifndef SCENERY_ONLY
  if(foodId==56){
    // Incident view in the mirrored local orbital frame, before projection.
    // Keep the two pupils coupled to the orientation of the skull
@@ -920,6 +925,7 @@ if(ear){
    restAxis=vec3(dot(toEye,normalize(model[0].xyz)),dot(toEye,normalize(model[1].xyz)),
      -dot(toEye,normalize(model[2].xyz)));
  }
+#endif
  vec4 ls=sun*p;
  gl_Position=depthOnly?ls:camera*p;
  lightPos=ls.xyz*.5+.5;
@@ -929,58 +935,122 @@ const fragment=`#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 uniform sampler2DShadow depths;
+uniform sampler2D villaGrain;
 uniform vec3 eye;
 uniform float time;
 uniform bool depthOnly;
+uniform sampler2D sprigs;
+uniform float sprigOn;
 in vec3 normal,world,lightPos;
 in vec4 pigment;
+centroid in vec3 localPosition;
 out vec4 color;
-float hash(vec2 x){vec3 p=fract(x.xyx*vec3(.1031,.103,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
-float noise(vec2 x){
- vec2 f=fract(x);f=f*f*(3.-2.*f);vec2 i=floor(x);
- return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
-}
+// Materials: 0 matte, 1 glossy, 2 lawn, 3 sea, 4 unlit, 5 wood, 6 lime plaster,
+// 7 terracotta tiles, 8 natural stone, 9 foliage, 10+ unlit.
+// With the plant atlas loaded, 10..17 are alpha cut-out cells 0..7 of a
+// 4x2 premultiplied atlas, mapped over the local XY plane of the mesh.
+// villaGrain is a 128px tiling noise: R broad, G medium, B fine.
 void main(){
+ int m=int(pigment.a+.5);
+ bool plant=sprigOn>.5&&m>9&&m<18;
+ vec4 frond=vec4(1);
+ if(plant){
+   vec2 uv=clamp(localPosition.xy*vec2(.5,-.5)+.5,.03,.97);
+   frond=texture(sprigs,(uv+vec2(float((m-10)&3),float((m-10)>>2)))*vec2(.25,.5));
+   if(frond.a<.34)discard;
+ }
  if(depthOnly){color=vec4(1);return;}
  vec3 n=normalize(normal),l=normalize(vec3(-.56,1.,.38)),v=normalize(eye-world);
- float ndl=dot(n,l);
+ // Leaves are lit from both sides: lean the normal to the sky so a
+ // turning card neither flips dark nor flashes.
+ if(plant)n=normalize(n*.3+vec3(0.,1.,0.));
+ float ndl=dot(n,l),far=length(eye-world);
  float direct=smoothstep(-.35,1.,ndl);
  vec3 base=pigment.rgb;
- float mat=pigment.a;
- if(mat>1.5&&mat<2.5){
+ if(plant)base*=min(vec3(1.),frond.rgb/frond.a)*(.8+.2*smoothstep(-1.,.4,localPosition.y));
+ float gloss=m==1?.3:m==0?.03:0.,sheen=m<2?.04:0.,through=0.;
+ if(m==2){
    vec2 p=world.xz;
-   base*=.88+.13*noise(p*1.4)+.08*noise(p*28.)+.06*noise(p*80.);
-   base+=vec3(.08,.025,-.02)*sin(p.x*2.+p.y*1.8);
- }
- if(mat>2.5&&mat<3.5){
-   vec2 p=world.xz*vec2(1.,5.);
-   float wave=noise(p+time*.46)+noise(p*2.-time*.53)*.25;
-   base=mix(vec3(.03,.54,.87),vec3(.15,.93,.94),wave*.82)+smoothstep(.99,1.12,wave)*.59;
+   vec3 a=texture(villaGrain,p*.07).rgb,b=texture(villaGrain,p*vec2(.6,.43)+a.rg*.028).rgb;
+   float meadow=a.r*.65+a.g*.35,tuft=b.g*.24+b.b*.76;
+   base*=mix(vec3(.56,.72,.69),vec3(1.12,1.1,.96),meadow)*(.77+.43*tuft);
+   base=mix(base,base*vec3(1.12,1.03,.74),smoothstep(.5,.93,b.r)*.45);
+ }else if(m==3){
+   vec2 p=world.xz*vec2(.045,.15);
+   vec3 a=texture(villaGrain,p+time*vec2(.011,.019)).rgb,b=texture(villaGrain,p*2.3-time*vec2(.016,-.012)).rgb;
+   float wave=a.r*.6+b.g*.4;
+   base=mix(vec3(.22,.60,.59),vec3(.05,.28,.45),smoothstep(7.,26.,length(world.xz)))*(.84+.32*wave);
+   base=mix(base,vec3(.62,.8,.9),pow(1.-max(v.y,0.),4.)*.55);
+   base+=vec3(1.,.95,.82)*smoothstep(.54,.72,a.g*b.r)*.38;
+ }else if(m==7){
+   float row=world.y/.15,fr=fract(row),id=floor(row);
+   vec3 an=abs(n);
+   float along=(an.z>an.x?world.x:world.z)/.17;
+   float c=along+.5*mod(id,2.),fc=fract(c);
+   float keep=1.-smoothstep(.3,.7,fwidth(row)+fwidth(along));
+   float tile=(.8+.22*sin(fc*3.1416))*(1.-.42*smoothstep(.7,1.,fr))*(1.1-.1*smoothstep(0.,.22,fr))
+     *mix(.62,1.,smoothstep(0.,.09,min(fc,1.-fc)));
+   float tint=textureLod(villaGrain,(vec2(floor(c),id)+.5)/128.,0.).b;
+   base*=mix(.9,tile*(.86+.28*tint),keep)*(.94+.12*texture(villaGrain,world.xz*.3+world.y*.2).r);
+ }else if(m>4&&m<10){
+   vec3 an=abs(n);
+   vec2 uv=m==5?(an.y>.7?world.zx:(an.x>an.z?world.zy:world.xy))*vec2(.5,.06)
+     :(world.xy+world.z*vec2(.6,.4))*(m==6?.3:m==8?.28:.6);
+   vec3 a=texture(villaGrain,uv).rgb;
+   float vein=1.-smoothstep(0.,.05,abs(a.g-.5));
+   if(m==5)base*=(.8+.3*a.g)*(.93+.14*a.r)*(1.-.16*vein);
+   else if(m==6)base*=(.9+.1*a.r+.07*a.g+.04*(a.b-.5))*(1.-(.05+.12*a.r)*(1.-smoothstep(0.,.55,world.y)));
+   else if(m==8)base*=mix(vec3(1.05,1.,.93),vec3(.92,.96,1.02),a.r)*(.88+.21*a.g+.11*(a.b-.5))*(1.-.055*vein);
+   else{base*=mix(vec3(.6,.72,.6),vec3(1.18,1.2,.84),a.g*.6+a.r*.4);through=.35;}
  }
  float shadow=1.;
  if(all(greaterThan(lightPos,vec3(.001)))&&all(lessThan(lightPos,vec3(.999)))&&ndl>0.){
-   vec3 q=lightPos-vec3(0.,0.,.00042+.0012*(1.-ndl));
+   vec3 q=lightPos-vec3(0.,0.,.00042+.0012*(1.-ndl)+(plant?.0016:0.));
    vec2 d=vec2(.00062);
    shadow=(texture(depths,q+vec3(d,0.))+texture(depths,q-vec3(d,0.))+
            texture(depths,q+vec3(d.x,-d.y,0.))+texture(depths,q+vec3(-d.x,d.y,0.)))*.25;
  }
- vec3 ambient=mix(vec3(.47,.39,.40),vec3(.72,.77,.91),n.y*.5+.5);
- vec3 lit=base*(ambient+vec3(.47,.405,.285)*direct*mix(.07,1.,shadow));
- lit+=vec3(.86,.95,1.)*pow(1.-abs(dot(n,v)),3.)*.11;
- lit+=vec3(1.,.94,.8)*pow(max(0.,dot(n,normalize(l+v))),24.)*(mat==1.?.39:.065)*shadow;
- if(mat>3.5)lit=base;
- lit=mix(lit,vec3(.67,.9,1.),smoothstep(22.,44.,length(eye-world))*.87);
+ // Warm sun over a cool sky fill; shadows stay blue rather than grey.
+ vec3 ambient=mix(vec3(.4,.36,.33),vec3(.56,.64,.8),n.y*.5+.5);
+ vec3 lit=base*(ambient+vec3(.66,.55,.37)*direct*mix(plant?.4:.1,1.,shadow));
+ lit+=base*vec3(.3,.36,.1)*through*(1.-smoothstep(-.8,.2,ndl));
+ if(sheen>0.)lit+=vec3(.86,.95,1.)*pow(1.-abs(dot(n,v)),3.)*sheen
+   +vec3(1.,.94,.8)*pow(max(0.,dot(n,normalize(l+v))),24.)*gloss*shadow;
+ if(m==4||(m>9&&!plant))lit=base;
+ lit=mix(lit,vec3(.72,.86,.96),smoothstep(24.,50.,far)*.6);
  color=vec4(lit,1.);
 }`;
+// Tiling value noise for the default shader, built once per context.
+// Alpha stays opaque so unpack premultiplication cannot alter it.
+function grainPixels(){
+ const N=128,px=new Uint8Array(N*N*4).fill(255);let seed=20261216;
+ const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>8)/16777216;
+ [8,32,128].forEach((cells,ch)=>{
+   const lat=Float32Array.from({length:cells*cells},rnd),step=N/cells;
+   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+     const u=x/step,v=y/step,i=u|0,j=v|0,i1=(i+1)%cells,j1=(j+1)%cells;
+     let fx=u-i,fy=v-j;fx*=fx*(3-2*fx);fy*=fy*(3-2*fy);
+     const a=lat[j*cells+i],b=lat[j*cells+i1],c=lat[j1*cells+i],d=lat[j1*cells+i1];
+     px[(y*N+x)*4+ch]=255*(a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy);
+   }
+ });
+ return px;
+}
 // Column-major affine transforms. Parent groups hold rotation and uniform scale only.
-function mul(a,b){
- const m=new Float32Array(16);
+// out, when given, is overwritten and returned instead of allocating. It must not alias a or b.
+function mul(a,b,out){
+ const m=out||new Float32Array(16);
  for(let j=0;j<16;j+=4)for(let i=0;i<4;i++)m[j+i]=a[i]*b[j]+a[4+i]*b[j+1]+a[8+i]*b[j+2]+a[12+i]*b[j+3];
  return m;
 }
-function tr(x=0,y=0,z=0,rx=0,ry=0,rz=0,s=1){
+function tr(x=0,y=0,z=0,rx=0,ry=0,rz=0,s=1,out){
  const a=cos(rx),b=sin(rx),c=cos(ry),d=sin(ry),e=cos(rz),f=sin(rz);
- return [s*(c*e+d*b*f),s*a*f,s*(c*b*f-d*e),0,s*(d*b*e-c*f),s*a*e,s*(d*f+c*b*e),0,s*d*a,-s*b,s*c*a,0,x,y,z,1];
+ if(!out)return [s*(c*e+d*b*f),s*a*f,s*(c*b*f-d*e),0,s*(d*b*e-c*f),s*a*e,s*(d*f+c*b*e),0,s*d*a,-s*b,s*c*a,0,x,y,z,1];
+ out[0]=s*(c*e+d*b*f);out[1]=s*a*f;out[2]=s*(c*b*f-d*e);out[3]=0;
+ out[4]=s*(d*b*e-c*f);out[5]=s*a*e;out[6]=s*(d*f+c*b*e);out[7]=0;
+ out[8]=s*d*a;out[9]=-s*b;out[10]=s*c*a;out[11]=0;
+ out[12]=x;out[13]=y;out[14]=z;out[15]=1;
+ return out;
 }
 function view(yaw,pitch,dist,height,half,aspect,ortho=false){
  const c=cos(yaw),s=sin(yaw),a=cos(pitch),b=sin(pitch);
@@ -1025,6 +1095,13 @@ function mesh(type){
      const a=u*2*PI,b=v*2*PI,r=1+.125*cos(b);
      return [r*sin(a),.125*sin(b),r*cos(a),cos(b)*sin(a),sin(b),cos(b)*cos(a)];
    });
+ }else if(type==="sprig"){
+   // Card in the local XY plane, creased down the middle so both wings
+   // lean towards +Z and it never turns fully edge-on.
+   grid(2,1,(u,v)=>{
+     const x=2*u-1,s=Math.sign(x),k=hypot(.22,1);
+     return [x,2*v-1,.22*Math.abs(x),-.22*s/k,0,s?1/k:1];
+   });
  }else{
    const taper=type==="cone"?1:0;
    grid(24,1,(u,v)=>{
@@ -1053,7 +1130,10 @@ const resources=[];
    gl.compileShader(shader);
    return shader;
  }
- const vs=compile(gl.VERTEX_SHADER,vertex);
+ // Sprite-based games still use the wind, food and lighting transforms,
+ // but never submit skinned dogs. Leave the village program untouched.
+ const vs=compile(gl.VERTEX_SHADER,config.sceneryOnly?
+   vertex.replace("#version 300 es","#version 300 es\n#define SCENERY_ONLY"):vertex);
  const passes=(config.fragments||[config.fragment||fragment]).map(src=>{
    const program=resource("Program"),fs=compile(gl.FRAGMENT_SHADER,src);
    gl.attachShader(program,vs);gl.attachShader(program,fs);
@@ -1065,10 +1145,13 @@ const resources=[];
    };
    return {program,fs,u,groups:Object.create(null)};
  });
+ // Opt-in: let the caller keep its fallback on screen while drivers link.
+ const parallel=config.asyncCompile?gl.getExtension("KHR_parallel_shader_compile"):null;
+ function finish(){
  try{
    // Give background shader compilation a head start while the CPU
    // sculpts the coat. Plain village scenes supply their shapes directly.
-   if(config.buildShapes){
+   if(config.buildShapes&&!config.shapes){
      gl.flush();
      config={...config,shapes:config.buildShapes()};
    }
@@ -1089,9 +1172,45 @@ const resources=[];
    // after the meshes exist, shared by every close and distant instance.
    const pad=u("rootPads[0]");
    if(pad!==null)gl.uniform3fv(pad,config.shapes.whiskers0.rootPads);
-   for(const [slot,name] of ["depths","surfaces","mirrorMap","pantry","follicles","underfur"].entries()){
+   for(const [slot,name] of ["depths","surfaces","mirrorMap","pantry","follicles","underfur","villaGrain"].entries()){
      const loc=u(name);
      if(loc!==null)gl.uniform1i(loc,slot);
+   }
+ }
+ // Only contexts running the default shader pay for the grain texture.
+ if(passes.some(({u})=>u("villaGrain")!==null)){
+   gl.activeTexture(gl.TEXTURE6);
+   gl.bindTexture(gl.TEXTURE_2D,resource("Texture"));
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,grainPixels());
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+   gl.generateMipmap(gl.TEXTURE_2D);
+   gl.activeTexture(gl.TEXTURE0);
+ }
+ // Plant cut-outs, default shader only. Until an atlas is uploaded the
+ // sampler shares the grain unit and materials 10..17 stay unlit.
+ const leafy=passes.filter(({u})=>u("sprigs")!==null);
+ if(leafy.length){
+   const art=window.PupModels?.foliageAtlas?.();
+   if(art){
+     gl.activeTexture(gl.TEXTURE8); // The dog sprites rebind unit 7 on every draw.
+     gl.bindTexture(gl.TEXTURE_2D,resource("Texture"));
+     // Premultiplied texels keep mip levels free of dark fringes.
+     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,art);
+     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,3);
+     gl.generateMipmap(gl.TEXTURE_2D);
+     gl.activeTexture(gl.TEXTURE0);
+     art.width=art.height=0;
+   }
+   for(const {program,u} of leafy){
+     gl.useProgram(program);
+     gl.uniform1i(u("sprigs"),art?8:6);
+     gl.uniform1f(u("sprigOn"),art?1:0);
    }
  }
  if(config.atlas){
@@ -1146,7 +1265,7 @@ const resources=[];
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error("Shadow buffer unavailable");
  gl.enable(gl.DEPTH_TEST);if(config.transparent)gl.clearColor(0,0,0,0);else gl.clearColor(.43,.82,1,1);
- const order=new Map(["ball","bud","box","tile","cyl","cone","ring",...Object.keys(config.shapes||{})].map((type,i)=>[type,i]));
+ const order=new Map(["ball","bud","box","tile","cyl","cone","ring",...Object.keys(config.shapes||{}),"sprig"].map((type,i)=>[type,i]));
  // Material-specific instance streams share the same vertex layout.
  // Only allocate geometry when a scene actually uses it.
  function makeGroup(type){
@@ -1197,11 +1316,13 @@ const resources=[];
  function group(x,y,z,rx,ry,rz,s,fn){
    const prev=root;root=mul(prev,tr(x,y,z,rx,ry,rz,s));try{fn();}finally{root=prev;}
  }
+ // Scratch matrices for add(): copied into the instance buffer before the next call.
+ const addT=new Array(16).fill(0),addM=new Float32Array(16);
  function add(type,color,x,y,z,w,h,d,rx=0,ry=0,rz=0,mat=0,bones=null){
    const bank=passes[config.programFor?config.programFor(type,mat):0].groups;
    const g=bank[type]||(bank[type]=makeGroup(type)),idx=g.count++*20;
    if(idx===g.buf.length){const a=new Float32Array(idx*2);a.set(g.buf);g.buf=a;}
-   const m=mul(root,tr(x,y,z,rx,ry,rz));
+   const m=mul(root,tr(x,y,z,rx,ry,rz,1,addT),addM);
    for(let i=0;i<3;i++){m[i]*=w;m[i+4]*=h;m[i+8]*=d;}
    // The bottom row is free on affine instances. Used for gaze and torso angles.
    if(bones){m[3]=bones[0];m[7]=bones[1];m[11]=bones[2];}
@@ -1215,7 +1336,7 @@ const resources=[];
      for(let j=0;j<32;j++)rig.data[32*(g.count-1)+j]=bones[3+j];
    }
    g.buf.set(m,idx);
-   g.buf.set([(color>>16)/255,((color>>8)&255)/255,(color&255)/255,mat],idx+16);
+   g.buf[idx+16]=(color>>16)/255;g.buf[idx+17]=((color>>8)&255)/255;g.buf[idx+18]=(color&255)/255;g.buf[idx+19]=mat;
    if(g.joints&&bones.occluders){
      // Four 8-bit angles share two exact 24-bit integers with green and
      // blue. The reserved zero code leaves unrigged colours untouched.
@@ -1227,6 +1348,15 @@ const resources=[];
      g.buf[idx+17]=((color>>8)&255)+256*angle(o[0],222)+65536*angle(o[1],287);
      g.buf[idx+18]=(color&255)+256*angle(o[2],536)+65536*angle(o[3],222);
    }
+ }
+ // Static scenery: fn fills the instance buffers once; later frames only
+ // restore the counts that draw() cleared. Must be the first adds of a
+ // frame so the kept instances stay the prefix of every group.
+ let kept=null;
+ function still(rebuild,fn){
+   if(kept&&!rebuild){for(const g of kept)g.count=g.keep;return;}
+   fn();kept=[];
+   for(const p of passes)for(const k in p.groups){const g=p.groups[k];if(g.count){g.keep=g.count;kept.push(g);}}
  }
  function draw(yaw,pitch,zoom,time,projection){
    cam=projection||view(yaw,pitch,18,1.02,5.04/zoom,canvas.width/canvas.height);
@@ -1330,7 +1460,38 @@ const resources=[];
    const m=cam.matrix,w=m[3]*x+m[7]*y+m[11]*z+m[15];
    return [(1+(m[0]*x+m[4]*y+m[8]*z+m[12])/w)/2,(1-(m[1]*x+m[5]*y+m[9]*z+m[13])/w)/2,w];
  }
- return {group,add,draw,screen,lost:()=>gl.isContextLost(),dispose(){for(const f of resources)f();}};
+ return {group,add,still,draw,screen,camera:()=>cam,lost:()=>gl.isContextLost(),dispose(){for(const f of resources)f();}};
+ }
+ if(!parallel)return finish();
+ gl.flush();
+ let ready=null,failed=null,nextCheck=0;
+ return {pending:true,lost:()=>gl.isContextLost(),
+   // Call once per frame: null while linking, the renderer when ready.
+   poll(){
+     if(failed)throw failed;
+     if(ready||gl.isContextLost())return ready;
+     // Build meshes on a separate frame from texture uploads. Completion
+     // queries still cross the GPU process boundary on some mobile browsers.
+     if(config.buildShapes&&!config.shapes){
+       config={...config,shapes:config.buildShapes()};
+       return null;
+     }
+     const now=performance.now();
+     if(now<nextCheck)return null;
+     nextCheck=now+64;
+     for(const {program} of passes)
+       if(!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR))return null;
+     try{return ready=finish();}catch(error){throw failed=error;}
+   },
+   // Safe before or after poll() resolves; drops in-flight shaders too.
+   dispose(){
+     if(!ready&&!failed){
+       failed=Error("Renderer disposed");
+       gl.deleteShader(vs);
+       for(const {fs} of passes)gl.deleteShader(fs);
+     }
+     for(const f of resources)f();
+   }};
 }
 window.PupGL={create};
 })();

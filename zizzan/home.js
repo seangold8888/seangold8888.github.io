@@ -60,6 +60,13 @@
     if (!Array.isArray(rows)) rows = [];
     var count = rows.filter(function (a) { return a && a.d === dayKey(new Date()); }).length;
     ZClub.renderHome(count);
+    /* 12-16 Village hero shows the adopted pup (ZMyPup), so it can no longer disagree with the lounge. Display only. */
+    var vp = $("villagePup"), g = null;
+    try { g = window.ZMyPup && window.ZMyPup.progress(); } catch (e) {}
+    if (vp && g) {
+      vp.firstChild.textContent = g.name + " · " + g.label + " " + window.ZMyPup.classes[g.id][0];
+      vp.lastChild.textContent = g.goal ? Math.min(g.sums, g.goal) + " / " + g.goal + " sums to grow" : "All grown up!";
+    }
   }
   drawJourney();
   ZClub.init(drawJourney,blip);
@@ -132,8 +139,9 @@
   /* ---------- parent area ---------- */
   var resetBtn = $("resetBtn"), resetArmed = 0;
   function openParent() { drawReport(); drawPractice(); parent.hidden = false; resetBtn.textContent = "Reset all progress"; resetArmed = 0;
-    var t = $("bkText"); if (t) { t.hidden = true; t.value = ""; $("bkNote").textContent = ""; $("bkRestore").textContent = "Restore from code"; } }
-  $("parentClose").addEventListener("click", function () { parent.hidden = true; });
+    var t = $("bkText"); if (t) { bkCancel(); t.hidden = true; t.value = ""; $("bkNote").textContent = ""; $("bkRestore").textContent = "Restore from code"; } }
+  $("parentClose").addEventListener("click", function () { bkCancel(); parent.hidden = true; });
+  parent.addEventListener("click", function (e) { if (e.target === parent) bkCancel(); });   // backdrop close also drops a pending restore
   resetBtn.addEventListener("click", function () {
     if (Date.now() - resetArmed > 4000) { resetArmed = Date.now(); resetBtn.textContent = "Tap again to erase everything"; return; }
     var keepSound = get("zizzan:sound");
@@ -145,7 +153,11 @@
   /* ---------- 12-14 token loop stage C: backup code (everything is on this device only) ----------
      Code = "ZZ1." + base64(gzip(JSON {v:1, at, data:{every localStorage key: value}})). Restore replaces all progress
      (asks twice, like Reset). No server: the parent keeps the code wherever they like. */
-  var bkText = $("bkText"), bkNote = $("bkNote"), bkRestore = $("bkRestore"), bkArmed = 0;
+  /* 12-16: the second tap only counts for the very same checked code. bkPending = {code, at}; bkSeq drops any read or
+     approval that is older than the last edit / close / reopen / tap. */
+  var bkText = $("bkText"), bkNote = $("bkNote"), bkRestore = $("bkRestore"), bkPending = null, bkSeq = 0, bkTimer = 0;
+  function bkNorm(v) { return String(v || "").replace(/\s+/g, ""); }
+  function bkCancel() { bkSeq++; bkPending = null; clearTimeout(bkTimer); }
   function b64(bytes) { var s = "", i; for (i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
   function unb64(t) { var s = atob(t), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
   function pipe(bytes, Stream, mode) { return new Response(new Blob([bytes]).stream().pipeThrough(new Stream(mode))).arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
@@ -157,19 +169,29 @@
     return pipe(raw, CompressionStream, "gzip").then(function (z) { return "ZZ1." + b64(z); });
   }
   function readBackup(code) {
-    code = String(code || "").replace(/\s+/g, "");
+    code = bkNorm(code);
     var m = /^ZZ([01])\.([A-Za-z0-9+\/=]+)$/.exec(code);
-    if (!m) return Promise.reject(new Error("bad"));
+    if (!m || code.length > 6e6) return Promise.reject(new Error("bad"));
     if (m[1] === "1" && typeof DecompressionStream !== "function") return Promise.reject(new Error("old"));
     var bytes; try { bytes = unb64(m[2]); } catch (e) { return Promise.reject(new Error("bad")); }
     return (m[1] === "1" ? pipe(bytes, DecompressionStream, "gzip") : Promise.resolve(bytes)).then(function (b) {
       var o = JSON.parse(new TextDecoder().decode(b));
+      if (b.length > 12e6) throw new Error("bad");
       if (!o || o.v !== 1 || !o.data || typeof o.data !== "object" || Array.isArray(o.data)) throw new Error("bad");
+      // 12-16: an empty, unrelated or odd backup must never wipe this device. Real backups hold only text values and
+      // at least one ZIZZAN key ("zizzan:..." or the shared "tp_..." bank keys).
+      var keys = Object.keys(o.data), own = false, i;
+      if (!keys.length || keys.length > 5000) throw new Error("bad");
+      for (i = 0; i < keys.length; i++) {
+        if (!keys[i] || keys[i].indexOf("__") === 0 || typeof o.data[keys[i]] !== "string") throw new Error("bad");
+        if (/^(zizzan:|tp_)/.test(keys[i])) own = true;
+      }
+      if (!own) throw new Error("bad");
       return o;
     });
   }
   $("bkCopy").addEventListener("click", function () {
-    bkArmed = 0; bkRestore.textContent = "Restore from code";
+    bkCancel(); bkRestore.textContent = "Restore from code";
     makeBackup().then(function (code) {
       bkText.hidden = false; bkText.readOnly = true; bkText.value = code;
       var done = function () { bkNote.textContent = "Backup code copied (" + Math.ceil(code.length / 1024) + " KB of text). Paste it into a note or an email to yourself."; };
@@ -178,23 +200,44 @@
     }, function () { bkNote.textContent = "Could not make a backup on this device."; });
   });
   bkRestore.addEventListener("click", function () {
-    if (bkText.hidden || bkText.readOnly) { bkText.hidden = false; bkText.readOnly = false; bkText.value = ""; bkText.focus(); bkNote.textContent = "Paste your backup code above, then tap Restore."; bkRestore.textContent = "Restore"; bkArmed = 0; return; }
-    readBackup(bkText.value).then(function (o) {
-      var n = Object.keys(o.data).length;
-      if (Date.now() - bkArmed > 6000) { bkArmed = Date.now(); bkRestore.textContent = "Tap again to replace this device's progress"; bkNote.textContent = "Backup from " + o.at + " (" + n + " saved items). It replaces everything on this device."; return; }
+    if (bkText.hidden || bkText.readOnly) { bkCancel(); bkText.hidden = false; bkText.readOnly = false; bkText.value = ""; bkText.focus(); bkNote.textContent = "Paste your backup code above, then tap Restore."; bkRestore.textContent = "Restore"; return; }
+    var code = bkNorm(bkText.value);
+    var confirmed = !!bkPending && bkPending.code === code && Date.now() - bkPending.at <= 6000;
+    bkCancel(); var my = bkSeq;   // any older read or approval is void from here
+    readBackup(code).then(function (o) {
+      if (my !== bkSeq || parent.hidden || bkText.hidden || bkText.readOnly || bkNorm(bkText.value) !== code) return;   // edited, closed or tapped again meanwhile
+      var keys = Object.keys(o.data), n = keys.length;
+      if (!confirmed) {
+        bkPending = { code: code, at: Date.now() };
+        bkTimer = setTimeout(function () { if (my !== bkSeq) return; bkCancel(); bkRestore.textContent = "Restore"; bkNote.textContent = "Restore was not confirmed. Nothing was changed."; }, 6000);
+        bkRestore.textContent = "Tap again to replace this device's progress";
+        bkNote.textContent = "Backup from " + (/^\d{4}-\d{2}-\d{2}$/.test(o.at) ? o.at : "an unknown day") + " (" + n + " saved items). It replaces everything on this device.";
+        return;
+      }
+      bkCancel();
       // 12-14 Gemini review: keep a copy of this device's progress and put it back if any write fails (storage full etc.)
       var old = {}, i, k;
-      for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); old[k] = localStorage.getItem(k); }
+      try { for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); old[k] = localStorage.getItem(k); } }
+      catch (e0) { bkRestore.textContent = "Restore"; bkNote.textContent = "Could not restore on this device. Nothing was changed."; return; }
       try {
         localStorage.clear();
-        for (k in o.data) localStorage.setItem(k, String(o.data[k]));
-        if (old["zizzan:sound"] != null && !("zizzan:sound" in o.data)) localStorage.setItem("zizzan:sound", old["zizzan:sound"]);
+        for (i = 0; i < n; i++) localStorage.setItem(keys[i], o.data[keys[i]]);
+        if (old["zizzan:sound"] != null && !Object.prototype.hasOwnProperty.call(o.data, "zizzan:sound")) localStorage.setItem("zizzan:sound", old["zizzan:sound"]);
       } catch (e) {
         try { localStorage.clear(); for (k in old) localStorage.setItem(k, old[k]); } catch (e2) {}
-        bkArmed = 0; bkRestore.textContent = "Restore"; bkNote.textContent = "Could not restore (not enough space). Nothing was changed."; return;
+        bkRestore.textContent = "Restore"; bkNote.textContent = "Could not restore (not enough space). Nothing was changed."; return;
       }
+      bkRestore.disabled = true;
       bkNote.textContent = "Restored! Reloading…"; setTimeout(function () { location.reload(); }, 700);
-    }, function (err) { bkArmed = 0; bkRestore.textContent = "Restore"; bkNote.textContent = err && err.message === "old" ? "This phone's browser is too old to open this code. Update it and try again." : "That code does not look right. Copy the whole code and try again."; });
+    }, function (err) {
+      if (my !== bkSeq) return;
+      bkRestore.textContent = "Restore"; bkNote.textContent = err && err.message === "old" ? "This phone's browser is too old to open this code. Update it and try again." : "That code does not look right. Copy the whole code and try again.";
+    });
+  });
+  bkText.addEventListener("input", function () {   // typing or pasting after the first tap = start over
+    if (bkText.readOnly) return;
+    var had = !!bkPending; bkCancel();
+    if (had) { bkRestore.textContent = "Restore"; bkNote.textContent = "The code changed. Tap Restore to check it again."; }
   });
   $("ver").textContent = BUILD.version ? "Version " + BUILD.version : "";
   /* 12-15 closed test: feedback email (parent area only, behind the grown-up check). Subject carries the version so reports can be matched to a build. */

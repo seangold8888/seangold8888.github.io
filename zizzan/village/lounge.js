@@ -23,7 +23,16 @@ const PUPS=[
   {name:"Olive",size:.23,poses:{idle:["olive_sit",1],eat:["olive_eat",.74],pet:["olive_belly",.92],sleep:["olive_loaf",.62],sneak:["olive_sneak",.82]}},
   {name:"Dough",size:.4,poses:{idle:["dough_wag",1],eat:["dough_eat",.82],pet:["dough_pet",1],play:["dough_play",.86],sleep:["dough_sleep",.58]}},
   {name:"Roni",size:.17,poses:{idle:["roni_nip",1],eat:["roni_eat",.8],pet:["roni_jump",1.25],nip:["roni_nip",1],run:["roni_run",.8,1],sleep:["roni_sleep",.6]}},
-  {name:"Cheddar",size:.155, /* 12-15 대표님 "체다는 너무 확대되어 있어" (.19) */poses:{idle:["cheddar_sit",1],eat:["cheddar_eat",.74],pet:["cheddar_flop",.6],flop:["cheddar_flop",.6],play:["cheddar_ball",.8,1],sleep:["cheddar_doze",1]}}
+  {name:"Cheddar",size:.18, /* 12-16: .155 made the grown pup smaller than its junior; .18 stays under the old .19 the owner found too zoomed in */poses:{idle:["cheddar_sit",1],eat:["cheddar_eat",.74],pet:["cheddar_flop",.6],flop:["cheddar_flop",.6],play:["cheddar_ball",.8,1],sleep:["cheddar_doze",1]}}
+];
+// 12-16 how each pup moves. br/ba breath rate and depth, sw/rock weight-shift rate and size, pace speed, acc how fast it
+// gets going, step steps per distance, lift step height, look/gap length of a side look and seconds between them.
+// Olive neat and cat-like; Dough big, slow and heavy; Roni tiny, quick short steps; Cheddar a wobbly baby.
+const MOVE=[
+  {br:1.9,ba:.011,sw:.83,rock:.010,pace:1,acc:4,step:1,lift:6,look:1.1,gap:6},
+  {br:1.3,ba:.016,sw:.57,rock:.008,pace:.85,acc:2.6,step:.72,lift:8,look:1.5,gap:8},
+  {br:2.9,ba:.009,sw:1.31,rock:.014,pace:1.2,acc:6,step:1.5,lift:5,look:.6,gap:3},
+  {br:2.3,ba:.014,sw:1.07,rock:.02,pace:.93,acc:3.4,step:1.2,lift:7,look:.9,gap:4.5}
 ];
 // Spots on the painted room, in background coordinates (0..1).
 const FRONT=[.5,.8],BACK=[[.17,.63],[.5,.57],[.83,.62]],BACK_BIG=[[.21,.7],[.27,.56],[.86,.62]],CUSHION=[.2,.6],BOXES=[.67,.67,1,.93],NEON=[.13,.08,.44,.16],OVEN=[.55,.305],PIZZA_SPOT=[.845,.705];
@@ -79,6 +88,16 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   let focus=(()=>{let a=1;try{a=parseInt(localStorage.getItem(ACTIVE),10);}catch{}return a>=0&&a<4?a:1;})();
   // 12-15 대표님 "4마리 다 있으니 정신이 없네, 한 마리만": only my own pup (mypup.js) lives in the lounge; the others are not drawn
   const solo=(()=>{const m=window.ZMyPup?.current?.();return m>=0&&m<4?m:focus;})();focus=solo;
+  // 12-16: my pup's look (baby / junior art and size) and the oven's next recipe were read from localStorage on every
+  // frame (1200+ reads per 100 frames). Now read once here, then on refresh(): every 2 s and right after a village sum.
+  let kid=null,nextRecipe="",sickTold=false;
+  function refresh(){
+    kid=window.ZMyPup?.look?.(solo)||null;
+    let rc="";try{rc=localStorage.getItem("zizzan:recipe")||"";const own=JSON.parse(localStorage.getItem("zizzan:recipes")||"[]");if(!Array.isArray(own)||!own.includes(rc))rc="";}catch{rc="";}
+    nextRecipe=rc;
+  }
+  refresh();
+  const pupName=id=>window.ZMyPup?.progress?.(id)?.name||PUPS[id].name;
   const dogs=PUPS.map((p,id)=>({id,p,pose:"idle",prev:null,fade:1,hold:0,x:.5,y:.6,tx:.5,ty:.6,walk:0,face:1,scale:1,
     tilt:0,poke:0,hop:0,rubs:0,blush:0,box:{x:0,top:0,w:0,feet:0},busy:0,quiet:0}));
   function layout(instant){
@@ -104,9 +123,20 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     c.imageSmoothingQuality="high";
     H=1000*canvas.height/canvas.width;
   }
+  // 12-16 the #myBar name tag (DOM, drawn over the canvas) hid the oven labels on short / wide screens: keep its
+  // right and bottom edge in canvas units, measured only when the bar or the canvas changes size (never per frame)
+  let barR=0,barB=0;
+  function measureBar(){
+    barR=barB=0;
+    const el=document.getElementById("myBar"),r=canvas.getBoundingClientRect();
+    if(!el||r.width<2)return;
+    const b=el.getBoundingClientRect();
+    if(b.width<2)return;
+    barR=(b.right-r.left)*1000/r.width;barB=(b.bottom-r.top)*1000/r.width;
+  }
   // 12-15 대표님 "아파서 누워있고, 만져주면 웃고, 자고, 혼자 뛰어다니고 놀고": baby/junior pose art (mypup.js)
   const KIDPOSE={pet:"happy",flop:"happy",nip:"happy",sleep:"sleep",sick:"sick",run:"run",sneak:"run",play:"play"};
-  const kidPose=(d,pose)=>{const kid=window.ZMyPup?.look?.(d.id),p=KIDPOSE[pose];return kid&&p?kid.pose(p):null;};
+  const kidPose=(d,pose)=>{const p=KIDPOSE[pose];return kid&&p&&d.id===solo?kid.pose(p):null;};   // only my pup is drawn
   function set(d,pose,seconds){
     if(!d.p.poses[pose]&&!kidPose(d,pose))pose=pose==="sick"?"sleep":"idle";
     if(pose!==d.pose){d.prev=d.pose;d.pose=pose;d.fade=0;}
@@ -121,31 +151,40 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   const depth=d=>{const t=clamp((d.y-.55)/(FRONT[1]-.55),0,1);return mix(.62,1,t)*d.scale;};   // 12-15 back pups were toy-small
   function drawDog(d,t){
     const reduced=motion.matches,k=depth(d),[fx,fy]=P(d.x,d.y);
-    const kid=window.ZMyPup?.look(d.id),unit=(kid?kid.h:d.p.size)*bh*k;   // 12-15 my pup as a baby / junior (mypup.js)
-    const one=(pose,alpha)=>{
+    const kd=d.id===solo?kid:null,unit=(kd?kd.h:d.p.size)*bh*k;   // 12-15 my pup as a baby / junior (mypup.js)
+    const one=(pose,alpha,cur)=>{
       let [name,hh,right]=d.p.poses[pose]||d.p.poses.idle,img=pics[name];
-      if(kid?.img){img=kid.img;hh=1;right=false;
-        const pi=kidPose(d,pose),base=kid.pose("happy");   // pose sheets share one scale: size by the sitting "happy" pose
+      const ki=kd?.img;
+      if(ki){img=ki;hh=1;right=false;
+        // 12-16 a walking baby / junior uses its run picture instead of sliding along in the sitting one
+        const pi=kidPose(d,cur&&pose==="idle"&&d.walk>0?"run":pose),base=kd.pose("happy");   // pose sheets share one scale: size by the sitting "happy" pose
         if(pi&&base){img=pi;hh=pi.height/base.height;right=true;}}
       const h=unit*hh,w=img.width*h/img.height;
       let y=0,r=d.tilt,sx=1,sy=1;
       if(!reduced){
-        if(pose==="idle"){r+=sin(t*2.2+d.id)*.015;sy=1+sin(t*2.4+d.id)*.012;}
+        const m=MOVE[d.id],mv=d.mv||0,g=d.gait||0;
+        // idle: breathing from the feet up (taller = a little narrower), a slow weight shift on two unrelated periods so it
+        // never loops in step, and now and then a look to one side. Rates differ per pup (MOVE).
+        if(pose==="idle"){const b=sin(t*m.br+d.id*1.7);sy=1+b*m.ba;sx=1-b*m.ba*.45;
+          r+=(sin(t*m.sw+d.id*2.3)*.6+sin(t*m.sw*.43+d.id)*.4)*m.rock*(1-mv);
+          if(d.perk>0){const u=sin(min(1,d.perk/m.look)*PI);r+=d.perkS*.034*u*u;}}
         else if(pose==="eat"){y=max(0,sin(t*6))*5*k;r+=sin(t*6)*.012;}
         else if(pose==="pet"){sy=1+sin(t*1.8)*.016;r+=sin(t*1.2)*.02;}
         else if(pose==="sleep"){sy=1+sin(t*.9+d.id)*.022;}
         else if(pose==="sick"){sy=1+sin(t*.6)*.012;}
-        else if(pose==="run"){y=-abs(sin(t*14))*14*k;}
+        else if(pose==="run"){const s=sin(g);y=-(s*s*13*mv+(1-mv)*(.5+.5*sin(t*7))*3)*k;r+=(d.dir||0)*.05*mv;}   // strides follow the distance covered; standing = panting only
         else if(pose==="play"){y=-abs(sin(t*3.2))*18*k;}
         else if(pose==="sneak"){y=abs(sin(t*4))*3*k;}
         const q=d.poke>0?sin(min(1,d.poke/.32)*PI):0;sy*=1-.07*q;sx*=1+.045*q;
         y-=d.hop>0?sin(min(1,d.hop/.45)*PI)*42*k:0;
-        if(d.walk>0&&pose!=="run")y-=abs(sin(t*10))*10*k;
+        if(mv>0&&pose!=="run"){const s=sin(g);y-=s*s*m.lift*mv*k;r+=((d.dir||0)*.028+sin(g)*.012)*mv;}   // step lift and lean fade in and out with the real speed (no bounce on the spot)
+        if(cur&&d.fade<1){const u=1-ease(d.fade);sy*=1-.05*u;sx*=1+.03*u;}   // 12-16 a new pose settles in with a small squash
       }
       const flip=(right?1:-1)*d.face<0?-1:1;
       if(alpha>.5){d.box={x:fx,top:fy-h+y,w,feet:fy};}
       // contact shadow: wide soft pool + dark core under the feet, cast a bit away from the oven light (12-15)
-      c.save();c.globalAlpha=alpha;c.translate(fx+w*.06,fy-2);c.scale(w*.48,h*.07+6);
+      const lift=clamp(-y/(h*.5+1),0,1);   // 12-16 off the floor (hop, bounce) = a smaller, lighter shadow, so the pup reads as standing on it
+      c.save();c.globalAlpha=alpha*(1-.4*lift);c.translate(fx+w*.06,fy-2);c.scale(w*.48*(1-.22*lift),(h*.07+6)*(1-.22*lift));
       const g=c.createRadialGradient(0,0,0,0,0,1);
       g.addColorStop(0,"rgba(30,12,2,.62)");g.addColorStop(.45,"rgba(30,12,2,.3)");g.addColorStop(1,"rgba(30,12,2,0)");
       c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
@@ -160,8 +199,8 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       if(alpha>.5&&!night&&care?.sick===d.id&&ready(careImg.thermo)){const th=min(90,h*.45),bob=reduced?0:sin(t*3)*5;c.drawImage(careImg.thermo,fx+w*.22,fy-h-th*.6+bob,th*careImg.thermo.naturalWidth/careImg.thermo.naturalHeight,th);}
       if(alpha>.5&&wash&&wash.id===d.id&&ready(careImg.bubbles)){const u=wash.t/1.8,s=w*1.25*(1+.08*sin(t*6));c.save();c.globalAlpha=min(1,u*4,(1-u)*3);c.drawImage(careImg.bubbles,fx-s/2,fy-h*.95-(reduced?0:u*30),s,s*careImg.bubbles.naturalHeight/careImg.bubbles.naturalWidth);c.restore();}
     };
-    if(d.prev&&d.fade<1)one(d.prev,1-d.fade);
-    one(d.pose,d.fade);
+    if(d.prev&&d.fade<1)one(d.prev,1-d.fade,false);
+    one(d.pose,d.fade,true);
   }
   function drawBall(x,y,rad,turn,value){
     const idx=(hasGold()?8:0)+(Math.floor(turn)%8+8)%8;
@@ -217,6 +256,16 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   }
   const oven=()=>{const [x,y]=P(OVEN[0],OVEN[1]);return {x,y,r:bw*.11};};
   const pizzaAt=()=>{const [x,y]=P(PIZZA_SPOT[0],PIZZA_SPOT[1]);return {x,y,r:84};};
+  // where the oven's "Tap to bake!" pill (yTop) and slice counter (y) sit; shared by drawOven and the tap test
+  function ovenTag(o){
+    const under=barB>0&&barR>o.x-135,yTop=under?max(o.y-o.r*.95,barB+34):o.y-o.r*.95;
+    let y=o.y+o.r*.95;
+    if(under&&y<yTop+68)y=max(yTop+68,H*.3+75);
+    return {yTop,y};
+  }
+  // 12-16 short / wide screens: the name tag reaches down over the toast line, so toasts drop just under the tag
+  // and the slice counter (drawing and tap) steps aside while a toast shows
+  const toastLow=()=>barB>H*.3-44&&barR>300;
   function drawOven(t){
     const o=oven(),ready=slices>=2&&!pizzaPop&&!baking&&!night;
     if(baking||ready){ // warm glow in the oven mouth
@@ -226,17 +275,19 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     }
     if(night)return;
     // slice counter under the oven: two slice icons (one per slice needed for a pizza) + extra count
-    const y=o.y+o.r*.95;
+    // 12-16 labels slide down just far enough to clear the name tag (and the toast line under it); untouched otherwise
+    const {yTop,y}=ovenTag(o);
+    if(!(toast&&toastLow())){
     c.save();c.fillStyle="rgba(60,35,20,.72)";c.beginPath();c.roundRect(o.x-92,y-34,184,68,34);c.fill();c.lineWidth=3;c.strokeStyle=ready?"#ffd66b":"#fff8dd";c.stroke();c.restore();
     sliceIcon(o.x-52,y,44,slices>=1);sliceIcon(o.x-4,y,44,slices>=2);
     c.save();c.font="400 34px 'Lilita One',Fredoka,sans-serif";c.fillStyle="#fff8dd";c.textBaseline="middle";c.fillText(slices+"/2",o.x+28,y+2);c.restore();
     { // Gemini review: show at the oven which recipe bakes next (chosen in the Closet), so kids link the two
-      let rc="";try{rc=localStorage.getItem("zizzan:recipe")||"";const own=JSON.parse(localStorage.getItem("zizzan:recipes")||"[]");if(!Array.isArray(own)||!own.includes(rc))rc="";}catch{}
-      const ic={pepperoni:"🍕",mushroom:"🍄",pineapple:"🍍",golden:"👑"}[rc];
+      const ic={pepperoni:"🍕",mushroom:"🍄",pineapple:"🍍",golden:"👑"}[nextRecipe];   // 12-16 read in refresh(), not per frame
       if(ic){c.save();c.fillStyle="rgba(60,35,20,.72)";c.beginPath();c.arc(o.x+122,y,32,0,2*PI);c.fill();c.lineWidth=3;c.strokeStyle="#ffd66b";c.stroke();c.font="36px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(ic,o.x+122,y+2);c.restore();}
     }
-    if(ready&&!toast){const s=motion.matches?1:1+.06*sin(t*5);c.save();c.translate(o.x,o.y-o.r*.95);c.scale(s,s);pill(0,0,"Tap to bake!",34,"rgba(231,140,20,.94)");c.restore();}
-    if(baking){c.save();c.globalAlpha=.9;pill(o.x,o.y-o.r*.95,"Baking…",34,"rgba(60,35,20,.8)");c.restore();}
+    }
+    if(ready&&!toast){const s=motion.matches?1:1+.06*sin(t*5);c.save();c.translate(o.x,yTop);c.scale(s,s);pill(0,0,"Tap to bake!",34,"rgba(231,140,20,.94)");c.restore();}
+    if(baking){c.save();c.globalAlpha=.9;pill(o.x,yTop,"Baking…",34,"rgba(60,35,20,.8)");c.restore();}
   }
   function drawWaitingPizza(t){
     if(!pizzaPop||pizza||night)return;
@@ -277,16 +328,34 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const Z=window.ZCare;if(!Z||!care)return;
     let id=-1;
     if(kind==="soap"){id=care.dirty.includes(solo)?solo:-1;if(id<0){say(PUPS[solo].name+" is clean!",1.8);return;}}
-    if(kind==="med"){id=care.sick===solo?solo:-1;if(id<0){say(PUPS[solo].name+" is not sick. Yay!",1.8);return;}}
+    if(kind==="med"){id=care.sick===solo?solo:-1;if(id<0){
+      if(care.sick>=0)say(sickHelp(),4);   // 12-16 another of my pups is the sick one: say where the medicine goes
+      else say(PUPS[solo].name+" is not sick. Yay!",1.8);return;}}
     const r=Z.use(kind,id);
     if(r==="no-need"){say("The water bowl is full.",1.8);return;}
-    if(r==="none"){const left=Z.PER_ITEM-care.credit;say("Solve "+left+" more sum"+(left>1?"s":"")+" to get "+ITEM[kind]+"!",2.6);return;}
+    if(r==="none"){
+      // 12-16 the next math gift is the item the room needs most (medicine before water), so say what really comes and when
+      const w=Z.wait?.(kind),left=w?w.sums:Z.PER_ITEM-care.credit,cap=s=>s[0].toUpperCase()+s.slice(1);
+      say(w&&w.first!==kind?cap(ITEM[w.first])+" comes first. "+cap(ITEM[kind])+" in "+left+" sums!":"Solve "+left+" more sum"+(left>1?"s":"")+" to get "+ITEM[kind]+"!",3);return;}
     care=Z.state();
     if(kind==="water"){const w=waterAt();burst(w.x,w.y-30,"s",4);say("Fresh water!",1.6);dogs.forEach(d=>{if(d.pose!=="sleep")d.hop=.001;});return;}
     const d=dogs[id];
     if(kind==="soap"){wash={id,t:0};say(d.p.name+" is squeaky clean!",2);}
     else{set(d,"idle");d.hop=.001;burst(d.box.x,d.box.top+30,"h",6);say(d.p.name+" feels better!",2.2);}
     voice(id,"bark",{gap:.3});
+  }
+  const sickHelp=()=>pupName(care.sick)+" is sick! Tap the name bar to switch pups.";
+  // 12-16 math gifts: every item won is announced once (several at a time are summed up, none dropped). They stay queued in
+  // care.js while another message or the night screen is up.
+  function announce(){
+    if(!care||night||toast)return;
+    if(care.gifts?.length){
+      const n={};for(const k of window.ZCare.takeGifts())n[k]=(n[k]|0)+1;
+      const parts=TOOLS.filter(k=>n[k]).map(k=>"+"+n[k]+" "+ITEM[k]);
+      if(parts.length)say("Math gift: "+parts.join(", ")+"!",3);
+      return;
+    }
+    if(!sickTold&&care.sick>=0&&care.sick!==solo){sickTold=true;say(sickHelp(),4);}
   }
   function scoop(i){
     const p=care.poops[i];if(!window.ZCare.scoop(i))return;
@@ -360,7 +429,14 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     c.restore();
     drawGoals();
     if(hint&&!toast)pill(500,H*.16,hint,34,"rgba(60,35,20,.7)");
-    if(toast){c.save();c.globalAlpha=min(1,toast.t*4,(toast.life-toast.t)*3);pill(500,H*.3,toast.text,44,"rgba(231,140,20,.94)");c.restore();}
+    if(toast){c.save();c.globalAlpha=min(1,toast.t*4,(toast.life-toast.t)*3);
+      const tx=toast.text,long=tx.length>34,col="rgba(231,140,20,.94)";
+      if(toastLow()){ // under the name tag; long lines wrap to two pills instead of shrinking
+        const ty=barB+46,cut=long?tx.lastIndexOf(" ",tx.length/2+4|0):-1;
+        if(cut>0){pill(500,ty,tx.slice(0,cut),40,col);pill(500,ty+66,tx.slice(cut+1),40,col);}
+        else pill(500,ty,tx,44,col);
+      }else pill(500,H*.3,tx,long?32:44,col);
+      c.restore();}   // 12-16 long lines in smaller type so they stay on screen
     if(night&&receipt>0&&closing>5.2){ // today's math receipt under the CLOSED sign
       c.save();c.globalAlpha=min(1,(closing-5.2)*2);pill(500,H*.3,"Today: "+receipt+" math problems!",40,"rgba(46,150,90,.94)");c.restore();
     }
@@ -411,6 +487,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(d.pose==="sleep"){set(d,"idle");d.hop=.001;voice(d.id,"bark");return;}
     d.poke=.001;d.tilt=(x<d.box.x?-1:1)*.05;burst(x,y-30,"s",3);voice(d.id,"bark",{gap:.35});
     if(d.id===2){set(d,"pet",1.1);d.hop=.001;}
+    else if(kid&&d.pose==="idle"&&d.walk<=0)set(d,"pet",.9);   // 12-16 a baby / junior answers a tap with its happy picture
   }
   function rub(x,y){
     const d=front();greet(d.id);lastTouch=time;d.napGo=0;
@@ -529,29 +606,56 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(pizzaPop>0&&pizzaPop<1)pizzaPop=min(1,pizzaPop+dt*2.5);
     if(((time*2)|0)!==(((time-dt)*2)|0))slices=num(SLICES); // games and Number Fetch add slices
     if(toast&&(toast.t+=dt)>toast.life)toast=null;
-    if(((time*.5)|0)!==(((time-dt)*.5)|0)&&window.ZCare){care=window.ZCare.state();const g=window.ZCare.takeGift();if(g)say("Math gift: +1 "+ITEM[g]+"!",2.4);}   // 12-15 sums -> care items
+    if(((time*.5)|0)!==(((time-dt)*.5)|0)){refresh();if(window.ZCare){care=window.ZCare.state();announce();}}   // 12-15 sums -> care items
     if(wash&&(wash.t+=dt)>1.8)wash=null;
     for(let i=hearts.length-1;i>=0;i--)if((hearts[i].t+=dt)>=.9)hearts.splice(i,1);
     for(const d of dogs){
       d.fade=min(1,d.fade+dt/.28);d.tilt*=max(0,1-dt*3);d.blush=max(0,d.blush-dt*.04);
       if(d.poke>0&&(d.poke+=dt)>.32)d.poke=0;
       if(d.hop>0&&(d.hop+=dt)>.45)d.hop=0;
+      if(d.trick){const k=d.trick,b=(k.t/.3)|0;k.t+=dt;const n=(k.t/.3)|0;   // jump: a hop every .6 s, spin: a face flip every .3 s
+        if(n!==b){if(k.m==="jump"&&n%2===0)d.hop=.001;if(k.m==="spin")d.face=-d.face;}
+        if(k.t>=1.4){d.face=k.face;d.trick=null;}}
       if(d.walk>0){
-        const sp=(d.pose==="run"?.9:.45)*dt,dx=d.tx-d.x,dy=d.ty-d.y,dist=hypot(dx,dy);
-        if(abs(dx)>.01&&d.pose!=="run")d.face=dx>0?1:-1;
-        if(dist<=sp){d.x=d.tx;d.y=d.ty;d.walk=0;if(d.napGo){d.napGo=0;if(d.pose==="idle")set(d,"sleep");}}else{d.x+=dx/dist*sp;d.y+=dy/dist*sp;}
-      }
+        // 12-16 weight: speed eases in from a stand and eases out into the stop; the step phase advances with the distance
+        // really covered, so feet never run ahead of (or behind) the body
+        const m=MOVE[d.id],run=d.pose==="run",dx=d.tx-d.x,dy=d.ty-d.y,dist=hypot(dx,dy);
+        d.ramp=min(1,(d.ramp||0)+dt*m.acc);
+        d.mv=min(d.ramp,max(.2,dist/.06));
+        const sp=(run?.9:.45)*m.pace*d.mv*dt;
+        if(abs(dx)>.01){d.dir=dx>0?1:-1;if(!run)d.face=d.dir;}
+        if(dist<=sp||dist<.002){d.x=d.tx;d.y=d.ty;d.walk=0;if(d.napGo){d.napGo=0;if(d.pose==="idle")set(d,"sleep");}}
+        else{d.x+=dx/dist*sp;d.y+=dy/dist*sp;d.gait=(d.gait||0)+sp*(run?16:22)*m.step;}
+      }else if(d.mv>0||d.ramp>0){d.ramp=0;d.mv=max(0,(d.mv||0)-dt*5);}
+      // standing idle: a look to one side now and then, and eyes follow a treat, pizza or ball
+      if(d.pose==="idle"&&d.walk<=0&&!d.trick){
+        if(d.perk>0){if((d.perk+=dt)>MOVE[d.id].look)d.perk=0;}
+        else if((d.perkAt=(d.perkAt??2+d.id)-dt)<=0){d.perkAt=MOVE[d.id].gap*(.6+random());d.perk=.001;d.perkS=random()<.5?-1:1;}
+        const lure=treat||pizza,lx=lure?lure.x:ball?ball.x0:null;
+        if(lx!=null&&d.id===focus&&d.hold<=0&&abs(lx-d.box.x)>70)d.face=lx>d.box.x?1:-1;
+      }else d.perk=0;
       if(d.hold>0){d.hold-=dt;if(d.hold<=0&&!night)set(d,care?.sick===d.id?"sick":"idle");}
       else if(!night&&care?.sick===d.id&&(d.pose==="idle"||d.pose==="sleep")&&d.walk<=0)set(d,"sick");   // a sick pup lies down
       else if(d.pose==="sick"&&care?.sick!==d.id)set(d,"idle");
       else if(d.pose==="sleep"&&(d.quiet+=dt)>2.6){d.quiet=0;burst(d.box.x-d.box.w*.25,d.box.top+30,"z",1);}
     }
     if(ball){const b=ball.age;ball.age+=dt;if(b<.7&&ball.age>=.7)caught();if(ball.age>=.7)ball=null;}
-    if(!night&&!asleepNow()&&(eventAt-=dt)<=0){eventAt=6+random()*5;incident();roam();}
+    if(!night&&!training&&!asleepNow()&&(eventAt-=dt)<=0){eventAt=6+random()*5;incident();roam();}
     draw(motion.matches?0:time);
     raf=requestAnimationFrame(tick);
   }
   const asleepNow=()=>dogs.every(d=>d.pose==="sleep");
+  // 12-16 pup tricks (village.js): four moves from what the pup already does. jump / spin = the idle picture with the
+  // hop and a face flip, happy / nap = the pet and sleep pose art. training: the pup stays put (no roaming) while it learns.
+  let training=false;
+  function endTrick(d){if(d.trick){d.face=d.trick.face;d.trick=null;}}
+  function trick(m){
+    const d=dogs[solo];if(night||asleepNow())wakeAll();
+    endTrick(d);d.napGo=0;d.walk=0;d.tx=d.x;d.ty=d.y;
+    if(m==="happy"){set(d,"pet",1.4);burst(d.box.x,d.box.top+30,"h",3);voice(d.id,"soft",{gap:.3,volume:.6});}
+    else if(m==="nap"){set(d,"sleep",1.4);burst(d.box.x-d.box.w*.25,d.box.top+30,"z",2);}
+    else{set(d,"idle",1.4);d.trick={m,t:0,face:d.face};if(m==="jump"){d.hop=.001;voice(d.id,"bark",{gap:.2});}}
+  }
   function point(e){
     const r=canvas.getBoundingClientRect();
     return {x:(e.clientX-r.left)*1000/r.width,y:(e.clientY-r.top)*H/r.height};
@@ -560,6 +664,13 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   const hit=(x,y)=>inBox(dogs[solo],x,y,24)?dogs[solo]:undefined;
   const onPlate=(x,y)=>{const p=plate();return hypot((x-p.x)/1.25,y-p.y)<p.r+20;};
   const onOven=(x,y)=>{const o=oven();return abs(x-o.x)<o.r*1.1&&y>o.y-o.r*1.2&&y<o.y+o.r*1.35;};
+  // the oven labels as drawn (they slide down on short screens): the slice counter, and the "Tap to bake!" pill only while it shows
+  const onOvenTag=(x,y)=>{
+    if(night)return false;
+    const o=oven(),g=ovenTag(o);
+    if(!(toast&&toastLow())&&abs(x-o.x)<96&&abs(y-g.y)<38)return true;
+    return slices>=2&&!pizzaPop&&!baking&&!toast&&abs(x-o.x)<128&&abs(y-g.yTop)<32;
+  };
   const onPizza=(x,y)=>{const p=pizzaAt();return hypot(x-p.x,y-p.y)<p.r+36;};
   const onBoxes=(x,y)=>{const [u0,v0]=P(BOXES[0],BOXES[1]),[u1,v1]=P(BOXES[2],BOXES[3]);return x>u0&&x<u1&&y>v0&&y<v1;};
   on(canvas,"pointerdown",e=>{
@@ -577,7 +688,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       return;
     }
     const d=hit(x,y);
-    if(d&&d.id===focus){try{canvas.setPointerCapture(e.pointerId);}catch{}stroke={id:e.pointerId,x,y,sx:x,sy:y,t:performance.now(),far:0,lvl:0};}
+    if(d&&d.id===focus&&!onOvenTag(x,y)){try{canvas.setPointerCapture(e.pointerId);}catch{}stroke={id:e.pointerId,x,y,sx:x,sy:y,t:performance.now(),far:0,lvl:0};}
   });
   on(canvas,"pointermove",e=>{
     if(treat&&treat.id===e.pointerId){const {x,y}=point(e);treat.x=x;treat.y=y;return;}
@@ -614,6 +725,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(e.type!=="pointerup"||!free())return;
     if(night||asleepNow()){wakeAll();return;}
     {const k=onTool(x,y);if(k){useTool(k);return;}const pi=onPoop(x,y);if(pi>=0){scoop(pi);return;}if(!night&&onWater(x,y)){useTool("water");return;}}
+    if(onOvenTag(x,y)){tapOven();return;}   // a visible oven label wins over the pup standing under it
     const d=hit(x,y);
     if(d&&d.id!==focus){bringForward(d.id);return;}
     if(onOven(x,y)){tapOven();return;}
@@ -626,19 +738,22 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   on(canvas,"lostpointercapture",()=>{stroke=null;pizza=null;if(treat){treat=null;front().scale=1;}});
   on(canvas,"keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();throwToy();}});
   const observer=new ResizeObserver(resize);observer.observe(canvas);
-  resize();tick(performance.now());
+  const barWatch=new ResizeObserver(measureBar);barWatch.observe(canvas);{const el=document.getElementById("myBar");if(el)barWatch.observe(el);}
+  resize();measureBar();tick(performance.now());
   save(st);
   return {
     pet(){if(!free())return;if(night||asleepNow()){wakeAll();return;}rub();},
     throwToy:()=>throwToy(),
-    settle(){ball=null;stroke=null;treat=null;pizza=null;hearts.length=0;for(const d of dogs)if(d.pose!=="sleep")set(d,"idle");},
+    refresh:()=>refresh(),   // village.js: a sum was solved, my pup may have grown
+    settle(){ball=null;stroke=null;treat=null;pizza=null;hearts.length=0;for(const d of dogs){endTrick(d);if(d.pose!=="sleep")set(d,"idle");}},
+    trick,train(on){training=!!on;},say:(text,seconds)=>say(text,seconds),   // 12-16 pup tricks
     think(){const d=front();set(d,"idle",1.4);d.tilt=.08;},
     // 12-14 Pup's Daily Wish (village.js): the wishing pup speaks up, and cheers big when the wish is done.
     ask(id,text){const d=dogs.find(x=>x.id===id);if(!d||night)return;if(d.pose==="sleep")set(d,"idle");d.hop=.001;voice(id,"bark",{gap:.3,volume:.7});say(text,4.2);},
     cheer(id,text){const d=dogs.find(x=>x.id===id);if(!d)return;if(night||asleepNow())wakeAll();set(d,"pet",2.6);d.hop=.001;
       burst(d.box.x,d.box.top+30,"h",12);setTimeout(()=>{if(!stopped){d.hop=.001;burst(d.box.x,d.box.top+30,"h",8);}},700);voice(id,"bark",{gap:.2});say(text,3.4);},
     toss(x,y,n){lastToss=performance.now();if(ball)return;if(night||asleepNow())wakeAll();ball={age:0,x0:x,y0:H*.9,n};},
-    stop(){stopped=true;save(st);input.abort();observer.disconnect();cancelAnimationFrame(raf);},
+    stop(){stopped=true;save(st);input.abort();observer.disconnect();barWatch.disconnect();cancelAnimationFrame(raf);},
     state:()=>({focus,night,slices,cheer,pizzaOut:!!st.out,receipt,goals:{greet:st.greet.slice(),fed:st.fed,pizza:st.pizza,bonus:st.bonus},
       dogs:dogs.map(d=>({id:d.id,pose:d.pose,x:+d.x.toFixed(3),y:+d.y.toFixed(3),box:d.box}))}),
     _debug:{bringForward,rub,eat,boxes,closeShop,incident,roam,wakeAll,tapOven,feedPizza}

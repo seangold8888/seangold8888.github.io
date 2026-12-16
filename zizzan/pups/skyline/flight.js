@@ -93,6 +93,7 @@ const studio=new Image(), horizon=new Image();
     }
     c.restore();
   }
+  let glowArt, jetArt, vapourArt, lean=0, leanV=0, seen=0;
   // The body is the collision reference. Wing tips and vapour are cosmetic.
   function skyrider(c,w,time,tilt,calm,focus){
     if(!studio.naturalWidth)return;
@@ -101,13 +102,19 @@ const studio=new Image(), horizon=new Image();
     c.save();c.translate(0,w*.04);
     if(!calm)c.rotate(bank*.116);
     if(!focus){
+      // Pre-rendered vapour, sheared toward the turn; the outer wing trails longer.
+      vapourArt||=sheet(32,96,x=>{
+        x.fillStyle=grad(x.createLinearGradient(0,0,0,96),["#fffeca","#59edffbb","#1379ff00"]);
+        x.beginPath();x.moveTo(0,0);x.lineTo(32,0);
+        x.quadraticCurveTo(26.8,45,16,96);x.quadraticCurveTo(5.2,45,0,0);x.fill();
+      });
       for(const side of [-1,1]){
         const x=width*side*.218,y=width*.132;
-        const len=width*(.26+(calm?0:Math.sin(time*21+side)*.027));
-        c.fillStyle=grad(c.createLinearGradient(0,y,0,y+len),["#fffeca","#59edffbb","#1379ff00"]);
-        c.beginPath();c.moveTo(x-width*.034,y);c.lineTo(x+width*.034,y);
-        c.quadraticCurveTo(x+width*.023,y+len*.47,x-bank*9,y+len);
-        c.quadraticCurveTo(x-width*.023,y+len*.47,x-width*.034,y);c.fill();
+        const len=width*(.26+(calm?0:Math.sin(time*21+side)*.027+Math.sin(time*33+side*2)*.012-side*bank*.035));
+        c.save();c.transform(1,0,-bank*9/len,1,x,y);
+        if(!calm)c.globalAlpha*=.86+.14*Math.sin(time*27+side);
+        c.drawImage(vapourArt,-width*.034,0,width*.068,len);
+        c.restore();
       }
     }
     c.drawImage(studio,i%2*720,Math.floor(i/2)*270,720,270,-width/2,-width*.1875,width,width*.375);
@@ -150,16 +157,46 @@ const studio=new Image(), horizon=new Image();
     const w=demo ? 123 : focus ? (innerHeight > innerWidth*1.65 ? 158:124) : 114, h=w*a.height/a.width;
     const left=-w/2, top=-h/2;
     c.save();
-    const glow=c.createRadialGradient(0,0,w*.23,0,0,w*.57);
-    glow.addColorStop(0,"#fff8b999");glow.addColorStop(1,"#fff8b900");
-    disc(c,0,0,w*.57,glow);
-    const length=calm?44:56+7*Math.sin(time*17);
+    // Gradients are painted once into small sprites, never per frame.
+    glowArt||=sheet(128,128,x=>{
+      const g=x.createRadialGradient(64,64,25.8,64,64,64);
+      g.addColorStop(0,"#fff8b999");g.addColorStop(1,"#fff8b900");
+      disc(x,64,64,64,g);
+    });
+    jetArt||=[-1,1].map(side=>sheet(24,64,x=>{
+      x.fillStyle=grad(x.createLinearGradient(0,0,0,64),["#fffbe9","#ffb62acd","#ffedd266","#ffffff00"]);
+      x.beginPath();x.moveTo(7,0);x.lineTo(17,0);x.lineTo(15+side*6,64);x.lineTo(9+side*6,64);x.fill();
+    }));
+    // Cosmetic only: a damped spring lets the craft and the pup's weight trail each turn.
+    // The parent transform (position, bank) and the collision body are untouched.
+    const live=!calm&&!focus, bank=clamp(tilt||0,-1,1), dt=time-seen;
+    seen=time;
+    if(!live||!(dt>0&&dt<.1)){lean=bank;leanV=0;}
+    else{leanV+=((bank-lean)*60-leanV*9)*dt;lean+=leanV*dt;}
+    const slip=live?clamp(bank-lean,-1,1):0, load=Math.abs(slip);
+    if(live)c.translate(0,Math.sin(time*2.3)*1.5+Math.sin(time*3.7+1)*.7);
+    const r=w*.57;
+    c.drawImage(glowArt,-r,-r,r*2,r*2);
+    const seat=()=>{
+      if(!live)return;
+      const squash=.011*Math.sin(time*4.6)+.02*load;
+      c.translate(-slip*w*.04,h*.1+load*w*.025+Math.sin(time*2.3-.7)*.9);
+      c.rotate(-slip*.1);c.scale(1+squash,1-squash);
+      c.translate(0,-h*.1);
+    };
+    const length=calm?44:56+7*Math.sin(time*17)+3*Math.sin(time*31+1)+load*16;
+    c.save();seat();
+    const fade=c.globalAlpha;
     for (const side of [-1,1]) {
       const x=(side*.066+(name==="olivehero" ? -.045 : .018))*w, y=h*.043;
-      c.fillStyle=grad(c.createLinearGradient(x,y,x,y+length),["#fffbe9","#ffb62acd","#ffedd266","#ffffff00"]);
-      c.beginPath(); c.moveTo(x-5,y); c.lineTo(x+5,y); c.lineTo(x+side*6+3,y+length); c.lineTo(x+side*6-3,y+length); c.fill();
+      if(live)c.globalAlpha=fade*(.84+.16*Math.sin(time*23+side*2));
+      c.drawImage(jetArt[side<0?0:1],x-12,y,24,length*(live?1-side*slip*.12:1));
     }
+    c.restore();
+    c.save();if(live)c.rotate(slip*.045);
     skyrider(c,w,time,tilt,calm,focus);
+    c.restore();
+    seat();
     if (wear) wear(c,a,left,top,w,h,"back",name);   // name (e.g. "ronihero") = which pup's outfit
     c.drawImage(a,left,top,w,h);
     if (flash>0) {

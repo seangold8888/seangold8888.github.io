@@ -126,42 +126,107 @@ const scenes=new Image(),pups=new Image();
     return true;
   };
   api.track = (ctx,proj,w,h,id,d,storm) => {
-    const tint = tones[ids.indexOf(id)];
-    const edge = 1.14, a=proj(-edge,4000), b=proj(edge,4000), c=proj(edge,-155), f=proj(-edge,-155);
-    ctx.save();
-    const glass=ctx.createLinearGradient(0,a.y,0,h);
-    glass.addColorStop(0,"#fff9"); glass.addColorStop(.28,tint+"70");glass.addColorStop(1,tint+"dc");
-    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(f.x,f.y);ctx.closePath();
-    ctx.fillStyle=glass;ctx.fill();
-    ctx.save();ctx.clip();
-    for (let i=0;i<8;i++) {
-      const x=edge*(i/4-1), u=proj(x,4000),v=proj(x,-155);
-      ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(v.x,v.y);
-      ctx.strokeStyle=i===4?"#fff8":"#fff3";ctx.lineWidth=i===4?4:1.5;ctx.stroke();
-    }
-    for(let i=0;i<28;i++){
-      const z=2890-i*110-d%110, p=proj(-edge,z), q=proj(edge,z);
-      ctx.fillStyle="#ffffff38";ctx.fillRect(p.x,p.y,q.x-p.x,Math.max(1,3*p.s));
-      for (const r of [p,q]) {
-        ctx.beginPath();ctx.fillStyle=storm?"#fff695":"#eeffff";
-        ctx.arc(r.x,r.y,9*p.s,0,7);ctx.fill();
+    // CPU stand-in for the WebGL timber bridge in runway.js, shown while the
+    // renderer prepares and on the 2D fallback. Same camera (f=760 against the
+    // game's F=320), plank identity, pace and layout; world units are pixels at
+    // s=1 (240 per road width), so a height y projects to -y*p.s. Everything is
+    // batched into a few Path2D fills; the grain is hashed from the plank id, so
+    // it rides with the board and never repeats.
+    const {sin,floor,max,min,PI}=Math, R=320/760, U=1/240, span=64, bay=span*7*R, near=-250, far=1900;
+    const still=(api.track.still??=matchMedia("(prefers-reduced-motion: reduce)")).matches;
+    const dw=still?0:d/R*.34, count=floor(dw/span), night=storm||id==="bed"||id==="neon", H=proj(0,1e7).y;
+    const P=()=>new Path2D, rnd=(k,n)=>{const v=sin(k*127.1+n*311.7)*43758.5453;return v-floor(v);};
+    const quad=(p,a,b,c,e,f,g,i,j)=>{p.moveTo(a,b);p.lineTo(c,e);p.lineTo(f,g);p.lineTo(i,j);p.closePath();};
+    // Strip from depth z0 back to z1 between world x0 (raised y0) and x1 (raised y1).
+    const strip=(p,x0,y0,x1,y1,z0,z1)=>{
+      const a=proj(x0*U,z0),b=proj(x1*U,z0),c=proj(x1*U,z1),e=proj(x0*U,z1);
+      quad(p,a.x,a.y-y0*a.s,b.x,b.y-y1*b.s,c.x,c.y-y1*c.s,e.x,e.y-y0*e.s);
+    };
+    const wood=["#bd8552","#b0794a","#c89159","#b98352","#a66f43","#d09b62","#c28d5b","#ac7647","#6f4a31"].map(c=>[c,P()]);
+    const [under,base,kerb,shade,post,faint,hemp,glass,glow,iron,mist,dark,light]=Array.from({length:13},P);
+    strip(base,-271,0,271,0,far,near); strip(mist,-284,0,284,0,far,560);
+    for(let i=70;i>=-10;i--){
+      const k=i+count, z=(i*span-dw%span)*R, beam=k%7===0, hz=(beam?31.2:30.5)*R, hw=269+sin(49*k)*2;
+      strip(wood[beam?8:Math.abs(k+3*(k%5))%8][1],-hw,0,hw,0,z+hz,max(z-hz,-300));
+      if(z>640||z<-200)continue;
+      // Staggered butt joint, deck bolts and the iron strap on every seventh sleeper.
+      if(!beam){const x=150*sin(k*2.4)*U,a=proj(x,z+hz),b=proj(x,z-hz);dark.moveTo(a.x,a.y);dark.lineTo(b.x,b.y);}
+      for(const s of [-1,1]){
+        const p=proj(s*244*U,z+(beam?0:8*R)), r=2.6*p.s, t=(p.y-H)*p.s/760;
+        iron.rect(p.x-r,p.y-2.6*t,2*r,5.2*t);
+        if(beam)iron.rect(p.x-(24+6*s)*p.s,p.y-6.5*t,48*p.s,13*t);
+      }
+      if(z>330)continue;
+      for(let n=0;n<4;n++){
+        const zz=z+hz*(rnd(k,n)*1.6-.8), x0=hw*U*(rnd(k,n+4)*1.7-1), x1=min(hw*U,x0+hw*U*(.3+rnd(k,n+8)*.7));
+        const a=proj(x0,zz), b=proj(x1,zz), m=proj((x0+x1)/2,zz+hz*(rnd(k,n+12)-.5)*.5), g=n?dark:light;
+        g.moveTo(a.x,a.y);g.quadraticCurveTo(m.x,m.y,b.x,b.y);
+      }
+      if(rnd(k,20)>.7){
+        const p=proj(hw*U*(rnd(k,21)*1.6-.8),z), r=(2+3*rnd(k,22))*p.s;
+        dark.moveTo(p.x+r,p.y);dark.ellipse(p.x,p.y,r,r*(p.y-H)/760,0,0,7);
       }
     }
-    ctx.restore();
-    for (const side of [-1,1]) for(const [dx,col] of [[.064,"#1e1a56"],[.05,"#f09627"],[.035,"#ffed8c"],[.016,storm?"#ff6ed7":tint],[0,"#ffffff"]]){
-      const u=proj(side*(edge+dx),4000),v=proj(side*(edge+dx),-155);
-      ctx.strokeStyle=col;ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(v.x,v.y);ctx.stroke();
+    for(const s of [-1,1]){
+      strip(kerb,s*255,14,s*273,14,far,near); strip(shade,s*255,14,s*255,0,far,near);
+      strip(hemp,s*274,31.8,s*274,28.2,far,near);
+      for(let j=10;j>=-2;j--){
+        const z=(j*span*7-dw%(span*7))*R, idx=j+floor(dw/(span*7)), x=s*274*U, a0=max(0,(near-z)/bay);
+        // Hand rope swags from this post's collar to the next one farther away.
+        const tie=a=>{const t=proj(x,z+a*bay);return [t.x,t.y-(66-19*sin(a*PI))*t.s,3.1*t.s];};
+        if(a0<1){
+          const [x0,y0,t0]=tie(a0),[x1,y1,t1]=tie((a0+1)/2),[x2,y2,t2]=tie(1), cx=2*x1-(x0+x2)/2, cy=2*y1-(y0+y2)/2;
+          hemp.moveTo(x0,y0-t0);hemp.quadraticCurveTo(cx,cy-t1,x2,y2-t2);
+          hemp.lineTo(x2,y2+t2);hemp.quadraticCurveTo(cx,cy+t1,x0,y0+t0);hemp.closePath();
+        }
+        if(z<near||z>far)continue;
+        const p=proj(x,z-10*R), k=p.s, L=.03*sin(idx*3+s), X=(u,y)=>p.x+(u-L*y)*k, Y=y=>p.y-y*k;
+        under.rect(p.x-12*k,p.y+6*k,24*k,120*k);
+        quad(z>900?faint:post,X(-10,-6),Y(-6),X(10,-6),Y(-6),X(10,82),Y(82),X(-10,82),Y(82));
+        if(z>900)continue;
+        strip(shade,s*264,14,s*264,82,z+10*R,z-10*R);
+        iron.rect(X(-11,25),Y(25),22*k,6.4*k); hemp.rect(X(-12.4,71),Y(71),24.8*k,9.2*k);
+        const lamp=((idx%3)+3)%3===0, top=lamp?109:82, tip=lamp?123:92, r=lamp?14:12.5;
+        if(lamp){
+          glass.rect(X(-8,111),Y(111),16*k,26*k); iron.rect(X(-13,86),Y(86),26*k,6*k);
+          for(const v of [-9,9])iron.rect(X(v-1.4,112),Y(112),2.8*k,28*k);
+          if(night){glow.moveTo(X(0,98)+34*k,Y(98));glow.arc(X(0,98),Y(98),34*k,0,7);}
+        }
+        iron.moveTo(X(-r,top),Y(top));iron.lineTo(X(r,top),Y(top));iron.lineTo(X(0,tip),Y(tip));iron.closePath();
+      }
     }
+    const fill=(p,c)=>{ctx.fillStyle=c;ctx.fill(p);};
+    ctx.save();
+    fill(under,"#3a2a20"); fill(base,"#2a1d14");
+    for(const [c,p] of wood)fill(p,c);
+    ctx.lineWidth=1; ctx.strokeStyle="#4a2a1466"; ctx.stroke(dark); ctx.strokeStyle="#ffe6c040"; ctx.stroke(light);
+    fill(kerb,"#8a5a3c"); fill(shade,"#5b3a27"); fill(post,"#7a5238"); fill(hemp,"#d2c08f");
+    fill(glass,night?"#ffe7a6":"#ffd98a"); if(night)fill(glow,"#ffd98a30"); fill(iron,"#2d2b2c");
+    // Distance haze over the far deck, as in the 3D scene.
+    const fog=night?"#2b3350":"#dbe7e4", m=ctx.createLinearGradient(0,proj(0,far).y,0,proj(0,560).y);
+    m.addColorStop(0,fog+"e0"); m.addColorStop(1,fog+"00");
+    fill(faint,night?"#3d3f55":"#b3a595"); fill(mist,m);
     ctx.restore();
   };
   // 12-15 대표님 "숫자판도 애들이 좋아하는 색깔로": 기호마다 밝은 색 (+파랑 −분홍 ×주황 ÷보라)
   const BOARD={"+":["#5cc8ff","#1e90e8","#0b5fb0"],"−":["#ff8fb1","#f0457a","#a8204f"],"×":["#ffcf4a","#ff9a1f","#b85e00"],"÷":["#c39bff","#8b5cf6","#5b2bb5"]};
-  api.gate = (ctx,a,b,h,selected,op) => {
+  // lift (px, optional) raises the board off the ground on two posts so the
+  // lead pup shows under it near the crossing. Lane width is unchanged.
+  api.gate = (ctx,a,b,h,selected,op,lift=0) => {
     const col=BOARD[op]||BOARD["+"];
-    const w=b.x-a.x, x=a.x, y=a.y-h, r=Math.min(h*.36,w*.36);
+    const w=b.x-a.x, x=a.x, y=a.y-h-lift, r=Math.min(h*.36,w*.36);
     ctx.save();ctx.translate(x,y);
     const stroke=selected?"#ffe14a":"#ffffff";
     const round=Math.min(11,w*.1),depth=Math.max(3,h*.07);
+    if(lift>1){
+      const post=Math.max(3,w*.045),foot=h+lift;
+      ctx.fillStyle="#00000030";
+      for(const px of [w*.06,w*.94]){ctx.beginPath();ctx.ellipse(px,foot,post*1.5,post*.5,0,0,7);ctx.fill();}
+      for(const px of [w*.06,w*.94]){
+        ctx.fillStyle=col[2];ctx.fillRect(px-post/2,h-round,post,lift+round);
+        ctx.fillStyle=selected?"#ffe14a":"#ffffffb0";ctx.fillRect(px-post/2,h-round,post*.34,lift+round);
+      }
+    }
     // A thick bevelled slab: dark side face, lit face, top gloss. The
     // face colour and rim are unchanged so the sum stays easy to read.
     ctx.fillStyle="#0000004d";
@@ -207,7 +272,7 @@ const scenes=new Image(),pups=new Image();
     ctx.save();ctx.translate(w/2,y);ctx.scale(scale,scale);
     const half=Math.min(224,(w/scale-26)/2);
     const h=subtitle?103:72;
-    panel(-half,-h/2,2*half,h,32,{top:"#184591",bot:"#07133f",rim:good?"#ffe087":"#ffaba0"});
+    panel(-half,-h/2,2*half,h,32,{top:"#1d4a4d",bot:"#0c2529",rim:good?"#ffe087":"#ffaba0"});
     ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="700 43px Fredoka, sans-serif";
     ctx.fillStyle="white";ctx.fillText(line,0,subtitle?-17:0,2*half-36);
     if (subtitle) {

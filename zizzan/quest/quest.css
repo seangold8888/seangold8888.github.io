@@ -221,7 +221,7 @@ body #start .mchip,body #start .mini,body #start .lang,body #ctrl button.chip:no
  background:var(--teal-face)!important;border-color:#d8c48b70!important;box-shadow:var(--teal-edge)!important;color:#fff8e8}
 #wrap #result #next,#wrap #menu #ageGo,body #over #againBtn,body #start #startBtn,body #ctrl .go-now,body #pause .go,body #menu .bottom .go,
 #wrap #menu .lvls .lv.now,#wrap #menu #map button.now,#wrap #menu #map button.on,body #ctrl button[aria-pressed=true]{
- background:var(--brass-face)!important;border-color:#fff2c8!important;box-shadow:var(--brass-edge)!important;color:#1a2b2a!important}
+ background:var(--brass-face)!important;border-color:#ffe9a8!important;box-shadow:var(--brass-edge)!important;color:#1a2b2a!important}
 #wrap #result button:active,#wrap #menu button:active,body #over button:active,body #pause button:active,body #start button:active,body #ctrl button:active{box-shadow:var(--pressed)!important}
 #wrap #menu .lvls .lv.now s{color:#6a4518}
 body #start .pilot{box-shadow:inset 0 1px 0 #ffffff1f}
@@ -236,9 +236,159 @@ body #build .tbtn.rec{background:linear-gradient(180deg,#3d6a52,#2b4f3f)!importa
 #wrap #result .star{color:transparent;background:linear-gradient(180deg,#3e6264 0%,#244447 60%,#163234 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke:1px #0b2124}
 #wrap #result .star.on{background:linear-gradient(180deg,#fff6d2 0%,#ffd774 42%,#eda743 72%,#c47a23 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-stroke:1px #7a4a14}
 body #over #overText .stars{text-shadow:0 1px 0 #7a4a14,0 2px 0 #04161a!important}
+/* In-play HUD: the same matte teal chip and teal round button in parade,
+   defense and flight. Paint only; no size or position changes. */
+body #hud .chip,body .hud .chip,body #nextWave.chip{background:#0f2a2ef2;border:1px solid #ead9a6a8;box-shadow:0 2px 0 #04161a80;color:#fffaf0;text-shadow:none;font-variant-numeric:tabular-nums}
+body #hud button.chip,body .hud button.chip,body .hud #pauseBtn,body .hud #sound{background:var(--teal-face);border-color:#d8c48b70;box-shadow:var(--teal-edge);color:#fff8e8}
+/* Landscape tablets (1024x768): the fact strip at 76px sat on the two lowest
+   build pads. Here it becomes a slim one-line strip in the bottom safe area,
+   below the pads and away from the top buttons. Phones keep the rule above. */
+@media(min-width:900px) and (min-aspect-ratio:1/1){
+ #fact{bottom:calc(6px + env(safe-area-inset-bottom))!important;padding:4px 14px!important;border-radius:12px;max-width:min(62vw,640px);opacity:.94}
+ #fact .fact-en{font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+}
 /* Phones and tablets: swap blurred drop shadows for cheap offset shadows. */
 @media(pointer:coarse){
  #buildRow .tbtn canvas{filter:none}
  #menu #rally{filter:none}
  #build,#info,#cards,#pause,#fact{box-shadow:var(--depth)}
+}
+/* 12-16 phone check (320x568, 844x390): result buttons were cut off.
+   Defense: title and the two buttons always stay in view, only #overText scrolls. */
+body #over.panel:not([hidden]){display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;overflow:hidden!important;max-height:calc(100dvh - 84px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+body #over>*{grid-column:1/-1;min-width:0}
+body #over #overTitle{margin:0}
+body #over #overText{min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#f6d48c66 transparent;padding:0 2px 4px}
+body #over #againBtn,body #over #menuBtn{position:static!important;bottom:auto!important;margin:0!important;width:100%;min-height:50px;line-height:1.15;padding:6px 8px;white-space:normal}
+@media(max-height:620px),(max-width:360px){
+ body #over.panel:not([hidden]){padding:10px 12px;gap:6px}
+ body #over #againBtn,body #over #menuBtn{grid-column:auto;min-height:48px;font-size:clamp(15px,4.4vmin,19px)!important}
+ body #over #overTitle{font-size:clamp(18px,4.6vmin,24px)!important}
+}
+@media(max-height:430px){
+ body #over.panel:not([hidden]){top:50%!important;max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+/* Fewer stacked boxes: news and next-goal lose their fills, the new-age line becomes a brass plaque. */
+body #over #overText .news,body #over #overText .nextgoal{background:none!important;border:0!important;padding:2px 0!important;margin:4px 0!important}
+body #over #overText .nextgoal{border-top:1px solid #f6d48c40!important;padding-top:6px!important}
+body #over #overText .newera{display:block;margin:4px auto 6px;padding:8px 12px 7px;max-width:420px;border-radius:12px 12px 4px 4px;
+ background:linear-gradient(180deg,#fff3c9 0%,#f6d48c 45%,#e0a44c 100%);border-bottom:4px solid #9a6420;box-shadow:inset 0 1px 0 #ffffffb3,0 3px 0 #04161a;
+ color:#2a1c05!important;font:750 clamp(17px,4.6vmin,22px)/1.2 system-ui,sans-serif!important;letter-spacing:-.2px}
+body #over #overText .newera small{display:block;margin-top:5px;padding-top:4px;border-top:1px dashed #7a4a1480;color:#5a3a14!important;
+ font:700 clamp(11px,2.9vmin,13px)/1.3 system-ui,sans-serif!important;letter-spacing:.9px;text-transform:uppercase}
+/* Parade: the right-answer count is the medal, also for age 6; buttons never shrink away. */
+#wrap #result #rinfo{align-self:center;padding:7px 26px 8px;border-radius:999px;background:#0f2a2eeb;border:2px solid #f6d48c;
+ box-shadow:inset 0 1px 0 #ffffff33,0 3px 0 #5a3a14;color:#fff6d2;font:750 30px/1.1 system-ui,sans-serif!important;letter-spacing:.3px;font-variant-numeric:tabular-nums}
+#wrap #result #rinfo div{font-size:.62em;letter-spacing:0}
+#wrap #result.young #rinfo:not(:empty){display:block}
+#wrap #result #score{font-variant-numeric:tabular-nums}
+#wrap #result #coinGain:empty{display:none}
+#wrap #result #next,#wrap #result .row{flex:none}
+#wrap #result #newStk{flex-shrink:1;min-height:0;overflow:hidden}
+#wrap #result #rdogs{flex-shrink:1;min-height:0;overflow:hidden}
+@media(prefers-reduced-motion:reduce){
+ body #over #overText{scroll-behavior:auto}
+ #wrap #result #rdogs img{animation:none}
+}
+/* 12-16 tablet check (768x1024): the base `scale` also multiplied translate(-50%,-50%),
+   pushing the defense result card off the left and top edges. Use zoom instead, which keeps the centre. */
+body #over.panel:not([hidden]){scale:1}
+@media(orientation:portrait) and (min-width:700px) and (min-height:1000px),(min-width:1200px) and (min-height:900px){
+ body #over.panel:not([hidden]){zoom:1.15;width:min(calc((100vw - 48px)/1.15),580px);max-height:calc((100dvh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom))/1.15)}
+}
+/* Parade result buttons: at least 46 real px tall after the stage scale (was 39 at 320x568 and 844x390). */
+#wrap #result #next,#wrap #result .row,#wrap #result button{min-height:max(66px,calc(46px/var(--s,1)))}
+@media(min-aspect-ratio:1/1){
+ #wrap #result #next,#wrap #result .row,#wrap #result button{min-height:max(96px,calc(46px/var(--s,1)))}
+ #wrap #result .row button,#wrap #result #next{font-size:max(34px,calc(17px/var(--s,1)))}
+ #wrap #result .nst span{font-size:max(15px,calc(11px/var(--s,1)))}
+ #wrap #result .bookprog,#wrap #result .nlab{font-size:max(19px,calc(12px/var(--s,1)))}
+}
+/* 12-16 release skin, shared by parade, defense and flight (same block in flight.css).
+   Sea ink panels, jade buttons, cream hairline, sunflower CTA, a little coral.
+   Earlier rules read these tokens, so buttons recolour from here. Paint first;
+   the only size changes are 44px touch targets and larger HUD text. */
+body{
+ /* Defense reads these as forest green; parade overrides ink and face on #wrap (warm petrol). Lip, cream, sun are shared. */
+ --ink:#163b30;--ink-deep:#0e2a22;--lip:#082028;--jade:#2a6a4f;--cream:#fff5dc;--sun:#ffc531;--coral:#ff7a66;
+ --teal-face:linear-gradient(180deg,#2e7357 0%,#255f48 60%,#1e5040 100%);
+ --teal-edge:inset 0 1px 0 #ffffff26,0 2px 0 #08202899;
+ --brass-face:linear-gradient(180deg,#ffd45c 0%,#ffc531 60%,#f2ad1f 100%);
+ --brass-edge:inset 0 1px 0 #ffffff66,0 2px 0 #8a5a0c;
+ --pressed:inset 0 2px 0 #00000030,0 1px 0 #082028;
+}
+body #wrap{--ink:#17424b;--ink-deep:#0f2f37;--jade:#215f66;--teal-face:linear-gradient(180deg,#2a737a 0%,#215f66 60%,#1b5158 100%)}
+/* HUD: one ink chip, one jade button. */
+body #hud .chip,body .hud .chip,body #nextWave.chip{
+ background:var(--ink);border:1.5px solid #fff5dc52;border-radius:14px;box-shadow:inset 0 1px 0 #ffffff1a,0 2px 0 #08202880;
+ color:#fff;text-shadow:none;font-weight:650;font-size:clamp(14px,3.9vw,18px);font-variant-numeric:tabular-nums}
+body #hud button.chip,body .hud button.chip,body .hud #pauseBtn,body .hud #sound,body #ctrl button.chip{
+ min-width:44px;min-height:44px;border-color:#fff5dc59!important;color:#fff}
+body #hud button.chip,body .hud button.chip,body .hud #pauseBtn,body .hud #sound{background:var(--teal-face);box-shadow:var(--teal-edge)}
+body #ctrl .go-now{color:#10262e!important;border-color:#ffe9a8!important}
+body .hud #hearts{color:var(--coral)}
+body #fact{background:var(--ink)!important;border-color:#fff5dc52!important;color:#fff}
+/* Panels, quiz and results: the same ink card with a cream hairline, a faint top light and a thin lip. */
+body #start.panel,body #over.panel:not([hidden]),body #pause.panel:not([hidden]),body #build,body #info,body #cards,body #fork,body .gq-layer .gq-panel{
+ background:linear-gradient(180deg,var(--ink) 0%,var(--ink-deep) 100%)!important;border:1.5px solid #fff5dc4d!important;
+ border-radius:22px;box-shadow:inset 0 1px 0 #ffffff1f,0 2px 0 #08202899!important;color:#fff}
+body #start h1,body #over #overTitle,body #over h1,body #over h2,body #fork h2,body #build .cards-title,body #cards .cards-title,#wrap #result #rtitle,#wrap #menu .logo h1,#wrap #menu .logo h1 span{
+ font-family:Lilita,"Flight Display",Fredoka,system-ui,sans-serif!important;font-weight:400!important;letter-spacing:.2px!important;color:#fff}
+body #start .pilot{background:#ffffff14;border:1.5px solid #fff5dc59;border-radius:16px}
+body #start .pilot[aria-pressed=true]{background:var(--teal-face);border:2px solid var(--sun);box-shadow:inset 0 1px 0 #ffffff26,0 2px 0 #08202899}
+body #start #eras{background:#0e2a2299}
+body #build .tbtn{background:#1f4a3b!important;border-color:#fff5dc47!important}
+body #build .tbtn.rec{background:var(--teal-face)!important;border-color:var(--sun)!important;box-shadow:inset 0 1px 0 #ffffff26,0 2px 0 #08202899!important}
+/* Quiz: cream answer tiles with ink numerals read fastest; gold stays the one CTA. */
+body .gq-panel :is(.gq-hint,.gq-kicker,.gq-say,.gq-formula){text-shadow:0 2px 0 #082028!important;color:#fff}
+body .gq-panel .gq-kicker{color:var(--sun)}
+body .gq-panel .gq-btn:not(.gq-ok):not(.gq-no){
+ background:linear-gradient(180deg,#fffaf0,#fff0cc);color:#103443;border:2px solid #fff;border-radius:16px;min-height:48px;
+ text-shadow:none;font-weight:700;box-shadow:inset 0 -3px 0 #e0c88f,0 3px 0 #082028}
+body .gq-panel .gq-btn.gq-ok{background:#22896f;color:#fff;border-color:#fff}
+body .gq-panel .gq-btn.gq-no{background:var(--coral);color:#fff;border-color:#fff}
+/* Parade menu and result: warm petrol ink. */
+body #wrap #result{background:linear-gradient(180deg,#17424b00 0%,#17424b00 30%,#17424b99 44%,#17424bfa 54%,#0f2f37 100%)}
+.painted-pack body #wrap #result.podium{background:linear-gradient(180deg,#17424b00 0%,#17424b00 40%,#17424b99 50%,#17424bfa 58%,#0f2f37 100%),url(../quest/rally.png) 50% 13%/min(90%,540px) auto no-repeat}
+#wrap #result #rinfo{background:#0f2f37eb;border-color:var(--sun);box-shadow:inset 0 1px 0 #ffffff1f,0 2px 0 #08202899}
+#wrap #result #score,#wrap #result #coinGain{color:var(--sun)}
+#wrap #result #rinfo,#wrap #result .bookprog,#wrap #result .nlab,#wrap #result .nst span{color:var(--cream)}
+#wrap #result button,#wrap #menu .bookbtn,#wrap #menu #ageChg,#wrap #menu .lvls .lv,#wrap #menu #map button{border-color:#fff5dc59!important;border-radius:16px}
+#wrap #menu #map,#wrap #shop,#wrap #book,#wrap #parent{background:#17424bf5}
+#wrap #menu:has(#rally){background:linear-gradient(#17424bb3,#17424b20 43%,#0f2f37c7)}
+#wrap #menu #stTitle,#wrap :is(#shop,#book) h2{color:var(--sun)}
+body #over #overText .orec,body #over #overText .big{color:var(--sun)}
+body #over #overText .newera{background:var(--brass-face);border-bottom-color:#8a5a0c;box-shadow:inset 0 1px 0 #ffffff66,0 2px 0 #08202899}
+/* 12-16 Parade menu touch targets: about 44 real px after the stage scale (were 17-34 at 844x390 and 320x568).
+   --pt is the target height, --pf the label size, both in real px divided by the stage scale. */
+body #wrap #menu{--pt:calc(44px/var(--s,1));--pf:calc(15px/var(--s,1))}
+body #wrap #menu .corner{min-height:var(--pt);min-width:var(--pt);padding:0 calc(12px/var(--s,1));font-size:calc(15px/var(--s,1))!important;display:inline-flex;align-items:center;justify-content:center;gap:.3em;white-space:nowrap}
+body #wrap #menu .corner.hide{display:none}
+body #wrap #menu .lvls .lv{width:max(54px,var(--pt));height:auto;min-height:max(58px,var(--pt))}
+body #wrap #menu .lvls .lv b{font-size:max(24px,calc(18px/var(--s,1)))!important}
+body #wrap #menu .lvls .lv s{font-size:max(11px,calc(8px/var(--s,1)))!important}
+body #wrap #menu .bookbtn,body #wrap #menu #ageChg{min-height:var(--pt);font-size:max(18px,var(--pf))!important;padding-top:0;padding-bottom:0;white-space:nowrap}
+body #wrap #menu #ageGo{min-height:var(--pt);font-size:max(30px,calc(18px/var(--s,1)))!important;white-space:nowrap}
+@media(max-aspect-ratio:1/1){
+ /* portrait: the taller corner buttons must not sit on the title */
+ body #wrap #menu{padding-top:calc(max(74px,60px/var(--s,1)) + env(safe-area-inset-top,0px)/var(--s,1))}
+}
+@media(min-aspect-ratio:5/4){
+ /* landscape: .logo/.bottom are zoomed 1.15, so 39 -> 45 real px. Levels and the two book buttons share one row,
+    Play and Change age share the next, so the bottom block stays two rows and clears the pups. */
+ body #wrap #menu{--pt:calc(39px/var(--s,1));--pf:calc(13px/var(--s,1))}
+ body #wrap #menu .corner{min-height:calc(44px/var(--s,1))}
+ body #wrap #menu .lvwrap{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:calc(5px/var(--s,1)) calc(14px/var(--s,1));width:100%}
+ body #wrap #menu .lvwrap .lvls,body #wrap #menu .lvwrap .bookbtn{margin-top:0}
+ body #wrap #menu .bottom:has(> #ageGo),body #wrap #menu .bottom :has(> #ageGo){display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;align-content:center;gap:calc(5px/var(--s,1)) calc(12px/var(--s,1))}
+ body #wrap #menu .bottom:has(> #ageGo)>.lvwrap{flex:0 0 100%}
+ body #wrap #menu #ageGo,body #wrap #menu #ageChg{margin-top:0;margin-bottom:0}
+ body #wrap #menu #ageGo{font-size:max(30px,calc(16px/var(--s,1)))!important}
+ /* landscape stage map: #map sits in the 1.15-zoomed .logo, so --pt (39/s) -> 45 real px per stage button */
+ body #wrap #menu #map{margin-top:calc(2px/var(--s,1));padding:calc(2px/var(--s,1)) calc(5px/var(--s,1))}
+ body #wrap #menu #map .st{width:var(--pt);min-width:var(--pt);min-height:var(--pt);justify-content:center}
+ body #wrap #menu #map .st i{width:calc(25px/var(--s,1));height:calc(25px/var(--s,1));font-size:calc(15px/var(--s,1))}
+ body #wrap #menu #map .st i img.ico{height:calc(19px/var(--s,1))}
+ body #wrap #menu #map .st small{font-size:calc(8.5px/var(--s,1))!important;margin-top:calc(1px/var(--s,1));line-height:1.1;white-space:nowrap}
+ body #wrap #menu #map b{width:calc(5px/var(--s,1));margin-bottom:calc(9px/var(--s,1))}
 }

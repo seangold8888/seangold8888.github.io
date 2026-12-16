@@ -65,7 +65,13 @@ body #hud .chip.grow b,body .hud .chip.grow b{font-family:system-ui,sans-serif;f
 .field-ready #start .pilot:nth-child(4) img{background-position:0% 100%}
 
 .field-ready body #start .pilot img[src*="roni"]{
- background:#4d4134 url(../../parade/art/g/dog_roni_1.webp) 100% 0 / 123% auto no-repeat;
+ background:#4d4134 url(../../parade/art/g/dog_roni_1.webp) center / contain no-repeat;
+}
+/* 12-16 QA: landscape pup picker stretched the portraits wide and cut Roni at the eyes -> square box, whole dog, original ratio */
+@media(orientation:landscape) and (max-height:500px){
+ .field-ready body #start .pilot img{
+  display:block;flex:none;width:auto!important;height:clamp(46px,14vh,60px)!important;max-width:100%;aspect-ratio:1/1;margin:0 auto;
+ }
 }
 
 body #over.panel:not([hidden]),body #pause.panel:not([hidden]),body #build,body #info,body #cards{
@@ -112,7 +118,7 @@ body #over button,body #pause button,body #fork button,#wrap #result button,
 body #start .mchip,body #start .mini,body #start .lang{
  background:var(--teal-face)!important;border-color:#d8c48b70!important;box-shadow:var(--teal-edge)!important;color:#fff8e8!important}
 body #start #startBtn,body #start .go,body #over .go,body #over #againBtn,body #pause .go,#wrap #result #next{
- background:var(--brass-face)!important;border-color:#fff2c8!important;box-shadow:var(--brass-edge)!important;color:#1a2b2a!important}
+ background:var(--brass-face)!important;border-color:#ffe9a8!important;box-shadow:var(--brass-edge)!important;color:#1a2b2a!important}
 body #start button:active,body #over button:active,body #pause button:active,body #fork button:active,#wrap #result button:active{box-shadow:var(--pressed)!important}
 body #start .pilot{box-shadow:inset 0 1px 0 #ffffff1f}
 body #start .pilot[aria-pressed=true]{background:linear-gradient(180deg,#2f6a60,#1f4a45);box-shadow:inset 0 1px 0 #ffffff3a,0 0 0 1px #f6d48c}
@@ -123,3 +129,81 @@ body #start.panel,body #over.panel:not([hidden]),body #pause.panel:not([hidden])
 #wrap #result .star{color:transparent;background:linear-gradient(180deg,#3e6264 0%,#244447 60%,#163234 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke:1px #0b2124}
 #wrap #result .star.on{background:linear-gradient(180deg,#fff6d2 0%,#ffd774 42%,#eda743 72%,#c47a23 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-stroke:1px #7a4a14}
 body #over #overText .stars{text-shadow:0 1px 0 #7a4a14,0 2px 0 #04161a!important}
+/* 12-16 result podium: title and both buttons always stay on screen, only
+   #overText scrolls; the adopted pup is the star of the party. */
+body #over.panel:not([hidden]){display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr);gap:8px;overflow:hidden;padding:16px 16px 14px}
+body #over>*{grid-column:1/-1;min-width:0;margin:0!important}
+body #over #overText{min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body #over #againBtn,body #over #changeBtn{display:block;width:auto;min-height:52px;font-size:19px}
+body #over .ostats{margin:2px 0 6px}
+body #over .ostats div{background:linear-gradient(180deg,#1d4a4d,#0f2f33);border:1px solid #e9c98059;box-shadow:inset 0 1px 0 #ffffff1f;border-radius:14px}
+body #over .ostats b{color:#ffe2a0;font:800 clamp(24px,7vmin,34px)/1.1 Fredoka,system-ui,sans-serif;letter-spacing:-.5px}
+body #over .ostats span{color:#e3efe6;font-size:13px}
+body #over #overText .orec:has(img){display:flow-root;margin:6px 0 2px;padding:8px 12px;border-radius:14px;text-align:left;line-height:1.3;
+ background:linear-gradient(180deg,#245457,#12353a);border:1px solid #f6d48c99;color:#fff6dc}
+body #over #overText .orec img{float:left;box-sizing:border-box;width:clamp(50px,16vmin,70px);height:clamp(50px,16vmin,70px)!important;margin:0 12px 0 0;
+ object-fit:contain;border-radius:50%;border:2px solid #fff2c8;background:radial-gradient(circle at 50% 38%,#fff6d6,#f0c577 68%,#d99c45)}
+@media(max-height:520px),(orientation:landscape){
+ body #over #againBtn{grid-column:1}
+ body #over #changeBtn{grid-column:2}
+}
+@media(max-height:430px){
+ body #over.panel:not([hidden]){padding:10px 14px;gap:6px}
+ body #over #againBtn,body #over #changeBtn{min-height:46px;font-size:17px}
+ body #over .ostats div{padding:6px 4px 5px}
+ body #over #overText .orec img{width:50px;height:50px!important}
+}
+/* 12-16 tablet check (768x1024): the base `scale` also multiplied translate(-50%,-50%),
+   pushing the result card off the left edge. Use zoom instead, which keeps the centre. */
+body #over.panel:not([hidden]){scale:1}
+@media(orientation:portrait) and (min-width:700px) and (min-height:1000px){
+ body #over.panel:not([hidden]){zoom:1.2;width:min(calc((100vw - 48px)/1.2),520px);max-height:calc((100dvh - 48px)/1.2)}
+}
+/* Adopted pup: pinned left and vertically centred; the text starts to its right from the first line. */
+body #over #overText .orec:has(img){--pup:clamp(50px,16vmin,70px);position:relative;align-content:center;
+ min-height:calc(var(--pup) + 16px);padding-left:calc(var(--pup) + 24px);box-sizing:border-box}
+body #over #overText .orec img{float:none;position:absolute;left:12px;top:50%;transform:translateY(-50%);margin:0}
+@media(max-height:430px){body #over #overText .orec:has(img){--pup:50px}}
+/* In-play HUD: the same matte teal chip and teal round button in parade,
+   defense and flight. Paint only; no size or position changes. */
+body #hud .chip,body .hud .chip,body #nextWave.chip{background:#0f2a2ef2;border:1px solid #ead9a6a8;box-shadow:0 2px 0 #04161a80;color:#fffaf0;text-shadow:none;font-variant-numeric:tabular-nums}
+body #hud button.chip,body .hud button.chip,body .hud #pauseBtn,body .hud #sound{background:var(--teal-face);border-color:#d8c48b70;box-shadow:var(--teal-edge);color:#fff8e8}
+/* 12-16 release skin, shared with parade and defense (same block in quest.css).
+   Sea ink panels, jade buttons, cream hairline, sunflower CTA, a little coral.
+   Earlier rules read these tokens, so buttons recolour from here. */
+body{
+ /* Flight reads these as cool navy. Lip, cream, sun are shared with quest.css. */
+ --ink:#14314f;--ink-deep:#0d2339;--lip:#082028;--jade:#26527f;--cream:#fff5dc;--sun:#ffc531;--coral:#ff7a66;
+ --teal-face:linear-gradient(180deg,#2f6496 0%,#26527f 60%,#1f446b 100%);
+ --teal-edge:inset 0 1px 0 #ffffff26,0 2px 0 #08202899;
+ --brass-face:linear-gradient(180deg,#ffd45c 0%,#ffc531 60%,#f2ad1f 100%);
+ --brass-edge:inset 0 1px 0 #ffffff66,0 2px 0 #8a5a0c;
+ --pressed:inset 0 2px 0 #00000030,0 1px 0 #082028;
+}
+body #hud .chip,body .hud .chip{
+ background:var(--ink);border:1.5px solid #fff5dc52;border-radius:14px;box-shadow:inset 0 1px 0 #ffffff1a,0 2px 0 #08202880;
+ color:#fff;text-shadow:none;font-weight:650;font-variant-numeric:tabular-nums}
+body .hud .chip.grow b{font-family:"Flight Round",system-ui,sans-serif;font-weight:700}
+body .hud button.chip,body .hud #pauseBtn,body .hud #sound{
+ min-width:44px;min-height:44px;background:var(--teal-face);border-color:#fff5dc59;box-shadow:var(--teal-edge);color:#fff}
+body .hud #hearts{color:var(--coral)}
+body #start.panel,body #over.panel:not([hidden]),body #pause.panel:not([hidden]),body #fork,body .gq-layer .gq-panel{
+ background:linear-gradient(180deg,var(--ink) 0%,var(--ink-deep) 100%)!important;border:1.5px solid #fff5dc4d!important;
+ border-radius:22px;box-shadow:inset 0 1px 0 #ffffff1f,0 2px 0 #08202899!important;color:#fff}
+body #start h1,body #over #overTitle,body #over h1,body #over h2,body #fork h2{
+ font-family:"Flight Display","Flight Round",system-ui,sans-serif!important;font-weight:400!important;letter-spacing:.2px!important;color:#fff!important}
+body #start .brand{color:var(--sun)}
+body #start .pilot{background:#ffffff14;border:1.5px solid #fff5dc59;border-radius:16px}
+body #start .pilot[aria-pressed=true]{background:var(--teal-face);border:2px solid var(--sun);box-shadow:inset 0 1px 0 #ffffff26,0 2px 0 #08202899}
+body #over button,body #pause button,body #fork button{border-color:#fff5dc59!important;border-radius:16px}
+body #over .ostats div{background:var(--ink-deep);border:1px solid #fff5dc33;box-shadow:inset 0 1px 0 #ffffff14}
+body #over .ostats b,body #over #overText .orec,body #over #overText .big{color:var(--sun)}
+body #over .ostats span{color:var(--cream)}
+body #over #overText .orec:has(img){background:linear-gradient(180deg,#2a5a88,#1f446b);border-color:#fff5dc59;color:#fff}
+body .gq-panel :is(.gq-hint,.gq-kicker,.gq-say,.gq-formula){text-shadow:0 2px 0 #082028!important;color:#fff}
+body .gq-panel .gq-kicker{color:var(--sun)}
+body .gq-panel .gq-btn:not(.gq-ok):not(.gq-no){
+ background:linear-gradient(180deg,#fffaf0,#fff0cc);color:#103443;border:2px solid #fff;border-radius:16px;min-height:48px;
+ text-shadow:none;font-weight:700;box-shadow:inset 0 -3px 0 #e0c88f,0 3px 0 #082028}
+body .gq-panel .gq-btn.gq-ok{background:#22896f;color:#fff;border-color:#fff}
+body .gq-panel .gq-btn.gq-no{background:var(--coral);color:#fff;border-color:#fff}

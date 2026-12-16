@@ -4,9 +4,59 @@ const {PI,sin,cos,hypot,atan2}=Math,TAU=PI*2;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sites=[[-2.4,-2.47],[2.42,-2.37],[-3.01,3.06]];
 const seats=[[-.53,3.27],[-2.08,.49],[.68,.14],[2.63,2.62]];
+// 12-16 village pups are the Pizza Lounge paintings on depth-tested camera-facing quads (pack order Olive, Dough, Roni, Cheddar).
+// h standing height in world units, walk/chase top speeds, acc acceleration, gap seconds between strolls, bob step height, br breath rate.
+const BREED=[
+ {h:1.91,walk:1.25,chase:5.4,acc:9,gap:11,bob:.03,br:1.9},
+ {h:2.36,walk:1.2,chase:4.5,acc:6,gap:15,bob:.04,br:1.3},
+ {h:1.41,walk:2.5,chase:6.4,acc:14,gap:6,bob:.06,br:2.9},
+ {h:1.69,walk:1.5,chase:4.1,acc:8,gap:0,bob:.05,br:2.3}
+];
+// [picture, height relative to standing, 1 if the picture faces right / -1 if left]
+const POSE=[
+ {idle:["olive_sit",1,1],move:["olive_sneak",.82,1],pet:["olive_loaf",.62,1]},
+ {idle:["dough_wag",1,1],move:["dough_junior_run",.8,-1],pet:["dough_pet",1,-1],rest:["dough_pet",1,-1]},
+ {idle:["roni_nip",1,1],move:["roni_run",.8,1],pet:["roni_jump",1.25,1]},
+ {idle:["cheddar_sit",1,1],move:["cheddar_baby_run",.8,1],carry:["cheddar_ball",.8,1],pet:["cheddar_flop",.6,-1],rest:["cheddar_flop",.6,-1]}
+];
+// Two extra transparent run paintings, loaded here; a missing one falls back to the pup's idle picture.
+const RUN=["dough_junior_run","cheddar_baby_run"];
+const extra=n=>new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src="village/mypup/"+n+".webp";});
+const SPRITE_VS=`#version 300 es
+layout(location=0) in vec2 corner;
+uniform mat4 camera;
+uniform vec3 base,axisX,axisY,bias;
+uniform vec4 uv;
+uniform float flatDepth;
+out vec2 st,q;
+void main(){
+ gl_Position=camera*vec4(base+axisX*corner.x+axisY*corner.y,1.);
+ // The whole picture sorts at its feet, so it hides behind furniture but never sinks into the lawn.
+ vec4 f=camera*vec4(base+bias,1.);
+ if(flatDepth>0.)gl_Position.z=f.z/f.w*gl_Position.w;
+ st=uv.xy+uv.zw*vec2(corner.x+.5,1.-corner.y);
+ q=vec2(corner.x*2.,corner.y*2.-1.);
+}`;
+const SPRITE_FS=`#version 300 es
+precision mediump float;
+uniform sampler2D art;
+uniform float shade;
+in vec2 st,q;
+out vec4 color;
+void main(){
+ if(shade>0.){
+  // Wide soft shadow cast away from the sun plus a dark contact patch under the feet (feet sit at q=(-.24,.2)).
+  float soft=1.-smoothstep(.1,1.,length(q));
+  float core=1.-smoothstep(.1,1.,length((q-vec2(-.24,.2))*vec2(1.5,2.3)));
+  color=vec4(0.,0.,0.,shade*(.2*soft+.34*core));return;
+ }
+ vec4 c=texture(art,st);
+ if(c.a<.02)discard;
+ color=c;
+}`;
 function start(el,id,picks,tab,sound,fallback){
  let gl;
- try{gl=PupGL.create(el);}catch(e){console.warn("3D initialization",e.message);}
+ try{gl=PupGL.create(el,{shadowEvery:2});}catch(e){console.warn("3D initialization",e.message);}
  if(!gl)return fallback();
  const {add,group:G}=gl,models=PupModels(gl);
  const ballShape=(...a)=>add("ball",...a),bud=(...a)=>add("bud",...a),box=(...a)=>add("box",...a);
@@ -16,68 +66,308 @@ function start(el,id,picks,tab,sound,fallback){
  const input=new AbortController(),listen=(o,n,f)=>o.addEventListener(n,f,{signal:input.signal});
  const camera=document.getElementById("vCamera");
  camera.hidden=false;el.dataset.renderer="webgl2";
- const dogs=seats.map(([x,z],i)=>({x,z,hx:x,hz:z,tx:x,tz:z,id:(i+id)%4,s:i?(.815+(i===2?-.036:.017)):1.035,
-   yaw:-x*.131,wait:2+1.7*i,phase:0,jump:0,run:0}));
+ const dogs=seats.map(([x,z],i)=>({x,z,hx:x,hz:z,tx:x,tz:z,id:(i+id)%4,s:[.9,1.12,.66,.78][(i+id)%4],
+   yaw:-x*.131,wait:4+3.1*i,phase:0,jump:0,run:0,v:0,hold:0,rest:0,dir:x<0?1:-1,flip:x<0?1:-1}));
  const lead=dogs[0],effects=[];
+ // Lounge paintings: 11 poses shrunk once into a 1024x768 premultiplied atlas on the shared WebGL2 context.
+ const g=el.getContext("webgl2");
+ let art=null,pending=!!(g&&gl.camera&&window.PupLounge?.load);
+ function buildArt(pics){
+   if(!pics[RUN[0]])POSE[1].move=POSE[1].idle;
+   if(!pics[RUN[1]])POSE[3].move=POSE[3].idle;
+   if(!pics.olive_loaf)POSE[0].pet=["olive_belly",.92,1];
+   const names=[...new Set(POSE.flatMap(p=>Object.values(p).map(v=>v[0])))],C=256;
+   // Never more than 12 cells: with both run pictures the two smallest runners share the last cell, one half each.
+   const half=names.length>12?["roni_run",RUN[1]]:[],full=names.filter(n=>!half.includes(n)),slot={};
+   full.forEach((n,i)=>{slot[n]=[(i%4)*C,(i>>2)*C,C,C];});
+   half.forEach((n,i)=>{slot[n]=[3*C,2*C+i*C/2,C,C/2];});
+   const cv=document.createElement("canvas");cv.width=4*C;cv.height=3*C;
+   const cx=cv.getContext("2d",{willReadFrequently:true});
+   names.forEach(n=>{
+     const im=pics[n];if(!im)throw Error("missing "+n);
+     const [X,Y,W,H]=slot[n],k=Math.min((W-20)/im.naturalWidth,(H-(H<C?16:20))/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k;
+     cx.drawImage(im,X+(W-w)/2,Y+(H-h)/2,w,h);
+   });
+   // Trim each cell to its painted pixels so heights are exact and the feet sit on the anchor.
+   const px=cx.getImageData(0,0,cv.width,cv.height).data,rect={};
+   names.forEach(n=>{
+     const [X,Y,W,H]=slot[n];let x0=W,x1=0,y0=H,y1=0;
+     for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(px[((Y+y)*cv.width+X+x)*4+3]>24){
+       if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+     }
+     if(x1<x0)throw Error("empty "+n);
+     const w=x1-x0+3,h=y1-y0+3;
+     rect[n]={uv:[(X+x0-1)/cv.width,(Y+y0-1)/cv.height,w/cv.width,h/cv.height],ar:w/h};
+   });
+   const program=g.createProgram(),sh=[[g.VERTEX_SHADER,SPRITE_VS],[g.FRAGMENT_SHADER,SPRITE_FS]].map(([type,src])=>{
+     const s=g.createShader(type);g.shaderSource(s,src);g.compileShader(s);g.attachShader(program,s);return s;
+   });
+   g.linkProgram(program);sh.forEach(s=>g.deleteShader(s));
+   if(!g.getProgramParameter(program,g.LINK_STATUS)){
+     const log=g.getProgramInfoLog(program);g.deleteProgram(program);throw Error(log);
+   }
+   const U={};
+   for(const n of ["camera","base","axisX","axisY","bias","uv","flatDepth","shade","art"])U[n]=g.getUniformLocation(program,n);
+   g.useProgram(program);g.uniform1i(U.art,7);
+   const vao=g.createVertexArray(),buffer=g.createBuffer();
+   g.bindVertexArray(vao);g.bindBuffer(g.ARRAY_BUFFER,buffer);
+   g.bufferData(g.ARRAY_BUFFER,new Float32Array([-.5,0,.5,0,-.5,1,.5,1]),g.STATIC_DRAW);
+   g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
+   g.bindVertexArray(null);
+   const tex=g.createTexture();
+   g.activeTexture(g.TEXTURE7);g.bindTexture(g.TEXTURE_2D,tex);
+   g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+   g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,cv);
+   g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);
+   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);
+   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);
+   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);
+   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAX_LEVEL,3);
+   g.generateMipmap(g.TEXTURE_2D);
+   g.bindTexture(g.TEXTURE_2D,null);g.activeTexture(g.TEXTURE0);
+   cv.width=cv.height=0;
+   return {rect,program,U,vao,buffer,tex,cull:g.isEnabled(g.CULL_FACE)};
+ }
+ if(pending){
+   // Hold the pups back briefly instead of flashing the old block models; fall back to them if the art is slow or fails.
+   const late=setTimeout(()=>{pending=false;dirty=true;},1500);
+   window.PupLounge.load().then(async a=>{
+     const pics={...a.pics};
+     for(const n of RUN)if(!pics[n]){const im=await extra(n);if(im)pics[n]=im;}
+     if(done||g.isContextLost())return;
+     art=buildArt(pics);
+   }).catch(e=>console.warn("village pup art",e.message)).finally(()=>{clearTimeout(late);pending=false;dirty=true;});
+ }
+ function poseOf(d){
+   const P=POSE[d.id];
+   if(d.v>.05)return P.carry&&d===lead&&ball&&ball.phase===2&&plainBall()?P.carry:P.move;
+   if(d.hold>0)return P.pet;
+   if(d.rest>0&&P.rest)return P.rest;
+   return P.idle;
+ }
+ // Cheddar's running picture already holds a red ball, so the 3D ball is hidden while it carries a plain one home.
+ function plainBall(){return ball&&!ball.gold&&ball.n==null;}
+ function sprites(){
+   const {U}=art,c=cos(yaw),s=sin(yaw),a=cos(pitch),b=sin(pitch);
+   g.useProgram(art.program);
+   g.uniformMatrix4fv(U.camera,false,gl.camera().matrix);
+   g.activeTexture(g.TEXTURE7);g.bindTexture(g.TEXTURE_2D,art.tex);
+   g.bindVertexArray(art.vao);
+   if(art.cull)g.disable(g.CULL_FACE);
+   g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
+   const list=dogs.map(d=>{
+     const P=poseOf(d),B=BREED[d.id],r=art.rect[P[0]];
+     let lift=0,sy=1;
+     if(!reduced){
+       if(d.id===2&&d.hold>0)lift=.5*sin(d.jump*PI/.54);
+       else if(d.jump>0)sy+=.05*sin(d.jump*TAU/.54);
+       if(d.v>.05)lift+=(P[0]==="cheddar_sit"?.2:B.bob)*Math.abs(sin(d.phase*.35));
+       else sy+=.012*sin(t*B.br+d.id);
+     }
+     return {d,P,r,lift,sy,h:B.h*P[1],depth:gl.screen(d.x,0,d.z)[2]};
+   }).sort((p,q)=>q.depth-p.depth);
+   // Soft contact shadows first, without writing depth.
+   g.depthMask(false);g.uniform1f(U.flatDepth,0);
+   for(const {d,r,lift,h} of list){
+     // Centre sits right of and behind the feet (away from the sun); the shader keeps the dark patch on the feet.
+     const w=h*r.ar*1.05,dp=w*.42,ox=.12*w,oz=.6*dp;
+     g.uniform1f(U.shade,1-Math.min(.6,lift));
+     g.uniform3f(U.base,d.x+c*ox-s*oz,.03,d.z-s*ox-c*oz);
+     g.uniform3f(U.axisX,c*w,0,-s*w);
+     g.uniform3f(U.axisY,s*dp,0,c*dp);
+     g.drawArrays(g.TRIANGLE_STRIP,0,4);
+   }
+   g.depthMask(true);g.uniform1f(U.flatDepth,1);g.uniform1f(U.shade,0);
+   g.uniform3f(U.bias,.35*a*s,.35*b,.35*a*c);
+   for(const {d,P,r,lift,sy,h} of list){
+     const w=h*r.ar*(d.flip*P[2]<0?-1:1),hh=h*sy; // turns snap, never a squeezed in-between frame
+     g.uniform4fv(U.uv,r.uv);
+     g.uniform3f(U.base,d.x,lift,d.z);
+     g.uniform3f(U.axisX,c*w,0,-s*w);
+     g.uniform3f(U.axisY,-b*s*hh,a*hh,-b*c*hh);
+     g.drawArrays(g.TRIANGLE_STRIP,0,4);
+   }
+   g.disable(g.BLEND);if(art.cull)g.enable(g.CULL_FACE);
+   g.bindVertexArray(null);g.bindTexture(g.TEXTURE_2D,null);g.activeTexture(g.TEXTURE0);
+ }
  function landscape(){
-   block(0x178de3,0,-1.41,0,48,.086,48,0,0,0,3);
-   box(0xb67343,0,-.89,0,6.68,.753,6.56);
-   box(0xffda77,0,-.71,0,6.66,.325,6.56);
-   box(0x8acf3e,0,-.249,0,6.55,.249,6.43,0,0,0,2);
-   for(let j=0;j<4;j++)G(0,0,0,0,j*PI/2,0,1,()=>{
-     for(let i=-8;i<=8;i++){
-       const x=.683*i;
-       block(0xffebc0,x,.38,-5.55,.115,.427,.096);
-       bud(0xffca60,x,.809,-5.55,.146,.108,.13);
-       if((i+j)%3===0)models.bush(x,.24,-5.91,.55);
-       for(let k=0;k<2;k++){
-         const n=i*3+k+j*2;
-         models.flower(x+.29*k,.169+.05*sin(n),-4.85+.24*sin(n*7),.69+.21*cos(n),[0xff6693,0xffb322,0xfff8e0][Math.abs(n)%3]);
+   // Sunlit Portuguese cove garden. Materials: 2 grass, 3 sea, 5 wood, 8 stone, 9 leaf. Mostly 12-triangle tiles.
+   const rnd=n=>{const v=sin(n*127.1+3.7)*43758.5453;return v-Math.floor(v);};
+   const cone=(...a)=>add("cone",...a);
+   // Leaf card: alpha-cutout quad centred at x,y,z with half extents w,h, facing +Z before ry/rx/rz.
+   // Mats: 10 olive leaves, 11 cypress, 12 pine boughs, 13 almond blossom, 14 geranium, 15 lavender, 16 daisies, 17 grass.
+   const sp=(m,x,y,z,w,h,ry=0,rx=0,rz=0,c=0xffffff)=>add("sprig",c,x,y,z,w,h,w,rx,ry,rz,m);
+   block(0x5b9bbd,0,-1.41,0,48,.086,48,0,0,0,3);
+   box(0x9c8b76,0,-.89,0,6.68,.753,6.56,0,0,0,8);
+   box(0xd8c7a0,0,-.71,0,6.66,.325,6.56);
+   box(0x8fae6b,0,-.249,0,6.55,.249,6.43,0,0,0,2);
+   // Boulders where the plot meets the water.
+   for(let k=0;k<14;k++){
+     const a=k*TAU/14+.3*rnd(k),r=7.5+.5*rnd(k+40);
+     bud(k%3?0xa39683:0x8f8474,clamp(r*cos(a),-6.95,6.95),-1.27,clamp(r*sin(a),-6.85,6.85),
+       .45+.45*rnd(k+9),.22+.3*rnd(k+17),.4+.35*rnd(k+23),0,a*3,0,8);
+   }
+   // Layered headlands: warm and near, paler and bluer with distance. All stay below the horizon.
+   const TONE=[[0xc4a882,0xb09674,0xd6bf9c,0x8a9a66],[0xb8a88e,0xa8997f,0xc9bca4,0x93a27a],[0xaab0b0,0x9fa6a8,0xb6bcbc,0x9dab9c]];
+   // Each headland: overlapping flattened rock domes sunk into the water, a turf cap, cypress spires and pine groves.
+
+   function headland(x,z,w,h,d,ry,tone,n){
+     const [rock,step,band,turf]=TONE[tone],q=i=>rnd(n*13+i)-.5;
+     G(x,-1.33,z,0,ry,0,1,()=>{
+       bud(rock,0,h*.5,0,w,h,d,0,0,0,8);
+       bud(step,w*(.55+.2*q(3)),h*.3,d*.3,w*.6,h*.62,d*.75,.1*q(4),.6,.16,8);
+       if(tone<2)bud(band,-w*(.6+.2*q(5)),h*.22,d*.25,w*.55,h*.5,d*.7,0,-.5,-.14,8);
+       if(!tone)bud(band,w*.3*q(6),h*.05,d*.8,w*.75,h*.2,d*.5,0,.6*q(7),0,8); // wave-washed shelf
+       bud(turf,w*.2*q(8),h*1.15,-d*.08,w*.7,h*.45,d*.68,0,.5*q(9),0,2);
+       for(let i=0,m=4-tone;i<m;i++){
+         const u=.9*q(20+i),v=.7*q(30+i),y=h*(.45+1.05*Math.sqrt(1-u*u-v*v)),s=.75+.5*rnd(n+i);
+         if(i||tone>1)sp(11,u*w,y+.42*s,v*d,.32*s,.62*s,ry*.18+.46*q(50+i),-.24,.1*q(40+i),0xd1e4dd);
+         else sp(12,u*w,y+.24*s,v*d,.77*s,.53*s,0,-.5,0,0xdae5bf);
        }
-     }
-     for(const y of [.284,.614])block(0xffefb7,0,y,-5.57,5.68,.071,.08);
-     // Keep the foreground clear as the camera circles the island.
-     const facing=yaw-j*PI/2;
-     function edgeTree(x,z,scale,pink){
-       const toward=(x*sin(facing)+z*cos(facing))/hypot(x,z);
-       const amount=clamp((.15-toward)*2.35,0,1);
-       models.tree(x,z,scale*(.214+.786*amount*amount*(3-2*amount)),pink);
-     }
-     edgeTree(-4.96,-4.66,1.44,j===1);
-     edgeTree(4.79,-3.15,1.14,j===3);
-     for(let i=0;i<4;i++){
-       const x=-11+7.5*i+j*1.18;
-       bud(0x3cb08f,x,-1.43,-22,6.53,3.1+1.72*cos(i*5+j),6.4);
-       bud(0x66bf66,x+2,-1.77,-19,4.83,2.67,5.3);
-     }
-     for(let i=0;i<2;i++){
-       const x=i===0?-7.92:7.18;
-       bud(0xf4db91,x,-1.71,-12.86,3.67,1.139,2.23);
-       for(let k=0;k<4;k++){
-         const h=.699+.458*cos(k*6+j);
-         block(k%2?0xffc075:0xffedbb,x+k-1.54,h-.78,-13,.556,h,.746);
-         add("cone",k%2?0xeb5841:0x2a94be,x+k-1.54,2*h-.42,-13,.949,.43,.96);
-         block(0x3c76b4,x+k-1.54,2*h-1.07,-12.244,.133,.171,.015);
-       }
-     }
-     G(-1.65+1.07*j,-1.18+.089*sin(t*1.46),-11.14,0,.35,.086*sin(t*1.5),1,()=>{
-       box(0xff7444,0,0,0,.846,.129,.37);
-       block(0xffeea3,0,.86,0,.033,.921,.034);
-       add("cone",0xfff6e0,-.429,.924,0,.457,.714,.079,0,0,-.24);
-       add("cone",0xff9f12,.36,.792,0,.338,.557,.078,0,0,.169);
-       block(0xff4845,.174,1.602,0,.17,.092,.039);
-       for(let i=0;i<7;i++)bud(0xfff4e2,i*.397-.873,-.091,.21*cos(i),.256,.045,.181);
+     });
+   }
+   // Left and right arms frame the bay; the middle stays open sea.
+   [[-19,-9,3.6,1.3,2.8,.5,0],[-15,-13.5,3.8,1.1,2.6,.3,0],[-10.5,-16.5,3.2,.8,2.3,.1,0],[15,-17,3.2,.8,2.2,-.4,0],
+     [-11,-22.5,5,1.5,3,.1,1],[11.5,-22.5,4.5,1.1,2.8,-.2,1],[19,-20,3.2,.8,2.1,-.4,1],[-24,15,5,1.4,2.8,1.1,1],
+     [-21,-28,8,1.7,3,.2,2],[-2,-31,9,1.1,3,0,2],[15,-29,8,1.2,3,-.2,2],[27,5,4,.8,2.4,1.4,2],[9,28,6,1,2.6,.1,2]
+   ].forEach((c,n)=>headland(...c,n));
+   // Lighthouse islet off the left point: ivory tower, terracotta cap.
+   G(-6.6,-1.33,-14.6,0,.4,0,1,()=>{
+     bud(0xb09674,0,.12,0,1.5,.5,1.1,0,0,.05,8);
+     bud(0xc4a882,.9,.05,.4,.9,.32,.7,0,.7,-.1,8);
+     bud(0xd6bf9c,-.8,.02,.5,.8,.22,.6,0,-.4,0,8);
+     bud(0x8a9a66,-.1,.42,-.05,.95,.24,.7,0,.2,0,2);
+     G(.1,.55,0,0,0,0,1.25,()=>{
+       bud(0xf1e9d6,0,.35,0,.2,1,.2);
+       block(0xe6dcc4,0,1.1,0,.18,.03,.18);
+       block(0xf6e7a8,0,1.23,0,.1,.1,.1);
+       cone(0xc8643c,0,1.47,0,.2,.14,.2);
      });
    });
-   for(let i=0;i<6;i++){
-     const z=-4.23+i*.817;
-     bud(0xeec776,.46*sin(i*1.11),-.022,z,.47,.058,.299);
+   // Cove beach: low sand domes lapping out of the water instead of a flat sheet.
+   bud(0xe6d8b6,-12.3,-1.36,-12,2.3,.1,1,0,.3,0);
+   bud(0xeee2c4,-11.2,-1.37,-13.2,1.6,.1,.8,0,-.2,0);
+   bud(0xd9c9a4,-13.6,-1.37,-11,1.4,.09,.7,0,.6,0);
+   // Shore rocks and scrub round off the square plot: a boulder and mound on each corner, ledges along each side.
+   for(let j=0;j<4;j++)G(0,0,0,0,j*PI/2,0,1,()=>{
+     const n=j*17+200;
+     bud(j&1?0xa39683:0x978a78,6.45,-.78,-6.35,.9+.15*rnd(n),.74,.85+.15*rnd(n+1),0,.8+.3*rnd(n+2),.1,8);
+     for(const a of [.3,1.9])sp(10,6.24,.18,-6.16,.63,.35,a,-.5,0,0xb3cf99);
+     sp(17,6.3,.34,-6.2,.42,.26,.8+j,-.15);
+     sp(16,6.15,.3,-6.05,.3,.2,2.2+j,-.1);
+     for(let i=0;i<3;i++){
+       const k=n+i*5;
+       bud(i&1?0x8f8474:0xa89b88,-4.4+3.3*i+1.2*(rnd(k+4)-.5),-1+.35*rnd(k+5),-6.6-.15*rnd(k+6),
+         .9+.5*rnd(k+7),.5+.3*rnd(k+8),.5+.25*rnd(k+9),0,3*rnd(k+10),.3*(rnd(k+11)-.5),8);
+     }
+     const edgeX=-2+4*rnd(n+30);
+     for(const side of [-1,1]){
+       sp(10,edgeX+side*.21,.16,-6.24,.48,.3,side*.75,-.47,.25*side,0xb2c69e);
+       sp(17,edgeX+side*.43,.19,-6.15,.32,.25,j+.5*side,-.24);
+     }
+   });
+   // Weathered timber fence: uneven grey posts, two sagging rails per side.
+   for(let j=0;j<4;j++)G(0,0,0,0,j*PI/2,0,1,()=>{
+     for(let i=-6;i<6;i++){
+       const n=i+j*13,h=.36+.08*rnd(n);
+       block(n%3?0x8c7c69:0x7d6f60,.925*i,h,-5.55,.06,h,.055,.06*(rnd(n+5)-.5),0,.1*(rnd(n+9)-.5),5);
+     }
+     for(const side of [-1,1])for(const y of [.26,.55])
+       block(0x9a8a76,side*2.78,y+.02*rnd(j+y+side),-5.6,2.8,.035,.02,0,0,side*.012*(rnd(j*3+y)-.3),5);
+   });
+   // Trees: silhouettes of limbs and foliage masses, not balls. Scale down on the camera side so nothing is hidden.
+   function cypress(){
+     block(0x6b5a48,0,.2,0,.07,.22,.07,0,0,0,5);
+     // Flame of crossed upright sprays: dark core, wide skirt, narrower offset tip.
+     for(const a of [.3,1.9])sp(11,0,1.2,0,.46,1.08,a,0,0,0x8ea392);
+     for(let i=0;i<3;i++){
+       sp(11,.03*(i-1),.86,.02*i,.63,.76,i*1.05,0,.05*(i-1),i&1?0xdfe8dc:0xffffff);
+       sp(11,.03,1.79,0,.43,.72,.5+i*1.05,0,.04*(1-i),i&1?0xffffff:0xe6eee2);
+     }
    }
-   for(let j=0;j<73;j++){
-     const x=4.37*sin(72.7*j),z=4.42*sin(731.7*j);
-     if(absNear(x,z))continue;
-     for(let i=-1;i<=1;i++)bud(j%2?0x78c236:0xabe743,x+i*.052,.048,z,.034,.108,.027,0,0,-i*.45);
-     if(j%5===0)models.flower(x,.186,z,.42,0xfff8c2);
+   function olive(){
+     bud(0x75675a,0,.32,0,.13,.38,.11,0,0,.18,5); // rounded gnarled limbs
+     bud(0x75675a,-.2,.8,0,.075,.34,.065,0,0,.6,5);
+     bud(0x6c5f53,.24,.82,.05,.07,.36,.06,.2,0,-.6,5);
+     [[-.55,1.15,.1,.58,.32,.5],[.05,1.42,-.1,.7,.36,.58],[.72,1.2,.15,.6,.3,.46],[.35,1.02,.42,.46,.24,.38],[-.2,1.02,-.36,.48,.26,.4]]
+       .forEach(([x,y,z,w,h],i)=>{
+         // Each bough: one spray facing out and leaning back over the crown, one darker spray crossing it.
+         const ry=PI/2-atan2(z,x);
+         sp(10,x,y,z,w,h*1.3,ry,-.4,.2*(i-2),i&1?0xffffff:0xe3ead6);
+         sp(10,x*.8,y+.08,z*.8,w*.8,h*1.2,ry+1.4,-.25,0,0xc9d4bc);
+       });
+     for(const a of [.3,1.9])sp(10,.05,1.2,0,.58,.4,a,0,0,0x93a585); // shaded heart of the crown
+   }
+   function pine(){
+     block(0x7a6250,.12,.85,0,.075,.88,.07,0,0,-.14,5);
+     block(0x705a4a,-.2,1.75,0,.04,.35,.04,0,0,.9,5);
+     block(0x705a4a,.5,1.8,0,.04,.35,.04,0,0,-.9,5);
+     // Umbrella crown: two wide crossed boughs, four flat ones fanning outward, a small top tuft.
+     sp(12,.15,2.12,0,1.16,.46,.15,0,.04,0xaebdaf);
+     sp(12,.15,2.1,0,1.06,.44,1.7,0,-.05,0xaebdaf);
+     for(let i=0;i<4;i++){
+       const a=TAU*i/4+.6;
+       sp(12,.15+.5*cos(a),2.04+.05*(i&1),.42*sin(a),.74,.51,PI/2-a,-.79,.15*(i-1.5),i&1?0xe2eadf:0xffffff);
+     }
+     sp(12,.2,2.32,.05,.73,.39,.9,-.2);
+   }
+   for(const [kind,x,z,s,turn] of [
+     [cypress,-5.95,-5.3,1.5,0],[cypress,-5.3,-6.05,1.15,1],[cypress,-6.15,-4.3,.9,2],[olive,5.7,-5.7,1.3,.4],
+     [pine,6.05,-1.2,1.4,.3],[olive,-6.05,2.2,1.05,2.6],[pine,-5.8,5.85,1.1,3.6],[cypress,5.9,5.4,1.2,0],[cypress,6.15,4.4,.8,1]
+   ]){
+     const toward=(x*sin(yaw)+z*cos(yaw))/hypot(x,z),amount=clamp((.15-toward)*2.35,0,1);
+     G(x,0,z,0,turn,0,s*(.214+.786*amount*amount*(3-2*amount)),()=>{
+       bud(0x78915a,.1,0,0,.75,.012,.6,0,0,0,2); // soft shade patch roots the tree
+       kind();
+     });
+   }
+   // Low rosemary and lavender mounds along the fence, a few garden boulders.
+   for(let k=0;k<10;k++){
+     const a=k*2.399+.7,r=5.05+.25*rnd(k+70),x=clamp(r*cos(a)*1.3,-5.2,5.2),z=clamp(r*sin(a)*1.3,-5.2,5.2);
+     if(Math.abs(x)<1.15)continue; // Keep the ends of the stepping-stone path open.
+     if(k%3===2)bud(0xb5ab9a,x,.05,z,.2+.12*rnd(k),.12+.06*rnd(k+1),.17+.1*rnd(k+2),0,k,0,8);
+     else{
+       // Crossed flowering clump with a taller grass tuft beside it.
+       const m=[15,14,16][(k+(k>>2))%3],w=.3+.12*rnd(k),h=.24+.1*rnd(k+1);
+       sp(m,x,h-.02,z,w,h,k,-.12);
+       sp(10,x,.19,z,.46,.26,k+.8,-.48,0,0xa6be93);
+       sp(m,x,h-.02,z,w*.9,h*.92,k+1.5,-.1,0,0xe9eadf);
+       sp(17,x+.22*cos(k),.2,z+.22*sin(k),.24,.22,k*2+.7);
+     }
+   }
+   // Low drifts around the fence corners, leaving the middle clear for fetch.
+   for(const [x,z] of [[-4.7,-4.7],[4.8,-4.65],[4.8,4.73],[-4.8,4.72],[-2.65,5.04],[2.78,-5.02]]){
+     for(let j=0;j<5;j++){
+       const a=2.4*j+x,u=x+.54*cos(a),q=z+.31*sin(a);
+       sp(10,u,.16,q,.38,.26,a,-.52,.12,0x99b88c);
+       sp(j%2?16:14,u,.29+.06*sin(a),q,.36,.36,a+.74,-.27);
+     }
+   }
+   // Winding cream stepping stones from the back fence to the front.
+   for(let i=0;i<15;i++){
+     const u=i/14,x=.75*sin(u*5.4+.5)+.16*(rnd(i+90)-.5),z=-4.5+9.4*u;
+     bud([0xe9dfc8,0xdfd3b8,0xeee6d2][i%3],x,-.012,z,.26+.14*rnd(i+3),.036,.2+.1*rnd(i+6),0,4*rnd(i+12),0,8);
+     if(i%3===1)bud(0xd9cdb4,x+.42,-.01,z+.2,.09,.025,.07,0,i,0,8);
+   }
+   // Wildflowers in loose drifts: tall mixed clumps by the fence, low ones on the lawn so pups stay in view.
+   const clear=(x,z)=>Math.abs(x-.75*sin((z+4.5)*5.4/9.4+.5))>.64&&!absNear(x,z)&&!sites.some(([a,b])=>hypot(x-a,z-b)<1.9);
+   const BLOOM=[16,15,14,16,15];
+   for(let c=0;c<24;c++){
+     const edge=c%3>0,a=c*2.399,r=edge?4.55+.55*rnd(c):1.4+2.8*rnd(c+31),cx=r*cos(a),cz=r*sin(a);
+     if(!clear(cx,cz))continue;
+     for(let k=0;k<(edge?3:2);k++){
+       const n=c*7+k,b=TAU*rnd(n),q=.36*Math.sqrt(rnd(n+50)),h=edge?.31+.12*rnd(n+11):.16+.06*rnd(n+11);
+       sp(k===2?17:BLOOM[c%5],cx+q*cos(b),h-.01,cz+.7*q*sin(b),h*(1.25+.3*rnd(n+3)),h,c+k*1.3,-.12,.2*(rnd(n+7)-.5),k?0xf1f0e4:0xffffff);
+     }
+   }
+   // Grass tufts, with taller dry clumps near the fence.
+   for(let j=0;j<60;j++){
+     const x=4.9*sin(72.7*j),z=4.9*sin(731.7*j);
+     if(!clear(x,z))continue;
+     const dry=Math.max(Math.abs(x),Math.abs(z))>4.2,h=dry?.17+.1*rnd(j):.08+.05*rnd(j);
+     sp(17,x,h-.01,z,h*1.3,h,j*2.4,-.1,0,dry?(j%2?0xe9e6b4:0xffffff):j%2?0xdcebc8:0xffffff);
+     if(dry&&j%2)sp(j%4===1?16:17,x+.1,h*.8-.01,z+.06,h,h*.8,j*2.4+1.5,-.1);
    }
  }
  function absNear(x,z){return seats.some(([a,b])=>hypot(x-a,z-b)<.96);}
@@ -87,7 +377,9 @@ function start(el,id,picks,tab,sound,fallback){
    dirty=true;
  }
  function pet(d){
-   d.jump=.54;spark(d.x,2.16*d.s,d.z,true);if(!window.PupSounds?.bark(d.id,{gap:.25}))sound(624+62*d.id);
+   d.jump=.54;d.hold=1.3;
+   if(!(d===lead&&ball)){d.tx=d.x;d.tz=d.z;d.v=0;d.wait=Math.max(d.wait,3);} // stop where it is; it strolls home later
+   spark(d.x,art?BREED[d.id].h+.2:2.16*d.s,d.z,true);if(!window.PupSounds?.bark(d.id,{gap:.25}))sound(624+62*d.id);
  }
  function launch(x,z,n,gold){
    const bx=clamp(x,-3.71,3.79),bz=clamp(z,-.22,4.17);
@@ -110,37 +402,57 @@ function start(el,id,picks,tab,sound,fallback){
    }
  }
  function move(d,dt){
-   d.jump=Math.max(0,d.jump-dt);
-   const dx=d.tx-d.x,dz=d.tz-d.z,dist=hypot(dx,dz);
+   d.jump=Math.max(0,d.jump-dt);d.hold=Math.max(0,d.hold-dt);d.rest=Math.max(0,d.rest-dt);
+   const dx=d.tx-d.x,dz=d.tz-d.z,dist=hypot(dx,dz),B=BREED[d.id];
+   const side=(ax,az)=>{const sx=ax*cos(yaw)-az*sin(yaw);if(Math.abs(sx)>.25*hypot(ax,az))d.dir=sx>0?1:-1;}; // screen-side it looks toward
    let face=-d.x*.131;
    d.run=0;
    if(dist>.001){
-     const speed=d===lead&&ball?6.8:1.71;
-     const scale=reduced?1:Math.min(1,dt*speed/dist);
-     d.x+=dx*scale;d.z+=dz*scale;
-     d.run=reduced?0:Math.min(1,dist*5);face=atan2(dx,dz);d.phase+=dt*speed*3.05;
+     if(reduced){d.x=d.tx;d.z=d.tz;d.v=0;}
+     else{
+       // Ease up to breed speed and brake into the target, so heavy pups feel heavy.
+       d.v=Math.min(d===lead&&ball?B.chase:B.walk,d.v+B.acc*dt,Math.sqrt(2*B.acc*dist)+.25);
+       const step=Math.min(dist,d.v*dt);
+       d.x+=dx/dist*step;d.z+=dz/dist*step;
+       d.run=Math.min(1,d.v/B.walk);d.phase+=dt*Math.min(30,d.v*4.3/d.s); // stride length follows leg length, so feet do not slide
+       side(dx,dz);
+     }
+     face=atan2(dx,dz);
    }else if(d===lead&&ball){
+     d.v=0;
      if(!ball.phase){
-       face=atan2(ball.x-d.x,ball.z-d.z);
+       face=atan2(ball.x-d.x,ball.z-d.z);side(ball.x-d.x,ball.z-d.z);
        if(ball.age>.56){ball.phase=1;ball.end=ball.age+.236;sound(842);}
      }else if(ball.phase===1&&ball.age>=ball.end){
        ball.phase=2;d.tx=d.hx;d.tz=d.hz;
      }else if(ball.phase===2){
-       pet(d);ball=null;
+       pet(d);ball=null;d.rest=5;
      }
-   }else if(!reduced&&(d.wait-=dt)<0){
-     d.tx=d.hx+(Math.abs(d.x-d.hx)>.1?0:.338*cos(t*3+d.id));
-     d.tz=d.hz+.233*sin(t+d.id);
-     d.wait=3.6+d.id*.71;
+   }else{
+     d.v=0;
+     if(!reduced&&!d.hold&&!d.rest&&(d.wait-=dt)<0){
+       // One unhurried stroll at a time: back home if away, otherwise a short walk nearby. Cheddar flops down instead.
+       if(hypot(d.x-d.hx,d.z-d.hz)>.1){d.tx=d.hx;d.tz=d.hz;}
+       else if(!B.gap)d.rest=3.5;
+       else{
+         const a=Math.random()*TAU,r=.45+.35*Math.random();
+         d.tx=clamp(d.hx+r*cos(a),-3.9,3.9);d.tz=clamp(d.hz+.6*r*sin(a),-.2,4.2);
+       }
+       d.wait=(B.gap||10)*(.7+.6*Math.random());
+     }
    }
+   d.flip=d.dir;
    d.yaw+=atan2(sin(face-d.yaw),cos(face-d.yaw))*(reduced?1:Math.min(1,dt*10.6));
  }
  function toy(){
    if(!ball)return;
    const u=reduced?1:Math.min(1,ball.age/.53),v=ball.phase===2;
-   const x=v?lead.x+.961*sin(lead.yaw):4.2*sin(yaw)*(1-u)+u*ball.x;
-   const z=v?lead.z+.961*cos(lead.yaw):4.2*cos(yaw)*(1-u)+u*ball.z;
-   const h=v?1.021:.309+(1-u)*(.4+7.34*u);
+   if(v&&art&&lead.id===3&&plainBall())return;
+   // With painted pups the ball rides at the mouth: to the side the pup faces, a little toward the camera.
+   const m=art?.36*BREED[lead.id].h*lead.flip:0;
+   const x=v?(art?lead.x+cos(yaw)*m+.5*sin(yaw):lead.x+.961*sin(lead.yaw)):4.2*sin(yaw)*(1-u)+u*ball.x;
+   const z=v?(art?lead.z-sin(yaw)*m+.5*cos(yaw):lead.z+.961*cos(lead.yaw)):4.2*cos(yaw)*(1-u)+u*ball.z;
+   const h=v?(art?.36*BREED[lead.id].h:1.021):.309+(1-u)*(.4+7.34*u);
    const radius=ball.n==null?.298:.363;
    G(x,h,z,0,yaw,0,radius,()=>{
      ballShape(ball.gold?0xffb916:0xff344f,0,0,0,1,1,1,0,0,0,1);
@@ -158,12 +470,39 @@ function start(el,id,picks,tab,sound,fallback){
      });
    });
  }
- function draw(){
+ // Small white sailboats sway with the clock, so they stay outside the static scenery.
+ function sailboat(x,z,s,ry,ph){
+   G(x,-1.3+.03*sin(t*1.3+ph),z,0,ry,.04*sin(t*1.1+ph),s,()=>{
+     bud(0xf3efe6,0,.03,0,.6,.11,.17);
+     block(0xa98d6c,0,.12,0,.42,.012,.11,0,0,0,5);
+     block(0xd9d2c4,.05,.75,0,.014,.65,.014);
+     add("cone",0xfbf9f2,-.17,.78,0,.26,.56,.012,0,0,-.18);
+     add("cone",0xf1ece0,.3,.62,0,.17,.42,.012,0,0,.22);
+   });
+ }
+ const TURN=[.202,-.177,.257];
+ let stillYaw,stillPick;
+ function site(i){
+   G(sites[i][0],0,sites[i][1],0,TURN[i],0,1,()=>{
+     (i===0?models.home:i===1?models.play:models.garden)(picks[i],t);
+   });
+ }
+ // Landscape and the home never move: tree size follows yaw, the home follows its pick.
+ function scenery(){
    landscape();
-   sites.forEach(([x,z],i)=>G(x,0,z,0,[.202,-.177,.257][i],0,1,()=>{
-     [models.home,models.play,models.garden][i](picks[i],t);
-   }));
-   for(const d of dogs){
+   site(0);
+   if(picks[1]!==2)site(1);
+   if(picks[2]===0)site(2);
+ }
+ function draw(){
+   // Must stay the first adds of the frame; without the group API it rebuilds as before.
+   const style=picks[0]+3*picks[1]+9*picks[2];
+   if(gl.still)gl.still(yaw!==stillYaw||style!==stillPick,scenery);else scenery();
+   stillYaw=yaw;stillPick=style;
+   sailboat(3.6,-11,1,.35,0);sailboat(12.5,-16.5,.7,-.5,2);sailboat(15,4,.85,1.3,4);
+   if(picks[1]===2)site(1);
+   if(picks[2]!==0)site(2);
+   if(!art&&!pending)for(const d of dogs){
      const lift=reduced?0:.456*sin(d.jump*PI/.54)+.052*d.run*Math.abs(sin(d.phase));
      models.dog(d.id,d.x,lift,d.z,d.yaw,d.s,t,d.run,d.phase,d.run*.27-.265);
    }
@@ -182,13 +521,16 @@ function start(el,id,picks,tab,sound,fallback){
      });
    }
    gl.draw(yaw,pitch,zoom,t);
+   if(art)sprites();
    el.dataset.frames=String((+el.dataset.frames||0)+1);
  }
  function tick(now){
    if(done)return;
-   const moving=dirty||ball||effects.length||dogs.some(d=>d.jump>0||d.x!==d.tx||d.z!==d.tz);
-   if((!reduced||moving)&&(dirty||now-prev>=(moving?28:55))){
-     const dt=prev?Math.min(.105,(now-prev)/1000):0;
+   // A resting pup is a still picture: it stays at the idle rate. Reduced motion only ticks slowly until the rest ends, then draws the idle pose.
+   const moving=dirty||ball||effects.length||dogs.some(d=>d.jump>0||d.hold>0||d.x!==d.tx||d.z!==d.tz);
+   const slow=reduced&&!moving&&dogs.some(d=>d.rest>0);
+   if((!reduced||moving||slow)&&(dirty||now-prev>=(moving?28:slow?250:55))){
+     const dt=prev?clamp((now-prev)/1000,0,slow?.3:.105):0;
      prev=now;
      if(!reduced)t+=dt;
      if(ball)ball.age+=dt;
@@ -210,7 +552,15 @@ function start(el,id,picks,tab,sound,fallback){
      const dist=hypot(x-sx,(y-sy)*1.25);
      if(dist<r*zoom*1.78/depth)hits.push({depth,doIt});
    }
-   for(const d of dogs)for(const h of [.51,1.4])target(d.x,d.s*h,d.z,.873*d.s,()=>pet(d));
+   const a=cos(pitch),b=sin(pitch);
+   for(const d of dogs){
+     const H=BREED[d.id].h;
+     if(!art){for(const h of [.28,.7])target(d.x,H*h,d.z,Math.max(.6,.4*H),()=>pet(d));continue;}
+     // The painted picture's own screen box (80% of its width), never smaller than 44 CSS px.
+     const P=poseOf(d),h=H*P[1],[fx,fy,depth]=gl.screen(d.x,0,d.z),ty=gl.screen(d.x-b*sin(yaw)*h,a*h,d.z-b*cos(yaw)*h)[1];
+     const hw=Math.max(.4*h*art.rect[P[0]].ar*zoom*1.78/depth,22/el.clientWidth),hh=Math.max(Math.abs(fy-ty)/2,22/el.clientHeight);
+     if(Math.abs(x-fx)<=hw&&Math.abs(y-(fy+ty)/2)<=hh)hits.push({depth,doIt:()=>pet(d)});
+   }
    sites.forEach(([a,b],i)=>{
      for(const h of (i===2?[.51]:[.7,1.84]))target(a,h,b,i===2?1.106:1.638,()=>tab(i));
    });
@@ -256,7 +606,9 @@ function start(el,id,picks,tab,sound,fallback){
  });
  function stop(){
    if(done)return;
-   done=true;cancelAnimationFrame(frame);observer.disconnect();input.abort();camera.hidden=true;gl.dispose();
+   done=true;cancelAnimationFrame(frame);observer.disconnect();input.abort();camera.hidden=true;
+   if(art){g.deleteTexture(art.tex);g.deleteBuffer(art.buffer);g.deleteVertexArray(art.vao);g.deleteProgram(art.program);art=null;}
+   gl.dispose();
  }
  let backup;
  listen(el,"webglcontextlost",e=>{e.preventDefault();stop();backup=fallback();});

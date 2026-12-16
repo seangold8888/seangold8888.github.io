@@ -57,30 +57,38 @@ function sailplane({group:G,add:A},name,t,bank,flash,level){
 // Storm birds flap at the shoulder and flex their outer primary feathers.
 function squall({add:A,group:G},e){
  const t=e.t,ice=e.kind==="hail",swift=e.kind==="zig";
- const main=e.flash>0?0xffe8b0:ice?0x7f969f:swift?0x8d5835:0x39404b;
+ const main=e.flash>0?0xffe8b0:ice?0x7b9098:swift?0x845a3c:0x3d424a;
  if(e.kind==="tornado"){
-  for(let i=0;i<26;i++){
+  // Phones draw every other band, each twice as tall.
+  const step=D.lite?2:1;
+  for(let i=0;i<26;i+=step){
    const angle=7*t+i*1.7,r=3+i*.65;
-   A("spindle",i%3?0xa7bdc5:0x668693,r*sin(angle),i*1.64-17,r*cos(angle),r*1.14,4+i*.155,6,-.28,angle,.22,8);
+   A("spindle",i%3?0xa7bdc5:0x668693,r*sin(angle),i*1.64-17,r*cos(angle),r*1.14,(4+i*.155)*step,6,-.28,angle,.22,8);
   }
   return;
  }
- A("fuselage",main,0,0,0,6.21,6.8,17,.12,PI,0,3);
- A("spindle",ice?0xb3cfde:0xc1ae89,0,3.3,10,5.1,5.3,6.9,0,0,0,3);
- A("plume",0xc88337,0,2.4,16,2.86,4.91,2.3,PI/2,0,0,1);
+ // One wingbeat clock: a quicker downstroke, the body heaving up just after
+ // it, and wrists, primaries and tail following a beat behind.
+ const w=t*(swift?9:5.7),beat=sin(w+.4*cos(w)),lag=sin(w-.9),h=1.5*sin(w+2);
+ const blink=Math.abs(sin(t*.7))>.995?.15:1;
+ A("fuselage",main,0,h,0,6.21,6.8,17,.12+.03*lag,PI,0,3);
+ A("spindle",ice?0xaec7d3:0xb9a988,0,3.3+h,10,5.1,5.3,6.9,0,0,0,3);
+ A("plume",0xb9803f,0,2.4+h,16,2.86,4.91,2.3,PI/2,0,0,1);
  for(const s of [-1,1]){
-  A("bud",0x191819,s*3.42,5.1,13.2,1.38,1.33,1.35);
-  A("plume",main,3*s,0,-15,3.4,10.5,1.4,1.53,s*.3,0,3);
-  const wing=sin(t*(swift?9:5.7));
-  G(s*4,1,3,0,0,s*(wing*.47+.14),1,()=>{
+  // Amber eye ring and a dark iris on the sunlit brow.
+  A("bud",0xe7ba79,s*3.2,5+h,12.5,1.95,1.9*blink,1.6,0,0,0,4);
+  A("bud",0x191819,s*3.55,5.4+h,14,1.2,1.25*blink,1.15);
+  A("plume",main,3*s,h-.6*lag,-15,3.4,10.5,1.4,1.53+.1*lag,s*(.3+.1*beat),0,3);
+  const wing=beat;
+  G(s*4,1+h,3,0,-s*.1*lag,s*(wing*.5+.12),1,()=>{
    A("spindle",main,s*9,0,0,12,3.4,6.4,0,-s*.19,0,3);
-   A("spindle",main,s*19,-.8,-1,11.5,1.6,5.5,0,s*.4,0,3);
-   // Phones draw every other primary, each a little broader.
-   const quill=D.lite?2:1;
+   A("spindle",main,s*19,-.8-1.6*lag,-1,11.5,1.6,5.5,0,s*.4,-s*.14*lag,3);
+   // Phones draw every third primary, each broader.
+   const quill=D.lite?3:1;
    for(let j=0;j<9;j+=quill){
     const outer=j>4;
-    const plume=ice&&outer?0xc9e0df:j%3===0?0x7a6754:main;
-    A("spindle",plume,s*(5+j*2.51),-j*j*.041*(wing+.2),-5+sin(j*.63)*2,2.3*(quill>1?1.6:1),1.42,7+j*.54,0,s*(.13+j*.083),.08,3);
+    const plume=ice&&outer?0xc9e0df:j%3===0&&quill<2?0x7a6754:main;
+    A("spindle",plume,s*(5+j*2.51),-j*j*.045*(lag+.2),-5+sin(j*.63)*2,2.3*(quill>1?2.3:1),1.42,7+j*.54,0,s*(.13+j*.083),.08,3);
    }
    if(ice)for(let j=0;j<3;j++)A("facet",0xb4edff,s*(9+j*4),0,6,2.33,5,2.72,1.09,-s*.18,0,9);
   });
@@ -112,6 +120,7 @@ function bonusStar({add:A,group:G},d,calm){
  });
 }
 D.starPickups=true;
+
 // 12-14: the player plane is the painted 2D art (pilot face reads); 3D keeps the valley,
 // pickups and storm foes. ?pack3d brings the 3D sailplane back.
 D.paintedPlane=!/[?&]pack3d\b/.test(location.search);
@@ -129,9 +138,16 @@ D.fly=(ctx,w,h,p,time,name,flash,enemies,focus,calm,level,drawPlayer,scroll,snac
   const {group:G,add:A}=g;
   ZRelief.valley(g,view,D.perspective,W,h+20,6,calm?0:scroll*9,calm?0:(p.x/w-.5)*420,h*.155,905);
   if(!focus){
+   // Soft drop shadow down-sun of everything in the lane: height above the river.
+   const shade=(x,z,r)=>A("groundShade",0x360000,x+24,-56,z+15,r,1,r*.42,0,0,0,47);
+   if(drawPlayer||D.paintedPlane){
+    const bank=calm?0:Math.max(-1,Math.min(1,p.tilt||0)),px=p.x-w*.5,pz=(p.y-h*.5)/a;
+    A("groundShade",0x310000,px+30,-64,pz+18,48*(1-.25*Math.abs(bank)),1,17,0,0,0,47);
+   }
    for(const s of snacks){
      const [x,y,z]=at(s.x,s.y);
      const k=serving(s);
+     shade(x,z,13);
      G(x,y,z,.22,calm?0:s.t*1.4,calm?0:.18*sin(s.t*4),.96,()=>{
        A("napoli",0xffffff,0,0,0,16,16,16,0,0,0,30);
        const bob=calm?0:sin(s.t*4);
@@ -140,10 +156,12 @@ D.fly=(ctx,w,h,p,time,name,flash,enemies,focus,calm,level,drawPlayer,scroll,snac
    }
    for(const d of drops){
      const [x,,z]=at(d.x,d.y);
+     shade(x,z,11);
      G(x,0,z,0,0,0,1,()=>bonusStar(g,d,calm));
    }
    for(const e of enemies){
     if(!D.storm(e))continue;
+    if(e.kind!=="bolt")shade(e.x-w*.5,(e.y-h*.5)/a,e.kind==="boss"?40:e.kind==="baby"?9:["mini","dryer","cat"].includes(e.kind)?24:17);
     G(...at(e.x,e.y),-.24,.18*sin(e.t*2),.07*sin(e.t*4),e.kind==="baby"?.52:1,()=>["boss","mini","bolt","dryer","cat"].includes(e.kind)?D.encounters.flight(g,e,t):squall(g,e));
    }
   }

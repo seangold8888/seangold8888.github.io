@@ -1003,13 +1003,17 @@ function demoStep(dt) {
   } finally { quiet = false; }
   if (w.over || w.phase !== "wave") startDemo();
 }
+const AGE_ERAS = L.ERAS.filter(e => e.map);
+const allAgesDone = s => !!s && !!s.maps && AGE_ERAS.every(e => L.eraCleared(s, e.map));
 function endRun(quit) {
   if (DEMO || runSaved || !world) return null;
   runSaved = true;
   const rec = E.runRecord(world);
   if (quit) rec.result = "quit";
+  const was = allAgesDone(save);
   const r = L.applyRun(save, rec);
   save = r.save; save.map = mapId; writeSave();
+  r.firstAllAges = !was && rec.result === "win" && allAgesDone(save);
   streak = S.logRun(lsGet(S.STREAK_KEY), rec); lsSet(S.STREAK_KEY, JSON.stringify(streak));
   return { rec, r };
 }
@@ -1027,6 +1031,11 @@ function showOver() {
   const lines = [quizBox,
     win ? '<p class="stars">' + "★".repeat(r.stars) + "☆".repeat(3 - r.stars) + "</p>" : "", shareBoxHtml(rec, r, win)];
   const news = [];
+  if (window.ZIZZAN && win && r.firstAllAges) {
+    $("overTitle").textContent = "History hero! You finished all " + AGE_ERAS.length + " ages!";
+    news.push('<b class="newera">🎉 First full journey complete!<small>' + AGE_ERAS.map(e => e.en).join(" · ") + "</small></b>");
+    try { const c0 = world.map.castle, gx = SX(c0.x, c0.y), gy = SY(c0.x, c0.y) - 40; confetti(gx, gy, QN(24), 340); spinBurst(gx, gy, QN(8), TX.star, 260, 22, 0.8, 200); } catch (_) {}
+  }
   for (const m of r.newMaps) { const E2 = L.ERAS.find(e => e.map === m); if (!window.ZIZZAN) news.push('<b class="newera">🎉 The ' + L.mapOf(m).name + " is open!" + "" + "</b>"); }
   if (r.newMaps.length) { mapId = r.newMaps[r.newMaps.length - 1]; save.map = mapId; L.setEra(mapId); writeSave(); bgKey = ""; }
   for (const b of r.newBadges) { const B = L.BADGES.find(x => x.id === b); if (B) news.push("Magic badge: " + B.name); }
@@ -1042,6 +1051,12 @@ function showOver() {
 function nextGoalBox(win, stars, cakeMax) {
   const g = L.eraGoal(save), need = L.booksFor3(cakeMax || 10);
   let en, ko;
+  if (g.kind === "soon" && window.ZIZZAN && allAgesDone(save)) {
+    const st = AGE_ERAS.reduce((n, e) => n + ((save.maps[e.map] || {}).stars || 0), 0), got = L.BADGES.filter(b => save.solved >= b.need).length;
+    const low = AGE_ERAS.find(e => ((save.maps[e.map] || {}).stars || 0) < 3), nb = L.BADGES.find(b => save.solved < b.need);
+    const goal = low ? "Next: ★★★ in the " + low.en : nb ? "Next: " + plural(nb.need - save.solved, "more question") + " for a magic badge" : "Next: win again with every book safe";
+    return '<div class="nextgoal">' + eraRoadHtml(g, true) + '<p class="ng-en">All ' + AGE_ERAS.length + " ages cleared · " + plural(save.solved, "question") + " solved · ★" + st + "/" + AGE_ERAS.length * 3 + " · Badges " + got + "/" + L.BADGES.length + '</p><p class="ng-en">' + goal + "</p></div>";
+  }
   if (g.kind === "soon") { en = "★★★! " + (g.era ? "The " + g.era.en + " is being built — coming next" : "You cleared every age!"); ko = g.era ? g.era.ko + "" : ""; }
   else if (!win) { en = "Next: clear all " + L.WAVES + " waves for a ★";     ko = L.WAVES + "" + g.winsLeft + "" + (g.next ? g.next.ko : ""); }
   else { en = plural(g.winsLeft, "more win") + " → " + (g.next ? g.next.en : "next age");     ko = g.era.ko + "" + g.winsLeft + "" + (g.next ? g.next.ko : ""); }
@@ -2394,6 +2409,15 @@ function drawMonster(e, ex, ey, face) {
 }function drawWizard() {
   const c = world.map.castle, art = kidArtName(world.kid), up = wandT > 0 ? Math.min(1, wandT) : 0;
   const x = SX(c.x, c.y) + (realm?.ready ? (ROT ? 68 : -69) : 0), y = SY(c.x, c.y) - (realm?.ready ? 20 : 62) - up * 14 + Math.sin(clock * 2) * 1.5;
+  const ZA = !!window.ZIZZAN;
+  if (ZA) {
+    const bob = Math.sin(clock * 2) * 1.5, hh = ART[art] ? 22 * VS * aspect(art) : 24, fy = y - bob + up * 14 + hh, dir = ROT ? 1 : -1;
+    const br = RM ? 0 : Math.sin(clock * 2.2) * 0.022, act = Math.max(up, typeof trauma === "number" ? Math.min(1, trauma) : 0), GR = hh * 2.3;
+    ctx.globalAlpha = 0.62 + act * 0.25; ctx.drawImage(GLOW.gold, x - GR, fy - hh * 1.25 - GR, GR * 2, GR * 2);
+    ctx.globalAlpha = 1; ctx.fillStyle = "rgba(20,12,30,.36)"; ctx.beginPath(); ctx.ellipse(x, fy + 1, hh * 0.72 * (1 - up * 0.2), hh * 0.17, 0, 0, TAU); ctx.fill();
+    ctx.save(); ctx.translate(x + (RM ? 0 : dir * act * 3), fy); if (!RM) ctx.rotate(dir * act * 0.07);
+    ctx.scale(1.2 * (1 - br * 0.6), 1.2 * (1 + br)); ctx.translate(-x, -fy - bob);
+  }
   if (up > 0) { const R = 50 + Math.sin(clock * 12) * 6; ctx.globalAlpha = up; ctx.drawImage(GLOW.purple, x - R, y - R, R * 2, R * 2); ctx.globalAlpha = 1; }
   ctx.strokeStyle = "#7a5638"; ctx.lineWidth = 4; ctx.lineCap = "round";
   const wa = -0.5 - up * 0.9, wx = x + 12, wy = y;
@@ -2409,6 +2433,7 @@ function drawMonster(e, ex, ey, face) {
     ctx.fillStyle = PILOT_COLOR[world.kid]; ctx.beginPath(); ctx.moveTo(x - 14, y - 10); ctx.lineTo(x + 14, y - 10); ctx.lineTo(x + 2, y - 36); ctx.closePath(); ctx.fill();
     ctx.fillStyle = "#2a1c50"; ctx.beginPath(); ctx.arc(x - 3, y - 6, 1.8, 0, TAU); ctx.arc(x + 4, y - 6, 1.8, 0, TAU); ctx.fill();
   }
+  if (ZA) ctx.restore();
 }
 function owlDodge(x, y) {
   const o = world && world.owl; if (!o) return 0;

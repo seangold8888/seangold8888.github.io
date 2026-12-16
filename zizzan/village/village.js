@@ -294,7 +294,7 @@
         play(335);return;
       }
       problem.done=true;
-      window.ZMyPup?.solved();myBar();   // 12-15 every village sum grows my pup too
+      window.ZMyPup?.solved();myBar();world?.refresh?.();   // 12-15 every village sum grows my pup too (12-16: the lounge redraws it at once)
       if(wish)return wishAnswer(b,n);
       if(tryo)return tryAnswer(b,n);
       if(rev)return revAnswer(b,n);
@@ -350,7 +350,7 @@
     }
     function startRevenge(){const list=revQueue();if(!list.length)return;rev={list,i:0,won:0};mode(true);}
     function mode(on){
-      const was=quiz;clearTimeout(timer);quiz=on;if(on)$("vMode").classList.remove("nudge");if(!on){rev=null;tryo=null;wish=null;window.ZZRead?.hush();}
+      tkEnd();const was=quiz;clearTimeout(timer);quiz=on;if(on)$("vMode").classList.remove("nudge");if(!on){rev=null;tryo=null;wish=null;window.ZZRead?.hush();}
       world?.settle?.();
       ui.classList.toggle("solving",on);
       $("vMode").textContent=on?(cove?"Free play":"Decorate"):"Number Fetch";
@@ -360,7 +360,7 @@
       $("cTown").hidden=!cove||on;
       $("cReturn").hidden=cove||on||!stage();
       if(stage())$("cReturn").textContent="Visit "+stage().title+" ›";
-      myBar();if(was&&!on&&cove&&$("myPup").hidden)M?.grow(play);   // a sum round just ended: celebrate a new stage
+      myBar();trickRow();if(was&&!on&&cove&&$("myPup").hidden)M?.grow(play);   // a sum round just ended: celebrate a new stage
       $("vHint").classList.remove("counting");
       $("vHint").textContent=on?"Find the right ball!":$("vScene").dataset.renderer==="2d"?"Tap a pup or toss a ball!":"Drag to look · Tap to play";
       mark();
@@ -392,9 +392,72 @@
     }
     $("cScene").addEventListener("zz-pet",e=>{if(quiz||++rubs<3)return;rubs=-6;
       world?.ask?.(e.detail,(M?.current()===e.detail?M.progress().name:PUPW[e.detail])+": Bring me pizza! Solve sums!");$("vMode").classList.add("nudge");});
-    $("myBar").addEventListener("click",()=>{if(quiz||!M)return;play(620);M.shop(play,changed=>{if(changed)open();});});
+    /* 12-16 Pup tricks: the kid teaches my pup 3 tricks and the pup keeps them (mypup.js, per adopted pup). The pup shows
+       a short move list (lounge.js trick()), the kid repeats it on four big buttons. No timer, no score, no bones: a
+       wrong tap just replays the show, then the right button glows. A learned trick replays with one tap, any visit. */
+    const TK={jump:"Jump",spin:"Spin",happy:"Happy",nap:"Nap"},TKN=["Hello","Party","Star"];
+    let trick=null,tkGen=0,tkBusy=0;
+    const tkWait=(ms,f)=>{const g=tkGen;setTimeout(()=>{if(g===tkGen&&ui.open)f();},ms);};
+    const tkAge=()=>Math.min(12,Math.max(6,parseInt(read("zizzan:age"),10)||6));
+    const tkList=()=>(M?.tricks?.()||[]).map(s=>s.filter(m=>TK[m])).filter(s=>s.length);
+    const tkMsg=t=>{$("tkMsg").textContent=t;};
+    function tkLock(on,glow){[...$("tkBtns").children].forEach(b=>{b.disabled=on;b.classList.toggle("show",b.dataset.m===glow);b.classList.remove("hint");});$("tkWatch").disabled=on;}
+    function trickRow(){
+      const el=$("cTrick"),ok=cove&&!quiz&&!!world?.trick&&!!M?.tricks&&M.has();el.hidden=!ok;if(!ok)return;
+      const n=tkList().length;$("tkCount").textContent="Tricks "+n+"/3";
+      [...el.querySelectorAll("button")].forEach((b,i)=>{b.className=i===n?"next":"";b.disabled=i>n;
+        b.textContent=i<n?"⭐ "+TKN[i]:i===n?"＋ Teach":"🔒";
+        b.setAttribute("aria-label",i<n?"Show the "+TKN[i]+" trick":i===n?"Teach trick "+(i+1)+" of 3":"Trick "+(i+1)+" is locked");});
+    }
+    function tkSeq(i){   // 6-8: 1-2 moves, 9-10: 2-3, 11-12: 3-4; never the same list twice, never the same move twice in a row
+      const a=tkAge(),len=(a<=8?[1,2,2]:a<=10?[2,3,3]:[3,4,4])[i],keys=Object.keys(TK),old=tkList().map(s=>s.join());
+      for(let n=0;n<40;n++){const s=[];while(s.length<len){const m=keys[Math.random()*keys.length|0];if(m!==s[s.length-1])s.push(m);}if(!old.includes(s.join()))return s;}
+      return keys.slice(0,len);
+    }
+    function tkDemo(){
+      if(!trick)return;tkGen++;trick.phase="demo";trick.step=0;tkLock(true);tkMsg("Watch "+trick.name+"!");
+      trick.seq.forEach((m,k)=>tkWait(700+k*1700,()=>{world?.trick?.(m);tkLock(true,m);tkMsg((k+1)+". "+TK[m]);play(520+k*70);}));
+      tkWait(700+trick.seq.length*1700,tkTurn);
+    }
+    function tkTurn(){
+      if(!trick)return;trick.phase="input";tkLock(false);tkMsg("Your turn! Move "+(trick.step+1)+" of "+trick.seq.length);
+      if(trick.fails>=trick.hintAt)$("tkBtns").querySelector('[data-m="'+trick.seq[trick.step]+'"]')?.classList.add("hint");
+    }
+    function tkPress(e){
+      const b=e.target.closest("button");if(!b||b.disabled||!trick||trick.phase!=="input")return;
+      const m=b.dataset.m;tkGen++;trick.phase="busy";tkLock(true,m);   // locked until the pup has moved: fast double taps do nothing
+      if(m!==trick.seq[trick.step]){trick.fails++;play(335);world?.think?.();
+        tkMsg(trick.fails>=trick.hintAt?"Almost! Watch again. The glowing button will help.":"Oops! Watch "+trick.name+" one more time.");tkWait(1500,tkDemo);return;}
+      world?.trick?.(m);play(700+trick.step*70);
+      if(++trick.step<trick.seq.length){tkWait(1100,tkTurn);return;}
+      const i=trick.i,name=trick.name;
+      if(!M.learn(trick.seq)){tkMsg("Could not save the trick. Try again later.");return;}
+      const n=tkList().length;tkMsg(name+" learned the "+TKN[i]+" trick! "+n+"/3");
+      tkWait(1300,()=>{world?.cheer?.(M.current(),"Great teaching! "+name+" knows "+TKN[i]+"!");play(990);});
+      tkWait(4300,()=>{tkEnd();note(n<3?"Next goal: teach "+name+" the "+TKN[n]+" trick!":name+" knows all 3 tricks! Tap a star to see one.");});
+    }
+    function tkStart(i){
+      const g=M?.progress();if(!g||quiz||trick||!world?.trick||!$("myPup").hidden)return;
+      const seq=tkSeq(i);trick={i,seq,step:0,fails:0,name:g.name,phase:"demo",hintAt:tkAge()<=8?1:2};
+      ui.classList.add("tricking");$("vTrick").hidden=false;world.train(true);world.settle();play(710);tkDemo();
+    }
+    function tkEnd(){
+      tkGen++;tkBusy=0;if(!trick)return;trick=null;
+      ui.classList.remove("tricking");$("vTrick").hidden=true;world?.train?.(false);world?.settle?.();trickRow();
+    }
+    function tkShow(i){   // one tap: the pup does a trick it knows
+      const s=tkList()[i],g=M?.progress();if(!s||!g||quiz||trick||!world?.trick||!$("myPup").hidden||performance.now()<tkBusy)return;
+      tkGen++;tkBusy=performance.now()+s.length*1500+300;play(756);world.say(g.name+": "+TKN[i]+" trick!",s.length*1.5+.5);
+      s.forEach((m,k)=>tkWait(k*1500,()=>world?.trick?.(m)));
+    }
+    $("cTrick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;
+      const i=+b.dataset.t,n=tkList().length;if(i<n)tkShow(i);else if(i===n)tkStart(i);});
+    $("tkBtns").addEventListener("click",tkPress);
+    $("tkWatch").addEventListener("click",()=>{if(trick?.phase==="input"){play(620);tkDemo();}});
+    $("tkDone").addEventListener("click",()=>{play(660);tkEnd();});
+    $("myBar").addEventListener("click",()=>{if(quiz||trick||!M)return;play(620);M.shop(play,changed=>{if(changed)open();});});
     function stop(){
-      generation++;clearTimeout(timer);world?.stop();world=null;
+      tkEnd();generation++;clearTimeout(timer);world?.stop();world=null;
     }
     async function open(wantCove=true){
       stop();restore();tab=0;
@@ -410,8 +473,8 @@
         try{
           const Stage=stage().mod(),art=await Stage.load();
           if(token!==generation||!ui.open)return;
-          world=Stage.start($("cScene"),art,play,()=>gold,()=>!quiz);
-          myStart(token);
+          world=Stage.start($("cScene"),art,play,()=>gold,()=>!quiz&&!trick);
+          myStart(token);trickRow();
           $("cScene").setAttribute("aria-busy","false");
         }catch{
           if(token===generation&&ui.open)return open(false);

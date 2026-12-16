@@ -4,14 +4,14 @@
 <script src="zz-storage.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#2a1366">
+<meta name="theme-color" content="#0f6f77">
 <meta name="format-detection" content="telephone=no">
 <title>ZIZZAN</title>
 <link rel="preload" href="fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="pack/club.css">
 <link rel="stylesheet" href="village/village.css">
 <link rel="stylesheet" href="village/cove.css">
-<link rel="stylesheet" href="home.css?v=mxpdcs5v" media="all">
+<link rel="stylesheet" href="home.css?v=mxpwyex0" media="all">
 <link rel="icon" href="icon.png">
 </head>
 <body>
@@ -41,7 +41,7 @@
   <div class="journey-row">
     <section class="learning-trail" id="learningTrail" aria-label="Practice journey"></section>
     <button id="villageOpen" type="button" aria-haspopup="dialog" aria-controls="village">
-      <canvas width="176" height="142" aria-hidden="true"></canvas><span>Village</span>
+      <canvas width="176" height="142" aria-hidden="true"></canvas><span>Pup Village</span><em id="villagePup"><b></b><i>Meet your pup!</i></em><b class="vgo" aria-hidden="true">Go</b>
     </button>
   </div>
   <main class="games" id="games"></main>
@@ -153,6 +153,12 @@
         <button id="vMode">Number Fetch</button>
         <button hidden id="cThrow"><i aria-hidden="true"></i>Throw</button>
       </div>
+      <div id="cTrick" hidden role="group" aria-label="Pup tricks"><b id="tkCount">Tricks 0/3</b><button data-t="0"></button><button data-t="1"></button><button data-t="2"></button></div>
+      <div id="vTrick" hidden>
+        <b id="tkMsg" role="status"></b>
+        <div id="tkBtns" role="group" aria-label="Trick moves"><button data-m="jump"><i aria-hidden="true">⬆️</i>Jump</button><button data-m="spin"><i aria-hidden="true">🔄</i>Spin</button><button data-m="happy"><i aria-hidden="true">💛</i>Happy</button><button data-m="nap"><i aria-hidden="true">💤</i>Nap</button></div>
+        <div class="tk-row"><button id="tkWatch">Watch again</button><button id="tkDone">Done</button></div>
+      </div>
       <div id="vDecor">
         <div id="vTabs" role="group" aria-label="Decorate"><button>House</button><button>Play</button><button>Garden</button></div>
         <div id="vChoices" role="group" aria-label="Choose a decoration"></div>
@@ -179,12 +185,12 @@
 <script src="readaloud.js"></script>
 <script src="village/village.js"></script>
 <script src="home.js"></script>
-<script src="quest/relief.js?v=mxpdcs5v"></script>
-<script src="quest/pantry.js?v=mxpdcs5v"></script><script src="quest/depth.js?v=mxpdcs5v"></script>
-<script src="quest/encounters.js?v=mxpdcs5v"></script>
-<script src="quest/coast.js?v=mxpdcs5v"></script>
-<script src="quest/citadel.js?v=mxpdcs5v"></script>
-<script src="quest/runway.js?v=mxpdcs5v"></script>
-<script src="quest/gallery.js?v=mxpdcs5v"></script>
+<script src="quest/relief.js?v=mxpwyex0"></script>
+<script src="quest/pantry.js?v=mxpwyex0"></script><script src="quest/depth.js?v=mxpwyex0"></script>
+<script src="quest/encounters.js?v=mxpwyex0"></script>
+<script src="quest/coast.js?v=mxpwyex0"></script>
+<script src="quest/citadel.js?v=mxpwyex0"></script>
+<script src="quest/runway.js?v=mxpwyex0"></script>
+<script src="quest/gallery.js?v=mxpwyex0"></script>
 </body>
 </html>

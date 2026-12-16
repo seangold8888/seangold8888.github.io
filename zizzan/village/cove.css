@@ -1,4 +1,18 @@
 /* Olive's Cove shares the village quiz and the same local reward balance. */
+/* 12-16 lounge growth bar: bold next goal on line one, two small badge counters on line two. */
+/* 12-16 art pass: slim ink plate sized to its text (was a 250px cream card over the oven wall) */
+#village #myBar{top:clamp(54px,14.5cqw,72px);min-width:0;width:max-content;max-width:min(66%,270px);padding:5px 10px 6px;
+ border:2px solid #bff3e2;border-radius:14px;background:#103443eb;color:#fff6df;box-shadow:0 3px 0 #082028}
+#village #myBar>b{font-size:16px;color:#ffd45c}
+#village #myBar>small{color:#bff3e2}
+#village #myBar .mp-meter{height:8px;background:#ffffff26}
+#village #myBar .mp-meter i{background:linear-gradient(90deg,#ffc93c,#ffe27a)}
+#village #myBar em{display:grid;gap:3px;min-width:0;margin-top:2px;color:#bff3e2}
+#village #myBar em b{font-size:13px;font-weight:700;color:#fff6df;white-space:nowrap}
+#village #myBar .mp-or{display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;font-size:11px;color:#bff3e2}
+#village #myBar .mp-or u{text-decoration:none;white-space:nowrap;padding:2px 6px;border-radius:9px;background:#ffffff1f;border:1px solid #bff3e266;color:#fff6df;font-weight:700}
+#village #myBar .mp-or s{text-decoration:none;font-weight:600}
+@media(max-width:380px){#village #myBar{min-width:0;padding:5px 9px 6px}#village #myBar .mp-or s{display:none}#village #myBar .mp-or u{padding:1px 5px}}
 #village #cReturn{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);padding:7px 15px;
  font-weight:650;font-size:16px;white-space:nowrap;border:2px solid #ffe79d;border-radius:24px;
  background:linear-gradient(#266c87,#122f62);color:#fffbe6;min-height:44px;box-shadow:0 3px #1e1743}
@@ -13,23 +27,34 @@
 #village.cove .v-banner{inset:calc(var(--sat) + 14px) 3% auto 4%;gap:8px;z-index:1}
 #village.cove #vTitle{max-width:none;white-space:nowrap;letter-spacing:-.018em;
  color:#fff9d7;font:400 clamp(22px,8.15cqw,48px)/1 'Lilita One',sans-serif;
- -webkit-text-stroke:6px #153650;text-shadow:0 5px #153650,0 6px 10px #0b335773;paint-order:stroke fill}
-#village.cove #vClose,#village.cove #cTown{background:linear-gradient(180deg,#276782,#133858);
- border:2px solid #fffbdb;box-shadow:inset 0 2px 1px #acdfea55,0 3px 0 #14233d;pointer-events:auto;flex:none}
+ -webkit-text-stroke:6px #103443;text-shadow:0 4px #103443;paint-order:stroke fill}
+#village.cove #vClose,#village.cove #cTown{background:#103443;
+ border:2px solid #bff3e2;box-shadow:0 3px 0 #082028;pointer-events:auto;flex:none}
 #village.cove #cTown{margin-left:auto;border-radius:24px;color:white;
  height:44px;font-weight:650;font-size:clamp(14px,3.8cqw,19px);padding:0 12px;white-space:nowrap}
 #village.cove #vHint{bottom:4%;padding:7px 14px;background:#133c47cd;border:1px solid #fff9d6;
  box-shadow:0 2px 4px #17312270;font-size:clamp(14px,3.9cqw,19px);color:#fffdeb}
 #village.cove .v-menu{width:100%;padding:16px max(12px,4%) calc(var(--sab) + 9px);
- overflow:visible;position:relative;border:0;border-top:3px solid #fff4ad;
- box-shadow:inset 0 4px 1px #6fd8cc5c,0 -7px 14px #2540254a;
+ overflow:visible;position:relative;border:0;border-top:2px solid #bff3e2;
+ box-shadow:inset 0 2px 0 #ffffff2e;
  border-radius:0;gap:9px;align-content:center;
- background:radial-gradient(ellipse at top,#17848a,transparent 85%),linear-gradient(#115c74,#0a375a)}
+ background:linear-gradient(#17596b,#103443)}
 #village.cove:not(.solving) .v-bar{justify-content:center;gap:clamp(10px,4vw,26px)}
 /* 12-15 대표님 "오른쪽 화면이 잘려": Pet + Tryout + mode + Throw overflowed ~40px on a 400px phone */
-#village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])){gap:clamp(5px,1.6vw,26px)}
-#village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #vMode{font-size:clamp(15px,4.4vw,28px)!important;padding:0 8px}
-#village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cPet,#village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cThrow{min-width:clamp(48px,12vw,82px)}
+/* 12-16 art pass: four buttons never fit one phone row (they overlapped). Portrait with the special button out = two rows:
+   Number Fetch, the main gold CTA, full width on top; Pet / special / Throw share the row under it. */
+@media(orientation:portrait){
+ #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:8px}
+ #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #vMode{grid-column:1/-1;grid-row:1;width:100%;max-width:none}
+ #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cPet,
+ #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cThrow,
+ #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #vRevenge{width:100%;min-width:0;height:clamp(46px,6.4dvh,60px);min-height:44px}
+ #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cPet,
+ #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cThrow{flex-direction:row;gap:6px;padding:0 4px}
+ #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cPet svg{width:24px;height:24px}
+ #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cThrow i{width:28px;height:28px;margin:0}
+ #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #vRevenge{overflow:hidden;text-overflow:ellipsis}
+}
 #village.cove #vMode{height:clamp(52px,7.8dvh,78px);padding:0 14px;
  font:400 clamp(18px,5.5vw,28px)/1 'Lilita One',sans-serif!important;
  border:3px solid #fff9c5;color:#582b16;min-width:0;white-space:nowrap;
@@ -37,8 +62,8 @@
  border-radius:24px;box-shadow:inset 0 3px 0 #ffffffa3,0 4px #bd5715,0 7px 9px #06335584}
 #village.cove:not(.solving) #vMode{flex:1;max-width:290px}
 #village.cove #cPet:not([hidden]),#village.cove #cThrow:not([hidden]){
- display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #c7ffef;
- background:linear-gradient(#23baba,#087081);box-shadow:inset 0 3px #ffffff54,0 4px #0b3954;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #c9f7ea;
+ background:linear-gradient(#27b5a0,#178a7c);box-shadow:inset 0 2px #ffffff40,0 3px #082028;
  color:#fff7d9;border-radius:21px;font:650 clamp(14px,3.5vw,18px)/1 Fredoka,sans-serif;
  padding:3px 0 5px;gap:2px;min-width:clamp(56px,16vw,82px);height:clamp(58px,8.3dvh,80px)}
 #cThrow i{display:block;width:34px;height:34px;background:url(toy.png) 0 0/400% 400%;margin:-2px 0}
@@ -83,6 +108,19 @@
  #village.cove #vLabel{font-size:22px;letter-spacing:1px}
  #village.cove #vHint.counting i{width:12px}
 }
+/* 12-16 lounge bar with the Tryout / wish / burnt-pizza button. Its pulse grew and tilted it over Pet and Number Fetch;
+   here it glows in place, is as tall as the other buttons, and the row wraps or re-grids where it cannot fit. */
+#village.cove #vRevenge{animation:none;min-height:48px;height:clamp(52px,7.8dvh,78px);padding:0 9px;font-size:clamp(15px,4.2vw,18px)!important;
+ background:linear-gradient(#ff8a6e,#f0573f);border-color:#ffd9d2;box-shadow:inset 0 2px #ffffff40,0 3px #8f2f22}
+@media(orientation:landscape) and (min-width:535px){
+ /* side menu: Number Fetch, then the special button on its own row, then Pet and Throw side by side (Throw was left alone on a third row) */
+ #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #vRevenge{grid-column:1/3;grid-row:2;width:100%}
+}
+@media(max-height:410px) and (orientation:landscape){
+ #village.cove:not(.solving) .v-menu:has(#vRevenge:not([hidden])){padding:8px 10px;gap:6px}
+ #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])){gap:8px}
+ #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #vRevenge{height:44px;min-height:44px}
+}
 @media(max-height:410px) and (orientation:landscape){
  #village.cove.solving .v-menu{padding:9px 7px}
  #village.cove.solving #vQuiz{height:119px}
@@ -90,3 +128,58 @@
  #village.cove #vMode{font-size:23px!important}
  #village.cove #vHint{font-size:14px;bottom:2%;padding:4px 8px}
 }
+/* 12-16 pup tricks: a row of three trick slots under the lounge bar, and the teach panel that takes the bar's place.
+   Both live in the menu, never over the pup. */
+#cTrick:not([hidden]){display:flex;align-items:center;gap:6px}
+#cTrick b{flex:none;color:#ffe65a;font:650 clamp(13px,3.6vw,16px)/1.1 Fredoka,sans-serif}
+#cTrick button{flex:1 1 0;min-width:0;height:44px;padding:0 4px;border-radius:16px;border:2px solid #c7ffef;color:#fff7d9;
+ background:linear-gradient(#23baba,#087081);box-shadow:0 3px #0b3954;font:650 clamp(13px,3.6vw,16px)/1 Fredoka,sans-serif;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cTrick button.next{background:linear-gradient(#ffef91,#ffb52e);border-color:#fff9c5;color:#582b16;box-shadow:0 3px #bd5715}
+#cTrick button:disabled{opacity:.5}
+#village.tricking .v-bar,#village.tricking #cTrick,#village.tricking #vNote{display:none}
+#vTrick:not([hidden]){display:grid;gap:8px;text-align:center}
+#tkMsg{display:grid;align-items:center;min-height:2.3em;color:#fff9d7;font:650 clamp(16px,4.4vw,21px)/1.15 Fredoka,sans-serif}
+#tkBtns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#tkBtns button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;
+ height:clamp(60px,10dvh,84px);border-radius:18px;border:3px solid #fffdd9;color:#fff;
+ background:linear-gradient(#4f8df0,#2450b8);box-shadow:0 4px #14233d;font:650 clamp(13px,3.6vw,17px)/1.1 Fredoka,sans-serif}
+#tkBtns button i{font-style:normal;font-size:clamp(20px,5.6vw,28px);line-height:1}
+#tkBtns button:disabled{opacity:.55}
+#tkBtns button.show,#tkBtns button.hint{opacity:1;color:#582b16;border-color:#fff;background:linear-gradient(#fff3a0,#ffc138);box-shadow:0 4px #bd5715,0 0 0 4px #ffe65a99}
+.tk-row{display:flex;justify-content:center;gap:10px}
+.tk-row button{height:44px;padding:0 16px;border-radius:22px;border:2px solid #c7ffef;color:#fff7d9;
+ background:linear-gradient(#276782,#133858);font:650 16px/1 Fredoka,sans-serif}
+.tk-row button:disabled{opacity:.5}
+@media(max-height:410px) and (orientation:landscape){
+ #vTrick:not([hidden]){gap:6px}
+ #tkBtns button{height:56px}
+}
+/* 12-16 short landscape phones (844x390: the stage is only ~336px wide). Games shows its icon only so it stays inside
+   the banner, and the hint wraps in the space right of the care column so it no longer covers the "0/3 sums" pill. */
+@media(max-height:500px) and (orientation:landscape){
+ #village.cove #vClose span{display:none}
+ #village.cove #vClose{padding:0;width:45px;font-size:22px!important}
+ #village.cove #vHint{left:22%;right:2%;transform:none;width:fit-content;max-width:76%;margin:0 auto;white-space:normal;text-align:center;line-height:1.15}
+}
+/* 12-16 small phones (320x568) and short landscape (844x390): growth bar shrinks to ~70px so the speech bubble under it
+   stops covering the pup's eyes. Name, stage, meter, next goal and both counters stay; only the "more right" tail hides. */
+@media(max-width:380px),(max-height:500px) and (orientation:landscape){
+ #village #myBar{min-width:0;max-width:78%;padding:3px 9px 4px;gap:1px 6px;line-height:1.1}
+ #village #myBar>b{font-size:15px}
+ #village #myBar>small{font-size:11px}
+ #village #myBar .mp-meter{height:7px}
+ #village #myBar em{gap:2px;margin-top:0}
+ #village #myBar em b{font-size:12px}
+ #village #myBar .mp-or{flex-wrap:nowrap;gap:3px;font-size:10.5px}
+ #village #myBar .mp-or s{display:none}
+ #village #myBar .mp-or u{padding:0 5px}
+}
+/* Short screens: the Number Fetch nudge only brightens, it no longer grows into the buttons next to it. */
+@keyframes mpNudgeLite{50%{filter:brightness(1.28) saturate(1.2)}}
+@media(max-height:600px){#village #vMode.nudge{animation:mpNudgeLite 1s ease-in-out 4}}
+@media(prefers-reduced-motion:reduce){#village #vMode.nudge{animation:none}}
+/* 12-16 every size: the nudge never scales (it grew 1.12x over the phone edges and the buttons below); border and brightness only. */
+@keyframes mpNudgeGlow{50%{filter:brightness(1.28) saturate(1.2);border-color:#fff}}
+body #village #vMode.nudge{animation:mpNudgeGlow 1s ease-in-out 4;transform:none;scale:none}
+@media(prefers-reduced-motion:reduce){body #village #vMode.nudge{animation:none}}

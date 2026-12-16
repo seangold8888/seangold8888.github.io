@@ -206,5 +206,66 @@
 #village:has(#myPup:not([hidden])) #myBar{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.mp-box,.mp-glow,#vMode.nudge{animation:none}}
 
+/* 12-16 3D village only (not the lounge): camera sits under the header so it can never meet Games or the title,
+   Games is icon-only in a narrow village window (also landscape), sea-ink / jade / cream / sunflower theme */
+#village:not(.cove)::backdrop{background:radial-gradient(ellipse at 50% 20%,#1f7c86,#103443 74%,#0a242f)}
+#village:not(.cove) .v-view,#village:not(.cove) .v-menu{border-color:#fff6dc;box-shadow:0 5px #0a242f,0 12px 25px #0a242f70}
+#village:not(.cove) #vCamera{top:62px;right:10px;display:grid;gap:6px}
+#village #vCamera[hidden]{display:none}
+#village:not(.cove) #vCamera button{font:700 17px/1 Fredoka,sans-serif;color:#fff6dc;background:#103443e6;border-color:#fff6dc;
+ min-width:46px;padding:0 4px;box-shadow:0 3px #0a242f99}
+#village:not(.cove) #vCamera #vZoom{font-size:24px}
+#village:not(.cove) #vCamera #vZoom[aria-pressed=true]{font-size:0;background:#3fd0b4!important;color:#103443}
+#village:not(.cove) .v-banner{gap:8px}
+#village:not(.cove) #vTitle{font:700 clamp(15px,calc((100cqw - 160px)/7),44px)/1 Fredoka,sans-serif;max-width:none;min-width:0;white-space:nowrap;
+ color:#fff6dc;-webkit-text-stroke:6px #103443;text-shadow:0 4px #0a242f}
+#village:not(.cove) #vClose{flex:none;color:#103443;border-color:#fff6dc;background:linear-gradient(#ffe27a,#ffc531);
+ font:700 19px/1 Fredoka,sans-serif!important;box-shadow:0 3px 0 #b9770a}
+@container(max-width:520px){
+ #village:not(.cove) #vClose span{display:none}
+ #village:not(.cove) #vClose{padding:0;width:45px;font-size:22px!important}
+ #village:not(.cove) #vTitle{font-size:clamp(15px,calc((100cqw - 90px)/7),40px);-webkit-text-stroke-width:5px}
+}
+@container(max-width:319px){
+ #village:not(.cove) #vCamera{top:56px;right:6px;gap:5px}
+ #village:not(.cove) #vTitle{-webkit-text-stroke:4px #103443}
+}
+#village:not(.cove) #vHint{background:#103443e8;border-color:#fff6dc;color:#fff6dc}
+#village:not(.cove) .v-menu{background:linear-gradient(160deg,#1c6672,#103443 72%);box-shadow:inset 0 3px #3fd0b4,0 5px #0a242f,0 10px 24px #0a242f55}
+#village:not(.cove) #vLabel{font:700 clamp(20px,5vw,29px)/1 Fredoka,sans-serif;color:#ffd75a}
+#village:not(.cove) #vMode{background:linear-gradient(#ffe27a,#ffc531);border-color:#fff6dc;box-shadow:0 3px #b9770a;color:#103443}
+#village:not(.cove) #vTabs{background:#0a242f}
+#village:not(.cove) #vTabs button{color:#fff6dc;font-weight:700}
+#village:not(.cove) #vTabs button[aria-pressed=true]{background:linear-gradient(#8ff0d8,#3fd0b4);color:#103443;box-shadow:inset 0 2px #d6fff4,0 2px #17836f}
+#village:not(.cove) #vChoices button{border-color:#fff6dc;box-shadow:0 3px #17836f;background:linear-gradient(#d9f7ee,#fff6dc);color:#103443;font-weight:700}
+#village:not(.cove) #vChoices button.locked{background:linear-gradient(#b9d3d2,#e3eeea);border-color:#8fb3b1;box-shadow:0 3px #0a242f}
+#village:not(.cove) #vChoices button[aria-pressed=true]{border-color:#ffc531;background:linear-gradient(#ffe27a,#fff6dc);box-shadow:0 3px #b9770a}
+#village:not(.cove) #vChoices button.locked::after{background:#103443}
+#village:not(.cove) #vChoices button.locked::before{border-color:#103443}
+#village:not(.cove) #vNote,#village:not(.cove) #vSum{color:#fff6dc}
+#village:not(.cove) #vSum:not(.long){font-family:Fredoka,sans-serif;font-weight:700}
+#village:not(.cove) #vBalls button{font-family:Fredoka,sans-serif;font-weight:700;border-color:#fff6dc;box-shadow:0 4px #0a242f;text-shadow:0 2px 3px #0a242f}
+/* nudge without growing: scale(1.12) + 5px ring ran into the neighbouring bar buttons */
+@media (prefers-reduced-motion:no-preference){#village:not(.cove) #vMode.nudge{animation:vNudge 1s ease-in-out 4}}
+@keyframes vNudge{50%{transform:translateY(-3px);filter:brightness(1.12);box-shadow:0 6px #b9770a,inset 0 0 0 3px #fff}}
+/* 12-16 narrow portrait (<=360px) 3D village: label + Tryout + Number Fetch were wider than the board, so the whole
+   grid column grew and the right edge (Number Fetch, third choice) was cut by ~10px */
+@media(max-width:360px) and (orientation:portrait){
+ #village:not(.cove) .v-menu{grid-template-columns:minmax(0,1fr);padding-left:6px;padding-right:6px}
+ #village:not(.cove) .v-bar{gap:4px}
+ #village:not(.cove) #vLabel{font-size:18px}
+ #village:not(.cove) #vRevenge{padding:0 6px;font-size:16px!important}
+ #village:not(.cove) #vMode{padding:0 6px;min-width:0}
+ #village:not(.cove) #vChoices{gap:5px}
+}
+
 /* 12-15 inline bone picture (Flow art) used in text */
 .zb{height:1em;width:auto;vertical-align:-.15em}
+
+/* Keep the cottage roof visible behind the taller Junior progress panel. */
+#village:not(.cove):has(#myBar:not([hidden]) .mp-or) #vTitle{
+  position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden
+}
+#village:not(.cove):has(#myBar:not([hidden]) .mp-or) .v-banner{justify-content:flex-end}
+#village:not(.cove) #myBar:has(.mp-or){top:8px}
+#village:not(.cove) #myBar:has(.mp-or) em{gap:1px}

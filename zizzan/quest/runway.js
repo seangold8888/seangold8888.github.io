@@ -8,8 +8,11 @@ const {sin,cos,PI}=Math;
 // lost every face). ?pack3d brings the 3D crowd back. Result screen and the pizza
 // supper follow the same switch.
 D.paintedPack=!/[?&]pack3d\b/.test(location.search);
-document.documentElement.classList.toggle("painted-pack",D.paintedPack);
-const timber=[0xc79872,0xb18767,0xb08b6a,0xbda080,0xab8b72,0xd0a880,0xc2a589,0xaf957e];
+if(typeof document!=="undefined")document.documentElement.classList.toggle("painted-pack",D.paintedPack);
+// 12-16: sun-weathered larch instead of orange varnish. The shader's grain and
+// the sunny grade both push warm, so the swatches stay on the silvered side.
+const timber=[0x9a846e,0x8c7861,0xa38d74,0x94836f,0x86735f,0xab9779,0x9d8c78,0x8a7763];
+const iron=0x2d2b2c,hemp=0xc8b48c,seam=0x2a1d14;
 D.run=(ctx,S,w,h,hor,y0,F,px,id,accessory,bossZ=380)=>{
  const f=760,ratio=f/F,span=64;
  const extent=h+(S.demo?(w<h?h*.045:231):0);
@@ -30,47 +33,69 @@ D.run=(ctx,S,w,h,hor,y0,F,px,id,accessory,bossZ=380)=>{
   ZRelief.valley(g,cam,D.perspective,w,extent,Math.max(region,0),d,still?0:S.cx*86,hor,y0-hor);
   const count=Math.floor(d/span);
   // The decking wraps plank by plank. Each section retains its own weathering.
-  A("tile",0x422b1a,0,-19,-2660,271,11,3320);
+  // A plank keeps its identity (slot + steps travelled) as it scrolls, so tone,
+  // joints and the section beams ride with the wood instead of sliding over it.
+  A("tile",seam,0,-19,-2660,271,11,3320);
   // Far planks sit in haze; phones stop earlier and skip far rail bolts.
   // Result screen on phones: the four dogs stand over the near deck, so rail
   // bolts stop where they shrink below a pixel; the planks themselves stay.
   const planks=D.lite?70:93,bolts=D.lite?(podium?-760:-1500):-2100;
   for(let i=-10;i<planks;i++){
-   const k=i-count,z=-i*span+d%span;
-   const tone=timber[Math.abs(k+3*(k%5))%8];
-   A("box",tone,0,-5,z,269+sin(49*k)*2,5.1,31.4,0,0,0,5);
-   if(z>bolts)for(const side of [-1,1]){
-    A("barrel",0x514332,side*244,.47,z+8,2.6,.82,2.6,0,0,0,1);
-    if(k%4===0)A("box",0xd6c498,side*229,.34,z,2,.34,23,0,0,0,7);
+   const k=i+count,z=-i*span+d%span;
+   // Every seventh plank is a dark sleeper under the posts, strapped in iron:
+   // one beat per span that rushes past and marks the speed.
+   const beam=k%7===0,skew=.004*sin(k*7.3);
+   const tone=beam?0x5b4635:timber[Math.abs(k+3*(k%5))%8];
+   // Wider gaps let the dark underside show, so the deck reads in depth.
+   A(D.lite&&z< -1200?"tile":"box",tone,0,beam?-4.5:-5,z,269+sin(49*k)*2,5.1,beam?31.2:30.5,0,skew,0,5);
+   if(z>bolts){
+    // A staggered butt joint turns each slab into two dog-sized boards.
+    if(!beam)A("tile",seam,150*sin(k*2.4),.22,z,.9,.25,30.5,0,skew,0,7);
+    for(const side of [-1,1]){
+     A("barrel",iron,side*244,beam?1.6:.47,z+(beam?0:8),2.6,.82,2.6,0,0,0,1);
+     if(beam)A("box",iron,side*238,.95,z,24,.4,6.5,0,0,0,1);
+    }
    }
   }
   for(const side of [-1,1]){
-   A("box",0x927658,side*264,4,-2600,9,10,3200,0,0,0,10);
-   A("box",0xb19b77,side*274,66,-2600,5,5,3200,0,0,0,10);
+   A("box",0x6a5140,side*264,4,-2600,9,10,3200,0,0,0,10);
+   // Taut lower safety line; the hand rope above swags from post to post.
+   A("box",0x9c875f,side*274,30,-2600,1.8,1.8,3200,0,0,0,7);
    for(let j=-2;j<=13;j++){
     const length=span*7;
-    const z=-j*length+d%length,idx=j-Math.floor(d/length);
-    G(side*274,0,z,0,.035*sin(idx*3),0,1,()=>{
-     A("box",0x947258,0,11,0,10,71,10,0,0,0,10);
-     for(const y of [22,68])A("box",0x554331,0,y,0,11.1,3.2,11.2,0,0,0,1);
+    const z=-j*length+d%length,idx=j+Math.floor(d/length),kind=((idx%3)+3)%3;
+    G(side*274,0,z,0,0,0,1,()=>{
+     // Hand-driven posts lean a touch; the ropes stay tied to the true line.
+     G(0,0,0,0,0,.03*sin(idx*3+side),1,()=>{
+      A("box",0x6e5540,0,11,0,10,71,10,0,0,0,10);
+      A("tile",iron,0,22,0,11.1,3.2,11.2,0,0,0,1);
+      if(!D.lite||z> -1800)A("barrel",hemp,0,66,0,12.4,4.6,12.4,0,0,0,7);
+      if(kind===0&&(!D.lite||z> -2800)){
+       A("barrel",iron,0,83,0,13,3,13,0,0,0,1);
+       A("barrel",0xffd98a,0,98,0,8,13,8,0,0,0,4);
+       for(const v of [-1,1])A("tile",iron,v*9,98,0,1.42,14,1.46,0,0,0,1);
+       A("spire",iron,0,116,0,14,7,14,0,0,0,1);
+      }else if(!D.lite||z> -2800)A("spire",iron,0,87,0,12.5,5,12.5,0,0,0,1);
+     });
      for(let t=0;t<5;t++){
       const a=t/5,b=(t+1)/5;
-      const y1=48-16*sin(a*PI),y2=48-16*sin(b*PI);
-      A("tile",0xa4865e,0,(y1+y2)*.5,-(a+b)*length*.5,2.4,2.4,length*.102,Math.atan2(y2-y1,length*.2),0,0,7);
+      const y1=66-19*sin(a*PI),y2=66-19*sin(b*PI);
+      A("tile",hemp,0,(y1+y2)*.5,-(a+b)*length*.5,3.1,3.1,length*.102,Math.atan2(y2-y1,length*.2),0,0,7);
      }
-     if(idx%3===0){
-      A("barrel",0x493727,0,83,0,13,3,13,0,0,0,1);
-      A("barrel",0xffdc93,0,98,0,8,13,8,0,0,0,4);
-      for(const v of [-1,1])A("tile",0x322a26,v*9,98,0,1.42,14,1.46,0,0,0,1);
-      A("spire",0x5e4839,0,116,0,14,7,14,0,0,0,1);
+     // Joist end showing under both kerbs, once per span.
+     if(side===1)A("tile",0x4a3626,-274,-11,0,300,5,7,0,0,0,10);
+     // Alpine window box on the outside of every third post, near spans only on phones.
+     if(kind===1&&(!D.lite||z>-1500)){
+      A("box",0x5a4232,side*17,50,0,7,6,17,0,0,0,10);
+      for(let q=-1;q<=1;q++)A("bud",[0xd8433a,0xf3ead6,0xe9a23b][(q+1+idx*idx)%3],side*17,60,q*10.5,6.5,6,6.5,0,0,0,7);
      }
     });
    }
   }
 
-  // Submerged piles support the visible end of each span.
+  // Each post carries on down into the lake as a wet pile.
   for(let j=1;j<=13;j++)for(const side of [-1,1]){
-    A("tile",0x534134,side*230,-61,-448*j+d%448,13,62,13,0,0,0,10);
+    A("tile",0x3f3229,side*274,-66,-448*j+d%448,12,60,12,0,0,0,10);
   }
   if(podium&&D.paintedPack)return; // painted pups are shown by the result card (quest.css)
   if(podium){

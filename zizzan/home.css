@@ -439,26 +439,110 @@ body{background:radial-gradient(ellipse at 25% 0,#234a48 0%,#102a30 48%,#081921 
 @media (max-width:420px){.recgrid{grid-template-columns:repeat(3,1fr)}}
 
 /* 12-15 owner asked for a brighter menu: sunny sky launcher. Paint only, same sizes. Dark teal panels -> bright, kid colours. */
-body{background:linear-gradient(180deg,#5ec8ff 0%,#9be0ff 45%,#fff1c4 100%) fixed;color:#173b5c}
-.app{
- --teal-face:linear-gradient(180deg,#4fb2ff 0%,#2f8ef0 60%,#2477d6 100%);
- --teal-edge:inset 0 2px 0 #ffffff66,inset 0 -2px 0 #1a5fb055,0 3px 0 #1a5fb0;
+/* 12-16 art pass: family adventure-sports look. Sea ink #103443, jade, warm cream, sunflower-gold CTA, a little coral.
+   Every control = bright keyline + thin bottom lip. No filters, no endless animation. Village is the hero of the page. */
+body{background:linear-gradient(180deg,#0f6f77 0%,#1fa38f 26%,#bfe9d6 58%,#fff3d6 100%) fixed;background-color:#fff3d6;color:#103443}
+.app{--ink:#103443;--teal-face:#103443;--teal-edge:0 3px 0 #082028}
+.app .wordmark{font-family:"Lilita One",Fredoka,sans-serif;font-weight:400;letter-spacing:.01em}
+.app .wordmark span{color:#fff6df;-webkit-text-stroke:0;text-shadow:0 3px 0 #103443}
+.app .wordmark span:nth-child(2),.app .wordmark span:nth-child(5){color:#ffc93c}
+.app .pill,.app .round{background:#103443;border:2px solid #bff3e2;border-radius:14px;color:#fff6df;box-shadow:0 3px 0 #082028}
+.app .pill:active,.app .round:active{box-shadow:0 1px 0 #082028}
+.app .round.muted{background:#d9523f}
+.app .pill.bank{background:#fff6df;border-color:#ffc93c;box-shadow:0 3px 0 #b97a12}
+.app .pill.bank b{color:#103443}
+/* age: one row of seven, label folded beside it */
+.app .agebar{position:relative;flex-wrap:nowrap;gap:8px;padding:7px 8px;background:#fff6df;border:2px solid #fff;border-radius:18px;box-shadow:0 3px 0 #10344326}
+.app .agelabel{width:auto;flex:none;max-width:2.7em;white-space:normal;text-align:center;font-size:14px;line-height:1.05;color:#0f6f77}
+.app .ages{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.app .age{background:#fff;border:2px solid #bfe3d6;border-radius:13px;color:#103443;box-shadow:0 2px 0 #a9d3c4}
+.app .age:active{box-shadow:none}
+.app .age.on{background:linear-gradient(#ffe27a,#ffc93c);border-color:#fff6c9;color:#103443;box-shadow:0 0 0 2px #103443,0 3px 0 #103443}
+@media(max-width:359px){
+ .app .agebar{padding-top:13px}
+ .app .agelabel{position:absolute;top:-9px;left:12px;max-width:none;white-space:nowrap;font-size:12px;line-height:1.4;padding:0 8px;border-radius:9px;background:#103443;color:#fff6df}
 }
-.app .wordmark span{color:#ffffff;-webkit-text-stroke:0;text-shadow:0 3px 0 #2a7bd1,0 5px 8px #1a5fb055}
-.app .wordmark span:nth-child(2),.app .wordmark span:nth-child(5){color:#ffd84a}
-.app .pill,.app .round,.app .age{color:#fff;border-color:#ffffffb3}
-.app .round.muted{background:linear-gradient(180deg,#ff8fa3,#e2556f)}
-.app .agebar{background:#ffffffb8;border-color:#ffffff;box-shadow:0 4px 12px #2477d633}
-.app .agelabel{color:#1f5f9e}
-.app #clubOpen{background:linear-gradient(105deg,#ffb259,#ff7d4d);border-color:#fff}
-.app #clubOpen *{color:#fff}
-.app #villageOpen{background:#fff7dc;border-color:#fff}
-.app .tile{border-color:#ffffff;box-shadow:0 4px 0 #1a5fb055,0 8px 14px #1a5fb033}
-.app .tile:active{box-shadow:0 1px 0 #1a5fb055}
-.app .tile .cover{background:#cfefff}
-.app .tile .label{background:linear-gradient(180deg,#4fb2ff,#2f8ef0);box-shadow:none}
-.app .tile:nth-of-type(3n+2) .label{background:linear-gradient(180deg,#ff9ac0,#f0588d)}
-.app .tile:nth-of-type(3n) .label{background:linear-gradient(180deg,#b693ff,#8a5cf0)}
-.app .tile .label .name{color:#fff;text-shadow:0 2px 0 #0000002e}
-.app .tile .how{color:#ffffffeb}
-@media(max-aspect-ratio:4/5){.app .tile .label{box-shadow:none}}
+@media(min-width:700px){.app .agelabel{max-width:none;white-space:nowrap;font-size:18px;padding:0 6px}}
+/* hub row: Village hero first, practice buddy card after it */
+.app .journey-row{grid-template-columns:minmax(0,1fr);gap:clamp(8px,1.6vmin,14px);max-width:none;margin:0}
+.app #villageOpen{order:-1;display:grid;grid-template-columns:clamp(92px,30%,200px) minmax(0,1fr) auto;grid-template-rows:1fr auto auto 1fr;column-gap:12px;align-items:center;
+ min-height:96px;padding:8px 12px 8px 8px;text-align:left;color:#fff6df;
+ background:linear-gradient(180deg,#17596b,#103443);border:2px solid #bff3e2;border-radius:22px;box-shadow:inset 0 2px 0 #ffffff2e,0 4px 0 #082028}
+.app #villageOpen:active{box-shadow:inset 0 2px 0 #ffffff2e,0 1px 0 #082028}
+.app #villageOpen canvas{position:static;grid-column:1;grid-row:1/-1;width:100%;height:auto;max-height:150px;margin:0;object-fit:contain;filter:none;
+ border:2px solid #fff6df;border-radius:15px;background:#8fdcc9 url(village/valley.png) center/cover}
+.app #villageOpen span{position:static;grid-column:2;grid-row:2;background:none;box-shadow:none;color:#fff6df;white-space:nowrap;
+ font:400 clamp(21px,6vw,40px)/1 "Lilita One",Fredoka,sans-serif;text-shadow:0 2px 0 #082028}
+.app #villageOpen em{grid-column:2;grid-row:3;min-width:0;margin-top:4px;font:600 clamp(13px,3.6vw,17px)/1.2 Fredoka,sans-serif;color:#bff3e2}
+.app #villageOpen em b{color:#ffd45c;font-weight:700}
+.app #villageOpen em i{display:block;font-style:normal}
+.app #villageOpen .vgo{grid-column:3;grid-row:1/-1;padding:11px 15px;border-radius:16px;background:linear-gradient(#ffe27a,#ffc93c);border:2px solid #fff6c9;
+ box-shadow:0 3px 0 #b97a12;color:#103443;font:400 clamp(18px,5vw,24px)/1 "Lilita One",Fredoka,sans-serif}
+.app #villageOpen .vtag{top:4px;left:4px;right:auto;animation:none;background:#ff6b57;border-color:#ffd9d2;box-shadow:0 2px 0 #a8372a}
+.app #clubOpen{position:relative;background:#fff6df;border:2px solid #fff;border-radius:18px;box-shadow:0 3px 0 #10344340}
+.app #clubOpen *{color:#103443}
+.app #clubOpen::after{content:"Practice buddy";position:absolute;top:5px;right:8px;padding:2px 7px;border-radius:8px;background:#d5f1e6;color:#0f6f77;font:600 11px/1.2 Fredoka,sans-serif}
+.app #clubOpen progress{accent-color:#1fa38f}
+.app #clubOpen progress::-webkit-progress-bar{background:#d5ebe1}
+.app #clubOpen progress::-webkit-progress-value{background:#1fa38f}
+@media(max-width:359px){
+ .app #villageOpen{grid-template-columns:72px minmax(0,1fr) auto;column-gap:8px;padding-right:8px}
+ .app #villageOpen .vgo{padding:10px 11px}
+ .app #clubOpen::after{display:none}
+}
+@media(min-width:700px) and (min-height:501px){.app .journey-row{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+@media(max-height:500px) and (orientation:landscape){
+ .app .journey-row{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+ .app #villageOpen{grid-template-columns:auto minmax(0,1fr) auto;min-height:54px;padding:4px 8px 6px;border-radius:18px}
+ .app #villageOpen canvas{width:auto;height:40px}
+ .app #villageOpen span{font-size:22px}
+ .app #villageOpen em{margin-top:1px;font-size:14px}
+ .app #villageOpen em i{display:inline;margin-left:8px}
+ .app #villageOpen .vgo{padding:8px 14px;font-size:18px}
+}
+/* game cards: whole picture in a wide window, cream plate, one gold Play chip so the tap target is obvious */
+.app .tile{--acc:#1fa38f;background:#fff6df;border:0;border-radius:20px;box-shadow:0 4px 0 #103443}
+.app .tile:nth-of-type(3n+2){--acc:#ff6b57}
+.app .tile:nth-of-type(3n){--acc:#ffc93c}
+.app .tile:active{box-shadow:0 1px 0 #103443}
+.app .tile::after{box-shadow:inset 0 0 0 2px #fffdf4}
+.app .tile .cover{background:#103443}
+.trail-view{object-fit:cover}
+.app .tile .label{align-items:center;gap:8px;background:#fff6df;box-shadow:none;border-top:4px solid var(--acc);color:#103443}
+.app .tile .label .name{font-family:"Lilita One",Fredoka,sans-serif;font-weight:400;letter-spacing:.01em;color:#103443;text-shadow:none}
+.app .tile .how{color:#28586a}
+.app .tile .label::after{content:"Play";flex:none;padding:7px 14px;border-radius:13px;background:linear-gradient(#ffe27a,#ffc93c);border:2px solid #fff;
+ box-shadow:0 3px 0 #b97a12;color:#103443;font:400 18px/1 "Lilita One",Fredoka,sans-serif}
+.app .tile.soon .label::after{content:"Soon";background:#d7e6df;box-shadow:0 3px 0 #9fb8ad}
+@media(max-aspect-ratio:4/5){
+ .app .tile{min-height:86px}
+ .app .tile .cover{width:auto;height:100%;aspect-ratio:16/10;max-width:56%}
+ .app .tile .label{align-items:flex-start;justify-content:center;gap:6px;padding:8px 10px 8px 12px;border-top:0;border-left:4px solid var(--acc);box-shadow:none}
+ .app .tile .txt{flex:none}
+ .app .tile .label::after{font-size:16px;padding:6px 12px}
+}
+/* 12-16 QA: short portrait phones (320x568, 375x667) scrolled to 678px and hid the third game.
+   Slim rows: name beside a round arrow chip instead of a Play chip under it; whole card stays the button (58px+). */
+@media(max-aspect-ratio:4/5) and (max-height:680px){
+ .app .games{gap:8px}
+ .app .tile{min-height:58px}
+ .app .tile .label{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px}
+ .app .tile .txt{flex:1 1 auto;min-width:0}
+ .app .tile .label::after{content:"\25B6";display:grid;place-items:center;box-sizing:border-box;width:36px;height:36px;padding:0 0 0 2px;border-radius:50%;font:400 14px/1 system-ui,sans-serif}
+ .app .tile.soon .label::after{content:"Soon";width:auto;padding:0 9px;border-radius:12px;font:400 14px/1 "Lilita One",Fredoka,sans-serif}
+ .app #villageOpen{min-height:68px;padding:6px 10px 6px 6px}
+ .app #villageOpen canvas{max-height:58px}
+ .app #villageOpen em{margin-top:2px}
+}
+/* 12-16 QA: landscape phones, the Tryout tag sat on the first letters of "Pup Village" -> small tab on the top edge, right of the name */
+@media(max-height:500px) and (orientation:landscape){
+ .app #villageOpen{overflow:visible}
+ .app #villageOpen .vtag{top:-9px;left:auto;right:70px;padding:1px 7px;font-size:11px;line-height:1.3}
+}
+/* sheets follow the same ink + jade */
+.modal{background:#061d26c7}
+.sheet{background:#123f4f;border:2px solid #bff3e2}
+.pbtn{background:#1fa38f;box-shadow:0 3px 0 #0b5c54}
+.pbtn.warn{background:#d9523f;box-shadow:0 3px 0 #8f2f22}
+.key{background:#1b5566;box-shadow:0 3px 0 #082028}
+.key.k-ok{background:#1fa38f;box-shadow:0 3px 0 #0b5c54}

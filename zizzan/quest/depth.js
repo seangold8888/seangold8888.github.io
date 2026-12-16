@@ -2080,13 +2080,14 @@ void main(){
  c*=1.12;
  float l=dot(c,vec3(.2126,.7152,.0722));
  c=mix(vec3(l),c,1.3);
- c+=(1.-c)*.035;
+ // Small black lift only: .035 laid a grey veil over shadows and far rock.
+ c+=(1.-c)*.012;
  c*=vec3(1.035,1.,.955);
  color.rgb=clamp(c,0.,1.)*color.a;
 }
 `;
-function materialShaders(field){
- return [0,1,2].map(layer=>shader.replace("#version 300 es",
+function materialShaders(field,withDogs){
+ return (withDogs?[0,1,2]:[0]).map(layer=>shader.replace("#version 300 es",
     "#version 300 es\n#define MATERIAL "+layer+(field?"\n#define FIELD_COAT":"")+(lite?"\n#define LITE":""))
     .replace("void main(){","void shadeMain(){")+sunnyGrade);
 }
@@ -5369,9 +5370,9 @@ function coatsFor(field,parts){
  
  return parts;
 }
-function geometry(field=true){
+function geometry(field,withDogs){
  const spindle=lathe([[-1,.012],[-.92,.44],[-.76,.69],[-.38,.94],[0,1],[.36,.9],[.72,.62],[.95,.27],[1,.01]],14);
- return coatsFor(field,{spindle,
+ const parts={spindle,
 brow:loft([[-10.6,.08,.08,.62],[-9.8,4.48,5.2,.9],[-8,7.85,8,.83],[-5,10.17,10.15,.65],[-1,11.05,10.83,.42],[3,10.7,10,.4],[6.5,9,8.6,.2],[9,6,5.6,-.2],[10.5,.08,.08,-.14]],28),
   snout:loft([[-16.9,.12,.1,-2.65],[-16,3.3,1.81,-2.5],[-14.5,5.1,3.01,-2.36],[-11.9,6,3.61,-2.19],[-9,6.4,4.8,-1.7],[-5.5,6.2,5.6,-1],[-3,.1,.1,0]],22),
   whip:surface(12,22,(u,v)=>{
@@ -5408,7 +5409,8 @@ brow:loft([[-10.6,.08,.08,.62],[-9.8,4.48,5.2,.9],[-8,7.85,8,.83],[-5,10.17,10.1
    return [x,r*(-sin(a)+.17*cos(a*2))+.78*x*x,cos(a)*h+Math.pow(x,2)*.43];
  }),
  cloth:surface(16,8,(u,v)=>[(u-.5)*(1.05+.95*v),.2*sin(u*PI*5+v*3)-v*v+.27*sin(v*5),-v-.08*cos(7*u)*v]),
- });
+ };
+ return withDogs?coatsFor(field,parts):parts;
 }
 function sunlight(r){
  const dx=-.68,dz=-.46,d=hypot(dx,dz),l=hypot(1,d);
@@ -5856,11 +5858,19 @@ function stride(g,coat,trim,fur,t,lift,width,idle,far,rise,pitch,yaw,roll,skin,s
 }
 // Each game gets one shared offscreen WebGL2 context. The existing 2D canvas
 // composites the live colour buffer immediately, retaining native HUD and input.
+if(typeof document==="undefined"){
+ // The parade worker needs the same mesh profiles and camera, not DOM assets.
+ window.ZDepth={lite,perspective,fieldShapes:()=>({...geometry(true,false),...ZRelief.shapes(surface,lathe,loft)})};
+ return;
+}
 const artPath=new URL(".",document.currentScript.src);
 const fleece=new Image();
-fleece.src=new URL("fleece.png",artPath);
 const dogFur=new Image();
-dogFur.src=new URL("coats.png",artPath);
+function loadCoats(){
+ if(fleece.src)return;
+ fleece.src=new URL("fleece.png",artPath);
+ dogFur.src=new URL("coats.png",artPath);
+}
 const pantry=new Image();
 pantry.src=new URL("oven.png",artPath);
 const atlas=new Image();
@@ -5874,17 +5884,21 @@ let held=null,heldCtx=null,heldKey="",heldAt=-1e9,heldTime=NaN;
 // light, viewport or clock jump still forces a fresh map in the renderer.
 let shadowStride=lite?2:1;
 const shadowEvery={valueOf:()=>shadowStride};
-const stats={frames:0,fallbacks:0,mode:"idle",error:null,lite};
+// frames counts every picture handed to the 2D canvas (as before); drawn is
+// the real 3D renders and held the reused copies, so frames=drawn+held.
+const stats={frames:0,drawn:0,held:0,steps:0,fallbacks:0,mode:"idle",error:null,lite};
 const qa=new URLSearchParams(location.search).has("qa");
 // Light-device pixel budget for the scenery passes. ?quality=eco|balanced|sharp
 // pins a tier for QA; default is balanced, which aims for at least one
 // colour pixel per CSS pixel (phone 0.48-0.55 MP, tablet 0.78-0.90 MP).
-// Without a pinned tier a sustained slow pace steps down to eco once per
-// session: one buffer resize, never per-frame changes.
+// Without a pinned tier the pace is judged in 90-frame windows: two slow
+// windows in a row step down to eco, several fast ones in a row step back
+// up. A drop soon after a rise doubles the wait before the next rise, so
+// the buffer is resized rarely and never per frame.
 const pinned=(()=>{try{const v=new URLSearchParams(location.search).get("quality");return ["eco","balanced","sharp"].includes(v)?v:null;}catch(e){return null;}})();
 const tablet=(()=>{try{return Math.min(screen.width,screen.height)>=600;}catch(e){return false;}})();
-let tier=pinned||"balanced",stepped=false;
-const pace={n:0,sum:0,last:0,name:""};
+let tier=pinned||"balanced";
+const pace={n:0,sum:0,last:0,name:"",slow:0,fast:0,need:4,rose:-1e9};
 stats.quality=tier;
 function liteBudget(css){
  // The head and eye materials are fill bound, so colour pixels are the
@@ -5895,18 +5909,33 @@ function liteBudget(css){
  return tablet?Math.min(700000,Math.max(600000,css)):Math.min(460000,Math.max(400000,css));
 }
 function watchPace(name){
- if(pinned||stepped||!lite||name==="pups")return;
+ if(pinned||!lite||name==="pups")return;
  const now=performance.now(),dt=now-pace.last;pace.last=now;
  // New scene or a stall (tab switch, loading): restart with a warm-up.
- if(name!==pace.name||dt>250){pace.name=name;pace.n=-40;pace.sum=0;return;}
+ if(name!==pace.name||dt>250){pace.name=name;pace.n=-40;pace.sum=0;pace.slow=pace.fast=0;return;}
  if(++pace.n<=0)return;
  pace.sum+=dt;
- if(pace.n<180)return;
- if(pace.sum/pace.n>34){tier="eco";stepped=true;stats.quality="eco-auto";}
+ if(pace.n<90)return;
+ // dt is the display cadence (real and reused frames alike), so 34 ms
+ // means the whole game fell under 30 and 24 ms means it has headroom.
+ const avg=pace.sum/pace.n;
  pace.n=0;pace.sum=0;
+ if(qa)stats.pace=Math.round(avg*10)/10;
+ if(tier==="balanced"){
+  pace.slow=avg>34?pace.slow+1:0;
+  if(pace.slow<2)return;
+  tier="eco";stats.quality="eco-auto";
+  pace.need=now-pace.rose<60000?Math.min(32,pace.need*2):4;
+ }else{
+  pace.fast=avg<24?pace.fast+1:0;
+  if(pace.fast<pace.need)return;
+  tier="balanced";stats.quality="balanced";pace.rose=now;
+ }
+ // One resize: skip the hitch it causes before judging again.
+ stats.steps++;pace.slow=pace.fast=0;pace.n=-40;
 }
 function frame(ctx,name,x,y,w,h,time,camera,paint){
- if(!fleece.complete||!fleece.naturalWidth||!dogFur.complete||!dogFur.naturalWidth||!pantry.complete||!pantry.naturalWidth||broken||lost||!window.PupGL||!atlas.complete||!atlas.naturalWidth)return false;
+ if(!pantry.complete||!pantry.naturalWidth||broken||lost||!window.PupGL||!atlas.complete||!atlas.naturalWidth)return false;
  try{
   if(!canvas){
    canvas=document.createElement("canvas");
@@ -5914,11 +5943,27 @@ function frame(ctx,name,x,y,w,h,time,camera,paint){
    canvas.addEventListener("webglcontextrestored",()=>{gl=null;lost=false;});
   }
   if(!gl){
-   gl=PupGL.create(canvas,{atlas,pantry,dogFur,fleece,transparent:true,aa:!lite,shadowSize:lite?512:768,reflectScale:lite?.34:.5,shadowEvery,fragments:materialShaders(name!=="pups"),programFor:dogProgram,
-buildShapes:()=>({...geometry(name!=="pups"),...ZKitchen(),...ZRelief.shapes(surface,lathe,loft)})});
+   // Normal mini-games paint their dogs as sprites. Keep both coat programs
+   // for the optional 3D pack and for viewers sharing this renderer.
+   const withDogs=!(name==="parade"&&window.ZDepth.paintedPack ||
+                    name==="flight"&&window.ZDepth.paintedPlane ||
+                    name==="defense"&&!/[?&]pack3d\b/.test(location.search));
+   if(qa)stats.coatPrograms=withDogs?2:0;
+   if(withDogs){
+     loadCoats();
+     if(!fleece.complete||!fleece.naturalWidth||!dogFur.complete||!dogFur.naturalWidth)return false;
+   }
+   gl=PupGL.create(canvas,{asyncCompile:!withDogs,sceneryOnly:!withDogs,atlas,pantry,dogFur:withDogs?dogFur:null,fleece:withDogs?fleece:null,transparent:true,aa:!lite,shadowSize:lite?512:768,reflectScale:lite?.34:.5,shadowEvery,fragments:materialShaders(name!=="pups",withDogs),programFor:dogProgram,
+buildShapes:()=>({...geometry(name!=="pups",withDogs),...ZKitchen(),...ZRelief.shapes(surface,lathe,loft)})});
    if(!gl){broken=true;stats.mode="canvas";return false;}
+   if(gl.pending)return false;
   }
   if(gl.lost())return false;
+  if(gl.pending){
+    const ready=gl.poll();
+    if(!ready)return false;
+    gl=ready;
+  }
   // Phones render fewer pixels. The 2D canvas scales the colour buffer up.
   // Light devices: budget from the displayed CSS area, so a tablet at
   // 1024x768 renders about one colour pixel per CSS pixel.
@@ -5936,7 +5981,7 @@ buildShapes:()=>({...geometry(name!=="pups"),...ZKitchen(),...ZRelief.shapes(sur
   const now=performance.now();
   if(hold&&held&&heldKey===key&&now-heldAt<28&&!(Math.abs(time-heldTime)>.25)){
     ctx.drawImage(held,x,y,w,h);
-    stats.frames++;stats.held=(stats.held||0)+1;stats.mode=name;
+    stats.frames++;stats.held++;stats.mode=name;
     return true;
   }
   if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
@@ -5957,9 +6002,10 @@ buildShapes:()=>({...geometry(name!=="pups"),...ZKitchen(),...ZRelief.shapes(sur
     heldKey=key;heldAt=now;heldTime=time;
     ctx.drawImage(held,x,y,w,h);
   }else ctx.drawImage(canvas,x,y,w,h);
-  stats.frames++;stats.mode=name;
+  stats.frames++;stats.drawn++;stats.mode=name;
   return true;
  }catch(err){
+  if(gl&&gl.pending)gl.dispose();
   stats.error=String(err);stats.fallbacks++;broken=true;stats.mode="canvas";
   console.warn("3D layer unavailable",err);
   return false;
@@ -5973,12 +6019,14 @@ portraits.decode().then(()=>document.documentElement.classList.add("field-ready"
 const route=location.pathname.includes("parade")?"springs":location.pathname.includes("pups")?"gorge":"meadow";
 function loadFallback(){
 img.src="../quest/"+route+".png";
-if(route!=="gorge")variant.src="../quest/"+(route==="meadow"?"highlands":"journey")+".png";
+
 }
 let cache=null,cacheKey="";
 function landscape(ctx,w,h,index=0,tilt=0){
- if(!lost&&!broken&&window.PupGL&&window.ZRelief)return true;
+ // The existing playable canvas scene stays visible while WebGL links.
+ if(gl&&!gl.pending&&!lost&&!broken)return true;
  if(!img.src)loadFallback();
+ if(index>0&&route!=="gorge"&&!variant.src)variant.src="../quest/"+(route==="meadow"?"highlands":"journey")+".png";
  if(!img.complete||!img.naturalWidth)return false;
  const alt=index>0&&variant.complete&&variant.naturalWidth>0;
  const key=[w,h,index,alt].join("-");
@@ -6023,5 +6071,5 @@ function portrait(c,id,x,y,r){
  c.restore();return true;
 }
 window.ZDepth={stature,frame,ortho,perspective,companion,landscape,portrait,lite};
-if(qa)window.__depth={stats,canvas:()=>canvas,images:()=>[atlas,portraits,roni,dogFur,fleece,...(broken&&img.src?[img,...(route==="gorge"?[]:[variant])]:[])].map(i=>i.naturalWidth)};
+if(qa)window.__depth={stats,canvas:()=>canvas,images:()=>[atlas,portraits,roni,...(fleece.src?[dogFur,fleece]:[]),...(broken&&img.src?[img,...(variant.src?[variant]:[])]:[])].map(i=>i.naturalWidth)};
 })();

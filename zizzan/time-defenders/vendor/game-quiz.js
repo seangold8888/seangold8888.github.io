@@ -222,9 +222,19 @@
     var EASY8 = { readKor: 1, readSino: 1, nextNum: 1, prevNum: 1, tenMore: 1, bigger: 1, smaller: 1, hundred: 1, tensCount: 1, tensOnes: 1, evenPick: 1, oddPick: 1, split: 1, join: 1, split10: 1 };
     function sigOf(p) { var n = String(p.text).match(/\d+/g) || []; return n.concat([String(p.answer)]).sort().join(","); }
     function today() { var m = mods(); return m.S && m.S.today ? m.S.today(opts.now) : dayOf(opts.now ? new Date(opts.now).getTime() : Date.now()); }
+    var fullCap = band.cap, soft = false, slow = 0, recentTexts = [];
+    function zApp() { try { return typeof window !== "undefined" && window.ZIZZAN ? window.ZIZZAN : null; } catch (_) { return null; } }
     function load() {
       var raw = null;
       if (storage) { try { raw = JSON.parse(storage.getItem(stateKey(kid.id)) || "null"); } catch (_) { raw = null; } }
+      var Z = zApp();
+      var zAge = Z ? parseInt(Z.age, 10) || band.age : 0;
+      slow = zAge === 8 || zAge === 9 ? zAge : 0;
+      if (slow) {
+        var want = Math.min(fullCap, slow === 8 ? 14 : 16);
+        var seen = Math.max(raw ? parseInt(raw.level, 10) || 0 : 0, raw ? parseInt(raw.best, 10) || 0 : 0, Z.level ? parseInt(Z.level(), 10) || 0 : 0, kid.cap || 0);
+        soft = seen <= want; band.cap = soft ? want : fullCap;
+      }
       var s = cleanState(raw, band);
       if (!raw) {
         var seed = hubSeedLevel(storage, kid, band);
@@ -269,12 +279,13 @@
       return rows[rows.length - 1].type;
     }
     function make(m, s, lv, pace) {
-      var type = pickType(m, s, lv, pace), best = null;
-      for (var i = 0; i < 6; i++) {
+      var type = pickType(m, s, lv, pace), best = null, app = !!zApp(), tries = app ? 12 : 6, last = tries - 1;
+      for (var i = 0; i < tries; i++) {
         var p = m.C.makeProblem(lv, rng, type);
         if (p.key === lastKey || (s.last && p.key === s.last.k)) continue;
-        if (i < 5 && recentSigs.indexOf(sigOf(p)) >= 0) continue;
-        if (i < 5 && (p.type === "seq" && band.age >= 7 || band.age >= 8 && EASY8[p.type] || band.age <= 5 && (p.type === "split" || p.type === "split10"))) {     type = pickType(m, s, lv, pace); continue; }
+        if (i < last && recentSigs.indexOf(sigOf(p)) >= 0) continue;
+        if (app && i < last && recentTexts.indexOf(String(p.text)) >= 0) { if (i % 3 === 2) type = pickType(m, s, lv, pace); continue; }
+        if (i < last && (p.type === "seq" && band.age >= 7 || band.age >= 8 && EASY8[p.type] || band.age <= 5 && (p.type === "split" || p.type === "split10"))) {     type = pickType(m, s, lv, pace); continue; }
         if (pace === "quick" && String(p.text).length > TUNE.shortText) { if (!best || p.text.length < best.text.length) best = p; type = pickType(m, s, lv, pace); continue; }
         return p;
       }
@@ -285,6 +296,10 @@
       var real3 = s.hist.filter(function (h) { return !h.tap; }).slice(-3), lastMiss = real3.length && !real3[real3.length - 1].ok;
       var floor = kid.start ? Math.max(1, Math.min(H, kid.start - 1)) : 1;
       if (s.missRun >= 1 || lastMiss) return canDown ? { slot: "builder", lv: Math.max(floor, H - (s.missRun >= 2 ? 2 : 1)) } : { slot: "builder", lv: H };
+      if (zApp() && (slow || band.age === 6 || band.age === 7) && !canUp && canDown && !s.placing) {
+        var capW = windowAt(s, H, 8);
+        if (capW.length >= 8 && okCount(capW) >= 7 && rng() < 0.5) return { slot: "recall", lv: H - 1 - Math.floor(rng() * Math.min(4, H - 1)) };
+      }
       if (real3.some(function (h) { return !h.ok; })) canUp = false;
       var last6 = s.hist.slice(-6), streak6 = last6.length === 6 && last6.every(function (h) { return h.ok; });
       var last8 = s.hist.slice(-8), streak8 = last8.length === 8 && last8.every(function (h) { return h.ok; });
@@ -340,6 +355,7 @@
             }
           }
           lastKey = p.key; recentSigs.push(sigOf(p)); if (recentSigs.length > 3) recentSigs.shift();
+          recentTexts.push(String(p.text)); if (recentTexts.length > 8) recentTexts.shift();
           return { text: p.text, answer: Number(p.answer), choices: buildChoices(p, rng), level: p.level, type: p.type, key: p.key, review: !!p.review, slot: pl.slot, home: s.level, raw: p };
         } catch (_) {}
       }
@@ -367,16 +383,20 @@
       if (s.placing) {
         s.placeN = (s.placeN || 0) + 1;
         w = windowAt(s, H, 4);
-        if (w.length >= TUNE.placeStreak && w.slice(0, TUNE.placeStreak).every(function (h) { return h.ok; }) && H < band.cap) return move(s, H + TUNE.placeStep, "place-up");
+        var step = slow ? 1 : TUNE.placeStep;
+        if (soft) step = Math.min(step, band.cap - 2 - H);
+        if (step > 0 && w.length >= TUNE.placeStreak && w.slice(0, TUNE.placeStreak).every(function (h) { return h.ok; }) && H < band.cap) return move(s, H + step, "place-up");
         w = real(w);
         if (w.length >= 2 && w.length - okCount(w) >= 2) return move(s, H - 1, "place-down");
-        if (s.placeN >= TUNE.placeMax || H >= band.cap) s.placing = false;
+        if (s.placeN >= TUNE.placeMax || H >= band.cap || step <= 0) s.placing = false;
         return;
       }
       w = real(windowAt(s, H, TUNE.demoteWin + 4)).slice(0, TUNE.demoteWin);
       if (w.length >= TUNE.demoteWin && okCount(w) <= TUNE.demoteMaxOk) return move(s, H - 1, "low-rate");
       if (H >= band.cap) return;
       var re = s.downFrom && s.downFrom.l === H + 1 && s.solved - s.downFrom.at < TUNE.reentrySpan;
+      var near = soft && H >= band.cap - 2;
+      if (near) re = true;
       var need = re ? TUNE.reentryWin : TUNE.win, okNeed = re ? TUNE.reentryOk : TUNE.promoteOk;
       var ups = windowAt(s, H + 1, 4), upOk = okCount(ups);
       w = windowAt(s, H, need, true);
@@ -384,7 +404,7 @@
         if (ups.length >= 2 ? upOk / ups.length >= 0.75 : okCount(windowAt(s, H, need + 2, true)) >= need + 1 && !re) return move(s, H + 1, "window");
       }
       var w5 = windowAt(s, H, 5, true);
-      if (ups.length >= 3 && ups.slice(0, 3).every(function (h) { return h.ok; }) && w5.length >= 5 && okCount(w5) >= 4) return move(s, H + 1, "stretch");
+      if (!near && ups.length >= 3 && ups.slice(0, 3).every(function (h) { return h.ok; }) && w5.length >= 5 && okCount(w5) >= 4) return move(s, H + 1, "stretch");
     }
     function record(problem, firstTry, info) {
       var m = mods();

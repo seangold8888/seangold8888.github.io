@@ -64,9 +64,9 @@
     }
   };
   var m = MAP[GAME] || {};
-  function sync(kind, value, fn) {
+  function sync(kind, value, fn, tag) {
     if (!fn || value === null) return;
-    var mark = "zizzan:bridged:" + GAME + ":" + kind, now = String(value);
+    var mark = "zizzan:bridged:" + GAME + ":" + kind, now = String(value) + (tag || "");
     if (get(mark) === now) return;
     var pairs = fn(value);
     for (var i = 0; i < pairs.length; i++) set(pairs[i][0], pairs[i][1]);
@@ -80,10 +80,15 @@
      last launch, so a choice made inside a game (or a new age on the home screen) still holds until the level moves. */
   function ageForLv(l) { return l <= 2 ? 5 : l <= 4 ? 6 : l <= 10 ? 7 : l <= 14 ? 8 : 9; }
   var lvl = parseInt(get("zizzan:level"), 10); if (!(lvl >= 1 && lvl <= 19)) lvl = null;
-  MAP.parade.level = function (l) { return [["tp_age_app", String(ageForLv(l))]]; };
+  /* 12-16 Parade only: steps 17/18/19 open ages 10/11/12 (its upper-grade stage-2 sums), never past the home age.
+     The mark gets ":age" only then, so a save already synced at step 19 as age 9 is applied once more on re-entry,
+     and a choice made inside Parade at the same step is still kept afterwards. */
+  function paradeAge(l) { return Math.max(ageForLv(l), Math.min(l - 7, age || 9)); }
+  var paradeTag = GAME === "parade" && lvl && paradeAge(lvl) > 9 ? ":" + paradeAge(lvl) : "";
+  MAP.parade.level = function (l) { return [["tp_age_app", String(paradeAge(l))]]; };
   MAP.pups.level = function (l) { return [["plane_tier_v1", String(l <= 4 ? 0 : l <= 14 ? 1 : 2)], ["plane_age_v1", String(ageForLv(l))]]; };
   MAP["time-defenders"].level = function (l) { return [["td_age_v1", String(ageForLv(l))]]; };
-  sync("level", lvl, m.level);
+  sync("level", lvl, m.level, paradeTag);
 
   /* Sound off: route all Web Audio to a silent node and keep media elements muted.
      Works for games that have no own sound switch. */
@@ -247,6 +252,14 @@
       btn.classList.add("zz-earned");
       btn.setAttribute("aria-label","ZIZZAN home, new pup reward");
     }
+    /* 12-16 Parade practice badges (mypup.js): a right gate pick counts for the pup that is out, kept with that pup for
+       ever. Wrong picks take nothing away. A game may pass moved:false for a right-by-standing-still pick to leave it out. */
+    if (GAME === "parade" && a && a.ok && a.moved !== false) {
+      try {
+        var ms = JSON.parse(get("zizzan:mypup:v1") || "null"), mp0 = ms && ms.pups && ms.pups[activePup()];
+        if (mp0 && typeof mp0 === "object") { mp0.pp = Math.min(999999, (mp0.pp | 0) + 1); set("zizzan:mypup:v1", JSON.stringify(ms)); }
+      } catch (e) {}
+    }
     try {
       var L = []; try { L = JSON.parse(get("zizzan:log") || "[]"); } catch (e) {}
       var row = { d: today(), g: GAME, q: String(a.q || "").slice(0, 40), k: a.k || kindOf(a.q), ok: a.ok ? 1 : 0 };
@@ -298,12 +311,27 @@
      - Skill badge: the last 10 answers at a curriculum level, 9+ right first try = badge + 30 bones (once, not halved). */
   var runMedal = 0, BADGES = "zizzan:badges", BADGE_BONES = 30, runN = 0, runOk = 0, runUp = 0, streak = 0, runStreak = 0, LEVEL = "zizzan:level";
   function level() { var v = parseInt(get(LEVEL), 10); return v >= 1 && v <= 19 ? v : 0; }
+  /* First shared-level placement is not growth: pups adopted while the level was empty (start 0) start from it, once.
+     Pups with a positive start, and every other field, stay untouched. */
+  function seedPupStart(lv) {
+    try {
+      var raw = get("zizzan:mypup:v1"); if (!raw) return;
+      var s = JSON.parse(raw), ps = s && typeof s === "object" ? s.pups : null, hit = false;
+      if (!ps || typeof ps !== "object") return;
+      Object.keys(ps).forEach(function (k) {
+        var p = ps[k];
+        if (p && typeof p === "object" && p.start === 0) { p.start = lv; hit = true; }
+      });
+      if (hit) set("zizzan:mypup:v1", JSON.stringify(s));
+    } catch (e) {}
+  }
   /* Called by the quiz after each answer with its level before and after. The shared level follows the quiz only when the
      quiz was at the shared level (a game clamped to an easier tier must not drag it down). */
   function noteLevel(before, after, placing) {
     if (!(after >= 1 && after <= 19)) return;
     var cur = level();
     if (cur && (after === before || cur !== before)) return;
+    if (!cur) seedPupStart(before >= 1 && before <= 19 && before % 1 === 0 ? before : after);
     set(LEVEL, String(after));
     var best = parseInt(get(LEVEL + "Best"), 10) || 0;
     if (after > best) { set(LEVEL + "Best", String(after)); if (best && !placing && after > before) runUp++; }
