@@ -364,7 +364,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       c.globalAlpha=1;c.fillStyle=n>0?"#2e965a":"#8a6a55";c.beginPath();c.arc(b.x+b.r*.72,b.y+b.r*.7,20,0,2*PI);c.fill();c.lineWidth=3;c.strokeStyle="#fff8dd";c.stroke();
       c.font="400 26px 'Lilita One',Fredoka,sans-serif";c.fillStyle="#fff8dd";c.textAlign="center";c.textBaseline="middle";c.fillText(n,b.x+b.r*.72,b.y+b.r*.7+1);c.restore();});
     const b=toolAt(3);
-    pill(b.x+30,b.y-22,care.credit+"/"+(window.ZCare.PER_ITEM)+" sums",24,"rgba(46,150,90,.9)");
+    pill(b.x+30,b.y-22,TOOLS.every(k=>(care.items[k]|0)>=2)?"Shelf full":care.credit+"/"+(window.ZCare.PER_ITEM)+" sums",24,"rgba(46,150,90,.9)");   // 12-17 with every shelf full the count sat at 9/10 for ever
   }
   function useTool(kind){
     const Z=window.ZCare;if(!Z||!care)return;

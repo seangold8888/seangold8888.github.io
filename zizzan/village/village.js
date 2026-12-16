@@ -100,6 +100,11 @@
         if(++tryo.i<TRY_N){next();return;}
         // Gemini review: a lucky guess must not lock a high step. Level = best step right first try, but below the lowest miss.
         const level=Math.min(lvTop(),Math.max(1,tryo.best?Math.min(tryo.best,tryo.fail-1):tryo.fail-1));
+        // 12-17: the tryout is placement, not growth. A pup is always adopted before the tryout (start 0), so its "2 new
+        // math steps" to grow up were met at once (Steps 2/2 after 30 sums). Same rule as the games (zizzan-bridge.js seedPupStart).
+        try{const ms=JSON.parse(localStorage.getItem("zizzan:mypup:v1"));let hit=false;
+          if(ms&&ms.pups&&typeof ms.pups==="object")for(const k in ms.pups){const q=ms.pups[k];if(q&&typeof q==="object"&&q.start===0){q.start=level;hit=true;}}
+          if(hit){localStorage.setItem("zizzan:mypup:v1",JSON.stringify(ms));window.ZGrowth?.refresh?.();}}catch{}
         try{localStorage.setItem("zizzan:level",String(level));localStorage.setItem("zizzan:levelBest",String(level));localStorage.setItem("zizzan:tryDay",dayKey(new Date()));
           const s=parseInt(localStorage.getItem("zizzan:slices"),10)||0;if(s<6)localStorage.setItem("zizzan:slices",String(s+1));}catch{}
         addBones(10);tryo=null;mode(false);play(990);refresh();
@@ -167,7 +172,7 @@
       // Burnt pizzas (3 quick sums) come before the wish (5 sums), so a short revenge is never stuck behind the wish
       if(!n&&wishReady()){b.hidden=!!quiz;b.textContent="💬 "+PUPW[wishPup()];b.dataset.kind="wish";b.setAttribute("aria-label",PUPW[wishPup()]+" has a wish: 5 sums");return;}
       b.hidden=!!quiz||!n;b.textContent="🔥🍕×"+n;b.dataset.kind="rev";b.setAttribute("aria-label","Burnt pizzas: "+n+" sums you missed before");}
-    function addBones(n){try{localStorage.setItem("tp_coin_app",String((parseInt(localStorage.getItem("tp_coin_app"),10)||0)+n));}catch{}}
+    function addBones(n){try{const b=(parseInt(localStorage.getItem("tp_coin_app"),10)||0)+n;localStorage.setItem("tp_coin_app",String(b));const el=$("bankN");if(el)el.textContent=b;}catch{}}   // 12-17 the home bones pill stayed at the old number until a reload
     let cove=false;
     function restore(){
       total=pack.names.reduce((s,_,i)=>s+pack.read(i).total,0);

@@ -156,6 +156,15 @@
      pup, so tp_acc_app is kept = the active pup's outfit (Parade reads that key). */
   var FORCE_ID = "", WEARK = "zizzan:wear", PUPN = ["olive", "dough", "roni", "cheddar"], FORCE = false, ACC_IMG = {};
   function activePup() { var v = parseInt(get("zizzan:pack:v1:active"), 10); return v >= 0 && v < 4 ? v : 0; }
+  /* 12-17 which pup grows from this answer: the pup that is out if the kid adopted it, else the kid's own pup.
+     Before, a Pup Club buddy that was never adopted took the answers and the kid's pup stopped growing in all three
+     games without a word (found by review, reproduced: 5 right answers, own pup +0, no chip). */
+  function growPup() {
+    var a = activePup();
+    try { var s = JSON.parse(get("zizzan:mypup:v1") || "null"), ps = s && s.pups;
+      if (ps && typeof ps === "object" && !(ps[a] && typeof ps[a] === "object") && ps[s.cur] && typeof ps[s.cur] === "object") return +s.cur; } catch (e) {}
+    return a;
+  }
   var WM = null;   // cached: wear() runs every frame
   function wearMap() {
     if (WM) return WM;
@@ -253,9 +262,9 @@
        ZPack.record so the old count does not include this answer twice. */
     if (a && window.ZPack) {
       try {
-        var gs = JSON.parse(get("zizzan:mypup:v1") || "null"), gp = gs && gs.pups && gs.pups[activePup()], dirty = false;
+        var gid = growPup(), gs = JSON.parse(get("zizzan:mypup:v1") || "null"), gp = gs && gs.pups && gs.pups[gid], dirty = false;
         if (gp && typeof gp === "object") {
-          if (!gp.fx) { gp.kept = Math.max(0, ZPack.read(activePup()).total - (gp.base | 0)) + (gp.extra | 0); gp.ok = 0; gp.fx = 1; dirty = true; }
+          if (!gp.fx) { gp.kept = Math.max(0, ZPack.read(gid).total - (gp.base | 0)) + (gp.extra | 0); gp.ok = 0; gp.fx = 1; dirty = true; }
           if (a.ok) { gp.ok = Math.min(999999, (gp.ok | 0) + 1); dirty = true; }
           if (dirty) set("zizzan:mypup:v1", JSON.stringify(gs));
         }
@@ -270,11 +279,11 @@
        ever. Wrong picks take nothing away. A game may pass moved:false for a right-by-standing-still pick to leave it out. */
     if (GAME === "parade" && a && a.ok && a.moved !== false) {
       try {
-        var ms = JSON.parse(get("zizzan:mypup:v1") || "null"), mp0 = ms && ms.pups && ms.pups[activePup()];
+        var ms = JSON.parse(get("zizzan:mypup:v1") || "null"), mp0 = ms && ms.pups && ms.pups[growPup()];
         if (mp0 && typeof mp0 === "object") { mp0.pp = Math.min(999999, (mp0.pp | 0) + 1); set("zizzan:mypup:v1", JSON.stringify(ms)); }
       } catch (e) {}
     }
-    window.ZGrowth?.answer(activePup(), GAME, a);
+    try { window.ZGrowth?.answer(growPup(), GAME, a); } catch (e) {}   // 12-17 a damaged journal must not stop the answer log below
     try {
       var L = []; try { L = JSON.parse(get("zizzan:log") || "[]"); } catch (e) {}
       var row = { d: today(), g: GAME, q: String(a.q || "").slice(0, 40), k: a.k || kindOf(a.q), ok: a.ok ? 1 : 0 };
@@ -497,13 +506,14 @@
   function pupChip(n, delay) {
     if (!(n > 0) || !window.ZPack) return;
     var s = null; try { s = JSON.parse(get("zizzan:mypup:v1")); } catch (e) {}
-    var id = s && s.cur, p = s && s.pups && s.pups[id];
-    if (!p || !CHEER[id] || ZPack.active() !== id) return;
+    var id = growPup(), p = s && s.pups && s.pups[id];   // 12-17 the pup that grew (see growPup), not always s.cur
+    if (!p || typeof p !== "object" || !CHEER[id] || !window.ZGrowth) return;
+    try { window.ZGrowth.refresh(); } catch (e) {}   // the level may have moved after the last answer was counted
     var tot = p.fx ? (p.kept | 0) + (p.ok | 0) : Math.max(0, ZPack.read(id).total - (p.base | 0)) + (p.extra | 0), was = tot - n;
-    var path = window.ZGrowth.view(id);
+    var path; try { path = window.ZGrowth.view(id); } catch (e) { return; }
     var news = path.stage > (p.seen|0) || path.rank > Math.max(p.rank|0,p.journal?.legacy||0);
-    var msg = news ? "has news! Tap to see" : path.stage===2 ? path.title+" · "+path.hint : tot < 30 ? (30-tot)+" more to Junior" : Math.min(300,tot)+" / 300 to Grown";
-    var file = ["olive", "dough", "roni", "cheddar"][id], pic = tot < 30 ? "mypup/" + file + "_baby" : tot < 300 ? "mypup/" + file + "_junior" : CHEER[id].pic;
+    var msg = news ? "has news! Tap to see" : path.stage===2 ? path.title+" · "+path.hint : path.stage === 0 ? Math.max(1, 30-tot)+" more to Junior" : tot >= 300 ? "2 math steps or 2 Parade badges to grow" : tot+" / 300 to Grown";   // 12-17 a Junior held back by steps read "300 / 300 to Grown"
+    var file = ["olive", "dough", "roni", "cheddar"][id], pic = path.stage === 0 ? "mypup/" + file + "_baby" : path.stage === 1 ? "mypup/" + file + "_junior" : CHEER[id].pic;   // 12-17 by stage, not by sums
     setTimeout(function () {
       toastCss();
       var t = document.createElement("button"); t.type = "button"; t.className = "zz-toast zz-pup" + (news ? " zz-news" : "");

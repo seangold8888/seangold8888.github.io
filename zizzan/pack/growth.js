@@ -19,7 +19,15 @@ function stage(p){
  return Math.max(p.seen|0,grown?2:n>=30?1:0);
 }
 function init(p){
- if(p.journal)return p.journal;
+ if(p.journal&&typeof p.journal==="object"){   // 12-17 a damaged journal (missing lists) threw in view(), the bar, the album and every game answer
+  const j=p.journal;
+  for(const k of ["care","seen","miss","story"])if(!Array.isArray(j[k]))j[k]=[];
+  for(const k of ["skills","proof"])if(!j[k]||typeof j[k]!=="object")j[k]={};
+  for(const k of ["rank","legacy","points","learn","bond"])j[k]=Math.max(0,Number(j[k])||0);
+  j.rank=Math.min(5,j.rank|0);
+  return j;
+ }
+ p.journal=null;
  const adult=stage(p)===2;
  const old=adult?Math.max(p.rank|0,Math.floor(((p.ok|0)+(p.kept|0)-300)/100)):0;
  const rank=Math.max(0,Math.min(5,old));
@@ -157,7 +165,7 @@ function win(id,game,boss){
 function refresh(){cache.clear();}
 function migrate(){
  const s=read();let dirty=false;
- for(const p of Object.values(s.pups||{}))if(p&&!p.journal){init(p);dirty=true;}
+ for(const p of Object.values(s.pups||{}))if(p&&typeof p==="object"&&!p.journal){init(p);dirty=true;}
  if(dirty)try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}
  refresh();
 }

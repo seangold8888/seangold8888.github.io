@@ -489,7 +489,12 @@
     el.onclick = function (e) {
       var b = e.target.closest("[data-lv]"); if (!b) return;
       var n = Math.min(LVTOP, Math.max(1, (LV || 5) + parseInt(b.dataset.lv, 10)));
-      set("zizzan:level", String(n)); drawReport();
+      /* 12-17 a level set by the parent is placement too: pups adopted before any level (start 0) start from it, so it
+         does not count as their "2 new math steps" (same rule as the tryout and the games). */
+      try { var ms = JSON.parse(get("zizzan:mypup:v1") || "null"), hit = false;
+        if (ms && ms.pups && typeof ms.pups === "object") Object.keys(ms.pups).forEach(function (k) { var q = ms.pups[k]; if (q && typeof q === "object" && q.start === 0) { q.start = n; hit = true; } });
+        if (hit) set("zizzan:mypup:v1", JSON.stringify(ms)); } catch (e2) {}
+      set("zizzan:level", String(n)); if (window.ZGrowth && window.ZGrowth.refresh) window.ZGrowth.refresh(); drawReport();
     };
     if (!W.length) { el.innerHTML = lvH + '<h3>This week</h3><p class="empty">No questions answered yet this week. After your child plays, their progress shows here.</p>'; return; }
     W.forEach(function (a) { var d = inWeek[a.d]; d.n++; d.ok += a.ok; });
