@@ -8,18 +8,21 @@
 "use strict";
 const KEY="zizzan:mypup:v1",BANK="tp_coin_app",PRICE=150,STEP1=30,STEP2=300,LEVELS2=2;
 const NAMES=["Olive","Dough","Roni","Cheddar"],FILE=["olive","dough","roni","cheddar"];
-const CLASS=[["Treat Hunter","Sniffs out every snack."],["Guardian","Calm, brave pack leader."],["Speedster","Never stops running!"],["Big Paw","Strong, clumsy, full of love."]];
+const CLASS=[["Strategist","Spots patterns."],["Guardian","Stands watch."],["Trail Scout","Finds the way."],["Team Buddy","Rallies friends."]];
 const STAGE=["Baby","Junior","Grown"],MUL=[.55,.76,1];
 // lounge height of a baby / junior (same scale as lounge.js size); babies are all about one size, Dough only a bit bigger
 // 12-16 about 25% bigger (the pup looked lost in the room on a 390x844 phone). Dough the Jindo is always the biggest,
 // black Roni the smallest, Cheddar a little above Roni. Every pup only grows: baby < junior < grown (lounge.js size:
 // Olive .23, Dough .4, Roni .17, Cheddar .18).
-const KIDH=[[.15,.18,.13,.145],[.21,.29,.15,.162]];
+// 12-17: Roni and Cheddar looked the same as a baby and as a junior (13% -> 15% and 14.5% -> 16.2% of the room).
+// The grown sizes are fixed by earlier owner calls (Cheddar .18, Roni the smallest at .17), so the babies of these
+// two are a little smaller and the juniors a little bigger: Roni .115 / .155 / .17, Cheddar .125 / .165 / .18.
+const KIDH=[[.15,.18,.115,.125],[.21,.29,.155,.165]];
 const $=id=>document.getElementById(id);
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();};
 const num=k=>{try{return Math.max(0,parseInt(localStorage.getItem(k),10)||0);}catch{return 0;}};
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.pups)return s;}catch{}return {cur:-1,pups:{}};}
-function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));return true;}catch{return false;}}
+function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));window.ZGrowth?.refresh();return true;}catch{return false;}}
 const packTotal=id=>window.ZPack?window.ZPack.read(id).total:0;
 const levelBest=()=>Math.max(num("zizzan:levelBest"),num("zizzan:level"));
 // pictures: village/mypup/<pup>_baby.webp, _junior.webp (AI art). Missing art = the grown picture drawn smaller.
@@ -31,11 +34,21 @@ function pic(id,stage,pose){
   if(!(k in art)){art[k]=null;const im=new Image();im.onload=()=>{art[k]=im;};im.src="village/mypup/"+k+".webp";}
   return art[k];
 }
-function grown(s,id){const p=s.pups[id];return p?Math.max(0,packTotal(id)-p.base)+(p.extra|0):0;}
+// 12-16 a pup grows on sums the kid gets right on the FIRST try (p.ok: zizzan-bridge.js logAnswer in the games, solved()
+// in the village). Before, every finished problem counted, so a pup grew just as fast on wrong answers. Growth made
+// under the old rule is kept as it was (p.kept, fixed once per pup by keepOld); a pup never shrinks.
+function grown(s,id){const p=s.pups[id];if(!p)return 0;return p.fx?(p.kept|0)+(p.ok|0):Math.max(0,packTotal(id)-p.base)+(p.extra|0);}
+function keepOld(){
+  if(!window.ZPack)return;
+  const s=load(),ids=Object.keys(s.pups).filter(k=>s.pups[k]&&!s.pups[k].fx);if(!ids.length)return;
+  ids.forEach(k=>{const p=s.pups[k];p.kept=Math.max(0,packTotal(+k)-(p.base|0))+(p.extra|0);p.ok=0;p.fx=1;});
+  save(s);
+}
 // 12-16: the top math step is 19, so a pup adopted at step 18 or 19 could never climb 2 more steps and stayed a Junior
 // for ever. Steps needed = min(2, 19 - start). The bar and the stage both use stepsNeed().
-const TOP=19;
-const stepsNeed=p=>Math.max(0,Math.min(LEVELS2,TOP-(parseInt(p.start,10)||0)));
+// 12-16c: ages 10-12 have more steps (22 / 25 / 27, grades 4-6), so the top is read from the home age.
+const topStep=()=>{const a=num("zizzan:age");return a>=12?27:a===11?25:a===10?22:19;};
+const stepsNeed=p=>Math.max(0,Math.min(LEVELS2,topStep()-(parseInt(p.start,10)||0)));
 // 12-16 Parade practice badges: a kid who only plays Parade has no shared math step, so its pup stayed a Junior for ever.
 // Other way to grow up: 300 sums AND 2 Parade badges (30 right gate picks each, counted per pup in p.pp by
 // zizzan-bridge.js logAnswer; wrong picks take nothing away). The math-step way stays as it was.
@@ -59,17 +72,16 @@ function retro(){
   save(s);
 }
 try{retro();}catch{}
+try{keepOld();}catch{}
 function stageOf(s,id){
   const p=s.pups[id];if(!p)return -1;
   const n=grown(s,id),up=levelBest()-p.start;
   const now=n>=STEP2&&(up>=stepsNeed(p)||badgesOf(p)>=PBN)?2:n>=STEP1?1:0;
   return Math.max(now,Math.min(2,Math.max(0,p.seen|0)));   // a stage already celebrated is never taken back
 }
-// 12-16 ranks: a Grown pup had nothing left to grow into (a full play-through grew it up in about 85 minutes). After
-// Grown, every 100 more sums is a new rank with a title, a celebration and a few bones. Ranks never end.
-const RANK_EVERY=100,RANK_BONES=20,RANKS=["Helper","Scout","Ranger","Captain","Champion","Hero","Legend"];
-const rankOf=(s,id)=>stageOf(s,id)>=2?Math.max(0,Math.floor((grown(s,id)-STEP2)/RANK_EVERY)):0;
-const rankName=r=>r<=0?"":r<=RANKS.length?RANKS[r-1]:"Legend ★"+(r-RANKS.length+1);
+const growth=window.ZGrowth;
+growth.migrate();
+const rankName=r=>growth.titles[r]||"";
 const api={
   names:NAMES,classes:CLASS,price:PRICE,
   state:load,
@@ -83,12 +95,12 @@ const api={
     try{retro();}catch{}
     const s=load(),p=s.pups[id];if(!p)return null;
     const n=grown(s,id),st=stageOf(s,id),up=Math.max(0,levelBest()-p.start);
-    const rank=rankOf(s,id);
+    const path=growth.view(id),rank=path.rank;
     return {id,name:p.name,stage:st,label:STAGE[st],sums:n,goal:st===0?STEP1:st===1?STEP2:0,steps:up,stepsGoal:st===1?stepsNeed(p):0,
       badges:badgesOf(p),badgesGoal:st===1?PBN:0,badgeLeft:badgesOf(p)<PBN?PB-(p.pp|0)%PB:0,
-      rank,rankName:rankName(rank),rankSums:st>=2?Math.max(0,n-STEP2)%RANK_EVERY:0,rankGoal:st>=2?RANK_EVERY:0};
+      rank,rankName:rank?rankName(rank):"",rankSums:path.points,rankGoal:path.goal};
   },
-  solved(){const s=load(),p=s.pups[s.cur];if(!p)return;p.extra=(p.extra|0)+1;save(s);},
+  solved(first){if(first===false)return;try{keepOld();}catch{}const s=load(),p=s.pups[s.cur];if(!p)return;p.ok=(p.ok|0)+1;save(s);},   // village sums: first try only
   // 12-16 tricks the kid taught this pup (village.js): up to 3 move lists, kept with the pup
   tricks(id=load().cur){const p=load().pups[id];return p&&Array.isArray(p.tricks)?p.tricks.filter(Array.isArray).slice(0,3):[];},
   learn(seq){const s=load(),p=s.pups[s.cur];if(!p)return false;const t=Array.isArray(p.tricks)?p.tricks.filter(Array.isArray):[];if(t.length>=3)return false;t.push(seq);p.tricks=t;return save(s);},
@@ -97,7 +109,7 @@ const api={
   seen(){const s=load(),p=s.pups[s.cur];if(!p)return;p.seen=stageOf(s,s.cur);save(s);},
   adopt(id,name){
     const s=load();if(s.pups[id])return false;
-    s.pups[id]={name,base:packTotal(id),extra:0,start:levelBest(),born:today(),seen:0,pp:0,ppr:1};s.cur=id;
+    s.pups[id]={name,base:packTotal(id),extra:0,start:levelBest(),born:today(),seen:0,pp:0,ppr:1,kept:0,ok:0,fx:1};s.cur=id;growth.init(s.pups[id]);
     window.ZPack?.choose(id);return save(s);
   },
   pick(id){const s=load();if(!s.pups[id])return false;s.cur=id;window.ZPack?.choose(id);return save(s);},
@@ -147,15 +159,15 @@ api.birth=function(play,done,only,paid){   // paid: a bought baby, bones are tak
     $("mpName").addEventListener("keydown",e=>{if(e.key==="Enter")go();});
   }
 };
-// a new rank reached since the last celebration: title, bones for every rank gained, shown once
+// Each earned role is celebrated once. No repeat currency.
 function rankUp(play,done){
-  const s=load(),p=s.pups[s.cur],r=p?rankOf(s,s.cur):0,was=p?p.rank|0:0;
-  if(!p||r<=was){done?.();return;}
-  const bones=RANK_BONES*(r-was);p.rank=r;if(!save(s)){done?.();return;}
-  try{const b=num(BANK)+bones;localStorage.setItem(BANK,String(b));const el=$("bankN");if(el)el.textContent=b;}catch{}
+  const s=load(),p=s.pups[s.cur],g=growth.view(s.cur);
+  if(!p||!g.rank||g.rank<=Math.max(p.rank|0,p.journal?.legacy||0)){done?.();return;}
+  p.rank=g.rank;if(!save(s)){done?.();return;}
   play?.(990);
-  panel('<div class="mp-glow">'+face(s.cur,2)+'</div><p class="mp-big">'+p.name+' is a '+rankName(r)+'!</p><p>Rank '+r+' '+CLASS[s.cur][0]+'. +'+bones+' <img class="zb" src="village/bone.webp" alt="bones"> Next rank: '+(RANK_EVERY-Math.max(0,grown(s,s.cur)-STEP2)%RANK_EVERY)+' more sums.</p><button class="mp-go">Wow!</button>')
-    .querySelector(".mp-go").onclick=()=>{close();done?.();};
+  panel('<div class="mp-glow">'+face(s.cur,2)+'</div><p class="mp-big">'+g.name+' is a '+g.title+'!</p><p>'+g.role+' · '+g.talent+'</p><p>New activity · '+g.move+'</p><button class="mp-go">Try it</button><button class="mp-later">Later</button>')
+    .querySelector(".mp-go").onclick=()=>{close();done?.();window.ZTraining?.open(s.cur);};
+  $("myPup").querySelector(".mp-later").onclick=()=>{close();done?.();};
 }
 api.grow=function(play,done){
   const st=api.pending();if(st==null){rankUp(play,done);return;}
@@ -188,6 +200,16 @@ api.bar=function(el){
   if(!el)return;const g=api.progress();
   if(!g){el.hidden=true;return;}
   el.hidden=false;
+  if(g.stage===2){
+    const path=growth.view(g.id);
+    const pct=path.goal?Math.min(100,Math.round(100*path.points/path.goal)):100;
+    el.innerHTML='<b></b><small></small><span class="mp-meter"><i style="width:'+pct+'%"></i></span><em></em>';
+    el.firstChild.textContent=g.name;
+    el.querySelector("small").textContent=path.title+" · "+path.role;
+    el.lastChild.textContent=path.hint;
+    el.setAttribute("aria-label",g.name+", "+path.title+", "+path.hint+". Choose pup");
+    return;
+  }
   const pct=g.goal?Math.min(100,Math.round(100*g.sums/g.goal)):g.rankGoal?Math.round(100*g.rankSums/g.rankGoal):100;
   const need=g.stage===0?g.sums+" / "+g.goal+" sums":g.stage===1?Math.min(g.sums,g.goal)+" / "+g.goal+" sums"+(g.stepsGoal?" · steps "+Math.min(g.steps,g.stepsGoal)+" / "+g.stepsGoal+" or Parade badges "+g.badges+" / "+g.badgesGoal+(g.badgeLeft?" ("+g.badgeLeft+" more right)":""):""):"rank "+g.rank+(g.rankName?" "+g.rankName:"")+", next rank "+g.rankSums+" / "+g.rankGoal+" sums";
   el.innerHTML='<b>'+g.name+'</b><small>'+(g.rankName||g.label)+' '+CLASS[g.id][0]+'</small><span class="mp-meter"><i style="width:'+pct+'%"></i></span><em>'+(g.stage>1?'<b>Next rank: '+g.rankSums+' / '+g.rankGoal+' sums</b>':'<b>Next: '+Math.min(g.sums,g.goal)+' / '+g.goal+' sums</b>'+(g.stage===1&&g.stepsGoal?'<span class="mp-or"><u>Steps '+Math.min(g.steps,g.stepsGoal)+'/'+g.stepsGoal+'</u> or <u>Parade badges '+g.badges+'/'+g.badgesGoal+(g.badgeLeft?'<s> · '+g.badgeLeft+' more right</s>':'')+'</u></span>':''))+'</em>';

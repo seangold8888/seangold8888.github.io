@@ -18,7 +18,7 @@
   function sum(){
     // 12-14: the shared math level (zizzan:level, set by Top Pups / Pizza Defenders or the parent) wins over the home age.
     const lv=parseInt(read("zizzan:level"),10);
-    const age=lv>=1&&lv<=19?(lv<=4?6:lv<=10?7:lv<=14?8:9):Math.min(12,Math.max(6,parseInt(read("zizzan:age"),10)||6));
+    const age=lv>=1&&lv<=27?(lv<=4?6:lv<=10?7:lv<=14?8:lv<=19?9:lv<=22?10:lv<=25?11:12):Math.min(12,Math.max(6,parseInt(read("zizzan:age"),10)||6));
     const filter=(read("zizzan:ops")||"").split(",");
     const allowed=ops.filter(x=>filter.includes(x));
     const op=pick(allowed.length?allowed:ops.slice(0,age<7?1:age<8?2:age<9?3:4));
@@ -67,7 +67,9 @@
        try. The highest step answered right first try becomes the level every game starts from. +10 bones, +1 slice. */
     let tryo=null;
     const TRY_N=6,TRY_START={5:1,6:3,7:5,8:9,9:11,10:13};
-    function tryReady(){const v=parseInt(read("zizzan:level"),10);return !(v>=1&&v<=19)&&!!(window.Curriculum&&window.QuizEN);}
+    // 12-16 top step by home age: up to 9 -> 19, 10 -> 22, 11 -> 25, 12 -> 27 (steps 20-27 = grades 4-6, Curriculum.UPPER)
+    const lvTop=()=>{const a=parseInt(read("zizzan:age"),10)||0;return a>=12?27:a===11?25:a===10?22:19;};
+    function tryReady(){const v=parseInt(read("zizzan:level"),10);return !(v>=1&&v<=27)&&!!(window.Curriculum&&window.QuizEN);}
     function tryProblem(lv,seen){
       for(let k=0;k<8;k++){
         let p=null;try{p=window.Curriculum.makeProblem(lv,Math.random);}catch{}
@@ -89,7 +91,7 @@
       rows.push({d:dayKey(new Date()),g:"tryout",q:String(problem.q).slice(0,40),k:"other",ok:first?1:0,l:lv});
       if(write("zizzan:log",rows.slice(-800)))refresh();
       if(first)tryo.best=Math.max(tryo.best,lv);else tryo.fail=Math.min(tryo.fail,lv);
-      tryo.lv=Math.min(19,Math.max(1,lv+(first?2:-2)));
+      tryo.lv=Math.min(lvTop(),Math.max(1,lv+(first?2:-2)));
       window.ZZRead?.hush();b.classList.add("correct");$("vSum").classList.remove("long");$("vSum").textContent=problem.answer+"!";
       note(first?pack.read().name+" wags! Next one is a bit harder.":"Got it! Next one is a bit easier.");
       world?.toss([334,560,719][problem.values.indexOf(n)],1000,n,gold);
@@ -97,7 +99,7 @@
         if(!ui.open||!quiz||!tryo)return;
         if(++tryo.i<TRY_N){next();return;}
         // Gemini review: a lucky guess must not lock a high step. Level = best step right first try, but below the lowest miss.
-        const level=Math.min(19,Math.max(1,tryo.best?Math.min(tryo.best,tryo.fail-1):tryo.fail-1));
+        const level=Math.min(lvTop(),Math.max(1,tryo.best?Math.min(tryo.best,tryo.fail-1):tryo.fail-1));
         try{localStorage.setItem("zizzan:level",String(level));localStorage.setItem("zizzan:levelBest",String(level));localStorage.setItem("zizzan:tryDay",dayKey(new Date()));
           const s=parseInt(localStorage.getItem("zizzan:slices"),10)||0;if(s<6)localStorage.setItem("zizzan:slices",String(s+1));}catch{}
         addBones(10);tryo=null;mode(false);play(990);refresh();
@@ -294,7 +296,7 @@
         play(335);return;
       }
       problem.done=true;
-      window.ZMyPup?.solved();myBar();world?.refresh?.();   // 12-15 every village sum grows my pup too (12-16: the lounge redraws it at once)
+      window.ZMyPup?.solved(problem.first);window.ZGrowth?.answer(M.current(),"village",{q:problem.q,k:problem.op,ok:problem.first,lv:problem.lv});myBar();world?.refresh?.();   // 12-15 a village sum grows my pup too (12-16: only when right on the first try; the lounge redraws it at once)
       if(wish)return wishAnswer(b,n);
       if(tryo)return tryAnswer(b,n);
       if(rev)return revAnswer(b,n);
@@ -378,7 +380,8 @@
     /* 12-15 My Pup (mypup.js): first visit = pizza box birth; then birthday, growth party, and one ask a day
        (a pup's wish, else my pup is hungry). Three rubs in a row = the pup asks for sums. */
     const M=window.ZMyPup;let rubs=0;
-    function myBar(){M?.bar($("myBar"));}
+    function myBar(){M?.bar($("myBar"));if($("storyOpen"))$("storyOpen").hidden=!M?.has();}
+    window.addEventListener("pupgrowth",()=>{if(ui.open)myBar();});
     function myStart(token){
       myBar();
       const ask=()=>setTimeout(()=>{if(token!==generation||quiz)return;

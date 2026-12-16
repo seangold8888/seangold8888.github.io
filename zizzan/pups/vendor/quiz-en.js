@@ -86,7 +86,14 @@
       if (/조각/.test(t)) return "Cut a shape into " + d + " equal pieces. " + b + " pieces is " + b + "/?";
       if (/이면/.test(t)) return b + " pieces of 1/" + d + " make ?/" + d + ".";
       return "How many 1/" + d + " pieces make " + b + "/" + d + "?";
-    }
+    },
+    gcd: function (p) { var n = nums(p.text); return "What is the greatest common factor of " + n[0] + " and " + n[1] + "?"; },
+    lcm: function (p) { var n = nums(p.text); return "What is the least common multiple of " + n[0] + " and " + n[1] + "?"; },
+    factorCount: function (p) { return "How many factors does " + nums(p.text)[0] + " have?"; },
+    average: function (p) { return "What is the average of " + nums(p.text).join(", ") + "?"; },
+    percentOf: function (p) { var n = nums(p.text); return "What is " + n[1] + "% of " + n[0] + "?"; },
+    ratioShare: function (p) { var n = nums(p.text); return "Share " + n[0] + " in the ratio " + n[1] + " : " + n[2] + ". How much is the " + (/작은/.test(p.text) ? "smaller" : "bigger") + " part?"; },
+    percentWhat: function (p) { var n = nums(p.text); return n[1] + " is ?% of " + n[0] + "."; }
   };
   function text(problem) {
     if (!problem) return null;

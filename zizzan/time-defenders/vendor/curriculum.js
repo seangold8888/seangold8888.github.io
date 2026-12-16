@@ -21,7 +21,17 @@
     { id: 18, unit: "3학년 2학기", name: "나머지가 있는 나눗셈과 자릿값", types: ["divQuot", "divRem", "placeDigit"], max: 19, visual: "wrong" },
     { id: 19, unit: "3학년 2학기~4학년 1학기", name: "분수 기초와 큰 수", types: ["fracOf", "fracCount", "bigDigit"], max: 81, visual: "wrong" }
   ];
-  function levelById(id) { return LEVELS.find(function (l) { return l.id === id; }) || LEVELS[0]; }
+  const UPPER = [
+    { id: 20, unit: "4학년 1학기", name: "곱셈과 나눗셈 (두 자리 수로)", types: ["mul22", "div2", "divTens"], max: 999, visual: "wrong" },
+    { id: 21, unit: "4학년 2학기", name: "분수와 소수의 덧셈·뺄셈", types: ["fracAddSame", "fracSubSame", "decAddSub"], max: 9, visual: "wrong" },
+    { id: 22, unit: "5학년 1학기", name: "자연수의 혼합 계산", types: ["mixMul", "mixParen", "mixDiv"], max: 99, visual: "wrong" },
+    { id: 23, unit: "5학년 1학기", name: "약수와 배수", types: ["gcd", "lcm", "factorCount"], max: 99, visual: "wrong" },
+    { id: 24, unit: "5학년 1학기", name: "약분과 분모가 다른 분수의 덧셈·뺄셈", types: ["fracReduce", "fracAddDiff", "fracSubDiff"], max: 24, visual: "wrong" },
+    { id: 25, unit: "5학년 2학기", name: "분수·소수의 곱셈과 평균", types: ["fracMul", "decMul", "average"], max: 99, visual: "wrong" },
+    { id: 26, unit: "6학년 1학기", name: "분수·소수의 나눗셈과 비율", types: ["fracDiv", "decDiv", "percentOf"], max: 99, visual: "wrong" },
+    { id: 27, unit: "6학년 2학기", name: "비례식과 비례배분", types: ["ratioMissing", "ratioShare", "percentWhat"], max: 99, visual: "wrong" }
+  ];
+  function levelById(id) { return LEVELS.find(function (l) { return l.id === id; }) || UPPER.find(function (l) { return l.id === id; }) || LEVELS[0]; }
   function between(rng, lo, hi) { return lo + Math.floor(rng() * (hi - lo + 1)); }
   function pick(rng, list) { return list[Math.floor(rng() * list.length)]; }
   function batchim(n) { const d = n % 10; return d === 0 ? n !== 0 : [1, 3, 6, 7, 8].indexOf(d) >= 0; }
@@ -44,6 +54,20 @@
   function frac(k, d) { return k + "/" + d; }
   function fracEun(k, d) { return frac(k, d) + (batchim(k) ? "은" : "는"); }
   function fracIe(k, d) { return frac(k, d) + (batchim(k) ? "이에요." : "예요."); }
+  function gcdOf(a, b) { while (b) { const t = a % b; a = b; b = t; } return a; }
+  function lcmOf(a, b) { return a / gcdOf(a, b) * b; }
+  function pickFracPair(rng, add) {
+    const dens = [2, 3, 4, 5, 6, 8, 10, 12];
+    for (let t = 0; t < 400; t++) {
+      const b = pick(rng, dens), d = pick(rng, dens);
+      if (b === d || lcmOf(b, d) > 24) continue;
+      const a = between(rng, 1, b - 1), c = between(rng, 1, d - 1);
+      if (gcdOf(a, b) !== 1 || gcdOf(c, d) !== 1) continue;
+      const l = lcmOf(b, d), x = a * l / b, y = c * l / d;
+      if (add ? x + y < l : x > y) return [a, b, c, d];
+    }
+    return add ? [1, 2, 1, 3] : [1, 2, 1, 3];
+  }
   const OBJECTS = [["사탕", "개"], ["구슬", "개"], ["연필", "자루"], ["색종이", "장"], ["딸기", "개"], ["공책", "권"]];
   const PLACES4 = ["천", "백", "십", "일"], PLACES5 = ["만", "천", "백", "십", "일"];
   function positive(list) { return list.filter(function (v) { return Number.isInteger(v) && v >= 0; }); }
@@ -354,6 +378,121 @@
       const ds = distinctDigits(rng, 5), at = between(rng, 0, 4), n = Number(ds.join(""));
       return { text: n + "에서 " + PLACES5[at] + "의 자리 숫자는 □", answer: ds[at], distractors: ds.filter(function (d, i) { return i !== at; }),
         visual: { kind: "digits", count: 5, at: at } };
+    },
+    mul22: function (rng) {
+      const a = between(rng, 11, 39), b = between(rng, 11, 29), s = a * b;
+      return { text: a + " × " + b + " = □", answer: s, distractors: positive([s - a, s + a, s - b, s + b, a * (b % 10) + a * Math.floor(b / 10), s + 10, s - 10]) };
+    },
+    div2: function (rng) {
+      const d = between(rng, 11, 25), q = between(rng, 2, 9);
+      return { text: (d * q) + " ÷ " + d + " = □", answer: q, distractors: positive([q - 1, q + 1, q + 2, q - 2]).filter(function (x) { return x >= 1; }) };
+    },
+    divTens: function (rng) {
+      const d = between(rng, 2, 9) * 10, q = between(rng, 2, 9);
+      return { text: (d * q) + " ÷ " + d + " = □", answer: q, distractors: positive([q * 10, q + 1, q - 1, d / 10]).filter(function (x) { return x >= 1; }) };
+    },
+    fracAddSame: function (rng) {
+      const d = between(rng, 5, 12), a = between(rng, 1, d - 2), b = between(rng, 1, d - 1 - a);
+      return { text: frac(a, d) + " + " + frac(b, d) + " = □/" + d, answer: a + b, distractors: positive([a + b + 1, a + b - 1, d + d, a * b, Math.abs(a - b)]).filter(function (x) { return x >= 1; }) };
+    },
+    fracSubSame: function (rng) {
+      const d = between(rng, 5, 12), a = between(rng, 2, d - 1), b = between(rng, 1, a - 1);
+      return { text: frac(a, d) + " − " + frac(b, d) + " = □/" + d, answer: a - b, distractors: positive([a - b + 1, a - b - 1, a + b, d - a]).filter(function (x) { return x >= 1; }) };
+    },
+    decAddSub: function (rng) {
+      if (rng() < 0.5) { const a = between(rng, 1, 7), b = between(rng, 1, 8 - a); return { text: "0." + a + " + 0." + b + " = 0.□", answer: a + b, distractors: positive([a + b + 1, a + b - 1, a * b, Math.abs(a - b)]).filter(function (x) { return x >= 1 && x <= 9; }) }; }
+      const a = between(rng, 3, 9), b = between(rng, 1, a - 1);
+      return { text: "0." + a + " − 0." + b + " = 0.□", answer: a - b, distractors: positive([a - b + 1, a - b - 1, a + b, b]).filter(function (x) { return x >= 1 && x <= 9; }) };
+    },
+    mixMul: function (rng) {
+      const b = between(rng, 2, 9), c = between(rng, 2, 9);
+      if (rng() < 0.5) { const a = between(rng, 2, 20), s = a + b * c; return { text: a + " + " + b + " × " + c + " = □", answer: s, distractors: positive([(a + b) * c, s + c, s - c, s + b]) }; }
+      const a = b * c + between(rng, 2, 20), s = a - b * c;
+      return { text: a + " − " + b + " × " + c + " = □", answer: s, distractors: positive([Math.abs((a - b) * c), s + c, s + b, s - 1]) };
+    },
+    mixParen: function (rng) {
+      if (rng() < 0.5) { const a = between(rng, 2, 12), b = between(rng, 2, 12), c = between(rng, 2, 9), s = (a + b) * c; return { text: "(" + a + " + " + b + ") × " + c + " = □", answer: s, distractors: positive([a + b * c, a * c + b, s + c, s - c]) }; }
+      const c = between(rng, 2, 9), q = between(rng, 2, 9), b = between(rng, 2, 15), a = c * q + b;
+      return { text: "(" + a + " − " + b + ") ÷ " + c + " = □", answer: q, distractors: positive([q + 1, q - 1, q + 2, c]).filter(function (x) { return x >= 1; }) };
+    },
+    mixDiv: function (rng) {
+      const c = between(rng, 2, 9), q = between(rng, 2, 9), b = c * q;
+      if (rng() < 0.5) { const a = between(rng, 3, 30), s = a + q; return { text: a + " + " + b + " ÷ " + c + " = □", answer: s, distractors: positive([s + 1, s - 1, a + c, s + c]) }; }
+      const a = q + between(rng, 2, 30), s = a - q;
+      return { text: a + " − " + b + " ÷ " + c + " = □", answer: s, distractors: positive([s + 1, s - 1, s + q, Math.abs(a - c)]) };
+    },
+    gcd: function (rng) {
+      const g = between(rng, 2, 9), pairs = [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [2, 5], [3, 5], [1, 5], [4, 5]], pr = pick(rng, pairs), a = g * pr[0], b = g * pr[1];
+      return { text: wa(a) + " " + b + "의 최대공약수는 □", answer: g, distractors: positive([1, g * 2, a, Math.floor(g / 2), g + 1]).filter(function (x) { return x >= 1; }) };
+    },
+    lcm: function (rng) {
+      const g = between(rng, 1, 5), pairs = [[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [1, 2], [1, 3], [2, 7], [3, 7]], pr = pick(rng, pairs), a = g * pr[0], b = g * pr[1], l = g * pr[0] * pr[1];
+      return { text: wa(a) + " " + b + "의 최소공배수는 □", answer: l, distractors: positive([a * b, g, l + a, l * 2, b]).filter(function (x) { return x >= 1; }) };
+    },
+    factorCount: function (rng) {
+      const n = pick(rng, [4, 6, 8, 9, 10, 12, 14, 15, 16, 18, 20, 21, 22, 24, 25, 26, 27, 28, 30, 32, 33, 34, 35, 36, 38, 39, 40, 42, 44, 45, 48, 49, 50]); let k = 0;
+      for (let i = 1; i <= n; i++) if (n % i === 0) k++;
+      return { text: n + "의 약수는 모두 □개", answer: k, distractors: positive([k - 1, k + 1, k - 2, k + 2]).filter(function (x) { return x >= 1; }) };
+    },
+    fracReduce: function (rng) {
+      const pr = pick(rng, [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [2, 5], [3, 5], [1, 6], [5, 6]]), m = between(rng, 2, 5), n = pr[0], d = pr[1];
+      return { text: frac(n * m, d * m) + " = □/" + d, answer: n, distractors: positive([n * m, n + 1, n - 1, m, d, n + 2, d + 1]).filter(function (x) { return x >= 1; }) };
+    },
+    fracAddDiff: function (rng) {
+      const v = pickFracPair(rng, true), l = lcmOf(v[1], v[3]), s = v[0] * l / v[1] + v[2] * l / v[3];
+      return { text: frac(v[0], v[1]) + " + " + frac(v[2], v[3]) + " = □/" + l, answer: s, distractors: positive([v[0] + v[2], s + 1, s - 1, l, v[1] + v[3], s + 2]).filter(function (x) { return x >= 1; }) };
+    },
+    fracSubDiff: function (rng) {
+      const v = pickFracPair(rng, false), l = lcmOf(v[1], v[3]), s = v[0] * l / v[1] - v[2] * l / v[3];
+      return { text: frac(v[0], v[1]) + " − " + frac(v[2], v[3]) + " = □/" + l, answer: s, distractors: positive([Math.abs(v[0] - v[2]) || 1, s + 1, s - 1, l, s + 2, v[0] * l / v[1]]).filter(function (x) { return x >= 1; }) };
+    },
+    fracMul: function (rng) {
+      const d = between(rng, 2, 6), k = d > 2 && rng() < 0.6 ? between(rng, 2, d - 1) : 1, u = between(rng, 2, 9), s = k * u;
+      return { text: frac(k, d) + " × " + (d * u) + " = □", answer: s, distractors: positive([u, d * u * k, s + u, d * u - s, s + 1, s - 1, d * u]).filter(function (x) { return x >= 1; }) };
+    },
+    decMul: function (rng) {
+      for (let t = 0; t < 200; t++) {
+        const a = between(rng, 2, 48), b = between(rng, 2, 20);
+        if (a % 10 === 0 || (a * b) % 10 !== 0 || b % 10 === 0 && rng() < 0.7) continue;
+        const s = a * b / 10;
+        return { text: (a / 10) + " × " + b + " = □", answer: s, distractors: positive([s * 10, s + 1, s - 1, a + b, s + b, Math.floor(a / 10) * b]).filter(function (x) { return x >= 1; }) };
+      }
+      return { text: "0.5 × 8 = □", answer: 4, distractors: [40, 5, 3] };
+    },
+    average: function (rng) {
+      const n = rng() < 0.5 ? 3 : 4, m = between(rng, 4, 20), list = [];
+      let sum = 0;
+      for (let i = 0; i < n - 1; i++) { const x = m + between(rng, -3, 3); list.push(x); sum += x; }
+      const last = m * n - sum; list.push(last);
+      if (last < 1) return GEN.average(rng);
+      return { text: list.join(", ") + "의 평균은 □", answer: m, distractors: positive([m + 1, m - 1, m * n, Math.max.apply(null, list), m + 2]).filter(function (x) { return x >= 1; }) };
+    },
+    fracDiv: function (rng) {
+      const d = between(rng, 2, 6), k = d > 2 && rng() < 0.5 ? between(rng, 2, d - 1) : 1, u = between(rng, 1, 6), a = k * u, s = u * d;
+      return { text: a + " ÷ " + frac(k, d) + " = □", answer: s, distractors: positive([a * k, Math.round(a / d), s + d, a * d * k, s - 1]).filter(function (x) { return x >= 1; }) };
+    },
+    decDiv: function (rng) {
+      const d = between(rng, 2, 9), q = between(rng, 2, 9);
+      if (rng() < 0.5) return { text: (d * q / 10) + " ÷ " + (d / 10) + " = □", answer: q, distractors: positive([q + 1, q - 1, q * 10, d]).filter(function (x) { return x >= 1; }) };
+      const h = pick(rng, [5, 2]), a = between(rng, 2, 9);
+      return { text: a + " ÷ 0." + h + " = □", answer: a * 10 / h, distractors: positive([a, a * h, a * 10 / h + 1, a * 10, a * 10 / h - 1]).filter(function (x) { return x >= 1; }) };
+    },
+    percentOf: function (rng) {
+      const v = pick(rng, [[10, 10], [25, 4], [50, 2], [20, 5], [75, 4], [5, 20], [40, 5], [60, 5], [30, 10]]), u = between(rng, 2, 12), n = v[1] * u, s = n * v[0] / 100;
+      return { text: n + "의 " + v[0] + "%는 □", answer: s, distractors: positive([n - s, s * 2, s + 1, Math.round(n / v[0]), s * 10]).filter(function (x) { return x >= 1; }) };
+    },
+    ratioMissing: function (rng) {
+      const a = between(rng, 1, 7), b0 = between(rng, 2, 9), b = b0 === a ? a + 1 : b0, m = between(rng, 2, 6);
+      if (rng() < 0.5) return { text: a + " : " + b + " = " + (a * m) + " : □", answer: b * m, distractors: positive([b + a * m - a, b * m + a, b * m - b, a * m + b, b * m + m]).filter(function (x) { return x >= 1; }) };
+      return { text: a + " : " + b + " = □ : " + (b * m), answer: a * m, distractors: positive([a + b * m - b, a * m + 1, a * m + a, b * m - a, a * m - 1]).filter(function (x) { return x >= 1; }) };
+    },
+    ratioShare: function (rng) {
+      const a = between(rng, 1, 4), b = a + between(rng, 1, 4), u = between(rng, 2, 9), n = (a + b) * u, small = rng() < 0.5;
+      return { text: eul(n) + " " + a + " : " + b + ([3, 6].indexOf(b % 10) >= 0 || b % 10 === 0 ? "으로" : "로") + " 나누면 " + (small ? "작은" : "큰") + " 쪽은 □", answer: (small ? a : b) * u, distractors: positive([(small ? b : a) * u, u, Math.round(n / 2), n - u, (small ? a : b) * u + u, (small ? a : b) * u + 1]).filter(function (x) { return x >= 1; }) };
+    },
+    percentWhat: function (rng) {
+      const v = pick(rng, [[10, 10], [25, 4], [50, 2], [20, 5], [75, 4], [40, 5], [60, 5]]), u = between(rng, 2, 12), n = v[1] * u, part = n * v[0] / 100;
+      return { text: n + "의 □%는 " + part, answer: v[0], distractors: positive([100 - v[0], v[0] + 10, v[0] / 5, part, v[0] * 2]).filter(function (x) { return Number.isInteger(x) && x >= 1 && x <= 100; }) };
     }
   };
   function makeProblem(levelId, rng, type) {
@@ -441,10 +580,30 @@
         if (/조각/.test(p.text)) return "분모는 똑같이 나눈 조각 수, " + ie(p.answer);
         return fracEun(v.num, v.den) + " " + frac(1, v.den) + "이 " + v.num + "개예요.";
       }
+      case "mul22": return "몇십과 몇으로 나누어 곱한 뒤 더해요. 답은 " + ie(p.answer);
+      case "div2": case "divTens": return "나누는 수에 " + eul(p.answer) + " 곱하면 나누어지는 수가 돼요. 몫은 " + ie(p.answer);
+      case "fracAddSame": case "fracSubSame": return "분모가 같으면 분자끼리만 계산해요. 분자는 " + ie(p.answer);
+      case "decAddSub": return "0.1이 몇 개인지 세어 계산해요. 0.1이 " + p.answer + "개예요.";
+      case "mixMul": case "mixDiv": return "곱셈과 나눗셈을 먼저 계산하고, 덧셈과 뺄셈은 나중에 해요. 답은 " + ie(p.answer);
+      case "mixParen": return "괄호 안을 먼저 계산해요. 답은 " + ie(p.answer);
+      case "gcd": return "두 수를 모두 나눌 수 있는 수 가운데 가장 큰 수예요. 답은 " + ie(p.answer);
+      case "lcm": return "두 수의 배수 가운데 처음으로 같아지는 수예요. 답은 " + ie(p.answer);
+      case "factorCount": return "곱해서 그 수가 되는 짝을 차례로 찾으면 약수는 " + p.answer + "개예요.";
+      case "fracReduce": return "분모와 분자를 같은 수로 나누어요. 분자는 " + ie(p.answer);
+      case "fracAddDiff": case "fracSubDiff": return "분모를 같게 만든(통분) 다음 분자끼리 계산해요. 분자는 " + ie(p.answer);
+      case "fracMul": return "분모로 나눈 다음 분자를 곱해요. 답은 " + ie(p.answer);
+      case "decMul": return "소수점을 빼고 곱한 다음 소수점을 다시 찍어요. 답은 " + ie(p.answer);
+      case "average": return "모두 더한 다음 개수로 나누어요. 평균은 " + ie(p.answer);
+      case "fracDiv": return "분수로 나눌 때는 분모와 분자를 바꾸어 곱해요. 답은 " + ie(p.answer);
+      case "decDiv": return "두 수에 똑같이 10을 곱해 자연수의 나눗셈으로 바꾸어요. 답은 " + ie(p.answer);
+      case "percentOf": return "100으로 나눈 다음 퍼센트 수를 곱해요. 답은 " + ie(p.answer);
+      case "ratioMissing": return "앞과 뒤에 같은 수를 곱해도 비는 같아요. 답은 " + ie(p.answer);
+      case "ratioShare": return "전체를 두 수의 합으로 나누어 한 몫을 구한 다음 곱해요. 답은 " + ie(p.answer);
+      case "percentWhat": return "부분을 전체로 나눈 다음 100을 곱해요. 답은 " + p.answer + "%예요.";
       default: return "십 막대와 낱개를 따로 세면 " + p.answer + (batchim(p.answer) ? "이에요." : "예요.");
     }
   }
-  const api = { LEVELS: LEVELS, MAX_LEVEL: LEVELS[LEVELS.length - 1].id, levelById: levelById, batchim: batchim, hasFinal: hasFinal, korNative: korNative, korSino: korSino, makeProblem: makeProblem, buildSession: buildSession, explain: explain, generators: Object.keys(GEN) };
+  const api = { UPPER: UPPER, GAME_TOP: UPPER[UPPER.length - 1].id, LEVELS: LEVELS, MAX_LEVEL: LEVELS[LEVELS.length - 1].id, levelById: levelById, batchim: batchim, hasFinal: hasFinal, korNative: korNative, korSino: korSino, makeProblem: makeProblem, buildSession: buildSession, explain: explain, generators: Object.keys(GEN) };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Curriculum = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -64,11 +64,13 @@
     var vp = $("villagePup"), g = null;
     try { g = window.ZMyPup && window.ZMyPup.progress(); } catch (e) {}
     if (vp && g) {
-      vp.firstChild.textContent = g.name + " · " + g.label + " " + window.ZMyPup.classes[g.id][0];
-      vp.lastChild.textContent = g.goal ? Math.min(g.sums, g.goal) + " / " + g.goal + " sums to grow" : "All grown up!";
+      vp.firstChild.textContent = g.name + " · " + (g.rankName || g.label) + " " + window.ZMyPup.classes[g.id][0];
+      vp.lastChild.textContent = g.goal ? Math.min(g.sums, g.goal) + " / " + g.goal + " sums to grow" : window.ZGrowth.view(g.id).hint;
     }
   }
   drawJourney();
+  window.addEventListener("pupgrowth",drawJourney);
+  $("village").addEventListener("close",drawJourney);
   ZClub.init(drawJourney,blip);
   ZVillage.init(drawJourney,blip,dayKey);
   var thinkBtn = $("thinkTimeBtn");
@@ -474,16 +476,19 @@
     var inWeek = {}; days.forEach(function (d) { inWeek[d.k] = d; });
     var W = L.filter(function (a) { return inWeek[a.d]; });
     /* 12-14 one math level for all games (zizzan:level). Parent can nudge it with - / +. */
-    var LV = parseInt(get("zizzan:level"), 10); if (!(LV >= 1 && LV <= 19)) LV = 0;
+    /* 12-16 steps 20-27 (grades 4-6) for ages 10-12: top step by age 10 -> 22, 11 -> 25, 12 -> 27, else 19 */
+    var UPSK = ["Two-digit × and ÷", "Fraction & decimal sums", "Order of operations", "Factors & multiples", "Unlike fractions", "Fraction & decimal ×, averages", "Fraction & decimal ÷, percent", "Ratios"];
+    var LV = parseInt(get("zizzan:level"), 10); if (!(LV >= 1 && LV <= 27)) LV = 0;
+    var LVTOP = Math.max(LV, age >= 12 ? 27 : age === 11 ? 25 : age === 10 ? 22 : 19);
     var atLv = L.filter(function (a) { return LV && a.l === LV; }).slice(-20), lvPct = atLv.length >= 5 ? Math.round(100 * atLv.reduce(function (s, a) { return s + a.ok; }, 0) / atLv.length) : null;
     var lvH = '<h3>Math level</h3><div class="rlv"><button type="button" data-lv="-1" aria-label="Easier"' + (LV === 1 ? " disabled" : "") + '>−</button><div>' +
-      (LV ? "<b>Step " + LV + " of 19</b><span>" + esc(SKILLS[LV - 1]) + "</span>" : "<b>Not set yet</b><span>Do the Pup Tryout in the village (6 quick sums)</span>") +
-      '</div><button type="button" data-lv="1" aria-label="Harder"' + (LV === 19 ? " disabled" : "") + ">+</button></div>" +
+      (LV ? "<b>Step " + LV + " of " + LVTOP + "</b><span>" + esc(LV > 19 ? UPSK[LV - 20] : SKILLS[LV - 1]) + "</span>" : "<b>Not set yet</b><span>Do the Pup Tryout in the village (6 quick sums)</span>") +
+      '</div><button type="button" data-lv="1" aria-label="Harder"' + (LV === LVTOP ? " disabled" : "") + ">+</button></div>" +
       '<p class="rnote">Every game follows this level. It goes up when sums get easy and down when they get hard.' +
       (lvPct !== null ? " Right now " + lvPct + "% right first try at this step " + (lvPct > 90 ? "(easy: it should move up soon)" : lvPct < 60 ? "(hard: try − if your child is stuck)" : "(just right)") + "." : "") + "</p>";
     el.onclick = function (e) {
       var b = e.target.closest("[data-lv]"); if (!b) return;
-      var n = Math.min(19, Math.max(1, (LV || 5) + parseInt(b.dataset.lv, 10)));
+      var n = Math.min(LVTOP, Math.max(1, (LV || 5) + parseInt(b.dataset.lv, 10)));
       set("zizzan:level", String(n)); drawReport();
     };
     if (!W.length) { el.innerHTML = lvH + '<h3>This week</h3><p class="empty">No questions answered yet this week. After your child plays, their progress shows here.</p>'; return; }

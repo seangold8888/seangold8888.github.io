@@ -1022,7 +1022,7 @@ function showOver() {
   closePanels(); $("pause").hidden = true; $("ctrl").hidden = true; layoutCtrl();
   const out = endRun(false); if (!out) return;
   const { rec, r } = out, win = rec.result === "win";
-  if (win) sfx.win();
+  if (win) { sfx.win(); window.ZGrowth.win(window.ZGrowth.partner,"time-defenders",true); }
   if (window.ZIZZAN && window.ZIZZAN.earn) window.ZIZZAN.earn(rec.solved || 0);
   $("overTitle").textContent = win ? "You saved the pizza! All " + L.WAVES + " waves done" : "The goblins took all the pizza. You held back " + plural(rec.wave, "wave") + "!";
   const quizBox = rec.solved
@@ -1780,6 +1780,11 @@ function render() {
   if (!SKIP.gusts) drawGusts(fx);
   ctx.globalAlpha = 1;
   setScr();
+  if (!DEMO && mode !== "start") {
+    const c=w.map.castle, x=SX(c.x,c.y), y=SY(c.x,c.y);
+    const danger=w.monsters.some(m=>!m.gone && (m.kind==="boss" || Math.hypot(m.x-c.x,m.y-c.y)<110));
+    window.ZField?.guard(ctx,window.ZGrowth.partner,Math.max(25,Math.min(SCR_W()-25,x+(x>SCR_W()/2?-1:1)*44*VS)),Math.min(SCR_H()-12,y+25*VS),54*VS,clock,danger,false);
+  }
   if (!SKIP.homes) for (const h of fx.homes) {
     const hx = SX(h.x, h.y), hy = SY(h.x, h.y), hf = ROT ? 1 : h.face;
     const t = h.t - h.delay;

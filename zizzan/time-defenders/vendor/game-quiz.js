@@ -235,6 +235,10 @@
         var seen = Math.max(raw ? parseInt(raw.level, 10) || 0 : 0, raw ? parseInt(raw.best, 10) || 0 : 0, Z.level ? parseInt(Z.level(), 10) || 0 : 0, kid.cap || 0);
         soft = seen <= want; band.cap = soft ? want : fullCap;
       }
+      if (Z && zAge >= 10 && fullCap >= 19) {
+        var CU = mods().C, gameTop = CU && CU.GAME_TOP ? CU.GAME_TOP : 0;
+        if (gameTop > fullCap) band.cap = Math.min(gameTop, zAge >= 12 ? 27 : zAge === 11 ? 25 : 22, kid.max > 0 ? kid.max : gameTop);
+      }
       var s = cleanState(raw, band);
       if (!raw) {
         var seed = hubSeedLevel(storage, kid, band);
@@ -316,7 +320,7 @@
       else if (r10 >= 0.8) { up = 0.15; down = 0.10; }
       else if (r10 >= 0.65) { up = 0.05; down = 0.20; }
       else { up = 0; down = 0.35; }
-      if (!canUp) { down = Math.max(0, down - 0.05); up = 0; }
+      if (!canUp) up = 0;
       if (!canDown) down = 0;
       var u = rng();
       if (u < up) return { slot: "up", lv: H + 1 };
@@ -364,6 +368,13 @@
     function move(s, to, why) {
       var from = s.level;
       to = clamp(to, 1, band.cap);
+      if (to > from && to > 16 && band.cap > 19 && zApp()) {
+        if (from >= 16) {
+          var evidence = windowAt(s, from, TUNE.win, true);
+          if (evidence.length < TUNE.win || okCount(evidence) < TUNE.promoteOk) return;
+        }
+        to = from + 1;
+      }
       if (to < from) to = Math.max(to, s.day.start - TUNE.dayDrop);
       if (to === from) return;
       if (to < from) {
@@ -385,6 +396,7 @@
         w = windowAt(s, H, 4);
         var step = slow ? 1 : TUNE.placeStep;
         if (soft) step = Math.min(step, band.cap - 2 - H);
+        if (zApp() && H >= 19) step = 0;
         if (step > 0 && w.length >= TUNE.placeStreak && w.slice(0, TUNE.placeStreak).every(function (h) { return h.ok; }) && H < band.cap) return move(s, H + step, "place-up");
         w = real(w);
         if (w.length >= 2 && w.length - okCount(w) >= 2) return move(s, H - 1, "place-down");
@@ -413,7 +425,7 @@
         state = load();
         var s = state, before = s.level, bestBefore = s.best || s.level, ok = !!firstTry, ms = info && typeof info.ms === "number" && isFinite(info.ms) ? info.ms : null;
         s.solved++; if (ok) s.firstTries++;
-        if (window.ZIZZAN && window.ZIZZAN.logAnswer) window.ZIZZAN.logAnswer({ q: problem.text, k: opOf(problem), ok: ok, lv: problem.level, en: root.QuizEN && root.QuizEN.text ? root.QuizEN.text(problem) : "", a: problem.answer, c: problem.choices });
+        if (typeof window !== "undefined" && window.ZIZZAN && window.ZIZZAN.logAnswer) window.ZIZZAN.logAnswer({ q: problem.text, k: opOf(problem), ok: ok, lv: problem.level, en: root.QuizEN && root.QuizEN.text ? root.QuizEN.text(problem) : "", a: problem.answer, c: problem.choices });
         s.last = { k: problem.key, t: problem.type, l: problem.level };
         var tap = !ok && ((ms !== null && ms < TUNE.tapMs) || (s.lastTap != null && s.solved - s.lastTap <= 5));
         if (!ok && ms !== null && ms < TUNE.tapMs) { s.taps++; s.lastTap = s.solved; s.placing = false; }

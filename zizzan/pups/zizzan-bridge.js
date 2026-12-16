@@ -79,7 +79,8 @@
      have no curriculum steps, so they get the matching age / tier. Written only when the level changed since that game's
      last launch, so a choice made inside a game (or a new age on the home screen) still holds until the level moves. */
   function ageForLv(l) { return l <= 2 ? 5 : l <= 4 ? 6 : l <= 10 ? 7 : l <= 14 ? 8 : 9; }
-  var lvl = parseInt(get("zizzan:level"), 10); if (!(lvl >= 1 && lvl <= 19)) lvl = null;
+  var LVTOP = 27;   // 12-16 steps 20-27 (grades 4-6, game-only: Curriculum.UPPER) open for home ages 10-12; the quiz caps them by age
+  var lvl = parseInt(get("zizzan:level"), 10); if (!(lvl >= 1 && lvl <= LVTOP)) lvl = null;
   /* 12-16 Parade only: steps 17/18/19 open ages 10/11/12 (its upper-grade stage-2 sums), never past the home age.
      The mark gets ":age" only then, so a save already synced at step 19 as age 9 is applied once more on re-entry,
      and a choice made inside Parade at the same step is still kept afterwards. */
@@ -247,6 +248,19 @@
         set("zizzan:misses", JSON.stringify(M.slice(-40)));
       } catch (e) {}
     }
+    /* 12-16 my pup grows on first-try right answers only (mypup.js p.ok). A pup from before this rule keeps what it had
+       (p.kept, same sum as mypup.js keepOld; done here too because a game page does not load mypup.js). Runs before
+       ZPack.record so the old count does not include this answer twice. */
+    if (a && window.ZPack) {
+      try {
+        var gs = JSON.parse(get("zizzan:mypup:v1") || "null"), gp = gs && gs.pups && gs.pups[activePup()], dirty = false;
+        if (gp && typeof gp === "object") {
+          if (!gp.fx) { gp.kept = Math.max(0, ZPack.read(activePup()).total - (gp.base | 0)) + (gp.extra | 0); gp.ok = 0; gp.fx = 1; dirty = true; }
+          if (a.ok) { gp.ok = Math.min(999999, (gp.ok | 0) + 1); dirty = true; }
+          if (dirty) set("zizzan:mypup:v1", JSON.stringify(gs));
+        }
+      } catch (e) {}
+    }
     // Award practice even after a retry. Results and rerenders pay nothing extra.
     if (window.ZPack && a && ZPack.record(GAME) && btn && ZPack.read().fresh) {
       btn.classList.add("zz-earned");
@@ -260,10 +274,11 @@
         if (mp0 && typeof mp0 === "object") { mp0.pp = Math.min(999999, (mp0.pp | 0) + 1); set("zizzan:mypup:v1", JSON.stringify(ms)); }
       } catch (e) {}
     }
+    window.ZGrowth?.answer(activePup(), GAME, a);
     try {
       var L = []; try { L = JSON.parse(get("zizzan:log") || "[]"); } catch (e) {}
       var row = { d: today(), g: GAME, q: String(a.q || "").slice(0, 40), k: a.k || kindOf(a.q), ok: a.ok ? 1 : 0 };
-      if (a.lv >= 1 && a.lv <= 19) row.l = a.lv | 0;   // curriculum level (Pups / Pizza Defenders) -> skill badges
+      if (a.lv >= 1 && a.lv <= LVTOP) row.l = a.lv | 0;   // curriculum level (Pups / Pizza Defenders) -> skill badges
       L.push(row);
       if (L.length > 800) L = L.slice(L.length - 800);
       set("zizzan:log", JSON.stringify(L));
@@ -310,7 +325,7 @@
      - Every 5 first-try answers in a row = +3 bones.
      - Skill badge: the last 10 answers at a curriculum level, 9+ right first try = badge + 30 bones (once, not halved). */
   var runMedal = 0, BADGES = "zizzan:badges", BADGE_BONES = 30, runN = 0, runOk = 0, runUp = 0, streak = 0, runStreak = 0, LEVEL = "zizzan:level";
-  function level() { var v = parseInt(get(LEVEL), 10); return v >= 1 && v <= 19 ? v : 0; }
+  function level() { var v = parseInt(get(LEVEL), 10); return v >= 1 && v <= LVTOP ? v : 0; }
   /* First shared-level placement is not growth: pups adopted while the level was empty (start 0) start from it, once.
      Pups with a positive start, and every other field, stay untouched. */
   function seedPupStart(lv) {
@@ -328,10 +343,10 @@
   /* Called by the quiz after each answer with its level before and after. The shared level follows the quiz only when the
      quiz was at the shared level (a game clamped to an easier tier must not drag it down). */
   function noteLevel(before, after, placing) {
-    if (!(after >= 1 && after <= 19)) return;
+    if (!(after >= 1 && after <= LVTOP)) return;
     var cur = level();
     if (cur && (after === before || cur !== before)) return;
-    if (!cur) seedPupStart(before >= 1 && before <= 19 && before % 1 === 0 ? before : after);
+    if (!cur) seedPupStart(before >= 1 && before <= LVTOP && before % 1 === 0 ? before : after);
     set(LEVEL, String(after));
     var best = parseInt(get(LEVEL + "Best"), 10) || 0;
     if (after > best) { set(LEVEL + "Best", String(after)); if (best && !placing && after > before) runUp++; }
@@ -453,7 +468,7 @@
     opts = opts || {};
     var rate = runN ? runOk / runN : 0, zone = runN >= 4 && rate >= 0.6 && rate <= 0.9, mult = zone ? 1.25 : 1,
       up = runUp * 10, paid = runStreak, extra = up;   // streak bones were already paid as they happened (streakStep)
-    var solved = runN;
+    var solved = runOk;   // first-try right answers: what the pup grew by
     runN = runOk = runUp = streak = runStreak = 0;
     var n = runsToday(), tier = n <= 3 ? 1 : n <= 5 ? 0.5 : 0, bones = Math.round((Math.max(0, base) * mult + extra) * tier), cheddar = false;
     var b = buff();
@@ -478,16 +493,16 @@
   }
   /* 12-16 the game endings never mentioned the kid's own pup (a full play-through grew it up unseen). After every run:
      "Roni +23 · 7 more to Junior", a chip that can be tapped to go and see the pup (home opens the village).
-     Sums are counted as mypup.js counts them: problems finished with this pup out, since its adoption. */
+     Sums are counted as mypup.js counts them: right on the first try with this pup out (p.kept + p.ok). */
   function pupChip(n, delay) {
     if (!(n > 0) || !window.ZPack) return;
     var s = null; try { s = JSON.parse(get("zizzan:mypup:v1")); } catch (e) {}
     var id = s && s.cur, p = s && s.pups && s.pups[id];
     if (!p || !CHEER[id] || ZPack.active() !== id) return;
-    var tot = Math.max(0, ZPack.read(id).total - (p.base | 0)) + (p.extra | 0), was = tot - n;
-    var step = function (x) { return x < 30 ? 0 : x < 300 ? 1 : 2 + Math.floor((x - 300) / 100); };
-    var news = step(tot) > step(was);   // crossed 30, 300 or a rank: mypup.js decides what it is, the village shows it
-    var msg = news ? "has news! Tap to see" : tot < 30 ? (30 - tot) + " more to Junior" : tot < 300 ? tot + " / 300 to Grown" : "Tap to visit";
+    var tot = p.fx ? (p.kept | 0) + (p.ok | 0) : Math.max(0, ZPack.read(id).total - (p.base | 0)) + (p.extra | 0), was = tot - n;
+    var path = window.ZGrowth.view(id);
+    var news = path.stage > (p.seen|0) || path.rank > Math.max(p.rank|0,p.journal?.legacy||0);
+    var msg = news ? "has news! Tap to see" : path.stage===2 ? path.title+" · "+path.hint : tot < 30 ? (30-tot)+" more to Junior" : Math.min(300,tot)+" / 300 to Grown";
     var file = ["olive", "dough", "roni", "cheddar"][id], pic = tot < 30 ? "mypup/" + file + "_baby" : tot < 300 ? "mypup/" + file + "_junior" : CHEER[id].pic;
     setTimeout(function () {
       toastCss();

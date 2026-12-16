@@ -67,11 +67,26 @@ function start(el,id,picks,tab,sound,fallback){
  const camera=document.getElementById("vCamera");
  camera.hidden=false;el.dataset.renderer="webgl2";
  const dogs=seats.map(([x,z],i)=>({x,z,hx:x,hz:z,tx:x,tz:z,id:(i+id)%4,s:[.9,1.12,.66,.78][(i+id)%4],
-   yaw:-x*.131,wait:4+3.1*i,phase:0,jump:0,run:0,v:0,hold:0,rest:0,dir:x<0?1:-1,flip:x<0?1:-1}));
+   yaw:-x*.131,wait:4+3.1*i,phase:0,jump:0,run:0,v:0,hold:0,rest:0,dir:x<0?1:-1,flip:x<0?1:-1,
+   hop:0,hops:0,cue:0,watch:0,spin:0,spinT:0}));
  const lead=dogs[0],effects=[];
+ // 12-16 growth after Grown (pack/growth.js ZGrowth): rank 0-5 and bond per pup id, re-read every 2 s, never per frame.
+ // Rank shows as small gear on the painted pup (1 leather collar + brass tab, 2 harness, 3 own scarf, 4 stitched badge,
+ // 5 breed emblem) and as behaviour: watching a throw, the pack's hop wave for a Captain, a victory trick for a Champion.
+ const rank=[0,0,0,0],bond=[0,0,0,0],ANCHOR=window.PupLounge?.anchor||{};
+ const WEB=[0x2f5d46,0x27406e,0x7a4a2a,0x8a5a2b],SCARF=[0x9a6fd0,0xf0b23a,0x2fb5a5,0x4aa6ea];
+ let rankAt=-1e9;
+ function ranks(now){
+   if(now-rankAt<2000)return;rankAt=now;
+   for(let i=0;i<4;i++){
+     const v=window.ZGrowth?.view?.(i),r=v&&v.stage>=2?clamp(v.rank|0,0,5):0;
+     if(r!==rank[i]){rank[i]=r;dirty=true;}
+     bond[i]=v?v.bond|0:0;
+   }
+ }
  // Lounge paintings: 11 poses shrunk once into a 1024x768 premultiplied atlas on the shared WebGL2 context.
  const g=el.getContext("webgl2");
- let art=null,pending=!!(g&&gl.camera&&window.PupLounge?.load);
+ let art=null;
  function buildArt(pics){
    if(!pics[RUN[0]])POSE[1].move=POSE[1].idle;
    if(!pics[RUN[1]])POSE[3].move=POSE[3].idle;
@@ -129,15 +144,17 @@ function start(el,id,picks,tab,sound,fallback){
    cv.width=cv.height=0;
    return {rect,program,U,vao,buffer,tex,cull:g.isEnabled(g.CULL_FACE)};
  }
- if(pending){
-   // Hold the pups back briefly instead of flashing the old block models; fall back to them if the art is slow or fails.
-   const late=setTimeout(()=>{pending=false;dirty=true;},1500);
-   window.PupLounge.load().then(async a=>{
-     const pics={...a.pics};
-     for(const n of RUN)if(!pics[n]){const im=await extra(n);if(im)pics[n]=im;}
+ el.dataset.pupArt="fallback";
+ if(g&&gl.camera&&window.PupLounge?.load){
+   // The lounge paintings and both running poses can load in parallel.
+   Promise.all([window.PupLounge.load(),...RUN.map(extra)]).then(([a,...runs])=>{
      if(done||g.isContextLost())return;
+     const pics={...a.pics};
+     RUN.forEach((name,i)=>{if(!pics[name]&&runs[i])pics[name]=runs[i];});
      art=buildArt(pics);
-   }).catch(e=>console.warn("village pup art",e.message)).finally(()=>{clearTimeout(late);pending=false;dirty=true;});
+     if(art)el.dataset.pupArt="ready";
+     dirty=true;
+   }).catch(e=>console.warn("village pup art",e.message));
  }
  function poseOf(d){
    const P=POSE[d.id];
@@ -148,6 +165,50 @@ function start(el,id,picks,tab,sound,fallback){
  }
  // Cheddar's running picture already holds a red ball, so the 3D ball is hidden while it carries a plain one home.
  function plainBall(){return ball&&!ball.gold&&ball.n==null;}
+ // Picture, height, step lift and breath of a painted pup this frame; the rank gear rides the same numbers.
+ function stance(d){
+   const P=poseOf(d),B=BREED[d.id];
+   let lift=0,sy=1;
+   if(!reduced){
+     if(d.id===2&&d.hold>0)lift=.5*sin(d.jump*PI/.54);
+     else if(d.jump>0)sy+=.05*sin(d.jump*TAU/.54);
+     if(d.v>.05)lift+=(P[0]==="cheddar_sit"?.2:B.bob)*Math.abs(sin(d.phase*.35));
+     else sy+=.012*sin(t*B.br+d.id);
+     if(d.hop>0)lift+=.16*B.h*sin(d.hop*PI/.4);
+   }
+   return {d,P,r:art.rect[P[0]],lift,sy,h:B.h*P[1]};
+ }
+ // Rank gear: flat unlit shapes on the picture's chest point (lounge.js ANCHOR), a little nearer the camera than the
+ // picture's depth so the painting never hides them. At most 11 instances per pup; pictures without a chest point show none.
+ function gear(d){
+   const k=rank[d.id];if(!k)return;
+   const {P,r,lift,sy,h}=stance(d),A=ANCHOR[P[0]];if(!A)return;
+   const c=cos(yaw),s=sin(yaw),a=cos(pitch),b=sin(pitch),f=d.flip*P[2]<0?-1:1;
+   const ox=(A[0]-.5)*h*r.ar*f,oy=(1-A[1])*h*sy,n=.45,id=d.id;
+   G(d.x+c*ox-b*s*oy+a*s*n,lift+a*oy+b*n,d.z-s*ox-b*c*oy+a*c*n,-pitch,yaw,0,A[3]*h*1.3,()=>{
+     // x to the picture's right, y up, z to the camera; unit = about half a neck width
+     const side=A[2]*f,X=1.5*side,bb=(A[2]||1)*f,web=WEB[id];
+     const bar=(col,x0,y0,x1,y1,wd,z)=>block(col,(x0+x1)/2,(y0+y1)/2,z,hypot(x1-x0,y1-y0)/2,wd,.03,0,0,atan2(y1-y0,x1-x0),4);
+     if(k>=2){
+       if(side){bar(web,0,.1,X,-1.1,.2,0);bar(web,X,-.05,X,-1.75,.2,0);}
+       else{bar(web,-1.15,.25,0,-1,.19,0);bar(web,1.15,.25,0,-1,.19,0);bar(web,0,-1,0,-1.9,.19,0);}
+     }
+     bar(0x6b4226,-.55,.32,.55,.32,.16,.04);
+     if(k>=3){add("cone",SCARF[id],bb*.8,-.15,.08,.5,.55,.04,0,0,PI,4);ballShape(SCARF[id],bb*.4,.42,.1,.2,.2,.08,0,0,0,4);}
+     if(k>=4){
+       const x=side?X:0,y=side?-.95:-1.45,gold=0xe2b23c;
+       ballShape(0xf2e6c8,x,y,.1,.46,.46,.05,0,0,0,4);
+       add("ring",k>4?gold:web,x,y,.14,.38,.3,.38,PI/2,0,0,4);
+       if(k<5)ballShape(SCARF[id],x,y,.16,.14,.14,.03,0,0,0,4);
+       else if(id===0)block(gold,x,y,.16,.17,.17,.02,0,0,PI/4,4);
+       else if(id===1){block(gold,x,y+.08,.16,.2,.12,.02,0,0,0,4);add("cone",gold,x,y-.14,.16,.2,.11,.02,0,0,PI,4);}
+       else if(id===2)add("cone",gold,x,y,.16,.22,.24,.02,0,0,0,4);
+       else for(const q of [-1,1])ballShape(gold,x+q*.1,y,.16,.12,.2,.02,0,0,-q*.63,4);
+     }
+     ballShape(0xe0aa3e,0,-.28,.12,.3,.3,.05,0,0,0,4);
+     add("ring",0x9a6f1f,0,-.28,.15,.27,.25,.27,PI/2,0,0,4);
+   });
+ }
  function sprites(){
    const {U}=art,c=cos(yaw),s=sin(yaw),a=cos(pitch),b=sin(pitch);
    g.useProgram(art.program);
@@ -156,17 +217,7 @@ function start(el,id,picks,tab,sound,fallback){
    g.bindVertexArray(art.vao);
    if(art.cull)g.disable(g.CULL_FACE);
    g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
-   const list=dogs.map(d=>{
-     const P=poseOf(d),B=BREED[d.id],r=art.rect[P[0]];
-     let lift=0,sy=1;
-     if(!reduced){
-       if(d.id===2&&d.hold>0)lift=.5*sin(d.jump*PI/.54);
-       else if(d.jump>0)sy+=.05*sin(d.jump*TAU/.54);
-       if(d.v>.05)lift+=(P[0]==="cheddar_sit"?.2:B.bob)*Math.abs(sin(d.phase*.35));
-       else sy+=.012*sin(t*B.br+d.id);
-     }
-     return {d,P,r,lift,sy,h:B.h*P[1],depth:gl.screen(d.x,0,d.z)[2]};
-   }).sort((p,q)=>q.depth-p.depth);
+   const list=dogs.map(d=>{const o=stance(d);o.depth=gl.screen(d.x,0,d.z)[2];return o;}).sort((p,q)=>q.depth-p.depth);
    // Soft contact shadows first, without writing depth.
    g.depthMask(false);g.uniform1f(U.flatDepth,0);
    for(const {d,r,lift,h} of list){
@@ -380,12 +431,26 @@ function start(el,id,picks,tab,sound,fallback){
    d.jump=.54;d.hold=1.3;
    if(!(d===lead&&ball)){d.tx=d.x;d.tz=d.z;d.v=0;d.wait=Math.max(d.wait,3);} // stop where it is; it strolls home later
    spark(d.x,art?BREED[d.id].h+.2:2.16*d.s,d.z,true);if(!window.PupSounds?.bark(d.id,{gap:.25}))sound(624+62*d.id);
+   if(bond[d.id]>=3){spark(d.x,(art?BREED[d.id].h:2*d.s)+.75,d.z,false);if(!reduced)d.hop=.4;}   // a close friend answers with stars and a hop
+ }
+ // The player's own tap: counts as care once per petting (not while the pup is still being petted).
+ function stroke(d){if(!(d.hold>0))window.ZGrowth?.care?.(d.id,"pet");pet(d);}
+ // A fetch brought home. Scout+: a star. Captain+: the ranked pack answers with a hop wave toward the lead.
+ // Champion+: a breed trick. Olive one neat turn, Dough one heavy hop, Roni three quick hops, Cheddar two turns and a hop.
+ function victory(d){
+   const k=rank[d.id];if(!k)return;
+   spark(d.x,(art?BREED[d.id].h:2*d.s)+1.2,d.z,false);
+   if(reduced)return;
+   if(k>=3)dogs.forEach((o,i)=>{if(o!==d&&rank[o.id])o.cue=.2+.2*i;});
+   if(k>=4){d.spin=[2,0,0,4][d.id];d.spinT=.16;d.hops=[0,1,3,1][d.id];}
  }
  function launch(x,z,n,gold){
    const bx=clamp(x,-3.71,3.79),bz=clamp(z,-.22,4.17);
    ball={x:bx,z:bz,n,gold,age:0,phase:0};
    lead.tx=bx;lead.tz=bz-.72;lead.wait=1.5;
    if(lead.tz<.01){lead.tx+=bx>0?-.77:.77;lead.tz=bz+.16;}
+   // Ranked pups notice the throw and turn to watch: scout Roni first with a spring, guardian Dough squares up, Olive last.
+   if(!reduced)for(const d of dogs)if(d!==lead&&rank[d.id])d.watch=[.6,.3,.05,.2][d.id];
    dirty=true;sound(453);
  }
  function toss(x,y,n,gold){
@@ -407,6 +472,13 @@ function start(el,id,picks,tab,sound,fallback){
    const side=(ax,az)=>{const sx=ax*cos(yaw)-az*sin(yaw);if(Math.abs(sx)>.25*hypot(ax,az))d.dir=sx>0?1:-1;}; // screen-side it looks toward
    let face=-d.x*.131;
    d.run=0;
+   if(d.hop>0)d.hop=Math.max(0,d.hop-dt);else if(d.hops>0){d.hops--;d.hop=.4;}
+   if(d.cue>0&&(d.cue-=dt)<=0){d.cue=0;d.hop=.4;side(lead.x-d.x,lead.z-d.z);}
+   if(d.spin>0&&(d.spinT-=dt)<=0){d.dir=-d.dir;d.spin--;d.spinT=.16;}
+   if(d.watch>0&&(d.watch-=dt)<=0){
+     d.watch=0;
+     if(ball&&d.v<.05){side(ball.x-d.x,ball.z-d.z);d.wait=Math.max(d.wait,3);if(d.id===2)d.hop=.4;else if(d.id===3)d.jump=.54;}
+   }
    if(dist>.001){
      if(reduced){d.x=d.tx;d.z=d.tz;d.v=0;}
      else{
@@ -427,6 +499,7 @@ function start(el,id,picks,tab,sound,fallback){
        ball.phase=2;d.tx=d.hx;d.tz=d.hz;
      }else if(ball.phase===2){
        pet(d);ball=null;d.rest=5;
+       window.ZGrowth?.care?.(d.id,"fetch");victory(d);
      }
    }else{
      d.v=0;
@@ -502,10 +575,11 @@ function start(el,id,picks,tab,sound,fallback){
    sailboat(3.6,-11,1,.35,0);sailboat(12.5,-16.5,.7,-.5,2);sailboat(15,4,.85,1.3,4);
    if(picks[1]===2)site(1);
    if(picks[2]!==0)site(2);
-   if(!art&&!pending)for(const d of dogs){
+   if(!art)for(const d of dogs){
      const lift=reduced?0:.456*sin(d.jump*PI/.54)+.052*d.run*Math.abs(sin(d.phase));
      models.dog(d.id,d.x,lift,d.z,d.yaw,d.s,t,d.run,d.phase,d.run*.27-.265);
    }
+   if(art)for(const d of dogs)gear(d);
    toy();
    for(const fx of effects){
      const u=fx.age/.875;
@@ -527,7 +601,8 @@ function start(el,id,picks,tab,sound,fallback){
  function tick(now){
    if(done)return;
    // A resting pup is a still picture: it stays at the idle rate. Reduced motion only ticks slowly until the rest ends, then draws the idle pose.
-   const moving=dirty||ball||effects.length||dogs.some(d=>d.jump>0||d.hold>0||d.x!==d.tx||d.z!==d.tz);
+   ranks(now);
+   const moving=dirty||ball||effects.length||dogs.some(d=>d.jump>0||d.hold>0||d.x!==d.tx||d.z!==d.tz||d.hop>0||d.hops>0||d.cue>0||d.spin>0);
    const slow=reduced&&!moving&&dogs.some(d=>d.rest>0);
    if((!reduced||moving||slow)&&(dirty||now-prev>=(moving?28:slow?250:55))){
      const dt=prev?clamp((now-prev)/1000,0,slow?.3:.105):0;
@@ -541,7 +616,7 @@ function start(el,id,picks,tab,sound,fallback){
    frame=requestAnimationFrame(tick);
  }
  function resize(){
-   const width=clamp(Math.round(el.clientWidth*Math.min(2,devicePixelRatio||1)),450,990);
+   const width=clamp(Math.round(el.clientWidth*Math.min(1.85,devicePixelRatio||1)),450,900);
    if(width!==el.width){el.width=width;el.height=Math.round(width*1.25);}
    dirty=true;
  }
@@ -555,11 +630,11 @@ function start(el,id,picks,tab,sound,fallback){
    const a=cos(pitch),b=sin(pitch);
    for(const d of dogs){
      const H=BREED[d.id].h;
-     if(!art){for(const h of [.28,.7])target(d.x,H*h,d.z,Math.max(.6,.4*H),()=>pet(d));continue;}
+     if(!art){for(const h of [.28,.7])target(d.x,H*h,d.z,Math.max(.6,.4*H),()=>stroke(d));continue;}
      // The painted picture's own screen box (80% of its width), never smaller than 44 CSS px.
      const P=poseOf(d),h=H*P[1],[fx,fy,depth]=gl.screen(d.x,0,d.z),ty=gl.screen(d.x-b*sin(yaw)*h,a*h,d.z-b*cos(yaw)*h)[1];
      const hw=Math.max(.4*h*art.rect[P[0]].ar*zoom*1.78/depth,22/el.clientWidth),hh=Math.max(Math.abs(fy-ty)/2,22/el.clientHeight);
-     if(Math.abs(x-fx)<=hw&&Math.abs(y-(fy+ty)/2)<=hh)hits.push({depth,doIt:()=>pet(d)});
+     if(Math.abs(x-fx)<=hw&&Math.abs(y-(fy+ty)/2)<=hh)hits.push({depth,doIt:()=>stroke(d)});
    }
    sites.forEach(([a,b],i)=>{
      for(const h of (i===2?[.51]:[.7,1.84]))target(a,h,b,i===2?1.106:1.638,()=>tab(i));

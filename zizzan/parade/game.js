@@ -163,15 +163,32 @@ function warmGlyphs() {
 if (!parade) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setTimeout(warmGlyphs, 300)); else setTimeout(warmGlyphs, 1500);
 }
+const PTW=new Map(),PP=new Map();   // label widths; parade panel pictures (panel)
+const PT=new Map(),PT_SIZES=[12,18,27,40,60,90,135,200,300];let ptM=null;   // parade label pictures (gtext)
 function gtext(str, x, y, size, o = {}) {
   str = String(str); if (!str || size < 1) return;
   if(parade){
-    ctx.save();ctx.font="800 "+size+"px system-ui, sans-serif";
-    ctx.textAlign=o.align||"center";ctx.textBaseline="middle";
-    ctx.lineJoin="round";ctx.lineWidth=Math.min(11,Math.max(2.4,size*.15));   // 12-16: heavier ink outline, thin strokes sank into the background
-    ctx.strokeStyle="#0b2530f2";ctx.strokeText(str,x,y,o.max||1800);
-    ctx.fillStyle=o.c1||"#fff8e5";ctx.fillText(str,x,y,o.max||1800);
-    ctx.restore();return;
+    // 12-17: every label was stroked and filled as text on every frame (strokeText alone was 12.5% of script time on a
+    // 4x-slowed CPU, plus its raster). Each label is now drawn once into a small canvas and blitted. Pictures are kept
+    // in a few sizes 1.5x apart and scaled when drawn: a gate label that grows as it comes closer made a new picture
+    // (and a new upload to the graphics card) every 4 px, 40-100 ms a frame. The cache is emptied past 500 labels.
+    const c1=o.c1||"#fff8e5",bk=PT_SIZES.find(v=>v>=size)||PT_SIZES[PT_SIZES.length-1],r=size/bk,T=ctx.getTransform();
+    const k=Math.min(3,Math.max(1,Math.ceil(Math.hypot(T.a,T.b)*r-.05))),key=bk+"|"+k+"|"+c1+"|"+str;   // whole steps: a label that scales in must not make a new picture every frame
+    let sp=PT.get(key);
+    if(!sp){
+      if(PT.size>500)PT.clear();
+      const m=ptM||(ptM=document.createElement("canvas").getContext("2d")),font="800 "+bk+"px system-ui, sans-serif";
+      let u=PTW.get(str);if(u==null){if(PTW.size>800)PTW.clear();m.font="800 100px system-ui, sans-serif";u=m.measureText(str).width/100;PTW.set(str,u);}   // width is measured once per text, not once per size
+      const tw=u*bk,lw=Math.min(11,Math.max(2.4,bk*.15)),pad=Math.ceil(lw)+2,w=tw+pad*2,h=bk*1.5+pad*2;
+      const cv=document.createElement("canvas");cv.width=Math.max(1,Math.ceil(w*k));cv.height=Math.max(1,Math.ceil(h*k));
+      const g=cv.getContext("2d");g.scale(k,k);g.font=font;g.textAlign="left";g.textBaseline="middle";g.lineJoin="round";g.lineWidth=lw;   // 12-16: heavier ink outline, thin strokes sank into the background
+      g.strokeStyle="#0b2530f2";g.strokeText(str,pad,h/2);g.fillStyle=c1;g.fillText(str,pad,h/2);
+      sp={cv,tw,w,h,pad};PT.set(key,sp);
+    }
+    const max=o.max||1800,tw=sp.tw*r,q=tw>max?max/tw:1,al=o.align||"center";
+    const x0=(al==="left"?x:al==="right"?x-tw*q:x-tw*q/2)-sp.pad*r*q;
+    ctx.drawImage(sp.cv,x0,y-sp.h*r/2,sp.w*r*q,sp.h*r);
+    return;
   }
   const c1 = o.c1 || "#ffffff", c2 = o.c2 || "#ffe066", st = o.stroke || "#2a1050", font = o.font || BIG;
   const bucket = GT_BUCKETS.find(b => b >= size) || GT_BUCKETS[GT_BUCKETS.length - 1];
@@ -188,12 +205,24 @@ function gtext(str, x, y, size, o = {}) {
 function panel(x, y, w, h, r, o = {}) {
   if(parade){
     // 12-16: deep-sea ink plate, cream key line, jade inner hairline (was flat default blue)
-    const rr=Math.min(r,13),pg=ctx.createLinearGradient(0,y,0,y+h);pg.addColorStop(0,"#1d5f70f5");pg.addColorStop(1,"#103443f5");
-    ctx.save();ctx.fillStyle="#06181f55";ctx.beginPath();ctx.roundRect(x,y+3,w,h,rr);ctx.fill();
-    ctx.fillStyle=pg;ctx.lineWidth=2.4;ctx.strokeStyle=o.rim||"#fff3d2";
-    ctx.beginPath();ctx.roundRect(x,y,w,h,rr);ctx.fill();ctx.stroke();
-    if(w>12&&h>12){ctx.lineWidth=1.2;ctx.strokeStyle="#6fe0c877";ctx.beginPath();ctx.roundRect(x+3.2,y+3.2,w-6.4,h-6.4,Math.max(1,rr-3));ctx.stroke();}
-    ctx.restore();return;
+    // 12-17: a plate was a gradient, a shadow and three rounded rectangles on every frame, several plates a frame.
+    // Each size is drawn once into a picture and blitted (same look). Sizes are rounded to whole units for the key.
+    const rr=Math.min(r,13),rim=o.rim||"#fff3d2",T=ctx.getTransform(),k=Math.min(3,Math.max(1,Math.ceil(Math.hypot(T.a,T.b)-.05)));
+    const cw=Math.round(w),ch=Math.round(h),key=cw+"|"+ch+"|"+rr+"|"+rim+"|"+k;
+    let sp=PP.get(key);
+    if(!sp){
+      if(PP.size>120)PP.clear();
+      const pad=3,cv=document.createElement("canvas");cv.width=Math.max(1,Math.ceil((cw+pad*2)*k));cv.height=Math.max(1,Math.ceil((ch+pad*2+3)*k));
+      const g=cv.getContext("2d");g.scale(k,k);g.translate(pad,pad);
+      const pg=g.createLinearGradient(0,0,0,ch);pg.addColorStop(0,"#1d5f70f5");pg.addColorStop(1,"#103443f5");
+      g.fillStyle="#06181f55";g.beginPath();g.roundRect(0,3,cw,ch,rr);g.fill();
+      g.fillStyle=pg;g.lineWidth=2.4;g.strokeStyle=rim;
+      g.beginPath();g.roundRect(0,0,cw,ch,rr);g.fill();g.stroke();
+      if(cw>12&&ch>12){g.lineWidth=1.2;g.strokeStyle="#6fe0c877";g.beginPath();g.roundRect(3.2,3.2,cw-6.4,ch-6.4,Math.max(1,rr-3));g.stroke();}
+      sp={cv,pad};PP.set(key,sp);
+    }
+    ctx.drawImage(sp.cv,x-sp.pad*w/cw,y-sp.pad*h/ch,(cw+sp.pad*2)*w/cw,(ch+sp.pad*2+3)*h/ch);
+    return;
   }
   ctx.save();
   ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.roundRect(x, y + 4, w, h, r); ctx.fill();
@@ -533,6 +562,10 @@ function loadWorldArt(st) {
 }
 if (ED.id !== "app") STAGES.forEach(loadWorldArt);
 ["boss_pot", "boss_pot_hit", "boss_pizza", "fx_bark_wave", "bg_room", "gate_frame", "prop_candle", "prop_juice", "prop_plate", "prop_salt", "cloth_tile"].forEach(n => loadArt(n));
+// 12-17: in the app the pictures above load on first use, so the hero's run picture was fetched and decoded inside the
+// first frame of a run (a 260-440 ms stall on a slow CPU). Ask for the few pictures every run needs while the child is
+// still on the level list; the rest stay lazy.
+if (parade) setTimeout(() => { [ED.heroFront, "gate_frame"].forEach(n => { void ART[n]; }); }, 900);
 function drawFit(im, cx, by, box) { if (!im || (im instanceof HTMLImageElement && !(im.complete && im.naturalWidth))) return; const r = im.width / im.height, w = r >= 1 ? box : box * r, h = r >= 1 ? box / r : box; ctx.drawImage(im, cx - w / 2, by - h, w, h); }
 // ---------- 게임 전용 아이콘(11-29): 이모지는 안드로이드·기종마다 모양이 달라서 직접 그린 그림으로 바꾼다 ----------
 // 굵은 남색 테두리(#2a1050) + 밝은 색 = 게임 글씨와 같은 결. 화면 글자 속 이모지는 iconify() 가 자동으로 그림으로 바꿈.
@@ -1691,6 +1724,7 @@ function renderBook(open = false) {
 }
 function showResult() {
   S.resultShown = true;
+  if (!S.demo && !S.failed && S.total && S.credit/S.total>=.5) window.ZGrowth?.win(S.captain||0,"parade",!!S.boss?.dead);
   if (window.ZIZZAN && window.ZIZZAN.logRun) window.ZIZZAN.logRun();   // 12-07 ZIZZAN parent report: games played
   // 12-12: stars use credit (stay-put right answers = 0.5), capped at 2 after a rescue and at 1 when the stage ended in a wipe
   const ratio = S.total ? S.credit / S.total : 0, stars0 = ratio >= 0.8 ? 3 : ratio >= 0.5 ? 2 : 1;
@@ -2004,6 +2038,7 @@ function drawPackRun(list, accId, accImg) {
     if (captain) drawFit(captain, 0, 0, (d.b === 0 ? 71 : 61) * s);
     else if (img0 instanceof HTMLImageElement) drawFit(lead ? img0 : small(img0), 0, 0, (lead ? 76 : 88) * s * cs);
     else ctx.drawImage(img0, -32 * s, -64 * s, 64 * s, 64 * s);
+    if (lead && !S.demo) window.ZField?.parade(ctx,S.captain||0,0,0,(d.b===0?71:61)*s,S.t,S.count>1,S.mode==="end"&&!S.failed);
     if (accImg && lead) { const box = 76 * s * cs, low = accId === "cape" || accId === "wings"; drawFit(accImg, 0, -box * (low ? 0.18 : 0.64), box * (low ? 0.6 : 0.42)); }
     ctx.restore();
   };
@@ -2041,6 +2076,7 @@ function drawDogs() {
     if (captain) drawFit(captain,x,yy,(d.b===0?71:61)*s);
     else if (img0 instanceof HTMLImageElement) drawFit(img, x, yy, (lead ? 76 : 88) * s * (ED.cast[d.b].scale || 1));   // 12-11: crowd pups 76 -> 104 (lead already x1.9)
     else ctx.drawImage(img, x - 32 * s, y - 60 * s - bob - d.y * 6 * s, 64 * s, 64 * s);
+    if (lead && !S.demo) window.ZField?.parade(ctx,S.captain||0,x,yy,(d.b===0?71:61)*s,S.t,S.count>1,S.mode==="end"&&!S.failed);
     if (accImg && lead) { const box = 76 * s * (ED.cast[d.b].scale || 1), low = accId === "cape" || accId === "wings"; drawFit(accImg, x, yy - box * (low ? 0.18 : 0.64), box * (low ? 0.6 : 0.42)); }
   };
   let leader = null;

@@ -9,9 +9,11 @@
 <title>ZIZZAN</title>
 <link rel="preload" href="fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="pack/club.css">
+<link rel="stylesheet" href="pack/story.css">
+<link rel="stylesheet" href="village/training.css">
 <link rel="stylesheet" href="village/village.css">
 <link rel="stylesheet" href="village/cove.css">
-<link rel="stylesheet" href="home.css?v=mxq5cxn6" media="all">
+<link rel="stylesheet" href="home.css?v=mxqjfe9n" media="all">
 <link rel="icon" href="icon.png">
 </head>
 <body>
@@ -123,11 +125,13 @@
     <div id="clubPups" role="group" aria-label="Choose your practice buddy"></div>
     <section class="buddy-detail" id="buddyDetail" aria-live="polite"></section>
     <p id="badgeGuide">Try 3 sums in each game to earn its badge.</p>
+    <button type="button" id="clubStory" hidden>My story</button>
     <div id="clubGames"></div>
     <p id="clubNote" role="status"></p>
   </div>
 </dialog>
 <script src="pack/pack.js"></script>
+<script src="pack/growth.js"></script>
 <script src="pack/club.js"></script>
 <dialog id="village" aria-labelledby="vTitle">
   <div class="v-layout">
@@ -143,6 +147,7 @@
         <button data-view="zoom" id="vZoom" aria-label="Zoom in or out" aria-pressed="false">＋</button>
       </div>
       <span id="vHint">Tap a pup or toss a ball!</span>
+      <button id="storyOpen" type="button" hidden>My story</button>
       <button id="myBar" hidden aria-label="My pup"></button>
       <div id="myPup" hidden role="dialog" aria-label="My pup"></div>
     </div>
@@ -185,13 +190,15 @@
 <script src="readaloud.js"></script>
 <script src="village/village.js"></script>
 <script src="score.js"></script>
+<script src="village/training.js"></script>
+<script src="pack/story.js"></script>
 <script src="home.js"></script>
-<script src="quest/relief.js?v=mxq5cxn6"></script>
-<script src="quest/pantry.js?v=mxq5cxn6"></script><script src="quest/depth.js?v=mxq5cxn6"></script>
-<script src="quest/encounters.js?v=mxq5cxn6"></script>
-<script src="quest/coast.js?v=mxq5cxn6"></script>
-<script src="quest/citadel.js?v=mxq5cxn6"></script>
-<script src="quest/runway.js?v=mxq5cxn6"></script>
-<script src="quest/gallery.js?v=mxq5cxn6"></script>
+<script src="quest/relief.js?v=mxqjfe9n"></script>
+<script src="quest/pantry.js?v=mxqjfe9n"></script><script src="quest/depth.js?v=mxqjfe9n"></script>
+<script src="quest/encounters.js?v=mxqjfe9n"></script>
+<script src="quest/coast.js?v=mxqjfe9n"></script>
+<script src="quest/citadel.js?v=mxqjfe9n"></script>
+<script src="quest/runway.js?v=mxqjfe9n"></script>
+<script src="quest/gallery.js?v=mxqjfe9n"></script>
 </body>
 </html>

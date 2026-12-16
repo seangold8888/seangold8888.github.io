@@ -34,6 +34,45 @@ const MOVE=[
   {br:2.9,ba:.009,sw:1.31,rock:.014,pace:1.2,acc:6,step:1.5,lift:5,look:.6,gap:3},
   {br:2.3,ba:.014,sw:1.07,rock:.02,pace:.93,acc:3.4,step:1.2,lift:7,look:.9,gap:4.5}
 ];
+// 12-16 growth after Grown (pack/growth.js ZGrowth). Rank gear is drawn onto the grown pup's picture, small and cumulative:
+// 1 Scout leather collar + brass tab, 2 Ranger harness, 3 Captain the pup's own scarf, 4 Champion stitched badge, 5 Legend breed emblem.
+// ANCHOR per picture: [u,v] chest point just under the painted collar (fractions of the picture), the side the body runs to
+// (-1 left, 1 right, 0 facing us), gear unit / picture height. Pictures not listed (eating, lying, sleeping) show no gear.
+// world.js reads the same table through PupLounge.anchor.
+const ANCHOR={olive_sit:[.64,.47,-1,.05],olive_sneak:[.73,.57,-1,.055],dough_wag:[.71,.47,-1,.062],dough_pet:[.3,.5,1,.066],dough_play:[.47,.62,-1,.05],
+  roni_nip:[.46,.56,-1,.058],roni_run:[.52,.6,-1,.07],roni_jump:[.5,.47,0,.046],cheddar_sit:[.446,.63,0,.052],cheddar_ball:[.67,.66,-1,.07]};
+const WEB=["#2f5d46","#27406e","#7a4a2a","#8a5a2b"],SCARF=["#8f68c2","#e0a534","#2ba698","#4497d6"],VICTORY=["spin","jump","jump","spin"];
+function gear(c,id,rk,name,w,h){
+  const A=ANCHOR[name];if(!A||rk<1)return;
+  const [u,v,b,m]=A,X=b*1.5,bb=b||1,web=WEB[id];
+  const L=(x0,y0,x1,y1,col,lw)=>{c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();};
+  const disc=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill();};
+  c.save();c.translate((u-.5)*w,(v-1)*h);c.scale(m*h,m*h);c.lineCap="round";c.lineJoin="round";
+  if(rk>=2){   // harness: chest strap and girth (a Y on a pup that faces us), with a stitch line
+    const S=b?[[0,-.1,X,1.1],[X,.05,X,1.75]]:[[-1.15,-.25,0,1],[1.15,-.25,0,1],[0,1,0,1.9]];
+    for(const s of S)L(...s,web,.42);
+    c.lineCap="butt";c.setLineDash([.16,.16]);for(const s of S)L(...s,"rgba(255,240,205,.7)",.06);c.setLineDash([]);c.lineCap="round";
+  }
+  L(-.5,-.32,.5,-.32,"#6b4226",.34);L(-.5,-.32,.5,-.32,"#8a5a34",.12);   // leather collar piece
+  if(rk>=3){   // the pup's own scarf, tied at the side
+    c.fillStyle=SCARF[id];c.beginPath();c.moveTo(bb*.3,-.42);c.lineTo(bb*1.3,-.38);c.lineTo(bb*.8,.72);c.closePath();c.fill();
+    L(bb*.42,-.3,bb*.8,.5,"rgba(255,255,255,.35)",.07);disc(bb*.4,-.42,.2,SCARF[id]);
+  }
+  if(rk>=4){   // stitched badge on the harness; a Legend's carries the breed emblem in gold
+    const x=b?X:0,y=b?.95:1.45,gold="#e2b23c";
+    disc(x,y,.48,rk>4?gold:web);disc(x,y,.4,"#f2e6c8");
+    c.setLineDash([.1,.1]);c.strokeStyle=rk>4?"#9a6f1f":web;c.lineWidth=.05;c.beginPath();c.arc(x,y,.32,0,7);c.stroke();c.setLineDash([]);
+    c.fillStyle=rk>4?gold:SCARF[id];c.beginPath();
+    if(rk<5)for(let i=0;i<10;i++){const r=i%2?.1:.24,a=i*PI/5;c.lineTo(x+r*sin(a),y-r*cos(a));}   // a star
+    else if(id===0){c.moveTo(x,y-.27);c.lineTo(x+.2,y);c.lineTo(x,y+.27);c.lineTo(x-.2,y);}   // strategist: diamond
+    else if(id===1){c.moveTo(x-.21,y-.22);c.lineTo(x+.21,y-.22);c.lineTo(x+.21,y+.03);c.lineTo(x,y+.27);c.lineTo(x-.21,y+.03);}   // guardian: shield
+    else if(id===2){c.moveTo(x,y-.27);c.lineTo(x+.23,y+.22);c.lineTo(x,y+.08);c.lineTo(x-.23,y+.22);}   // scout: arrowhead
+    else{c.moveTo(x,y+.25);c.bezierCurveTo(x-.38,y-.02,x-.19,y-.34,x,y-.11);c.bezierCurveTo(x+.19,y-.34,x+.38,y-.02,x,y+.25);}   // buddy: heart
+    c.closePath();c.fill();
+  }
+  L(0,-.2,0,.05,"#9a6f1f",.08);disc(0,.3,.31,"#9a6f1f");disc(0,.3,.25,"#e0aa3e");disc(-.08,.22,.07,"#f6dc92");   // brass tab
+  c.restore();
+}
 // Spots on the painted room, in background coordinates (0..1).
 const FRONT=[.5,.8],BACK=[[.17,.63],[.5,.57],[.83,.62]],BACK_BIG=[[.21,.7],[.27,.56],[.86,.62]],CUSHION=[.2,.6],BOXES=[.67,.67,1,.93],NEON=[.13,.08,.44,.16],OVEN=[.55,.305],PIZZA_SPOT=[.845,.705];
 let assets;
@@ -91,8 +130,10 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   // 12-16: my pup's look (baby / junior art and size) and the oven's next recipe were read from localStorage on every
   // frame (1200+ reads per 100 frames). Now read once here, then on refresh(): every 2 s and right after a village sum.
   let kid=null,nextRecipe="",sickTold=false;
+  let rk=0,bond=0,careAt=-9;   // 12-16 ZGrowth: my pup's rank after Grown (0-5) and bond (0-5), cached like kid
   function refresh(){
     kid=window.ZMyPup?.look?.(solo)||null;
+    {const v=window.ZGrowth?.view?.(solo);rk=v&&v.stage>=2&&!kid?clamp(v.rank|0,0,5):0;bond=v?v.bond|0:0;}
     let rc="";try{rc=localStorage.getItem("zizzan:recipe")||"";const own=JSON.parse(localStorage.getItem("zizzan:recipes")||"[]");if(!Array.isArray(own)||!own.includes(rc))rc="";}catch{rc="";}
     nextRecipe=rc;
   }
@@ -167,7 +208,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
         // never loops in step, and now and then a look to one side. Rates differ per pup (MOVE).
         if(pose==="idle"){const b=sin(t*m.br+d.id*1.7);sy=1+b*m.ba;sx=1-b*m.ba*.45;
           r+=(sin(t*m.sw+d.id*2.3)*.6+sin(t*m.sw*.43+d.id)*.4)*m.rock*(1-mv);
-          if(d.perk>0){const u=sin(min(1,d.perk/m.look)*PI);r+=d.perkS*.034*u*u;}}
+          if(d.perk>0){const u=sin(min(1,d.perk/m.look)*PI);r+=d.perkS*(.034+.008*rk)*u*u;}}   // a ranked pup's look is a clearer, alert one
         else if(pose==="eat"){y=max(0,sin(t*6))*5*k;r+=sin(t*6)*.012;}
         else if(pose==="pet"){sy=1+sin(t*1.8)*.016;r+=sin(t*1.2)*.02;}
         else if(pose==="sleep"){sy=1+sin(t*.9+d.id)*.022;}
@@ -194,6 +235,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       c.filter=night?"brightness(.72) saturate(.85)":dusty?"sepia(.55) saturate(.8) brightness(.76) contrast(1.05)":"sepia(.3) saturate(1.1) brightness(.86) contrast(1.05)";
       c.drawImage(img,-w/2,-h,w,h);
       c.filter="none";
+      if(rk&&!ki&&d.id===solo)gear(c,d.id,rk,name,w,h);
       if(dusty&&ready(careImg.dust)){const s=w*.5;c.globalAlpha=alpha*.7;c.drawImage(careImg.dust,w*.12,-s*.75,s,s*careImg.dust.naturalHeight/careImg.dust.naturalWidth);}
       c.restore();
       if(alpha>.5&&!night&&care?.sick===d.id&&ready(careImg.thermo)){const th=min(90,h*.45),bob=reduced?0:sin(t*3)*5;c.drawImage(careImg.thermo,fx+w*.22,fy-h-th*.6+bob,th*careImg.thermo.naturalWidth/careImg.thermo.naturalHeight,th);}
@@ -494,9 +536,13 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(d.pose==="sleep"){set(d,"idle");d.hop=.001;return;}
     d.rubs++;d.blush=min(1,d.blush+.2);
     canvas.dispatchEvent(new CustomEvent("zz-pet",{detail:d.id}));   // village.js: 3 rubs -> the pup asks for sums
+    if(time-careAt>1.2){careAt=time;window.ZGrowth?.care?.(d.id,"pet");}   // one care per stretch of petting, not per stroke
     const hx=x??d.box.x,hy=(y??d.box.top+50)-20;
-    if(d.id===1){ // Dough checks first, then wags
-      if(d.rubs<3){d.tilt=.05;return;}
+    // bond grows the answer: a trusted hand gets an extra heart, a best friend also a happy hop
+    if(bond>=3&&d.rubs%2===0)burst(hx,hy-26,"h",1);
+    if(bond>=4&&d.rubs%4===0)d.hop=.001;
+    if(d.id===1){ // Dough checks first, then wags (a bonded Dough trusts the hand at once)
+      if(d.rubs<3&&bond<2){d.tilt=.05;return;}
       set(d,"pet",1.8);burst(hx,hy,"h",3);voice(1,"soft",{gap:1.6,volume:.6});
     }else if(d.id===0){ // Olive: instant belly-up, heart storm
       set(d,"pet",2.2);burst(hx,hy,"h",5);voice(0,"soft",{gap:1.2,volume:.6});
@@ -517,22 +563,33 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(!free()||ball||night)return;
     const d=front();lastTouch=time;
     if(d.pose==="sleep"){set(d,"idle");d.hop=.001;}
-    ball={age:0,x0:x??(d.box.x>500?180:820),y0:H*.7,n:null};
+    ball={age:0,x0:x??(d.box.x>500?180:820),y0:H*.7,n:null};alertTo(d,ball.x0);
+  }
+  // A ranked pup notices the throw first: scout Roni and buddy Cheddar spring up, guardian Dough squares up to it,
+  // strategist Olive tilts her head and works it out.
+  function alertTo(d,x){
+    if(!rk||d.pose!=="idle"||d.walk>0)return;
+    d.face=x>d.box.x?1:-1;d.perk=.001;d.perkS=d.face;
+    if(d.id>1)d.hop=.001;else d.tilt=(d.id?.04:-.07)*d.face;
   }
   function caught(){
-    const d=front();
-    if(d.id===0){ // Olive is not impressed
-      d.face=-d.face;d.tilt=-.08;set(d,"idle",1.4);say("Olive: hmph.",1.6);return;
+    const d=front(),got=()=>{window.ZGrowth?.care?.(d.id,"fetch");if(rk>=4)burst(d.box.x,d.box.top+10,"s",4);};
+    if(d.id===0){ // Olive is not impressed; from Ranger on she stalks the bounce and takes it neatly
+      if(rk<2){d.face=-d.face;d.tilt=-.08;set(d,"idle",1.4);say("Olive: hmph.",1.6);return;}
+      set(d,"sneak",1.2);d.hop=.001;burst(d.box.x,d.box.top+30,"s",4);voice(0,"bark",{gap:.3});got();return;
     }
-    if(d.id===2){ // Roni races the ball to the wall and back
+    if(d.id===2){ // Roni races the ball to the wall and back; a Scout ends with a victory jump
       set(d,"run",1.6);d.face=1;d.tx=.88;d.walk=1;setTimeout(()=>{if(!stopped&&focus===2){d.face=-1;d.tx=FRONT[0];d.walk=1;}},700);
-      voice(2,"bark",{gap:.3});return;
+      if(rk)setTimeout(()=>{if(!stopped&&focus===2&&d.pose==="run"){set(d,"pet",.9);d.hop=.001;}},1500);
+      voice(2,"bark",{gap:.3});got();return;
     }
-    if(d.id===3){ // Cheddar chases, trips, wags lying down
-      set(d,"play",1.2);setTimeout(()=>{if(!stopped&&focus===3){set(d,"flop",1.8);burst(d.box.x,d.box.top+20,"s",3);}},1100);
-      voice(3,"bark",{gap:.3});return;
+    if(d.id===3){ // Cheddar chases, trips, wags lying down; a Captain has learned to keep his feet and hops with the ball
+      set(d,"play",rk>=3?1.8:1.2);
+      setTimeout(()=>{if(stopped||focus!==3)return;if(rk>=3)d.hop=.001;else set(d,"flop",1.8);burst(d.box.x,d.box.top+20,"s",3);},1100);
+      voice(3,"bark",{gap:.3});got();return;
     }
-    set(d,"play",1.8);burst(d.box.x+d.box.w*.4,d.box.feet-60,"s",5);voice(1,"bark",{gap:.3});
+    set(d,"play",1.8);burst(d.box.x+d.box.w*.4,d.box.feet-60,"s",5);voice(1,"bark",{gap:.3});got();
+    if(rk>=2)setTimeout(()=>{if(!stopped&&focus===1)d.hop=.001;},700);   // a Ranger Dough adds one proud, heavy hop
   }
   function boxes(){
     [front()].forEach(d=>{
@@ -630,7 +687,10 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       // standing idle: a look to one side now and then, and eyes follow a treat, pizza or ball
       if(d.pose==="idle"&&d.walk<=0&&!d.trick){
         if(d.perk>0){if((d.perk+=dt)>MOVE[d.id].look)d.perk=0;}
-        else if((d.perkAt=(d.perkAt??2+d.id)-dt)<=0){d.perkAt=MOVE[d.id].gap*(.6+random());d.perk=.001;d.perkS=random()<.5?-1:1;}
+        else if((d.perkAt=(d.perkAt??2+d.id)-dt)<=0){d.perkAt=MOVE[d.id].gap*(.6+random())*(rk?.7:1);d.perk=.001;d.perkS=random()<.5?-1:1;
+          // lead gesture (Captain and up): the pup turns and nods toward the pizza that is waiting, or the oven that can bake
+          const o=rk>=3&&d.id===focus&&!treat&&!pizza&&!ball&&d.hold<=0?(pizzaPop>=1?pizzaAt():slices>=2&&!baking?oven():null):null;
+          if(o&&abs(o.x-d.box.x)>40){d.face=o.x>d.box.x?1:-1;d.perkS=d.face;d.poke=.001;}}
         const lure=treat||pizza,lx=lure?lure.x:ball?ball.x0:null;
         if(lx!=null&&d.id===focus&&d.hold<=0&&abs(lx-d.box.x)>70)d.face=lx>d.box.x?1:-1;
       }else d.perk=0;
@@ -751,13 +811,16 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     // 12-14 Pup's Daily Wish (village.js): the wishing pup speaks up, and cheers big when the wish is done.
     ask(id,text){const d=dogs.find(x=>x.id===id);if(!d||night)return;if(d.pose==="sleep")set(d,"idle");d.hop=.001;voice(id,"bark",{gap:.3,volume:.7});say(text,4.2);},
     cheer(id,text){const d=dogs.find(x=>x.id===id);if(!d)return;if(night||asleepNow())wakeAll();set(d,"pet",2.6);d.hop=.001;
+      if(training)window.ZGrowth?.care?.(id,"trick");   // village.js cheers during training only when a whole trick was taught
+      // victory trick (Champion and up): Olive and Cheddar turn on the spot, Dough and Roni jump
+      if(rk>=4&&d.id===solo&&!motion.matches)setTimeout(()=>{if(stopped||night||d.trick)return;set(d,"idle",1.4);d.trick={m:VICTORY[d.id],t:0,face:d.face};d.hop=.001;},1500);
       burst(d.box.x,d.box.top+30,"h",12);setTimeout(()=>{if(!stopped){d.hop=.001;burst(d.box.x,d.box.top+30,"h",8);}},700);voice(id,"bark",{gap:.2});say(text,3.4);},
-    toss(x,y,n){lastToss=performance.now();if(ball)return;if(night||asleepNow())wakeAll();ball={age:0,x0:x,y0:H*.9,n};},
+    toss(x,y,n){lastToss=performance.now();if(ball)return;if(night||asleepNow())wakeAll();ball={age:0,x0:x,y0:H*.9,n};alertTo(front(),x);},
     stop(){stopped=true;save(st);input.abort();observer.disconnect();barWatch.disconnect();cancelAnimationFrame(raf);},
     state:()=>({focus,night,slices,cheer,pizzaOut:!!st.out,receipt,goals:{greet:st.greet.slice(),fed:st.fed,pizza:st.pizza,bonus:st.bonus},
       dogs:dogs.map(d=>({id:d.id,pose:d.pose,x:+d.x.toFixed(3),y:+d.y.toFixed(3),box:d.box}))}),
     _debug:{bringForward,rub,eat,boxes,closeShop,incident,roam,wakeAll,tapOven,feedPizza}
   };
 }
-window.PupLounge={load,start};
+window.PupLounge={load,start,anchor:ANCHOR};
 })();

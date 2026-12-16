@@ -39,7 +39,8 @@ function applyTier() {
   if (!EDITION.tiers || !window.GameQuiz || !window.GameQuiz.configure) return;
   const T0 = TIERS[tier];
   const zAge = window.ZIZZAN && tier === 1 ? +window.ZIZZAN.age : 0;
-  const zFit = zAge === 7 ? { age: 7, start: 3, max: 10 } : zAge === 8 ? { age: 8, start: 6, max: 14 } : null;
+  const zTop = window.ZIZZAN && tier === 2 ? +window.ZIZZAN.age : 0;
+  const zFit = zAge === 7 ? { age: 7, start: 3, max: 10 } : zAge === 8 ? { age: 8, start: 6, max: 14 } : zTop === 11 ? { max: 20 } : zTop >= 12 ? { max: 22 } : null;
   window.GameQuiz.configure({ profiles: [Object.assign({ id: T0.id, name: EN ? T0.en : T0.ko }, T0.profile, zFit)] });
   EDITION.pilots.forEach(p => { p.kid = T0.id; });
   try { window.GameQuiz.setKid(T0.id); } catch (_) {}
@@ -1004,7 +1005,7 @@ function damage(e, amount) {
   if (e.hp > 0) return;
   e.dead = true;
   if (!demo) { if (e.kind === "boss") { FX.stop(0.26); FX.flash("#ffffff", 0.36); FX.zoom(0.03); FX.shake(0.6); } else if (e.r >= 26) { FX.stop(0.045); FX.zoom(0.008); } }
-  if (e.kind === "boss") { if (!demo) { bossBeaten(e.who); say2("bossDown", 9, 0.8); } S.play("bossDown"); setTimeout(() => S.shout("bossDown", true), 900); FX.bossDefeat(e.x, e.y, 170); S.play("chainBoom"); }
+  if (e.kind === "boss") { if (!demo) { bossBeaten(e.who); window.ZGrowth.win(window.ZGrowth.partner,"pups",true); say2("bossDown", 9, 0.8); } S.play("bossDown"); setTimeout(() => S.shout("bossDown", true), 900); FX.bossDefeat(e.x, e.y, 170); S.play("chainBoom"); }
   else { sfx.kill(e.r >= 26); if (!FX.ultActive() && e.kind !== "mini") addGauge(ULT_RULES.gaugePerKill + (FX.comboNow() >= 10 ? ULT_RULES.gaugeComboBonus : 0)); FX.kill(e.x, e.y, e.r, { silentCombo: demo, color: e.kind === "gift" ? "#ffd95a" : e.kind === "zig" ? "#c3a8ff" : e.kind === "tornado" ? "#9fe8ff" : "#ffb347" }); }
   if (e.kind === "gift") burst(e.x, e.y, "#ffd95a", 8);
   if (e.kind === "gift") drops.push({ x: e.x, y: e.y, vy: 70, t: 0 });
@@ -1244,6 +1245,7 @@ function drawFlightLayer(focus) {
   return window.ZDepth.fly(ctx,FW,FH,player,clock,PILOTS[pilot].art,FX.planeFlash,enemies,focus,calmUser||FX.reduced(),level,visible,skyY,snacks,drops);
 }
 function drawPlane() {
+  if (!demo && mode === "play" && !gate) window.ZField?.flight(ctx, window.ZGrowth.partner, player.x, player.y, 64, clock, bossMood > .2, false);
   const w = W();
   if (!solidFlight && !FX.OFF.plane) FX.engineGlow(player.x, player.y);
   if (!solidFlight && !FX.OFF.plane && !(flight && gate)) FX.muzzleAura(player.x, player.y - 34, level, weaponColor());

@@ -1,0 +1,167 @@
+// Each adopted pup keeps its own small journal in the existing family backup.
+// Only first attempts on distinct challenges count. Never touch coins or combat stats.
+(() => {
+"use strict";
+const KEY="zizzan:mypup:v1", games=["parade","pups","time-defenders"];
+const titles=["Grown","Scout","Ranger","Captain","Champion","Legend"];
+const roles=["Strategist","Guardian","Trail Scout","Team Buddy"];
+const talents=["Spots patterns","Stands watch","Finds the way","Rallies friends"];
+const moves=["","Jump the logs","Find the treasure","Fetch together","Signature trick","Teach a puppy"];
+const marks=[0,12,30,54,88,128], cache=new Map();
+const day=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
+function read(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}}
+function num(k){try{return Number(localStorage.getItem("zizzan:"+k))||0;}catch{return 0;}}
+function stage(p){
+ if(!p)return -1;
+ const n=(p.ok|0)+(p.kept|0), start=p.start|0;
+ const age=num("age"),top=age>=12?27:age===11?25:age===10?22:19;
+ const grown=n>=300&&((p.pp|0)>=60||Math.max(num("level"),num("levelBest"))>=Math.min(top,start+2));
+ return Math.max(p.seen|0,grown?2:n>=30?1:0);
+}
+function init(p){
+ if(p.journal)return p.journal;
+ const adult=stage(p)===2;
+ const old=adult?Math.max(p.rank|0,Math.floor(((p.ok|0)+(p.kept|0)-300)/100)):0;
+ const rank=Math.max(0,Math.min(5,old));
+ const j=p.journal={rank,legacy:old,points:marks[rank],learn:rank,bond:0,care:[],skills:{},proof:{},seen:[],miss:[],story:[]};
+ remember(j,"hello",p.born||day());
+ if(stage(p)>=1)remember(j,"junior",null);
+ if(adult)remember(j,"adult",null);
+ if(rank)remember(j,"r"+rank,null);
+ return j;
+}
+function remember(j,event,date=day(),other){
+ if(!j.story.some(x=>x.event===event))j.story.push({event,date,other});
+}
+function snapshot(p,id){
+ const st=stage(p), j=p&&init(p),rank=j?.rank||0;
+ const points=j?.points||0,learn=j?.learn||0,goal=marks[rank+1]||0;
+ const skills={};
+ for(const g of games){
+  const score=j?.skills[g]||0;
+  skills[g]=score>=36?3:score>=15?2:score>=5?1:0;
+ }
+ const next=titles[rank+1]||"Mentor";
+ const hint=st<2?"Grow together":rank===5?"Teach a puppy":learn<=rank&&points>=goal?
+ "Try a new skill or review an old sum":(goal-points)+" new sums to "+next;
+ return {id,name:p?.name||window.ZPack?.names?.[id]||["Olive","Dough","Roni","Cheddar"][id],stage:st,
+  rank,title:st===2?titles[rank]:st===1?"Junior":"Baby",role:roles[id],talent:talents[id],bond:Math.min(5,Math.floor((j?.bond||0)/3)),
+  skills,learn,mentored:j?.students?.length||0,best:j?.best||0,story:j?.story||[],points,goal,next,hint,move:moves[rank],legacy:j?.legacy||0};
+}
+function view(id){
+ id=+id;
+ if(!cache.has(id))cache.set(id,snapshot(read().pups?.[id],id));
+ return cache.get(id);
+}
+function update(id,fn){
+ const s=read(),p=s.pups?.[id];if(!p)return;
+ const fresh=!p.journal,j=init(p),from=j.rank,st=stage(p);
+ const n=j.story.length;
+ if(st>=1)remember(j,"junior");
+ if(st===2)remember(j,"adult");
+ const changed=fn(j,st);
+ if(!changed&&!fresh&&n===j.story.length)return;
+ if(st===2&&j.rank<5&&j.points>=marks[j.rank+1]&&j.learn>j.rank){
+  j.rank++;remember(j,"r"+j.rank);
+ }
+ try{localStorage.setItem(KEY,JSON.stringify(s));}catch{return;}
+ cache.set(+id,snapshot(p,+id));
+ window.dispatchEvent(new CustomEvent("pupgrowth",{detail:{id:+id,rank:j.rank,up:j.rank>from}}));
+}
+// Small numeric fingerprints only. Don't keep answer text, images or a replay stream.
+function keyOf(text){
+ let h=2166136261;
+ for(const c of String(text).toLowerCase().replace(/[\s=?]/g,""))h=Math.imul(h^c.charCodeAt(0),16777619);
+ return h>>>0;
+}
+function answer(id,game,a){
+ if(!a||!a.q||game==="parade"&&a.moved===false)return;
+ update(id,(j,st)=>{
+  const hash=keyOf(a.en||a.q),today=day();
+  const mistake=j.miss.find(x=>x[0]===hash);
+  if(!a.ok){
+   j.streak=0;
+   if(mistake)mistake[1]=today;
+   if(!mistake){j.miss.push([hash,today]);if(j.miss.length>20)j.miss.shift();}
+   return true;
+  }
+  if(mistake&&mistake[1]===today)return false;
+  const lv=a.lv|0;
+  if(lv>0&&lv+1<num("level")&&!mistake)return false;
+  const last=j.seen.find(x=>x[0]===hash);
+  const review=!!mistake&&mistake[1]!==today;
+  const spaced=last&&last[1]!==today&&!last[2];
+  if(last&&!spaced)return false;
+  if(mistake)j.miss.splice(j.miss.indexOf(mistake),1);
+  if(!last){j.seen.push([hash,today,0]);if(j.seen.length>160)j.seen.shift();}
+  else {last[2]=1;last[1]=today;}
+  if(review)remember(j,"retry");
+  j.streak=Math.min(999,(j.streak||0)+1);j.best=Math.max(j.streak,j.best||0);
+  if(games.includes(game)){
+   const score=j.skills[game]=Math.min(36,(j.skills[game]||0)+1);
+   if(score===1)remember(j,game);
+   if(score===36)remember(j,game+"Pro");
+  }
+  if(st!==2)return true;
+  if(j.lastDay!==today){
+   if(j.lastDay&&j.dayCount>=6&&j.learn<5){j.learn++;remember(j,"learn"+j.learn);}
+   j.lastDay=today;j.dayCount=0;
+  }
+  j.dayCount++;
+  const proof=review?"review":spaced?"recall":(lv>0?"step"+Math.min(27,lv)+"-"+String(a.k||"other").slice(0,6):game+"-"+String(a.k||"other").slice(0,6));
+  const before=j.proof[proof]||0;
+  const cap=spaced?64:42;
+  j.proof[proof]=Math.min(cap,before+1);
+  if(before<cap)j.points=Math.min(128,j.points+(review?3:spaced?2:1));
+  if(before===5||review&&before===0||spaced&&before===2){
+   j.learn=Math.min(5,j.learn+1);remember(j,"learn"+j.learn);
+  }
+  return true;
+ });
+}
+
+const tasks=["jump","find","team","trick","mentor"];
+function care(id,kind){
+ if(!["pet","fetch","trick","feed",...tasks].includes(kind))return;
+ update(id,j=>{
+  const event=day()+kind;if(j.care.includes(event))return false;
+  j.care.push(event);j.care=j.care.slice(-16);j.bond=Math.min(15,j.bond+1);
+  remember(j,kind);return true;
+ });
+}
+function train(id,kind,otherId){
+ const required=tasks.indexOf(kind)+1;
+ if(!required||view(id).rank<required)return;
+ update(id,j=>{
+  if(kind==="mentor"&&otherId!==id){
+   const who=Number.isInteger(otherId)?otherId:"Pip";
+   j.students ||= [];if(!j.students.includes(who))j.students.push(who);
+  }
+  remember(j,kind,day(),otherId);
+  return true;
+ });
+ care(id,kind);
+ if(kind==="mentor"&&otherId!==id&&view(otherId).stage>=0&&view(otherId).stage<2){
+  update(otherId,j=>{remember(j,"pupil",day(),id);return true;});
+  care(otherId,"team");
+ }
+}
+function win(id,game,boss){
+ if(!games.includes(game))return;
+ update(id,j=>{
+   remember(j,game+"Win");
+   if(boss)remember(j,"boss");
+ });
+ window.ZField?.celebrate(game,id);
+}
+function refresh(){cache.clear();}
+function migrate(){
+ const s=read();let dirty=false;
+ for(const p of Object.values(s.pups||{}))if(p&&!p.journal){init(p);dirty=true;}
+ if(dirty)try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}
+ refresh();
+}
+addEventListener("pageshow",refresh);
+addEventListener("storage",e=>{if(!e.key||e.key===KEY)refresh();});
+window.ZGrowth={partner:window.ZPack?.active()||0,view,refresh,answer,care,train,win,titles,moves,init,stage,migrate};
+})();

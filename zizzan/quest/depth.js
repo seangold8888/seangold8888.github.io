@@ -5891,7 +5891,7 @@ const qa=new URLSearchParams(location.search).has("qa");
 // Light-device pixel budget for the scenery passes. ?quality=eco|balanced|sharp
 // pins a tier for QA; default is balanced, which aims for at least one
 // colour pixel per CSS pixel (phone 0.48-0.55 MP, tablet 0.78-0.90 MP).
-// Without a pinned tier the pace is judged in 90-frame windows: two slow
+// Without a pinned tier the pace is judged in 45/90-frame windows: two slow
 // windows in a row step down to eco, several fast ones in a row step back
 // up. A drop soon after a rise doubles the wait before the next rise, so
 // the buffer is resized rarely and never per frame.
@@ -5915,19 +5915,20 @@ function watchPace(name){
  if(name!==pace.name||dt>250){pace.name=name;pace.n=-40;pace.sum=0;pace.slow=pace.fast=0;return;}
  if(++pace.n<=0)return;
  pace.sum+=dt;
- if(pace.n<90)return;
+ // React to a slow mobile action scene early, but use full windows to recover.
+ if(pace.n<(tier==="balanced"?45:90))return;
  // dt is the display cadence (real and reused frames alike), so 34 ms
  // means the whole game fell under 30 and 24 ms means it has headroom.
  const avg=pace.sum/pace.n;
  pace.n=0;pace.sum=0;
  if(qa)stats.pace=Math.round(avg*10)/10;
  if(tier==="balanced"){
-  pace.slow=avg>34?pace.slow+1:0;
+  pace.slow=avg>27?pace.slow+1:0;
   if(pace.slow<2)return;
   tier="eco";stats.quality="eco-auto";
   pace.need=now-pace.rose<60000?Math.min(32,pace.need*2):4;
  }else{
-  pace.fast=avg<24?pace.fast+1:0;
+  pace.fast=avg<20?pace.fast+1:0;
   if(pace.fast<pace.need)return;
   tier="balanced";stats.quality="balanced";pace.rose=now;
  }

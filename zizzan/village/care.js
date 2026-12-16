@@ -1,12 +1,15 @@
 // 12-15 Tamagotchi-style care (one pup: the one the kid raises) for the Pizza Lounge (review/village_tamagotchi_1215.md §6, 대표님 "똥도 치워야 되고, 물도, 약도, 씻겨야").
 // Needs pile up in real time: poop on the floor, an empty water bowl, dusty pups, and a pup that gets sick when the room is
-// left messy or dry. Poop is scooped for free; water, soap and medicine come only from math: every 3 right answers
+// left messy or dry. Poop is scooped for free; water, soap and medicine come only from math: every 10 right answers
 // (first try, any game or the village) give one item, the kind the room needs most. No death, no pup leaves: a sick pup lies down.
 (() => {
 "use strict";
 const KEY="zizzan:care:v1",LOG="zizzan:log",HR=3600e3;
 const POOP_EVERY=3*HR,MAX_POOP=5,WATER_LASTS=6*HR,DIRTY_AFTER=24*HR,SICK_POOPS=3,SICK_DRY=4*HR,SAFE_AFTER_CURE=6*HR;
-const PER_ITEM=3,CAP=3,KINDS=["water","soap","med"];
+// 12-16: 3 sums an item and 3 of each on the shelf meant the shelf was full after about 30 sums and math stopped mattering
+// for care (a full play-through earned about 160 items for a need of 2 or 3 a day). Now 10 first-try right answers an item
+// and 2 of each: one day of care (water + bath) is about 20 right answers.
+const PER_ITEM=10,CAP=2,KINDS=["water","soap","med"];
 // the pup being raised (mypup.js), else the pack's active pup
 const me=()=>{const m=window.ZMyPup?.current?.();if(m>=0&&m<4)return m;let a=1;try{a=parseInt(localStorage.getItem("zizzan:pack:v1:active"),10);}catch{}return a>=0&&a<4?a:1;};
 const day=t=>{const d=new Date(t);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();};

@@ -1,0 +1,32 @@
+#storyOpen,#clubStory,#doTraining,.mp-later,#pupStory button{font:700 16px/1.1 Fredoka,system-ui,sans-serif;cursor:pointer;color:#143f40;border:0}
+#storyOpen,#clubStory,#doTraining,.mp-later{min-height:42px;padding:8px 14px;background:#ffe298;border-radius:15px;box-shadow:0 3px #ac703c}
+#storyOpen{position:absolute;z-index:3;left:9px;top:clamp(132px,calc(15.5cqw + 76px),156px);width:94px;padding:7px 4px;border:2px solid white}
+#village.solving #storyOpen,#village:has(#myPup:not([hidden])) #storyOpen,#storyOpen[hidden],#clubStory[hidden]{display:none}
+#village:has(#myBar .mp-or) #storyOpen{top:165px}
+#pupStory{box-sizing:border-box;width:min(94vw,660px);max-height:89dvh;overscroll-behavior:contain;padding:0 16px 20px;background:#fbf8ee;border:0;border-radius:24px;color:#173f40;font:500 16px/1.3 Fredoka,system-ui,sans-serif;box-shadow:0 16px 64px #031e3580}
+#pupStory::backdrop{background:#082c3c92}
+#pupStory header{position:sticky;top:0;background:#fbf8ee;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 0}
+#pupStory h2,#pupStory h3{font:400 26px/1.1 "Lilita One",sans-serif;margin:0;overflow-wrap:anywhere}
+#pupStory h3{font-size:21px;margin:18px 0 9px}
+#pupStory .closeStory{flex:none;background:#163d40;color:white;border-radius:50%;width:44px;height:44px;font-size:27px}
+.story-id{background:var(--breed);color:white;display:flex;align-items:center;gap:10px;border-radius:19px;padding:12px}
+.story-id img{width:28%;height:108px;object-fit:contain;filter:drop-shadow(0 4px 3px #082b3540)}
+.story-id b{font-size:20px;line-height:1}
+.story-id p{margin:5px 0;font-size:15px}
+.story-id strong{color:#fff4b9;font-size:14px}
+.story-stats{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:12px 3px;font-size:14px}
+.story-stats>span{grid-column:span 2}.story-stats>span:nth-child(-n+2){grid-column:span 3}.story-dots{display:block;font-size:12px;color:var(--breed)}
+#pupStory #doTraining{width:100%;margin:0 0 10px;font-size:18px}
+#pupStory summary{cursor:pointer;padding:12px 0;font-weight:bold}
+#pupStory details{border-bottom:1px solid #17433925}
+#pupStory ol{margin:0;padding-left:22px;font-size:14px}
+#pupStory li{padding:3px;color:#635d56}
+#pupStory li.earned{color:var(--breed);font-weight:bold}
+#pupStory li.earned::after{content:" ✓"}
+.story-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(44%,162px),1fr));gap:12px}
+#pupStory .memory{display:flex;flex-direction:column;gap:4px;padding:6px 6px 10px;background:white;box-shadow:0 3px 8px #28190312;border-radius:13px;align-items:center;line-height:1.12}
+.memory small{font-size:12px;color:#687672}
+.memory-scene{width:100%;height:114px;display:flex;align-items:flex-end;justify-content:center;background:#e6d9bf url(../village/lounge_bg.webp) center/cover;border-radius:9px;overflow:hidden;margin-bottom:5px}
+.memory-scene img{max-width:70%;height:86%;object-fit:contain;filter:drop-shadow(0 4px 2px #34292766)}
+.memory-scene img+img{height:54%;max-width:35%}
+@media(max-height:465px){#pupStory{max-height:95dvh}.story-id img{height:78px}#storyOpen{font-size:14px;min-height:38px}}
