@@ -212,7 +212,26 @@ const scenes=new Image(),pups=new Image();
   const BOARD={"+":["#5cc8ff","#1e90e8","#0b5fb0"],"−":["#ff8fb1","#f0457a","#a8204f"],"×":["#ffcf4a","#ff9a1f","#b85e00"],"÷":["#c39bff","#8b5cf6","#5b2bb5"]};
   // lift (px, optional) raises the board off the ground on two posts so the
   // lead pup shows under it near the crossing. Lane width is unchanged.
+  // 12-17 대표님 "뮤즈c": Muse bone sign on blue posts with yellow balls, one tinted sign per sign colour.
+  // Atlas rows (582x298 each): + − × ÷ ; pole 77x220 at (584,0), foot 81x41 at (584,224).
+  const bones=new Image(); bones.src="../quest/gates.webp";
+  const ROW={"+":0,"−":1,"×":2,"÷":3}, TW=582, TH=298, BONE=.745;
+  api.boneGate=()=>bones.complete&&bones.naturalWidth>0;
+  api.boneH=w=>w*1.1*(TH*BONE/TW)*1.25;   // sign height for a lane w wide (sign drawn 1.25x taller than the art)
+  function boneGate(ctx,a,b,h,selected,op,lift){
+    const w=b.x-a.x, bw=w*1.1, sx=bw/TW, sy=sx*1.25, bh=TH*BONE*sy, x0=a.x+(w-bw)/2;
+    const top=a.y-h-lift+h/2-bh/2, ground=a.y, ballB=top+TH*sy, pw=77*sx, fh=41*sx;
+    ctx.fillStyle="#00000030";
+    for(const f of [.209,.787]){ctx.beginPath();ctx.ellipse(x0+bw*f,ground,pw*.9,pw*.3,0,0,7);ctx.fill();}
+    if(ground-fh>ballB-4*sy) for(const f of [.209,.787]){const px=x0+bw*f-pw/2;
+      ctx.drawImage(bones,584,0,77,220,px,ballB-4*sy,pw,ground-fh-ballB+4*sy);
+      ctx.drawImage(bones,584,224,81,41,px-2*sx,ground-fh,81*sx,fh);}
+    if(selected){ctx.save();ctx.shadowColor="#ffe14a";ctx.shadowBlur=Math.max(8,w*.12);}
+    ctx.drawImage(bones,0,(ROW[op]??0)*TH,TW,TH,x0,top,bw,TH*sy);
+    if(selected){ctx.restore();ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(a.x+w*.42,top+bh+2);ctx.lineTo(a.x+w*.58,top+bh+2);ctx.lineTo(a.x+w*.5,top+bh-w*.07);ctx.fill();}
+  }
   api.gate = (ctx,a,b,h,selected,op,lift=0) => {
+    if(api.boneGate())return boneGate(ctx,a,b,h,selected,op,lift);
     const col=BOARD[op]||BOARD["+"];
     const w=b.x-a.x, x=a.x, y=a.y-h-lift, r=Math.min(h*.36,w*.36);
     ctx.save();ctx.translate(x,y);

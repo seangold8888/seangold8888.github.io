@@ -1943,7 +1943,7 @@ function drawGate(e, z) {
     const a = proj(x0, z), b = proj(x1, z);
     // Parade: near the pack the board rises on two posts and gets shorter, so the lead pup stays in view
     // while the sum stays readable. Drawing only: lanes, gateSide and passGate are untouched.
-    const fit = 1 - 0.24 * rise, hpx = 190 * fit * a.s * pulse, lift = 132 * rise * a.s;
+    const fit = 1 - 0.24 * rise, hpx = 190 * fit * a.s * pulse, lift = (parade && parade.boneGate && parade.boneGate() ? 40 + 92 * rise : 132 * rise) * a.s;   // 12-17 bone sign: posts show even far away
     let alpha = fade * (e.done ? Math.max(0, e.flashT || 0) : 1);
     if (alpha <= 0) continue;
     ctx.globalAlpha = alpha;
@@ -1960,7 +1960,8 @@ function drawGate(e, z) {
       ctx.strokeStyle = "#facc15"; ctx.lineWidth = Math.max(2, 10 * a.s); ctx.strokeRect(a.x, a.y - hpx, b.x - a.x, hpx);
     }
     const o = e.opts[side];
-    if (parade && !(S.age === 5 && !S.demo && (o.op === "+" || o.op === "−"))) {   // 12-16: same ink plaque behind every gate number (no per-answer difference), so the digits stop sinking into the board
+    const boneH = parade && parade.boneGate && parade.boneGate() ? parade.boneH(b.x - a.x) : 0;   // 12-17 bone sign (app/quest/parade.js): numbers sit on the bone, no ink plaque
+    if (parade && !boneH && !(S.age === 5 && !S.demo && (o.op === "+" || o.op === "−"))) {   // 12-16: same ink plaque behind every gate number (no per-answer difference), so the digits stop sinking into the board
       const gw = b.x - a.x, pw = gw * 0.82, ph = hpx * (o.steps ? 0.9 : 0.62), px = (a.x + b.x) / 2 - pw / 2, py = a.y - hpx / 2 - ph / 2;
       ctx.fillStyle = "#103443e6"; ctx.strokeStyle = "#fff3d2"; ctx.lineWidth = Math.max(1.2, 3.2 * a.s);
       ctx.beginPath(); ctx.roundRect(px, py, pw, ph, ph * 0.2); ctx.fill(); ctx.stroke();
@@ -1970,12 +1971,12 @@ function drawGate(e, z) {
     else if (o.steps) { // 두 단계: 위아래 두 줄
       const cx = (a.x + b.x) / 2, cy = a.y - hpx / 2, w = (b.x - a.x) * 0.8;
       o.steps.forEach((t, i) => { const g = t.op === "×" ? ["#fff8d6", "#ffd23f", "#ff9f1c"] : t.op === "÷" || t.op === "−" ? ["#ffffff", "#ffd1dc", "#ff6b8b"] : ["#ffffff", "#c8f7ff", "#5ad1ff"];
-        gtext(t.op + t.v, cx, cy + (i ? 50 : -46) * a.s * fit, 64 * a.s * fit, { c1: g[0], c2: g[1], c3: g[2], max: (b.x - a.x) * 0.9 }); });
-      gtext("▼", cx, cy + 2 * a.s, 26 * a.s, { c1: "#ffffff", c2: "#fde047", c3: "#f59e0b" });   // 12-08 store blind r4: "①+20 ②−2" read as clutter -> first step on top, arrow, second step below
+        gtext(t.op + t.v, cx, cy + (boneH ? (i ? .25 : -.25) * boneH : (i ? 50 : -46) * a.s * fit), boneH ? Math.min(64 * a.s * fit, boneH * .44) : 64 * a.s * fit, { c1: g[0], c2: g[1], c3: g[2], max: (b.x - a.x) * (boneH ? .78 : 0.9) }); });
+      gtext("▼", cx, cy + 2 * a.s, boneH ? Math.min(26 * a.s, boneH * .16) : 26 * a.s, { c1: "#ffffff", c2: "#fde047", c3: "#f59e0b" });   // 12-08 store blind r4: "①+20 ②−2" read as clutter -> first step on top, arrow, second step below
     }
     else {
       const good = o.op === "×" ? ["#fff8d6", "#ffd23f", "#ff9f1c"] : o.op === "÷" || o.op === "−" ? ["#ffffff", "#ffd1dc", "#ff6b8b"] : ["#ffffff", "#c8f7ff", "#5ad1ff"];
-      gtext(`${o.op}${o.v}`, (a.x + b.x) / 2, a.y - hpx / 2, (parade ? 110 : 140) * a.s, { c1: good[0], c2: good[1], c3: good[2], max: (b.x - a.x) * (parade ? .73 : .86) });   // 11-29: 문 글자 1.4배
+      gtext(`${o.op}${o.v}`, (a.x + b.x) / 2, a.y - hpx / 2, boneH ? Math.min(110 * a.s, boneH * .9) : (parade ? 110 : 140) * a.s, { c1: good[0], c2: good[1], c3: good[2], max: (b.x - a.x) * (parade ? .73 : .86) });   // 11-29: 문 글자 1.4배
     }
     if (o.cage) drawCage((a.x + b.x) / 2, a.y - hpx * 1.12 - 4 * a.s, a.s);
     ctx.globalAlpha = 1;

@@ -343,8 +343,7 @@ function parade(g,S,k,ratio,px,still,focus){
        ix++;
      }
    }else if(e.type==="gate"||e.type==="target"){
-     if(z<10||S.demo&&z>200)continue;
-     arch(g,0,zOf(z),px*.97*K,190*K,false);
+     continue;   // 12-17: gates are bone signs on their own posts (quest/parade.js), the deck-wide arch showed as a bar behind them
    }else if(e.type==="finish"&&z>=-190)arch(g,0,zOf(z),266,300,true);
    else if(e.type==="lock"&&z>=-60)arch(g,0,zOf(z),235,150,false);
    else if(e.type==="roll"){
