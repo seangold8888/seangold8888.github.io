@@ -166,11 +166,16 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   }
   // 12-16 the #myBar name tag (DOM, drawn over the canvas) hid the oven labels on short / wide screens: keep its
   // right and bottom edge in canvas units, measured only when the bar or the canvas changes size (never per frame)
-  let barR=0,barB=0;
+  let barR=0,barB=0,satC=0,storyB=0;   // 12-17 satC: the phone status bar (safe area) in canvas units; the HTML header already sits below it
   function measureBar(){
     barR=barB=0;
     const el=document.getElementById("myBar"),r=canvas.getBoundingClientRect();
-    if(!el||r.width<2)return;
+    if(r.width<2)return;
+    const ban=document.querySelector("#village .v-banner");
+    satC=ban?max(0,ban.getBoundingClientRect().top-r.top-14)*1000/r.width:0;
+    const so=document.getElementById("storyOpen"),sb=so&&so.offsetParent?so.getBoundingClientRect():null;   // 12-17 My story button: toasts go under it
+    storyB=sb&&sb.height>2?(sb.bottom-r.top)*1000/r.width:0;
+    if(!el)return;
     const b=el.getBoundingClientRect();
     if(b.width<2)return;
     barR=(b.right-r.left)*1000/r.width;barB=(b.bottom-r.top)*1000/r.width;
@@ -429,7 +434,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   // Today's goals: a small column at the top right, under the header buttons.
   function drawGoals(){
     const items=[["Say hi",st.greet.length>=1],["Treat",st.fed],["Pizza",st.pizza]];
-    const y0=max(230,H*.11);
+    const y0=max(230,H*.11)+satC;
     items.forEach(([s,done],i)=>{
       c.save();c.font="400 30px 'Lilita One',Fredoka,sans-serif";const w=c.measureText("✓ "+s).width+34;c.restore();
       pill(970-w/2,y0+i*58,(done?"✓ ":"○ ")+s,30,done?"rgba(46,150,90,.92)":"rgba(60,35,20,.66)");
@@ -470,14 +475,14 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     }
     c.restore();
     drawGoals();
-    if(hint&&!toast)pill(500,H*.16,hint,34,"rgba(60,35,20,.7)");
+    if(hint&&!toast)pill(500,H*.16+satC,hint,34,"rgba(60,35,20,.7)");
     if(toast){c.save();c.globalAlpha=min(1,toast.t*4,(toast.life-toast.t)*3);
       const tx=toast.text,long=tx.length>34,col="rgba(231,140,20,.94)";
       if(toastLow()){ // under the name tag; long lines wrap to two pills instead of shrinking
         const ty=barB+46,cut=long?tx.lastIndexOf(" ",tx.length/2+4|0):-1;
         if(cut>0){pill(500,ty,tx.slice(0,cut),40,col);pill(500,ty+66,tx.slice(cut+1),40,col);}
         else pill(500,ty,tx,44,col);
-      }else pill(500,H*.3,tx,long?32:44,col);
+      }else pill(500,max(H*.3+satC,storyB+44),tx,long?32:44,col);   // 12-17 below the phone status bar like the header
       c.restore();}   // 12-16 long lines in smaller type so they stay on screen
     if(night&&receipt>0&&closing>5.2){ // today's math receipt under the CLOSED sign
       c.save();c.globalAlpha=min(1,(closing-5.2)*2);pill(500,H*.3,"Today: "+receipt+" math problems!",40,"rgba(46,150,90,.94)");c.restore();
@@ -798,7 +803,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   on(canvas,"lostpointercapture",()=>{stroke=null;pizza=null;if(treat){treat=null;front().scale=1;}});
   on(canvas,"keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();throwToy();}});
   const observer=new ResizeObserver(resize);observer.observe(canvas);
-  const barWatch=new ResizeObserver(measureBar);barWatch.observe(canvas);{const el=document.getElementById("myBar");if(el)barWatch.observe(el);}
+  const barWatch=new ResizeObserver(measureBar);barWatch.observe(canvas);for(const id of ["myBar","storyOpen"]){const el=document.getElementById(id);if(el)barWatch.observe(el);}
   resize();measureBar();tick(performance.now());
   save(st);
   return {

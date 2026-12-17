@@ -12,6 +12,9 @@
 #village #myBar .mp-or{display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;font-size:11px;color:#bff3e2}
 #village #myBar .mp-or u{text-decoration:none;white-space:nowrap;padding:2px 6px;border-radius:9px;background:#ffffff1f;border:1px solid #bff3e266;color:#fff6df;font-weight:700}
 #village #myBar .mp-or s{text-decoration:none;font-weight:600}
+/* 12-17 phone status bar: the lounge header sits below it (--sat), so the name tag and My story move down with it */
+#village.cove #myBar{top:calc(var(--sat) + clamp(54px,14.5cqw,72px))}
+#village.cove #storyOpen{top:calc(var(--sat) + clamp(132px,calc(15.5cqw + 76px),156px))}
 @media(max-width:380px){#village #myBar{min-width:0;padding:5px 9px 6px}#village #myBar .mp-or s{display:none}#village #myBar .mp-or u{padding:1px 5px}}
 #village #cReturn{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);padding:7px 15px;
  font-weight:650;font-size:16px;white-space:nowrap;border:2px solid #ffe79d;border-radius:24px;
@@ -34,10 +37,10 @@
  height:44px;font-weight:650;font-size:clamp(14px,3.8cqw,19px);padding:0 12px;white-space:nowrap}
 #village.cove #vHint{bottom:4%;padding:7px 14px;background:#133c47cd;border:1px solid #fff9d6;
  box-shadow:0 2px 4px #17312270;font-size:clamp(14px,3.9cqw,19px);color:#fffdeb}
-#village.cove .v-menu{width:100%;padding:16px max(12px,4%) calc(var(--sab) + 9px);
+#village.cove .v-menu{width:100%;padding:10px max(12px,4%) calc(var(--sab) + 7px);
  overflow:visible;position:relative;border:0;border-top:2px solid #bff3e2;
  box-shadow:inset 0 2px 0 #ffffff2e;
- border-radius:0;gap:9px;align-content:center;
+ border-radius:0;gap:7px;align-content:center;
  background:linear-gradient(#17596b,#103443)}
 #village.cove:not(.solving) .v-bar{justify-content:center;gap:clamp(10px,4vw,26px)}
 /* 12-15 대표님 "오른쪽 화면이 잘려": Pet + Tryout + mode + Throw overflowed ~40px on a 400px phone */
@@ -48,15 +51,15 @@
  #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #vMode{grid-column:1/-1;grid-row:1;width:100%;max-width:none}
  #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cPet,
  #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cThrow,
- #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #vRevenge{width:100%;min-width:0;height:clamp(46px,6.4dvh,60px);min-height:44px}
+ #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #vRevenge{width:100%;min-width:0;height:clamp(44px,5.4dvh,52px);min-height:44px}
  #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cPet,
  #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cThrow{flex-direction:row;gap:6px;padding:0 4px}
  #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cPet svg{width:24px;height:24px}
  #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cThrow i{width:28px;height:28px;margin:0}
  #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #vRevenge{overflow:hidden;text-overflow:ellipsis}
 }
-#village.cove #vMode{height:clamp(52px,7.8dvh,78px);padding:0 14px;
- font:400 clamp(18px,5.5vw,28px)/1 'Lilita One',sans-serif!important;
+#village.cove #vMode{height:clamp(44px,6dvh,60px);padding:0 14px;
+ font:400 clamp(17px,4.8vw,24px)/1 'Lilita One',sans-serif!important;
  border:3px solid #fff9c5;color:#582b16;min-width:0;white-space:nowrap;
  background:linear-gradient(#ffef91,#ffc138 64%,#ffa922);
  border-radius:24px;box-shadow:inset 0 3px 0 #ffffffa3,0 4px #bd5715,0 7px 9px #06335584}
@@ -65,7 +68,7 @@
  display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #c9f7ea;
  background:linear-gradient(#27b5a0,#178a7c);box-shadow:inset 0 2px #ffffff40,0 3px #082028;
  color:#fff7d9;border-radius:21px;font:650 clamp(14px,3.5vw,18px)/1 Fredoka,sans-serif;
- padding:3px 0 5px;gap:2px;min-width:clamp(56px,16vw,82px);height:clamp(58px,8.3dvh,80px)}
+ padding:3px 0 5px;gap:2px;min-width:clamp(56px,16vw,82px);height:clamp(48px,6.4dvh,64px)}
 #cThrow i{display:block;width:34px;height:34px;background:url(toy.png) 0 0/400% 400%;margin:-2px 0}
 .has-gold #cThrow i{background-position:0 66.666%}
 #village.cove #vNote{height:auto;min-height:24px;font-size:clamp(14px,3.76vw,18px);color:#f9fee9}

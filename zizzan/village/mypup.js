@@ -19,7 +19,7 @@ const STAGE=["Baby","Junior","Grown"],MUL=[.55,.76,1];
 // 12-17: Roni and Cheddar looked the same as a baby and as a junior (13% -> 15% and 14.5% -> 16.2% of the room).
 // The grown sizes are fixed by earlier owner calls (Cheddar .18, Roni the smallest at .17), so the babies of these
 // two are a little smaller and the juniors a little bigger: Roni .115 / .155 / .17, Cheddar .125 / .165 / .18.
-const KIDH=[[.15,.18,.115,.125],[.21,.29,.155,.165]];
+const KIDH=[[.18,.22,.145,.155],[.23,.32,.165,.175]];   // 12-17 대표님 "강아지 조금 더 크게": babies +20-25%, juniors stay under grown (PUPS size in lounge.js)
 const $=id=>document.getElementById(id);
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();};
 const num=k=>{try{return Math.max(0,parseInt(localStorage.getItem(k),10)||0);}catch{return 0;}};
@@ -155,8 +155,9 @@ const api={
 };
 // ---------- screens (inside the village dialog) ----------
 function face(id,stage){
-  const im=stage<2?pic(id,stage):null;
-  return im?'<img alt="" src="'+im.src+'">':'<img alt="" class="small" style="--m:'+MUL[Math.max(0,stage)]+'" src="village/'+["olive_sit","dough_wag","roni_nip","cheddar_sit"][id]+'.webp">';
+  // 12-17 use the baby / junior file itself: the picture loads lazily, so the first picker showed grown art shrunk (tiny)
+  if(stage<2)return '<img alt="" src="village/mypup/'+FILE[id]+'_'+(stage?'junior':'baby')+'.webp">';
+  return '<img alt="" class="small" style="--m:'+MUL[Math.max(0,stage)]+'" src="village/'+["olive_sit","dough_wag","roni_nip","cheddar_sit"][id]+'.webp">';
 }
 function panel(html){
   shopArgs=null;

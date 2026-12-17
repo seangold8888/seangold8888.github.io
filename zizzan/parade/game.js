@@ -678,10 +678,11 @@ const AGE = {
     [2, c => c < 200 ? null : nz("−", c < 1000 ? R10(10, Math.min(500, c - 20)) : R100(100, Math.min(2000, c - 100)))],
     [3, c => mulE(c, 3000, [10, 11, 12])],
     [3, c => divE(c, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 10)]] },
-  12: { start: 60, max: 6000, ms: [1000, 3000, 5000], slow: 0.65, label: "6학년", ops: [
-    [2, c => nz("+", c < 1000 ? R10(50, Math.min(900, 6000 - c)) : R100(100, Math.min(2000, 6000 - c)))],
-    [2, c => c < 500 ? null : nz("−", c < 2000 ? R10(10, Math.min(900, c - 50)) : R100(500, Math.min(9000, c - 500)))],
-    [3, c => mulE(c, 6000, [10, 11, 12, 15, 20, 25])],
+  // 12-17 대표님 "12세 피자퍼레이드 문제난이도가 어렵던데": first stage had 610×9, 4990 +500 or ×2 (crowd up to 6000). Now up to 3000
+  12: { start: 50, max: 3000, ms: [500, 1500, 2500], slow: 0.65, label: "6학년", ops: [
+    [2, c => nz("+", c < 1000 ? R10(50, Math.min(900, 3000 - c)) : R100(100, Math.min(1000, 3000 - c)))],
+    [2, c => c < 500 ? null : nz("−", c < 2000 ? R10(10, Math.min(900, c - 50)) : R100(100, Math.min(1500, c - 500)))],
+    [3, c => mulE(c, 3000, [10, 11, 12, 20])],
     [3, c => divE(c, [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15], 20)]] },
   13: { start: 100, max: 9999, ms: [2000, 5000, 9000], slow: 0.7, label: "중1", ops: [
     [2, c => nz("+", c < 1000 ? R10(100, Math.min(900, 9999 - c)) : R100(100, Math.min(3000, 9999 - c)))],
@@ -807,7 +808,7 @@ function genTarget2(c, age) {
   return null;
 }
 function genTarget(c, age) {
-  if (age >= 11 && Math.random() < 0.5) { const g2 = genTarget2(c, age); if (g2) return g2; }
+  if (age >= 11 && Math.random() < 0.3) { const g2 = genTarget2(c, age); if (g2) return g2; }   // 12-17 two-step targets less often (was half)
   const M = AGE[age].max;
   if (age === 7 && c < 10 && Math.random() < 0.5) { // 1학년 핵심: 10 만들기
     const want = 10 - c, others = [];
