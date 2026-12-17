@@ -933,9 +933,32 @@ const UPS = EN ? [
 const UP_COST = [15, 30, 50, 80, 120];
 // 12-17 대표님 "6~12세 수준": shop cut to 2 power-ups (start friends, super move). Old Streak Shield / Treat Storm
 // levels are paid back once in bones (sum of what they cost) and dropped from the save.
+// 12-17 fix: the refund was two writes that could each fail silently (full storage). Coin write failed = refund lost;
+// save write failed = paid again on the next call. Now three steps, each safe to try again on a later call:
+//  1) one write drops the old levels and notes the bones owed (owe) and the wallet at that moment (at);
+//  2) the wallet gets owe (read fresh, so bones earned meanwhile are kept);  3) the note is cleared.
+// If 3 fails after 2 worked, the wallet no longer equals `at`, so the next call only clears the note (no second pay).
+function lsPut(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
 function ups() { let o = {}; try { o = JSON.parse(lsGet(KEY("ups")) || "{}"); } catch (e) {}
-  let back = 0; for (const id of ["shield", "storm"]) if (o[id] != null) { const l = Math.max(0, Math.min(5, +o[id] || 0)); for (let i = 0; i < l; i++) back += UP_COST[i]; delete o[id]; }
-  if (back || "shield" in o || "storm" in o) { lsSet(KEY("ups"), JSON.stringify(o)); if (back) lsSet(KEY("coin"), String(coins() + back)); }
+  if (!o || typeof o !== "object" || Array.isArray(o)) o = {};
+  // 12-17 대표님 "Fix both": in the app the two items now grow with right answers (ZGear), so levels bought with
+  // bones are paid back the same way (start, ult) instead of being wasted.
+  const OLD = ED.id === "app" ? ["shield", "storm", "start", "ult"] : ["shield", "storm"];
+  let back = 0; for (const id of OLD) if (o[id] != null) { const l = Math.max(0, Math.min(id === "shield" ? 3 : 5, +o[id] || 0)); for (let i = 0; i < l; i++) back += UP_COST[i]; }
+  if (back || OLD.some(id => id in o)) {
+    const n = Object.assign({}, o); for (const id of OLD) delete n[id]; if (back) { n.owe = back; n.at = coins(); }
+    if (lsPut(KEY("ups"), JSON.stringify(n))) {
+      // A failed credit must remain payable even if a later round changes the wallet.
+      if (back && !lsPut(KEY("coin"), String(n.at + back))) {
+        lsPut(KEY("ups"), JSON.stringify(o));
+        return {start: Math.min(5,Math.max(0,o.start|0)), ult: Math.min(5,Math.max(0,o.ult|0))};
+      }
+      o = n;
+    }
+  }
+  if (o.owe > 0 && (back || coins() !== o.at || lsPut(KEY("coin"), String(coins() + o.owe)))) {
+    const n = Object.assign({}, o); delete n.owe; delete n.at; if (lsPut(KEY("ups"), JSON.stringify(n))) o = n;
+  }
   for (const u of UPS) o[u.id] = Math.min(u.max, Math.max(0, +o[u.id] || 0)); return o; }
 // 판별 최고 별 · 오늘의 판(날짜마다 열린 판 중 하나, 코인 2배 하루 한 번) · 꾸미기(머리 위 아이템)
 function bestL() { try { return JSON.parse(lsGet(KEY("lbest")) || "{}"); } catch (e) { return {}; } }
@@ -963,6 +986,10 @@ function adaptTier(ok, moved) {
 function newGame(age, demo, lvl) {
   const UP = demo ? { start: 0, ult: 0 } : ups(), li = lvl ?? selLevel(), LV = LEVELS[li], stg = LV.w;
   const MK = demo ? {} : mechFor(LV.mech, age), CO = demo || LV.boss ? LV.course : levelCourse(li, MK);
+  // 12-17 app: the two items level up from practice (ZGear.level() 1-5, shared by the three games). No bones spent and
+  // nothing saved here: for this run the better of the bought level and the practice level counts.
+  const GL = !demo && ED.id === "app" ? clamp(Math.floor(+window.ZGear?.level() || 0), 0, 5) : 0;
+  if (GL) { UP.start = Math.max(UP.start, GL); UP.ult = Math.max(UP.ult, GL); }
   loadWorldArt(STAGES[stg]);
   S = {
     stage: stg, lvl: li, mech: MK, up: UP, shields: 0, super: !demo && LV.boss && (bestL()[li] || 0) >= 3, daily: !demo && li === dailyStage() && !dailyDone(),
@@ -976,6 +1003,7 @@ function newGame(age, demo, lvl) {
     trapLeft: 4, gatesMade: 0, gateIdx: 0, stormT: 0, stormRain: 0, tut: !demo && !lsGet("tp_tut_done"), crowdZ: 0, jump: 0, ultBtn: false, ultGauge: 0,
     tier: demo ? 1 : loadTier(age), hist: [], wrongRun: 0, lastMoveT: -1, log: [], demo: !!demo,
     credit: 0, wipes: 0, failed: false, volleys: [], tapT: 0,   // 12-12: star credit (half for stay-put), wipe count, swarm volleys
+    gear: GL, gearLbl: GL ? ["Lv " + UP.start, "Lv " + UP.ult] : null,   // 12-17 item HUD labels, made once per run
   };
   if (demo) { S.count = S.shown = 14; S.dogs = []; } else for (const k in voCount) if (k !== "ask") delete voCount[k];
   syncDogs(true);
@@ -1096,6 +1124,7 @@ function passGate(e, z = 0) {
     const exact = e.target != null && mine === e.target;
     const gain = 10 * S.streak * (exact ? 2 : 1) * (S.stormT > 0 ? 2 : 1); S.score += gain;
     if (S.streak % 5 === 0) startStorm();
+    if (S.gear && S.ultGauge < 1) { S.ultGauge = Math.min(1, S.ultGauge + 0.12 + 0.04 * S.up.ult + 1e-9); if (S.ultGauge >= 1) SFX.ding(4); }   // 12-17 Super Move charge: 7 right answers at Lv 1, 4 at Lv 5
     shards(p.x, p.y, ROADPX * 0.9 * p.s, ROADPX * 0.9 * p.s, 60);
     SFX.shatter(); vib(30);
     if (opHead(o) === "×") { S.hitstop = 0.15; SFX.mult(); ring(p.x, p.y - 60, "rainbow", 420, 0.8, 26); shake(0.45); flash("#a855f7", 0.18); }
@@ -1206,6 +1235,7 @@ function update(dt) {
 
   if (S.mode === "run") updateRun(dt);
   else if (S.mode === "boss") updateBoss(dt);
+  if (S.ultGauge >= 1 && S.age >= 6 && S.age <= 7 && (S.battle ? S.battle.t > BATTLE_GRACE : S.mode === "boss")) superMove();   // 12-17 ages 6-7: fires by itself
   if (S.volleys.length) volleyTick(dt);   // 12-12
   else if (S.mode === "end") { S.resultT += dt; if (S.resultT > 3.6 && !S.resultShown) showResult(); }
 
@@ -1483,9 +1513,32 @@ function popVeg(e, costly) {
   SFX.pop(S.combo % 25);
   if (costly) setCount(S.count - 1);
 }
+// 12-17 app Super Move (only with practice items, S.gear): right answers charge it, faster and stronger with the item
+// level. It only fires at something worth it: a veggie army (a share pops for free) or a boss ball in the air (knocked
+// away). A tap fires it at every age; ages 6-7 also get it by itself (update()).
+function superMove() {
+  if (!(S.ultGauge >= 1)) return false;
+  const lv = S.up.ult, b = S.battle, bo = S.boss; let p = null;
+  if (b && S.mode === "run" && b.e.left > 0) {
+    const e = b.e, k = Math.min(e.left, Math.ceil(e.n * (0.25 + 0.1 * lv)));
+    e.left -= k; b.saved += k; S.score += k * 2;
+    let keep = Math.ceil(e.left * e.veg.length / e.n); for (const v of e.veg) if (v.alive && --keep < 0) v.alive = false;
+    p = proj(0, Math.max(e.p - S.d, 5));
+  } else if (bo && S.mode === "boss" && bo.phase === 1) {
+    let live = 0; for (const x of S.balls) if (!x.hit) live++;
+    if (!live) return false;
+    S.balls.length = 0; bo.hp = Math.max(0.72, bo.hp - 0.03 * (1 + lv)); bo.hitT = 0.3; bo.hitPop = 1; S.score += 20;
+    p = bossPos();
+  } else return false;
+  S.ultGauge = 0;
+  for (const d of S.dogs) d.vy = rand(4, 6);
+  banner("Super Move!", "#fde047"); SFX.mult(); SFX.bark(); shake(0.5); flash("#fde047", 0.2); vib(60);
+  ring(p.x, p.y - 80, "rainbow", 460, 0.8, 26); burst(p.x, p.y - 80, 40, ["#fde047", "#fff", "#fb923c"], 9, 0.9, "star");
+  return true;
+}
 function throwVolley() {
   const b = S.battle; if (!b || S.mode !== "run" || S.t - S.tapT < TAP_GAP) return;
-  S.tapT = S.t; b.taps = (b.taps || 0) + 1;
+  S.tapT = S.t; b.taps = (b.taps || 0) + 1; superMove();
   const e = b.e, alive = e.veg.filter(v => v.alive), balls = [];
   for (let i = 0; i < 4; i++) {
     const d = S.dogs.length ? pick(S.dogs) : null, sp = proj(S.cx + (d ? d.ox : rand(-0.2, 0.2)), (d ? d.oz : 40) + S.crowdZ);
@@ -1757,6 +1810,7 @@ function showResult() {
   S.resultShown = true;
   if (!S.demo && !S.failed && S.total && S.credit/S.total>=.5) window.ZGrowth?.win(S.captain||0,"parade",!!S.boss?.dead);
   if (window.ZIZZAN && window.ZIZZAN.logRun) window.ZIZZAN.logRun();   // 12-07 ZIZZAN parent report: games played
+  if (!S.demo) window.ZBook?.finish("parade", !S.failed && S.boss?.dead ? String(STG().id) : null);   // 12-17 one call per real game; a beaten boss passes its stage id (the book keeps the first one only)
   // 12-12: stars use credit (stay-put right answers = 0.5), capped at 2 after a rescue and at 1 when the stage ended in a wipe
   const ratio = S.total ? S.credit / S.total : 0, stars0 = ratio >= 0.8 ? 3 : ratio >= 0.5 ? 2 : 1;
   const stars = S.failed ? Math.min(1, stars0) : S.wipes > 0 ? Math.min(2, stars0) : stars0;
@@ -2410,7 +2464,19 @@ function drawParadeGuide() {
   ctx.font="700 46px Fredoka,sans-serif";ctx.lineJoin="round";ctx.lineWidth=5;ctx.strokeStyle="#0b2530";ctx.strokeText(String(S.count),-25,0,111);
   ctx.fillStyle="#fff6dc";ctx.fillText(String(S.count),-25,0,111);
   ctx.fillStyle="#ffd23f";ctx.beginPath();ctx.roundRect(-47,25,44,3,1.5);ctx.fill();
-  if (S.shields) {
+  if (S.gear) {
+    // 12-17 app item HUD, in the count plate where the old shield beads were (nothing new covers the road):
+    // Starter Friends and Super Move with their level; the ring fills as Super Move charges and glows gold when ready.
+    const full = S.ultGauge >= 1;
+    drawIco("paw", 62, -9, 26); drawIco("boom", 109, -9, 26);
+    ctx.lineWidth = 3; ctx.strokeStyle = "#ffffff30"; ctx.beginPath(); ctx.arc(109, -9, 17, 0, 7); ctx.stroke();
+    if (S.ultGauge > 0) {
+      ctx.strokeStyle = full ? "#ffd23f" : "#8fe8d2"; ctx.globalAlpha = full ? 0.7 + 0.3 * Math.sin(S.t * 9) : 1;
+      ctx.beginPath(); ctx.arc(109, -9, 17, -1.5708, -1.5708 + 6.2832 * S.ultGauge); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    ctx.font = "600 17px Fredoka,sans-serif"; ctx.fillStyle = "#bfeee0"; ctx.fillText(S.gearLbl[0], 62, 19);
+    ctx.fillStyle = full ? "#ffd23f" : "#bfeee0"; ctx.fillText(S.gearLbl[1], 109, 19);
+  } else if (S.shields) {
     ctx.fillStyle="#8fe8d2";ctx.font="700 24px Fredoka,sans-serif";ctx.fillText("Shield",83,0,87);
   } else {
     for(let i=0;i<3;i++){
@@ -2576,13 +2642,13 @@ cv.addEventListener("pointerdown", ev => {
   touched = true; audioInit(); if (AC && AC.state === "suspended") AC.resume();
   if (!S) return;
   const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / scale, y = (ev.clientY - r.top) / scale;
-  if (S.battle) throwVolley();   // 12-12: any tap during a swarm fight throws a volley (still starts a drag so steering works)
+  if (S.battle) throwVolley(); else superMove();   // 12-12: any tap during a swarm fight throws a volley (still starts a drag so steering works); 12-17 a tap also fires a charged Super Move
   drag = { x: ev.clientX, tx: S.tx }; cv.setPointerCapture(ev.pointerId);
 });
 cv.addEventListener("pointermove", ev => { if (!drag || !S) return; S.lastMoveT = S.t; S.tx = drag.tx + (ev.clientX - drag.x) / scale / ZOOM / ROADPX * 1.3; });
 const endDrag = () => { drag = null; };
 cv.addEventListener("pointerup", endDrag); cv.addEventListener("pointercancel", endDrag);
-addEventListener("keydown", e => { keys[e.key] = true; if (e.key === " " && S && S.battle) throwVolley(); });
+addEventListener("keydown", e => { keys[e.key] = true; if (e.key === " " && S) { if (S.battle) throwVolley(); else superMove(); } });
 addEventListener("keyup", e => { keys[e.key] = false; });
 
 function start(age, kid) {
@@ -2699,7 +2765,7 @@ if (ED.picker === "kid") { // 허브판: 아이 얼굴 4개 + 큰 출발. 고른
       <div class="card"><div class="stat">${ED.coin.icon} ${coins()}</div><div class="stat">📒 ${bookGet().length} / ${STICKERS.length}</div></div>`;
   }
   // 양옆 빈 곳을 밀어도 무리가 움직인다(아이 손가락이 게임판 밖에 있어도)
-  bg.addEventListener("pointerdown", ev => { if (!S || S.demo || S.resultShown) return; if (S.battle) throwVolley(); drag = { x: ev.clientX, tx: S.tx }; bg.setPointerCapture(ev.pointerId); });
+  bg.addEventListener("pointerdown", ev => { if (!S || S.demo || S.resultShown) return; if (S.battle) throwVolley(); else superMove(); drag = { x: ev.clientX, tx: S.tx }; bg.setPointerCapture(ev.pointerId); });
   bg.addEventListener("pointermove", ev => { if (!drag || !S) return; S.lastMoveT = S.t; S.tx = drag.tx + (ev.clientX - drag.x) / scale / ZOOM / ROADPX * 1.3; });
   bg.addEventListener("pointerup", () => { drag = null; }); bg.addEventListener("pointercancel", () => { drag = null; });
   addEventListener("resize", () => { last = ""; upd(); });
@@ -2727,10 +2793,11 @@ function renderMap() {
   $("shopBtnN").textContent = `${ED.coin.icon} ${coins()}`;
 }
 function renderShop() {
-  const o = ups(), c = coins();
+  const o = ups(), c = coins(), auto = ED.id === "app" ? window.ZGear?.level() : 0;
   $("shopCoin").textContent = `${ED.coin.icon} ${c} ${ED.coin.name}`;
   $("shopList").innerHTML = UPS.map(u => {
-    const l = o[u.id], full = l >= u.max, cost = UP_COST[l];
+    const l = Math.max(o[u.id], auto || 0), full = l >= u.max, cost = UP_COST[l];
+    if (auto) return '<div class="up"><i>'+u.icon+'</i><div class="ut"><b>'+u.name+'</b><span>'+"●".repeat(l)+"○".repeat(u.max-l)+'</span><small>Lv '+l+' · Grows with correct answers</small></div></div>';
     return `<div class="up"><i>${u.icon}</i><div class="ut"><b>${u.name}</b><span>${"●".repeat(l)}${"○".repeat(u.max - l)}</span><small>${l ? u.desc(l) : t("notYet")}${full ? "" : ` → ${u.desc(l + 1)}`}</small></div>` +
       `<button data-up="${u.id}" ${full || c < cost ? "disabled" : ""}>${full ? t("max") : `${ED.coin.icon} ${cost}`}</button></div>`;
   }).join("");

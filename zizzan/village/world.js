@@ -70,6 +70,27 @@ function start(el,id,picks,tab,sound,fallback){
    yaw:-x*.131,wait:4+3.1*i,phase:0,jump:0,run:0,v:0,hold:0,rest:0,dir:x<0?1:-1,flip:x<0?1:-1,
    hop:0,hops:0,cue:0,watch:0,spin:0,spinT:0}));
  const lead=dogs[0],effects=[];
+ // One small visitor follows the ball in ground coordinates. Reuse the existing
+ // camera and tick, with no additional WebGL context, texture or storage reads.
+ const visitor=document.getElementById("dogGuest"),gifts=window.ZBook?.view().pages||[];
+ const visiting=visitor&&!visitor.hidden,album=document.getElementById("dogBook");
+ let gx=1.13,gz=3.79,lastGuest="";
+ function follow(dt){
+   if(!visiting||(!ball&&lastGuest&&gx===1.13&&gz===3.79&&!dirty))return;
+   const active=ball&&ball.n==null&&!reduced;
+   const x=active?clamp(ball.x+(ball.x>1?-1:1),-1.4,3.35):1.13,z=active?clamp(ball.z+.32,1.1,4.18):3.79;
+   const f=Math.min(1,dt*4);
+   gx+=(x-gx)*f;gz+=(z-gz)*f;
+   if(Math.abs(x-gx)+Math.abs(z-gz)<.003){gx=x;gz=z;}
+   const [u,v,depth]=gl.screen(gx,0,gz);
+   const prop=clamp(zoom*3.35/depth,.13,.23);
+   const pos="translate("+((u-.5)*100/prop).toFixed(2)+"%,-100%) translateX(-50%)";
+   const key=pos+v.toFixed(4)+prop.toFixed(4);
+   if(key===lastGuest)return;
+   lastGuest=key;
+   visitor.style.cssText="position:absolute;right:auto;bottom:auto;left:50%;top:"+(100*v).toFixed(2)+"%;width:"+(prop*100).toFixed(2)+"%;transform:"+pos;
+ }
+
  // 12-16 growth after Grown (pack/growth.js ZGrowth): rank 0-5 and bond per pup id, re-read every 2 s, never per frame.
  // Rank shows as small gear on the painted pup (1 leather collar + brass tab, 2 harness, 3 own scarf, 4 stitched badge,
  // 5 breed emblem) and as behaviour: watching a throw, the pack's hop wave for a Captain, a victory trick for a Champion.
@@ -401,6 +422,24 @@ function start(el,id,picks,tab,sound,fallback){
      bud([0xe9dfc8,0xdfd3b8,0xeee6d2][i%3],x,-.012,z,.26+.14*rnd(i+3),.036,.2+.1*rnd(i+6),0,4*rnd(i+12),0,8);
      if(i%3===1)bud(0xd9cdb4,x+.42,-.01,z+.2,.09,.025,.07,0,i,0,8);
    }
+   // A completed Dog Book page adds permanent detail to the cached garden.
+   for(const page of gifts){
+     if(page===0)for(let i=0;i<8;i++)sp(16,-2.8+i*.25,.22,4.15+.1*sin(i*2),.27,.28,i);
+     if(page===1)for(let i=0;i<3;i++)for(const sign of [-1,1])
+       bud([0xf59438,0xff8394,0x65b9ed][i],-3.8+i*.44+sign*.08,.8+sin(i*3)*.51,2.85,.08,.17,.025,0,0,sign*.7);
+     if(page===2)G(4.13,0,-.68,0,.2,0,.83,pine);
+     if(page===3)G(-3.63,0,.34,0,.45,0,1,()=>{
+       block(0x88562a,0,.65,0,.043,.68,.043,0,0,0,5);
+       block(0xffcc69,0,1.56,0,.29,.31,.25);ballShape(0x52352a,0,1.6,.255,.105,.11,.03);
+       for(const a of [-1,1])block(0xb94c36,a*.17,1.93,0,.24,.04,.36,0,0,-a*.52);
+     });
+     if(page===4)G(3.56,0,.52,0,0,0,1,()=>{
+       bud(0xd3ba91,0,.16,0,.72,.24,.72);bud(0x58c1d7,0,.28,0,.64,.15,.64);
+       bud(0xade6ee,0,.57,0,.075,.43,.075);ballShape(0xe0fafc,0,1,0,.11,.1,.11);
+     });
+     if(page===5)for(let i=0;i<7;i++)
+       cone([0xffbb51,0x28b59e,0xf07e63][i%3],-1.8+i*.6,.74+.018*(i-3)**2,4.85,.2,.21,.042,PI,0,0);
+   }
    // Wildflowers in loose drifts: tall mixed clumps by the fence, low ones on the lawn so pups stay in view.
    const clear=(x,z)=>Math.abs(x-.75*sin((z+4.5)*5.4/9.4+.5))>.64&&!absNear(x,z)&&!sites.some(([a,b])=>hypot(x-a,z-b)<1.9);
    const BLOOM=[16,15,14,16,15];
@@ -600,6 +639,7 @@ function start(el,id,picks,tab,sound,fallback){
  }
  function tick(now){
    if(done)return;
+   if(album?.open){prev=now;frame=requestAnimationFrame(tick);return;}
    // A resting pup is a still picture: it stays at the idle rate. Reduced motion only ticks slowly until the rest ends, then draws the idle pose.
    ranks(now);
    const moving=dirty||ball||effects.length||dogs.some(d=>d.jump>0||d.hold>0||d.x!==d.tx||d.z!==d.tz||d.hop>0||d.hops>0||d.cue>0||d.spin>0);
@@ -611,7 +651,7 @@ function start(el,id,picks,tab,sound,fallback){
      if(ball)ball.age+=dt;
      dogs.forEach(d=>move(d,dt));
      for(let i=effects.length-1;i>=0;i--)if((effects[i].age+=dt)>.875)effects.splice(i,1);
-     draw();dirty=false;
+     draw();follow(dt);dirty=false;
    }
    frame=requestAnimationFrame(tick);
  }
@@ -681,6 +721,7 @@ function start(el,id,picks,tab,sound,fallback){
  });
  function stop(){
    if(done)return;
+   if(visiting)visitor.removeAttribute("style");
    done=true;cancelAnimationFrame(frame);observer.disconnect();input.abort();camera.hidden=true;
    if(art){g.deleteTexture(art.tex);g.deleteBuffer(art.buffer);g.deleteVertexArray(art.vao);g.deleteProgram(art.program);art=null;}
    gl.dispose();

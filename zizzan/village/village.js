@@ -316,7 +316,7 @@
         play(335);return;
       }
       problem.done=true;
-      window.ZMyPup?.solved(problem.first);window.ZGrowth?.answer(M.current(),"village",{q:problem.q,k:problem.op,ok:problem.first,lv:problem.lv});myBar();world?.refresh?.();   // 12-15 a village sum grows my pup too (12-16: only when right on the first try; the lounge redraws it at once)
+      window.ZBook?.answer(!!problem.first);window.ZMyPup?.solved(problem.first);window.ZGrowth?.answer(M.current(),"village",{q:problem.q,k:problem.op,ok:problem.first,lv:problem.lv});myBar();world?.refresh?.();   // 12-15 a village sum grows my pup too (12-16: only when right on the first try; the lounge redraws it at once)
       if(wish)return wishAnswer(b,n);
       if(tryo)return tryAnswer(b,n);
       if(rev)return revAnswer(b,n);

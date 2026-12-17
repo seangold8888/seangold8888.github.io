@@ -946,7 +946,7 @@ function begin(opts = {}) {
   L.setEra(mapId);
   const tk = S.takeShield(lsGet(S.SHIELD_KEY)); if (tk.shield) lsSet(S.SHIELD_KEY, JSON.stringify(tk.store));
   world = E.createWorld({ kid: pilot, map: mapId, badges: L.openBadges(save.solved), shield: tk.shield ? 1 : 0 });
-  if (realm) world.teamPlay = true;
+  { const kit=window.ZGear.start("cake"); world.shield+=kit.shields; world.gems+=kit.extra*10; } if (realm) world.teamPlay = true;
   { const __zb = window.ZIZZAN?.takeBuff?.("time-defenders"); if (__zb) { world.cakeMax += __zb > 1 ? 2 : 1; world.cake += __zb > 1 ? 2 : 1; } }
   if (tk.shield) setTimeout(() => { if (mode === "play" && world && world.shield) say("Cheer shield is on! " + (tk.shield.from ? "From " + tk.shield.from + " " : "") + "🛡", true, (tk.shield.from ? tk.shield.from + "" : "") + ""); }, 3400);
   ["start", "over", "cards", "pause", "dex", "build", "info"].forEach(id => { $(id).hidden = true; });
@@ -1022,7 +1022,7 @@ function showOver() {
   closePanels(); $("pause").hidden = true; $("ctrl").hidden = true; layoutCtrl();
   const out = endRun(false); if (!out) return;
   const { rec, r } = out, win = rec.result === "win";
-  if (win) { sfx.win(); window.ZGrowth.win(window.ZGrowth.partner,"time-defenders",true); }
+  if (win) { if (world.dex.boss) window.ZBook.finish("time-defenders",String(mapId)); sfx.win(); window.ZGrowth.win(window.ZGrowth.partner,"time-defenders",true); }
   if (window.ZIZZAN && window.ZIZZAN.earn) window.ZIZZAN.earn(rec.solved || 0);
   $("overTitle").textContent = win ? "You saved the pizza! All " + L.WAVES + " waves done" : "The goblins took all the pizza. You held back " + plural(rec.wave, "wave") + "!";
   const quizBox = rec.solved

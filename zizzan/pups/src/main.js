@@ -216,7 +216,7 @@ function reset() {
   hud();
 }
 function hud() {
-  $("hearts").textContent = "♥".repeat(Math.max(0, hearts)) + "♡".repeat(Math.max(0, tune.hearts - hearts));
+  $("hearts").textContent = (shield ? "🛡" : "") + "♥".repeat(Math.max(0, hearts)) + "♡".repeat(Math.max(0, tune.hearts - hearts));
   const full = weaponLabel(level, path), w = W();
   const plus = over ? " ⚡+" + over : "";
   const wn = weapon(level, path); $("weaponName").textContent = (innerWidth < 520 ? (EN ? "Lv" + level + " " + (wn.name.length > 12 ? wn.name.replace(/ Laser$/, "") : wn.name) : T.wlabel(level, wn.name)) : full) + plus;
@@ -1005,7 +1005,7 @@ function damage(e, amount) {
   if (e.hp > 0) return;
   e.dead = true;
   if (!demo) { if (e.kind === "boss") { FX.stop(0.26); FX.flash("#ffffff", 0.36); FX.zoom(0.03); FX.shake(0.6); } else if (e.r >= 26) { FX.stop(0.045); FX.zoom(0.008); } }
-  if (e.kind === "boss") { if (!demo) { bossBeaten(e.who); window.ZGrowth.win(window.ZGrowth.partner,"pups",true); say2("bossDown", 9, 0.8); } S.play("bossDown"); setTimeout(() => S.shout("bossDown", true), 900); FX.bossDefeat(e.x, e.y, 170); S.play("chainBoom"); }
+  if (e.kind === "boss") { if (!demo) { bossBeaten(e.who); window.ZBook.finish("pups",String(e.who)); window.ZGrowth.win(window.ZGrowth.partner,"pups",true); say2("bossDown", 9, 0.8); } S.play("bossDown"); setTimeout(() => S.shout("bossDown", true), 900); FX.bossDefeat(e.x, e.y, 170); S.play("chainBoom"); }
   else { sfx.kill(e.r >= 26); if (!FX.ultActive() && e.kind !== "mini") addGauge(ULT_RULES.gaugePerKill + (FX.comboNow() >= 10 ? ULT_RULES.gaugeComboBonus : 0)); FX.kill(e.x, e.y, e.r, { silentCombo: demo, color: e.kind === "gift" ? "#ffd95a" : e.kind === "zig" ? "#c3a8ff" : e.kind === "tornado" ? "#9fe8ff" : "#ffb347" }); }
   if (e.kind === "gift") burst(e.x, e.y, "#ffd95a", 8);
   if (e.kind === "gift") drops.push({ x: e.x, y: e.y, vy: 70, t: 0 });
@@ -1507,7 +1507,7 @@ function begin() {
   document.body.classList.remove("at-start");
   let tut = false; try { tut = !localStorage.getItem(TUT_KEY); localStorage.setItem(TUT_KEY, "1"); } catch (_) {}
   tutT = tut ? 6 : young() ? 3.5 : 0; if (tut) setTimeout(() => say2("drag", 1), 500);
-  demo = false; document.body.classList.remove("attract", "ended"); disarm(); if (GameQuiz) { GameQuiz.close(); GameQuiz.setKid(PILOTS[pilot].kid); } quiz = null; $("start").hidden = true; $("over").hidden = true; $("fork").hidden = true; reset(); { const __zb = window.ZIZZAN?.takeBuff?.("pups"); if (__zb) { hearts += __zb > 1 ? 2 : 1; hud(); } } mode = "play"; last = performance.now(); S.gate(false); document.body.classList.toggle("turbo", !!fightOf()); if (fightOf() && FX.zoneBanner) setTimeout(() => { if (mode === "play") FX.zoneBanner("🔥 TURBO", EN ? "Faster, tougher, harder math!" : "더 빠르고 더 세고 더 어려운 문제!", "#ff9d3c"); }, 400); S.setPilot(PILOTS[pilot].kid); audio(); }
+  demo = false; document.body.classList.remove("attract", "ended"); disarm(); if (GameQuiz) { GameQuiz.close(); GameQuiz.setKid(PILOTS[pilot].kid); } quiz = null; $("start").hidden = true; $("over").hidden = true; $("fork").hidden = true; reset(); { const kit=window.ZGear.start("hearts"); shield=kit.shields; gauge=kit.extra*15; tune={...tune,magnet:tune.magnet*(1+(kit.level-1)*.05)}; hud(); } { const __zb = window.ZIZZAN?.takeBuff?.("pups"); if (__zb) { hearts += __zb > 1 ? 2 : 1; hud(); } } mode = "play"; last = performance.now(); S.gate(false); document.body.classList.toggle("turbo", !!fightOf()); if (fightOf() && FX.zoneBanner) setTimeout(() => { if (mode === "play") FX.zoneBanner("🔥 TURBO", EN ? "Faster, tougher, harder math!" : "더 빠르고 더 세고 더 어려운 문제!", "#ff9d3c"); }, 400); S.setPilot(PILOTS[pilot].kid); audio(); }
 $("startBtn").addEventListener("click", begin);
 $("againBtn").addEventListener("click", begin);
 { const cb = $("changeBtn"); if (cb) { cb.textContent = (EDITION.story && EDITION.story[EN ? "changeEn" : "changeKo"]) || (EN ? "Change pilot" : "조종사 바꾸기");

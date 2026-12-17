@@ -1,0 +1,80 @@
+/* Dog Book */
+#bookOpen,#dogBook,#dogBook button,#dogGuest{font:600 16px/1.2 Fredoka,system-ui,sans-serif;color:#153e47;letter-spacing:0;text-shadow:none}
+#bookOpen{display:flex;align-items:center;gap:10px;flex:none;width:100%;min-height:52px;padding:6px 12px;border:2px solid #fff9dc;border-radius:17px;background:#fff4d8;box-shadow:0 3px #1336483b;cursor:pointer}
+#bookOpen small{font-size:14px;color:#416674}
+#bookOpen strong{margin-left:auto;font-size:14px;background:#176355;color:white;padding:8px 12px;border-radius:12px}
+#bookOpen .db-stack{display:grid;place-items:center;background:#fdbd50;box-shadow:-3px 2px #68bdab;border:2px solid white;width:25px;height:32px;border-radius:6px;transform:rotate(9deg)}
+#dogBook{box-sizing:border-box;position:fixed;inset:0;width:min(94vw,580px);max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin:auto;background:#fff9eb;border:2px solid #fff1cb;padding:0;border-radius:25px;box-shadow:0 14px 54px #041d33aa;text-align:center;overflow:hidden}
+#dogBook[open]{display:flex;flex-direction:column}
+#dogBook::backdrop{background:#072638b8}
+#dogBook *{box-sizing:border-box}
+#dogBook button,#dogGuest{cursor:pointer;touch-action:manipulation;min-height:44px;padding:9px 12px;border:0;border-radius:14px;background:#e3f1ec}
+#dogBook button:active{transform:scale(.97)}
+#dogBook button:disabled{opacity:.55}
+#dogBook .db-head,#dogBook nav,#dogBook .db-reward,#dogBook .db-actions,#dogBook .db-kit,#dogBook .db-measure,#dogBook .db-answers,#dogBook .db-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#dogBook .db-head{padding:8px 12px;background:#104b50;color:white}
+#dogBook .arrow{width:44px;padding:0;font-size:26px;font-weight:500}
+#dogBook .db-head button{background:#ffffff21;color:white}
+#dogBook h2,#dogBook h3,#dogBook h4{font:700 clamp(20px,5.8vw,26px)/1.1 Fredoka,system-ui,sans-serif;margin:6px 0;color:inherit;text-shadow:none}
+#dogBook h4{font:600 18px/1.31 Fredoka,system-ui,sans-serif;margin:14px 0}
+#dogBook .db-scroll{padding:12px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#dogBook .db-reward{border-radius:18px;background:radial-gradient(ellipse at 110% 125%,#279887,transparent 70%),#173c54;color:white;padding:12px;text-align:left}
+#dogBook .db-reward>div,#dogBook .db-kit>div{flex:1}
+#dogBook .db-reward small{color:#d4fff1}
+#dogBook .sun{background:#ffd065;box-shadow:0 3px #bb7726}
+#dogBook .go,#dogBook .got{background:#106655;color:white;opacity:1}
+#dogBook small{font:600 13px/1.22 Fredoka,system-ui,sans-serif;display:block;margin-top:4px;color:#496070}
+#dogBook progress{width:95%;display:block;height:8px;border:0;margin:6px 0 0;background:#aecabd;border-radius:9px;overflow:hidden;accent-color:#f8b843}
+#dogBook progress::-webkit-progress-bar{background:#aecabd}
+#dogBook progress::-webkit-progress-value{background:#f8b843}
+#dogBook nav{margin:12px 0;font-size:19px}
+#dogBook .db-grid,#dogBook .db-gifts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#dogBook .db-grid button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:4px 3px 8px;border:2px solid #fff;box-shadow:0 2px 0 #abc7bf;background:linear-gradient(#aeebdc 5%,#f2f8e2 75%);overflow:hidden}
+#dogBook .db-grid .missing{background:#e6edf0}
+#dogBook .db-grid .missing svg{opacity:.68}
+#dogBook .db-grid .rare{background:linear-gradient(145deg,#fcde93,#ffefc1);border-color:#e5b754}
+#dogBook .db-grid .gift{justify-content:center;background:#fae7cc;border:2px dashed #d6a66b;box-shadow:none}
+#dogBook .db-grid strong{font-size:32px}
+#dogBook .db-grid svg{display:block;width:95%;max-height:126px}
+#dogBook .db-grid b{font-size:clamp(12px,3.4vw,16px);line-height:1.06;margin:5px 0;overflow-wrap:anywhere}
+#dogBook .db-grid small{font-size:11px;margin:0}
+#dogBook em{font:600 12px/1.2 Fredoka,system-ui,sans-serif;margin-top:auto;color:#4d6172}
+#dogBook .found em{color:#0a6045}
+#dogBook .db-kit{border-top:1px solid #abc7bf;padding-top:10px;margin-top:12px;font-size:13px}
+#dogBook .db-kit button{background:#174d59;color:white}
+#dogBook .db-row{padding:14px 10px;background:#e1ece7;border-radius:14px;margin:7px 0;font-size:14px}
+#dogBook .db-row b{white-space:nowrap}
+#dogBook .db-row.got{background:#cbe9ce;color:#14453b}
+#dogBook .db-image{position:relative;background:radial-gradient(circle at 50% 70%,#feeac8 0 34%,transparent 35%),linear-gradient(154deg,#89d8d3,#349c95);border-radius:18px;overflow:hidden}
+#dogBook .db-image svg{display:block;margin:auto;height:min(27dvh,240px);max-width:100%}
+#dogBook .db-image b{position:absolute;left:8px;top:8px;background:#fff5d9;padding:4px 10px;border-radius:12px}
+#dogBook .db-measure{background:#eaf0df;margin:12px 0;border-radius:14px;padding:12px}
+#dogBook .db-answers button,#dogBook .db-actions button{flex:1;min-height:50px}
+#dogBook .db-answers button{font-size:23px}
+#dogBook p{font:500 16px/1.36 system-ui,sans-serif;margin:12px auto;max-width:40ch}
+#dogBook #dbMessage:not(:empty){background:#ffedb8;border-radius:12px;padding:12px;margin-top:10px}
+#dogGuest{position:absolute;z-index:2;right:5%;bottom:17%;padding:0;background:transparent;width:clamp(70px,23cqw,122px);filter:none;box-shadow:none}
+#dogGuest svg{width:100%;display:block}
+#dogGuest span{background:#123d46;color:#fff9d9;font-size:12px;padding:3px 10px;border-radius:12px}
+#village:not(.cove) #dogGuest span{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:10px;padding:2px 5px}
+#village:not(.cove) #dogGuest{animation:none}
+#village.cove #dogGuest{right:3%;bottom:42%;width:clamp(58px,17cqw,88px);background:#ffedc9;border:3px solid #fff8eb;box-shadow:0 3px 7px #31180c66;border-radius:20px;transform:rotate(4deg);padding:0 0 4px}
+#village.cove #dogGuest span{font-size:11px}
+#village.cove #dogGuest svg{margin-bottom:-5px}
+#dogGuest[hidden],#village.solving #dogGuest,#village:has(#myPup:not([hidden])) #dogGuest,#village:has(#vTrick:not([hidden])) #dogGuest{display:none}
+#dogBook .db-park{height:min(35dvh,320px);background:linear-gradient(transparent 68%,#91b95355 92%),url(../village/valley.png) center/cover;position:relative;border-radius:18px}
+#dogBook .db-flags{font-size:clamp(22px,6vw,40px);padding-top:12px}
+#dbRunner,.db-pal{position:absolute;width:26%;left:8%;bottom:4%}
+#dbRunner{z-index:1}
+.db-pal{left:auto;right:5%;bottom:9%;transform:scaleX(-1)}
+#dbBall{position:absolute;bottom:3%;left:24%;width:10%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 33% 24%,#fffabd,#f47b3c 38%,#ba3d21 80%);box-shadow:0 4px 6px #5140255e;z-index:2}
+#dogBook .db-gifts{margin-top:14px}
+#dogBook .db-gifts button{padding:5px;font-size:13px}
+@media(prefers-reduced-motion:no-preference){
+ #dogBook .reveal .db-image svg{animation:db-arrive .42s ease-out}
+ #dogGuest .dg-tail,#dbRunner .dg-tail{transform-origin:146px 160px;animation:db-wag .65s ease-in-out alternate infinite}
+ #dogGuest:not([hidden]){animation:db-arrive .45s ease-out}
+}
+@keyframes db-arrive{from{transform:translateY(12%) scale(.75);opacity:.2}}
+@keyframes db-wag{to{transform:rotate(-24deg)}}
+@media(max-height:540px){#dogBook .db-image svg{height:110px}#dogBook .db-scroll{padding:8px}#dogBook .db-head{padding:4px 10px}#dogBook .db-head button{min-height:40px}}

@@ -270,6 +270,7 @@
         }
       } catch (e) {}
     }
+    if (a && a.ok && a.moved !== false) window.ZBook?.answer(true);
     // Award practice even after a retry. Results and rerenders pay nothing extra.
     if (window.ZPack && a && ZPack.record(GAME) && btn && ZPack.read().fresh) {
       btn.classList.add("zz-earned");
@@ -537,6 +538,7 @@
     if (window.ZZRead) window.ZZRead.hush();   // run over (game over / win): stop reading, hide the 🔊 button
     right = Math.max(0, right | 0);
     logRun();
+    if (GAME !== "parade") window.ZBook?.finish(GAME,null);
     var dkey = "zizzan:daily:" + GAME, daily = get(dkey) !== today();
     var ft = Math.min(runFT, right); runFT = 0;
     var r = settle(right ? (ft * 2 + (right - ft) + 5) * (daily ? 2 : 1) : 0, right);   // 0 right = 0 bones (no quit-farming)
