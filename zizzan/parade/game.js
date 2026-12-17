@@ -45,9 +45,9 @@ const I18N = {
     lockEven: "EVEN", lockOdd: "ODD", lockGte: "{v} or more",
     m_gate3: "NEW: 3 gates! Pick the best one!", m_moving: "NEW: Gates swap places! Watch closely!", m_roll: "NEW: Rolling balls! Dodge them!",
     m_lock: "NEW: Locked gate! Match the rule to unlock!", m_order: "NEW: Order matters! Which step first?", m_cage: "NEW: Rescue! Pay some pups, then double!",
-    m_slip: "NEW: Slippery floor! Steer early!", m_fever: "NEW: Hit the exact number for a Treat Storm!",
+    m_slip: "NEW: Slippery floor! Steer early!", m_fever: "NEW: Hit the exact number for points ×2!",
     title: "PIZZA PARADE", docTitle: "Pizza Parade", start: "{title}!", startFr: "{title}! +{n} friends",
-    storm: "TREAT STORM!", stormBar: "Treat storm · points ×2", milestone: "WOW! {m} {unit}!", exact: "Exactly {t}! Amazing!",
+    storm: "POINTS ×2!", stormBar: "Points ×2", milestone: "WOW! {m} {unit}!", exact: "Exactly {t}! Amazing!",
     gain: "+{g}", oops: "{op} oops!", shieldSave: "Shield saved your {n} streak!", missT: "So close!", missMine: "You picked {op} → {r}", missBest: "Best: {op} → {r}",
     rescue: "{name} brought more friends!", charge: "Charge!", sweep: "Clean sweep!", pizza: "Pizza time!", dodge: "Dodge and attack!", bigBall: "Giant ball! Dodge!",
     ouch: "Ouch! -{n}", dodged: "Dodged!", shieldBreak: "Shield smashed!", shieldCrack: "Cracked! Get more than {n}!", shieldNum: "Number shield!",
@@ -75,9 +75,9 @@ const I18N = {
     lockEven: "짝수", lockOdd: "홀수", lockGte: "{v} 이상",
     m_gate3: "새 장치: 문 3개! 제일 좋은 문을 골라요!", m_moving: "새 장치: 문이 자리를 바꿔요! 잘 봐요!", m_roll: "새 장치: 굴러오는 공! 피해요!",
     m_lock: "새 장치: 잠긴 문! 조건을 맞추면 열려요!", m_order: "새 장치: 계산 순서! 무엇을 먼저?", m_cage: "새 장치: 친구 구출! 몇 마리 내고 두 배로!",
-    m_slip: "새 장치: 미끄러운 바닥! 미리 움직여요!", m_fever: "새 장치: 딱 맞추면 토핑 폭풍!",
+    m_slip: "새 장치: 미끄러운 바닥! 미리 움직여요!", m_fever: "새 장치: 딱 맞추면 점수 2배!",
     title: "토핑 대행진", docTitle: "토핑 대행진 시험판", start: "{title}!", startFr: "{title}! 친구 +{n}",
-    storm: "토핑 폭풍!", stormBar: "토핑 폭풍 점수 ×2", milestone: "와르르! {m}마리!", exact: "딱 {t}! 대단해!",
+    storm: "점수 2배!", stormBar: "점수 2배", milestone: "와르르! {m}마리!", exact: "딱 {t}! 대단해!",
     gain: "+{g}점", oops: "{op} 앗!", shieldSave: "방패가 {n}연속을 지켰어!", missT: "아깝다!", missMine: "내 선택 {op} → {r}", missBest: "정답 {op} → {r}",
     rescue: "", charge: "돌격!", sweep: "싹쓸이!", pizza: "피자로 변신!", dodge: "피하면서 공격!", bigBall: "대왕공이 온다! 피해!",
     ouch: "으앗! -{n}", dodged: "휙! 피했다", shieldBreak: "방패 와장창!", shieldCrack: "방패에 금이 갔어! {n}보다 많게!", shieldNum: "숫자 방패!",
@@ -852,13 +852,21 @@ const LV_MECH = [
 const LEVELS = LV_MECH.map((mech, i) => ({ i, w: Math.floor(i / 5), n: i % 5 + 1, boss: i % 5 === 4, mech }));
 const lvLabel = i => `${Math.floor(i / 5) + 1}-${i % 5 + 1}`;
 // 1~4판 길: 판·세계가 뒤로 갈수록 길어진다. 장치 칸(lock·slip·roll)은 짝수 칸마다 돌아가며, 끝은 도착선(finish)
-function levelCourse(i) {
+// 12-17 대표님 "6~12세 수준": which gimmicks an age meets, and at most 2 in one stage (kept in this order).
+const MECH_AGE = { gate3: 6, roll: 6, cage: 6, moving: 8, fever: 8, lock: 10, order: 10, slip: 10 };
+function mechFor(m, age) {
+  const o = {}; let n = 0;
+  for (const k of Object.keys(m)) if (k !== "intro" && MECH_AGE[k] != null && age >= MECH_AGE[k] && n < 2) { o[k] = 1; n++; }
+  if (m.intro && o[m.intro]) o.intro = m.intro;
+  return o;
+}
+function levelCourse(i, mech) {
   const L = LEVELS[i];
   if (L.boss) { // 12-05 2nd review "판이 짧다(약 45초)": 대장 앞에 문 하나·무리 하나를 더 넣는다
     const c = STAGES[L.w].course.map(e => e.slice()), b = c.pop(), p = b[1] - 600;
     c.push(["gate", p], ["swarm", p + 1800], ["boss", p + 3800]); return c;
   }
-  const M = L.mech, ex = [M.lock && "lock", M.slip && "slip", M.roll && "roll"].filter(Boolean), ev = [];
+  const M = mech || L.mech, ex = [M.lock && "lock", M.slip && "slip", M.roll && "roll"].filter(Boolean), ev = [];
   let p = 1400, xi = 0;
   const total = 8 + L.n + L.w;   // 12-05: 6 → 8 (판 길이 약 +8초)
   for (let k = 0; k < total; k++) {
@@ -917,17 +925,18 @@ function selStage() { return Math.floor(selLevel() / 5); }
 function coins() { return Math.max(0, +lsGet(KEY("coin")) || 0); }
 const UPS = EN ? [
   { id: "start", icon: "🐾", name: "Starter Friends", max: 5, desc: l => `More friends at the start (Lv ${l})` },
-  { id: "shield", icon: "🛡️", name: "Streak Shield", max: 3, desc: l => `Keeps your streak ${l}× after a miss` },
-  { id: "storm", icon: "🌈", name: "Treat Storm", max: 5, desc: l => `Storm lasts ${5 + l}s` },
   { id: "ult", icon: "💥", name: "Super Move", max: 5, desc: l => `Super move ${l * 25}% faster & stronger` },
 ] : [
   { id: "start", icon: "🐾", name: "출발 친구", max: 5, desc: l => `출발할 때 친구 더 많이 (${l}단계)` },
-  { id: "shield", icon: "🛡️", name: "연속 방패", max: 3, desc: l => `틀려도 연속 지키기 ${l}번` },
-  { id: "storm", icon: "🌈", name: "토핑 폭풍", max: 5, desc: l => `폭풍 ${5 + l}초` },
   { id: "ult", icon: "💥", name: "필살기", max: 5, desc: l => `필살기 ${l * 25}% 더 빨리·세게` },
 ];
 const UP_COST = [15, 30, 50, 80, 120];
-function ups() { let o = {}; try { o = JSON.parse(lsGet(KEY("ups")) || "{}"); } catch (e) {} for (const u of UPS) o[u.id] = Math.min(u.max, Math.max(0, +o[u.id] || 0)); return o; }
+// 12-17 대표님 "6~12세 수준": shop cut to 2 power-ups (start friends, super move). Old Streak Shield / Treat Storm
+// levels are paid back once in bones (sum of what they cost) and dropped from the save.
+function ups() { let o = {}; try { o = JSON.parse(lsGet(KEY("ups")) || "{}"); } catch (e) {}
+  let back = 0; for (const id of ["shield", "storm"]) if (o[id] != null) { const l = Math.max(0, Math.min(5, +o[id] || 0)); for (let i = 0; i < l; i++) back += UP_COST[i]; delete o[id]; }
+  if (back || "shield" in o || "storm" in o) { lsSet(KEY("ups"), JSON.stringify(o)); if (back) lsSet(KEY("coin"), String(coins() + back)); }
+  for (const u of UPS) o[u.id] = Math.min(u.max, Math.max(0, +o[u.id] || 0)); return o; }
 // 판별 최고 별 · 오늘의 판(날짜마다 열린 판 중 하나, 코인 2배 하루 한 번) · 꾸미기(머리 위 아이템)
 function bestL() { try { return JSON.parse(lsGet(KEY("lbest")) || "{}"); } catch (e) { return {}; } }
 function bestStars() { const b = bestL(), o = {}; for (const k in b) { const w = Math.floor(+k / 5); o[w] = Math.max(o[w] || 0, b[k]); } return o; }   // 세계별 최고 별(옆 패널)
@@ -952,14 +961,15 @@ function adaptTier(ok, moved) {
   try { localStorage.setItem("tp_tier_" + S.age, S.tier); } catch (e) {}
 }
 function newGame(age, demo, lvl) {
-  const UP = demo ? { start: 0, shield: 0, storm: 0, ult: 0 } : ups(), li = lvl ?? selLevel(), LV = LEVELS[li], stg = LV.w;
+  const UP = demo ? { start: 0, ult: 0 } : ups(), li = lvl ?? selLevel(), LV = LEVELS[li], stg = LV.w;
+  const MK = demo ? {} : mechFor(LV.mech, age), CO = demo || LV.boss ? LV.course : levelCourse(li, MK);
   loadWorldArt(STAGES[stg]);
   S = {
-    stage: stg, lvl: li, mech: demo ? {} : LV.mech, up: UP, shields: UP.shield, super: !demo && LV.boss && (bestL()[li] || 0) >= 3, daily: !demo && li === dailyStage() && !dailyDone(),
+    stage: stg, lvl: li, mech: MK, up: UP, shields: 0, super: !demo && LV.boss && (bestL()[li] || 0) >= 3, daily: !demo && li === dailyStage() && !dailyDone(),
     age, mode: "run", t: 0, d: 0, speed: V, count: AGE[age].start, shown: AGE[age].start,
     cx: 0, tx: 0, score: 0, streak: 0, best: 0, correct: 0, total: 0, combo: 0, comboT: 0,
-    ev: LV.course.map(([type, p]) => ({ type, p, spawned: false, done: false })),
-    end: LV.course[LV.course.length - 1][1],
+    ev: CO.map(([type, p]) => ({ type, p, spawned: false, done: false })),
+    end: CO[CO.length - 1][1],
     dogs: [], parts: [], texts: [], rings: [], notes: [], balls: [],
     shake: 0, hitstop: 0, slow: 1, slowT: 0, msHit: {}, flashCol: null, flashA: 0,
     topping: parade ? accOn() : "", boss: null, battle: null, resultT: -1, bannerT: 0, banner: "", bannerCol: "#fff",
@@ -975,7 +985,7 @@ function newGame(age, demo, lvl) {
   { const __zb = !demo && window.ZIZZAN?.takeBuff?.("parade"); if (__zb) { S.count = S.shown = S.count + (__zb > 1 ? 5 : 3); syncDogs(true); } }
   const ttl = `${STAGES[stg].title} ${lvLabel(li)}`;
   if (!demo) banner(sb ? t("startFr", { title: ttl, n: sb }) : t("start", { title: ttl }), "#fde047");
-  if (!demo && LV.mech.intro) { S.note = t("m_" + LV.mech.intro); S.noteT = 1.9; }   // 새 장치 안내(시작 배너 다음)
+  if (!demo && MK.intro) { S.note = t("m_" + MK.intro); S.noteT = 1.9; }   // 새 장치 안내(시작 배너 다음)
 }
 
 // 강아지 배치 (해바라기 씨 배열)
@@ -1017,7 +1027,7 @@ function confetti(n, y0 = -20) {
 }
 const STORM_IMGS = () => [...TREATS, ...(solidPack?[]:goodList())].filter(im => im && (im.complete === undefined || im.complete));
 function startStorm() {
-  S.stormT = 5 + (S.up.storm || 0); S.stormRain = 0;
+  S.stormT = 6; S.stormRain = 0;
   banner(t("storm"), "#f9a8d4"); vo("storm"); SFX.fanfare(); SFX.mult(); vib(60);
   rain(6, STORM_IMGS(), -60, 24, 36); confetti(24);   // 12-04 대표님 "피자 때문에 안 보여": 46개 → 12개, 작게
   const p = proj(S.cx, S.crowdZ + 40); ring(p.x, p.y - 80, "rainbow", 520, 1.0, 30); ring(p.x, p.y - 80, "#f9a8d4", 380, 0.8, 18);
@@ -1108,7 +1118,7 @@ function passGate(e, z = 0) {
   updateMusicLayers();
   if (parade && !S.demo) {
     S.cleanGates = ok ? (S.cleanGates || 0) + 1 : 0;
-    const earned = S.cleanGates === 3 && !S.shields;
+    const earned = false;   // 12-17: no streak shield any more (too many things to learn for 6-12)
     if (S.cleanGates === 3) S.cleanGates = 0;
     if (earned) {
       S.shields = 1;
@@ -2065,7 +2075,7 @@ function drawPackRun(list, accId, accImg) {
     ctx.restore();
   };
   for (const it of items) one(it, false);
-  if (leader) { one(leader, true); if (!S.demo) parade.ribbon(ctx, leader.x, leader.y - 14 * leader.ps, leader.ps, S.t, S.shields, S.cleanGates || 0); }
+  if (leader) { one(leader, true); if (!S.demo) parade.ribbon(ctx, leader.x, leader.y - 14 * leader.ps, leader.ps, S.t, 0, 0); }
 }
 function drawDogs() {
   const accId = accOn(), accImg0 = accId ? ART["acc_" + accId] : null, accImg = accImg0 && small(accImg0);
@@ -2078,7 +2088,7 @@ function drawDogs() {
       const s=p.s*leader.sc*1.68,low=accId==="cape"||accId==="wings";
       drawFit(accImg,p.x,p.y-(low?16:49)*s-leader.y*6*s,(low?45:34)*s);
     }
-    if(!S.demo)parade.ribbon(ctx,p.x,p.y-14*p.s,p.s,S.t,S.shields,S.cleanGates||0);
+    if(!S.demo)parade.ribbon(ctx,p.x,p.y-14*p.s,p.s,S.t,0,0);
     return;
   }
   const list = S.dogs.map(d => ({ d, z: d.oz + S.crowdZ })).sort((a, b) => b.z - a.z);
@@ -2110,7 +2120,7 @@ function drawDogs() {
     const p = proj(S.cx,leader.oz+S.crowdZ);
     p.x = clamp(p.x,60,W-60);
     drawOne(leader,p.x,p.y,p.s*leader.sc*(solidPack?2.2:1.68),true);
-    if(!S.demo)parade.ribbon(ctx,p.x,p.y-14*p.s,p.s,S.t,S.shields,S.cleanGates||0);
+    if(!S.demo)parade.ribbon(ctx,p.x,p.y-14*p.s,p.s,S.t,0,0);
   } else if (leader) { const front = list.length ? list[0].z : S.crowdZ; const p = proj(S.cx, front + 50); drawOne(leader, p.x, p.y, p.s * 0.9 * leader.sc * 1.9, true); }   // 무리 맨 앞(위쪽)에서 이끄는 리더   // 리더: 무리 맨 앞 가운데, 크게(꾸미기가 보이게)
   // 수 표시 (첫 화면 시연·필살기 중엔 숨김: 제목 화면 '14', 필살기 주인공과 겹침)
   if (parade || S.demo || (S.boss && S.boss.ultT >= 0)) return;
