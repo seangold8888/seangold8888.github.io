@@ -217,9 +217,11 @@ const scenes=new Image(),pups=new Image();
   const bones=new Image(); bones.src="../quest/gates.webp";
   const ROW={"+":0,"−":1,"×":2,"÷":3}, TW=582, TH=298, BONE=.745;
   api.boneGate=()=>bones.complete&&bones.naturalWidth>0;
-  api.boneH=w=>w*1.1*(TH*BONE/TW)*1.25;   // sign height for a lane w wide (sign drawn 1.25x taller than the art)
-  function boneGate(ctx,a,b,h,selected,op,lift){
-    const w=b.x-a.x, bw=w*1.1, sx=bw/TW, sy=sx*1.25, bh=TH*BONE*sy, x0=a.x+(w-bw)/2;
+  // k: sign width / lane width; 3-door gates pass a bigger k so their numbers can be bigger (12-17 대표님 "3개 문 숫자 크게")
+  const TALL=k=>k>1.15?1.4:1.25;
+  api.boneH=(w,k=1.1)=>w*k*(TH*BONE/TW)*TALL(k);   // sign height for a lane w wide (sign drawn taller than the art)
+  function boneGate(ctx,a,b,h,selected,op,lift,k){
+    const w=b.x-a.x, bw=w*k, sx=bw/TW, sy=sx*TALL(k), bh=TH*BONE*sy, x0=a.x+(w-bw)/2;
     const top=a.y-h-lift+h/2-bh/2, ground=a.y, ballB=top+TH*sy, pw=77*sx, fh=41*sx;
     ctx.fillStyle="#00000030";
     for(const f of [.209,.787]){ctx.beginPath();ctx.ellipse(x0+bw*f,ground,pw*.9,pw*.3,0,0,7);ctx.fill();}
@@ -230,8 +232,8 @@ const scenes=new Image(),pups=new Image();
     ctx.drawImage(bones,0,(ROW[op]??0)*TH,TW,TH,x0,top,bw,TH*sy);
     if(selected){ctx.restore();ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(a.x+w*.42,top+bh+2);ctx.lineTo(a.x+w*.58,top+bh+2);ctx.lineTo(a.x+w*.5,top+bh-w*.07);ctx.fill();}
   }
-  api.gate = (ctx,a,b,h,selected,op,lift=0) => {
-    if(api.boneGate())return boneGate(ctx,a,b,h,selected,op,lift);
+  api.gate = (ctx,a,b,h,selected,op,lift=0,k=1.1) => {
+    if(api.boneGate())return boneGate(ctx,a,b,h,selected,op,lift,k);
     const col=BOARD[op]||BOARD["+"];
     const w=b.x-a.x, x=a.x, y=a.y-h-lift, r=Math.min(h*.36,w*.36);
     ctx.save();ctx.translate(x,y);
