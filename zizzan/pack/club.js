@@ -14,7 +14,18 @@
   function progress(now,max,label) {
     return '<progress max="'+max+'" value="'+Math.min(now,max)+'" aria-label="'+label+'"></progress>';
   }
+  // 12-17 once the kid has adopted a pup (ZMyPup), only adopted pups can be the practice buddy; the others are
+  // village friends. Before the first adoption every buddy stays open, as before.
+  const myPup = () => { const m=window.ZMyPup; return m && m.has() ? m : null; };
+  let syncing=false;
+  function sync() {   // the buddy follows the kid's own pup
+    const m=myPup();
+    if (!m || syncing || pack.read().id===m.current()) return;
+    syncing=true;
+    try { m.pick(m.current()); } finally { syncing=false; }
+  }
   function renderHome(today) {
+    sync();
     const p=pack.read();
     const message=p.fresh ? (p.royal?"Royal card unlocked!":"New reward!") :
       (p.next ? (p.next-p.total)+" more to level up" : p.royal?"Royal buddy":p.badges+" of 3 badges");
@@ -24,11 +35,12 @@
       '<span class="club-link">Pup Club <i aria-hidden="true">›</i></span></button>';
   }
   function renderClub() {
-    const p=pack.read();
+    sync();
+    const p=pack.read(), mine=myPup();
     buttons.innerHTML=pack.names.map((name,id)=>{
-      const member=pack.read(id);
-      return '<button type="button" aria-pressed="'+(p.id===id)+'" data-buddy="'+id+'">'+portrait(member)+
-        '<b>'+name+'</b><small>Lv '+member.level+'</small></button>';
+      const member=pack.read(id), friend=mine && mine.adoption(id)!=="owned";
+      return '<button type="button" aria-pressed="'+(p.id===id)+'"'+(friend?' aria-disabled="true"':'')+' data-buddy="'+id+'">'+portrait(member)+
+        '<b>'+name+'</b><small>'+(friend?'Friend':'Lv '+member.level)+'</small></button>';
     }).join("");
     const info = p.next ? p.total+" / "+p.next+" sums" : p.total+" sums";
     const title = p.royal ? "Royal "+p.name : p.name;
@@ -70,8 +82,9 @@
     buttons.addEventListener("click",e=>{
       const choice=e.target.closest("[data-buddy]");
       if (!choice) return;
-      const id=Number(choice.dataset.buddy);
-      if (!pack.choose(id)) { $("clubNote").textContent="Can't save on this device."; return; }
+      const id=Number(choice.dataset.buddy), mine=myPup();
+      if (mine && mine.adoption(id)!=="owned") { $("clubNote").textContent=pack.names[id]+" is a village friend. Say hi in Pup Village!"; return; }
+      if (!(mine ? mine.pick(id) : pack.choose(id))) { $("clubNote").textContent="Can't save on this device."; return; }
       renderClub();
       buttons.children[id].focus({preventScroll:true});
       play(480+95*id);

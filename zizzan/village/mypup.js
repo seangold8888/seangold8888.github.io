@@ -2,7 +2,9 @@
 // class hero. A pizza box arrives, the kid picks one of the four, names it, and it grows only through math:
 //   stage 0 Baby -> 1 Junior at 30 sums -> 2 Grown at 300 sums AND 2 new math steps (closed-test numbers, to be re-set
 //   from test data). Sums = problems finished with that pup out (ZPack games) + village sums, counted from its birth day.
-// Other pups stay in the lounge as grown-up big siblings; once your pup is a Junior, another baby can be bought with bones.
+// Other pups stay in the village as friends and still visit and play.
+// 12-17 adoption policy (api.adoption): the first pup is free (any breed), the second costs PRICE bones (no Junior step),
+// the third and fourth need window.ZFamily.owned(). A pup once adopted stays adopted, with its name and growth.
 // No hunger meter, no punishment: a pup never shrinks, gets sick or leaves.
 (() => {
 "use strict";
@@ -82,6 +84,9 @@ function stageOf(s,id){
 const growth=window.ZGrowth;
 growth.migrate();
 const rankName=r=>growth.titles[r]||"";
+const family=()=>{try{return window.ZFamily?.owned()===true;}catch{return false;}};
+const open=how=>how==="free"||how==="bones"||how==="family";   // adoption() answers that let the kid adopt now
+let shopArgs=null;   // [play,done] while the pup list is on screen, so "familychange" can draw it again
 const api={
   names:NAMES,classes:CLASS,price:PRICE,
   state:load,
@@ -107,15 +112,35 @@ const api={
   // a stage reached but not celebrated yet
   pending(){const s=load(),p=s.pups[s.cur];if(!p)return null;const st=stageOf(s,s.cur);return st>(p.seen|0)?st:null;},
   seen(){const s=load(),p=s.pups[s.cur];if(!p)return;p.seen=stageOf(s,s.cur);save(s);},
+  // "owned" | "free" | "bones" | "family" | "friend" | "invalid"
+  adoption(id){
+    if(!Number.isInteger(id)||id<0||id>3)return "invalid";
+    const s=load();if(s.pups[id])return "owned";
+    const n=[0,1,2,3].filter(i=>s.pups[i]).length;
+    return n===0?"free":n===1?"bones":family()?"family":"friend";
+  },
+  // The only way to adopt, and the only place bones are taken. The policy is read again here, so an old screen or a
+  // direct call cannot skip it. Pup first, then bones; if the bones cannot be saved the pup is undone.
   adopt(id,name){
-    const s=load();if(s.pups[id])return false;
-    s.pups[id]={name,base:packTotal(id),extra:0,start:levelBest(),born:today(),seen:0,pp:0,ppr:1,kept:0,ok:0,fx:1};s.cur=id;growth.init(s.pups[id]);
-    window.ZPack?.choose(id);return save(s);
+    const how=api.adoption(id);if(!open(how))return false;
+    const bank=num(BANK);if(how==="bones"&&bank<PRICE)return false;
+    const s=load();let old;
+    try{old=localStorage.getItem(KEY);}catch{return false;}
+    s.pups[id]={name:clean(name)||NAMES[id],base:packTotal(id),extra:0,start:levelBest(),born:today(),seen:0,pp:0,ppr:1,kept:0,ok:0,fx:1};s.cur=id;growth.init(s.pups[id]);
+    try{
+      localStorage.setItem(KEY,JSON.stringify(s));
+      if(how==="bones")localStorage.setItem(BANK,String(bank-PRICE));
+    }catch{
+      try{if(old==null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,old);}catch{}
+      return false;
+    }
+    if(how==="bones"){const el=$("bankN");if(el)el.textContent=bank-PRICE;}
+    window.ZPack?.choose(id);try{growth.refresh();}catch{}
+    return true;
   },
   pick(id){const s=load();if(!s.pups[id])return false;s.cur=id;window.ZPack?.choose(id);return save(s);},
-  canBuy(){const s=load();return s.cur>=0&&stageOf(s,s.cur)>=1;},
-  buy(){const b=num(BANK);if(b<PRICE||!api.canBuy())return false;try{localStorage.setItem(BANK,String(b-PRICE));}catch{return false;}
-    const el=$("bankN");if(el)el.textContent=b-PRICE;return true;},
+  canBuy(){return api.has()&&[0,1,2,3].some(id=>open(api.adoption(id)));},   // another pup can be adopted now
+  buy(){return false;},   // bones are only taken inside adopt(); kept so an old caller does not break
   hungryToday(){const s=load();if(s.cur<0||s.hungry===today())return false;s.hungry=today();save(s);return true;},
   // 12-15: the age picked on day one used to stay forever (a 6-year-old stuck at step 4). One year after the age is first
   // seen, it goes up by one (max 12); a parent can still change it any time on the home screen.
@@ -134,15 +159,18 @@ function face(id,stage){
   return im?'<img alt="" src="'+im.src+'">':'<img alt="" class="small" style="--m:'+MUL[Math.max(0,stage)]+'" src="village/'+["olive_sit","dough_wag","roni_nip","cheddar_sit"][id]+'.webp">';
 }
 function panel(html){
+  shopArgs=null;
   const el=$("myPup");el.innerHTML='<div class="mp-card">'+html+'</div>';el.hidden=false;return el;
 }
-function close(){const el=$("myPup");el.hidden=true;el.innerHTML="";}
+function close(){shopArgs=null;const el=$("myPup");el.hidden=true;el.innerHTML="";}
 function clean(t){return String(t||"").replace(/[^A-Za-z ]/g,"").replace(/\s+/g," ").trim().slice(0,12);}
 // birth: shaking pizza box -> four babies -> pick -> name
-api.birth=function(play,done,only,paid){   // paid: a bought baby, bones are taken only once it is named
-  const list=only!=null?[only]:[0,1,2,3];
-  const el=panel('<p class="mp-big">A pizza delivery… for you?</p><button class="mp-box" aria-label="Open the pizza box"><span>🍕</span><b>ZIZZAN PIZZA</b></button><p>Tap the box!</p>'+(paid?'<button class="mp-back">Not now</button>':''));
-  if(paid)el.querySelector(".mp-back").onclick=()=>{close();done?.(false);};
+api.birth=function(play,done,only,later){   // later: opened from the pup list, so it can be put off. Bones are taken by adopt().
+  // without `only` this is the first, free pup (any breed); with it, that pup must be open to adopt right now
+  const list=(only!=null?[only]:[0,1,2,3]).filter(id=>only!=null?open(api.adoption(id)):api.adoption(id)==="free");
+  if(!list.length){done?.(false);return;}
+  const el=panel('<p class="mp-big">A pizza delivery… for you?</p><button class="mp-box" aria-label="Open the pizza box"><span>🍕</span><b>ZIZZAN PIZZA</b></button><p>Tap the box!</p>'+(later?'<button class="mp-back">Not now</button>':''));
+  if(later)el.querySelector(".mp-back").onclick=()=>{close();done?.(false);};
   el.querySelector(".mp-box").onclick=()=>{
     play?.(880);
     if(list.length===1)return name(list[0]);
@@ -152,10 +180,12 @@ api.birth=function(play,done,only,paid){   // paid: a bought baby, bones are tak
   };
   function name(id){
     const p=panel(face(id,0)+'<p class="mp-big">Name your '+CLASS[id][0]+'!</p><input id="mpName" maxlength="12" autocomplete="off" spellcheck="false" value="'+NAMES[id]+'" aria-label="Pup name"><button class="mp-go">Done</button><button class="mp-back">Back</button>');
-    const go=()=>{const n=clean($("mpName").value)||NAMES[id];if(paid&&!api.buy())return;if(!api.adopt(id,n))return;play?.(990);
+    const go=()=>{const f=$("mpName");if(!f)return;const n=clean(f.value)||NAMES[id];
+      if(!api.adopt(id,n)){if(only!=null&&api.adoption(id)!=="owned"){close();done?.(false);}return;}   // no longer open: nothing was taken
+      play?.(990);
       panel(face(id,0)+'<p class="mp-big">Welcome, '+n+'!</p><p>Solve sums with '+n+' and watch your pup grow.</p><button class="mp-go">Yay!</button>').querySelector(".mp-go").onclick=()=>{close();done?.(id);};};
     p.querySelector(".mp-go").onclick=go;
-    p.querySelector(".mp-back").onclick=()=>api.birth(play,done,only,paid);
+    p.querySelector(".mp-back").onclick=()=>api.birth(play,done,only,later);
     $("mpName").addEventListener("keydown",e=>{if(e.key==="Enter")go();});
   }
 };
@@ -172,29 +202,33 @@ function rankUp(play,done){
 api.grow=function(play,done){
   const st=api.pending();if(st==null){rankUp(play,done);return;}
   const s=load(),p=s.pups[s.cur];play?.(990);
-  panel('<div class="mp-glow">'+face(s.cur,st)+'</div><p class="mp-big">'+p.name+' grew up!</p><p>Now a <b>'+STAGE[st]+'</b> '+CLASS[s.cur][0]+'.'+(st===1?' You can adopt a new baby pup with bones.':'')+'</p><button class="mp-go">Wow!</button>')
+  panel('<div class="mp-glow">'+face(s.cur,st)+'</div><p class="mp-big">'+p.name+' grew up!</p><p>Now a <b>'+STAGE[st]+'</b> '+CLASS[s.cur][0]+'.</p><button class="mp-go">Wow!</button>')
     .querySelector(".mp-go").onclick=()=>{api.seen();close();rankUp(play,done);};
 };
 api.party=function(age,done){
   panel('<p class="mp-big">🎂 Happy birthday!</p><p>You are '+age+' now. New math steps are open!</p><button class="mp-go">Thanks!</button>').querySelector(".mp-go").onclick=()=>{close();done?.();};
 };
-// the pup list: switch between your pups, or buy a new baby with bones
+// the pup list: switch between your pups, or adopt another one (see api.adoption). A pup that cannot be adopted
+// is simply a friend: no price, no link.
 api.shop=function(play,done){
-  const s=load(),bank=num(BANK),can=api.canBuy();
+  const s=load(),bank=num(BANK);
   const p=panel('<p class="mp-big">My pups</p><div class="mp-pick">'+[0,1,2,3].map(id=>{
-    const own=s.pups[id];
+    const own=s.pups[id],how=api.adoption(id);
     return '<button data-id="'+id+'" class="'+(own?"own":"")+(id===s.cur?" cur":"")+'">'+face(id,own?stageOf(s,id):0)+'<b>'+(own?own.name:NAMES[id])+'</b><small>'+CLASS[id][0]+'</small><i>'+
-      (own?(id===s.cur?"Out now":STAGE[stageOf(s,id)]+" · tap to play"):can?PRICE+' <img class="zb" src="village/bone.webp" alt="bones"> baby':"Grow "+s.pups[s.cur].name+" to Junior")+'</i></button>';}).join("")+
+      (own?(id===s.cur?"Out now":STAGE[stageOf(s,id)]+" · tap to play"):how==="bones"?PRICE+' <img class="zb" src="village/bone.webp" alt="bones">':how==="friend"?"Friend":"New baby")+'</i></button>';}).join("")+
     '</div><p class="mp-note" role="status">You have '+bank+' <img class="zb" src="village/bone.webp" alt="bones"></p><button class="mp-back">Close</button>');
+  shopArgs=[play,done];
   p.querySelector(".mp-back").onclick=()=>{close();done?.(false);};
   p.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
-    const id=+b.dataset.id,note=p.querySelector(".mp-note");
-    if(s.pups[id]){if(id!==s.cur){api.pick(id);play?.(700);}close();done?.(true);return;}
-    if(!can){note.textContent="Grow "+s.pups[s.cur].name+" to a Junior first!";play?.(335);return;}
-    if(num(BANK)<PRICE){note.textContent="You need "+(PRICE-num(BANK))+" more bones. Play games to earn bones!";play?.(335);return;}
+    const id=+b.dataset.id,how=api.adoption(id),note=p.querySelector(".mp-note");   // read again: this list may be old
+    if(how==="owned"){if(id!==api.current()){api.pick(id);play?.(700);}close();done?.(true);return;}
+    if(how==="friend"){note.textContent=NAMES[id]+" is your friend. Friends visit and play in the village!";play?.(700);return;}
+    if(how==="bones"&&num(BANK)<PRICE){note.textContent="You need "+(PRICE-num(BANK))+" more bones. Play games to earn bones!";play?.(335);return;}
+    if(!open(how))return;
     api.birth(play,ok=>done?.(ok!==false),id,true);
   });
 };
+window.addEventListener("familychange",()=>{if(shopArgs&&!$("myPup").hidden)api.shop(...shopArgs);});
 // the growth bar over the lounge
 api.bar=function(el){
   if(!el)return;const g=api.progress();

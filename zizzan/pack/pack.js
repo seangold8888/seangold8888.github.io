@@ -21,8 +21,20 @@
     const id = count("active");
     return id<names.length ? id : 0;
   }
+  function adopted() {
+    try { return JSON.parse(localStorage.getItem("zizzan:mypup:v1"))?.pups || {}; }
+    catch { return {}; }
+  }
   function choose(id) {
-    return Number.isInteger(id) && id>=0 && id<names.length && set("active",id);
+    if (!Number.isInteger(id) || id<0 || id>=names.length) return false;
+    const pups=adopted();
+    return (!Object.keys(pups).length || !!pups[id]) && set("active",id);
+  }
+  // Repair pre-Family buddy selections on load, without parsing the journal in the draw loop.
+  const pups=adopted(), first=names.findIndex((_,i)=>pups[i]);
+  if (first>=0 && !pups[active()]) {
+    const current=JSON.parse(localStorage.getItem("zizzan:mypup:v1")).cur;
+    choose(pups[current]?current:first);
   }
   function read(id=active()) {
     const scores = games.map(g => count(id+":"+g));

@@ -13,7 +13,8 @@
 <link rel="stylesheet" href="village/training.css">
 <link rel="stylesheet" href="village/village.css">
 <link rel="stylesheet" href="village/cove.css">
-<link rel="stylesheet" href="home.css?v=mxql6jlw" media="all">
+<link rel="stylesheet" href="home.css?v=mxr98r22" media="all">
+<link rel="stylesheet" href="family.css">
 <link rel="icon" href="icon.png">
 </head>
 <body>
@@ -70,7 +71,15 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
     </button>
     <h2 id="parentTitle">For Parents</h2>
-    <p class="note">No ads · No tracking · No accounts · No in-app purchases.<br>Progress stays on this device.</p>
+    <p class="note">No ads · No tracking · No ZIZZAN account<br>Progress stays on this device.</p>
+    <section id="familyCard" aria-labelledby="familyTitle">
+      <div class="familyLine"><h3 id="familyTitle">ZIZZAN Family</h3><b id="familyBadge">Lifetime</b></div>
+      <p>Adopt all four pups. Choose your first for free and earn 150 bones for your second. Family adds the last two at no extra bone cost.</p>
+      <p>All three games and every growth stage stay free.</p>
+      <div class="familyButtons"><button type="button" id="familyBuy" hidden disabled>Unlock</button>
+      <button type="button" id="familyRestore" hidden disabled>Restore purchases</button></div>
+      <small id="familyNote" role="status"></small>
+    </section>
     <section class="report" id="report" aria-label="This week"></section>
     <section class="practice" id="practice" aria-label="Practice"></section>
     <section class="practice"><h3>Thinking time</h3><p>Pause Pizza Defenders while a math question is open. Turn this off for a moving challenge.</p><button class="pbtn" id="thinkTimeBtn" type="button" aria-pressed="true">Thinking time: on</button></section>
@@ -130,6 +139,16 @@
     <p id="clubNote" role="status"></p>
   </div>
 </dialog>
+<dialog id="familyConfirm" aria-labelledby="familyHeading">
+  <h2 id="familyHeading">ZIZZAN Family</h2>
+  <p>One-time purchase · <strong id="familyAmount"></strong></p>
+  <p>Unlock pups three and four. Your second pup still costs 150 bones. No subscription. Restore purchases with the same store account. Progress stays on this device.</p>
+  <label for="familyCode">Parents, type BUY to continue to the store.</label>
+  <input id="familyCode" type="text" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  <div class="familyButtons"><button type="button" id="familyCancel">Cancel</button>
+  <button type="button" id="familyContinue" disabled>Continue</button></div>
+</dialog>
+<script src="family.js"></script>
 <script src="pack/pack.js"></script>
 <script src="pack/growth.js"></script>
 <script src="pack/club.js"></script>
@@ -193,12 +212,12 @@
 <script src="village/training.js"></script>
 <script src="pack/story.js"></script>
 <script src="home.js"></script>
-<script src="quest/relief.js?v=mxql6jlw"></script>
-<script src="quest/pantry.js?v=mxql6jlw"></script><script src="quest/depth.js?v=mxql6jlw"></script>
-<script src="quest/encounters.js?v=mxql6jlw"></script>
-<script src="quest/coast.js?v=mxql6jlw"></script>
-<script src="quest/citadel.js?v=mxql6jlw"></script>
-<script src="quest/runway.js?v=mxql6jlw"></script>
-<script src="quest/gallery.js?v=mxql6jlw"></script>
+<script src="quest/relief.js?v=mxr98r22"></script>
+<script src="quest/pantry.js?v=mxr98r22"></script><script src="quest/depth.js?v=mxr98r22"></script>
+<script src="quest/encounters.js?v=mxr98r22"></script>
+<script src="quest/coast.js?v=mxr98r22"></script>
+<script src="quest/citadel.js?v=mxr98r22"></script>
+<script src="quest/runway.js?v=mxr98r22"></script>
+<script src="quest/gallery.js?v=mxr98r22"></script>
 </body>
 </html>

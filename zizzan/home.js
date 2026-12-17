@@ -269,9 +269,9 @@
     fb.href = "mailto:hello@zoopan.app?subject=" + encodeURIComponent("ZIZZAN feedback (" + v + ")") + "&body=" + encodeURIComponent(body);
   })();
 
-  /* Opened with #parent (from privacy/credits Back): reopen the parent area without a new gate in this visit */
-  if (location.hash === "#parent" && sessionStorage.getItem("zizzan:parentOk") === "1") openParent();
-  parent.addEventListener("click", function (e) { if (e.target.closest("a.pbtn")) { try { sessionStorage.setItem("zizzan:parentOk", "1"); } catch (_) {} } });
+  // Returning from a document also requires a fresh parent check.
+  if (location.hash === "#parent") openGate();
+  window.addEventListener("pagehide", function () { parent.hidden = true; gate.hidden = true; });
   [gate, parent].forEach(function (m) { m.addEventListener("click", function (e) { if (e.target === m) m.hidden = true; }); });
   document.addEventListener("keydown", function (e) {
     if (gate.hidden) return;

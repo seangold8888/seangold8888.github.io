@@ -2,8 +2,8 @@
   "edition": "time-defenders",
   "title": "ZIZZAN: Pizza Defenders",
   "source": "worktree",
-  "sourceCommit": "400686fd545b24c45752fc684cd922ec20d31dd2",
-  "builtAt": "2026-12-16T20:32:04.899Z",
+  "sourceCommit": "f26a349039112cb749a3e7a939005557a20f6751",
+  "builtAt": "2026-12-17T07:45:38.478Z",
   "files": [
     "LICENSE-SFX.txt",
     "art/bat.webp",

@@ -32,6 +32,7 @@
 #clubPups button,.club-game{display:grid;justify-items:center;align-content:start;gap:3px;padding:5px 4px;border:2px solid #668ce0;border-radius:16px;background:#10265d;box-shadow:0 4px #050e36;font-size:15px}
 #clubPups button[aria-pressed=true],.club-game.collected{border-color:#ffdf72;background:linear-gradient(#80400d,#58295b);box-shadow:0 4px #b46d1f,inset 0 0 12px #f9c08355}
 #clubPups .puppy{width:100%;border:0;margin-bottom:3px}
+#clubPups button[aria-disabled=true] .puppy{opacity:.55}
 #clubPups small,.club-game small{font-size:13px;color:#cbe7ff}
 #clubPups button[aria-pressed=true] small,.club-game.collected small{color:#ffe582}
 .buddy-detail{display:flex;align-items:center;gap:15px;padding:10px;border-radius:22px;border:1px solid #87a9ef;background:linear-gradient(130deg,#426dcc,#192968);box-shadow:0 5px #06143e}

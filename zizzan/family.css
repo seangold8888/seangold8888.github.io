@@ -1,0 +1,20 @@
+#familyCard,#familyConfirm{background:#eefbf4;color:#163a39;border:2px solid #9edbc3;border-radius:20px;padding:16px;font:500 16px/1.4 system-ui,sans-serif;box-sizing:border-box}
+#familyCard{margin:14px 0}
+#parentTitle,#parent .practice h3,#parent .practice p,#parent .rlv div,#parent .rlv div b,#parent .rlv div small{color:#f6fff9}
+#parent .rlv button{background:#d8efe9;color:#103e3d}
+#village .mp-pick i img.zb{width:24px;height:19px;object-fit:contain;vertical-align:middle}
+#village .mp-pick i{min-height:20px;line-height:20px}
+#village .mp-pick button>img{height:clamp(68px,19cqw,96px)}
+#familyConfirm{width:min(92vw,410px);max-height:90dvh}
+#familyConfirm::backdrop{background:#071436cc}
+.familyLine,.familyButtons{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+#familyCard h3,#familyConfirm h2{color:#113f3a;font:700 22px/1.18 Fredoka,system-ui,sans-serif;margin:0;text-shadow:none}
+#familyBadge{background:#d2e9de;padding:4px 10px;border-radius:15px;font-size:13px}
+#familyCard[data-active=true] #familyBadge,#familyBuy,#familyContinue{background:#116858;color:white}
+#familyCard p,#familyConfirm p{font:500 15px/1.4 system-ui,sans-serif;margin:9px 0;color:#163a39;text-shadow:none}
+#familyNote{display:block;margin-top:8px;font-size:14px}
+.familyButtons button{font:700 15px/1.2 system-ui,sans-serif;padding:10px;min-height:46px;border-radius:13px;flex:auto;border:1px solid #116858;cursor:pointer}
+.familyButtons [hidden]{display:none}
+#familyCancel,#familyRestore{background:white;color:#105b50}
+.familyButtons button:disabled{opacity:.56;cursor:default}
+#familyCode{display:block;box-sizing:border-box;width:100%;border:2px solid #438775;background:white;color:#163a39;text-transform:uppercase;font:700 19px/1 system-ui;letter-spacing:4px;padding:11px;border-radius:12px;margin:8px 0 16px}
