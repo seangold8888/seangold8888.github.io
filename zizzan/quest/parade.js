@@ -217,8 +217,8 @@ const scenes=new Image(),pups=new Image();
   const bones=new Image(); bones.src="../quest/gates.webp";
   const ROW={"+":0,"−":1,"×":2,"÷":3}, TW=582, TH=298, BONE=.745;
   api.boneGate=()=>bones.complete&&bones.naturalWidth>0;
-  // k: sign width / lane width; 3-door gates pass a bigger k so their numbers can be bigger (12-17 대표님 "3개 문 숫자 크게")
-  const TALL=k=>k>1.15?1.4:1.25;
+  // k: sign width / lane width; 3-door gates pass k<1 so bones never overlap; they get taller instead (12-17 대표님 "3개 문 숫자 크게")
+  const TALL=k=>k<1?1.65:1.25;   // 3-door: no wider than its lane (대표님 "너무겹치는데"), taller instead
   api.boneH=(w,k=1.1)=>w*k*(TH*BONE/TW)*TALL(k);   // sign height for a lane w wide (sign drawn taller than the art)
   function boneGate(ctx,a,b,h,selected,op,lift,k){
     const w=b.x-a.x, bw=w*k, sx=bw/TW, sy=sx*TALL(k), bh=TH*BONE*sy, x0=a.x+(w-bw)/2;

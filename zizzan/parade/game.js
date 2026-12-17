@@ -1935,7 +1935,7 @@ function drawGate(e, z) {
   const K = farK(z), proj = (x, zz) => projK(x, zz, K);
   const fade = clamp((SPAWN + 100 - z) / 400, 0, 1);
   const pulse = z < 900 && z > 120 ? 1 + Math.sin(S.t * 10) * 0.04 : 1;
-  const NG = e.opts.length, BK = NG === 3 ? 1.26 : 1.1, XS = NG === 3 ? [[-0.96, -0.34], [-0.31, 0.31], [0.34, 0.96]] : [[-0.96, -0.04], [0.04, 0.96]];
+  const NG = e.opts.length, BK = NG === 3 ? 0.97 : 1.1, XS = NG === 3 ? [[-0.96, -0.34], [-0.31, 0.31], [0.34, 0.96]] : [[-0.96, -0.04], [0.04, 0.96]];
   const riseT = parade ? clamp((440 - z) / 260, 0, 1) : 0, rise = riseT * riseT * (3 - 2 * riseT);
   for (let side = 0; side < NG; side++) {
     if (e.done && e.chosen === side) continue;
