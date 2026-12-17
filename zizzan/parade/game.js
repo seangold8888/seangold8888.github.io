@@ -1046,7 +1046,9 @@ function setCount(n, fromX, fromZ) {
 function updateMusicLayers() { const k = S.streak; music.layers = 1 + (k >= 3) + (k >= 5) + (k >= 10); if (S.mode === "boss") music.layers = Math.max(3, music.layers); }
 
 // 남은 일들을 최선으로 풀었을 때의 수 (문 생성용)
+let forceC = null;   // 12-17 refitNext: the count right in front of the next gate
 function projected() {
+  if (forceC != null) return forceC;
   let c = S.count;
   for (const e of S.ev) {
     if (!e.spawned || e.done) continue;
@@ -1125,6 +1127,7 @@ function passGate(e, z = 0) {
     };
   }
   setCount(mine, gx, 80);
+  refitNext();
   if (e.spawnT != null) regenFar();
   if (S.tut && e.gateIdx != null && e.gateIdx >= 1) { S.tut = false; lsSet("tp_tut_done", "1"); }
   if (S.count <= 0) wipe();
@@ -1245,6 +1248,20 @@ function regenFar() {
     const keepTier = x.genTier; spawnEv(x); x.genTier = keepTier;
   }
 }
+// 12-17 대표님 "3000 넘는 수 나오는 판 찾아서 고쳐": gates are made for the count expected when they spawn. If the kid took
+// the other door, the next gate could still hold ×2 for a bigger crowd (2110 ×2 = 4220 at age 12, max 3000), and past the
+// max only −1 / −2 gates were left. After each gate, the next one is made again when one of its doors would pass the max.
+function refitNext() {
+  if (S.demo) return;
+  const M = AGE[S.age].max, nx = S.ev.filter(x => x.spawned && !x.done && x.opts && (x.type === "gate" || x.type === "target")).sort((a, b) => a.p - b.p)[0];
+  if (!nx) return;
+  let c = S.count;   // the count at nx: now, plus any open lock on the way (projected() would also count the gates after nx)
+  for (const x of S.ev) if (x.type === "lock" && x.spawned && !x.done && x.cond && x.p < nx.p) c = lockOk(x.cond, c) ? Math.min(lockGain(x, c), Math.max(c, M)) : c;
+  if (nx.opts.every(o => applyOp(o, c) <= M)) return;
+  const tier = nx.genTier; forceC = c;
+  try { nx.opts = null; nx.target = undefined; spawnEv(nx); } finally { forceC = null; }
+  nx.genTier = tier;
+}
 function spawnEv(e) {
   e.spawned = true;
   e.spawnT = S.t; e.genTier = S.tier;
@@ -1361,7 +1378,8 @@ function setupLock(e) {
   cands.push({ k: "gte", v: hi > 20 ? Math.ceil(hi / 10) * 10 - (hi % 10 ? 10 : 0) || hi : hi });
   e.cond = pick(cands);
   if (e.cond.k === "gte" && !rs.some(r => r >= e.cond.v)) e.cond.v = hi;
-  e.rew = hi * 2 <= M ? { mul: 2 } : { add: Math.max(1, Math.round(hi * 0.2 / 10) * 10 || 1) };
+  // 12-17: the +20% reward pushed a crowd near the cap past it (2960 → 3246 at age 12); it now fits under the age max
+  e.rew = hi * 2 <= M ? { mul: 2 } : { add: Math.max(1, Math.min(Math.round(hi * 0.2 / 10) * 10, Math.floor((M - hi) / 10) * 10) || 1) };
   const cTxt = e.cond.k === "even" ? t("lockEven") : e.cond.k === "odd" ? t("lockOdd") : t("lockGte", { v: e.cond.v });
   e.label = `${cTxt} → ${e.rew.mul ? "×2" : "+" + e.rew.add}`;
 }
@@ -1372,7 +1390,8 @@ function passLock(e) {
   if (lockOk(e.cond, S.count)) {
     const r = e.rew.mul ? "×2" : "+" + e.rew.add; banner(t("unlockOk", { r }), "#86efac"); e.open = true;
     shards(p.x, p.y, ROADPX * 1.6, ROADPX, 80); SFX.shatter(); SFX.mult(); ring(p.x, p.y - 80, "rainbow", 420, 0.8, 24); S.score += 30;
-    setCount(lockGain(e, S.count), 0, 80);
+    setCount(Math.min(lockGain(e, S.count), Math.max(S.count, AGE[S.age].max)), 0, 80);   // 12-17 never past the age max
+    refitNext();   // 12-17 a ×2 lock doubled the crowd after the next gate was made (2395 ×2 = 4790 at age 12)
   } else { banner(t("locked"), "#fca5a5"); SFX.soft(); shake(0.15); }
 }
 function drawLock(e, z) {
@@ -1498,6 +1517,7 @@ function battleTick(dt) {
   if (S.combo > 0 && S.combo % 50 === 0) { SFX.ding(4); shake(0.1); }   // 콤보 글자는 HUD 하나만(겹침 방지)
   if (e.left <= 0 || S.count <= 0) {
     e.done = true; S.battle = null;
+    refitNext();   // 12-17 the next gate was made as if the swarm ate e.n pups; it usually eats far fewer (gate for 1185, crowd 2395)
     if (S.count > 0) { if(!solidPack)banner(t("pizza"), "#fbbf24"); confetti(solidPack?12:80); SFX.fanfare(); S.score += 20; vib(40); pizzaPop(true); }
     else wipe();
   }
