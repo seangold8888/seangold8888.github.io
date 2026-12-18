@@ -147,3 +147,33 @@
 @keyframes dg-chew{50%{translate:0 3%}}
 @keyframes dg-heart{from{translate:0 40%;scale:.3;opacity:0}30%{opacity:1}to{translate:0 -70%;scale:1;opacity:0}}
 @keyframes dg-toss{from{translate:90% -160%;rotate:-140deg;opacity:0}25%{opacity:1}85%{translate:0 0;rotate:0deg;scale:1;opacity:1}to{translate:0 6%;scale:.2;opacity:0}}
+/* The visiting dog always has a breed label. No additional textures. */
+#dogGuest span{white-space:nowrap;font-size:clamp(10px,2.6vw,13px);background:#064d4e;color:white;box-shadow:0 1px 3px #13343f66}
+#dogGuest .db-pup[data-pose=sit]::after{content:"";position:absolute;left:var(--neck-x);top:var(--neck-y);transform:translate(-50%,-50%) rotate(-4deg);width:21%;height:6.5%;border-radius:45% 45% 58% 58%;background:radial-gradient(circle at 50% 57%,#ffed91 0 18%,transparent 22%),linear-gradient(165deg,#ff9571,#ce3d34);box-shadow:0 1px 1px #55221d7d}
+#dogGuest[data-bond="6"] span{color:#623914;background:#ffda72}
+#dogCare{display:grid;grid-template-columns:repeat(3,1fr) 44px;max-width:calc(100% - 8px);gap:4px}
+#dogCare [data-guest=star]{grid-column:1/-1;display:flex;flex-direction:row;justify-content:space-between;background:#144c50;color:#fff8e7;min-height:44px;gap:8px;padding:6px 10px;font-size:13px}
+#dogCare [data-guest=star] strong{color:#ffe39d}
+#dogGuest[data-care=star] .dg-biscuit{color:#ffce47;font-size:24px;line-height:1;text-shadow:0 1px 3px #9e4302}
+#dogBook .db-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#dogBook .db-pair>div{min-width:0;display:flex;flex-direction:column;align-items:center;border-radius:18px;background:linear-gradient(#abe0d7,#f4f7d5);padding:10px 4px}
+#dogBook .db-pair>div+div{background:linear-gradient(#ffdaa2,#fff3dc)}
+#dogBook .db-pair b{font-size:clamp(14px,3.6vw,18px);line-height:1.1;min-height:2.25em;display:grid;align-items:center}
+#dogBook .db-pair img{height:clamp(70px,19dvh,175px);width:95%;object-fit:contain;object-position:center bottom}
+#dogBook .db-pair strong{background:#16444a;color:white;margin-top:8px;border-radius:16px;padding:4px 12px;font-size:19px}
+#dogBook .db-bond{display:flex;justify-content:space-between;gap:6px;align-items:center;margin:9px 2px;font-size:14px}
+#dogBook .db-bond span{letter-spacing:1px;color:#bf3345;font-size:18px}
+#dogBook .db-compare{width:100%;margin:8px auto 4px;color:#155659}
+#dogBook .db-answers button{min-width:0;font-size:clamp(15px,4.3vw,22px);padding:8px 3px}
+#dogBook .db-image.best,#dogBook .db-grid .best{outline:3px solid #c9860f;outline-offset:-3px;box-shadow:inset 0 0 0 6px #ffdf72;background:radial-gradient(ellipse at 50% 90%,#fffbea,#ffe393 70%,#f2b541)}
+@media(max-height:650px){#dogBook .db-image .db-breed{height:100px}#dogBook .db-measure{padding:7px;margin:6px 0}#dogCare button{min-width:44px;padding:3px}}
+
+#dogGuest .db-pup[data-carry]::before{content:"";position:absolute;z-index:1;right:3%;top:40%;width:22%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 32% 24%,#fff3cc 1%,#ff735c 18%,#d83232 64%,#802137);box-shadow:0 1px 2px #431e0f5c}
+@media(prefers-reduced-motion:no-preference){
+ #village.cove #dogGuest[data-bond="0"] .db-pup,#village.cove #dogGuest[data-bond="1"] .db-pup{animation:dg-meet 1.25s ease-out}
+ #dogGuest[data-bond="6"] .db-pup[data-pose=sit]{animation:dg-best .45s ease-out 2}
+ @keyframes dg-meet{from{translate:-12% -7%;scale:.87}40%{scale:.93}60%{scale:.93}}
+ @keyframes dg-best{50%{translate:0 -14%;rotate:4deg}}
+}
+#parent #dogReport .rtile b{color:#fff4c9;overflow-wrap:anywhere}
+#parent #dogReport h3{color:#ffde88}

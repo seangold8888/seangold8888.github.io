@@ -20,7 +20,12 @@ function load(){
   let r=null;try{r=JSON.parse(localStorage.getItem(KEY));}catch{}
   if(!r||typeof r!=="object"||r.v!==1)r={};
   const ids=idList(r.ids,()=>true);
+  const tried=Math.max(0,r.study?.tried|0);
+  const kg=Math.min(tried,Math.max(0,r.study?.kg|0)),cm=Math.min(tried-kg,Math.max(0,r.study?.cm|0));
   const s={v:1,ids,
+    bond:Array.from({length:N},(_,i)=>ids.includes(i)?Math.max(0,Math.min(6,r.bond?.[i]|0)):0),
+    stars:Math.max(0,r.stars|0),practice:Math.max(0,Math.min(4,r.practice|0)),
+    study:{tried,kg,cm,right:kg+cm},
     packs:Math.min(MAXPACKS,Math.max(0,r.packs|0)),   // packs owed; view() shows only as many as there are unseen cards
     right:Math.max(0,Math.min(60,r.right|0)),
     prog:Math.min(9,Math.max(0,r.prog|0)),
@@ -65,13 +70,13 @@ window.ZBook={
   view(){
     const s=load();
     return {ids:s.ids.slice(),packs:Math.min(s.packs,N-s.ids.length),progress:s.prog,tomorrow:!left(s),bones:bank(),visitor:s.vis,
-      solved:s.solved.slice(),pages:pages(s),park:s.ids.length===N};
+      stars:s.stars,practice:s.practice,bond:s.bond,study:s.study,solved:s.solved.slice(),pages:pages(s),park:s.ids.length===N};
   },
   open(){
     const s=load(),left=unseen(s);
     if(s.packs<1||!left.length)return null;
     const id=left[Math.floor(Math.random()*left.length)];
-    s.packs--;s.ids.push(id);s.vis=id;
+    s.packs--;s.ids.push(id);if(s.vis==null)s.vis=id;
     return save(s)?id:null;
   },
   cost,
@@ -94,6 +99,20 @@ window.ZBook={
     s.j=null;save(s);
     return true;
   },
+  // A visit is a choice. A new card never displaces an existing visitor.
+  shareStar(id){
+    const s=load();
+    if(s.vis!==id||!s.ids.includes(id)||!s.stars||s.bond[id]>=6)return false;
+    s.stars--;s.bond[id]++;
+    return save(s);
+  },
+  compare(i,j,metric,right){
+    const s=load();
+    if(i===j||!s.ids.includes(i)||!s.ids.includes(j)||!["kg","cm"].includes(metric))return false;
+    s.study.tried++;
+    if(right===true){s.study[metric]++;s.study.right++;s.stars++;}
+    return save(s);
+  },
   invite(id){
     const s=load();
     if(!s.ids.includes(id))return false;
@@ -103,7 +122,7 @@ window.ZBook={
   solve(id){
     const s=load();
     if(!s.ids.includes(id)||s.solved.includes(id))return false;
-    s.solved.push(id);
+    s.solved.push(id);s.stars++;
     if(s.solved.length%5===0)return grant(s,1)>=0&&save(s);
     return save(s);
   },
@@ -111,6 +130,7 @@ window.ZBook={
   answer(correct){
     if(correct!==true)return 0;
     const s=load();
+    if(++s.practice===5){s.practice=0;s.stars++;}
     if(s.right<60)s.right++;
     if(s.ids.length===N){save(s);return 0;}
     if(s.prog<9){s.prog++;save(s);return 0;}

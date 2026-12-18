@@ -496,7 +496,20 @@
         if (hit) set("zizzan:mypup:v1", JSON.stringify(ms)); } catch (e2) {}
       set("zizzan:level", String(n)); if (window.ZGrowth && window.ZGrowth.refresh) window.ZGrowth.refresh(); drawReport();
     };
-    if (!W.length) { el.innerHTML = lvH + '<h3>This week</h3><p class="empty">No questions answered yet this week. After your child plays, their progress shows here.</p>'; return; }
+    /* 12-18 Dog Book: all-time cards, friends and compare questions (ZBook.view()). Shown even before any game is played. */
+    var bk = null; try { bk = window.ZBook?.view(); } catch (e) {}
+    var cnt = function (a) { var seen = {}, n = 0; (Array.isArray(a) ? a : []).forEach(function (v) { if (v >= 0 && v < 30 && !seen[v]) { seen[v] = 1; n++; } }); return n; };
+    var num = function (v) { return Math.max(0, Math.floor(+v) || 0); };
+    var st = (bk && bk.study) || {}, tried = num(st.tried), right = Math.min(tried, num(st.right));
+    var best = (bk && Array.isArray(bk.bond) ? bk.bond : []).filter(function (p) { return p >= 6; }).length;
+    var dogH = '<div id="dogReport"><h3>Dog Book · All time</h3><div class="rtiles">' +
+      '<div class="rtile"><b>' + cnt(bk && bk.ids) + '/30</b><span>dogs collected</span></div>' +
+      '<div class="rtile"><b>' + cnt(bk && bk.solved) + '/30</b><span>cards solved</span></div>' +
+      '<div class="rtile"><b>' + best + '</b><span>best friends</span></div>' +
+      '<div class="rtile"><b>' + (tried ? right + "/" + tried : "–") + '</b><span>compare: right first try</span></div></div>' +
+      '<p class="rnote">' + (tried ? "Comparing two dogs: " + Math.round(100 * right / tried) + "% right on the first try (weight " + num(st.kg) + ", height " + num(st.cm) + ")."
+        : "No compare questions yet. Your child compares the weight and height of two dogs they own.") + "</p></div>";
+    if (!W.length) { el.innerHTML = lvH + '<h3>This week</h3><p class="empty">No game rounds recorded this week. Dog Book practice is shown separately.</p>' + dogH; return; }
     W.forEach(function (a) { var d = inWeek[a.d]; d.n++; d.ok += a.ok; });
     var runs = 0; days.forEach(function (d) { var r = R[d.k] || {}; for (var g in r) runs += r[g]; });
     var ok = W.reduce(function (s, a) { return s + a.ok; }, 0), pct = Math.round(100 * ok / W.length), played = days.filter(function (d) { return d.n; }).length;
@@ -530,6 +543,7 @@
     var miss = {}; W.forEach(function (a) { if (!a.ok && a.q) miss[a.q] = (miss[a.q] || 0) + 1; });
     var top = Object.keys(miss).sort(function (a, b) { return miss[b] - miss[a]; }).slice(0, 6);
     if (top.length) h += '<h3>Worth practising</h3><div class="rmiss">' + top.map(function (q) { return "<span>" + esc(q) + (miss[q] > 1 ? "<small>×" + miss[q] + "</small>" : "") + "</span>"; }).join("") + "</div>";
+    h += dogH;
     h += '<p class="rnote">Green = 80%+ right first try · yellow = 60–79% · red = below 60%. Kept only on this device.</p>';
     el.innerHTML = h;
   }

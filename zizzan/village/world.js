@@ -74,12 +74,22 @@ function start(el,id,picks,tab,sound,fallback){
  // camera and tick, with no additional WebGL context, texture or storage reads.
  const village=document.getElementById("village"),visitor=document.getElementById("dogGuest"),album=document.getElementById("dogBook");
  let pup,stature,gifts;
- let play=0,nextPlay=4.5,pace=0,pause=0;
+ let play=0,nextPlay=4.5,pace=0,pause=0,hello=0,friend=0;
  let gx=1.16,gz=3.68,gu=.64,stride=0,dir=-1,rest=0,lastGuest="",vw=0,vh=0;
  // Opening a pack or inviting another dog replaces the guest while this scene is paused.
  function syncVisitor(){
    gifts=window.ZBook?.view().pages||[];
+   const old=pup;
    pup=visitor&&!visitor.hidden?visitor.querySelector(".db-pup"):null;
+   friend=+(visitor?.dataset.bond||0);
+   if(pup!==old){
+     play=rest=pace=pause=0;
+     gx=1.16;gz=3.68;
+     if(pup&&!reduced&&friend<2){gx=.84;gz=2.32;hello=1.8;}
+     else hello=0;
+     nextPlay=friend>=2?2.7:5;
+     if(friend===6&&!reduced)lead.hop=.4;
+   }
    if(pup){
      stature=clamp(.68+ZBreeds.dogs[+pup.dataset.breed][2]*.0066,.79,1.15);
      ZBreeds.prepare(visitor);
@@ -88,14 +98,21 @@ function start(el,id,picks,tab,sound,fallback){
  }
  syncVisitor();
  if(album)listen(album,"close",syncVisitor);
+ if(visitor)listen(visitor,"guest-bond",()=>{
+   friend=+visitor.dataset.bond;
+   if(friend===2)nextPlay=1;
+   if(friend===6){spark(gx,1.72,gz,true);if(!reduced)lead.hop=.4;}
+ });
  // A short invitation and a chase in two lanes. Only the resident owns the ball and earns fetch credit.
  function playmates(dt){
    if(!pup||reduced)return;
    if(ball||visitor.dataset.care||lead.hold||drag||village.classList.contains("solving")){
+     hello=0;
      if(play&&!ball&&!lead.hold){lead.tx=lead.hx;lead.tz=lead.hz;}
      play=0;nextPlay=6;
      return;
    }
+   hello=Math.max(0,hello-dt);
    if(!play){
      if((nextPlay-=dt)>0||lead.rest||lead.v||hypot(lead.x-lead.tx,lead.z-lead.tz)>.001)return;
      play=.001;
@@ -115,7 +132,7 @@ function start(el,id,picks,tab,sound,fallback){
    const care=visitor.dataset.care;
    if(care)pause=.45;
    else pause=Math.max(0,pause-dt);
-   if(!ball&&!play&&!pause&&rest>1.1&&!dirty&&hypot(gx-1.16,gz-3.68)<.001)return;
+   if(!ball&&!play&&!hello&&!pause&&rest>1.1&&!dirty&&hypot(gx-1.16,gz-3.68)<.001)return;
    const chase=ball&&ball.n==null&&ball.phase!==2&&!reduced;
    // Leave a clear lane for the returning ball carrier. The guest starts first on
    // the way out, waits for its friend to turn, then bounds back alongside.
@@ -131,7 +148,7 @@ function start(el,id,picks,tab,sound,fallback){
      else if(right&&ball.z>2.45)tz=1.67;
    }
    const dx=tx-gx,dz=tz-gz,dist=hypot(dx,dz);
-   const speed=(chase?5.9:play?4.5:3.9)/Math.sqrt(stature);
+   const speed=hello?(hello>1.52?0:1.04):(chase?5.9:play?4.5:3.9)/Math.sqrt(stature);
    pace=pause?0:Math.min(speed,pace+dt*15,Math.sqrt(24*dist));
    const advance=Math.min(dist,dt*pace);
    if(dist>0){gx+=dx*advance/dist;gz+=dz*advance/dist;}
@@ -156,6 +173,9 @@ function start(el,id,picks,tab,sound,fallback){
    const transform="translate3d("+((u-.5)*vw).toFixed(1)+"px,"+(v*vh).toFixed(1)+"px,0) translate(-50%,-100%) scale("+scale.toFixed(3)+")";
    if(lastGuest!==transform){visitor.style.transform=transform;lastGuest=transform;}
    ZBreeds.pose(pup,pose,dir);
+   // A friend picks up the practice ball and drops it at the resident’s feet.
+   const carrying=friend>=2&&play>1.35&&play<2.15;
+   if(pup.hasAttribute("data-carry")!==carrying)pup.toggleAttribute("data-carry",carrying);
    if(lift||pup.style.translate)pup.style.translate=lift?"0 "+(-lift*100).toFixed(1)+"%":"";
  }
 
@@ -625,7 +645,14 @@ function start(el,id,picks,tab,sound,fallback){
    d.yaw+=atan2(sin(face-d.yaw),cos(face-d.yaw))*(reduced?1:Math.min(1,dt*10.6));
  }
  function toy(){
-   if(!ball)return;
+   if(!ball){
+     // The invitation is cosmetic. It never calls the real fetch reward or quiz.
+     if(friend>=2&&play>0&&(play<=1.35||play>=2.15)){
+       const u=clamp((play-2.15)/.27,0,1),drop=play>=2.15;
+       ballShape(0xff524a,drop?1.03-u*.94:.22,drop?.25+.26*(1-u):.25,drop?3.94:2.26,.25,.25,.25,0,0,0,1);
+     }
+     return;
+   }
    const u=reduced?1:Math.min(1,ball.age/.53),v=ball.phase===2;
    if(v&&art&&lead.id===3&&plainBall())return;
    // With painted pups the ball rides at the mouth: to the side the pup faces, a little toward the camera.
@@ -710,7 +737,7 @@ function start(el,id,picks,tab,sound,fallback){
    if(album?.open){prev=now;frame=requestAnimationFrame(tick);return;}
    // A resting pup is a still picture: it stays at the idle rate. Reduced motion only ticks slowly until the rest ends, then draws the idle pose.
    ranks(now);
-   const moving=dirty||ball||play||pace||effects.length||dogs.some(d=>d.jump>0||d.hold>0||d.x!==d.tx||d.z!==d.tz||d.hop>0||d.hops>0||d.cue>0||d.spin>0);
+   const moving=dirty||ball||play||pace||hello||effects.length||dogs.some(d=>d.jump>0||d.hold>0||d.x!==d.tx||d.z!==d.tz||d.hop>0||d.hops>0||d.cue>0||d.spin>0);
    const slow=reduced&&!moving&&dogs.some(d=>d.rest>0);
    if((!reduced||moving||slow)&&(dirty||now-prev>=(moving?28:slow?250:55))){
      const dt=prev?clamp((now-prev)/1000,0,slow?.3:.105):0;
@@ -791,7 +818,7 @@ function start(el,id,picks,tab,sound,fallback){
  });
  function stop(){
    if(done)return;
-   if(pup){visitor.style.removeProperty("transform");pup.style.removeProperty("translate");ZBreeds.pose(pup,"sit",-1);}
+   if(pup){pup.removeAttribute("data-carry");visitor.style.removeProperty("transform");pup.style.removeProperty("translate");ZBreeds.pose(pup,"sit",-1);}
    done=true;cancelAnimationFrame(frame);observer.disconnect();input.abort();camera.hidden=true;
    if(art){g.deleteTexture(art.tex);g.deleteBuffer(art.buffer);g.deleteVertexArray(art.vao);g.deleteProgram(art.program);art=null;}
    gl.dispose();

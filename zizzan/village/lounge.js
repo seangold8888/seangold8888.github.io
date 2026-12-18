@@ -324,7 +324,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     // slice counter under the oven: two slice icons (one per slice needed for a pizza) + extra count
     // 12-16 labels slide down just far enough to clear the name tag (and the toast line under it); untouched otherwise
     const {yTop,y}=ovenTag(o);
-    if(!(toast&&toastLow())){
+    if(!toast){
     c.save();c.fillStyle="rgba(60,35,20,.72)";c.beginPath();c.roundRect(o.x-92,y-34,184,68,34);c.fill();c.lineWidth=3;c.strokeStyle=ready?"#ffd66b":"#fff8dd";c.stroke();c.restore();
     sliceIcon(o.x-52,y,44,slices>=1);sliceIcon(o.x-4,y,44,slices>=2);
     c.save();c.font="400 34px 'Lilita One',Fredoka,sans-serif";c.fillStyle="#fff8dd";c.textBaseline="middle";c.fillText(slices+"/2",o.x+28,y+2);c.restore();
@@ -757,7 +757,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   const onOvenTag=(x,y)=>{
     if(night)return false;
     const o=oven(),g=ovenTag(o);
-    if(!(toast&&toastLow())&&abs(x-o.x)<96&&abs(y-g.y)<38)return true;
+    if(!toast&&abs(x-o.x)<96&&abs(y-g.y)<38)return true;
     return slices>=2&&!pizzaPop&&!baking&&!toast&&abs(x-o.x)<128&&abs(y-g.yTop)<32;
   };
   const onPizza=(x,y)=>{const p=pizzaAt();return hypot(x-p.x,y-p.y)<p.r+36;};
