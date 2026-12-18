@@ -1,13 +1,20 @@
 (() => {
+  // 12-18 game-only art (5 PNGs, ~2 MB) waits until the title art is in (window load) or the first tap,
+  // so on a slow connection the start screen finishes first. Every use below already checks the image is ready.
+  const later = [];
+  const want = (img, src) => new Promise(ok => later.push(() => { img.src = src; ok(); }));
+  const go = () => { while (later.length) later.shift()(); };
+  addEventListener("load", go, { once: true });
+  addEventListener("pointerdown", go, { once: true, capture: true });
   const wide = new Image();
-  wide.src="../quest/panorama.png";
+  want(wide, "../quest/panorama.png");
   const atlas = new Image();
-  atlas.src = "../quest/wonder.png";
+  want(atlas, "../quest/wonder.png");
   const api = window.ZParade = {};
 const scenes=new Image(),pups=new Image();
-  scenes.src="../quest/islands.png";pups.src="../quest/race.png";
+  want(scenes, "../quest/islands.png");
   const other=[];
-  pups.decode().then(()=>{
+  want(pups, "../quest/race.png").then(()=>pups.decode()).then(()=>{
     for(let index=0;index<3;index++){
       const [left,width]=[[72,420],[540,402],[996,464]][index];
       other[index]=[0,1].map(i=>{
@@ -83,9 +90,8 @@ const scenes=new Image(),pups=new Image();
   };
 
   const run = new Image();
-  run.src = "../quest/runners.png";
   let frames;
-  run.decode().then(() => {
+  want(run, "../quest/runners.png").then(() => run.decode()).then(() => {
     frames = Array.from({length:4},(_,n)=>{
       const c=document.createElement("canvas");
       c.width=c.height=220;

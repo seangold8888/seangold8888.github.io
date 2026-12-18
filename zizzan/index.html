@@ -3,25 +3,25 @@
 <head>
 <script src="zz-storage.js"></script>
 <meta charset="utf-8">
-<script src="language.js"></script>
+<script src="language.js?v=mxsxmjzz"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0f6f77">
 <meta name="format-detection" content="telephone=no">
 <title>ZIZZAN</title>
-<link rel="stylesheet" href="pack/club.css">
-<link rel="stylesheet" href="pack/story.css">
-<link rel="stylesheet" href="village/training.css">
-<link rel="stylesheet" href="village/village.css">
-<link rel="stylesheet" href="village/cove.css">
-<link rel="stylesheet" href="home.css?v=mxswuhxo" media="all">
-<link rel="stylesheet" href="family.css">
-<link rel="stylesheet" href="pack/dogbook.css">
-<link rel="stylesheet" href="play-ui/play-ui.css">
-<link rel="stylesheet" href="pack/letters.css">
-<link rel="stylesheet" href="language.css">
-<link rel="stylesheet" href="welcome.css">
-<link rel="stylesheet" href="korean.css">
-<link rel="stylesheet" href="adventure.css">
+<link rel="stylesheet" href="pack/club.css?v=mxsxmjzz">
+<link rel="stylesheet" href="pack/story.css?v=mxsxmjzz">
+<link rel="stylesheet" href="village/training.css?v=mxsxmjzz">
+<link rel="stylesheet" href="village/village.css?v=mxsxmjzz">
+<link rel="stylesheet" href="village/cove.css?v=mxsxmjzz">
+<link rel="stylesheet" href="home.css?v=mxsxmjzz" media="all">
+<link rel="stylesheet" href="family.css?v=mxsxmjzz">
+<link rel="stylesheet" href="pack/dogbook.css?v=mxsxmjzz">
+<link rel="stylesheet" href="play-ui/play-ui.css?v=mxsxmjzz">
+<link rel="stylesheet" href="pack/letters.css?v=mxsxmjzz">
+<link rel="stylesheet" href="language.css?v=mxsxmjzz">
+<link rel="stylesheet" href="welcome.css?v=mxsxmjzz">
+<link rel="stylesheet" href="korean.css?v=mxsxmjzz">
+<link rel="stylesheet" href="adventure.css?v=mxsxmjzz">
 <link rel="icon" href="icon.png">
 </head>
 <body>
@@ -85,13 +85,13 @@
     <div id="weekPreview"></div>
     <section id="familyCard" aria-labelledby="familyTitle">
       <div class="familyLine"><h3 id="familyTitle">ZIZZAN Family</h3><b id="familyBadge">Lifetime</b></div>
-      <p>Adopt all four pups. Choose your first for free and earn 150 bones for your second. Family adds the last two at no extra bone cost.</p>
-      <p>Family includes a weekly practice guide. All three games, the basic report and every growth stage stay free.</p>
+      <p>See which questions your child got right on a later day. Try a short activity together, with a new question for tomorrow.</p>
+      <p>Family adds pups three and four. Your first pup is free and your second costs 150 bones. All three games, growth and the basic report stay free.</p>
+      <section id="weeklyCoach"></section>
       <div class="familyButtons"><button type="button" id="familyBuy" hidden disabled>Unlock</button>
       <button type="button" id="familyRestore" hidden disabled>Restore purchases</button></div>
       <small id="familyNote" role="status"></small>
     </section>
-    <section id="weeklyCoach"></section>
     <section class="report" id="report" aria-label="This week"></section>
     <section class="practice" id="practice" aria-label="Practice"></section>
     <section class="practice"><h3>Thinking time</h3><p>Pause Pizza Defenders while a math question is open. Turn this off for a moving challenge.</p><button class="pbtn" id="thinkTimeBtn" type="button" aria-pressed="true">Thinking time: on</button></section>
@@ -139,7 +139,7 @@
   </div>
 </div>
 
-<script src="games.js"></script>
+<script src="games.js?v=mxsxmjzz"></script>
 <dialog id="club" aria-labelledby="clubTitle">
   <header><h2 id="clubTitle">My Pup Club</h2><button type="button" id="clubClose" aria-label="Close pup club" autofocus>×</button></header>
   <div class="club-body">
@@ -154,17 +154,17 @@
 <dialog id="familyConfirm" aria-labelledby="familyHeading">
   <h2 id="familyHeading">ZIZZAN Family</h2>
   <p>One-time purchase · <strong id="familyAmount"></strong></p>
-  <p>Unlock pups three and four. Your second pup still costs 150 bones. No subscription. Restore purchases with the same store account. Progress stays on this device.</p>
+  <p>Includes the weekly guide and pups three and four. Your second pup still costs 150 bones. No subscription. Restore with the same store account. Back up progress separately.</p>
   <label for="familyCode">Parents, type BUY to continue to the store.</label>
   <input id="familyCode" type="text" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false">
   <div class="familyButtons"><button type="button" id="familyCancel">Cancel</button>
   <button type="button" id="familyContinue" disabled>Continue</button></div>
 </dialog>
-<script src="family.js"></script>
-<script src="pack/book.js"></script>
-<script src="pack/pack.js"></script>
-<script src="pack/growth.js"></script>
-<script src="pack/club.js"></script>
+<script src="family.js?v=mxsxmjzz"></script>
+<script src="pack/book.js?v=mxsxmjzz"></script>
+<script src="pack/pack.js?v=mxsxmjzz"></script>
+<script src="pack/growth.js?v=mxsxmjzz"></script>
+<script src="pack/club.js?v=mxsxmjzz"></script>
 <dialog id="village" aria-labelledby="vTitle">
   <div class="v-layout">
     <div class="v-view">
@@ -209,37 +209,37 @@
     </section>
   </div>
 </dialog>
-<script src="village/gl.js"></script>
-<script src="village/models.js"></script>
-<script src="village/world.js"></script>
-<script src="village/scene.js"></script>
-<script src="village/pupsounds.js"></script>
-<script src="village/cove.js"></script>
-<script src="village/yard.js"></script>
-<script src="village/care.js"></script>
-<script src="village/lounge.js"></script>
-<script src="village/mypup.js"></script>
-<script src="pups/vendor/curriculum.js"></script><script src="pups/vendor/quiz-en.js"></script>
-<script src="readaloud.js"></script>
-<script src="adventure.js"></script>
-<script src="village/village.js"></script>
-<script src="score.js"></script>
-<script src="village/training.js"></script>
-<script src="pack/story.js"></script>
-<script src="home.js"></script>
-<script src="quest/relief.js?v=mxswuhxo"></script>
-<script src="quest/pantry.js?v=mxswuhxo"></script><script src="quest/depth.js?v=mxswuhxo"></script>
-<script src="quest/encounters.js?v=mxswuhxo"></script>
-<script src="quest/coast.js?v=mxswuhxo"></script>
-<script src="quest/citadel.js?v=mxswuhxo"></script>
-<script src="quest/runway.js?v=mxswuhxo"></script>
-<script src="quest/gallery.js?v=mxswuhxo"></script>
-<script src="pack/breeds.js"></script>
-<script src="pack/compare.js"></script>
-<script src="pack/dogbook.js"></script>
+<script src="village/gl.js?v=mxsxmjzz"></script>
+<script src="village/models.js?v=mxsxmjzz"></script>
+<script src="village/world.js?v=mxsxmjzz"></script>
+<script src="village/scene.js?v=mxsxmjzz"></script>
+<script src="village/pupsounds.js?v=mxsxmjzz"></script>
+<script src="village/cove.js?v=mxsxmjzz"></script>
+<script src="village/yard.js?v=mxsxmjzz"></script>
+<script src="village/care.js?v=mxsxmjzz"></script>
+<script src="village/lounge.js?v=mxsxmjzz"></script>
+<script src="village/mypup.js?v=mxsxmjzz"></script>
+<script src="pups/vendor/curriculum.js?v=mxsxmjzz"></script><script src="pups/vendor/quiz-en.js?v=mxsxmjzz"></script>
+<script src="readaloud.js?v=mxsxmjzz"></script>
+<script src="adventure.js?v=mxsxmjzz"></script>
+<script src="village/village.js?v=mxsxmjzz"></script>
+<script src="score.js?v=mxsxmjzz"></script>
+<script src="village/training.js?v=mxsxmjzz"></script>
+<script src="pack/story.js?v=mxsxmjzz"></script>
+<script src="home.js?v=mxsxmjzz"></script>
+<script src="quest/relief.js?v=mxsxmjzz"></script>
+<script src="quest/pantry.js?v=mxsxmjzz"></script><script src="quest/depth.js?v=mxsxmjzz"></script>
+<script src="quest/encounters.js?v=mxsxmjzz"></script>
+<script src="quest/coast.js?v=mxsxmjzz"></script>
+<script src="quest/citadel.js?v=mxsxmjzz"></script>
+<script src="quest/runway.js?v=mxsxmjzz"></script>
+<script src="quest/gallery.js?v=mxsxmjzz"></script>
+<script src="pack/breeds.js?v=mxsxmjzz"></script>
+<script src="pack/compare.js?v=mxsxmjzz"></script>
+<script src="pack/dogbook.js?v=mxsxmjzz"></script>
 <dialog id="kidDialog" aria-labelledby="kidTitle"><header><h2 id="kidTitle"></h2><button type="button" id="kidClose" aria-label="Close">×</button></header><div id="kidContent"></div></dialog>
-<script src="pack/letters.js"></script>
-<script src="welcome.js"></script>
-<script src="korean.js"></script>
+<script src="pack/letters.js?v=mxsxmjzz"></script>
+<script src="welcome.js?v=mxsxmjzz"></script>
+<script src="korean.js?v=mxsxmjzz"></script>
 </body>
 </html>

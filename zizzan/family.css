@@ -18,3 +18,17 @@
 #familyCancel,#familyRestore{background:white;color:#105b50}
 .familyButtons button:disabled{opacity:.56;cursor:default}
 #familyCode{display:block;box-sizing:border-box;width:100%;border:2px solid #438775;background:white;color:#163a39;text-transform:uppercase;font:700 19px/1 system-ui;letter-spacing:4px;padding:11px;border-radius:12px;margin:8px 0 16px}
+/* Keep the worksheet and a labelled example inside the gated parent panel. */
+#familyCard #weeklyCoach{color:#153e3b;margin:10px 0;text-align:left}
+#familyCard[data-active=true]>p{display:none}
+#familyCard #weeklyCoach h3{color:#113f3a;font-size:18px;margin:10px 0 5px}
+#familyCard #weeklyCoach summary{padding:12px 10px;box-sizing:border-box;min-height:46px;color:#115a50;cursor:pointer;border-radius:12px;background:#d7eee3;font-weight:700;line-height:1.45}
+#familyCard #weeklyCoach summary:focus-visible{outline:3px solid #196056;outline-offset:2px}
+#familyCard .kidWeek{background:#fff;border:1px solid #c0dfd0;border-radius:14px;margin:8px 0;padding:12px;overflow-wrap:anywhere}
+#familyCard .kidWeek p{margin:6px 0}
+#familyCard .kidWeek small{font-size:14px}
+#familyCard .familyTask{margin-top:12px;border-top:1px solid #cee2d9;padding-top:10px}
+#familyCard #weeklyCoach .familyTask summary{background:#fff2cb;color:#62420d}
+#familyCard .kidWeek .familyExampleSum{font-size:22px;font-weight:700}
+#familyCard .kidWeek .dayDots i{background:#c0d8cf}
+#familyCard .kidWeek .dayDots i.played{background:#e2ab26}

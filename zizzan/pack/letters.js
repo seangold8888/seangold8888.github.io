@@ -95,20 +95,59 @@
    return {n:current.length,ok:right(current),days:active.size,dots,later:[...later],
      prior:previous.length,priorOk:right(previous),weak:groups[0],limited:rows.length>=800};
  }
+ // Illustrations never read or write the child's answers. The full guide uses the
+ // same exercise format with an operation selected from this week's practice.
  function family(){
    if(parent.hidden)return;
-   const title="<h3>Weekly practice guide</h3>";
-   if(!window.ZFamily?.owned()){
-     coach.innerHTML=title+'<p>Family shows what clicked on a later day and suggests a short activity to try together.</p><details><summary>See a sample</summary><div class="kidWeek"><b>Example · Got it later!</b><p>8 − 3 was tricky on Monday. Right first try on Thursday.</p>Try subtraction with toys. Start with 8, hide 3, then ask how many are left.</div></details>';
+   const ko=document.documentElement.lang==="ko", t=(en,kr)=>ko?kr:en;
+   const years=age(), owned=window.ZFamily?.owned();
+   const a=owned?week():null;
+   const k=a?.weak?.k || (years>=10?"div":years>=8?"mul":"sub");
+   const older=years>=9;
+   const [base,y]=({
+     add:older?[38,27]:[6,5],sub:older?[62,37]:[8,3],
+     mul:older?[7,8]:[4,4],div:older?[72,8]:[12,3]
+   })[k];
+   const symbol={add:"+",sub:"−",mul:"×",div:"÷"}[k];
+   const offset=owned?(new Date().getDay()+6)%7:0;
+   const step=k==="div"?y:1;
+   const x=base+step*offset, next=base+step*((offset+1)%7);
+   const equation=x+" "+symbol+" "+y;
+   const result={add:x+y,sub:x-y,mul:x*y,div:x/y}[k];
+   const question={
+     add:t(`Start with ${x} treats. Add ${y} more. How many now?`,`간식 ${x}개에 ${y}개를 더하면 모두 몇 개일까요?`),
+     sub:t(`Hide ${y} of the ${x} treats. How many can you see?`,`간식 ${x}개 중 ${y}개를 숨기면 몇 개가 보일까요?`),
+     mul:t(`Each of ${x} pups has ${y} treats. How many in all?`,`강아지 ${x}마리가 간식을 ${y}개씩 받으면 모두 몇 개일까요?`),
+     div:t(`Share ${x} treats equally among ${y} pups. How many each?`,`간식 ${x}개를 강아지 ${y}마리에게 똑같이 나누면 몇 개씩 줄까요?`)
+   }[k];
+   const tens=Math.ceil(x/10)*10-x;
+   const reason={
+     add:tens&&tens<y?x+" + "+tens+" + "+(y-tens):result+" − "+x+" = "+y,
+     sub:result+" + "+y+" = "+x,
+     mul:x<=5?Array(x).fill(y).join(" + "):"5 × "+y+" + "+(x-5)+" × "+y,
+     div:result+" × "+y+" = "+x
+   }[k];
+   const answer={add:next+y,sub:next-y,mul:next*y,div:next/y}[k];
+   const follow=next+" "+symbol+" "+y+" = "+answer;
+   const activity='<div class="familyTask"><b>'+t("Ask together","아이에게 물어보세요")+'</b><p>'+question+
+      '</p><details><summary>'+t("Show answer and follow-up","풀이와 다음 질문 보기")+'</summary><p>'+equation+' = <b>'+result+'</b> · '+reason+
+      '</p><p>'+t("Tomorrow, try a new number","내일은 숫자를 바꿔 보세요")+'<br>'+follow+'</p></details></div>';
+   if(!owned){
+     const label=t("Preview the weekly guide","주간 가이드 미리보기");
+     coach.innerHTML='<details class="guideExample"><summary>'+label+'</summary><div class="kidWeek"><b>'+
+        t("Example only · Fictional answers","예시 · 실제 아이 기록이 아니에요")+'</b><p class="familyExampleSum">'+equation+
+        '</p><p>'+t("Missed it on Monday. Got it first try on Thursday.","월요일에는 틀렸어요. 목요일에는 첫 시도에 맞혔어요.")+
+        '</p>'+activity+'</div></details>';
      return;
    }
-   const hints={add:"Put 6 toys with 5 more. How many now? (11)",sub:"Take 3 toys away from 8. How many are left? (5)",mul:"Count the paws on 4 dogs. (16)",div:"Share 12 treats equally among 3 pups. (4 each)"};
-   const older={add:"Add 38 and 27 by making 40 first. (65)",sub:"Count up from 37 to 62. How far is it? (25)",mul:"Work out 7 × 8 as 5 × 8 plus 2 × 8. (56)",div:"Split 72 biscuits into 8 equal bags. (9 each)"};
-   const a=week(),k=a.weak?.k;
+   const title='<h3>Weekly practice guide</h3>';
+   const focus=a.weak?t(ops[k]+" · "+a.weak.ok+" of "+a.weak.n+" right first try",
+     ({add:"덧셈",sub:"뺄셈",mul:"곱셈",div:"나눗셈"})[k]+" · "+a.weak.n+"문제 중 "+a.weak.ok+"문제 첫 시도 정답"):
+     t("An activity to start with","함께 시작할 활동");
    coach.innerHTML=title+'<div class="kidWeek"><b>Last 7 days · '+a.days+(a.days===1?' practice day':' practice days')+'</b><div class="dayDots" aria-hidden="true">'+a.dots+'</div><small>Gold marks practice. Today is on the right.</small><p>'+
-      (a.n?a.ok+' of '+a.n+' right first try':'No answers yet')+(a.prior?' · Previous week '+a.priorOk+'/'+a.prior:'')+'</p>'+
+      (a.n?a.ok+' of '+a.n+' right first try':'No answers yet')+(a.prior&&!a.limited?' · Previous week '+a.priorOk+'/'+a.prior:'')+'</p>'+
       (a.later.length?'<p><b>Got it on a later day</b><br>'+a.later.slice(-3).join(' · ')+'</p>':'')+
-      '<b>Try together</b><p>'+(k?ops[k]+' ('+a.weak.ok+'/'+a.weak.n+'). '+(age()>8?older:hints)[k]:a.n?'Ask your child to teach you one answer they got right.':'Play one short round together.')+'</p>'+
+      '<p>'+focus+'</p>'+activity+
       (a.limited?'<small>Based on the latest 800 answers.</small>':'')+'</div>';
  }
  new MutationObserver(family).observe(parent,{attributes:true,attributeFilter:["hidden"]});
