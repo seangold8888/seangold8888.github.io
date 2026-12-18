@@ -1,8 +1,8 @@
 export const STREAK_KEY = "ages_streak_v1", NAME_KEY = "ages_kidname_v1", SHIELD_KEY = "ages_shield_v1";
-export const ITEM = "pizza";
+export const ITEM = __k("pizza");
 export const HAS_KO = "" !== "";
 export const ITEM_KO = "";
-export const TITLE = "Pizza Defenders";
+export const TITLE = __k("Pizza Defenders");
 export const APP_URL = "";
 export function dayKey(d = new Date()) {
   const p = n => String(n).padStart(2, "0");
@@ -41,8 +41,8 @@ export function liveStreak(raw, today = dayKey()) {
   return gap === 0 || gap === 1 ? s.n : 0;
 }
 export function streakLine(n) {
-  if (n >= 2) return { en: "Day " + n + " in a row saving the " + ITEM + "!", ko: HAS_KO ? n + "" + ITEM_KO + "" : "" };
-  return { en: "Saved the " + ITEM + " today!", ko: HAS_KO ? "" + ITEM_KO + "" : "" };
+  if (n >= 2) return { en: __k("Day ") + n + __k(" in a row saving the ") + ITEM + "!", ko: HAS_KO ? n + "" + ITEM_KO + "" : "" };
+  return { en: __k("Saved the ") + ITEM + __k(" today!"), ko: HAS_KO ? "" + ITEM_KO + "" : "" };
 }
 export function makeCode(rng = Math.random) {
   let c = ""; for (let i = 0; i < 8; i++) c += "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(rng() * 31)];
@@ -102,9 +102,9 @@ export function drawCard(cv, data, art = {}, font = "system-ui, sans-serif") {
   text(TITLE, W / 2, 70, 44, "#ffe27a");
   if (art.hero) { const h = 330, w = h * art.hero.width / art.hero.height; x.drawImage(art.hero, W / 2 - w / 2, 110, w, h); }
   const who = data.name || "";
-  const head = who ? who : (data.win ? "We won!" : "Great try!");
+  const head = who ? who : (data.win ? __k("We won!") : __k("Great try!"));
   text(head, W / 2, 500, fit(head, W - 120, 104), "#ffffff");
-  const sub = data.win ? "Saved the " + ITEM + "! " + "★".repeat(data.stars) + "☆".repeat(3 - data.stars) : "Held back " + data.wave + " of " + data.waves + " waves";
+  const sub = data.win ? __k("Saved the ") + ITEM + "! " + "★".repeat(data.stars) + "☆".repeat(3 - data.stars) : __k("Held back ") + data.wave + " of " + data.waves + " waves";
   text(sub, W / 2, 585, fit(sub, W - 120, 48), "#ffe27a", 800);
   const box = (bx, n, en, ko, col) => {
     x.fillStyle = "rgba(255,255,255,.10)"; x.strokeStyle = "rgba(255,255,255,.25)"; x.lineWidth = 3;
@@ -113,22 +113,22 @@ export function drawCard(cv, data, art = {}, font = "system-ui, sans-serif") {
     text(en, bx + 150, 850, fit(en, 270, 36), "#e6dcff", 800);
     text(ko, bx + 150, 895, 30, "#bfaee8", 700);
   };
-  box(60, data.sent, "Goblins stopped", "", "#9ff7c0");
-  box(390, data.solvedToday, "Right today", "", "#ffd86a");
-  box(720, data.streak || 1, data.streak >= 2 ? "Days in a row" : "Day", "", "#9fd4ff");
+  box(60, data.sent, __k("Goblins stopped"), "", "#9ff7c0");
+  box(390, data.solvedToday, __k("Right today"), "", "#ffd86a");
+  box(720, data.streak || 1, data.streak >= 2 ? __k("Days in a row") : __k("Day"), "", "#9fd4ff");
   const sl = streakLine(data.streak || 1);
   if (art.item) { const s = 74; x.drawImage(art.item, 110, 1010 - s / 2, s, s * art.item.height / art.item.width); }
   text(sl.en, W / 2 + 30, 1000, fit(sl.en, W - 260, 50), "#ffffff");
   text(sl.ko, W / 2 + 30, 1060, 40, "#ffd6ea", 800);
   x.fillStyle = "#ffc93c"; x.beginPath(); x.roundRect(90, 1140, W - 180, 130, 40); x.fill();
-  if (!data.link) { x.font = "900 " + fit("Play " + TITLE + " with me!", W - 260, 50) + "px " + font; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#2a1c00"; x.fillText("Play " + TITLE + " with me!", W / 2, 1205); return cv; }
-  const tl = "Tap the link to send a cheer 🛡"; x.font = "900 " + fit(tl, W - 260, 46) + "px " + font; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#2a1c00"; x.fillText(tl, W / 2, HAS_KO ? 1185 : 1205);
+  if (!data.link) { x.font = "900 " + fit(__k("Play ") + TITLE + __k(" with me!"), W - 260, 50) + "px " + font; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#2a1c00"; x.fillText(__k("Play ") + TITLE + __k(" with me!"), W / 2, 1205); return cv; }
+  const tl = __k("Tap the link to send a cheer 🛡"); x.font = "900 " + fit(tl, W - 260, 46) + "px " + font; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#2a1c00"; x.fillText(tl, W / 2, HAS_KO ? 1185 : 1205);
   x.font = "800 30px " + font; x.textAlign = "center"; x.fillStyle = "#5a3d00"; x.fillText("", W / 2, 1238);
   return cv;
 }
 export function shareText(data) {
   const sl = streakLine(data.streak || 1), who = data.name || "";
-  const en = (who ? who + ": " : "") + "stopped " + data.sent + " goblins, " + data.solvedToday + " right answers today. " + sl.en + (data.link ? " Send a cheer:" : "");
+  const en = (who ? who + ": " : "") + "stopped " + data.sent + " goblins, " + data.solvedToday + __k(" right answers today. ") + sl.en + (data.link ? __k(" Send a cheer:") : "");
   const ko = (who ? who + " · " : "") + "" + data.sent + "" + data.solvedToday + "" + sl.ko + (data.link ? "" : "");
   return HAS_KO ? ko : en;
 }

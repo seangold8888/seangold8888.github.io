@@ -20,7 +20,7 @@ function rearSprite(i,t,moving){
   pc.globalCompositeOperation='destination-in';const mask=pc.createLinearGradient(0,0,0,h);mask.addColorStop(0,'transparent');mask.addColorStop(.44,'transparent');mask.addColorStop(.58,'black');mask.addColorStop(.78,'black');mask.addColorStop(.94,'transparent');mask.addColorStop(1,'transparent');pc.fillStyle=mask;pc.fillRect(0,0,180,280);pc.globalCompositeOperation='source-over';
   ctx.globalAlpha=Math.abs(wave);ctx.drawImage(patchCanvas,0,0);ctx.globalAlpha=1;
  }
- ctx.restore();ctx.font='18px Jua, sans-serif';ctx.textAlign='center';ctx.fillStyle='#52354f';ctx.fillText(people[i].name,x,y+27);
+ ctx.restore();ctx.font='18px PlayNunito, PlayRound, Jua, sans-serif';ctx.textAlign='center';ctx.fillStyle='#52354f';ctx.fillText(people[i].name,x,y+27);
 }
 const people=[{name:'아빠',left:0,right:.28,h:270},{name:'태오',left:.28,right:.486,h:270},{name:'재이',left:.486,right:.73,h:270},{name:'엄마',left:.73,right:1,h:270}];
 let mode='wiggle',frame=0,start=0,clapUntil=0,opener=null,loadFailed=false;
@@ -34,7 +34,7 @@ function sprite(p,x,y,scale,t,move){
  const phase=t*Math.PI*2*108/60,rock=move?Math.sin(phase):0;
  ctx.save();ctx.translate(rock*w*.075,-Math.abs(rock)*3*scale);ctx.rotate(rock*(mode==='wiggle'?.045:.022));
  ctx.drawImage(picture,sx,0,sw,sh,-w/2,-h,w,h);ctx.restore();
- ctx.font='18px Jua, sans-serif';ctx.textAlign='center';ctx.fillStyle='#52354f';ctx.fillText(p.name,0,27*scale);ctx.restore();
+ ctx.font='18px PlayNunito, PlayRound, Jua, sans-serif';ctx.textAlign='center';ctx.fillStyle='#52354f';ctx.fillText(p.name,0,27*scale);ctx.restore();
 }
 function draw(now){
  if(!dialog.open)return;const elapsed=(now-start)/1000,still=reduced.matches,finished=elapsed>=12,frozen=mode==='circle'&&elapsed>=9;
@@ -49,8 +49,8 @@ function draw(now){
    const danceTime=Math.min(elapsed,9),travel=still?0:Math.sin(danceTime*Math.PI/(beat*4))*22;
    people.forEach((p,i)=>sprite(p,130+i*180+travel,340+Math.sin(i*Math.PI/3)*30,1,danceTime,!still));
   }
- }else{ctx.fillStyle='#52354f';ctx.font='24px Jua, sans-serif';ctx.textAlign='center';ctx.fillText(loadFailed?'그림을 불러오지 못했어요. 닫고 다시 열어 주세요.':'가족이 무대로 오고 있어요…',400,200);}
- if(now<clapUntil){ctx.font='40px Jua, sans-serif';ctx.textAlign='center';ctx.fillStyle='#9b4374';ctx.fillText('짝! 짝! ★',400,65);}
+ }else{ctx.fillStyle='#52354f';ctx.font='24px PlayNunito, PlayRound, Jua, sans-serif';ctx.textAlign='center';ctx.fillText(loadFailed?'그림을 불러오지 못했어요. 닫고 다시 열어 주세요.':'가족이 무대로 오고 있어요…',400,200);}
+ if(now<clapUntil){ctx.font='40px PlayNunito, PlayRound, Jua, sans-serif';ctx.textAlign='center';ctx.fillStyle='#9b4374';ctx.fillText('짝! 짝! ★',400,65);}
  say(finished?'멋지게 춤췄어! 한 번 더 할까?':frozen?'멈춰! 그대로 얼음!':mode==='circle'?'둥글게 모여서, 옆으로 한 발씩!':Math.floor(elapsed/(beat*2))%2?'오른쪽, 왼쪽!':'왼쪽, 오른쪽!');
  if(!finished)frame=requestAnimationFrame(draw);else frame=0;
 }

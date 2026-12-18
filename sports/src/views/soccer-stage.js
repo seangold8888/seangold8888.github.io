@@ -346,7 +346,7 @@ export async function createView({ root, kid, cast = [], demo = false, safe = nu
     const tg = g.createLinearGradient(-0.25, 0, 0.25, 0); tg.addColorStop(0, KEEP.jerseyD); tg.addColorStop(0.45, KEEP.jersey); tg.addColorStop(1, KEEP.jerseyD);
     g.fillStyle = tg; g.beginPath(); g.roundRect(-0.25, -0.56, 0.5, 0.52, 0.16); g.fill();
     g.strokeStyle = "rgba(230,255,220,.6)"; g.lineWidth = 0.025; g.beginPath(); g.arc(0, -0.3, 0.24, Math.PI * 1.1, Math.PI * 1.45); g.stroke();
-    g.fillStyle = "rgba(255,255,255,.9)"; g.font = "900 0.22px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("1", 0, -0.3);
+    g.fillStyle = "rgba(255,255,255,.9)"; g.font = "900 0.22px PlayNunito, PlayRound, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("1", 0, -0.3);
     // 팔·장갑
     const sh = [[-0.22, -0.48], [0.22, -0.48]];
     pose.gl.forEach(([x, y], i) => { limb(sh[i][0], sh[i][1], x, y, 0.12, KEEP.jersey); });
@@ -392,7 +392,7 @@ export async function createView({ root, kid, cast = [], demo = false, safe = nu
 
   function bubble(g, x, y, text, o = {}) {
     const fs = o.size || 34;
-    g.font = `900 ${fs}px Pretendard Variable, Pretendard, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = `900 ${fs}px PlayNunito, PlayRound, Pretendard Variable, Pretendard, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
     const w = g.measureText(text).width + fs * 1.1, h = fs * 1.6;
     g.fillStyle = o.bg || "rgba(255,255,255,.95)"; g.strokeStyle = o.ink || "rgba(30,50,110,.6)"; g.lineWidth = 4;
     g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g.fill(); g.stroke();
@@ -485,12 +485,12 @@ export async function createView({ root, kid, cast = [], demo = false, safe = nu
       if (s.slow) {
         const z = (st.t * 0.8) % 1;
         g.textAlign = "center"; g.lineWidth = 6; g.strokeStyle = `rgba(20,40,120,${1 - z})`; g.fillStyle = `rgba(190,230,255,${1 - z})`;
-        g.font = "900 40px system-ui, sans-serif"; g.strokeText("Z", r.head.x + 34 + z * 30, r.head.y - 30 - z * 60); g.fillText("Z", r.head.x + 34 + z * 30, r.head.y - 30 - z * 60);
-        g.font = "900 28px system-ui, sans-serif"; g.strokeText("z", r.head.x + 16 + z * 20, r.head.y - 8 - z * 40); g.fillText("z", r.head.x + 16 + z * 20, r.head.y - 8 - z * 40);
-        g.fillStyle = "#000"; g.font = "52px system-ui, sans-serif"; g.fillText("🐌", r.head.x - 56, r.head.y - 22 + Math.sin(st.t * 2) * 4);
+        g.font = "900 40px PlayNunito, PlayRound, system-ui, sans-serif"; g.strokeText("Z", r.head.x + 34 + z * 30, r.head.y - 30 - z * 60); g.fillText("Z", r.head.x + 34 + z * 30, r.head.y - 30 - z * 60);
+        g.font = "900 28px PlayNunito, PlayRound, system-ui, sans-serif"; g.strokeText("z", r.head.x + 16 + z * 20, r.head.y - 8 - z * 40); g.fillText("z", r.head.x + 16 + z * 20, r.head.y - 8 - z * 40);
+        g.fillStyle = "#000"; g.font = "52px PlayNunito, PlayRound, system-ui, sans-serif"; g.fillText("🐌", r.head.x - 56, r.head.y - 22 + Math.sin(st.t * 2) * 4);
       }
-      if (o && s.tc > o.T + 0.5 && o.result === "goal" && o.keeper.kind === "fooled") { g.font = "900 46px system-ui"; g.fillStyle = "#fff"; g.strokeStyle = "#7a2a00"; g.lineWidth = 6; g.strokeText("?!", r.head.x, r.head.y - 30); g.fillText("?!", r.head.x, r.head.y - 30); }
-      if (o && s.tc > o.T + 0.55 && kp.face === "dizzy") for (let i = 0; i < 3; i++) { const a = st.t * 5 + i * TAU / 3; g.font = "28px system-ui"; g.fillText("⭐", r.head.x + Math.cos(a) * 34, r.head.y - 16 + Math.sin(a) * 10); }
+      if (o && s.tc > o.T + 0.5 && o.result === "goal" && o.keeper.kind === "fooled") { g.font = "900 46px PlayNunito, PlayRound, system-ui"; g.fillStyle = "#fff"; g.strokeStyle = "#7a2a00"; g.lineWidth = 6; g.strokeText("?!", r.head.x, r.head.y - 30); g.fillText("?!", r.head.x, r.head.y - 30); }
+      if (o && s.tc > o.T + 0.55 && kp.face === "dizzy") for (let i = 0; i < 3; i++) { const a = st.t * 5 + i * TAU / 3; g.font = "28px PlayNunito, PlayRound, system-ui"; g.fillText("⭐", r.head.x + Math.cos(a) * 34, r.head.y - 16 + Math.sin(a) * 10); }
     } });
     st.add({ z: -(G.Z - 0.4) * 10, draw: g => drawFrame(g, s) });
     // 공 + 잔상
@@ -538,7 +538,7 @@ export async function createView({ root, kid, cast = [], demo = false, safe = nu
           const k = (st.t * 0.7) % 1, tgt = P3w(G, (s.gapSide || 1) * 0.7, 0.65);
           const hx = lerp(sp.x + 20, tgt.x, Math.min(1, k * 1.4)), hy = lerp(sp.y + 30, tgt.y + 40, Math.min(1, k * 1.4));
           g.globalAlpha = k < 0.85 ? 1 : (1 - k) / 0.15;
-          g.font = "64px system-ui, sans-serif"; g.textAlign = "center"; g.fillText("👆", hx, hy + 40);
+          g.font = "64px PlayNunito, PlayRound, system-ui, sans-serif"; g.textAlign = "center"; g.fillText("👆", hx, hy + 40);
           g.globalAlpha = 1;
           bubble(g, sp.x + 40, sp.y - L.KH * 1.12, s.camera ? "몸을 기울여 조준, 발로 뻥!" : "골대 구석으로 쓱! (톡 = 과녁으로)", { size: 26 });
         }

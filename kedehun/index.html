@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html data-play="kedehun" lang="ko">
 <head>
 <meta charset="utf-8" />
 <title>케데헌</title>
@@ -248,6 +248,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 }
 </style>
 <link rel="stylesheet" href="combat-v2.css?v=1">
+<link rel="stylesheet" href="../assets/play-ui.css">
 </head>
 <body>
 <main class="game-root" id="gameRoot">
@@ -2621,7 +2622,7 @@ Object.assign(Game.prototype, {
       ctx.save();
       ctx.translate(stage.bossGate, 0);
       ctx.fillStyle = '#ffd166';
-      ctx.font = 'bold 16px system-ui';
+      ctx.font = 'bold 16px PlayNunito, PlayRound, system-ui';
       ctx.textAlign = 'center';
       ctx.fillText('가까이 오면 열려요 →', 0, 150);
       ctx.globalAlpha = 0.6 + Math.sin(this.ambient * 4.5) * 0.15;
@@ -2714,7 +2715,7 @@ Object.assign(Game.prototype, {
       ctx.strokeStyle = '#ff3cac'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = '#3a1060';
-      ctx.font = '900 50px "Arial Black", sans-serif';
+      ctx.font = '900 50px PlayNunito, PlayRound, "Arial Black", sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('?', 0, 3);
       ctx.restore();
@@ -2897,7 +2898,7 @@ Object.assign(Game.prototype, {
     ctx.shadowColor = '#ffd166'; ctx.shadowBlur = inWindow ? 32 : 14;
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
     ctx.shadowBlur = 0;
-    ctx.fillStyle = inWindow ? '#fff3b0' : 'rgba(255,209,102,.8)'; ctx.font = '900 26px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = inWindow ? '#fff3b0' : 'rgba(255,209,102,.8)'; ctx.font = '900 26px PlayNunito, PlayRound, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(inWindow ? '지금! ♪' : '♪', x, y + target + 40);   // 아래에 둬야 왕관·이름과 안 겹친다
     ctx.restore();
   },
@@ -3176,7 +3177,7 @@ Object.assign(Game.prototype, {
     // name tag + hp
     ctx.scale(e.facing, 1);
     if (!isBoss) {
-      ctx.font = '900 13px Arial, sans-serif';
+      ctx.font = '900 13px PlayNunito, PlayRound, Arial, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = tint;
       ctx.strokeStyle = 'rgba(8,5,28,.85)';
@@ -3329,7 +3330,7 @@ Object.assign(Game.prototype, {
     ctx.textBaseline = 'middle';
     for (const fl of this.floaters) {
       ctx.globalAlpha = clamp(fl.life / 0.62, 0, 1);
-      ctx.font = '900 ' + fl.size + 'px Arial, sans-serif';
+      ctx.font = '900 ' + fl.size + 'px PlayNunito, PlayRound, Arial, sans-serif';
       ctx.lineWidth = 5;
       ctx.strokeStyle = 'rgba(8,5,28,.86)';
       ctx.fillStyle = fl.color;

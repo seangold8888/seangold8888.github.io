@@ -1,12 +1,11 @@
 <!doctype html>
-<html lang="ko">
+<html data-play="plane" lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#16245c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>스카이 샷 · PLAYGROUND</title>
-<link rel="preload" href="../sanguo/fonts/pretendard/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=45">
 <script src="../assets/study/play-timer.js?v=4"></script>
 <script src="../assets/touch-guard.js?v=1"></script>
@@ -17,6 +16,7 @@
 <script src="../assets/study/kid-voices.js?v=1"></script>
 <script src="../assets/study/game-quiz.js?v=5"></script>
 <script src="../assets/study/quiz-en.js?v=2"></script>
+<link rel="stylesheet" href="../assets/play-ui.css">
 </head>
 <body>
 <canvas id="sky" aria-label="스카이 샷. 손가락으로 비행기를 앞뒤좌우로 움직여요. 별을 먹고 문제를 맞히면 무기가 세져요."></canvas>
@@ -36,6 +36,7 @@
   <p class="tag"><b>⭐ 별</b> 먹고 문제 맞히면 무기가 세져요!</p>
   <div class="pilots" id="pilots" role="group" aria-label="누가 조종할까요?"></div>
   <div class="ages" id="ages" role="group" hidden></div>
+  <button class="go" id="startBtn" type="button">출발!</button>
   <div class="goals" id="goals">
     <span class="goal" id="goalBest" hidden></span>
     <span class="goal" id="goalLv" hidden></span>
@@ -44,7 +45,6 @@
   <div class="trails" id="trails" hidden></div>
   <div class="missions" id="missions" hidden></div>
   <div class="goals"><button class="goal" id="missionBtn" type="button" aria-expanded="false" aria-controls="missions">🎯</button><button class="goal" id="langBtn" type="button">🌐</button><button class="goal" id="parentBtn" type="button" hidden>👪</button></div>
-  <button class="go" id="startBtn" type="button">출발!</button>
 </section>
 
 <section class="panel" id="fork" hidden aria-live="polite">

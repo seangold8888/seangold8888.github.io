@@ -98,7 +98,7 @@ function start(canvas,[bg,olive,flowers,balls],sound,hasGold,free){
    c.drawImage(balls,224*(idx%4),224*Math.floor(idx/4),224,224,x-r,y-r,r*2,r*2);
    if(value!=null){
      c.save();c.fillStyle=gold?"#fff4c4":"#ffefdc";c.beginPath();c.arc(x,y,r*.656,0,2*PI);c.fill();
-     c.font="400 "+r*.963+"px 'Lilita One',sans-serif";c.fillStyle="#472149";c.textAlign="center";c.textBaseline="middle";
+     c.font="400 "+r*.963+"px PlayNunito, PlayRound, 'Lilita One',sans-serif";c.fillStyle="#472149";c.textAlign="center";c.textBaseline="middle";
      c.fillText(value,x,y+r*.053,r*1.151);c.restore();
    }
  }
@@ -171,7 +171,7 @@ function start(canvas,[bg,olive,flowers,balls],sound,hasGold,free){
    for(const p of dust){
      const u=p.t/.866;
      c.globalAlpha=min(1,(1-u)*3);
-     c.font="bold "+(p.hearts?60:67)+"px sans-serif";
+     c.font="bold "+(p.hearts?60:67)+"px PlayNunito, PlayRound, sans-serif";
      const ch=p.hearts?"♥":"✦";
      c.fillStyle=p.hearts?"#fb4771":"#ffdb30";c.strokeStyle="#fffae5";c.lineWidth=7;
      const px=p.x+(reduced?0:p.v*u),py=p.y+(reduced?0:p.vy*u);

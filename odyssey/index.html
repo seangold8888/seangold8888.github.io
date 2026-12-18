@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html data-play="odyssey" lang="ko">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -120,6 +120,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       #rotate .phone { animation: none; }
     }
   </style>
+<link rel="stylesheet" href="../assets/play-ui.css">
 </head>
 <body>
   <canvas
@@ -1558,7 +1559,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.translate(p.x, p.y - rise);
       ctx.scale(pop, pop);
       ctx.globalAlpha = 1 - F.ease.inQuad(n);
-      ctx.font = '900 ' + p.size + 'px "Malgun Gothic", sans-serif';
+      ctx.font = '900 ' + p.size + 'px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
       ctx.lineWidth = 5;
       ctx.strokeStyle = 'rgba(44,30,67,0.72)';
@@ -1595,7 +1596,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   const J = {};
   const TAU = Math.PI * 2;
   const W = 960, H = 540;
-  const FONT = '"Malgun Gothic", sans-serif';
+  const FONT = 'PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
   const INK = '#342442';
   const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   J.reduced = reduced;
@@ -1763,7 +1764,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     else if (kind === 'wave') {
       ctx.lineCap = 'round';
       for (let i = 0; i < 3; i++) { ctx.strokeStyle = i === 0 ? '#ffd0eb' : '#c28cd4'; ctx.lineWidth = 9 - i * 2; ctx.beginPath(); ctx.arc(-4, 0, 16 + i * 10, -Math.PI * 0.72, Math.PI * 0.72); ctx.stroke(); }
-      ctx.font = '900 30px serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#5a2f66'; ctx.strokeText('♪', -4, 11); ctx.fillStyle = '#ff9ad6'; ctx.fillText('♪', -4, 11);
+      ctx.font = '900 30px PlayNunito, PlayRound, serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#5a2f66'; ctx.strokeText('♪', -4, 11); ctx.fillStyle = '#ff9ad6'; ctx.fillText('♪', -4, 11);
     } else if (kind === 'arm') {
       ctx.strokeStyle = '#543b68'; ctx.lineWidth = 22; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(-6, -38); ctx.bezierCurveTo(-26, -10, 22, 6, 4, 32); ctx.stroke();
@@ -3385,7 +3386,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.rotate(Math.sin(t * 2.4 + it.phase) * 0.12);
       ctx.fillStyle = '#ffd95a'; ctx.strokeStyle = '#342442'; ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.arc(0, 0, 21, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#342442'; ctx.font = '900 30px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#342442'; ctx.font = '900 30px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('?', 0, 10);
       ctx.restore();
     };
@@ -3418,8 +3419,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.textAlign = 'center';
       const fit = (text, size, weight, maxW) => {
         let s = size;
-        ctx.font = weight + ' ' + s + 'px "Malgun Gothic", sans-serif';
-        while (s > 14 && ctx.measureText(text).width > maxW) { s -= 1; ctx.font = weight + ' ' + s + 'px "Malgun Gothic", sans-serif'; }
+        ctx.font = weight + ' ' + s + 'px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
+        while (s > 14 && ctx.measureText(text).width > maxW) { s -= 1; ctx.font = weight + ' ' + s + 'px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; }
       };
       const title = (b.title || '아테나의 선물!') + (b.max ? ' (최고!)' : '');
       ctx.fillStyle = '#a45850'; fit(title, 24, 900, 500);
@@ -3618,7 +3619,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       }
 
       ctx.fillStyle = this.ink;
-      ctx.font = '900 ' + this.size + 'px "Malgun Gothic", sans-serif';
+      ctx.font = '900 ' + this.size + 'px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(this.label, 0, 1);
@@ -4179,7 +4180,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const W = ODY.E.W, H = ODY.E.H;
     const start = new UI.Button({
       x: W * 0.5 - 155, y: 442, w: 282, h: 72,
-      label: '모험 시작', size: 30, color: '#ffad61',
+      label: '모험 시작', size: 32, color: '#ffda55',
       onTap() {
         if (started) return;
         started = true;
@@ -4197,7 +4198,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     // 장 고르기 — 예전에는 한 장을 끝내고 여정 지도를 거쳐야만 닿을 수 있었다.
     const chapters = new UI.Button({
       x: W * 0.5 + 155, y: 442, w: 282, h: 72,
-      label: '장 고르기', size: 28, color: '#9b89c9',
+      label: '장 고르기', size: 27, color: '#8de8d4',
       onTap() {
         if (started) return;
         started = true;
@@ -4346,20 +4347,20 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         UI.rr(ctx, -250, -110, 492, 190, 30); ctx.stroke();
         UI.drawGreekBand(ctx, -218, -84, 430, '#d79c45', 0.55);
         ctx.textAlign = 'center';
-        ctx.font = '900 66px "Malgun Gothic", sans-serif';
+        ctx.font = '900 66px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         ctx.lineWidth = 9; ctx.lineJoin = 'round';
         ctx.strokeStyle = '#fff6da';
         ctx.strokeText('히어로 고', 0, 8);
         ctx.fillStyle = INK;
         ctx.fillText('히어로 고', 0, 8);
-        ctx.font = '900 26px "Malgun Gothic", sans-serif';
+        ctx.font = '900 26px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         ctx.fillStyle = '#a35751';
         ctx.fillText('오디세이아 · 집으로 가는 길', 0, 52);
         ctx.restore();
 
         // 짧은 약속
         ctx.textAlign = 'center';
-        ctx.font = '800 20px "Malgun Gothic", sans-serif';
+        ctx.font = '800 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         ctx.fillStyle = '#fff9e6';
         ctx.globalAlpha = 0.9;
         ctx.fillText('힘보다 지혜로, 이타카까지!', W * 0.5, 398);
@@ -4375,7 +4376,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           ctx.fillStyle = 'rgba(28,18,49,0.78)';
           UI.rr(ctx, -64, -15, 128, 28, 14); ctx.fill();
           ctx.beginPath(); ctx.moveTo(-7, 13); ctx.lineTo(7, 13); ctx.lineTo(0, 21); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#ffe27a'; ctx.font = '900 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillStyle = '#ffe27a'; ctx.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
           ctx.fillText('눌러서 출발!', 0, 5);
           ctx.restore();
         }
@@ -4383,7 +4384,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           ctx.fillStyle = 'rgba(28,18,49,0.58)';
           UI.rr(ctx, 28, 26, 145, 45, 22); ctx.fill();
           UI.drawStar(ctx, 54, 48, 13, time, '#ffd85c');
-          ctx.font = '900 20px "Malgun Gothic", sans-serif';
+          ctx.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
           ctx.textAlign = 'left';
           ctx.fillStyle = '#fff7dd';
           ctx.fillText('지난 섬 ' + totalStars + '/8', 76, 56);
@@ -4394,7 +4395,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           ctx.save(); ctx.translate(868, 386 + Math.sin(time * 2.2) * 3);
           ctx.fillStyle = 'rgba(28,18,49,0.6)'; UI.rr(ctx, -50, -16, 100, 32, 16); ctx.fill();
           if (ODY.Treasure) ODY.Treasure.drawGem(ctx, -30, 0, 10, 1, true, time);
-          ctx.fillStyle = '#fff7dd'; ctx.font = '900 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+          ctx.fillStyle = '#fff7dd'; ctx.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
           ctx.fillText(t + '/24', -16, 6);
           ctx.restore();
         }
@@ -4555,7 +4556,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.translate(W * 0.5, 71);
         ctx.scale(titlePop, titlePop);
         ctx.textAlign = 'center';
-        ctx.font = '900 ' + (options.titleSize || 49) + 'px "Malgun Gothic", sans-serif';
+        ctx.font = '900 ' + (options.titleSize || 49) + 'px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         ctx.lineWidth = 9; ctx.strokeStyle = INK; ctx.lineJoin = 'round';
         ctx.strokeText(clearTitle, 0, 0);
         ctx.fillStyle = options.accent || '#ffe47f'; ctx.fillText(clearTitle, 0, 0);
@@ -4580,7 +4581,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
               ctx.save(); ctx.translate(gx + 22, gy - 30); ctx.rotate(0.18);
               ctx.fillStyle = '#ff6f7d'; UI.rr(ctx, -27, -12, 54, 22, 10); ctx.fill();
               ctx.strokeStyle = INK; ctx.lineWidth = 2; UI.rr(ctx, -27, -12, 54, 22, 10); ctx.stroke();
-              ctx.fillStyle = '#fff'; ctx.font = '900 13px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+              ctx.fillStyle = '#fff'; ctx.font = '900 13px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
               ctx.fillText('새 보물!', 0, 4); ctx.restore();
             }
           }
@@ -4588,7 +4589,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
             // 보물 칸 아래 숫자 하나: 보물 n/3
             const got = ODY.Treasure.countBits(tr.after || 0);
             ctx.save(); ctx.globalAlpha = ODY.Feel.clamp01((time - 1.3) / 0.3);
-            ctx.font = '900 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+            ctx.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
             ctx.fillStyle = 'rgba(28,18,49,0.7)'; UI.rr(ctx, W * 0.5 - 34, 180, 68, 22, 11); ctx.fill();
             ctx.fillStyle = got >= 3 ? '#ffe47f' : '#fff8de'; ctx.fillText(got + ' / 3', W * 0.5, 196);
             ctx.restore();
@@ -4600,7 +4601,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
               ctx.fillStyle = 'rgba(28,18,49,0.62)'; UI.rr(ctx, -40, -22, 92, 44, 22); ctx.fill();
               ctx.strokeStyle = '#ffd85c'; ctx.lineWidth = 2.5; UI.rr(ctx, -40, -22, 92, 44, 22); ctx.stroke();
               ODY.Treasure.drawShell(ctx, -16, 0, 14, time);
-              ctx.fillStyle = '#ffe47f'; ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+              ctx.fillStyle = '#ffe47f'; ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
               ctx.fillText('+' + tr.earned, 4, 8);
               ctx.restore();
             }
@@ -4608,7 +4609,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           ctx.save();
           ctx.fillStyle = 'rgba(28,18,49,0.6)'; UI.rr(ctx, 24, 20, 150, 42, 21); ctx.fill();
           ODY.Treasure.drawGem(ctx, 50, 41, 13, 1, true, time);
-          ctx.fillStyle = '#fff7dd'; ctx.font = '900 19px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+          ctx.fillStyle = '#fff7dd'; ctx.font = '900 19px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
           ctx.fillText('보물 ' + tr.total + '/24', 70, 48);
           ctx.restore();
         } else if (starPop > 0) {
@@ -4616,10 +4617,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         }
         if (starPop > 0) {
           ctx.globalAlpha = ODY.Feel.clamp01((time - 0.88) / 0.35);
-          ctx.font = '900 22px "Malgun Gothic", sans-serif';
+          ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
           ctx.textAlign = 'center'; ctx.fillStyle = '#fff8de';
           ctx.fillText(rewardText, W * 0.5, tr ? 226 : 203);
-          if (options.detail) {ctx.font='800 17px "Malgun Gothic", sans-serif';ctx.fillText(options.detail,W*0.5,226);}
+          if (options.detail) {ctx.font='800 17px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';ctx.fillText(options.detail,W*0.5,226);}
           else if (tr && false) {
             let hint = '';
             const missing = [0, 1, 2].find(i => !(tr.after & (1 << i)));
@@ -4627,7 +4628,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
             else if (tr.sticker) hint = '새 선원 스티커: ' + tr.sticker + '! 보물 앨범에서 봐요.';
             else if (missing !== undefined) hint = '다음 보물: ' + tr.goals[missing];
             else hint = '이 섬 보물 3개를 모두 찾았어요!';
-            ctx.font = '900 18px "Malgun Gothic", sans-serif';
+            ctx.font = '900 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
             ctx.fillStyle = tr.dailyWon || tr.sticker ? '#ffe47f' : '#cfe9ff';
             ctx.fillText(hint, W * 0.5, 227);
           }
@@ -4652,19 +4653,19 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           else UI.drawCyclopsPortrait(ctx, 310, cy + 105, 0.72, time);
           ctx.textAlign = 'left';
           ctx.fillStyle = '#a45850';
-          ctx.font = '900 21px "Malgun Gothic", sans-serif';
+          ctx.font = '900 21px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
           ctx.fillText(cardTitle, 390, cy + 65);
           ctx.fillStyle = INK;
           // 아이용: 첫 줄만 크게, 나머지는 작고 옅게.
           for (let f = 0; f < 2; f++) {
             const base = f === 0 ? 25 : 16;
-            ctx.font = (f === 0 ? '900 ' : '700 ') + base + 'px "Malgun Gothic", sans-serif';
+            ctx.font = (f === 0 ? '900 ' : '700 ') + base + 'px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
             const wide = ctx.measureText(facts[f]).width;
-            if (wide > 340) ctx.font = (f === 0 ? '900 ' : '700 ') + Math.floor(base * 340 / wide) + 'px "Malgun Gothic", sans-serif';
+            if (wide > 340) ctx.font = (f === 0 ? '900 ' : '700 ') + Math.floor(base * 340 / wide) + 'px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
             ctx.fillStyle = f === 0 ? INK : '#8a7590';
             ctx.fillText(facts[f], 390, cy + (f === 0 ? 108 : 138));
           }
-          ctx.font = '700 17px "Malgun Gothic", sans-serif';
+          ctx.font = '700 17px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
           ctx.fillStyle = '#796476';
           // 숫자는 오른쪽 위 별 셈판에 이미 있어 카드에서는 뺀다(말을 줄인다).
         }
@@ -4682,9 +4683,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
             ctx.strokeStyle = arrived >= flyN ? '#ffd85c' : 'rgba(255,248,224,0.4)'; ctx.lineWidth = 2.5;
             UI.rr(ctx, -74, -21, 148, 42, 21); ctx.stroke();
             UI.drawStar(ctx, -46, 0, 14, time * 1.5, '#ffd85c');
-            ctx.fillStyle = '#fff7dd'; ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillStyle = '#fff7dd'; ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
             ctx.fillText('× ' + shown, -24, 8);
-            ctx.font = '800 11px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#d9cdf2'; ctx.textAlign = 'center';
+            ctx.font = '800 11px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillStyle = '#d9cdf2'; ctx.textAlign = 'center';
             ctx.fillText('이번 판', 0, 34);
             ctx.restore();
           }
@@ -4856,7 +4857,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     }
     // 귀여운 키클롭스
     ODY.UI.drawCyclopsPortrait(ctx, 570, 226 + Math.sin(time * 1.5) * 3, 1.32, time);
-    ctx.font = '800 23px "Malgun Gothic", sans-serif';
+    ctx.font = '800 23px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.72)';
     ctx.fillText('쿨…', 668, 141 + Math.sin(time * 2) * 5);
     // 돌문
@@ -5001,7 +5002,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     drawWindFriend(ctx, 270, 166, 0.72, time, 1);
     drawWindFriend(ctx, 364, 129, 0.55, time, 3);
     // 꾸벅꾸벅 조는 말풍선
-    ctx.fillStyle = 'rgba(255,248,224,0.84)'; ctx.font = '900 22px "Malgun Gothic", sans-serif';
+    ctx.fillStyle = 'rgba(255,248,224,0.84)'; ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     ctx.fillText('꾸벅…', 322, 225 + Math.sin(time * 2) * 3);
     ctx.restore();
   }
@@ -5314,11 +5315,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           // 삽화 아래 캡션
           ctx.textAlign = 'center';
           ctx.fillStyle = '#9e554e';
-          ctx.font = '900 18px "Malgun Gothic", sans-serif';
+          ctx.font = '900 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
           ctx.fillText(pages[page].chapter || '집으로 가는 길', W * 0.5, 367);
 
           ctx.fillStyle = INK;
-          ctx.font = '800 25px "Malgun Gothic", sans-serif';
+          ctx.font = '800 25px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
           let remain = Math.floor(shownChars);
           // 한 줄의 최종 자리에서 왼쪽부터 글자가 나타난다(가운데 정렬로 글자 하나만 덩그러니 보이지 않게).
           // 한 줄씩 통째로 나타난다(문장이 중간에 끊겨 보이지 않게). 차례가 되면 살짝 떠오르며 진해진다.
@@ -5343,7 +5344,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           if (typingDone() && turning === 0) {
             ctx.globalAlpha = 0.58 + Math.sin(time * 5) * 0.25;
             ctx.fillStyle = '#9e554e';
-            ctx.font = '900 19px "Malgun Gothic", sans-serif';
+            ctx.font = '900 19px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
             ctx.textAlign = 'right';
             ctx.fillText(page === pages.length - 1 ? '모험 시작  ›' : '다음 장  ›', 872, 488);
             ctx.globalAlpha = 1;
@@ -5356,7 +5357,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2;
           ODY.UI.rr(ctx, 692, 16, 178, 49, 24); ctx.stroke();
           ctx.fillStyle = '#fff7df';
-          ctx.font = '800 17px "Malgun Gothic", sans-serif';
+          ctx.font = '800 17px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
           ctx.textAlign = 'center';
           ctx.fillText('이야기 건너뛰기', 781, 47);
           mute.draw(ctx);
@@ -5910,7 +5911,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
             const by = 6 - h - 46 + Math.sin(t * 12) * 4;
             ctx.fillStyle = '#ff4b4b'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
             ctx.beginPath(); ctx.arc(ex, by, 30, 0, TAU); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#fff'; ctx.font = '900 40px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillStyle = '#fff'; ctx.font = '900 40px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
             ctx.fillText('!', ex, by + 14);
           }
         }
@@ -6053,7 +6054,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.beginPath();ctx.moveTo(0,-30);ctx.lineTo(0,bottom-42);ctx.stroke();
     ctx.strokeStyle='#8977a8';ctx.lineWidth=hazard.w*1.48;ctx.stroke();
     for(let i=-1;i<=1;i++){ctx.strokeStyle=INK;ctx.lineWidth=hazard.w*.48;ctx.beginPath();ctx.moveTo(i*hazard.w*.49,bottom-58);ctx.lineTo(i*hazard.w*.49,bottom-11);ctx.stroke();ctx.strokeStyle='#ad98c9';ctx.lineWidth=hazard.w*.36;ctx.stroke();}
-    ctx.fillStyle='#fff2a5';ctx.font='900 26px sans-serif';ctx.textAlign='center';ctx.fillText('↓',0,bottom-79);ctx.restore();
+    ctx.fillStyle='#fff2a5';ctx.font='900 26px PlayNunito, PlayRound, sans-serif';ctx.textAlign='center';ctx.fillText('↓',0,bottom-79);ctx.restore();
   };
 
   A.drawHazard = function (ctx, hazard, sx, ground, time) {
@@ -6323,7 +6324,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.strokeStyle = '#ffe58d'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(x, y, 31, 0, TAU); ctx.stroke();
     ctx.fillStyle = '#fff5c8';
-    ctx.font = '900 38px "Malgun Gothic", sans-serif';
+    ctx.font = '900 38px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('↑', x, y - 1);
     ctx.restore();
@@ -6503,9 +6504,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.beginPath(); ctx.arc(0, 0, this.r, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#49304d'; ctx.lineWidth = 4; ctx.stroke();
         ctx.fillStyle = '#3a2945';
-        ctx.font = '900 31px "Malgun Gothic", sans-serif';
+        ctx.font = '900 31px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         ctx.textAlign = 'center'; ctx.fillText(this.arrow, 0, -5);
-        ctx.font = '900 17px "Malgun Gothic", sans-serif';
+        ctx.font = '900 17px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         ctx.fillText(this.label, 0, 24);
         ctx.restore();
       }
@@ -7027,7 +7028,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         UI.drawCyclopsPortrait(ctx,38,39,.13,0);
         ctx.save();ctx.translate(58+lead*1.6,47);ctx.scale(.25,.25);
         Art.drawHero(ctx,{x:0,y:0,ground:0,runPhase:0,grounded:true,hurtTime:0,invin:0,blink:0,sq:{sx:1,sy:1}},0);ctx.restore();
-        ctx.fillStyle='#fff8df';ctx.font='900 14px sans-serif';ctx.textAlign='left';ctx.fillText('거인과 거리 '+Math.round(lead),28,23);
+        ctx.fillStyle='#fff8df';ctx.font='900 14px PlayNunito, PlayRound, sans-serif';ctx.textAlign='left';ctx.fillText('거인과 거리 '+Math.round(lead),28,23);
       } else UI.drawHearts(ctx, 39, 40, hearts, 5);
       ctx.save();
       if (ODY.Juice) ODY.Juice.bumpAt(ctx, 88, 91, 28);
@@ -7035,7 +7036,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       UI.rr(ctx, 28, 69, 120, 44, 22); ctx.fill();
       UI.drawStar(ctx, 54, 91, 13, simTime * 1.3, '#ffe06b');
       ctx.fillStyle = '#fff7df';
-      ctx.font = '900 21px "Malgun Gothic", sans-serif';
+      ctx.font = '900 21px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText('× ' + starsGot, 75, 99);
       ctx.restore();
@@ -7060,10 +7061,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       UI.panel(ctx, -248, -55, 496, 110, 24, '#fff8e8');
       ctx.textAlign = 'center';
       ctx.fillStyle = '#a45850';
-      ctx.font = '900 18px "Malgun Gothic", sans-serif';
+      ctx.font = '900 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText(HARD ? '어려운 길 · 점프 ↑  숙여 ↓' : '첫 번째 모험', 0, -15);
       ctx.fillStyle = '#342442';
-      ctx.font = '900 31px "Malgun Gothic", sans-serif';
+      ctx.font = '900 31px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('외눈 거인의 동굴', 0, 27);
       ctx.restore();
     }
@@ -7079,7 +7080,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       UI.panel(ctx, -270, -41, 540, 82, 22, '#fff8e8');
       UI.drawOwl(ctx, -226, 0, 0.46, uiTime, true);
       ctx.fillStyle = '#342442';
-      ctx.font = '900 20px "Malgun Gothic", sans-serif';
+      ctx.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(hintText, 32, 8);
       ctx.restore();
@@ -7096,12 +7097,12 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       UI.drawOwl(ctx, -205, -66, 0.82, uiTime, true);
       ctx.textAlign = 'center';
       ctx.fillStyle = '#a45850';
-      ctx.font = '900 22px "Malgun Gothic", sans-serif';
+      ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('아테나가 살며시 잡아 주었어요.', 55, -76);
       ctx.fillStyle = '#342442';
-      ctx.font = '900 29px "Malgun Gothic", sans-serif';
+      ctx.font = '900 29px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('괜찮아. 다시 해 보자!', 55, -32);
-      ctx.font = '800 20px "Malgun Gothic", sans-serif';
+      ctx.font = '800 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillStyle = '#796476';
       ctx.fillText(rescues >= 2 ? '별이 그린 길을 천천히 따라가 봐.' : '조금 전 안전한 곳에서 시작할게.', 55, 10);
       ctx.restore();
@@ -7116,7 +7117,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       UI.drawOwl(ctx, W * 0.5, 222, 0.72, uiTime, true);
       ctx.textAlign = 'center';
       ctx.fillStyle = '#342442';
-      ctx.font = '900 31px "Malgun Gothic", sans-serif';
+      ctx.font = '900 31px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('잠깐 쉬어 가요', W * 0.5, 292);
       resumeButton.draw(ctx, true);
       mute.draw(ctx);
@@ -7130,11 +7131,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.translate(W * 0.5, 144);
       ctx.scale(pop, pop);
       ctx.textAlign = 'center';
-      ctx.font = '900 53px "Malgun Gothic", sans-serif';
+      ctx.font = '900 53px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.lineWidth = 10; ctx.strokeStyle = '#342442'; ctx.lineJoin = 'round';
       ctx.strokeText('빛이다!', 0, 0);
       ctx.fillStyle = '#ffe47f'; ctx.fillText('빛이다!', 0, 0);
-      ctx.font = '900 23px "Malgun Gothic", sans-serif';
+      ctx.font = '900 23px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.lineWidth = 6; ctx.strokeText('포기하지 않아서 길을 찾았어요.', 0, 42);
       ctx.fillStyle = '#fff8dc'; ctx.fillText('포기하지 않아서 길을 찾았어요.', 0, 42);
       ctx.restore();
@@ -7897,7 +7898,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.beginPath(); ctx.moveTo(ship.x + 74, ship.y); ctx.quadraticCurveTo(ship.x + 125, (ship.y + target) * 0.5, ship.x + 170, target); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = '#fff5c8';
-    ctx.font = '900 36px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+    ctx.font = '900 36px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(target < ship.y ? '↑' : '↓', ship.x + 183, target + 10);
     ODY.UI.drawOwl(ctx, ship.x + 225, target - 28, 0.38, view.time, true);
     ctx.restore();
@@ -8061,7 +8062,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           grad.addColorStop(0, '#d8fff1'); grad.addColorStop(0.35, '#8ee7d1'); grad.addColorStop(1, '#5fb7c8');
           ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(0, 0, this.r, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = '#3f3558'; ctx.lineWidth = 4; ctx.stroke();
-          ctx.fillStyle = '#342442'; ctx.font = '900 31px "Malgun Gothic", sans-serif';
+          ctx.fillStyle = '#342442'; ctx.font = '900 31px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(this.label, 0, -2);
           ctx.restore(); ctx.textBaseline = 'alphabetic';
         }
@@ -8473,7 +8474,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.fillStyle = 'rgba(40,36,82,0.56)'; UI.rr(ctx, 28, 69, 132, 44, 22); ctx.fill();
       ctx.strokeStyle = '#8ff0d1'; ctx.lineWidth = 4; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.arc(55, 91, 13, -0.7, 1.4); ctx.stroke();
-      ctx.fillStyle = '#fff7df'; ctx.font = '900 21px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#fff7df'; ctx.font = '900 21px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.textAlign = 'left'; ctx.fillText('× ' + currentsGot, 79, 99);
       ctx.restore();
       if (QK) QK.drawHud(ctx, 28, 121);
@@ -8488,9 +8489,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       const leave = 1 - F.ease.inQuad(F.clamp01((stateTime - 1.38) / 0.62));
       ctx.save(); ctx.globalAlpha = leave; ctx.translate(W * 0.5, 118); ctx.scale(enter, enter);
       UI.panel(ctx, -266, -55, 532, 110, 24, '#fff8e8');
-      ctx.textAlign = 'center'; ctx.fillStyle = '#a45850'; ctx.font = '900 18px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center'; ctx.fillStyle = '#a45850'; ctx.font = '900 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('두 번째 모험', 0, -15);
-      ctx.fillStyle = '#342442'; ctx.font = '900 31px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 31px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('바람 주머니 항해', 0, 25); ctx.restore();
     }
 
@@ -8501,7 +8502,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save(); ctx.globalAlpha = leave; ctx.translate(W * 0.5, 98); ctx.scale(enter, enter);
       UI.panel(ctx, -280, -45, 560, 90, 22, '#fff8e8');
       UI.drawOwl(ctx, -225, 0, 0.47, uiTime, true);
-      ctx.fillStyle = '#342442'; ctx.font = '900 20px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.textAlign = 'left'; ctx.fillText(hintText, -176, 8); ctx.restore();
     }
 
@@ -8511,11 +8512,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save(); ctx.translate(W * 0.5, 238); ctx.scale(pop, pop);
       UI.panel(ctx, -306, -128, 612, 236, 28, '#fff8e8');
       UI.drawOwl(ctx, -213, -62, 0.82, uiTime, true);
-      ctx.fillStyle = '#a45850'; ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+      ctx.fillStyle = '#a45850'; ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
       ctx.fillText('아테나가 바람을 살짝 묶었어요.', -135, -58);
-      ctx.fillStyle = '#342442'; ctx.font = '900 25px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 25px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('포기하지 않으면 집에 갈 수 있어!', -135, -15);
-      ctx.font = '700 18px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
+      ctx.font = '700 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
       ctx.fillText('잔잔한 곳에서 다시 출발해요.', -135, 24); ctx.restore();
       if (stateTime > 0.35) rescueButton.draw(ctx, true);
     }
@@ -8524,9 +8525,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.fillStyle = 'rgba(35,31,70,0.64)'; ctx.fillRect(0, 0, W, H);
       UI.panel(ctx, W * 0.5 - 230, 122, 460, 262, 28, '#fff8e8');
       UI.drawOwl(ctx, W * 0.5, 218, 0.72, uiTime, true);
-      ctx.fillStyle = '#342442'; ctx.textAlign = 'center'; ctx.font = '900 35px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.textAlign = 'center'; ctx.font = '900 35px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('잠깐 쉬어요', W * 0.5, 292);
-      ctx.font = '700 18px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
+      ctx.font = '700 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
       ctx.fillText('P 또는 Esc로 계속할 수 있어요.', W * 0.5, 326);
       resumeButton.draw(ctx, true);
     }
@@ -8535,9 +8536,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if (state !== 'clear' || stateTime < 0.26) return;
       const pop = F.ease.outBack(F.clamp01((stateTime - 0.26) / 0.48));
       ctx.save(); ctx.translate(W * 0.5, 119); ctx.scale(pop, pop); ctx.textAlign = 'center';
-      ctx.font = '900 49px "Malgun Gothic", sans-serif'; ctx.lineWidth = 10; ctx.strokeStyle = '#342442'; ctx.lineJoin = 'round';
+      ctx.font = '900 49px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.lineWidth = 10; ctx.strokeStyle = '#342442'; ctx.lineJoin = 'round';
       ctx.strokeText('순풍을 찾았다!', 0, 0); ctx.fillStyle = '#fff08a'; ctx.fillText('순풍을 찾았다!', 0, 0);
-      ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.lineWidth = 6;
+      ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.lineWidth = 6;
       ctx.strokeText('침착하게 길을 골랐어요.', 0, 40); ctx.fillStyle = '#fff8dc'; ctx.fillText('침착하게 길을 골랐어요.', 0, 40);
       ctx.restore();
     }
@@ -11060,7 +11061,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save();
       ctx.fillStyle = info.color; ctx.strokeStyle = '#342442'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(x + 10, y - 2, 6, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.font = '900 12px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.font = '900 12px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
       const w = ctx.measureText(info.name).width + 10;
       ctx.fillStyle = 'rgba(255,248,232,0.9)'; UI.rr(ctx, x - w / 2, y + 24, w, 17, 8); ctx.fill();
       ctx.fillStyle = info.dark; ctx.fillText(info.name, x, y + 37);
@@ -11103,7 +11104,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.fillStyle = '#fff0a6'; ctx.beginPath(); ctx.arc(0, 0, actionButton.r, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#5a526b'; ctx.lineWidth = 4; ctx.stroke();
       drawLeaf(ctx, 0, -12, 0.54, 0, '#7ed39b');
-      ctx.fillStyle = '#403751'; ctx.font = '900 20px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#403751'; ctx.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('약초', 0, 29); ctx.restore();
     }
 
@@ -11114,7 +11115,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if (ODY.Juice) ODY.Juice.bumpAt(ctx, 115, 91, 28);
       ctx.fillStyle = 'rgba(42,37,75,0.58)'; UI.rr(ctx, 28, 69, 174, 44, 22); ctx.fill();
       drawLeaf(ctx, 54, 91, 0.46, -0.15, '#87d5a0');
-      ctx.fillStyle = '#fff8df'; ctx.font = '900 20px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+      ctx.fillStyle = '#fff8df'; ctx.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
       ctx.fillText('찾은 잎 ' + molyLeaves, 76, 98);
       ctx.restore();
       if (QK) QK.drawHud(ctx, 28, 121);
@@ -11122,7 +11123,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if (ODY.Juice) ODY.Juice.drawGoalPanel(ctx, { key: 'circe', main: '친구 ' + cured + '/' + pigs.length, label: '키르케의 마법', frac: 1 - cured / pigs.length, color: '#c78bff', drain: true });
       else {
         UI.drawProgress(ctx, W * 0.5 - 154, 27, 308, cured / pigs.length);
-        ctx.fillStyle = '#fff8df'; ctx.font = '900 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('친구 ' + cured + ' / ' + pigs.length, W * 0.5, 68);
+        ctx.fillStyle = '#fff8df'; ctx.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('친구 ' + cured + ' / ' + pigs.length, W * 0.5, 68);
       }
       pauseButton.draw(ctx); mute.draw(ctx); drawTouchControls(ctx);
     }
@@ -11133,9 +11134,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       const leave = 1 - F.ease.inQuad(F.clamp01((stateTime - 1.38) / 0.62));
       ctx.save(); ctx.globalAlpha = leave; ctx.translate(W * 0.5, 118); ctx.scale(enter, enter);
       UI.panel(ctx, -270, -55, 540, 110, 24, '#fff8e8');
-      ctx.textAlign = 'center'; ctx.fillStyle = '#a45868'; ctx.font = '900 18px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center'; ctx.fillStyle = '#a45868'; ctx.font = '900 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('세 번째 모험', 0, -15);
-      ctx.fillStyle = '#342442'; ctx.font = '900 31px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 31px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('키르케의 마법 정원', 0, 25); ctx.restore();
     }
 
@@ -11146,7 +11147,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save(); ctx.globalAlpha = leave; ctx.translate(W * 0.5, 101); ctx.scale(enter, enter);
       UI.panel(ctx, -290, -45, 580, 90, 22, '#fff8e8');
       UI.drawOwl(ctx, -235, 0, 0.47, uiTime, true);
-      ctx.fillStyle = '#342442'; ctx.font = '900 20px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.textAlign = 'left'; ctx.fillText(hintText, -184, 8); ctx.restore();
     }
 
@@ -11156,11 +11157,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save(); ctx.translate(W * 0.5, 238); ctx.scale(pop, pop);
       UI.panel(ctx, -310, -128, 620, 236, 28, '#fff8e8');
       UI.drawOwl(ctx, -216, -62, 0.82, uiTime, true);
-      ctx.fillStyle = '#a45868'; ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+      ctx.fillStyle = '#a45868'; ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
       ctx.fillText('아테나가 마법을 잠재웠어요.', -136, -58);
-      ctx.fillStyle = '#342442'; ctx.font = '900 25px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 25px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('구한 친구들은 기다리고 있어!', -136, -15);
-      ctx.font = '700 18px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
+      ctx.font = '700 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
       ctx.fillText('안전한 꽃밭에서 다시 시작해요.', -136, 24); ctx.restore();
       if (stateTime > 0.35) rescueButton.draw(ctx, true);
     }
@@ -11169,9 +11170,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.fillStyle = 'rgba(38,32,69,0.64)'; ctx.fillRect(0, 0, W, H);
       UI.panel(ctx, W * 0.5 - 230, 122, 460, 262, 28, '#fff8e8');
       UI.drawOwl(ctx, W * 0.5, 218, 0.72, uiTime, true);
-      ctx.fillStyle = '#342442'; ctx.textAlign = 'center'; ctx.font = '900 35px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.textAlign = 'center'; ctx.font = '900 35px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('잠깐 쉬어요', W * 0.5, 292);
-      ctx.font = '700 18px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
+      ctx.font = '700 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
       ctx.fillText('P 또는 Esc로 계속할 수 있어요.', W * 0.5, 326);
       resumeButton.draw(ctx, true);
     }
@@ -11181,10 +11182,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if (state !== 'clear' || stateTime < 0.24) return;
       const pop = F.ease.outBack(F.clamp01((stateTime - 0.24) / 0.5));
       ctx.save(); ctx.translate(W * 0.5, 120); ctx.scale(pop, pop); ctx.textAlign = 'center';
-      ctx.font = '900 46px "Malgun Gothic", sans-serif'; ctx.lineWidth = 10;
+      ctx.font = '900 46px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.lineWidth = 10;
       ctx.strokeStyle = '#342442'; ctx.lineJoin = 'round';
       ctx.strokeText('친구들이 돌아왔다!', 0, 0); ctx.fillStyle = '#fff08a'; ctx.fillText('친구들이 돌아왔다!', 0, 0);
-      ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.lineWidth = 6;
+      ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.lineWidth = 6;
       ctx.strokeText('힘보다 지혜가 빛났어요.', 0, 40); ctx.fillStyle = '#fff8dc';
       ctx.fillText('힘보다 지혜가 빛났어요.', 0, 40); ctx.restore();
     }
@@ -12780,7 +12781,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         if (active && reveal > 0.2 && Math.hypot(hero.x - memory.x, hero.y - memory.y) < 235) {
           ctx.save(); ctx.globalAlpha = reveal;
           ctx.fillStyle = '#fff8df'; ctx.textAlign = 'center';
-          ctx.font = '900 18px "Malgun Gothic", sans-serif';
+          ctx.font = '900 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
           ctx.strokeStyle = 'rgba(45,35,68,0.7)'; ctx.lineWidth = 5;
           ctx.strokeText(memory.short, point.x, point.y - 48);
           ctx.fillText(memory.short, point.x, point.y - 48); ctx.restore();
@@ -12905,7 +12906,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.fillStyle = '#ffe99e'; ctx.beginPath(); ctx.arc(0, 0, actionButton.r, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#504665'; ctx.lineWidth = 4; ctx.stroke();
       Art.drawLanternIcon(ctx, 0, -13, 0.58, uiTime);
-      ctx.fillStyle = '#403751'; ctx.font = '900 20px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#403751'; ctx.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('등불', 0, 31); ctx.restore();
     }
 
@@ -12914,7 +12915,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       UI.drawHearts(ctx, 39, 40, hearts, 5);
       ctx.fillStyle = 'rgba(42,37,75,0.62)'; UI.rr(ctx, 28, 69, 194, 44, 22); ctx.fill();
       Art.drawLanternIcon(ctx, 54, 91, 0.43, uiTime);
-      ctx.fillStyle = '#fff8df'; ctx.font = '900 19px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+      ctx.fillStyle = '#fff8df'; ctx.font = '900 19px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
       ctx.fillText(pulseCooldown <= 0 ? '등불 준비!' : '등불 반짝…', 78, 98);
       if (QK) QK.drawHud(ctx, 28, 121);
       if (ODY.Juice) {
@@ -12923,7 +12924,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.restore();
       } else {
         UI.drawProgress(ctx, W * 0.5 - 154, 27, 308, memories / memoryStars.length);
-        ctx.fillStyle = '#fff8df'; ctx.font = '900 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('기억별 ' + memories + ' / ' + memoryStars.length, W * 0.5, 68);
+        ctx.fillStyle = '#fff8df'; ctx.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('기억별 ' + memories + ' / ' + memoryStars.length, W * 0.5, 68);
       }
       pauseButton.draw(ctx);
       mute.draw(ctx);
@@ -12936,9 +12937,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       const leave = 1 - F.ease.inQuad(F.clamp01((stateTime - 1.38) / 0.62));
       ctx.save(); ctx.globalAlpha = leave; ctx.translate(W * 0.5, 118); ctx.scale(enter, enter);
       UI.panel(ctx, -270, -55, 540, 110, 24, '#fff8e8');
-      ctx.textAlign = 'center'; ctx.fillStyle = '#71639a'; ctx.font = '900 18px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center'; ctx.fillStyle = '#71639a'; ctx.font = '900 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('네 번째 모험', 0, -15);
-      ctx.fillStyle = '#342442'; ctx.font = '900 31px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 31px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('달빛 저승의 기억길', 0, 25); ctx.restore();
     }
 
@@ -12949,7 +12950,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save(); ctx.globalAlpha = leave; ctx.translate(W * 0.5, 101); ctx.scale(enter, enter);
       UI.panel(ctx, -305, -45, 610, 90, 22, '#fff8e8');
       UI.drawOwl(ctx, -247, 0, 0.47, uiTime, true);
-      ctx.fillStyle = '#342442'; ctx.font = '900 20px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.textAlign = 'left'; ctx.fillText(hintText, -194, 8); ctx.restore();
     }
 
@@ -12959,11 +12960,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save(); ctx.translate(W * 0.5, 238); ctx.scale(pop, pop);
       UI.panel(ctx, -310, -128, 620, 236, 28, '#fff8e8');
       UI.drawOwl(ctx, -216, -62, 0.82, uiTime, true);
-      ctx.fillStyle = '#71639a'; ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+      ctx.fillStyle = '#71639a'; ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
       ctx.fillText('아테나가 어둠을 걷어 냈어요.', -136, -58);
-      ctx.fillStyle = '#342442'; ctx.font = '900 25px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 25px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('찾은 기억은 그대로 있어!', -136, -15);
-      ctx.font = '700 18px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
+      ctx.font = '700 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
       ctx.fillText('마지막 기억별에서 다시 시작해요.', -136, 24); ctx.restore();
       if (stateTime > 0.35) rescueButton.draw(ctx, true);
     }
@@ -12972,9 +12973,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.fillStyle = 'rgba(38,32,69,0.66)'; ctx.fillRect(0, 0, W, H);
       UI.panel(ctx, W * 0.5 - 230, 122, 460, 262, 28, '#fff8e8');
       UI.drawOwl(ctx, W * 0.5, 218, 0.72, uiTime, true);
-      ctx.fillStyle = '#342442'; ctx.textAlign = 'center'; ctx.font = '900 35px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.textAlign = 'center'; ctx.font = '900 35px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('잠깐 쉬어요', W * 0.5, 292);
-      ctx.font = '700 18px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
+      ctx.font = '700 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
       ctx.fillText('일시정지 키를 누르면 계속할 수 있어요.', W * 0.5, 326);
       resumeButton.draw(ctx, true);
     }
@@ -12983,10 +12984,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if (state !== 'clear' || stateTime < 0.24) return;
       const pop = F.ease.outBack(F.clamp01((stateTime - 0.24) / 0.5));
       ctx.save(); ctx.translate(W * 0.5, 120); ctx.scale(pop, pop); ctx.textAlign = 'center';
-      ctx.font = '900 44px "Malgun Gothic", sans-serif'; ctx.lineWidth = 10;
+      ctx.font = '900 44px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.lineWidth = 10;
       ctx.strokeStyle = '#342442'; ctx.lineJoin = 'round';
       ctx.strokeText('기억이 길을 밝혔다!', 0, 0); ctx.fillStyle = '#fff095'; ctx.fillText('기억이 길을 밝혔다!', 0, 0);
-      ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.lineWidth = 6;
+      ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.lineWidth = 6;
       ctx.strokeText('힘보다 지혜로 길을 찾았어요.', 0, 40); ctx.fillStyle = '#fff8dc';
       ctx.fillText('힘보다 지혜로 길을 찾았어요.', 0, 40); ctx.restore();
     }
@@ -13379,7 +13380,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     if (singing) {
       ctx.save();
       ctx.fillStyle = '#ffe895';
-      ctx.font = '900 ' + Math.round(18 * scale) + 'px serif';
+      ctx.font = '900 ' + Math.round(18 * scale) + 'px PlayNunito, PlayRound, serif';
       ctx.globalAlpha = 0.65 + Math.sin(time * 5 + phase) * 0.18;
       ctx.fillText(phase > 1 ? '♪' : '♫', x + 35 * scale, y - 44 * scale + bob);
       ctx.restore();
@@ -13512,7 +13513,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.arc(0, 0, r * 1.22, -Math.PI * 0.72, Math.PI * 0.72); ctx.stroke();
     }
-    ctx.font = '900 36px serif'; ctx.textAlign = 'center';
+    ctx.font = '900 36px PlayNunito, PlayRound, serif'; ctx.textAlign = 'center';
     ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(80,40,90,0.7)';
     ctx.strokeText(wave.kind === 'double' ? '♫' : '♪', 0, 12);
     ctx.fillStyle = safe ? '#fff0a1' : (wave.deep ? '#ff8aa6' : '#ffd2ec');
@@ -13595,7 +13596,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const a = Math.min(1, (view.distance - 430) / 220) * Math.min(1, (2750 - view.distance) / 260);
     ctx.save(); ctx.globalAlpha = a * (0.58 + Math.sin(view.time * 4) * 0.14);
     if (!view.hasSteered) {
-      ctx.fillStyle = '#fff3b2'; ctx.font = '900 34px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#fff3b2'; ctx.font = '900 34px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(view.distance < 1500 ? '↑' : '↓', ship.x + 118, view.distance < 1500 ? 182 : 362);
     } else if (!view.hasShielded) {
       // 글 대신 방패 모양이 작아졌다 커지며 스페이스/터치 동작을 보여 준다.
@@ -13603,7 +13604,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.translate(ship.x + 135, ship.y - 2); ctx.scale(p, p);
       ctx.fillStyle = 'rgba(255,240,134,0.22)'; ctx.strokeStyle = '#fff09b'; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.arc(0, 0, 31, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fff7ce'; ctx.font = '900 25px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#fff7ce'; ctx.font = '900 25px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center'; ctx.fillText('✦', 0, 9);
     }
     ctx.restore();
@@ -13678,7 +13679,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.lineWidth = 7 - i;
         ctx.beginPath(); ctx.arc(735, 292, 85 + i * 66, Math.PI * 0.65, Math.PI * 1.35); ctx.stroke();
       }
-      ctx.fillStyle = '#fff1a0'; ctx.font = '900 38px serif'; ctx.fillText('♪', 520, 216); ctx.fillText('♫', 591, 328);
+      ctx.fillStyle = '#fff1a0'; ctx.font = '900 38px PlayNunito, PlayRound, serif'; ctx.fillText('♪', 520, 216); ctx.fillText('♫', 591, 328);
     }
 
     // 종이결과 둥근 그림책 테두리.
@@ -13847,7 +13848,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(0, 0, this.r, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = '#413557'; ctx.lineWidth = 4; ctx.stroke();
           ctx.fillStyle = '#342442'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.font = '900 ' + (this.action === 'action' ? 25 : 32) + 'px "Malgun Gothic", sans-serif';
+          ctx.font = '900 ' + (this.action === 'action' ? 25 : 32) + 'px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
           ctx.fillText(this.label, 0, this.action === 'action' ? -1 : -2);
           ctx.restore(); ctx.textBaseline = 'alphabetic';
         }
@@ -14301,12 +14302,12 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.fillStyle = 'rgba(70,40,140,0.78)'; ctx.fill();
       ctx.strokeStyle = '#c9b2ff'; ctx.lineWidth = 3; ctx.stroke();
       ctx.rotate(-simTime * 1.4);
-      ctx.fillStyle = '#fff1a8'; ctx.font = '900 24px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#fff1a8'; ctx.font = '900 24px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('⚡', 0, 9);
       ctx.restore();
       if (sx > ship.x + 120 && sx < 900) {
         ctx.save(); ctx.globalAlpha = 0.6 + Math.sin(simTime * 6) * 0.2;
-        ctx.fillStyle = '#e6d4ff'; ctx.font = '900 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#e6d4ff'; ctx.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('피해요!', sx, wave.y - r - 12);
         ctx.restore();
       }
@@ -14322,7 +14323,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.fillStyle = 'rgba(40,35,80,0.58)'; UI.rr(ctx, 28, 69, 142, 44, 22); ctx.fill();
       ctx.strokeStyle = '#ffe681'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(55, 91, 13, -1.7, 1.7); ctx.stroke();
-      ctx.fillStyle = '#fff7df'; ctx.font = '900 20px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#fff7df'; ctx.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.textAlign = 'left'; ctx.fillText('막기 ' + blocked, 77, 99);
       ctx.restore();
       if (QK) QK.drawHud(ctx, 28, 121);
@@ -14341,9 +14342,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       const leave = 1 - F.ease.inQuad(F.clamp01((stateTime - 1.38) / 0.6));
       ctx.save(); ctx.globalAlpha = leave; ctx.translate(W * 0.5, 118); ctx.scale(enter, enter);
       UI.panel(ctx, -266, -55, 532, 110, 24, '#fff8e8');
-      ctx.textAlign = 'center'; ctx.fillStyle = '#9c5d8e'; ctx.font = '900 18px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center'; ctx.fillStyle = '#9c5d8e'; ctx.font = '900 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('다섯 번째 모험', 0, -15);
-      ctx.fillStyle = '#342442'; ctx.font = '900 31px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 31px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('세이렌 바다', 0, 25); ctx.restore();
     }
 
@@ -14354,7 +14355,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save(); ctx.globalAlpha = leave; ctx.translate(W * 0.5, 98); ctx.scale(enter, enter);
       UI.panel(ctx, -300, -45, 600, 90, 22, '#fff8e8');
       UI.drawOwl(ctx, -244, 0, 0.47, uiTime, true);
-      ctx.fillStyle = '#342442'; ctx.font = '900 20px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.textAlign = 'left'; ctx.fillText(hintText, -194, 8); ctx.restore();
     }
 
@@ -14364,11 +14365,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save(); ctx.translate(W * 0.5, 238); ctx.scale(pop, pop);
       UI.panel(ctx, -310, -128, 620, 236, 28, '#fff8e8');
       UI.drawOwl(ctx, -216, -62, 0.82, uiTime, true);
-      ctx.fillStyle = '#9c5d8e'; ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+      ctx.fillStyle = '#9c5d8e'; ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
       ctx.fillText('아테나가 노래를 잠재웠어요.', -139, -58);
-      ctx.fillStyle = '#342442'; ctx.font = '900 25px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 25px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('힘보다 지혜로 다시 가요!', -139, -15);
-      ctx.font = '700 18px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
+      ctx.font = '700 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
       ctx.fillText('잔잔한 바다에서 출발해요.', -139, 24); ctx.restore();
       if (stateTime > 0.35) rescueButton.draw(ctx, true);
     }
@@ -14377,9 +14378,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.fillStyle = 'rgba(34,29,70,0.66)'; ctx.fillRect(0, 0, W, H);
       UI.panel(ctx, W * 0.5 - 230, 122, 460, 262, 28, '#fff8e8');
       UI.drawOwl(ctx, W * 0.5, 218, 0.72, uiTime, true);
-      ctx.fillStyle = '#342442'; ctx.textAlign = 'center'; ctx.font = '900 35px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.textAlign = 'center'; ctx.font = '900 35px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('잠깐 쉬어요', W * 0.5, 292);
-      ctx.font = '700 18px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
+      ctx.font = '700 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
       ctx.fillText('P 또는 Esc로 계속할 수 있어요.', W * 0.5, 326);
       resumeButton.draw(ctx, true);
     }
@@ -14389,9 +14390,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if (state !== 'clear' || stateTime < 0.24) return;
       const pop = F.ease.outBack(F.clamp01((stateTime - 0.24) / 0.5));
       ctx.save(); ctx.translate(W * 0.5, 118); ctx.scale(pop, pop); ctx.textAlign = 'center';
-      ctx.font = '900 47px "Malgun Gothic", sans-serif'; ctx.lineWidth = 10; ctx.strokeStyle = '#342442'; ctx.lineJoin = 'round';
+      ctx.font = '900 47px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.lineWidth = 10; ctx.strokeStyle = '#342442'; ctx.lineJoin = 'round';
       ctx.strokeText('노래를 지나왔다!', 0, 0); ctx.fillStyle = '#fff08a'; ctx.fillText('노래를 지나왔다!', 0, 0);
-      ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.lineWidth = 6;
+      ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.lineWidth = 6;
       ctx.strokeText('지혜로 마음을 지켰어요.', 0, 40); ctx.fillStyle = '#fff8dc'; ctx.fillText('지혜로 마음을 지켰어요.', 0, 40);
       ctx.restore();
     }
@@ -14413,7 +14414,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           ctx.strokeStyle = '#3a2350'; ctx.lineWidth = 3;
           const mx = wave.y > 330 ? W - 150 : W;  // 아래쪽이면 버튼 왼쪽에 표시
           ctx.beginPath(); ctx.moveTo(mx - 14, wave.y - 22); ctx.lineTo(mx - 46, wave.y); ctx.lineTo(mx - 14, wave.y + 22); ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.font = '900 26px serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeText('♪', mx - 64, wave.y + 9); ctx.fillText('♪', mx - 64, wave.y + 9);
+          ctx.font = '900 26px PlayNunito, PlayRound, serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeText('♪', mx - 64, wave.y + 9); ctx.fillText('♪', mx - 64, wave.y + 9);
           ctx.restore();
         }
       }
@@ -15084,7 +15085,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       storyBoat(ctx, 290, 250, time, 1.05);
       ctx.save(); ctx.translate(815, 120); ctx.fillStyle = '#f4e8ff'; ctx.beginPath(); ctx.arc(0, 0, 54, 0, TAU); ctx.fill();
       ctx.strokeStyle = '#b28bd0'; ctx.lineWidth = 4; ctx.stroke();
-      ctx.fillStyle = '#ffe17b'; ctx.font = '900 46px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('★', 0, 17); ctx.restore();
+      ctx.fillStyle = '#ffe17b'; ctx.font = '900 46px PlayNunito, PlayRound, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('★', 0, 17); ctx.restore();
     }
 
     // 그림책 종이결과 둥근 테두리.
@@ -15247,7 +15248,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           g.addColorStop(0, '#f2f5ca'); g.addColorStop(0.42, '#9be0d1'); g.addColorStop(1, '#62acc2');
           ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, this.r, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = '#413653'; ctx.lineWidth = 4; ctx.stroke();
-          ctx.fillStyle = '#342442'; ctx.font = '900 32px "Malgun Gothic", sans-serif';
+          ctx.fillStyle = '#342442'; ctx.font = '900 32px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(this.label, 0, -2);
           ctx.restore(); ctx.textBaseline = 'alphabetic';
         }
@@ -15651,7 +15652,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ODY.SPR.drawW(ctx, 'scylla', px, py, 130, 0.5, 0.5);
       ctx.fillStyle = '#ff4b4b'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(px + 50, py - 52, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.font = '900 30px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', px + 50, py - 41);
+      ctx.fillStyle = '#fff'; ctx.font = '900 30px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', px + 50, py - 41);
       ctx.restore();
     }
 
@@ -15664,7 +15665,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.save(); ctx.globalAlpha = 0.35 + 0.6 * k * (0.7 + 0.3 * Math.sin(simTime * 10));
         ctx.fillStyle = '#ff5a5a'; ctx.strokeStyle = '#3a2350'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.moveTo(W - 14, 150); ctx.lineTo(W - 50, 172); ctx.lineTo(W - 14, 194); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.font = '900 30px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5;
+        ctx.font = '900 30px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 5;
         ctx.strokeText('!', W - 70, 183); ctx.fillStyle = '#fff'; ctx.fillText('!', W - 70, 183);
         ctx.restore();
         break;
@@ -15681,9 +15682,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.translate(W - 56 - 137, 8);
       if (ODY.Juice) ODY.Juice.bumpAt(ctx, 96, 91, 165);
       ctx.fillStyle = 'rgba(42,35,76,0.58)'; UI.rr(ctx, 28, 69, 137, 44, 22); ctx.fill();
-      ctx.fillStyle = '#ffe277'; ctx.font = '900 23px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffe277'; ctx.font = '900 23px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
       ctx.fillText('★', 45, 99);
-      ctx.fillStyle = '#fff7df'; ctx.font = '900 21px "Malgun Gothic", sans-serif'; ctx.fillText('× ' + stars, 78, 99);
+      ctx.fillStyle = '#fff7df'; ctx.font = '900 21px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillText('× ' + stars, 78, 99);
       ctx.restore();
       if (QK) QK.drawHud(ctx, 28, 121);
       if (ODY.Juice) ODY.Juice.drawGoalPanel(ctx, { key: 'scylla.js', label: '스킬라와 카립디스', frac: 1 - distance / level.total, color: '#5fd0c0', drain: true });
@@ -15699,9 +15700,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       const leave = 1 - F.ease.inQuad(F.clamp01((stateTime - 1.4) / 0.6));
       ctx.save(); ctx.globalAlpha = leave; ctx.translate(W * 0.5, 118); ctx.scale(enter, enter);
       UI.panel(ctx, -294, -56, 588, 112, 25, '#fff8e8');
-      ctx.textAlign = 'center'; ctx.fillStyle = '#a45861'; ctx.font = '900 18px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center'; ctx.fillStyle = '#a45861'; ctx.font = '900 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('여섯 번째 모험', 0, -16);
-      ctx.fillStyle = '#342442'; ctx.font = '900 31px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 31px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('스킬라와 카립디스', 0, 26); ctx.restore();
     }
 
@@ -15712,7 +15713,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save(); ctx.globalAlpha = leave; ctx.translate(W * 0.5, 98); ctx.scale(enter, enter);
       UI.panel(ctx, -290, -45, 580, 90, 22, '#fff8e8');
       UI.drawOwl(ctx, -234, 0, 0.47, uiTime, true);
-      ctx.fillStyle = '#342442'; ctx.font = '900 20px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.textAlign = 'left'; ctx.fillText(hintText, -184, 8); ctx.restore();
     }
 
@@ -15722,11 +15723,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save(); ctx.translate(W * 0.5, 238); ctx.scale(pop, pop);
       UI.panel(ctx, -310, -130, 620, 238, 28, '#fff8e8');
       UI.drawOwl(ctx, -216, -63, 0.82, uiTime, true);
-      ctx.fillStyle = '#a45861'; ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+      ctx.fillStyle = '#a45861'; ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
       ctx.fillText('아테나가 배를 살짝 옮겼어요.', -137, -59);
-      ctx.fillStyle = '#342442'; ctx.font = '900 25px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 25px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('힘보다 지혜로 길을 찾자!', -137, -16);
-      ctx.font = '700 18px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
+      ctx.font = '700 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
       ctx.fillText('안전한 물길에서 다시 출발해요.', -137, 24); ctx.restore();
       if (stateTime > 0.35) rescueButton.draw(ctx, true);
     }
@@ -15735,9 +15736,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.fillStyle = 'rgba(35,30,67,0.65)'; ctx.fillRect(0, 0, W, H);
       UI.panel(ctx, W * 0.5 - 230, 122, 460, 264, 28, '#fff8e8');
       UI.drawOwl(ctx, W * 0.5, 217, 0.72, uiTime, true);
-      ctx.fillStyle = '#342442'; ctx.textAlign = 'center'; ctx.font = '900 35px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.textAlign = 'center'; ctx.font = '900 35px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('잠깐 쉬어요', W * 0.5, 292);
-      ctx.font = '700 18px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
+      ctx.font = '700 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
       ctx.fillText('P 또는 Esc로 계속할 수 있어요.', W * 0.5, 326);
       resumeButton.draw(ctx, true);
     }
@@ -15747,9 +15748,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if (state !== 'clear' || stateTime < 0.25) return;
       const pop = F.ease.outBack(F.clamp01((stateTime - 0.25) / 0.5));
       ctx.save(); ctx.translate(W * 0.5, 118); ctx.scale(pop, pop); ctx.textAlign = 'center';
-      ctx.font = '900 47px "Malgun Gothic", sans-serif'; ctx.lineWidth = 10; ctx.strokeStyle = '#342442'; ctx.lineJoin = 'round';
+      ctx.font = '900 47px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.lineWidth = 10; ctx.strokeStyle = '#342442'; ctx.lineJoin = 'round';
       ctx.strokeText('해협을 건넜다!', 0, 0); ctx.fillStyle = '#fff08b'; ctx.fillText('해협을 건넜다!', 0, 0);
-      ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.lineWidth = 6;
+      ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.lineWidth = 6;
       ctx.strokeText('힘보다 지혜로 길을 골랐어요.', 0, 40); ctx.fillStyle = '#fff8dd'; ctx.fillText('힘보다 지혜로 길을 골랐어요.', 0, 40);
       ctx.restore();
     }
@@ -16470,7 +16471,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.fillStyle = '#f3dfae'; ctx.strokeStyle = '#8a5a33'; ctx.lineWidth = 3;
     roundRect(ctx, -52, -46, 104, 34, 8); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#6b4a28';
-    ctx.font = '900 17px "Malgun Gothic", sans-serif';
+    ctx.font = '900 17px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('햇살 목장', 0, -23);
     ctx.restore();
@@ -17669,7 +17670,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.strokeStyle = '#5a526b'; ctx.lineWidth = 4; ctx.stroke();
       ctx.font = '26px "Segoe UI Emoji", sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('📣', 0, -2);
-      ctx.fillStyle = '#403751'; ctx.font = '900 20px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#403751'; ctx.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('부르기', 0, 29); ctx.restore();
     }
 
@@ -17687,18 +17688,18 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         return;
       }
       ctx.save();
-      ctx.font = '900 20px "Malgun Gothic", sans-serif';
+      ctx.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       const carryW = Math.max(174, ctx.measureText(carryText).width + 58);
       ctx.fillStyle = 'rgba(42,37,75,0.58)'; UI.rr(ctx, 28, 69, carryW, 44, 22); ctx.fill();
       ctx.font = '20px "Segoe UI Emoji", sans-serif'; ctx.textAlign = 'left';
       ctx.fillText('🍞', 40, 99);
-      ctx.fillStyle = '#fff8df'; ctx.font = '900 20px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#fff8df'; ctx.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText(carryText, 70, 98);
       ctx.restore();
       if (QK) QK.drawHud(ctx, 28, 121);
       UI.drawProgress(ctx, W * 0.5 - 154, 27, 308, home / mates.length);
       if (ODY.Juice) ODY.Juice.goalText(ctx, '모닥불 ' + home + ' / ' + mates.length, 70);
-      else { ctx.fillStyle = '#fff8df'; ctx.font = '900 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('모닥불 ' + home + ' / ' + mates.length, W * 0.5, 68); }
+      else { ctx.fillStyle = '#fff8df'; ctx.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('모닥불 ' + home + ' / ' + mates.length, W * 0.5, 68); }
       pauseButton.draw(ctx); mute.draw(ctx); drawTouchControls(ctx);
     }
 
@@ -17708,9 +17709,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       const leave = 1 - F.ease.inQuad(F.clamp01((stateTime - 1.38) / 0.62));
       ctx.save(); ctx.globalAlpha = leave; ctx.translate(W * 0.5, 118); ctx.scale(enter, enter);
       UI.panel(ctx, -270, -55, 540, 110, 24, '#fff8e8');
-      ctx.textAlign = 'center'; ctx.fillStyle = '#a45868'; ctx.font = '900 18px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center'; ctx.fillStyle = '#a45868'; ctx.font = '900 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('일곱 번째 모험', 0, -15);
-      ctx.fillStyle = '#342442'; ctx.font = '900 31px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 31px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('태양신의 소 목장', 0, 25); ctx.restore();
     }
 
@@ -17721,7 +17722,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save(); ctx.globalAlpha = leave; ctx.translate(W * 0.5, 101); ctx.scale(enter, enter);
       UI.panel(ctx, -290, -45, 580, 90, 22, '#fff8e8');
       UI.drawOwl(ctx, -235, 0, 0.47, uiTime, true);
-      ctx.fillStyle = '#342442'; ctx.font = '900 20px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.textAlign = 'left'; ctx.fillText(hintText, -184, 8); ctx.restore();
     }
 
@@ -17731,11 +17732,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save(); ctx.translate(W * 0.5, 238); ctx.scale(pop, pop);
       UI.panel(ctx, -310, -128, 620, 236, 28, '#fff8e8');
       UI.drawOwl(ctx, -216, -62, 0.82, uiTime, true);
-      ctx.fillStyle = '#a45868'; ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+      ctx.fillStyle = '#a45868'; ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
       ctx.fillText('아테나가 소들을 달랬어요.', -136, -58);
-      ctx.fillStyle = '#342442'; ctx.font = '900 25px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 25px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('모닥불 친구들이 기다려요!', -136, -15);
-      ctx.font = '700 18px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
+      ctx.font = '700 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
       ctx.fillText('안전한 목초지에서 다시 시작해요.', -136, 24); ctx.restore();
       if (stateTime > 0.35) rescueButton.draw(ctx, true);
     }
@@ -17744,9 +17745,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.fillStyle = 'rgba(38,32,69,0.64)'; ctx.fillRect(0, 0, W, H);
       UI.panel(ctx, W * 0.5 - 230, 122, 460, 262, 28, '#fff8e8');
       UI.drawOwl(ctx, W * 0.5, 218, 0.72, uiTime, true);
-      ctx.fillStyle = '#342442'; ctx.textAlign = 'center'; ctx.font = '900 35px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.textAlign = 'center'; ctx.font = '900 35px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('잠깐 쉬어요', W * 0.5, 292);
-      ctx.font = '700 18px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
+      ctx.font = '700 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
       ctx.fillText('P 또는 Esc로 계속할 수 있어요.', W * 0.5, 326);
       resumeButton.draw(ctx, true);
     }
@@ -17755,10 +17756,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if (state !== 'clear' || stateTime < 0.24) return;
       const pop = F.ease.outBack(F.clamp01((stateTime - 0.24) / 0.5));
       ctx.save(); ctx.translate(W * 0.5, 120); ctx.scale(pop, pop); ctx.textAlign = 'center';
-      ctx.font = '900 46px "Malgun Gothic", sans-serif'; ctx.lineWidth = 10;
+      ctx.font = '900 46px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.lineWidth = 10;
       ctx.strokeStyle = '#342442'; ctx.lineJoin = 'round';
       ctx.strokeText('모두 모닥불로!', 0, 0); ctx.fillStyle = '#fff08a'; ctx.fillText('모두 모닥불로!', 0, 0);
-      ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.lineWidth = 6;
+      ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.lineWidth = 6;
       ctx.strokeText('참을성이 친구를 지켰어요.', 0, 40); ctx.fillStyle = '#fff8dc';
       ctx.fillText('참을성이 친구를 지켰어요.', 0, 40); ctx.restore();
     }
@@ -18038,7 +18039,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     }
     if (opts.label) {
       ctx.save();
-      ctx.font = '900 ' + Math.round(14 * (opts.scale || 1) + 1) + 'px "Malgun Gothic", sans-serif';
+      ctx.font = '900 ' + Math.round(14 * (opts.scale || 1) + 1) + 'px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
       const w = ctx.measureText(kid.name).width + 14;
       const ly = y - 62 * size + hop * size;
@@ -18351,7 +18352,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save(); ctx.translate(x, tableTop - 70);
       ctx.fillStyle = '#fff8e8'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(0, 0, 20, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#e04b5a'; ctx.font = '900 26px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#e04b5a'; ctx.font = '900 26px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('!', 0, 9);
       ctx.restore();
     }
@@ -18575,7 +18576,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       for (let i = 0; i < 3; i++) {
         const hy = 150 - ((time * 30 + i * 30) % 90);
         ctx.globalAlpha = Math.max(0, 1 - ((time * 30 + i * 30) % 90) / 90);
-        ctx.fillStyle = '#f08a9a'; ctx.font = '900 24px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#f08a9a'; ctx.font = '900 24px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('♥', 450 + i * 22, hy + 80);
       }
       ctx.globalAlpha = 1;
@@ -18981,7 +18982,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.beginPath(); ctx.ellipse(6, 50, 22, 18, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.restore();
         if (good) {
-          ctx.fillStyle = '#ffe14f'; ctx.strokeStyle = '#342442'; ctx.lineWidth = 6; ctx.font = '900 30px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillStyle = '#ffe14f'; ctx.strokeStyle = '#342442'; ctx.lineWidth = 6; ctx.font = '900 30px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
           ctx.strokeText('지금!', bx, by - 112); ctx.fillText('지금!', bx, by - 112);
         }
       }
@@ -19000,7 +19001,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       const xs = [600, 652, 704, 756];
       // 아이들은 응원하는 가족: 위에 작은 '가족 응원' 팻말.
       if (state !== 'intro') {
-        ctx.save(); ctx.font = '900 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.save(); ctx.font = '900 14px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
         ctx.fillStyle = 'rgba(255,248,232,0.92)'; UI.rr(ctx, 678 - 46, 404, 92, 22, 11); ctx.fill();
         ctx.fillStyle = '#c64538'; ctx.fillText('가족 응원 ♥', 678, 420); ctx.restore();
       }
@@ -19033,7 +19034,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       else { g.addColorStop(0, '#efe6da'); g.addColorStop(1, '#b9a99a'); }
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, shootButton.r, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = glow ? '#fff8d8' : '#413557'; ctx.lineWidth = glow ? 6 : 4; ctx.stroke();
-      ctx.fillStyle = '#342442'; ctx.font = '900 31px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#342442'; ctx.font = '900 31px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('쏘기', 0, 0); ctx.textBaseline = 'alphabetic';
       ctx.restore();
     }
@@ -19066,9 +19067,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       const leave = 1 - F.ease.inQuad(F.clamp01((stateTime - 1.3) / 0.6));
       ctx.save(); ctx.globalAlpha = leave; ctx.translate(W * 0.5, 128); ctx.scale(enter, enter);
       UI.panel(ctx, -266, -55, 532, 110, 24, '#fff8e8');
-      ctx.textAlign = 'center'; ctx.fillStyle = '#9c5d8e'; ctx.font = '900 18px "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center'; ctx.fillStyle = '#9c5d8e'; ctx.font = '900 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('여덟 번째 모험', 0, -15);
-      ctx.fillStyle = '#342442'; ctx.font = '900 31px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 31px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('열두 도끼 활쏘기', 0, 25); ctx.restore();
     }
 
@@ -19081,7 +19082,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if (bigHint) ctx.scale(1.35, 1.35);
       UI.panel(ctx, -250, -26, 500, 52, 18, '#fff8e8');
       UI.drawOwl(ctx, -215, 0, 0.3, uiTime, true);
-      ctx.fillStyle = '#342442'; ctx.font = '900 ' + (bigHint ? 17 : 15) + 'px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.font = '900 ' + (bigHint ? 17 : 15) + 'px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.textAlign = 'left'; ctx.fillText(hintText, -184, 5); ctx.restore();
     }
 
@@ -19089,7 +19090,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.fillStyle = 'rgba(34,29,70,0.66)'; ctx.fillRect(0, 0, W, H);
       UI.panel(ctx, W * 0.5 - 230, 122, 460, 262, 28, '#fff8e8');
       UI.drawOwl(ctx, W * 0.5, 218, 0.72, uiTime, true);
-      ctx.fillStyle = '#342442'; ctx.textAlign = 'center'; ctx.font = '900 35px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#342442'; ctx.textAlign = 'center'; ctx.font = '900 35px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText('잠깐 쉬어요', W * 0.5, 292);
       resumeButton.draw(ctx, true);
     }
@@ -19099,9 +19100,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if (state !== 'clear' || stateTime < 0.24) return;
       const pop = F.ease.outBack(F.clamp01((stateTime - 0.24) / 0.5));
       ctx.save(); ctx.translate(W * 0.5, 128); ctx.scale(pop, pop); ctx.textAlign = 'center';
-      ctx.font = '900 45px "Malgun Gothic", sans-serif'; ctx.lineWidth = 10; ctx.strokeStyle = '#342442'; ctx.lineJoin = 'round';
+      ctx.font = '900 45px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.lineWidth = 10; ctx.strokeStyle = '#342442'; ctx.lineJoin = 'round';
       ctx.strokeText('오디세우스가 돌아왔다!', 0, 0); ctx.fillStyle = '#fff08a'; ctx.fillText('오디세우스가 돌아왔다!', 0, 0);
-      ctx.font = '900 22px "Malgun Gothic", sans-serif'; ctx.lineWidth = 6;
+      ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.lineWidth = 6;
       ctx.strokeText('열두 고리를 여섯 번이나 꿰뚫었어요.', 0, 40); ctx.fillStyle = '#fff8dc'; ctx.fillText('열두 고리를 여섯 번이나 꿰뚫었어요.', 0, 40);
       ctx.restore();
     }
@@ -19121,7 +19122,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         Art.drawSuitor(ctx, TABLE_X + 4, TABLE_TOP, suitor.rise, uiTime, suitor.phase === 'warn', suitor.bonk);
         Art.drawTable(ctx, TABLE_X, TABLE_TOP);
         if (suitor.rise > 0.3) {
-          ctx.save(); ctx.font = '900 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+          ctx.save(); ctx.font = '900 14px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
           const ty = TABLE_TOP - 118 * suitor.rise - 92;
           ctx.fillStyle = 'rgba(40,20,30,0.85)'; UI.rr(ctx, TABLE_X + 4 - 46, ty - 15, 92, 22, 11); ctx.fill();
           ctx.fillStyle = '#ffd0c4'; ctx.fillText('욕심쟁이 구혼자', TABLE_X + 4, ty + 1); ctx.restore();
@@ -19911,14 +19912,14 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.save(); ctx.translate(0, 24); ODY.Art.ithaca.drawStory(ctx, 'crewHome', time); ctx.restore();
         const pop = ODY.Feel.ease.outBack(ODY.Feel.clamp01(time / 0.6));
         ctx.save(); ctx.translate(W * 0.5, 54); ctx.scale(pop, pop); ctx.textAlign = 'center';
-        ctx.font = '900 44px "Malgun Gothic", sans-serif'; ctx.lineJoin = 'round'; ctx.lineWidth = 10; ctx.strokeStyle = '#342442';
+        ctx.font = '900 44px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.lineJoin = 'round'; ctx.lineWidth = 10; ctx.strokeStyle = '#342442';
         ctx.strokeText('끝 · 집으로 가는 길', 0, 14); ctx.fillStyle = '#fff08a'; ctx.fillText('끝 · 집으로 가는 길', 0, 14);
         ctx.restore();
         for (let i = 0; i < 8; i++) {
           const lit = i < Math.min(8, progress.wisdom);
           ODY.UI.drawStar(ctx, W * 0.5 - 175 + i * 50, 392 + Math.sin(time * 2 + i) * 3, 15, time * 0.3 + i, lit ? '#ffe16d' : 'rgba(255,255,255,0.35)');
         }
-        ctx.textAlign = 'center'; ctx.fillStyle = '#342442'; ctx.font = '800 19px "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'center'; ctx.fillStyle = '#342442'; ctx.font = '800 19px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         ctx.fillText(firstTime ? '여덟 모험을 모두 마쳤어요. 정말 잘했어요!' : '포기하지 않으면 집에 갈 수 있어요.', W * 0.5, 436);
         button.draw(ctx, true); mute.draw(ctx); ODY.Feel.drawParticles(ctx);
       }
@@ -20088,8 +20089,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.save(); ctx.translate(W * 0.5, 88); ctx.scale(pop, pop);
         ODY.UI.panel(ctx, -300, -57, 600, 114, 25, '#fff8e8');
         ctx.textAlign = 'center'; ctx.fillStyle = '#342442';
-        ctx.font = '900 34px "Malgun Gothic", sans-serif'; ctx.fillText('어느 모험으로 갈까요?', 0, -7);
-        ctx.fillStyle = '#8e5c68'; ctx.font = '800 18px "Malgun Gothic", sans-serif';
+        ctx.font = '900 34px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillText('어느 모험으로 갈까요?', 0, -7);
+        ctx.fillStyle = '#8e5c68'; ctx.font = '800 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         ctx.fillText(buttons[choice].description || '', 0, 29);
         ctx.restore();
 
@@ -20273,25 +20274,25 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         const pop = ODY.Feel.ease.outBack(ODY.Feel.clamp01(time / 0.5));
         ctx.save(); ctx.translate(W * 0.5, 92); ctx.scale(pop, pop);
         ODY.UI.panel(ctx, -300, -66, 600, 132, 25, '#fff8e8');
-        ctx.textAlign = 'center'; ctx.fillStyle = '#a45850'; ctx.font = '900 19px "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'center'; ctx.fillStyle = '#a45850'; ctx.font = '900 19px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         ctx.fillText('지난 섬 ' + mapProgress.wisdom + '/8', 0, -25);
-        ctx.fillStyle = '#342442'; ctx.font = '900 30px "Malgun Gothic", sans-serif';
+        ctx.fillStyle = '#342442'; ctx.font = '900 30px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         ctx.fillText(route ? route.nextTitle : '별길을 다시 살펴봐요!', 0, 15);
-        ctx.font = '700 18px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
+        ctx.font = '700 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
         ctx.fillText(route ? route.sub : '섬을 눌러 다시 놀고, 보물 셋을 모두 찾아요!', 0, 47);
         ctx.restore();
         // 보물·조개 칩과 섬 누르기 안내
         ctx.save();
         ctx.fillStyle = 'rgba(28,18,49,0.55)'; ODY.UI.rr(ctx, 18, 74, 150, 36, 18); ctx.fill();
         drawGem(ctx, 38, 92, 10, 1, true, time);
-        ctx.fillStyle = '#fff7dd'; ctx.font = '900 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillStyle = '#fff7dd'; ctx.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
         ctx.fillText(totalTreasure + '/24', 52, 98);
         drawShell(ctx, 112, 92, 10, time);
         ctx.fillText(String(dailyInfo.shells), 126, 98);
         // 섬 이름과 겹치지 않게 버튼 바로 위 빈자리로.
         ctx.fillStyle = 'rgba(28,18,49,0.55)'; ODY.UI.rr(ctx, W * 0.5 - 120, 404, 240, 26, 13); ctx.fill();
         ctx.globalAlpha = 0.8 + Math.sin(time * 3) * 0.2;
-        ctx.textAlign = 'center'; ctx.font = '900 15px "Malgun Gothic", sans-serif'; ctx.fillStyle = '#fff8e2';
+        ctx.textAlign = 'center'; ctx.font = '900 15px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillStyle = '#fff8e2';
         ctx.fillText('섬을 콕 누르면 바로 출발!', W * 0.5, 422);
         ctx.restore();
         buttons.forEach((button, i) => button.draw(ctx, choice === i));
@@ -20368,18 +20369,18 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.restore();
       ctx.fillStyle = complete ? '#ffe27a' : open ? '#fff8e2' : '#cfc8da';
       ctx.beginPath(); ctx.arc(-26, -22, 10, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.fillStyle = '#342442'; ctx.font = '900 13px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#342442'; ctx.font = '900 13px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(String(index + 1), -26, -17.5);
     } else {
     ctx.fillStyle = complete ? '#ffe27a' : open ? '#fff8e2' : '#cfc8da';
     ctx.beginPath(); ctx.arc(0, -6, 13, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.fillStyle = '#342442'; ctx.font = '900 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#342442'; ctx.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(open ? String(index + 1) : '?', 0, -0.5);
     }
     // 섬 이름(작게)
     const nm = STAGE_NAMES[STAGE_IDS[index]] || '';
     const bigName = !!(ODY.Juice && ODY.Juice.phone());
-    ctx.font = '900 ' + (bigName ? 19 : 12) + 'px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+    ctx.font = '900 ' + (bigName ? 19 : 12) + 'px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
     const nw = ctx.measureText(nm).width + 14;
     ctx.fillStyle = open ? 'rgba(28,18,49,0.8)' : 'rgba(28,18,49,0.62)';
     ODY.UI.rr(ctx, -nw / 2, 46, nw, bigName ? 26 : 18, bigName ? 13 : 9); ctx.fill();
@@ -20392,7 +20393,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.save(); ctx.translate(0, -86 - hop);
       ctx.fillStyle = '#ff8a5c'; ctx.strokeStyle = '#342442'; ctx.lineWidth = 2.5;
       ODY.UI.rr(ctx, -32, -26, 64, 24, 12); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.font = '900 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#fff'; ctx.font = '900 15px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('다음!', 0, -9);
       ctx.fillStyle = '#ff8a5c'; ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(11, 0); ctx.lineTo(0, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.restore();
@@ -20410,7 +20411,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.fillStyle = daily === 'today' ? '#ff8a5c' : '#8fd6b0';
       ODY.UI.rr(ctx, -46, -12, 92, 23, 11); ctx.fill();
       ctx.strokeStyle = '#342442'; ctx.lineWidth = 2; ODY.UI.rr(ctx, -46, -12, 92, 23, 11); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.font = '900 13px "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#fff'; ctx.font = '900 13px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.fillText(daily === 'today' ? '오늘의 섬' : '조개 받음', 9, 4);
       drawShell(ctx, -32, -1, 7.5, time);
       ctx.restore();
@@ -20472,10 +20473,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         else ODY.UI.drawCyclopsPortrait(ctx, 0, 0, 1, time);
         ctx.restore();
       } else {
-        ctx.fillStyle = open ? '#9c8fb8' : '#d8d0e6'; ctx.font = '900 46px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = open ? '#9c8fb8' : '#d8d0e6'; ctx.font = '900 46px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(open ? '!' : '?', c.x, c.y + 4);
       }
-      ctx.fillStyle = open ? '#342442' : '#efe9f6'; ctx.font = '900 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+      ctx.fillStyle = open ? '#342442' : '#efe9f6'; ctx.font = '900 15px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
       ctx.fillText((i + 1) + '. ' + STAGE_NAMES[id], x + 12, y + CARD.h - 12);
       if (open) for (let k = 0; k < 3; k++) drawGem(ctx, x + CARD.w - 56 + k * 19, y + CARD.h - 18, 7.5, k, !!(bits & (1 << k)), time);
       ctx.restore();
@@ -20492,11 +20493,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if (got) {
         ODY.Kids.drawKid(ctx, id, x, y + 2, time, { cheer: true, scale: 0.92 });
         ctx.fillStyle = ODY.Kids.KIDS[id].dark; ODY.UI.rr(ctx, x - 26, y + 27, 52, 20, 10); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.font = '900 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#fff'; ctx.font = '900 14px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(ODY.Kids.KIDS[id].name, x, y + 42);
       } else {
         ctx.globalAlpha = 0.35; ODY.Kids.drawHead(ctx, id, x, y - 8, 20, time); ctx.globalAlpha = 1;
-        ctx.fillStyle = '#fff8e2'; ctx.font = '900 14px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#fff8e2'; ctx.font = '900 14px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('보물 ' + need + '개', x, y + 30);
       }
       ctx.restore();
@@ -20547,14 +20548,14 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.globalAlpha = 1;
         const pop = ODY.Feel.ease.outBack(ODY.Feel.clamp01(time / 0.45));
         ctx.save(); ctx.translate(W * 0.5, 44); ctx.scale(pop, pop);
-        ctx.textAlign = 'center'; ctx.font = '900 34px "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'center'; ctx.font = '900 34px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         ctx.lineJoin = 'round'; ctx.lineWidth = 8; ctx.strokeStyle = '#342442';
         ctx.strokeText('보물 앨범', 0, 12); ctx.fillStyle = '#ffe47f'; ctx.fillText('보물 앨범', 0, 12);
         ctx.restore();
         ctx.fillStyle = 'rgba(28,18,49,0.55)'; ODY.UI.rr(ctx, 24, 22, 178, 42, 21); ctx.fill();
         drawGem(ctx, 48, 43, 12, 1, true, time);
         drawShell(ctx, 130, 43, 12, time);
-        ctx.fillStyle = '#fff7dd'; ctx.font = '900 18px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillStyle = '#fff7dd'; ctx.font = '900 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
         ctx.fillText(total + '/24', 64, 50); ctx.fillText(String(daily.shells), 148, 50);
         cards.forEach((c, i) => drawCard(ctx, c, i));
         // 고른 섬의 보물 목표 세 줄(아니면 스티커 안내)
@@ -20565,7 +20566,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           for (let k = 0; k < 3; k++) {
             const gx = 534 + k * 138;
             drawGem(ctx, gx, 409, 8, k, !!(bits & (1 << k)), time);
-            ctx.fillStyle = '#342442'; ctx.font = '800 12px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+            ctx.fillStyle = '#342442'; ctx.font = '800 12px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
             const words = treasureGoalText(id, k);
             const cut = words.length > 9 ? words.lastIndexOf(' ', 9) : -1;
             if (cut > 0) { ctx.fillText(words.slice(0, cut), gx + 12, 404); ctx.fillText(words.slice(cut + 1), gx + 12, 420); }
@@ -20573,11 +20574,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           }
           go.draw(ctx, true);
         } else {
-          ctx.fillStyle = '#fff8e2'; ctx.font = '900 16px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillStyle = '#fff8e2'; ctx.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
           ctx.fillText('카드를 누르면 보물 찾는 방법이 나와요', 728, 414);
         }
         ctx.restore();
-        ctx.fillStyle = '#fff8e2'; ctx.font = '900 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillStyle = '#fff8e2'; ctx.font = '900 15px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
         ctx.fillText('선원 스티커', 30, 400);
         ODY.Kids.ORDER.forEach((id, k) => drawSticker(ctx, id, k));
         back.draw(ctx, sel < 0);
@@ -20680,13 +20681,13 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.textBaseline = 'alphabetic';
       }
       ctx.restore();
-      ctx.fillStyle = '#342442'; ctx.font = '900 12px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#342442'; ctx.font = '900 12px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(it.name, t.x, t.y + 30);
-      if (on) { ctx.fillStyle = '#3f9c63'; ctx.font = '900 12px "Malgun Gothic", sans-serif'; ctx.fillText('✓ 달았어요', t.x, t.y + 43); }
-      else if (have) { ctx.fillStyle = '#7a5cc4'; ctx.font = '900 12px "Malgun Gothic", sans-serif'; ctx.fillText('가졌어요', t.x, t.y + 43); }
+      if (on) { ctx.fillStyle = '#3f9c63'; ctx.font = '900 12px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillText('✓ 달았어요', t.x, t.y + 43); }
+      else if (have) { ctx.fillStyle = '#7a5cc4'; ctx.font = '900 12px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillText('가졌어요', t.x, t.y + 43); }
       else {
         ODY.Treasure.drawShell(ctx, t.x - 12, t.y + 39, 6.5, time);
-        ctx.fillStyle = can ? '#a0601e' : '#7d7290'; ctx.font = '900 13px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillStyle = can ? '#a0601e' : '#7d7290'; ctx.font = '900 13px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
         ctx.fillText(String(it.price), t.x - 2, t.y + 44);
       }
       ctx.restore();
@@ -20743,14 +20744,14 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.lineTo(480, 400); ctx.lineTo(30, 400); ctx.closePath(); ctx.fill();
         if (sel >= 0 && !owned(ITEMS[sel].id)) {
           ctx.fillStyle = 'rgba(28,18,49,0.62)'; ODY.UI.rr(ctx, 42, 100, 110, 30, 15); ctx.fill();
-          ctx.fillStyle = '#fff7dd'; ctx.font = '900 15px "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillStyle = '#fff7dd'; ctx.font = '900 15px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
           ctx.fillText('미리 보기', 97, 121);
         }
         ctx.restore();
         // 안내 한 줄
         const st = state();
         ctx.save();
-        ctx.textAlign = 'center'; ctx.font = '900 17px "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'center'; ctx.font = '900 17px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         ctx.fillStyle = msgFlash > 0 ? '#ff6f7d' : '#342442';
         const shake = msgFlash > 0 ? Math.sin(time * 60) * 3 : 0;
         ctx.fillText(st.msg, 244 + shake, 412);
@@ -20758,16 +20759,16 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         // 제목과 조개 지갑
         const pop = ODY.Feel.ease.outBack(ODY.Feel.clamp01(time / 0.45));
         ctx.save(); ctx.translate(W * 0.5 + 60, 44); ctx.scale(pop, pop);
-        ctx.textAlign = 'center'; ctx.font = '900 32px "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'center'; ctx.font = '900 32px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         ctx.lineJoin = 'round'; ctx.lineWidth = 8; ctx.strokeStyle = '#342442';
         ctx.strokeText('배 꾸미기', 0, 11); ctx.fillStyle = '#ffe47f'; ctx.fillText('배 꾸미기', 0, 11);
         ctx.restore();
         ctx.fillStyle = 'rgba(28,18,49,0.6)'; ODY.UI.rr(ctx, 22, 20, 170, 44, 22); ctx.fill();
         ODY.Treasure.drawShell(ctx, 48, 42, 14, time);
-        ctx.fillStyle = '#fff7dd'; ctx.font = '900 19px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillStyle = '#fff7dd'; ctx.font = '900 19px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
         ctx.fillText('조개 ' + daily.shells + '개', 70, 49);
         tiles.forEach((t, i) => drawTile(ctx, t, i));
-        ctx.fillStyle = '#342442'; ctx.font = '800 13px "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillStyle = '#342442'; ctx.font = '800 13px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
         ctx.fillText('조개 모으기: 오늘의 섬 +1 · 새 보물마다 +1', 30, 470);
         action.draw(ctx, sel >= 0 && !action.locked);
         back.draw(ctx, sel < 0);

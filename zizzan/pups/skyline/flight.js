@@ -1,8 +1,9 @@
 // App-only presentation. The shared game owns input, progression and answer records.
 (() => {
   "use strict";
+  const ko = document.documentElement.lang === "ko";
   const TAU = Math.PI * 2;
-  const type = '"Flight Round","Pretendard Variable",sans-serif';
+  const type = 'PlayNunito, PlayRound, "Flight Round","Pretendard Variable",sans-serif';
   const image = (name, loaded) => {
     const img = new Image();
     img.decoding = "async";
@@ -222,7 +223,9 @@ const studio=new Image(), horizon=new Image();
     const {top,ph,font,line}=g.panel, mid=w/2, pw=Math.min(w-26,490);
     c.save();
     plaque(c,mid,top,pw,ph);
-    const tip=g.tip || (g.ult ? "Super challenge" : g.first ? "Tap or fly to the answer" : "Try another bubble");
+    const tip=g.tip || (ko
+      ? (g.ult ? "슈퍼 도전" : g.first ? "정답을 누르거나 날아가요" : "다른 방울을 골라요")
+      : (g.ult ? "Super challenge" : g.first ? "Tap or fly to the answer" : "Try another bubble"));
     label(c,tip,mid,top+18,w<400?16:18,pw-26,"#ffe68a");
     g.lines.forEach((ln,i)=>label(c,ln,mid,top+26+line*(i+.5),font,pw-28));
     if (g.pic) picture(g.pic,mid,top+ph-28,pw-22);
@@ -255,9 +258,10 @@ const studio=new Image(), horizon=new Image();
     const plus=g.text.match(/^\s*(\d{2})\s*\+\s*(\d{2})\s*=\s*\?$/);
     const [a,b]=plus ? [Number(plus[1]),Number(plus[2])] : [0,0];
     if (plus && a+b===Number(g.p.answer)) {
-      g.tip="Try "+(a-a%10)+" + "+(b-b%10)+", then "+a%10+" + "+b%10;
+      g.tip=(ko?"먼저 ":"Try ")+(a-a%10)+" + "+(b-b%10)+(ko?", 그다음 ":", then ")+a%10+" + "+b%10;
     } else {
-      g.tip=g.pic ? "Count the dots. Try again!" : en?.explain?.(g.p) || "Try another bubble!";
+      g.tip=ko ? (g.pic ? "점을 세어 보고 다시 골라요!" : "천천히 다시 골라요!")
+        : g.pic ? "Count the dots. Try again!" : en?.explain?.(g.p) || "Try another bubble!";
     }
     g.retryTime=1.65;
     for (const d of g.row) d.y=g.startY;
@@ -266,7 +270,7 @@ const studio=new Image(), horizon=new Image();
     chain=g.first ? chain+1 : 0;
     const bonus=chain>0 && chain%3===0 && !g.ult ? charge() : 0;
     const complete=/^[0-9 +×÷−*/-]+\s*=\s*\?$/.test(g.text);
-    const msg=complete ? g.text.replace("?",String(d.v)) : "Answer  " + d.v;
+    const msg=complete ? g.text.replace("?",String(d.v)) : (ko ? "정답  " : "Answer  ") + d.v;
     prize={msg, age:0, x:d.x,y:d.y, first:g.first,bonus};
   }
   function celebrate(c,w,h,hud,p,calm) {
@@ -286,7 +290,8 @@ const studio=new Image(), horizon=new Image();
     }
     const top=hud+Math.min(70,h*.105), pw=Math.min(w-30,Math.max(206,Math.min(370,msg.length*18+36)));
     plaque(c,w/2,top,pw,72,true);
-    const title=prize.bonus ? chain+" in a row!  Super +"+prize.bonus+"%" : first ? (chain>1?chain+" in a row!":"Spot on!") : "You got it!";
+    const title=ko ? (prize.bonus ? chain+"연속! 슈퍼 +"+prize.bonus+"%" : first ? (chain>1 ? chain+"연속 정답!" : "정확해요!") : "해냈어요!")
+      : prize.bonus ? chain+" in a row!  Super +"+prize.bonus+"%" : first ? (chain>1?chain+" in a row!":"Spot on!") : "You got it!";
     label(c,title,w/2,top+18,17,pw-20,"#ffe58a");
     label(c,msg,w/2,top+46,31,pw-22);
     c.restore();

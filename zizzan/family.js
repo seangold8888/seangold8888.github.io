@@ -8,7 +8,7 @@
   const cap = window.Capacitor;
   const store = cap?.isNativePlatform?.() && cap.Plugins?.ZFamilyStore;
   const messages = {
-    owned: "Family is active. Adopt your third and fourth pups in the village.",
+    owned: "Family is active. Your weekly guide and both extra adoptions are unlocked.",
     pending: "Waiting for store approval. You will not need to buy again.",
     cancelled: "Purchase cancelled. No changes made.",
     empty: "No purchase found. Check that you are using the original store account.",

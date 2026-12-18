@@ -321,7 +321,7 @@ function robot(ctx, b, U, t) {
   ctx.fillStyle = "#26304a"; rr(ctx, -R * 0.62, -R * 0.42, R * 1.24, R * 0.72, R * 0.22); ctx.fill();
   const blink = Math.sin(t * 2.3 + b.ph * 3) > 0.96;
   ctx.fillStyle = caught ? "#ffb0c8" : "#7ff6ff";
-  if (caught) { ctx.font = `900 ${Math.round(R * 0.42)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("> <", 0, -R * 0.08); }
+  if (caught) { ctx.font = `900 ${Math.round(R * 0.42)}px PlayNunito, PlayRound, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("> <", 0, -R * 0.08); }
   else if (blink) { ctx.fillRect(-R * 0.36, -R * 0.1, R * 0.22, 4 * U); ctx.fillRect(R * 0.14, -R * 0.1, R * 0.22, 4 * U); }
   else { ctx.beginPath(); ctx.arc(-R * 0.25, -R * 0.1, R * 0.11, 0, 7); ctx.arc(R * 0.25, -R * 0.1, R * 0.11, 0, 7); ctx.fill(); }
   ctx.strokeStyle = caught ? "#ffb0c8" : "#7ff6ff"; ctx.lineWidth = 2.5 * U;

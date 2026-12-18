@@ -180,7 +180,7 @@ export function createView({ root, kid, cast = [], demo = false, frame = null, s
   }
 
   function bubble(g, x, y, text, hot) {
-    g.font = "900 46px Pretendard Variable, Pretendard, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "900 46px PlayNunito, PlayRound, Pretendard Variable, Pretendard, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
     const w = g.measureText(text).width + 50;
     g.fillStyle = hot ? "#ffe14a" : "rgba(255,255,255,.88)"; g.strokeStyle = hot ? "#a35b00" : "rgba(40,60,120,.5)"; g.lineWidth = 5;
     g.beginPath(); g.roundRect(x - w / 2, y - 36, w, 72, 36); g.fill(); g.stroke();

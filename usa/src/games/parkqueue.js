@@ -639,7 +639,7 @@ function drawBubble(ctx, b, U, t) {
 }
 
 function smallBubble(ctx, x, y, str, U, lit) {
-  ctx.font = `900 ${Math.round(17 * U)}px "Pretendard", system-ui, sans-serif`;
+  ctx.font = `900 ${Math.round(17 * U)}px PlayNunito, PlayRound, "Pretendard", system-ui, sans-serif`;
   const w = ctx.measureText(str).width + 22 * U, h = 30 * U;
   ctx.globalAlpha = 0.9;
   ctx.fillStyle = lit ? "#fff6c2" : "#f2f2f2"; ctx.strokeStyle = lit ? "#c99a00" : "#9a9aa6"; ctx.lineWidth = 2 * U;
@@ -650,7 +650,7 @@ function smallBubble(ctx, x, y, str, U, lit) {
 
 function bigBubble(ctx, str, x, y, tx, ty, U, k, fill = "#fff8c8") {
   const fs = 38 * U;
-  ctx.font = `900 ${Math.round(fs)}px "Pretendard", system-ui, sans-serif`;
+  ctx.font = `900 ${Math.round(fs)}px PlayNunito, PlayRound, "Pretendard", system-ui, sans-serif`;
   const w = ctx.measureText(str).width + 56 * U, h = 82 * U;
   const cw = ctx.canvas.clientWidth || ctx.canvas.width;
   x = Math.max(w / 2 + 8, Math.min(cw - w / 2 - 8, x));
@@ -664,7 +664,7 @@ function bigBubble(ctx, str, x, y, tx, ty, U, k, fill = "#fff8c8") {
 
 function banner(ctx, str, x, y, U, k) {
   const fs = 26 * U;
-  ctx.font = `900 ${Math.round(fs)}px "Pretendard", system-ui, sans-serif`;
+  ctx.font = `900 ${Math.round(fs)}px PlayNunito, PlayRound, "Pretendard", system-ui, sans-serif`;
   const w = Math.min(ctx.canvas.width, ctx.measureText(str).width + 44 * U), h = 56 * U;
   ctx.globalAlpha = k;
   ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.strokeStyle = "#ff9fc8"; ctx.lineWidth = 4 * U;

@@ -1116,7 +1116,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       g.fillStyle = "#fffdf4"; g.strokeStyle = def.color; g.lineWidth = r * 0.28;
       g.beginPath(); g.arc(c[0], c[1], r, 0, Math.PI * 2); g.fill(); g.stroke();
       g.save(); g.translate(c[0], c[1]); g.scale(facing, 1);
-      g.font = Math.round(r * 1.25) + "px system-ui, 'Apple Color Emoji'"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.font = Math.round(r * 1.25) + "px PlayNunito, PlayRound, system-ui, 'Apple Color Emoji'"; g.textAlign = "center"; g.textBaseline = "middle";
       g.fillText(emblem.icon, 0, r * 0.08); g.restore();
     }
     var mask = outfit && outfit.mask ? itemById(outfit.mask) : null;
@@ -1412,7 +1412,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (game.boss && game.boss.st === "tele" && game.boss.move === "tail") {
       // 피하는 방향 화살표는 캐릭터 위에 크게 그린다.
       var ab = game.boss, ax = ab.x + ab.facing * TAIL_W * 0.72, bounce = Math.sin(t * 14) * 6;
-      g.font = "900 44px system-ui"; g.textAlign = "center"; g.lineWidth = 7; g.strokeStyle = "#5a0d0d"; g.fillStyle = "#fff0e8";
+      g.font = "900 44px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.lineWidth = 7; g.strokeStyle = "#5a0d0d"; g.fillStyle = "#fff0e8";
       // 비킬 자리가 있는 쪽만 화살표를 보여 준다.
       if (ab.y - TAIL_H > GROUND_TOP + 6) { g.strokeText("⬆", ax, ab.y - TAIL_H - 14 - bounce); g.fillText("⬆", ax, ab.y - TAIL_H - 14 - bounce); }
       if (ab.y + TAIL_H < GROUND_BOTTOM - 6) { var dy2 = Math.min(ab.y + TAIL_H + 44, H - 4) + bounce; g.strokeText("⬇", ax, dy2); g.fillText("⬇", ax, dy2); }
@@ -1438,7 +1438,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (!marks.length) return;
     var s = view.scale, d = view.dpr, top = view.safe.t + 130 * view.hudU, bottom = view.ch - view.ctrlH - 30;
     g.setTransform(d, 0, 0, d, 0, 0);
-    g.font = "26px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "26px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
     marks.forEach(function (m) {
       var sx = view.ox + m.x * s;
       if (sx > 6 && sx < view.cw - 6) return;
@@ -1464,7 +1464,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
         { flash: o.flash, alpha: alpha, aura: o.st === "special" ? (fx ? fx.color : "#ffffff") : o.meter >= 100 && o.isPlayer ? "#ffd84a" : null });
       if (o.st === "attack") drawSwing(g, o, s);
       // 이름표
-      g.font = "800 " + Math.round(20 * s) + "px system-ui"; g.textAlign = "center";
+      g.font = "800 " + Math.round(20 * s) + "px PlayNunito, PlayRound, system-ui"; g.textAlign = "center";
       g.fillStyle = o.isPlayer ? "#ffd84a" : "#ffffff"; g.strokeStyle = "rgba(0,0,0,0.6)"; g.lineWidth = 5;
       var label = o.isPlayer ? "▼ " + D.HEROES[o.kid].name : D.HEROES[o.kid].name + (o.st === "rest" ? " 💤" : "");
       var ly = o.y - heroHeight(o.kid) * s - 14;
@@ -1476,7 +1476,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       var a = o.st === "dead" ? Math.max(0, o.dead / 0.5) : 1;
       var hop = o.def.hop && o.st === "walk" ? Math.abs(Math.sin(t * 11 + o.x * 0.01)) * 18 : 0;
       drawSprite(g, o.def.src, o.x, o.y - o.z - hop + (o.st === "dead" ? (1 - a) * 40 : 0), hgt, o.facing, o.flash, a, wob);
-      if (o.st === "windup") { g.font = "900 34px system-ui"; g.textAlign = "center"; g.fillStyle = "#ff5a5a"; g.fillText("!", o.x, o.y - o.z - hgt - 8); }
+      if (o.st === "windup") { g.font = "900 34px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.fillStyle = "#ff5a5a"; g.fillText("!", o.x, o.y - o.z - hgt - 8); }
       if (o.st !== "dead" && o.hp < o.maxHp) bar(g, o.x - 40, o.y - o.z - hgt - 18, 80, 9, o.hp / o.maxHp, "#ff6b5b");
       if (o.slow > 0) { g.strokeStyle = "rgba(255,255,255,0.7)"; g.lineWidth = 2; for (var i = 0; i < 4; i++) { g.beginPath(); g.moveTo(o.x - 40, o.y - o.z - hgt * (0.2 + i * 0.2)); g.lineTo(o.x + 40, o.y - o.z - hgt * (0.3 + i * 0.15)); g.stroke(); } }
     } else if (o.kind === "boss") {
@@ -1493,13 +1493,13 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     } else if (o.kind === "cage") {
       shadow(g, o.x, o.y, 70);
       if (o.freed) {
-        if (o.t > 0) { var up = (1.4 - o.t) * 160; g.font = "64px system-ui"; g.textAlign = "center"; g.globalAlpha = Math.min(1, o.t); g.fillText(o.animal, o.x + (1.4 - o.t) * 140, o.y - 40 - up); g.globalAlpha = 1; }
+        if (o.t > 0) { var up = (1.4 - o.t) * 160; g.font = "64px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.globalAlpha = Math.min(1, o.t); g.fillText(o.animal, o.x + (1.4 - o.t) * 140, o.y - 40 - up); g.globalAlpha = 1; }
         return;
       }
       var shakeX = o.t > 0 ? Math.sin(t * 60) * 5 : 0;
       var cageLook = game.world.cage || {};
       if (cageLook.bar) { g.fillStyle = "rgba(255,240,210,0.75)"; g.beginPath(); g.arc(o.x + shakeX, o.y - 62, 40, 0, Math.PI * 2); g.fill(); }
-      g.font = "64px system-ui"; g.textAlign = "center"; g.fillText(o.animal, o.x + shakeX, o.y - 40);
+      g.font = "64px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.fillText(o.animal, o.x + shakeX, o.y - 40);
       g.strokeStyle = o.flash > 0 ? "#ffffff" : cageLook.bar || "#8e96ad"; g.lineWidth = 8;
       g.strokeRect(o.x - 60 + shakeX, o.y - 150, 120, 150);
       for (var k2 = 1; k2 < 5; k2++) { g.beginPath(); g.moveTo(o.x - 60 + k2 * 24 + shakeX, o.y - 150); g.lineTo(o.x - 60 + k2 * 24 + shakeX, o.y); g.stroke(); }
@@ -1508,7 +1508,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       // 안내 글은 주인공에게 가장 가까운 철창 하나에만(겹쳐 두 줄로 보이지 않게, 11-21)
       var pl = game.player, near = null, nd = 1e9;
       if (pl) for (var ci = 0; ci < game.cages.length; ci++) { var cg = game.cages[ci]; if (cg.freed) continue; var cd = Math.hypot(cg.x - pl.x, cg.y - pl.y); if (cd < nd) { nd = cd; near = cg; } }
-      if (!pl || near === o) { g.font = "900 22px system-ui"; g.fillStyle = "#fff"; g.fillText("때려서 열어요!", o.x, o.y - 196); }
+      if (!pl || near === o) { g.font = "900 22px PlayNunito, PlayRound, system-ui"; g.fillStyle = "#fff"; g.fillText("때려서 열어요!", o.x, o.y - 196); }
     } else if (o.kind === "spark") {
       var glow = 0.6 + 0.4 * Math.sin(t * 8 + o.x);
       if (o.z < 30) { g.fillStyle = "rgba(255,230,120,0.25)"; g.beginPath(); g.ellipse(o.x, o.y, 26, 8, 0, 0, Math.PI * 2); g.fill(); }
@@ -1564,7 +1564,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.55 : r; g.lineTo(o.x + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
     g.closePath(); g.fillStyle = "#ffcf2e"; g.fill();
     g.lineWidth = 6; g.strokeStyle = "#7a3b00"; g.stroke();
-    g.font = "900 50px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "900 50px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
     g.lineWidth = 7; g.strokeStyle = "#3a1a5c"; g.strokeText("?", o.x, cy + 3);
     g.fillStyle = "#ffffff"; g.fillText("?", o.x, cy + 3);
     g.textBaseline = "alphabetic";
@@ -1583,7 +1583,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       var a = clamp(p.life / p.max, 0, 1);
       g.globalAlpha = a;
       if (p.kind === "text") {
-        g.font = "900 " + p.size + "px system-ui"; g.textAlign = "center"; g.lineWidth = 6; g.strokeStyle = "rgba(0,0,0,0.6)";
+        g.font = "900 " + p.size + "px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.lineWidth = 6; g.strokeStyle = "rgba(0,0,0,0.6)";
         g.strokeText(p.text, p.x, p.y); g.fillStyle = p.color; g.fillText(p.text, p.x, p.y);
       } else if (p.kind === "star") star(g, p.x, p.y, p.size, p.color);
       else { g.fillStyle = p.color; g.beginPath(); g.arc(p.x, p.y, p.size * 0.6, 0, Math.PI * 2); g.fill(); }
@@ -1619,7 +1619,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       gr.addColorStop(0, "rgba(14,10,36,0.55)"); gr.addColorStop(1, "rgba(14,10,36,0)");
       g.fillStyle = gr; g.fillRect(-view.safe.l / u0, -view.safe.t / u0, L.hw + (view.safe.l + view.safe.r) / u0, hb + view.safe.t / u0);
     }
-    g.font = "900 22px system-ui"; g.textAlign = "left"; g.fillStyle = "#fff";
+    g.font = "900 22px PlayNunito, PlayRound, system-ui"; g.textAlign = "left"; g.fillStyle = "#fff";
     g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,0.55)";
     g.strokeText(D.HEROES[p.kid].name, 24, 40); g.fillText(D.HEROES[p.kid].name, 24, 40);
     bar(g, 90, 24, 240, 20, p.hp / p.maxHp, "#5ee07a");
@@ -1633,30 +1633,30 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       }
       var tagX = L.tagX;
       if (game.quizBadges >= 3) {
-        g.font = "900 18px system-ui"; g.textAlign = "left"; g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,0.6)";
+        g.font = "900 18px PlayNunito, PlayRound, system-ui"; g.textAlign = "left"; g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,0.6)";
         g.strokeText("강화!", tagX, L.tagY); g.fillStyle = "#ffd84a"; g.fillText("강화!", tagX, L.tagY); tagX += 54;
       }
       if (game.quizCharge) {
-        g.font = "900 18px system-ui"; g.textAlign = "left"; g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,0.6)";
+        g.font = "900 18px PlayNunito, PlayRound, system-ui"; g.textAlign = "left"; g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,0.6)";
         g.strokeText("다음 필살기 +50%", tagX, L.tagY); g.fillStyle = "#7dffb0"; g.fillText("다음 필살기 +50%", tagX, L.tagY);
       }
-      g.font = "800 17px system-ui"; g.textAlign = "left"; g.fillStyle = "#fff"; g.strokeStyle = "rgba(0,0,0,0.55)";
+      g.font = "800 17px PlayNunito, PlayRound, system-ui"; g.textAlign = "left"; g.fillStyle = "#fff"; g.strokeStyle = "rgba(0,0,0,0.55)";
     }
-    g.font = "800 17px system-ui"; g.strokeText(D.HEROES[b.kid].name, 24, 88); g.fillText(D.HEROES[b.kid].name, 24, 88);
+    g.font = "800 17px PlayNunito, PlayRound, system-ui"; g.strokeText(D.HEROES[b.kid].name, 24, 88); g.fillText(D.HEROES[b.kid].name, 24, 88);
     bar(g, 90, 76, 160, 12, b.hp / b.maxHp, "#8fe6ff");
     // 시간
     var sec = Math.ceil(game.time), warn = sec <= 10 && !game.over;
-    g.textAlign = "center"; g.font = "900 " + (warn ? 58 + Math.sin(t * 12) * 4 : 52) + "px system-ui";
+    g.textAlign = "center"; g.font = "900 " + (warn ? 58 + Math.sin(t * 12) * 4 : 52) + "px PlayNunito, PlayRound, system-ui";
     g.fillStyle = warn ? "#ff6b6b" : "#ffffff"; g.lineWidth = 7;
     g.strokeText(String(sec), L.tx, L.ty); g.fillText(String(sec), L.tx, L.ty);
     // 목표
     var m = game.mission.id, goal = "";
     if (m === "rescue") goal = "🔓 " + game.freed + " / 3";
     if (m === "treasure") goal = (lavaWorld() ? "💎 " : "⭐ ") + game.collected + " / 50";
-    if (goal) { g.font = "900 30px system-ui"; g.lineWidth = 6; g.strokeText(goal, L.gx, L.gy); g.fillStyle = "#ffe45c"; g.fillText(goal, L.gx, L.gy); }
+    if (goal) { g.font = "900 30px PlayNunito, PlayRound, system-ui"; g.lineWidth = 6; g.strokeText(goal, L.gx, L.gy); g.fillStyle = "#ffe45c"; g.fillText(goal, L.gx, L.gy); }
     if (game.boss && game.boss.st !== "enter") {
       var bx0 = L.cx - L.bw / 2;
-      g.font = "900 22px system-ui"; g.fillStyle = "#fff"; g.lineWidth = 5;
+      g.font = "900 22px PlayNunito, PlayRound, system-ui"; g.fillStyle = "#fff"; g.lineWidth = 5;
       g.strokeText(game.boss.def.name, L.cx, L.bny); g.fillText(game.boss.def.name, L.cx, L.bny);
       bar(g, bx0, L.bby, L.bw, 20, game.boss.hp / game.boss.maxHp, game.boss.phase > 1 ? "#ff3b1f" : "#ff5a78");
       // 단계 보스는 체력 줄에 금을 그어 "여기까지 깎으면 화낸다"를 보여 준다.
@@ -1668,7 +1668,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     }
     if (game.callout && !game.over) {
       var ck = Math.min(1, game.callout.t * 5), ca = game.callout.t > 1.8 ? Math.max(0, (2.2 - game.callout.t) / 0.4) : 1;
-      g.save(); g.globalAlpha = ca; g.translate(L.cx, L.callY); g.font = "900 46px system-ui";
+      g.save(); g.globalAlpha = ca; g.translate(L.cx, L.callY); g.font = "900 46px PlayNunito, PlayRound, system-ui";
       var cf = fitScale(g, game.callout.text, L, L.hw - 30) * (0.6 + 0.4 * ck); g.scale(cf, cf);
       g.textAlign = "center"; g.lineWidth = 9; g.strokeStyle = "#2a1408";
       g.strokeText(game.callout.text, 0, 0); g.fillStyle = "#ffb347"; g.fillText(game.callout.text, 0, 0);
@@ -1678,16 +1678,16 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       var qr = game.quizReward, qk = Math.min(1, qr.t * 6 + (game.paused ? 1 : 0)), qa = qr.t > 1.2 ? Math.max(0, (1.5 - qr.t) / 0.3) : 1;
       g.save(); g.globalAlpha = qa; g.translate(L.cx, L.cy - 20);
       var rest = qr.lines.slice(1).join(" · ");
-      g.font = "900 38px system-ui"; var qf = rest ? fitScale(g, rest, L, L.hw - 30) : 1;
-      g.font = "900 72px system-ui"; qf = Math.min(qf, fitScale(g, qr.lines[0], L, L.hw - 30)) * (0.7 + 0.3 * qk); g.scale(qf, qf);
+      g.font = "900 38px PlayNunito, PlayRound, system-ui"; var qf = rest ? fitScale(g, rest, L, L.hw - 30) : 1;
+      g.font = "900 72px PlayNunito, PlayRound, system-ui"; qf = Math.min(qf, fitScale(g, qr.lines[0], L, L.hw - 30)) * (0.7 + 0.3 * qk); g.scale(qf, qf);
       g.textAlign = "center"; g.lineWidth = 12; g.strokeStyle = "#2a1408";
       g.strokeText(qr.lines[0], 0, 0); g.fillStyle = qr.first ? "#ffd84a" : "#bff3ff"; g.fillText(qr.lines[0], 0, 0);
-      if (rest) { g.font = "900 38px system-ui"; g.lineWidth = 8; g.strokeText(rest, 0, 56); g.fillStyle = "#ffffff"; g.fillText(rest, 0, 56); }
+      if (rest) { g.font = "900 38px PlayNunito, PlayRound, system-ui"; g.lineWidth = 8; g.strokeText(rest, 0, 56); g.fillStyle = "#ffffff"; g.fillText(rest, 0, 56); }
       g.restore();
     }
     if (game.banner) {
       var k = Math.min(1, game.banner.t * 4);
-      g.save(); g.translate(L.cx, L.cy - 60); g.font = "900 96px system-ui";
+      g.save(); g.translate(L.cx, L.cy - 60); g.font = "900 96px PlayNunito, PlayRound, system-ui";
       var bf = fitScale(g, game.banner.text, L, L.hw - 30) * (0.5 + 0.5 * k); g.scale(bf, bf);
       g.lineWidth = 12; g.strokeStyle = "#2a2140";
       g.strokeText(game.banner.text, 0, 0); g.fillStyle = game.stars > 0 ? "#ffd84a" : "#ffffff"; g.fillText(game.banner.text, 0, 0);

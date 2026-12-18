@@ -1,5 +1,5 @@
 // 미니게임 공용 그리기 도구
-export const FONT = '"Pretendard", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+export const FONT = 'PlayNunito, PlayRound, "Pretendard", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
 export const EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
 
 const cache = {};

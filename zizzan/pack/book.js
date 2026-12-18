@@ -7,6 +7,11 @@
 const KEY="zizzan:book:v1",BANK="tp_coin_app",N=30,PAGE=5,MAXPACKS=999,MAXCLEARS=64,MAXBOSS=40;
 // 12-17 대표님 "Fix both": free packs at most DAY a day (the first-game pack is extra), so cards bought with bones stay
 // worth it and the book keeps using bones after the shop is done. Right answers past the limit wait for tomorrow.
+// 12-18 대표님 "수정": items maxed on day one (one plane run = 15 right). Now at most GDAY right answers a day count
+// toward the kit, and the steps are wider: full kit after about 5 busy days instead of one game.
+const GDAY=20,GMAX=100;
+// 12-18 대표님 "Fix": ages 6-7 compare has 2 choices, so guessing could farm star treats. At most CSTAR a day from compare.
+const CSTAR=3;
 const DAY=2,today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();};
 const GAMES=["parade","pups","time-defenders"];
 const isId=id=>Number.isInteger(id)&&id>=0&&id<N;
@@ -20,9 +25,18 @@ function load(){
   let r=null;try{r=JSON.parse(localStorage.getItem(KEY));}catch{}
   if(!r||typeof r!=="object"||r.v!==1)r={};
   const ids=idList(r.ids,()=>true);
+  const tried=Math.max(0,r.study?.tried|0);
+  const kg=Math.min(tried,Math.max(0,r.study?.kg|0)),cm=Math.min(tried-kg,Math.max(0,r.study?.cm|0));
   const s={v:1,ids,
+    mail:{count:Math.max(0,r.mail?.count|0),progress:Math.min(4,Math.max(0,r.mail?.progress|0)),
+      last:typeof r.mail?.last==="string"?r.mail.last:"",opened:Math.max(0,r.mail?.opened|0)},
+    bond:Array.from({length:N},(_,i)=>ids.includes(i)?Math.max(0,Math.min(6,r.bond?.[i]|0)):0),
+    stars:Math.max(0,r.stars|0),practice:Math.max(0,Math.min(4,r.practice|0)),
+    study:{tried,kg,cm,right:kg+cm},
+    cday:typeof r.cday==="string"?r.cday:"",cn:Math.max(0,Math.min(CSTAR,r.cn|0)),
     packs:Math.min(MAXPACKS,Math.max(0,r.packs|0)),   // packs owed; view() shows only as many as there are unseen cards
-    right:Math.max(0,Math.min(60,r.right|0)),
+    right:Math.max(0,Math.min(GMAX,r.right|0)),
+    rday:typeof r.rday==="string"?r.rday:"",rn:Math.max(0,Math.min(GDAY,r.rn|0)),
     prog:Math.min(9,Math.max(0,r.prog|0)),
     vis:isId(r.vis)&&ids.includes(r.vis)?r.vis:null,
     solved:idList(r.solved,x=>ids.includes(x)),
@@ -49,7 +63,7 @@ function grant(s,n,free){if(!free){if(s.day!==today()){s.day=today();s.got=0;}n=
   if(n>0)s.packs=Math.min(MAXPACKS,s.packs+n);return save(s)?Math.max(0,n):0;}
 
 // Correct, active practice carries across games. Gear is sampled on run start.
-const thresholds=[0,5,15,30,60];
+const thresholds=[0,10,30,60,100];
 const tier=n=>thresholds.filter(x=>x<=n).length;
 window.ZGear={
   level:()=>tier(load().right),
@@ -61,17 +75,22 @@ window.ZGear={
     return {level,shields,extra:+(level>=3)+ +(level>=5)};
   }
 };
+// One letter per practice day. Partial progress carries across rest days.
+window.ZMail={
+  day:today,view:()=>load().mail,
+  open(){const s=load();if(s.mail.opened<s.mail.count){s.mail.opened=s.mail.count;save(s);}}
+};
 window.ZBook={
   view(){
     const s=load();
     return {ids:s.ids.slice(),packs:Math.min(s.packs,N-s.ids.length),progress:s.prog,tomorrow:!left(s),bones:bank(),visitor:s.vis,
-      solved:s.solved.slice(),pages:pages(s),park:s.ids.length===N};
+      stars:s.stars,cleft:s.cday===today()?CSTAR-s.cn:CSTAR,practice:s.practice,bond:s.bond,study:s.study,solved:s.solved.slice(),pages:pages(s),park:s.ids.length===N};
   },
   open(){
     const s=load(),left=unseen(s);
     if(s.packs<1||!left.length)return null;
     const id=left[Math.floor(Math.random()*left.length)];
-    s.packs--;s.ids.push(id);s.vis=id;
+    s.packs--;s.ids.push(id);if(s.vis==null)s.vis=id;
     return save(s)?id:null;
   },
   cost,
@@ -94,6 +113,23 @@ window.ZBook={
     s.j=null;save(s);
     return true;
   },
+  // A visit is a choice. A new card never displaces an existing visitor.
+  shareStar(id){
+    const s=load();
+    if(s.vis!==id||!s.ids.includes(id)||!s.stars||s.bond[id]>=6)return false;
+    s.stars--;s.bond[id]++;
+    return save(s);
+  },
+  compare(i,j,metric,right){
+    const s=load();
+    if(i===j||!s.ids.includes(i)||!s.ids.includes(j)||!["kg","cm"].includes(metric))return false;
+    s.study.tried++;
+    let star=false;
+    if(right===true){s.study[metric]++;s.study.right++;
+      if(s.cday!==today()){s.cday=today();s.cn=0;}
+      if(s.cn<CSTAR){s.cn++;s.stars++;star=true;}}
+    return save(s)?(star?2:1):0;   // 2 = saved and a star treat given
+  },
   invite(id){
     const s=load();
     if(!s.ids.includes(id))return false;
@@ -103,7 +139,7 @@ window.ZBook={
   solve(id){
     const s=load();
     if(!s.ids.includes(id)||s.solved.includes(id))return false;
-    s.solved.push(id);
+    s.solved.push(id);s.stars++;
     if(s.solved.length%5===0)return grant(s,1)>=0&&save(s);
     return save(s);
   },
@@ -111,7 +147,12 @@ window.ZBook={
   answer(correct){
     if(correct!==true)return 0;
     const s=load();
-    if(s.right<60)s.right++;
+    if(s.mail.last!==today()&&++s.mail.progress===5){
+      s.mail.progress=0;s.mail.last=today();s.mail.count++;
+    }
+    if(++s.practice===5){s.practice=0;s.stars++;}
+    if(s.rday!==today()){s.rday=today();s.rn=0;}
+    if(s.rn<GDAY&&s.right<GMAX){s.right++;s.rn++;}
     if(s.ids.length===N){save(s);return 0;}
     if(s.prog<9){s.prog++;save(s);return 0;}
     if(!left(s)){save(s);return 0;}   // stays at 9/10: the pack comes with the first right answer tomorrow

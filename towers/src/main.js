@@ -13,7 +13,7 @@ const QS = new URLSearchParams(location.search), QA = QS.get("qa") === "1";
 let GameQuiz = QA && QS.get("noquiz") === "1" ? null : window.GameQuiz || null;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
-const FONT = "'Pretendard Variable', system-ui, sans-serif";
+const FONT = "PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif";
 
 /* ---------- 저장 ---------- */
 let save = L.defaultSave();

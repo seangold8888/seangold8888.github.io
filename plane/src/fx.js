@@ -691,7 +691,7 @@ function foot() {
   ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.beginPath(); ctx.ellipse(-10, 0, 9, 14, 0, 0, TAU); ctx.fill();
 }
 // 화면 위에 덮는 것: HUD 띠 · 바람선 · 가장자리 빛 · 번쩍임 · 조종사 띠 · 강화 띠 · 콤보 · 칭찬 한 칸
-const FONT = "'Pretendard Variable', system-ui, sans-serif";
+const FONT = "PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif";
 // 테두리 글자는 한 번만 그려 두고 붙인다(매 프레임 strokeText 는 느리다). 같은 글자·크기·색이면 다시 쓴다(최대 48장).
 const txtCache = new Map();
 function txtSprite(str, size, fill, weight) {

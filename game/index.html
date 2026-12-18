@@ -1235,12 +1235,13 @@
   .lobby-shell footer > span { display: none; }
 </style>
 <style id="lobby-daylight">
-  /* 2026-12-03 글씨체: 영어·숫자 = 프레도카(둥글고 두꺼움), 한글 = 주아. 사이트 안 파일이라 인터넷 없이도 같다(OFL, assets/fonts).
-     주아는 굵기가 하나뿐이라 가짜 굵게(font-synthesis)를 끈다. */
-  @font-face { font-family: "PG Fredoka"; src: url("assets/fonts/fredoka.woff2") format("woff2"); font-weight: 500 700; font-display: swap; }
-  @font-face { font-family: "PG Jua"; src: url("assets/fonts/jua-ksx.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-  :root { --display: "PG Fredoka", "PG Jua", ui-rounded, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
-  body { font-family: var(--display); font-synthesis: none; }
+  /* 영어와 숫자는 Nunito, 한글은 나눔스퀘어라운드. 오프라인에서도 같은 글꼴을 쓴다. */
+  @font-face { font-family: Nunito; src: url("assets/fonts/nunito-latin.woff2") format("woff2"); font-weight: 200 1000; font-display: swap; }
+  @font-face { font-family: NanumRound; src: url("assets/fonts/NanumSquareRoundB.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  @font-face { font-family: NanumRound; src: url("assets/fonts/NanumSquareRoundEB.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+  :root { --display: Nunito, NanumRound, ui-rounded, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  body { font-family: var(--display); font-weight: 700; font-synthesis: none; }
+  button, select { font-family: var(--display); }
   /* 2026-11-13 낮 테마: 위 밤하늘 블록들은 테스트가 문자열로 확인하므로 그대로 두고, 색만 여기서 한 번에 덮는다.
      하늘색→크림 배경, 흰 카드, 진한 남색 글자, 포인트 = 햇살 노랑(버튼) + 하늘 파랑(초점·링크). */
   :root {
@@ -1298,7 +1299,7 @@
   #study .cheer { color: var(--ok-text); }
   #study .cheer.oops, .reading-status.retry, .reading-heard.retry { color: var(--bad-text); }
   #study .items .story-page-art { background: var(--soft); }
-  #study .reading-sentence { color: var(--text); }
+  #study .reading-sentence { color: var(--text); font-size: clamp(30px, 3.4vw, 40px); font-weight: 800; letter-spacing: .01em; column-gap: .28em; }
   .reading-word { border-bottom-color: #aebbd6; }
   .reading-word.heard { color: var(--ok-text); border-color: #5bbf6a; }
   .reading-word.retry { color: var(--bad-text); border-color: #e86a5f; }
@@ -1369,6 +1370,61 @@
   .lock-notice button { border-color: var(--card-line); background: var(--soft); color: var(--text); }
   .book-modal { background: rgba(31,52,92,.38); backdrop-filter: none; -webkit-backdrop-filter: none; }
   .book-sheet { background: #fffdf8; border-color: var(--card-line); box-shadow: 0 18px 44px rgba(40,80,140,.25); }
+
+  /* 제목, 읽을 문장, 누를 버튼이 안내문보다 먼저 보이도록 한다. */
+  .brand-copy h1, .section-heading h2, #study .study-welcome h2,
+  .math-launch-copy strong, .party-launch h2 { font-weight: 1000; letter-spacing: 0; line-height: 1.2; }
+  .hud-chip.ticket small { font-size: 13px; white-space: nowrap; }
+  .hud-chip.ticket strong, .quest-ring span { font-size: 16px; font-weight: 900; }
+  .quest-ring { width: 58px; height: 58px; }
+  #study .study-welcome h2, .section-heading h2 { font-size: clamp(25px, 3vw, 32px); }
+  #study .study-welcome p, #study .eyebrow, #study .reading-label, #study .reading-status,
+  #study .cheer, .learning-more > summary, footer .lobby-help summary, .lock-notice span {
+    font-size: clamp(16px, 1.6vw, 18px); line-height: 1.5; font-weight: 700; word-break: keep-all;
+  }
+  #study .eyebrow { font-weight: 800; }
+  #study .formula { letter-spacing: .015em; }
+  #study .choices.wordy button { font-size: clamp(21px, 2.5vw, 26px); height: auto; min-height: 62px; }
+  #study .reading-status { text-wrap: balance; }
+  #study .items .conv-tag { letter-spacing: 0; }
+  #study .reading-actions button, #study .reading-listen, #study .reading-actions .reading-alternative {
+    font-size: clamp(18px, 2vw, 21px); font-weight: 850; line-height: 1.35; word-break: keep-all; padding-inline: 6px;
+  }
+  #study .reading-help summary, .lock-notice strong { font-size: 19px; }
+  #study .reading-privacy, #study .reading-log, footer .tip,
+  #study #princessGrowthHub small { font-size: 15px; line-height: 1.55; }
+  #study #princessGrowthHub :is(strong,p,button) { font-size: 16px; }
+  .math-launch-copy strong, .open-deck .section-heading h2, .party-launch h2 { font-size: clamp(21px, 2.4vw, 26px); }
+  .math-launch-cta, .party-launch strong { font-size: 17px; font-weight: 900; }
+  .lobby-shell .card .name, .lobby-shell .shop .name {
+    font-size: clamp(19px, 2vw, 23px); font-weight: 950; line-height: 1.22; letter-spacing: 0;
+  }
+  .lobby-shell .card .meta { flex: 1; align-items: center; grid-template-columns: minmax(0,1fr) auto; gap: 4px; }
+  .lobby-shell .shop .meta { max-width: 62%; }
+  .lobby-shell .shop .name { text-wrap: balance; word-break: keep-all; }
+  .shop .open-sign { font-size: 14px; letter-spacing: 0; }
+
+  .settings-panel h2, .book-sub { font-size: 20px; }
+  .settings-panel .hud-chip small, .settings-panel .hud-chip strong, .settings-panel .book-open,
+  .study-settings label, #skillList .sname, #bookList .tname { font-size: 16px; letter-spacing: 0; }
+  .settings-panel .hud-chip { gap: 8px; }
+  .settings-panel .daily, .settings-panel .reading-label, .study-settings p, .book-hint,
+  #gameList .meta2, #bookList .meta2, #skillList .stier { font-size: 15px; line-height: 1.55; }
+  @media (max-width: 480px) {
+    .brand-copy h1 { font-size: clamp(15px, 5vw - 1px, 21px); }
+    .hud-chip.ticket { padding-inline: 5px; }
+    .hud-chip.ticket strong { font-size: 14px; }
+    .study-settings { grid-template-columns: minmax(0,1fr); }
+    .settings-panel { padding: 16px; }
+    .settings-panel .book-open { padding-inline: 4px; }
+    #study .study-welcome p { text-wrap: balance; }
+  }
+  @media (max-width: 359px) {
+    .topbar, .player-hud { gap: 4px; }
+    .hud-chip.ticket small { font-size: 12px; }
+    #study { padding-inline: 13px; }
+    #study .reading-actions button { font-size: 17px; }
+  }
 </style>
 </head>
 <body>
@@ -1446,6 +1502,13 @@
     <div class="section-heading">
       <div><h2>Choose Next Adventure</h2></div>
       <p id="worldAccessHint">One ticket for 60 minutes of play!</p>
+    </div>
+    <div class="game-filters" role="group" aria-label="Game categories" hidden>
+      <button type="button" aria-pressed="true" data-group="*"><span aria-hidden="true">🎮</span> All</button>
+      <button type="button" aria-pressed="false" data-group=".hero,.plane,.topping,.sleigh,.sports"><span aria-hidden="true">🚀</span> Action</button>
+      <button type="button" aria-pressed="false" data-group=".usa,.dive,.sea,.castle"><span aria-hidden="true">🧭</span> Explore</button>
+      <button type="button" aria-pressed="false" data-group=".battle,.ages,.onecard,.war"><span aria-hidden="true">🧩</span> Think</button>
+      <button type="button" aria-pressed="false" data-group=".slime,.princess,.zizzan"><span aria-hidden="true">🎨</span> Create</button>
     </div>
     <nav class="games" aria-label="Game list">
     <a class="card hero" href="multiverse/" style="--cover:url('multiverse/art/cover.webp')">
@@ -3336,23 +3399,41 @@
   #consoleHero{position:relative;border-radius:26px;overflow:hidden;min-height:clamp(220px,38vh,380px);display:flex;align-items:flex-end;margin:0 0 16px;
     background:#1b1f3a;box-shadow:0 18px 40px rgba(30,40,90,.28);isolation:isolate}
   #consoleHero::before{content:"";position:absolute;inset:0;background:var(--hero-img) center 38%/cover no-repeat;z-index:-2;transform:scale(1.02)}
-  #consoleHero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(10,12,34,.86) 0%,rgba(10,12,34,.55) 38%,rgba(10,12,34,0) 70%),linear-gradient(0deg,rgba(10,12,34,.55),rgba(10,12,34,0) 45%)}
+  #consoleHero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(10,12,34,.86),rgba(10,12,34,.64) 45%,transparent 80%),linear-gradient(0deg,rgba(10,12,34,.55),transparent 45%)}
   .ch-copy{padding:clamp(18px,3vw,34px);max-width:min(560px,70%);color:#fff}
   .ch-kicker{display:inline-block;font-size:13px;font-weight:900;letter-spacing:.08em;color:#ffe08a;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:4px 12px;margin-bottom:10px}
-  .ch-title{margin:0;font-size:clamp(32px,5vw,58px);line-height:1;font-weight:900;letter-spacing:-.03em;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.45)}
-  .ch-desc{margin:10px 0 18px;font-size:clamp(14px,1.6vw,18px);font-weight:700;color:#e4e8ff}
+  .ch-title{margin:0;font-size:clamp(32px,5vw,58px);line-height:1.1;font-weight:1000;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.45);text-wrap:balance}
+  .ch-desc{margin:10px 0 18px;font-size:clamp(17px,1.8vw,20px);line-height:1.4;font-weight:750;color:#fff;text-wrap:balance}
   .ch-play{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:16px;padding:14px 28px;font-size:20px;font-weight:900;color:#1d1a3a;background:linear-gradient(180deg,#fff27a,#ffc93c);box-shadow:0 6px 0 #c48a12,0 12px 26px rgba(0,0,0,.3);text-decoration:none;cursor:pointer}
   .ch-play:active{transform:translateY(3px);box-shadow:0 3px 0 #c48a12}
   body.locked .ch-play{background:linear-gradient(180deg,#e9edf7,#c9d2e8);box-shadow:0 6px 0 #8f9bb8}
   .ch-dots{position:absolute;right:20px;bottom:18px;display:flex;gap:6px}.ch-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.4)}.ch-dots i.on{background:#fff;width:22px;border-radius:6px}
   .lobby-shell .world-deck .games.rail{display:flex!important;grid-template-columns:none!important;gap:14px;overflow-x:auto;overflow-y:visible;scroll-snap-type:x mandatory;padding:14px 14px 20px;margin:0 -14px;scroll-padding-left:14px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
-  .lobby-shell .world-deck .games.rail{--cw:clamp(170px,22vw,250px)}
+  .lobby-shell .world-deck .games.rail{--cw:clamp(170px,22vw,250px);margin-inline:-13px}
   .lobby-shell .world-deck .games.rail .card{flex:0 0 var(--cw);width:var(--cw);min-height:0;padding-top:calc(var(--cw) * .667);scroll-snap-align:start;transition:transform .18s ease,box-shadow .18s ease}
   .games.rail .card.is-focus{transform:translateY(-6px) scale(1.04);outline:4px solid #4fc3ff;outline-offset:2px;box-shadow:0 0 0 7px rgba(79,195,255,.25),0 16px 30px rgba(40,80,140,.28);z-index:2}
   .rail-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .rail-arrows{display:flex;gap:8px;flex:0 0 auto}
+  .game-filters:not([hidden]) { display: flex; gap: 8px; margin: 15px 0 6px; }
+  .game-filters button {
+    display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 48px;
+    padding: 8px 18px; border: 2px solid #c4daed; border-radius: 16px; background: #fff;
+    font: 900 18px/1.2 var(--display); color: #20436a; cursor: pointer; box-shadow: 0 3px 0 #9bbdd9;
+  }
+  .game-filters button[aria-pressed="true"] { background: #cffff1; border-color: #0b937e; box-shadow: 0 3px 0 #0b786c; color: #10475a; }
+  .game-filters button:focus-visible { outline: 3px solid #154480; outline-offset: 3px; }
+  @media (max-width: 760px) {
+    .game-filters:not([hidden]) { gap: 4px; }
+    .game-filters button { flex: 1; flex-direction: column; gap: 4px; padding: 8px 0; border-radius: 13px; font-size: clamp(13px,3.7vw,16px); }
+    .game-filters span { font-size: 22px; }
+  }
   .rail-arrows button{width:42px;height:42px;border-radius:50%;border:1px solid #d6e2f2;background:#fff;font-size:22px;font-weight:900;color:#2f4a7a;box-shadow:0 3px 8px rgba(40,80,140,.12);cursor:pointer}
-  @media (max-width:599px){.ch-copy{max-width:88%}.ch-title{font-size:30px}.ch-play{font-size:17px;padding:12px 20px}#consoleHero{min-height:240px}}
+  @media (max-width:700px){
+    #consoleHero::after{background:linear-gradient(90deg,#0a0c22dc,#0a0c2280 75%,#0a0c2230),linear-gradient(0deg,#0a0c2299,transparent)}
+    .ch-copy{max-width:100%;padding-bottom:40px}
+    .ch-play{font-size:18px;padding:12px 18px}
+    .ch-dots{bottom:12px}
+  }
 </style>
 <script>
 (function () {
@@ -3400,6 +3481,19 @@
     c.addEventListener('click', function () { try { localStorage.setItem(LAST, c.getAttribute('href')); } catch (e) {} });
   });
   nav.addEventListener('scroll', function () { userT = Date.now(); }, { passive: true });
+  // 처음부터 공개된 게임만 분류한다. 자주 하는 게임 순서와 이용 조건은 그대로 둔다.
+  var filters = deck.querySelector('.game-filters'), available = cards();
+  filters.hidden = false;
+  filters.querySelectorAll('button').forEach(function (button) {
+    button.onclick = function () {
+      filters.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false');
+      button.setAttribute('aria-pressed', 'true');
+      available.forEach(function (card) { card.hidden = !card.matches(button.dataset.group); });
+      nav.scrollLeft = 0;
+      userT = Date.now();
+      show(cards()[0]);
+    };
+  });
   var start = cards().filter(function (c) { return c.getAttribute('href') === lastHref(); })[0];
   show(start || cards()[0]);
   setInterval(function () { if (Date.now() - userT < 9000 || document.hidden) return; var all = cards(), i = all.indexOf(cur); show(all[(i + 1) % all.length]); }, 6000);

@@ -188,7 +188,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(pose!==d.pose){d.prev=d.pose;d.pose=pose;d.fade=0;}
     d.hold=seconds||0;d.quiet=0;
   }
-  function say(text,seconds=2.2){toast={t:0,text,life:seconds};}
+  function say(text,seconds=2.2){toast={t:0,text:window.ZKo?.(text)??text,life:seconds};}
   function burst(x,y,ch,n){
     if(hearts.length>40)hearts.splice(0,12);
     for(let i=0;i<(motion.matches?1:n);i++)hearts.push({x:x+(motion.matches?0:(i-(n-1)/2)*34),y,ch,t:0,v:(i-(n-1)/2)*40,vy:-170-60*sin(i*7.1)});
@@ -254,12 +254,12 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     c.drawImage(toy,224*(idx%4),224*Math.floor(idx/4),224,224,x-rad,y-rad,rad*2,rad*2);
     if(value!=null){
       c.save();c.fillStyle="#fff4e0";c.beginPath();c.arc(x,y,rad*.656,0,2*PI);c.fill();
-      c.font="400 "+rad*.963+"px 'Lilita One',sans-serif";c.fillStyle="#472149";c.textAlign="center";c.textBaseline="middle";
+      c.font="400 "+rad*.963+"px PlayNunito, PlayRound, 'Lilita One',sans-serif";c.fillStyle="#472149";c.textAlign="center";c.textBaseline="middle";
       c.fillText(value,x,y+rad*.053,rad*1.151);c.restore();
     }
   }
   function pill(x,y,text,size,fill,stroke="#fff8dd"){
-    c.save();c.font="400 "+size+"px 'Lilita One',Fredoka,sans-serif";c.textBaseline="middle";
+    c.save();c.font="400 "+size+"px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";c.textBaseline="middle";
     const w=c.measureText(text).width+size*1.1,h=size*1.5;
     c.fillStyle=fill;c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,h/2);c.fill();
     c.lineWidth=3;c.strokeStyle=stroke;c.stroke();
@@ -324,13 +324,13 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     // slice counter under the oven: two slice icons (one per slice needed for a pizza) + extra count
     // 12-16 labels slide down just far enough to clear the name tag (and the toast line under it); untouched otherwise
     const {yTop,y}=ovenTag(o);
-    if(!(toast&&toastLow())){
+    if(!toast){
     c.save();c.fillStyle="rgba(60,35,20,.72)";c.beginPath();c.roundRect(o.x-92,y-34,184,68,34);c.fill();c.lineWidth=3;c.strokeStyle=ready?"#ffd66b":"#fff8dd";c.stroke();c.restore();
     sliceIcon(o.x-52,y,44,slices>=1);sliceIcon(o.x-4,y,44,slices>=2);
-    c.save();c.font="400 34px 'Lilita One',Fredoka,sans-serif";c.fillStyle="#fff8dd";c.textBaseline="middle";c.fillText(slices+"/2",o.x+28,y+2);c.restore();
+    c.save();c.font="400 34px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";c.fillStyle="#fff8dd";c.textBaseline="middle";c.fillText(slices+"/2",o.x+28,y+2);c.restore();
     { // Gemini review: show at the oven which recipe bakes next (chosen in the Closet), so kids link the two
       const ic={pepperoni:"🍕",mushroom:"🍄",pineapple:"🍍",golden:"👑"}[nextRecipe];   // 12-16 read in refresh(), not per frame
-      if(ic){c.save();c.fillStyle="rgba(60,35,20,.72)";c.beginPath();c.arc(o.x+122,y,32,0,2*PI);c.fill();c.lineWidth=3;c.strokeStyle="#ffd66b";c.stroke();c.font="36px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(ic,o.x+122,y+2);c.restore();}
+      if(ic){c.save();c.fillStyle="rgba(60,35,20,.72)";c.beginPath();c.arc(o.x+122,y,32,0,2*PI);c.fill();c.lineWidth=3;c.strokeStyle="#ffd66b";c.stroke();c.font="36px PlayNunito, PlayRound, sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(ic,o.x+122,y+2);c.restore();}
     }
     }
     if(ready&&!toast){const s=motion.matches?1:1+.06*sin(t*5);c.save();c.translate(o.x,yTop);c.scale(s,s);pill(0,0,"Tap to bake!",34,"rgba(231,140,20,.94)");c.restore();}
@@ -367,7 +367,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       c.lineWidth=4;c.strokeStyle=want[k]?(n>0?"rgba(255,214,107,"+(.55+.45*glow)+")":"#ff8a7a"):"#fff8dd";c.stroke();
       if(ready(im)){const s=b.r*1.45,h=s*im.naturalHeight/im.naturalWidth;c.globalAlpha=n>0?1:.45;c.drawImage(im,b.x-s/2,b.y-h/2,s,h);}
       c.globalAlpha=1;c.fillStyle=n>0?"#2e965a":"#8a6a55";c.beginPath();c.arc(b.x+b.r*.72,b.y+b.r*.7,20,0,2*PI);c.fill();c.lineWidth=3;c.strokeStyle="#fff8dd";c.stroke();
-      c.font="400 26px 'Lilita One',Fredoka,sans-serif";c.fillStyle="#fff8dd";c.textAlign="center";c.textBaseline="middle";c.fillText(n,b.x+b.r*.72,b.y+b.r*.7+1);c.restore();});
+      c.font="400 26px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";c.fillStyle="#fff8dd";c.textAlign="center";c.textBaseline="middle";c.fillText(n,b.x+b.r*.72,b.y+b.r*.7+1);c.restore();});
     const b=toolAt(3);
     pill(b.x+30,b.y-22,TOOLS.every(k=>(care.items[k]|0)>=2)?"Shelf full":care.credit+"/"+(window.ZCare.PER_ITEM)+" sums",24,"rgba(46,150,90,.9)");   // 12-17 with every shelf full the count sat at 9/10 for ever
   }
@@ -426,7 +426,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const [x0,y0]=P(NEON[0],NEON[1]),[x1,y1]=P(NEON[2],NEON[3]),cx=(x0+x1)/2,cy=(y0+y1)/2,size=(y1-y0)*.62;
     const text=night?"CLOSED":"OPEN",col=night?"#ff4a6b":"#ffd66b";
     const flick=night&&closing<1.2&&!motion.matches?(sin(t*40)>0?1:.3):1;
-    c.save();c.font="400 "+size+"px 'Lilita One',Fredoka,sans-serif";c.textAlign="center";c.textBaseline="middle";
+    c.save();c.font="400 "+size+"px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";c.textAlign="center";c.textBaseline="middle";
     c.globalAlpha=flick;c.shadowColor=col;c.shadowBlur=size*.6;c.fillStyle=col;
     c.fillText(text,cx,cy,(x1-x0)*.86);c.shadowBlur=size*.25;c.fillStyle="#fff6e6";c.globalAlpha=flick*.55;c.fillText(text,cx,cy,(x1-x0)*.86);
     c.restore();
@@ -436,12 +436,12 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const items=[["Say hi",st.greet.length>=1],["Treat",st.fed],["Pizza",st.pizza]];
     const y0=max(230,H*.11)+satC;
     items.forEach(([s,done],i)=>{
-      c.save();c.font="400 30px 'Lilita One',Fredoka,sans-serif";const w=c.measureText("✓ "+s).width+34;c.restore();
+      c.save();c.font="400 30px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";const w=c.measureText("✓ "+s).width+34;c.restore();
       pill(970-w/2,y0+i*58,(done?"✓ ":"○ ")+s,30,done?"rgba(46,150,90,.92)":"rgba(60,35,20,.66)");
     });
     if(cheer>=0){ // who cheers in the next game
       const s=PUPS[cheer].name+" cheers: "+CHEER_GAME[cheer];
-      c.save();c.font="400 26px 'Lilita One',Fredoka,sans-serif";const w=c.measureText(s).width+30;c.restore();
+      c.save();c.font="400 26px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";const w=c.measureText(s).width+30;c.restore();
       pill(970-w/2,y0+3*58+4,s,26,"rgba(90,45,130,.9)","#ffd66b");
     }
   }
@@ -468,7 +468,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       const u=p.t/.9;c.globalAlpha=min(1,(1-u)*3);
       const px=p.x+(motion.matches?0:p.v*u),py=p.y+(motion.matches?0:p.vy*u);
       if(p.ch==="s"&&pawImg.naturalWidth){const s=54*(1-u*.3),hh=s*pawImg.naturalHeight/pawImg.naturalWidth;c.drawImage(pawImg,px-s/2,py-hh*.75,s,hh);continue;}   // 12-15 tap mark = Flow paw, not yellow ✦
-      c.font="bold "+(p.ch==="z"?54:60)+"px sans-serif";
+      c.font="bold "+(p.ch==="z"?54:60)+"px PlayNunito, PlayRound, sans-serif";
       const ch=p.ch==="z"?"z":p.ch==="h"?"♥":p.ch==="a"?"Ang!":"✦";
       c.fillStyle=p.ch==="h"?"#fb4771":p.ch==="z"?"#7fb3ff":p.ch==="a"?"#ff7a2f":"#ffdb30";c.strokeStyle="#fffae5";c.lineWidth=7;
       c.strokeText(ch,px,py);c.fillText(ch,px,py);
@@ -564,10 +564,33 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       if(d.id===2)d.hop=.001;goal("fed","Yum!");};
     if(d.id===1){d.tilt=.06;setTimeout(()=>{if(!stopped)go();},500);}else go();
   }
+  // Join the resident on a free throw. Keep the back lane clear of the food bowl.
+  const guest=document.getElementById("dogGuest");
+  let runner=null,dash=0;
+  function finishDash(){
+    if(!runner)return;
+    guest.style.removeProperty("translate");
+    ZBreeds.pose(runner,"sit",-1);
+    runner=null;
+  }
+  function runAlong(dt){
+    if(motion.matches||!free()||night||runner!==guest.firstElementChild)return finishDash();
+    if(guest.dataset.care){ZBreeds.pose(runner,"sit",-1);return;}
+    dash+=dt;
+    if(dash>=1.72)return finishDash();
+    const u=clamp((dash-.12)/1.6,0,1),arc=sin(Math.PI*u);
+    const stride=(arc*2.7)%1,run=stride>.22&&stride<.8;
+    const lift=run?sin(Math.PI*(stride-.22)/.58)*10:0;
+    guest.style.translate=(-118*arc).toFixed(1)+"% "+(-16*arc-lift).toFixed(1)+"%";
+    ZBreeds.pose(runner,run?"run":"step",u<.5?-1:1);
+  }
   function throwToy(x){
     if(!free()||ball||night)return;
     const d=front();lastTouch=time;
     if(d.pose==="sleep"){set(d,"idle");d.hop=.001;}
+    if(guest&&!guest.hidden&&!guest.dataset.care&&!motion.matches){
+      ZBreeds.prepare(guest);runner=guest.querySelector(".db-pup");dash=0;
+    }
     ball={age:0,x0:x??(d.box.x>500?180:820),y0:H*.7,n:null};alertTo(d,ball.x0);
   }
   // A ranked pup notices the throw first: scout Roni and buddy Cheddar spring up, guardian Dough squares up to it,
@@ -704,6 +727,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       else if(d.pose==="sick"&&care?.sick!==d.id)set(d,"idle");
       else if(d.pose==="sleep"&&(d.quiet+=dt)>2.6){d.quiet=0;burst(d.box.x-d.box.w*.25,d.box.top+30,"z",1);}
     }
+    if(runner)runAlong(dt);
     if(ball){const b=ball.age;ball.age+=dt;if(b<.7&&ball.age>=.7)caught();if(ball.age>=.7)ball=null;}
     if(!night&&!training&&!asleepNow()&&(eventAt-=dt)<=0){eventAt=6+random()*5;incident();roam();}
     draw(motion.matches?0:time);
@@ -733,7 +757,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   const onOvenTag=(x,y)=>{
     if(night)return false;
     const o=oven(),g=ovenTag(o);
-    if(!(toast&&toastLow())&&abs(x-o.x)<96&&abs(y-g.y)<38)return true;
+    if(!toast&&abs(x-o.x)<96&&abs(y-g.y)<38)return true;
     return slices>=2&&!pizzaPop&&!baking&&!toast&&abs(x-o.x)<128&&abs(y-g.yTop)<32;
   };
   const onPizza=(x,y)=>{const p=pizzaAt();return hypot(x-p.x,y-p.y)<p.r+36;};
@@ -770,6 +794,13 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(treat&&treat.id===e.pointerId){
       const d=front(),t=treat;treat=null;d.scale=1;
       if(d.id===0&&d.pose==="sneak")set(d,"idle");
+      // The canvas owns pointer capture, so test the final drop against the guest once.
+      if(e.type==="pointerup"&&guest&&!guest.hidden&&free()){
+        const r=guest.getBoundingClientRect();
+        if(r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){
+          finishDash();guest.dispatchEvent(new Event("guest-treat"));return;
+        }
+      }
       // mouth zone: the upper part of the front pup's picture
       if(e.type==="pointerup"&&abs(t.x-d.box.x)<d.box.w*.55&&t.y>d.box.top-40&&t.y<d.box.top+(d.box.feet-d.box.top)*.75)eat();
       else if(e.type==="pointerup"&&!onPlate(x,y))say("Bring it to "+d.p.name+"’s mouth!",1.8);
@@ -821,7 +852,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       if(rk>=4&&d.id===solo&&!motion.matches)setTimeout(()=>{if(stopped||night||d.trick)return;set(d,"idle",1.4);d.trick={m:VICTORY[d.id],t:0,face:d.face};d.hop=.001;},1500);
       burst(d.box.x,d.box.top+30,"h",12);setTimeout(()=>{if(!stopped){d.hop=.001;burst(d.box.x,d.box.top+30,"h",8);}},700);voice(id,"bark",{gap:.2});say(text,3.4);},
     toss(x,y,n){lastToss=performance.now();if(ball)return;if(night||asleepNow())wakeAll();ball={age:0,x0:x,y0:H*.9,n};alertTo(front(),x);},
-    stop(){stopped=true;save(st);input.abort();observer.disconnect();barWatch.disconnect();cancelAnimationFrame(raf);},
+    stop(){finishDash();stopped=true;save(st);input.abort();observer.disconnect();barWatch.disconnect();cancelAnimationFrame(raf);},
     state:()=>({focus,night,slices,cheer,pizzaOut:!!st.out,receipt,goals:{greet:st.greet.slice(),fed:st.fed,pizza:st.pizza,bonus:st.bonus},
       dogs:dogs.map(d=>({id:d.id,pose:d.pose,x:+d.x.toFixed(3),y:+d.y.toFixed(3),box:d.box}))}),
     _debug:{bringForward,rub,eat,boxes,closeShop,incident,roam,wakeAll,tapOven,feedPizza}

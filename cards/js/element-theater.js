@@ -20,7 +20,7 @@
    const p=a.points,c=PALETTES[a.profile],travel=Math.max(1,a.plan.impactAtMs),t=Math.min(1,age/travel),flight=Math.max(0,Math.min(1,(t-.18)/.82));
    const dx=p.endX-p.startX,dy=p.endY-p.startY,angle=Math.atan2(dy,dx),len=Math.max(1,Math.hypot(dx,dy)),nx=-dy/len,ny=dx/len;
    const size=Math.min(a.w*.4,a.h*.43,a.plan.ultimate?280:a.plan.big?240:200);
-   if(a.plan.ultimate&&age<travel){ctx.fillStyle='rgba(12,8,30,.22)';ctx.fillRect(0,0,a.w,a.h);ctx.save();ctx.globalAlpha=Math.sin(Math.PI*Math.min(1,t/.85));ctx.fillStyle=c[1];ctx.textAlign='center';ctx.font='800 '+Math.max(18,Math.min(32,a.w*.055))+'px sans-serif';ctx.fillText(a.plan.attack,a.w/2,Math.max(34,a.h*.12),a.w*.85);ctx.restore();}
+   if(a.plan.ultimate&&age<travel){ctx.fillStyle='rgba(12,8,30,.22)';ctx.fillRect(0,0,a.w,a.h);ctx.save();ctx.globalAlpha=Math.sin(Math.PI*Math.min(1,t/.85));ctx.fillStyle=c[1];ctx.textAlign='center';ctx.font='800 '+Math.max(18,Math.min(32,a.w*.055))+'px PlayNunito, PlayRound, sans-serif';ctx.fillText(a.plan.attack,a.w/2,Math.max(34,a.h*.12),a.w*.85);ctx.restore();}
    if(contact<0&&t<1){
     const charge=(1-Math.min(1,t/.45));glow(p.startX,p.startY,size*.7,c[0],charge*.6);
     stroke(c[1],2,()=>ctx.arc(p.startX,p.startY,18+t*size*.5,-Math.PI*t,Math.PI*(1+t)));

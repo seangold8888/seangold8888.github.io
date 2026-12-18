@@ -3,18 +3,18 @@ import * as E from "./engine.js?v=10";
 import * as S from "./share.js?v=1";
 import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=3";
 const $ = id => document.getElementById(id);
-const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + (window.__TD_KO ? "" : "s"));
 const canvas = $("map"), ctx = canvas.getContext("2d", { alpha: false });
 const QS = new URLSearchParams(location.search), QA = QS.get("qa") === "1";
 let GameQuiz = QA && QS.get("noquiz") === "1" ? null : window.GameQuiz || null;
 if (window.GameQuiz && window.GameQuiz.configure) window.GameQuiz.configure({
   textFor: p => (window.QuizEN && window.QuizEN.text(p)) || String(p.text).replace(/□/g, "?"),
-  ui: { retry: "That's okay. Try again!", ok: "Correct!", okRetry: "Correct! Nice work.", aria: "Math question" },
+  ui: { retry: __k("That's okay. Try again!"), ok: __k("Correct!"), okRetry: __k("Correct! Nice work."), aria: __k("Math question") },
 });
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
 const realm = window.ZRealm;
-const FONT = realm ? "Fredoka, system-ui, sans-serif" : "'Pretendard Variable', system-ui, sans-serif";
+const FONT = realm ? "PlayNunito, PlayRound, Fredoka, system-ui, sans-serif" : "PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif";
 let save = L.defaultSave();
 try { save = L.normalizeSave(localStorage.getItem(L.SAVE_KEY)); } catch (_) {}
 function writeSave() { try { localStorage.setItem(L.SAVE_KEY, JSON.stringify(save)); } catch (_) {} }
@@ -203,10 +203,10 @@ function flashFx(a, col) {
   flash = Math.min(0.3, a); flashCol = col; lastFlashAt = clock;
 }
 const callouts = [];
-const hitWords = [], HIT_WORDS = ["POP!", "BOP!", "PING!"];
+const hitWords = [], HIT_WORDS = [__k("POP!"), __k("BOP!"), __k("PING!")];
 function hitWord(wx, wy, h, big) {
   if (realm && (hitWords.length >= 2 || hitWords.some(a => Math.hypot(wx-a.wx, wy-a.wy)<145))) return;
-  if (hitWords.length >= 8) hitWords.shift(); hitWords.push({ text: big ? "POP!" : HIT_WORDS[(Math.random() * 3) | 0], wx, wy, h, big, dx: (Math.random() - 0.5) * 24, t: 0, T: big ? 0.6 : 0.45 }); }
+  if (hitWords.length >= 8) hitWords.shift(); hitWords.push({ text: big ? __k("POP!") : HIT_WORDS[(Math.random() * 3) | 0], wx, wy, h, big, dx: (Math.random() - 0.5) * 24, t: 0, T: big ? 0.6 : 0.45 }); }
 function callout(text, { size = 34, col = "#ffe27a", x = null, y = null, wx = null, wy = null, T = 1.3, rise = 30, top = false } = {}) {
   if (callouts.length >= 6) callouts.shift();
   for (const c of callouts) if (c.t > 0.15) c.t = Math.max(c.t, c.T * 0.78);
@@ -604,12 +604,12 @@ function hud() {
   const st = L.starsFor("win", world.cake, world.cakeMax);
   if (hudEls.stars && st !== hudStars) {
     hudEls.stars.innerHTML = "★".repeat(st) + '<i class="st0">' + "☆".repeat(3 - st) + "</i>";
-    hudEls.stars.parentElement.setAttribute("aria-label", "Pizza slices left: " + world.cake + " · Stars if you win now: " + st);
+    hudEls.stars.parentElement.setAttribute("aria-label", __k("Pizza slices left: ") + world.cake + __k(" · Stars if you win now: ") + st);
     if (hudStars > st && !DEMO) { hudEls.stars.classList.remove("drop"); void hudEls.stars.offsetWidth; hudEls.stars.classList.add("drop"); }
     hudStars = st;
   }
   hudEls.gems.textContent = world.gems;
-  hudEls.wave.textContent = (prep && !spell ? "Wave " + world.wave + "/" + L.WAVES + " · ⏱" + left : "Wave " + world.wave + "/" + L.WAVES) + (haste ? " · Quick Spell" : "");
+  hudEls.wave.textContent = (prep && !spell ? __k("Wave ") + world.wave + "/" + L.WAVES + " · ⏱" + left : __k("Wave ") + world.wave + "/" + L.WAVES) + (haste ? __k(" · Quick Spell") : "");
   hudEls.wave.classList.toggle("prep", prep); hudEls.wave.classList.toggle("haste", haste);
   hudEls.go.hidden = !prep || spell;
   nextWaveChip(prep && !spell && (mode === "play" || mode === "build"));
@@ -621,11 +621,11 @@ function nextWaveChip(on) {
   const s = E.waveSummary(world), key = world.wave + JSON.stringify(s);
   el.hidden = false; if (key === nextKey) return; nextKey = key;
   el.innerHTML = "";
-  const k = document.createElement("span"); k.className = "k"; k.textContent = "Next:"; el.appendChild(k);
+  const k = document.createElement("span"); k.className = "k"; k.textContent = __k("Next:"); el.appendChild(k);
   for (const id of L.ELEM_IDS) { const n = s.els[id]; if (!n) continue; const b = document.createElement("span"); b.className = "e"; b.style.setProperty("--el", L.ELEM_COLOR[id]); b.textContent = L.ELEM_ICON[id] + "\u00d7" + n; el.appendChild(b); }
   if (s.fly) { const b = document.createElement("span"); b.className = "e"; b.style.setProperty("--el", "#9aa6c8"); b.textContent = "\ud83e\udd87\u00d7" + s.fly; el.appendChild(b); }
   if (s.boss) { const b = document.createElement("span"); b.className = "e"; b.style.setProperty("--el", "#ffd24a"); b.textContent = "\ud83d\udc51"; el.appendChild(b); }
-  el.setAttribute("aria-label", "Next wave: " + L.ELEM_IDS.filter(id => s.els[id]).map(id => s.els[id] + " " + L.ELEM_NAME[id]).join(", ") + (s.fly ? ", " + s.fly + " flying" : "") + (s.boss ? ", Goblin King" : ""));
+  el.setAttribute("aria-label", __k("Next wave: ") + L.ELEM_IDS.filter(id => s.els[id]).map(id => s.els[id] + " " + L.ELEM_NAME[id]).join(", ") + (s.fly ? ", " + s.fly + __k(" flying") : "") + (s.boss ? __k(", Goblin King") : ""));
 }
 const LOCK_MS = 700;
 let guard = null, freshKeyAt = 0;
@@ -684,28 +684,28 @@ function openBuild(padIdx) {
   const first = !!guide && !world.towers.length && !!rec;
   if (first && quiz && E.canBuild(world, padIdx, rec)) { sfx.tap(); openBuildQuiz(padIdx, rec); return; }
   $("build").classList.toggle("first", first);
-  $("buildKicker").textContent = first ? (quiz ? "Tap the shiny tower · Answer right to build it" : "Tap the shiny tower!") : world.freeTower ? "Magic badge: your first tower is free!" : "You have " + plural(world.gems, "gem") + (quiz ? " · Pick one to get a question" : "");
+  $("buildKicker").textContent = first ? (quiz ? __k("Tap the shiny tower · Answer right to build it") : __k("Tap the shiny tower!")) : world.freeTower ? __k("Magic badge: your first tower is free!") : __k("You have ") + plural(world.gems, "gem") + (quiz ? __k(" · Pick one to get a question") : "");
   const row = $("buildRow"); row.innerHTML = "";
   const kinds = L.TOWER_IDS;
   if (!first) {
     const arrivals = [...new Set(L.waveList(world.wave, world.tune, () => 0.5).map(e => e.kind))];
-    $("buildKicker").textContent = "Wave " + world.wave + ": " + arrivals.slice(0, 3).map(k => L.MONSTERS[k].name).join(" / ");
+    $("buildKicker").textContent = __k("Wave ") + world.wave + ": " + arrivals.slice(0, 3).map(k => L.MONSTERS[k].name).join(" / ");
   }
   if (realm) {
     const near = kinds.some(kind => E.linkPartners(world,padIdx,kind).length);
-    $("build").querySelector(".cards-title").textContent = near ? "Link two towers for 20% more speed!" : "Choose a tower";
+    $("build").querySelector(".cards-title").textContent = near ? __k("Link two towers for 20% more speed!") : __k("Choose a tower");
   }
   const buttons = kinds.map(kind => {
     const T = L.TOWERS[kind], b = document.createElement("button"), cost = E.buildCost(world, kind);
     b.type = "button"; b.className = "tbtn" + (kind === rec ? " rec" : "");
     b.disabled = !E.canBuild(world, padIdx, kind);
     const name = document.createElement("b"); name.textContent = T.name;
-    const price = document.createElement("span"); price.innerHTML = cost ? '<i class="ic ic-gem"></i>' + cost : "Free!";
+    const price = document.createElement("span"); price.innerHTML = cost ? '<i class="ic ic-gem"></i>' + cost : __k("Free!");
     const el = L.ELEM[kind], tag = document.createElement("em"); tag.className = "eltag"; tag.style.setProperty("--el", L.ELEM_COLOR[el]); tag.textContent = L.ELEM_ICON[el] + " " + L.ELEM_NAME[el] + (T.air ? " \u00b7 \ud83e\udd87" : "");
     if (E.elemFitW(world, kind) >= 1.25) b.classList.add("strong");
     const role = document.createElement("small"); role.className = "tower-role";
-    role.textContent = { fire: "Fast hits", ice: "Slow enemies", bolt: "Chain + sky", wind: "Push back", light: "Long range + sky" }[kind];
-    b.setAttribute("aria-label", T.name + ". " + role.textContent + ". " + cost + " gems.");
+    role.textContent = { fire: __k("Fast hits"), ice: __k("Slow enemies"), bolt: __k("Chain + sky"), wind: __k("Push back"), light: __k("Long range + sky") }[kind];
+    b.setAttribute("aria-label", T.name + ". " + role.textContent + ". " + cost + __k(" gems."));
     b.append(iconFor({ kind, lv: 1 }, 96, 114), name, role, tag, price);
     if (realm) {
       b.dataset.kind = kind;
@@ -714,14 +714,14 @@ function openBuild(padIdx) {
       const mates = E.linkPartners(world,padIdx,kind);
       if (mates.length) {
         const speed = document.createElement("strong");
-        speed.textContent = "Link +20%";
+        speed.textContent = __k("Link +20%");
         b.appendChild(speed);
-        b.setAttribute("aria-label", b.getAttribute("aria-label") + " Link with " + L.TOWERS[mates[0].kind].name + " for 20% more speed.");
+        b.setAttribute("aria-label", b.getAttribute("aria-label") + __k(" Link with ") + L.TOWERS[mates[0].kind].name + __k(" for 20% more speed."));
       }
     }
     row.appendChild(b); return b;
   });
-  if (!buttons.some(b => !b.disabled)) $("buildKicker").textContent = "Not enough gems · Send goblins home or answer the ? owl to get more";
+  if (!buttons.some(b => !b.disabled)) $("buildKicker").textContent = __k("Not enough gems · Send goblins home or answer the ? owl to get more");
   placeDock($("build"), padIdx);
   $("build").hidden = false; $("info").hidden = true;
   armChoices($("build"), buttons, (b, i) => {
@@ -732,7 +732,7 @@ function openBuild(padIdx) {
     const t = E.build(world, padIdx, kind);
     if (!t) return;
     disarm(); b.classList.add("ok"); sfx.build(); factForBuild(kind);
-    say("You built a " + L.TOWERS[kind].name + "!", false, (L.TOWERS[kind].ko || { fire: "", ice: "", bolt: "", wind: "", light: "" }[kind] || "") + "");
+    say(__k("You built a ") + L.TOWERS[kind].name + "!", false, (L.TOWERS[kind].ko || { fire: "", ice: "", bolt: "", wind: "", light: "" }[kind] || "") + "");
     hudKey = ""; hud();
     setTimeout(closeDock, 180);
   });
@@ -741,26 +741,26 @@ function openInfo(padIdx) {
   mode = "info"; focusPad = padIdx;
   const t = E.towerOf(world, padIdx), s = L.towerStats(t.kind, t.lv, t.branch);
   const ic = $("infoIcon"), x = ic.getContext("2d"); x.clearRect(0, 0, 96, 96); x.drawImage(iconFor({ kind: t.kind, lv: t.lv, branch: t.branch }, 96, 112), 8, -4, 80, 93);
-  $("infoName").textContent = s.name + " Lv " + t.lv;
+  $("infoName").textContent = s.name + __k(" Lv ") + t.lv;
   $("infoGems").textContent = "●".repeat(t.lv) + "○".repeat(L.MAX_LV - t.lv);
-  $("infoSay").textContent = t.branch ? L.TOWERS[t.kind].branches[t.branch].say : L.TOWERS[t.kind].say + (L.TOWERS[t.kind].air ? " · Hits bats too" : "");
+  $("infoSay").textContent = t.branch ? L.TOWERS[t.kind].branches[t.branch].say : L.TOWERS[t.kind].say + (L.TOWERS[t.kind].air ? __k(" · Hits bats too") : "");
   const cost = E.upgradeCost(world, padIdx), up = $("upBtn");
   if (cost != null) {
     up.hidden = false; up.disabled = world.gems < cost;
-    up.innerHTML = "Lv " + (t.lv + 1) + ' for <i class="ic ic-gem"></i>' + cost;
-    $("infoNote").textContent = world.gems < cost ? "You need " + plural(cost - world.gems, "more gem", "more gems") : "From Lv 3, answer the ? owl and pick cards to grow";
+    up.innerHTML = __k("Lv ") + (t.lv + 1) + ' for <i class="ic ic-gem"></i>' + cost;
+    $("infoNote").textContent = world.gems < cost ? __k("You need ") + plural(cost - world.gems, __k("more gem"), __k("more gems")) : __k("From Lv 3, answer the ? owl and pick cards to grow");
   } else {
     up.hidden = true;
-    $("infoNote").textContent = t.lv >= L.MAX_LV ? "Lv 5 · the strongest!" : "To make it stronger, answer the ? owl and pick an upgrade card";
+    $("infoNote").textContent = t.lv >= L.MAX_LV ? __k("Lv 5 · the strongest!") : __k("To make it stronger, answer the ? owl and pick an upgrade card");
   }
-  if (t.partners?.length) $("infoSay").textContent += " · Linked! +20% speed";
+  if (t.partners?.length) $("infoSay").textContent += __k(" · Linked! +20% speed");
   placeDock($("info"), padIdx);
   $("info").hidden = false; $("build").hidden = true;
   armChoices($("info"), [up], () => {
     if (!E.upgradeWithGems(world, padIdx)) return;
     handleEvents();
     disarm(); towerUpFx(t, false);
-    say(L.towerName(t.kind, t.lv, t.branch) + " Lv " + t.lv + "! " + L.upgradeGain(t.kind, t.lv, t.branch), true);
+    say(L.towerName(t.kind, t.lv, t.branch) + __k(" Lv ") + t.lv + "! " + L.upgradeGain(t.kind, t.lv, t.branch), true);
     hudKey = ""; hud();
     setTimeout(closeDock, 200);
   });
@@ -790,7 +790,7 @@ function openBuildQuiz(padIdx, kind) {
   const ba = buildAsk = { pad: padIdx, kind, wrong: false, done: false, t: null };
   showBack(true);
   GameQuiz.ask({
-    kid: L.PILOTS[pilot].kid, voice: soundOn, title: "First try = Lv 2 tower!", pace: window.TDAge && window.TDAge.get() >= 7 ? undefined : "quick",
+    kid: L.PILOTS[pilot].kid, voice: soundOn, title: __k("First try = Lv 2 tower!"), pace: window.TDAge && window.TDAge.get() >= 7 ? undefined : "quick",
     hint: T.name + " · " + plural(cost, "gem"),     theme: QUIZ_THEME, closeDelay: 520,
     onWrong: () => { sfx.no(); if (buildAsk === ba) { ba.wrong = true; showBack(false); } },
     onCorrect: r => {
@@ -802,7 +802,7 @@ function openBuildQuiz(padIdx, kind) {
       handleEvents();
       if (r.firstTry) sfx.up(); else sfx.build();
       hudKey = ""; hud();
-      return t ? (r.firstTry ? "Lv 2 " + T.name + "!" : T.name + " built!") : "";
+      return t ? (r.firstTry ? __k("Lv 2 ") + T.name + "!" : T.name + __k(" built!")) : "";
     },
     onDone: () => { if (buildAsk !== ba) return; buildAsk = null; if (mode !== "buildquiz" || !world) return; towerBorn(ba); },
   });
@@ -810,7 +810,7 @@ function openBuildQuiz(padIdx, kind) {
 function towerBorn(ba) {
   const t = ba.t, T = L.TOWERS[ba.kind];
   if (t) factForBuild(ba.kind);
-  if (t) { birthFx(t, !!ba.firstTry); say(ba.firstTry ? "First try! Lv 2 " + T.name + "!" : "You built a " + T.name + "!", !!ba.firstTry); }
+  if (t) { birthFx(t, !!ba.firstTry); say(ba.firstTry ? __k("First try! Lv 2 ") + T.name + "!" : __k("You built a ") + T.name + "!", !!ba.firstTry); }
   startResume();
 }
 function birthFx(t, big) {
@@ -840,8 +840,8 @@ function openQuiz() {
   if (!GameQuiz) { rewardBlast(false); afterReward(false, true); return; }
   const n = world.tune.cards;
   GameQuiz.ask({
-    kid: L.PILOTS[pilot].kid, voice: soundOn, title: "Answer for a big spell + tower power-up!", pace: "challenge",
-    hint: "First try: every goblin on the path floats away in a bubble · +" + L.BLAST_GEMS + " gems · Pick 1 of " + n + " cards", theme: QUIZ_THEME,
+    kid: L.PILOTS[pilot].kid, voice: soundOn, title: __k("Answer for a big spell + tower power-up!"), pace: "challenge",
+    hint: __k("First try: every goblin on the path floats away in a bubble · +") + L.BLAST_GEMS + __k(" gems · Pick 1 of ") + n + __k(" cards"), theme: QUIZ_THEME,
     onWrong: () => sfx.no(),
     onCorrect: r => { E.recordQuiz(world, r.firstTry); return rewardBlast(r.firstTry, true); },
     onDone: r => { if (mode !== "quiz") return; startSpell(); afterReward(r.firstTry, false); },
@@ -855,7 +855,7 @@ function rewardBlast(firstTry, hold = false) {
   wandT = firstTry ? 2.2 : 1.2; hideFact();
   hudKey = ""; hud();
   if (!hold) startSpell();
-  const msg = (firstTry ? "Big spell! " : "Little spell! ") + (r.n ? "Sent " + plural(r.n, "goblin") + " away in bubbles" : "The path is clear") + " · +" + r.gems + " gems" + (r.cake ? " · +1 pizza slice" : "");
+  const msg = (firstTry ? __k("Big spell! ") : __k("Little spell! ")) + (r.n ? __k("Sent ") + plural(r.n, "goblin") + __k(" away in bubbles") : __k("The path is clear")) + " · +" + r.gems + __k(" gems") + (r.cake ? __k(" · +1 pizza slice") : "");
   say(msg, true);
   return msg;
 }
@@ -868,8 +868,8 @@ function openCards({ firstTry, noQuiz = false }) {
   const { cards, rare } = E.drawCardsFor(world, { firstTry, noQuiz, rng: Math.random });
   if (!cards.length) { startResume(); return; }
   cardsShown = cards;
-  $("cardKicker").textContent = noQuiz ? "The ? owl gave you a gift!" : rare ? "3 first tries in a row! Legend cards are in!" : firstTry ? "First try! Pick 1 of " + cards.length + " cards" : "You fixed it! Pick 1 of 2 cards";
-  $("cardTitle").textContent = "Which card do you want?";
+  $("cardKicker").textContent = noQuiz ? __k("The ? owl gave you a gift!") : rare ? __k("3 first tries in a row! Legend cards are in!") : firstTry ? __k("First try! Pick 1 of ") + cards.length + __k(" cards") : __k("You fixed it! Pick 1 of 2 cards");
+  $("cardTitle").textContent = __k("Which card do you want?");
   showCardRow(cards, (c, b) => {
     if (L.needsBranch(c)) { openBranch(c); return; }
     applyChosen(c, null);
@@ -899,9 +899,9 @@ function placeCards(cards) {
 }
 function openBranch(c) {
   const T = L.TOWERS[c.kind];
-  $("cardKicker").textContent = T.name + " Lv " + c.lv + "! Pick how it changes";
-  $("cardTitle").textContent = "What should it turn into?";
-  const opts = ["a", "b"].map(br => ({ type: "branch", kind: c.kind, lv: c.lv, branch: br, rarity: 2, text: { name: T.branches[br].name, tag: save.branches[c.kind + ":" + br] ? "" : "New find!", say: T.branches[br].say } }));
+  $("cardKicker").textContent = T.name + __k(" Lv ") + c.lv + __k("! Pick how it changes");
+  $("cardTitle").textContent = __k("What should it turn into?");
+  const opts = ["a", "b"].map(br => ({ type: "branch", kind: c.kind, lv: c.lv, branch: br, rarity: 2, text: { name: T.branches[br].name, tag: save.branches[c.kind + ":" + br] ? "" : __k("New find!"), say: T.branches[br].say } }));
   setTimeout(() => showCardRow(opts, o => applyChosen(c, o.branch)), 260);
 }
 let pickedCardBtn = null, cardFlying = 0;
@@ -926,13 +926,13 @@ function applyChosen(c, branch) {
 function startResume() { mode = "resume"; resumeT = 1; closePanels(); }
 function closePanels() { disarm(); ["build", "info", "cards"].forEach(id => { $(id).hidden = true; }); focusPad = -1; }
 function openRescue() {
-  mode = "quiz"; closePanels(); say("The goblins took all the pizza!", true, "");
-  const done = () => { const snap = prepSpell(); E.rescue(world); armSpell(snap, true, "Rescue Spell!"); handleEvents(); startSpell(); wandT = 2.2; hudKey = ""; hud(); say("Rescue Spell! +" + plural(L.RESCUE_CAKE, "pizza slice") + " · All goblins float away", true, "" + L.RESCUE_CAKE + ""); startResume(); };
+  mode = "quiz"; closePanels(); say(__k("The goblins took all the pizza!"), true, "");
+  const done = () => { const snap = prepSpell(); E.rescue(world); armSpell(snap, true, __k("Rescue Spell!")); handleEvents(); startSpell(); wandT = 2.2; hudKey = ""; hud(); say(__k("Rescue Spell! +") + plural(L.RESCUE_CAKE, __k("pizza slice")) + __k(" · All goblins float away"), true, "" + L.RESCUE_CAKE + ""); startResume(); };
   if (!GameQuiz) { done(); return; }
   GameQuiz.ask({
-    kid: L.PILOTS[pilot].kid, voice: soundOn, title: "All the pizza is gone · Answer to get " + plural(L.RESCUE_CAKE, "slice") + " back!", hint: "Answer right and every goblin floats away in a bubble", theme: QUIZ_THEME, pace: "quick",
+    kid: L.PILOTS[pilot].kid, voice: soundOn, title: __k("All the pizza is gone · Answer to get ") + plural(L.RESCUE_CAKE, "slice") + __k(" back!"), hint: __k("Answer right and every goblin floats away in a bubble"), theme: QUIZ_THEME, pace: "quick",
     onWrong: () => sfx.no(),
-    onCorrect: r => { E.recordQuiz(world, r.firstTry); return "Rescue Spell!"; },
+    onCorrect: r => { E.recordQuiz(world, r.firstTry); return __k("Rescue Spell!"); },
     onDone: () => { if (mode !== "quiz") return; done(); },
   });
 }
@@ -948,7 +948,7 @@ function begin(opts = {}) {
   world = E.createWorld({ kid: pilot, map: mapId, badges: L.openBadges(save.solved), shield: tk.shield ? 1 : 0 });
   { const kit=window.ZGear.start("cake"); world.shield+=kit.shields; world.gems+=kit.extra*10; } if (realm) world.teamPlay = true;
   { const __zb = window.ZIZZAN?.takeBuff?.("time-defenders"); if (__zb) { world.cakeMax += __zb > 1 ? 2 : 1; world.cake += __zb > 1 ? 2 : 1; } }
-  if (tk.shield) setTimeout(() => { if (mode === "play" && world && world.shield) say("Cheer shield is on! " + (tk.shield.from ? "From " + tk.shield.from + " " : "") + "🛡", true, (tk.shield.from ? tk.shield.from + "" : "") + ""); }, 3400);
+  if (tk.shield) setTimeout(() => { if (mode === "play" && world && world.shield) say(__k("Cheer shield is on! ") + (tk.shield.from ? __k("From ") + tk.shield.from + " " : "") + "🛡", true, (tk.shield.from ? tk.shield.from + "" : "") + ""); }, 3400);
   ["start", "over", "cards", "pause", "dex", "build", "info"].forEach(id => { $(id).hidden = true; });
   $("hud").hidden = false; $("ctrl").hidden = false; hudKey = ""; hud();
   runSaved = false; banner = ""; bannerT = 0; speed = 1; fxList = []; flash = 0; paintFast(); saidOwl = false; saidPad = false;
@@ -958,7 +958,7 @@ function begin(opts = {}) {
   const b = save.best[L.PILOTS[pilot].kid], veteran = !!(b && b.runs);
   guide = { pad: guidePad(), t: 0, wait: veteran ? 4 : 0 };
   if (guide.pad < 0) guide = null;
-  if (!guide || veteran) say("Save the " + world.map.name + "! Tap an empty stone to build a tower", true, "");
+  if (!guide || veteran) say(__k("Save the ") + world.map.name + __k("! Tap an empty stone to build a tower"), true, "");
   if (world.map.intro) setTimeout(() => { if (mode === "play") showFact(world.map.intro, null); }, 900);
 }
 const GUIDE_AT = 0.55;
@@ -1024,25 +1024,25 @@ function showOver() {
   const { rec, r } = out, win = rec.result === "win";
   if (win) { if (world.dex.boss) window.ZBook.finish("time-defenders",String(mapId)); sfx.win(); window.ZGrowth.win(window.ZGrowth.partner,"time-defenders",true); }
   if (window.ZIZZAN && window.ZIZZAN.earn) window.ZIZZAN.earn(rec.solved || 0);
-  $("overTitle").textContent = win ? "You saved the pizza! All " + L.WAVES + " waves done" : "The goblins took all the pizza. You held back " + plural(rec.wave, "wave") + "!";
+  $("overTitle").textContent = win ? __k("You saved the pizza! All ") + L.WAVES + __k(" waves done") : __k("The goblins took all the pizza. You held back ") + plural(rec.wave, "wave") + "!";
   const quizBox = rec.solved
-    ? '<div class="quizwin"><p class="qw-title">What your answers won</p><div class="qw-row"><span><b>' + rec.solved + '</b>answers</span><span><b>' + (rec.quizTowers || 0) + '</b>towers</span><span><b>' + rec.blasts + '</b>' + (rec.blasts === 1 ? "big spell" : "big spells") + '</span><span><b>' + rec.cards + '</b>cards</span><span><b>' + rec.blastSent + "</b>bubbled</span></div>" + (rec.blastSent ? '<p class="qw-sub">Big spells sent ' + plural(rec.blastSent, "goblin") + " away at once</p>" : "") + "</div>"
-    : '<div class="quizwin dim"><p class="qw-title">Next time, tap the ? owl</p><p class="qw-sub">Right answers make big spells and grow towers to Lv 3, 4 and 5</p></div>';
+    ? __k('<div class="quizwin"><p class="qw-title">What your answers won</p><div class="qw-row"><span><b>') + rec.solved + __k('</b>answers</span><span><b>') + (rec.quizTowers || 0) + __k('</b>towers</span><span><b>') + rec.blasts + '</b>' + (rec.blasts === 1 ? __k("big spell") : __k("big spells")) + '</span><span><b>' + rec.cards + __k('</b>cards</span><span><b>') + rec.blastSent + __k("</b>bubbled</span></div>") + (rec.blastSent ? __k('<p class="qw-sub">Big spells sent ') + plural(rec.blastSent, "goblin") + __k(" away at once</p>") : "") + "</div>"
+    : __k('<div class="quizwin dim"><p class="qw-title">Next time, tap the ? owl</p><p class="qw-sub">Right answers make big spells and grow towers to Lv 3, 4 and 5</p></div>');
   const lines = [quizBox,
     win ? '<p class="stars">' + "★".repeat(r.stars) + "☆".repeat(3 - r.stars) + "</p>" : "", shareBoxHtml(rec, r, win)];
   const news = [];
   if (window.ZIZZAN && win && r.firstAllAges) {
-    $("overTitle").textContent = "History hero! You finished all " + AGE_ERAS.length + " ages!";
-    news.push('<b class="newera">🎉 First full journey complete!<small>' + AGE_ERAS.map(e => e.en).join(" · ") + "</small></b>");
+    $("overTitle").textContent = __k("Pizza hero! You finished all ") + AGE_ERAS.length + __k(" ages!");
+    news.push(__k('<b class="newera">🎉 First full journey complete!<small>') + AGE_ERAS.map(e => e.en).join(" · ") + "</small></b>");
     try { const c0 = world.map.castle, gx = SX(c0.x, c0.y), gy = SY(c0.x, c0.y) - 40; confetti(gx, gy, QN(24), 340); spinBurst(gx, gy, QN(8), TX.star, 260, 22, 0.8, 200); } catch (_) {}
   }
-  for (const m of r.newMaps) { const E2 = L.ERAS.find(e => e.map === m); if (!window.ZIZZAN) news.push('<b class="newera">🎉 The ' + L.mapOf(m).name + " is open!" + "" + "</b>"); }
+  for (const m of r.newMaps) { const E2 = L.ERAS.find(e => e.map === m); if (!window.ZIZZAN) news.push(__k('<b class="newera">🎉 The ') + L.mapOf(m).name + __k(" is open!") + "" + "</b>"); }
   if (r.newMaps.length) { mapId = r.newMaps[r.newMaps.length - 1]; save.map = mapId; L.setEra(mapId); writeSave(); bgKey = ""; }
-  for (const b of r.newBadges) { const B = L.BADGES.find(x => x.id === b); if (B) news.push("Magic badge: " + B.name); }
-  for (const k of r.newTowers) news.push("New find! " + L.TOWERS[k].name);
-  for (const k of r.newBranches) { const [kind, br] = k.split(":"); news.push("New find! " + L.TOWERS[kind].branches[br].name); }
-  if (r.newMonsters.length) news.push("New in your collection: " + r.newMonsters.map(k => L.MONSTERS[k].name).join(" · "));
-  $("againBtn").textContent = r.newMaps.length ? "Go to the " + L.mapOf(r.newMaps[r.newMaps.length - 1]).name + " ▶" : "Play again";
+  for (const b of r.newBadges) { const B = L.BADGES.find(x => x.id === b); if (B) news.push(__k("Magic badge: ") + B.name); }
+  for (const k of r.newTowers) news.push(__k("New find! ") + L.TOWERS[k].name);
+  for (const k of r.newBranches) { const [kind, br] = k.split(":"); news.push(__k("New find! ") + L.TOWERS[kind].branches[br].name); }
+  if (r.newMonsters.length) news.push(__k("New in your collection: ") + r.newMonsters.map(k => L.MONSTERS[k].name).join(" · "));
+  $("againBtn").textContent = r.newMaps.length ? __k("Go to the ") + L.mapOf(r.newMaps[r.newMaps.length - 1]).name + " ▶" : __k("Play again");
   $("overText").innerHTML = lines.join("") + (news.length ? '<p class="news">' + news.join("<br>") + "</p>" : "") + nextGoalBox(win, r.stars, rec.cakeMax);
   $("over").hidden = false; nextWaveChip(false);
   const sb = $("shareBtn"); if (sb) sb.addEventListener("click", () => { sfx.tap(); openShareGate(); });
@@ -1054,12 +1054,12 @@ function nextGoalBox(win, stars, cakeMax) {
   if (g.kind === "soon" && window.ZIZZAN && allAgesDone(save)) {
     const st = AGE_ERAS.reduce((n, e) => n + ((save.maps[e.map] || {}).stars || 0), 0), got = L.BADGES.filter(b => save.solved >= b.need).length;
     const low = AGE_ERAS.find(e => ((save.maps[e.map] || {}).stars || 0) < 3), nb = L.BADGES.find(b => save.solved < b.need);
-    const goal = low ? "Next: ★★★ in the " + low.en : nb ? "Next: " + plural(nb.need - save.solved, "more question") + " for a magic badge" : "Next: win again with every book safe";
-    return '<div class="nextgoal">' + eraRoadHtml(g, true) + '<p class="ng-en">All ' + AGE_ERAS.length + " ages cleared · " + plural(save.solved, "question") + " solved · ★" + st + "/" + AGE_ERAS.length * 3 + " · Badges " + got + "/" + L.BADGES.length + '</p><p class="ng-en">' + goal + "</p></div>";
+    const goal = low ? __k("Next: ★★★ in the ") + low.en : nb ? __k("Next: ") + plural(nb.need - save.solved, __k("more question")) + __k(" for a magic badge") : __k("Next: win again with every slice safe");
+    return '<div class="nextgoal">' + eraRoadHtml(g, true) + __k('<p class="ng-en">All ') + AGE_ERAS.length + __k(" ages cleared · ") + plural(save.solved, __k("question")) + __k(" solved · ★") + st + "/" + AGE_ERAS.length * 3 + __k(" · Badges ") + got + "/" + L.BADGES.length + '</p><p class="ng-en">' + goal + "</p></div>";
   }
-  if (g.kind === "soon") { en = "★★★! " + (g.era ? "The " + g.era.en + " is being built — coming next" : "You cleared every age!"); ko = g.era ? g.era.ko + "" : ""; }
-  else if (!win) { en = "Next: clear all " + L.WAVES + " waves for a ★";     ko = L.WAVES + "" + g.winsLeft + "" + (g.next ? g.next.ko : ""); }
-  else { en = plural(g.winsLeft, "more win") + " → " + (g.next ? g.next.en : "next age");     ko = g.era.ko + "" + g.winsLeft + "" + (g.next ? g.next.ko : ""); }
+  if (g.kind === "soon") { en = "★★★! " + (g.era ? __k("The ") + g.era.en + __k(" is being built — coming next") : __k("You cleared every age!")); ko = g.era ? g.era.ko + "" : ""; }
+  else if (!win) { en = __k("Next: clear all ") + L.WAVES + __k(" waves for a ★");     ko = L.WAVES + "" + g.winsLeft + "" + (g.next ? g.next.ko : ""); }
+  else { en = plural(g.winsLeft, __k("more win")) + " → " + (g.next ? g.next.en : __k("next age"));     ko = g.era.ko + "" + g.winsLeft + "" + (g.next ? g.next.ko : ""); }
   return '<div class="nextgoal">' + eraRoadHtml(g, true) + '<p class="ng-en">' + en + '</p></div>';
 }
 function eraRoadHtml(g, small) {
@@ -1069,7 +1069,7 @@ function eraRoadHtml(g, small) {
     const cls = i < g.at ? "done" : i === g.at ? (e.map ? "cur" : "next") : "lock";
     const pic = '<img src="art/era_' + e.id + '.webp?v=1" alt="" draggable="false">';
     const open = e.map && L.openMapsOf(save).includes(e.map), sel = open && e.map === mapId;
-    h += '<span class="era ' + cls + (open ? " open" : "") + (sel ? " sel" : "") + '"' + (open && !small ? ' data-map="' + e.map + '" role="button" tabindex="0" aria-label="Play ' + e.en + '"' : "") + "><b>" + pic + "</b>" + (e.map ? '<i class="es">' + "★".repeat(st) + '<u>' + "☆".repeat(3 - st) + "</u></i>" : i === g.at || (i === g.at + 1 && e && g.kind === "stars") ? '<i class="lk">🔒</i>' : "") + "</span>";
+    h += '<span class="era ' + cls + (open ? __k(" open") : "") + (sel ? " sel" : "") + '"' + (open && !small ? ' data-map="' + e.map + '" role="button" tabindex="0" aria-label="Play ' + e.en + '"' : "") + "><b>" + pic + "</b>" + (e.map ? '<i class="es">' + "★".repeat(st) + '<u>' + "☆".repeat(3 - st) + "</u></i>" : i === g.at || (i === g.at + 1 && e && g.kind === "stars") ? '<i class="lk">🔒</i>' : "") + "</span>";
   });
   return h + "</div>";
 }
@@ -1082,9 +1082,9 @@ function paintEras() {
     if (mode === "start") startDemo();
   }));
   const need = L.booksFor3(L.tuning(pilot).cake);
-  if (g.kind === "soon") line.innerHTML = "★★★! " + (g.era ? "The " + g.era.en + " is coming next" : "Every age cleared!") + '<small>' + (g.era ? g.era.ko + "" : "") + "</small>";
-  else line.innerHTML = (g.stars ? "★".repeat(g.stars) + " · " : "") + "★★★ or " + plural(g.winsLeft, "win") + " → " + (g.next ? g.next.en : "next age");
-  $("eraGoalWrap") && $("eraGoalWrap").setAttribute("aria-label", "Ages: " + L.ERAS.map(e => e.en).join(", "));
+  if (g.kind === "soon") line.innerHTML = "★★★! " + (g.era ? __k("The ") + g.era.en + __k(" is coming next") : __k("Every age cleared!")) + '<small>' + (g.era ? g.era.ko + "" : "") + "</small>";
+  else line.innerHTML = (g.stars ? "★".repeat(g.stars) + " · " : "") + __k("★★★ or ") + (window.__TD_KO ? g.winsLeft + "승" : plural(g.winsLeft, "win")) + " → " + (g.next ? g.next.en : __k("next age"));
+  $("eraGoalWrap") && $("eraGoalWrap").setAttribute("aria-label", __k("Ages: ") + L.ERAS.map(e => e.en).join(", "));
 }
 function pause() {
   if (mode !== "play") return;
@@ -1115,12 +1115,12 @@ function shareBoxHtml(rec, r, win) {
   const n = S.liveStreak(streak) || 1, sl = S.streakLine(n);
   lastCard = { sent: rec.sent || 0, solved: rec.solved || 0, solvedToday: streak.solved, stars: r.stars || 0, win, wave: rec.wave || 0, waves: L.WAVES, streak: n, kid: world ? world.kid : pilot, map: mapId };
   return '<div class="sharebox"><p class="sb-line">' + (n >= 2 ? "🔥 " : "⭐ ") + escHtml(sl.en) + ko(sl.ko) + "</p>" +
-    (rec.shieldUsed ? '<p class="sb-shield">🛡 The cheer shield blocked a goblin' + ko("") + "</p>" : "") +
-    '<button class="ghost wide sharebtn" id="shareBtn" type="button">📤 Share today\'s card' + ko("") + "</button></div>";
+    (rec.shieldUsed ? __k('<p class="sb-shield">🛡 The cheer shield blocked a goblin') + ko("") + "</p>" : "") +
+    __k('<button class="ghost wide sharebtn" id="shareBtn" type="button">📤 Share today\'s card') + ko("") + "</button></div>";
 }
 function openShareGate(tries = 0) {
   const a = 3 + Math.floor(Math.random() * 7), b = 12 + Math.floor(Math.random() * 8);
-  famShow("gate", '<h2>For grown-ups</h2>' + ko("") + '<p class="fg-q">' + a + " × " + b + ' = ?</p><input id="fgIn" class="fam-in" inputmode="numeric" autocomplete="off" aria-label="Answer"' + (tries ? ' placeholder="Try again"' : "") + '><button class="go" id="fgOk" type="button">OK</button><button class="ghost wide" data-close type="button">Back</button>');
+  famShow("gate", __k('<h2>For grown-ups</h2>') + ko("") + '<p class="fg-q">' + a + " × " + b + ' = ?</p><input id="fgIn" class="fam-in" inputmode="numeric" autocomplete="off" aria-label="Answer"' + (tries ? __k(' placeholder="Try again"') : "") + '><button class="go" id="fgOk" type="button">OK</button><button class="ghost wide" data-close type="button">Back</button>');
   const inp = $("fgIn"), ok = () => { if (+inp.value === a * b && inp.value !== "") openShare(); else { sfx.no(); openShareGate(tries + 1); } };
   $("fgOk").addEventListener("click", ok); inp.addEventListener("keydown", e => { if (e.key === "Enter") ok(); }); setTimeout(() => inp.focus(), 50);
 }
@@ -1131,13 +1131,13 @@ function drawShareCard(name) { const d = Object.assign({}, lastCard, { name, lin
 function openShare() {
   if (!lastCard) return famHide();
   const name = lsGet(S.NAME_KEY) || "";
-  famShow("share", '<h2>Share today\'s card</h2>' + ko("") +
+  famShow("share", __k('<h2>Share today\'s card</h2>') + ko("") +
     '<input id="fsName" class="fam-in" maxlength="12" autocomplete="off" placeholder="Child\'s name (optional)" aria-label="Child\'s name" value="' + escHtml(name) + '">' +
     '<img id="fsImg" class="fam-card" alt="Result card">' +
     '<button class="go" id="fsSend" type="button">📤 Send</button>' +
-    (shareBase ? '<button class="ghost wide" id="fsCopy" type="button">🔗 Copy the cheer link</button>' +
-    '<p class="fam-note" id="fsNote">The link lets family send a cheer: your next game gets a shield 🛡' + ko("") + "</p>" : '<p class="fam-note" id="fsNote"></p>') +
-    '<button class="ghost wide" data-close type="button">Close</button>');
+    (shareBase ? __k('<button class="ghost wide" id="fsCopy" type="button">🔗 Copy the cheer link</button>') +
+    __k('<p class="fam-note" id="fsNote">The link lets family send a cheer: your next game gets a shield 🛡') + ko("") + "</p>" : '<p class="fam-note" id="fsNote"></p>') +
+    __k('<button class="ghost wide" data-close type="button">Close</button>'));
   const img = $("fsImg"), inp = $("fsName"), note = $("fsNote");
   let data = null, tm = 0, blob = null;
   const paint = () => { data = drawShareCard(inp.value.trim()); img.src = shareCv.toDataURL("image/jpeg", 0.85); blob = null; shareCv.toBlob(b => { blob = b; }, "image/png"); };
@@ -1149,11 +1149,11 @@ function openShare() {
     const url = link(); if (url) S.copyText(url);
     try {
       const how = await S.shareFiles({ blob, text: S.shareText(data), url, title: S.TITLE });
-      if (how === "none") note.innerHTML = url ? "Press and hold the card to save it, then paste the link (copied)." + ko("") : "Press and hold the card to save it." + ko("");
-      else note.innerHTML = url ? "Sent! The link is copied too." + ko("") : "Sent!" + ko("");
-    } catch (_) { note.innerHTML = "Not sent. Try again any time." + ko(""); }
+      if (how === "none") note.innerHTML = url ? __k("Press and hold the card to save it, then paste the link (copied).") + ko("") : __k("Press and hold the card to save it.") + ko("");
+      else note.innerHTML = url ? __k("Sent! The link is copied too.") + ko("") : __k("Sent!") + ko("");
+    } catch (_) { note.innerHTML = __k("Not sent. Try again any time.") + ko(""); }
   });
-  if ($("fsCopy")) $("fsCopy").addEventListener("click", async () => { const ok = await S.copyText(S.shareText(drawShareCard(inp.value.trim())) + " " + link()); note.innerHTML = ok ? "Link copied!" + ko("") : escHtml(link()); });
+  if ($("fsCopy")) $("fsCopy").addEventListener("click", async () => { const ok = await S.copyText(S.shareText(drawShareCard(inp.value.trim())) + " " + link()); note.innerHTML = ok ? __k("Link copied!") + ko("") : escHtml(link()); });
 }
 function handleHash(h) {
   const q = S.parseHash(h);
@@ -1162,27 +1162,27 @@ function handleHash(h) {
   if (q.type === "cheer") openCheer(q.n);
   else {
     const r = S.receiveShield(lsGet(S.SHIELD_KEY), q); lsSet(S.SHIELD_KEY, JSON.stringify(r.store));
-    const from = q.from ? escHtml(q.from) : "Your family";
-    const msg = r.status === "new" ? "<h2>🛡 " + from + " sent a cheer!</h2>" + ko((q.from ? escHtml(q.from) + "" : "") + "") + "<p>Your next game starts with a cheer shield. It blocks one goblin at the castle.</p>" + ko("")
-      : r.status === "waiting" ? "<h2>🛡 A shield is already waiting</h2><p>Play a game to use it, then open this cheer again.</p>" + ko("")
-      : "<h2>This cheer was used</h2><p>Each cheer link gives one shield.</p>" + ko("");
+    const from = q.from ? escHtml(q.from) : __k("Your family");
+    const msg = r.status === "new" ? "<h2>🛡 " + from + " sent a cheer!</h2>" + ko((q.from ? escHtml(q.from) + "" : "") + "") + __k("<p>Your next game starts with a cheer shield. It blocks one goblin at the castle.</p>") + ko("")
+      : r.status === "waiting" ? __k("<h2>🛡 A shield is already waiting</h2><p>Play a game to use it, then open this cheer again.</p>") + ko("")
+      : __k("<h2>This cheer was used</h2><p>Each cheer link gives one shield.</p>") + ko("");
     famShow("shield", msg + '<button class="go" data-close type="button">OK</button>');
   }
   return q;
 }
 function openCheer(n) {
   const who = n ? escHtml(n) : "";
-  famShow("cheer", "<h2>" + (who ? "Send " + who + " a cheer!" : "Send a cheer!") + "</h2>" + ko((who ? who + "" : "") + "") +
-    "<p>Your cheer gives the next game a shield 🛡 that blocks one goblin.</p>" + ko("") +
+  famShow("cheer", "<h2>" + (who ? __k("Send ") + who + __k(" a cheer!") : __k("Send a cheer!")) + "</h2>" + ko((who ? who + "" : "") + "") +
+    __k("<p>Your cheer gives the next game a shield 🛡 that blocks one goblin.</p>") + ko("") +
     '<input id="fcFrom" class="fam-in" maxlength="12" autocomplete="off" placeholder="Your name (e.g. Grandma)" aria-label="Your name">' +
-    '<button class="go" id="fcSend" type="button">🛡 Send a cheer</button><p class="fam-note" id="fcNote"></p>' +
-    '<button class="ghost wide" data-close type="button">▶ Play the game too</button>');
+    __k('<button class="go" id="fcSend" type="button">🛡 Send a cheer</button><p class="fam-note" id="fcNote"></p>') +
+    __k('<button class="ghost wide" data-close type="button">▶ Play the game too</button>'));
   $("fcSend").addEventListener("click", async () => {
     const from = $("fcFrom").value.trim(), url = S.shieldLink(shareBase || location.origin + location.pathname, S.makeCode(), from, n), note = $("fcNote");
-    const text = (from ? from + " sent " : "A cheer for ") + (n || "you") + "! Open this on the game device for a shield 🛡" + (S.HAS_KO ? " / " + (from ? from + "" : "") + "" : "");
+    const text = (from ? from + " sent " : __k("A cheer for ")) + (n || "you") + __k("! Open this on the game device for a shield 🛡") + (S.HAS_KO ? " / " + (from ? from + "" : "") + "" : "");
     S.copyText(text + " " + url);
-    try { const how = await S.shareFiles({ blob: null, text, url, title: S.TITLE }); note.innerHTML = how === "none" ? "Cheer link copied. Paste it to the family chat." + ko("") : "Cheer sent! 💌" + ko(""); }
-    catch (_) { note.innerHTML = "Cheer link copied." + ko(""); }
+    try { const how = await S.shareFiles({ blob: null, text, url, title: S.TITLE }); note.innerHTML = how === "none" ? __k("Cheer link copied. Paste it to the family chat.") + ko("") : __k("Cheer sent! 💌") + ko(""); }
+    catch (_) { note.innerHTML = __k("Cheer link copied.") + ko(""); }
   });
 }
 const FX = {}, FX_NAMES = ["fire", "ice", "bolt", "wind", "light", "mega", "burst", "nova"], FXI = {};
@@ -1348,7 +1348,7 @@ function comboStep(x, y) {
   const th = c >= 8 ? 8 : c >= 5 ? 5 : c >= 3 ? 3 : 0;
   if (th && th > multiShown) {
     multiShown = th; multiAt = clock;
-    multiText = c + " at once!"; multiCol = th >= 8 ? "#ff9ee0" : th >= 5 ? "#ffd24a" : "#ffffff"; multiPop = 1;
+    multiText = c + __k(" at once!"); multiCol = th >= 8 ? "#ff9ee0" : th >= 5 ? "#ffd24a" : "#ffffff"; multiPop = 1;
     once("multi", 250, () => synth.multi(th)); shake(0.08 + th * 0.02);
     if (th >= 5) hitStop = Math.max(hitStop, 0.05);
   }
@@ -1375,7 +1375,7 @@ function bossPhaseFx(e) {
   ringAt(sx, sy, TX.cPink, 20, 170 * VS, 0.6, 14); ringAt(sx, sy, TX.cWhite, 10, 120 * VS, 0.45, 8);
   confetti(sx, sy, QN(12), 300); spinBurst(sx, sy, QN(8), TX.star, 260, 22, 0.8, 200);
   shake(0.4); hitStop = Math.max(hitStop, 0.07); flashFx(0.12, "255,220,240"); synth.bossPhase();
-  callout(e._ph === 1 ? "The King is wobbling!" : "Almost there!", { wx: e.x, wy: e.y, size: 36, col: "#ff9ee0", rise: 70, T: 1.4 });
+  callout(e._ph === 1 ? __k("The King is wobbling!") : __k("Almost there!"), { wx: e.x, wy: e.y, size: 36, col: "#ff9ee0", rise: 70, T: 1.4 });
 }
 function checkBoss() {
   for (const e of world.monsters) {
@@ -1387,7 +1387,7 @@ function checkBoss() {
 function bossDownFx(x, y) {
   if (mode === "play") slowT = 0.9;
   hitStop = Math.max(hitStop, 0.12); shake(0.7); flashFx(0.2, "255,236,170"); synth.bossDown(); bossFinU = clock + 1.8;
-  callout("You sent the Goblin King home!", { size: 36, T: 2.2, rise: 0, top: true });
+  callout(__k("You sent the Goblin King home!"), { size: 36, T: 2.2, rise: 0, top: true });
   const sx = SX(x, y), sy = SY(x, y) - 40 * VS;
   [0, 0.25, 0.5, 0.8].forEach((d, i) => later(d, () => {
     const ox = (rr() - 0.5) * 70, oy = (rr() - 0.5) * 50;
@@ -1412,7 +1412,7 @@ function towerUpFx(t, evo, birth = false, small = false) {
     addFx(evo ? "nova" : "mega", t.x, t.y, (evo ? 300 : 210) * VS * AS, { oy: -50 * VS, dur: 0.7, alpha: 0.85 });
     world.fx.grow.push({ x: t.x, y: t.y, t: 0, lv: t.lv }); if (world.fx.grow.length > 8) world.fx.grow.shift();
     t.grow = 1; t.flash = 1.2;
-    callout(evo ? "Transform!" : "Lv " + t.lv + "!", { wx: t.x, wy: t.y, size: evo ? 46 : 38, col: evo ? "#ffd24a" : L.LV_COLORS[t.lv - 1], rise: 60, T: 1.2 });
+    callout(evo ? __k("Transform!") : __k("Lv ") + t.lv + "!", { wx: t.x, wy: t.y, size: evo ? 46 : 38, col: evo ? "#ffd24a" : L.LV_COLORS[t.lv - 1], rise: 60, T: 1.2 });
   }
   shake(evo ? 0.4 : small ? 0.1 : 0.22); if (!small) flashFx(evo ? 0.2 : 0.12, "255,240,180");
   synth.levelUp(t.lv, evo);
@@ -1420,7 +1420,7 @@ function towerUpFx(t, evo, birth = false, small = false) {
 function cardBurst(c) {
   if (c.type === "spell") {
     for (const t of world.towers) { const gx = SX(t.x, t.y), gy = SY(t.x, t.y) - 34 * VS; ringAt(gx, gy, TX.cGold, 10, 110 * VS, 0.55, 10); glowAt(gx, gy, TX.gGold, 30, 150 * VS, 0.5, 0, 0.8); sparks(gx, gy, QN(6), TX.cYellow, 320, 3, 0.05, 0, -Math.PI / 2, 1.2, 1); }
-    callout("Quick Spell!", { size: 40, col: "#ffd24a", T: 1.3 });
+    callout(__k("Quick Spell!"), { size: 40, col: "#ffd24a", T: 1.3 });
   } else {
     const c0 = world.map.castle, gx = SX(c0.x, c0.y), gy = SY(c0.x, c0.y) - 40;
     confetti(gx, gy, QN(24), 340); spinBurst(gx, gy, QN(8), TX.heart, 240, 22, 0.9, 200, 80); ringAt(gx, gy, TX.cPink, 10, 140 * VS, 0.6, 12);
@@ -1452,7 +1452,7 @@ function flyCard(b, c, t, done) {
   if (anim) anim.onfinish = end;
   setTimeout(end, RM ? 450 : 800);
 }
-const SPELL_NAMES = ["Blue Comet Shower","Pink Heart Rain","Orange Fire Star Party","Yellow Honey Star Shower"];
+const SPELL_NAMES = [__k("Blue Comet Shower"),__k("Pink Heart Rain"),__k("Orange Fire Star Party"),__k("Yellow Honey Star Shower")];
 const KID_GLOW = () => [TX.gSky, TX.gPink, TX.gFire, TX.gGold];
 const KID_COL = () => [TX.cSky, TX.cPink, TX.cOrange, TX.cGold];
 let spell = null, comets = [];
@@ -1639,13 +1639,13 @@ function handleEvents() {
     else if (e.type === "build" || e.type === "upgrade") padFx(e.pad);
     else if (e.type === "card") { if (e.pad >= 0 && !cardFlying) padFx(e.pad); }
     else if (e.type === "shot") onShot(e);
-    else if (e.type === "owl") { sfx.owl(); if (!saidOwl && !guide) { saidOwl = true; say("The ? owl is here! Tap it!", true, ""); } }
-    else if (e.type === "shield") { sfx.sparkle(); flashFx(0.14, "150,210,255"); shake(0.15); say("The cheer shield blocked a goblin! 🛡", true, ""); hudKey = ""; }
-    else if (e.type === "steal") { sfx.steal(); flashFx(0.12, "255,150,170"); say(L.MONSTERS[e.kind].name + " stole " + plural(e.n, "pizza slice") + "!", false); }
-    else if (e.type === "wave") { if (e.boss) { sfx.boss(); megaFx(1.0, 0.8); shake(0.35); say("Wave " + e.n + " · The Goblin King is coming!", true, ""); } else { sfx.wave(); if (e.n === 2 && !DEMO) say("Match colours! \ud83c\udf33 > \u26f0\ufe0f > \ud83d\udca7 > \ud83d\udd25 > \u2694\ufe0f > \ud83c\udf33 \u00b7 Bats: \ud83d\udd25 \u2694\ufe0f", true, "\uc0c9\uc744 \ub9de\ucdb0\uc694! \ubc15\uc950\ub294 \ud83d\udd25 \u2694\ufe0f \ud0d1\ub9cc"); } waveFx = { n: e.n, boss: !!e.boss, t: 0 }; hideFact(); }
-    else if (e.type === "wave-clear") { if (e.n < L.WAVES) { say("Wave " + e.n + " done! +" + L.WAVE_GEMS + " gems", false, e.n + "" + L.WAVE_GEMS); setTimeout(() => { if (mode === "play" && world && world.phase === "prep") factBreak(); }, 1400); } }
-    else if (e.type === "meet" && e.kind === "ghost") say("Hide-and-seek ghost! Tap it to find it with sparkle dust", false, "");
-    else if (e.type === "meet" && e.kind === "bat") { const air = L.TOWER_IDS.filter(k => L.TOWERS[k].air); say("Only " + air.slice(0, -1).map(k => L.TOWERS[k].name).join(", ") + " and " + L.TOWERS[air[air.length - 1]].name + " can hit flying bats", false, "" + air.map(k => L.TOWERS[k].ko || { bolt: "", wind: "", light: "" }[k]).join("·") + ""); }
+    else if (e.type === "owl") { sfx.owl(); if (!saidOwl && !guide) { saidOwl = true; say(__k("The ? owl is here! Tap it!"), true, ""); } }
+    else if (e.type === "shield") { sfx.sparkle(); flashFx(0.14, "150,210,255"); shake(0.15); say(__k("The cheer shield blocked a goblin! 🛡"), true, ""); hudKey = ""; }
+    else if (e.type === "steal") { sfx.steal(); flashFx(0.12, "255,150,170"); say(L.MONSTERS[e.kind].name + __k(" stole ") + plural(e.n, __k("pizza slice")) + "!", false); }
+    else if (e.type === "wave") { if (e.boss) { sfx.boss(); megaFx(1.0, 0.8); shake(0.35); say(__k("Wave ") + e.n + __k(" · The Goblin King is coming!"), true, ""); } else { sfx.wave(); if (e.n === 2 && !DEMO) say(__k("Match colours! \ud83c\udf33 > \u26f0\ufe0f > \ud83d\udca7 > \ud83d\udd25 > \u2694\ufe0f > \ud83c\udf33 \u00b7 Bats: \ud83d\udd25 \u2694\ufe0f"), true, "\uc0c9\uc744 \ub9de\ucdb0\uc694! \ubc15\uc950\ub294 \ud83d\udd25 \u2694\ufe0f \ud0d1\ub9cc"); } waveFx = { n: e.n, boss: !!e.boss, t: 0 }; hideFact(); }
+    else if (e.type === "wave-clear") { if (e.n < L.WAVES) { say(__k("Wave ") + e.n + __k(" done! +") + L.WAVE_GEMS + __k(" gems"), false, e.n + "" + L.WAVE_GEMS); setTimeout(() => { if (mode === "play" && world && world.phase === "prep") factBreak(); }, 1400); } }
+    else if (e.type === "meet" && e.kind === "ghost") say(__k("Hide-and-seek ghost! Tap it to find it with sparkle dust"), false, "");
+    else if (e.type === "meet" && e.kind === "bat") { const air = L.TOWER_IDS.filter(k => L.TOWERS[k].air); say(__k("Only ") + air.slice(0, -1).map(k => L.TOWERS[k].name).join(", ") + __k(" and ") + L.TOWERS[air[air.length - 1]].name + __k(" can hit flying bats"), false, "" + air.map(k => L.TOWERS[k].ko || { bolt: "", wind: "", light: "" }[k]).join("·") + ""); }
   }
   ev.length = 0;
 }
@@ -1666,13 +1666,13 @@ function update(dt) {
   }
   checkBoss();
   if (guide) {
-    if (world.towers.length) { guide = null; if (world.owl && world.owl.life - world.owl.t > 4 && !saidOwl) { saidOwl = true; say("The ? owl is here! Tap it!", true, ""); } }
+    if (world.towers.length) { guide = null; if (world.owl && world.owl.life - world.owl.t > 4 && !saidOwl) { saidOwl = true; say(__k("The ? owl is here! Tap it!"), true, ""); } }
     else {
       guide.t += dt;
       if (world.phase === "prep" && world.wave === 1) world.prepT = Math.max(world.prepT, L.PREP_TIME);
     }
   }
-  if (!saidPad && !guide && world.t > 9 && !world.towers.length) { saidPad = true; say("Tap an empty round stone to build a tower!", true, ""); }
+  if (!saidPad && !guide && world.t > 9 && !world.towers.length) { saidPad = true; say(__k("Tap an empty round stone to build a tower!"), true, ""); }
   hud();
 }
 let groundPat = null, groundKey = "", coverCv = null, coverKey = "", coverOX = 0, coverOY = 0;
@@ -2076,7 +2076,7 @@ function drawArrow(x, y, dir, k) {
   ctx.lineWidth = 2.5 * k; ctx.strokeStyle = "#fff8d0"; ctx.beginPath(); ctx.moveTo(x - sw * 0.35, y - dir * (len - 8 * k)); ctx.lineTo(x - sw * 0.35, y - dir * (hl + 4 * k)); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x - hw * 0.7, y - dir * hl * 0.9); ctx.lineTo(x - 2 * k, y - dir * 6 * k); ctx.stroke();
 }
-const GUIDE_TEXT = "Tap here to build a tower!";
+const GUIDE_TEXT = __k("Tap here to build a tower!");
 function guideOn() { return !!(guide && mode === "play" && world && !world.towers.length && guide.t >= guide.wait && world.pads[guide.pad] && !world.pads[guide.pad].tower); }
 function drawGuide() {
   if (!guideOn()) return;
@@ -2156,7 +2156,7 @@ function drawCallouts() {
   }
   if ((!realm || (!waveFx && !bannerShown && !world?.monsters.some(m=>m.kind==="boss"))) && combo >= 3 && clock - comboAt < 1.8 && mode !== "over" && mode !== "quiz" && mode !== "buildquiz" && mode !== "cards" && world) {
     const a = Math.min(1, (1.8 - (clock - comboAt)) / 0.4), sc = 1 + comboPop * 0.45, base = PHONE ? 22 : 28;
-    const tx = "x" + combo + " combo!", x = 14, y = topRow() + (bannerShown ? (PHONE ? 30 : 36) : 0);
+    const tx = "x" + combo + __k(" combo!"), x = 14, y = topRow() + (bannerShown ? (PHONE ? 30 : 36) : 0);
     ctx.globalAlpha = a;
     const tw = outlined(tx, x, y, base, combo >= 20 ? "#ff9ee0" : combo >= 10 ? "#ffd24a" : "#ffffff", "left", sc);
     if ((!realm || !PHONE) && multiText && clock - multiAt < 1.3) {
@@ -2179,7 +2179,7 @@ function drawBigBirth(g) {
   for (let i = 0; i < 16; i++) { const an = i * TAU / 16 + kk * 3, rr = (24 + kk * 150) * VS * (i % 2 ? 0.75 : 1), sz = (i % 2 ? 22 : 34) * VS * (1 - kk * 0.4); ctx.drawImage(STAR_LIST[i % 4], gx + Math.cos(an) * rr - sz / 2, gy + Math.sin(an) * rr - sz / 2, sz, sz); }
   const ny = gy - 60 * VS - kk * 50 * VS, ns = Math.round(44 * VS * (kk < 0.12 ? 0.5 + kk * 4.2 : 1));
   ctx.font = "900 " + ns + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
-  if (false) { ctx.lineWidth = 7; ctx.strokeStyle = "rgba(40,20,80,.95)"; ctx.strokeText("Lv 2!", gx, ny); ctx.fillStyle = "#ffe27a"; ctx.fillText("Lv 2!", gx, ny); }
+  if (false) { ctx.lineWidth = 7; ctx.strokeStyle = "rgba(40,20,80,.95)"; ctx.strokeText(__k("Lv 2!"), gx, ny); ctx.fillStyle = "#ffe27a"; ctx.fillText(__k("Lv 2!"), gx, ny); }
   ctx.globalAlpha = 1;
 }
 function cakeIconCtx(x, y, s) { cakeIcon(ctx, x, y, s); }
@@ -2338,8 +2338,8 @@ function drawWaveFx() {
   if (f.t >= T || mode === "over") { waveFx = null; return; }
   const q = f.t, ein = Math.min(1, q / 0.35), back = 1 + 2.7 * Math.pow(ein - 1, 3) + 1.7 * Math.pow(ein - 1, 2);
   const out = q > T - 0.35 ? (q - (T - 0.35)) / 0.35 : 0, sc = (RM ? 1 : back) * (1 + out * 0.15), a = 1 - out;
-  const big = Math.min(vw, vh), fs = Math.round(Math.min(64, big * 0.11)), sub = f.boss ? "BOSS!" : (world ? world.wave + " / " + (L.WAVES ? L.WAVES : 8) : "");
-  const cx = vw / 2, cy = vh * 0.36, txt = "WAVE " + f.n, bw = fs * 5.4, bh = fs * 1.5;
+  const big = Math.min(vw, vh), fs = Math.round(Math.min(64, big * 0.11)), sub = f.boss ? __k("BOSS!") : (world ? world.wave + " / " + (L.WAVES ? L.WAVES : 8) : "");
+  const cx = vw / 2, cy = vh * 0.36, txt = __k("WAVE ") + f.n, bw = fs * 5.4, bh = fs * 1.5;
   ctx.setTransform(dpr * sc, 0, 0, dpr * sc, cx * dpr * (1 - sc), cy * dpr * (1 - sc)); ctx.globalAlpha = a;
   const tail = (dir) => { ctx.fillStyle = f.boss ? "#7a1020" : "#8a4a10"; ctx.beginPath(); const x0 = cx + dir * bw * 0.42, x1 = cx + dir * bw * 0.62; ctx.moveTo(x0, cy - bh * 0.32 + 10); ctx.lineTo(x1, cy - bh * 0.32 + 10); ctx.lineTo(x1 - dir * bh * 0.25, cy + 10 + bh * 0.05); ctx.lineTo(x1, cy + bh * 0.42 + 10); ctx.lineTo(x0, cy + bh * 0.42 + 10); ctx.closePath(); ctx.fill(); };
   tail(-1); tail(1);
@@ -2577,11 +2577,11 @@ function paintMaps() {
     mapBox.appendChild(b);
   }
   const next = L.MAPS.find(m => !open.includes(m.id)), stars = L.MAPS.reduce((n, m) => n + save.maps[m.id].stars, 0);
-  $("nextMap").textContent = "Stars " + stars + "/" + L.MAPS.length * 3 + " · Maps open " + open.length + "/" + L.MAPS.length + (next ? " · Next ‘" + next.name + "’: " + (next.after ? "★★★ or 3 wins in " + L.mapOf(next.after).name : "win " + plural(next.need - save.wins, "more time")) : "");
+  $("nextMap").textContent = __k("Stars ") + stars + "/" + L.MAPS.length * 3 + __k(" · Maps open ") + open.length + "/" + L.MAPS.length + (next ? __k(" · Next ‘") + next.name + "’: " + (next.after ? __k("★★★ or 3 wins in ") + L.mapOf(next.after).name : __k("win ") + plural(next.need - save.wins, __k("more time"))) : "");
 }
 function paintBest() {
   const b = save.best[L.PILOTS[pilot].kid];
-  $("bestLine").textContent = b && b.runs ? L.PILOTS[pilot].name + "'s best · Farthest wave " + b.wave + " · Most answers in one game " + b.solved : "";
+  $("bestLine").textContent = b && b.runs ? L.PILOTS[pilot].name + __k("'s best · Farthest wave ") + b.wave + __k(" · Most answers in one game ") + b.solved : "";
 }
 const mapChip = $("mapChip"), goalChip = $("goalChip"), dexChip = $("dexBtn");
 function dexCount() {
@@ -2593,12 +2593,12 @@ function dexCount() {
 function paintChips() {
   const m = L.mapOf(mapId), st = save.maps[mapId].stars, d = dexCount();
   mapChip.innerHTML = "<span>" + m.name + '</span><span class="st">' + "★".repeat(st) + '<i class="st0">' + "☆".repeat(3 - st) + '</i></span><span class="cv">▼</span>';
-  mapChip.setAttribute("aria-label", "Map: " + m.name + ", " + plural(st, "star") + " · Tap to pick another map");
-  dexChip.innerHTML = "Collection <b>" + d.n + "/" + d.all + "</b>";
+  mapChip.setAttribute("aria-label", __k("Map: ") + m.name + ", " + plural(st, "star") + __k(" · Tap to pick another map"));
+  dexChip.innerHTML = __k("Collection <b>") + d.n + "/" + d.all + "</b>";
   const next = L.BADGES.find(g => save.solved < g.need), got = L.BADGES.filter(g => save.solved >= g.need).length;
-  goalChip.innerHTML = '<i class="ic ic-gem"></i>' + (next ? plural(next.need - save.solved, "question") + " to badge" : "Badges " + got + "/" + L.BADGES.length);
+  goalChip.innerHTML = '<i class="ic ic-gem"></i>' + (next ? plural(next.need - save.solved, __k("question")) + __k(" to badge") : __k("Badges ") + got + "/" + L.BADGES.length);
   goalChip.hidden = !!window.ZIZZAN;
-  goalChip.setAttribute("aria-label", "Magic badges: " + got + (next ? " · Answer " + plural(next.need - save.solved, "more question") + " for " + next.name : ""));
+  goalChip.setAttribute("aria-label", __k("Magic badges: ") + got + (next ? __k(" · Answer ") + plural(next.need - save.solved, __k("more question")) + __k(" for ") + next.name : ""));
 }
 function toggleDrawer(chip, id) {
   const el = $(id), open = el.hidden;
@@ -2614,31 +2614,31 @@ function paintStart() {
   L.setEra(mapId);
   paintMaps(); paintBest(); paintChips(); paintEras(); paintFaces();
   const open = L.BADGES.filter(g => save.solved >= g.need), next = L.BADGES.find(g => save.solved < g.need);
-  $("badgeLine").textContent = (open.length ? "Magic badges: " + open.map(g => g.name).join(" · ") : "") + (next ? (open.length ? " / " : "") + "Answer " + plural(next.need - save.solved, "more question") + " for ‘" + next.name + "’" : "");
+  $("badgeLine").textContent = (open.length ? __k("Magic badges: ") + open.map(g => g.name).join(" · ") : "") + (next ? (open.length ? " / " : "") + __k("Answer ") + plural(next.need - save.solved, __k("more question")) + " for ‘" + next.name + "’" : "");
 }
 function paintDex() {
   const g1 = $("dexMon"); g1.innerHTML = "";
   for (const k of L.MONSTER_IDS) {
     const n = save.monsters[k] || 0, box = document.createElement("div");
-    box.className = "friend" + (n ? "" : " locked");
+    box.className = "friend" + (n ? "" : __k(" locked"));
     const c = document.createElement("canvas"); c.width = c.height = 96; const x = c.getContext("2d");
     if (n) { const src = monSprite(k); const h = 80 * src.height / src.width; x.drawImage(src, 8, 48 - h / 2, 80, h); }
     else { x.fillStyle = "rgba(255,255,255,.3)"; x.font = "900 48px " + FONT; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("?", 48, 50); }
     const name = document.createElement("div"); name.textContent = n ? L.MONSTERS[k].name : "???";
-    const cnt = document.createElement("span"); cnt.textContent = n ? n + " sent home" : "Not met yet";
+    const cnt = document.createElement("span"); cnt.textContent = n ? n + __k(" sent home") : __k("Not met yet");
     box.append(c, name, cnt); g1.appendChild(box);
   }
   const g2 = $("dexTow"); g2.innerHTML = "";
   for (const k of L.TOWER_IDS) {
     const T = L.TOWERS[k], used = save.towers[k] || 0, box = document.createElement("div");
-    box.className = "friend" + (used ? "" : " locked");
+    box.className = "friend" + (used ? "" : __k(" locked"));
     const ic = iconFor({ kind: k, lv: 1 }, 96, 112);
     const name = document.createElement("div"); name.textContent = T.name;
     const br = document.createElement("span");
     br.textContent = ["a", "b"].map(b => save.branches[k + ":" + b] ? T.branches[b].name : "???").join(" · ");
     box.append(ic, name, br); g2.appendChild(box);
   }
-  $("dexNote").textContent = "Family answers: " + save.solved + " · Wins: " + save.wins;
+  $("dexNote").textContent = __k("Family answers: ") + save.solved + __k(" · Wins: ") + save.wins;
 }
 $("dexBtn").addEventListener("click", () => { paintDex(); $("start").hidden = true; $("dex").hidden = false; });
 $("dexClose").addEventListener("click", () => { $("dex").hidden = true; $("start").hidden = false; });

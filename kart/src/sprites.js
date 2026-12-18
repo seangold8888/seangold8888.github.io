@@ -321,7 +321,7 @@
     g.strokeStyle = '#a5762c'; g.lineWidth = 3;
     rr(g, -20, -20, 40, 40, 10); g.fill(); g.stroke();
     g.fillStyle = '#fff';
-    g.font = '900 24px "Malgun Gothic", sans-serif';
+    g.font = '900 24px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('?', 0, 1);
     g.textBaseline = 'alphabetic';

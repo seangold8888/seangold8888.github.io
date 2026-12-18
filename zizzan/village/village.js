@@ -526,6 +526,13 @@
       };
       world=PupWorld.start(canvas,pack.active(),chosen,tap,play,fallback);
     }
+    document.addEventListener("pupmailplay",async()=>{
+      const adopted=M?.has();
+      play(670);
+      const ready=open(),session=generation;
+      await ready;
+      if(adopted&&session===generation&&ui.open&&world&&!quiz&&$("myPup").hidden)mode(true);
+    });
     $("villageOpen").addEventListener("click",()=>{play(670);open();});
     $("cTown").addEventListener("click",()=>{play(660);open(false);$("vClose").focus();});
     $("cReturn").addEventListener("click",()=>{play(756);open(true);$("vClose").focus();});

@@ -332,7 +332,8 @@
       state = load();
       if (m.H && m.C && m.L && m.S) {
         try {
-          var s = state, pl = plan(s, pace), p = null;
+          var s = state, pl = plan(s, pace), p = null, help = root.ZIZZAN?.practice?.().help || 0;
+          if (help && !opsAllowed()) pl = {slot:'builder',lv:Math.max(1,s.level-(help===2?1:0))};
           if (pl.slot !== "builder" && pl.slot !== "up" && !s.placing && rng() < TUNE.reviewShare) {
             var due = m.S.dueReviews(s, opts.now).filter(function (e) { return e.problem.level <= s.level && e.key !== lastKey && !(s.last && e.key === s.last.k); });
             if (due.length && (pace !== "quick" || String(due[0].problem.text).length <= TUNE.shortText)) {
@@ -368,6 +369,7 @@
     function move(s, to, why) {
       var from = s.level;
       to = clamp(to, 1, band.cap);
+      if (to > from && !opsAllowed()) { var recent = windowAt(s, from, 8, true); if (recent.length < 8 || okCount(recent) < 7) return; to = from + 1; }
       if (to > from && to > 16 && band.cap > 19 && zApp()) {
         if (from >= 16) {
           var evidence = windowAt(s, from, TUNE.win, true);

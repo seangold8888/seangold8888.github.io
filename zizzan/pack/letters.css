@@ -1,0 +1,48 @@
+.app .kidRow button[hidden]{display:none}
+
+.app .kidRow{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:1;min-width:0}
+.app .kidRow .wordmark{justify-content:flex-start;flex:1;min-width:0;text-align:left;font-size:clamp(26px,7.7vw,44px)}
+.app .kidRow button{display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid #c9f5de;border-radius:24px;background:#103443;color:#fff6da;min-height:44px;min-width:76px;padding:4px 8px;font:700 14px/1 Fredoka,system-ui,sans-serif}
+
+#pupMail svg{width:24px;height:22px;fill:#ffe093}
+#pupMail.waiting{color:#123b43;background:#ffdb62}
+#pupMail.waiting svg{fill:#123b43}
+@media(max-width:900px){.app .top .kidRow{flex:1 0 100%}.app .top{flex-wrap:wrap;justify-content:center}}
+@media(max-width:360px){.app .kidRow button{font-size:12px;min-width:60px;padding:4px 6px}}
+@media(min-width:901px) and (max-width:1190px){.app .kidRow .wordmark{font-size:29px}}
+#kidDialog{position:fixed;inset:0;background:#fff9e9;color:#103443;border:2px solid #fff3cb;border-radius:24px;margin:auto;width:min(93vw,455px);max-height:90dvh;padding:0;overflow:auto;text-align:center;box-shadow:0 15px 54px #10293970;font:600 16px/1.35 Fredoka,system-ui,sans-serif}
+#kidDialog::backdrop{background:#062633b8}
+#kidDialog header{position:sticky;top:0;z-index:2;display:flex;align-items:center;background:#0e5457;color:white;padding:8px 10px}
+#kidTitle{margin:0;flex:1;font:700 24px/1.1 Fredoka,system-ui,sans-serif;color:white;padding-left:44px}
+#kidDialog button{border:0;min-height:44px;min-width:44px;border-radius:15px;color:#103443;background:#d8efe7;font:inherit;touch-action:manipulation}
+#kidDialog #kidClose{font-size:26px;background:#ffffff26;color:white}
+#kidContent{padding:14px}
+#kidContent p{margin:12px 0 6px;color:#244951}
+#kidContent .mailSample img{height:clamp(65px,14dvh,125px);max-width:95%;object-fit:contain}
+#kidContent .mailSample{margin-top:14px}
+#kidContent .letter{margin:8px 0;background:linear-gradient(150deg,#b9e8dc,#fff2c6);border-radius:16px;border:2px dashed #0e555959;padding:14px}
+#kidContent .letter div,.mailNav{display:flex;align-items:center;justify-content:space-between}
+#kidContent .letter div{font-size:13px;letter-spacing:1px}
+#kidContent .letter img{height:min(22dvh,168px);max-width:100%;object-fit:contain}
+#kidContent .letter h3{margin:0;font-size:24px;color:#123a42}
+#kidContent .letter small{display:block;margin-top:12px}
+#kidContent .kidGo{padding:8px 18px;margin:12px 0 4px;background:#ffc93c}
+#kidContent .pawdots{display:flex;justify-content:center;gap:6px;font-size:27px}
+#kidContent i{font-style:normal;color:#bfd6d1}
+#kidContent i.lit{color:#ffb51d;text-shadow:0 1px #b07607}
+#kidContent button:disabled{opacity:.4}
+#weeklyCoach{color:#eefaf6;font:500 16px/1.4 system-ui,sans-serif;margin:12px 0}
+#weeklyCoach summary{color:#ffdd80;cursor:pointer;padding:10px 0}
+
+#weeklyCoach h3{color:#ffdf90}
+.kidWeek{border-radius:14px;background:#ffffff14;padding:12px;margin:10px 0}
+
+.kidWeek p{margin:5px 0}
+.kidWeek .dayDots{display:flex;gap:4px;margin:8px 0}
+.dayDots i{width:16px;height:7px;background:#103443;border-radius:4px}
+.dayDots i.played{background:#ffdf90}
+@media(max-width:360px){.app .kidRow .wordmark{font-size:22px}}
+@media(prefers-reduced-motion:no-preference){
+  #kidContent .letter{animation:mailReveal .32s ease-out}
+  @keyframes mailReveal{from{opacity:.25;transform:translateY(12px) rotate(-2deg)}to{opacity:1;transform:none}}
+}

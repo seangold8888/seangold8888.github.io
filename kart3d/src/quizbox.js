@@ -124,7 +124,7 @@ function quizTexture(THREE) {
   g.addColorStop(0, '#9d7bff'); g.addColorStop(1, '#4fc3ff');
   c.fillStyle = g; c.fillRect(0, 0, S, S);
   c.lineWidth = 10; c.strokeStyle = '#ffffff'; c.strokeRect(5, 5, S - 10, S - 10);
-  c.font = '900 98px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  c.font = '900 98px PlayNunito, PlayRound, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
   c.textAlign = 'center'; c.textBaseline = 'middle';
   c.lineJoin = 'round'; c.lineWidth = 12; c.strokeStyle = '#3b2470';
   c.strokeText('?', S / 2, S / 2 + 6);

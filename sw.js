@@ -1,7 +1,7 @@
 "use strict";
 
 // Advance this generation whenever a shared shell or optional game's immutable assets change.
-const CACHE_VERSION = "v375";
+const CACHE_VERSION = "v377";
 const CACHE_PREFIX = "adventure-box-";
 // 큰 그림과 소리(삼국지 배경 200MB+, 궁금해요 낭독 등)는 배포 번호와 따로 둔다.
 // 배포마다 이 캐시를 버리면 기기가 236MB를 다시 받는다.
@@ -875,6 +875,10 @@ const CORE_SHELL = [
   "./icon-512.png",
   "./assets/fonts/fredoka.woff2",
   "./assets/fonts/jua-ksx.woff2",
+  "./assets/play-ui.css",
+  "./assets/fonts/nunito-latin.woff2",
+  "./assets/fonts/NanumSquareRoundB.woff2",
+  "./assets/fonts/NanumSquareRoundEB.woff2",
   "./assets/hub/pg-brand.webp",
   "./assets/hub/pg-bg-wide.webp",
   "./assets/hub/pg-bg-tall.webp",

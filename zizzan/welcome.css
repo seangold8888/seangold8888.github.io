@@ -1,0 +1,84 @@
+/* ZIZZAN welcome card (welcome.js). In-flow, one compact row; never overlays or hides a home control. */
+.zw{width:100%;max-width:780px;margin:0 auto;min-width:0}
+.zw:empty{display:none}
+.zw-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;
+  border-radius:18px;border:2px solid #fff;background:linear-gradient(135deg,#fff6df,#ffe9bd);color:#103443;
+  box-shadow:0 3px 0 #10344326;animation:zw-in .32s ease-out both}
+.zw-box,.zw-fetch{background:linear-gradient(135deg,#fff1c9,#ffd98a)}
+.zw-done{background:linear-gradient(135deg,#e9ffd9,#bfeeb0)}
+.zw-back{background:linear-gradient(135deg,#fff8e8,#f3ecff)}
+.zw-pic{width:56px;height:56px;object-fit:contain;display:block;flex:none;filter:drop-shadow(0 2px 0 #10344322)}
+.zw-pack{display:flex;align-items:flex-end}
+.zw-pack .zw-pic{width:40px;height:40px;margin-left:-10px}
+.zw-pack .zw-pic:first-child{margin-left:0}
+.zw-txt{min-width:0}
+.zw-title{margin:0;font-weight:800;font-size:clamp(15px,2.3vmin + 8px,20px);line-height:1.2;overflow-wrap:anywhere}
+.zw-sub{margin:2px 0 0;font-size:clamp(14px,1.4vmin + 8px,15px);line-height:1.3;opacity:.86;overflow-wrap:anywhere}
+.zw-next{display:inline-block;font-weight:700}
+.zw-proof{margin:4px 0 0;display:inline-block;max-width:100%;padding:2px 9px;border-radius:999px;background:#103443;color:#fff6df;
+  font-size:clamp(14px,1.2vmin + 7px,16px);font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.zw-proof span{color:#9ff0a8}
+.zw-dots{display:inline-flex;gap:5px;margin-top:5px;vertical-align:middle}
+.zw-dots i{width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #10344355;box-sizing:border-box;transition:background .2s,transform .2s}
+.zw-dots i.on{background:#ff8a3d;border-color:#103443;transform:scale(1.1)}
+.zw-done .zw-dots i.on{background:#2fae58}
+.zw-acts{display:flex;gap:6px;align-items:center}
+.zw-go{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:800;font-size:clamp(14px,1.6vmin + 8px,17px);
+  min-height:44px;padding:8px 16px;border-radius:14px;background:#ff7a2f;color:#fff;box-shadow:0 3px 0 #b84c12;white-space:nowrap;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.zw-go:active{transform:translateY(2px);box-shadow:0 1px 0 #b84c12}
+.zw-go:focus-visible{outline:3px solid #103443;outline-offset:2px}
+.zw-bob{animation:zw-bob 2.2s ease-in-out infinite}
+.zw-hop{animation:zw-hop .6s ease-out 2}
+/* brand-new player: a soft ring on the age picker (class set by welcome.js, removed once an age is picked) */
+.agebar.zw-ask-bar{animation:zw-ring 1.8s ease-in-out infinite}
+@keyframes zw-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes zw-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes zw-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-9px)}}
+@keyframes zw-ring{0%,100%{box-shadow:0 3px 0 #10344326,0 0 0 0 #ff8a3d00}50%{box-shadow:0 3px 0 #10344326,0 0 0 4px #ff8a3d73}}
+/* narrow portrait phones: the button drops under the text, full width */
+@media (max-width:400px){
+  .zw-card{grid-template-columns:auto minmax(0,1fr);gap:8px;padding:8px}
+  .zw-acts{grid-column:1/-1}
+  .zw-go{flex:1;min-height:42px}
+  .zw-pic{width:46px;height:46px}
+  .zw-pack .zw-pic{width:32px;height:32px;margin-left:-9px}
+}
+/* landscape phones: keep it to one short row */
+@media (max-height:480px) and (orientation:landscape){
+  .zw-card{padding:5px 10px;gap:8px;border-radius:14px}
+  .zw-pic{width:40px;height:40px}
+  .zw-pack .zw-pic{width:30px;height:30px}
+  .zw-title{font-size:15px}
+  .zw-sub{margin-top:0}
+  .zw-proof{margin-top:2px}
+  .zw-dots{margin:0 0 0 6px}
+  .zw-go{min-height:38px;padding:6px 14px}
+}
+/* tablets */
+@media (min-width:700px) and (min-height:600px){
+  .zw-card{padding:12px 16px;gap:14px}
+  .zw-pic{width:68px;height:68px}
+  .zw-pack .zw-pic{width:50px;height:50px}
+  .zw-go{min-height:48px;padding:10px 22px}
+}
+@media (prefers-reduced-motion:reduce){
+  .zw-card,.zw-bob,.zw-hop,.agebar.zw-ask-bar{animation:none}
+  .zw-dots i{transition:none}
+}
+/* Leave room for the first-play card on shorter screens. The whole tile is a touch target. */
+@media(max-aspect-ratio:4/5) and (max-height:960px){
+ .app:has(.zw) .tile .label{flex-direction:row;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px}
+ .app:has(.zw) .tile .txt{flex:1 1 auto;min-width:0}
+ .app:has(.zw) .tile .label::after{content:"▶";display:grid;place-items:center;box-sizing:border-box;width:32px;height:32px;padding:0 0 0 2px;border-radius:50%;font:400 13px/1 system-ui,sans-serif}
+ .app:has(.zw) .tile .how{display:none}
+ .app:has(.zw) .tile .cover{width:36%;aspect-ratio:auto}
+ .app:has(.zw) .tile .label .name{font-size:clamp(17px,4.8vw,23px)}
+ .app:has(.zw) .tile{min-height:65px}
+ .app:has(.zw) .games{min-height:216px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .app:has(.zw) .games{min-height:180px}
+}
+.app .zw-go{color:#182d32;background:#ffca44;border-color:#fff3bf;box-shadow:0 3px #ac7318}
+.app .zw-go:active{box-shadow:none}

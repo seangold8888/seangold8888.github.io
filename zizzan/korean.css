@@ -1,0 +1,72 @@
+/* ZIZZAN Korean layout helpers. Every rule is scoped to <html lang="ko">, so English is untouched.
+   Only wrapping and spacing: no colours, no sizes of boxes, no font family (the brand fonts fall back to the
+   system Korean font for Hangul). */
+html[lang="ko"] body {
+  word-break: keep-all;        /* break between words, never inside a Korean word */
+  overflow-wrap: anywhere;     /* but a very long word may still wrap instead of overflowing */
+  line-break: strict;
+  letter-spacing: 0;           /* wide Latin tracking looks loose on Hangul */
+}
+html[lang="ko"] h1,
+html[lang="ko"] h2,
+html[lang="ko"] h3,
+html[lang="ko"] h4,
+html[lang="ko"] button,
+html[lang="ko"] .pbtn,
+html[lang="ko"] .pill,
+html[lang="ko"] summary,
+html[lang="ko"] label {
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* the wordmark and typed codes stay as designed */
+html[lang="ko"] .wordmark,
+html[lang="ko"] textarea,
+html[lang="ko"] input {
+  word-break: normal;
+  letter-spacing: normal;
+}
+/* long explanations: a little more line height reads better in Hangul */
+html[lang="ko"] .parent-sheet p,
+html[lang="ko"] .rnote,
+html[lang="ko"] #familyConfirm p,
+html[lang="ko"] #familyConfirm label,
+html[lang="ko"] #dogBook p,
+html[lang="ko"] #dogBook h4,
+html[lang="ko"] .letter p,
+html[lang="ko"] .kidWeek,
+html[lang="ko"] .mp-card p {
+  line-height: 1.5;
+}
+/* short labels in narrow cells (portrait phones): allow two lines instead of clipping */
+html[lang="ko"] .acc b,
+html[lang="ko"] .acc small,
+html[lang="ko"] .stk span,
+html[lang="ko"] .rtile span,
+html[lang="ko"] .rop span,
+html[lang="ko"] .db-grid b,
+html[lang="ko"] .db-grid em,
+html[lang="ko"] .mp-pick small,
+html[lang="ko"] .mp-pick i,
+html[lang="ko"] #albumTabs button,
+html[lang="ko"] #vTabs button,
+html[lang="ko"] #tkBtns button {
+  white-space: normal;
+  line-height: 1.2;
+}
+/* one-line chips stay on one line */
+html[lang="ko"] #mailText,
+html[lang="ko"] #familyBadge,
+html[lang="ko"] #tkCount,
+html[lang="ko"] .tools .pill span {
+  white-space: nowrap;
+}
+
+html[lang="ko"] .app .ages .age{white-space:nowrap;overflow-wrap:normal;font-size:clamp(16px,5vw,25px);padding:0;line-height:1}
+html[lang="ko"] .app #clubOpen::after{content:"연습 친구"}
+html[lang="ko"] .app .club-link{white-space:nowrap;font-size:clamp(12px,1.5vw,17px)}
+html[lang="ko"] .app #villageOpen>span{font-size:clamp(18px,3.3vw,32px)}
+@media(min-aspect-ratio:4/5),(min-height:961px){
+ html[lang="ko"] .app .tile .label::after{content:"시작"}
+}
+@media(max-width:860px){html[lang="ko"] .app #clubOpen::after{display:none}}

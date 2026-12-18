@@ -71,7 +71,7 @@
     if (e.phaseTwo || e.flash > 0) { ctx.shadowColor = e.flash > 0 ? '#ffffff' : '#ff4ec2'; ctx.shadowBlur = e.flash > 0 ? 16 : 22; }
     ctx.drawImage(image, crop[0] * scale, crop[1] * scale, crop[2] * scale, crop[3] * scale, -width / 2, -height, width, height);
     ctx.restore();
-    ctx.font = '700 12px system-ui';
+    ctx.font = '700 12px PlayNunito, PlayRound, system-ui';
     ctx.textAlign = 'center';
     ctx.lineWidth = 4; ctx.strokeStyle = '#08051e';
     ctx.fillStyle = e.phaseTwo ? '#ff8ecc' : p.color;
@@ -108,7 +108,7 @@
       ctx.beginPath(); ctx.arc(0, y - groundY - p.height * .55, 18, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress); ctx.stroke();
     }
     const labelY = y - groundY - p.height - 39;
-    ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
+    ctx.font = 'bold 12px PlayNunito, PlayRound, system-ui'; ctx.textAlign = 'center';
     const w = ctx.measureText(cue.text).width + 18;
     ctx.fillStyle = '#08051eed'; ctx.fillRect(-w / 2, labelY - 14, w, 23);
     ctx.fillStyle = cue.color; ctx.fillText(cue.text, 0, labelY + 2);

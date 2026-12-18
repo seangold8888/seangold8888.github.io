@@ -11,10 +11,10 @@ export const RESCUE_CAKE = 5, CAKE_CARD = 2;
 export const SPARKLE_CD = 0.18, SPARKLE_DMG = 2, SPARKLE_R = 46, REVEAL_T = 3;
 export const HASTE = 1.4;
 export const PILOTS = [
-  { kid: "dough", name: "Dough", art: "hero_dough", color: "#4aa8ff" },
-  { kid: "olive", name: "Olive", art: "hero_olive", color: "#ff86b8" },
-  { kid: "roni", name: "Roni", art: "hero_roni", color: "#ff9f43" },
-  { kid: "cheddar", name: "Cheddar", art: "hero_cheddar", color: "#ffd84a" },
+  { kid: "dough", name: __k("Dough"), art: "hero_dough", color: "#4aa8ff" },
+  { kid: "olive", name: __k("Olive"), art: "hero_olive", color: "#ff86b8" },
+  { kid: "roni", name: __k("Roni"), art: "hero_roni", color: "#ff9f43" },
+  { kid: "cheddar", name: __k("Cheddar"), art: "hero_cheddar", color: "#ffd84a" },
 ];
 export const PILOT_TUNING = [
   { speed: 1.12, hp: 1.32, cake: 10, cards: 3, ghost: true },
@@ -24,35 +24,35 @@ export const PILOT_TUNING = [
 ];
 export const tuning = i => PILOT_TUNING[i] || PILOT_TUNING[1];
 export const TOWERS = {
-  fire: { name: "Sling", short: "Sling", say: "Throws stones fast at one goblin", cost: 70, up: 80, air: false, color: "#ff7a3c",
+  fire: { name: __k("Sling"), short: __k("Sling"), say: __k("Throws stones fast at one goblin"), cost: 70, up: 80, air: false, color: "#ff7a3c",
     tiers: [{ range: 135, every: 0.62, dmg: 12, size: 7 }, { range: 145, every: 0.5, dmg: 17, size: 9 }],
     branches: {
-      a: { name: "Rapid Sling", say: "Throws twice as fast", tiers: [{ range: 155, every: 0.25, dmg: 22, size: 10 }, { range: 165, every: 0.21, dmg: 29, size: 12 }, { range: 180, every: 0.17, dmg: 38, size: 14 }] },
-      b: { name: "Boulder", say: "Boom! Hits goblins nearby too", tiers: [{ range: 150, every: 0.8, dmg: 43, splash: 62, size: 14 }, { range: 160, every: 0.72, dmg: 60, splash: 74, size: 17 }, { range: 170, every: 0.64, dmg: 82, splash: 88, size: 20 }] },
+      a: { name: __k("Rapid Sling"), say: __k("Throws twice as fast"), tiers: [{ range: 155, every: 0.25, dmg: 22, size: 10 }, { range: 165, every: 0.21, dmg: 29, size: 12 }, { range: 180, every: 0.17, dmg: 38, size: 14 }] },
+      b: { name: __k("Boulder"), say: __k("Boom! Hits goblins nearby too"), tiers: [{ range: 150, every: 0.8, dmg: 43, splash: 62, size: 14 }, { range: 160, every: 0.72, dmg: 60, splash: 74, size: 17 }, { range: 170, every: 0.64, dmg: 82, splash: 88, size: 20 }] },
     } },
-  ice: { name: "Mud Trap", short: "Mud", say: "Slows down goblins nearby", cost: 80, up: 85, air: false, color: "#7fd8ff",
+  ice: { name: __k("Mud Trap"), short: __k("Mud"), say: __k("Slows down goblins nearby"), cost: 80, up: 85, air: false, color: "#7fd8ff",
     tiers: [{ range: 105, every: 1.0, dmg: 5, slow: 0.6, slowT: 1.5, size: 6 }, { range: 118, every: 0.95, dmg: 7, slow: 0.52, slowT: 1.6, size: 8 }],
     branches: {
-      a: { name: "Wide Swamp", say: "Slows a really big area", tiers: [{ range: 160, every: 0.9, dmg: 12, slow: 0.45, slowT: 1.7, size: 10 }, { range: 185, every: 0.85, dmg: 17, slow: 0.42, slowT: 1.8, size: 12 }, { range: 210, every: 0.8, dmg: 24, slow: 0.38, slowT: 1.9, size: 14 }] },
-      b: { name: "Sticky Trap", say: "Sometimes goblins get stuck!", tiers: [{ range: 128, every: 0.9, dmg: 14, slow: 0.5, slowT: 1.6, freezeEvery: 3.0, freezeT: 0.9, size: 11 }, { range: 138, every: 0.85, dmg: 22, slow: 0.48, slowT: 1.7, freezeEvery: 2.6, freezeT: 1.0, size: 13 }, { range: 150, every: 0.8, dmg: 31, slow: 0.45, slowT: 1.8, freezeEvery: 2.2, freezeT: 1.1, size: 15 }] },
+      a: { name: __k("Wide Swamp"), say: __k("Slows a really big area"), tiers: [{ range: 160, every: 0.9, dmg: 12, slow: 0.45, slowT: 1.7, size: 10 }, { range: 185, every: 0.85, dmg: 17, slow: 0.42, slowT: 1.8, size: 12 }, { range: 210, every: 0.8, dmg: 24, slow: 0.38, slowT: 1.9, size: 14 }] },
+      b: { name: __k("Sticky Trap"), say: __k("Sometimes goblins get stuck!"), tiers: [{ range: 128, every: 0.9, dmg: 14, slow: 0.5, slowT: 1.6, freezeEvery: 3.0, freezeT: 0.9, size: 11 }, { range: 138, every: 0.85, dmg: 22, slow: 0.48, slowT: 1.7, freezeEvery: 2.6, freezeT: 1.0, size: 13 }, { range: 150, every: 0.8, dmg: 31, slow: 0.45, slowT: 1.8, freezeEvery: 2.2, freezeT: 1.1, size: 15 }] },
     } },
-  bolt: { name: "Torch", short: "Torch", say: "Fire jumps from goblin to goblin", cost: 90, up: 90, air: true, color: "#ffe45c",
+  bolt: { name: __k("Torch"), short: __k("Torch"), say: __k("Fire jumps from goblin to goblin"), cost: 90, up: 90, air: true, color: "#ffe45c",
     tiers: [{ range: 140, every: 1.1, dmg: 14, chain: 3, size: 4 }, { range: 150, every: 1.0, dmg: 19, chain: 4, size: 5 }],
     branches: {
-      a: { name: "Wildfire", say: "Fire jumps to 3 more goblins", tiers: [{ range: 160, every: 0.9, dmg: 26, chain: 7, size: 6 }, { range: 170, every: 0.85, dmg: 34, chain: 8, size: 7 }, { range: 180, every: 0.8, dmg: 43, chain: 9, size: 8 }] },
-      b: { name: "Bonfire", say: "One super strong hit", tiers: [{ range: 170, every: 1.25, dmg: 110, chain: 2, size: 9 }, { range: 182, every: 1.15, dmg: 154, chain: 2, size: 11 }, { range: 195, every: 1.05, dmg: 211, chain: 3, size: 13 }] },
+      a: { name: __k("Wildfire"), say: __k("Fire jumps to 3 more goblins"), tiers: [{ range: 160, every: 0.9, dmg: 26, chain: 7, size: 6 }, { range: 170, every: 0.85, dmg: 34, chain: 8, size: 7 }, { range: 180, every: 0.8, dmg: 43, chain: 9, size: 8 }] },
+      b: { name: __k("Bonfire"), say: __k("One super strong hit"), tiers: [{ range: 170, every: 1.25, dmg: 110, chain: 2, size: 9 }, { range: 182, every: 1.15, dmg: 154, chain: 2, size: 11 }, { range: 195, every: 1.05, dmg: 211, chain: 3, size: 13 }] },
     } },
-  wind: { name: "War Drum", short: "Drum", say: "Boom! Pushes goblins back", cost: 80, up: 85, air: false, color: "#9ff0c0",
+  wind: { name: __k("War Drum"), short: __k("Drum"), say: __k("Boom! Pushes goblins back"), cost: 80, up: 85, air: false, color: "#9ff0c0",
     tiers: [{ range: 130, every: 2.4, dmg: 7, push: 55, n: 1, size: 18 }, { range: 140, every: 2.2, dmg: 10, push: 65, n: 2, size: 22 }],
     branches: {
-      a: { name: "Thunder Drum", say: "Pushes lots of goblins at once", tiers: [{ range: 150, every: 2.0, dmg: 14, push: 72, n: 4, size: 26 }, { range: 160, every: 1.9, dmg: 19, push: 80, n: 5, size: 29 }, { range: 170, every: 1.8, dmg: 26, push: 90, n: 7, size: 32 }] },
-      b: { name: "Horn", say: "Pushes goblins really far", tiers: [{ range: 160, every: 2.1, dmg: 19, push: 140, n: 2, size: 30 }, { range: 170, every: 2.0, dmg: 26, push: 170, n: 2, size: 34 }, { range: 180, every: 1.9, dmg: 36, push: 200, n: 3, size: 38 }] },
+      a: { name: __k("Thunder Drum"), say: __k("Pushes lots of goblins at once"), tiers: [{ range: 150, every: 2.0, dmg: 14, push: 72, n: 4, size: 26 }, { range: 160, every: 1.9, dmg: 19, push: 80, n: 5, size: 29 }, { range: 170, every: 1.8, dmg: 26, push: 90, n: 7, size: 32 }] },
+      b: { name: __k("Horn"), say: __k("Pushes goblins really far"), tiers: [{ range: 160, every: 2.1, dmg: 19, push: 140, n: 2, size: 30 }, { range: 170, every: 2.0, dmg: 26, push: 170, n: 2, size: 34 }, { range: 180, every: 1.9, dmg: 36, push: 200, n: 3, size: 38 }] },
     } },
-  light: { name: "Spear Thrower", short: "Spear", say: "Throws spears really far", cost: 100, up: 95, air: true, color: "#fff2a0",
+  light: { name: __k("Spear Thrower"), short: __k("Spear"), say: __k("Throws spears really far"), cost: 100, up: 95, air: true, color: "#fff2a0",
     tiers: [{ range: 240, every: 1.45, dmg: 19, beams: 1, reveal: 130, size: 12 }, { range: 255, every: 1.35, dmg: 26, beams: 1, reveal: 140, size: 16 }],
     branches: {
-      a: { name: "Triple Spear", say: "Three spears at once", tiers: [{ range: 270, every: 1.25, dmg: 31, beams: 3, reveal: 150, size: 18 }, { range: 285, every: 1.2, dmg: 41, beams: 3, reveal: 160, size: 20 }, { range: 300, every: 1.1, dmg: 53, beams: 3, reveal: 170, size: 22 }] },
-      b: { name: "Long Spear", say: "A strong spear that finds hidden ghosts", tiers: [{ range: 280, every: 1.25, dmg: 67, beams: 1, reveal: 230, size: 26 }, { range: 300, every: 1.15, dmg: 89, beams: 1, reveal: 270, size: 31 }, { range: 320, every: 1.05, dmg: 115, beams: 1, reveal: 310, size: 36 }] },
+      a: { name: __k("Triple Spear"), say: __k("Three spears at once"), tiers: [{ range: 270, every: 1.25, dmg: 31, beams: 3, reveal: 150, size: 18 }, { range: 285, every: 1.2, dmg: 41, beams: 3, reveal: 160, size: 20 }, { range: 300, every: 1.1, dmg: 53, beams: 3, reveal: 170, size: 22 }] },
+      b: { name: __k("Long Spear"), say: __k("A strong spear that finds hidden ghosts"), tiers: [{ range: 280, every: 1.25, dmg: 67, beams: 1, reveal: 230, size: 26 }, { range: 300, every: 1.15, dmg: 89, beams: 1, reveal: 270, size: 31 }, { range: 320, every: 1.05, dmg: 115, beams: 1, reveal: 310, size: 36 }] },
     } },
 };
 export const TOWER_IDS = Object.keys(TOWERS);
@@ -61,7 +61,7 @@ export const ELEM_IDS = Object.keys(BEATS);
 export const ELEM = { fire: "earth", ice: "water", bolt: "fire", wind: "wood", light: "metal" };
 export const MON_ELEM = { slime: "wood", shell: "earth", troll: "fire", ghost: "water", bat: "metal", imp: null, boss: null };
 export const ELEM_STRONG = 2, ELEM_WEAK = 0.5;
-export const ELEM_NAME = { wood: "Wood", fire: "Fire", earth: "Earth", metal: "Metal", water: "Water" };
+export const ELEM_NAME = { wood: __k("Wood"), fire: __k("Fire"), earth: __k("Earth"), metal: __k("Metal"), water: __k("Water") };
 export const ELEM_COLOR = { wood: "#35c24a", fire: "#ff4636", earth: "#f0a830", metal: "#dfe8f2", water: "#2f86ff" };
 export function elemMul(towerKind, monEl) {
   const t = ELEM[towerKind]; if (!t || !monEl) return 1;
@@ -110,24 +110,24 @@ export function towerDps(kind, lv, branch = null) {
 export function upgradeGain(kind, lv, branch) {
   if (lv < 2) return "";
   const a = towerStats(kind, lv - 1, branch), b = towerStats(kind, lv, branch), out = [];
-  if (lv === 3) { const n = TOWERS[kind].branches[b.branch].name; return "Turns into " + n; }
-  if (lv === 5) out.push("Crown tower");
-  if (b.chain > (a.chain || 0)) out.push("Fire hits " + b.chain + " goblins");
-  if (b.n > (a.n || 0)) out.push("Pushes " + b.n + " at once");
-  if (b.beams > (a.beams || 0)) out.push(b.beams + " spears");
-  if (b.splash > (a.splash || 0)) out.push("Bigger smash");
-  if (b.range > a.range) out.push("Reaches farther");
-  out.push("Tower grows");
+  if (lv === 3) { const n = TOWERS[kind].branches[b.branch].name; return __k("Turns into ") + n; }
+  if (lv === 5) out.push(__k("Crown tower"));
+  if (b.chain > (a.chain || 0)) out.push(__k("Fire hits ") + b.chain + __k(" goblins"));
+  if (b.n > (a.n || 0)) out.push(__k("Pushes ") + b.n + __k(" at once"));
+  if (b.beams > (a.beams || 0)) out.push(b.beams + __k(" spears"));
+  if (b.splash > (a.splash || 0)) out.push(__k("Bigger smash"));
+  if (b.range > a.range) out.push(__k("Reaches farther"));
+  out.push(__k("Tower grows"));
   return out.slice(0, 2).join(" · ");
 }
 export const MONSTERS = {
-  slime: { name: "Little Goblin", hp: 12, speed: 46, cake: 1, gem: 2, r: 16, from: 1, w: 46 },
-  imp: { name: "Speedy Goblin", hp: 8, speed: 80, cake: 1, gem: 2, r: 14, from: 2, w: 42 },
-  shell: { name: "Rock-Shell Goblin", hp: 34, speed: 33, cake: 1, gem: 4, r: 18, from: 3, w: 52 },
-  bat: { name: "Bat Goblin", hp: 11, speed: 52, cake: 1, gem: 3, r: 15, from: 2, w: 46, fly: true },
-  ghost: { name: "Ghost Goblin", hp: 18, speed: 50, cake: 1, gem: 4, r: 16, from: 5, w: 46 },
-  troll: { name: "Big Goblin", hp: 90, speed: 30, cake: 2, gem: 6, r: 24, from: 6, w: 70 },
-  boss: { name: "Goblin King", hp: 330, speed: 26, cake: 3, gem: 30, r: 34, from: 4, w: 104 },
+  slime: { name: __k("Little Goblin"), hp: 12, speed: 46, cake: 1, gem: 2, r: 16, from: 1, w: 46 },
+  imp: { name: __k("Speedy Goblin"), hp: 8, speed: 80, cake: 1, gem: 2, r: 14, from: 2, w: 42 },
+  shell: { name: __k("Rock-Shell Goblin"), hp: 34, speed: 33, cake: 1, gem: 4, r: 18, from: 3, w: 52 },
+  bat: { name: __k("Bat Goblin"), hp: 11, speed: 52, cake: 1, gem: 3, r: 15, from: 2, w: 46, fly: true },
+  ghost: { name: __k("Ghost Goblin"), hp: 18, speed: 50, cake: 1, gem: 4, r: 16, from: 5, w: 46 },
+  troll: { name: __k("Big Goblin"), hp: 90, speed: 30, cake: 2, gem: 6, r: 24, from: 6, w: 70 },
+  boss: { name: __k("Goblin King"), hp: 330, speed: 26, cake: 3, gem: 30, r: 34, from: 4, w: 104 },
 };
 export const MONSTER_IDS = Object.keys(MONSTERS);
 export const CROWD = { slime: { buddies: 2, lead: 0.42, buddy: 0.2 }, imp: { buddies: 1, lead: 0.5, buddy: 0.32 } };
@@ -189,30 +189,30 @@ export function coverage(path, x, y, r, step = 8) {
   return n * step;
 }
 export const MAPS = [
-  { id: "stone", name: "Stone Age", en: "Stone Age", need: 0, hp: 1.25, bal: 0.88, span: 1.12, tint: null, ground: "#8fcf6a", dirt: "#d9b07a", edge: "#9a7448", bg: true,
+  { id: "stone", name: __k("Stone Age"), en: __k("Stone Age"), need: 0, hp: 1.25, bal: 0.88, span: 1.12, tint: null, ground: "#8fcf6a", dirt: "#d9b07a", edge: "#9a7448", bg: true,
     ambient: { smoke: [[768, 206]], river: [[6, 436], [252, 584]] },
     paths: [[[-40, 270], [290, 270], [290, 160], [500, 160], [500, 440], [700, 440], [700, 260], [855, 260], [855, 185]],
       [[-40, 270], [230, 270], [230, 440], [700, 440], [700, 260], [855, 260], [855, 185]]],
     castle: { x: 862, y: 168 },
     pads: [[140, 350], [395, 262], [395, 355], [600, 230], [600, 340], [780, 350], [600, 520], [400, 510], [310, 360]],
     decor: [],
-    intro: { en: "Long ago, people lived in caves and hunted with stone tools.", ko: "" },
+    intro: { en: __k("Long ago, people lived in caves and hunted with stone tools."), ko: "" },
     facts: {
-      fire: { en: "People threw stones with slings to hunt animals.", ko: "" },
-      ice: { en: "Hunters dug pit traps to catch big animals like mammoths.", ko: "" },
-      bolt: { en: "Learning to control fire kept people warm and safe.", ko: "" },
-      wind: { en: "Stone Age people made music with drums and bone flutes.", ko: "" },
-      light: { en: "Spear-throwers helped hunters throw spears much farther.", ko: "" },
+      fire: { en: __k("People threw stones with slings to hunt animals."), ko: "" },
+      ice: { en: __k("Hunters dug pit traps to catch big animals like mammoths."), ko: "" },
+      bolt: { en: __k("Learning to control fire kept people warm and safe."), ko: "" },
+      wind: { en: __k("Stone Age people made music with drums and bone flutes."), ko: "" },
+      light: { en: __k("Spear-throwers helped hunters throw spears much farther."), ko: "" },
     },
     more: [
-      { en: "People painted animals on cave walls with red and black colors.", ko: "" },
-      { en: "Woolly mammoths were huge, hairy cousins of elephants.", ko: "" },
-      { en: "Stone tools were made by chipping one rock with another.", ko: "" },
-      { en: "Bone needles let people sew warm clothes from animal skins.", ko: "" },
-      { en: "Dogs were the first animals to become friends with people.", ko: "" },
-      { en: "People moved with the seasons to follow the animals they hunted.", ko: "" },
+      { en: __k("People painted animals on cave walls with red and black colors."), ko: "" },
+      { en: __k("Woolly mammoths were huge, hairy cousins of elephants."), ko: "" },
+      { en: __k("Stone tools were made by chipping one rock with another."), ko: "" },
+      { en: __k("Bone needles let people sew warm clothes from animal skins."), ko: "" },
+      { en: __k("Dogs were the first animals to become friends with people."), ko: "" },
+      { en: __k("People moved with the seasons to follow the animals they hunted."), ko: "" },
     ] },
-  { id: "bronze", name: "Bronze Age", en: "Bronze Age", need: 0, after: "stone", hp: 1.35, bal: 1.06, span: 1.1, tint: null, ground: "#b9c86a", dirt: "#e0c48a", edge: "#a07a48", bg: true, towerArt: true, kidArt: false, monArt: true, arrow: true,
+  { id: "bronze", name: __k("Bronze Age"), en: __k("Bronze Age"), need: 0, after: "stone", hp: 1.35, bal: 1.06, span: 1.1, tint: null, ground: "#b9c86a", dirt: "#e0c48a", edge: "#a07a48", bg: true, towerArt: true, kidArt: false, monArt: true, arrow: true,
     ambient: { smoke: [[905, 262]], river: [[40, 450], [280, 560]] },
     paths: [[[-40, 300], [230, 300], [230, 430], [430, 430], [430, 200], [610, 200], [610, 440], [780, 440], [780, 195]],
       [[-40, 300], [230, 300], [430, 300], [430, 200], [610, 200], [610, 440], [780, 440], [780, 195]]],
@@ -220,29 +220,29 @@ export const MAPS = [
     pads: [[330, 240], [330, 365], [520, 130], [520, 300], [520, 480], [695, 320], [695, 215]],
     decor: [],
     towers: {
-      fire: { name: "Bronze Bow", short: "Bow", ko: "", say: "Shoots bronze arrows fast at one goblin", branches: { a: "Rapid Bow", b: "Giant Arrow" } },
-      ice: { name: "Water Canal", short: "Canal", ko: "", say: "Water slows down goblins nearby", branches: { a: "Wide Flood", b: "Deep Mud Canal" } },
-      bolt: { name: "Bronze Forge", short: "Forge", ko: "", say: "Hot sparks jump from goblin to goblin", branches: { a: "Spark Storm", b: "Melting Pot" } },
-      wind: { name: "War Chariot", short: "Chariot", ko: "", say: "Crash! Pushes goblins back", branches: { a: "Chariot Team", b: "Speed Chariot" } },
-      light: { name: "Ziggurat", short: "Ziggurat", ko: "", say: "Throws spears really far from up high", branches: { a: "Triple Spear", b: "Sky Watch" } },
+      fire: { name: __k("Bronze Bow"), short: __k("Bow"), ko: "", say: __k("Shoots bronze arrows fast at one goblin"), branches: { a: __k("Rapid Bow"), b: __k("Giant Arrow") } },
+      ice: { name: __k("Water Canal"), short: __k("Canal"), ko: "", say: __k("Water slows down goblins nearby"), branches: { a: __k("Wide Flood"), b: __k("Deep Mud Canal") } },
+      bolt: { name: __k("Bronze Forge"), short: __k("Forge"), ko: "", say: __k("Hot sparks jump from goblin to goblin"), branches: { a: __k("Spark Storm"), b: __k("Melting Pot") } },
+      wind: { name: __k("War Chariot"), short: __k("Chariot"), ko: "", say: __k("Crash! Pushes goblins back"), branches: { a: __k("Chariot Team"), b: __k("Speed Chariot") } },
+      light: { name: __k("Ziggurat"), short: __k("Ziggurat"), ko: "", say: __k("Throws spears really far from up high"), branches: { a: __k("Triple Spear"), b: __k("Sky Watch") } },
     },
-    intro: { en: "People learned to make bronze and built the first cities.", ko: "" },
+    intro: { en: __k("People learned to make bronze and built the first cities."), ko: "" },
     facts: {
-      fire: { en: "Bronze Age soldiers used strong bows to shoot arrows far.", ko: "" },
-      ice: { en: "Farmers dug canals to bring river water to their fields.", ko: "" },
-      bolt: { en: "People melted copper and tin together to make bronze.", ko: "" },
-      wind: { en: "Horses pulled fast two-wheeled chariots.", ko: "" },
-      light: { en: "Ziggurats were giant step-shaped temples in Mesopotamia.", ko: "" },
+      fire: { en: __k("Bronze Age soldiers used strong bows to shoot arrows far."), ko: "" },
+      ice: { en: __k("Farmers dug canals to bring river water to their fields."), ko: "" },
+      bolt: { en: __k("People melted copper and tin together to make bronze."), ko: "" },
+      wind: { en: __k("Horses pulled fast two-wheeled chariots."), ko: "" },
+      light: { en: __k("Ziggurats were giant step-shaped temples in Mesopotamia."), ko: "" },
     },
     more: [
-      { en: "The wheel was invented around this time.", ko: "" },
-      { en: "People in Mesopotamia wrote on clay tablets with pointed sticks.", ko: "" },
-      { en: "The first cities grew up beside big rivers.", ko: "" },
-      { en: "Egyptians built huge pyramids for their kings.", ko: "" },
-      { en: "Sailors traded copper and tin across the seas to make bronze.", ko: "" },
-      { en: "Bronze tools were harder and sharper than stone tools.", ko: "" },
+      { en: __k("The wheel was invented around this time."), ko: "" },
+      { en: __k("People in Mesopotamia wrote on clay tablets with pointed sticks."), ko: "" },
+      { en: __k("The first cities grew up beside big rivers."), ko: "" },
+      { en: __k("Egyptians built huge pyramids for their kings."), ko: "" },
+      { en: __k("Sailors traded copper and tin across the seas to make bronze."), ko: "" },
+      { en: __k("Bronze tools were harder and sharper than stone tools."), ko: "" },
     ] },
-  { id: "ancient", name: "Ancient World", en: "Ancient World", need: 0, after: "bronze", hp: 1.5, bal: 0.72, span: 1.1, tint: null, ground: "#a8d36a", dirt: "#e6d3a8", edge: "#8f8a7a", bg: true, towerArt: true, kidArt: false, monArt: true,
+  { id: "ancient", name: __k("Ancient World"), en: __k("Ancient World"), need: 0, after: "bronze", hp: 1.5, bal: 0.72, span: 1.1, tint: null, ground: "#a8d36a", dirt: "#e6d3a8", edge: "#8f8a7a", bg: true, towerArt: true, kidArt: false, monArt: true,
     ambient: { river: [[60, 470], [240, 560]] },
     paths: [[[-40, 360], [180, 360], [180, 170], [400, 170], [400, 430], [620, 430], [620, 265], [850, 265]],
       [[-40, 360], [180, 360], [180, 170], [400, 170], [620, 170], [620, 265], [850, 265]]],
@@ -250,35 +250,35 @@ export const MAPS = [
     pads: [[290, 265], [510, 300], [560, 228], [735, 360], [830, 375], [100, 450]],
     decor: [],
     towers: {
-      fire: { name: "Catapult", short: "Catapult", ko: "", say: "Throws big rocks fast at one goblin", branches: { a: "Quick Catapult", b: "Boulder Catapult" } },
-      ice: { name: "Great Wall", short: "Wall", ko: "", say: "The wall slows down goblins nearby", branches: { a: "Long Wall", b: "Gate Trap" } },
-      bolt: { name: "Sun Mirror", short: "Mirror", ko: "", say: "Sunlight bounces from goblin to goblin", branches: { a: "Mirror Storm", b: "Burning Beam" } },
-      wind: { name: "War Elephant", short: "Elephant", ko: "", say: "Stomp! Pushes goblins back", branches: { a: "Elephant Herd", b: "Big Trumpet" } },
-      light: { name: "Lighthouse", short: "Lighthouse", ko: "", say: "Its light reaches really far", branches: { a: "Triple Beam", b: "Sea Watch" } },
+      fire: { name: __k("Catapult"), short: __k("Catapult"), ko: "", say: __k("Throws big rocks fast at one goblin"), branches: { a: __k("Quick Catapult"), b: __k("Boulder Catapult") } },
+      ice: { name: __k("Great Wall"), short: __k("Wall"), ko: "", say: __k("The wall slows down goblins nearby"), branches: { a: __k("Long Wall"), b: __k("Gate Trap") } },
+      bolt: { name: __k("Sun Mirror"), short: __k("Mirror"), ko: "", say: __k("Sunlight bounces from goblin to goblin"), branches: { a: __k("Mirror Storm"), b: __k("Burning Beam") } },
+      wind: { name: __k("War Elephant"), short: __k("Elephant"), ko: "", say: __k("Stomp! Pushes goblins back"), branches: { a: __k("Elephant Herd"), b: __k("Big Trumpet") } },
+      light: { name: __k("Lighthouse"), short: __k("Lighthouse"), ko: "", say: __k("Its light reaches really far"), branches: { a: __k("Triple Beam"), b: __k("Sea Watch") } },
     },
-    intro: { en: "Greece, Rome and China built big cities, roads and walls.", ko: "" },
+    intro: { en: __k("Greece, Rome and China built big cities, roads and walls."), ko: "" },
     facts: {
-      fire: { en: "Greeks and Romans used catapults to throw big rocks.", ko: "" },
-      ice: { en: "China built the Great Wall to keep invaders out.", ko: "" },
-      bolt: { en: "Archimedes was a Greek genius who studied mirrors and machines.", ko: "" },
-      wind: { en: "Hannibal crossed the Alps with war elephants.", ko: "" },
-      light: { en: "The Lighthouse of Alexandria was one of the Seven Wonders.", ko: "" },
+      fire: { en: __k("Greeks and Romans used catapults to throw big rocks."), ko: "" },
+      ice: { en: __k("China built the Great Wall to keep invaders out."), ko: "" },
+      bolt: { en: __k("Archimedes was a Greek genius who studied mirrors and machines."), ko: "" },
+      wind: { en: __k("Hannibal crossed the Alps with war elephants."), ko: "" },
+      light: { en: __k("The Lighthouse of Alexandria was one of the Seven Wonders."), ko: "" },
     },
     more: [
-      { en: "The first Olympic Games were held in ancient Greece.", ko: "" },
-      { en: "Romans built straight stone roads across their land.", ko: "" },
-      { en: "Paper was invented in ancient China.", ko: "" },
-      { en: "Romans built arched aqueducts to carry water to cities.", ko: "" },
-      { en: "Egyptians wrote with picture signs called hieroglyphs.", ko: "" },
-      { en: "Greeks watched plays in big open-air theaters.", ko: "" },
+      { en: __k("The first Olympic Games were held in ancient Greece."), ko: "" },
+      { en: __k("Romans built straight stone roads across their land."), ko: "" },
+      { en: __k("Paper was invented in ancient China."), ko: "" },
+      { en: __k("Romans built arched aqueducts to carry water to cities."), ko: "" },
+      { en: __k("Egyptians wrote with picture signs called hieroglyphs."), ko: "" },
+      { en: __k("Greeks watched plays in big open-air theaters."), ko: "" },
     ] },
 ];
 export const MAP_IDS = MAPS.map(m => m.id);
 export const ERAS = [
-  { id: "stone", en: "Stone Age", ko: "", icon: "🪨", map: "stone" },
-  { id: "bronze", en: "Bronze Age", ko: "", icon: "🛡️", map: "bronze" },
-  { id: "ancient", en: "Ancient World", ko: "", icon: "🏛️", map: "ancient" },
-  { id: "castle", en: "Middle Ages", ko: "", icon: "🏰" },
+  { id: "stone", en: __k("Stone Age"), ko: "", icon: "🪨", map: "stone" },
+  { id: "bronze", en: __k("Bronze Age"), ko: "", icon: "🛡️", map: "bronze" },
+  { id: "ancient", en: __k("Ancient World"), ko: "", icon: "🏛️", map: "ancient" },
+  { id: "castle", en: __k("Middle Ages"), ko: "", icon: "🏰" },
 ];
 export const STAR_GOAL = 3, OPEN_WINS = 3;
 export const eraCleared = (save, mapId) => { const m = (save.maps || {})[mapId] || {}; return (m.stars || 0) >= STAR_GOAL || (m.wins || 0) >= OPEN_WINS; };
@@ -369,28 +369,28 @@ export function drawCards(state, { count = 3, low = false, rare = false, recomme
 }
 export function cardText(c) {
   const T = TOWERS[c.kind];
-  if (c.type === "up") return { name: T.name, tag: "Lv " + c.lv, say: c.lv === 3 && !c.branch ? "Lv 3! Pick how it changes" : upgradeGain(c.kind, c.lv, c.branch) };
-  if (c.type === "legend") return { name: T.name, tag: "Legend Lv " + c.lv, say: "Two levels at once!" };
-  if (c.type === "new") return { name: T.name, tag: "New tower!", say: "Builds free on an empty stone" };
-  if (c.type === "spell") return { name: "Quick Spell", tag: "Special spell", say: "All towers shoot faster next wave" };
-  return { name: "Bake Pizza", tag: "Pizza", say: "+" + CAKE_CARD + " pizza slices" };
+  if (c.type === "up") return { name: T.name, tag: __k("Lv ") + c.lv, say: c.lv === 3 && !c.branch ? __k("Lv 3! Pick how it changes") : upgradeGain(c.kind, c.lv, c.branch) };
+  if (c.type === "legend") return { name: T.name, tag: __k("Legend Lv ") + c.lv, say: __k("Two levels at once!") };
+  if (c.type === "new") return { name: T.name, tag: __k("New tower!"), say: __k("Builds free on an empty stone") };
+  if (c.type === "spell") return { name: __k("Quick Spell"), tag: __k("Special spell"), say: __k("All towers shoot faster next wave") };
+  return { name: __k("Bake Pizza"), tag: __k("Pizza"), say: "+" + CAKE_CARD + __k(" pizza slices") };
 }
 export function gainText(c, branch) {
   const T = TOWERS[c.kind];
   if (c.type === "up" || c.type === "legend") {
     const br = c.branch || branch || "a";
-    if (c.from < 3 && c.lv >= 3) return T.name + " Lv " + c.lv + "! Turns into " + T.branches[br].name;
-    return towerName(c.kind, c.lv, br) + " Lv " + c.lv + "! " + upgradeGain(c.kind, c.lv, br);
+    if (c.from < 3 && c.lv >= 3) return T.name + __k(" Lv ") + c.lv + __k("! Turns into ") + T.branches[br].name;
+    return towerName(c.kind, c.lv, br) + __k(" Lv ") + c.lv + "! " + upgradeGain(c.kind, c.lv, br);
   }
-  if (c.type === "new") return "Ta-da! A new " + T.name + "!";
-  if (c.type === "spell") return "Quick Spell! All towers shoot faster";
-  return "+" + CAKE_CARD + " pizza slices!";
+  if (c.type === "new") return __k("Ta-da! A new ") + T.name + "!";
+  if (c.type === "spell") return __k("Quick Spell! All towers shoot faster");
+  return "+" + CAKE_CARD + __k(" pizza slices!");
 }
 export const BADGES = [
-  { id: "gems20", need: 10, name: "+20 starting gems" },
-  { id: "freeTower", need: 30, name: "First tower free" },
-  { id: "cake1", need: 60, name: "+1 pizza slice" },
-  { id: "gems40", need: 100, name: "+40 more starting gems" },
+  { id: "gems20", need: 10, name: __k("+20 starting gems") },
+  { id: "freeTower", need: 30, name: __k("First tower free") },
+  { id: "cake1", need: 60, name: __k("+1 pizza slice") },
+  { id: "gems40", need: 100, name: __k("+40 more starting gems") },
 ];
 export const openBadges = solved => BADGES.filter(b => solved >= b.need).map(b => b.id);
 export function starsFor(result, cakeLeft, cakeMax) {
