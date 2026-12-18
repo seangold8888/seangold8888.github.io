@@ -1716,10 +1716,11 @@ const TUT_KEY = "plane_tut_v1";
 let tutT = 0;
 function drawTut() {
   if (tutT <= 0 || demo || mode !== "play" || gate) return;
-  const a = Math.min(1, tutT), x = player.x + Math.sin(clock * 3) * 60, y = player.y + 70;
+  const a = Math.min(1, tutT), x = clamp(player.x, 86, FW - 86) + Math.sin(clock * 3) * 60;
+  const y = Math.min(player.y + 70, FH - 32);
   ctx.globalAlpha = a; ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fill();
   ctx.font = "40px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("👆", x, y + 6);
-  if (!young()) FX.label(EN ? "Drag to fly!" : "끌어서 날아요!", player.x, player.y + 118 > FH - 16 ? player.y - 84 : player.y + 118, 16, "#ffffff");
+  if (!young()) FX.label(EN ? "Drag to fly!" : "끌어서 날아요!", clamp(player.x, 66, FW - 66), player.y + 118 > FH - 16 ? player.y - 84 : player.y + 118, 16, "#ffffff");
 }
 (function applyTexts() {
   if (EDITION.tagEn || EDITION.tagKo) document.body.classList.add("has-story");
