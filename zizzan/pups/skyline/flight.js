@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const TAU = Math.PI * 2;
-  const type = 'PlayNunito, PlayRound, "Flight Round","Pretendard Variable",sans-serif';
+  const type = '"Flight Round","Pretendard Variable",sans-serif';
   const image = (name, loaded) => {
     const img = new Image();
     img.decoding = "async";

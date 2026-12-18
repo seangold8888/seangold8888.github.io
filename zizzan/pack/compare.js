@@ -1,7 +1,7 @@
 /* ZCompare: one comparison question for two Dog Book cards.
    make(i, j, age) -> {q, a, opts, help, metric} or null (same dog / unknown index).
    Plain data only: the caller draws the cards, the numbers and the answer buttons.
-   Ages: 6 larger, 7 smaller, 8 difference, 9 sum, 10 difference in g / mm, 11 mean, 12 percent or ratio. */
+   Ages: 6 larger, 7 smaller, 8 difference, 9 sum, 10 difference in g / mm, 11 mean (in g / mm when kg / cm would give .5), 12 percent or ratio. */
 (() => {
 "use strict";
 const W = {
@@ -67,9 +67,15 @@ function make(i, j, age) {
     a = d * w.f; opts = options(a, [d, d * w.f / 10, d * w.f * 10, (d + 1) * w.f, (d - 1) * w.f], w.f);
     help = "Subtract first, then change the unit: 1 " + m + " = " + w.f + " " + w.small + ".";
   } else if (age === 11) {
-    q = "What is the mean (average) " + w.noun + " of " + both + ", in " + m + "?";
-    a = (x + y) / 2; opts = options(a, [a + 1, a - 1, a + 2, a - 2, x + y]);
-    help = "Add the two numbers, then divide by 2.";
+    if ((x + y) % 2 === 0) {
+      q = "What is the mean (average) " + w.noun + " of " + both + ", in " + m + "?";
+      a = (x + y) / 2; opts = options(a, [a + 1, a - 1, a + 2, a - 2, x + y]);
+      help = "Add the two numbers, then divide by 2.";
+    } else {   // 12-18: an odd total gives a .5 mean in kg / cm, so ask in g / mm (always a whole number)
+      q = "What is the mean (average) " + w.noun + " of " + both + ", in " + w.smalls + "?";
+      a = (x + y) * w.f / 2; opts = options(a, [a + w.f / 2, a - w.f / 2, (x + y) * w.f, (x + y) / 2 * 10 === a ? a + w.f : Math.floor((x + y) / 2) * w.f], w.f / 2);
+      help = "Change to " + w.smalls + " first (1 " + m + " = " + w.f + " " + w.small + "), add them, then divide by 2.";
+    }
   } else {
     const r = percent(x, y);
     if (r) {

@@ -10,6 +10,8 @@ const KEY="zizzan:book:v1",BANK="tp_coin_app",N=30,PAGE=5,MAXPACKS=999,MAXCLEARS
 // 12-18 대표님 "수정": items maxed on day one (one plane run = 15 right). Now at most GDAY right answers a day count
 // toward the kit, and the steps are wider: full kit after about 5 busy days instead of one game.
 const GDAY=20,GMAX=100;
+// 12-18 대표님 "Fix": ages 6-7 compare has 2 choices, so guessing could farm star treats. At most CSTAR a day from compare.
+const CSTAR=3;
 const DAY=2,today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();};
 const GAMES=["parade","pups","time-defenders"];
 const isId=id=>Number.isInteger(id)&&id>=0&&id<N;
@@ -29,6 +31,7 @@ function load(){
     bond:Array.from({length:N},(_,i)=>ids.includes(i)?Math.max(0,Math.min(6,r.bond?.[i]|0)):0),
     stars:Math.max(0,r.stars|0),practice:Math.max(0,Math.min(4,r.practice|0)),
     study:{tried,kg,cm,right:kg+cm},
+    cday:typeof r.cday==="string"?r.cday:"",cn:Math.max(0,Math.min(CSTAR,r.cn|0)),
     packs:Math.min(MAXPACKS,Math.max(0,r.packs|0)),   // packs owed; view() shows only as many as there are unseen cards
     right:Math.max(0,Math.min(GMAX,r.right|0)),
     rday:typeof r.rday==="string"?r.rday:"",rn:Math.max(0,Math.min(GDAY,r.rn|0)),
@@ -74,7 +77,7 @@ window.ZBook={
   view(){
     const s=load();
     return {ids:s.ids.slice(),packs:Math.min(s.packs,N-s.ids.length),progress:s.prog,tomorrow:!left(s),bones:bank(),visitor:s.vis,
-      stars:s.stars,practice:s.practice,bond:s.bond,study:s.study,solved:s.solved.slice(),pages:pages(s),park:s.ids.length===N};
+      stars:s.stars,cleft:s.cday===today()?CSTAR-s.cn:CSTAR,practice:s.practice,bond:s.bond,study:s.study,solved:s.solved.slice(),pages:pages(s),park:s.ids.length===N};
   },
   open(){
     const s=load(),left=unseen(s);
@@ -114,8 +117,11 @@ window.ZBook={
     const s=load();
     if(i===j||!s.ids.includes(i)||!s.ids.includes(j)||!["kg","cm"].includes(metric))return false;
     s.study.tried++;
-    if(right===true){s.study[metric]++;s.study.right++;s.stars++;}
-    return save(s);
+    let star=false;
+    if(right===true){s.study[metric]++;s.study.right++;
+      if(s.cday!==today()){s.cday=today();s.cn=0;}
+      if(s.cn<CSTAR){s.cn++;s.stars++;star=true;}}
+    return save(s)?(star?2:1):0;   // 2 = saved and a star treat given
   },
   invite(id){
     const s=load();

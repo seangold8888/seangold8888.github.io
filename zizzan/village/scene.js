@@ -116,7 +116,7 @@
       g.addColorStop(.73,b.gold?"#ffb817":"#ff4159");g.addColorStop(1,b.gold?"#c06304":"#921a53");
       c.fillStyle=g;c.beginPath();c.arc(0,0,45,0,Math.PI*2);c.fill();
       c.lineWidth=4;c.strokeStyle="#fff4bc";c.stroke();
-      c.fillStyle=b.gold?"#713601":"white";c.font="bold 42px PlayNunito, PlayRound, Fredoka, sans-serif";
+      c.fillStyle=b.gold?"#713601":"white";c.font="bold 42px Fredoka, sans-serif";
       c.textAlign="center"; c.textBaseline="middle";
       c.fillText(b.number??"★",0,3,79);c.restore();
     }
@@ -186,7 +186,7 @@
       c.save();c.textAlign="center";
       for(const p of particles){
         c.globalAlpha=Math.min(1,(.83-p.t)*3);
-        c.font="bold 46px PlayNunito, PlayRound, sans-serif";c.lineWidth=6;c.strokeStyle="white";c.fillStyle=p.heart?"#f03f70":"#ffc300";
+        c.font="bold 46px sans-serif";c.lineWidth=6;c.strokeStyle="white";c.fillStyle=p.heart?"#f03f70":"#ffc300";
         const ch=p.heart?"♥":"✦";
         c.strokeText(ch,p.x,p.y);c.fillText(ch,p.x,p.y);
       }

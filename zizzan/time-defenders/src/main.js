@@ -14,7 +14,7 @@ if (window.GameQuiz && window.GameQuiz.configure) window.GameQuiz.configure({
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
 const realm = window.ZRealm;
-const FONT = realm ? "PlayNunito, PlayRound, Fredoka, system-ui, sans-serif" : "PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif";
+const FONT = realm ? "Fredoka, system-ui, sans-serif" : "'Pretendard Variable', system-ui, sans-serif";
 let save = L.defaultSave();
 try { save = L.normalizeSave(localStorage.getItem(L.SAVE_KEY)); } catch (_) {}
 function writeSave() { try { localStorage.setItem(L.SAVE_KEY, JSON.stringify(save)); } catch (_) {} }

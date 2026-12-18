@@ -302,7 +302,7 @@ D.supper=(ctx,w,h,S,level,inset=0,calm=motionPreference.matches)=>{
  ctx.globalAlpha=calm?1:ease((age-.49)/.35);
  ctx.textAlign="center";ctx.textBaseline="middle";ctx.shadowColor="#260806";ctx.shadowOffsetY=2;
  function label(text,py,s,body,color){
-   ctx.font=(body?'700 '+s+'px PlayNunito, PlayRound, Fredoka, "Trebuchet MS", sans-serif':'900 '+s+'px PlayNunito, PlayRound, "Lilita One", "Arial Black", sans-serif');
+   ctx.font=(body?'700 '+s+'px Fredoka, "Trebuchet MS", sans-serif':s+'px "Lilita One", "Arial Black", sans-serif');
    const ratio=min(1,size*.92/max(1,ctx.measureText(text).width));
    ctx.save();ctx.translate(tx,py);ctx.scale(ratio,ratio);
    ctx.fillStyle=color;ctx.fillText(text,0,0);ctx.restore();

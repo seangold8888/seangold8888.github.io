@@ -102,7 +102,7 @@ function render(view){
   const unit=question.metric,attr=unit==="kg"?3:2;
   body='<div class="db-pair">'+[id,partner].map(i=>'<div><b>'+title(i)+'</b>'+art(i)+'<strong>'+dogs[i][attr]+' '+unit+'</strong></div>').join("")+'</div>'+
    '<h4>'+question.q+'</h4><section class="db-answers">'+question.opts.map((a,k)=>btn("choice-"+k,a)).join("")+'</section>'+
-   '<p id="dbTip" role="status">Get it right on your first try for a star treat!</p>';
+   '<p id="dbTip" role="status">'+(s.cleft>0?'Get it right on your first try for a star treat! ('+s.cleft+' left today)':'Today\'s 3 compare treats are done. Keep practising, more treats tomorrow!')+'</p>';
  }else if(mode==="park"){
   head=full?"Dog Park":"Village garden";
   let active=s.visitor;
@@ -194,8 +194,9 @@ dlg.addEventListener("click",e=>{
  }
  if(a==="choice"){
   const ok=question.opts[n]===question.a;
-  if(firstTry&&!B.compare(id,partner,question.metric,ok)){error();return}
-  const reward=firstTry&&ok;firstTry=false;
+  const got=firstTry?B.compare(id,partner,question.metric,ok):1;
+  if(!got){error();return}
+  const reward=firstTry&&ok&&got===2;firstTry=false;
   if(!ok){button.disabled=true;$("dbTip").textContent=question.help;return}
   dlg.querySelectorAll(".db-answers button").forEach(x=>x.disabled=true);
   button.classList.add("got");

@@ -109,8 +109,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const proj = (x, z) => { const s = F / (F + z); return { x: W / 2 + x * ROADPX * s, y: HOR + (CROWD_Y - HOR) * s, s }; };
 // 영어 = Fredoka(둥근 본문) + Lilita One(굵은 게임 제목), 한국어 = 주아 + 검은고딕. 글자가 없으면 다음 글꼴로 넘어감
-const FONT = EN ? 'PlayNunito, PlayRound, "Fredoka","Jua","Apple SD Gothic Neo",sans-serif' : 'PlayNunito, PlayRound, "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
-const BIG = EN ? 'PlayNunito, PlayRound, "Lilita One","Black Han Sans","Jua",sans-serif' : 'PlayNunito, PlayRound, "Black Han Sans","Jua","Apple SD Gothic Neo",sans-serif';
+const FONT = EN ? '"Fredoka","Jua","Apple SD Gothic Neo",sans-serif' : '"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const BIG = EN ? '"Lilita One","Black Han Sans","Jua",sans-serif' : '"Black Han Sans","Jua","Apple SD Gothic Neo",sans-serif';
 if (document.fonts) { document.fonts.load('40px "Jua"'); document.fonts.load('40px "Black Han Sans"'); if (EN) { document.fonts.load('600 40px "Fredoka"'); document.fonts.load('40px "Lilita One"'); } }
 // 게임식 글자: 그림자 + 굵은 남색 테두리 + 위아래 그라데이션 + 위쪽 하이라이트
 // 게임 글씨(그림자+남색 테두리+그라데이션). 굵은 둥근 테두리는 처음 그릴 때 매우 느려서(한 번에 수십 ms),
@@ -178,7 +178,7 @@ function gtext(str, x, y, size, o = {}) {
     if(!sp){
       if(PT.size>500)PT.clear();
       const m=ptM||(ptM=document.createElement("canvas").getContext("2d")),font="800 "+bk+"px system-ui, sans-serif";
-      let u=PTW.get(str);if(u==null){if(PTW.size>800)PTW.clear();m.font="800 100px PlayNunito, PlayRound, system-ui, sans-serif";u=m.measureText(str).width/100;PTW.set(str,u);}   // width is measured once per text, not once per size
+      let u=PTW.get(str);if(u==null){if(PTW.size>800)PTW.clear();m.font="800 100px system-ui, sans-serif";u=m.measureText(str).width/100;PTW.set(str,u);}   // width is measured once per text, not once per size
       const tw=u*bk,lw=Math.min(11,Math.max(2.4,bk*.15)),pad=Math.ceil(lw)+2,w=tw+pad*2,h=bk*1.5+pad*2;
       const cv=document.createElement("canvas");cv.width=Math.max(1,Math.ceil(w*k));cv.height=Math.max(1,Math.ceil(h*k));
       const g=cv.getContext("2d");g.scale(k,k);g.font=font;g.textAlign="left";g.textBaseline="middle";g.lineJoin="round";g.lineWidth=lw;   // 12-16: heavier ink outline, thin strokes sank into the background
@@ -2461,7 +2461,7 @@ function drawParadeGuide() {
   panel(-143,-38,286,76,38,{top:"#194695",bot:"#071338"});
   if(!window.ZDepth?.portrait(ctx,[1,3,0,2][S.captain||0],-107,-1,26))drawIco("dog",-107,-1,54);
   ctx.textBaseline="middle";ctx.textAlign="center";
-  ctx.font="700 46px PlayNunito, PlayRound, Fredoka,sans-serif";ctx.lineJoin="round";ctx.lineWidth=5;ctx.strokeStyle="#0b2530";ctx.strokeText(String(S.count),-25,0,111);
+  ctx.font="700 46px Fredoka,sans-serif";ctx.lineJoin="round";ctx.lineWidth=5;ctx.strokeStyle="#0b2530";ctx.strokeText(String(S.count),-25,0,111);
   ctx.fillStyle="#fff6dc";ctx.fillText(String(S.count),-25,0,111);
   ctx.fillStyle="#ffd23f";ctx.beginPath();ctx.roundRect(-47,25,44,3,1.5);ctx.fill();
   if (S.gear) {
@@ -2474,10 +2474,10 @@ function drawParadeGuide() {
       ctx.strokeStyle = full ? "#ffd23f" : "#8fe8d2"; ctx.globalAlpha = full ? 0.7 + 0.3 * Math.sin(S.t * 9) : 1;
       ctx.beginPath(); ctx.arc(109, -9, 17, -1.5708, -1.5708 + 6.2832 * S.ultGauge); ctx.stroke(); ctx.globalAlpha = 1;
     }
-    ctx.font = "600 17px PlayNunito, PlayRound, Fredoka,sans-serif"; ctx.fillStyle = "#bfeee0"; ctx.fillText(S.gearLbl[0], 62, 19);
+    ctx.font = "600 17px Fredoka,sans-serif"; ctx.fillStyle = "#bfeee0"; ctx.fillText(S.gearLbl[0], 62, 19);
     ctx.fillStyle = full ? "#ffd23f" : "#bfeee0"; ctx.fillText(S.gearLbl[1], 109, 19);
   } else if (S.shields) {
-    ctx.fillStyle="#8fe8d2";ctx.font="700 24px PlayNunito, PlayRound, Fredoka,sans-serif";ctx.fillText("Shield",83,0,87);
+    ctx.fillStyle="#8fe8d2";ctx.font="700 24px Fredoka,sans-serif";ctx.fillText("Shield",83,0,87);
   } else {
     for(let i=0;i<3;i++){
       // Lit beads: a drop shadow, a sphere shaded from the upper left and a small specular dot.
@@ -2490,7 +2490,7 @@ function drawParadeGuide() {
       ctx.beginPath();ctx.arc(bx,by,10,0,7);ctx.fill();ctx.stroke();
       ctx.fillStyle=on?"#ffffffd0":"#ffffff40";ctx.beginPath();ctx.ellipse(bx-3.6,by-4.2,2.6,1.8,-.6,0,7);ctx.fill();
     }
-    ctx.fillStyle="#bfeee0";ctx.font="600 20px PlayNunito, PlayRound, Fredoka,sans-serif";ctx.fillText("Shield",82,16);
+    ctx.fillStyle="#bfeee0";ctx.font="600 20px Fredoka,sans-serif";ctx.fillText("Shield",82,16);
   }
   ctx.restore();
 }
