@@ -259,6 +259,7 @@
   function jong(w) {   // does the word end in a final consonant? (Hangul exactly, Latin by a rough guess)
     var c = w.charCodeAt(w.length - 1);
     if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28 !== 0;
+    if (c >= 48 && c <= 57) return "013678".indexOf(w[w.length - 1]) >= 0;   // 영 일 삼 육 칠 팔 (and 십 백 천 만) end in a consonant
     return /(?:[lmn]|ng)$/i.test(w);
   }
   function J(w, a, b) { return w + (jong(w) ? a : b); }
@@ -356,7 +357,7 @@
     [/^Pup tryout (\d+) \/ (\d+)$/, function (m) { return "강아지 테스트 " + m[1] + " / " + m[2]; }],
     [/^Burnt pizza (\d+) \/ (\d+)$/, function (m) { return "탄 피자 " + m[1] + " / " + m[2]; }],
     [/^Pick a ball for (.+)!$/, function (m) { return m[1] + "에게 줄 공을 골라요!"; }],
-    [/^(\d+) is too (small|big)\. Try a (?:bigger|smaller) number\.$/, function (m) { return m[1] + "은(는) 너무 " + (m[2] === "small" ? "작아요. 더 큰" : "커요. 더 작은") + " 수를 골라 봐요."; }],
+    [/^(\d+) is too (small|big)\. Try a (?:bigger|smaller) number\.$/, function (m) { return J(m[1], "은", "는") + " 너무 " + (m[2] === "small" ? "작아요. 더 큰" : "커요. 더 작은") + " 수를 골라 봐요."; }],
     [/^Yes! (.+) got it!$/, function (m) { return "맞아요! " + m[1] + ": 잡았다!"; }],
     [/^(All fixed!|Nice try!) (\+1 pizza slice|Oven full: \+5 bones)( · The rest come back tomorrow\.)?$/, function (m) {
       return (m[1] === "All fixed!" ? "모두 고쳤어요! " : "잘했어요! ") + (m[2] === "+1 pizza slice" ? "피자 조각 +1" : "오븐이 꽉 찼어요: 뼈다귀 +5") + (m[3] ? " · 나머지는 내일 다시 나와요." : ""); }],
