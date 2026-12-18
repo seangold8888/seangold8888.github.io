@@ -431,6 +431,13 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     c.fillText(text,cx,cy,(x1-x0)*.86);c.shadowBlur=size*.25;c.fillStyle="#fff6e6";c.globalAlpha=flick*.55;c.fillText(text,cx,cy,(x1-x0)*.86);
     c.restore();
   }
+  // 12-18 hearts and sparkles are drawn as shapes, so they look the same on every phone and need no symbol font
+  function mark(heart,x,y,s){   // x,y = centre, s = size; uses the current fill, stroke and line width
+   c.beginPath();
+   if(heart){c.moveTo(x,y+s*.62);c.bezierCurveTo(x-s*.95,y-s*.02,x-s*.48,y-s*.8,x,y-s*.28);c.bezierCurveTo(x+s*.48,y-s*.8,x+s*.95,y-s*.02,x,y+s*.62);}
+   else{const r=s*.46,q=s*.08;c.moveTo(x,y-r);c.quadraticCurveTo(x+q,y-q,x+r,y);c.quadraticCurveTo(x+q,y+q,x,y+r);c.quadraticCurveTo(x-q,y+q,x-r,y);c.quadraticCurveTo(x-q,y-q,x,y-r);}
+   c.closePath();c.stroke();c.fill();
+  }
   // Today's goals: a small column at the top right, under the header buttons.
   function drawGoals(){
     const items=[["Say hi",st.greet.length>=1],["Treat",st.fed],["Pizza",st.pizza]];
@@ -469,9 +476,9 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       const px=p.x+(motion.matches?0:p.v*u),py=p.y+(motion.matches?0:p.vy*u);
       if(p.ch==="s"&&pawImg.naturalWidth){const s=54*(1-u*.3),hh=s*pawImg.naturalHeight/pawImg.naturalWidth;c.drawImage(pawImg,px-s/2,py-hh*.75,s,hh);continue;}   // 12-15 tap mark = Flow paw, not yellow ✦
       c.font="bold "+(p.ch==="z"?54:60)+"px PlayNunito, PlayRound, sans-serif";
-      const ch=p.ch==="z"?"z":p.ch==="h"?"♥":p.ch==="a"?"Ang!":"✦";
+      const ch=p.ch==="z"?"z":"Ang!";
       c.fillStyle=p.ch==="h"?"#fb4771":p.ch==="z"?"#7fb3ff":p.ch==="a"?"#ff7a2f":"#ffdb30";c.strokeStyle="#fffae5";c.lineWidth=7;
-      c.strokeText(ch,px,py);c.fillText(ch,px,py);
+      if(p.ch!=="z"&&p.ch!=="a")mark(p.ch==="h",px,py-21,50);else{c.strokeText(ch,px,py);c.fillText(ch,px,py);}
     }
     c.restore();
     drawGoals();

@@ -172,12 +172,18 @@ function start(canvas,[bg,olive,flowers,balls],sound,hasGold,free){
      const u=p.t/.866;
      c.globalAlpha=min(1,(1-u)*3);
      c.font="bold "+(p.hearts?60:67)+"px PlayNunito, PlayRound, sans-serif";
-     const ch=p.hearts?"♥":"✦";
      c.fillStyle=p.hearts?"#fb4771":"#ffdb30";c.strokeStyle="#fffae5";c.lineWidth=7;
      const px=p.x+(reduced?0:p.v*u),py=p.y+(reduced?0:p.vy*u);
-     c.strokeText(ch,px,py);c.fillText(ch,px,py);
+     mark(p.hearts,px,py-(p.hearts?21:23),p.hearts?50:56);
    }
    c.restore();
+ }
+ // 12-18 hearts and sparkles are drawn as shapes, so they look the same on every phone and need no symbol font
+ function mark(heart,x,y,s){   // x,y = centre, s = size; uses the current fill, stroke and line width
+  c.beginPath();
+  if(heart){c.moveTo(x,y+s*.62);c.bezierCurveTo(x-s*.95,y-s*.02,x-s*.48,y-s*.8,x,y-s*.28);c.bezierCurveTo(x+s*.48,y-s*.8,x+s*.95,y-s*.02,x,y+s*.62);}
+  else{const r=s*.46,q=s*.08;c.moveTo(x,y-r);c.quadraticCurveTo(x+q,y-q,x+r,y);c.quadraticCurveTo(x+q,y+q,x,y+r);c.quadraticCurveTo(x-q,y+q,x-r,y);c.quadraticCurveTo(x-q,y-q,x,y-r);}
+  c.closePath();c.stroke();c.fill();
  }
  function pet(){
    if(trip||!free())return;

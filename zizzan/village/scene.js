@@ -187,10 +187,16 @@
       for(const p of particles){
         c.globalAlpha=Math.min(1,(.83-p.t)*3);
         c.font="bold 46px PlayNunito, PlayRound, sans-serif";c.lineWidth=6;c.strokeStyle="white";c.fillStyle=p.heart?"#f03f70":"#ffc300";
-        const ch=p.heart?"♥":"✦";
-        c.strokeText(ch,p.x,p.y);c.fillText(ch,p.x,p.y);
+        mark(p.heart,p.x,p.y-16,38);
       }
       c.restore();
+    }
+    // 12-18 hearts and sparkles are drawn as shapes, so they look the same on every phone and need no symbol font
+    function mark(heart,x,y,s){   // x,y = centre, s = size; uses the current fill, stroke and line width
+     c.beginPath();
+     if(heart){c.moveTo(x,y+s*.62);c.bezierCurveTo(x-s*.95,y-s*.02,x-s*.48,y-s*.8,x,y-s*.28);c.bezierCurveTo(x+s*.48,y-s*.8,x+s*.95,y-s*.02,x,y+s*.62);}
+     else{const r=s*.46,q=s*.08;c.moveTo(x,y-r);c.quadraticCurveTo(x+q,y-q,x+r,y);c.quadraticCurveTo(x+q,y+q,x,y+r);c.quadraticCurveTo(x-q,y+q,x-r,y);c.quadraticCurveTo(x-q,y-q,x,y-r);}
+     c.closePath();c.stroke();c.fill();
     }
     function tick(now){
       if(stopped)return;

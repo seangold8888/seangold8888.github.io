@@ -138,6 +138,13 @@ function start(canvas,{bg,pics,toy},sound,hasGold,free){
     c.lineWidth=3;c.strokeStyle="#fff8dd";c.stroke();
     c.fillStyle="#fff8dd";c.textAlign="center";c.fillText(text,x,y+size*.05);c.restore();
   }
+  // 12-18 hearts and sparkles are drawn as shapes, so they look the same on every phone and need no symbol font
+  function mark(heart,x,y,s){   // x,y = centre, s = size; uses the current fill, stroke and line width
+   c.beginPath();
+   if(heart){c.moveTo(x,y+s*.62);c.bezierCurveTo(x-s*.95,y-s*.02,x-s*.48,y-s*.8,x,y-s*.28);c.bezierCurveTo(x+s*.48,y-s*.8,x+s*.95,y-s*.02,x,y+s*.62);}
+   else{const r=s*.46,q=s*.08;c.moveTo(x,y-r);c.quadraticCurveTo(x+q,y-q,x+r,y);c.quadraticCurveTo(x+q,y+q,x,y+r);c.quadraticCurveTo(x-q,y+q,x-r,y);c.quadraticCurveTo(x-q,y-q,x,y-r);}
+   c.closePath();c.stroke();c.fill();
+  }
   // Simple vector icons so nothing depends on emoji fonts.
   function icon(kind,x,y,s){
     c.save();c.translate(x,y);c.fillStyle="#fff8dd";c.strokeStyle="#fff8dd";c.lineWidth=s*.12;c.lineCap="round";
@@ -198,15 +205,15 @@ function start(canvas,{bg,pics,toy},sound,hasGold,free){
     for(const p of hearts){
       const u=p.t/.9;c.globalAlpha=min(1,(1-u)*3);
       c.font="bold "+(p.ch==="z"?54:60)+"px PlayNunito, PlayRound, sans-serif";
-      const ch=p.ch==="z"?"z":p.ch==="h"?"♥":"✦";
+      const ch="z";
       c.fillStyle=p.ch==="h"?"#fb4771":p.ch==="z"?"#7fb3ff":"#ffdb30";c.strokeStyle="#fffae5";c.lineWidth=7;
       const px=p.x+(motion.matches?0:p.v*u),py=p.y+(motion.matches?0:p.vy*u);
-      c.strokeText(ch,px,py);c.fillText(ch,px,py);
+      if(p.ch==="z"){c.strokeText(ch,px,py);c.fillText(ch,px,py);}else mark(p.ch==="h",px,py-21,50);
     }
     c.restore();
     drawBubble(t);
     drawCare(t);
-    pill(115,H*.135,"♥ "+st.bond,38,"rgba(214,62,104,.88)");
+    pill(115,H*.135,"    "+st.bond,38,"rgba(214,62,104,.88)");{c.save();c.font="400 38px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";const w=c.measureText("    "+st.bond).width+38*1.1;c.fillStyle="#fff8dd";c.strokeStyle="#fff8dd";c.lineWidth=1;mark(true,115-w/2+38*.55+14,H*.135+2,30);c.restore();}
     if(toast){c.save();c.globalAlpha=min(1,toast.t*4,(toast.life-toast.t)*3);pill(560,H*.3,toast.text,44,"rgba(231,140,20,.94)");c.restore();}
   }
   function bond(){
