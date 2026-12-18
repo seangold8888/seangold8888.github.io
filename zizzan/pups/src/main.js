@@ -854,7 +854,7 @@ function gameOver() {
     const tr = unlockedTrails(stars) > unlockedTrails(starsAtStart) ? TRAILS[unlockedTrails(stars) - 1].name : "";
     $("overText").innerHTML = '<div class="ostats"><div><b>' + d + 'm</b><span>' + R.dist + '</span></div><div><b>⭐+' + runStars + '</b><span>' + R.stars + ' ' + stars + '</span></div><div><b>' + solved + '</b><span>' + R.solved + '</span></div></div>' +
       '<p class="orec' + (record ? " hit" : "") + '">' + [record ? "🏆 " + R.rec : R.best + best + "m", tr ? "✨ " + R.trail + tr : "", newPilotRun ? "🐶 " + (EN ? "New pilot: " : "새 조종사: ") + newPilotRun + "!" : "",
-        adoptIdx >= 0 ? '<img src="art/' + PILOTS[adoptIdx].art + '.webp?v=' + EDITION.pilotArtV + '" alt="" style="height:1.6em;vertical-align:middle"> ' + (pilot === adoptIdx ? "High paw, " + adoptName + "!" : adoptName + " cheers for you!") + " 🐾" : ""].filter(Boolean).join(" · ") + '</p>'; }
+        adoptIdx >= 0 ? '<img src="art/' + PILOTS[adoptIdx].art + '.webp?v=' + EDITION.pilotArtV + '" alt="" style="height:1.6em;vertical-align:middle"> ' + (pilot === adoptIdx ? (EN ? "High paw, " + adoptName + "!" : nm(PILOTS[adoptIdx]) + ", 하이파이브!") : (EN ? adoptName + " cheers for you!" : nm(PILOTS[adoptIdx]) + "도 응원해요!")) + " 🐾" : ""].filter(Boolean).join(" · ") + '</p>'; }
   paintTrails(); paintGoals(); paintMissions();
   { const nz = ZONES[zone + 1]; const compact = !!EDITION.ranks;
     const doneHtml = !runDone.length ? "" : compact ? '<p class="omiss1">✅ ' + (EN ? runDone.length + (runDone.length > 1 ? " missions" : " mission") + " done! ⭐+" + runDone.length * 3 : "미션 " + runDone.length + "개 성공! ⭐+" + runDone.length * 3) + "</p>" : '<div class="omiss">' + runDone.map(x => "<div>✅ " + x + "</div>").join("") + "</div>";

@@ -365,6 +365,8 @@ body{background:radial-gradient(ellipse at 25% 0,#234a48 0%,#102a30 48%,#081921 
 #closet .sheet,#album .sheet,#club,#club header{background:#102b32;border-color:#cdbd91;box-shadow:none}
 #closet .acc{background:#1b4244;box-shadow:none;border:1px solid #b8d3bd55}
 #closet .acc.on{border-color:#f5ce84;background:#33574a}
+/* 12-18 playtest: title and item names were dark green on the dark sheet (unreadable) */
+#closet .sheet :is(h2,.acc,.acc *){color:#fff4d8}
 @media(prefers-reduced-motion:no-preference){
  #closetWear:not([hidden]),.acc.on img{animation:wear-pop .6s cubic-bezier(.2,.72,.36,1.32)}
  @keyframes wear-pop{0%{translate:0 -24%;rotate:-12deg}65%{translate:0 8%;rotate:7deg}100%{translate:0;rotate:0deg}}

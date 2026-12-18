@@ -99,7 +99,7 @@
       if(first)tryo.best=Math.max(tryo.best,lv);else tryo.fail=Math.min(tryo.fail,lv);
       tryo.lv=Math.min(lvTop(),Math.max(1,lv+(first?2:-2)));
       window.ZZRead?.hush();b.classList.add("correct");$("vSum").classList.remove("long");$("vSum").textContent=problem.answer+"!";
-      note(first?pack.read().name+" wags! Next one is a bit harder.":"Got it! Next one is a bit easier.");
+      note(first?pupName()+" wags! Next one is a bit harder.":"Got it! Next one is a bit easier.");
       world?.toss([334,560,719][problem.values.indexOf(n)],1000,n,gold);
       timer=setTimeout(()=>{
         if(!ui.open||!quiz||!tryo)return;
@@ -192,6 +192,8 @@
       scene.thumbnail($("villageOpen").querySelector("canvas"),chosen[0]);
     }
     function save(){return write(key,{chosen,gold,stars});}
+    /* 12-18 playtest: say the name the child gave the adopted pup (pack names are the default English names) */
+    function pupName(){try{const p=window.ZMyPup?.progress?.();if(p&&p.name)return p.name;}catch{}return pack.read().name;}
     function note(s){$("vNote").textContent=s;}
     function showTab(i){
       tab=i;
@@ -308,7 +310,7 @@
         b.textContent=value;$("vBalls").append(b);
       }
       mark();
-      note(gold?"Pick a ball for "+pack.read().name+"!":"Get 3 stars to win a golden ball!");
+      note(gold?"Pick a ball for "+pupName()+"!":"Get 3 stars to win a golden ball!");
     }
     function answer(e){
       const b=e.target.closest("button");
@@ -345,7 +347,7 @@
       if(won)try{const day=dayKey(new Date());if(localStorage.getItem("zizzan:fetchSlice")!==day){const s=parseInt(localStorage.getItem("zizzan:slices"),10)||0;
         if(s<6){localStorage.setItem("zizzan:slices",String(s+1));slice=true;localStorage.setItem("zizzan:fetchSlice",day);}}}catch{}   // full (6): try again later today
       const saved=save();
-      note(!saved||!logged?"Great fetch! Saving is off.":reward?"You won the golden ball!":won?"Three stars! Great fetch!":"Yes! "+pack.read().name+" got it!");
+      note(!saved||!logged?"Great fetch! Saving is off.":reward?"You won the golden ball!":won?"Three stars! Great fetch!":"Yes! "+pupName()+" got it!");
       world?.toss([334,560,719][problem.values.indexOf(n)],1000,n,gold);
       timer=setTimeout(()=>{
         if(!ui.open||!quiz)return;
@@ -437,7 +439,7 @@
           $("vMode").classList.add("nudge");}},1200);
       if(!M)return ask();
       const age=M.birthday();
-      if(!M.has())return M.birth(play,()=>open());
+      if(!M.has())return M.birth(play,ok=>ok===false?ui.close():open(),undefined,true);   // 12-18 playtest: first visit could not leave without adopting; "Not now" goes home
       if(age)return M.party(age,()=>M.grow(play,ask));
       M.grow(play,ask);
     }

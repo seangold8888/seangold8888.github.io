@@ -37,6 +37,8 @@
   var SHOW = (me && me.getAttribute("data-show")) || "";
   var POS = (me && me.getAttribute("data-pos")) || "tl";
   var HOME = "../index.html";
+  /* 12-18: iPhone/iPad Safari only shows :active (the button press look) once the page has a touchstart listener. */
+  document.addEventListener("touchstart", function () {}, { passive: true });
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -587,18 +589,20 @@
   }
   function toast(bones, daily, sticker, topping, r) {
     toastCss();
+    /* 12-18 playtest: this line was English on Korean screens ("+65 🍕+2 new topping hat!") */
+    var KO = document.documentElement.lang === "ko", k = function (en, ko) { return KO ? ko : en; };
     var t = document.createElement("div"); t.className = "zz-toast"; t.setAttribute("role", "status");
     r = r || { slices: 0, tier: 1 };
     var pizza = r.slices ? '<span class="b">🍕</span><span>+' + r.slices + "</span>" : "";
     if (bones === null) {   // Parade shows its own bones; this toast only adds the slice / daily-limit line
-      var note = r.tier === 0 ? "Pups are full! Bones come back tomorrow" : r.tier < 1 ? "half bones after 3 games" : "";
+      var note = r.tier === 0 ? k("Pups are full! Bones come back tomorrow", "강아지들이 배불러요! 뼈다귀는 내일 다시 받아요") : r.tier < 1 ? k("half bones after 3 games", "3판부터는 뼈다귀 절반") : "";
       if (!pizza && !note) return;
       t.innerHTML = pizza + (note ? "<small>" + note + "</small>" : "");
       show(t, 3600); return;
     }
     // one short line (12-08: 3-line toast covered the top buttons)
-    var sub = topping ? "new topping hat!" : r.tier === 0 ? "Pups are full! Bones tomorrow" : r.tier < 1 ? "half bones" :
-      [r.up ? "level up! +" + r.up : "", r.zone ? "just right x1.25" : "", daily ? "x2 first game" : "", r.streak ? "streak +" + r.streak : "", sticker ? "new sticker" : ""].filter(Boolean).slice(0, 2).join(" · ");
+    var sub = topping ? k("new topping hat!", "새 토핑 모자!") : r.tier === 0 ? k("Pups are full! Bones tomorrow", "배불러요! 뼈다귀는 내일") : r.tier < 1 ? k("half bones", "뼈다귀 절반") :
+      [r.up ? k("level up! +", "레벨 업! +") + r.up : "", r.zone ? k("just right x1.25", "딱 맞는 난이도 ×1.25") : "", daily ? k("x2 first game", "오늘 첫 판 ×2") : "", r.streak ? k("streak +", "연속 +") + r.streak : "", sticker ? k("new sticker", "새 스티커") : ""].filter(Boolean).slice(0, 2).join(" · ");
     t.innerHTML = '<span class="b"><img src="../village/bone.webp" alt="bones" style="height:1em;width:auto;vertical-align:-.15em"></span><span>+' + bones + "</span>" + pizza + (sub ? "<small>" + sub + "</small>" : "") +
       (sticker && !topping ? '<img alt="" src="' + STK_SRC[GAME] + sticker + '.webp">' : "") +
       (topping ? '<img alt="" src="../parade/art/g/acc_' + topping + '.webp">' : "");

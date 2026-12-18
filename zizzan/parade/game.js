@@ -923,6 +923,8 @@ function selLevel() { const v = lsGet(KEY("lvlsel")); return v == null ? unlocke
 function unlocked() { return Math.floor(unlockedL() / 5); }   // 열린 세계
 function selStage() { return Math.floor(selLevel() / 5); }
 function coins() { return Math.max(0, +lsGet(KEY("coin")) || 0); }
+/* 12-18 playtest: Korean screens showed these boss names in English */
+const PARADE_BOSS = EN ? ["River King","Moon Owl","Frost Keeper","Autumn Stag","Harvest King","Night Watcher"] : ["강물 대왕","달밤 부엉이","서리 파수꾼","가을 사슴왕","추수 대왕","밤 파수꾼"];
 const UPS = EN ? [
   { id: "start", icon: "🐾", name: "Starter Friends", max: 5, desc: l => `More friends at the start (Lv ${l})` },
   { id: "ult", icon: "💥", name: "Super Move", max: 5, desc: l => `Super move ${l * 25}% faster & stronger` },
@@ -1297,6 +1299,14 @@ function refitNext() {
   if (!nx) return;
   let c = S.count;   // the count at nx: now, plus any open lock on the way (projected() would also count the gates after nx)
   for (const x of S.ev) if (x.type === "lock" && x.spawned && !x.done && x.cond && x.p < nx.p) c = lockOk(x.cond, c) ? Math.min(lockGain(x, c), Math.max(c, M)) : c;
+  /* 12-18 playtest: "딱 17 만들기" at 25 pups with +2 / +1. The target was made for the count after a swarm eats every pup it
+     can, but tapping saves pups, so no door could hit it (8 of 15 target gates at age 7). Re-aim the target at one of the
+     same doors from the real count (doors stay as they are), unless a swarm still lies before the gate. */
+  if (nx.target != null && !nx.opts.some(o => applyOp(o, c) === nx.target) && !S.ev.some(x => x.type === "swarm" && !x.done && x.p < nx.p)) {
+    const ok = nx.opts.map(o => applyOp(o, c)).filter(r => r >= 1 && r <= M && r !== c);
+    const up = ok.filter(r => r > c);
+    if (ok.length) { nx.target = pick(up.length ? up : ok); nx.genC = c; }
+  }
   if (nx.opts.every(o => applyOp(o, c) <= M)) return;
   const tier = nx.genTier; forceC = c;
   try { nx.opts = null; nx.target = undefined; spawnEv(nx); } finally { forceC = null; }
@@ -1532,7 +1542,7 @@ function superMove() {
   } else return false;
   S.ultGauge = 0;
   for (const d of S.dogs) d.vy = rand(4, 6);
-  banner("Super Move!", "#fde047"); SFX.mult(); SFX.bark(); shake(0.5); flash("#fde047", 0.2); vib(60);
+  banner(EN ? "Super Move!" : "필살기!", "#fde047"); SFX.mult(); SFX.bark(); shake(0.5); flash("#fde047", 0.2); vib(60);
   ring(p.x, p.y - 80, "rainbow", 460, 0.8, 26); burst(p.x, p.y - 80, 40, ["#fde047", "#fff", "#fb923c"], 9, 0.9, "star");
   return true;
 }
@@ -1590,7 +1600,7 @@ function battleTick(dt) {
 function startBoss(e) {
   e.done = true; S.mode = "boss"; S.speed = 0;
   S.boss = { hp: 1, phase: 0, t: 0, throwT: 1.5, throws: 0, noteT: 0, x: 0, hitT: 0, shield: 0, gate: null, charge: 0, dead: false, intro: 2.2, ultT: -1 };
-  banner(parade?["River King","Moon Owl","Frost Keeper","Autumn Stag","Harvest King","Night Watcher"][S.stage]:S.super ? t("superPre") + STG().bossName : STG().bossName, S.super ? "#facc15" : "#f87171"); SFX.boom(); shake(0.6); flash(S.super ? "#a16207" : "#7f1d1d", 0.3);
+  banner(parade?PARADE_BOSS[S.stage]:S.super ? t("superPre") + STG().bossName : STG().bossName, S.super ? "#facc15" : "#f87171"); SFX.boom(); shake(0.6); flash(S.super ? "#a16207" : "#7f1d1d", 0.3);
   updateMusicLayers(); music.bpm = 140; vo("boss", 0.6);
 }
 const BOSS_Z = 380;
@@ -1846,8 +1856,8 @@ function showResult() {
   $("result").classList.toggle("young", S.age <= 6);   // 12-05 4th review "5살 결과 화면 글자 많음": 맞힌 수·보너스 문장·스티커 이름·도감 수 숨김(그림·별·버튼만)
   if(parade){
     $("result").classList.toggle("podium",solidPack);
-    $("rdogs").textContent= "STAGE "+lvLabel(li);
-    if(canNext)$("next").textContent="Next   "+lvLabel(li+1)+"   ›";
+    $("rdogs").textContent= (EN ? "STAGE " : "스테이지 ")+lvLabel(li);
+    if(canNext)$("next").textContent=(EN ? "Next   " : "다음   ")+lvLabel(li+1)+"   ›";
   }
   $("result").classList.remove("hide");
   $("rinfo").textContent = parade&&!S.total ? "" : t("rinfo", { c: S.correct, n: S.total });
@@ -2521,7 +2531,7 @@ function drawHUD() {
     const hg = ctx.createLinearGradient(0, 86, 0, 106); hg.addColorStop(0, "#d9f99d"); hg.addColorStop(0.5, "#4ade80"); hg.addColorStop(1, "#15803d");
     ctx.fillStyle = parade?"#e8b46e":hg; ctx.beginPath(); ctx.roundRect(bx + 6, 86, Math.max(0, (bw - 12) * S.boss.hp), 20, 10); ctx.fill();
     ctx.fillStyle = parade?"transparent":"rgba(255,255,255,.35)"; ctx.beginPath(); ctx.roundRect(bx + 10, 88, Math.max(0, (bw - 20) * S.boss.hp), 6, 3); ctx.fill();
-    gtext((S.super ? "👑 " + t("superPre") : "") + (parade?["River King","Moon Owl","Frost Keeper","Autumn Stag","Harvest King","Night Watcher"][S.stage]:STG().bossName.replace(/!$/, "")), W / 2, 134, 30, { font: FONT, c1: "#fff", c2: "#d9f99d", c3: "#84cc16", stroke: "#1a2e05" });
+    gtext((S.super ? "👑 " + t("superPre") : "") + (parade?PARADE_BOSS[S.stage]:STG().bossName.replace(/!$/, "")), W / 2, 134, 30, { font: FONT, c1: "#fff", c2: "#d9f99d", c3: "#84cc16", stroke: "#1a2e05" });
   } else if (S.mode === "run") {
     const k = clamp(S.d / (S.end - 650), 0, 1);
     const px = W / 2 - 66; panel(px, 30, 132, 22, 11); const pg = ctx.createLinearGradient(0, 33, 0, 49); pg.addColorStop(0, "#fff3a0"); pg.addColorStop(1, "#f59e0b");
@@ -2797,7 +2807,7 @@ function renderShop() {
   $("shopCoin").textContent = `${ED.coin.icon} ${c} ${ED.coin.name}`;
   $("shopList").innerHTML = UPS.map(u => {
     const l = Math.max(o[u.id], auto || 0), full = l >= u.max, cost = UP_COST[l];
-    if (auto) return '<div class="up"><i>'+u.icon+'</i><div class="ut"><b>'+u.name+'</b><span>'+"●".repeat(l)+"○".repeat(u.max-l)+'</span><small>Lv '+l+' · Grows with correct answers</small></div></div>';
+    if (auto) return '<div class="up"><i>'+u.icon+'</i><div class="ut"><b>'+u.name+'</b><span>'+"●".repeat(l)+"○".repeat(u.max-l)+'</span><small>'+(EN ? 'Lv '+l+' · Grows with correct answers' : l+'단계 · 정답을 맞히면 자라요')+'</small></div></div>';
     return `<div class="up"><i>${u.icon}</i><div class="ut"><b>${u.name}</b><span>${"●".repeat(l)}${"○".repeat(u.max - l)}</span><small>${l ? u.desc(l) : t("notYet")}${full ? "" : ` → ${u.desc(l + 1)}`}</small></div>` +
       `<button data-up="${u.id}" ${full || c < cost ? "disabled" : ""}>${full ? t("max") : `${ED.coin.icon} ${cost}`}</button></div>`;
   }).join("");

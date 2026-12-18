@@ -199,7 +199,7 @@
     /* story + training */
     "The day we met": "처음 만난 날", "All grown up": "다 자랐어요", "Dinner together": "함께한 저녁밥", "Over the logs": "통나무를 넘어", "Treasure found": "보물 발견", "Teamwork!": "힘을 합쳐요!",
     "Parade finish": "퍼레이드 완주", "Sky victory": "하늘의 승리", "Village saved": "마을을 지켰어요", "Parade pro": "퍼레이드 프로", "Ace pilot": "에이스 조종사", "Castle keeper": "성 지킴이",
-    "Our adventure": "우리의 모험", "Earlier": "예전에", "Close album": "앨범 닫기", "Training field": "훈련장", "Training Field": "훈련장", "Our memories": "우리의 추억",
+    "Our adventure": "우리의 모험", "Earlier": "예전에", "Close album": "앨범 닫기", "Training field": "훈련장", "Training Field": "훈련장", "Our memories": "우리의 추억", "My next moves": "다음에 배울 동작", "Bond": "우정", "Math": "수학",
     "Try different sums. Solve old mistakes on another day. Solve six new sums in a new skill for a math star. Play and train together for a closer bond.": "여러 가지 문제를 풀어 봐요. 틀렸던 문제는 다른 날 다시 풀어요. 새 기술의 새 문제 6개를 풀면 수학 별을 받아요. 함께 놀고 훈련하면 더 친해져요.",
     "Back to activities": "활동 목록으로", "Close training": "훈련 닫기", "Jump Course": "점프 코스", "Give the right cue at hurdles and cones.": "허들과 고깔에서 알맞은 신호를 줘요.",
     "Memory Find": "기억 찾기", "Remember where the toy is hiding.": "장난감이 숨은 곳을 기억해요.", "Team Fetch": "팀 공놀이", "Play fetch with a pack friend.": "친구 강아지와 공놀이를 해요.",
@@ -263,6 +263,8 @@
     return /(?:[lmn]|ng)$/i.test(w);
   }
   function J(w, a, b) { return w + (jong(w) ? a : b); }
+  /* 12-18: "(으)로" after a number: 0 3 6 (영 삼 육, and 십 백 천 만) take 으로; 1 7 8 end in ㄹ and the rest in a vowel, so 로 */
+  function RO(n) { return n + ("036".indexOf(String(n).slice(-1)) >= 0 ? "으로" : "로"); }
   var NOUN = { weight: "몸무게", height: "키" }, UNIT = { kg: "kg", cm: "cm", grams: "g", millimetres: "mm" };
   var MORE = { heavier: "더 무거울까요", lighter: "더 가벼울까요", taller: "키가 더 클까요", shorter: "키가 더 작을까요" };
   var MOREA = { heavier: "더 무거운", lighter: "더 가벼운", taller: "키가 더 큰", shorter: "키가 더 작은" };
@@ -385,9 +387,9 @@
     [/^(.+) will cheer in (.+)!$/, function (m) { return m[1] + ": " + T(m[2]) + "에서 응원해요!"; }],
     [/^Bring it to (.+)’s mouth!$/, function (m) { return m[1] + "의 입으로 가져가요!"; }],
     /* my pup */
-    [/^Name your (.+)!$/, function (m) { return "내 " + T(m[1]) + "에게 이름을 지어 줘요!"; }],
+    [/^Name your (.+)!$/, function (m) { return "내 강아지에게 이름을 지어 줘요!"; }],
     [/^Welcome, (.+)!$/, function (m) { return "반가워, " + m[1] + "!"; }],
-    [/^Solve sums with (.+) and watch your pup grow\.$/, function (m) { return m[1] + "와(과) 함께 문제를 풀면 강아지가 쑥쑥 자라요."; }],
+    [/^Solve sums with (.+) and watch your pup grow\.$/, function (m) { return J(m[1], "과", "와") + " 함께 문제를 풀면 강아지가 쑥쑥 자라요."; }],
     [/^(.+) is a (.+)!$/, function (m) { return own.call(E, m[2]) ? m[1] + ": " + E[m[2]] + "가 됐어요!" : null; }],
     [/^New activity · (.+)$/, function (m) { return "새 활동 · " + T(m[1]); }],
     [/^(.+) grew up!$/, function (m) { return m[1] + ": 쑥 자랐어요!"; }],
@@ -407,7 +409,10 @@
     [new RegExp("^(.+), (" + STAGES + "), .*$"), function (m) { return m[1] + ", " + E[m[2]]; }],
     /* story + training */
     [/^(.+)’s story$/, function (m) { return m[1] + "의 이야기"; }],
-    [/^With (.+)$/, function (m) { return m[1] + "와(과) 함께"; }],
+    /* 12-18 playtest: story card stats and training steps stayed English */
+    [/^Best streak · (\d+)\s+Pups taught · (\d+)(?: · Original rank (\d+))?$/, function (m) { return "최고 연속 정답 " + m[1] + " · 가르친 강아지 " + m[2] + (m[3] ? " · 처음 등급 " + m[3] : ""); }],
+    [/^(\d)\. (.+)$/, function (m) { var r = core(m[2]); return r === null ? null : m[1] + ". " + r; }],
+    [/^With (.+)$/, function (m) { return J(m[1], "과", "와") + " 함께"; }],
     [/^Became a (.+)$/, function (m) { return T(m[1]) + "가 됐어요"; }],
     [/^Math star (.+)$/, function (m) { return "수학 별 " + m[1]; }],
     [/^Progress: (.+)$/, function (m) { return "진행: " + T(m[1]); }],
@@ -419,7 +424,7 @@
     [/^Look! Remember where the (ball|bone|teddy) .*$/, function (m) { return "잘 봐요! " + E[m[1]] + " 어디에 숨는지 기억해요."; }],
     [/^Where is the (ball|bone|teddy)\? Tap the box\.$/, function (m) { return E[m[1]] + " 어디 있을까요? 상자를 눌러요."; }],
     [/^Box (\d+)$/, function (m) { return "상자 " + m[1]; }],
-    [/^Who will play fetch with (.+)\?$/, function (m) { return "누가 " + m[1] + "와(과) 공놀이를 할까요?"; }],
+    [/^Who will play fetch with (.+)\?$/, function (m) { return "누가 " + J(m[1], "과", "와") + " 공놀이를 할까요?"; }],
     [/^Round (\d) of 3\. Throw the ball!$/, function (m) { return "3판 중 " + m[1] + "판. 공을 던져요!"; }],
     [/^Your turn! Move (\d) of 3: tap the cue\.$/, function (m) { return "내 차례! 동작 3개 중 " + m[1] + "번째: 신호를 눌러요."; }],
     [/^(.+) learned every move! Time for a victory lap\.$/, function (m) { return m[1] + ": 모든 동작을 배웠어요! 신나게 한 바퀴 달려요."; }],
@@ -465,7 +470,7 @@
     [/^Three dogs weigh (\d+), (\d+) and (\d+) kg\. What is the mean in kg\?$/, function (m) { return "강아지 세 마리의 몸무게가 " + m[1] + ", " + m[2] + ", " + m[3] + " kg이에요. 평균은 몇 kg일까요?"; }],
     [/^Add the 3 weights, then divide by 3\.$/, function () { return "몸무게 3개를 더한 다음 3으로 나눠요."; }],
     [/^Each day uses (\d+) g of treats at the park\. How many days will (\d+) kg last\?$/, function (m) { return "공원에서 하루에 간식을 " + m[1] + " g씩 먹어요. " + m[2] + " kg이면 며칠 동안 먹을 수 있을까요?"; }],
-    [/^Convert kg to g, then divide by (\d+)\.$/, function (m) { return "kg을 g으로 바꾼 다음 " + m[1] + "(으)로 나눠요."; }],
+    [/^Convert kg to g, then divide by (\d+)\.$/, function (m) { return "kg을 g으로 바꾼 다음 " + RO(m[1]) + " 나눠요."; }],
     /* compare two dogs */
     [/^(.+) and (.+) have the same (weight|height)\. How many (kg|cm) is each dog\?$/, function (m) { return J(T(m[1]), "과", "와") + " " + J(T(m[2]), "은", "는") + " " + NOUN[m[3]] + "가 같아요. 한 마리는 몇 " + m[4] + "일까요?"; }],
     [/^Which dog is (heavier|lighter|taller|shorter), (.+) or (.+)\? Choose its (weight|height) in (kg|cm)\.$/, function (m) { return J(T(m[2]), "과", "와") + " " + T(m[3]) + " 중 누가 " + MORE[m[1]] + "? 그 강아지의 " + NOUN[m[4]] + "(" + m[5] + ")를 골라요."; }],
@@ -482,7 +487,7 @@
     [/^Add the ones first, then the tens: (.+)\.$/, function (m) { return "일의 자리를 먼저 더하고, 그다음 십의 자리를 더해요: " + m[1] + "."; }],
     [/^Subtract first, then change the unit: (.+)\.$/, function (m) { return "먼저 뺀 다음 단위를 바꿔요: " + m[1] + "."; }],
     [/^Change to (?:grams|millimetres) first \((.+)\), add them, then divide by 2\.$/, function (m) { return "먼저 단위를 바꿔요(" + m[1] + "). 더한 다음 2로 나눠요."; }],
-    [/^Divide (\d+) by (\d+), then multiply by 100\.$/, function (m) { return m[1] + "을(를) " + m[2] + "(으)로 나눈 다음 100을 곱해요."; }],
+    [/^Divide (\d+) by (\d+), then multiply by 100\.$/, function (m) { return J(m[1], "을", "를") + " " + RO(m[2]) + " 나눈 다음 100을 곱해요."; }],
     [/^Find what (\d+) was multiplied by\. Multiply (\d+) by the same number\.$/, function (m) { return m[1] + "에 얼마를 곱했는지 찾아요. " + m[2] + "에도 같은 수를 곱해요."; }]
   ];
 

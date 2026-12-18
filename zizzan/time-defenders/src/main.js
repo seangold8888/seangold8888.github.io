@@ -3,7 +3,8 @@ import * as E from "./engine.js?v=10";
 import * as S from "./share.js?v=1";
 import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=3";
 const $ = id => document.getElementById(id);
-const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + (window.__TD_KO ? "" : "s"));
+const PL_KO = { gem: n => "보석 " + n + "개", goblin: n => String(n), slice: n => "피자 " + n + "조각", wave: n => n + "번", star: n => "별 " + n + "개", win: n => n + "승" };
+const plural = (n, one, many) => window.__TD_KO && PL_KO[one] ? PL_KO[one](n) : n + " " + (n === 1 ? one : many || one + (window.__TD_KO ? "" : "s"));
 const canvas = $("map"), ctx = canvas.getContext("2d", { alpha: false });
 const QS = new URLSearchParams(location.search), QA = QS.get("qa") === "1";
 let GameQuiz = QA && QS.get("noquiz") === "1" ? null : window.GameQuiz || null;
@@ -1024,7 +1025,7 @@ function showOver() {
   const { rec, r } = out, win = rec.result === "win";
   if (win) { if (world.dex.boss) window.ZBook.finish("time-defenders",String(mapId)); sfx.win(); window.ZGrowth.win(window.ZGrowth.partner,"time-defenders",true); }
   if (window.ZIZZAN && window.ZIZZAN.earn) window.ZIZZAN.earn(rec.solved || 0);
-  $("overTitle").textContent = win ? __k("You saved the pizza! All ") + L.WAVES + __k(" waves done") : __k("The goblins took all the pizza. You held back ") + plural(rec.wave, "wave") + "!";
+  $("overTitle").textContent = win ? __k("You saved the pizza! All ") + L.WAVES + __k(" waves done") : (window.__TD_KO ? "도깨비가 피자를 다 가져갔어요. 공격 " + rec.wave + "번을 막아 냈어요!" : __k("The goblins took all the pizza. You held back ") + plural(rec.wave, "wave") + "!");
   const quizBox = rec.solved
     ? __k('<div class="quizwin"><p class="qw-title">What your answers won</p><div class="qw-row"><span><b>') + rec.solved + __k('</b>answers</span><span><b>') + (rec.quizTowers || 0) + __k('</b>towers</span><span><b>') + rec.blasts + '</b>' + (rec.blasts === 1 ? __k("big spell") : __k("big spells")) + '</span><span><b>' + rec.cards + __k('</b>cards</span><span><b>') + rec.blastSent + __k("</b>bubbled</span></div>") + (rec.blastSent ? __k('<p class="qw-sub">Big spells sent ') + (window.__TD_KO ? rec.blastSent : plural(rec.blastSent, "goblin")) + __k(" away at once</p>") : "") + "</div>"
     : __k('<div class="quizwin dim"><p class="qw-title">Next time, tap the ? owl</p><p class="qw-sub">Right answers make big spells and grow towers to Lv 3, 4 and 5</p></div>');
@@ -2598,7 +2599,7 @@ function paintChips() {
   const next = L.BADGES.find(g => save.solved < g.need), got = L.BADGES.filter(g => save.solved >= g.need).length;
   goalChip.innerHTML = '<i class="ic ic-gem"></i>' + (next ? plural(next.need - save.solved, __k("question")) + __k(" to badge") : __k("Badges ") + got + "/" + L.BADGES.length);
   goalChip.hidden = !!window.ZIZZAN;
-  goalChip.setAttribute("aria-label", __k("Magic badges: ") + got + (next ? __k(" · Answer ") + plural(next.need - save.solved, __k("more question")) + __k(" for ") + next.name : ""));
+  goalChip.setAttribute("aria-label", __k("Magic badges: ") + got + (next ? (window.__TD_KO ? " · 문제 " + (next.need - save.solved) + "개 더 풀면 " + next.name : __k(" · Answer ") + plural(next.need - save.solved, __k("more question")) + __k(" for ") + next.name) : ""));
 }
 function toggleDrawer(chip, id) {
   const el = $(id), open = el.hidden;
@@ -2614,7 +2615,7 @@ function paintStart() {
   L.setEra(mapId);
   paintMaps(); paintBest(); paintChips(); paintEras(); paintFaces();
   const open = L.BADGES.filter(g => save.solved >= g.need), next = L.BADGES.find(g => save.solved < g.need);
-  $("badgeLine").textContent = (open.length ? __k("Magic badges: ") + open.map(g => g.name).join(" · ") : "") + (next ? (open.length ? " / " : "") + __k("Answer ") + plural(next.need - save.solved, __k("more question")) + " for ‘" + next.name + "’" : "");
+  $("badgeLine").textContent = (open.length ? __k("Magic badges: ") + open.map(g => g.name).join(" · ") : "") + (next ? (open.length ? " / " : "") + (window.__TD_KO ? "문제 " + (next.need - save.solved) + "개 더 풀면 ‘" + next.name + "’" : __k("Answer ") + plural(next.need - save.solved, __k("more question")) + " for ‘" + next.name + "’") : "");
 }
 function paintDex() {
   const g1 = $("dexMon"); g1.innerHTML = "";

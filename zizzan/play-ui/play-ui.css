@@ -417,3 +417,25 @@ html[data-play^="zizzan-"] body #start #startBtn.go:active,html[data-play="zizza
  html[data-play="zizzan-pups"] body #start #startBtn.go{height:auto;align-self:center;min-height:68px;width:98%!important;padding-inline:10px}
  html[data-play="zizzan-pups"] body #start #startBtn.go:after{display:none}
 }
+
+/* 12-18 대표님 "버튼들 비디오게임처럼 매끈하게": one press feel for every DOM button in the home and the three games.
+   Most buttons jumped straight to their :active pose (no transition). This layer adds a quick press-in and a springy
+   release, a light dip on press and a lift under a mouse. It sits in a cascade layer, so any transition / filter a
+   screen already sets (unlayered) still wins; it only fills in where nothing was set. */
+@layer zz-press {
+  html[data-play^="zizzan"] :where(button, .tile, [role="button"], summary, label.btn) {
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none;
+    transition: transform .34s cubic-bezier(.3,1.6,.5,1), translate .34s cubic-bezier(.3,1.6,.5,1), scale .34s cubic-bezier(.3,1.6,.5,1),
+      box-shadow .22s ease, filter .18s ease, background-color .2s ease, color .2s ease, opacity .2s ease;
+  }
+  html[data-play^="zizzan"] :where(button, .tile, [role="button"], summary, label.btn):where(:not(:disabled,[aria-disabled="true"])):active {
+    transition-duration: .06s; transition-timing-function: ease-out; scale: .96; filter: brightness(.93) saturate(1.08);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    html[data-play^="zizzan"] :where(button, .tile, [role="button"], summary):where(:not(:disabled,[aria-disabled="true"])):hover { filter: brightness(1.07) saturate(1.05); scale: 1.03; }
+    html[data-play^="zizzan"] :where(button, .tile, [role="button"], summary):where(:not(:disabled,[aria-disabled="true"])):hover:active { scale: .96; filter: brightness(.93); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-play^="zizzan"] :where(button, .tile, [role="button"], summary) { transition-duration: .01s; }
+  }
+}

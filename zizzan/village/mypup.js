@@ -167,7 +167,8 @@ function panel(html){
   const el=$("myPup");el.innerHTML='<div class="mp-card">'+html+'</div>';el.hidden=false;el.scrollTop=0;return el;
 }
 function close(){shopArgs=null;const el=$("myPup");el.hidden=true;el.innerHTML="";}
-function clean(t){return String(t||"").replace(/[^A-Za-z ]/g,"").replace(/\s+/g," ").trim().slice(0,12);}
+/* 12-18 playtest: Korean names ("보리") were wiped to the default name, so Hangul syllables are kept too */
+function clean(t){return String(t||"").replace(/[^A-Za-z\uAC00-\uD7A3 ]/g,"").replace(/\s+/g," ").trim().slice(0,12);}
 // birth: shaking pizza box -> four babies -> pick -> name
 api.birth=function(play,done,only,later){   // later: opened from the pup list, so it can be put off. Bones are taken by adopt().
   // without `only` this is the first, free pup (any breed); with it, that pup must be open to adopt right now
@@ -179,8 +180,9 @@ api.birth=function(play,done,only,later){   // later: opened from the pup list, 
     play?.(880);
     if(list.length===1)return name(list[0]);
     const p=panel('<p class="mp-big">Puppies! Pick your very own pup.</p><div class="mp-pick mp-first">'+list.map(id=>
-      '<button data-id="'+id+'">'+cushion(id,0)+'<b>'+NAMES[id]+'</b><small>'+CLASS[id][0]+'</small><i>'+CLASS[id][1]+'</i></button>').join("")+'</div>');
+      '<button data-id="'+id+'">'+cushion(id,0)+'<b>'+NAMES[id]+'</b><small>'+CLASS[id][0]+'</small><i>'+CLASS[id][1]+'</i></button>').join("")+'</div>'+(later?'<button class="mp-back">Not now</button>':''));
     p.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{play?.(700);name(+b.dataset.id);});
+    if(later)p.querySelector(".mp-back").onclick=()=>{close();done?.(false);};   // 12-18 playtest: the pick screen had no way out
   };
   function name(id){
     const p=panel(cushion(id,0)+'<p class="mp-big">Name your '+CLASS[id][0]+'!</p><input id="mpName" maxlength="12" autocomplete="off" spellcheck="false" value="'+NAMES[id]+'" aria-label="Pup name"><button class="mp-go">Done</button><button class="mp-back">Back</button>');

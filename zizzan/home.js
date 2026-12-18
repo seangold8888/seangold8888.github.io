@@ -2,6 +2,8 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
+  /* 12-18: iPhone/iPad Safari only shows :active (the button press look) once the page has a touchstart listener. */
+  document.addEventListener("touchstart", function () {}, { passive: true });
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function del(k) { try { localStorage.removeItem(k); } catch (e) {} }

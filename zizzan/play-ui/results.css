@@ -353,6 +353,8 @@ html[data-play="zizzan-pups"] body #over .orec img {
 }
 
 /* Calm Grouped Mission & Map Panel */
+/* 12-18 playtest: with no missions and no next zone the panel was an empty dark pill */
+html[data-play="zizzan-pups"] body #over .ocol2:empty { display: none !important; }
 html[data-play="zizzan-pups"] body #over .ocol2 {
   display: flex !important;
   flex-direction: column !important;
