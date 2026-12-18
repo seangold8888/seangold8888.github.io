@@ -12,16 +12,19 @@
 <link rel="stylesheet" href="village/training.css">
 <link rel="stylesheet" href="village/village.css">
 <link rel="stylesheet" href="village/cove.css">
-<link rel="stylesheet" href="home.css?v=mxsdlulc" media="all">
+<link rel="stylesheet" href="home.css?v=mxsemrf6" media="all">
 <link rel="stylesheet" href="family.css">
 <link rel="stylesheet" href="pack/dogbook.css">
 <link rel="stylesheet" href="play-ui/play-ui.css">
+<link rel="stylesheet" href="pack/letters.css">
 <link rel="icon" href="icon.png">
 </head>
 <body>
 <div class="app">
   <header class="top">
+    <div class="kidRow">
     <h1 class="wordmark" aria-label="ZIZZAN"><span>Z</span><span>I</span><span>Z</span><span>Z</span><span>A</span><span>N</span></h1>
+    <button id="pupMail" type="button" hidden><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 3l11 8 11-8V2H1zM1 6v12h22V6l-11 8z"/></svg><span id="mailText"></span></button></div>
     <div class="tools">
       <button type="button" class="pill kid" id="stickerBtn" aria-label="My stickers"><img src="pups/art/star.webp" alt=""><span>Stickers</span></button>
       <button type="button" class="pill kid" id="closetBtn" aria-label="Pup closet"><img src="parade/art/g/acc_cap.webp" alt=""><span>Closet</span></button>
@@ -77,11 +80,12 @@
     <section id="familyCard" aria-labelledby="familyTitle">
       <div class="familyLine"><h3 id="familyTitle">ZIZZAN Family</h3><b id="familyBadge">Lifetime</b></div>
       <p>Adopt all four pups. Choose your first for free and earn 150 bones for your second. Family adds the last two at no extra bone cost.</p>
-      <p>All three games and every growth stage stay free.</p>
+      <p>Family includes a weekly practice guide. All three games, the basic report and every growth stage stay free.</p>
       <div class="familyButtons"><button type="button" id="familyBuy" hidden disabled>Unlock</button>
       <button type="button" id="familyRestore" hidden disabled>Restore purchases</button></div>
       <small id="familyNote" role="status"></small>
     </section>
+    <section id="weeklyCoach"></section>
     <section class="report" id="report" aria-label="This week"></section>
     <section class="practice" id="practice" aria-label="Practice"></section>
     <section class="practice"><h3>Thinking time</h3><p>Pause Pizza Defenders while a math question is open. Turn this off for a moving challenge.</p><button class="pbtn" id="thinkTimeBtn" type="button" aria-pressed="true">Thinking time: on</button></section>
@@ -216,15 +220,17 @@
 <script src="village/training.js"></script>
 <script src="pack/story.js"></script>
 <script src="home.js"></script>
-<script src="quest/relief.js?v=mxsdlulc"></script>
-<script src="quest/pantry.js?v=mxsdlulc"></script><script src="quest/depth.js?v=mxsdlulc"></script>
-<script src="quest/encounters.js?v=mxsdlulc"></script>
-<script src="quest/coast.js?v=mxsdlulc"></script>
-<script src="quest/citadel.js?v=mxsdlulc"></script>
-<script src="quest/runway.js?v=mxsdlulc"></script>
-<script src="quest/gallery.js?v=mxsdlulc"></script>
+<script src="quest/relief.js?v=mxsemrf6"></script>
+<script src="quest/pantry.js?v=mxsemrf6"></script><script src="quest/depth.js?v=mxsemrf6"></script>
+<script src="quest/encounters.js?v=mxsemrf6"></script>
+<script src="quest/coast.js?v=mxsemrf6"></script>
+<script src="quest/citadel.js?v=mxsemrf6"></script>
+<script src="quest/runway.js?v=mxsemrf6"></script>
+<script src="quest/gallery.js?v=mxsemrf6"></script>
 <script src="pack/breeds.js"></script>
 <script src="pack/compare.js"></script>
 <script src="pack/dogbook.js"></script>
+<dialog id="kidDialog" aria-labelledby="kidTitle"><header><h2 id="kidTitle"></h2><button type="button" id="kidClose" aria-label="Close">×</button></header><div id="kidContent"></div></dialog>
+<script src="pack/letters.js"></script>
 </body>
 </html>

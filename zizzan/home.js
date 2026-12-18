@@ -168,7 +168,7 @@
     var keepSound = get("zizzan:sound");
     try { localStorage.clear(); } catch (e) {}
     if (keepSound !== null) set("zizzan:sound", keepSound);
-    resetBtn.textContent = "All progress erased";
+    resetBtn.textContent = "All progress erased"; window.dispatchEvent(new Event("progressreset"));
     age = null; drawAges(); drawBank(); drawJourney(); drawThinkTime(); drawReport(); drawPractice(); resetArmed = 0;
   });
   /* ---------- 12-14 token loop stage C: backup code (everything is on this device only) ----------
