@@ -160,8 +160,8 @@ export function damage(w, e, amount, src = null) {
   if (e.hp <= 0 || e.gone) return;
   if (src) {
     const k = L.elemMul(src, e.el); amount *= k;
-    if (k > 1 && (e.strongT || 0) <= 0) { e.strongT = 0.9; if (w.fx.nums.length < 30) num(w, e.x, e.y - 34, "Strong!", "strong", true); }
-    else if (k < 1 && (e.weakT || 0) <= 0) { e.weakT = 1.4; if (w.fx.nums.length < 30) num(w, e.x, e.y - 34, "Weak", "weak", true); }
+    if (k > 1 && (e.strongT || 0) <= 0) { e.strongT = 0.9; if (w.fx.nums.length < 30) num(w, e.x, e.y - 34, __k("Strong!"), "strong", true); }
+    else if (k < 1 && (e.weakT || 0) <= 0) { e.weakT = 1.4; if (w.fx.nums.length < 30) num(w, e.x, e.y - 34, __k("Weak"), "weak", true); }
   }
   e.hp -= amount; if (e.fl <= -0.12) e.fl = 0.08;
   if (e.hp > 0) return;

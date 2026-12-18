@@ -89,11 +89,11 @@ function render(view){
    body+=btn("dog-"+i,'<small>'+num(i)+(i%5===4?' ★':'')+'</small>'+art(i)+'<b>'+title(i)+'</b><em>'+(has?(s.bond[i]>=6?"★ Best friend":s.solved.includes(i)?"✓ Solved":"Play math"):(s.packs>=30-s.ids.length?'In a pack':B.cost(i)+' bones'))+'</em>',(has?"found"+(s.bond[i]>=6?" best":""):"missing")+(i%5===4?' rare':''));
   }
   body+=btn('park','<strong>'+icon[page]+'</strong><b>'+(full?'Dog Park':'Garden')+'</b><small>'+s.pages.length+' / 6 gifts</small>','gift')+'</div>'+
-    '<section class="db-kit">'+btn("gear","Kit "+g.level+" ›")+'<div><b>'+(g.next?g.next-g.right+' right to level up':'All boosts ready')+'</b>'+progress(g.right,g.next||60)+'</div><b>'+s.bones+' bones</b></section>';
+    '<section class="db-kit">'+btn("gear","Kit "+g.level+" ›")+'<div><b>'+(g.next?g.next-g.right+' right to level up':'All boosts ready')+'</b>'+progress(g.right,g.next||100)+'</div><b>'+s.bones+' bones</b></section>';
  }else if(mode==="gear"||mode==="help"){
   head=mode==="gear"?"My kit":"Free packs";
-  body=mode==="gear"?'<h3>Auto kit · Level '+g.level+'</h3><p>Correct answers grow your kit. New boosts start next round.</p>'+
-   ["🐾 More friends & Super Move","🛡 First shield","⚡ Power boost & 10 gems","🛡 Second shield","⚡ Extra power & 10 more gems"].map((t,i)=>'<div class="db-row '+(g.level>i?'got':'')+'"><b>'+["Start","5 right","15 right","30 right","60 right"][i]+'</b><span>'+t+'</span></div>').join("")+
+  body=mode==="gear"?'<h3>Auto kit · Level '+g.level+'</h3><p>Correct answers grow your kit, up to 20 a day. New boosts start next round.</p>'+
+   ["🐾 More friends & Super Move","🛡 First shield","⚡ Power boost & 10 gems","🛡 Second shield","⚡ Extra power & 10 more gems"].map((t,i)=>'<div class="db-row '+(g.level>i?'got':'')+'"><b>'+["Start","10 right","30 right","60 right","100 right"][i]+'</b><span>'+t+'</span></div>').join("")+
    '<p>🐾 Parade grows your team and Super Move.</p><p>🧲 Flight pulls stars closer at each level.</p><p>🛡 Protect your plane and pizza with shields.</p>':
    '<h3>Make friends</h3><p>Earn a star treat for 5 right answers in games, solving a new dog card or getting a comparison right on your first try. Give 2 to become friends and 6 for a gold card. Your hearts never fade.</p><h3>One new dog in every pack</h3><p>Finish your first game. Beat a new boss. Get 10 answers right in games or Number Fetch.</p><p>Your first game earns a bonus pack. After that, earn up to 2 packs a day. Solving 5 different dog cards counts too.</p><p>Or choose a card for 50 bones. A star card costs 100. These dogs visit, so you can still adopt your own pup.</p><p>Find all 5 dogs on a page to decorate the village. Collect all 30 to open the park.</p>';
   body+=btn("list","Back to cards","go");
