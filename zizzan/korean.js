@@ -178,7 +178,7 @@
     "Three stars! +1 pizza slice for the oven.": "별 세 개! 오븐에 넣을 피자 한 조각 +1.", "Three stars! Tap the floor to play.": "별 세 개! 바닥을 눌러 놀아요.",
     "Your golden ball is ready!": "황금 공이 준비됐어요!", "Earn a golden ball with 3 stars!": "별 3개로 황금 공을 받아요!", "All three unlocked! Pick your favorite.": "세 개 모두 열렸어요! 마음에 드는 걸 골라요.",
     "Ready for this visit. Saving is off.": "이번에만 쓸 수 있어요. 저장은 꺼져 있어요.", "Pictures unavailable. Close and try again.": "그림을 불러오지 못했어요. 닫았다가 다시 해 보세요.",
-    "＋ Teach": "＋ 가르치기", "Olive wants 5 yummy answers for a treat!": "Olive가 간식으로 맛있는 정답 5개를 원해요!", "Dough needs 5 strong answers to guard the shop!": "Dough가 가게를 지키려면 튼튼한 정답 5개가 필요해요!",
+    "+ Teach": "+ 가르치기", "Olive wants 5 yummy answers for a treat!": "Olive가 간식으로 맛있는 정답 5개를 원해요!", "Dough needs 5 strong answers to guard the shop!": "Dough가 가게를 지키려면 튼튼한 정답 5개가 필요해요!",
     "Roni is too fast! Catch 5 answers with me!": "Roni는 너무 빨라요! 같이 정답 5개를 잡아요!", "Cheddar got stuck! Help with 5 puzzles?": "Cheddar가 끼었어요! 퍼즐 5개를 도와줄래요?",
     "adding": "덧셈", "taking away": "뺄셈", "times": "곱셈", "sharing": "나눗셈",
     /* lounge + yard (canvas) */

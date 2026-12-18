@@ -121,7 +121,7 @@ function render(view){
   const quiz=mode==="quiz",fresh=mode==="new";
   head=quiz?"Dog math":fresh?"New friend!":pages[page];
   if(quiz)back="card";
-  body='<div class="db-detail '+(fresh?'reveal':'')+'"><div class="db-image db-sky '+(s.bond[id]>=6?'best':'')+'">'+sparkles+art(id)+'<b>№ '+num(id)+'</b></div><h3>'+name+'</h3><small>'+place+' · '+trait+'</small>'+
+  body='<div class="db-detail '+(fresh?'reveal':'')+'"><div class="db-image db-sky '+(s.bond[id]>=6?'best':'')+'">'+sparkles+art(id)+'<b>No. '+num(id)+'</b></div><h3>'+name+'</h3><small>'+place+' · '+trait+'</small>'+
     '<div class="db-measure" role="group" aria-label="This dog"><b>'+ruler+cm+' cm</b><b>'+weight+kg+' kg</b></div></div><div class="db-play">';
   if(quiz){
     body+='<h4>'+question.q+'</h4><section class="db-answers">'+question.opts.map((a,k)=>btn("pick-"+k,a)).join("")+'</section><p id="dbTip" role="status">Take your time.</p>';

@@ -52,7 +52,7 @@
    const s=M.view(),done=s.last===M.day(),available=Math.min(s.count,30);
    const offset=(n*7)%30;
    const [dog,place,cm,kg,fact]=ZBreeds.dogs[offset];
-   const card='<article class="letter"><div><span>FROM '+place.toUpperCase()+'</span><b>№ '+(offset+1)+'</b></div>'+ZBreeds.art(offset)+'<h3>'+dog+'</h3><p>'+notes[offset]+'</p><small>'+fact+' · '+cm+' cm · '+kg+' kg</small></article>';
+   const card='<article class="letter"><div><span>FROM '+place.toUpperCase()+'</span><b>No. '+(offset+1)+'</b></div>'+ZBreeds.art(offset)+'<h3>'+dog+'</h3><p>'+notes[offset]+'</p><small>'+fact+' · '+cm+' cm · '+kg+' kg</small></article>';
    body.innerHTML=(!done?'<div class="mission"><b>Get 5 right on the first try</b><div class="pawdots" aria-label="'+s.progress+' of 5">'+[1,2,3,4,5].map(x=>'<i class="'+(x<=s.progress?'lit':'')+'">★</i>').join("")+'</div><small>Earn a puppy letter in any game. Take a break and keep your stars.</small></div><button class="kidGo" data-play="1">'+(!age()?"Choose my age":window.ZMyPup?.has()?"Play Number Fetch":"Meet my pup")+'</button>':'')+
      (s.count?card+(available>1?'<div class="mailNav"><button data-letter="'+(n-1)+'" aria-label="Older letter" '+(n<=s.count-available?'disabled':'')+'>‹</button><b>'+s.count+' play days</b><button data-letter="'+(n+1)+'" aria-label="Newer letter" '+(n===s.count-1?'disabled':'')+'>›</button></div>':''):'<div class="mailSample"><img src="village/mypup/cheddar_baby_happy.webp" alt=""><p>A different friend writes each day you finish. Meet all 30!</p></div>')+
      (done?'<p>Your letter is here! Play again another day for more mail.</p>':'');

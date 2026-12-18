@@ -1,3 +1,5 @@
 #languageChoice{min-width:48px;min-height:44px;padding:5px 9px;border:1px solid #9fd6cc;border-radius:22px;color:white;background:#104553;font:700 14px/1 Pretendard,system-ui,sans-serif;white-space:nowrap}
 @media(max-width:370px){.app .kidRow #languageChoice{padding:4px;font-size:12px;min-width:48px}}
 @media(min-width:901px) and (max-width:1130px){.app .top{flex-wrap:wrap;justify-content:center}.app .top .kidRow{flex:1 0 100%}}
+/* 12-18 on English screens this is the only Korean text; draw it in the system Korean font so English players never download the big round Korean font (same layer as the play-font rule, which is what lets it win) */
+@layer playground{html[data-play] body #languageChoice{font-family:PlayNunito,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif!important}}

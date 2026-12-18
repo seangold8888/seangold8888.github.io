@@ -109,7 +109,7 @@
 #dogBook .db-actions{align-items:stretch;margin:10px 0}
 #dogBook .db-actions button,#dogBook .db-answers button{flex:1;min-height:52px;padding:8px 6px}
 #dogBook .db-compare{width:100%;margin:2px auto 7px;color:#224886;background:linear-gradient(#e3f1ff,#c2ddff);--edge:#88a9dc}
-#dogBook .db-compare:before{content:"⇄";margin-right:8px}
+#dogBook .db-compare:before{content:"‹ ›";margin-right:8px}
 #dogBook .db-pair{display:grid;grid-template-columns:1fr 1fr;gap:4%;padding:14px 4% 20px}
 #dogBook .db-pair>div{display:flex;flex-direction:column;align-items:center;min-width:0}
 #dogBook .db-pair b{font-size:clamp(15px,3.8vw,19px);line-height:1.15;text-shadow:0 1px 1px #fff;min-height:2.4em;display:grid;align-items:center;margin-bottom:auto}

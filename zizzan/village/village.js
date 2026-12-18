@@ -429,7 +429,7 @@
       const el=$("cTrick"),ok=cove&&!quiz&&!!world?.trick&&!!M?.tricks&&M.has();el.hidden=!ok;if(!ok)return;
       const n=tkList().length;$("tkCount").textContent="Tricks "+n+"/3";
       [...el.querySelectorAll("button")].forEach((b,i)=>{b.className=i===n?"next":"";b.disabled=i>n;
-        b.textContent=i<n?"⭐ "+TKN[i]:i===n?"＋ Teach":"🔒";
+        b.textContent=i<n?"⭐ "+TKN[i]:i===n?"+ Teach":"🔒";
         b.setAttribute("aria-label",i<n?"Show the "+TKN[i]+" trick":i===n?"Teach trick "+(i+1)+" of 3":"Trick "+(i+1)+" is locked");});
     }
     function tkSeq(i){   // 6-8: 1-2 moves, 9-10: 2-3, 11-12: 3-4; never the same list twice, never the same move twice in a row
