@@ -72,23 +72,91 @@ function start(el,id,picks,tab,sound,fallback){
  const lead=dogs[0],effects=[];
  // One small visitor follows the ball in ground coordinates. Reuse the existing
  // camera and tick, with no additional WebGL context, texture or storage reads.
- const visitor=document.getElementById("dogGuest"),gifts=window.ZBook?.view().pages||[];
- const visiting=visitor&&!visitor.hidden,album=document.getElementById("dogBook");
- let gx=1.13,gz=3.79,lastGuest="";
+ const village=document.getElementById("village"),visitor=document.getElementById("dogGuest"),album=document.getElementById("dogBook");
+ let pup,stature,gifts;
+ let play=0,nextPlay=4.5,pace=0,pause=0;
+ let gx=1.16,gz=3.68,gu=.64,stride=0,dir=-1,rest=0,lastGuest="",vw=0,vh=0;
+ // Opening a pack or inviting another dog replaces the guest while this scene is paused.
+ function syncVisitor(){
+   gifts=window.ZBook?.view().pages||[];
+   pup=visitor&&!visitor.hidden?visitor.querySelector(".db-pup"):null;
+   if(pup){
+     stature=clamp(.68+ZBreeds.dogs[+pup.dataset.breed][2]*.0066,.79,1.15);
+     ZBreeds.prepare(visitor);
+   }
+   dirty=true;
+ }
+ syncVisitor();
+ if(album)listen(album,"close",syncVisitor);
+ // A short invitation and a chase in two lanes. Only the resident owns the ball and earns fetch credit.
+ function playmates(dt){
+   if(!pup||reduced)return;
+   if(ball||visitor.dataset.care||lead.hold||drag||village.classList.contains("solving")){
+     if(play&&!ball&&!lead.hold){lead.tx=lead.hx;lead.tz=lead.hz;}
+     play=0;nextPlay=6;
+     return;
+   }
+   if(!play){
+     if((nextPlay-=dt)>0||lead.rest||lead.v||hypot(lead.x-lead.tx,lead.z-lead.tz)>.001)return;
+     play=.001;
+     lead.dir=1;lead.hop=.4;
+   }
+   const before=play;
+   play+=dt;
+   if(before<.12&&play>=.12){lead.tx=-1.08;lead.tz=1.55;}
+   if(before<1.22&&play>=1.22){
+     lead.tx=lead.hx;lead.tz=lead.hz;
+     dogs[3].dir=-1;dogs[3].hop=.4;
+   }
+   if(play>2.42){play=0;nextPlay=13+Math.random()*6;lead.wait=4;}
+ }
  function follow(dt){
-   if(!visiting||(!ball&&lastGuest&&gx===1.13&&gz===3.79&&!dirty))return;
-   const active=ball&&ball.n==null&&!reduced;
-   const x=active?clamp(ball.x+(ball.x>1?-1:1),-1.4,3.35):1.13,z=active?clamp(ball.z+.32,1.1,4.18):3.79;
-   const f=Math.min(1,dt*4);
-   gx+=(x-gx)*f;gz+=(z-gz)*f;
-   if(Math.abs(x-gx)+Math.abs(z-gz)<.003){gx=x;gz=z;}
+   if(!pup)return;
+   const care=visitor.dataset.care;
+   if(care)pause=.45;
+   else pause=Math.max(0,pause-dt);
+   if(!ball&&!play&&!pause&&rest>1.1&&!dirty&&hypot(gx-1.16,gz-3.68)<.001)return;
+   const chase=ball&&ball.n==null&&ball.phase!==2&&!reduced;
+   // Leave a clear lane for the returning ball carrier. The guest starts first on
+   // the way out, waits for its friend to turn, then bounds back alongside.
+   const out=play>0&&play<1.52;
+   let tx=out?.52:1.16,tz=out?2.04:3.68;
+   if(chase){
+     // Stay inside the space between the garden and the dog at the right.
+     // On a rightward throw, let the carrier cross first, then run on its left.
+     const right=ball.x>.42;
+     tx=clamp(ball.x+(right?-1.55:1.55),-.95,1.15);
+     tz=clamp(ball.z+.52,1.68,4.05);
+     if(right&&ball.age<.18){tx=gx;tz=gz;}
+     else if(right&&ball.z>2.45)tz=1.67;
+   }
+   const dx=tx-gx,dz=tz-gz,dist=hypot(dx,dz);
+   const speed=(chase?5.9:play?4.5:3.9)/Math.sqrt(stature);
+   pace=pause?0:Math.min(speed,pace+dt*15,Math.sqrt(24*dist));
+   const advance=Math.min(dist,dt*pace);
+   if(dist>0){gx+=dx*advance/dist;gz+=dz*advance/dist;}
    const [u,v,depth]=gl.screen(gx,0,gz);
-   const prop=clamp(zoom*3.35/depth,.13,.23);
-   const pos="translate("+((u-.5)*100/prop).toFixed(2)+"%,-100%) translateX(-50%)";
-   const key=pos+v.toFixed(4)+prop.toFixed(4);
-   if(key===lastGuest)return;
-   lastGuest=key;
-   visitor.style.cssText="position:absolute;right:auto;bottom:auto;left:50%;top:"+(100*v).toFixed(2)+"%;width:"+(prop*100).toFixed(2)+"%;transform:"+pos;
+   let pose="sit",lift=0;
+   if(advance>.001){
+     if(Math.abs(u-gu)>.0005)dir=u<gu?-1:1;
+     stride=(stride+advance/(1.55*stature))%1;
+     rest=0;
+     if(pace>1.6&&stride>.24&&stride<.8){
+       pose="run";
+       const q=(stride-.24)/.56;
+       lift=4*q*(1-q)*.13;
+     }else pose="step";
+   }else{
+     rest+=dt;
+     if(!reduced&&!pause&&(play||rest<.55))pose="step";
+     else dir=u>.5?-1:1;
+   }
+   gu=u;
+   const scale=stature*clamp(zoom*15.8/depth,.65,1.18);
+   const transform="translate3d("+((u-.5)*vw).toFixed(1)+"px,"+(v*vh).toFixed(1)+"px,0) translate(-50%,-100%) scale("+scale.toFixed(3)+")";
+   if(lastGuest!==transform){visitor.style.transform=transform;lastGuest=transform;}
+   ZBreeds.pose(pup,pose,dir);
+   if(lift||pup.style.translate)pup.style.translate=lift?"0 "+(-lift*100).toFixed(1)+"%":"";
  }
 
  // 12-16 growth after Grown (pack/growth.js ZGrowth): rank 0-5 and bond per pup id, re-read every 2 s, never per frame.
@@ -522,7 +590,7 @@ function start(el,id,picks,tab,sound,fallback){
      if(reduced){d.x=d.tx;d.z=d.tz;d.v=0;}
      else{
        // Ease up to breed speed and brake into the target, so heavy pups feel heavy.
-       d.v=Math.min(d===lead&&ball?B.chase:B.walk,d.v+B.acc*dt,Math.sqrt(2*B.acc*dist)+.25);
+       d.v=Math.min(d===lead&&(ball||play)?B.chase:B.walk,d.v+B.acc*dt,Math.sqrt(2*B.acc*dist)+.25);
        const step=Math.min(dist,d.v*dt);
        d.x+=dx/dist*step;d.z+=dz/dist*step;
        d.run=Math.min(1,d.v/B.walk);d.phase+=dt*Math.min(30,d.v*4.3/d.s); // stride length follows leg length, so feet do not slide
@@ -542,7 +610,7 @@ function start(el,id,picks,tab,sound,fallback){
      }
    }else{
      d.v=0;
-     if(!reduced&&!d.hold&&!d.rest&&(d.wait-=dt)<0){
+     if(!reduced&&!d.hold&&!d.rest&&!(play&&d===lead)&&(d.wait-=dt)<0){
        // One unhurried stroll at a time: back home if away, otherwise a short walk nearby. Cheddar flops down instead.
        if(hypot(d.x-d.hx,d.z-d.hz)>.1){d.tx=d.hx;d.tz=d.hz;}
        else if(!B.gap)d.rest=3.5;
@@ -642,13 +710,14 @@ function start(el,id,picks,tab,sound,fallback){
    if(album?.open){prev=now;frame=requestAnimationFrame(tick);return;}
    // A resting pup is a still picture: it stays at the idle rate. Reduced motion only ticks slowly until the rest ends, then draws the idle pose.
    ranks(now);
-   const moving=dirty||ball||effects.length||dogs.some(d=>d.jump>0||d.hold>0||d.x!==d.tx||d.z!==d.tz||d.hop>0||d.hops>0||d.cue>0||d.spin>0);
+   const moving=dirty||ball||play||pace||effects.length||dogs.some(d=>d.jump>0||d.hold>0||d.x!==d.tx||d.z!==d.tz||d.hop>0||d.hops>0||d.cue>0||d.spin>0);
    const slow=reduced&&!moving&&dogs.some(d=>d.rest>0);
    if((!reduced||moving||slow)&&(dirty||now-prev>=(moving?28:slow?250:55))){
      const dt=prev?clamp((now-prev)/1000,0,slow?.3:.105):0;
      prev=now;
      if(!reduced)t+=dt;
      if(ball)ball.age+=dt;
+     playmates(dt);
      dogs.forEach(d=>move(d,dt));
      for(let i=effects.length-1;i>=0;i--)if((effects[i].age+=dt)>.875)effects.splice(i,1);
      draw();follow(dt);dirty=false;
@@ -656,6 +725,7 @@ function start(el,id,picks,tab,sound,fallback){
    frame=requestAnimationFrame(tick);
  }
  function resize(){
+   vw=el.clientWidth;vh=el.clientHeight;
    const width=clamp(Math.round(el.clientWidth*Math.min(1.85,devicePixelRatio||1)),450,900);
    if(width!==el.width){el.width=width;el.height=Math.round(width*1.25);}
    dirty=true;
@@ -721,7 +791,7 @@ function start(el,id,picks,tab,sound,fallback){
  });
  function stop(){
    if(done)return;
-   if(visiting)visitor.removeAttribute("style");
+   if(pup){visitor.style.removeProperty("transform");pup.style.removeProperty("translate");ZBreeds.pose(pup,"sit",-1);}
    done=true;cancelAnimationFrame(frame);observer.disconnect();input.abort();camera.hidden=true;
    if(art){g.deleteTexture(art.tex);g.deleteBuffer(art.buffer);g.deleteVertexArray(art.vao);g.deleteProgram(art.program);art=null;}
    gl.dispose();

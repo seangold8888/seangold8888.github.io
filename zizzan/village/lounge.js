@@ -564,10 +564,33 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       if(d.id===2)d.hop=.001;goal("fed","Yum!");};
     if(d.id===1){d.tilt=.06;setTimeout(()=>{if(!stopped)go();},500);}else go();
   }
+  // Join the resident on a free throw. Keep the back lane clear of the food bowl.
+  const guest=document.getElementById("dogGuest");
+  let runner=null,dash=0;
+  function finishDash(){
+    if(!runner)return;
+    guest.style.removeProperty("translate");
+    ZBreeds.pose(runner,"sit",-1);
+    runner=null;
+  }
+  function runAlong(dt){
+    if(motion.matches||!free()||night||runner!==guest.firstElementChild)return finishDash();
+    if(guest.dataset.care){ZBreeds.pose(runner,"sit",-1);return;}
+    dash+=dt;
+    if(dash>=1.72)return finishDash();
+    const u=clamp((dash-.12)/1.6,0,1),arc=sin(Math.PI*u);
+    const stride=(arc*2.7)%1,run=stride>.22&&stride<.8;
+    const lift=run?sin(Math.PI*(stride-.22)/.58)*10:0;
+    guest.style.translate=(-118*arc).toFixed(1)+"% "+(-16*arc-lift).toFixed(1)+"%";
+    ZBreeds.pose(runner,run?"run":"step",u<.5?-1:1);
+  }
   function throwToy(x){
     if(!free()||ball||night)return;
     const d=front();lastTouch=time;
     if(d.pose==="sleep"){set(d,"idle");d.hop=.001;}
+    if(guest&&!guest.hidden&&!guest.dataset.care&&!motion.matches){
+      ZBreeds.prepare(guest);runner=guest.querySelector(".db-pup");dash=0;
+    }
     ball={age:0,x0:x??(d.box.x>500?180:820),y0:H*.7,n:null};alertTo(d,ball.x0);
   }
   // A ranked pup notices the throw first: scout Roni and buddy Cheddar spring up, guardian Dough squares up to it,
@@ -704,6 +727,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       else if(d.pose==="sick"&&care?.sick!==d.id)set(d,"idle");
       else if(d.pose==="sleep"&&(d.quiet+=dt)>2.6){d.quiet=0;burst(d.box.x-d.box.w*.25,d.box.top+30,"z",1);}
     }
+    if(runner)runAlong(dt);
     if(ball){const b=ball.age;ball.age+=dt;if(b<.7&&ball.age>=.7)caught();if(ball.age>=.7)ball=null;}
     if(!night&&!training&&!asleepNow()&&(eventAt-=dt)<=0){eventAt=6+random()*5;incident();roam();}
     draw(motion.matches?0:time);
@@ -770,6 +794,13 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(treat&&treat.id===e.pointerId){
       const d=front(),t=treat;treat=null;d.scale=1;
       if(d.id===0&&d.pose==="sneak")set(d,"idle");
+      // The canvas owns pointer capture, so test the final drop against the guest once.
+      if(e.type==="pointerup"&&guest&&!guest.hidden&&free()){
+        const r=guest.getBoundingClientRect();
+        if(r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){
+          finishDash();guest.dispatchEvent(new Event("guest-treat"));return;
+        }
+      }
       // mouth zone: the upper part of the front pup's picture
       if(e.type==="pointerup"&&abs(t.x-d.box.x)<d.box.w*.55&&t.y>d.box.top-40&&t.y<d.box.top+(d.box.feet-d.box.top)*.75)eat();
       else if(e.type==="pointerup"&&!onPlate(x,y))say("Bring it to "+d.p.name+"’s mouth!",1.8);
@@ -821,7 +852,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       if(rk>=4&&d.id===solo&&!motion.matches)setTimeout(()=>{if(stopped||night||d.trick)return;set(d,"idle",1.4);d.trick={m:VICTORY[d.id],t:0,face:d.face};d.hop=.001;},1500);
       burst(d.box.x,d.box.top+30,"h",12);setTimeout(()=>{if(!stopped){d.hop=.001;burst(d.box.x,d.box.top+30,"h",8);}},700);voice(id,"bark",{gap:.2});say(text,3.4);},
     toss(x,y,n){lastToss=performance.now();if(ball)return;if(night||asleepNow())wakeAll();ball={age:0,x0:x,y0:H*.9,n};alertTo(front(),x);},
-    stop(){stopped=true;save(st);input.abort();observer.disconnect();barWatch.disconnect();cancelAnimationFrame(raf);},
+    stop(){finishDash();stopped=true;save(st);input.abort();observer.disconnect();barWatch.disconnect();cancelAnimationFrame(raf);},
     state:()=>({focus,night,slices,cheer,pizzaOut:!!st.out,receipt,goals:{greet:st.greet.slice(),fed:st.fed,pizza:st.pizza,bonus:st.bonus},
       dogs:dogs.map(d=>({id:d.id,pose:d.pose,x:+d.x.toFixed(3),y:+d.y.toFixed(3),box:d.box}))}),
     _debug:{bringForward,rub,eat,boxes,closeShop,incident,roam,wakeAll,tapOven,feedPizza}
