@@ -276,3 +276,11 @@
 }
 #parent #dogReport .rtile b{color:#fff4c9;overflow-wrap:anywhere}
 #parent #dogReport h3{color:#ffde88}
+/* 12-18 tablets: the book was drawn at phone size in the middle of a big screen. Scale the whole book up,
+   and divide the height limit by the same factor so it still fits the screen. */
+@media(min-width:760px) and (min-height:760px){
+ #dogBook{zoom:1.12;max-height:calc((100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 1.12)}
+}
+@media(min-width:760px) and (min-height:1000px){
+ #dogBook{zoom:1.3;max-height:calc((100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 1.3)}
+}

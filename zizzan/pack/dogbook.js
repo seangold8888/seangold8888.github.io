@@ -13,7 +13,7 @@ const num=i=>String(i+1).padStart(2,"0");
 const progress=(n,total)=>'<progress max="'+total+'" value="'+n+'"></progress>';
 const stage=n=>n>=6?"Best friend":n>=2?"Friend":"Just met";
 const shortName=i=>({2:"Yorkie",6:"Cocker Spaniel",7:"Mini Schnauzer",11:"Labrador",12:"Golden Retriever",16:"Corgi",17:"Sheltie",18:"Aussie",20:"Bernese",25:"Jindo"})[i]||title(i);
-let partner,firstTry,latest;
+let partner,firstTry,latest,warming=false;
 let page=0,id=0,question,mode="list",anim,hit=0;
 let pack;   // {n,before,at,ac,timer} while a free pack is unwrapping. The breed is already saved by then.
 const paw='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="10" r="2.4"/><circle cx="10" cy="6" r="2.4"/><circle cx="14.5" cy="6" r="2.4"/><circle cx="18.5" cy="10" r="2.4"/><path d="M12.2 11c3 0 5.8 3.2 5.8 5.8 0 2-1.6 2.7-3 2.7-1.2 0-1.8-.6-2.8-.6s-1.6.6-2.8.6c-1.4 0-3-.7-3-2.7 0-2.6 2.8-5.8 5.8-5.8z"/></svg>';
@@ -141,7 +141,8 @@ function render(view){
   }
   body+='</div>';
  }
- dlg.innerHTML='<div class="db-head">'+(mode==="list"?btn("help","?","arrow"):btn(back,"‹","arrow"))+'<h2>'+head+'</h2>'+btn("close","×","arrow")+'</div><div class="db-scroll db-view-'+mode+'">'+body+'<div id="dbMessage" role="status"></div></div>';
+ const html='<div class="db-head">'+(mode==="list"?btn("help","?","arrow"):btn(back,"‹","arrow"))+'<h2>'+head+'</h2>'+btn("close","×","arrow")+'</div><div class="db-scroll db-view-'+mode+'">'+body+'<div id="dbMessage" role="status"></div></div>';
+ dlg.innerHTML=warming?html.replace(/<img[^>]*>/g,""):html;   // warm-up lays out text only, no picture requests
  dlg.querySelector('[data-do="close"]').setAttribute("aria-label","Close book");
  dlg.querySelector('.db-scroll').scrollTop=0;
 }
@@ -352,4 +353,15 @@ v.addEventListener("close",()=>closeCare(true));
 v.addEventListener("close",refresh);
 window.addEventListener("pageshow",refresh);
 refresh();
+// 12-18 the first open of the book stalled (~0.2 s on a phone, mostly first-time text shaping); later opens were fast.
+// Lay the list out once, invisibly, while the home screen is idle, so the first tap feels like the later ones.
+(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{
+ if(dlg.open||pack)return;
+ dlg.style.visibility="hidden";
+ warming=true;
+ try{render("list");dlg.show();void dlg.offsetHeight;}catch{}
+ warming=false;
+ if(dlg.open)dlg.close();
+ dlg.style.visibility="";
+},{timeout:4000});
 })();
