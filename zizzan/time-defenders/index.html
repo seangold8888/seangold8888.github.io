@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html data-play="zizzan-time-defenders" lang="en">
 <head>
 <script src="../zz-storage.js"></script>
 <meta charset="utf-8">
@@ -8,7 +8,6 @@
 <meta name="theme-color" content="#2c1f5c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>ZIZZAN: Pizza Defenders</title>
-<link rel="preload" href="vendor/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=16">
 <link rel="stylesheet" href="zizzan.css?v=1">
 <script src="vendor/touch-guard.js?v=mxsamuoj"></script>
@@ -24,6 +23,7 @@
 <link rel="stylesheet" href="../quest/quest.css?v=mxsamuoj">
 <script src="../quest/defense.js?v=mxsamuoj"></script>
 <link rel="icon" href="../icon.png">
+<link rel="stylesheet" href="../../assets/play-ui.css">
 </head>
 <body>
 <canvas id="map" aria-label="Pizza Defenders. Tap an empty stone to build a tower. Tap a goblin for sparkle dust. Tap the ? owl for a question."></canvas>
@@ -48,6 +48,7 @@
   <h1>Pizza Defenders</h1>
   <div class="eragoal" id="eraGoalWrap" role="group"><div class="eras" id="eras"></div><p class="lead egoal" id="eraGoal">Stop the time goblins and save the pizza!</p></div>
   <div class="pilots" id="pilots" role="group" aria-label="Who is playing?"></div>
+  <button class="go" id="startBtn" type="button">Go!</button>
   <div class="mchips">
     <button class="mchip" id="mapChip" type="button" aria-expanded="false" aria-controls="mapDrawer"></button>
     <button class="mchip" id="dexBtn" type="button" aria-label="My collection"></button>
@@ -61,7 +62,6 @@
     <p class="chest" id="badgeLine"></p>
     <p class="small" id="bestLine"></p>
   </div>
-  <button class="go" id="startBtn" type="button">Go!</button>
 </section>
 
 <section class="panel" id="dex" hidden>

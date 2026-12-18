@@ -294,10 +294,10 @@ const scenes=new Image(),pups=new Image();
     const half=Math.min(224,(w/scale-26)/2);
     const h=subtitle?103:72;
     panel(-half,-h/2,2*half,h,32,{top:"#1d4a4d",bot:"#0c2529",rim:good?"#ffe087":"#ffaba0"});
-    ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="700 43px Fredoka, sans-serif";
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="700 43px PlayNunito, PlayRound, Fredoka, sans-serif";
     ctx.fillStyle="white";ctx.fillText(line,0,subtitle?-17:0,2*half-36);
     if (subtitle) {
-      ctx.fillStyle=good?"#fff39a":"#ffd4bb";ctx.font="650 29px Fredoka, sans-serif";
+      ctx.fillStyle=good?"#fff39a":"#ffd4bb";ctx.font="650 29px PlayNunito, PlayRound, Fredoka, sans-serif";
       ctx.fillText(subtitle,0,24,2*half-30);
     }
     ctx.restore();

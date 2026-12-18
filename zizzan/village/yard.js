@@ -127,12 +127,12 @@ function start(canvas,{bg,pics,toy},sound,hasGold,free){
     c.drawImage(toy,224*(idx%4),224*Math.floor(idx/4),224,224,x-rad,y-rad,rad*2,rad*2);
     if(value!=null){
       c.save();c.fillStyle="#fff4e0";c.beginPath();c.arc(x,y,rad*.656,0,2*PI);c.fill();
-      c.font="400 "+rad*.963+"px 'Lilita One',sans-serif";c.fillStyle="#472149";c.textAlign="center";c.textBaseline="middle";
+      c.font="400 "+rad*.963+"px PlayNunito, PlayRound, 'Lilita One',sans-serif";c.fillStyle="#472149";c.textAlign="center";c.textBaseline="middle";
       c.fillText(value,x,y+rad*.053,rad*1.151);c.restore();
     }
   }
   function pill(x,y,text,size,fill){
-    c.save();c.font="400 "+size+"px 'Lilita One',Fredoka,sans-serif";c.textBaseline="middle";
+    c.save();c.font="400 "+size+"px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";c.textBaseline="middle";
     const w=c.measureText(text).width+size*1.1,h=size*1.5;
     c.fillStyle=fill;c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,h/2);c.fill();
     c.lineWidth=3;c.strokeStyle="#fff8dd";c.stroke();
@@ -197,7 +197,7 @@ function start(canvas,{bg,pics,toy},sound,hasGold,free){
     c.save();c.textAlign="center";
     for(const p of hearts){
       const u=p.t/.9;c.globalAlpha=min(1,(1-u)*3);
-      c.font="bold "+(p.ch==="z"?54:60)+"px sans-serif";
+      c.font="bold "+(p.ch==="z"?54:60)+"px PlayNunito, PlayRound, sans-serif";
       const ch=p.ch==="z"?"z":p.ch==="h"?"♥":"✦";
       c.fillStyle=p.ch==="h"?"#fb4771":p.ch==="z"?"#7fb3ff":"#ffdb30";c.strokeStyle="#fffae5";c.lineWidth=7;
       const px=p.x+(motion.matches?0:p.v*u),py=p.y+(motion.matches?0:p.vy*u);

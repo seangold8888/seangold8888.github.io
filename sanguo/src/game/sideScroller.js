@@ -17,7 +17,7 @@ import { FAMILY_HERO_IDS, FAMILY_RANGED, FAMILY_COMBAT_PROFILES, FAMILY_CALLOUTS
 import { QUIZ_SCROLL_WAVES, QUIZ_MAX_STEPS, quizTierInfo, addQuizAnswer, quizReward, quizDamage, shiftBattleTimers, quizRewardBanner, quizPreviewHint, quizPowerPercent } from './quizWeapon.js';
 import { familyProjectile, drawFamilyProjectile, drawFamilySpecial, startFamilyTechnique, familyTechniquePulses, familyTechniqueTargets, familyPulseDamage, steerFamilyProjectile, drawFamilyTechniqueImpact, drawFamilyBind } from './familyCombat.js';
 
-const CANVAS_UI_FONT = '"Pretendard Variable", Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif';
+const CANVAS_UI_FONT = 'PlayNunito, PlayRound, "Pretendard Variable", Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif';
 const CANVAS_IMPACT_FONT = CANVAS_UI_FONT;
 // 처음 말에 오를 때 한 번만 보여 주는 안내. 같은 페이지에서 다시 싸워도 반복하지 않는다.
 let mountedTipShown = false;

@@ -617,7 +617,7 @@ function foot() {
   for (const [x, y, r] of [[-30, -34, 14], [0, -46, 15], [30, -34, 14]]) { ctx.beginPath(); ctx.ellipse(x, y, r * 0.8, r * 1.15, x * 0.012, 0, TAU); ctx.stroke(); ctx.fill(); }
   ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.beginPath(); ctx.ellipse(-10, 0, 9, 14, 0, 0, TAU); ctx.fill();
 }
-const FONT = "'Pretendard Variable', system-ui, sans-serif";
+const FONT = "PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif";
 const txtCache = new Map();
 function txtSprite(str, size, fill, weight) {
   const key = str + "|" + size + "|" + fill + "|" + weight; let c = txtCache.get(key); if (c) return c;

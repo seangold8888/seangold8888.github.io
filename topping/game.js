@@ -99,8 +99,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const proj = (x, z) => { const s = F / (F + z); return { x: W / 2 + x * ROADPX * s, y: HOR + (CROWD_Y - HOR) * s, s }; };
 // 영어 = Fredoka(둥근 본문) + Lilita One(굵은 게임 제목), 한국어 = 주아 + 검은고딕. 글자가 없으면 다음 글꼴로 넘어감
-const FONT = EN ? '"Fredoka","Jua","Apple SD Gothic Neo",sans-serif' : '"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
-const BIG = EN ? '"Lilita One","Black Han Sans","Jua",sans-serif' : '"Black Han Sans","Jua","Apple SD Gothic Neo",sans-serif';
+const FONT = EN ? 'PlayNunito, PlayRound, "Fredoka","Jua","Apple SD Gothic Neo",sans-serif' : 'PlayNunito, PlayRound, "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+const BIG = EN ? 'PlayNunito, PlayRound, "Lilita One","Black Han Sans","Jua",sans-serif' : 'PlayNunito, PlayRound, "Black Han Sans","Jua","Apple SD Gothic Neo",sans-serif';
 if (document.fonts) { document.fonts.load('40px "Jua"'); document.fonts.load('40px "Black Han Sans"'); if (EN) { document.fonts.load('600 40px "Fredoka"'); document.fonts.load('40px "Lilita One"'); } }
 // 게임식 글자: 그림자 + 굵은 남색 테두리 + 위아래 그라데이션 + 위쪽 하이라이트
 // 게임 글씨(그림자+남색 테두리+그라데이션). 굵은 둥근 테두리는 처음 그릴 때 매우 느려서(한 번에 수십 ms),

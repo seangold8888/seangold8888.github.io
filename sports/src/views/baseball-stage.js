@@ -209,7 +209,7 @@ export function createView({ root, kid, demo = false, frame = null, safe = null 
     g.fillStyle = jg; g.strokeStyle = outline; g.lineWidth = 4;
     g.beginPath(); g.roundRect(-36, -98, 72, 92, 30); g.fill(); g.stroke();
     g.fillStyle = "#fff"; g.fillRect(-36, -18, 72, 8);
-    g.font = "900 34px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText("7", 8, -56);
+    g.font = "900 34px PlayNunito, PlayRound, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText("7", 8, -56);
     // 몸통 빛(해 쪽 테두리 밝게 · 반대쪽 어둡게) — 그림 배경의 햇빛과 맞추기
     g.save(); g.beginPath(); g.roundRect(-36, -98, 72, 92, 30); g.clip();
     const bl = g.createLinearGradient(-40, -98, 40, -6); bl.addColorStop(0, "rgba(255,245,215,.35)"); bl.addColorStop(0.45, "rgba(255,245,215,0)"); bl.addColorStop(1, "rgba(60,10,0,.28)");
@@ -413,7 +413,7 @@ export function createView({ root, kid, demo = false, frame = null, safe = null 
       st.add({ z: 4, draw: g => {
         g.lineWidth = 7; g.strokeStyle = "rgba(255,235,90,.9)"; g.beginPath(); g.arc(c.x, c.y, 26, 0, TAU); g.stroke();
         g.lineWidth = 6; g.strokeStyle = hot ? "#fff36b" : "rgba(255,255,255,.95)"; g.beginPath(); g.arc(c.x, c.y, 26 + k * (L.tall ? 105 : 150), 0, TAU); g.stroke();
-        if (hot) { g.font = "900 54px Pretendard Variable, Pretendard, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 8; g.strokeStyle = "#a35b00"; g.strokeText("톡!", c.x + 70, c.y - 70); g.fillStyle = "#ffe14a"; g.fillText("톡!", c.x + 70, c.y - 70); }
+        if (hot) { g.font = "900 54px PlayNunito, PlayRound, Pretendard Variable, Pretendard, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 8; g.strokeStyle = "#a35b00"; g.strokeText("톡!", c.x + 70, c.y - 70); g.fillStyle = "#ffe14a"; g.fillText("톡!", c.x + 70, c.y - 70); }
       } });
     }
 
@@ -510,7 +510,7 @@ export function createView({ root, kid, demo = false, frame = null, safe = null 
     drawKid(g, L, s, 0, golden);
     g.restore();
     g.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
-    g.font = "900 15px Pretendard Variable, Pretendard, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "900 15px PlayNunito, PlayRound, Pretendard Variable, Pretendard, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
     const label = `타자 ${kid.name}`, lw = g.measureText(label).width + 20;
     g.fillStyle = "#2f6bff"; g.beginPath(); g.roundRect(x + pw / 2 - lw / 2, y - 12, lw, 24, 12); g.fill();
     g.fillStyle = "#fff"; g.fillText(label, x + pw / 2, y + 1);
@@ -531,7 +531,7 @@ export function createView({ root, kid, demo = false, frame = null, safe = null 
 
   function bubble(g, x, y, text, hot, alpha = 1) {
     g.globalAlpha = alpha;
-    g.font = "900 44px Pretendard Variable, Pretendard, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "900 44px PlayNunito, PlayRound, Pretendard Variable, Pretendard, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
     const w = g.measureText(text).width + 44;
     g.fillStyle = hot ? "#ffe14a" : "rgba(255,255,255,.92)"; g.strokeStyle = hot ? "#a35b00" : "rgba(40,60,120,.5)"; g.lineWidth = 5;
     g.beginPath(); g.roundRect(x - w / 2, y - 32, w, 64, 32); g.fill(); g.stroke();
@@ -540,7 +540,7 @@ export function createView({ root, kid, demo = false, frame = null, safe = null 
   }
   function chip(g, text) {
     const fs = Math.max(16, Math.min(26, st.H * 0.032));
-    g.font = `900 ${fs}px Pretendard Variable, Pretendard, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = `900 ${fs}px PlayNunito, PlayRound, Pretendard Variable, Pretendard, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
     // 가로: 왼쪽 아래(톡 버튼은 오른쪽 아래) · 세로: 가운데 톡 버튼 바로 위(style.css .tap-btn 크기와 같게 계산)
     const w = g.measureText(text).width + fs * 1.6, tapH = Math.max(96, Math.min(136, Math.min(st.W, st.H) * 0.16));
     const wide = st.W > st.H, x = wide ? 12 + w / 2 : st.W / 2, y = wide ? st.H - fs * 1.4 - 10 : st.H - tapH - 26 - fs;

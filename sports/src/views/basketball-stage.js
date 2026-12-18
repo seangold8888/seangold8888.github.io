@@ -345,7 +345,7 @@ export function createView({ root, kid, demo = false, safe = null }) {
       const hb = sn.held;
       st.add({ z: 6, draw: g => {
         drawBall(g, held.x, held.y, held.r || Ph.BALL_R, sn.t * 0.6, { fire: hb.fire, money: hb.money, magnet: hb.magnet });
-        if (hb.money && !sn.aim) { g.font = "900 34px Pretendard Variable, Pretendard, system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 7; g.strokeStyle = "#7a0010"; g.fillStyle = "#ffe14a"; g.strokeText("머니볼 ×2", held.x, held.y - 62); g.fillText("머니볼 ×2", held.x, held.y - 62); }
+        if (hb.money && !sn.aim) { g.font = "900 34px PlayNunito, PlayRound, Pretendard Variable, Pretendard, system-ui, sans-serif"; g.textAlign = "center"; g.lineWidth = 7; g.strokeStyle = "#7a0010"; g.fillStyle = "#ffe14a"; g.strokeText("머니볼 ×2", held.x, held.y - 62); g.fillText("머니볼 ×2", held.x, held.y - 62); }
       } });
       if (hb.fire && Math.random() < 0.8) flame(held.x, held.y);
       if (hb.magnet && Math.random() < 0.5) st.sparkle(held.x + (Math.random() - 0.5) * 50, held.y + (Math.random() - 0.5) * 50);
@@ -381,7 +381,7 @@ export function createView({ root, kid, demo = false, safe = null }) {
         if (k < 0.75) { g.setLineDash([10, 12]); g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 5; g.beginPath(); g.moveTo(held.x, held.y); g.lineTo(fx, fy); g.stroke(); g.setLineDash([]); }
         // 잡는 곳: 공 둘레가 두근두근
         g.strokeStyle = `rgba(255,236,120,${0.55 + Math.sin(st.t * 8) * 0.3})`; g.lineWidth = 8; g.beginPath(); g.arc(held.x, held.y, (held.r || 30) + 16 + Math.sin(st.t * 8) * 5, 0, TAU); g.stroke();
-        g.font = "112px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.font = "112px PlayNunito, PlayRound, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
         g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 10; g.fillText("👆", fx, fy + 40); g.restore();
         // 놓으면 공이 날아갈 길(골대 쪽 화살표)
         if (k >= 0.6) {
@@ -439,7 +439,7 @@ export function createView({ root, kid, demo = false, safe = null }) {
   function tag(g, x, y, text, color, pop) {
     const s = 1 + pop * 0.35;
     g.save(); g.translate(x, y); g.scale(s, s);
-    g.font = "900 40px Pretendard Variable, Pretendard, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "900 40px PlayNunito, PlayRound, Pretendard Variable, Pretendard, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
     const w = g.measureText(text).width + 36;
     g.fillStyle = "rgba(255,255,255,.92)"; g.strokeStyle = color; g.lineWidth = 6;
     g.beginPath(); g.roundRect(-w / 2, -30, w, 60, 30); g.fill(); g.stroke();
@@ -447,7 +447,7 @@ export function createView({ root, kid, demo = false, safe = null }) {
     g.restore();
   }
   function bubble(g, x, y, text) {
-    g.font = "900 40px Pretendard Variable, Pretendard, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "900 40px PlayNunito, PlayRound, Pretendard Variable, Pretendard, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
     const w = g.measureText(text).width + 50;
     g.fillStyle = "#ffe14a"; g.strokeStyle = "#a35b00"; g.lineWidth = 5;
     g.beginPath(); g.roundRect(x - w / 2, y - 34, w, 68, 34); g.fill(); g.stroke();

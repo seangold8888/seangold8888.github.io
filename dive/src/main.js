@@ -14,7 +14,7 @@ const GameQuiz = QA && QS.get("noquiz") === "1" ? null : window.GameQuiz || null
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const TAU = Math.PI * 2;
-const FONT = "'Pretendard Variable', system-ui, sans-serif";
+const FONT = "PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif";
 
 /* ---------- 저장 ---------- */
 let save = L.defaultSave();

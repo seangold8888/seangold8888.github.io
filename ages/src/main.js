@@ -19,7 +19,7 @@ if (window.GameQuiz && window.GameQuiz.configure) window.GameQuiz.configure({
 });
 const rnd = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
-const FONT = "'Pretendard Variable', system-ui, sans-serif";
+const FONT = "PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif";
 
 /* ---------- 저장 ---------- */
 let save = L.defaultSave();

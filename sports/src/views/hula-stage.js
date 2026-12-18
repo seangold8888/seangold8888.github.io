@@ -338,7 +338,7 @@ export function createView({ root, kid, demo = false, frame = null, safe = null 
     // 딱 좋아 띠 테두리
     const b0 = pos(1 - s.band), b1 = pos(1 + s.band);
     g.globalAlpha = 1; g.lineWidth = 3; g.strokeStyle = "#fff"; g.beginPath(); g.roundRect(b0, y0 - 3, b1 - b0, h + 6, 8); g.stroke();
-    g.font = `900 ${Math.round(h * 0.52)}px Pretendard Variable, Pretendard, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = `900 ${Math.round(h * 0.52)}px PlayNunito, PlayRound, Pretendard Variable, Pretendard, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
     g.fillStyle = "rgba(40,20,0,.85)"; g.fillText("느려요", x0 + (b0 - x0) / 2, y0 + h / 2 + 1);
     // "딱 좋아!" 는 막대 위 꼬리표로(빠르기 공이 글자를 덮지 않게)
     { const tx = (b0 + b1) / 2, fs = Math.round(h * 0.5), tw = g.measureText("딱 좋아!").width + 16, ty = y0 - 12 - fs * 0.6;
@@ -351,7 +351,7 @@ export function createView({ root, kid, demo = false, frame = null, safe = null 
     g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.arc(bx, y0 + h / 2 + 3, h * 0.62, 0, TAU); g.fill();
     g.fillStyle = ok ? "#ffffff" : "#ffe9c2"; g.strokeStyle = ok ? "#1f9d3a" : "#c2410c"; g.lineWidth = 4;
     g.beginPath(); g.arc(bx, y0 + h / 2, h * 0.6, 0, TAU); g.fill(); g.stroke();
-    g.fillStyle = ok ? "#1f9d3a" : "#c2410c"; g.font = `900 ${Math.round(h * 0.6)}px system-ui, sans-serif`; g.fillText("⭕", bx, y0 + h / 2 + 1);
+    g.fillStyle = ok ? "#1f9d3a" : "#c2410c"; g.font = `900 ${Math.round(h * 0.6)}px PlayNunito, PlayRound, system-ui, sans-serif`; g.fillText("⭕", bx, y0 + h / 2 + 1);
     g.restore();
   }
   // 동그라미 알려 주기: 오른쪽 아래에 점선 원 + 손가락이 빙글
@@ -360,9 +360,9 @@ export function createView({ root, kid, demo = false, frame = null, safe = null 
     const a = st.t * TAU / (s.period || 1);
     g.save(); g.globalAlpha = 0.85; g.setLineDash([10, 12]); g.lineWidth = 6; g.strokeStyle = "#ffffff";
     g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke(); g.setLineDash([]);
-    g.font = `${Math.round(r * 0.55)}px system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = `${Math.round(r * 0.55)}px PlayNunito, PlayRound, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
     g.fillText("👆", cx + Math.cos(a) * r, cy + Math.sin(a) * r + r * 0.15);
-    g.font = `900 ${Math.round(Math.max(16, r * 0.26))}px Pretendard Variable, Pretendard, system-ui, sans-serif`;
+    g.font = `900 ${Math.round(Math.max(16, r * 0.26))}px PlayNunito, PlayRound, Pretendard Variable, Pretendard, system-ui, sans-serif`;
     g.lineWidth = 5; g.strokeStyle = "rgba(20,30,90,.8)"; g.fillStyle = "#fff";
     g.strokeText("빙글빙글!", cx, cy + r + r * 0.42); g.fillText("빙글빙글!", cx, cy + r + r * 0.42);
     g.restore();

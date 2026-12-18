@@ -311,7 +311,7 @@
       const W=280,H=453,cv=d.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');
       ctx.drawImage(img,0,0,W,H);
       const glow=ctx.createRadialGradient(W/2,H*.18,10,W/2,H*.45,H*.62);glow.addColorStop(0,'rgba(255,250,220,.28)');glow.addColorStop(1,'rgba(40,10,60,.18)');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
-      const font='"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+      const font='PlayNunito, PlayRound, "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
       roundRect(ctx,24,10,W-48,30,15);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#ffd86a';ctx.stroke();
       ctx.fillStyle='#6b2f74';ctx.font='900 14px '+font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('패션쇼 · '+capture.theme.title,W/2,26);
       // 리본 또는 트로피 휘장(그림 파일 없이 도형으로)

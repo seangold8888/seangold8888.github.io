@@ -564,12 +564,12 @@ function draw() {
   }
   const cq = mode === "play" ? (reveal ? { text: (reveal.ok ? "✅ " : "💡 정답: ") + reveal.text, rv: reveal } : curQ()) : null;
   if (cq) {   // 지금 문제: 넓은 화면은 위 가운데, 숫자 집에 정답을 던져요
-    const fs = 34; ctx.font = "900 " + fs + "px 'Pretendard Variable', system-ui, sans-serif";
-    let size = fs; const tw = () => ctx.measureText(cq.text).width; while (tw() > Math.min(620, W - 120) && size > 18) { size -= 2; ctx.font = "900 " + size + "px 'Pretendard Variable', system-ui, sans-serif"; }
+    const fs = 34; ctx.font = "900 " + fs + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif";
+    let size = fs; const tw = () => ctx.measureText(cq.text).width; while (tw() > Math.min(620, W - 120) && size > 18) { size -= 2; ctx.font = "900 " + size + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif"; }
     const w = Math.min(Math.max(tw() + 120, 260), W - 40), cx2 = W / 2, cy2 = Math.max(124, 66 / S + 40);
     ctx.fillStyle = cq.rv ? (cq.rv.ok ? "rgba(225,255,225,.97)" : "rgba(255,240,215,.97)") : "rgba(255,255,255,.96)"; rr(cx2 - w / 2, cy2 - 34, w, 68, 22); ctx.fill(); ctx.strokeStyle = cq.rv ? (cq.rv.ok ? "#3fbf5f" : "#ff9a3c") : "#ffd84a"; ctx.lineWidth = 5; ctx.stroke();
     ctx.font = "34px 'Apple Color Emoji','Segoe UI Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🎁", cx2 - w / 2 + 36, cy2 + 2);
-    ctx.font = "900 " + size + "px 'Pretendard Variable', system-ui, sans-serif"; ctx.fillStyle = "#2a1a6a"; ctx.fillText(cq.text, cx2 + 18, cy2 + 2);
+    ctx.font = "900 " + size + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif"; ctx.fillStyle = "#2a1a6a"; ctx.fillText(cq.text, cx2 + 18, cy2 + 2);
     if (!cq.rv && (K.id === "taeo" || K.id === "yungeon")) drawCounting(cq.text, cx2, cy2 + 58);
   }
   if (mode === "play" && tut > 0) {   // 첫 판: 손가락이 위아래로 움직이다 톡
@@ -594,14 +594,14 @@ function drawCounting(text, cx, y) {   // "3 + 2" 같은 작은 수는 사과로
   ctx.font = "34px 'Apple Color Emoji','Segoe UI Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   let x = cx - w / 2 + 12 + step / 2;
   for (let i = 0; i < n; i++) {
-    if (!sub && i === a) { ctx.fillStyle = "#2a1a6a"; ctx.font = "900 32px 'Pretendard Variable', sans-serif"; ctx.fillText("+", x - 3, y + 1); ctx.font = "34px 'Apple Color Emoji','Segoe UI Emoji',sans-serif"; x += 34; }
+    if (!sub && i === a) { ctx.fillStyle = "#2a1a6a"; ctx.font = "900 32px PlayNunito, PlayRound, 'Pretendard Variable', sans-serif"; ctx.fillText("+", x - 3, y + 1); ctx.font = "34px 'Apple Color Emoji','Segoe UI Emoji',sans-serif"; x += 34; }
     ctx.fillText("🍎", x, y + 1);
     if (sub && i >= a - b) { ctx.strokeStyle = "#e0245e"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x - 15, y - 15); ctx.lineTo(x + 15, y + 15); ctx.stroke(); }
     x += step;
   }
 }
 function txt(s, x, y, size, color) {
-  ctx.font = "900 " + size + "px 'Pretendard Variable', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = "900 " + size + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = Math.max(5, size * 0.22); ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(20,16,60,.9)"; ctx.strokeText(s, x, y); ctx.fillStyle = color; ctx.fillText(s, x, y);
 }
 function drawBg() {
@@ -685,7 +685,7 @@ function drawHouse(hs, aimed) {
     ctx.fillStyle = "rgba(255,255,255,.96)"; ctx.beginPath(); ctx.arc(cx, by, rad, 0, 7); ctx.fill();
     ctx.strokeStyle = "#ffd84a"; ctx.lineWidth = 4; ctx.stroke();
     ctx.fillStyle = "rgba(255,255,255,.96)"; ctx.beginPath(); ctx.moveTo(cx - 9, by + rad - 4); ctx.lineTo(cx, by + rad + 12); ctx.lineTo(cx + 9, by + rad - 4); ctx.fill();
-    if (hs.num != null) { const t = String(hs.num); ctx.font = "900 " + (t.length > 3 ? 22 : t.length > 2 ? 26 : 32) + "px 'Pretendard Variable', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#2a1a6a"; ctx.fillText(t, cx, by + 2); }
+    if (hs.num != null) { const t = String(hs.num); ctx.font = "900 " + (t.length > 3 ? 22 : t.length > 2 ? 26 : 32) + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#2a1a6a"; ctx.fillText(t, cx, by + 2); }
     else drawGift(cx, by + 2, 0, "#ff4d6d", 0.68);
   }
   if (hs.wrong) { txt("✕", cx, hs.cTop - 40, 40, "#ff8fa3"); }

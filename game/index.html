@@ -1503,6 +1503,13 @@
       <div><h2>Choose Next Adventure</h2></div>
       <p id="worldAccessHint">One ticket for 60 minutes of play!</p>
     </div>
+    <div class="game-filters" role="group" aria-label="Game categories" hidden>
+      <button type="button" aria-pressed="true" data-group="*"><span aria-hidden="true">🎮</span> All</button>
+      <button type="button" aria-pressed="false" data-group=".hero,.plane,.topping,.sleigh,.sports"><span aria-hidden="true">🚀</span> Action</button>
+      <button type="button" aria-pressed="false" data-group=".usa,.dive,.sea,.castle"><span aria-hidden="true">🧭</span> Explore</button>
+      <button type="button" aria-pressed="false" data-group=".battle,.ages,.onecard,.war"><span aria-hidden="true">🧩</span> Think</button>
+      <button type="button" aria-pressed="false" data-group=".slime,.princess,.zizzan"><span aria-hidden="true">🎨</span> Create</button>
+    </div>
     <nav class="games" aria-label="Game list">
     <a class="card hero" href="multiverse/" style="--cover:url('multiverse/art/cover.webp')">
       <span class="padlock">🔒</span>
@@ -3407,6 +3414,19 @@
   .games.rail .card.is-focus{transform:translateY(-6px) scale(1.04);outline:4px solid #4fc3ff;outline-offset:2px;box-shadow:0 0 0 7px rgba(79,195,255,.25),0 16px 30px rgba(40,80,140,.28);z-index:2}
   .rail-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .rail-arrows{display:flex;gap:8px;flex:0 0 auto}
+  .game-filters:not([hidden]) { display: flex; gap: 8px; margin: 15px 0 6px; }
+  .game-filters button {
+    display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 48px;
+    padding: 8px 18px; border: 2px solid #c4daed; border-radius: 16px; background: #fff;
+    font: 900 18px/1.2 var(--display); color: #20436a; cursor: pointer; box-shadow: 0 3px 0 #9bbdd9;
+  }
+  .game-filters button[aria-pressed="true"] { background: #cffff1; border-color: #0b937e; box-shadow: 0 3px 0 #0b786c; color: #10475a; }
+  .game-filters button:focus-visible { outline: 3px solid #154480; outline-offset: 3px; }
+  @media (max-width: 760px) {
+    .game-filters:not([hidden]) { gap: 4px; }
+    .game-filters button { flex: 1; flex-direction: column; gap: 4px; padding: 8px 0; border-radius: 13px; font-size: clamp(13px,3.7vw,16px); }
+    .game-filters span { font-size: 22px; }
+  }
   .rail-arrows button{width:42px;height:42px;border-radius:50%;border:1px solid #d6e2f2;background:#fff;font-size:22px;font-weight:900;color:#2f4a7a;box-shadow:0 3px 8px rgba(40,80,140,.12);cursor:pointer}
   @media (max-width:700px){
     #consoleHero::after{background:linear-gradient(90deg,#0a0c22dc,#0a0c2280 75%,#0a0c2230),linear-gradient(0deg,#0a0c2299,transparent)}
@@ -3461,6 +3481,19 @@
     c.addEventListener('click', function () { try { localStorage.setItem(LAST, c.getAttribute('href')); } catch (e) {} });
   });
   nav.addEventListener('scroll', function () { userT = Date.now(); }, { passive: true });
+  // 처음부터 공개된 게임만 분류한다. 자주 하는 게임 순서와 이용 조건은 그대로 둔다.
+  var filters = deck.querySelector('.game-filters'), available = cards();
+  filters.hidden = false;
+  filters.querySelectorAll('button').forEach(function (button) {
+    button.onclick = function () {
+      filters.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false');
+      button.setAttribute('aria-pressed', 'true');
+      available.forEach(function (card) { card.hidden = !card.matches(button.dataset.group); });
+      nav.scrollLeft = 0;
+      userT = Date.now();
+      show(cards()[0]);
+    };
+  });
   var start = cards().filter(function (c) { return c.getAttribute('href') === lastHref(); })[0];
   show(start || cards()[0]);
   setInterval(function () { if (Date.now() - userT < 9000 || document.hidden) return; var all = cards(), i = all.indexOf(cur); show(all[(i + 1) % all.length]); }, 6000);

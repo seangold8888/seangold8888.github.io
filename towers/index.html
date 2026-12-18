@@ -1,12 +1,11 @@
 <!doctype html>
-<html lang="ko">
+<html data-play="towers" lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#2c1f5c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Spell Towers · PLAYGROUND</title>
-<link rel="preload" href="../sanguo/fonts/pretendard/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=9">
 <script src="../assets/study/play-timer.js?v=4"></script>
 <script src="../assets/touch-guard.js?v=1"></script>
@@ -16,6 +15,7 @@
 <script src="../assets/study/math-bridge.js?v=3"></script>
 <script src="../assets/study/kid-voices.js?v=1"></script>
 <script src="../assets/study/game-quiz.js?v=4"></script>
+<link rel="stylesheet" href="../assets/play-ui.css">
 </head>
 <body>
 <canvas id="map" aria-label="스펠 타워. 빈 받침을 누르면 마법 탑을 세워요. 괴물을 누르면 반짝 가루, ? 부엉이를 누르면 문제가 나와요."></canvas>
@@ -36,10 +36,12 @@
 <button class="chip qback" id="quizBack" type="button" hidden>← 다른 탑</button>
 
 <!-- 처음 화면: 뒤에서 게임이 저절로 돌아가고(소리·문제·저장 없음), 창은 아래에 작게. 고른 아이·길은 기억해 두어 출발! 한 번이면 시작 -->
+<a class="play-home" href="../game/">← 놀이터</a>
 <section class="panel startp" id="start">
   <h1>Spell Towers</h1>
   <p class="lead">괴물을 막고 생일 케이크를 지켜요!</p>
   <div class="pilots" id="pilots" role="group" aria-label="누가 마법사가 될까요?"></div>
+  <button class="go" id="startBtn" type="button">출발!</button>
   <div class="mchips">
     <button class="mchip" id="mapChip" type="button" aria-expanded="false" aria-controls="mapDrawer"></button>
     <button class="mchip" id="dexBtn" type="button" aria-label="마법 도감"></button>
@@ -53,7 +55,6 @@
     <p class="chest" id="badgeLine"></p>
     <p class="small" id="bestLine"></p>
   </div>
-  <button class="go" id="startBtn" type="button">출발!</button>
 </section>
 
 <section class="panel" id="dex" hidden>

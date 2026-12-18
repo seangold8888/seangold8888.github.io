@@ -1430,7 +1430,7 @@ function render() {
     if (s.shape === "heart") { ctx.beginPath(); ctx.moveTo(s.x, s.y + 5); ctx.bezierCurveTo(s.x - 9, s.y - 2, s.x - 4, s.y - 8, s.x, s.y - 3); ctx.bezierCurveTo(s.x + 4, s.y - 8, s.x + 9, s.y - 2, s.x, s.y + 5); ctx.fill(); }
     else if (s.shape === "star") star(s.x, s.y, 6, s.color);
     else if (s.shape === "flower") { ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = i * 1.2566; ctx.moveTo(s.x + Math.cos(a) * 3.5 + 3, s.y + Math.sin(a) * 3.5); ctx.arc(s.x + Math.cos(a) * 3.5, s.y + Math.sin(a) * 3.5, 3, 0, 7); } ctx.fill(); ctx.fillStyle = "#ffe45c"; ctx.beginPath(); ctx.arc(s.x, s.y, 2.2, 0, 7); ctx.fill(); }
-    else if (s.shape === "note") { ctx.font = "900 15px 'Pretendard Variable', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("♪", s.x, s.y + 5); }
+    else if (s.shape === "note") { ctx.font = "900 15px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("♪", s.x, s.y + 5); }
     else if (s.shape === "rainbow") { ctx.beginPath(); ctx.arc(s.x, s.y, 4.5, 0, 7); ctx.fill(); }
     else ctx.fillRect(s.x - 2, s.y - 2, 4, 4);
   } ctx.globalAlpha = 1;
@@ -1442,7 +1442,7 @@ function render() {
     if (Math.floor(w.t * 8) % 2) continue;
     ctx.fillStyle = "rgba(255,90,90,.16)"; ctx.fillRect(w.x - 18, 0, 36, FH);
     ctx.fillStyle = "#ff5a5a"; ctx.beginPath(); ctx.arc(w.x, hudBottom + 62, 15, 0, 7); ctx.fill();
-    ctx.fillStyle = "#ffffff"; ctx.font = "900 22px 'Pretendard Variable', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", w.x, hudBottom + 70);
+    ctx.fillStyle = "#ffffff"; ctx.font = "900 22px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", w.x, hudBottom + 70);
   }
   if (mode !== "start" || demo) drawPlane();
   if (wNow && wNow.orb) {
@@ -1465,7 +1465,7 @@ function render() {
   FX.drawTop();
   drawBossBar(); drawTut();
   if (bannerT > 0 && mode === "play") { ctx.globalAlpha = Math.min(1, bannerT * 4);
-    ctx.font = (bannerBig ? "900 22px" : "800 19px") + " 'Pretendard Variable', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(16,26,80,.85)"; ctx.fillStyle = bannerBig ? "#ffe45c" : "#ffffff";
+    ctx.font = (bannerBig ? "900 22px" : "800 19px") + " PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(16,26,80,.85)"; ctx.fillStyle = bannerBig ? "#ffe45c" : "#ffffff";
     const lines = []; let cur = ""; for (const w of String(banner).split(" ")) { const t = cur ? cur + " " + w : w; if (cur && ctx.measureText(t).width > FW - 28) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur);
     const lh = bannerBig ? 27 : 24, y0 = FH * 0.56 - (lines.length - 1) * lh / 2;
     lines.forEach((ln, i) => { ctx.strokeText(ln, FW / 2, y0 + i * lh); ctx.fillText(ln, FW / 2, y0 + i * lh); }); ctx.globalAlpha = 1; }

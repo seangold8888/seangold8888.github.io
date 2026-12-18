@@ -547,24 +547,24 @@
     // 랩
     panel(28, 22, 168, 62);
     g.fillStyle = '#4a3550';
-    g.font = '900 20px "Malgun Gothic", sans-serif';
+    g.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.textAlign = 'left';
     g.fillText('바퀴', 44, 48);
-    g.font = '900 30px "Malgun Gothic", sans-serif';
+    g.font = '900 30px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.fillText(Math.max(1, Math.min(LAPS, player.lap + 1)) + ' / ' + LAPS, 96, 52);
 
     // 코인
     panel(206, 22, 112, 62);
-    g.fillStyle = '#b8860b'; g.font = '900 17px "Malgun Gothic", sans-serif'; g.textAlign = 'left';
+    g.fillStyle = '#b8860b'; g.font = '900 17px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.textAlign = 'left';
     g.fillText('코인', 220, 46);
-    g.font = '900 26px "Malgun Gothic", sans-serif'; g.fillText('🪙' + (player.coins || 0), 220, 74);
+    g.font = '900 26px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.fillText('🪙' + (player.coins || 0), 220, 74);
 
     // 등수
     panel(W - 196, 22, 168, 62);
     g.fillStyle = '#4a3550';
-    g.font = '900 20px "Malgun Gothic", sans-serif';
+    g.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.fillText('등수', W - 180, 48);
-    g.font = '900 34px "Malgun Gothic", sans-serif';
+    g.font = '900 34px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.fillStyle = player.place === 1 ? '#e8952c' : '#4a3550';
     g.fillText(player.place + '등', W - 118, 54);
 
@@ -576,9 +576,9 @@
       panel(W - 196, 92, 168, 56);
       if (close) { ctx.strokeStyle = '#ff8a3d'; ctx.lineWidth = 4; ctx.stroke(); }
       g.textAlign = 'right';
-      g.fillStyle = '#9a3877'; g.font = '900 15px "Malgun Gothic", sans-serif';
+      g.fillStyle = '#9a3877'; g.font = '900 15px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       g.fillText('🔥 ' + rival.spec.name, W - 44, 114);
-      g.fillStyle = close ? '#e0552b' : '#4a3550'; g.font = '900 20px "Malgun Gothic", sans-serif';
+      g.fillStyle = close ? '#e0552b' : '#4a3550'; g.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       g.fillText(rival.finished ? '도착' : (sec > 0 ? '앞 ' : '뒤 ') + Math.abs(sec).toFixed(1) + '초', W - 44, 138);
       g.textAlign = 'left';
     }
@@ -586,7 +586,7 @@
     // 시간
     panel(W * 0.5 - 92, 22, 184, 44);
     g.fillStyle = '#4a3550';
-    g.font = '900 22px "Malgun Gothic", sans-serif';
+    g.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.textAlign = 'center';
     g.fillText(fmt(raceTime), W * 0.5, 52);
 
@@ -598,18 +598,18 @@
       SK.Sprites.drawRibbon(g, W * 0.5, 122, 1.1, time);
     } else {
       g.fillStyle = 'rgba(74,53,80,0.28)';
-      g.font = '900 20px "Malgun Gothic", sans-serif';
+      g.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       g.fillText('아이템', W * 0.5, 129);
     }
 
     // 드리프트 충전
     panel(28, 96, 290, 55);
-    g.textAlign = 'left'; g.fillStyle = '#68476d'; g.font = '900 15px "Malgun Gothic", sans-serif';
+    g.textAlign = 'left'; g.fillStyle = '#68476d'; g.font = '900 15px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.fillText('★ 완주  ·  ★ 드리프트 2번  ·  ★ 아이템 2번', 40, 117);
     g.fillText('드리프트 ' + Math.min(2, challenge.drift) + '/2     아이템 ' + Math.min(2, challenge.items) + '/2', 40, 139);
     if (cheerTime > 0 && countdown <= 0) {
       g.save(); g.globalAlpha = Math.min(1, cheerTime * 3); panel(275, 185, 410, 52);
-      g.textAlign = 'center'; g.fillStyle = '#9a3877'; g.font = '900 25px "Malgun Gothic", sans-serif';
+      g.textAlign = 'center'; g.fillStyle = '#9a3877'; g.font = '900 25px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       g.fillText(cheer, 480, 219); g.restore();
       g.textAlign = 'left';
     }
@@ -631,7 +631,7 @@
 
     if (vsayTime > 0) {
       g.save(); g.globalAlpha = Math.min(1, vsayTime * 3);
-      g.font = '900 20px "Malgun Gothic", sans-serif'; g.textAlign = 'center';
+      g.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.textAlign = 'center';
       const w = g.measureText(vsay).width + 40;
       g.fillStyle = 'rgba(40,24,52,0.86)'; rr(W * 0.5 - w / 2, H - 196, w, 44, 22); g.fill();
       g.strokeStyle = vsayColor; g.lineWidth = 3; g.stroke();
@@ -639,7 +639,7 @@
       g.restore();
     }
     if (gp) {
-      g.save(); g.textAlign = 'center'; g.font = '900 15px "Malgun Gothic", sans-serif'; g.fillStyle = '#ffffff';
+      g.save(); g.textAlign = 'center'; g.font = '900 15px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.fillStyle = '#ffffff';
       g.lineWidth = 4; g.strokeStyle = '#4a3550';
       const t = gp.cup.icon + ' ' + gp.cup.name + ' ' + (gp.race + 1) + ' / ' + gp.cup.tracks.length;
       g.strokeText(t, W * 0.5, 84); g.fillText(t, W * 0.5, 84); g.restore();
@@ -692,7 +692,7 @@
       g.beginPath(); g.arc(x, H - 88, 54, 0, Math.PI * 2); g.fill();
       g.strokeStyle = '#4a3550'; g.lineWidth = 3; g.stroke();
       g.fillStyle = '#4a3550';
-      g.font = '900 34px "Malgun Gothic", sans-serif';
+      g.font = '900 34px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(ch, x, H - 86);
     });
@@ -700,13 +700,13 @@
     g.fillStyle = touch.drift ? '#5cc8ff' : '#ffffff';
     g.beginPath(); g.arc(W - 92, H - 88, 54, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#4a3550'; g.lineWidth = 3; g.stroke();
-    g.fillStyle = '#4a3550'; g.font = '900 22px "Malgun Gothic", sans-serif';
+    g.fillStyle = '#4a3550'; g.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.fillText('드리프트', W - 92, H - 86);
 
     g.fillStyle = touch.item ? '#ffd34d' : '#ffffff';
     g.beginPath(); g.arc(W - 208, H - 88, 44, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#4a3550'; g.lineWidth = 3; g.stroke();
-    g.fillStyle = '#4a3550'; g.font = '900 20px "Malgun Gothic", sans-serif';
+    g.fillStyle = '#4a3550'; g.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.fillText('아이템', W - 208, H - 86);
     g.textBaseline = 'alphabetic';
     g.restore();
@@ -721,13 +721,13 @@
     if (n > 0) {
       const t = 1 - ((countdown - 0.6) % 1);
       g.globalAlpha = Math.min(1, t * 3);
-      g.font = '900 128px "Malgun Gothic", sans-serif';
+      g.font = '900 128px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       g.lineWidth = 14; g.strokeStyle = '#4a3550'; g.lineJoin = 'round';
       g.strokeText(String(n), W * 0.5, H * 0.44);
       g.fillStyle = '#fff3a6';
       g.fillText(String(n), W * 0.5, H * 0.44);
     } else {
-      g.font = '900 96px "Malgun Gothic", sans-serif';
+      g.font = '900 96px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       g.lineWidth = 12; g.strokeStyle = '#4a3550'; g.lineJoin = 'round';
       g.strokeText('출발!', W * 0.5, H * 0.44);
       g.fillStyle = '#ffd34d';
@@ -750,17 +750,17 @@
   function drawSelect() {
     const g = ctx;
     const bg = g.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#ffd9ec');
-    bg.addColorStop(1, '#c9e9ff');
+    bg.addColorStop(0, '#c8eaff');
+    bg.addColorStop(1, '#d4fff1');
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
 
     g.textAlign = 'center';
-    g.font = '900 48px "Malgun Gothic", sans-serif';
-    g.lineWidth = 11; g.strokeStyle = '#8c4a63'; g.lineJoin = 'round';
+    g.font = '900 48px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
+    g.lineWidth = 11; g.strokeStyle = '#234776'; g.lineJoin = 'round';
     g.strokeText('산리오 카트', W * 0.5, 74);
     g.fillStyle = '#fff'; g.fillText('산리오 카트', W * 0.5, 74);
-    g.font = '900 22px "Malgun Gothic", sans-serif';
-    g.fillStyle = '#8c4a63';
+    g.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
+    g.fillStyle = '#234776';
     g.fillText(selStep === 0 ? '카트를 골라요' : '코스를 골라요', W * 0.5, 108);
 
     if (selStep === 0) {
@@ -783,17 +783,17 @@
         SK.Sprites.drawKart(g, kk, x, y + 22, on ? 0.66 : 0.58, Math.sin(time * 1.5 + i) * 0.2, time);
 
         g.fillStyle = '#4a3550';
-        g.font = '900 14px "Malgun Gothic", sans-serif';
+        g.font = '900 14px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         g.textAlign = 'center';
         g.fillText(spec.name, x, y + 72);
-        g.font = '900 11px "Malgun Gothic", sans-serif';
+        g.font = '900 11px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         g.fillStyle = spec.kid ? '#c0548a' : '#8c7a95';
         g.fillText(spec.kid ? '우리 아이' : '속도 ' + '★'.repeat(Math.max(1, Math.round((spec.top - 370) / 15))), x, y - 62);
       });
       // 차고 버튼
       g.fillStyle = '#fff3a6'; rrAt(g, 350, 126, 260, 36, 18); g.fill();
       g.strokeStyle = '#c9a23a'; g.lineWidth = 2.5; g.stroke();
-      g.fillStyle = '#8c4a63'; g.font = '900 17px "Malgun Gothic", sans-serif'; g.textAlign = 'center';
+      g.fillStyle = '#8c4a63'; g.font = '900 17px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.textAlign = 'center';
       g.fillText('🧰 차고 꾸미기 · 🪙 ' + garage.coins + (E_isTouch ? '' : '  (G)'), 480, 150);
     } else {
       const n = SK.TRACKS.length;
@@ -838,9 +838,9 @@
         g.restore();
 
         g.fillStyle = '#4a3550';
-        g.font = '900 19px "Malgun Gothic", sans-serif';
+        g.font = '900 19px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         g.fillText(def.name, x, y + 62);
-        g.font = '900 12px "Malgun Gothic", sans-serif';
+        g.font = '900 12px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         g.fillStyle = '#8c7a95';
         g.fillText(def.tip, x, y + 84);
         if (on) { g.fillStyle = '#b47a21'; g.fillText('도전 배지 ' + '★'.repeat(medals) + '☆'.repeat(3 - medals), x, y + 106); }
@@ -851,19 +851,19 @@
         g.fillStyle = on ? '#ffd9ec' : 'rgba(255,255,255,0.85)'; rrAt(g, x - 135, 128, 270, 44, 22); g.fill();
         g.strokeStyle = on ? '#ff5c8a' : 'rgba(140,74,99,0.35)'; g.lineWidth = on ? 5 : 2.5; g.stroke();
         const best = garage.trophies[cup.id];
-        g.fillStyle = '#4a3550'; g.font = '900 18px "Malgun Gothic", sans-serif'; g.textAlign = 'center';
+        g.fillStyle = '#4a3550'; g.font = '900 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.textAlign = 'center';
         g.fillText(cup.icon + ' ' + cup.name + ' 그랑프리' + (best ? ' ' + MEDAL[best] : ''), x, 157);
       });
     }
 
     g.fillStyle = '#8c4a63';
-    g.font = '900 18px "Malgun Gothic", sans-serif';
+    g.font = '900 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.textAlign = 'center';
     if (selStep === 1 && rivalRec.unlocked && cupSel < 0) {
       // 이 코스를 1등으로 끝낸 적이 있으면 라이벌 레이스 버튼
       g.fillStyle = '#ff9a6b'; rrAt(g, 330, 400, 300, 32, 16); g.fill();
       g.strokeStyle = '#b8502a'; g.lineWidth = 2.5; g.stroke();
-      g.fillStyle = '#3a1f2c'; g.font = '900 16px "Malgun Gothic", sans-serif';
+      g.fillStyle = '#3a1f2c'; g.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       g.fillText('🔥 라이벌 레이스' + (rivalRec.won ? ' ✓' : '') + (E_isTouch ? '' : '  ·  R'), 480, 422);
     } else {
       g.fillText(E_isTouch
@@ -872,7 +872,7 @@
     }
     // 최고 기록은 위쪽에. 아래는 조작 설명 자리다.
     if (bestLap && selStep === 1) {
-      g.font = '900 13px "Malgun Gothic", sans-serif';
+      g.font = '900 13px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       g.fillStyle = '#a98fb0';
       g.fillText('최고 한 바퀴 ' + fmt(bestLap), W * 0.5, 186);
     }
@@ -907,11 +907,11 @@
     rows.forEach((r, i) => {
       const y = y0 + 19 + i * lineH;
       g.textAlign = 'right';
-      g.font = '900 13px "Malgun Gothic", sans-serif';
+      g.font = '900 13px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       g.fillStyle = '#8c4a63';
       g.fillText(r[0], x0 + 108, y);
       g.textAlign = 'left';
-      g.font = '800 13px "Malgun Gothic", sans-serif';
+      g.font = '800 13px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       g.fillStyle = '#6f5c7a';
       g.fillText(r[1], x0 + 122, y);
     });
@@ -941,36 +941,36 @@
     rrAt(g, W * 0.5 - 260, 70, 520, 400, 26); g.fill();
     g.strokeStyle = '#ff8fb4'; g.lineWidth = 5; g.stroke();
 
-    g.font = '900 42px "Malgun Gothic", sans-serif';
+    g.font = '900 42px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.fillStyle = '#4a3550';
     g.fillText(rivalMode ? (rivalBeat ? '🔥 라이벌을 이겼어요!' : '라이벌에게 졌어요!') : player.place === 1 ? '1등! 최고예요!' : '완주했어요!', W * 0.5, 132);
 
     resultOrder.slice(0, 3).forEach((k, i) => {
       const y = 190 + i * 58;
       g.textAlign = 'left';
-      g.font = '900 26px "Malgun Gothic", sans-serif';
+      g.font = '900 26px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       g.fillStyle = k.isPlayer ? '#ff5c8a' : '#6b5b78';
       g.fillText((i + 1) + '등', W * 0.5 - 200, y);
       g.fillText((k === rival ? '🔥 ' : k.spec.villain ? '😈 ' : '') + k.spec.name, W * 0.5 - 130, y);
       g.textAlign = 'right';
-      g.font = '900 22px "Malgun Gothic", sans-serif';
+      g.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       g.fillText(k.finishTime > player.finishTime + 90 ? '—' : fmt(k.finishTime), W * 0.5 + 200, y);
     });
 
     g.textAlign = 'center';
-    g.font = '900 20px "Malgun Gothic", sans-serif';
+    g.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.fillStyle = '#8c7a95';
     const note = rivalUnlockedNow ? '🔥 이 코스에 라이벌 레이스가 열렸어요!'
       : rivalMode && !rivalBeat && rivalRec.losses >= 3 ? '라이벌 리본은 옆으로 피하고 드리프트로 따라잡아요' : '';
-    if (note) { g.fillStyle = '#e0552b'; g.font = '900 18px "Malgun Gothic", sans-serif'; g.fillText(note, 480, 336); g.font = '900 20px "Malgun Gothic", sans-serif'; }
+    if (note) { g.fillStyle = '#e0552b'; g.font = '900 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.fillText(note, 480, 336); g.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; }
     g.fillStyle = '#cc8324'; g.fillText('이번 도전 ' + '★'.repeat(earnedMedals()) + '☆'.repeat(3-earnedMedals()) + '  ·  코스 최고 ' + medals + '개', 480, 365);
-    g.font = '900 16px "Malgun Gothic", sans-serif'; g.fillStyle = '#8c7a95';
+    g.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.fillStyle = '#8c7a95';
     g.fillText('완주 ✓   드리프트 ' + Math.min(2,challenge.drift) + '/2   아이템 ' + Math.min(2,challenge.items) + '/2',480,394);
     if (earned) { g.fillStyle = '#b8860b'; g.fillText('🪙 +' + (earned.picks + earned.bonus) + ' (주운 코인 ' + earned.picks + ' · 순위 ' + earned.bonus + ') → 모은 코인 ' + garage.coins, W * 0.5, 423); }
     else if (playerBestLap) g.fillText('내 최고 바퀴 ' + fmt(playerBestLap), W * 0.5, 423);
-    g.font = '900 24px "Malgun Gothic", sans-serif';
+    g.font = '900 24px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.fillStyle = '#4a3550';
-    g.font = '900 20px "Malgun Gothic", sans-serif';
+    g.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.fillText('↻ 바로 재도전', 355, 458); g.fillText('코스 바꾸기 →', 605, 458);
   }
 
@@ -1101,21 +1101,21 @@
     g.fillStyle = 'rgba(60,40,70,0.55)'; g.fillRect(0, 0, W, H);
     g.fillStyle = 'rgba(255,255,255,0.95)'; rrAt(g, W * 0.5 - 270, 50, 540, 440, 26); g.fill();
     g.strokeStyle = '#ffd34d'; g.lineWidth = 5; g.stroke();
-    g.textAlign = 'center'; g.fillStyle = '#4a3550'; g.font = '900 30px "Malgun Gothic", sans-serif';
+    g.textAlign = 'center'; g.fillStyle = '#4a3550'; g.font = '900 30px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.fillText(gp.cup.icon + ' ' + gp.cup.name + ' ' + (gp.race + 1) + ' / ' + gp.cup.tracks.length + ' · ' + player.place + '등!', W * 0.5, 98);
     cupOrder().forEach((r, i) => {
       const y = 140 + i * 40;
-      g.font = '900 21px "Malgun Gothic", sans-serif';
+      g.font = '900 21px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       g.fillStyle = r.i === 0 ? '#ff5c8a' : '#6b5b78';
       g.textAlign = 'left'; g.fillText((i + 1) + '위', W * 0.5 - 220, y);
       g.fillText((r.spec.villain ? '😈 ' : '') + r.spec.name, W * 0.5 - 150, y);
       g.textAlign = 'right'; g.fillText(r.pts + '점', W * 0.5 + 170, y);
-      g.fillStyle = '#b8860b'; g.font = '900 16px "Malgun Gothic", sans-serif'; g.fillText('+' + gp.gain[r.i], W * 0.5 + 225, y);
+      g.fillStyle = '#b8860b'; g.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.fillText('+' + gp.gain[r.i], W * 0.5 + 225, y);
     });
-    g.textAlign = 'center'; g.font = '900 16px "Malgun Gothic", sans-serif'; g.fillStyle = '#b8860b';
+    g.textAlign = 'center'; g.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.fillStyle = '#b8860b';
     if (earned) g.fillText('🪙 +' + (earned.picks + earned.bonus) + ' → 모은 코인 ' + garage.coins, W * 0.5, 404);
     const last = gp.race >= gp.cup.tracks.length - 1;
-    g.fillStyle = '#4a3550'; g.font = '900 20px "Malgun Gothic", sans-serif';
+    g.fillStyle = '#4a3550'; g.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.fillText(last ? '🏆 시상식' : '다음 경주 ▶', 355, 458); g.fillText('그만하기', 605, 458);
   }
   function showPodium() {
@@ -1143,11 +1143,11 @@
       const [x, top, col, h] = slots[i];
       g.fillStyle = col; rrAt(g, x - 80, top, 160, h + 60, 10); g.fill();
       g.strokeStyle = '#4a3550'; g.lineWidth = 3; g.stroke();
-      g.fillStyle = '#4a3550'; g.font = '900 34px "Malgun Gothic", sans-serif'; g.textAlign = 'center';
+      g.fillStyle = '#4a3550'; g.font = '900 34px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.textAlign = 'center';
       g.fillText(String(i + 1), x, top + 44);
       const kk = { spec: r.spec, bob: P.t * 3 + i, boost: 0, drift: 0, driftDir: 0, look: r.i === 0 ? SK.Garage.look(garage) : null };
       SK.Sprites.drawKart(g, kk, x, top - 30, 1.05, Math.sin(P.t * 2 + i) * 0.2, P.t);
-      g.font = '900 16px "Malgun Gothic", sans-serif'; g.fillText((r.spec.villain ? '😈 ' : '') + r.spec.name, x, top - 88);
+      g.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.fillText((r.spec.villain ? '😈 ' : '') + r.spec.name, x, top - 88);
     });
     // 트로피
     g.save(); g.translate(480, 112 + Math.sin(P.t * 2) * 4);
@@ -1162,12 +1162,12 @@
     confetti.forEach(c => { c.y += c.vy * dt; c.r += dt * 4; g.save(); g.translate(c.x + Math.sin(c.r) * 8, c.y); g.rotate(c.r); g.fillStyle = c.c; g.fillRect(-4, -6, 8, 12); g.restore(); });
     confetti = confetti.filter(c => c.y < H + 20);
     // 글
-    g.textAlign = 'center'; g.font = '900 34px "Malgun Gothic", sans-serif'; g.lineWidth = 9; g.strokeStyle = '#8c4a63'; g.lineJoin = 'round';
+    g.textAlign = 'center'; g.font = '900 34px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.lineWidth = 9; g.strokeStyle = '#8c4a63'; g.lineJoin = 'round';
     const title = P.myPlace <= 3 ? (MEDAL[P.myPlace] + ' ' + P.cup.name + (P.myPlace === 1 ? ' 우승!' : ' ' + P.myPlace + '등 트로피!')) : P.cup.name + ' 완주! 다음엔 트로피까지!';
     g.strokeText(title, W * 0.5, 60); g.fillStyle = '#ffffff'; g.fillText(title, W * 0.5, 60);
-    g.font = '900 16px "Malgun Gothic", sans-serif'; g.fillStyle = '#b8860b';
+    g.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.fillStyle = '#b8860b';
     g.fillText('🪙 트로피 보너스 +' + P.bonus + ' → 모은 코인 ' + garage.coins + (P.newGold ? '  ·  🎁 차고에 황금 장식이 열렸어요!' : ''), W * 0.5, 440);
-    g.fillStyle = '#4a3550'; g.font = '900 20px "Malgun Gothic", sans-serif';
+    g.fillStyle = '#4a3550'; g.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.fillText('처음으로', 355, 488); g.fillText('🧰 차고 가기', 605, 488);
   }
 
@@ -1179,20 +1179,20 @@
     const bg = g.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, '#ffd9ec'); bg.addColorStop(1, '#c9e9ff');
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    g.textAlign = 'center'; g.fillStyle = '#8c4a63'; g.font = '900 30px "Malgun Gothic", sans-serif';
+    g.textAlign = 'center'; g.fillStyle = '#8c4a63'; g.font = '900 30px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
     g.fillText('🧰 내 카트 차고', 220, 70);
     g.fillStyle = 'rgba(255,255,255,0.6)'; rrAt(g, 50, 96, 340, 280, 26); g.fill();
     const kk = { spec: SK.CHARACTERS[chosen], bob: time * 3, boost: Math.sin(time) > 0.6 ? 1 : 0, drift: 0, driftDir: 0, look: SK.Garage.look(garage) };
     SK.Sprites.drawKart(g, kk, 220, 290, 2.1, Math.sin(time * 1.2) * 0.25, time);
-    g.fillStyle = '#b8860b'; g.font = '900 26px "Malgun Gothic", sans-serif'; g.fillText('🪙 ' + garage.coins, 220, 414);
-    g.fillStyle = '#8c7a95'; g.font = '800 14px "Malgun Gothic", sans-serif'; g.fillText(garageMsg, 220, 440);
+    g.fillStyle = '#b8860b'; g.font = '900 26px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.fillText('🪙 ' + garage.coins, 220, 414);
+    g.fillStyle = '#8c7a95'; g.font = '800 14px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.fillText(garageMsg, 220, 440);
     g.fillStyle = '#c38be0'; rrAt(g, 110, 458, 220, 50, 25); g.fill();
-    g.fillStyle = '#ffffff'; g.font = '900 20px "Malgun Gothic", sans-serif'; g.fillText('다 꾸몄어요 ▶', 220, 490);
+    g.fillStyle = '#ffffff'; g.font = '900 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.fillText('다 꾸몄어요 ▶', 220, 490);
     // 탭
     SK.Garage.SLOTS.forEach((sl, i) => {
       const x = GRID.x + i * 118, on = sl.id === garageSlot;
       g.fillStyle = on ? '#ff8fb4' : 'rgba(255,255,255,0.85)'; rrAt(g, x, 110, 108, 40, 20); g.fill();
-      g.fillStyle = on ? '#ffffff' : '#8c4a63'; g.font = '900 16px "Malgun Gothic", sans-serif'; g.fillText(sl.name, x + 54, 136);
+      g.fillStyle = on ? '#ffffff' : '#8c4a63'; g.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; g.fillText(sl.name, x + 54, 136);
     });
     SK.Garage.CATALOG[garageSlot].forEach((item, i) => {
       const cx = GRID.x + (i % GRID.cols) * (GRID.w + GRID.gap), cy = GRID.y + Math.floor(i / GRID.cols) * (GRID.h + GRID.gap);
@@ -1205,9 +1205,9 @@
         g.fillStyle = sw === 'rainbow' ? SK.Sprites.hsl((time * 0.3) % 1) : sw;
         g.beginPath(); g.arc(cx + 24, cy + 38, 13, 0, Math.PI * 2); g.fill();
       }
-      g.textAlign = 'left'; g.fillStyle = '#4a3550'; g.font = '900 15px "Malgun Gothic", sans-serif';
+      g.textAlign = 'left'; g.fillStyle = '#4a3550'; g.font = '900 15px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       g.fillText(item.name, cx + (sw ? 44 : 14), cy + 32);
-      g.font = '900 13px "Malgun Gothic", sans-serif';
+      g.font = '900 13px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       g.fillStyle = st === 'equipped' ? '#ff3d7a' : st === 'buy' ? '#b8860b' : '#8c7a95';
       const tag = st === 'equipped' ? '✓ 쓰는 중' : st === 'owned' ? '쓰기' : st === 'locked'
         ? (item.need === 'heart' ? '🏆 하트 컵 우승' : item.need === 'star' ? '🏆 별 컵 우승' : '🏆 컵 우승') : '🪙 ' + item.price;
