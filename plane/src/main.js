@@ -1805,10 +1805,11 @@ const TUT_KEY = "plane_tut_v1";
 let tutT = 0;
 function drawTut() {
   if (tutT <= 0 || demo || mode !== "play" || gate) return;   // 14차: 정답 문이 뜬 뒤에도 Drag to fly! 가 남던 것
-  const a = Math.min(1, tutT), x = player.x + Math.sin(clock * 3) * 60, y = player.y + 70;
+  const a = Math.min(1, tutT), x = clamp(player.x, 86, FW - 86) + Math.sin(clock * 3) * 60;
+  const y = Math.min(player.y + 70, FH - 32);
   ctx.globalAlpha = a; ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fill();
   ctx.font = "40px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("👆", x, y + 6);
-  if (!young()) FX.label(EN ? "Drag to fly!" : "끌어서 날아요!", player.x, player.y + 118 > FH - 16 ? player.y - 84 : player.y + 118, 16, "#ffffff");   // 12-07 overlap check: 패드에서 화면 아래 밖으로 나가던 것 ctx.globalAlpha = 1;   // 12-06 7th review: 5살은 손가락만
+  if (!young()) FX.label(EN ? "Drag to fly!" : "끌어서 날아요!", clamp(player.x, 66, FW - 66), player.y + 118 > FH - 16 ? player.y - 84 : player.y + 118, 16, "#ffffff");
 }
 /* ---------- 11-29: 화면 글자(영어판)·멈춤·부모 확인·언어 ---------- */
 (function applyTexts() {

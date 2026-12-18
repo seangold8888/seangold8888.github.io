@@ -1,25 +1,25 @@
 <!doctype html>
-<html lang="ko">
+<html data-play="zizzan-pups" lang="ko">
 <head>
 <script src="../zz-storage.js"></script>
 <meta charset="utf-8">
-<style>#hearts[data-gear],#cake[data-gear]{position:relative}#hearts[data-gear]:after,#cake[data-gear]:after{content:"Kit " attr(data-gear);position:absolute;top:calc(100% + 5px);left:0;padding:3px 6px;border-radius:7px;font:700 11px/1.15 system-ui;color:#fff3b2;background:#123b4a;white-space:nowrap;pointer-events:none}</style><script src="../pack/book.js?v=mxsc06mx"></script><script src="../pack/pack.js?v=mxsc06mx"></script><script src="../pack/growth.js?v=mxsc06mx"></script><script src="../pack/field.js?v=mxsc06mx"></script><script src="../readaloud.js"></script><script src="zizzan-bridge.js?v=mxsc06mx" data-game="pups" data-show="#start:not([hidden]), #over:not([hidden]), #pause:not([hidden])" data-pos="tl"></script><script src="score.js"></script><script src="../village/gl.js?v=mxsc06mx"></script><script src="../quest/relief.js?v=mxsc06mx"></script><script src="../quest/pantry.js?v=mxsc06mx"></script><script src="../quest/depth.js?v=mxsc06mx"></script><script src="../quest/encounters.js?v=mxsc06mx"></script><script src="../quest/coast.js?v=mxsc06mx"></script>
+<style>#hearts[data-gear],#cake[data-gear]{position:relative}#hearts[data-gear]:after,#cake[data-gear]:after{content:"Kit " attr(data-gear);position:absolute;top:calc(100% + 5px);left:0;padding:3px 6px;border-radius:7px;font:700 11px/1.15 system-ui;color:#fff3b2;background:#123b4a;white-space:nowrap;pointer-events:none}</style><script src="../pack/book.js?v=mxsamuoj"></script><script src="../pack/pack.js?v=mxsamuoj"></script><script src="../pack/growth.js?v=mxsamuoj"></script><script src="../pack/field.js?v=mxsamuoj"></script><script src="../readaloud.js"></script><script src="zizzan-bridge.js?v=mxsamuoj" data-game="pups" data-show="#start:not([hidden]), #over:not([hidden]), #pause:not([hidden])" data-pos="tl"></script><script src="score.js"></script><script src="../village/gl.js?v=mxsamuoj"></script><script src="../quest/relief.js?v=mxsamuoj"></script><script src="../quest/pantry.js?v=mxsamuoj"></script><script src="../quest/depth.js?v=mxsamuoj"></script><script src="../quest/encounters.js?v=mxsamuoj"></script><script src="../quest/coast.js?v=mxsamuoj"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#16245c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>ZIZZAN: Pizza Top Pups</title>
-<link rel="preload" href="vendor/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=45">
-<script src="vendor/touch-guard.js?v=mxsc06mx"></script>
-<script src="vendor/curriculum.js?v=mxsc06mx"></script>
-<script src="vendor/learning.js?v=mxsc06mx"></script>
-<script src="vendor/store.js?v=mxsc06mx"></script>
-<script src="vendor/math-bridge.js?v=mxsc06mx"></script>
-<script src="vendor/game-quiz.js?v=mxsc06mx"></script>
-<script src="vendor/quiz-en.js?v=mxsc06mx"></script>
-<link rel="stylesheet" href="skyline/flight.css?v=mxsc06mx">
-<script src="skyline/flight.js?v=mxsc06mx"></script>
+<script src="vendor/touch-guard.js?v=mxsamuoj"></script>
+<script src="vendor/curriculum.js?v=mxsamuoj"></script>
+<script src="vendor/learning.js?v=mxsamuoj"></script>
+<script src="vendor/store.js?v=mxsamuoj"></script>
+<script src="vendor/math-bridge.js?v=mxsamuoj"></script>
+<script src="vendor/game-quiz.js?v=mxsamuoj"></script>
+<script src="vendor/quiz-en.js?v=mxsamuoj"></script>
+<link rel="stylesheet" href="skyline/flight.css?v=mxsamuoj">
+<script src="skyline/flight.js?v=mxsamuoj"></script>
 <link rel="icon" href="../icon.png">
+<link rel="stylesheet" href="../../assets/play-ui.css">
 </head>
 <body>
 <canvas id="sky" aria-label="Pizza Top Pups. 손가락으로 비행기를 앞뒤좌우로 움직여요. 별을 먹고 문제를 맞히면 무기가 세져요."></canvas>
@@ -38,6 +38,7 @@
   <p class="tag"><b>⭐ 별</b> 먹고 문제 맞히면 무기가 세져요!</p>
   <div class="pilots" id="pilots" role="group" aria-label="누가 조종할까요?"></div>
   <div class="ages" id="ages" role="group" hidden></div>
+  <button class="go" id="startBtn" type="button">출발!</button>
   <div class="goals" id="goals">
     <span class="goal" id="goalBest" hidden></span>
     <span class="goal" id="goalLv" hidden></span>
@@ -46,7 +47,6 @@
   <div class="trails" id="trails" hidden></div>
   <div class="missions" id="missions" hidden></div>
   <div class="goals"><button class="goal" id="missionBtn" type="button" aria-expanded="false" aria-controls="missions">🎯</button><button class="goal" id="langBtn" type="button">🌐</button><button class="goal" id="parentBtn" type="button" hidden>👪</button></div>
-  <button class="go" id="startBtn" type="button">출발!</button>
 </section>
 
 <section class="panel" id="fork" hidden aria-live="polite">
@@ -69,6 +69,6 @@
 </section>
 <section class="panel" id="parent" hidden></section>
 
-<script type="module" src="src/main.js?v=mxsc06mx"></script>
+<script type="module" src="src/main.js?v=mxsamuoj"></script>
 </body>
 </html>

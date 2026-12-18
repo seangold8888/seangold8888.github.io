@@ -254,12 +254,12 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     c.drawImage(toy,224*(idx%4),224*Math.floor(idx/4),224,224,x-rad,y-rad,rad*2,rad*2);
     if(value!=null){
       c.save();c.fillStyle="#fff4e0";c.beginPath();c.arc(x,y,rad*.656,0,2*PI);c.fill();
-      c.font="400 "+rad*.963+"px 'Lilita One',sans-serif";c.fillStyle="#472149";c.textAlign="center";c.textBaseline="middle";
+      c.font="400 "+rad*.963+"px PlayNunito, PlayRound, 'Lilita One',sans-serif";c.fillStyle="#472149";c.textAlign="center";c.textBaseline="middle";
       c.fillText(value,x,y+rad*.053,rad*1.151);c.restore();
     }
   }
   function pill(x,y,text,size,fill,stroke="#fff8dd"){
-    c.save();c.font="400 "+size+"px 'Lilita One',Fredoka,sans-serif";c.textBaseline="middle";
+    c.save();c.font="400 "+size+"px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";c.textBaseline="middle";
     const w=c.measureText(text).width+size*1.1,h=size*1.5;
     c.fillStyle=fill;c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,h/2);c.fill();
     c.lineWidth=3;c.strokeStyle=stroke;c.stroke();
@@ -327,10 +327,10 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(!toast){
     c.save();c.fillStyle="rgba(60,35,20,.72)";c.beginPath();c.roundRect(o.x-92,y-34,184,68,34);c.fill();c.lineWidth=3;c.strokeStyle=ready?"#ffd66b":"#fff8dd";c.stroke();c.restore();
     sliceIcon(o.x-52,y,44,slices>=1);sliceIcon(o.x-4,y,44,slices>=2);
-    c.save();c.font="400 34px 'Lilita One',Fredoka,sans-serif";c.fillStyle="#fff8dd";c.textBaseline="middle";c.fillText(slices+"/2",o.x+28,y+2);c.restore();
+    c.save();c.font="400 34px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";c.fillStyle="#fff8dd";c.textBaseline="middle";c.fillText(slices+"/2",o.x+28,y+2);c.restore();
     { // Gemini review: show at the oven which recipe bakes next (chosen in the Closet), so kids link the two
       const ic={pepperoni:"🍕",mushroom:"🍄",pineapple:"🍍",golden:"👑"}[nextRecipe];   // 12-16 read in refresh(), not per frame
-      if(ic){c.save();c.fillStyle="rgba(60,35,20,.72)";c.beginPath();c.arc(o.x+122,y,32,0,2*PI);c.fill();c.lineWidth=3;c.strokeStyle="#ffd66b";c.stroke();c.font="36px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(ic,o.x+122,y+2);c.restore();}
+      if(ic){c.save();c.fillStyle="rgba(60,35,20,.72)";c.beginPath();c.arc(o.x+122,y,32,0,2*PI);c.fill();c.lineWidth=3;c.strokeStyle="#ffd66b";c.stroke();c.font="36px PlayNunito, PlayRound, sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(ic,o.x+122,y+2);c.restore();}
     }
     }
     if(ready&&!toast){const s=motion.matches?1:1+.06*sin(t*5);c.save();c.translate(o.x,yTop);c.scale(s,s);pill(0,0,"Tap to bake!",34,"rgba(231,140,20,.94)");c.restore();}
@@ -367,7 +367,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       c.lineWidth=4;c.strokeStyle=want[k]?(n>0?"rgba(255,214,107,"+(.55+.45*glow)+")":"#ff8a7a"):"#fff8dd";c.stroke();
       if(ready(im)){const s=b.r*1.45,h=s*im.naturalHeight/im.naturalWidth;c.globalAlpha=n>0?1:.45;c.drawImage(im,b.x-s/2,b.y-h/2,s,h);}
       c.globalAlpha=1;c.fillStyle=n>0?"#2e965a":"#8a6a55";c.beginPath();c.arc(b.x+b.r*.72,b.y+b.r*.7,20,0,2*PI);c.fill();c.lineWidth=3;c.strokeStyle="#fff8dd";c.stroke();
-      c.font="400 26px 'Lilita One',Fredoka,sans-serif";c.fillStyle="#fff8dd";c.textAlign="center";c.textBaseline="middle";c.fillText(n,b.x+b.r*.72,b.y+b.r*.7+1);c.restore();});
+      c.font="400 26px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";c.fillStyle="#fff8dd";c.textAlign="center";c.textBaseline="middle";c.fillText(n,b.x+b.r*.72,b.y+b.r*.7+1);c.restore();});
     const b=toolAt(3);
     pill(b.x+30,b.y-22,TOOLS.every(k=>(care.items[k]|0)>=2)?"Shelf full":care.credit+"/"+(window.ZCare.PER_ITEM)+" sums",24,"rgba(46,150,90,.9)");   // 12-17 with every shelf full the count sat at 9/10 for ever
   }
@@ -426,7 +426,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const [x0,y0]=P(NEON[0],NEON[1]),[x1,y1]=P(NEON[2],NEON[3]),cx=(x0+x1)/2,cy=(y0+y1)/2,size=(y1-y0)*.62;
     const text=night?"CLOSED":"OPEN",col=night?"#ff4a6b":"#ffd66b";
     const flick=night&&closing<1.2&&!motion.matches?(sin(t*40)>0?1:.3):1;
-    c.save();c.font="400 "+size+"px 'Lilita One',Fredoka,sans-serif";c.textAlign="center";c.textBaseline="middle";
+    c.save();c.font="400 "+size+"px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";c.textAlign="center";c.textBaseline="middle";
     c.globalAlpha=flick;c.shadowColor=col;c.shadowBlur=size*.6;c.fillStyle=col;
     c.fillText(text,cx,cy,(x1-x0)*.86);c.shadowBlur=size*.25;c.fillStyle="#fff6e6";c.globalAlpha=flick*.55;c.fillText(text,cx,cy,(x1-x0)*.86);
     c.restore();
@@ -436,12 +436,12 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const items=[["Say hi",st.greet.length>=1],["Treat",st.fed],["Pizza",st.pizza]];
     const y0=max(230,H*.11)+satC;
     items.forEach(([s,done],i)=>{
-      c.save();c.font="400 30px 'Lilita One',Fredoka,sans-serif";const w=c.measureText("✓ "+s).width+34;c.restore();
+      c.save();c.font="400 30px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";const w=c.measureText("✓ "+s).width+34;c.restore();
       pill(970-w/2,y0+i*58,(done?"✓ ":"○ ")+s,30,done?"rgba(46,150,90,.92)":"rgba(60,35,20,.66)");
     });
     if(cheer>=0){ // who cheers in the next game
       const s=PUPS[cheer].name+" cheers: "+CHEER_GAME[cheer];
-      c.save();c.font="400 26px 'Lilita One',Fredoka,sans-serif";const w=c.measureText(s).width+30;c.restore();
+      c.save();c.font="400 26px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";const w=c.measureText(s).width+30;c.restore();
       pill(970-w/2,y0+3*58+4,s,26,"rgba(90,45,130,.9)","#ffd66b");
     }
   }
@@ -468,7 +468,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       const u=p.t/.9;c.globalAlpha=min(1,(1-u)*3);
       const px=p.x+(motion.matches?0:p.v*u),py=p.y+(motion.matches?0:p.vy*u);
       if(p.ch==="s"&&pawImg.naturalWidth){const s=54*(1-u*.3),hh=s*pawImg.naturalHeight/pawImg.naturalWidth;c.drawImage(pawImg,px-s/2,py-hh*.75,s,hh);continue;}   // 12-15 tap mark = Flow paw, not yellow ✦
-      c.font="bold "+(p.ch==="z"?54:60)+"px sans-serif";
+      c.font="bold "+(p.ch==="z"?54:60)+"px PlayNunito, PlayRound, sans-serif";
       const ch=p.ch==="z"?"z":p.ch==="h"?"♥":p.ch==="a"?"Ang!":"✦";
       c.fillStyle=p.ch==="h"?"#fb4771":p.ch==="z"?"#7fb3ff":p.ch==="a"?"#ff7a2f":"#ffdb30";c.strokeStyle="#fffae5";c.lineWidth=7;
       c.strokeText(ch,px,py);c.fillText(ch,px,py);
