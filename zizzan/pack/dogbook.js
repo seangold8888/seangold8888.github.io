@@ -47,6 +47,7 @@ function quiet(){clearTimeout(pack.timer);pack.ac?.close().catch(()=>{});pack.ac
 function unwrap(){const {n,before}=pack;quiet();pack=null;reveal(n,before)}
 function refresh(){
  const s=B.view(),g=ZGear.view(),i=s.visitor;
+ home.classList.toggle("waiting",s.packs>0);
  home.innerHTML='<span class="db-stack" aria-hidden="true">★</span><b>Dog Book <small>'+s.ids.length+'/30</small></b><strong>'+(s.packs?'Open pack ×'+s.packs:s.park?'Dog Park':'Kit '+g.level+' ›')+'</strong>';
  $("bankN").textContent=s.bones;
  if(i==null||guest.dataset.dog!==String(i))closeCare(true);   // guest left or changed: drop strip and any reaction

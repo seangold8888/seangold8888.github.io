@@ -299,3 +299,119 @@ html[data-play] #rotate { background: var(--play-night); color: #fff; text-shado
   [data-play="sleigh"] #title .chb { grid-template-columns: 1fr; gap: 5px; }
   [data-play="sleigh"] #title .night { min-height: 44px; padding: 4px; }
 }
+
+/* ZIZZAN start menus: pups + time-defenders (#start), parade (#menu) */
+html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start.panel {
+  background: linear-gradient(180deg,#0a282e40 0,#0b343ad9 14%,#0e3438ec 50%,#0b2b33f7 100%) !important;
+  border: 0 !important; box-shadow: none !important; border-radius: 34px 34px 26px 26px !important;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start.panel h1 {
+  color: #fff6e0; letter-spacing: .01em;
+  text-shadow: 0 2px 0 #0b2b33, 0 8px 22px #0b2b33b3;
+}
+html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start :is(.tag,.lead,.egoal) {
+  color: #fff6e0e6; text-shadow: 0 1px 0 #0b2b33, 0 3px 10px #0b2b3399;
+}
+html[data-play="zizzan-pups"] #start .tag b { color: #ffc94d; }
+html[data-play="zizzan-time-defenders"] #start :is(.eragoal,.eras) { background: none; border: 0; box-shadow: none; }
+/* portraits: circles, honey ring on the chosen pup, captions underneath */
+html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start .pilot {
+  background: none !important; border-color: transparent !important; box-shadow: none !important; outline-offset: 4px;
+}
+html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start .pilot img {
+  aspect-ratio: 1; object-fit: cover; border-radius: 50%;
+  background-color: #1a524c; box-shadow: 0 0 0 2px #fff6e02e, 0 6px 14px #0b2b3380;
+  transition: box-shadow .18s ease, opacity .18s ease;
+}
+html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start .pilot:not([aria-pressed="true"]) img { opacity: .86; }
+html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start .pilot[aria-pressed="true"] img {
+  opacity: 1; box-shadow: 0 0 0 3px #103b37, 0 0 0 6px #ffc94d, 0 8px 18px #0b2b3399;
+}
+html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start .pilot :is(span,b,small,strong) {
+  color: #fff6e0d1; text-shadow: 0 1px 0 #0b2b33, 0 2px 8px #0b2b3399;
+}
+html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start .pilot[aria-pressed="true"] :is(span,b,small,strong) { color: #ffd772; }
+html[data-play="zizzan-pups"] #start .ages button { border-radius: 999px; border-color: #fff6e02e; box-shadow: none; }
+html[data-play="zizzan-pups"] #start .ages button[aria-pressed="true"] { border-color: #ffc94d; box-shadow: 0 0 0 2px #ffc94d73; }
+/* one launch pill: golden mango, apricot depth, small play triangle */
+html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start #startBtn.go,
+html[data-play="zizzan-parade"] #wrap #menu #ageGo,
+html[data-play="zizzan-parade"] #wrap #menu #goBtn {
+  background: linear-gradient(180deg,#ffe08a 0,#ffc24a 42%,#ffa53a 100%) !important;
+  color: #4a2506 !important; text-shadow: 0 1px 0 #fff1c299 !important; border: 0 !important;
+  border-radius: 80px !important;
+  box-shadow: inset 0 2px 0 #fff6d6b3, inset 0 -3px 0 #f0873059, 0 5px 0 #d9732e, 0 14px 24px #0b2b3373 !important;
+}
+html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start #startBtn.go {
+  width: min(84%,360px) !important; margin-inline: auto; padding-inline: 18px;
+}
+html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start #startBtn.go::after,
+html[data-play="zizzan-parade"] #wrap #menu #ageGo::after {
+  content: ""; display: inline-block; vertical-align: .04em; margin-left: .5em;
+  border-left: .5em solid currentColor; border-block: .32em solid transparent; opacity: .8;
+}
+/* utilities: quiet ivory-on-pine pills, no boxes */
+html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start :is(.goal,.mchip,.go.alt,.ghost) {
+  background: #fff6e012; color: #fff6e0d9; text-shadow: none; font-weight: 700;
+  border: 1px solid #fff6e021; border-radius: 999px; box-shadow: none;
+}
+html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start :is(.go.alt,.ghost) {
+  width: auto; align-self: center; margin-inline: auto; padding-inline: 24px;
+}
+html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start :is(.goal,.mchip)[aria-expanded="true"] {
+  background: #ffc94d24; border-color: #ffc94d8c; color: #ffe6a3;
+}
+html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start :is(.goal,.mchip,.ghost):active { background: #fff6e024; }
+/* parade: scrim over the art, ivory title, checkpoint trail */
+html[data-play="zizzan-parade"] #wrap #menu {
+  background: linear-gradient(180deg,#103b37d1 0,#103b3700 30%,#0b2b3300 60%,#0b2b33d9 82%);
+}
+html[data-play="zizzan-parade"] #wrap #menu .logo h1 span:not(.sp) {
+  background: none; color: #fff6e0; -webkit-text-fill-color: #fff6e0;
+  text-shadow: 0 3px 0 #0b2b33, 0 10px 26px #0b2b33b3;
+}
+html[data-play="zizzan-parade"] #wrap #menu .ketchup { color: #ffc94d; text-shadow: 0 2px 0 #0b2b33, 0 4px 14px #0b2b3399; }
+html[data-play="zizzan-parade"] #wrap #menu #map {
+  background: none !important; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+html[data-play="zizzan-parade"] #wrap #menu #map button.st { background: none !important; border: 0 !important; box-shadow: none !important; }
+html[data-play="zizzan-parade"] #wrap #menu .map b { border-top: 3px dotted #ffc94d8c; }
+html[data-play="zizzan-parade"] #wrap #menu #map .st i {
+  background: #fff6e0; border-radius: 50%; box-shadow: 0 0 0 3px #103b37, 0 4px 0 #0b2b3380;
+}
+html[data-play="zizzan-parade"] #wrap #menu #map .st.now i {
+  background: #ffc94d; box-shadow: 0 0 0 3px #103b37, 0 0 0 6px #ffc94d, 0 6px 14px #0b2b3380;
+}
+html[data-play="zizzan-parade"] #wrap #menu #map .st.lock i { background: #1c5550; opacity: .7; box-shadow: 0 0 0 3px #103b37; }
+html[data-play="zizzan-parade"] #wrap #menu #map .st small { color: #fff6e0d9; text-shadow: 0 1px 0 #0b2b33, 0 2px 8px #0b2b33; }
+html[data-play="zizzan-parade"] #wrap #menu #map .st.now small { color: #ffd772; }
+html[data-play="zizzan-parade"] #wrap #menu .lvls .lv {
+  border-radius: 50% !important; background: #fff6e0 !important; color: #103b37 !important; box-shadow: 0 0 0 3px #103b37, 0 3px 0 #0b2b3380 !important;
+}
+html[data-play="zizzan-parade"] #wrap #menu .lvls .lv s { color: #b8741a; }
+html[data-play="zizzan-parade"] #wrap #menu .lvls .lv.now {
+  background: linear-gradient(#ffe08a,#ffb13e) !important; color: #4a2506 !important;
+  box-shadow: 0 0 0 3px #103b37, 0 0 0 6px #ffc94d, 0 4px 0 #0b2b3380 !important;
+}
+html[data-play="zizzan-parade"] #wrap #menu .lvls .lv.boss:not(.now) { background: #ffd9c2; }
+html[data-play="zizzan-parade"] #wrap #menu #lvls .lv.lock { background: #143d38b3 !important; box-shadow: 0 0 0 2px #fff6e024; }
+html[data-play="zizzan-parade"] #wrap #menu :is(.row2 button,.corner,.agechg) {
+  background: #103b3799 !important; color: #fff6e0d9 !important; text-shadow: none !important;
+  border: 1px solid #fff6e024 !important; border-radius: 999px !important; box-shadow: none !important;
+}
+html[data-play="zizzan-parade"] #wrap #menu :is(.row2 button,.corner,.agechg):active { background: #1a524ccc; }
+html[data-play="zizzan-parade"] #wrap #menu .agechg { background: none; border-color: transparent; color: #fff6e0b8; }
+html[data-play="zizzan-parade"] #wrap #menu .ask { color: #fff6e0; -webkit-text-stroke: 0; text-shadow: 0 2px 0 #0b2b33, 0 4px 14px #0b2b3399; }
+
+html[data-play^="zizzan-"] #zzHome{background:#123d3bec;box-shadow:0 3px 5px #20252554;border:2px solid #fff3d9;color:white}
+html[data-play^="zizzan-"] #zzHome:active{background:#267462;transform:scale(.94);box-shadow:none}
+html[data-play^="zizzan-"] body #start :is(#langBtn,.mchip,.goal){background:#ffffff12!important;border-color:transparent!important;color:#fff9e6!important;box-shadow:none!important}
+html[data-play^="zizzan-"] body #start #eras{background:none}
+html[data-play^="zizzan-"] body #start .pilot img{margin-bottom:6px}
+html[data-play^="zizzan-"] body #start #startBtn.go:active,html[data-play="zizzan-parade"] #wrap #menu #ageGo:active{transform:translateY(3px);box-shadow:0 1px #bf6b26!important}
+
+@media (orientation:landscape) and (max-height:520px){
+ html[data-play="zizzan-pups"] body #start #startBtn.go{height:auto;align-self:center;min-height:68px;width:98%!important;padding-inline:10px}
+ html[data-play="zizzan-pups"] body #start #startBtn.go:after{display:none}
+}

@@ -24,7 +24,7 @@
     var c = g.cover || {};
     if (c.svg === "td") return TD_ART;
     var h = "";
-    if (c.full) return '<img class="blur" src="' + c.full + '" alt="" draggable="false"><img class="full" src="' + c.full + '" alt="" draggable="false">';   /* 12-11: whole picture always visible, blurred copy fills the rest */
+    if (c.full) return '<img class="full" src="' + c.full + '" alt="" draggable="false">';
     if (c.bg) h += '<img class="bg" src="' + c.bg + '" alt="" draggable="false">';
     (c.sprites || []).forEach(function (s) {
       h += '<img class="spr" src="' + s.src + '" alt="" draggable="false" style="left:' + s.x + '%;bottom:' + s.y + '%;height:' + s.h + '%;' + (s.flip ? "transform:scaleX(-1);" : "") + '">';

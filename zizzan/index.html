@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="village/training.css">
 <link rel="stylesheet" href="village/village.css">
 <link rel="stylesheet" href="village/cove.css">
-<link rel="stylesheet" href="home.css?v=mxsiudp3" media="all">
+<link rel="stylesheet" href="home.css?v=mxsjqctj" media="all">
 <link rel="stylesheet" href="family.css">
 <link rel="stylesheet" href="pack/dogbook.css">
 <link rel="stylesheet" href="play-ui/play-ui.css">
@@ -24,16 +24,12 @@
 <link rel="icon" href="icon.png">
 </head>
 <body>
-<div class="app">
-  <header class="top">
-    <div class="kidRow">
-    <h1 class="wordmark" aria-label="ZIZZAN"><span>Z</span><span>I</span><span>Z</span><span>Z</span><span>A</span><span>N</span></h1>
-    <button type="button" id="languageChoice"></button>
-    <button id="pupMail" type="button" hidden><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 3l11 8 11-8V2H1zM1 6v12h22V6l-11 8z"/></svg><span id="mailText"></span></button></div>
-    <div class="tools">
-      <button type="button" class="pill kid" id="stickerBtn" aria-label="My stickers"><img src="pups/art/star.webp" alt=""><span>Stickers</span></button>
-      <button type="button" class="pill kid" id="closetBtn" aria-label="Pup closet"><img src="parade/art/g/acc_cap.webp" alt=""><span>Closet</span></button>
+<div class="app meadow">
+  <div class="vista">
+    <header class="top">
+      <h1 class="wordmark" aria-label="ZIZZAN"><span>Z</span><span>I</span><span>Z</span><span>Z</span><span>A</span><span>N</span></h1>
       <span class="pill bank" id="bank" aria-label="Bones"><img src="village/bone.webp" alt=""><b id="bankN">0</b></span>
+      <button type="button" id="languageChoice"></button>
       <button type="button" class="round" id="soundBtn" aria-pressed="true" aria-label="Sound">
         <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
         <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#fff"/><path d="m15.5 9.5 5 5m0-5-5 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
@@ -42,22 +38,25 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#fff"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#fff" stroke-width="2.4"/></svg>
         <span>Parents</span>
       </button>
-    </div>
-  </header>
-
-  <section class="agebar" aria-label="How old are you?">
+    </header>
+    <button id="villageOpen" type="button" aria-haspopup="dialog" aria-controls="village">
+      <span class="field-pups" aria-hidden="true"></span><span class="village-cta"><canvas width="176" height="142" aria-hidden="true"></canvas><span>Pup Village</span></span><em id="villagePup"><b></b><i>Meet your pup!</i></em>
+    </button>
+  </div>
+  <div class="journey-row">
+    <section class="agebar" aria-label="How old are you?">
     <span class="agelabel">My age</span>
     <div class="ages" id="ages" role="radiogroup" aria-label="My age"></div>
   </section>
-
-  <div class="journey-row">
-    <section class="learning-trail" id="learningTrail" aria-label="Practice journey"></section>
-    <button id="villageOpen" type="button" aria-haspopup="dialog" aria-controls="village">
-      <canvas width="176" height="142" aria-hidden="true"></canvas><span>Pup Village</span><em id="villagePup"><b></b><i>Meet your pup!</i></em><b class="vgo" aria-hidden="true">Go</b>
-    </button>
   </div>
   <main class="games" id="games"></main>
-  <button id="bookOpen" type="button" aria-haspopup="dialog">Dog Book</button>
+  <nav class="home-nav">
+    <button id="bookOpen" type="button" aria-haspopup="dialog">Dog Book</button>
+    <section class="learning-trail" id="learningTrail" aria-label="Practice journey"></section>
+    <button type="button" class="pill kid" id="stickerBtn" aria-label="My stickers"><img src="pups/art/star.webp" alt=""><span>Stickers</span></button>
+    <button type="button" class="pill kid" id="closetBtn" aria-label="Pup closet"><img src="parade/art/g/acc_cap.webp" alt=""><span>Closet</span></button>
+    <button id="pupMail" type="button" hidden><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 3l11 8 11-8V2H1zM1 6v12h22V6l-11 8z"/></svg><span id="mailText"></span></button>
+  </nav>
 </div>
 
 <!-- Parent gate + parent area -->
@@ -225,13 +224,13 @@
 <script src="village/training.js"></script>
 <script src="pack/story.js"></script>
 <script src="home.js"></script>
-<script src="quest/relief.js?v=mxsiudp3"></script>
-<script src="quest/pantry.js?v=mxsiudp3"></script><script src="quest/depth.js?v=mxsiudp3"></script>
-<script src="quest/encounters.js?v=mxsiudp3"></script>
-<script src="quest/coast.js?v=mxsiudp3"></script>
-<script src="quest/citadel.js?v=mxsiudp3"></script>
-<script src="quest/runway.js?v=mxsiudp3"></script>
-<script src="quest/gallery.js?v=mxsiudp3"></script>
+<script src="quest/relief.js?v=mxsjqctj"></script>
+<script src="quest/pantry.js?v=mxsjqctj"></script><script src="quest/depth.js?v=mxsjqctj"></script>
+<script src="quest/encounters.js?v=mxsjqctj"></script>
+<script src="quest/coast.js?v=mxsjqctj"></script>
+<script src="quest/citadel.js?v=mxsjqctj"></script>
+<script src="quest/runway.js?v=mxsjqctj"></script>
+<script src="quest/gallery.js?v=mxsjqctj"></script>
 <script src="pack/breeds.js"></script>
 <script src="pack/compare.js"></script>
 <script src="pack/dogbook.js"></script>

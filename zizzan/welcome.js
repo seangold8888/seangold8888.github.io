@@ -16,7 +16,7 @@
     en: {
       region: "Welcome",
       askTitle: "Welcome! How old are you?", askHint: "Tap your age and a puppy will come to say hi.",
-      boxTitle: "A puppy is waiting in a pizza box!", boxHint: "Open the box, pick your pup and give it a name.", boxGo: "Meet my puppy",
+      boxTitle: "Who’s in the pizza box?", boxHint: "Open the box, pick your pup and give it a name.", boxGo: "Meet my puppy",
       fetchTitle: function (n) { return "Play Number Fetch with " + n; }, fetchHint: "Get 3 answers right. Take your time.", fetchGo: "Play now",
       goalLabel: function (g) { return g + " of " + GOAL + " answers"; },
       doneTitle: function (n) { return "3 right answers! " + n + " is wagging."; }, doneHint: "Every right answer helps your pup grow.", again: "Play again",
@@ -35,7 +35,7 @@
     ko: {
       region: "환영",
       askTitle: "반가워요! 몇 살이에요?", askHint: "나이를 누르면 강아지가 인사하러 와요.",
-      boxTitle: "피자 상자 안에서 강아지가 기다려요!", boxHint: "상자를 열고 강아지를 골라 이름을 지어 주세요.", boxGo: "강아지 만나기",
+      boxTitle: "피자 상자에 누가 있을까요?", boxHint: "상자를 열고 강아지를 골라 이름을 지어 주세요.", boxGo: "강아지 만나기",
       fetchTitle: function (n) { return n + ": 숫자 공놀이 한 판!"; }, fetchHint: "정답 3개를 맞혀 보세요. 천천히 해도 돼요.", fetchGo: "지금 하기",
       goalLabel: function (g) { return "정답 " + GOAL + "개 중 " + g + "개"; },
       doneTitle: function (n) { return "정답 3개! " + n + ": 꼬리 살랑살랑"; }, doneHint: "정답을 맞힐 때마다 강아지가 자라요.", again: "한 번 더",
@@ -114,8 +114,8 @@
   var box = document.createElement("section"); box.id = "zwHero"; box.className = "zw";
   var lastHtml = "", justDone = false, asked = false;
   function img(src, cls) { return '<img class="zw-pic' + (cls ? " " + cls : "") + '" src="' + src + '" alt="" width="56" height="56" decoding="async">'; }
-  function card(kind, pic, title, sub, btns, extra) {
-    return '<div class="zw-card zw-' + kind + '">' + pic + '<div class="zw-txt"><p class="zw-title">' + title + '</p>' +
+  function card(kind, title, sub, btns, extra) {
+    return '<div class="zw-card zw-' + kind + '"><div class="zw-txt"><p class="zw-title">' + title + '</p>' +
       (sub ? '<p class="zw-sub">' + sub + '</p>' : "") + (extra || "") + '</div>' + (btns ? '<div class="zw-acts">' + btns + '</div>' : "") + '</div>';
   }
   function gameName(g, s) {
@@ -126,24 +126,23 @@
   function render() {
     var s = t(), a = age(), bar = document.querySelector(".agebar"), row = document.querySelector(".journey-row");
     if (!bar || !bar.parentNode) return;
-    var html, where = "after", f = facts(), p = a === null ? null : pup();
+    var html, f = facts(), p = a === null ? null : pup();
     if (a === null) {
-      where = "before";
-      html = card("ask", '<span class="zw-pack" aria-hidden="true">' + FILE.map(function (n) { return img("village/mypup/" + n + "_baby.webp"); }).join("") + "</span>",
+      html = card("ask",
         esc(s.askTitle), esc(s.askHint));
     } else if (!p) {
-      html = card("box", img("village/mypup/dough_baby.webp", "zw-bob"), esc(s.boxTitle), esc(s.boxHint),
+      html = card("box", esc(s.boxTitle), esc(s.boxHint),
         '<button type="button" class="zw-go" data-zw="village">' + esc(s.boxGo) + "</button>");
     } else {
       var g = goal(f, true), name = esc(p.name);
       if (g && !g.done) {
         var dots = ""; for (var i = 0; i < GOAL; i++) dots += '<i class="' + (i < g.got ? "on" : "") + '"></i>';
-        html = card("fetch", img(p.src, "zw-bob"), esc(s.fetchTitle(p.name)), esc(s.fetchHint),
+        html = card("fetch", esc(s.fetchTitle(p.name)), esc(s.fetchHint),
           '<button type="button" class="zw-go" data-zw="fetch">' + esc(s.fetchGo) + "</button>",
           '<span class="zw-dots" role="img" aria-label="' + esc(s.goalLabel(g.got)) + '">' + dots + "</span>");
       } else if (g && g.fresh || justDone) {
         if (g && g.fresh) { justDone = true; delete g.fresh; set(KEY, JSON.stringify(g)); }
-        html = card("done", img(p.src, "zw-hop"), esc(s.doneTitle(p.name)), esc(s.doneHint),
+        html = card("done", esc(s.doneTitle(p.name)), esc(s.doneHint),
           '<button type="button" class="zw-go" data-zw="fetch">' + esc(s.again) + "</button>",
           '<span class="zw-dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span>');
       } else {
@@ -155,15 +154,22 @@
         var main = p.left > 0
           ? '<button type="button" class="zw-go" data-zw="fetch" title="' + esc(s.grow(p.name, p.left)) + '">' + esc(s.play) + "</button>"
           : '<button type="button" class="zw-go" data-zw="village">' + esc(s.visit(p.name)) + "</button>";
-        html = card("back", img(p.src), esc(s.hiPup(hi, p.name)),
+        html = card("back", esc(s.hiPup(hi, p.name)),
           esc(bits.join(" · ")) + (p.left > 0 ? ' <span class="zw-next">' + esc(s.grow(p.name, p.left)) + "</span>" : ""), main,
           proof ? '<p class="zw-proof"><span aria-hidden="true">✓</span> ' + esc(proof) + "</p>" : "");
       }
     }
     box.setAttribute("aria-label", s.region);
-    if (where === "before") { if (bar.previousElementSibling !== box) bar.parentNode.insertBefore(box, bar); }
-    else { var ref = row && row.parentNode === bar.parentNode ? row : bar.nextSibling; if (ref !== box.nextSibling || box.parentNode !== bar.parentNode) bar.parentNode.insertBefore(box, ref); }
-    bar.classList.toggle("zw-ask-bar", a === null);
+    if (!box.parentNode) row.insertBefore(box, bar);
+    // One landscape. The adopted pup takes centre stage as it grows.
+    var group = document.querySelector(".field-pups");
+    var pose = p ? p.src : "friends";
+    if (group && group.dataset.pose !== pose) {
+      group.dataset.pose = pose;
+      group.innerHTML = p ? img(p.src, "my-pup") : [1, 0, 3, 2].map(function (id) {
+        return img("village/mypup/" + FILE[id] + "_baby" + (id === 1 || id === 3 ? "_happy" : "") + ".webp", FILE[id]);
+      }).join("");
+    }
     if (html !== lastHtml) { box.innerHTML = lastHtml = html; }
     /* focus the age picker once for a brand-new player, only when nothing else has focus and no dialog is open */
     if (a === null && !asked) {
