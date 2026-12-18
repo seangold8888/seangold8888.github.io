@@ -167,7 +167,7 @@
     if (group && group.dataset.pose !== pose) {
       group.dataset.pose = pose;
       group.innerHTML = p ? img(p.src, "my-pup") : [1, 0, 3, 2].map(function (id) {
-        return img("village/mypup/" + FILE[id] + "_baby" + (id === 1 || id === 3 ? "_happy" : "") + ".webp", FILE[id]);
+        return img("village/mypup/" + FILE[id] + "_baby" + (id === 3 ? "_happy" : "") + ".webp", FILE[id]);
       }).join("");
     }
     if (html !== lastHtml) { box.innerHTML = lastHtml = html; }
