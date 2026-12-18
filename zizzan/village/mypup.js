@@ -159,9 +159,12 @@ function face(id,stage){
   if(stage<2)return '<img alt="" src="village/mypup/'+FILE[id]+'_'+(stage?'junior':'baby')+'.webp">';
   return '<img alt="" class="small" style="--m:'+MUL[Math.max(0,stage)]+'" src="village/'+["olive_sit","dough_wag","roni_nip","cheddar_sit"][id]+'.webp">';
 }
+function cushion(id,stage){
+  return '<span class="mp-cushion">'+face(id,stage)+'</span>';
+}
 function panel(html){
   shopArgs=null;
-  const el=$("myPup");el.innerHTML='<div class="mp-card">'+html+'</div>';el.hidden=false;return el;
+  const el=$("myPup");el.innerHTML='<div class="mp-card">'+html+'</div>';el.hidden=false;el.scrollTop=0;return el;
 }
 function close(){shopArgs=null;const el=$("myPup");el.hidden=true;el.innerHTML="";}
 function clean(t){return String(t||"").replace(/[^A-Za-z ]/g,"").replace(/\s+/g," ").trim().slice(0,12);}
@@ -175,16 +178,16 @@ api.birth=function(play,done,only,later){   // later: opened from the pup list, 
   el.querySelector(".mp-box").onclick=()=>{
     play?.(880);
     if(list.length===1)return name(list[0]);
-    const p=panel('<p class="mp-big">Puppies! Pick your very own pup.</p><div class="mp-pick">'+list.map(id=>
-      '<button data-id="'+id+'">'+face(id,0)+'<b>'+NAMES[id]+'</b><small>'+CLASS[id][0]+'</small><i>'+CLASS[id][1]+'</i></button>').join("")+'</div>');
+    const p=panel('<p class="mp-big">Puppies! Pick your very own pup.</p><div class="mp-pick mp-first">'+list.map(id=>
+      '<button data-id="'+id+'">'+cushion(id,0)+'<b>'+NAMES[id]+'</b><small>'+CLASS[id][0]+'</small><i>'+CLASS[id][1]+'</i></button>').join("")+'</div>');
     p.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{play?.(700);name(+b.dataset.id);});
   };
   function name(id){
-    const p=panel(face(id,0)+'<p class="mp-big">Name your '+CLASS[id][0]+'!</p><input id="mpName" maxlength="12" autocomplete="off" spellcheck="false" value="'+NAMES[id]+'" aria-label="Pup name"><button class="mp-go">Done</button><button class="mp-back">Back</button>');
+    const p=panel(cushion(id,0)+'<p class="mp-big">Name your '+CLASS[id][0]+'!</p><input id="mpName" maxlength="12" autocomplete="off" spellcheck="false" value="'+NAMES[id]+'" aria-label="Pup name"><button class="mp-go">Done</button><button class="mp-back">Back</button>');
     const go=()=>{const f=$("mpName");if(!f)return;const n=clean(f.value)||NAMES[id];
       if(!api.adopt(id,n)){if(only!=null&&api.adoption(id)!=="owned"){close();done?.(false);}return;}   // no longer open: nothing was taken
       play?.(990);
-      panel(face(id,0)+'<p class="mp-big">Welcome, '+n+'!</p><p>Solve sums with '+n+' and watch your pup grow.</p><button class="mp-go">Yay!</button>').querySelector(".mp-go").onclick=()=>{close();done?.(id);};};
+      panel('<div class="mp-glow">'+cushion(id,0)+'</div><p class="mp-big">Welcome, '+n+'!</p><p>Solve sums with '+n+' and watch your pup grow.</p><button class="mp-go">Yay!</button>').querySelector(".mp-go").onclick=()=>{close();done?.(id);};};
     p.querySelector(".mp-go").onclick=go;
     p.querySelector(".mp-back").onclick=()=>api.birth(play,done,only,later);
     $("mpName").addEventListener("keydown",e=>{if(e.key==="Enter")go();});
@@ -196,14 +199,14 @@ function rankUp(play,done){
   if(!p||!g.rank||g.rank<=Math.max(p.rank|0,p.journal?.legacy||0)){done?.();return;}
   p.rank=g.rank;if(!save(s)){done?.();return;}
   play?.(990);
-  panel('<div class="mp-glow">'+face(s.cur,2)+'</div><p class="mp-big">'+g.name+' is a '+g.title+'!</p><p>'+g.role+' · '+g.talent+'</p><p>New activity · '+g.move+'</p><button class="mp-go">Try it</button><button class="mp-later">Later</button>')
+  panel('<div class="mp-glow">'+cushion(s.cur,2)+'</div><p class="mp-big">'+g.name+' is a '+g.title+'!</p><p>'+g.role+' · '+g.talent+'</p><p>New activity · '+g.move+'</p><button class="mp-go">Try it</button><button class="mp-later">Later</button>')
     .querySelector(".mp-go").onclick=()=>{close();done?.();window.ZTraining?.open(s.cur);};
   $("myPup").querySelector(".mp-later").onclick=()=>{close();done?.();};
 }
 api.grow=function(play,done){
   const st=api.pending();if(st==null){rankUp(play,done);return;}
   const s=load(),p=s.pups[s.cur];play?.(990);
-  panel('<div class="mp-glow">'+face(s.cur,st)+'</div><p class="mp-big">'+p.name+' grew up!</p><p>Now a <b>'+STAGE[st]+'</b> '+CLASS[s.cur][0]+'.</p><button class="mp-go">Wow!</button>')
+  panel('<div class="mp-glow">'+cushion(s.cur,st)+'</div><p class="mp-big">'+p.name+' grew up!</p><p>Now a <b>'+STAGE[st]+'</b> '+CLASS[s.cur][0]+'.</p><button class="mp-go">Wow!</button>')
     .querySelector(".mp-go").onclick=()=>{api.seen();close();rankUp(play,done);};
 };
 api.party=function(age,done){
@@ -215,9 +218,9 @@ api.shop=function(play,done){
   const s=load(),bank=num(BANK);
   const p=panel('<p class="mp-big">My pups</p><div class="mp-pick">'+[0,1,2,3].map(id=>{
     const own=s.pups[id],how=api.adoption(id);
-    return '<button data-id="'+id+'" class="'+(own?"own":"")+(id===s.cur?" cur":"")+'">'+face(id,own?stageOf(s,id):0)+'<b>'+(own?own.name:NAMES[id])+'</b><small>'+CLASS[id][0]+'</small><i>'+
-      (own?(id===s.cur?"Out now":STAGE[stageOf(s,id)]+" · tap to play"):how==="bones"?PRICE+' <img class="zb" src="village/bone.webp" alt="bones">':how==="friend"?"Friend":"New baby")+'</i></button>';}).join("")+
-    '</div><p class="mp-note" role="status">You have '+bank+' <img class="zb" src="village/bone.webp" alt="bones"></p><button class="mp-back">Close</button>');
+    return '<button data-id="'+id+'" class="'+(own?"own":"")+(id===s.cur?" cur":"")+'">'+cushion(id,own?stageOf(s,id):0)+'<b>'+(own?own.name:NAMES[id])+'</b><small>'+CLASS[id][0]+'</small><i class="'+(how==="bones"?"mp-price":"")+'">'+
+      (own?(id===s.cur?"Out now":STAGE[stageOf(s,id)]+" · tap to play"):how==="bones"?PRICE+' <img class="zb" width="24" height="18" src="village/bone.webp" alt="bones">':how==="friend"?"Friend":"New baby")+'</i></button>';}).join("")+
+    '</div><p class="mp-note" role="status">You have '+bank+' <img class="zb" width="24" height="18" src="village/bone.webp" alt="bones"></p><button class="mp-back">Close</button>');
   shopArgs=[play,done];
   p.querySelector(".mp-back").onclick=()=>{close();done?.(false);};
   p.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{

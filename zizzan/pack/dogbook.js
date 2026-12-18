@@ -13,11 +13,14 @@ const num=i=>String(i+1).padStart(2,"0");
 const progress=(n,total)=>'<progress max="'+total+'" value="'+n+'"></progress>';
 const stage=n=>n>=6?"Best friend":n>=2?"Friend":"Just met";
 const shortName=i=>({2:"Yorkie",6:"Cocker Spaniel",7:"Mini Schnauzer",11:"Labrador",12:"Golden Retriever",16:"Corgi",17:"Sheltie",18:"Aussie",20:"Bernese",25:"Jindo"})[i]||title(i);
-let partner,firstTry;
+let partner,firstTry,latest;
 let page=0,id=0,question,mode="list",anim,hit=0;
 let pack;   // {n,before,at,ac,timer} while a free pack is unwrapping. The breed is already saved by then.
 const paw='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="10" r="2.4"/><circle cx="10" cy="6" r="2.4"/><circle cx="14.5" cy="6" r="2.4"/><circle cx="18.5" cy="10" r="2.4"/><path d="M12.2 11c3 0 5.8 3.2 5.8 5.8 0 2-1.6 2.7-3 2.7-1.2 0-1.8-.6-2.8-.6s-1.6.6-2.8.6c-1.4 0-3-.7-3-2.7 0-2.6 2.8-5.8 5.8-5.8z"/></svg>';
 const bits=[[-5.2,-2.2,-40],[-3.6,-5.4,25],[-1.6,-6.8,-15],[.6,-7.2,30],[2.6,-6,-25],[4.4,-4.2,40],[5.4,-1.6,-30],[-4.6,-.4,20]];   // confetti landing spots: x em, y em, turn deg
+const ruler='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2" fill="currentColor"/><path d="M6 7h7M6 12h4M6 17h7" stroke="white" stroke-width="2"/></svg>';
+const weight='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="3.5" fill="none" stroke="currentColor" stroke-width="3"/><path fill="currentColor" d="M5 9h14l3 12H2z"/></svg>';
+const sparkles='<span class="db-stars" aria-hidden="true">✦</span>';
 function sfx(){   // same rule as home.js: sound is on unless "zizzan:sound" is "0"
  let on=true;try{on=localStorage.getItem("zizzan:sound")!=="0"}catch{}
  if(!on||document.hidden)return null;
@@ -82,12 +85,12 @@ function render(view){
  let body="",head="Dog Book",back="list";
  if(mode==="list"){
   const start=5*page,done=s.pages.includes(page);
-  body='<section class="db-reward"><div><b>'+(full?'All 30 friends!':s.packs?'A surprise for you!':'Free card pack')+'</b><small>'+(full?'The dog park is open.':s.packs?'Always a new breed.':s.tomorrow?'2 free packs a day. More tomorrow, or choose a card with bones!':s.progress+' / 10 correct · Keep playing!')+'</small>'+(!full&&!s.packs&&!s.tomorrow?progress(s.progress,10):'')+'</div>'+
+  body='<section class="db-reward"><span aria-hidden="true">'+paw+'</span><div><b>'+(full?'All 30 friends!':s.packs?'A surprise for you!':'Free card pack')+'</b><small>'+(full?'The dog park is open.':s.packs?'Always a new breed.':s.tomorrow?'2 free packs a day. More tomorrow, or choose a card with bones!':s.progress+' / 10 correct · Keep playing!')+'</small>'+(!full&&!s.packs&&!s.tomorrow?progress(s.progress,10):'')+'</div>'+
     (full?btn("park","Dog Park","sun"):s.packs?btn("open","Open ×"+s.packs,"sun"):btn("help","How?"))+'</section>'+
     '<nav>'+btn("prev","‹","arrow")+'<div><b>'+pages[page]+'</b><small>'+(page+1)+' / 6 · '+(done?'Got ':'Earn ')+decor[page]+' '+icon[page]+'</small></div>'+btn("next","›","arrow")+'</nav><div class="db-grid">';
   for(let i=start;i<start+5;i++){
    const has=s.ids.includes(i);
-   body+=btn("dog-"+i,'<small>'+num(i)+(i%5===4?' ★':'')+'</small>'+art(i)+'<b>'+title(i)+'</b><em>'+(has?(s.bond[i]>=6?"★ Best friend":s.solved.includes(i)?"✓ Solved":"Play math"):(s.packs>=30-s.ids.length?'In a pack':B.cost(i)+' bones'))+'</em>',(has?"found"+(s.bond[i]>=6?" best":""):"missing")+(i%5===4?' rare':''));
+   body+=btn("dog-"+i,'<small>'+num(i)+(i%5===4?' ★':'')+'</small><span class="db-portrait">'+art(i)+'</span><b>'+title(i)+'</b><em>'+(has?(s.bond[i]>=6?"★ Best friend":s.solved.includes(i)?"✓ Solved":"Play math"):(s.packs>=30-s.ids.length?'In a pack':B.cost(i)+' bones'))+'</em>',(has?"found"+(s.bond[i]>=6?" best":"")+(i===latest?" latest":""):"missing")+(i%5===4?' rare':''));
   }
   body+=btn('park','<strong>'+icon[page]+'</strong><b>'+(full?'Dog Park':'Garden')+'</b><small>'+s.pages.length+' / 6 gifts</small>','gift')+'</div>'+
     '<section class="db-kit">'+btn("gear","Kit "+g.level+" ›")+'<div><b>'+(g.next?g.next-g.right+' right to level up':'All boosts ready')+'</b>'+progress(g.right,g.next||100)+'</div><b>'+s.bones+' bones</b></section>';
@@ -101,9 +104,9 @@ function render(view){
  }else if(mode==="compare"){
   head="Compare dogs";back="card";
   const unit=question.metric,attr=unit==="kg"?3:2;
-  body='<div class="db-pair">'+[id,partner].map(i=>'<div><b>'+title(i)+'</b>'+art(i)+'<strong>'+dogs[i][attr]+' '+unit+'</strong></div>').join("")+'</div>'+
+  body='<div class="db-pair db-sky">'+[id,partner].map(i=>'<div><b>'+title(i)+'</b>'+art(i)+'<strong>'+dogs[i][attr]+' '+unit+'</strong></div>').join("")+'</div><div class="db-play">'+
    '<h4>'+question.q+'</h4><section class="db-answers">'+question.opts.map((a,k)=>btn("choice-"+k,a)).join("")+'</section>'+
-   '<p id="dbTip" role="status">'+(s.cleft>0?'Get it right on your first try for a star treat! ('+s.cleft+' left today)':'Today\'s 3 compare treats are done. Keep practising, more treats tomorrow!')+'</p>';
+   '<p id="dbTip" role="status">'+(s.cleft>0?'Get it right on your first try for a star treat! ('+s.cleft+' left today)':'Today\'s 3 compare treats are done. Keep practising, more treats tomorrow!')+'</p></div>';
  }else if(mode==="park"){
   head=full?"Dog Park":"Village garden";
   let active=s.visitor;
@@ -118,8 +121,8 @@ function render(view){
   const quiz=mode==="quiz",fresh=mode==="new";
   head=quiz?"Dog math":fresh?"New friend!":pages[page];
   if(quiz)back="card";
-  body='<div class="db-detail '+(fresh?'reveal':'')+'"><div class="db-image '+(s.bond[id]>=6?'best':'')+'">'+art(id)+'<b>№ '+num(id)+'</b></div><h3>'+name+'</h3><small>'+place+' · '+trait+'</small>'+
-    '<div class="db-measure"><span>This dog</span><b>'+cm+' cm</b><b>'+kg+' kg</b></div></div>';
+  body='<div class="db-detail '+(fresh?'reveal':'')+'"><div class="db-image db-sky '+(s.bond[id]>=6?'best':'')+'">'+sparkles+art(id)+'<b>№ '+num(id)+'</b></div><h3>'+name+'</h3><small>'+place+' · '+trait+'</small>'+
+    '<div class="db-measure" role="group" aria-label="This dog"><b>'+ruler+cm+' cm</b><b>'+weight+kg+' kg</b></div></div><div class="db-play">';
   if(quiz){
     body+='<h4>'+question.q+'</h4><section class="db-answers">'+question.opts.map((a,k)=>btn("pick-"+k,a)).join("")+'</section><p id="dbTip" role="status">Take your time.</p>';
   }else if(owned){
@@ -136,8 +139,9 @@ function render(view){
    else if(mode==="confirm")body+='<div class="db-actions">'+btn("card","Cancel")+btn("buy","Spend "+price+" bones","sun")+'</div>';
    else body+=btn("confirm","Choose for "+price+" bones","go");
   }
+  body+='</div>';
  }
- dlg.innerHTML='<div class="db-head">'+(mode==="list"?btn("help","?","arrow"):btn(back,"‹","arrow"))+'<h2>'+head+'</h2>'+btn("close","×","arrow")+'</div><div class="db-scroll">'+body+'<div id="dbMessage" role="status"></div></div>';
+ dlg.innerHTML='<div class="db-head">'+(mode==="list"?btn("help","?","arrow"):btn(back,"‹","arrow"))+'<h2>'+head+'</h2>'+btn("close","×","arrow")+'</div><div class="db-scroll db-view-'+mode+'">'+body+'<div id="dbMessage" role="status"></div></div>';
  dlg.querySelector('[data-do="close"]').setAttribute("aria-label","Close book");
  dlg.querySelector('.db-scroll').scrollTop=0;
 }
@@ -169,7 +173,7 @@ function puzzle(i){
 function error(){ $("dbMessage").textContent="Could not save. Please check your storage and try again." }
 function reveal(n,before){
  if(n===null){error();return}
- id=n;page=Math.floor(id/5);refresh();render("new");
+ latest=id=n;page=Math.floor(id/5);refresh();render("new");
  const now=B.view();
  if(now.pages.length>before.pages.length)$("dbMessage").textContent=now.park?"All 30! Dog Park is open.":icon[page]+" "+decor[page]+" added to your village!";
 }

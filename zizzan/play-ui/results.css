@@ -1,0 +1,1649 @@
+/* ==========================================================================
+   ZIZZAN — Game Result & Power-Up Shop Overhaul (results.css)
+   Targets:
+     1. html[data-play="zizzan-pups"] body #over
+     2. html[data-play="zizzan-time-defenders"] body #over
+     3. html[data-play="zizzan-parade"] body #wrap #result
+     4. html[data-play="zizzan-parade"] body #wrap #shop
+   ========================================================================== */
+
+:root {
+  --zz-font-display: 'PlayRound', 'Fredoka', 'PlayNunito', 'Pretendard Variable', sans-serif;
+  --zz-font-body: 'Pretendard Variable', 'PlayRound', 'PlayNunito', sans-serif;
+  --zz-ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --zz-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================================
+   ANIMATIONS (transform & opacity ONLY; <= 6 simultaneous per screen)
+   ========================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes zzHeroPop {
+    0% {
+      opacity: 0;
+      transform: translateY(-14px) scale(0.84);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes zzStarMedal {
+    0% {
+      opacity: 0;
+      transform: translateY(-20px) scale(0.35) rotate(-18deg);
+    }
+    70% {
+      opacity: 1;
+      transform: translateY(2px) scale(1.14) rotate(5deg);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1) rotate(0deg);
+    }
+  }
+
+  @keyframes zzStarMedalCenter {
+    0% {
+      opacity: 0;
+      transform: translateY(-26px) scale(0.35) rotate(-14deg);
+    }
+    70% {
+      opacity: 1;
+      transform: translateY(-4px) scale(1.22) rotate(4deg);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(-8px) scale(1.1) rotate(0deg);
+    }
+  }
+
+  @keyframes zzTokenPop {
+    0% {
+      opacity: 0;
+      transform: translateY(14px) scale(0.88);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes zzRiseIn {
+    0% {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Screen 1: Pups (6 animations) */
+  html[data-play="zizzan-pups"] body #over #overTitle {
+    animation: zzHeroPop 0.48s var(--zz-ease-bounce) 0.04s both !important;
+  }
+  html[data-play="zizzan-pups"] body #over .orank {
+    animation: zzTokenPop 0.42s var(--zz-ease-bounce) 0.12s both !important;
+  }
+  html[data-play="zizzan-pups"] body #over .ostats > div:nth-child(1) {
+    animation: zzTokenPop 0.4s var(--zz-ease-bounce) 0.2s both !important;
+  }
+  html[data-play="zizzan-pups"] body #over .ostats > div:nth-child(2) {
+    animation: zzTokenPop 0.4s var(--zz-ease-bounce) 0.28s both !important;
+  }
+  html[data-play="zizzan-pups"] body #over .ostats > div:nth-child(3) {
+    animation: zzTokenPop 0.4s var(--zz-ease-bounce) 0.36s both !important;
+  }
+  html[data-play="zizzan-pups"] body #over #againBtn {
+    animation: zzRiseIn 0.38s var(--zz-ease-out) 0.42s both !important;
+  }
+
+  /* Screen 2: Defenders (5 animations) */
+  html[data-play="zizzan-time-defenders"] body #over #overTitle {
+    animation: zzHeroPop 0.46s var(--zz-ease-bounce) 0.04s both !important;
+  }
+  html[data-play="zizzan-time-defenders"] body #over .stars {
+    animation: zzStarMedal 0.54s var(--zz-ease-bounce) 0.14s both !important;
+  }
+  html[data-play="zizzan-time-defenders"] body #over .quizwin {
+    animation: zzTokenPop 0.42s var(--zz-ease-out) 0.24s both !important;
+  }
+  html[data-play="zizzan-time-defenders"] body #over .news {
+    animation: zzTokenPop 0.42s var(--zz-ease-out) 0.32s both !important;
+  }
+  html[data-play="zizzan-time-defenders"] body #over #againBtn {
+    animation: zzRiseIn 0.38s var(--zz-ease-out) 0.4s both !important;
+  }
+
+  /* Screen 3: Parade Result (6 animations) */
+  html[data-play="zizzan-parade"] body #wrap #result #rtitle {
+    animation: zzHeroPop 0.48s var(--zz-ease-bounce) 0.04s both !important;
+  }
+  html[data-play="zizzan-parade"] body #wrap #result .stars .star:nth-child(1) {
+    animation: zzStarMedal 0.5s var(--zz-ease-bounce) 0.14s both !important;
+  }
+  html[data-play="zizzan-parade"] body #wrap #result .stars .star:nth-child(2) {
+    animation: zzStarMedalCenter 0.54s var(--zz-ease-bounce) 0.28s both !important;
+  }
+  html[data-play="zizzan-parade"] body #wrap #result .stars .star:nth-child(3) {
+    animation: zzStarMedal 0.5s var(--zz-ease-bounce) 0.42s both !important;
+  }
+  html[data-play="zizzan-parade"] body #wrap #result #score {
+    animation: zzTokenPop 0.42s var(--zz-ease-bounce) 0.48s both !important;
+  }
+  html[data-play="zizzan-parade"] body #wrap #result #next {
+    animation: zzRiseIn 0.4s var(--zz-ease-out) 0.54s both !important;
+  }
+
+  /* Screen 4: Parade Shop (4 animations) */
+  html[data-play="zizzan-parade"] body #wrap #shop > h2 {
+    animation: zzHeroPop 0.42s var(--zz-ease-bounce) 0.03s both !important;
+  }
+  html[data-play="zizzan-parade"] body #wrap #shop #shopCoin {
+    animation: zzTokenPop 0.4s var(--zz-ease-bounce) 0.1s both !important;
+  }
+  html[data-play="zizzan-parade"] body #wrap #shop #shopList {
+    animation: zzRiseIn 0.38s var(--zz-ease-out) 0.16s both !important;
+  }
+  html[data-play="zizzan-parade"] body #wrap #shop #accList {
+    animation: zzRiseIn 0.42s var(--zz-ease-out) 0.22s both !important;
+  }
+}
+
+/* ==========================================================================
+   SCREEN 1: PUPS FLIGHT RESULT
+   html[data-play="zizzan-pups"] body #over
+   ========================================================================== */
+
+html[data-play="zizzan-pups"] body #over {
+  box-sizing: border-box !important;
+  width: min(92vw, 440px) !important;
+  max-width: 440px !important;
+  max-height: 92dvh !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  padding: 20px 16px 18px !important;
+  border-radius: 28px !important;
+  border: 3px solid rgba(254, 240, 138, 0.78) !important;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(254, 240, 138, 0.28) 0%, rgba(254, 240, 138, 0) 52%),
+    linear-gradient(180deg, #2d55b0 0%, #1d3575 56%, #14224d 100%) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -4px 0 rgba(10, 18, 46, 0.45),
+    0 18px 40px rgba(10, 16, 40, 0.55) !important;
+  color: #f8fafc !important;
+  font-family: var(--zz-font-body) !important;
+  word-break: keep-all !important;
+  overflow-wrap: break-word !important;
+  text-align: center !important;
+}
+
+html[data-play="zizzan-pups"] body #over * {
+  box-sizing: border-box !important;
+  word-break: keep-all !important;
+  overflow-wrap: break-word !important;
+}
+
+html[data-play="zizzan-pups"] body #over #overTitle {
+  margin: 0 0 12px !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: clamp(24px, 6.8vw, 34px) !important;
+  font-weight: 900 !important;
+  line-height: 1.18 !important;
+  letter-spacing: -0.01em !important;
+  color: #fffbeb !important;
+  text-shadow:
+    0 3px 0 #172554,
+    0 6px 14px rgba(15, 23, 42, 0.45) !important;
+}
+
+html[data-play="zizzan-pups"] body #over #overText {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  margin: 0 0 14px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+/* Hero Rank & Score Ribbon */
+html[data-play="zizzan-pups"] body #over .orank {
+  margin: 0 !important;
+  padding: 12px 14px 10px !important;
+  border-radius: 20px !important;
+  border: 2px solid #fef9c3 !important;
+  background: linear-gradient(180deg, #fffbeb 0%, #fde68a 58%, #fcd34d 100%) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.85),
+    0 5px 0 #b45309,
+    0 8px 16px rgba(15, 23, 42, 0.3) !important;
+  color: #451a03 !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: clamp(16px, 4.4vw, 19px) !important;
+  font-weight: 800 !important;
+  line-height: 1.3 !important;
+}
+
+html[data-play="zizzan-pups"] body #over .orank > b {
+  display: inline-block !important;
+  padding: 2px 10px !important;
+  margin-left: 4px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #f97316 0%, #ea580c 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 0 #9a3412 !important;
+  font-size: 0.96em !important;
+}
+
+html[data-play="zizzan-pups"] body #over .orank small {
+  display: block !important;
+  margin-top: 6px !important;
+  font-family: var(--zz-font-body) !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  color: #78350f !important;
+  line-height: 1.35 !important;
+}
+
+html[data-play="zizzan-pups"] body #over .orank small b {
+  font-family: var(--zz-font-display) !important;
+  font-size: clamp(22px, 6vw, 28px) !important;
+  font-weight: 900 !important;
+  color: #c2410c !important;
+  margin: 0 2px !important;
+  vertical-align: -1px !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+}
+
+/* Story Callout */
+html[data-play="zizzan-pups"] body #over .ostory {
+  margin: 0 !important;
+  padding: 9px 12px !important;
+  border-radius: 15px !important;
+  border: 0 !important;
+  background: rgba(255, 255, 255, 0.11) !important;
+  color: #e0f2fe !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.42 !important;
+}
+
+/* Chunky Colorful Stat Tokens */
+html[data-play="zizzan-pups"] body #over .ostats {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+html[data-play="zizzan-pups"] body #over .ostats > div {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  padding: 11px 6px 10px !important;
+  border-radius: 18px !important;
+  border: 2px solid rgba(255, 255, 255, 0.34) !important;
+  color: #ffffff !important;
+}
+
+html[data-play="zizzan-pups"] body #over .ostats > div:nth-child(1) {
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 4px 0 #075985 !important;
+}
+
+html[data-play="zizzan-pups"] body #over .ostats > div:nth-child(2) {
+  background: linear-gradient(180deg, #fbbf24 0%, #ea580c 100%) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 4px 0 #9a3412 !important;
+}
+
+html[data-play="zizzan-pups"] body #over .ostats > div:nth-child(3) {
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 4px 0 #166534 !important;
+}
+
+html[data-play="zizzan-pups"] body #over .ostats > div b {
+  font-family: var(--zz-font-display) !important;
+  font-size: clamp(18px, 5vw, 23px) !important;
+  font-weight: 900 !important;
+  line-height: 1.1 !important;
+  color: #ffffff !important;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25) !important;
+}
+
+html[data-play="zizzan-pups"] body #over .ostats > div span {
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  color: rgba(255, 255, 255, 0.94) !important;
+}
+
+/* Unlock / Record Celebration Banner */
+html[data-play="zizzan-pups"] body #over .orec {
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  border-radius: 18px !important;
+  border: 2px solid rgba(253, 224, 71, 0.72) !important;
+  background: linear-gradient(135deg, #6d28d9 0%, #be185d 100%) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    0 4px 0 rgba(76, 29, 149, 0.85) !important;
+  color: #fffbeb !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.5 !important;
+}
+
+html[data-play="zizzan-pups"] body #over .orec img {
+  height: 2em !important;
+  width: auto !important;
+  border-radius: 10px !important;
+  vertical-align: middle !important;
+  margin: 0 3px !important;
+}
+
+/* Calm Grouped Mission & Map Panel */
+html[data-play="zizzan-pups"] body #over .ocol2 {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  border-radius: 18px !important;
+  border: 0 !important;
+  background: rgba(11, 20, 48, 0.5) !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28) !important;
+}
+
+html[data-play="zizzan-pups"] body #over .omiss1 {
+  margin: 0 !important;
+  padding: 4px 12px !important;
+  border-radius: 999px !important;
+  background: rgba(34, 197, 94, 0.2) !important;
+  color: #86efac !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+}
+
+html[data-play="zizzan-pups"] body #over .ozmap {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  margin: 2px 0 !important;
+}
+
+html[data-play="zizzan-pups"] body #over .ozmap i {
+  display: inline-block !important;
+  width: 14px !important;
+  height: 14px !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.2) !important;
+  border: 2px solid rgba(255, 255, 255, 0.25) !important;
+}
+
+html[data-play="zizzan-pups"] body #over .ozmap i.on {
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%) !important;
+  border-color: #fef9c3 !important;
+  box-shadow: 0 2px 0 #b45309 !important;
+}
+
+html[data-play="zizzan-pups"] body #over .ozmap i.cur {
+  width: 18px !important;
+  height: 18px !important;
+  background: linear-gradient(180deg, #ffffff 0%, #fde047 100%) !important;
+  border: 3px solid #f59e0b !important;
+}
+
+html[data-play="zizzan-pups"] body #over .ozmap b {
+  font-size: 16px !important;
+  margin-left: 2px !important;
+}
+
+html[data-play="zizzan-pups"] body #over .onext {
+  margin: 0 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  color: rgba(219, 234, 254, 0.84) !important;
+}
+
+/* Buttons: Primary Juicy 3D vs Secondary Light */
+html[data-play="zizzan-pups"] body #over button.go {
+  width: 100% !important;
+  min-height: 54px !important;
+  margin: 0 !important;
+  padding: 12px 18px !important;
+  border-radius: 20px !important;
+  border: 2px solid #fef9c3 !important;
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%) !important;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.65),
+    0 6px 0 #b45309,
+    0 10px 18px rgba(15, 23, 42, 0.35) !important;
+  color: #361500 !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: clamp(18px, 5vw, 21px) !important;
+  font-weight: 900 !important;
+  cursor: pointer !important;
+  transition: transform 0.08s ease-out !important;
+}
+
+html[data-play="zizzan-pups"] body #over button.go:active {
+  transform: translateY(4px) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 2px 0 #b45309,
+    0 4px 8px rgba(15, 23, 42, 0.3) !important;
+}
+
+html[data-play="zizzan-pups"] body #over button.go.alt {
+  min-height: 48px !important;
+  margin-top: 10px !important;
+  padding: 10px 16px !important;
+  border-radius: 18px !important;
+  border: 2px solid rgba(255, 255, 255, 0.28) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.09) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 4px 0 rgba(10, 18, 46, 0.6) !important;
+  color: #e0f2fe !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+}
+
+html[data-play="zizzan-pups"] body #over button.go.alt:active {
+  transform: translateY(3px) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 1px 0 rgba(10, 18, 46, 0.6) !important;
+}
+
+/* ==========================================================================
+   SCREEN 2: PIZZA DEFENDERS RESULT
+   html[data-play="zizzan-time-defenders"] body #over
+   ========================================================================== */
+
+html[data-play="zizzan-time-defenders"] body #over {
+  box-sizing: border-box !important;
+  width: min(92vw, 450px) !important;
+  max-width: 450px !important;
+  max-height: 92dvh !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  padding: 18px 15px 16px !important;
+  border-radius: 28px !important;
+  border: 3px solid rgba(253, 224, 71, 0.78) !important;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(253, 224, 71, 0.28) 0%, rgba(253, 224, 71, 0) 48%),
+    linear-gradient(180deg, #1b6357 0%, #11413c 52%, #0a2829 100%) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.3),
+    inset 0 -4px 0 rgba(5, 20, 20, 0.5),
+    0 18px 40px rgba(4, 18, 20, 0.6) !important;
+  color: #f0fdf4 !important;
+  font-family: var(--zz-font-body) !important;
+  word-break: keep-all !important;
+  overflow-wrap: break-word !important;
+  text-align: center !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over * {
+  box-sizing: border-box !important;
+  word-break: keep-all !important;
+  overflow-wrap: break-word !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over #overTitle {
+  margin: 0 0 8px !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: clamp(21px, 5.8vw, 29px) !important;
+  font-weight: 900 !important;
+  line-height: 1.22 !important;
+  color: #fffbeb !important;
+  text-shadow:
+    0 3px 0 #0b332e,
+    0 6px 14px rgba(0, 0, 0, 0.42) !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over #overText {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  margin: 0 0 14px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+/* Reorder Stars to Hero Position Right Below Title */
+html[data-play="zizzan-time-defenders"] body #over .stars {
+  order: 1 !important;
+  margin: 0 auto !important;
+  padding: 6px 22px !important;
+  border-radius: 999px !important;
+  background: radial-gradient(circle at 50% 50%, rgba(253, 224, 71, 0.28) 0%, rgba(253, 224, 71, 0.06) 70%) !important;
+  border: 2px solid rgba(253, 224, 71, 0.45) !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: clamp(34px, 9.5vw, 46px) !important;
+  line-height: 1.08 !important;
+  letter-spacing: 8px !important;
+  padding-right: 14px !important;
+  color: #fde047 !important;
+  text-shadow:
+    0 4px 0 #b45309,
+    0 7px 14px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Quiz Win Rewards as Chunky Colorful Tokens */
+html[data-play="zizzan-time-defenders"] body #over .quizwin {
+  order: 2 !important;
+  margin: 0 !important;
+  padding: 11px 10px 10px !important;
+  border-radius: 20px !important;
+  border: 0 !important;
+  background: rgba(6, 26, 26, 0.44) !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28) !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .qw-title {
+  margin: 0 0 8px !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: #a7f3d0 !important;
+  letter-spacing: 0.02em !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .qw-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  margin: 0 0 8px !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .qw-row > span {
+  flex: 1 1 56px !important;
+  min-width: 56px !important;
+  max-width: 84px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  padding: 8px 4px 7px !important;
+  border-radius: 16px !important;
+  border: 2px solid rgba(255, 255, 255, 0.3) !important;
+  color: #ffffff !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .qw-row > span:nth-child(1) {
+  background: linear-gradient(180deg, #34d399 0%, #059669 100%) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 4px 0 #065f46 !important;
+}
+html[data-play="zizzan-time-defenders"] body #over .qw-row > span:nth-child(2) {
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 4px 0 #075985 !important;
+}
+html[data-play="zizzan-time-defenders"] body #over .qw-row > span:nth-child(3) {
+  background: linear-gradient(180deg, #a78bfa 0%, #7c3aed 100%) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 4px 0 #4c1d95 !important;
+}
+html[data-play="zizzan-time-defenders"] body #over .qw-row > span:nth-child(4) {
+  background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 4px 0 #9a3412 !important;
+}
+html[data-play="zizzan-time-defenders"] body #over .qw-row > span:nth-child(5) {
+  background: linear-gradient(180deg, #f472b6 0%, #db2777 100%) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 4px 0 #9d174d !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .qw-row > span b {
+  font-family: var(--zz-font-display) !important;
+  font-size: clamp(18px, 4.8vw, 22px) !important;
+  font-weight: 900 !important;
+  line-height: 1.05 !important;
+  color: #ffffff !important;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25) !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .qw-sub {
+  margin: 0 !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.38 !important;
+  color: rgba(209, 250, 229, 0.86) !important;
+}
+
+/* Celebration News Ribbon */
+html[data-play="zizzan-time-defenders"] body #over .news {
+  order: 3 !important;
+  margin: 0 !important;
+  padding: 11px 12px !important;
+  border-radius: 18px !important;
+  border: 2px solid #fef9c3 !important;
+  background: linear-gradient(180deg, #fffbeb 0%, #fde68a 100%) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.8),
+    0 4px 0 #b45309 !important;
+  color: #78350f !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.42 !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .news .newera {
+  display: block !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+  color: #451a03 !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .news .newera small {
+  display: block !important;
+  margin-top: 2px !important;
+  font-family: var(--zz-font-body) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: #92400e !important;
+}
+
+/* Era Progress Medallions */
+html[data-play="zizzan-time-defenders"] body #over .nextgoal {
+  order: 4 !important;
+  margin: 0 !important;
+  padding: 10px 10px 9px !important;
+  border-radius: 18px !important;
+  border: 0 !important;
+  background: rgba(6, 26, 26, 0.44) !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28) !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .eras.small {
+  display: flex !important;
+  justify-content: center !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  margin: 0 0 8px !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .eras.small .era {
+  display: inline-flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 3px !important;
+  padding: 5px !important;
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 2px solid rgba(255, 255, 255, 0.18) !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .eras.small .era.done {
+  background: linear-gradient(180deg, rgba(52, 211, 153, 0.25), rgba(16, 185, 129, 0.12)) !important;
+  border-color: rgba(110, 231, 183, 0.65) !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .eras.small .era.sel {
+  border-color: #fde047 !important;
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.45), 0 4px 10px rgba(0, 0, 0, 0.35) !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .eras.small .era.next {
+  opacity: 0.72 !important;
+  background: rgba(15, 23, 42, 0.45) !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .eras.small .era b {
+  display: block !important;
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: 10px !important;
+  overflow: hidden !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .eras.small .era b img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .eras.small .era .es {
+  font-style: normal !important;
+  font-size: 11px !important;
+  color: #fde047 !important;
+  letter-spacing: 1px !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .eras.small .era .es u {
+  text-decoration: none !important;
+  color: rgba(255, 255, 255, 0.35) !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .eras.small .era .lk {
+  font-style: normal !important;
+  font-size: 12px !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .ng-en {
+  margin: 2px 0 0 !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.38 !important;
+  color: rgba(209, 250, 229, 0.85) !important;
+}
+
+/* Calm Grouped Share Card */
+html[data-play="zizzan-time-defenders"] body #over .sharebox {
+  order: 5 !important;
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  border-radius: 18px !important;
+  border: 0 !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over .sb-line,
+html[data-play="zizzan-time-defenders"] body #over .sb-shield {
+  margin: 0 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+  color: #d1fae5 !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over #shareBtn {
+  width: 100% !important;
+  min-height: 48px !important;
+  margin: 6px 0 0 !important;
+  padding: 10px 14px !important;
+  border-radius: 15px !important;
+  border: 2px solid rgba(125, 211, 252, 0.45) !important;
+  background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    0 4px 0 #0c4a6e !important;
+  color: #ffffff !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: 14.5px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  transition: transform 0.08s ease-out !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over #shareBtn:active {
+  transform: translateY(3px) !important;
+  box-shadow: 0 1px 0 #0c4a6e !important;
+}
+
+/* Primary & Secondary Action Buttons */
+html[data-play="zizzan-time-defenders"] body #over #againBtn {
+  width: 100% !important;
+  min-height: 54px !important;
+  margin: 0 !important;
+  padding: 12px 18px !important;
+  border-radius: 20px !important;
+  border: 2px solid #fef9c3 !important;
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%) !important;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.65),
+    0 6px 0 #b45309,
+    0 10px 18px rgba(0, 0, 0, 0.35) !important;
+  color: #361500 !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: clamp(18px, 5vw, 21px) !important;
+  font-weight: 900 !important;
+  cursor: pointer !important;
+  transition: transform 0.08s ease-out !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over #againBtn:active {
+  transform: translateY(4px) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 2px 0 #b45309 !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over #menuBtn {
+  width: 100% !important;
+  min-height: 48px !important;
+  margin: 10px 0 0 !important;
+  padding: 10px 16px !important;
+  border-radius: 18px !important;
+  border: 2px solid rgba(255, 255, 255, 0.26) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.08) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 4px 0 rgba(4, 20, 20, 0.6) !important;
+  color: #d1fae5 !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  transition: transform 0.08s ease-out !important;
+}
+
+html[data-play="zizzan-time-defenders"] body #over #menuBtn:active {
+  transform: translateY(3px) !important;
+  box-shadow: 0 1px 0 rgba(4, 20, 20, 0.6) !important;
+}
+
+/* ==========================================================================
+   SCREEN 3: PIZZA PARADE RESULT
+   html[data-play="zizzan-parade"] body #wrap #result
+   (Keeps painted 3D scene clearly visible on top half!)
+   ========================================================================== */
+
+html[data-play="zizzan-parade"] body #wrap #result {
+  box-sizing: border-box !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  padding: clamp(180px, 37dvh, 340px) 16px max(18px, env(safe-area-inset-bottom)) !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 20, 48, 0) 0%,
+    rgba(16, 20, 48, 0.04) 30%,
+    rgba(22, 26, 66, 0.82) 48%,
+    rgba(15, 19, 50, 0.96) 100%
+  ) !important;
+  color: #ffffff !important;
+  font-family: var(--zz-font-body) !important;
+  text-align: center !important;
+  word-break: keep-all !important;
+  overflow-wrap: break-word !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result * {
+  box-sizing: border-box !important;
+  word-break: keep-all !important;
+  overflow-wrap: break-word !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result #rdogs {
+  margin: 0 !important;
+  padding: 4px 14px !important;
+  border-radius: 999px !important;
+  border: 2px solid rgba(255, 255, 255, 0.45) !important;
+  background: linear-gradient(180deg, #6366f1 0%, #4338ca 100%) !important;
+  box-shadow: 0 3px 0 #312e81, 0 5px 12px rgba(0, 0, 0, 0.35) !important;
+  color: #ffffff !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.08em !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result #rtitle {
+  margin: 2px 0 4px !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: clamp(26px, 7.2vw, 38px) !important;
+  font-weight: 900 !important;
+  line-height: 1.15 !important;
+  color: #fffbeb !important;
+  text-shadow:
+    0 4px 0 #2e1065,
+    0 8px 18px rgba(0, 0, 0, 0.48) !important;
+}
+
+/* Big Glowing Star Medals */
+html[data-play="zizzan-parade"] body #wrap #result .stars {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 14px !important;
+  margin: 4px 0 2px !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result .stars .star {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: clamp(54px, 14vw, 66px) !important;
+  height: clamp(54px, 14vw, 66px) !important;
+  border-radius: 50% !important;
+  border: 3px solid rgba(255, 255, 255, 0.22) !important;
+  background: radial-gradient(circle at 50% 35%, #312e81 0%, #1e1b4b 100%) !important;
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.5) !important;
+  color: rgba(255, 255, 255, 0.2) !important;
+  font-size: clamp(30px, 8vw, 40px) !important;
+  line-height: 1 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result .stars .star:nth-child(2) {
+  transform: translateY(-8px) scale(1.1) !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result .stars .star.on {
+  border: 3px solid #fef9c3 !important;
+  background: radial-gradient(circle at 35% 28%, #fef9c3 0%, #fbbf24 55%, #d97706 100%) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.8),
+    0 5px 0 #92400e,
+    0 10px 20px rgba(245, 158, 11, 0.45) !important;
+  color: #ffffff !important;
+  text-shadow: 0 2px 0 #92400e !important;
+}
+
+/* Big Hero Score */
+html[data-play="zizzan-parade"] body #wrap #result #score {
+  margin: 0 !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: clamp(30px, 8.2vw, 44px) !important;
+  font-weight: 900 !important;
+  line-height: 1.08 !important;
+  color: #fde047 !important;
+  text-shadow:
+    0 4px 0 #92400e,
+    0 8px 16px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Accuracy Pill (overrides inline font-size:26px) */
+html[data-play="zizzan-parade"] body #wrap #result #rinfo {
+  margin: 0 !important;
+  padding: 6px 18px !important;
+  border-radius: 999px !important;
+  border: 2px solid rgba(255, 255, 255, 0.42) !important;
+  background: linear-gradient(180deg, #34d399 0%, #059669 100%) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 4px 0 #065f46 !important;
+  color: #ffffff !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: clamp(15px, 4.2vw, 18px) !important;
+  font-weight: 900 !important;
+  line-height: 1.2 !important;
+}
+
+/* Unlock & Reward Token Rows */
+html[data-play="zizzan-parade"] body #wrap #result #coinGain {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  width: min(100%, 420px) !important;
+  margin: 2px 0 0 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result #coinGain .unlock {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 6px 12px !important;
+  border-radius: 14px !important;
+  border: 2px solid rgba(253, 224, 71, 0.55) !important;
+  background: linear-gradient(180deg, rgba(109, 40, 217, 0.9) 0%, rgba(76, 29, 149, 0.94) 100%) !important;
+  box-shadow: 0 3px 0 #2e1065 !important;
+  color: #fef9c3 !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.25 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result #newStk {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  margin: 0 0 4px !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result #newStk .nlab,
+html[data-play="zizzan-parade"] body #wrap #result #newStk .bookprog {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 6px 14px !important;
+  border-radius: 999px !important;
+  border: 2px solid rgba(255, 255, 255, 0.38) !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: 13.5px !important;
+  font-weight: 900 !important;
+  color: #ffffff !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result #newStk .nlab {
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 3px 0 #92400e !important;
+  color: #361500 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result #newStk .bookprog {
+  background: linear-gradient(180deg, #a78bfa 0%, #7c3aed 100%) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4), 0 3px 0 #4c1d95 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result img.ico {
+  width: 20px !important;
+  height: 20px !important;
+  flex-shrink: 0 !important;
+  vertical-align: middle !important;
+}
+
+/* Primary 3D CTA & Light Secondary Row */
+html[data-play="zizzan-parade"] body #wrap #result #next {
+  width: min(100%, 400px) !important;
+  min-height: 58px !important;
+  margin: 4px 0 0 !important;
+  padding: 11px 16px !important;
+  border-radius: 22px !important;
+  border: 2.5px solid #fef9c3 !important;
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%) !important;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.65),
+    0 6px 0 #b45309,
+    0 12px 22px rgba(0, 0, 0, 0.42) !important;
+  color: #361500 !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: clamp(16.5px, 4.6vw, 19px) !important;
+  font-weight: 900 !important;
+  line-height: 1.25 !important;
+  cursor: pointer !important;
+  transition: transform 0.08s ease-out !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result #next small {
+  display: block !important;
+  margin-top: 3px !important;
+  font-family: var(--zz-font-body) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  color: #6b2b04 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result #next:active {
+  transform: translateY(4px) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 2px 0 #b45309,
+    0 4px 8px rgba(0, 0, 0, 0.35) !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result .row {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  width: min(100%, 400px) !important;
+  margin: 4px 0 0 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result #again,
+html[data-play="zizzan-parade"] body #wrap #result #toMenu {
+  width: 100% !important;
+  min-height: 48px !important;
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  border-radius: 17px !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: #f1f5f9 !important;
+  cursor: pointer !important;
+  transition: transform 0.08s ease-out !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result #again {
+  border: 2px solid rgba(255, 255, 255, 0.34) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.11) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 4px 0 rgba(15, 23, 42, 0.6) !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result #toMenu {
+  border: 2px solid rgba(255, 255, 255, 0.24) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.07) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 4px 0 rgba(15, 23, 42, 0.55) !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #result #again:active,
+html[data-play="zizzan-parade"] body #wrap #result #toMenu:active {
+  transform: translateY(3px) !important;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.55) !important;
+}
+
+/* ==========================================================================
+   SCREEN 4: PIZZA PARADE "POWER UP" SHOP
+   html[data-play="zizzan-parade"] body #wrap #shop
+   ========================================================================== */
+
+html[data-play="zizzan-parade"] body #wrap #shop {
+  box-sizing: border-box !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  padding: max(22px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom)) !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  background:
+    radial-gradient(circle at 50% 6%, rgba(253, 224, 71, 0.22) 0%, rgba(253, 224, 71, 0) 44%),
+    linear-gradient(180deg, rgba(16, 52, 74, 0.96) 0%, rgba(13, 32, 56, 0.98) 100%) !important;
+  color: #f8fafc !important;
+  font-family: var(--zz-font-body) !important;
+  text-align: center !important;
+  word-break: keep-all !important;
+  overflow-wrap: break-word !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop * {
+  box-sizing: border-box !important;
+  word-break: keep-all !important;
+  overflow-wrap: break-word !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop > h2 {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  margin: 4px 0 0 !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: clamp(24px, 6.8vw, 34px) !important;
+  font-weight: 900 !important;
+  line-height: 1.15 !important;
+  color: #fde047 !important;
+  text-shadow:
+    0 3px 0 #1e1b4b,
+    0 6px 14px rgba(0, 0, 0, 0.42) !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop > h2 img.ico {
+  width: 30px !important;
+  height: 30px !important;
+}
+
+/* Currency Wallet Pill */
+html[data-play="zizzan-parade"] body #wrap #shop #shopCoin {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  margin: 0 !important;
+  padding: 6px 20px !important;
+  border-radius: 999px !important;
+  border: 2.5px solid #fbbf24 !important;
+  background: linear-gradient(180deg, #312e81 0%, #1e1b4b 100%) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.22),
+    0 4px 0 #0f172a !important;
+  color: #fef08a !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: clamp(17px, 4.6vw, 22px) !important;
+  font-weight: 900 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #shopCoin img.ico {
+  width: 24px !important;
+  height: 24px !important;
+}
+
+/* Power-Up Upgrade Cards */
+html[data-play="zizzan-parade"] body #wrap #shop #shopList {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 9px !important;
+  width: min(100%, 450px) !important;
+  margin: 2px 0 0 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #shopList .up {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 11px 14px !important;
+  border-radius: 20px !important;
+  border: 2px solid rgba(125, 211, 252, 0.36) !important;
+  background: linear-gradient(180deg, #1e5273 0%, #143852 100%) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.18),
+    0 5px 0 #0b2234 !important;
+  text-align: left !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #shopList .up > i {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 48px !important;
+  height: 48px !important;
+  flex-shrink: 0 !important;
+  border-radius: 15px !important;
+  border: 2px solid #fef9c3 !important;
+  background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%) !important;
+  box-shadow: 0 3px 0 #b45309 !important;
+  font-style: normal !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #shopList .up > i img.ico {
+  width: 30px !important;
+  height: 30px !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #shopList .up .ut {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+  flex: 1 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #shopList .up .ut b {
+  font-family: var(--zz-font-display) !important;
+  font-size: 16px !important;
+  font-weight: 900 !important;
+  color: #ffffff !important;
+  line-height: 1.2 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #shopList .up .ut span {
+  font-size: 13.5px !important;
+  letter-spacing: 3px !important;
+  color: #fde047 !important;
+  line-height: 1.2 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #shopList .up .ut small {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: #bae6fd !important;
+  line-height: 1.3 !important;
+}
+
+/* Maxed Upgrade State */
+html[data-play="zizzan-parade"] body #wrap #shop #shopList .up.max,
+html[data-play="zizzan-parade"] body #wrap #shop #shopList .up.maxed,
+html[data-play="zizzan-parade"] body #wrap #shop #shopList .up.full {
+  border-color: #fde047 !important;
+  background: linear-gradient(180deg, #524014 0%, #36290c 100%) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(254, 240, 138, 0.32),
+    0 5px 0 #1f1706 !important;
+}
+
+/* Boutique Section Header */
+html[data-play="zizzan-parade"] body #wrap #shop .acctitle {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  margin: 4px 0 0 !important;
+  padding: 5px 16px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #fef3c7 !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop .acctitle img.ico {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+/* Wooden Display Shelves with Product Cards */
+html[data-play="zizzan-parade"] body #wrap #shop #accList {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 12px 8px !important;
+  width: min(100%, 460px) !important;
+  margin: 0 !important;
+  padding: 12px 10px 16px !important;
+  border-radius: 24px !important;
+  border: 3px solid #9a653c !important;
+  background: linear-gradient(
+    180deg,
+    #52321b 0%,
+    #3d2412 45%,
+    #8c5933 45%,
+    #a16b40 48.5%,
+    #331d0e 48.5%,
+    #52321b 52%,
+    #3d2412 94%,
+    #8c5933 94%,
+    #6b4226 100%
+  ) !important;
+  box-shadow:
+    inset 0 6px 14px rgba(0, 0, 0, 0.45),
+    0 10px 22px rgba(0, 0, 0, 0.38) !important;
+}
+
+/* Product Card (Default / Affordable) */
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 4px !important;
+  width: 100% !important;
+  min-height: 112px !important;
+  margin: 0 !important;
+  padding: 8px 4px 7px !important;
+  border-radius: 16px !important;
+  border: 2px solid #e2e8f0 !important;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 5px 0 #94a3b8,
+    0 7px 10px rgba(0, 0, 0, 0.3) !important;
+  color: #1e293b !important;
+  cursor: pointer !important;
+  transition: transform 0.08s ease-out !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc:active {
+  transform: translateY(3px) !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 0 #94a3b8 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc > img {
+  width: 46px !important;
+  height: 46px !important;
+  object-fit: contain !important;
+  display: block !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc b {
+  font-family: var(--zz-font-body) !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  color: #1e293b !important;
+}
+
+/* Coin Price Tag */
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc span {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  padding: 3px 8px !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%) !important;
+  box-shadow: 0 2px 0 #b45309 !important;
+  color: #451a03 !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  line-height: 1.1 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc span img.ico {
+  width: 13px !important;
+  height: 13px !important;
+}
+
+/* Not-Yet Affordable / Locked Product Card */
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc:disabled,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc[disabled],
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.locked,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.cant,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.off,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.poor,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.no {
+  border-color: #64748b !important;
+  background: linear-gradient(180deg, #475569 0%, #334155 100%) !important;
+  box-shadow: 0 4px 0 #1e293b !important;
+  opacity: 0.74 !important;
+  cursor: default !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc:disabled > img,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.locked > img,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.cant > img,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.off > img,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.no > img {
+  opacity: 0.65 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc:disabled b,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.locked b,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.cant b,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.off b,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.no b {
+  color: #cbd5e1 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc:disabled span,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.locked span,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.cant span,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.off span,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.no span {
+  background: linear-gradient(180deg, #64748b 0%, #475569 100%) !important;
+  box-shadow: 0 2px 0 #1e293b !important;
+  color: #e2e8f0 !important;
+}
+
+/* Owned Product Card */
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.owned,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.own,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.bought,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.has,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.unlocked {
+  border-color: #34d399 !important;
+  background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%) !important;
+  box-shadow:
+    inset 0 2px 0 #ffffff,
+    0 5px 0 #059669,
+    0 7px 10px rgba(0, 0, 0, 0.28) !important;
+  opacity: 1 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.owned span,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.own span,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.bought span,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.has span,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.unlocked span {
+  background: linear-gradient(180deg, #34d399 0%, #059669 100%) !important;
+  box-shadow: 0 2px 0 #065f46 !important;
+  color: #ffffff !important;
+}
+
+/* Equipped / Active Product Card */
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.eq,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.equipped,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.on,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.sel,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.selected,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.active {
+  border: 3px solid #f59e0b !important;
+  background: linear-gradient(180deg, #fefce8 0%, #fef08a 100%) !important;
+  box-shadow:
+    0 0 0 2px #fde047,
+    0 5px 0 #b45309,
+    0 8px 14px rgba(245, 158, 11, 0.4) !important;
+  opacity: 1 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.eq span,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.equipped span,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.on span,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.sel span,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.selected span,
+html[data-play="zizzan-parade"] body #wrap #shop #accList .acc.active span {
+  background: linear-gradient(180deg, #6366f1 0%, #4338ca 100%) !important;
+  box-shadow: 0 2px 0 #312e81 !important;
+  color: #ffffff !important;
+}
+
+/* Shop Hint & Close Button */
+html[data-play="zizzan-parade"] body #wrap #shop .hint {
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: #bae6fd !important;
+  line-height: 1.38 !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #shopClose {
+  min-width: 170px !important;
+  min-height: 50px !important;
+  margin: 2px 0 0 !important;
+  padding: 11px 28px !important;
+  border-radius: 18px !important;
+  border: 2px solid rgba(255, 255, 255, 0.35) !important;
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 5px 0 #075985,
+    0 8px 16px rgba(0, 0, 0, 0.3) !important;
+  color: #ffffff !important;
+  font-family: var(--zz-font-display) !important;
+  font-size: 17px !important;
+  font-weight: 900 !important;
+  cursor: pointer !important;
+  transition: transform 0.08s ease-out !important;
+}
+
+html[data-play="zizzan-parade"] body #wrap #shop #shopClose:active {
+  transform: translateY(3px) !important;
+  box-shadow: 0 2px 0 #075985 !important;
+}
+
+/* ==========================================================================
+   RESPONSIVE: SMALL PHONES (<= 375px wide, e.g. 360x740)
+   ========================================================================== */
+
+@media (max-width: 375px) {
+  html[data-play="zizzan-pups"] body #over,
+  html[data-play="zizzan-time-defenders"] body #over {
+    padding: 15px 12px 14px !important;
+    border-radius: 24px !important;
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE: PHONE LANDSCAPE (e.g. 844x390)
+   ========================================================================== */
+
+@media (max-height: 500px) and (orientation: landscape) {
+  html[data-play="zizzan-pups"] body #over,
+  html[data-play="zizzan-time-defenders"] body #over {
+    width: min(94vw, 680px) !important;
+    max-width: 680px !important;
+    max-height: 94dvh !important;
+    padding: 12px 16px !important;
+    border-radius: 22px !important;
+  }
+
+  html[data-play="zizzan-pups"] body #over #overTitle,
+  html[data-play="zizzan-time-defenders"] body #over #overTitle {
+    font-size: 22px !important;
+    margin-bottom: 6px !important;
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE: TABLETS (820x1180 Portrait & 1180x820 Landscape)
+   ========================================================================== */
+
+@media (min-width: 700px) and (min-height: 600px) {
+  html[data-play="zizzan-pups"] body #over,
+  html[data-play="zizzan-time-defenders"] body #over {
+    width: min(86vw, 540px) !important;
+    max-width: 540px !important;
+    padding: 26px 24px 22px !important;
+    border-radius: 32px !important;
+  }
+}
+/* ==========================================================================
+   Review fixes (Claude, 12-18)
+   ========================================================================== */
+/* Pups: keep the lines the 12-06 end-screen reviews chose to hide ("to go" numbers felt discouraging). */
+html[data-play="zizzan-pups"] body #over :is(.orank small, .onext, .ozmap, .ostory, .orec:not(.hit)) {
+  display: none !important;
+}
+/* Pups: the pilot picture sits beside the record text instead of over it. */
+html[data-play="zizzan-pups"] body #over #overText .orec:has(img) {
+  position: relative !important;
+  display: block !important;
+  min-height: 72px !important;
+  padding: 10px 12px 10px 76px !important;
+  text-align: left !important;
+  transform: none !important;
+}
+html[data-play="zizzan-pups"] body #over #overText .orec img {
+  position: absolute !important;
+  left: 12px !important;
+  top: 10px !important;
+  float: none !important;
+  width: 52px !important;
+  height: 52px !important;
+  margin: 0 !important;
+  transform: none !important;
+  object-fit: contain !important;
+}
+/* Defenders: the text block grows with its content, so the share card is not drawn under the buttons. */
+html[data-play="zizzan-time-defenders"] body #over #overText {
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  padding-bottom: 4px !important;
+}
+html[data-play="zizzan-time-defenders"] body #over #overText > * {
+  flex-shrink: 0 !important;
+}
+/* Defenders: the share card is one compact row. */
+html[data-play="zizzan-time-defenders"] body #over .sharebox {
+  display: grid !important;
+  grid-template-columns: 1fr auto !important;
+  align-items: center !important;
+  column-gap: 10px !important;
+  text-align: left !important;
+}
+html[data-play="zizzan-time-defenders"] body #over .sharebox #shareBtn {
+  grid-column: 2 !important;
+  grid-row: 1 / span 2 !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 8px 12px !important;
+}
+/* Defenders: the five reward tokens stay on one row on phones. */
+html[data-play="zizzan-time-defenders"] body #over .qw-row {
+  flex-wrap: nowrap !important;
+}
+html[data-play="zizzan-time-defenders"] body #over .qw-row > span {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  padding: 7px 2px 6px !important;
+}
+/* Defenders: the badge line under the ribbon stays readable on the dark card. */
+html[data-play="zizzan-time-defenders"] body #over .news {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  color: #fde68a !important;
+}
+html[data-play="zizzan-time-defenders"] body #over .news .newera {
+  margin-bottom: 4px !important;
+}
