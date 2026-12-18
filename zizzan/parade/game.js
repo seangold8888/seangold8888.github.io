@@ -753,7 +753,7 @@ function trivialPair(a, b, age) {
 function needsMath(a, b) { const s = [a.op, b.op].sort().join(""); return s === "+×" || s === "÷−"; }
 // strict: 규칙에 맞는 짝을 못 만들면 null (부르는 쪽이 딱 N 문으로 바꿈)
 function genPair(c, age, wantTrap, mMul = 1, strict = false) {
-  const M = Math.round(AGE[age].max * mMul), tier = age >= 8 ? Math.max(1, curTier()) : curTier();   // 12-06 6th review: 8살+는 첫 판부터 "보통" 차이(차이 큰 쉬운 짝 없음)
+  const M = Math.round(AGE[age].max * mMul), assist = S && !S.demo ? window.ZIZZAN?.practice?.().help || 0 : 0, tier = Math.max(0, (age >= 8 ? Math.max(1, curTier()) : curTier()) - assist);   // 12-06 6th review: 8살+는 첫 판부터 "보통" 차이(차이 큰 쉬운 짝 없음)
   if (tier === 0) wantTrap = false;
   for (let pass = 0; pass < 3; pass++) {
     if (pass === 2 && strict) return null;
@@ -1161,8 +1161,8 @@ function passGate(e, z = 0) {
     S.receipt = {
       until: S.t + (ok ? 1.65 : 2.25), ok,
       line: parade.sum(c,o,applyOp),
-      sub: ok ? (earned ? "3 in a row! Streak shield" : "") :
-        (savedChain ? "Streak safe! Try " : "Try ") + parade.sum(c,e.opts[bi],applyOp)
+      sub: ok ? (earned ? (EN ? "3 in a row! Streak shield" : "3연속! 연속 기록 보호막") : "") :
+        (EN ? (savedChain ? "Streak safe! Try " : "Try ") : (savedChain ? "기록 유지! 다시 " : "다시 ")) + parade.sum(c,e.opts[bi],applyOp)
     };
   }
   setCount(mine, gx, 80);
@@ -1853,7 +1853,7 @@ function showResult() {
   $("rinfo").textContent = parade&&!S.total ? "" : t("rinfo", { c: S.correct, n: S.total });
   if(parade && S.review){
     const hint=document.createElement("div");
-    hint.textContent="Try   "+S.review;
+    hint.textContent=(EN ? "Try   " : "다시 풀기   ")+S.review;
     hint.style.cssText="color:#ffda90;font-weight:600;line-height:1.4";
     $("rinfo").append(hint);
   }

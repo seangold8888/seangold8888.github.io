@@ -233,7 +233,7 @@ function resize() {
   let fieldPx;
   const PF = EDITION.padField || { h: 620, maxW: 860 };
   if (land) { scale = vh / PF.h; FW = Math.round(clamp(vw / scale, 360, PF.maxW)); fieldPx = FW * scale; }
-  else { FW = 360; fieldPx = Math.min(vw, vh * 0.76); scale = fieldPx / FW; }
+  else { FW = 360; fieldPx = Math.min(vw, vh * 360 / 640); scale = fieldPx / FW; }
   offX = (vw - fieldPx) / 2; FH = vh / scale;
   if (player) { player.tx = clamp(player.tx, 30, FW - 30); player.x = clamp(player.x, 30, FW - 30); }
   FX.setField(FW, FH);

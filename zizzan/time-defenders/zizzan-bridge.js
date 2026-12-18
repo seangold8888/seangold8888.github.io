@@ -128,6 +128,7 @@
     takeBuff: takeBuff,
     level: level,
     noteLevel: noteLevel,
+    practice: practice,
     slices: slices,
     badges: badges,
     skills: SKILL,
@@ -392,6 +393,35 @@
       if (mp.ok >= 7 && mp.ok < 9 && (!best || mp.ok > best.ok)) best = { lv: lv, ok: mp.ok };
     }
     return best && { lv: best.lv, need: 9 - best.ok };
+  }
+  /* 12-18 gentle practice plan (advice only, writes nothing): target 75-85% right on the first try.
+     Window = today's last 8 logged first tries at the shared level or one step under it (Parade / unlevelled games: that
+     game's own rows), inside the parent's ops choice. The quiz still owns climbing and dropping (zizzan:level); this only says
+     how much help to show and whether to practise one step easier for now. zizzan:level / levelBest are never touched, so
+     earned levels and the parent's choice stay. help 0 none · 1 hint (2 misses in a row or under 75%) · 2 more help and one
+     step easier (3 in a row or under 60%). ready = full window at 85%+ (a climb before that is early).
+     Kept free of outer names so tests/practice.test.cjs can run this block alone. */
+  /*practice:start*/
+  function practicePlan(L, o) {
+    o = o || {};
+    var top = o.top || 27, cap = Math.min(top, o.age >= 12 ? 27 : o.age === 11 ? 25 : o.age === 10 ? 22 : o.age ? 19 : top);   // steps 20+ are for home ages 10-12
+    var set = o.level >= 1 && o.level <= top ? o.level | 0 : 0, cur = Math.min(set, cap);
+    var w = (Array.isArray(L) ? L : []).filter(function (r) {
+      if (!r || r.d !== o.day || (o.ops && !o.ops[r.k])) return false;
+      return cur ? r.l === cur || r.l === cur - 1 : r.g === o.game && !r.l;
+    }).slice(-8);
+    var n = w.length, ok = 0, run = 0, i;
+    for (i = 0; i < n; i++) if (w[i].ok) ok++;
+    for (i = n - 1; i >= 0 && !w[i].ok; i--) run++;
+    var rate = n ? ok / n : null;
+    var help = run >= 3 || (n >= 6 && rate < 0.6) ? 2 : run >= 2 || (n >= 4 && rate < 0.75) ? 1 : 0;
+    return { level: help === 2 && cur > 1 ? cur - 1 : cur, help: help, ready: n >= 8 && rate >= 0.85,
+      n: n, rate: rate, misses: run, earned: Math.max(o.best | 0, set) };
+  }
+  /*practice:end*/
+  function practice() {
+    var L = []; try { L = JSON.parse(get("zizzan:log") || "[]"); } catch (e) {}
+    return practicePlan(L, { level: GAME === "parade" ? 0 : level(), best: parseInt(get(LEVEL + "Best"), 10) || 0, age: age, game: GAME, day: today(), ops: ops(), top: LVTOP });
   }
   /* 12-15 cycle 8 Streak Fever (Gemini pick): the 5-in-a-row bonus existed but was invisible.
      zizzan:streak {d, n}: right first tries in a row, carried across runs the same day (wrong answer or new day = 0).

@@ -188,7 +188,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(pose!==d.pose){d.prev=d.pose;d.pose=pose;d.fade=0;}
     d.hold=seconds||0;d.quiet=0;
   }
-  function say(text,seconds=2.2){toast={t:0,text,life:seconds};}
+  function say(text,seconds=2.2){toast={t:0,text:window.ZKo?.(text)??text,life:seconds};}
   function burst(x,y,ch,n){
     if(hearts.length>40)hearts.splice(0,12);
     for(let i=0;i<(motion.matches?1:n);i++)hearts.push({x:x+(motion.matches?0:(i-(n-1)/2)*34),y,ch,t:0,v:(i-(n-1)/2)*40,vy:-170-60*sin(i*7.1)});

@@ -1083,7 +1083,7 @@ function paintEras() {
   }));
   const need = L.booksFor3(L.tuning(pilot).cake);
   if (g.kind === "soon") line.innerHTML = "★★★! " + (g.era ? __k("The ") + g.era.en + __k(" is coming next") : __k("Every age cleared!")) + '<small>' + (g.era ? g.era.ko + "" : "") + "</small>";
-  else line.innerHTML = (g.stars ? "★".repeat(g.stars) + " · " : "") + __k("★★★ or ") + plural(g.winsLeft, "win") + " → " + (g.next ? g.next.en : __k("next age"));
+  else line.innerHTML = (g.stars ? "★".repeat(g.stars) + " · " : "") + __k("★★★ or ") + (window.__TD_KO ? g.winsLeft + "승" : plural(g.winsLeft, "win")) + " → " + (g.next ? g.next.en : __k("next age"));
   $("eraGoalWrap") && $("eraGoalWrap").setAttribute("aria-label", __k("Ages: ") + L.ERAS.map(e => e.en).join(", "));
 }
 function pause() {
