@@ -89,7 +89,7 @@
   function paradeAge(l) { return Math.max(ageForLv(l), Math.min(l - 7, age || 9)); }
   var paradeTag = GAME === "parade" && lvl && paradeAge(lvl) > 9 ? ":" + paradeAge(lvl) : "";
   MAP.parade.level = function (l) { return [["tp_age_app", String(paradeAge(l))]]; };
-  MAP.pups.level = function (l) { return [["plane_tier_v1", String(l <= 4 ? 0 : l <= 14 ? 1 : 2)], ["plane_age_v1", String(ageForLv(l))]]; };
+  MAP.pups.level = function (l) { return [["plane_tier_v1", String(age >= 10 ? 2 : l <= 4 ? 0 : l <= 14 ? 1 : 2)], ["plane_age_v1", String(ageForLv(l))]]; };
   MAP["time-defenders"].level = function (l) { return [["td_age_v1", String(ageForLv(l))]]; };
   sync("level", lvl, m.level, paradeTag);
 

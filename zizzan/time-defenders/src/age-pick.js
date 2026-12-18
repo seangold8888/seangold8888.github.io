@@ -15,7 +15,7 @@
     document.documentElement.classList.toggle("young", age <= 6);
     var Q = window.GameQuiz; if (!Q || !Q.configure) return;
     var id = "age" + age;
-    var START = { 8: 11, 9: 12, 10: 13 };   // 12-06 9th review "8살 TD 문제가 1학년 수준(seventy=70, 더 작은 수)" → Pups Ace처럼 8살은 11단계(받아올림 두 자리)부터
+    var START = { 8: 11, 9: 12, 10: 17, 11: 17, 12: 17, 13: 17 };   // 12-06 9th review "8살 TD 문제가 1학년 수준(seventy=70, 더 작은 수)" → Pups Ace처럼 8살은 11단계(받아올림 두 자리)부터
     Q.configure({ profiles: [{ id: id, name: __k("Player"), age: age, start: START[age] }], voice: false, playPass: false });
     Q.setKid(id);
   }

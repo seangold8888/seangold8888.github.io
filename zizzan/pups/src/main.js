@@ -40,7 +40,7 @@ function applyTier() {
   const T0 = TIERS[tier];
   const zAge = window.ZIZZAN && tier === 1 ? +window.ZIZZAN.age : 0;
   const zTop = window.ZIZZAN && tier === 2 ? +window.ZIZZAN.age : 0;
-  const zFit = zAge === 7 ? { age: 7, start: 3, max: 10 } : zAge === 8 ? { age: 8, start: 6, max: 14 } : zTop === 11 ? { max: 20 } : zTop >= 12 ? { max: 22 } : null;
+  const zFit = zAge === 7 ? { age: 7, start: 3, max: 10 } : zAge === 8 ? { age: 8, start: 6, max: 14 } : zTop === 10 ? { start: 17, max: 20 } : zTop === 11 ? { start: 17, max: 20 } : zTop >= 12 ? { start: 17, max: 22 } : null;
   window.GameQuiz.configure({ profiles: [Object.assign({ id: T0.id, name: EN ? T0.en : T0.ko }, T0.profile, zFit)] });
   EDITION.pilots.forEach(p => { p.kid = T0.id; });
   try { window.GameQuiz.setKid(T0.id); } catch (_) {}

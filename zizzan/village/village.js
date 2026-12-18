@@ -70,7 +70,7 @@
        (pups/vendor/curriculum.js + quiz-en.js) that start at the home age and jump +2 when right / -2 when wrong on the first
        try. The highest step answered right first try becomes the level every game starts from. +10 bones, +1 slice. */
     let tryo=null;
-    const TRY_N=6,TRY_START={5:1,6:3,7:5,8:9,9:11,10:13};
+    const TRY_N=6,TRY_START={5:1,6:3,7:5,8:9,9:11,10:17};   // 12-19 대표님 "10살 난이도 올려": 10+ starts at 3rd-grade (2-digit) x 1-digit, was 2nd-grade times tables (13)
     // 12-16 top step by home age: up to 9 -> 19, 10 -> 22, 11 -> 25, 12 -> 27 (steps 20-27 = grades 4-6, Curriculum.UPPER)
     // 12-17b: the youngest had no real top (a 6-year-old who aced the tryout got step 13 and the games then went on to
     // three-digit sums). Tryout top: 6 -> 8, 7 -> 12, 8 -> 16, 9 -> 19 (a year or so ahead at most); a parent can still set any step.
