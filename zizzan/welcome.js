@@ -82,15 +82,15 @@
       var ago = Math.round((today - d) / DAY);
       if (ago > 0) f.earlier = true;
       if (r.ok && ago >= 0 && ago < 7) f.weekRight++;
-      if (ago === 0) { if (r.ok) f.todayRight++; if (r.g === "village") f.villageToday++; else if (["parade","pups","time-defenders"].includes(r.g)) f.plays++; }
-      var q = typeof r.q === "string" && r.q.length && r.q.length <= 32 ? r.q : "";
+      if (ago === 0) { if (r.ok) f.todayRight++; if (r.g === "village" || r.g === "revenge") f.villageToday++; else if (["parade","pups","time-defenders"].includes(r.g)) f.plays++; }
+      var q = ZAdventure.sumKey(r.q);
       if (!q) continue;
       if (!r.ok) { miss[q] = d; if (f.tricky && f.tricky.q === q) f.tricky = null; }
       else if (q in miss && miss[q] < d && ago >= 0 && ago <= 1) f.tricky = { q: q, okAgo: ago, missAgo: Math.round((today - miss[q]) / DAY) };
     }
     return f;
   }
-  /* mini goal: answers given in Number Fetch since the goal started (counted from zizzan:log village rows of the day) */
+  /* mini goal: Number Fetch and pizza reviews both advance the village goal */
   function goal(f, start) {
     var s = null; try { s = JSON.parse(get(KEY)); } catch (e) {}
     var d = new Date(), day = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
@@ -147,9 +147,14 @@
     var next=["parade","pups","time-defenders"][chapter%3];
     var label=mode==="fetch"?choose("Fetch","공놀이"):done?choose("My story","추억 보기"):[["Parade","퍼레이드"],["Fly","비행"],["Defend","디펜스"]][chapter%3][lang];
     var title=(celebrate?choose("3 solved! ","세 문제 성공! "):"")+(who||p.name)+" · "+ep;
-    var sub=mode==="fetch"?choose("Today · Fetch ","오늘의 모험 · 공놀이 ")+tr.balls+"/3":
+    var sub=mode==="fetch"?choose("Today · Village ","오늘의 모험 · 마을 ")+tr.balls+"/3":
       done?choose("Chapter ","모험 ")+(chapter+1)+choose(" saved · More tomorrow","화 완성 · 내일 또 만나!"):
       choose("Next · Any game ","다음 · 아무 게임에서 풀기 ")+tr.games+"/3";
+    var due=mode==="fetch" && ZVillage.reviewCount();
+    if(due){
+      mode="review";label=choose("Try again","다시 도전");
+      sub=choose("Bake a golden pizza · ","황금 피자 굽기 · ")+due+choose(due===1?" sum":" sums","문제");
+    }
     return card(done?"done":"back",esc(title),esc(sub),
       '<button type="button" class="zw-go" data-zw="'+mode+'" data-next="'+next+'">'+label+'</button>',
       proof?'<p class="zw-proof">✓ '+esc(proof)+'</p>':"");
@@ -221,6 +226,7 @@
     justDone = false;
     if (b.dataset.zw==="pages") return pages();
     if (b.dataset.zw==="trail") { var tile=$("tile-"+b.dataset.next); if(tile) return tile.click(); }
+    if (b.dataset.zw === "review") return document.dispatchEvent(new CustomEvent("pupmailplay",{detail:"review"}));
     if (b.dataset.zw === "fetch" && age() !== null) document.dispatchEvent(new Event("pupmailplay"));   // village.js opens Number Fetch
     else { var v = $("villageOpen"); if (v) v.click(); }
   });

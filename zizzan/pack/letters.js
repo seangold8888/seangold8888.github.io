@@ -78,21 +78,14 @@
    const rows=Array.isArray(raw)?raw.filter(x=>x&&(x.ok===0||x.ok===1)):[];
    const current=rows.filter(x=>days.has(x.d)),previous=rows.filter(x=>prior.has(x.d));
    const right=a=>a.filter(x=>x.ok).length;
-   // Match the same numeric expression across different days, never an immediate retry.
-   const missed=new Map(),later=new Set();
-   for(const x of rows){
-     if(!days.has(x.d)&&!prior.has(x.d))continue;
-     if(typeof x.q!=="string"||!/^[0-9 +÷×*/−=?().%\-]{3,40}$/.test(x.q))continue;
-     const q=x.q.trim().replace(/\s*=\s*\?$/,"");
-     if(!x.ok){missed.set(q,x.d);later.delete(q)}
-     else if(days.has(x.d)&&missed.has(q)&&missed.get(q)!==x.d)later.add(q);
-   }
+   const later=ZAdventure.recovered(rows,days,prior);
+   const recent=current.slice().reverse().find(x=>!x.ok&&Object.hasOwn(ops,x.k));
    const groups=Object.keys(ops).map(k=>{
      const g=current.filter(x=>x.k===k);return {k,n:g.length,ok:right(g)};
    }).filter(x=>x.n>=3&&x.ok<x.n).sort((a,b)=>a.ok/a.n-b.ok/b.n||b.n-a.n);
    const active=new Set(current.map(x=>x.d));
    const dots=[...days].reverse().map(day=>'<i class="'+(active.has(day)?'played':'')+'"></i>').join("");
-   return {n:current.length,ok:right(current),days:active.size,dots,later:[...later],
+   return {n:current.length,ok:right(current),days:active.size,dots,later,recent:recent?.k,
      prior:previous.length,priorOk:right(previous),weak:groups[0],limited:rows.length>=800};
  }
  // Illustrations never read or write the child's answers. The full guide uses the
@@ -102,7 +95,7 @@
    const ko=document.documentElement.lang==="ko", t=(en,kr)=>ko?kr:en;
    const years=age(), owned=window.ZFamily?.owned();
    const a=owned?week():null;
-   const k=a?.weak?.k || (years>=10?"div":years>=8?"mul":"sub");
+   const k=a?.weak?.k || a?.recent || (years>=10?"div":years>=8?"mul":"sub");
    const older=years>=9;
    const [base,y]=({
      add:older?[38,27]:[6,5],sub:older?[62,37]:[8,3],
@@ -143,6 +136,7 @@
    const title='<h3>Weekly practice guide</h3>';
    const focus=a.weak?t(ops[k]+" · "+a.weak.ok+" of "+a.weak.n+" right first try",
      ({add:"덧셈",sub:"뺄셈",mul:"곱셈",div:"나눗셈"})[k]+" · "+a.weak.n+"문제 중 "+a.weak.ok+"문제 첫 시도 정답"):
+     a.recent?t("Try the same operation as a recent miss","최근 틀린 문제와 같은 연산을 연습해요"):
      t("An activity to start with","함께 시작할 활동");
    coach.innerHTML=title+'<div class="kidWeek"><b>Last 7 days · '+a.days+(a.days===1?' practice day':' practice days')+'</b><div class="dayDots" aria-hidden="true">'+a.dots+'</div><small>Gold marks practice. Today is on the right.</small><p>'+
       (a.n?a.ok+' of '+a.n+' right first try':'No answers yet')+(a.prior&&!a.limited?' · Previous week '+a.priorOk+'/'+a.prior:'')+'</p>'+

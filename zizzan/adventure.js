@@ -45,7 +45,25 @@
     if (!/mean \(average\)/i.test(question.q)) return;
     document.querySelectorAll("#dogBook .ah-track em").forEach(el=>el.hidden=false);
   }
-  window.ZAdventure={coach,clear,ruler,markMean};
+  // Game screens store the same sum with different spacing, minus signs and "= ?" endings.
+  function sumKey(q) {
+    if (typeof q !== "string" || q.length > 40) return "";
+    const s=q.trim().replace(/\s*=\s*\?$/,"").replace(/-/g,"−").replace(/\*/g,"×");
+    if (!/^[0-9 +÷×/−=?().%]{3,40}$/.test(s) || !/\d/.test(s)) return "";
+    return s.replace(/\s*([+÷×−])\s*/g," $1 ").replace(/ +/g," ");
+  }
+  function recovered(rows,days,prior) {
+    const missed=new Map(), later=new Set();
+    for(const x of rows){
+      if(!days.has(x.d)&&!prior.has(x.d))continue;
+      const q=sumKey(x.q);
+      if(!q)continue;
+      if(!x.ok){missed.set(q,x.d);later.delete(q)}
+      else if(days.has(x.d)&&missed.has(q)&&missed.get(q)!==x.d)later.add(q);
+    }
+    return [...later];
+  }
+  window.ZAdventure={coach,clear,ruler,markMean,sumKey,recovered};
 })();
 
 // weeklySnapshot(rows, key, ko) -> HTML string. Pure: no storage, listeners, links, names or question text.
@@ -83,12 +101,15 @@ function weeklySnapshot(rows, key, ko) {
         "최근 7일은 " + n + "문제 중 " + pct(ok, n) + "%, 그 전 7일은 " + pn + "문제 중 " + pct(pok, pn) + "%를 첫 시도에 맞혔어요. 문제 유형과 단계가 달라 참고만 해 주세요.")
     : t("Not enough answers to compare with the previous 7 days. That needs " + MIN + " or more in each week.",
         "그 전 7일과 비교하기엔 기록이 부족해요. 각 주에 " + MIN + "문제 이상 필요해요.");
+  var again = ZAdventure.recovered(L, new Set(days.slice(-7)), new Set(days.slice(0,-7))).length;
   var tile = function (v, label) { return "<div><b>" + v + "</b><span>" + label + "</span></div>"; };
   return '<section class="z-week"' + (ko ? ' lang="ko"' : "") + ' aria-label="' + t("Last 7 days", "최근 7일") + '">' +
     '<div class="zw-h" role="heading" aria-level="3">' + t("Last 7 days at a glance", "최근 7일 한눈에 보기") + "</div>" +
     '<div class="zw-tiles">' + tile(n, t("answers", "푼 문제")) +
     tile(n >= MIN ? pct(ok, n) + "%" : n ? ok + "/" + n : "–", t("right first try", "첫 시도 정답")) +
     tile(nd + "/7", t("practice days", "연습한 날")) + "</div>" +
+    (again ? '<div class="zw-cmp"><b>' + t("First try on a later day", "다른 날 첫 시도에 성공") + '</b> · ' +
+      t(again + (again === 1 ? " previously missed sum" : " previously missed sums"), "전에 틀렸던 문제 " + again + "개") + '</div>' : "") +
     '<div class="zw-goal"><b>' + t("Next small goal", "다음 작은 목표") + "</b><div>" + goal + "</div></div>" +
     '<div class="zw-cmp">' + cmp + "</div>" +
     '<div class="zw-note">' + t("Practice feedback only, not a school assessment.", "연습 기록이며 학교 평가가 아니에요.") + "</div></section>";

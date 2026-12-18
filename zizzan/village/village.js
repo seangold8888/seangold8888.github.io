@@ -50,10 +50,14 @@
     function revQueue(){
       if(read(REV_DAY)===dayKey(new Date()))return [];
       const M=parse(MISSES);if(!Array.isArray(M))return [];
-      return M.filter(m=>m&&m.q&&isFinite(m.a)&&daysAgo(m.d)>=1&&daysAgo(m.d)<=7).slice(-3);
+      const log=parse("zizzan:log"),day=dayKey(new Date());
+      const played=Array.isArray(log)?log.filter(x=>x&&x.d===day&&x.g==="revenge").length:0;
+      if(played>=3)return [];
+      return M.filter(m=>m&&m.q&&isFinite(m.a)&&daysAgo(m.d)>=1&&daysAgo(m.d)<=7).slice(played-3);
     }
     function keepMiss(q,a,c){const M=parse(MISSES),L=(Array.isArray(M)?M:[]).filter(m=>m&&m.q!==q);L.push({d:dayKey(new Date()),q,a,c,g:"village"});write(MISSES,L.slice(-40));}
     function dropMiss(q){const M=parse(MISSES);if(Array.isArray(M))write(MISSES,M.filter(m=>m&&m.q!==q));}
+    window.ZVillage.reviewCount=()=>tryReady()?0:revQueue().length;
     function revBalls(m){
       let v=(Array.isArray(m.c)?m.c.map(Number).filter(x=>isFinite(x)):[]).filter((x,i,a)=>a.indexOf(x)===i);
       if(!v.includes(m.a))v.unshift(m.a);
@@ -310,6 +314,8 @@
       const b=e.target.closest("button");
       if(!b||!quiz||problem.done||b.disabled)return;
       const n=Number(b.textContent);
+      // Record the first tap before the child can leave or the animation can be interrupted.
+      if(rev&&problem.first)recordReview(n===problem.answer);
       if(n!==problem.answer){
         b.disabled=true;problem.first=false;
         ZAdventure.coach(problem,M?.current?.());
@@ -349,11 +355,20 @@
         }else next();
       },won?2400:1700);
     }
-    function revAnswer(b,n){
-      const log=parse("zizzan:log"),rows=Array.isArray(log)?log:[];
-      rows.push({d:dayKey(new Date()),g:"revenge",q:String(problem.q).slice(0,40),k:"other",ok:problem.first?1:0});
+    function recordReview(ok){
+      const log=parse("zizzan:log"),rows=Array.isArray(log)?log:[],d=dayKey(new Date());
+      const q=ZAdventure.sumKey(problem.q)||String(problem.q).slice(0,40);
+      const sign=/^\d+\s*([+−×÷])\s*\d+$/.exec(q);
+      const k=sign?({"+":"add","−":"sub","×":"mul","÷":"div"})[sign[1]]:"other";
+      rows.push({d,g:"revenge",q,k,ok:ok?1:0});
+      if(!ok){
+        const queue=parse(MISSES);
+        if(Array.isArray(queue))write(MISSES,queue.map(m=>m&&m.q===problem.q?{...m,d}:m));
+      }
       if(write("zizzan:log",rows.slice(-800)))refresh();
-      if(problem.first){dropMiss(problem.q);rev.won++;addBones(5);refresh();}   // paid now, so leaving early loses nothing won
+    }
+    function revAnswer(b,n){
+      if(problem.first){dropMiss(problem.q);rev.won++;addBones(5);refresh();}
       b.classList.add("correct");
       $("vSum").classList.remove("long");
       $("vSum").textContent=problem.first?"✨🍕 "+problem.answer+"!":String(problem.answer)+"!";
@@ -361,14 +376,16 @@
       note(problem.first?"Fixed! A golden pizza! +5 bones":"Got it! This one comes back another day.");
       play(problem.first?990:520);
       world?.toss([334,560,719][problem.values.indexOf(n)],1000,n,gold);
-      timer=setTimeout(()=>{
-        if(!ui.open||!quiz||!rev)return;
-        if(++rev.i<rev.list.length){next();return;}
-        const won=rev.won,all=rev.list.length;let slice=false;
+      const won=rev.won,all=rev.list.length;let slice=false;
+      if(rev.i+1===all){
         try{
           localStorage.setItem(REV_DAY,dayKey(new Date()));
           const s=parseInt(localStorage.getItem("zizzan:slices"),10)||0;if(s<6){localStorage.setItem("zizzan:slices",String(s+1));slice=true;}else addBones(5);
         }catch{}
+      }
+      timer=setTimeout(()=>{
+        if(!ui.open||!quiz||!rev)return;
+        if(++rev.i<rev.list.length){next();return;}
         rev=null;mode(false);play(870);refresh();
         note((won===all?"All fixed! ":"Nice try! ")+(slice?"+1 pizza slice":"Oven full: +5 bones")+(won<all?" · The rest come back tomorrow.":""));
       },1700);
@@ -409,6 +426,10 @@
     function myStart(token){
       myBar();
       const ask=()=>setTimeout(()=>{if(token!==generation||quiz)return;
+        if(ZVillage.reviewCount()){
+          $("vHint").textContent=document.documentElement.lang==="ko"?"피자를 눌러 다시 풀어 봐요!":"Tap the pizza to try again!";
+          return;
+        }
         if(wishReady())world?.ask?.(wishPup(),WISH_TEXT[wishPup()]);
         else if(M?.hungryToday()){const g=M.progress();const msg=g.name+": Hungry! Play Number Fetch!";
           if(matchMedia("(max-height:710px), (max-width:380px)").matches) $("vHint").textContent=window.ZKo?.(msg)??msg;
@@ -533,12 +554,15 @@
       };
       world=PupWorld.start(canvas,pack.active(),chosen,tap,play,fallback);
     }
-    document.addEventListener("pupmailplay",async()=>{
+    document.addEventListener("pupmailplay",async e=>{
       const adopted=M?.has();
       play(670);
       const ready=open(),session=generation;
       await ready;
-      if(adopted&&session===generation&&ui.open&&world&&!quiz&&$("myPup").hidden)mode(true);
+      if(adopted&&session===generation&&ui.open&&world&&!quiz&&$("myPup").hidden){
+        if(e.detail==="review"&&ZVillage.reviewCount())startRevenge();
+        else mode(true);
+      }
     });
     $("villageOpen").addEventListener("click",()=>{play(670);open();});
     $("cTown").addEventListener("click",()=>{play(660);open(false);$("vClose").focus();});
