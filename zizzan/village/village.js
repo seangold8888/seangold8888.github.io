@@ -231,6 +231,7 @@
       ui.classList.toggle("has-gold",gold);
     }
     function next(){
+      ZAdventure.clear();
       if(wish){
         // sums 2 and 4 are easier ones from the child's own level, so a wish is never 5 hard sums in a row
         const m=tryProblem(wish.op&&(wish.i===1||wish.i===3)?Math.max(1,Math.min(wish.lv,wish.base)-1):wish.lv,wish.seen);
@@ -311,11 +312,13 @@
       const n=Number(b.textContent);
       if(n!==problem.answer){
         b.disabled=true;problem.first=false;
+        ZAdventure.coach(problem,M?.current?.());
         note(n+" is too "+(n<problem.answer?"small. Try a bigger":"big. Try a smaller")+" number.");
         world?.think?.();
         play(335);return;
       }
       problem.done=true;
+      ZAdventure.clear();
       window.ZBook?.answer(!!problem.first);window.ZMyPup?.solved(problem.first);window.ZGrowth?.answer(M.current(),"village",{q:problem.q,k:problem.op,ok:problem.first,lv:problem.lv});myBar();world?.refresh?.();   // 12-15 a village sum grows my pup too (12-16: only when right on the first try; the lounge redraws it at once)
       if(wish)return wishAnswer(b,n);
       if(tryo)return tryAnswer(b,n);
@@ -372,6 +375,7 @@
     }
     function startRevenge(){const list=revQueue();if(!list.length)return;rev={list,i:0,won:0};mode(true);}
     function mode(on){
+      ZAdventure.clear();
       tkEnd();const was=quiz;clearTimeout(timer);quiz=on;if(on)$("vMode").classList.remove("nudge");if(!on){rev=null;tryo=null;wish=null;window.ZZRead?.hush();}
       world?.settle?.();
       ui.classList.toggle("solving",on);
@@ -406,7 +410,10 @@
       myBar();
       const ask=()=>setTimeout(()=>{if(token!==generation||quiz)return;
         if(wishReady())world?.ask?.(wishPup(),WISH_TEXT[wishPup()]);
-        else if(M?.hungryToday()){const g=M.progress();world?.ask?.(g.id,g.name+": Hungry! Play Number Fetch!");$("vMode").classList.add("nudge");}},1200);
+        else if(M?.hungryToday()){const g=M.progress();const msg=g.name+": Hungry! Play Number Fetch!";
+          if(matchMedia("(max-height:710px), (max-width:380px)").matches) $("vHint").textContent=window.ZKo?.(msg)??msg;
+          else world?.ask?.(g.id,msg);
+          $("vMode").classList.add("nudge");}},1200);
       if(!M)return ask();
       const age=M.birthday();
       if(!M.has())return M.birth(play,()=>open());

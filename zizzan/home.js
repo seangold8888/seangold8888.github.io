@@ -472,6 +472,9 @@
     try { L = JSON.parse(get("zizzan:log") || "[]"); } catch (e) {}
     try { R = JSON.parse(get("zizzan:runs") || "{}"); } catch (e) {}
     var days = [], now = new Date();
+    var keys = [];
+    for (var j=13;j>=0;j--) keys.push(dayKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()-j)));
+    $("weekPreview").innerHTML = weeklySnapshot(L,keys,document.documentElement.lang === "ko");
     for (var i = 6; i >= 0; i--) { var dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); days.push({ k: dayKey(dt), name: i === 0 ? "Today" : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dt.getDay()], n: 0, ok: 0 }); }
     var inWeek = {}; days.forEach(function (d) { inWeek[d.k] = d; });
     var W = L.filter(function (a) { return inWeek[a.d]; });

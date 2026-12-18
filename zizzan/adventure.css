@@ -1,0 +1,73 @@
+#fetchHelp{position:absolute;z-index:4;bottom:2%;left:4%;width:92%;padding:7px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:7px;background:#fff9e7;color:#173e48;box-shadow:0 3px 9px #13314450;border-radius:18px;font-size:clamp(14px,4.7cqw,19px);line-height:1.24;text-align:center;pointer-events:none}
+#fetchHelp+ #vHint{visibility:hidden}
+#fetchHelp img{width:18%;max-height:64px;object-fit:contain}
+#fetchHelp strong{display:block;font-variant-numeric:tabular-nums;margin-top:3px}
+.ah-dots{display:flex;flex-wrap:wrap;gap:3px;width:fit-content;max-width:calc(43cqw + 27px);justify-content:center;margin:auto}
+.ah-dots i{width:4.3cqw;height:4.3cqw;border-radius:50%;background:radial-gradient(circle at 35% 28%,#ace7ff,#1183b9 56%,#175a81)}
+.ah-dots .sun{background:radial-gradient(circle at 35% 28%,#fff0ac,#fa9723 56%,#ae5317)}
+.ah-dots .away{background:linear-gradient(135deg,transparent 43%,#8b3131 44% 56%,transparent 57%),#e7cfc1}
+@media(prefers-reduced-motion:no-preference){#fetchHelp img,.ah-dots .sun{animation:ah-drop .32s ease-out}@keyframes ah-drop{from{transform:translateY(-8px)}65%{transform:translateY(2px)}}}
+#dogBook .ah-track{display:block;position:relative;height:12px;background:#fffde5;border-radius:5px;width:90%;margin:5px auto 1px}
+.ah-track:after{content:"";position:absolute;inset:0 0 auto;height:4px;background:repeating-linear-gradient(to right,#244457 0 2px,transparent 2px 10%)}
+.ah-track i{display:block;height:100%;background-color:#67e6cb;border-radius:4px}
+.db-pair>div+div .ah-track i{background-color:#ffbe63}
+.ah-track em{position:absolute;top:-3px;height:18px;border-left:3px solid #402044;box-shadow:1px 0 white}
+
+.z-week{box-sizing:border-box;display:grid;gap:10px;margin:0 0 12px;padding:14px;border-radius:16px;background:#0e4a4c;color:#fff6df;font-size:14px;line-height:1.4;text-align:left}
+.z-week *{box-sizing:border-box;margin:0;font-size:inherit;color:inherit}
+.z-week .zw-h{font-size:16px;font-weight:800;color:#f4c95d}
+.z-week .zw-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.z-week .zw-tiles div{padding:8px 4px;border-radius:12px;background:rgba(255,246,223,.1);text-align:center}
+.z-week .zw-tiles b{display:block;font-size:24px;line-height:1.15;color:#f4c95d;font-variant-numeric:tabular-nums}
+.z-week .zw-tiles span{display:block;overflow-wrap:anywhere}
+.z-week .zw-goal{padding:10px 12px;border-radius:12px;border-left:5px solid #f4c95d;background:#fff6df;color:#0e4a4c}
+.z-week .zw-goal b{display:block;margin-bottom:2px;color:#7a5200}
+.z-week .zw-note{color:#cfe3da}
+@media (orientation:landscape) and (min-width:560px){.z-week{grid-template-columns:1fr 1fr;align-items:start}.z-week .zw-h,.z-week .zw-cmp,.z-week .zw-note{grid-column:1/-1}}
+#village.cove .v-menu{background:#143c38;border-color:#fff6dc;box-shadow:0 5px #0b2623}
+#village.cove #vLabel,
+#village.cove #tkCount{color:#ffd66b;text-shadow:none}
+#village.cove #vNote{color:#d5ebe4}
+
+/* primary */
+#village.cove #vMode{background:#ffb938;color:#3a2206;border:0;border-radius:20px;box-shadow:0 4px #c47a10;
+ min-height:52px;font-size:clamp(17px,4.8vw,21px)!important;font-weight:700!important;text-shadow:none}
+
+/* quiet secondaries */
+#village.cove :is(#cPet,#cThrow,#vRevenge),
+#village.cove #cTrick button{background:#1d5049;color:#fff6dc;border:2px solid #3f857a;border-radius:18px;
+ box-shadow:none;text-shadow:none;min-height:48px;font-size:16px!important;font-weight:600!important}
+#village.cove #cTrick button{border-radius:16px;min-height:46px;font-size:15px!important}
+#village.cove #vRevenge,
+#village.cove #cTrick button:not(:disabled):not(.locked):not([aria-disabled=true]){border-color:#ffc94d;color:#ffe08a}
+#village.cove #cTrick button:is(:disabled,.locked,[aria-disabled=true]){opacity:.6}
+
+/* header: flat buttons, and the title sits on a pine tab pinned to the top-left corner so the sign behind it is hidden.
+   The sign scales with the room, so the tab's minimum size is in cqw (.v-view is the container, overflow clips the overshoot). */
+#village.cove :is(#cTown,#vClose){background:#143c38;color:#fff6dc;border:2px solid #fff6dc;box-shadow:none;min-height:44px}
+#village.cove #vTitle{align-self:flex-start;flex:none;display:flex;align-items:flex-end;box-sizing:border-box;
+ margin:-10px 0 0 -16px;padding:14px 16px 9px 18px;min-width:46cqw;min-height:11cqw;max-width:none;
+ border-radius:0 0 22px 0;background:#143c38;color:#fff6dc;white-space:nowrap;line-height:1;
+ font-size:clamp(15px,calc((100cqw - 190px)*.15),32px);-webkit-text-stroke:0;text-shadow:none}
+
+/* small phones (320x568) and short landscape: keep 44px taps, tighter type */
+@media(max-width:350px),(max-height:600px) and (orientation:portrait),(max-height:500px) and (orientation:landscape){
+ #village.cove #vMode{min-height:46px;font-size:16px!important;box-shadow:0 3px #c47a10}
+ #village.cove :is(#cPet,#cThrow,#vRevenge),
+ #village.cove #cTrick button{min-height:44px;font-size:14px!important;border-radius:15px}
+}
+/* tablets (768x1024 and up) */
+@media(min-width:768px) and (min-height:900px){
+ #village.cove #vMode{min-height:60px;font-size:24px!important;border-radius:24px}
+ #village.cove :is(#cPet,#cThrow,#vRevenge){min-height:54px;font-size:18px!important}
+ #village.cove #cTrick button{min-height:52px;font-size:17px!important}
+}
+#adventurePages{width:min(86vw,380px);max-height:80dvh;border:none;border-radius:24px;background:#fff8da;color:#194437;padding:18px}
+#adventurePages::backdrop{background:#13292194}
+#adventurePages img{width:23%;float:right}
+#adventurePages section{border-top:1px solid #bfd4ba;font-size:17px;line-height:1.45;clear:both}
+#adventurePages button{min-height:46px;border:0;color:white;background:#165548;border-radius:18px;width:100%;font-size:18px}
+
+html[lang=ko] #village.cove:not(.solving) .v-bar #cPet:not([hidden]){white-space:nowrap;gap:2px;padding-inline:2px;font-size:15px!important}
+html[lang=ko] #village.cove:not(.solving) .v-bar #cPet svg{width:20px}
+@media(max-width:375px){html[lang=ko] #village.cove:not(.solving) .v-bar #cPet svg{display:none}}

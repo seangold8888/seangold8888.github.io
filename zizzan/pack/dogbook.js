@@ -104,7 +104,7 @@ function render(view){
  }else if(mode==="compare"){
   head="Compare dogs";back="card";
   const unit=question.metric,attr=unit==="kg"?3:2;
-  body='<div class="db-pair db-sky">'+[id,partner].map(i=>'<div><b>'+title(i)+'</b>'+art(i)+'<strong>'+dogs[i][attr]+' '+unit+'</strong></div>').join("")+'</div><div class="db-play">'+
+  body='<div class="db-pair db-sky">'+[id,partner].map(i=>'<div><b>'+title(i)+'</b>'+art(i)+'<strong>'+dogs[i][attr]+' '+unit+ZAdventure.ruler(dogs[i][attr],dogs[i===id?partner:id][attr])+'</strong></div>').join("")+'</div><div class="db-play">'+
    '<h4>'+question.q+'</h4><section class="db-answers">'+question.opts.map((a,k)=>btn("choice-"+k,a)).join("")+'</section>'+
    '<p id="dbTip" role="status">'+(s.cleft>0?'Get it right on your first try for a star treat! ('+s.cleft+' left today)':'Today\'s 3 compare treats are done. Keep practising, more treats tomorrow!')+'</p></div>';
  }else if(mode==="park"){
@@ -203,7 +203,7 @@ dlg.addEventListener("click",e=>{
   const got=firstTry?B.compare(id,partner,question.metric,ok):1;
   if(!got){error();return}
   const reward=firstTry&&ok&&got===2;firstTry=false;
-  if(!ok){button.disabled=true;$("dbTip").textContent=question.help;return}
+  if(!ok){button.disabled=true;ZAdventure.markMean(question);$("dbTip").textContent=question.help;return}
   dlg.querySelectorAll(".db-answers button").forEach(x=>x.disabled=true);
   button.classList.add("got");
   $("dbTip").innerHTML="<b>Right! "+question.a+(reward?" · +1 ★ treat":"")+"</b> "+btn("compare","Next","go");
