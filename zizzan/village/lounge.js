@@ -345,7 +345,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   }
   const plate=()=>({x:P(.41,.875)[0],y:P(.41,.875)[1],r:58});   // 12-15 moved left to make room for the water bowl
   const waterAt=()=>{const [x,y]=P(.6,.885);return {x,y,r:50};};
-  const TOOLS=["water","soap","med"],ITEM={water:"water",soap:"soap",med:"medicine"};
+  const TOOLS=["water","soap","med"],ITEM={water:"water",soap:"soap",med:"medicine"},CAP_ITEM={water:"Water",soap:"Soap",med:"Medicine"};
   const toolAt=i=>({x:78,y:H*.64+i*118,r:50});   // 12-15 below the corner cushion, on the floor it left free
   function drawCare(t){ // poop on the floor + the water bowl (under the pups)
     if(!care)return;
@@ -366,10 +366,12 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       c.save();c.fillStyle="rgba(60,35,20,.74)";c.beginPath();c.arc(b.x,b.y,b.r,0,2*PI);c.fill();
       c.lineWidth=4;c.strokeStyle=want[k]?(n>0?"rgba(255,214,107,"+(.55+.45*glow)+")":"#ff8a7a"):"#fff8dd";c.stroke();
       if(ready(im)){const s=b.r*1.45,h=s*im.naturalHeight/im.naturalWidth;c.globalAlpha=n>0?1:.45;c.drawImage(im,b.x-s/2,b.y-h/2,s,h);}
-      c.globalAlpha=1;c.fillStyle=n>0?"#2e965a":"#8a6a55";c.beginPath();c.arc(b.x+b.r*.72,b.y+b.r*.7,20,0,2*PI);c.fill();c.lineWidth=3;c.strokeStyle="#fff8dd";c.stroke();
-      c.font="400 26px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";c.fillStyle="#fff8dd";c.textAlign="center";c.textBaseline="middle";c.fillText(n,b.x+b.r*.72,b.y+b.r*.7+1);c.restore();});
+      c.restore();
+      // 12-19 대표님 "아이템개수는 보여줘야지": item name and count beside the icon (was a small number badge)
+      c.save();c.font="400 30px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";const lab=window.ZKo?.(CAP_ITEM[k]+" "+n+"/2")??CAP_ITEM[k]+" "+n+"/2",lw=c.measureText(lab).width;c.restore();
+      pill(b.x+b.r+12+(lw+28)/2,b.y,lab,30,n>0?"rgba(46,150,90,.92)":"rgba(138,106,85,.92)");});
     const b=toolAt(3);
-    pill(b.x+30,b.y-22,TOOLS.every(k=>(care.items[k]|0)>=2)?"Shelf full":care.credit+"/"+(window.ZCare.PER_ITEM)+" sums",24,"rgba(46,150,90,.9)");   // 12-17 with every shelf full the count sat at 9/10 for ever
+    pill(b.x+30,b.y-22,TOOLS.every(k=>(care.items[k]|0)>=2)?"Shelf full":"Next item: "+care.credit+"/"+(window.ZCare.PER_ITEM)+" sums",24,"rgba(46,150,90,.9)");   // 12-17 with every shelf full the count sat at 9/10 for ever
   }
   let buyAsk=null;   // 12-19 an empty shelf offers the needed item for Z.BUY bones: tap the same tool again within 5 s
   function useTool(kind){
@@ -387,7 +389,9 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(r==="none"){
       // 12-16 the next math gift is the item the room needs most (medicine before water), so say what really comes and when
       const w=Z.wait?.(kind),left=w?w.sums:Z.PER_ITEM-care.credit,cap=s=>s[0].toUpperCase()+s.slice(1);
-      say(w&&w.first!==kind?cap(ITEM[w.first])+" comes first. "+cap(ITEM[kind])+" in "+left+" sums!":"Solve "+left+" more sum"+(left>1?"s":"")+" to get "+ITEM[kind]+"!",3);return;}
+      // 12-19 대표님 "어떻게 구하는지 설명을 적어줘야지": say where items come from (any game) and the bone price
+      const how=w&&w.first!==kind?cap(ITEM[w.first])+" comes first. "+cap(ITEM[kind])+" in "+left+" sums!":"Solve "+left+" more sum"+(left>1?"s":"")+" to get "+ITEM[kind]+"!";
+      say("No "+ITEM[kind]+" yet. "+how+" Play any game below. Or save "+Z.BUY+" bones to buy one.",6);return;}
     care=Z.state();
     if(kind==="water"){const w=waterAt();burst(w.x,w.y-30,"s",4);say("Fresh water!",1.6);dogs.forEach(d=>{if(d.pose!=="sleep")d.hop=.001;});return;}
     const d=dogs[id];
@@ -486,14 +490,14 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     }
     c.restore();
     drawGoals();
-    if(hint&&!toast)pill(500,H*.16+satC,hint,34,"rgba(60,35,20,.7)");
+    if(hint&&!toast)pill(500,toastLow()?barB+46:max(H*.3+satC,storyB+44),hint,34,"rgba(60,35,20,.7)");   // 12-19 was H*.16: hidden under the name card on tall phones
     if(toast){c.save();c.globalAlpha=min(1,toast.t*4,(toast.life-toast.t)*3);
       const tx=toast.text,long=tx.length>34,col="rgba(231,140,20,.94)";
-      if(toastLow()){ // under the name tag; long lines wrap to two pills instead of shrinking
-        const ty=barB+46,cut=long?tx.lastIndexOf(" ",tx.length/2+4|0):-1;
-        if(cut>0){pill(500,ty,tx.slice(0,cut),40,col);pill(500,ty+66,tx.slice(cut+1),40,col);}
-        else pill(500,ty,tx,44,col);
-      }else pill(500,max(H*.3+satC,storyB+44),tx,long?32:44,col);   // 12-17 below the phone status bar like the header
+      // 12-19 how-to-get lines are long: wrap to as many pills as fit 920 wide instead of running off the screen
+      const size=toastLow()||!long?(long?40:44):32,ty=toastLow()?barB+46:max(H*.3+satC,storyB+44);
+      c.font="400 "+size+"px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";
+      const rows=[];for(const w of tx.split(" ")){const r=rows.length?rows[rows.length-1]+" "+w:w;if(rows.length&&c.measureText(r).width+size*1.1<=920)rows[rows.length-1]=r;else rows.push(w);}
+      rows.forEach((r,i)=>pill(500,ty+i*size*1.6,r,size,col));
       c.restore();}   // 12-16 long lines in smaller type so they stay on screen
     if(night&&receipt>0&&closing>5.2){ // today's math receipt under the CLOSED sign
       c.save();c.globalAlpha=min(1,(closing-5.2)*2);pill(500,H*.3,"Today: "+receipt+" math problems!",40,"rgba(46,150,90,.94)");c.restore();
