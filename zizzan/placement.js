@@ -88,7 +88,8 @@
     // and use at most four more pairs to reach grade entry. Never jump past the grade entry.
     const retry=state.retry&&state.streak>=1;
     const jump=!support&&base<b.start&&!state.settled&&(state.stride||retry||state.streak>=5);
-    const up=jump||(!support&&base<b.top&&(state.fast||state.recent.length===10&&state.recent.replace(/0/g,"").length>=9));
+    // 12-19: past the grade top a child keeps climbing to step 27, but only on 9 of the last 10 first tries (no fast pass).
+    const up=jump||(!support&&base<27&&(state.fast&&base<b.top||state.recent.length===10&&state.recent.replace(/0/g,"").length>=9));
     const lv=jump?Math.min(b.start,base+(state.stride||(retry?state.retry:2))):up?base+1:base-support;
     return {base,lv,slot:up?"up":support?"builder":"at",jump:!!jump,state,age:b.age,c:b.curriculum,stamp:read(practice)};
   }
