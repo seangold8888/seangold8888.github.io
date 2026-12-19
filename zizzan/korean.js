@@ -63,6 +63,19 @@
     /* report */
     "Math level": "수학 단계", "Easier": "더 쉽게", "Harder": "더 어렵게", "Not set yet": "아직 정해지지 않았어요",
     "Do the Pup Tryout in the village (6 quick sums)": "마을에서 강아지 테스트를 해 보세요(짧은 문제 6개)",
+    /* 12-19 curriculum choice, level check, strengths and needs */
+    "Curriculum": "교육과정", "Korea": "한국", "Level check": "단계 다시 확인", "Level check in progress": "단계 확인 중",
+    "Cancel level check": "단계 확인 취소", "Check the level again": "단계 다시 확인하기",
+    "It continues with the next first tries in the games and the village tryout. Cancelling keeps the saved level. High scores and progress are never reset.": "게임과 마을 강아지 테스트에서 다음에 처음 푸는 문제로 이어져요. 취소하면 저장된 단계가 그대로 남아요. 최고 점수와 기록은 지워지지 않아요.",
+    "Six first tries in the games and the village tryout set the step again. High scores and progress are never reset, and cancelling keeps the saved level.": "게임과 마을 강아지 테스트에서 처음 푸는 문제 6개로 단계를 다시 정해요. 최고 점수와 기록은 지워지지 않고, 취소하면 저장된 단계가 그대로 남아요.",
+    "Turn every Practice kind back on below to check the level again.": "단계를 다시 확인하려면 아래 연습에서 모든 종류를 다시 켜 주세요.",
+    "Choose an age on the home screen first.": "먼저 홈 화면에서 나이를 골라 주세요.",
+    "There is no saved level yet. The first six answers set it.": "아직 저장된 단계가 없어요. 처음 푸는 문제 6개로 정해져요.",
+    "The level check could not start.": "단계 확인을 시작하지 못했어요.", "Level check cancelled. Nothing was changed.": "단계 확인을 취소했어요. 바뀐 것은 없어요.",
+    "The curriculum could not be changed.": "교육과정을 바꾸지 못했어요.",
+    "Strengths and needs": "잘하는 것과 더 연습할 것", "Going well": "잘하고 있어요", "Getting there": "익히는 중이에요", "Needs practice": "연습이 더 필요해요", "Too early to say": "아직 판단하기 일러요",
+    "We use the last 20 first tries at each step. After 8 tries, 85% or more counts as going well and below 65% needs practice.": "단계별로 최근 20문제의 첫 시도를 살펴봐요. 8문제 이상 풀었을 때 85% 이상이면 잘하고 있고, 65% 미만이면 연습이 더 필요해요.",
+    "No step answers yet. A step is rated after 8 first tries.": "아직 단계별 기록이 없어요. 한 단계에서 처음 푼 문제가 8개가 되면 보여 드려요.",
     "Dog Book · All time": "강아지 도감 · 전체 기록", "dogs collected": "모은 강아지", "cards solved": "푼 카드", "best friends": "단짝 친구", "compare: right first try": "비교: 한 번에 정답",
     "No compare questions yet. Your child compares the weight and height of two dogs they own.": "아직 비교 문제를 풀지 않았어요. 아이가 가진 강아지 두 마리의 몸무게와 키를 비교해요.",
     "No game rounds recorded this week. Dog Book practice is shown separately.": "이번 주에 기록된 게임이 없어요. 강아지 도감 연습은 따로 보여 드려요.",
@@ -292,8 +305,14 @@
     [/^Backup from (.+) \((\d+) saved items\)\. It replaces everything on this device\.$/, function (m) { return (m[1] === "an unknown day" ? "날짜를 알 수 없는" : m[1]) + " 백업(저장 항목 " + m[2] + "개)이에요. 이 기기의 모든 기록이 바뀌어요."; }],
     /* report */
     [/^Step (\d+) of (\d+)$/, function (m) { return m[2] + "단계 중 " + m[1] + "단계"; }],
-    [/^Every game follows this level\. It goes up when sums get easy and down when they get hard\.(?: Right now (\d+)% right first try at this step \((easy|hard|just right)[^)]*\)\.)?$/, function (m) {
-      return "모든 게임이 이 단계를 따라가요. 문제가 쉬워지면 올라가고 어려워지면 내려가요." + (m[1] ? " 지금 이 단계에서 한 번에 정답 " + m[1] + "% (" + (m[2] === "easy" ? "쉬워요: 곧 올라갈 거예요" : m[2] === "hard" ? "어려워요: 아이가 막히면 −를 눌러 주세요" : "딱 맞아요") + ")." : ""); }],
+    /* 12-19 curriculum choice, level check, strengths and needs */
+    [/^9 of 10 correct on the first try unlocks a challenge if a higher step is available\. After two misses in a row, practice gets easier and the saved step stays the same\.(?: First-try accuracy at this step is (\d+)%\.)?$/, function (m) {
+      return "다음 단계가 열려 있으면 최근 10문제 중 9개 이상을 한 번에 맞혔을 때 도전해요. 두 번 연속 틀리면 진도를 유지한 채 더 쉬운 문제로 연습해요." + (m[1] ? " 이 단계 첫 시도 정답률 " + m[1] + "%" : ""); }],
+    [/^(?:Estimated placement at age (\d+) is (?:grade (\d)|kindergarten)\. )?Changing the curriculum keeps your language and saved progress\.$/, function (m) {
+      return (m[1] ? "만 " + m[1] + "세의 예상 학년은 " + (m[2] ? m[2] + "학년" : "입학 전") + "이에요. " : "") + "교육과정을 바꿔도 화면 언어와 저장된 진도는 그대로예요."; }],
+    [/^(Korean|US) curriculum: about (?:grade (\d)|kindergarten)$/, function (m) { return (m[1] === "Korean" ? "한국" : "미국") + " 교육과정 기준 약 " + (m[2] ? m[2] + "학년" : "유치원") + " 수준"; }],
+    [/^(\d) of 6 answered$/, function (m) { return "6문제 중 " + m[1] + "문제 풀었어요"; }],
+    [/^(\d+) tr(?:y|ies)$/, function (m) { return m[1] + "번"; }],
     [/^Comparing two dogs: (\d+)% right on the first try \(weight (\d+), height (\d+)\)\.$/, function (m) { return "강아지 두 마리 비교: 한 번에 정답 " + m[1] + "% (몸무게 " + m[2] + "문제, 키 " + m[3] + "문제)."; }],
     [/^(\d+)% right$/, function (m) { return "정답 " + m[1] + "%"; }],
     [/^(\d+)% of (\d+)$/, function (m) { return m[2] + "문제 중 " + m[1] + "%"; }],

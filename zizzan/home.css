@@ -274,6 +274,33 @@ body.noage .agelabel { animation: nudge 1.6s ease-in-out infinite; }
 .rlv span { font-size: 14px; opacity: .85; }
 .rlv button { width: 52px; height: 52px; border-radius: 16px; border: 0; font-family: inherit; font-size: 28px; font-weight: 900; line-height: 1; background: rgba(255,255,255,.16); color: inherit; cursor: pointer; }
 .rlv button:disabled { opacity: .35; cursor: default; }
+.rlv small { font-size: 13px; font-weight: 700; color: #c4b5fd; }
+/* 12-19 curriculum choice, level check, strengths and needs */
+.rcur { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rcur button, .rchk button { min-height: 48px; padding: 8px 12px; border-radius: 14px; border: 2px solid rgba(255,255,255,.35); background: transparent; color: #fff; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+.rcur button[aria-pressed="true"] { background: #4ade80; border-color: #4ade80; color: #12304a; }
+.rcur button[aria-pressed="true"]::before { content: "✓ "; }
+.rchk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.rchk p { flex: 1 1 160px; display: grid; margin: 0; }
+.rchk p b { font-size: 16px; }
+.rchk p span { font-size: 14px; color: #ddd6fe; font-weight: 700; }
+.rchk button { flex: 1 1 200px; background: rgba(255,255,255,.14); }
+.rchk button:disabled { opacity: .4; cursor: default; }
+.rnote.rwarn { color: #fde68a; font-weight: 700; }
+#report .rsn-row > b, #report .rsn-row i, #report .rtile b, #report .rop,
+#report .rchk p b, #report .rmiss span { color: #f5fffe; }
+#report .rsn-row span { background:#103b49; }
+#report .rsn-row small { color:#fff0aa; }
+#report .rnote:not(.rwarn) { color:#d2e8f2; line-height:1.45; }
+.rsn { display: grid; gap: 6px; }
+.rsn-row { display: grid; grid-template-columns: 118px 1fr; gap: 8px; align-items: start; padding: 8px 10px; border-radius: 14px; background: rgba(255,255,255,.07); border-left: 5px solid #a78bfa; }
+.rsn-row.good { border-left-color: #4ade80; } .rsn-row.mid { border-left-color: #facc15; } .rsn-row.need { border-left-color: #fb7185; }
+.rsn-row > b { font-size: 14px; font-weight: 900; line-height: 26px; }
+.rsn-row > div { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.rsn-row span { display: inline-flex; align-items: baseline; gap: 6px; max-width: 100%; padding: 3px 9px; border-radius: 10px; background: rgba(255,255,255,.1); font-size: 14px; font-weight: 800; }
+.rsn-row i { font-style: normal; overflow-wrap: anywhere; }
+.rsn-row small { color: #ddd6fe; font-weight: 700; white-space: nowrap; }
+@media (max-width: 520px) { .rsn-row { grid-template-columns: 1fr; gap: 4px; } .rsn-row > b { line-height: 1.2; } }
 .rops { display: grid; gap: 6px; }
 .rop { display: grid; grid-template-columns: 110px 1fr 92px; gap: 10px; align-items: center; font-weight: 800; font-size: 15px; }
 .rop .bar { height: 14px; background: rgba(255,255,255,.12); border-radius: 8px; overflow: hidden; }

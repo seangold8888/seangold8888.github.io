@@ -14,7 +14,7 @@ function num(k){try{return Number(localStorage.getItem("zizzan:"+k))||0;}catch{r
 function stage(p){
  if(!p)return -1;
  const n=(p.ok|0)+(p.kept|0), start=p.start|0;
- const age=num("age"),top=age>=12?27:age===11?25:age===10?22:19;
+ const top=window.ZPlacement?.band()?.top||19;
  const grown=n>=300&&((p.pp|0)>=60||Math.max(num("level"),num("levelBest"))>=Math.min(top,start+2));
  return Math.max(p.seen|0,grown?2:n>=30?1:0);
 }

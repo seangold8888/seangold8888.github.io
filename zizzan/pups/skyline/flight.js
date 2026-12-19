@@ -216,6 +216,7 @@ const studio=new Image(), horizon=new Image();
     const ideal=boss ? hud+196 : minTop+(compact ? 0:Math.min(42,h*.042));
     const top=clamp(ideal,minTop,Math.max(minTop,h*.8-ph-r-132));
     g.panel={top,ph,font,line};
+    if(!g.tip&&!g.p.review)g.tip=window.ZPlacement?.cue(g.p.track,g.text);
     g.startY=top+ph+17+r;
     g.qy=g.startY+r;
   }
@@ -263,6 +264,7 @@ const studio=new Image(), horizon=new Image();
       g.tip=ko ? (g.pic ? "점을 세어 보고 다시 골라요!" : "천천히 다시 골라요!")
         : g.pic ? "Count the dots. Try again!" : en?.explain?.(g.p) || "Try another bubble!";
     }
+    g.tip=window.ZPlacement?.picture(g.text)||g.tip;
     g.retryTime=1.65;
     for (const d of g.row) d.y=g.startY;
   }

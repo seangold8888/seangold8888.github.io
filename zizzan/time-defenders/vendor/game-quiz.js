@@ -240,7 +240,7 @@
         if (gameTop > fullCap) band.cap = Math.min(gameTop, zAge >= 12 ? 27 : zAge === 11 ? 25 : 22, kid.max > 0 ? kid.max : gameTop);
       }
       var zCB = Z && root.ZPlacement && root.ZPlacement.band ? root.ZPlacement.band() : null;
-      if (zCB) { var zTopStep = mods().C && mods().C.GAME_TOP ? mods().C.GAME_TOP : 19; band.cap = Math.min(zCB.top, zTopStep); band.start = Math.min(zCB.start, band.cap); }
+      if (zCB) { var zTopStep = mods().C && mods().C.GAME_TOP ? mods().C.GAME_TOP : 19; band.cap = Math.min(Math.max(zCB.top,Z.level()||0), zTopStep); band.start = Math.min(zCB.start, band.cap); }
       var s = cleanState(raw, band);
       if (!raw) {
         var seed = hubSeedLevel(storage, kid, band);
@@ -251,7 +251,7 @@
       var zl = root.ZIZZAN && root.ZIZZAN.level ? root.ZIZZAN.level() : 0;
       var warm = root.ZPlacement?.next(band.cap);
       if (warm) { s.level = warm.lv; s.placing = true; s.day = null; }
-      if (zl) { s.level = clamp(zl, 1, band.cap); s.placing = false; }
+      if (zl && !warm) { s.level = clamp(zl, 1, band.cap); s.placing = false; }
       s.best = Math.max(s.best || 0, s.level);
       var t = today();
       if (!s.day || s.day.d !== t) s.day = { d: t, start: s.level };
@@ -336,9 +336,8 @@
       state = load();
       if (m.H && m.C && m.L && m.S) {
         try {
-          var s = state, pl = plan(s, pace), p = null, help = root.ZIZZAN?.practice?.().help || 0;
-          if (root.ZPlacement?.next(band.cap)) pl = {slot:'at',lv:s.level};
-          else if (help && !opsAllowed()) pl = {slot:'builder',lv:Math.max(1,s.level-(help===2?1:0))};
+          var s = state, warm = root.ZPlacement?.next(band.cap), track = warm ? null : root.ZPlacement?.plan(), p = null;
+          var pl = warm ? {slot:"at",lv:warm.lv} : track || plan(s,pace);
           if (pl.slot !== "builder" && pl.slot !== "up" && !s.placing && rng() < TUNE.reviewShare) {
             var due = m.S.dueReviews(s, opts.now).filter(function (e) { return e.problem.level <= s.level && e.key !== lastKey && !(s.last && e.key === s.last.k); });
             if (due.length && (pace !== "quick" || String(due[0].problem.text).length <= TUNE.shortText)) {
@@ -366,7 +365,7 @@
           }
           lastKey = p.key; recentSigs.push(sigOf(p)); if (recentSigs.length > 3) recentSigs.shift();
           recentTexts.push(String(p.text)); if (recentTexts.length > 8) recentTexts.shift();
-          return { text: p.text, answer: Number(p.answer), choices: buildChoices(p, rng), level: p.level, type: p.type, key: p.key, review: !!p.review, slot: pl.slot, home: s.level, raw: p };
+          return { text: p.text, answer: Number(p.answer), choices: buildChoices(p, rng), level: p.level, type: p.type, key: p.key, review: !!p.review, slot: pl.slot, home: s.level, raw: p, warm: warm, track: track };
         } catch (_) {}
       }
       var f = fallbackProblem(band.age, rng); lastKey = f.key; return f;
@@ -374,7 +373,6 @@
     function move(s, to, why) {
       var from = s.level;
       to = clamp(to, 1, band.cap);
-      if (to > from && !opsAllowed()) { var recent = windowAt(s, from, 8, true); if (recent.length < 8 || okCount(recent) < 7) return; to = from + 1; }
       if (to > from && to > 16 && band.cap > 19 && zApp()) {
         if (from >= 16) {
           var evidence = windowAt(s, from, TUNE.win, true);
@@ -444,17 +442,20 @@
         s.hist.push(h); s.since++;
         if (!tap) s.missRun = ok ? 0 : s.missRun + 1;
         delete s.moved;
-        var warm = root.ZPlacement?.next(band.cap);
-        if (warm) {
-          var placed = root.ZPlacement.answer(warm, ok);
+        if (problem.warm) {
+          var placed = root.ZPlacement.answer(problem.warm, ok);
           s.level = placed || root.ZPlacement.next(band.cap)?.lv || before;
-          s.best = placed || 0; s.placing = !placed; s.since = 0; s.missRun = 0; s.day = null;
+          s.best = Math.max(placed || 0, problem.warm.base || 0, parseInt(localStorage.getItem("zizzan:levelBest"), 10) || 0);
+          s.placing = !placed; s.since = 0; s.missRun = 0; s.day = null;
           save(s);
           return {promoted:false, rose:false, demoted:false, level:s.level};
         }
-        adapt(s);
+        if (problem.track) {
+          var up = !problem.review && root.ZPlacement.record(problem.track, ok);
+          if (up) { s.level = up; s.best = Math.max(up,s.best); s.since = 0; s.missRun = 0; }
+        } else if (!opsAllowed()) adapt(s);
         var reentry = s.downFrom && s.downFrom.l === s.level + 1 && s.solved - s.downFrom.at < TUNE.reentrySpan;
-        if (ok && s.level === before && s.level < band.cap && !s.placing && !reentry && m.L.ready(s, s.level)) move(s, s.level + 1, "mastery");
+        if (!problem.track && !opsAllowed() && ok && s.level === before && s.level < band.cap && !s.placing && !reentry && m.L.ready(s, s.level)) move(s, s.level + 1, "mastery");
         save(s);
         if (root.ZIZZAN && root.ZIZZAN.noteLevel) root.ZIZZAN.noteLevel(before, s.level, s.placing);
         return { promoted: s.level > before && s.level > bestBefore, rose: s.level > before, demoted: s.level < before, level: s.level };
@@ -688,6 +689,7 @@
     picAid(els.formula.textContent, kidById(kidId));
     if (root.ZZRead) { var zzS = session; setTimeout(function () { if (session && session === zzS) root.ZZRead.say(els.formula.textContent); }, 500); }
     els.hint.textContent = opts.hint || "";
+    if (problem.track && !problem.review) { var cue = root.ZPlacement.cue(problem.track, problem.text); if (cue) els.hint.textContent = cue; }
     els.say.textContent = "";
     var values = problem.choices.slice();
     var buttons = makeButtons(values);
@@ -703,6 +705,7 @@
           var help = root.QuizEN.explain(problem);
           if (help) els.hint.textContent = help;
         }
+        var hint = root.ZPlacement?.picture(problem.text); if (hint) els.hint.textContent = hint;
         if (typeof opts.onWrong === "function") { try { opts.onWrong({ problem: problem, value: values[i] }); } catch (_) {} }
         return;
       }

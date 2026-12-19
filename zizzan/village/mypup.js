@@ -55,7 +55,7 @@ function keepOld(){
 // 12-16: the top math step is 19, so a pup adopted at step 18 or 19 could never climb 2 more steps and stayed a Junior
 // for ever. Steps needed = min(2, 19 - start). The bar and the stage both use stepsNeed().
 // 12-16c: ages 10-12 have more steps (22 / 25 / 27, grades 4-6), so the top is read from the home age.
-const topStep=()=>{const a=num("zizzan:age");return a>=12?27:a===11?25:a===10?22:19;};
+const topStep=()=>window.ZPlacement?.band()?.top||19;
 const stepsNeed=p=>Math.max(0,Math.min(LEVELS2,topStep()-(parseInt(p.start,10)||0)));
 // 12-16 Parade practice badges: a kid who only plays Parade has no shared math step, so its pup stayed a Junior for ever.
 // Other way to grow up: 300 sums AND 2 Parade badges (30 right gate picks each, counted per pup in p.pp by

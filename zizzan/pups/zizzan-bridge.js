@@ -420,7 +420,7 @@
   /*practice:start*/
   function practicePlan(L, o) {
     o = o || {};
-    var top = o.top || 27, cap = Math.min(top, o.age >= 12 ? 27 : o.age === 11 ? 25 : o.age === 10 ? 22 : o.age ? 19 : top);   // steps 20+ are for home ages 10-12
+    var top = o.top || 27, cap = o.schoolTop || Math.min(top, o.age >= 12 ? 27 : o.age === 11 ? 25 : o.age === 10 ? 22 : o.age ? 19 : top);   // steps 20+ are for home ages 10-12
     var set = o.level >= 1 && o.level <= top ? o.level | 0 : 0, cur = Math.min(set, cap);
     var w = (Array.isArray(L) ? L : []).filter(function (r) {
       if (!r || r.d !== o.day || (o.ops && !o.ops[r.k])) return false;
@@ -437,7 +437,7 @@
   /*practice:end*/
   function practice() {
     var L = []; try { L = JSON.parse(get("zizzan:log") || "[]"); } catch (e) {}
-    return practicePlan(L, { level: GAME === "parade" ? 0 : level(), best: parseInt(get(LEVEL + "Best"), 10) || 0, age: age, game: GAME, day: today(), ops: ops(), top: LVTOP });
+    return practicePlan(L, { level: GAME === "parade" ? 0 : level(), best: parseInt(get(LEVEL + "Best"), 10) || 0, age: age, game: GAME, day: today(), ops: ops(), top: LVTOP, schoolTop: Math.max(window.ZPlacement?.band()?.top||0,level()) });
   }
   /* 12-15 cycle 8 Streak Fever (Gemini pick): the 5-in-a-row bonus existed but was invisible.
      zizzan:streak {d, n}: right first tries in a row, carried across runs the same day (wrong answer or new day = 0).

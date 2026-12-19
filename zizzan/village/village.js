@@ -74,8 +74,9 @@
       for(let k=0;k<8;k++){
         let p=null;try{p=window.Curriculum.makeProblem(lv,Math.random);}catch{}
         if(!p)continue;
-        const ans=Number(p.answer),q=String(window.QuizEN.text(p)||"");
-        if(!Number.isFinite(ans)||!q||/[\uac00-\ud7a3]/.test(q)||q.length>110||(seen&&seen.includes(q)&&k<7))continue;
+        const ko=document.documentElement.lang==="ko";
+        const ans=Number(p.answer),q=String((ko?p.text:window.QuizEN.text(p))||"").replace(/□/g,"?");
+        if(!Number.isFinite(ans)||!q||(!ko&&/[\uac00-\ud7a3]/.test(q))||q.length>110||(seen&&seen.includes(q)&&k<7))continue;
         if(seen)seen.push(q);
         return {q,a:ans,c:Array.isArray(p.distractors)?p.distractors:[]};
       }
@@ -92,7 +93,8 @@
       if(write("zizzan:log",rows.slice(-800)))refresh();
       const level=window.ZPlacement.answer(tryo,first);
       window.ZZRead?.hush();b.classList.add("correct");$("vSum").classList.remove("long");$("vSum").textContent=problem.answer+"!";
-      note(first?pupName()+" wags! Next one is a bit harder.":"Got it! Next one is a bit easier.");
+      note(level ? (document.documentElement.lang==="ko"?"잘했어요!":"Well done!") :
+        first?pupName()+" wags! Next one is a bit harder.":"Got it! Next one is a bit easier.");
       world?.toss([334,560,719][problem.values.indexOf(n)],1000,n,gold);
       timer=setTimeout(()=>{
         if(!ui.open||!quiz||!tryo)return;
@@ -100,6 +102,11 @@
           const step=window.ZPlacement.next();
           if(!step||step.n<=tryo.n){mode(false);return;}
           Object.assign(tryo,step);next();return;
+        }
+        if(tryo.retest){
+          mode(false);play(990);refresh();
+          note(document.documentElement.lang==="ko"?"다시 확인했어요! 수학 "+level+"단계":"Check complete! Math step "+level);
+          return;
         }
         try{localStorage.setItem("zizzan:tryDay",dayKey(new Date()));
           const s=parseInt(localStorage.getItem("zizzan:slices"),10)||0;if(s<6)localStorage.setItem("zizzan:slices",String(s+1));}catch{}
@@ -270,13 +277,14 @@
       // grows on these, so the easiest way to grow it taught the least. With a math step set, the sums come from that
       // step of the real curriculum (3 in 10 from the step below), as the tryout and the wish already do. A parent's
       // "only these operations" choice keeps the old sums, which follow it exactly.
-      const step=window.ZPlacement?.next(),lvq=step?.lv||parseInt(read("zizzan:level"),10);
+      const step=window.ZPlacement?.next(),track=step?null:window.ZPlacement?.plan();
+      const lvq=step?.lv||track?.lv||parseInt(read("zizzan:level"),10);
       if(lvq>=1&&lvq<=27&&window.Curriculum&&window.QuizEN&&!(read("zizzan:ops")||"")){
-        const lv=step?step.lv:Math.max(1,lvq-(Math.random()<.3?1:0));
+        const lv=lvq;
         const m=tryProblem(lv,fetchSeen);if(fetchSeen.length>12)fetchSeen.splice(0,fetchSeen.length-12);
         const show=/\?/.test(m.q)?m.q:m.q+" = ?";
         problem={q:/ = \?$/.test(show)&&!/[A-Za-z]/.test(show)?show.slice(0,-4):m.q,show,answer:m.a,values:revBalls(m),
-          op:/×/.test(m.q)?"mul":/÷/.test(m.q)?"div":/−/.test(m.q)?"sub":/\+/.test(m.q)?"add":"other",a:0,b:0,age:99,first:true,done:false,cur:1,lv,step};
+          op:/×/.test(m.q)?"mul":/÷/.test(m.q)?"div":/−/.test(m.q)?"sub":/\+/.test(m.q)?"add":"other",a:0,b:0,age:99,first:true,done:false,cur:1,lv,step,track};
         $("vSum").textContent=show;$("vSum").classList.toggle("long",show.length>18);window.ZZRead?.say(m.q);
       }else{
       const old=problem?.q;
@@ -287,7 +295,7 @@
       const {a,b,op,age}=problem;
       const countable=age<=7 && a+b<=10 && (op==="add"||op==="sub");
       hint.classList.toggle("counting",countable);
-      hint.textContent=countable?"":"Find the right ball!";
+      hint.textContent=countable?"":window.ZPlacement?.cue(problem.track,problem.q)||"Find the right ball!";
       if(countable){
         for(let i=0;i<a+b;i++){
           const dot=document.createElement("i");
@@ -323,6 +331,13 @@
       if(tryo)return tryAnswer(b,n);
       if(rev)return revAnswer(b,n);
       if(problem.step)window.ZPlacement.answer(problem.step,problem.first);
+      if(problem.track){
+        const up=window.ZPlacement.record(problem.track,problem.first);
+        if(up&&write("zizzan:level",up)){
+          write("zizzan:levelBest",Math.max(up,+read("zizzan:levelBest")||0));
+          window.ZGrowth?.refresh?.();
+        }
+      }
       if(!problem.first)keepMiss(problem.cur?problem.show:problem.q+" = ?",problem.answer,problem.values);
       const log=parse("zizzan:log"),rows=Array.isArray(log)?log:[];
       rows.push({d:dayKey(new Date()),g:"village",q:problem.q,k:problem.op,ok:problem.first?1:0,l:problem.lv});

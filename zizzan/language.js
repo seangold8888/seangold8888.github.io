@@ -17,6 +17,10 @@
  if(!valid(previous))lang=keys.map(read).find(valid)||lang;
  if(valid(mine)&&mine!==previous)lang=mine;
  if(valid(query))lang=query;
+ // Migrate once, before a language toggle or link can overwrite the previous school.
+ if(!["kr","us"].includes(read("zizzan:curriculum")))try{
+   localStorage.setItem("zizzan:curriculum",(valid(previous)?previous:lang)==="ko"?"kr":"us");
+ }catch{}
  document.documentElement.lang=lang;
  store(lang);
  window.addEventListener("pageshow",e=>{
