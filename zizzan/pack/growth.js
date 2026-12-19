@@ -164,6 +164,54 @@ function win(id,game,boss){
  });
  window.ZField?.celebrate(game,id);
 }
+// Math step went up: the kid's own pup cheers for about 2.6 s. Display only: reads the save, writes nothing.
+// The picture is the pup's real stage (baby / junior / grown); the bounce ends at the size it started.
+const SRC=globalThis.document?.currentScript?.src;
+const GROWN=["olive_sit","dough_wag","roni_nip","cheddar_sit"], FILE=["olive","dough","roni","cheddar"];
+let stepEnd=null;
+function celebrateStep(from,to){
+ try{
+  from=+from;to=+to;
+  if(!Number.isInteger(from)||!Number.isInteger(to)||to<=from||from<0||!document.body)return;
+  if(stepEnd)stepEnd();
+  const s=read(),ps=s.pups&&typeof s.pups==="object"?s.pups:{};
+  let id=window.ZPack?.active()||0;
+  if(!ps[id]&&ps[s.cur])id=+s.cur;   // same pup the answers grow (bridge growPup)
+  const p=FILE[id]?ps[id]:null, st=p?stage(p):2;
+  const ko=/^ko/i.test(document.documentElement.lang||""), calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const d=document.createElement("div"), b=document.createElement("b");
+  d.id="zgStep";d.className="zg-step";d.setAttribute("role","status");
+  d.style.cssText="position:fixed;left:50%;top:calc("+(innerHeight<=600?56:116)+"px + env(safe-area-inset-top));z-index:2147482999;transform:translateX(-50%);"+
+   "display:flex;align-items:center;gap:8px;box-sizing:border-box;max-width:calc(100vw - 24px);padding:4px 14px 4px 8px;border-radius:999px;border:1px solid #ffd66b;"+
+   "background:#1d4a3f;box-shadow:0 6px 18px rgba(0,0,0,.4);color:#fff;font:900 17px/1.15 Pretendard,system-ui,sans-serif;white-space:nowrap;"+
+   "pointer-events:none;user-select:none;opacity:0";
+  let im=null;
+  if(FILE[id]&&SRC){
+   im=new Image();im.alt="";im.decoding="async";
+   im.style.cssText="flex:none;width:44px;height:44px;margin:-6px 0;object-fit:contain;transform-origin:50% 100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))";
+   im.onerror=()=>im.remove();
+   im.src=new URL("../village/"+(st===2?GROWN[id]:"mypup/"+FILE[id]+"_"+(st===1?"junior":"baby")+"_happy")+".webp",SRC).href;
+   d.append(im);
+  }
+  const name=String(p?.name||window.ZPack?.names?.[id]||"").slice(0,10);
+  b.textContent=(name?name+": ":"")+(ko?"수학 "+from+"단계 → "+to+"단계!":"Math step "+from+" → "+to+"!");
+  b.style.cssText="overflow:hidden;text-overflow:ellipsis";
+  d.append(b);
+  let top=null;try{top=[...document.querySelectorAll("dialog:modal")].pop();}catch{}   // a modal dialog is in the top layer: show inside it
+  (top||document.body).append(d);
+  const ms=2600,timer=setTimeout(()=>end(),ms+300);
+  let done=false;
+  function end(){if(done)return;done=true;clearTimeout(timer);d.remove();if(stepEnd===end)stepEnd=null;}
+  stepEnd=end;
+  if(!d.animate){d.style.opacity="1";return;}
+  const up="translate(-50%,0)";
+  d.animate(calm?[{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.85},{opacity:0}]:
+   [{opacity:0,transform:"translate(-50%,-14px)"},{opacity:1,transform:up,offset:.12},{opacity:1,transform:up,offset:.85},{opacity:0,transform:"translate(-50%,-8px)"}],
+   {duration:ms,fill:"both",easing:"ease-out"}).onfinish=end;
+  if(im&&!calm)im.animate([{transform:"none"},{transform:"translateY(-22%) scale(1.14)"},{transform:"none"},{transform:"translateY(-10%) scale(1.07)"},{transform:"none"}],
+   {duration:900,delay:320,iterations:2,easing:"ease-in-out"});
+ }catch{}
+}
 function refresh(){cache.clear();}
 function migrate(){
  const s=read();let dirty=false;
@@ -173,5 +221,5 @@ function migrate(){
 }
 addEventListener("pageshow",refresh);
 addEventListener("storage",e=>{if(!e.key||e.key===KEY)refresh();});
-window.ZGrowth={partner:window.ZPack?.active()||0,view,refresh,answer,care,train,win,titles,moves,init,stage,migrate};
+window.ZGrowth={partner:window.ZPack?.active()||0,view,refresh,answer,care,train,win,titles,moves,init,stage,migrate,celebrateStep};
 })();

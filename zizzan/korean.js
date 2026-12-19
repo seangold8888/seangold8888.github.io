@@ -306,8 +306,8 @@
     /* report */
     [/^Step (\d+) of (\d+)$/, function (m) { return m[2] + "단계 중 " + m[1] + "단계"; }],
     /* 12-19 curriculum choice, level check, strengths and needs */
-    [/^9 of 10 correct on the first try unlocks a challenge if a higher step is available\. After two misses in a row, practice gets easier and the saved step stays the same\.(?: First-try accuracy at this step is (\d+)%\.)?$/, function (m) {
-      return "다음 단계가 열려 있으면 최근 10문제 중 9개 이상을 한 번에 맞혔을 때 도전해요. 두 번 연속 틀리면 진도를 유지한 채 더 쉬운 문제로 연습해요." + (m[1] ? " 이 단계 첫 시도 정답률 " + m[1] + "%" : ""); }],
+    [/^Below grade level, 5 correct first tries in a row unlock a challenge\. Two correct challenge answers move you up\. At grade level, challenges start at 9 of 10\. Two misses in a row give easier practice without lowering the saved step\.(?: First-try accuracy at this step is (\d+)%\.)?$/, function (m) {
+      return "학년 시작 단계보다 낮을 때는 5문제를 연속으로 한 번에 맞히면 도전해요. 도전 문제 2개를 연속으로 맞히면 단계가 올라요. 학년 수준부터는 10문제 중 9개를 맞히면 도전해요. 두 번 연속 틀리면 진도는 유지하고 쉽게 연습해요." + (m[1] ? " 이 단계 첫 시도 정답률 " + m[1] + "%" : ""); }],
     [/^(?:Estimated placement at age (\d+) is (?:grade (\d)|kindergarten)\. )?Changing the curriculum keeps your language and saved progress\.$/, function (m) {
       return (m[1] ? "만 " + m[1] + "세의 예상 학년은 " + (m[2] ? m[2] + "학년" : "입학 전") + "이에요. " : "") + "교육과정을 바꿔도 화면 언어와 저장된 진도는 그대로예요."; }],
     [/^(Korean|US) curriculum: about (?:grade (\d)|kindergarten)$/, function (m) { return (m[1] === "Korean" ? "한국" : "미국") + " 교육과정 기준 약 " + (m[2] ? m[2] + "학년" : "유치원") + " 수준"; }],

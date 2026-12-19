@@ -377,6 +377,9 @@
     set(LEVEL, String(after));
     var best = parseInt(get(LEVEL + "Best"), 10) || 0;
     if (after > best) { set(LEVEL + "Best", String(after)); if (best && !placing && after > before) runUp++; }
+    if (cur && !placing && after > before && level() === after) {
+      try { window.ZGrowth?.celebrateStep?.(before, after); } catch (e) {}
+    }
   }
   var SKILL = ["", "Make 5", "Make 9", "Add & take to 9", "Make 10", "Numbers to 100", "Teen sums", "Two-digit + one",
     "Tens & two-digit", "Carry over 10", "Borrow from 10", "Two-digit carry", "Two-digit borrow", "Times 2·3·4·5",

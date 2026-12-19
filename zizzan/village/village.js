@@ -336,6 +336,7 @@
         if(up&&write("zizzan:level",up)){
           write("zizzan:levelBest",Math.max(up,+read("zizzan:levelBest")||0));
           window.ZGrowth?.refresh?.();
+          try{window.ZGrowth?.celebrateStep?.(problem.track.base,up);}catch(e){}
         }
       }
       if(!problem.first)keepMiss(problem.cur?problem.show:problem.q+" = ?",problem.answer,problem.values);

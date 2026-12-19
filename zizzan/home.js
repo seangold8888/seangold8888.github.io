@@ -505,7 +505,7 @@
       (LV ? "<b>Step " + LV + " of 27</b><span>" + esc(ALLSK[LV - 1]) + "</span><small>" + (cur === "kr" ? "Korean" : "US") + " curriculum: about " + (gradeOf(LV) ? "grade " + gradeOf(LV) : "kindergarten") + "</small>"
         : "<b>Not set yet</b><span>Do the Pup Tryout in the village (6 quick sums)</span>") +
       '</div><button type="button" data-lv="1" aria-label="Harder"' + (LV >= LVTOP ? " disabled" : "") + ">+</button></div>" +
-      '<p class="rnote">9 of 10 correct on the first try unlocks a challenge if a higher step is available. After two misses in a row, practice gets easier and the saved step stays the same.' +
+      '<p class="rnote">Below grade level, 5 correct first tries in a row unlock a challenge. Two correct challenge answers move you up. At grade level, challenges start at 9 of 10. Two misses in a row give easier practice without lowering the saved step.' +
       (lvPct === null ? "" : " First-try accuracy at this step is " + lvPct + "%.") + "</p>";
     var curH = "", chkH = "";
     if (has("choose")) {
