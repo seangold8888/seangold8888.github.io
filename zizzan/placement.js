@@ -84,10 +84,10 @@
       state={base,recent};
     }
     const support=Math.max(0,Math.min(base-1,state.support|0));
-    // Five first tries unlock a pair two steps higher. Spread a larger remaining
-    // gap over at most four more pairs. Never jump past the grade entry.
-    const retry=state.retry&&state.streak>=2;
-    const jump=!support&&base<b.start&&(state.stride||retry||state.streak>=5);
+    // Five first tries unlock a pair two steps higher. Leave a short final stretch
+    // and use at most four more pairs to reach grade entry. Never jump past the grade entry.
+    const retry=state.retry&&state.streak>=1;
+    const jump=!support&&base<b.start&&!state.settled&&(state.stride||retry||state.streak>=5);
     const up=jump||(!support&&base<b.top&&(state.fast||state.recent.length===10&&state.recent.replace(/0/g,"").length>=9));
     const lv=jump?Math.min(b.start,base+(state.stride||(retry?state.retry:2))):up?base+1:base-support;
     return {base,lv,slot:up?"up":support?"builder":"at",jump:!!jump,state,age:b.age,c:b.curriculum,stamp:read(practice)};
@@ -117,13 +117,20 @@
       if(!ok){
         s={base:q.base,recent:""};
         // Return to familiar problems before trying a smaller gap.
-        if(q.jump&&q.lv>q.base+1)s.retry=Math.floor((q.lv-q.base)/2);
+        if(q.jump&&q.lv>q.base+1){s.retry=Math.floor((q.lv-q.base)/2);s.missed=q.lv;}
+        else if(q.base<b.start)s.settled=true;
       }
       else if(s.probe!==q.lv)s.probe=q.lv;
       else{
         up=q.lv;
         s={base:up,recent:""};
-        if(q.jump&&up<b.start&&!q.state.retry)s.stride=q.state.stride||Math.max(2,Math.ceil((b.start-up)/4));
+        if(q.jump&&up<b.start){
+          // Bisect a missed interval. Once close, require normal evidence again.
+          const gap=b.start-up, missed=q.state.missed;
+          if(missed){
+            if(missed-up>2){s.stride=Math.floor((missed-up)/2);s.missed=missed;}else s.settled=true;
+          }else s.stride=Math.min(7,Math.max(3,gap-3));
+        }
         if(!q.jump&&up>=b.start&&!q.state.fast)s.fast=true;
       }
     }else{
