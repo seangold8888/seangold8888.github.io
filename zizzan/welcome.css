@@ -186,7 +186,7 @@ html .app.meadow .games .tile .label:after{
 .meadow #games .tile:after{content:none}
 .meadow .home-nav #clubOpen .club-link{position:static;min-height:0;box-shadow:none}
 .meadow .home-nav #clubOpen .puppy{align-self:center}
-.meadow .home-nav #bookOpen small{position:absolute;display:block;top:0;left:48%;font:700 14px/1.15 var(--ui);background:#136859;color:white;padding:1px 4px;border-radius:9px}
+.meadow .home-nav #bookOpen small{position:absolute;display:block;top:0;left:auto;right:0;white-space:nowrap;font:700 14px/1.15 var(--ui);background:#136859;color:white;padding:1px 4px;border-radius:9px}   /* 12-19 six buttons: "0/30" wrapped onto the icon */
 .meadow #bookOpen.waiting small{display:none}
 .meadow .home-nav #bookOpen .db-stack{box-shadow:-4px 2px #369981;transform:rotate(9deg) scale(.83);color:#75430f;border:2px solid white}
 .meadow .home-nav #bookOpen b{white-space:normal}

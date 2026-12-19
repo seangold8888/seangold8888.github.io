@@ -371,7 +371,10 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       c.save();c.font="400 30px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";const lab=window.ZKo?.(CAP_ITEM[k]+" "+n+"/2")??CAP_ITEM[k]+" "+n+"/2",lw=c.measureText(lab).width;c.restore();
       pill(b.x+b.r+12+(lw+28)/2,b.y,lab,30,n>0?"rgba(46,150,90,.92)":"rgba(138,106,85,.92)");});
     const b=toolAt(3);
-    pill(b.x+30,b.y-22,TOOLS.every(k=>(care.items[k]|0)>=2)?"Shelf full":"Next item: "+care.credit+"/"+(window.ZCare.PER_ITEM)+" sums",24,"rgba(46,150,90,.9)");   // 12-17 with every shelf full the count sat at 9/10 for ever
+    const nx=TOOLS.every(k=>(care.items[k]|0)>=2)?"Shelf full":"Next item: "+care.credit+"/"+(window.ZCare.PER_ITEM)+" sums";   // 12-17 with every shelf full the count sat at 9/10 for ever
+    // 12-19 the longer "Next item" text ran off the left edge: keep the whole pill on screen
+    c.save();c.font="400 24px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";const nw=c.measureText(window.ZKo?.(nx)??nx).width+24*1.1;c.restore();
+    pill(Math.max(b.x+30,12+nw/2),b.y-22,nx,24,"rgba(46,150,90,.9)");
   }
   let buyAsk=null;   // 12-19 an empty shelf offers the needed item for Z.BUY bones: tap the same tool again within 5 s
   function useTool(kind){

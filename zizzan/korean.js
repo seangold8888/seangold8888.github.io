@@ -403,7 +403,7 @@
     [/^No (water|soap|medicine) yet\. (.+) Play any game below\. Or save (\d+) bones to buy one\.$/, function (m) { return J(E[m[1]], "이", "가") + " 없어요. " + T(m[2]) + " 아래 게임 아무거나 해요. 뼈다귀 " + m[3] + "개를 모아 살 수도 있어요."; }],
     [/^(Water|Soap|Medicine) (\d) ?\/ ?(\d)$/, function (m) { return E[m[1].toLowerCase()] + " " + m[2] + "/" + m[3]; }],
     [/^Next item: (\d+)\/(\d+) sums$/, function (m) { return "다음 물건: " + m[1] + "/" + m[2] + "문제"; }],
-    [/^Solve (\d+) more sums? to get (water|soap|medicine)!$/, function (m) { return m[1] + "문제를 더 풀면 " + E[m[2]] + " 받아요!"; }],
+    [/^Solve (\d+) more sums? to get (water|soap|medicine)!$/, function (m) { return m[1] + "문제를 더 풀면 " + J(E[m[2]], "을", "를") + " 받아요!"; }],
     [/^Math gift: (.+)!$/, function (m) { return "수학 선물: " + m[1].split(", ").map(function (p) { var q = /^(\+\d+) (.+)$/.exec(p); return q ? T(q[2]) + " " + q[1] : p; }).join(", ") + "!"; }],
     [/^Today: (\d+) math problems!$/, function (m) { return "오늘: 수학 " + m[1] + "문제!"; }],
     [/^Hi, (.+)! \+(\d+) bones$/, function (m) { return "안녕, " + m[1] + "! 뼈다귀 +" + m[2]; }],
