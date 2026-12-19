@@ -120,7 +120,7 @@ html .app.meadow .games .tile .label:after{
 }
 .meadow .games .tile:active{transform:scale(.96)}
 .meadow .home-nav{
- display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;
+ display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:center;   /* 12-19 one row for any number of buttons (Dig made six) */
  background:linear-gradient(#fffefa,#fffaf0);border-top:1px solid #efdfbb;min-height:var(--dock);
  padding:7px max(calc((100% - 880px)/2),var(--sar),5px) calc(var(--sab) + 7px) max(calc((100% - 880px)/2),var(--sal),5px)
 }
@@ -195,7 +195,7 @@ html .app.meadow .games .tile .label:after{
 .meadow #villageOpen .vtag{bottom:4px}
 @media(max-width:500px){
  .meadow #villageOpen .vtag{right:0;top:10px;bottom:auto}
- .meadow .home-nav{grid-template-columns:1.1fr 1.1fr .85fr .8fr 1.15fr}
+ .meadow .home-nav{grid-template-columns:none}   /* 12-19 equal columns: six buttons with Dig, five while mail is hidden */
  .meadow .zw-go{padding:10px 12px;min-width:95px;word-break:keep-all}
 }
 .meadow .field-pups:before{content:"";position:absolute;inset:auto 0 -4% 0;height:18%;z-index:-1;background:radial-gradient(ellipse,#32200669,transparent 70%)}

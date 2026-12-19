@@ -10,6 +10,10 @@ const POOP_EVERY=3*HR,MAX_POOP=5,WATER_LASTS=6*HR,DIRTY_AFTER=24*HR,SICK_POOPS=3
 // for care (a full play-through earned about 160 items for a need of 2 or 3 a day). Now 10 first-try right answers an item
 // and 2 of each: one day of care (water + bath) is about 20 right answers.
 const PER_ITEM=10,CAP=2,KINDS=["water","soap","med"];
+// 12-19 대표님 "추천안대로" (review/econ_1219): kids who play less or miss more ran out of care items (14-20% of needs).
+// With an empty shelf, a needed item can be bought for BUY bones (bones are math too). Only when it is needed right now.
+const BUY=20,BANK="tp_coin_app";
+const bones=()=>{try{return Math.max(0,parseInt(localStorage.getItem(BANK),10)||0);}catch{return 0;}};
 // the pup being raised (mypup.js), else the pack's active pup
 const me=()=>{const m=window.ZMyPup?.current?.();if(m>=0&&m<4)return m;let a=1;try{a=parseInt(localStorage.getItem("zizzan:pack:v1:active"),10);}catch{}return a>=0&&a<4?a:1;};
 const day=t=>{const d=new Date(t);return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();};
@@ -84,7 +88,7 @@ function update(s){
 }
 const cur=()=>started()?update(load()):null;   // null = no pup picked yet: nothing is made or saved
 const api={
-  PER_ITEM,
+  PER_ITEM,BUY,bones,
   state(){const s=cur();if(!s)return null;const now=Date.now();return {poops:s.poops,thirsty:thirsty(s,now),dirty:dirty(s,now),sick:s.sick,items:{...s.items},credit:s.credit,gift:s.gifts[s.gifts.length-1]||null,gifts:s.gifts.slice()};},
   // every item won since the last call, oldest first ([] = nothing new); each one is handed out once
   takeGifts(){if(!started())return [];const s=load(),g=s.gifts;if(g.length){s.gifts=[];save(s);}return g;},
@@ -104,13 +108,15 @@ const api={
   },
   scoop(i){const s=cur();if(!s||!s.poops[i])return false;s.poops.splice(i,1);save(s);return true;},
   // kind: water | soap | med. Returns "ok", "none" (no item: solve sums) or "no-need".
-  use(kind,id){
+  // buy=true: pay BUY bones instead of an item (only with none on the shelf). Returns "ok", "none", "no-need" or "poor".
+  use(kind,id,buy){
     const s=cur(),now=Date.now();if(!s)return "none";
     if(kind==="water"&&!thirsty(s,now))return "no-need";
     if(kind==="soap"&&!(now-s.bath[id]>DIRTY_AFTER))return "no-need";
     if(kind==="med"&&s.sick!==id)return "no-need";
-    if(s.items[kind]<1)return "none";
-    s.items[kind]--;
+    if(buy&&s.items[kind]<1){const b=bones();if(b<BUY)return "poor";try{localStorage.setItem(BANK,String(b-BUY));}catch{return "poor";}}
+    else if(s.items[kind]<1)return "none";
+    else s.items[kind]--;
     if(kind==="water")s.water=now;else if(kind==="soap")s.bath[id]=now;else{s.sick=-1;s.safe=now+SAFE_AFTER_CURE;}
     save(s);return "ok";
   },

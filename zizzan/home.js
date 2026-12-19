@@ -309,7 +309,9 @@
      Pizza Defenders: the last 10 sums at a level, 9+ right first try. zizzan:badges = {level: day}. */
   var SKILLS = ["Make 5", "Make 9", "Add & take to 9", "Make 10", "Numbers to 100", "Teen sums", "Two-digit + one",
     "Tens & two-digit", "Carry over 10", "Borrow from 10", "Two-digit carry", "Two-digit borrow", "Times 2·3·4·5",
-    "Times 6·7·8·9", "Three-digit sums", "Sharing ÷", "Two-digit × one", "Remainders", "Fractions & big numbers"];
+    "Times 6·7·8·9", "Three-digit sums", "Sharing ÷", "Two-digit × one", "Remainders", "Fractions & big numbers",
+    "Two-digit × and ÷", "Fraction & decimal sums", "Order of operations", "Factors & multiples", "Unlike fractions",   // 12-19 steps 20-27 (zizzan-bridge.js SKILL)
+    "Fraction & decimal ×, averages", "Fraction & decimal ÷, percent", "Ratios"];
   function medals() { try { var b = JSON.parse(get("zizzan:badges") || "{}"); return b && typeof b === "object" && !Array.isArray(b) ? b : {}; } catch (e) { return {}; } }
   function medalTries() {   // level -> right-first-try count in the last 10 sums at that level
     var L = []; try { L = JSON.parse(get("zizzan:log") || "[]"); } catch (e) {}
@@ -336,6 +338,7 @@
   }
   drawBank();
   window.addEventListener("pageshow", drawBank);
+  window.addEventListener("zz-bank", drawBank);   // 12-19 dig.js spends bones without leaving the page
   document.addEventListener("visibilitychange", function () { if (!document.hidden) drawBank(); });
 
   /* album */

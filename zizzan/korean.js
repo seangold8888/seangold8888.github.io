@@ -18,6 +18,9 @@
     "Answer right to build towers, save the pizza!":"문제를 풀고 탑을 세워 피자를 지켜요!",
     "Royal buddy":"왕실 친구",
     /* home */
+    /* 12-19 Treasure Dig (dig.js renders its own Korean; these are the home button and the parent section label) */
+    "Dig": "보물", "Treasure Dig": "보물 파기",
+    "Not enough bones. Solve sums to earn more!": "뼈다귀가 모자라요. 문제를 풀어 더 모아요!",
     "My stickers": "내 스티커", "Stickers": "스티커", "Pup closet": "강아지 옷장", "Closet": "옷장", "Bones": "뼈다귀", "bones": "뼈다귀",
     "Sound": "소리", "Sound on": "소리 켜짐", "Sound off": "소리 꺼짐", "Parents": "부모님", "How old are you?": "몇 살이에요?", "My age": "내 나이",
     "Practice journey": "연습 여행", "Pup Village": "강아지 마을", "Meet your pup!": "내 강아지를 만나요!", "Go": "출발", "Dog Book": "강아지 도감",
@@ -394,6 +397,9 @@
     [/^(.+) feels better!$/, function (m) { return m[1] + ": 다 나았어요!"; }],
     [/^(.+) is sick! Tap the name bar to switch pups\.$/, function (m) { return m[1] + ": 아파요! 이름표를 눌러 강아지를 바꿔 주세요."; }],
     [/^(Water|Soap|Medicine) comes first\. (Water|Soap|Medicine) in (\d+) sums!$/, function (m) { return T(m[1].toLowerCase()) + " 먼저예요. " + T(m[2].toLowerCase()) + "까지 " + m[3] + "문제!"; }],
+    [/^No (water|soap|medicine) left\. Tap again to buy one for (\d+) bones!$/, function (m) { return J(E[m[1]], "이", "가") + " 없어요. 한 번 더 누르면 뼈다귀 " + m[2] + "개로 사요!"; }],
+    [/^(Wood|Gold|Rainbow) frame · ★(\d+)$/, function (m) { return { Wood: "나무", Gold: "금", Rainbow: "무지개" }[m[1]] + " 액자 · ★" + m[2]; }],
+    [/^Earn star treats in games, then frame this card\. ★ (\d+) \/ (\d+)$/, function (m) { return "게임에서 별 간식을 모아 이 카드에 액자를 달아요. ★ " + m[1] + " / " + m[2]; }],
     [/^Solve (\d+) more sums? to get (water|soap|medicine)!$/, function (m) { return m[1] + "문제를 더 풀면 " + E[m[2]] + " 받아요!"; }],
     [/^Math gift: (.+)!$/, function (m) { return "수학 선물: " + m[1].split(", ").map(function (p) { var q = /^(\+\d+) (.+)$/.exec(p); return q ? T(q[2]) + " " + q[1] : p; }).join(", ") + "!"; }],
     [/^Today: (\d+) math problems!$/, function (m) { return "오늘: 수학 " + m[1] + "문제!"; }],

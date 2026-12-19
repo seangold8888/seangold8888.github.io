@@ -371,15 +371,19 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const b=toolAt(3);
     pill(b.x+30,b.y-22,TOOLS.every(k=>(care.items[k]|0)>=2)?"Shelf full":care.credit+"/"+(window.ZCare.PER_ITEM)+" sums",24,"rgba(46,150,90,.9)");   // 12-17 with every shelf full the count sat at 9/10 for ever
   }
+  let buyAsk=null;   // 12-19 an empty shelf offers the needed item for Z.BUY bones: tap the same tool again within 5 s
   function useTool(kind){
     const Z=window.ZCare;if(!Z||!care)return;
+    const buy=buyAsk&&buyAsk.kind===kind&&time-buyAsk.t<5;buyAsk=null;
     let id=-1;
     if(kind==="soap"){id=care.dirty.includes(solo)?solo:-1;if(id<0){say(PUPS[solo].name+" is clean!",1.8);return;}}
     if(kind==="med"){id=care.sick===solo?solo:-1;if(id<0){
       if(care.sick>=0)say(sickHelp(),4);   // 12-16 another of my pups is the sick one: say where the medicine goes
       else say(PUPS[solo].name+" is not sick. Yay!",1.8);return;}}
-    const r=Z.use(kind,id);
+    const r=Z.use(kind,id,buy);
     if(r==="no-need"){say("The water bowl is full.",1.8);return;}
+    if(r==="poor"){say("Not enough bones. Solve sums to earn more!",2.4);return;}
+    if(r==="none"&&Z.BUY&&Z.bones()>=Z.BUY){buyAsk={kind,t:time};say("No "+ITEM[kind]+" left. Tap again to buy one for "+Z.BUY+" bones!",4);return;}
     if(r==="none"){
       // 12-16 the next math gift is the item the room needs most (medicine before water), so say what really comes and when
       const w=Z.wait?.(kind),left=w?w.sums:Z.PER_ITEM-care.credit,cap=s=>s[0].toUpperCase()+s.slice(1);

@@ -284,3 +284,8 @@
 @media(min-width:760px) and (min-height:1000px){
  #dogBook{zoom:1.3;max-height:calc((100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 1.3)}
 }
+/* 12-19 star frames on a gold friend's card (book.js frameUp): wood, gold, rainbow */
+#dogBook .db-image.db-frame1{box-shadow:inset 0 0 0 6px #c08a52,inset 0 0 0 11px #8a5a2b,inset 0 0 0 13px #f3d3a4}
+#dogBook .db-image.db-frame2{box-shadow:inset 0 0 0 5px #fff1a8,inset 0 0 0 11px #f2b72c,inset 0 0 0 14px #b8770f}
+#dogBook .db-image.db-frame3{box-shadow:inset 0 0 0 4px #ff5d73,inset 0 0 0 8px #ffa23a,inset 0 0 0 12px #ffe14d,inset 0 0 0 16px #5fd36b,inset 0 0 0 20px #4aa8ff,inset 0 0 0 24px #9b6bff}
+#dogBook [data-do="frame"]{display:block;margin:6px auto}

@@ -383,7 +383,10 @@
   }
   var SKILL = ["", "Make 5", "Make 9", "Add & take to 9", "Make 10", "Numbers to 100", "Teen sums", "Two-digit + one",
     "Tens & two-digit", "Carry over 10", "Borrow from 10", "Two-digit carry", "Two-digit borrow", "Times 2·3·4·5",
-    "Times 6·7·8·9", "Three-digit sums", "Sharing ÷", "Two-digit × one", "Remainders", "Fractions & big numbers"];
+    "Times 6·7·8·9", "Three-digit sums", "Sharing ÷", "Two-digit × one", "Remainders", "Fractions & big numbers",
+    /* 12-19 대표님 "추천안대로": steps 20-27 (grades 4-6) earn medals too (10-12 year olds had none). Same names as home.js UPSK. */
+    "Two-digit × and ÷", "Fraction & decimal sums", "Order of operations", "Factors & multiples", "Unlike fractions",
+    "Fraction & decimal ×, averages", "Fraction & decimal ÷, percent", "Ratios"];
   function badges() { try { var b = JSON.parse(get(BADGES) || "{}"); return b && typeof b === "object" ? b : {}; } catch (e) { return {}; } }
   function checkBadges() {
     var L = []; try { L = JSON.parse(get("zizzan:log") || "[]"); } catch (e) {}
@@ -535,11 +538,12 @@
     if (runRecipe === "pepperoni" && tier > 0) bones += 5;
     runRecipe = "";
     if (opts.bank !== false) set(BANK, String((parseInt(get(BANK), 10) || 0) + bones));
-    var got = right >= 1 && tier > 0 ? (right >= 8 ? 2 : 1) : 0, have = slices();   // "Pups are full" (6th run+) = no slices either
-    got = Math.max(0, Math.min(got, SLICE_MAX - have));
+    var raw = right >= 1 && tier > 0 ? (right >= 8 ? 2 : 1) : 0, have = slices();   // "Pups are full" (6th run+) = no slices either
+    var got = Math.max(0, Math.min(raw, SLICE_MAX - have));
     if (got) set(SLICES, String(have + got));
+    var shared = shareSlices(raw - got), week = weekBonus(right);
     var won = checkBadges();
-    var r = { bones: bones, slices: got, tier: tier, cheddar: cheddar, mult: mult, zone: zone, up: up, streak: paid, badges: won };
+    var r = { bones: bones, slices: got, tier: tier, cheddar: cheddar, mult: mult, zone: zone, up: up, streak: paid, badges: won, shared: shared, week: week };
     if (opts.toast) setTimeout(function () { toast(null, false, null, null, r); }, opts.delay || 1200);
     if (cheddar) setTimeout(function () { cheer(3); }, (opts.delay || 1200) + 1800);
     won.forEach(function (lv, i) { setTimeout(function () { badgeToast(lv); }, (opts.delay || 1200) + (cheddar ? 5400 : 1800) + i * 4200); });
@@ -549,6 +553,29 @@
     r.near = near;
     pupChip(solved, (opts.delay || 1200) + 3900 + won.length * 4200);   // after the bones toast and any medal toasts (same spot)
     return r;
+  }
+  /* 12-19 대표님 "추천안대로" (review/econ_1219/MEETING_RESULT.md, Codex x Gemini x Muse):
+     - A full slice shelf no longer throws slices away: they go to the village pals, every 2 shared = 1 Dog Book star treat.
+     - Week goal: math on 3 different days of a week (Mon-Sun, any run with 1+ right) = +150 bones once. Not a streak:
+       missing a day loses nothing, and the count starts fresh each Monday. */
+  var SHARED = "zizzan:shared", WEEK = "zizzan:week", WEEK_BONES = 150;
+  function shareSlices(n) {
+    if (!(n > 0)) return 0;
+    var tot = (parseInt(get(SHARED), 10) || 0) + n, st = Math.floor(tot / 2);
+    if (st && window.ZBook && window.ZBook.treat && window.ZBook.treat(st)) tot -= st * 2;
+    set(SHARED, String(tot));
+    return n;
+  }
+  function weekId() { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function weekBonus(right) {
+    if (!(right >= 1)) return 0;
+    var w = null; try { w = JSON.parse(get(WEEK) || "null"); } catch (e) {}
+    if (!w || typeof w !== "object" || w.w !== weekId() || !Array.isArray(w.days)) w = { w: weekId(), days: [], paid: 0 };
+    if (w.days.indexOf(today()) < 0) w.days.push(today());
+    var pay = !w.paid && w.days.length >= 3;
+    if (pay) { w.paid = 1; set(BANK, String((parseInt(get(BANK), 10) || 0) + WEEK_BONES)); }
+    set(WEEK, JSON.stringify(w));
+    return pay ? WEEK_BONES : 0;
   }
   /* 12-16 the game endings never mentioned the kid's own pup (a full play-through grew it up unseen). After every run:
      "Roni +23 · 7 more to Junior", a chip that can be tapped to go and see the pup (home opens the village).
@@ -606,7 +633,7 @@
     }
     var topping = earnTopping(right);
     setTimeout(function () { toast(bones, daily, sticker, topping, r); }, (opts && opts.delay) || 900);
-    return { bones: bones, daily: daily, sticker: sticker, topping: topping, slices: r.slices, tier: r.tier, mult: r.mult, zone: r.zone, up: r.up, streak: r.streak, badges: r.badges };
+    return { bones: bones, daily: daily, sticker: sticker, topping: topping, slices: r.slices, tier: r.tier, mult: r.mult, zone: r.zone, up: r.up, streak: r.streak, badges: r.badges, shared: r.shared, week: r.week };
   }
   function toast(bones, daily, sticker, topping, r) {
     toastCss();
@@ -616,14 +643,15 @@
     r = r || { slices: 0, tier: 1 };
     var pizza = r.slices ? '<span class="b">🍕</span><span>+' + r.slices + "</span>" : "";
     if (bones === null) {   // Parade shows its own bones; this toast only adds the slice / daily-limit line
-      var note = r.tier === 0 ? k("Pups are full! Bones come back tomorrow", "강아지들이 배불러요! 뼈다귀는 내일 다시 받아요") : r.tier < 1 ? k("half bones after 3 games", "3판부터는 뼈다귀 절반") : "";
+      var note = r.week ? k("3 days this week! +", "이번 주 3일 공부! +") + r.week : r.tier === 0 ? k("Pups are full! Bones come back tomorrow", "강아지들이 배불러요! 뼈다귀는 내일 다시 받아요") : r.tier < 1 ? k("half bones after 3 games", "3판부터는 뼈다귀 절반") : "";
+      if (!note && r.shared) note = k("pizza shared with pals", "친구들과 피자 나눔");
       if (!pizza && !note) return;
       t.innerHTML = pizza + (note ? "<small>" + note + "</small>" : "");
       show(t, 3600); return;
     }
     // one short line (12-08: 3-line toast covered the top buttons)
-    var sub = topping ? k("new topping hat!", "새 토핑 모자!") : r.tier === 0 ? k("Pups are full! Bones tomorrow", "배불러요! 뼈다귀는 내일") : r.tier < 1 ? k("half bones", "뼈다귀 절반") :
-      [r.up ? k("level up! +", "레벨 업! +") + r.up : "", r.zone ? k("just right x1.25", "딱 맞는 난이도 ×1.25") : "", daily ? k("x2 first game", "오늘 첫 판 ×2") : "", r.streak ? k("streak +", "연속 +") + r.streak : "", sticker ? k("new sticker", "새 스티커") : ""].filter(Boolean).slice(0, 2).join(" · ");
+    var sub = r.week ? k("3 days this week! +", "이번 주 3일 공부! +") + r.week : topping ? k("new topping hat!", "새 토핑 모자!") : r.tier === 0 ? k("Pups are full! Bones tomorrow", "배불러요! 뼈다귀는 내일") : r.tier < 1 ? k("half bones", "뼈다귀 절반") :
+      [r.up ? k("level up! +", "레벨 업! +") + r.up : "", r.zone ? k("just right x1.25", "딱 맞는 난이도 ×1.25") : "", daily ? k("x2 first game", "오늘 첫 판 ×2") : "", r.streak ? k("streak +", "연속 +") + r.streak : "", sticker ? k("new sticker", "새 스티커") : "", r.shared ? k("pizza shared with pals", "친구들과 피자 나눔") : ""].filter(Boolean).slice(0, 2).join(" · ");
     t.innerHTML = '<span class="b"><img src="../village/bone.webp" alt="bones" style="height:1em;width:auto;vertical-align:-.15em"></span><span>+' + bones + "</span>" + pizza + (sub ? "<small>" + sub + "</small>" : "") +
       (sticker && !topping ? '<img alt="" src="' + STK_SRC[GAME] + sticker + '.webp">' : "") +
       (topping ? '<img alt="" src="../parade/art/g/acc_' + topping + '.webp">' : "");
