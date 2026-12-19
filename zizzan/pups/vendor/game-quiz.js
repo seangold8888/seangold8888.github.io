@@ -239,6 +239,8 @@
         var CU = mods().C, gameTop = CU && CU.GAME_TOP ? CU.GAME_TOP : 0;
         if (gameTop > fullCap) band.cap = Math.min(gameTop, zAge >= 12 ? 27 : zAge === 11 ? 25 : 22, kid.max > 0 ? kid.max : gameTop);
       }
+      var zCB = Z && root.ZPlacement && root.ZPlacement.band ? root.ZPlacement.band() : null;
+      if (zCB) { var zTopStep = mods().C && mods().C.GAME_TOP ? mods().C.GAME_TOP : 19; band.cap = Math.min(zCB.top, zTopStep); band.start = Math.min(zCB.start, band.cap); }
       var s = cleanState(raw, band);
       if (!raw) {
         var seed = hubSeedLevel(storage, kid, band);
