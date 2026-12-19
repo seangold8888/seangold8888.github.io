@@ -370,6 +370,8 @@
   /* closet: 12-14 token loop stage C = each pup has its own outfit (zizzan:wear {0..3: id}, same as zizzan-bridge.js).
      The outfit is fitted to the pup's head found from the picture's outline (same rule as the games), so all four pups work. */
   var closet = $("closet"), PUPS4 = [["olive", "Olive"], ["dough", "Dough"], ["roni", "Roni"], ["cheddar", "Cheddar"]];
+  /* 12-19: the closet tabs show the kid's own name for an adopted pup (ZMyPup.label gives cleaned text), else the default */
+  function pupLabel(i) { try { var n = window.ZMyPup && window.ZMyPup.label && window.ZMyPup.label(i); if (n) return n; } catch (e) {} return PUPS4[i][1]; }
   var FIT = { cap: ["front", 0.95, 0.12], headphones: ["front", 1.2, 0.42], ninja: ["front", 0.92, 0.2], viking: ["front", 1.05, 0.1],
     helmet: ["front", 1.3, 0.5], crown: ["front", 0.72, -0.08], cape: ["back", 0.95, 0.58], wings: ["back", 1.55, 0.45],
     pepperoni: ["front", 1.0, 0.1], mushroom: ["front", 1.05, 0.06], olive: ["front", 1.0, 0.22], cheese: ["front", 0.95, 0.08], pineapple: ["front", 0.8, -0.2], tomato: ["front", 0.95, 0.1] };
@@ -439,10 +441,10 @@
     var M = wearMap();
     $("closetPups").innerHTML = PUPS4.map(function (p, i) {
       return '<button type="button" role="tab" aria-selected="' + (i === closetPup) + '" class="cpup' + (i === closetPup ? " on" : "") + '" data-pup="' + i + '"><img src="' + PG + "dog_" + p[0] + '_1.webp" alt="">' +
-        (M[i] && FIT[M[i]] ? '<i style="background-image:url(' + PG + "acc_" + M[i] + '.webp)"></i>' : "") + "<span>" + p[1] + "</span></button>";
+        (M[i] && FIT[M[i]] ? '<i style="background-image:url(' + PG + "acc_" + M[i] + '.webp)"></i>' : "") + "<span>" + pupLabel(i) + "</span></button>";
     }).join("");
     var pupImg = $("closetPup"), src = PG + "dog_" + PUPS4[closetPup][0] + "_1.webp";
-    if (pupImg.getAttribute("src") !== src) { pupImg.src = src; pupImg.alt = PUPS4[closetPup][1]; }
+    if (pupImg.getAttribute("src") !== src) { pupImg.src = src; pupImg.alt = pupLabel(closetPup); }
     var w = $("closetWear");
     if (on && FIT[on]) { w.dataset.id = on; w.style.visibility = "hidden"; w.hidden = false; var ws = PG + "acc_" + on + ".webp"; if (w.getAttribute("src") !== ws) w.src = ws; else requestAnimationFrame(fitWear); }
     else { w.hidden = true; w.dataset.id = ""; }

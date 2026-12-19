@@ -66,16 +66,10 @@
       for(let i=v.length-1;i>0;i--){const j=rand(i+1);[v[i],v[j]]=[v[j],v[i]];}
       return v;
     }
-    /* 12-14 Pup Tryout (cycle 2 with Gemini): no shared level yet (zizzan:level) = 6 quick sums from the real curriculum
-       (pups/vendor/curriculum.js + quiz-en.js) that start at the home age and jump +2 when right / -2 when wrong on the first
-       try. The highest step answered right first try becomes the level every game starts from. +10 bones, +1 slice. */
+    // The six first attempts also count when a child starts in Fetch or a game.
     let tryo=null;
-    const TRY_N=6,TRY_START={5:1,6:3,7:5,8:9,9:11,10:17};   // 12-19 대표님 "10살 난이도 올려": 10+ starts at 3rd-grade (2-digit) x 1-digit, was 2nd-grade times tables (13)
-    // 12-16 top step by home age: up to 9 -> 19, 10 -> 22, 11 -> 25, 12 -> 27 (steps 20-27 = grades 4-6, Curriculum.UPPER)
-    // 12-17b: the youngest had no real top (a 6-year-old who aced the tryout got step 13 and the games then went on to
-    // three-digit sums). Tryout top: 6 -> 8, 7 -> 12, 8 -> 16, 9 -> 19 (a year or so ahead at most); a parent can still set any step.
-    const lvTop=()=>{const a=parseInt(read("zizzan:age"),10)||0;return a>=12?27:a===11?25:a===10?22:a===9?19:a===8?16:a===7?12:a===6?8:19;};
-    function tryReady(){const v=parseInt(read("zizzan:level"),10);return !(v>=1&&v<=27)&&!!(window.Curriculum&&window.QuizEN);}
+    const TRY_N=6;
+    function tryReady(){return !!(window.ZPlacement?.next()&&window.Curriculum&&window.QuizEN);}
     function tryProblem(lv,seen){
       for(let k=0;k<8;k++){
         let p=null;try{p=window.Curriculum.makeProblem(lv,Math.random);}catch{}
@@ -88,30 +82,26 @@
       return {q:(lv+2)+" + "+lv+" = ?",a:lv+lv+2,c:[]};
     }
     function startTryout(){
-      const age=Math.min(10,Math.max(5,parseInt(read("zizzan:age"),10)||6));
-      tryo={lv:TRY_START[age],i:0,best:0,fail:99,start:TRY_START[age],seen:[]};rev=null;mode(true);
+      const step=window.ZPlacement.next();if(!step)return;
+      tryo={...step,seen:[]};rev=null;mode(true);
     }
     function tryAnswer(b,n){
       const first=problem.first,lv=tryo.lv;
       const log=parse("zizzan:log"),rows=Array.isArray(log)?log:[];
       rows.push({d:dayKey(new Date()),g:"tryout",q:String(problem.q).slice(0,40),k:"other",ok:first?1:0,l:lv});
       if(write("zizzan:log",rows.slice(-800)))refresh();
-      if(first)tryo.best=Math.max(tryo.best,lv);else tryo.fail=Math.min(tryo.fail,lv);
-      tryo.lv=Math.min(lvTop(),Math.max(1,lv+(first?2:-2)));
+      const level=window.ZPlacement.answer(tryo,first);
       window.ZZRead?.hush();b.classList.add("correct");$("vSum").classList.remove("long");$("vSum").textContent=problem.answer+"!";
       note(first?pupName()+" wags! Next one is a bit harder.":"Got it! Next one is a bit easier.");
       world?.toss([334,560,719][problem.values.indexOf(n)],1000,n,gold);
       timer=setTimeout(()=>{
         if(!ui.open||!quiz||!tryo)return;
-        if(++tryo.i<TRY_N){next();return;}
-        // Gemini review: a lucky guess must not lock a high step. Level = best step right first try, but below the lowest miss.
-        const level=Math.min(lvTop(),Math.max(1,tryo.best?Math.min(tryo.best,tryo.fail-1):tryo.fail-1));
-        // 12-17: the tryout is placement, not growth. A pup is always adopted before the tryout (start 0), so its "2 new
-        // math steps" to grow up were met at once (Steps 2/2 after 30 sums). Same rule as the games (zizzan-bridge.js seedPupStart).
-        try{const ms=JSON.parse(localStorage.getItem("zizzan:mypup:v1"));let hit=false;
-          if(ms&&ms.pups&&typeof ms.pups==="object")for(const k in ms.pups){const q=ms.pups[k];if(q&&typeof q==="object"&&q.start===0){q.start=level;hit=true;}}
-          if(hit){localStorage.setItem("zizzan:mypup:v1",JSON.stringify(ms));window.ZGrowth?.refresh?.();}}catch{}
-        try{localStorage.setItem("zizzan:level",String(level));localStorage.setItem("zizzan:levelBest",String(level));localStorage.setItem("zizzan:tryDay",dayKey(new Date()));
+        if(!level){
+          const step=window.ZPlacement.next();
+          if(!step||step.n<=tryo.n){mode(false);return;}
+          Object.assign(tryo,step);next();return;
+        }
+        try{localStorage.setItem("zizzan:tryDay",dayKey(new Date()));
           const s=parseInt(localStorage.getItem("zizzan:slices"),10)||0;if(s<6)localStorage.setItem("zizzan:slices",String(s+1));}catch{}
         addBones(10);tryo=null;mode(false);play(990);refresh();
         note("You made the pack! Math step "+level+". +10 bones, +1 pizza slice");
@@ -253,14 +243,14 @@
       }
       if(tryo){
         const m=tryProblem(tryo.lv,tryo.seen);
-        problem={q:m.q,answer:m.a,values:revBalls(m),op:"other",a:0,b:0,age:99,first:true,done:false};
+        problem={q:m.q,answer:m.a,values:revBalls(m),op:"other",a:0,b:0,age:99,first:true,done:false,lv:tryo.lv};
         $("vSum").textContent=/\?/.test(m.q)?m.q:m.q+" = ?";
         $("vSum").classList.toggle("long",m.q.length>18);window.ZZRead?.say(m.q);
-        $("vHint").classList.remove("counting");$("vHint").textContent="Pup tryout "+(tryo.i+1)+" / "+TRY_N;
+        $("vHint").classList.remove("counting");$("vHint").textContent="Pup tryout "+(tryo.n+1)+" / "+TRY_N;
         $("vBalls").replaceChildren();
         for(const value of problem.values){const b=document.createElement("button");b.textContent=value;$("vBalls").append(b);}
         $("vLabel").textContent="⭐ Pup tryout!";
-        note(tryo.i?"Keep going! Pick the right ball.":"Join the pack! 6 quick sums so the games fit you.");
+        note(tryo.n?"Keep going! Pick the right ball.":"Join the pack! 6 quick sums so the games fit you.");
         return;
       }
       if(rev){
@@ -280,12 +270,13 @@
       // grows on these, so the easiest way to grow it taught the least. With a math step set, the sums come from that
       // step of the real curriculum (3 in 10 from the step below), as the tryout and the wish already do. A parent's
       // "only these operations" choice keeps the old sums, which follow it exactly.
-      const lvq=parseInt(read("zizzan:level"),10);
+      const step=window.ZPlacement?.next(),lvq=step?.lv||parseInt(read("zizzan:level"),10);
       if(lvq>=1&&lvq<=27&&window.Curriculum&&window.QuizEN&&!(read("zizzan:ops")||"")){
-        const m=tryProblem(Math.max(1,lvq-(Math.random()<.3?1:0)),fetchSeen);if(fetchSeen.length>12)fetchSeen.splice(0,fetchSeen.length-12);
+        const lv=step?step.lv:Math.max(1,lvq-(Math.random()<.3?1:0));
+        const m=tryProblem(lv,fetchSeen);if(fetchSeen.length>12)fetchSeen.splice(0,fetchSeen.length-12);
         const show=/\?/.test(m.q)?m.q:m.q+" = ?";
         problem={q:/ = \?$/.test(show)&&!/[A-Za-z]/.test(show)?show.slice(0,-4):m.q,show,answer:m.a,values:revBalls(m),
-          op:/×/.test(m.q)?"mul":/÷/.test(m.q)?"div":/−/.test(m.q)?"sub":/\+/.test(m.q)?"add":"other",a:0,b:0,age:99,first:true,done:false,cur:1};
+          op:/×/.test(m.q)?"mul":/÷/.test(m.q)?"div":/−/.test(m.q)?"sub":/\+/.test(m.q)?"add":"other",a:0,b:0,age:99,first:true,done:false,cur:1,lv,step};
         $("vSum").textContent=show;$("vSum").classList.toggle("long",show.length>18);window.ZZRead?.say(m.q);
       }else{
       const old=problem?.q;
@@ -331,9 +322,10 @@
       if(wish)return wishAnswer(b,n);
       if(tryo)return tryAnswer(b,n);
       if(rev)return revAnswer(b,n);
+      if(problem.step)window.ZPlacement.answer(problem.step,problem.first);
       if(!problem.first)keepMiss(problem.cur?problem.show:problem.q+" = ?",problem.answer,problem.values);
       const log=parse("zizzan:log"),rows=Array.isArray(log)?log:[];
-      rows.push({d:dayKey(new Date()),g:"village",q:problem.q,k:problem.op,ok:problem.first?1:0});
+      rows.push({d:dayKey(new Date()),g:"village",q:problem.q,k:problem.op,ok:problem.first?1:0,l:problem.lv});
       const logged=write("zizzan:log",rows.slice(-800));
       if(logged)refresh();
       b.classList.add("correct");

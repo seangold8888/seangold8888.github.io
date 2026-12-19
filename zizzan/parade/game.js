@@ -433,6 +433,7 @@ const ED = Object.assign({
 } : {}, window.TP_EDITION || {});
 // 허브판이 영어로 열리면: 아이 이름·제목·화폐를 영어로(edition-hub.js 의 nameEn / titleEn)
 if (EN) { ED.cast = ED.cast.map(c => c.nameEn ? Object.assign({}, c, { name: c.nameEn }) : c); if (ED.titleEn) ED.title = ED.titleEn; if (ED.coinEn) ED.coin = ED.coinEn; }
+{ const __zn = (window.ZIZZAN?.nicknames || {}); ED.cast = ED.cast.map(c => __zn[c.id] ? Object.assign({}, c, { name: __zn[c.id] }) : c); if (__zn.dough) ED.ultName = ED.ultName.replace(EN ? "Dough" : "도우", __zn.dough); }
 const CROWD_UNIT = ED.id === "hub" ? "friends" : "pups";
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? w + a : w + b; }; // 받침 → 이/가
 // The packaged WebP frames normally arrive before the first run. Only

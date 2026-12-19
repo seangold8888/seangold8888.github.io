@@ -1,4 +1,5 @@
 import * as L from "./logic.js?v=8";
+{ const names = (window.ZIZZAN?.nicknames || {}); for (const p of L.PILOTS) if (names[p.kid]) p.name = names[p.kid]; }
 import * as E from "./engine.js?v=10";
 import * as S from "./share.js?v=1";
 import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=3";

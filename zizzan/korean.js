@@ -3,7 +3,8 @@
    - window.ZKo(text) returns the Korean text (or the same text in EN / when unknown).
    - DOM: one first pass, then a MutationObserver translates only nodes that were added or changed (no per-frame scans).
    - Canvas text inside #village (lounge / yard toasts and pills) goes through the same cached lookup.
-   - Never touched: inputs, textareas, numbers, the price, pup names, math questions, saved data. Add data-noko to opt out. */
+   - Never touched: inputs, textareas, numbers, the price, pup nicknames, math questions, saved data. Add data-noko to opt out.
+     (12-19: the four default pup names Olive / Dough / Roni / Cheddar are shown in Hangul, see tr().) */
 (function () {
   "use strict";
   var root = document.documentElement;
@@ -504,6 +505,7 @@
     return null;
   }
   var cache = new Map();
+  var PUP_KO = { Olive: "올리브", Dough: "도우", Roni: "로니", Cheddar: "체다" }, PUP_RE = /\b(?:Olive|Dough|Roni|Cheddar)\b/;
   function tr(s) {
     if (typeof s !== "string" || s.length < 2) return s;
     var got = cache.get(s); if (got !== undefined) return got;
@@ -512,6 +514,11 @@
       var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s), r = null;
       try { r = core(m[2].replace(/\s+/g, " ")); } catch (e) { r = null; }
       if (r !== null) out = m[1] + r + m[3];
+      /* 12-19: the four default pup names are written in Hangul (Olive -> 올리브), also inside a longer line
+         ("조종사 Olive", "Olive가 ..."). mypup.js saves an unrenamed pup as the English default, so this is what turns it
+         into Korean on every screen. Any other nickname stays as typed. Known limit: a nickname that is exactly one of
+         these four English words is shown in Hangul too. */
+      if (PUP_RE.test(out)) out = out.replace(/\b(?:Olive|Dough|Roni|Cheddar)\b/g, function (n) { return PUP_KO[n]; });
     }
     if (cache.size > 4000) cache.clear();
     cache.set(s, out);

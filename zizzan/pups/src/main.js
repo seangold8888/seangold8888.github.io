@@ -2,7 +2,7 @@ import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, pla
 import * as S from "./sfx.js?v=14";
 import * as FX from "./fx.js?v=18";
 import { EDITION } from "./edition.js?v=2";
-import { EN, LANG, L, T, nm, setLang, QUIZ_UI } from "./i18n.js?v=4";
+import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=4";
 const $ = id => document.getElementById(id);
 const canvas = $("sky"), ctx = canvas.getContext("2d", { alpha: false });
 const flight = window.ZizzanFlight || null;
@@ -50,6 +50,7 @@ let gqInst = null;
 const quizInst = () => (gqInst || (gqInst = window.GameQuiz.forKid(PILOTS[pilot].kid)));
 if (EDITION.tiers) applyTier(); else applyAge();
 const PILOTS = EDITION.pilots;
+const nm = o => (o?.nameEn && (window.ZIZZAN?.nicknames || {})[o.nameEn.toLowerCase()]) || baseName(o);
 const PILOT_ART = new Set(PILOTS.map(p => p.art));
 const BOSS_LIST = EDITION.bosses || undefined;
 const bossInfo = who => (BOSS_LIST && BOSS_LIST.find(b => b.id === who)) || {};
@@ -206,6 +207,7 @@ function reset() {
   player = { x: FW / 2, y: yr.home, tx: FW / 2, ty: yr.home, inv: 0, tilt: 0 };
   bullets = []; enemies = []; drops = []; rain = []; sparks = []; pops = []; rings = []; warns = []; smoke = []; zaps = []; bombs = []; booms = []; spill = []; snacks = []; flyers = []; pizzaTold = false; fillT = 0.3; snackT = 2.5; flash = 0;
   tune = tuning(tuneOf(pilot)); runStars = 0; starsAtStart = stars;
+  flightTier = tier === 2 && beatenNow().length < 4 ? 1 : tier;
   { const TF = fightOf(); if (TF) tune = Object.assign({}, tune, { speed: tune.speed * TF.speed, hp: tune.hp * TF.hp, meteorFrom: Math.min(tune.meteorFrom, TF.meteorFrom) }); }
   level = 1; hearts = tune.hearts; bumps = 0; dist = 0; wave = (fightOf() && fightOf().wave0) || 0; queue = []; waveGap = 1.2; fireT = 0;
   path = {}; missileT = 0; boltT = 0; bombT = 1; boomT = 0.5; ultAt = -1; ultMini = false; gauge = 0; ultStar = null; ultQueued = false; ultTries = 0; ultEarned = 0; FX.reset();
@@ -324,7 +326,8 @@ function bossBar(e) {
   ctx.fillStyle = k > 0.34 ? "#ff5f8a" : "#ffb02e"; ctx.beginPath(); ctx.roundRect(x, y, Math.max(h, w * k), h, 7); ctx.fill();
   ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x - 3, y - 3, w + 6, h + 6, 10); ctx.stroke();
 }
-function fightOf() { return EDITION.tiers && !demo ? TIERS[tier].fight || null : null; }
+let flightTier = tier;
+function fightOf() { return EDITION.tiers && !demo && flightTier === 2 ? TIERS[tier].fight || null : null; }
 function startWave() {
   if (demo && wave >= DEMO_LAST_WAVE) { wave = 1; demoWeapon(); }
   wave++;
@@ -465,7 +468,7 @@ function openGate(pace, ult) {
   const lines = wrapGate(text, FW < 400 ? 24 : 34);
   const GQ = window.GameQuiz, kid = GQ && GQ.kidById ? GQ.kidById(PILOTS[pilot].kid) : null;
   const pic = GQ && GQ.picTokens && kid ? GQ.picTokens(text, kid.age) : null;
-  gate = { p, q, text, lines, title, pic, t: 0, first: true, rows: 0, row: [], speed: (EDITION.tiers ? TIERS[tier].gate : 58), hint: littleKid(), ult: !!ult, at: performance.now() };
+  gate = { p, q, text, lines, title, pic, t: 0, first: true, rows: 0, row: [], speed: (EDITION.tiers ? TIERS[flightTier].gate : 58), hint: littleKid(), ult: !!ult, at: performance.now() };
   clearShots(); say2("quiz", 1); S.play("star"); if (!demo) { const __g = gate; setTimeout(() => { if (gate === __g) window.ZZRead?.say(text); }, 900); } gateWait = 0; trickleT = GATE_TRICKLE.first;
   spawnGateRow();
 }
@@ -854,12 +857,12 @@ function gameOver() {
     const tr = unlockedTrails(stars) > unlockedTrails(starsAtStart) ? TRAILS[unlockedTrails(stars) - 1].name : "";
     $("overText").innerHTML = '<div class="ostats"><div><b>' + d + 'm</b><span>' + R.dist + '</span></div><div><b>⭐+' + runStars + '</b><span>' + R.stars + ' ' + stars + '</span></div><div><b>' + solved + '</b><span>' + R.solved + '</span></div></div>' +
       '<p class="orec' + (record ? " hit" : "") + '">' + [record ? "🏆 " + R.rec : R.best + best + "m", tr ? "✨ " + R.trail + tr : "", newPilotRun ? "🐶 " + (EN ? "New pilot: " : "새 조종사: ") + newPilotRun + "!" : "",
-        adoptIdx >= 0 ? '<img src="art/' + PILOTS[adoptIdx].art + '.webp?v=' + EDITION.pilotArtV + '" alt="" style="height:1.6em;vertical-align:middle"> ' + (pilot === adoptIdx ? (EN ? "High paw, " + adoptName + "!" : nm(PILOTS[adoptIdx]) + ", 하이파이브!") : (EN ? adoptName + " cheers for you!" : nm(PILOTS[adoptIdx]) + "도 응원해요!")) + " 🐾" : ""].filter(Boolean).join(" · ") + '</p>'; }
+        adoptIdx >= 0 ? '<img src="art/' + PILOTS[adoptIdx].art + '.webp?v=' + EDITION.pilotArtV + '" alt="" style="height:1.6em;vertical-align:middle"> ' + (pilot === adoptIdx ? (EN ? "High paw, " + nm(PILOTS[adoptIdx]) + "!" : nm(PILOTS[adoptIdx]) + ", 하이파이브!") : (EN ? nm(PILOTS[adoptIdx]) + " cheers for you!" : nm(PILOTS[adoptIdx]) + "도 응원해요!")) + " 🐾" : ""].filter(Boolean).join(" · ") + '</p>'; }
   paintTrails(); paintGoals(); paintMissions();
   { const nz = ZONES[zone + 1]; const compact = !!EDITION.ranks;
     const doneHtml = !runDone.length ? "" : compact ? '<p class="omiss1">✅ ' + (EN ? runDone.length + (runDone.length > 1 ? " missions" : " mission") + " done! ⭐+" + runDone.length * 3 : "미션 " + runDone.length + "개 성공! ⭐+" + runDone.length * 3) + "</p>" : '<div class="omiss">' + runDone.map(x => "<div>✅ " + x + "</div>").join("") + "</div>";
     const zmap = compact ? '<div class="ozmap" aria-hidden="true">' + ZONES.map((z, i) => '<i class="' + (i < zone ? "on" : i === zone ? "on cur" : "") + '"></i>').join("") + "<b>🐿️</b></div>" : "";
-    $("overText").innerHTML += '<div class="ocol2">' + doneHtml + zmap + (nz ? '<p class="onext">' + (EN ? "Next zone: " + zoneName(nz) + " · " + nz.at + "m" : "다음 구역: " + zoneName(nz) + " · " + nz.at + "m") + "</p>" : "") +
+    if (doneHtml) $("overText").innerHTML += '<div class="ocol2">' + doneHtml + zmap + (nz ? '<p class="onext">' + (EN ? "Next zone: " + zoneName(nz) + " · " + nz.at + "m" : "다음 구역: " + zoneName(nz) + " · " + nz.at + "m") + "</p>" : "") +
     (missions.length ? '<p class="onext">🎯 ' + MPOOL[missions[0].id].txt(target(missions[0])) + "</p>" : "") + "</div>"; }
   $("overTitle").textContent = storyTxt("overTitle", { name: nm(PILOTS[pilot]) }) || T.overTitle(nm(PILOTS[pilot]));
   if (STORY) {
@@ -990,7 +993,7 @@ function fire() {
   if (w.homing && loud) for (let i = 0; i < w.homing && bullets.length < 140; i++) bullets.push({ x: player.x + (i ? 48 : -48), y: player.y + 4, vx: i ? 60 : -60, vy: -380, dmg: w.dmg, home: true, life: 2.2, hist: new Float32Array(16).fill(NaN), hi: 0 });
 }
 const powerMul = () => 1 + 0.15 * over;
-const tierHpK = () => EDITION.tiers ? [0.6, 1, 1.15][tier] || 1 : 1;
+const tierHpK = () => EDITION.tiers ? [0.6, 1, 1.15][flightTier] || 1 : 1;
 const powerNow = () => dps(level, path) * powerMul() * tierHpK();
 var hpDps = 0;
 const powerHp = k => demo ? 0 : Math.round((hpDps || powerNow()) * k);

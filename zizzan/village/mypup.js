@@ -10,6 +10,12 @@
 "use strict";
 const KEY="zizzan:mypup:v1",BANK="tp_coin_app",PRICE=150,STEP1=30,STEP2=300,LEVELS2=2;
 const NAMES=["Olive","Dough","Roni","Cheddar"],FILE=["olive","dough","roni","cheddar"];
+// default pup names shown to the child: Korean on a Korean page, English otherwise (saved nicknames and ids untouched)
+const NAMES_KO=["올리브","도우","로니","체다"],nameOf=id=>(document.documentElement.lang==="ko"?NAMES_KO:NAMES)[id];
+// 12-19 names on screen: a nickname the kid typed is shown as typed. A pup that was never renamed (saved name = the
+// English or the Korean default) shows the default of the screen language. NAMES stays the saved / technical name.
+// shown() also cleans the saved text, so a name from an old save or a restored backup is safe inside innerHTML.
+const shown=(id,name)=>{const t=clean(name);return !t||t===NAMES[id]||t===NAMES_KO[id]?nameOf(id):t;};
 const CLASS=[["Strategist","Spots patterns."],["Guardian","Stands watch."],["Trail Scout","Finds the way."],["Team Buddy","Rallies friends."]];
 const STAGE=["Baby","Junior","Grown"],MUL=[.55,.76,1];
 // lounge height of a baby / junior (same scale as lounge.js size); babies are all about one size, Dough only a bit bigger
@@ -101,7 +107,7 @@ const api={
     const s=load(),p=s.pups[id];if(!p)return null;
     const n=grown(s,id),st=stageOf(s,id),up=Math.max(0,levelBest()-p.start);
     const path=growth.view(id),rank=path.rank;
-    return {id,name:p.name,stage:st,label:STAGE[st],sums:n,goal:st===0?STEP1:st===1?STEP2:0,steps:up,stepsGoal:st===1?stepsNeed(p):0,
+    return {id,name:shown(id,p.name),stage:st,label:STAGE[st],sums:n,goal:st===0?STEP1:st===1?STEP2:0,steps:up,stepsGoal:st===1?stepsNeed(p):0,
       badges:badgesOf(p),badgesGoal:st===1?PBN:0,badgeLeft:badgesOf(p)<PBN?PB-(p.pp|0)%PB:0,
       rank,rankName:rank?rankName(rank):"",rankSums:path.points,rankGoal:path.goal};
   },
@@ -126,7 +132,8 @@ const api={
     const bank=num(BANK);if(how==="bones"&&bank<PRICE)return false;
     const s=load();let old;
     try{old=localStorage.getItem(KEY);}catch{return false;}
-    s.pups[id]={name:clean(name)||NAMES[id],base:packTotal(id),extra:0,start:levelBest(),born:today(),seen:0,pp:0,ppr:1,kept:0,ok:0,fx:1};s.cur=id;growth.init(s.pups[id]);
+    const nick=clean(name);   // a default name (either language) is saved as the English one = "not renamed"
+    s.pups[id]={name:!nick||nick===NAMES_KO[id]?NAMES[id]:nick,base:packTotal(id),extra:0,start:levelBest(),born:today(),seen:0,pp:0,ppr:1,kept:0,ok:0,fx:1};s.cur=id;growth.init(s.pups[id]);
     try{
       localStorage.setItem(KEY,JSON.stringify(s));
       if(how==="bones")localStorage.setItem(BANK,String(bank-PRICE));
@@ -138,6 +145,7 @@ const api={
     window.ZPack?.choose(id);try{growth.refresh();}catch{}
     return true;
   },
+  label(id){const p=load().pups[id];return p?shown(id,p.name):nameOf(id);},   // name to show for pup id (home closet)
   pick(id){const s=load();if(!s.pups[id])return false;s.cur=id;window.ZPack?.choose(id);return save(s);},
   canBuy(){return api.has()&&[0,1,2,3].some(id=>open(api.adoption(id)));},   // another pup can be adopted now
   buy(){return false;},   // bones are only taken inside adopt(); kept so an old caller does not break
@@ -180,13 +188,13 @@ api.birth=function(play,done,only,later){   // later: opened from the pup list, 
     play?.(880);
     if(list.length===1)return name(list[0]);
     const p=panel('<p class="mp-big">Puppies! Pick your very own pup.</p><div class="mp-pick mp-first">'+list.map(id=>
-      '<button data-id="'+id+'">'+cushion(id,0)+'<b>'+NAMES[id]+'</b><small>'+CLASS[id][0]+'</small><i>'+CLASS[id][1]+'</i></button>').join("")+'</div>'+(later?'<button class="mp-back">Not now</button>':''));
+      '<button data-id="'+id+'">'+cushion(id,0)+'<b>'+nameOf(id)+'</b><small>'+CLASS[id][0]+'</small><i>'+CLASS[id][1]+'</i></button>').join("")+'</div>'+(later?'<button class="mp-back">Not now</button>':''));
     p.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{play?.(700);name(+b.dataset.id);});
     if(later)p.querySelector(".mp-back").onclick=()=>{close();done?.(false);};   // 12-18 playtest: the pick screen had no way out
   };
   function name(id){
-    const p=panel(cushion(id,0)+'<p class="mp-big">Name your '+CLASS[id][0]+'!</p><input id="mpName" maxlength="12" autocomplete="off" spellcheck="false" value="'+NAMES[id]+'" aria-label="Pup name"><button class="mp-go">Done</button><button class="mp-back">Back</button>');
-    const go=()=>{const f=$("mpName");if(!f)return;const n=clean(f.value)||NAMES[id];
+    const p=panel(cushion(id,0)+'<p class="mp-big">Name your '+CLASS[id][0]+'!</p><input id="mpName" maxlength="12" autocomplete="off" spellcheck="false" value="'+nameOf(id)+'" aria-label="Pup name"><button class="mp-go">Done</button><button class="mp-back">Back</button>');
+    const go=()=>{const f=$("mpName");if(!f)return;const n=clean(f.value)||nameOf(id);
       if(!api.adopt(id,n)){if(only!=null&&api.adoption(id)!=="owned"){close();done?.(false);}return;}   // no longer open: nothing was taken
       play?.(990);
       panel('<div class="mp-glow">'+cushion(id,0)+'</div><p class="mp-big">Welcome, '+n+'!</p><p>Solve sums with '+n+' and watch your pup grow.</p><button class="mp-go">Yay!</button>').querySelector(".mp-go").onclick=()=>{close();done?.(id);};};
@@ -201,14 +209,14 @@ function rankUp(play,done){
   if(!p||!g.rank||g.rank<=Math.max(p.rank|0,p.journal?.legacy||0)){done?.();return;}
   p.rank=g.rank;if(!save(s)){done?.();return;}
   play?.(990);
-  panel('<div class="mp-glow">'+cushion(s.cur,2)+'</div><p class="mp-big">'+g.name+' is a '+g.title+'!</p><p>'+g.role+' · '+g.talent+'</p><p>New activity · '+g.move+'</p><button class="mp-go">Try it</button><button class="mp-later">Later</button>')
+  panel('<div class="mp-glow">'+cushion(s.cur,2)+'</div><p class="mp-big">'+shown(s.cur,p.name)+' is a '+g.title+'!</p><p>'+g.role+' · '+g.talent+'</p><p>New activity · '+g.move+'</p><button class="mp-go">Try it</button><button class="mp-later">Later</button>')
     .querySelector(".mp-go").onclick=()=>{close();done?.();window.ZTraining?.open(s.cur);};
   $("myPup").querySelector(".mp-later").onclick=()=>{close();done?.();};
 }
 api.grow=function(play,done){
   const st=api.pending();if(st==null){rankUp(play,done);return;}
   const s=load(),p=s.pups[s.cur];play?.(990);
-  panel('<div class="mp-glow">'+cushion(s.cur,st)+'</div><p class="mp-big">'+p.name+' grew up!</p><p>Now a <b>'+STAGE[st]+'</b> '+CLASS[s.cur][0]+'.</p><button class="mp-go">Wow!</button>')
+  panel('<div class="mp-glow">'+cushion(s.cur,st)+'</div><p class="mp-big">'+shown(s.cur,p.name)+' grew up!</p><p>Now a <b>'+STAGE[st]+'</b> '+CLASS[s.cur][0]+'.</p><button class="mp-go">Wow!</button>')
     .querySelector(".mp-go").onclick=()=>{api.seen();close();rankUp(play,done);};
 };
 api.party=function(age,done){
@@ -220,7 +228,7 @@ api.shop=function(play,done){
   const s=load(),bank=num(BANK);
   const p=panel('<p class="mp-big">My pups</p><div class="mp-pick">'+[0,1,2,3].map(id=>{
     const own=s.pups[id],how=api.adoption(id);
-    return '<button data-id="'+id+'" class="'+(own?"own":"")+(id===s.cur?" cur":"")+'">'+cushion(id,own?stageOf(s,id):0)+'<b>'+(own?own.name:NAMES[id])+'</b><small>'+CLASS[id][0]+'</small><i class="'+(how==="bones"?"mp-price":"")+'">'+
+    return '<button data-id="'+id+'" class="'+(own?"own":"")+(id===s.cur?" cur":"")+'">'+cushion(id,own?stageOf(s,id):0)+'<b>'+(own?shown(id,own.name):nameOf(id))+'</b><small>'+CLASS[id][0]+'</small><i class="'+(how==="bones"?"mp-price":"")+'">'+
       (own?(id===s.cur?"Out now":STAGE[stageOf(s,id)]+" · tap to play"):how==="bones"?PRICE+' <img class="zb" width="24" height="18" src="village/bone.webp" alt="bones">':how==="friend"?"Friend":"New baby")+'</i></button>';}).join("")+
     '</div><p class="mp-note" role="status">You have '+bank+' <img class="zb" width="24" height="18" src="village/bone.webp" alt="bones"></p><button class="mp-back">Close</button>');
   shopArgs=[play,done];
@@ -228,7 +236,7 @@ api.shop=function(play,done){
   p.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
     const id=+b.dataset.id,how=api.adoption(id),note=p.querySelector(".mp-note");   // read again: this list may be old
     if(how==="owned"){if(id!==api.current()){api.pick(id);play?.(700);}close();done?.(true);return;}
-    if(how==="friend"){note.textContent=NAMES[id]+" is your friend. Friends visit and play in the village!";play?.(700);return;}
+    if(how==="friend"){note.textContent=nameOf(id)+" is your friend. Friends visit and play in the village!";play?.(700);return;}
     if(how==="bones"&&num(BANK)<PRICE){note.textContent="You need "+(PRICE-num(BANK))+" more bones. Play games to earn bones!";play?.(335);return;}
     if(!open(how))return;
     api.birth(play,ok=>done?.(ok!==false),id,true);

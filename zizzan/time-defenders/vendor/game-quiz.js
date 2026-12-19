@@ -247,7 +247,9 @@
       var st = kid.start ? clamp(kid.start, band.start, band.cap) : 0;
       if (st && s.boost !== st) { if (s.level < st) s.level = st; s.boost = st; }
       var zl = root.ZIZZAN && root.ZIZZAN.level ? root.ZIZZAN.level() : 0;
-      if (zl && clamp(zl, 1, band.cap) !== s.level) { s.level = clamp(zl, 1, band.cap); s.placing = false; }
+      var warm = root.ZPlacement?.next(band.cap);
+      if (warm) { s.level = warm.lv; s.placing = true; s.day = null; }
+      if (zl) { s.level = clamp(zl, 1, band.cap); s.placing = false; }
       s.best = Math.max(s.best || 0, s.level);
       var t = today();
       if (!s.day || s.day.d !== t) s.day = { d: t, start: s.level };
@@ -333,7 +335,8 @@
       if (m.H && m.C && m.L && m.S) {
         try {
           var s = state, pl = plan(s, pace), p = null, help = root.ZIZZAN?.practice?.().help || 0;
-          if (help && !opsAllowed()) pl = {slot:'builder',lv:Math.max(1,s.level-(help===2?1:0))};
+          if (root.ZPlacement?.next(band.cap)) pl = {slot:'at',lv:s.level};
+          else if (help && !opsAllowed()) pl = {slot:'builder',lv:Math.max(1,s.level-(help===2?1:0))};
           if (pl.slot !== "builder" && pl.slot !== "up" && !s.placing && rng() < TUNE.reviewShare) {
             var due = m.S.dueReviews(s, opts.now).filter(function (e) { return e.problem.level <= s.level && e.key !== lastKey && !(s.last && e.key === s.last.k); });
             if (due.length && (pace !== "quick" || String(due[0].problem.text).length <= TUNE.shortText)) {
@@ -439,6 +442,14 @@
         s.hist.push(h); s.since++;
         if (!tap) s.missRun = ok ? 0 : s.missRun + 1;
         delete s.moved;
+        var warm = root.ZPlacement?.next(band.cap);
+        if (warm) {
+          var placed = root.ZPlacement.answer(warm, ok);
+          s.level = placed || root.ZPlacement.next(band.cap)?.lv || before;
+          s.best = placed || 0; s.placing = !placed; s.since = 0; s.missRun = 0; s.day = null;
+          save(s);
+          return {promoted:false, rose:false, demoted:false, level:s.level};
+        }
         adapt(s);
         var reentry = s.downFrom && s.downFrom.l === s.level + 1 && s.solved - s.downFrom.at < TUNE.reentrySpan;
         if (ok && s.level === before && s.level < band.cap && !s.placing && !reentry && m.L.ready(s, s.level)) move(s, s.level + 1, "mastery");

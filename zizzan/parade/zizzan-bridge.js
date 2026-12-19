@@ -89,9 +89,11 @@
   function paradeAge(l) { return Math.max(ageForLv(l), Math.min(l - 7, age || 9)); }
   var paradeTag = GAME === "parade" && lvl && paradeAge(lvl) > 9 ? ":" + paradeAge(lvl) : "";
   MAP.parade.level = function (l) { return [["tp_age_app", String(paradeAge(l))]]; };
-  MAP.pups.level = function (l) { return [["plane_tier_v1", String(age >= 10 ? 2 : l <= 4 ? 0 : l <= 14 ? 1 : 2)], ["plane_age_v1", String(ageForLv(l))]]; };
-  MAP["time-defenders"].level = function (l) { return [["td_age_v1", String(ageForLv(l))]]; };
-  sync("level", lvl, m.level, paradeTag);
+  MAP.pups.level = function (l) { return [["plane_tier_v1", String(age >= 10 || l > 14 ? 2 : age >= 7 || l > 4 ? 1 : 0)], ["plane_age_v1", String(age || ageForLv(l))]]; };
+  MAP["time-defenders"].level = function (l) { return [["td_age_v1", String(Math.max(age || 0, ageForLv(l)))]]; };
+  // Reapply the updated age bands once to older saves, without touching solved work.
+  var bandTag = GAME === "parade" ? paradeTag : ":bands2:" + (age || 0);
+  sync("level", lvl, m.level, bandTag);
 
   /* Sound off: route all Web Audio to a silent node and keep media elements muted.
      Works for games that have no own sound switch. */
@@ -116,8 +118,20 @@
     }
   }
 
+  // Display names only. IDs still select the pilot, abilities, outfit and save slot.
+  var nicknames = Object.create(null);
+  try {
+    var savedPups = JSON.parse(get("zizzan:mypup:v1"))?.pups;
+    ["Olive", "Dough", "Roni", "Cheddar"].forEach(function (name, i) {
+      var text = savedPups?.[i]?.name;
+      if (typeof text !== "string") return;
+      text = text.replace(/[^A-Za-z\uAC00-\uD7A3 ]/g, "").replace(/\s+/g, " ").trim().slice(0, 12);
+      if (text && text !== name && text !== ["올리브","도우","로니","체다"][i]) nicknames[name.toLowerCase()] = text;
+    });
+  } catch (_) {}
   var hidden = false;
   window.ZIZZAN = {
+    nicknames: nicknames,
     age: age, sound: soundOn, game: GAME, thinkTime: get("zizzan:thinkTime") !== "0",
     goHome: function () { location.href = HOME; },
     hideHome: function (h) { hidden = !!h; update(); },
@@ -562,7 +576,11 @@
   function cheer(id) {
     var c = CHEER[id]; if (!c) return;
     var t = document.createElement("div"); t.className = "zz-toast zz-cheer"; t.setAttribute("role", "status");
-    t.innerHTML = '<img alt="" src="../village/' + c.pic + '.webp"><span>' + c.name + " cheers!</span><small>" + c.text + "</small>";
+    var ko = document.documentElement.lang === "ko";
+    var name = nicknames[c.name.toLowerCase()] || (ko ? ["올리브","도우","로니","체다"][id] : c.name);
+    var effect = ko ? ["친구 +3", "피자 +1", "하트 +1", "뼈다귀 ×1.2"][id] : c.text;
+    t.innerHTML = '<img alt="" src="../village/' + c.pic + '.webp"><span></span><small>' + effect + "</small>";
+    t.querySelector("span").textContent = name + (ko ? " 응원!" : " cheers!");
     t.style.top = "calc(122px + env(safe-area-inset-top))";
     show(t, 3400);
   }
