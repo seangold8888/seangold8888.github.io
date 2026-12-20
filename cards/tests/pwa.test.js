@@ -129,9 +129,9 @@ test("Wonder Card voices are warmed in the background and the retired Story Thea
   assert.ok(!sw.NAVIGATION_ROUTES.includes("story"));
 });
 
-test("cache generation v377 preserves versioned card assets and canonical navigation aliases", () => {
-  assert.equal(sw.CACHE_VERSION, "v377");
-  assert.match(sw.STATIC_CACHE, /^adventure-box-v377-/);
+test("cache generation v383 preserves versioned card assets and canonical navigation aliases", () => {
+  assert.equal(sw.CACHE_VERSION, "v383");
+  assert.match(sw.STATIC_CACHE, /^adventure-box-v383-/);
   for (const asset of ["./cards/js/element-theater.js?v=1", "./cards/element-theater.css?v=1"]) {
     assert.equal(sw.CORE_SHELL.filter(entry => entry === asset).length, 1);
     assert.ok(fs.existsSync(path.join(siteRoot, asset.split("?")[0])));
@@ -409,7 +409,7 @@ test("Avengers migrates the legacy child scope before its bundle and tombstones 
 });
 
 test("big media and saved voices live in caches that survive a deploy", () => {
-  assert.match(sw.STATIC_CACHE, /^adventure-box-v377-static$/);
+  assert.match(sw.STATIC_CACHE, /^adventure-box-v383-static$/);
   assert.equal(sw.RUNTIME_CACHE, "adventure-box-media-" + sw.MEDIA_REVISION);
   assert.equal(sw.AUDIO_CACHE, "adventure-box-audio-" + sw.MEDIA_REVISION);
   assert.doesNotMatch(sw.RUNTIME_CACHE, /v\d+/, "the media cache name must not carry the deploy number");
