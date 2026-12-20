@@ -121,7 +121,7 @@ function render(view){
   const quiz=mode==="quiz",fresh=mode==="new";
   head=quiz?"Dog math":fresh?"New friend!":pages[page];
   if(quiz)back="card";
-  body='<div class="db-detail '+(fresh?'reveal':'')+'"><div class="db-image db-sky '+(s.bond[id]>=6?'best':'')+'">'+sparkles+art(id)+'<b>No. '+num(id)+'</b></div><h3>'+name+'</h3><small>'+place+' · '+trait+'</small>'+
+  body='<div class="db-detail '+(fresh?'reveal':'')+'"><div class="db-image db-sky '+(s.bond[id]>=6?'best':'')+(s.frame?.[id]?' db-frame'+s.frame[id]:'')+'">'+sparkles+art(id)+'<b>No. '+num(id)+'</b></div><h3>'+name+'</h3><small>'+place+' · '+trait+'</small>'+
     '<div class="db-measure" role="group" aria-label="This dog"><b>'+ruler+cm+' cm</b><b>'+weight+kg+' kg</b></div></div><div class="db-play">';
   if(quiz){
     body+='<h4>'+question.q+'</h4><section class="db-answers">'+question.opts.map((a,k)=>btn("pick-"+k,a)).join("")+'</section><p id="dbTip" role="status">Take your time.</p>';
@@ -129,6 +129,8 @@ function render(view){
    const level=s.bond[id],keep=fresh&&s.visitor!=null&&s.visitor!==id;
    if(keep)body+='<div class="db-actions db-choice">'+btn("keep","Keep "+shortName(s.visitor))+btn("invite","Invite "+shortName(id),"sun")+'</div>';
    body+='<div class="db-bond"><b>'+stage(level)+'</b><span>'+"♥".repeat(level)+"♡".repeat(6-level)+'</span><b>★ '+s.stars+'</b></div>'+
+     // 12-19 a gold friend's card takes a star frame (book.js frameUp): wood 3, gold 6, rainbow 10
+     (level>=6&&(s.frame[id]|0)<s.frames.length?btn("frame",["Wood","Gold","Rainbow"][s.frame[id]|0]+" frame \u00b7 \u2605"+s.frames[s.frame[id]|0],s.stars>=s.frames[s.frame[id]|0]?"sun":""):"")+
      '<div class="db-actions">'+btn("quiz",solved?"✓ Play again":"Play math","go")+(keep?"":btn("invite",s.visitor===id?"Visit village":"Invite dog","sun"))+'</div>'+
      (s.ids.length>1?btn("compare","Compare two dogs","db-compare"):'<small>Collect two dogs to compare them.</small>')+
      '<small>'+s.solved.length+' / 30 solved · '+(full?'All dogs found!':'Every 5 different cards earn a pack')+'</small>';
@@ -208,6 +210,10 @@ dlg.addEventListener("click",e=>{
   button.classList.add("got");
   $("dbTip").innerHTML="<b>Right! "+question.a+(reward?" · +1 ★ treat":"")+"</b> "+btn("compare","Next","go");
   return;
+ }
+ if(a==="frame"){
+  if(!B.frameUp(id)){const f=B.view();$("dbMessage").textContent="Earn star treats in games, then frame this card. \u2605 "+f.stars+" / "+f.frames[f.frame[id]|0];return}
+  refresh();open("card");return;
  }
  if(a==="invite"){
   if(!B.invite(id)){error();return}

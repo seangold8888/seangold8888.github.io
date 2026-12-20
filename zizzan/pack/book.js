@@ -12,6 +12,9 @@ const KEY="zizzan:book:v1",BANK="tp_coin_app",N=30,PAGE=5,MAXPACKS=999,MAXCLEARS
 const GDAY=20,GMAX=100;
 // 12-18 대표님 "Fix": ages 6-7 compare has 2 choices, so guessing could farm star treats. At most CSTAR a day from compare.
 const CSTAR=3;
+// 12-19 대표님 "추천안대로": star treats piled up after every friend was gold (only 180 could be spent). A gold friend's
+// card can now get a photo frame for stars: wood, gold, rainbow (frame = tier bought, 0 = none).
+const FRAMES=[3,6,10];
 const DAY=2,today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();};
 const GAMES=["parade","pups","time-defenders"];
 const isId=id=>Number.isInteger(id)&&id>=0&&id<N;
@@ -31,7 +34,9 @@ function load(){
     mail:{count:Math.max(0,r.mail?.count|0),progress:Math.min(4,Math.max(0,r.mail?.progress|0)),
       last:typeof r.mail?.last==="string"?r.mail.last:"",opened:Math.max(0,r.mail?.opened|0)},
     bond:Array.from({length:N},(_,i)=>ids.includes(i)?Math.max(0,Math.min(6,r.bond?.[i]|0)):0),
-    stars:Math.max(0,r.stars|0),practice:Math.max(0,Math.min(4,r.practice|0)),
+    stars:Math.max(0,r.stars|0),
+    frame:Array.from({length:N},(_,i)=>ids.includes(i)?Math.max(0,Math.min(FRAMES.length,r.frame?.[i]|0)):0),
+    practice:Math.max(0,Math.min(4,r.practice|0)),
     study:{tried,kg,cm,right:kg+cm},
     cday:typeof r.cday==="string"?r.cday:"",cn:Math.max(0,Math.min(CSTAR,r.cn|0)),
     packs:Math.min(MAXPACKS,Math.max(0,r.packs|0)),   // packs owed; view() shows only as many as there are unseen cards
@@ -84,7 +89,7 @@ window.ZBook={
   view(){
     const s=load();
     return {ids:s.ids.slice(),packs:Math.min(s.packs,N-s.ids.length),progress:s.prog,tomorrow:!left(s),bones:bank(),visitor:s.vis,
-      stars:s.stars,cleft:s.cday===today()?CSTAR-s.cn:CSTAR,practice:s.practice,bond:s.bond,study:s.study,solved:s.solved.slice(),pages:pages(s),park:s.ids.length===N};
+      stars:s.stars,frame:s.frame.slice(),frames:FRAMES.slice(),cleft:s.cday===today()?CSTAR-s.cn:CSTAR,practice:s.practice,bond:s.bond,study:s.study,solved:s.solved.slice(),pages:pages(s),park:s.ids.length===N};
   },
   open(){
     const s=load(),left=unseen(s);
@@ -119,6 +124,18 @@ window.ZBook={
     if(s.vis!==id||!s.ids.includes(id)||!s.stars||s.bond[id]>=6)return false;
     s.stars--;s.bond[id]++;
     return save(s);
+  },
+  // a gold friend's frame one step up, paid in star treats
+  frameUp(id){
+    const s=load();
+    if(!s.ids.includes(id)||s.bond[id]<6||s.frame[id]>=FRAMES.length||s.stars<FRAMES[s.frame[id]])return false;
+    s.stars-=FRAMES[s.frame[id]];s.frame[id]++;
+    return save(s);
+  },
+  // star treats from pizza slices shared with the village pals (zizzan-bridge.js shareSlices)
+  treat(n){
+    n=Math.max(0,Math.min(99,n|0));if(!n)return false;
+    const s=load();s.stars+=n;return save(s);
   },
   compare(i,j,metric,right){
     const s=load();

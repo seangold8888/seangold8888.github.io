@@ -84,27 +84,62 @@
       state={base,recent};
     }
     const support=Math.max(0,Math.min(base-1,state.support|0));
-    const up=!support&&base<b.top&&(state.fast||state.recent.replace(/0/g,"").length>=9&&state.recent.length===10);
-    return {base,lv:up?base+1:base-support,slot:up?"up":support?"builder":"at",state};
+    // Five first tries unlock a pair two steps higher. Leave a short final stretch
+    // and use at most four more pairs to reach grade entry. Never jump past the grade entry.
+    const retry=state.retry&&state.streak>=1;
+    const jump=!support&&base<b.start&&!state.settled&&(state.stride||retry||state.streak>=5);
+    // 12-19: past the grade top a child keeps climbing to step 27, but only on 9 of the last 10 first tries (no fast pass).
+    const up=jump||(!support&&base<27&&(state.fast&&base<b.top||state.recent.length===10&&state.recent.replace(/0/g,"").length>=9));
+    const lv=jump?Math.min(b.start,base+(state.stride||(retry?state.retry:2))):up?base+1:base-support;
+    return {base,lv,slot:up?"up":support?"builder":"at",jump:!!jump,state,age:b.age,c:b.curriculum,stamp:read(practice)};
   }
-  // Review problems and operation-only drills never count as successful probes.
+  // The save stays at the last confirmed step. If even one step down is hard,
+  // narrow the range between successes and misses using only practice items.
+  function supportStep(s,q){
+    const low=s.low||1, high=s.high||q.base;
+    if(s.streak<=-2){
+      const lv=q.slot==="at"?q.base-1:Math.floor((Math.min(low,q.lv-1)+q.lv)/2);
+      const target=Math.max(1,lv);
+      return {base:q.base,recent:"",support:q.base-target,low:Math.min(low,target),high:q.lv};
+    }
+    if(q.slot==="builder"&&s.streak>=2){
+      const lv=high-q.lv>1?Math.floor((q.lv+high)/2):q.lv+1;
+      return {base:q.base,recent:"",support:q.base-lv,low:q.lv,high:lv>=high?q.base:high};
+    }
+    return s;
+  }
+  // Only a fresh first attempt on the same course can confirm a promotion.
   function record(q,ok){
-    if(!q||q.base!==saved()||read("zizzan:ops")||next())return;
-    let s=q.state,up;
+    if(!q||q.base!==saved()||read("zizzan:ops")||next()||q.stamp!==read(practice))return;
+    const b=band();
+    if(!b||q.age!==b.age||q.c!==b.curriculum)return;
+    let s={...q.state},up;
     if(q.slot==="up"){
-      if(!ok)s={base:q.base,recent:""};
-      else if(!s.probe)s.probe=true;
+      if(!ok){
+        s={base:q.base,recent:""};
+        // Return to familiar problems before trying a smaller gap.
+        if(q.jump&&q.lv>q.base+1){s.retry=Math.floor((q.lv-q.base)/2);s.missed=q.lv;}
+        else if(q.base<b.start)s.settled=true;
+      }
+      else if(s.probe!==q.lv)s.probe=q.lv;
       else{
-        up=Math.min(q.base+1,band().top);
-        s={base:up,recent:"",fast:!s.fast}; // at most one more fast step
+        up=q.lv;
+        s={base:up,recent:""};
+        if(q.jump&&up<b.start){
+          // Bisect a missed interval. Once close, require normal evidence again.
+          const gap=b.start-up, missed=q.state.missed;
+          if(missed){
+            if(missed-up>2){s.stride=Math.floor((missed-up)/2);s.missed=missed;}else s.settled=true;
+          }else s.stride=Math.min(7,Math.max(3,gap-3));
+        }
+        if(!q.jump&&up>=b.start&&!q.state.fast)s.fast=true;
       }
     }else{
       if(q.slot==="at")s.recent=(s.recent+(ok?"1":"0")).slice(-10);
       s.streak=ok?Math.max(0,s.streak||0)+1:Math.min(0,s.streak||0)-1;
-      if(s.streak<=-2)s={base:q.base,recent:"",support:Math.min(q.base-1,(s.support||0)+1)};
-      else if(s.support&&s.streak>=2)s={base:q.base,recent:"",support:s.support-1};
+      s=supportStep(s,q);
     }
-    put(practice,JSON.stringify(s));return up;
+    if(put(practice,JSON.stringify(s)))return up;
   }
   // A bounded, non-animated diagram. Only transform an unambiguous two-operand expression.
   function picture(text){
@@ -126,6 +161,7 @@
   }
   function cue(q,text){
     const ko=document.documentElement.lang==="ko";
+    if(q?.jump)return (ko?"★ 도전! ":"★ Challenge! ")+q.base+" → "+q.lv;
     if(q?.slot==="up")return ko?"★ 한 단계 도전!":"★ Try the next step!";
     if(q?.slot==="builder")return picture(text)||(ko?"천천히, 한 단계씩!":"One step at a time!");
     return "";

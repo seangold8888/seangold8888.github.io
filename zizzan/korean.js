@@ -18,6 +18,9 @@
     "Answer right to build towers, save the pizza!":"문제를 풀고 탑을 세워 피자를 지켜요!",
     "Royal buddy":"왕실 친구",
     /* home */
+    /* 12-19 Treasure Dig (dig.js renders its own Korean; these are the home button and the parent section label) */
+    "Dig": "보물", "Treasure Dig": "보물 파기",
+    "Not enough bones. Solve sums to earn more!": "뼈다귀가 모자라요. 문제를 풀어 더 모아요!",
     "My stickers": "내 스티커", "Stickers": "스티커", "Pup closet": "강아지 옷장", "Closet": "옷장", "Bones": "뼈다귀", "bones": "뼈다귀",
     "Sound": "소리", "Sound on": "소리 켜짐", "Sound off": "소리 꺼짐", "Parents": "부모님", "How old are you?": "몇 살이에요?", "My age": "내 나이",
     "Practice journey": "연습 여행", "Pup Village": "강아지 마을", "Meet your pup!": "내 강아지를 만나요!", "Go": "출발", "Dog Book": "강아지 도감",
@@ -306,8 +309,8 @@
     /* report */
     [/^Step (\d+) of (\d+)$/, function (m) { return m[2] + "단계 중 " + m[1] + "단계"; }],
     /* 12-19 curriculum choice, level check, strengths and needs */
-    [/^9 of 10 correct on the first try unlocks a challenge if a higher step is available\. After two misses in a row, practice gets easier and the saved step stays the same\.(?: First-try accuracy at this step is (\d+)%\.)?$/, function (m) {
-      return "다음 단계가 열려 있으면 최근 10문제 중 9개 이상을 한 번에 맞혔을 때 도전해요. 두 번 연속 틀리면 진도를 유지한 채 더 쉬운 문제로 연습해요." + (m[1] ? " 이 단계 첫 시도 정답률 " + m[1] + "%" : ""); }],
+    [/^Below grade level, 5 correct first tries in a row unlock a challenge\. Two correct challenge answers move you up\. At grade level, challenges start at 9 of 10\. Two misses in a row give easier practice without lowering the saved step\.(?: First-try accuracy at this step is (\d+)%\.)?$/, function (m) {
+      return "학년 시작 단계보다 낮을 때는 5문제를 연속으로 한 번에 맞히면 도전해요. 도전 문제 2개를 연속으로 맞히면 단계가 올라요. 학년 수준부터는 10문제 중 9개를 맞히면 도전해요. 두 번 연속 틀리면 진도는 유지하고 쉽게 연습해요." + (m[1] ? " 이 단계 첫 시도 정답률 " + m[1] + "%" : ""); }],
     [/^(?:Estimated placement at age (\d+) is (?:grade (\d)|kindergarten)\. )?Changing the curriculum keeps your language and saved progress\.$/, function (m) {
       return (m[1] ? "만 " + m[1] + "세의 예상 학년은 " + (m[2] ? m[2] + "학년" : "입학 전") + "이에요. " : "") + "교육과정을 바꿔도 화면 언어와 저장된 진도는 그대로예요."; }],
     [/^(Korean|US) curriculum: about (?:grade (\d)|kindergarten)$/, function (m) { return (m[1] === "Korean" ? "한국" : "미국") + " 교육과정 기준 약 " + (m[2] ? m[2] + "학년" : "유치원") + " 수준"; }],
@@ -394,7 +397,13 @@
     [/^(.+) feels better!$/, function (m) { return m[1] + ": 다 나았어요!"; }],
     [/^(.+) is sick! Tap the name bar to switch pups\.$/, function (m) { return m[1] + ": 아파요! 이름표를 눌러 강아지를 바꿔 주세요."; }],
     [/^(Water|Soap|Medicine) comes first\. (Water|Soap|Medicine) in (\d+) sums!$/, function (m) { return T(m[1].toLowerCase()) + " 먼저예요. " + T(m[2].toLowerCase()) + "까지 " + m[3] + "문제!"; }],
-    [/^Solve (\d+) more sums? to get (water|soap|medicine)!$/, function (m) { return m[1] + "문제를 더 풀면 " + E[m[2]] + " 받아요!"; }],
+    [/^No (water|soap|medicine) left\. Tap again to buy one for (\d+) bones!$/, function (m) { return J(E[m[1]], "이", "가") + " 없어요. 한 번 더 누르면 뼈다귀 " + m[2] + "개로 사요!"; }],
+    [/^(Wood|Gold|Rainbow) frame · ★(\d+)$/, function (m) { return { Wood: "나무", Gold: "금", Rainbow: "무지개" }[m[1]] + " 액자 · ★" + m[2]; }],
+    [/^Earn star treats in games, then frame this card\. ★ (\d+) \/ (\d+)$/, function (m) { return "게임에서 별 간식을 모아 이 카드에 액자를 달아요. ★ " + m[1] + " / " + m[2]; }],
+    [/^No (water|soap|medicine) yet\. (.+) Play any game below\. Or save (\d+) bones to buy one\.$/, function (m) { return J(E[m[1]], "이", "가") + " 없어요. " + T(m[2]) + " 아래 게임 아무거나 해요. 뼈다귀 " + m[3] + "개를 모아 살 수도 있어요."; }],
+    [/^(Water|Soap|Medicine) (\d) ?\/ ?(\d)$/, function (m) { return E[m[1].toLowerCase()] + " " + m[2] + "/" + m[3]; }],
+    [/^Next item: (\d+)\/(\d+) sums$/, function (m) { return "다음 물건: " + m[1] + "/" + m[2] + "문제"; }],
+    [/^Solve (\d+) more sums? to get (water|soap|medicine)!$/, function (m) { return m[1] + "문제를 더 풀면 " + J(E[m[2]], "을", "를") + " 받아요!"; }],
     [/^Math gift: (.+)!$/, function (m) { return "수학 선물: " + m[1].split(", ").map(function (p) { var q = /^(\+\d+) (.+)$/.exec(p); return q ? T(q[2]) + " " + q[1] : p; }).join(", ") + "!"; }],
     [/^Today: (\d+) math problems!$/, function (m) { return "오늘: 수학 " + m[1] + "문제!"; }],
     [/^Hi, (.+)! \+(\d+) bones$/, function (m) { return "안녕, " + m[1] + "! 뼈다귀 +" + m[2]; }],
