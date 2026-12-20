@@ -12,6 +12,9 @@
 @media(min-width:901px) and (max-width:1190px){.app .kidRow .wordmark{font-size:29px}}
 #kidDialog{position:fixed;inset:0;background:#fff9e9;color:#103443;border:2px solid #fff3cb;border-radius:24px;margin:auto;width:min(93vw,455px);max-height:90dvh;padding:0;overflow:auto;text-align:center;box-shadow:0 15px 54px #10293970;font:600 16px/1.35 Fredoka,system-ui,sans-serif}
 #kidDialog::backdrop{background:#062633b8}
+#kidDialog{scroll-padding-top:66px;overscroll-behavior:contain}
+#kidDialog :focus-visible{outline:3px solid #035d68;outline-offset:2px}
+#kidDialog #kidClose:focus-visible{outline-color:#ffdf73}
 #kidDialog header{position:sticky;top:0;z-index:2;display:flex;align-items:center;background:#0e5457;color:white;padding:8px 10px}
 #kidTitle{margin:0;flex:1;font:700 24px/1.1 Fredoka,system-ui,sans-serif;color:white;padding-left:44px}
 #kidDialog button{border:0;min-height:44px;min-width:44px;border-radius:15px;color:#103443;background:#d8efe7;font:inherit;touch-action:manipulation}
@@ -27,10 +30,41 @@
 #kidContent .letter h3{margin:0;font-size:24px;color:#123a42}
 #kidContent .letter small{display:block;margin-top:12px}
 #kidContent .kidGo{padding:8px 18px;margin:12px 0 4px;background:#ffc93c}
-#kidContent .pawdots{display:flex;justify-content:center;gap:6px;font-size:27px}
-#kidContent i{font-style:normal;color:#bfd6d1}
-#kidContent i.lit{color:#ffb51d;text-shadow:0 1px #b07607}
+#kidContent .pawdots{display:flex;align-items:center;justify-content:center;gap:5px;font-size:27px}
+#kidContent .pawdots span{font-size:16px;font-weight:700;white-space:nowrap}
+#kidContent .mission b{text-wrap:balance}
+#kidContent i{font-style:normal;color:#44696a}
+#kidContent i.lit{color:#a15603}
 #kidContent button:disabled{opacity:.4}
+@media(orientation:landscape) and (max-height:410px){
+ #kidContent:has(.mailSample){display:grid;grid-template-columns:3fr 2fr;gap:6px 12px;align-items:center;padding:10px 12px}
+ #kidContent .mailSample{grid-column:2;grid-row:1/3;margin-top:0}
+ #kidContent .mailSample p{margin:4px 0 0;font-size:14px}
+ #kidContent .kidGo{margin:4px auto;padding-inline:12px}
+ #kidContent .letter{display:grid;grid-template-columns:25% 1fr;column-gap:10px;align-items:center;padding:8px 12px}
+ #kidContent .letter>div{grid-column:1/-1}
+ #kidContent .letter img{grid-column:1;grid-row:2/5;height:clamp(76px,30dvh,110px)}
+ #kidContent .letter h3{font-size:20px}
+ #kidContent .letter p,#kidContent .letter small{margin:4px 0 0}
+ #kidDialog:has(.mission~.letter){width:min(96vw,740px)}
+ #kidContent:has(.mission~.letter){display:grid;grid-template-columns:minmax(174px,35%) minmax(0,1fr);align-items:center;gap:6px 12px;padding:8px 10px}
+ #kidContent:has(.mission~.letter) .pawdots{gap:3px;font-size:24px}
+ #kidContent .mission~.letter{grid-column:2;grid-row:1;margin:0;line-height:1.2}
+ #kidContent .mission~.letter h3{font-size:19px}
+ #kidContent .mission~.letter small{grid-column:1/-1}
+ #kidContent .mission~.letter img{grid-row:2/4}
+ #kidContent .mission~.mailNav{grid-column:2;grid-row:2}
+ #kidContent:has(.letter) .kidGo{margin:0 auto;grid-row:2;grid-column:1}
+}
+@media(orientation:portrait) and (max-height:710px){
+ #kidContent:has(.mission~.letter){padding:9px 12px}
+ #kidContent:has(.letter) .kidGo{margin:6px auto 2px}
+ #kidContent .mission~.letter{display:grid;grid-template-columns:28% minmax(0,1fr);column-gap:8px;align-items:center;padding:8px 10px;line-height:1.2}
+ #kidContent .mission~.letter :is(div,small){grid-column:1/-1}
+ #kidContent .mission~.letter img{grid-column:1;grid-row:2/4;height:82px}
+ #kidContent .mission~.letter h3{font-size:19px;overflow-wrap:anywhere}
+ #kidContent .mission~.letter :is(p,small){margin:6px 0 0}
+}
 #weeklyCoach{color:#eefaf6;font:500 16px/1.4 system-ui,sans-serif;margin:12px 0}
 #weeklyCoach summary{color:#ffdd80;cursor:pointer;padding:10px 0}
 

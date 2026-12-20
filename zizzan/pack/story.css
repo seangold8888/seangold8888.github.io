@@ -31,3 +31,88 @@
 .memory-scene img{max-width:70%;height:86%;object-fit:contain;filter:drop-shadow(0 4px 2px #34292766)}
 .memory-scene img+img{height:54%;max-width:35%}
 @media(max-height:465px){#pupStory{max-height:95dvh}.story-id img{height:78px}#storyOpen{font-size:14px;min-height:38px}}
+/* A single two-stop trip, shared with the meadow and readable on small phones. */
+#storyOpen[data-today]{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 4px}
+#storyOpen[data-today]::after{content:"Today " attr(data-today);font-size:13px;font-variant-numeric:tabular-nums;color:#5c4122}
+html[lang=ko] #storyOpen[data-today]::after{content:"오늘 " attr(data-today)}
+#village #storyOpen:focus-visible{box-shadow:inset 0 0 0 3px #114535,0 3px #ac703c}
+#storyOpen[data-today="✓"]::after{color:#11624b}
+#village #storyOpen[hidden],#village.solving #storyOpen{display:none}
+#pupStory .daily-trail{border-radius:18px;background:#fff1c7;padding:10px 14px 14px;margin:12px 0 0;box-shadow:inset 0 0 0 1px #d7a14b66}
+#pupStory .daily-top{display:flex;justify-content:space-between;align-items:center;gap:4px;min-height:32px}
+#pupStory .daily-top h3{font-size:20px;margin:0;text-wrap:balance}
+#pupStory .daily-read{background:none;text-decoration:underline;text-underline-offset:3px;padding:0 2px;min-height:44px;white-space:nowrap;color:#135f51}
+.daily-route{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:5px 0}
+.daily-stop{background:#fffdf6;border-radius:11px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:16px;font-weight:700}
+.daily-stop b{color:#0c624d;font-variant-numeric:tabular-nums}
+.daily-stop.reached{background:#11634f;color:white}
+.daily-stop.reached b{color:#fff4c3}
+.daily-stop.reached b::before{content:"✓ ";font-family:system-ui,sans-serif}
+#pupStory .daily-trail p{font-size:15px;line-height:1.35;margin:8px 1px 10px;color:#604321;text-wrap:pretty;word-break:keep-all}
+#pupStory .daily-start{width:100%;min-height:44px;background:#ffbf3d;color:#432908;font-size:17px;line-height:1.2;padding:8px 12px;border-radius:14px;box-shadow:0 3px #b86719}
+#pupStory .daily-start::after{content:" ›";font-weight:900}
+#pupStory .daily-start:active{box-shadow:none;transform:translateY(2px)}
+#pupStory :is(button,summary):focus-visible{outline:3px solid #007482;outline-offset:3px}
+@media(max-width:370px){
+ #pupStory .daily-trail{padding:8px 10px 12px}
+ #pupStory .daily-top h3{font-size:18px}
+ #pupStory .daily-read{font-size:14px}
+ .daily-stop{padding:8px 6px;font-size:15px}
+ .daily-route{gap:6px}
+}
+@media(min-width:520px) and (max-height:470px){
+ #pupStory[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;align-items:start}
+ #pupStory[open]>*{grid-column:1/-1}
+ #pupStory[open] .story-id{grid-column:1;margin-top:3px;min-height:125px}
+ #pupStory[open] .daily-trail{grid-column:2;grid-row:2;margin:3px 0 0;padding:6px 10px 10px}
+ #pupStory .daily-top h3{font-size:18px}
+ #pupStory .daily-read{font-size:14px}
+ .daily-route{gap:6px}
+ .daily-stop{padding:6px;font-size:15px}
+ #pupStory .daily-trail p{font-size:14px;margin:5px 1px 7px}
+}
+#pupStory .daily-pace{display:flex;align-items:center;gap:5px;min-height:44px;text-align:left;font:inherit;font-weight:700;color:inherit;background:none;padding:0}
+#pupStory .daily-pace:hover{text-decoration:underline;text-underline-offset:3px}
+.daily-pace svg{flex:none;color:#11634f}
+#dailyPlan{box-sizing:border-box;width:min(94vw,395px);max-width:calc(100vw - 16px);max-height:94dvh;overscroll-behavior:contain;background:#fffbef;color:#143e36;border:0;border-radius:24px;padding:16px 18px 14px;box-shadow:0 14px 55px #04151166;font:500 16px/1.4 Fredoka,system-ui,sans-serif}
+#dailyPlan::backdrop{background:#082b2fbd}
+#dailyPlan header{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#dailyPlan h2{font:700 24px/1.12 Fredoka,system-ui,sans-serif;margin:0}
+#dailyPlan button{min-height:44px;font:inherit;font-weight:700;border:none;cursor:pointer}
+#dailyPlan .pace-close{flex:none;width:44px;border-radius:50%;color:white;background:#143e36;font:700 25px/1 system-ui}
+#dailyPlan :focus-visible{outline:3px solid #0e6681;outline-offset:3px}
+#dailyPlan p{margin:6px 0 14px;word-break:keep-all;text-wrap:pretty}
+#dailyPlan fieldset{margin:0;padding:0;min-width:0;border:0;display:grid;gap:8px}
+#dailyPlan legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#dailyPlan label{display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px;min-height:50px;padding:4px 12px;background:#fff;border:2px solid #cbcec0;border-radius:15px;cursor:pointer}
+#dailyPlan label:has(:checked){border-color:#11634f;background:#d8f6df}
+#dailyPlan input{accent-color:#096048;margin:0;width:20px;height:20px;cursor:pointer}
+#dailyPlan b{font-size:18px}
+#dailyPlan span{font-size:15px;color:#3d5d50;margin-left:auto}
+#dailyPlan .pace-save{display:block;width:100%;border-radius:15px;background:#ffbf3d;color:#432908;box-shadow:0 3px #b86719;font-size:18px;margin-top:16px;padding:8px}
+#dailyPlan small{display:block;text-align:center;margin-top:10px;color:#466452;font-size:14px}
+#dailyPlan [role=alert]{color:#9c291b;font-weight:700;margin:9px 0 0}
+@media(max-width:365px){
+  #dailyPlan label{gap:6px;padding:6px 9px}
+  #dailyPlan b{font-size:16px}
+  #dailyPlan span{font-size:14px}
+  #pupStory .daily-pace{gap:3px}
+  #pupStory:lang(en) .daily-pace{font-size:16px}
+}
+@media(max-width:409px){
+  #dailyPlan:lang(en) h2{font-size:20px;letter-spacing:-.015em}
+  #dailyPlan:lang(en) label{display:grid;grid-template-columns:24px 1fr;gap:0 6px;align-content:center}
+  #dailyPlan:lang(en) input{grid-row:span 2}
+  #dailyPlan:lang(en) span{margin-left:0}
+}
+@media(orientation:landscape) and (min-width:480px) and (max-height:475px){
+  #dailyPlan{width:min(94vw,610px);padding:9px 14px}
+  #dailyPlan h2{font-size:21px}
+  #dailyPlan p{margin:1px 0 8px;font-size:15px}
+  #dailyPlan fieldset{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #dailyPlan label{justify-content:center;align-content:center;gap:3px 6px;padding:6px 3px}
+  #dailyPlan span{flex-basis:100%;text-align:center;font-size:14px}
+  #dailyPlan b{font-size:16px}
+  #dailyPlan .pace-save{margin-top:10px}
+  #dailyPlan small{margin-top:7px}
+}

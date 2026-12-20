@@ -31,6 +31,11 @@
     { id: 26, unit: "6학년 1학기", name: "분수·소수의 나눗셈과 비율", types: ["fracDiv", "decDiv", "percentOf"], max: 99, visual: "wrong" },
     { id: 27, unit: "6학년 2학기", name: "비례식과 비례배분", types: ["ratioMissing", "ratioShare", "percentWhat"], max: 99, visual: "wrong" }
   ];
+  function parityChoices(rng, answer) {
+    const others = Array.from({length: 25}, (_, i) => 50 + 2 * i + (answer % 2 ? 0 : 1));
+    const first = others.splice(between(rng, 0, 24), 1)[0];
+    return shuffle(rng, [answer, first, pick(rng, others)]);
+  }
   function levelById(id) { return LEVELS.find(function (l) { return l.id === id; }) || UPPER.find(function (l) { return l.id === id; }) || LEVELS[0]; }
   function between(rng, lo, hi) { return lo + Math.floor(rng() * (hi - lo + 1)); }
   function pick(rng, list) { return list[Math.floor(rng() * list.length)]; }
@@ -245,11 +250,11 @@
       return { text: "숫자 카드 " + cards.join(", ") + " 중 2장으로 만든 가장 작은 두 자리 수는 □", answer: sorted[0] * 10 + sorted[1], visual: { kind: "blocks", a: sorted[0] * 10 + sorted[1], b: 0, op: "+" } };
     },
     evenPick: function (rng) {
-      const even = between(rng, 26, 49) * 2, list = shuffle(rng, [even, even + 1, even - 3]);
+      const even = between(rng, 26, 49) * 2, list = parityChoices(rng, even);
       return { text: list.join(", ") + " 중에서 짝수는 □", answer: even, visual: { kind: "blocks", a: even, b: 0, op: "+" } };
     },
     oddPick: function (rng) {
-      const odd = between(rng, 25, 49) * 2 + 1, list = shuffle(rng, [odd, odd + 1, odd - 3]);
+      const odd = between(rng, 25, 49) * 2 + 1, list = parityChoices(rng, odd);
       return { text: list.join(", ") + " 중에서 홀수는 □", answer: odd, visual: { kind: "blocks", a: odd, b: 0, op: "+" } };
     },
     carry: function (rng) {

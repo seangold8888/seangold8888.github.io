@@ -75,19 +75,34 @@ function gear(c,id,rk,name,w,h){
 }
 // Spots on the painted room, in background coordinates (0..1).
 const FRONT=[.5,.8],BACK=[[.17,.63],[.5,.57],[.83,.62]],BACK_BIG=[[.21,.7],[.27,.56],[.86,.62]],CUSHION=[.2,.6],BOXES=[.67,.67,1,.93],NEON=[.13,.08,.44,.16],OVEN=[.55,.305],PIZZA_SPOT=[.845,.705];
-let assets;
-function load(){
-  if(!assets){
-    const names=[...new Set(PUPS.flatMap(p=>Object.values(p.poses).map(v=>v[0])))];
-    assets=Promise.all(["lounge_bg","toy",...names].map(async name=>{
-      const image=new Image();
-      image.src="village/"+name+(name==="toy"?".png":".webp");
-      await image.decode();
-      return [name,image];
-    })).then(list=>{const pics=Object.fromEntries(list);return {bg:pics.lounge_bg,toy:pics.toy,pics};})
-      .catch(e=>{assets=null;throw e;});
-  }
-  return assets;
+function selectedPup(){
+  const mine=window.ZMyPup?.current?.();
+  if(mine>=0&&mine<4&&PUPS[mine])return +mine;
+  let active=1;
+  try{active=parseInt(localStorage.getItem(ACTIVE),10);}catch{}
+  return active>=0&&active<4?active:1;
+}
+const assets=new Map();
+async function decode(name){
+  const image=new Image();
+  image.src="village/"+name+(name==="toy"?".png":".webp");
+  await image.decode();
+  return [name,image];
+}
+function picture(name){
+  if(!assets.has(name))assets.set(name,decode(name).catch(e=>{assets.delete(name);throw e;}));
+  return assets.get(name);
+}
+// Only the lounge requests a single pup. The 3D village and its 2D fallback both need the full pack.
+async function load({solo=false}={}){
+  const id=solo?selectedPup():-1,group=solo?[PUPS[id]]:PUPS;
+  const names=new Set(group.flatMap(p=>Object.values(p.poses).map(v=>v[0])));
+  let pics,error;
+  try{pics=Object.fromEntries(await Promise.all(["lounge_bg","toy",...names].map(picture)));}
+  catch(e){error=e;}
+  if(solo&&id!==selectedPup())return load({solo});
+  if(!pics)throw error;
+  return {bg:pics.lounge_bg,toy:pics.toy,pics};
 }
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();};
 function read(){
@@ -117,6 +132,8 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   const input=new AbortController(),on=(o,n,f,opt)=>o.addEventListener(n,f,{signal:input.signal,...opt});
   const st=read();
   let H=1500,raf,stopped=false,last=0,time=0;
+  const village=document.getElementById("village"),panel=document.getElementById("myPup");
+  let covered=false,nextPaint=0,urgent=false;
   let ball=null,stroke=null,treat=null,toast=null,eventAt=8,closing=0,night=false,hint=null,lastToss=-1e9;
   let slices=num(SLICES),cheer=cheerPup(),baking=0,pizzaPop=st.out?1:0,pizza=null,receipt=0;
   const hearts=[];
@@ -124,9 +141,8 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   // bg placement, refreshed every frame
   let bx=0,by=0,bw=1000,bh=1500;
   const P=(u,v)=>[bx+u*bw,by+v*bh];
-  let focus=(()=>{let a=1;try{a=parseInt(localStorage.getItem(ACTIVE),10);}catch{}return a>=0&&a<4?a:1;})();
   // 12-15 대표님 "4마리 다 있으니 정신이 없네, 한 마리만": only my own pup (mypup.js) lives in the lounge; the others are not drawn
-  const solo=(()=>{const m=window.ZMyPup?.current?.();return m>=0&&m<4?m:focus;})();focus=solo;
+  const solo=selectedPup();let focus=solo;
   // 12-16: my pup's look (baby / junior art and size) and the oven's next recipe were read from localStorage on every
   // frame (1200+ reads per 100 frames). Now read once here, then on refresh(): every 2 s and right after a village sum.
   let kid=null,nextRecipe="",sickTold=false;
@@ -157,12 +173,16 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   if(asleep){for(const d of dogs){d.pose="sleep";}hint="Shh… they’re napping. Tap to wake them!";}
   function resize(){
     const w=max(1,canvas.clientWidth),h=max(1,canvas.clientHeight);
-    if(w<2||h<2)return;
+    if(stopped||w<2||h<2)return;
     const scale=min(2.4,devicePixelRatio||1.5,1440/h,1140/w);
-    canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
+    const width=Math.round(w*scale),height=Math.round(h*scale);
+    if(nextPaint&&canvas.width===width&&canvas.height===height)return;
+    canvas.width=width;canvas.height=height;
     c.setTransform(canvas.width/1000,0,0,canvas.width/1000,0,0);
     c.imageSmoothingQuality="high";
     H=1000*canvas.height/canvas.width;
+    // Changing the backing size clears the canvas, even behind a translucent dialog.
+    if(nextPaint){measureBar();paint(performance.now(),true);}
   }
   // 12-16 the #myBar name tag (DOM, drawn over the canvas) hid the oven labels on short / wide screens: keep its
   // right and bottom edge in canvas units, measured only when the bar or the canvas changes size (never per frame)
@@ -188,7 +208,17 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(pose!==d.pose){d.prev=d.pose;d.pose=pose;d.fade=0;}
     d.hold=seconds||0;d.quiet=0;
   }
-  function say(text,seconds=2.2){toast={t:0,text:window.ZKo?.(text)??text,life:seconds};}
+  // Keep the pup and the oven clear. The live status keeps its own progress
+  // text, and a new quiz message automatically replaces this temporary line.
+  const status=document.getElementById("vNote");
+  function clearToast(){toast?.line.remove();toast=null;}
+  function say(text,seconds=2.2){
+    if(!status||!free())return;
+    clearToast();
+    const line=document.createElement("span");
+    line.className="lounge-speech";line.textContent=window.ZKo?.(text)??text;
+    status.append(line);toast={t:0,line,life:seconds};
+  }
   function burst(x,y,ch,n){
     if(hearts.length>40)hearts.splice(0,12);
     for(let i=0;i<(motion.matches?1:n);i++)hearts.push({x:x+(motion.matches?0:(i-(n-1)/2)*34),y,ch,t:0,v:(i-(n-1)/2)*40,vy:-170-60*sin(i*7.1)});
@@ -199,6 +229,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const reduced=motion.matches,k=depth(d),[fx,fy]=P(d.x,d.y);
     const kd=d.id===solo?kid:null,unit=(kd?kd.h:d.p.size)*bh*k;   // 12-15 my pup as a baby / junior (mypup.js)
     const one=(pose,alpha,cur)=>{
+      if(canvas.inert&&pose==="sick")pose="idle";
       let [name,hh,right]=d.p.poses[pose]||d.p.poses.idle,img=pics[name];
       const ki=kd?.img;
       if(ki){img=ki;hh=1;right=false;
@@ -236,14 +267,14 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
       // 12-15 warm grade so studio-lit pup art sits in the firelit room (filter where supported)
       c.save();c.globalAlpha=alpha;c.translate(fx,fy+y);c.rotate(r);c.scale(sx*flip,sy);
-      const dusty=!night&&care?.dirty.includes(d.id);
+      const dusty=!canvas.inert&&!night&&care?.dirty.includes(d.id);
       c.filter=night?"brightness(.72) saturate(.85)":dusty?"sepia(.55) saturate(.8) brightness(.76) contrast(1.05)":"sepia(.3) saturate(1.1) brightness(.86) contrast(1.05)";
       c.drawImage(img,-w/2,-h,w,h);
       c.filter="none";
       if(rk&&!ki&&d.id===solo)gear(c,d.id,rk,name,w,h);
       if(dusty&&ready(careImg.dust)){const s=w*.5;c.globalAlpha=alpha*.7;c.drawImage(careImg.dust,w*.12,-s*.75,s,s*careImg.dust.naturalHeight/careImg.dust.naturalWidth);}
       c.restore();
-      if(alpha>.5&&!night&&care?.sick===d.id&&ready(careImg.thermo)){const th=min(90,h*.45),bob=reduced?0:sin(t*3)*5;c.drawImage(careImg.thermo,fx+w*.22,fy-h-th*.6+bob,th*careImg.thermo.naturalWidth/careImg.thermo.naturalHeight,th);}
+      if(!canvas.inert&&alpha>.5&&!night&&care?.sick===d.id&&ready(careImg.thermo)){const th=min(90,h*.45),bob=reduced?0:sin(t*3)*5;c.drawImage(careImg.thermo,fx+w*.22,fy-h-th*.6+bob,th*careImg.thermo.naturalWidth/careImg.thermo.naturalHeight,th);}
       if(alpha>.5&&wash&&wash.id===d.id&&ready(careImg.bubbles)){const u=wash.t/1.8,s=w*1.25*(1+.08*sin(t*6));c.save();c.globalAlpha=min(1,u*4,(1-u)*3);c.drawImage(careImg.bubbles,fx-s/2,fy-h*.95-(reduced?0:u*30),s,s*careImg.bubbles.naturalHeight/careImg.bubbles.naturalWidth);c.restore();}
     };
     if(d.prev&&d.fade<1)one(d.prev,1-d.fade,false);
@@ -305,13 +336,14 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   const pizzaAt=()=>{const [x,y]=P(PIZZA_SPOT[0],PIZZA_SPOT[1]);return {x,y,r:84};};
   // where the oven's "Tap to bake!" pill (yTop) and slice counter (y) sit; shared by drawOven and the tap test
   function ovenTag(o){
-    const under=barB>0&&barR>o.x-135,yTop=under?max(o.y-o.r*.95,barB+34):o.y-o.r*.95;
-    let y=o.y+o.r*.95;
-    if(under&&y<yTop+68)y=max(yTop+68,H*.3+75);
-    return {yTop,y};
+    const under=barB>0&&barR>o.x-135;
+    const yTop=max(o.y-o.r*.95,190+satC,under?barB+42:0),y=max(o.y+o.r*.95,yTop+78);
+    // The room is cropped from the top. If there is no space above the
+    // pup's head, put both controls on the boxes, below the waiting pizza.
+    if(y>H-745)return {x:805,yTop:H-390,y:H-312};
+    return {x:o.x,yTop,y};
   }
-  // 12-16 short / wide screens: the name tag reaches down over the toast line, so toasts drop just under the tag
-  // and the slice counter (drawing and tap) steps aside while a toast shows
+  // Keep the nap hint clear of the name tag.
   const toastLow=()=>barB>H*.3-44&&barR>300;
   function drawOven(t){
     const o=oven(),ready=slices>=2&&!pizzaPop&&!baking&&!night;
@@ -322,19 +354,16 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     }
     if(night)return;
     // slice counter under the oven: two slice icons (one per slice needed for a pizza) + extra count
-    // 12-16 labels slide down just far enough to clear the name tag (and the toast line under it); untouched otherwise
-    const {yTop,y}=ovenTag(o);
-    if(!toast){
-    c.save();c.fillStyle="rgba(60,35,20,.72)";c.beginPath();c.roundRect(o.x-92,y-34,184,68,34);c.fill();c.lineWidth=3;c.strokeStyle=ready?"#ffd66b":"#fff8dd";c.stroke();c.restore();
-    sliceIcon(o.x-52,y,44,slices>=1);sliceIcon(o.x-4,y,44,slices>=2);
-    c.save();c.font="400 34px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";c.fillStyle="#fff8dd";c.textBaseline="middle";c.fillText(slices+"/2",o.x+28,y+2);c.restore();
+    const {x,yTop,y}=ovenTag(o);
+    c.save();c.fillStyle="rgba(60,35,20,.72)";c.beginPath();c.roundRect(x-92,y-34,184,68,34);c.fill();c.lineWidth=3;c.strokeStyle=ready?"#ffd66b":"#fff8dd";c.stroke();c.restore();
+    sliceIcon(x-52,y,44,slices>=1);sliceIcon(x-4,y,44,slices>=2);
+    c.save();c.font="400 34px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";c.fillStyle="#fff8dd";c.textBaseline="middle";c.fillText(slices+"/2",x+28,y+2);c.restore();
     { // Gemini review: show at the oven which recipe bakes next (chosen in the Closet), so kids link the two
       const ic={pepperoni:"🍕",mushroom:"🍄",pineapple:"🍍",golden:"👑"}[nextRecipe];   // 12-16 read in refresh(), not per frame
-      if(ic){c.save();c.fillStyle="rgba(60,35,20,.72)";c.beginPath();c.arc(o.x+122,y,32,0,2*PI);c.fill();c.lineWidth=3;c.strokeStyle="#ffd66b";c.stroke();c.font="36px PlayNunito, PlayRound, sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(ic,o.x+122,y+2);c.restore();}
+      if(ic){c.save();c.fillStyle="rgba(60,35,20,.72)";c.beginPath();c.arc(x+122,y,32,0,2*PI);c.fill();c.lineWidth=3;c.strokeStyle="#ffd66b";c.stroke();c.font="36px PlayNunito, PlayRound, sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(ic,x+122,y+2);c.restore();}
     }
-    }
-    if(ready&&!toast){const s=motion.matches?1:1+.06*sin(t*5);c.save();c.translate(o.x,yTop);c.scale(s,s);pill(0,0,"Tap to bake!",34,"rgba(231,140,20,.94)");c.restore();}
-    if(baking){c.save();c.globalAlpha=.9;pill(o.x,yTop,"Baking…",34,"rgba(60,35,20,.8)");c.restore();}
+    if(ready){const s=motion.matches?1:1+.06*sin(t*5);c.save();c.translate(x,yTop);c.scale(s,s);pill(0,0,"Tap to bake!",34,"rgba(151,73,8,.96)");c.restore();}
+    if(baking){c.save();c.globalAlpha=.9;pill(x,yTop,"Baking…",34,"rgba(60,35,20,.8)");c.restore();}
   }
   function drawWaitingPizza(t){
     if(!pizzaPop||pizza||night)return;
@@ -406,7 +435,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   // 12-16 math gifts: every item won is announced once (several at a time are summed up, none dropped). They stay queued in
   // care.js while another message or the night screen is up.
   function announce(){
-    if(!care||night||toast)return;
+    if(!care||night||toast||!free())return;
     if(care.gifts?.length){
       const n={};for(const k of window.ZCare.takeGifts())n[k]=(n[k]|0)+1;
       const parts=TOOLS.filter(k=>n[k]).map(k=>"+"+n[k]+" "+ITEM[k]);
@@ -469,16 +498,17 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     c.drawImage(bg,bx,by,bw,bh);
     if(night){c.fillStyle="rgba(10,15,45,"+min(.42,closing*.3)+")";c.fillRect(0,0,1000,H);}
     drawNeon(t);
-    drawOven(t);
-    drawCare(t);
+    // Care controls cannot be used while choosing an answer. Their state lives on.
+    const play=!canvas.inert;
+    if(play){drawOven(t);drawCare(t);}
     drawDog(dogs[solo],t);
-    drawWaitingPizza(t);
+    if(play)drawWaitingPizza(t);
     if(ball){
       const f=front(),u=clamp(ball.age/.7,0,1),x=mix(ball.x0,f.box.x,u),y=mix(ball.y0,f.box.feet-20,u)-H*.22*4*u*(1-u);
       drawBall(x,y,mix(58,36,u),ball.age*14,ball.n);
     }
-    if(!night)drawPlate(t);
-    drawTools(t);
+    if(play&&!night)drawPlate(t);
+    if(play)drawTools(t);
     if(treat)biscuit(treat.x,treat.y,70,sin(time*8)*.15);
     if(pizza)drawPizza(pizza.x,pizza.y,66,sin(time*6)*.1);
     c.save();c.textAlign="center";
@@ -492,16 +522,8 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       if(p.ch!=="z"&&p.ch!=="a")mark(p.ch==="h",px,py-21,50);else{c.strokeText(ch,px,py);c.fillText(ch,px,py);}
     }
     c.restore();
-    drawGoals();
+    if(play)drawGoals();
     if(hint&&!toast)pill(500,toastLow()?barB+46:max(H*.3+satC,storyB+44),hint,34,"rgba(60,35,20,.7)");   // 12-19 was H*.16: hidden under the name card on tall phones
-    if(toast){c.save();c.globalAlpha=min(1,toast.t*4,(toast.life-toast.t)*3);
-      const tx=toast.text,long=tx.length>34,col="rgba(231,140,20,.94)";
-      // 12-19 how-to-get lines are long: wrap to as many pills as fit 920 wide instead of running off the screen
-      const size=toastLow()||!long?(long?40:44):32,ty=toastLow()?barB+46:max(H*.3+satC,storyB+44);
-      c.font="400 "+size+"px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";
-      const rows=[];for(const w of tx.split(" ")){const r=rows.length?rows[rows.length-1]+" "+w:w;if(rows.length&&c.measureText(r).width+size*1.1<=920)rows[rows.length-1]=r;else rows.push(w);}
-      rows.forEach((r,i)=>pill(500,ty+i*size*1.6,r,size,col));
-      c.restore();}   // 12-16 long lines in smaller type so they stay on screen
     if(night&&receipt>0&&closing>5.2){ // today's math receipt under the CLOSED sign
       c.save();c.globalAlpha=min(1,(closing-5.2)*2);pill(500,H*.3,"Today: "+receipt+" math problems!",40,"rgba(46,150,90,.94)");c.restore();
     }
@@ -701,6 +723,15 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(has(1))pick.push(()=>{const dg=has(1);set(dg,"sleep",4.5);});
     if(pick.length)pick[(random()*pick.length)|0]();
   }
+  function paint(now,resized=false){
+    // Keep physics, catches, care and cooking on the normal clock. Quiz mode also uses
+    // canvas.inert, so it must not be mistaken for a covering dialog.
+    const obscured=!!(document.hidden||(panel&&!panel.hidden)||document.getElementById("pupStory")?.open||
+      document.getElementById("zTrain")?.open||document.getElementById("adventurePages")?.open);
+    if(!resized&&obscured===covered&&(obscured||(motion.matches&&!urgent&&now<nextPaint)))return;
+    covered=obscured;urgent=false;nextPaint=now+1000/12;
+    draw(motion.matches?0:time);
+  }
   function tick(now){
     if(stopped)return;
     const dt=last?min(.085,(now-last)/1000):0;last=now;time+=dt;
@@ -708,7 +739,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(baking>0&&(baking-=dt)<=0){baking=0;pizzaPop=.001;burst(pizzaAt().x,pizzaAt().y-40,"s",6);say("Pizza! Give it to a pup.",2.2);}
     if(pizzaPop>0&&pizzaPop<1)pizzaPop=min(1,pizzaPop+dt*2.5);
     if(((time*2)|0)!==(((time-dt)*2)|0))slices=num(SLICES); // games and Number Fetch add slices
-    if(toast&&(toast.t+=dt)>toast.life)toast=null;
+    if(toast&&(toast.t+=dt)>toast.life)clearToast();
     if(((time*.5)|0)!==(((time-dt)*.5)|0)){refresh();if(window.ZCare){care=window.ZCare.state();announce();}}   // 12-15 sums -> care items
     if(wash&&(wash.t+=dt)>1.8)wash=null;
     for(let i=hearts.length-1;i>=0;i--)if((hearts[i].t+=dt)>=.9)hearts.splice(i,1);
@@ -746,9 +777,14 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       else if(d.pose==="sleep"&&(d.quiet+=dt)>2.6){d.quiet=0;burst(d.box.x-d.box.w*.25,d.box.top+30,"z",1);}
     }
     if(runner)runAlong(dt);
-    if(ball){const b=ball.age;ball.age+=dt;if(b<.7&&ball.age>=.7)caught();if(ball.age>=.7)ball=null;}
+    if(ball){
+      const b=ball.age;ball.age+=dt;
+      if(!b)urgent=true;
+      if(b<.7&&ball.age>=.7){caught();urgent=true;}
+      if(ball.age>=.7)ball=null;
+    }
     if(!night&&!training&&!asleepNow()&&(eventAt-=dt)<=0){eventAt=6+random()*5;incident();roam();}
-    draw(motion.matches?0:time);
+    paint(now);
     raf=requestAnimationFrame(tick);
   }
   const asleepNow=()=>dogs.every(d=>d.pose==="sleep");
@@ -757,6 +793,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   let training=false;
   function endTrick(d){if(d.trick){d.face=d.trick.face;d.trick=null;}}
   function trick(m){
+    urgent=true;
     const d=dogs[solo];if(night||asleepNow())wakeAll();
     endTrick(d);d.napGo=0;d.walk=0;d.tx=d.x;d.ty=d.y;
     if(m==="happy"){set(d,"pet",1.4);burst(d.box.x,d.box.top+30,"h",3);voice(d.id,"soft",{gap:.3,volume:.6});}
@@ -774,13 +811,15 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   // the oven labels as drawn (they slide down on short screens): the slice counter, and the "Tap to bake!" pill only while it shows
   const onOvenTag=(x,y)=>{
     if(night)return false;
-    const o=oven(),g=ovenTag(o);
-    if(!toast&&abs(x-o.x)<96&&abs(y-g.y)<38)return true;
-    return slices>=2&&!pizzaPop&&!baking&&!toast&&abs(x-o.x)<128&&abs(y-g.yTop)<32;
+    const g=ovenTag(oven());
+    if(abs(x-g.x)<96&&abs(y-g.y)<38)return true;
+    return slices>=2&&!pizzaPop&&!baking&&abs(x-g.x)<128&&abs(y-g.yTop)<32;
   };
   const onPizza=(x,y)=>{const p=pizzaAt();return hypot(x-p.x,y-p.y)<p.r+36;};
   const onBoxes=(x,y)=>{const [u0,v0]=P(BOXES[0],BOXES[1]),[u1,v1]=P(BOXES[2],BOXES[3]);return x>u0&&x<u1&&y>v0&&y<v1;};
+  if(village)on(village,"click",()=>{urgent=true;},{capture:true});
   on(canvas,"pointerdown",e=>{
+    urgent=true;
     lastTouch=time;
     if(!e.isPrimary||!free())return;
     const {x,y}=point(e);
@@ -798,6 +837,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(d&&d.id===focus&&!onOvenTag(x,y)){try{canvas.setPointerCapture(e.pointerId);}catch{}stroke={id:e.pointerId,x,y,sx:x,sy:y,t:performance.now(),far:0,lvl:0};}
   });
   on(canvas,"pointermove",e=>{
+    if(treat||pizza||stroke)urgent=true;
     if(treat&&treat.id===e.pointerId){const {x,y}=point(e);treat.x=x;treat.y=y;return;}
     if(pizza&&pizza.id===e.pointerId){const {x,y}=point(e);pizza.x=x;pizza.y=y;return;}
     if(!stroke||stroke.id!==e.pointerId)return;
@@ -808,6 +848,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   });
   function end(e){
     if(!e.isPrimary)return;
+    urgent=true;
     const {x,y}=point(e);
     if(treat&&treat.id===e.pointerId){
       const d=front(),t=treat;treat=null;d.scale=1;
@@ -859,7 +900,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     pet(){if(!free())return;if(night||asleepNow()){wakeAll();return;}rub();},
     throwToy:()=>throwToy(),
     refresh:()=>refresh(),   // village.js: a sum was solved, my pup may have grown
-    settle(){ball=null;stroke=null;treat=null;pizza=null;hearts.length=0;for(const d of dogs){endTrick(d);if(d.pose!=="sleep")set(d,"idle");}},
+    settle(){clearToast();ball=null;stroke=null;treat=null;pizza=null;hearts.length=0;for(const d of dogs){endTrick(d);if(d.pose!=="sleep")set(d,"idle");}},
     trick,train(on){training=!!on;},say:(text,seconds)=>say(text,seconds),   // 12-16 pup tricks
     think(){const d=front();set(d,"idle",1.4);d.tilt=.08;},
     // 12-14 Pup's Daily Wish (village.js): the wishing pup speaks up, and cheers big when the wish is done.
@@ -870,7 +911,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       if(rk>=4&&d.id===solo&&!motion.matches)setTimeout(()=>{if(stopped||night||d.trick)return;set(d,"idle",1.4);d.trick={m:VICTORY[d.id],t:0,face:d.face};d.hop=.001;},1500);
       burst(d.box.x,d.box.top+30,"h",12);setTimeout(()=>{if(!stopped){d.hop=.001;burst(d.box.x,d.box.top+30,"h",8);}},700);voice(id,"bark",{gap:.2});say(text,3.4);},
     toss(x,y,n){lastToss=performance.now();if(ball)return;if(night||asleepNow())wakeAll();ball={age:0,x0:x,y0:H*.9,n};alertTo(front(),x);},
-    stop(){finishDash();stopped=true;save(st);input.abort();observer.disconnect();barWatch.disconnect();cancelAnimationFrame(raf);},
+    stop(){clearToast();finishDash();stopped=true;save(st);input.abort();observer.disconnect();barWatch.disconnect();cancelAnimationFrame(raf);},
     state:()=>({focus,night,slices,cheer,pizzaOut:!!st.out,receipt,goals:{greet:st.greet.slice(),fed:st.fed,pizza:st.pizza,bonus:st.bonus},
       dogs:dogs.map(d=>({id:d.id,pose:d.pose,x:+d.x.toFixed(3),y:+d.y.toFixed(3),box:d.box}))}),
     _debug:{bringForward,rub,eat,boxes,closeShop,incident,roam,wakeAll,tapOven,feedPizza}

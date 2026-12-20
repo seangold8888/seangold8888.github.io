@@ -3,7 +3,7 @@
    - window.ZKo(text) returns the Korean text (or the same text in EN / when unknown).
    - DOM: one first pass, then a MutationObserver translates only nodes that were added or changed (no per-frame scans).
    - Canvas text inside #village (lounge / yard toasts and pills) goes through the same cached lookup.
-   - Never touched: inputs, textareas, numbers, the price, pup nicknames, math questions, saved data. Add data-noko to opt out.
+   - Never translate entered values, numbers, the price, pup nicknames, math questions or saved data. Add data-noko to opt out.
      (12-19: the four default pup names Olive / Dough / Roni / Cheddar are shown in Hangul, see tr().) */
 (function () {
   "use strict";
@@ -21,12 +21,15 @@
     /* 12-19 Treasure Dig (dig.js renders its own Korean; these are the home button and the parent section label) */
     "Dig": "보물", "Treasure Dig": "보물 파기",
     "Not enough bones. Solve sums to earn more!": "뼈다귀가 모자라요. 문제를 풀어 더 모아요!",
+    "Could not save. Your bones were not spent.": "저장할 수 없어서 뼈다귀를 쓰지 않았어요.",
+    "Could not confirm the save. Check your items and bones before trying again.": "저장 여부를 확인하지 못했어요. 다시 누르기 전에 아이템과 뼈다귀를 확인해 주세요.",
     "My stickers": "내 스티커", "Stickers": "스티커", "Pup closet": "강아지 옷장", "Closet": "옷장", "Bones": "뼈다귀", "bones": "뼈다귀",
     "Sound": "소리", "Sound on": "소리 켜짐", "Sound off": "소리 꺼짐", "Parents": "부모님", "How old are you?": "몇 살이에요?", "My age": "내 나이",
     "Practice journey": "연습 여행", "Pup Village": "강아지 마을", "Meet your pup!": "내 강아지를 만나요!", "Go": "출발", "Dog Book": "강아지 도감",
     "Close": "닫기", "Coming soon": "곧 만나요", "Delete": "지우기", "OK": "확인", "Village": "마을",
     "Pizza Parade": "피자 퍼레이드", "Pizza Top Pups": "피자 탑 퍼피", "Top Pups": "탑 퍼피", "Pizza Defenders": "피자 디펜더스", "any game": "아무 게임",
     /* parent gate + parent area */
+    "Try the new question.": "새 문제를 풀어 주세요.",
     "Grown-ups only": "어른만 들어와요", "For Parents": "부모님 공간", "No ads · No tracking · No ZIZZAN account": "광고 없음 · 추적 없음 · ZIZZAN 계정 없음",
     "Progress stays on this device.": "진행 기록은 이 기기에만 저장돼요.",
     "ZIZZAN Family": "ZIZZAN 패밀리", "Lifetime": "평생 이용", "Active": "이용 중", "Unlock": "잠금 해제", "Restore purchases": "구매 복원", "Price unavailable": "가격을 불러올 수 없어요",
@@ -54,6 +57,8 @@
     "Restore was not confirmed. Nothing was changed.": "복원을 확인하지 않았어요. 바뀐 것은 없어요.",
     "Tap again to replace this device's progress": "한 번 더 누르면 이 기기의 기록이 바뀌어요",
     "Could not restore on this device. Nothing was changed.": "이 기기에서는 복원하지 못했어요. 바뀐 것은 없어요.",
+    "Could not erase progress. Nothing was changed.": "기록을 지우지 못했어요. 바뀐 것은 없어요.",
+    "Some progress could not be recovered. Check your saved data.": "기록 일부를 되돌리지 못했어요. 저장된 기록을 확인해 주세요.",
     "Could not restore (not enough space). Nothing was changed.": "복원하지 못했어요(저장 공간 부족). 바뀐 것은 없어요.",
     "Restored! Reloading…": "복원했어요! 다시 불러오는 중…",
     "This phone's browser is too old to open this code. Update it and try again.": "이 휴대폰의 브라우저가 오래되어 코드를 열 수 없어요. 업데이트한 뒤 다시 해 보세요.",
@@ -65,12 +70,19 @@
     "Tap again to erase everything": "한 번 더 누르면 모두 지워져요", "All progress erased": "모든 기록을 지웠어요",
     /* report */
     "Math level": "수학 단계", "Easier": "더 쉽게", "Harder": "더 어렵게", "Not set yet": "아직 정해지지 않았어요",
-    "Do the Pup Tryout in the village (6 quick sums)": "마을에서 강아지 테스트를 해 보세요(짧은 문제 6개)",
+    "Practising selected operations keeps the saved step unchanged.": "선택한 연산만 연습할 때는 저장된 단계가 그대로예요.",
+    "This is the last step. Your child can keep practising here.": "마지막 단계예요. 여기서 계속 연습할 수 있어요.",
+    "One correct first try here opens a closer challenge.": "이번 문제를 한 번에 맞히면 현재 단계에 더 가까운 단계로 다시 도전해요.",
+    "A challenge usually opens after 5 correct first tries in a row.": "지금은 보통 5문제를 연속으로 한 번에 맞히면 도전할 수 있어요.",
+    "A challenge usually opens with 9 of the last 10 questions right on the first try.": "지금은 보통 최근 10문제 중 9문제 이상을 한 번에 맞히면 도전할 수 있어요.",
+    "Getting both challenge questions right on the first try moves your child up.": "도전 문제 2개를 모두 한 번에 맞히면 단계가 올라요.",
+    "Two misses in a row can bring easier practice without lowering the saved step.": "두 번 연속 틀리면 저장된 단계는 유지하고 더 쉬운 문제로 연습할 수 있어요.",
+    "Choose Level check in the village to answer 6 short questions.": "마을의 ‘단계 찾기’에서 짧은 문제 6개를 풀어요.",
     /* 12-19 curriculum choice, level check, strengths and needs */
     "Curriculum": "교육과정", "Korea": "한국", "Level check": "단계 다시 확인", "Level check in progress": "단계 확인 중",
     "Cancel level check": "단계 확인 취소", "Check the level again": "단계 다시 확인하기",
-    "It continues with the next first tries in the games and the village tryout. Cancelling keeps the saved level. High scores and progress are never reset.": "게임과 마을 강아지 테스트에서 다음에 처음 푸는 문제로 이어져요. 취소하면 저장된 단계가 그대로 남아요. 최고 점수와 기록은 지워지지 않아요.",
-    "Six first tries in the games and the village tryout set the step again. High scores and progress are never reset, and cancelling keeps the saved level.": "게임과 마을 강아지 테스트에서 처음 푸는 문제 6개로 단계를 다시 정해요. 최고 점수와 기록은 지워지지 않고, 취소하면 저장된 단계가 그대로 남아요.",
+    "The level check continues in games and the village. Only the first answer to each question counts. Cancelling keeps the saved level. High scores and progress are never reset.": "게임과 마을에서 단계 찾기를 이어가요. 문제마다 첫 답만 반영해요. 취소하면 저장된 단계가 그대로 남아요. 최고 점수와 기록은 지워지지 않아요.",
+    "The level check uses the first answer to each of 6 questions in games or the village. High scores and progress are never reset. Cancelling keeps the saved level.": "게임과 마을에서 푸는 6문제의 첫 답으로 단계를 다시 정해요. 최고 점수와 기록은 지워지지 않아요. 취소하면 저장된 단계가 그대로 남아요.",
     "Turn every Practice kind back on below to check the level again.": "단계를 다시 확인하려면 아래 연습에서 모든 종류를 다시 켜 주세요.",
     "Choose an age on the home screen first.": "먼저 홈 화면에서 나이를 골라 주세요.",
     "There is no saved level yet. The first six answers set it.": "아직 저장된 단계가 없어요. 처음 푸는 문제 6개로 정해져요.",
@@ -81,9 +93,13 @@
     "No step answers yet. A step is rated after 8 first tries.": "아직 단계별 기록이 없어요. 한 단계에서 처음 푼 문제가 8개가 되면 보여 드려요.",
     "Dog Book · All time": "강아지 도감 · 전체 기록", "dogs collected": "모은 강아지", "cards solved": "푼 카드", "best friends": "단짝 친구", "compare: right first try": "비교: 한 번에 정답",
     "No compare questions yet. Your child compares the weight and height of two dogs they own.": "아직 비교 문제를 풀지 않았어요. 아이가 가진 강아지 두 마리의 몸무게와 키를 비교해요.",
-    "No game rounds recorded this week. Dog Book practice is shown separately.": "이번 주에 기록된 게임이 없어요. 강아지 도감 연습은 따로 보여 드려요.",
+    "Last 7 days": "최근 7일",
+    "saved answers": "저장된 응답",
+    "Answer counts and accuracy use the latest 800 saved answers. Earlier practice days may be missing.": "저장된 최근 800개 응답으로 계산했어요. 실제로 연습한 날과 푼 문제는 더 많을 수 있어요.",
+    "No answers recorded in the last 7 days. Dog Book practice is shown separately.": "최근 7일 동안 기록된 응답이 없어요. 강아지 도감 연습은 따로 보여 드려요.",
+    "How to help": "함께 풀어 보는 방법",
     "questions": "문제", "right first try": "한 번에 정답", "games played": "플레이한 게임", "days played": "플레이한 날",
-    "Questions each day": "날마다 푼 문제", "By type": "종류별", "Next small step": "다음 작은 목표", "Worth practising": "더 연습하면 좋아요",
+    "Questions each day": "날마다 푼 문제", "By type": "종류별", "Next small step": "다음 작은 목표", "Missed at least once in the last 7 days": "최근 7일에 한 번이라도 틀린 문제",
     "Today": "오늘", "Sun": "일", "Mon": "월", "Tue": "화", "Wed": "수", "Thu": "목", "Fri": "금", "Sat": "토",
     "Adding": "덧셈", "Taking away": "뺄셈", "Times": "곱셈", "Sharing (÷)": "나눗셈(÷)", "Other": "기타",
     "Adding +": "덧셈 +", "Taking away −": "뺄셈 −", "Times ×": "곱셈 ×", "Sharing ÷": "나눗셈 ÷",
@@ -99,7 +115,10 @@
     "My Stickers": "내 스티커", "Medals": "메달", "Page complete! Great job!": "한 쪽을 다 모았어요! 정말 멋져요!",
     "Win stars in Pizza Parade to get stickers.": "피자 퍼레이드에서 별을 따면 스티커를 받아요.",
     "3 right answers in one flight = 1 new sticker.": "한 번 비행에서 3문제 정답 = 새 스티커 1장.", "3 right answers in one game = 1 new sticker.": "한 게임에서 3문제 정답 = 새 스티커 1장.",
-    "Get 9 of 10 sums right on the first try in Top Pups or Pizza Defenders.": "탑 퍼피나 피자 디펜더스에서 10문제 중 9문제를 한 번에 맞혀요.",
+    "Get 9 right on your first try at one step. Up to 10 recent questions count. Finish any game to collect your medal.": "같은 단계에서 9문제를 한 번에 맞혀요. 최근 10문제까지만 세요. 아무 게임이나 마치면 메달을 받아요.",
+    "Try a few questions to see your progress.": "문제를 풀면 여기서 연습 기록을 볼 수 있어요.",
+    "Choose your age on the home screen to start.": "먼저 홈에서 나이를 골라 주세요.",
+    "Meet my puppy": "내 강아지 만나기", "Find my level": "내 단계 찾기", "Review with my pup": "강아지와 다시 풀기",
     "Broccoli Cheese Ball": "브로콜리 치즈볼", "Carrot Cake": "당근 케이크", "Eggplant Pizza": "가지 피자", "Bone Biscuit": "뼈다귀 비스킷", "Paw Cookie": "발바닥 쿠키", "Meaty Bone": "고기 뼈다귀",
     "Heart Cookie": "하트 쿠키", "Giant Pizza": "왕 피자", "Veggie Pot": "채소 냄비", "Shiny Duck": "반짝 오리", "Bubble King": "거품 대왕", "Dream Star": "꿈나라 별", "Nightmare Cloud": "악몽 구름",
     "Sparkly Tooth": "반짝 이빨", "Captain Cavity": "충치 대장", "Toy Box": "장난감 상자", "Toy Monster": "장난감 괴물", "Neon Star": "네온 별", "Lord Boredom": "심심 대왕",
@@ -184,8 +203,7 @@
     "Beach hut": "바닷가 오두막", "Pizza shop": "피자 가게", "Castle": "성", "Slide": "미끄럼틀", "Tree house": "나무 위의 집", "Carousel": "회전목마", "Daisies": "데이지꽃", "Fountain": "분수", "Star tree": "별 나무",
     "Pizza Lounge": "피자 라운지", "Tap a pup · drag a treat · toss the ball!": "강아지 누르기 · 간식 끌어 주기 · 공 던지기!", "Free play": "자유 놀이",
     "Find the right ball!": "정답 공을 찾아요!", "Drag to look · Tap to play": "끌어서 둘러보기 · 눌러서 놀기",
-    "Got it! Next one is a bit easier.": "좋아요! 다음은 조금 더 쉬워요.", "⭐ Tryout": "⭐ 테스트", "⭐ Pup tryout!": "⭐ 강아지 테스트!",
-    "Pup tryout: 6 quick sums to find your math step": "강아지 테스트: 짧은 문제 6개로 내 수학 단계를 찾아요",
+    "Got it! Next one is a bit easier.": "좋아요! 다음은 조금 더 쉬워요.", "⭐ Level check": "⭐ 단계 찾기",
     "Keep going! Pick the right ball.": "계속해요! 정답 공을 골라요.", "Join the pack! 6 quick sums so the games fit you.": "우리 팀에 들어와요! 짧은 문제 6개를 풀면 게임이 나에게 딱 맞아져요.",
     "🔥 Burnt pizza!": "🔥 탄 피자!", "✨ Golden pizza!": "✨ 황금 피자!", "Another burnt pizza! Fix it on the first try!": "탄 피자가 또 있어요! 한 번에 고쳐 봐요!",
     "Burnt pizzas! Sums that beat you before. Fix them!": "탄 피자예요! 전에 틀렸던 문제들이에요. 고쳐 봐요!",
@@ -215,6 +233,10 @@
     "Jump the logs": "통나무 넘기", "Find the treasure": "보물 찾기", "Fetch together": "함께 공놀이", "Signature trick": "나만의 재주",
     /* story + training */
     "The day we met": "처음 만난 날", "All grown up": "다 자랐어요", "Dinner together": "함께한 저녁밥", "Over the logs": "통나무를 넘어", "Treasure found": "보물 발견", "Teamwork!": "힘을 합쳐요!",
+    "My first growth spurt": "처음으로 쑥 자랐어요", "A new friend": "새 친구가 생겼어요", "My first catch": "처음 공을 잡았어요",
+    "My first trick": "첫 재주", "I taught a puppy": "아기 강아지를 가르쳤어요", "My first lesson": "첫 수업",
+    "I tried again and got it!": "다시 풀어서 맞혔어요!", "My first boss victory": "보스를 처음 이겼어요",
+    "My first gate": "처음 문을 통과했어요", "My first flight": "처음 하늘을 날았어요", "My first tower sum": "처음 푼 타워 문제",
     "Parade finish": "퍼레이드 완주", "Sky victory": "하늘의 승리", "Village saved": "마을을 지켰어요", "Parade pro": "퍼레이드 프로", "Ace pilot": "에이스 조종사", "Castle keeper": "성 지킴이",
     "Our adventure": "우리의 모험", "Earlier": "예전에", "Close album": "앨범 닫기", "Training field": "훈련장", "Training Field": "훈련장", "Our memories": "우리의 추억", "My next moves": "다음에 배울 동작", "Bond": "우정", "Math": "수학",
     "Try different sums. Solve old mistakes on another day. Solve six new sums in a new skill for a math star. Play and train together for a closer bond.": "여러 가지 문제를 풀어 봐요. 틀렸던 문제는 다른 날 다시 풀어요. 새 기술의 새 문제 6개를 풀면 수학 별을 받아요. 함께 놀고 훈련하면 더 친해져요.",
@@ -224,6 +246,7 @@
     "Clever Twirl": "똑똑한 빙글", "Guardian Leap": "수호자 점프", "Shadow Zoom": "그림자 질주", "Sunny Wiggle": "햇살 씰룩", "Play again": "다시 하기", "More training": "다른 훈련", "I remember!": "기억했어요!",
     "Peek again": "다시 살짝 보기", "Throw!": "던져요!", "Show again": "다시 보여 줘", "Run together!": "같이 달려요!", "The finish mat! Which cue ends the course?": "도착 매트예요! 어떤 신호로 코스를 끝낼까요?",
     "Who is closer to the ball? Call that pup!": "누가 공에 더 가까울까요? 그 강아지를 불러요!", "This pup is not in your pack yet.": "이 강아지는 아직 우리 팀이 아니에요.", "ball": "공", "bone": "뼈다귀", "teddy": "곰 인형",
+    "Look where the ball landed. Who is closer to the ball? Call that pup!": "공이 떨어진 곳을 봐요. 공에 더 가까운 강아지를 불러요!",
     /* dog book */
     "Little paws": "작은 발 친구들", "Trail buddies": "산책 친구들", "Big friends": "큰 친구들", "Sheep herders": "양치기 친구들", "Working dogs": "일하는 강아지들", "World tour": "세계 여행",
     "Butterflies": "나비", "Pine trees": "소나무", "Birdhouse": "새집", "Bunting": "깃발 장식", "Best friend": "단짝 친구", "Just met": "방금 만났어요",
@@ -280,6 +303,7 @@
     return /(?:[lmn]|ng)$/i.test(w);
   }
   function J(w, a, b) { return w + (jong(w) ? a : b); }
+  function pupil(name) { return name === "little Pip" ? "아기 핍" : name; }
   /* 12-18: "(으)로" after a number: 0 3 6 (영 삼 육, and 십 백 천 만) take 으로; 1 7 8 end in ㄹ and the rest in a vowel, so 로 */
   function RO(n) { return n + ("036".indexOf(String(n).slice(-1)) >= 0 ? "으로" : "로"); }
   var NOUN = { weight: "몸무게", height: "키" }, UNIT = { kg: "kg", cm: "cm", grams: "g", millimetres: "mm" };
@@ -305,12 +329,15 @@
     [/^Unlock · (.+)$/, function (m) { return "잠금 해제 · " + m[1]; }],
     /* backup */
     [/^Backup code copied \((\d+) KB of text\)\. Paste it into a note or an email to yourself\.$/, function (m) { return "백업 코드를 복사했어요(글자 " + m[1] + " KB). 메모나 나에게 보내는 메일에 붙여 넣어 두세요."; }],
-    [/^Backup from (.+) \((\d+) saved items\)\. It replaces everything on this device\.$/, function (m) { return (m[1] === "an unknown day" ? "날짜를 알 수 없는" : m[1]) + " 백업(저장 항목 " + m[2] + "개)이에요. 이 기기의 모든 기록이 바뀌어요."; }],
+    [/^Backup from (.+) \((\d+) saved items\)\. It replaces (?:everything on this device|your ZIZZAN progress)\.$/, function (m) { return (m[1] === "an unknown day" ? "날짜를 알 수 없는" : m[1]) + " 백업(저장 항목 " + m[2] + "개)이에요. 이 기기의 ZIZZAN 학습 기록을 바꿔요."; }],
     /* report */
     [/^Step (\d+) of (\d+)$/, function (m) { return m[2] + "단계 중 " + m[1] + "단계"; }],
     /* 12-19 curriculum choice, level check, strengths and needs */
-    [/^Below grade level, 5 correct first tries in a row unlock a challenge\. Two correct challenge answers move you up\. At grade level, challenges start at 9 of 10\. Two misses in a row give easier practice without lowering the saved step\.(?: First-try accuracy at this step is (\d+)%\.)?$/, function (m) {
-      return "학년 시작 단계보다 낮을 때는 5문제를 연속으로 한 번에 맞히면 도전해요. 도전 문제 2개를 연속으로 맞히면 단계가 올라요. 학년 수준부터는 10문제 중 9개를 맞히면 도전해요. 두 번 연속 틀리면 진도는 유지하고 쉽게 연습해요." + (m[1] ? " 이 단계 첫 시도 정답률 " + m[1] + "%" : ""); }],
+    [/^The starting point for this age and curriculum is step (\d+)\.$/, m=>"이 나이와 교육과정의 기준은 "+m[1]+"단계예요."],
+    [/^Practice is on step (\d+)\. The saved step stays the same\.$/, m=>"지금은 "+m[1]+"단계에서 연습해요. 저장된 단계는 그대로예요."],
+    [/^One more correct first try in the step (\d+) challenge moves your child up\.$/, m=>m[1]+"단계 도전 중이에요. 한 문제만 더 한 번에 맞히면 단계가 올라요."],
+    [/^The next challenge is step (\d+)\. Two correct first tries in a row move your child up\.$/, m=>"다음은 "+m[1]+"단계 도전이에요. 두 문제를 연속으로 한 번에 맞히면 단계가 올라요."],
+    [/^First-try accuracy over the last (\d+) answers at this step was (\d+)%\.$/, m=>"이 단계에서 최근 "+m[1]+"문제의 첫 시도 정답률은 "+m[2]+"%예요."],
     [/^(?:Estimated placement at age (\d+) is (?:grade (\d)|kindergarten)\. )?Changing the curriculum keeps your language and saved progress\.$/, function (m) {
       return (m[1] ? "만 " + m[1] + "세의 예상 학년은 " + (m[2] ? m[2] + "학년" : "입학 전") + "이에요. " : "") + "교육과정을 바꿔도 화면 언어와 저장된 진도는 그대로예요."; }],
     [/^(Korean|US) curriculum: about (?:grade (\d)|kindergarten)$/, function (m) { return (m[1] === "Korean" ? "한국" : "미국") + " 교육과정 기준 약 " + (m[2] ? m[2] + "학년" : "유치원") + " 수준"; }],
@@ -320,15 +347,30 @@
     [/^(\d+)% right$/, function (m) { return "정답 " + m[1] + "%"; }],
     [/^(\d+)% of (\d+)$/, function (m) { return m[2] + "문제 중 " + m[1] + "%"; }],
     [/^Skill medals$/, function () { return "기술 메달"; }],
+    [/^First try · (\d+\/\d+)$/, function (m) { return "첫 시도 · " + m[1]; }],
+    [/^Right on your first try · (\d+)\/(\d+)$/, function (m) { return "최근 " + m[2] + "문제 중 " + m[1] + "문제를 한 번에 맞혔어요."; }],
+    [/^Last 7 days · You got (\d+) of (\d+) right on your first try on another day\.$/, function (m) { return "최근 7일 동안 다른 날 다시 푼 " + m[2] + "문제 중 " + m[1] + "문제를 한 번에 맞혔어요."; }],
     [/^Skill medals (\d+\/\d+)$/, function (m) { return "기술 메달 " + m[1]; }],
     [/^(?:Earned: (.+?)\. )?(?:Working on: (.+?)\. )?A medal = 9 of the last 10 sums at that step right on the first try\.$/, function (m) {
-      var list = function (s) { return s.split(", ").map(function (x) { var q = /^(.+) (\(\d+\/10\))$/.exec(x); return q ? T(q[1]) + " " + q[2] : T(x); }).join(", "); };
+      // A skill title can contain a comma. Match the longest known title before its score.
+      var width = Object.keys(E).reduce(function (n, key) {
+        return key.includes(", ") ? Math.max(n, key.split(", ").length) : n;
+      }, 1);
+      var list = function (s) {
+        var parts = s.split(", "), labels = [];
+        for (var i = 0; i < parts.length;) {
+          for (var end = Math.min(parts.length, i + width); end > i; end--) {
+            var title = parts.slice(i, end).join(", "), score = / \(\d+\/(?:[1-9]|10)\)$/.exec(title);
+            if (score) title = title.slice(0, score.index);
+            if (end > i + 1 && !own.call(E, title)) continue;
+            labels.push(T(title) + (score ? score[0] : ""));
+            i = end;
+            break;
+          }
+        }
+        return labels.join(", ");
+      };
       return (m[1] ? "받은 메달: " + list(m[1]) + ". " : "") + (m[2] ? "도전 중: " + list(m[2]) + ". " : "") + "메달 = 그 단계의 최근 10문제 중 9문제를 한 번에 정답."; }],
-    [/^Try a few more sums of each type before choosing a focus\. This is practice feedback, not a school assessment\.$/, function () { return "집중할 종류를 고르기 전에 종류마다 몇 문제씩 더 풀어 보세요. 이것은 연습 피드백이며 학교 평가가 아니에요."; }],
-    [/^Practise (.+) together\. Use the Practice buttons below to focus on it\. This is practice feedback, not a school assessment\.$/, function (m) {
-      var k = { adding: "덧셈", "taking away": "뺄셈", times: "곱셈", "sharing (÷)": "나눗셈" }[m[1]] || m[1];
-      return k + "을 함께 연습해 보세요. 아래 연습 버튼으로 그 종류만 골라 풀 수 있어요. 이것은 연습 피드백이며 학교 평가가 아니에요."; }],
-    [/^A strong start this week\. Try a mix of sums and explain one answer together\. This is practice feedback, not a school assessment\.$/, function () { return "이번 주 출발이 좋아요. 여러 가지 문제를 섞어 풀고, 한 문제는 함께 풀이를 이야기해 보세요. 이것은 연습 피드백이며 학교 평가가 아니에요."; }],
     /* mail + weekly guide */
     [/^Mail (\d+)\/5$/, function (m) { return "편지 " + m[1] + "/5"; }],
     [/^(\d+) of 5$/, function (m) { return "5개 중 " + m[1] + "개"; }],
@@ -366,7 +408,7 @@
     [/^Got it! (\d+) more\.$/, function (m) { return "좋아요! " + m[1] + "개 더."; }],
     [/^Wish granted! (.+) loves you! \+15 bones$/, function (m) { return "소원을 들어줬어요! " + m[1] + ": 정말 좋아해요! 뼈다귀 +15"; }],
     [/^(.+): You're the best!$/, function (m) { return m[1] + ": 네가 최고야!"; }],
-    [/^Village: pup tryout$/, function () { return "마을: 강아지 테스트"; }],
+    [/^Village: level check$/, function () { return "강아지 마을: 단계 찾기"; }],
     [/^Village: (\d+) burnt pizzas$/, function (m) { return "마을: 탄 피자 " + m[1] + "개"; }],
     [/^Village: (.+) has a wish$/, function (m) { return "마을: " + m[1] + "의 소원이 있어요"; }],
     [/^(.+) has a wish: 5 sums$/, function (m) { return m[1] + "의 소원: 5문제"; }],
@@ -379,7 +421,7 @@
     [/^(.+) ready! Tap the floor to play\.$/, function (m) { return T(m[1]) + " 준비 완료! 바닥을 눌러 놀아요."; }],
     [/^(💬 )?(.+)'s wish(?: (\d+) \/ (\d+))?$/, function (m) { return (m[1] || "") + m[2] + "의 소원" + (m[3] ? " " + m[3] + " / " + m[4] : ""); }],
     [/^Some (adding|taking away|times|sharing) practice, just for (.+)!$/, function (m) { return m[2] + "만을 위한 " + E[m[1]] + " 연습이에요!"; }],
-    [/^Pup tryout (\d+) \/ (\d+)$/, function (m) { return "강아지 테스트 " + m[1] + " / " + m[2]; }],
+    [/^Question (\d+) \/ (\d+)$/, function (m) { return "문제 " + m[1] + " / " + m[2]; }],
     [/^Burnt pizza (\d+) \/ (\d+)$/, function (m) { return "탄 피자 " + m[1] + " / " + m[2]; }],
     [/^Pick a ball for (.+)!$/, function (m) { return m[1] + "에게 줄 공을 골라요!"; }],
     [/^(\d+) is too (small|big)\. Try a (?:bigger|smaller) number\.$/, function (m) { return J(m[1], "은", "는") + " 너무 " + (m[2] === "small" ? "작아요. 더 큰" : "커요. 더 작은") + " 수를 골라 봐요."; }],
@@ -441,8 +483,12 @@
     /* 12-18 playtest: story card stats and training steps stayed English */
     [/^Best streak · (\d+)\s+Pups taught · (\d+)(?: · Original rank (\d+))?$/, function (m) { return "최고 연속 정답 " + m[1] + " · 가르친 강아지 " + m[2] + (m[3] ? " · 처음 등급 " + m[3] : ""); }],
     [/^(\d)\. (.+)$/, function (m) { var r = core(m[2]); return r === null ? null : m[1] + ". " + r; }],
-    [/^With (.+)$/, function (m) { return J(m[1], "과", "와") + " 함께"; }],
-    [/^Became a (.+)$/, function (m) { return T(m[1]) + "가 됐어요"; }],
+    [/^With ([^·]+)$/, function (m) { return J(m[1], "과", "와") + " 함께"; }],
+    [/^Became a (.+)$/, function (m) { return J(T(m[1]), "이", "가") + " 됐어요"; }],
+    [/^(\d+)\/(\d+) stars$/, function (m) { return "별 " + m[2] + "개 중 " + m[1] + "개"; }],
+    [new RegExp("^(\\d+) new sums to (" + STAGES + ")$"), function (m) { return E[m[2]] + " 등급까지 새 문제 " + m[1] + "개"; }],
+    [new RegExp("^Unlocks at (" + STAGES + ") rank$"), function (m) { return E[m[1]] + " 등급부터 열려요"; }],
+    [/^Wonderful! (.+) finished (.+)!$/, function (m) { return "참 잘했어요! " + J(m[1], "이", "가") + " " + J(T(m[2]), "을", "를") + " 마쳤어요!"; }],
     [/^Math star (.+)$/, function (m) { return "수학 별 " + m[1]; }],
     [/^Progress: (.+)$/, function (m) { return "진행: " + T(m[1]); }],
     [/^(Almost! Try again\.|Good try! Look at the field again\.|Not in that one\. No rush!|Not that one yet\. Check the glowing move\.) ?(.*)$/, function (m) {
@@ -453,10 +499,20 @@
     [/^Look! Remember where the (ball|bone|teddy) .*$/, function (m) { return "잘 봐요! " + E[m[1]] + " 어디에 숨는지 기억해요."; }],
     [/^Where is the (ball|bone|teddy)\? Tap the box\.$/, function (m) { return E[m[1]] + " 어디 있을까요? 상자를 눌러요."; }],
     [/^Box (\d+)$/, function (m) { return "상자 " + m[1]; }],
+    [/^Box (\d+): (ball|bone|teddy|empty)$/, function (m) { return "상자 " + m[1] + ", " + (m[2] === "empty" ? "비었어요" : E[m[2]]); }],
+    [/^(.+) runs to get the (ball|bone|teddy)!$/, function (m) { return J(m[1], "이", "가") + " " + J(E[m[2]], "을", "를") + " 가지러 달려가요!"; }],
+    [/^(.+) brings the ball to (.+)!$/, function (m) { return J(m[1], "이", "가") + " " + m[2] + "에게 공을 가져다줘요!"; }],
+    [/^Watch (.+)’s signature trick: the (.+)!$/, function (m) { return m[1] + "의 특별한 재주, " + J(T(m[2]), "을", "를") + " 봐요!"; }],
+    [/^Now the whole (.+)!$/, function (m) { return "이번엔 " + J(T(m[1]), "을", "를") + " 처음부터 끝까지 해 봐요!"; }],
+    [/^(.+) will teach (.+)\. Watch closely!$/, function (m) { return J(m[1], "이", "가") + " " + m[2] + "에게 가르쳐 줘요. 잘 봐요!"; }],
+    [/^A visiting puppy, Pip, came to learn from (.+)!$/, function (m) { return "아기 강아지 핍이 " + m[1] + "에게 배우러 왔어요!"; }],
+    [/^(.+) shows a move\. Watch!$/, function (m) { return J(m[1], "이", "가") + " 동작을 보여 줘요. 잘 봐요!"; }],
+    [/^Oops, (.+) tilts its head\. (.+)$/, function (m) { return J(pupil(m[1]), "이", "가") + " 고개를 갸웃해요. " + T(m[2]); }],
+    [/^Help (.+) copy (.+)\. Which move was it\?$/, function (m) { return J(pupil(m[1]), "이", "가") + " " + m[2] + "의 동작을 따라 하게 도와줘요. 어떤 동작이었나요?"; }],
     [/^Who will play fetch with (.+)\?$/, function (m) { return "누가 " + J(m[1], "과", "와") + " 공놀이를 할까요?"; }],
     [/^Round (\d) of 3\. Throw the ball!$/, function (m) { return "3판 중 " + m[1] + "판. 공을 던져요!"; }],
     [/^Your turn! Move (\d) of 3: tap the cue\.$/, function (m) { return "내 차례! 동작 3개 중 " + m[1] + "번째: 신호를 눌러요."; }],
-    [/^(.+) learned every move! Time for a victory lap\.$/, function (m) { return m[1] + ": 모든 동작을 배웠어요! 신나게 한 바퀴 달려요."; }],
+    [/^(.+) learned every move! Time for a victory lap\.$/, function (m) { return J(pupil(m[1]), "이", "가") + " 모든 동작을 배웠어요! 신나게 한 바퀴 달려요."; }],
     [/^Training opens when (.+) is all grown up\.$/, function (m) { return m[1] + ": 다 자라면 훈련이 열려요."; }],
     [/^(.+) · pick a training$/, function (m) { return T(m[1]) + " · 훈련을 골라요"; }],
     [new RegExp("^(" + STAGES + ") rank$"), function (m) { return E[m[1]] + " 등급"; }],
@@ -554,11 +610,12 @@
   }
 
   /* ---------- DOM ---------- */
-  var SKIP = "script,style,textarea,input,select,[data-noko],#familyAmount,#gateQ,#gateTyped,#vSum,#vBalls,#bankN,#closetN,.wordmark,#albumN";
+  var SKIP = "script,style,[data-noko],#familyAmount,#gateQ,#gateTyped,#vSum,#bankN,#closetN,.wordmark,#albumN";
   var ATTRS = ["aria-label", "title", "placeholder", "alt"];
   function skipped(el) { return !el || el.nodeType !== 1 || !!el.closest(SKIP); }
   function doText(n) {
-    if (skipped(n.parentNode)) return;
+    // Keep answers and form values intact while still localizing their accessible labels.
+    if (skipped(n.parentNode) || n.parentNode.closest("textarea,input,select,#vBalls")) return;
     var v = n.nodeValue, t = tr(v);
     if (t !== v) n.nodeValue = t;
   }

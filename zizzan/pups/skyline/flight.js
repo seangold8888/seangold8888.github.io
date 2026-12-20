@@ -207,28 +207,82 @@ const studio=new Image(), horizon=new Image();
     if (wear) wear(c,a,left,top,w,h,"front",name);
     c.restore(); return true;
   }
+  // Size the text on a new question or a resize, outside the animation loop.
+  const measure=document.createElement("canvas").getContext("2d");
+  function linesFor(text,size,width){
+    measure.font="700 "+size+"px "+type;
+    const lines=[];
+    let line="";
+    for(const word of text.trim().split(/\s+/)){
+      const next=line?line+" "+word:word;
+      if(line && measure.measureText(next).width>width){lines.push(line);line=word;}
+      else line=next;
+    }
+    if(line)lines.push(line);
+    // A short last word is easier to read with its neighbours.
+    const i=lines.length-1;
+    if (i>0 && measure.measureText(lines[i]).width<width*.4) {
+      for (let j=lines[i-1].lastIndexOf(" "); j>0; j=lines[i-1].lastIndexOf(" ")) {
+        const tail=lines[i-1].slice(j+1)+" "+lines[i];
+        if (measure.measureText(tail).width>=measure.measureText(lines[i-1]).width) break;
+        lines[i-1]=lines[i-1].slice(0,j); lines[i]=tail;
+      }
+    }
+    return lines;
+  }
   function layout(g,w,h,hud,boss) {
-    const compact = h<600, numeric = g.lines.length===1 && /^[0-9 ?=+×÷−.,()*/-]+$/.test(g.text);
-    const font=numeric ? (compact ? 38:44) : (g.lines.length>1 ? 19:25);
-    const line=font+4, ph=line*g.lines.length+(g.pic?44:0)+33;
-    const r=g.radius=Math.min(46,w*.124);
-    const minTop=hud+(compact?16:46);
-    const ideal=boss ? hud+196 : minTop+(compact ? 0:Math.min(42,h*.042));
-    const top=clamp(ideal,minTop,Math.max(minTop,h*.8-ph-r-132));
-    g.panel={top,ph,font,line};
+    const compact=h<600, scale=innerHeight/h, numeric=/^[0-9 ?=+×÷−.,()*/-]+$/.test(g.text);
+    const pw=Math.min(w-26,Math.max(490,Math.ceil(340/scale)));
+    const font=numeric?(compact?38:44):Math.max(Math.ceil(14/scale),g.text.length>19?19:25);
+    g.lines=numeric?[g.text]:linesFor(g.text,font,pw-28);
     if(!g.tip&&!g.p.review)g.tip=window.ZPlacement?.cue(g.p.track,g.text);
+    const keyHint=matchMedia("(any-pointer:fine)").matches;
+    const choose=keyHint ? (ko?"왼쪽부터 1, 2, 3 키로 골라요":"Keys 1, 2, 3 from left to right") :
+      (ko?"정답을 누르거나 날아가요":"Tap or fly to the answer");
+    const tip=g.tip || (g.ult ? (ko?"슈퍼 도전":"Super challenge") :
+      g.first ? choose : (ko?"다른 방울을 골라요":"Try another bubble"));
+    const small=Math.max(w<400?16:18,Math.ceil(13/scale)), tips=linesFor(tip,small,pw-26);
+    const header=10+(small+2)*tips.length, line=font+4, ph=header+line*g.lines.length+(g.pic?44:0)+7;
+    const r=g.radius=Math.min(46,w*.124);
+    // Leave room for the local replay control when it cannot sit beside the panel.
+    const readGap=!numeric && (innerWidth-pw*scale)/2<56?58/scale:0;
+    const minTop=hud+Math.max(compact?16:46,readGap);
+    const ideal=boss?hud+196:minTop+(compact?0:Math.min(42,h*.042));
+    const top=clamp(ideal,minTop,Math.max(minTop,h*.8-ph-r-132));
+    document.body.style.setProperty("--flight-read-y", Math.ceil(Math.max(hud*scale+4,top*scale-54))+"px");
+    g.panel={w,h,hud,boss,top,pw,ph,font,line,header,small,tips};
     g.startY=top+ph+17+r;
     g.qy=g.startY+r;
   }
+  let seenRow, seenPanel, defaultLabel;
+  function describe(g) {
+    const sky=document.getElementById("sky");
+    if (!sky) return;
+    if (defaultLabel==null) defaultLabel=sky.getAttribute("aria-label")||"Pizza Top Pups";
+    const options=g.row.map((d,i)=>d.dead?"":(i+1)+": "+d.v).filter(Boolean);
+    const again=options.length<g.row.length ? (ko?"다시 골라요. ":"Try again. ") : "";
+    sky.setAttribute("aria-label",g.text+" "+again+g.panel.tips.join(" ")+". "+options.join(", "));
+    sky.setAttribute("aria-keyshortcuts",g.row.map((d,i)=>d.dead?"":i+1).filter(Boolean).join(" "));
+    sky.tabIndex=0;
+    seenRow=g.row;
+    seenPanel=g.panel;
+  }
+  function clearQuestion() {
+    const sky=document.getElementById("sky");
+    if(sky && defaultLabel!=null) {
+      sky.setAttribute("aria-label",defaultLabel);
+      sky.removeAttribute("aria-keyshortcuts");
+      sky.removeAttribute("tabindex");
+    }
+    seenRow=seenPanel=defaultLabel=null;
+  }
   function question(c,g,w,picture,calm) {
-    const {top,ph,font,line}=g.panel, mid=w/2, pw=Math.min(w-26,490);
+    if (g.row!==seenRow || g.panel!==seenPanel) describe(g);
+    const {top,pw,ph,font,line,header,small,tips}=g.panel,mid=w/2;
     c.save();
     plaque(c,mid,top,pw,ph);
-    const tip=g.tip || (ko
-      ? (g.ult ? "슈퍼 도전" : g.first ? "정답을 누르거나 날아가요" : "다른 방울을 골라요")
-      : (g.ult ? "Super challenge" : g.first ? "Tap or fly to the answer" : "Try another bubble"));
-    label(c,tip,mid,top+18,w<400?16:18,pw-26,"#ffe68a");
-    g.lines.forEach((ln,i)=>label(c,ln,mid,top+26+line*(i+.5),font,pw-28));
+    tips.forEach((ln,i)=>label(c,ln,mid,top+9+(small+2)*(i+.5),small,pw-26,"#ffe68a"));
+    g.lines.forEach((ln,i)=>label(c,ln,mid,top+header+line*(i+.5),font,pw-28));
     if (g.pic) picture(g.pic,mid,top+ph-28,pw-22);
     for (const d of g.row) {
       c.save();
@@ -255,7 +309,7 @@ const studio=new Image(), horizon=new Image();
     }
     c.restore();
   }
-  function retry(g,en) {
+  function retry(g,en,pick) {
     const plus=g.text.match(/^\s*(\d{2})\s*\+\s*(\d{2})\s*=\s*\?$/);
     const [a,b]=plus ? [Number(plus[1]),Number(plus[2])] : [0,0];
     if (plus && a+b===Number(g.p.answer)) {
@@ -264,14 +318,24 @@ const studio=new Image(), horizon=new Image();
       g.tip=ko ? (g.pic ? "점을 세어 보고 다시 골라요!" : "천천히 다시 골라요!")
         : g.pic ? "Count the dots. Try again!" : en?.explain?.(g.p) || "Try another bubble!";
     }
-    g.tip=window.ZPlacement?.picture(g.text)||g.tip;
+    const clue=window.ZMathHint?.(g.p,pick);
+    const specific=clue && clue.tip!==window.ZMathHint(g.p)?.tip;
+    const step=clue && !g.pic && (specific?clue.tip:clue.line||clue.tip);
+    g.tip=window.ZPlacement?.picture(g.text)||step||g.tip;
+    if(g.panel){
+      const {w,h,hud,boss}=g.panel;
+      layout(g,w,h,hud,boss);
+      g.room=h+50-g.startY;
+      // The disabled choice and its shortcut must disappear together, even before the next paint.
+      describe(g);
+    }
     g.retryTime=1.65;
     for (const d of g.row) d.y=g.startY;
   }
   function reward(g,d,charge) {
     chain=g.first ? chain+1 : 0;
     const bonus=chain>0 && chain%3===0 && !g.ult ? charge() : 0;
-    const complete=/^[0-9 +×÷−*/-]+\s*=\s*\?$/.test(g.text);
+    const complete=/^[0-9 +×÷−*/()-]+\s*=\s*\?$/.test(g.text);
     const msg=complete ? g.text.replace("?",String(d.v)) : (ko ? "정답  " : "Answer  ") + d.v;
     prize={msg, age:0, x:d.x,y:d.y, first:g.first,bonus};
   }
@@ -299,7 +363,7 @@ const studio=new Image(), horizon=new Image();
     c.restore();
   }
   window.ZizzanFlight = {hasClouds:()=>!!horizon.naturalWidth,sea,king,pilot,layout,question,scene,retry,reward,celebrate,
-    thinking(on){if(studying!==on){studying=on;document.body.classList.toggle("flight-thinking",on);}},
+    thinking(on){if(studying!==on){studying=on;document.body.classList.toggle("flight-thinking",on);if(!on)clearQuestion();}},
     rewarding(){return !!prize;},
     miss(){chain=0;},
     reset(){prize=null;chain=0;},

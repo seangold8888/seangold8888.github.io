@@ -20,10 +20,11 @@ function label(k){
  if(k.startsWith("learn"))return "Math star "+k.slice(5);
  return events[k]||"Our adventure";
 }
-function dots(n,total){return '<span class="story-dots" aria-label="'+n+' of '+total+'">'+Array.from({length:total},(_,i)=>i<n?"●":"○").join(" ")+"</span>";}
+function dots(n,total){return '<span class="story-dots" role="img" aria-label="'+n+' of '+total+'">'+Array.from({length:total},(_,i)=>i<n?"●":"○").join(" ")+"</span>";}
 function memory(entry){
  const {event:k,date,other}=entry;
  const a=document.createElement("button");a.className="memory";a.type="button";
+ a.dataset.memory=k;
  const friend=Number.isInteger(other)&&other!==id;
  const image=portrait(id,k==="hello"?"baby":k==="junior"?"junior":"");
  const game=games.findIndex(g=>k.startsWith(g));
@@ -42,12 +43,19 @@ function memory(entry){
  };
  return a;
 }
-function draw(){
+function draw(fromTraining=false){
  const g=growth.view(id),adult=g.stage===2;
  const oldScroll=dialog.scrollTop;
+ const expanded=dialog.open&&dialog.querySelector("details")?.open;
+ const active=document.activeElement,inside=dialog.open&&dialog.contains(active);
+ const remembered=inside&&active.dataset.memory;
+ const lost=fromTraining&&(!active||active===document.body||active===dialog||!active.getClientRects().length);
+ const selector=lost?"#doTraining":inside&&
+   [".closeStory","#doTraining",".daily-start",".daily-read",".daily-pace","summary"].find(s=>active.matches(s));
  const milestones=growth.titles.slice(1).map((title,i)=>'<li class="'+(g.rank>i?"earned":"")+'"><b>'+title+'</b> '+growth.moves[i+1]+'</li>').join("");
  dialog.innerHTML='<header><h2 id="storyHeading"></h2><button class="closeStory" aria-label="Close album">×</button></header>'+
  '<div class="story-id"><img alt="" src="'+portrait(id,g.stage===0?"baby":g.stage===1?"junior":"")+'"><div><b>'+g.title+' · '+g.role+'</b><p>'+g.talent+'</p><strong></strong></div></div>'+
+ '<section class="daily-trail" aria-labelledby="todayTitle" hidden></section>'+
  '<div class="story-stats"><span>Bond '+dots(g.bond,5)+'</span><span>Math '+dots(g.learn,5)+'</span>'+
  games.map((key,i)=>'<span>'+tags[i]+' '+dots(g.skills[key],3)+'</span>').join("")+'</div>'+
  (adult&&g.rank?'<button id="doTraining">Training field</button>':'')+
@@ -61,7 +69,14 @@ function draw(){
  if($("doTraining"))$("doTraining").onclick=()=>window.ZTraining.open(id);
  const grid=dialog.querySelector(".story-grid");
  for(const e of [...g.story].reverse())grid.append(memory(e));
+ if(expanded)dialog.querySelector("details").open=true;
+ document.dispatchEvent(new Event("storydraw"));
+ if(dialog.open)window.ZKo?.scan?.(dialog); // Restore scroll after localized text has wrapped.
  dialog.scrollTop=oldScroll;
+ if(remembered||selector){
+   const target=remembered?[...grid.children].find(b=>b.dataset.memory===remembered):dialog.querySelector(selector);
+   (target?.getClientRects().length?target:dialog.querySelector(".closeStory")).focus({preventScroll:true});
+ }
 }
 function open(){
  id=ZMyPup.current();if(id<0)return;
@@ -75,7 +90,14 @@ function show(){
  $("storyOpen").hidden=current<0;
 }
 show();
-window.addEventListener("pupgrowth",()=>{show();if(dialog.open)draw();});
+function refresh(event){
+ if(!dialog.open)return;
+ // Keep the native dialog's return target in place while training updates the journal.
+ const training=$("zTrain");
+ if(training?.open)training.addEventListener("close",refresh,{once:true});
+ else draw(event?.type==="close");
+}
+window.addEventListener("pupgrowth",()=>{show();refresh();});
 $("club").addEventListener("toggle",show);
 $("village").addEventListener("close",show);
 $("village").addEventListener("toggle",show);

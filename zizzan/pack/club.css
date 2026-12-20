@@ -32,7 +32,7 @@
 #clubPups button,.club-game{display:grid;justify-items:center;align-content:start;gap:3px;padding:5px 4px;border:2px solid #668ce0;border-radius:16px;background:#10265d;box-shadow:0 4px #050e36;font-size:15px}
 #clubPups button[aria-pressed=true],.club-game.collected{border-color:#ffdf72;background:linear-gradient(#80400d,#58295b);box-shadow:0 4px #b46d1f,inset 0 0 12px #f9c08355}
 #clubPups .puppy{width:100%;border:0;margin-bottom:3px}
-#clubPups button[aria-disabled=true] .puppy{opacity:.55}
+#clubPups button[data-friend] .puppy{opacity:.55}
 #clubPups small,.club-game small{font-size:13px;color:#cbe7ff}
 #clubPups button[aria-pressed=true] small,.club-game.collected small{color:#ffe582}
 .buddy-detail{display:flex;align-items:center;gap:15px;padding:10px;border-radius:22px;border:1px solid #87a9ef;background:linear-gradient(130deg,#426dcc,#192968);box-shadow:0 5px #06143e}
@@ -52,6 +52,9 @@
 .collected .badge-picture img{border-color:#ffe37e}
 .collected .badge-picture i{background:#ffd260;color:#943805;border-color:#fff3c9;font-size:18px}
 #clubNote{color:#ffdf8c}
+#club #clubStory{min-height:44px}
+#club{scroll-padding-top:65px}
+#clubPups button,.club-game{min-width:0;overflow-wrap:anywhere}
 #club :focus-visible,#clubOpen:focus-visible{outline:3px solid white;outline-offset:2px}
 @media (prefers-reduced-motion:no-preference){
  .celebrate .puppy,.earned .puppy{animation:puppy-pop .65s ease-out}
@@ -87,6 +90,10 @@
  .agebar .age{height:40px}
  #club .club-body{gap:9px}
  #club #clubNote,#club #badgeGuide{font-size:13px}
+ #clubPups .puppy{max-width:48px}
+ #club .buddy-detail .puppy{width:35%}
+ #club .badge-picture{max-width:48px}
+ #club .buddy-detail progress{margin-block:2px}
 }
 @media(max-height:500px) and (orientation:landscape){
  .app .tile .how{display:none}
@@ -121,4 +128,17 @@
  #clubGames{grid-row:2/4}
  #club p{font-size:14px}
  .badge-picture{width:54px}
+ #clubNote{grid-column:1/-1}
+}
+@media(max-height:410px) and (orientation:landscape){
+ #club .club-body{gap:6px 12px;padding:7px 10px}
+ #clubPups,#clubGames{gap:6px}
+ #clubPups{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(64px,1fr)}
+ #clubPups button,.club-game{padding:3px 1px;font-size:13px}
+ #clubPups .puppy{width:min(100%,44px)}
+ #club .buddy-detail{padding:6px;gap:8px}
+ #club .buddy-detail .puppy{width:min(36%,88px)}
+ #club .buddy-detail progress{margin:2px 0}
+ #club .buddy-detail :is(span,strong,small),#club p{font-size:13px}
+ #club .badge-picture{width:47px}
 }

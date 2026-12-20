@@ -127,10 +127,12 @@
     split: "sub", split10: "sub", from10: "sub", sub: "sub", teenSub: "sub", borrow: "sub", borrow2: "sub", sub3: "sub",
     mulFact: "mul", mulGroups: "mul", mulTimes: "mul", mulMissing: "mul", mulTens: "mul", mul21: "mul", mul21Story: "mul",
     divFact: "div", divShare: "div", divGroups: "div", divQuot: "div", divRem: "div" };
-  function opOf(p) {
+  function opOf(p, allow) {
+    if (p?.type === "story3") return (p.raw || p).visual.op === "+" ? "add" : "sub";
+    if (/^mix/.test(p?.type) && !allow?.[p.text.includes("+") ? "add" : "sub"]) return "other";
     if (p && TYPE_OP[p.type]) return TYPE_OP[p.type];
     var q = String(p && p.text || "");
-    return /[×*]/.test(q) ? "mul" : /[÷\/]/.test(q) ? "div" : /[−\-]/.test(q) ? "sub" : /\+/.test(q) ? "add" : "other";
+    return /[×*]/.test(q) ? "mul" : /÷/.test(q) ? "div" : /[−\-]/.test(q) ? "sub" : /\+/.test(q) ? "add" : "other";
   }
   function opsAllowed() {
     try { var Z = typeof window !== "undefined" && window.ZIZZAN; return Z && Z.ops ? Z.ops() : null; } catch (_) { return null; }
@@ -190,16 +192,20 @@
   function buildChoices(p, rng) {
     rng = rng || Math.random;
     var fromText = textChoices(p, rng);
-    if (fromText) return fromText;
+    if (fromText) return shuffled(fromText, rng);
     var ans = Number(p.answer), len = String(ans).length;
-    function ok(v) { return Number.isInteger(v) && v >= 0 && v !== ans && Math.abs(String(v).length - len) <= 1; }
+    var digit = ["placeDigit", "bigDigit", "decAddSub"].includes(p.type);
+    var minChoice = /\d\/[?□]/.test(p.text) ? 1 : 0;
+    var maxChoice = digit ? 9 : ([0, 5, 9, 9, 10][p.level] || Infinity);
+    function ok(v) { return Number.isInteger(v) && v >= minChoice && v <= maxChoice && v !== ans && Math.abs(String(v).length - len) <= 1; }
     var typed = Array.isArray(p.distractors) ? shuffled(p.distractors.map(Number), rng).filter(ok) : [];
     var offs = ans > 100 ? [10, 100, 1, 20] : ans >= 20 ? [10, 1, 2, 20] : [1, 2, 3, 4];
     var below = [], above = [];
     function add(v) { if (!ok(v) || below.indexOf(v) >= 0 || above.indexOf(v) >= 0) return; (v < ans ? below : above).push(v); }
     typed.forEach(add);
     var nb = below.length, na = above.length;
-    shuffled(offs, rng).forEach(function (d) { add(ans - d); add(ans + d); });
+    var places = digit && /자리 숫자|which digit is/i.test(p.text) && nb + na >= 2;
+    if (!places) shuffled(offs, rng).forEach(function (d) { add(ans - d); add(ans + d); });
     var pos = Math.floor(rng() * 3), can = [0, 1, 2].filter(function (k) { return below.length >= k && above.length >= 2 - k; });
     if (can.indexOf(pos) < 0) pos = can.length ? can[Math.floor(rng() * can.length)] : 0;
     function near(v) { var d = Math.abs(v - ans); return ans >= 20 && d === 10 ? 0.5 : d; }
@@ -209,8 +215,8 @@
     }
     var out = [ans].concat(take(below, nb, pos), take(above, na, 2 - pos));
     var f = 1;
-    while (out.length < 3 && f < 50) { if (out.indexOf(ans + f) < 0) out.push(ans + f); f++; }
-    return out.sort(function (x, y) { return x - y; });
+    while (out.length < 3 && f < 50) { for (const v of [ans - f, ans + f]) if (out.length < 3 && ok(v) && !out.includes(v)) out.push(v); f++; }
+    return shuffled(out, rng);
   }
   function forKid(kidId, opts) {
     opts = opts || {};
@@ -350,22 +356,25 @@
           var allow = opsAllowed();
           if (allow) {
             var want = Object.keys(allow), aim = want[Math.floor(rng() * want.length)];
-            if (opOf(p) !== aim) {
-              var top = (m.C.LEVELS || []).length || 19, q = null;
+            var early = s.level <= 4 && (aim === "add" || aim === "sub") && zApp()?.level?.() === s.level;
+            if (early && pl.lv > s.level) pl = {slot: "ops", lv: s.level};
+            if ((early && p.level > s.level) || opOf(p, allow) !== aim) {
+              var top = early ? s.level : m.C.GAME_TOP || (m.C.LEVELS || []).length || 19, q = null;
               [aim, null].forEach(function (k) {
                 for (var d = 0; d < top && !q; d++) {
                   [pl.lv - d, pl.lv + d].forEach(function (lv) {
                     if (q || lv < 1 || lv > top || (d === 0 && lv !== pl.lv)) return;
-                    for (var t = 0; t < 6 && !q; t++) { var c = m.C.makeProblem(lv, rng), o = opOf(c); if ((k ? o === k : allow[o]) && c.key !== lastKey) q = c; }
+                    for (var t = 0; t < 6 && !q; t++) { var c = m.C.makeProblem(lv, rng), o = opOf(c, allow); if ((k ? o === k : allow[o]) && c.key !== lastKey) q = c; }
                   });
                 }
               });
+              if (!q && early) q = m.C.makeProblem(pl.lv, rng, m.C.levelById(pl.lv).types.find(t => TYPE_OP[t] === aim));
               if (q) { p = q; pl = { slot: "ops", lv: q.level }; }
             }
           }
           lastKey = p.key; recentSigs.push(sigOf(p)); if (recentSigs.length > 3) recentSigs.shift();
           recentTexts.push(String(p.text)); if (recentTexts.length > 8) recentTexts.shift();
-          return { text: p.text, answer: Number(p.answer), choices: buildChoices(p, rng), level: p.level, type: p.type, key: p.key, review: !!p.review, slot: pl.slot, home: s.level, raw: p, warm: warm, track: track };
+          return { text: p.text, answer: Number(p.answer), choices: buildChoices(p, rng), level: p.level, type: p.type, key: p.key, review: !!p.review, slot: pl.slot, home: s.level, raw: p, warm: warm, track: track, filtered: !!allow };
         } catch (_) {}
       }
       var f = fallbackProblem(band.age, rng); lastKey = f.key; return f;
@@ -430,7 +439,7 @@
         state = load();
         var s = state, before = s.level, bestBefore = s.best || s.level, ok = !!firstTry, ms = info && typeof info.ms === "number" && isFinite(info.ms) ? info.ms : null;
         s.solved++; if (ok) s.firstTries++;
-        if (typeof window !== "undefined" && window.ZIZZAN && window.ZIZZAN.logAnswer) window.ZIZZAN.logAnswer({ q: problem.text, k: opOf(problem), ok: ok, lv: problem.level, en: root.QuizEN && root.QuizEN.text ? root.QuizEN.text(problem) : "", a: problem.answer, c: problem.choices });
+        if (typeof window !== "undefined" && window.ZIZZAN && window.ZIZZAN.logAnswer) window.ZIZZAN.logAnswer({ q: problem.text, k: opOf(problem), ok: ok, lv: problem.level, filtered: problem.filtered || !!opsAllowed(), en: (root.QuizEN || root.ZIZZAN.reviewEnglish)?.text(problem) || "", a: problem.answer, c: problem.choices, model: root.ZMathHint?.model?.(problem) });
         s.last = { k: problem.key, t: problem.type, l: problem.level };
         var tap = !ok && ((ms !== null && ms < TUNE.tapMs) || (s.lastTap != null && s.solved - s.lastTap <= 5));
         if (!ok && ms !== null && ms < TUNE.tapMs) { s.taps++; s.lastTap = s.solved; s.placing = false; }
@@ -450,14 +459,15 @@
           save(s);
           return {promoted:false, rose:false, demoted:false, level:s.level};
         }
+        var targeted = problem.filtered || opsAllowed();
         if (problem.track) {
           var up = !problem.review && root.ZPlacement.record(problem.track, ok);
           if (up) { s.level = up; s.best = Math.max(up,s.best); s.since = 0; s.missRun = 0; }
-        } else if (!opsAllowed()) adapt(s);
+        } else if (!targeted) adapt(s);
         var reentry = s.downFrom && s.downFrom.l === s.level + 1 && s.solved - s.downFrom.at < TUNE.reentrySpan;
-        if (!problem.track && !opsAllowed() && ok && s.level === before && s.level < band.cap && !s.placing && !reentry && m.L.ready(s, s.level)) move(s, s.level + 1, "mastery");
+        if (!problem.track && !targeted && ok && s.level === before && s.level < band.cap && !s.placing && !reentry && m.L.ready(s, s.level)) move(s, s.level + 1, "mastery");
         save(s);
-        if (root.ZIZZAN && root.ZIZZAN.noteLevel) root.ZIZZAN.noteLevel(before, s.level, s.placing);
+        if (!targeted && root.ZIZZAN && root.ZIZZAN.noteLevel) root.ZIZZAN.noteLevel(before, s.level, s.placing);
         return { promoted: s.level > before && s.level > bestBefore, rose: s.level > before, demoted: s.level < before, level: s.level };
       } catch (_) { return null; }
     }
@@ -566,7 +576,7 @@
   function hookKeys() {
     if (keyHooked || !hasDom) return; keyHooked = true;
     window.addEventListener("keydown", function (e) {
-      if (!guard || e.repeat || performance.now() < guard.armAt) return;
+      if (!guard || e.repeat || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || performance.now() < guard.armAt) return;
       freshKeyAt = performance.now();
       var n = parseInt(e.key, 10);
       if (n >= 1 && n <= guard.buttons.length) {
@@ -650,7 +660,7 @@
   function picTokens(text, age) {
     if (!(age > 0) || age > 6) return null;
     var t0 = String(text || "").replace(/\b(and|make|take away)\b/gi, " ");
-    if (/[A-Za-z가-힣]/.test(t0)) return null;
+    if (/[^0-9\s+−=?□-]/.test(t0.replace(/\.\s*$/, ""))) return null;
     var raw = String(text).match(/\d+|[?□]|[+−-]|=|\band\b|\bmake\b|\btake away\b/gi) || [];
     var toks = raw.map(function (t) { t = t.toLowerCase(); return t === "and" ? "+" : t === "make" ? "=" : (t === "-" || t === "take away") ? "−" : t === "□" ? "?" : t; });
     if (!/^(\d+|\?)([+−](\d+|\?))+=(\d+|\?)$/.test(toks.join("")) || toks.indexOf("?") < 0) return null;
@@ -686,8 +696,9 @@
     applyTheme(opts.theme);
     els.kicker.textContent = opts.title || "";
     els.formula.textContent = (uiText.textFor && (function () { try { return uiText.textFor(problem); } catch (_) { return null; } })()) || problem.text; els.formula.textContent = els.formula.textContent.replace(/([a-z])-([a-z])/g, "$1\u2011$2");
+    if (root.ZMathHint?.display) els.formula.textContent = root.ZMathHint.display(els.formula.textContent);
     picAid(els.formula.textContent, kidById(kidId));
-    if (root.ZZRead) { var zzS = session; setTimeout(function () { if (session && session === zzS) root.ZZRead.say(els.formula.textContent); }, 500); }
+    if (root.ZZRead) { var zzS = session; setTimeout(function () { if (session === zzS && !zzS.done) root.ZZRead.say(els.formula.textContent); }, 500); }
     els.hint.textContent = opts.hint || "";
     if (problem.track && !problem.review) { var cue = root.ZPlacement.cue(problem.track, problem.text); if (cue) els.hint.textContent = cue; }
     els.say.textContent = "";
@@ -699,13 +710,22 @@
       if (session !== s || s.done || b.disabled) return;
       if (s.firstMs == null && guard) s.firstMs = Math.max(0, performance.now() - guard.armAt);
       if (Number(values[i]) !== Number(problem.answer)) {
+        if (s.firstTry) s.growth = q.record(problem, false, { ms: s.firstMs });
+        if (opts.retryTitle) els.kicker.textContent = opts.retryTitle;
         s.firstTry = false; b.disabled = true; b.classList.add("gq-no");
         els.say.textContent = opts.retryText || uiText.retry || "괜찮아요. 천천히 다시 골라 봐요.";
         if (uiText.textFor && root.QuizEN && root.QuizEN.explain) {
           var help = root.QuizEN.explain(problem);
           if (help) els.hint.textContent = help;
         }
-        var hint = root.ZPlacement?.picture(problem.text); if (hint) els.hint.textContent = hint;
+        var clue = root.ZMathHint?.(problem, values[i]);
+        if (clue) {
+          if (clue.frame) els.pic.hidden = true;
+          root.ZMathHint.show(els.hint, clue);
+        } else {
+          var hint = root.ZPlacement?.picture(problem.text);
+          if (hint) els.hint.textContent = hint;
+        }
         if (typeof opts.onWrong === "function") { try { opts.onWrong({ problem: problem, value: values[i] }); } catch (_) {} }
         return;
       }
@@ -713,7 +733,8 @@
       b.classList.add("gq-ok");
       buttons.forEach(function (x) { x.disabled = true; });
       null
-      var growth = q.record(problem, s.firstTry, { ms: s.firstMs });
+      root.ZZRead?.hush();
+      var growth = s.firstTry ? q.record(problem, true, { ms: s.firstMs }) : s.growth;
       var result = { firstTry: s.firstTry, correct: true, problem: problem, growth: growth, kid: kidId };
       var msg = "";
       if (typeof opts.onCorrect === "function") { try { msg = opts.onCorrect(result) || ""; } catch (_) {} }

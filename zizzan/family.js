@@ -18,6 +18,7 @@
   };
   let entitled = false, price = "", state = "unavailable", busy = "", seq = 0;
   Object.defineProperty(window, "ZFamily", {value:Object.freeze({ owned: () => entitled })});
+  let returnFocus = null;
   function render() {
     card.dataset.active = String(entitled);
     $("familyBadge").textContent = entitled ? "Active" : "Lifetime";
@@ -30,6 +31,20 @@
     note.textContent = !store ? "Purchases and restores are only available in the store app." :
       busy ? (busy === "purchase" ? "Waiting for the store…" : "Checking your purchase…") :
       entitled ? messages.owned : messages[state] || messages.error;
+    // Disabled store buttons lose keyboard focus. Keep it on the live status
+    // while waiting, then return only if the parent hasn't moved elsewhere.
+    if ((busy === "purchase" || busy === "restore") && !parent.hidden) {
+      returnFocus = busy === "purchase" ? buy : restore;
+      note.focus({preventScroll:true});
+    } else if (!busy && returnFocus) {
+      const trigger = returnFocus;
+      returnFocus = null;
+      if (parent.hidden || document.activeElement !== note) return;
+      (trigger.hidden || trigger.disabled ? restore : trigger).focus({preventScroll:true});
+    } else return;
+    requestAnimationFrame(() => {
+      if (!parent.hidden && [note,buy,restore].includes(document.activeElement)) note.scrollIntoView({block:"nearest"});
+    });
   }
   // Ignore stale answers after an approval arrives from the native transaction listener.
   function accept(x) {

@@ -11,20 +11,29 @@ const marks=[0,12,30,54,88,128], cache=new Map();
 const day=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
 function read(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}}
 function num(k){try{return Number(localStorage.getItem("zizzan:"+k))||0;}catch{return 0;}}
+const record=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 function stage(p){
- if(!p)return -1;
+ if(!record(p))return -1;
  const n=(p.ok|0)+(p.kept|0), start=p.start|0;
  const top=window.ZPlacement?.band()?.top||19;
  const grown=n>=300&&((p.pp|0)>=60||Math.max(num("level"),num("levelBest"))>=Math.min(top,start+2));
- return Math.max(p.seen|0,grown?2:n>=30?1:0);
+ return Math.min(2,Math.max(p.seen|0,grown?2:n>=30?1:0));
 }
 function init(p){
- if(p.journal&&typeof p.journal==="object"){   // 12-17 a damaged journal (missing lists) threw in view(), the bar, the album and every game answer
+ if(record(p.journal)){
   const j=p.journal;
-  for(const k of ["care","seen","miss","story"])if(!Array.isArray(j[k]))j[k]=[];
-  for(const k of ["skills","proof"])if(!j[k]||typeof j[k]!=="object")j[k]={};
-  for(const k of ["rank","legacy","points","learn","bond"])j[k]=Math.max(0,Number(j[k])||0);
-  j.rank=Math.min(5,j.rank|0);
+  // A partial backup may have a few bad entries. Keep the child's valid memories.
+  for(const k of ["care","seen","miss","story","students"])if(!Array.isArray(j[k]))j[k]=[];
+  j.story=j.story.filter(x=>typeof x?.event==="string"&&x.event);
+  const fingerprint=x=>Array.isArray(x)&&Number.isInteger(x[0])&&typeof x[1]==="string";
+  j.seen=j.seen.filter(fingerprint).slice(-160);
+  j.miss=j.miss.filter(fingerprint).slice(-20);
+  for(const k of ["skills","proof"])if(!record(j[k]))j[k]={};
+  for(const k of ["rank","legacy","points","learn","bond","streak","best","dayCount"])
+    j[k]=Number.isSafeInteger(+j[k])?Math.max(0,+j[k]):0;
+  j.rank=Math.min(5,j.rank);
+  j.learn=Math.min(5,j.learn);
+  j.points=Math.min(128,j.points);
   return j;
  }
  p.journal=null;
@@ -42,7 +51,7 @@ function remember(j,event,date=day(),other){
  if(!j.story.some(x=>x.event===event))j.story.push({event,date,other});
 }
 function snapshot(p,id){
- const st=stage(p), j=p&&init(p),rank=j?.rank||0;
+ const st=stage(p), j=st>=0?init(p):null,rank=j?.rank||0;
  const points=j?.points||0,learn=j?.learn||0,goal=marks[rank+1]||0;
  const skills={};
  for(const g of games){
@@ -62,7 +71,7 @@ function view(id){
  return cache.get(id);
 }
 function update(id,fn){
- const s=read(),p=s.pups?.[id];if(!p)return;
+ const s=read(),p=s.pups?.[id];if(!record(p))return;
  const fresh=!p.journal,j=init(p),from=j.rank,st=stage(p);
  const n=j.story.length;
  if(st>=1)remember(j,"junior");
@@ -74,20 +83,32 @@ function update(id,fn){
  if(st===2&&j.rank<5&&j.points>=marks[j.rank+1]&&j.learn>j.rank&&j.rankDay!==day()){
   j.rank++;j.rankDay=day();remember(j,"r"+j.rank);
  }
- try{localStorage.setItem(KEY,JSON.stringify(s));}catch{return;}
+ try{
+  const value=JSON.stringify(s);
+  localStorage.setItem(KEY,value);
+  if(localStorage.getItem(KEY)!==value){cache.delete(+id);return;}
+ }catch{cache.delete(+id);return;}
  cache.set(+id,snapshot(p,+id));
  window.dispatchEvent(new CustomEvent("pupgrowth",{detail:{id:+id,rank:j.rank,up:j.rank>from}}));
 }
 // Small numeric fingerprints only. Don't keep answer text, images or a replay stream.
 function keyOf(text){
+ if(typeof text!=="string")return;
+ let q=text.toLowerCase().replace(/\s/g,"").replace(/□/g,"?");
+ // “2 + 4 = ?” and “2 + 4” are one task. “2 + ? = 4” asks for a different number.
+ if(/^[\d+÷×:().*/%=?−-]+$/.test(q))q=q.replace(/=\?$/,"").replace(/-/g,"−").replace(/\*/g,"×");
+ else q=q.replace(/[=?]/g,"");
+ if(!q)return;
  let h=2166136261;
- for(const c of String(text).toLowerCase().replace(/[\s=?]/g,""))h=Math.imul(h^c.charCodeAt(0),16777619);
+ for(const c of q)h=Math.imul(h^c.charCodeAt(0),16777619);
  return h>>>0;
 }
 function answer(id,game,a){
  if(!a||!a.q||game==="parade"&&a.moved===false)return;
+ const hash=keyOf(a.en||a.q);
+ if(hash===undefined)return;
  update(id,(j,st)=>{
-  const hash=keyOf(a.en||a.q),today=day();
+  const today=day();
   const mistake=j.miss.find(x=>x[0]===hash);
   if(!a.ok){
    j.streak=0;
@@ -99,13 +120,13 @@ function answer(id,game,a){
   const lv=a.lv|0;
   if(lv>0&&lv+1<num("level")&&!mistake)return false;
   const last=j.seen.find(x=>x[0]===hash);
-  const review=!!mistake&&mistake[1]!==today;
+  const review=!!mistake;
   const spaced=last&&last[1]!==today&&!last[2];
-  if(last&&!spaced)return false;
-  if(mistake)j.miss.splice(j.miss.indexOf(mistake),1);
+  // A later success resolves the miss even if this question already earned both awards.
+  if(review){j.miss.splice(j.miss.indexOf(mistake),1);remember(j,"retry");}
+  if(last&&!spaced)return review;
   if(!last){j.seen.push([hash,today,0]);if(j.seen.length>160)j.seen.shift();}
   else {last[2]=1;last[1]=today;}
-  if(review)remember(j,"retry");
   j.streak=Math.min(999,(j.streak||0)+1);j.best=Math.max(j.streak,j.best||0);
   if(games.includes(game)){
    const score=j.skills[game]=Math.min(36,(j.skills[game]||0)+1);
@@ -215,11 +236,12 @@ function celebrateStep(from,to){
 function refresh(){cache.clear();}
 function migrate(){
  const s=read();let dirty=false;
- for(const p of Object.values(s.pups||{}))if(p&&typeof p==="object"&&!p.journal){init(p);dirty=true;}
+ for(const p of Object.values(s.pups||{}))if(record(p)&&!record(p.journal)){init(p);dirty=true;}
  if(dirty)try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}
  refresh();
 }
 addEventListener("pageshow",refresh);
-addEventListener("storage",e=>{if(!e.key||e.key===KEY)refresh();});
-window.ZGrowth={partner:window.ZPack?.active()||0,view,refresh,answer,care,train,win,titles,moves,init,stage,migrate,celebrateStep};
+addEventListener("progressreset",refresh);
+addEventListener("storage",e=>{if(!e.key||e.key===KEY||["zizzan:level","zizzan:levelBest","zizzan:age","zizzan:curriculum"].includes(e.key))refresh();});
+window.ZGrowth={partner:window.ZPack?.active()||0,view,refresh,answer,keyOf,care,train,win,titles,moves,init,stage,migrate,celebrateStep};
 })();

@@ -156,6 +156,8 @@ body.noage .agelabel { animation: nudge 1.6s ease-in-out infinite; }
   background: rgba(8,3,30,.78);
 }
 .modal[hidden] { display: none; }
+#dig { margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; color: inherit; }
+#dig::backdrop { background: transparent; }
 .sheet {
   position: relative; width: min(100%, 560px); max-height: 100%; overflow: auto;
   padding: 26px 22px 22px; border-radius: 28px; background: #2a1670; border: 3px solid rgba(255,255,255,.5);
@@ -226,17 +228,20 @@ body.noage .agelabel { animation: nudge 1.6s ease-in-out infinite; }
 .pupview .pup { position: absolute; z-index: 1; inset: 14% 0 0 0; width: 100%; height: 86%; object-fit: contain; }
 .pupview .wear { position: absolute; z-index: 2; left: var(--wx, 50%); top: var(--wy, 4%); width: var(--ww, 44%); transform: translateX(-50%); object-fit: contain; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); }
 .pupview .wear.back { z-index: 0; }
-.closet-right { flex: 1; min-width: 0; }
+.closet-right { flex: 1; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .accgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .acc { border: 3px solid rgba(255,255,255,.6); border-radius: 16px; background: rgba(20,8,60,.5); padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 800; }
 .acc img { width: 54px; height: 54px; object-fit: contain; }
+.cpup span,.acc img,.acc b,.acc small,.acc span { max-width: 100%; }
+.acc span img { width: 1.4em; height: 1.4em; vertical-align: middle; }
 .acc b { font-size: 12px; line-height: 1.1; }
 .acc span { font-size: 13px; color: #fde68a; }
 .acc.locked img { filter: brightness(0) opacity(.4); }   /* 12-11 topping hat not won yet: dark shape */
 .acc.on { background: #fde68a; color: var(--ink); border-color: #fff; }
 .acc.on span { color: var(--ink); }
-.acc:disabled { opacity: .45; }
-@media (max-width: 600px) { .closet-sheet { flex-direction: column; } .accgrid { grid-template-columns: repeat(4, 1fr); } }
+.acc:disabled { opacity: .8; }
+@media (max-width: 600px) { .closet-sheet { flex-direction: column; } .closet-right { align-self: stretch; } }
+@media (max-width: 390px) { .accgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* 12-07: narrow portrait — reward buttons push the header past the screen, so the buttons get their own row */
 @media (max-width: 520px) {
   .top { flex-wrap: wrap; justify-content: center; }
@@ -447,8 +452,17 @@ body{background:radial-gradient(ellipse at 25% 0,#234a48 0%,#102a30 48%,#081921 
 .stk.medal span { display: block; line-height: 1.15; }
 .stk.medal em { display: block; font: 800 12px/1 Pretendard, system-ui, sans-serif; color: #fde68a; margin-top: 4px; font-style: normal; }
 .stk.medal.own b { color: #7a4b00; background: radial-gradient(circle at 35% 30%, #fff6c2, #f5c242 55%, #c98a10); border: 3px solid #fff; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+.stk.medal.own em { color: #4f390a; }
+.stk.medal:not(.own) span { color: #d4f0ef; }
+.stk.medal { min-width: 0; overflow-wrap: anywhere; }
+.medal-plan { grid-column: 1/-1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; background: #082f3a; color: #f1fcfc; border: 1px solid #6faca9; border-radius: 16px; font-size: 15px; line-height: 1.4; text-align: left; }
+.medal-plan div { flex: 1 1 210px; min-width: 0; overflow-wrap: anywhere; }
+.medal-plan b { color: #ffdf94; font-size: 17px; }
+.medal-plan span { display: block; }
+#medalPlay { flex: 1 1 auto; min-height: 44px; padding: 9px 14px; border: 2px solid #ffe7af; border-radius: 15px; background: linear-gradient(#ffedb7,#f9c769); color: #143b42; font: inherit; font-weight: 900; cursor: pointer; }
+#medalPlay:focus-visible { outline: 3px solid white; outline-offset: 3px; }
 /* 12-14 stage C: pick which pup to dress (each pup keeps its own outfit) */
-.closet-pups { display: flex; gap: 8px; margin: 2px 0 8px; flex-wrap: wrap; }
+.closet-pups { display: flex; gap: 8px; margin: 2px 0 8px; }
 .cpup { position: relative; display: flex; flex-direction: column; align-items: center; width: 64px; padding: 4px 2px 3px; border-radius: 14px; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #fff; font: 800 12px/1 Pretendard, system-ui, sans-serif; cursor: pointer; }
 .cpup img { width: 46px; height: 46px; object-fit: contain; }
 .cpup i { position: absolute; right: -4px; top: -6px; width: 24px; height: 24px; background: center/contain no-repeat; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
@@ -463,8 +477,8 @@ body{background:radial-gradient(ellipse at 25% 0,#234a48 0%,#102a30 48%,#081921 
 
 /* 12-14 cycle 6 pizza recipes in the closet */
 .rechead{margin:12px 0 6px;font:700 17px/1.2 Fredoka,sans-serif;color:#fff}.rechead small{display:block;font-size:12px;font-weight:500;color:#fde68a}
-.recgrid{grid-template-columns:repeat(5,1fr)}.rec i{font-size:30px;font-style:normal;line-height:1.1}.rec small{font-size:10px;line-height:1.1;color:#d8f3ff;text-align:center;min-height:22px}
-.rec.on{border-color:#ffd66b;background:rgba(120,70,10,.6)}.rec[disabled]{opacity:.45}
+.recgrid{grid-template-columns:repeat(5,1fr)}.rec i{font-size:30px;font-style:normal;line-height:1.1}.rec small{font-size:12px;line-height:1.2;color:#d8f3ff;text-align:center;min-height:22px}
+.rec.on{border-color:#ffd66b;background:rgba(120,70,10,.6)}
 @media (max-width:420px){.recgrid{grid-template-columns:repeat(3,1fr)}}
 
 /* 12-15 owner asked for a brighter menu: sunny sky launcher. Paint only, same sizes. Dark teal panels -> bright, kid colours. */
@@ -570,8 +584,52 @@ body{background:linear-gradient(180deg,#0f6f77 0%,#1fa38f 26%,#bfe9d6 58%,#fff3d
 }
 /* sheets follow the same ink + jade */
 .modal{background:#061d26c7}
-.sheet{background:#123f4f;border:2px solid #bff3e2}
-.pbtn{background:#1fa38f;box-shadow:0 3px 0 #0b5c54}
-.pbtn.warn{background:#d9523f;box-shadow:0 3px 0 #8f2f22}
-.key{background:#1b5566;box-shadow:0 3px 0 #082028}
-.key.k-ok{background:#1fa38f;box-shadow:0 3px 0 #0b5c54}
+.sheet{background:#123f4f;color:#fff9ed;border:2px solid #bff3e2;overscroll-behavior:contain}
+.sheet h2{padding-inline:32px;text-wrap:balance}
+.sheet :focus-visible{outline:3px solid #ffdb75;outline-offset:3px}
+.sheet .x{width:44px;height:44px}
+@media(forced-colors:active){
+  .sheet .x svg path[stroke]{stroke:currentColor}
+  .sheet .x:not(:focus-visible){outline:1px solid ButtonText}
+  .sheet .tabs button[aria-selected=true],.sheet .cpup[aria-selected=true] span{
+    text-decoration:underline;text-underline-offset:.1em;text-decoration-thickness:2px
+  }
+}
+#ageStatus{margin:6px 0 0;color:#902620;font-weight:700}
+#closetStatus:not([hidden]){position:sticky;top:8px;z-index:1;background:#fff0cd;color:#762513;border-radius:14px;padding:10px 14px;font-weight:700}
+.pbtn{background:#08796e;box-shadow:0 3px 0 #0b5c54}
+.pbtn.warn{background:#bd3c2e;box-shadow:0 3px 0 #8f2f22}
+.key{background:#fff8e8;color:#123f4f;box-shadow:0 4px 0 #c6b58e}
+.key.k-del{background:#296478;box-shadow:0 4px 0 #0b2837}
+.key.k-ok{background:#08796e;box-shadow:0 4px 0 #064d48}
+.key:active{box-shadow:none}
+.gate-left{gap:4px}
+.gate-left .q{white-space:nowrap;font-variant-numeric:tabular-nums}
+#gateStatus{margin:0;min-height:1.4em;font-size:15px;line-height:1.4;color:#ffe38d}
+#familyNote,#bkNote{scroll-margin-block:10px}
+#familyCard :focus-visible,#familyConfirm :focus-visible{outline:3px solid #0b625d;outline-offset:2px}
+@media(orientation:landscape) and (max-height:410px){
+ body #familyConfirm{width:min(94vw,720px);max-height:calc(100dvh - 16px);padding:12px 16px}
+ body #familyConfirm p{margin:4px 0}
+ #familyConfirm #familyCode{margin:6px 0 8px}
+}
+.tabs button{color:#fff9ed;background:#19434b;border:2px solid #77aca8;min-height:44px}
+.tabs button.on{background:#ffe38d;color:#103443;border-color:#fff1ba}
+.tabs button small{opacity:1;margin-left:6px}
+@media(max-width:560px){
+  .album-sheet,.closet-sheet,.gate-sheet{padding:20px 14px}
+  .album-sheet,.closet-sheet{width:100%}
+  .sheet h2{font-size:23px;min-height:38px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr}
+  .tabs button{font-size:15px;padding:6px 4px;border-radius:16px;line-height:1.15}
+  .tabs button small{display:block;margin:3px 0 0;font-size:14px}
+  .gate-sheet{flex-direction:column;gap:10px}
+  .pad{width:min(100%,276px);grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-height:560px) and (min-width:561px){
+  .gate-sheet{padding:14px 54px 14px 18px;gap:12px}
+  .gate-left h2{padding:0;font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){
+  .sheet.shake,.pill.bank.pop{animation:none}
+}

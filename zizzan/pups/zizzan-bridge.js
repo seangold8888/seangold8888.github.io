@@ -176,8 +176,8 @@
   /* 12-17 which pup grows from this answer: the pup that is out if the kid adopted it, else the kid's own pup.
      Before, a Pup Club buddy that was never adopted took the answers and the kid's pup stopped growing in all three
      games without a word (found by review, reproduced: 5 right answers, own pup +0, no chip). */
-  function growPup() {
-    var a = activePup();
+  function growPup(a) {
+    if (a === null) return null;
     try { var s = JSON.parse(get("zizzan:mypup:v1") || "null"), ps = s && s.pups;
       if (ps && typeof ps === "object" && !(ps[a] && typeof ps[a] === "object") && ps[s.cur] && typeof ps[s.cur] === "object") return +s.cur; } catch (e) {}
     return a;
@@ -258,63 +258,95 @@
     var m = {}, n = 0; v.split(",").forEach(function (k) { if (/^(add|sub|mul|div)$/.test(k) && !m[k]) { m[k] = 1; n++; } });
     return n && n < 4 ? m : null;
   }
-  function kindOf(q) { q = String(q || ""); return /[×*]/.test(q) ? "mul" : /[÷\/]/.test(q) ? "div" : /[−\-]/.test(q) ? "sub" : /\+/.test(q) ? "add" : "other"; }
+  function kindOf(q) { return /[×*]/.test(q) ? "mul" : /÷/.test(q) ? "div" : /[−-]/.test(q) ? "sub" : /\+/.test(q) ? "add" : "other"; }
   function logAnswer(a) {
-    if (a && a.ok) runFT++;
-    if (a) { runN++; if (a.ok) runOk++; }
-    var hot = a ? streakStep(!!a.ok) : 0;   // 12-15 cycle 8 Streak Fever: first-try right answers in a row, kept all day
-    /* 12-14 Revenge Pizza: a sum missed on the first try is kept (English text + answer + the choices it had) and comes back
-       in the village the next day (village.js). Parade gate picks have no single answer, so they are not kept. */
-    if (a && !a.ok && a.en && a.a !== "" && isFinite(+a.a) && String(a.en).length <= 110) {
-      try {
-        var M = JSON.parse(get("zizzan:misses") || "[]"); if (!Array.isArray(M)) M = [];
-        M = M.filter(function (m) { return m && m.q !== a.en; });
-        var c = Array.isArray(a.c) ? a.c.map(Number).filter(function (x) { return isFinite(x); }).slice(0, 4) : [];
-        M.push({ d: today(), q: String(a.en), a: +a.a, c: c, l: a.lv | 0, g: GAME });
-        set("zizzan:misses", JSON.stringify(M.slice(-40)));
+    // An unattended gate can score in the game but tells us nothing about the child's maths.
+    if (!a || (GAME === "parade" && a.moved === false)) return;
+    runN++;
+    if (a.ok) { runFT++; runOk++; }
+    var hot = streakStep(!!a.ok);   // first-try right answers in a row, kept all day
+    var prompt = String(a?.q || "").replace(/□/g, "?"), en = a?.en || prompt;
+    // The quiz also labels fraction bars as division. Its actual division sign is ÷.
+    var kind = !a?.k || (a.k === "div" && prompt.includes("/")) ? kindOf(prompt) : a.k;
+    // Keep the old English lookup key and the original wording for Korean review.
+    if (GAME !== "parade" && (!a.ok || (!a.en && /[가-힣]/.test(prompt)))) {
+      var misses = "zizzan:misses", saved = false;
+      var keep = !a.ok && en && en.length <= 110 && Number.isInteger(a.a) && a.a >= 0;
+      // Retry the queue operation independently of the answer, streak and practice credit.
+      for (var attempt = 0; attempt < 2; attempt++) try {
+        var before = localStorage.getItem(misses), M = JSON.parse(before ?? "[]");
+        if (!Array.isArray(M) || M.some(m => !m || typeof m.d !== "string" || typeof m.q !== "string" ||
+          !m.q.trim() || !Number.isSafeInteger(m.a) || m.a < 0)) break;
+        if (!a.en) en = M.find(m => m.ko === prompt)?.q || prompt;
+        if (!keep) break;
+        M = M.filter(m => m.q !== en && m.q !== prompt);
+        var c = Array.isArray(a.c) ? a.c.filter(Number.isFinite).slice(0, 4) : [];
+        M.push({ d: today(), q: en, ko: prompt && prompt !== en ? prompt.slice(0, 110) : undefined,
+          a: a.a, c: c, l: a.lv | 0, g: GAME, k: kind, model: a.model });
+        var value = JSON.stringify(M.slice(-40));
+        if (before === value) { saved = true; break; }
+        if (localStorage.getItem(misses) !== before) continue;
+        localStorage.setItem(misses, value);
+        if (localStorage.getItem(misses) === value) { saved = true; break; }
       } catch (e) {}
+      if (keep && !saved && document.body) {
+        var warning = document.createElement("div");
+        warning.className = "zz-toast zz-chase"; warning.setAttribute("role", "status");
+        warning.textContent = document.documentElement.lang === "ko" ? "복습 목록에 안 보일 수 있어요." : "This may not appear in Review.";
+        show(warning, 2600);
+      }
     }
     /* 12-16 my pup grows on first-try right answers only (mypup.js p.ok). A pup from before this rule keeps what it had
        (p.kept, same sum as mypup.js keepOld; done here too because a game page does not load mypup.js). Runs before
        ZPack.record so the old count does not include this answer twice. */
-    if (a && window.ZPack) {
+    // Resolve the buddy once for this answer. An unread selection must never credit pup zero.
+    var buddy = window.ZPack ? ZPack.active(null) : activePup(), gid = growPup(buddy);
+    if (gid !== null && window.ZPack) {
       try {
-        var gid = growPup(), gs = JSON.parse(get("zizzan:mypup:v1") || "null"), gp = gs && gs.pups && gs.pups[gid], dirty = false;
+        var gs = JSON.parse(get("zizzan:mypup:v1") || "null"), gp = gs && gs.pups && gs.pups[gid], dirty = false;
         if (gp && typeof gp === "object") {
-          if (!gp.fx) { gp.kept = Math.max(0, ZPack.read(gid).total - (gp.base | 0)) + (gp.extra | 0); gp.ok = 0; gp.fx = 1; dirty = true; }
-          if (a.ok) { gp.ok = Math.min(999999, (gp.ok | 0) + 1); dirty = true; }
+          if (!gp.fx) {
+            var old = ZPack.read(gid, true);
+            if (!old) buddy = gid = null;   // Never freeze an incomplete total into a legacy save.
+            else { gp.kept = Math.max(0, old.total - (gp.base | 0)) + (gp.extra | 0); gp.ok = 0; gp.fx = 1; dirty = true; }
+          }
+          if (gid !== null && a.ok) { gp.ok = Math.min(999999, (gp.ok | 0) + 1); runGrown++; dirty = true; }
           if (dirty) set("zizzan:mypup:v1", JSON.stringify(gs));
         }
       } catch (e) {}
     }
-    if (a && a.ok && a.moved !== false) window.ZBook?.answer(true);
+    if (a.ok) window.ZBook?.answer(true);
     // Award practice even after a retry. Results and rerenders pay nothing extra.
-    if (window.ZPack && a && ZPack.record(GAME) && btn && ZPack.read().fresh) {
+    if (window.ZPack && ZPack.record(GAME, buddy) && btn && ZPack.read(buddy).fresh) {
       btn.classList.add("zz-earned");
       btn.setAttribute("aria-label","ZIZZAN home, new pup reward");
     }
     /* 12-16 Parade practice badges (mypup.js): a right gate pick counts for the pup that is out, kept with that pup for
        ever. Wrong picks take nothing away. A game may pass moved:false for a right-by-standing-still pick to leave it out. */
-    if (GAME === "parade" && a && a.ok && a.moved !== false) {
+    if (GAME === "parade" && a.ok && gid !== null) {
       try {
-        var ms = JSON.parse(get("zizzan:mypup:v1") || "null"), mp0 = ms && ms.pups && ms.pups[growPup()];
+        var ms = JSON.parse(get("zizzan:mypup:v1") || "null"), mp0 = ms && ms.pups && ms.pups[gid];
         if (mp0 && typeof mp0 === "object") { mp0.pp = Math.min(999999, (mp0.pp | 0) + 1); set("zizzan:mypup:v1", JSON.stringify(ms)); }
       } catch (e) {}
     }
-    try { window.ZGrowth?.answer(growPup(), GAME, a); } catch (e) {}   // 12-17 a damaged journal must not stop the answer log below
+    try { if (gid !== null) window.ZGrowth?.answer(gid, GAME, { ...a, en: en, k: kind }); } catch (e) {}   // 12-17 a damaged journal must not stop the answer log below
     try {
-      var L = []; try { L = JSON.parse(get("zizzan:log") || "[]"); } catch (e) {}
-      var row = { d: today(), g: GAME, q: String(a.q || "").slice(0, 40), k: a.k || kindOf(a.q), ok: a.ok ? 1 : 0 };
-      if (a.lv >= 1 && a.lv <= LVTOP) row.l = a.lv | 0;   // curriculum level (Pups / Pizza Defenders) -> skill badges
+      // Retry an interrupted read once. A second failure skips this append and leaves the history intact.
+      var raw, L;
+      try { raw = localStorage.getItem("zizzan:log"); } catch (e) { raw = localStorage.getItem("zizzan:log"); }
+      try { L = JSON.parse(raw); } catch (e) {}
+      if (!Array.isArray(L)) L = [];
+      var row = { d: today(), g: GAME, q: prompt.slice(0, 40), k: kind, ok: a.ok ? 1 : 0, h: window.ZGrowth?.keyOf?.(en) };
+      if (a.filtered) row.filtered = 1;
+      if (GAME !== "parade" && a.moved !== false && Number.isInteger(a.lv) && a.lv >= 1 && a.lv <= LVTOP) row.l = a.lv;
       L.push(row);
       if (L.length > 800) L = L.slice(L.length - 800);
       set("zizzan:log", JSON.stringify(L));
-      /* 12-14 Medal Chase (cycle 4 with Gemini): a right first try at a level without its medal shows how close the medal is
-         (7 or 8 of the 9 needed), and the 9th right answer pays the medal at once instead of at the end of the run. */
+      // The latest ten answers form a moving window. A right answer may replace an earlier right one.
       if (a.ok && row.l && !badges()[row.l]) {
-        var mp = medalAt(L, row.l);
-        if (mp.ok >= 9) checkBadges().forEach(function (lv, i) { runMedal++; setTimeout(function () { badgeToast(lv); }, 400 + i * 4200); });
-        else if ((mp.ok === 7 || mp.ok === 8) && !hot) chaseToast(row.l, 9 - mp.ok, false);   // a streak toast owns the bottom spot
+        var mp = medalAt(stepRows(L), row.l);
+        if (mp.ok >= 9) checkBadges(medalHistory()).forEach(function (lv, i) { runMedal++; setTimeout(function () { badgeToast(lv); }, 400 + i * 4200); });
+        else if ((mp.ok === 7 || mp.ok === 8) && !hot) chaseToast(row.l, mp, false);   // a streak toast owns the bottom spot
       }
     } catch (e) {}
   }
@@ -351,7 +383,7 @@
      - Level up: the shared level (zizzan:level) passes its best ever = +10 bones per new step.
      - Every 5 first-try answers in a row = +3 bones.
      - Skill badge: the last 10 answers at a curriculum level, 9+ right first try = badge + 30 bones (once, not halved). */
-  var runMedal = 0, BADGES = "zizzan:badges", BADGE_BONES = 30, runN = 0, runOk = 0, runUp = 0, streak = 0, runStreak = 0, LEVEL = "zizzan:level";
+  var runMedal = 0, BADGES = "zizzan:badges", BADGE_BONES = 30, runN = 0, runOk = 0, runGrown = 0, runUp = 0, streak = 0, runStreak = 0, LEVEL = "zizzan:level";
   function level() { var v = parseInt(get(LEVEL), 10); return v >= 1 && v <= LVTOP ? v : 0; }
   /* First shared-level placement is not growth: pups adopted while the level was empty (start 0) start from it, once.
      Pups with a positive start, and every other field, stay untouched. */
@@ -387,34 +419,69 @@
     /* 12-19 대표님 "추천안대로": steps 20-27 (grades 4-6) earn medals too (10-12 year olds had none). Same names as home.js UPSK. */
     "Two-digit × and ÷", "Fraction & decimal sums", "Order of operations", "Factors & multiples", "Unlike fractions",
     "Fraction & decimal ×, averages", "Fraction & decimal ÷, percent", "Ratios"];
-  function badges() { try { var b = JSON.parse(get(BADGES) || "{}"); return b && typeof b === "object" ? b : {}; } catch (e) { return {}; } }
-  function checkBadges() {
-    var L = []; try { L = JSON.parse(get("zizzan:log") || "[]"); } catch (e) {}
-    if (!Array.isArray(L)) return [];
-    var own = badges(), got = [];
-    for (var lv = 1; lv < SKILL.length; lv++) {
-      if (own[lv]) continue;
-      var last = L.filter(function (r) { return r && r.l === lv; }).slice(-10);
-      // 9 right first try among the last 10 (9 of 9 counts too: Gemini review, 8 in a row said "1 more" and the 9th must pay)
-      if (last.length >= 9 && last.reduce(function (s, r) { return s + (r.ok ? 1 : 0); }, 0) >= 9) { own[lv] = today(); got.push(lv); }
-    }
-    if (got.length) { set(BADGES, JSON.stringify(own)); set(BANK, String((parseInt(get(BANK), 10) || 0) + BADGE_BONES * got.length)); }
-    return got;
+  function stepRows(rows) {
+    if (typeof window.ZPlacement?.stepRows === "function") return window.ZPlacement.stepRows(rows);
+    // Older game pages may have cached placement.js before it exposed stepRows.
+    if (!Array.isArray(rows)) return [];
+    var now = new Date(), limit = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    return rows.slice(-800).filter(function (r) {
+      if (!r || (r.ok !== 0 && r.ok !== 1) || r.moved === false || !Number.isInteger(r.l) || r.l < 1 || r.l > LVTOP ||
+          !["village","tryout","wish","pups","time-defenders"].includes(r.g) ||
+          typeof r.d !== "string" || !/^\d{4}-\d{1,2}-\d{1,2}$/.test(r.d)) return false;
+      var p = r.d.split("-").map(Number), date = new Date(Date.UTC(p[0], p[1]-1, p[2]));
+      return date <= limit && date.getUTCFullYear() === p[0] && date.getUTCMonth()+1 === p[1] && date.getUTCDate() === p[2];
+    });
+  }
+  function medalValue(key) {
+    try { return localStorage.getItem(key); } catch (e) { return localStorage.getItem(key); }
+  }
+  function medalHistory() {
+    try { return stepRows(JSON.parse(medalValue("zizzan:log"))); } catch (e) { return []; }
+  }
+  function badgeMap(raw) {
+    var b = raw === null ? {} : JSON.parse(raw);
+    return b && typeof b === "object" && !Array.isArray(b) ? b : null;
+  }
+  function badges() { try { return badgeMap(medalValue(BADGES)) || {}; } catch (e) { return {}; } }
+  function checkBadges(L) {
+    if (L.length < 9) return [];
+    try {
+      var saved = medalValue(BADGES), own = badgeMap(saved), got = [];
+      if (!own) return [];
+      for (var lv = 1; lv < SKILL.length; lv++) {
+        if (!own[lv] && medalAt(L, lv).ok >= 9) { own[lv] = today(); got.push(lv); }
+      }
+      if (!got.length) return [];
+      // Mark the medal before paying so a blocked write cannot pay again at the end of the run.
+      var before = medalValue(BANK), balance = Number(before) + BADGE_BONES * got.length;
+      if ((before !== null && !/^\d+$/.test(before)) || !Number.isSafeInteger(balance)) return [];
+      var updated = JSON.stringify(own);
+      // A second game window may have settled while this one was counting.
+      if (medalValue(BADGES) !== saved || medalValue(BANK) !== before) return [];
+      set(BADGES, updated);
+      if (medalValue(BADGES) !== updated || medalValue(BANK) !== before) return [];
+      set(BANK, String(balance));
+      var after = medalValue(BANK);
+      if (after === String(balance)) return got;
+      // Undo an unpaid medal only when neither value has changed elsewhere.
+      if (after === before && medalValue(BADGES) === updated) {
+        if (saved === null) localStorage.removeItem(BADGES); else set(BADGES, saved);
+      }
+    } catch (e) {}
+    return [];
   }
   function medalAt(L, lv) {
-    var last = L.filter(function (r) { return r && r.l === lv; }).slice(-10);
-    return { n: last.length, ok: last.reduce(function (s, r) { return s + (r.ok ? 1 : 0); }, 0) };
+    var last = L.filter(function (r) { return r.l === lv; }).slice(-10);
+    return { n: last.length, ok: last.reduce(function (s, r) { return s + r.ok; }, 0) };
   }
-  function nearMedal() {
-    var L = []; try { L = JSON.parse(get("zizzan:log") || "[]"); } catch (e) {}
-    if (!Array.isArray(L)) return null;
+  function nearMedal(L) {
     var own = badges(), best = null;
     for (var lv = 1; lv < SKILL.length; lv++) {
       if (own[lv]) continue;
       var mp = medalAt(L, lv);
-      if (mp.ok >= 7 && mp.ok < 9 && (!best || mp.ok > best.ok)) best = { lv: lv, ok: mp.ok };
+      if (mp.ok >= 7 && mp.ok < 9 && (!best || mp.ok > best.ok)) best = { lv: lv, ok: mp.ok, n: mp.n };
     }
-    return best && { lv: best.lv, need: 9 - best.ok };
+    return best;
   }
   /* 12-18 gentle practice plan (advice only, writes nothing): target 75-85% right on the first try.
      Window = today's last 8 logged first tries at the shared level or one step under it (Parade / unlevelled games: that
@@ -476,17 +543,20 @@
     if (end) t.style.top = "calc(122px + env(safe-area-inset-top))";
     show(t, end ? 3600 : 1800);
   }
-  function chaseToast(lv, need, end) {
+  function chaseToast(lv, progress, end) {
     toastCss();
-    var t = document.createElement("div"); t.className = "zz-toast zz-badge" + (end ? "" : " zz-chase"); t.setAttribute("role", "status");
-    t.innerHTML = '<span class="b">' + (end ? "🔥" : "🏅") + "</span><span>" + SKILL[lv] + " " + (9 - need) + "/9</span><small>" +
-      (end ? "So close! " + need + " more for a medal (+" + BADGE_BONES + " bones)" : need === 1 ? "1 more for a medal!" : "2 more for a medal!") + "</small>";
+    var ko = document.documentElement.lang === "ko";
+    var t = document.createElement("div"); t.className = "zz-toast zz-badge zz-medal" + (end ? "" : " zz-chase"); t.setAttribute("role", "status");
+    t.innerHTML = '<span class="b">🏅</span><span>' + (ko ? lv + "단계 · 첫 시도 " : "Step " + lv + " · First try ") +
+      progress.ok + "/" + progress.n + "</span><small>" + (ko ? "목표 9개" : "Goal 9") + "</small>";
     if (end) t.style.top = "calc(122px + env(safe-area-inset-top))";   // in play: small, at the bottom (.zz-chase), so the next sum stays visible
     show(t, end ? 3600 : 1800);
   }
   function badgeToast(lv) {
     var t = document.createElement("div"); t.className = "zz-toast zz-badge"; t.setAttribute("role", "status");
-    t.innerHTML = '<span class="b">🏅</span><span>' + SKILL[lv] + '</span><small>new medal · <img src="../village/bone.webp" alt="bones" style="height:1em;width:auto;vertical-align:-.15em">+' + BADGE_BONES + "</small>";
+    var ko = document.documentElement.lang === "ko";
+    t.innerHTML = '<span class="b">🏅</span><span>' + (ko ? lv + "단계 메달" : "Step " + lv + " medal") +
+      '</span><small><img src="../village/bone.webp" alt="' + (ko ? "뼈다귀" : "bones") + '" style="height:1em;width:auto;vertical-align:-.15em">+' + BADGE_BONES + "</small>";
     t.style.top = "calc(122px + env(safe-area-inset-top))";
     show(t, 3800);
   }
@@ -515,7 +585,7 @@
   function takeBuff(game) {
     // Every game calls this once when a run starts (Parade newGame, Pups play, TD realm start): a fresh run starts counting
     // here, so a run quit without a result screen does not carry its streak / level weight into the next one (12-14 Gemini review).
-    runFT = runN = runOk = runUp = streak = runStreak = runMedal = 0;
+    runFT = runN = runOk = runGrown = runUp = streak = runStreak = runMedal = 0;
     runRecipe = "";
     var b = buff(); if (!b) return false;
     var who = CHEER[b.pup].game === game ? b.pup : b.also != null && CHEER[b.also] && CHEER[b.also].game === game ? b.also : -1;
@@ -530,8 +600,8 @@
     opts = opts || {};
     var rate = runN ? runOk / runN : 0, zone = runN >= 4 && rate >= 0.6 && rate <= 0.9, mult = zone ? 1.25 : 1,
       up = runUp * 10, paid = runStreak, extra = up;   // streak bones were already paid as they happened (streakStep)
-    var solved = runOk;   // first-try right answers: what the pup grew by
-    runN = runOk = runUp = streak = runStreak = 0;
+    var solved = runGrown;   // Only show growth credited to a known pup.
+    runN = runOk = runGrown = runUp = streak = runStreak = 0;
     var n = runsToday(), tier = n <= 3 ? 1 : n <= 5 ? 0.5 : 0, bones = Math.round((Math.max(0, base) * mult + extra) * tier), cheddar = false;
     var b = buff();
     if (b && (b.pup === 3 || b.also === 3) && bones > 0) { bones = Math.round(bones * (b.r === "mushroom" ? 1.3 : 1.2)); cheddar = true; runRecipe = b.r || ""; useBuff(b, 3); }
@@ -542,13 +612,13 @@
     var got = Math.max(0, Math.min(raw, SLICE_MAX - have));
     if (got) set(SLICES, String(have + got));
     var shared = shareSlices(raw - got), week = weekBonus(right);
-    var won = checkBadges();
+    var history = medalHistory(), won = checkBadges(history);
     var r = { bones: bones, slices: got, tier: tier, cheddar: cheddar, mult: mult, zone: zone, up: up, streak: paid, badges: won, shared: shared, week: week };
     if (opts.toast) setTimeout(function () { toast(null, false, null, null, r); }, opts.delay || 1200);
     if (cheddar) setTimeout(function () { cheer(3); }, (opts.delay || 1200) + 1800);
     won.forEach(function (lv, i) { setTimeout(function () { badgeToast(lv); }, (opts.delay || 1200) + (cheddar ? 5400 : 1800) + i * 4200); });
-    var medalRun = won.length || runMedal, near = medalRun ? null : nearMedal(); runMedal = 0;
-    if (near) setTimeout(function () { chaseToast(near.lv, near.need, true); }, (opts.delay || 1200) + (cheddar ? 5400 : 3800));
+    var medalRun = won.length || runMedal, near = medalRun ? null : nearMedal(history); runMedal = 0;
+    if (near) setTimeout(function () { chaseToast(near.lv, near, true); }, (opts.delay || 1200) + (cheddar ? 5400 : 3800));
     else if (!medalRun) { var sn = streakNow(), np = streakPay(); if (sn % 5 >= 3 && np) setTimeout(function () { streakToast(sn, np, true); }, (opts.delay || 1200) + (cheddar ? 5400 : 3800)); }   // next run's payout
     r.near = near;
     pupChip(solved, (opts.delay || 1200) + 3900 + won.length * 4200);   // after the bones toast and any medal toasts (same spot)
@@ -583,7 +653,7 @@
   function pupChip(n, delay) {
     if (!(n > 0) || !window.ZPack) return;
     var s = null; try { s = JSON.parse(get("zizzan:mypup:v1")); } catch (e) {}
-    var id = growPup(), p = s && s.pups && s.pups[id];   // 12-17 the pup that grew (see growPup), not always s.cur
+    var id = growPup(ZPack.active(null)), p = id !== null && s && s.pups && s.pups[id];
     if (!p || typeof p !== "object" || !CHEER[id] || !window.ZGrowth) return;
     try { window.ZGrowth.refresh(); } catch (e) {}   // the level may have moved after the last answer was counted
     var tot = p.fx ? (p.kept | 0) + (p.ok | 0) : Math.max(0, ZPack.read(id).total - (p.base | 0)) + (p.extra | 0), was = tot - n;
@@ -677,6 +747,7 @@
         ".zz-toast img{width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}" +
         ".zz-cheer{background:#3b1f5e;border-color:#ffd66b}.zz-cheer img{width:48px;height:48px;margin:-8px 0}" +
         ".zz-badge{background:#5a3b06;border-color:#ffd66b}.zz-badge .b{font-size:26px}" +
+        ".zz-medal{flex-wrap:wrap;justify-content:center;row-gap:3px;border-radius:22px}" +
         ".zz-pup{pointer-events:auto;cursor:pointer;background:#1d4a3f;border-color:#bff3e2;font-size:17px}.zz-pup img{width:40px;height:40px;margin:-4px 0}.zz-pup small{font-size:14px}.zz-news{background:#7a3a12;border-color:#ffd66b}" +
         ".zz-chase{top:auto!important;bottom:calc(14px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;font-size:15px;padding:2px 12px 2px 6px}.zz-chase.in{transform:translate(-50%,0);opacity:.92}.zz-chase .b{font-size:20px}" +
         "@media (max-height:600px){.zz-toast{top:calc(10px + env(safe-area-inset-top))}}";   /* 12-11: on short screens the toast sat on the result title; the top row has room between the home and sound buttons */

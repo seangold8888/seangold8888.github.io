@@ -62,7 +62,7 @@
       if (/운동장/.test(t)) return "There were " + a + " people on the playground. " + b + " went home. How many people are left?";
       return null;
     },
-    divShare: function (p, v) { var n = noun(p.text); return "Share " + (v.count * v.size) + " " + n + " equally among " + v.count + " friends. How many " + n + " does each friend get?"; },
+    divShare: function (p, v) { var n = noun(p.text); return "Share " + (v.count * v.size) + " " + n + " equally among " + v.count + " friends. How many " + (n === "sheets of colored paper" ? "sheets" : n) + " does each friend get?"; },
     divGroups: function (p, v) { var n = noun(p.text); return "Put " + (v.size * v.count) + " " + n + " into groups of " + v.size + ". How many groups are there?"; },
     mul21Story: function (p, v) {
       var a = v.size, b = v.count, t = p.text;

@@ -1,11 +1,19 @@
 #fetchHelp{position:absolute;z-index:4;bottom:2%;left:4%;width:92%;padding:7px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:7px;background:#fff9e7;color:#173e48;box-shadow:0 3px 9px #13314450;border-radius:18px;font-size:clamp(14px,4.7cqw,19px);line-height:1.24;text-align:center;pointer-events:none}
-#fetchHelp+ #vHint{visibility:hidden}
+#fetchHelp+ #vHint,#village.solving:has(#vBalls .correct) #vHint{visibility:hidden}
+#village.solving #vSum[data-parts].long{font-size:clamp(18px,6.4cqw,28px)!important}
+#village.solving #myBar{display:none}
+#village.cove.solving .v-bar #vMode{background:#20544e;color:#fffae9;border:2px solid #80af9f;box-shadow:none;min-height:44px}
+#village.cove.solving .v-bar #vMode:active{background:#24695e}
+#village.cove #fetchHelp{bottom:4%;padding:10px 12px;width:fit-content;max-width:92%;left:50%;transform:translateX(-50%);min-width:min(75%,295px);box-shadow:0 4px 0 #32311333,0 5px 18px #49271233}
+#village.cove #fetchHelp:before{content:"";position:absolute;top:-8px;left:calc(50% - 10px);border:solid transparent;border-width:0 10px 10px;border-bottom-color:#fff9e7}
+#village.cove #fetchHelp strong.ah-dots{--ball:clamp(13px,5.5cqw,22px)}
+#village #vBalls button:focus-visible{outline:3px solid #ffe584;outline-offset:3px}
 #fetchHelp img{width:18%;max-height:64px;object-fit:contain}
 #fetchHelp strong{display:block;font-variant-numeric:tabular-nums;margin-top:3px}
-.ah-dots{display:flex;flex-wrap:wrap;gap:3px;width:fit-content;max-width:calc(43cqw + 27px);justify-content:center;margin:auto}
-.ah-dots i{width:4.3cqw;height:4.3cqw;border-radius:50%;background:radial-gradient(circle at 35% 28%,#ace7ff,#1183b9 56%,#175a81)}
-.ah-dots .sun{background:radial-gradient(circle at 35% 28%,#fff0ac,#fa9723 56%,#ae5317)}
-.ah-dots .away{background:linear-gradient(135deg,transparent 43%,#8b3131 44% 56%,transparent 57%),#e7cfc1}
+#fetchHelp>div{min-width:0;overflow-wrap:anywhere;text-wrap:balance}
+#village.cove #fetchHelp:has(.ah-fractions,.ah-groups){width:min(92%,350px);padding-inline:8px}
+#fetchHelp>div:has(.ah-fractions,.ah-groups){width:100%}
+#fetchHelp .ah-fractions>span{grid-template-columns:2.5em minmax(0,1fr) 2.75em}
 @media(prefers-reduced-motion:no-preference){#fetchHelp img,.ah-dots .sun{animation:ah-drop .32s ease-out}@keyframes ah-drop{from{transform:translateY(-8px)}65%{transform:translateY(2px)}}}
 #dogBook .ah-track{display:block;position:relative;height:12px;background:#fffde5;border-radius:5px;width:90%;margin:5px auto 1px}
 .ah-track:after{content:"";position:absolute;inset:0 0 auto;height:4px;background:repeating-linear-gradient(to right,#244457 0 2px,transparent 2px 10%)}
@@ -62,11 +70,84 @@
  #village.cove :is(#cPet,#cThrow,#vRevenge){min-height:54px;font-size:18px!important}
  #village.cove #cTrick button{min-height:52px;font-size:17px!important}
 }
-#adventurePages{width:min(86vw,380px);max-height:80dvh;border:none;border-radius:24px;background:#fff8da;color:#194437;padding:18px}
-#adventurePages::backdrop{background:#13292194}
-#adventurePages img{width:23%;float:right}
-#adventurePages section{border-top:1px solid #bfd4ba;font-size:17px;line-height:1.45;clear:both}
-#adventurePages button{min-height:46px;border:0;color:white;background:#165548;border-radius:18px;width:100%;font-size:18px}
+/* Our adventures. The scene only requests artwork while the reader is open. */
+#adventurePages{box-sizing:border-box;width:min(94vw,448px);max-width:calc(100vw - 16px);max-height:min(93dvh,840px);border:0;border-radius:26px;background:#fff9e9;color:#123e35;padding:0;box-shadow:0 12px 55px #11261e65;overscroll-behavior:contain;overflow:auto}
+#adventurePages::backdrop{background:#091e1fc2}
+#adventurePages button{display:grid;place-items:center;padding:0;border:none;font:inherit;font-weight:800;cursor:pointer;color:inherit;min-height:44px}
+#adventurePages button:focus-visible{outline:3px solid #0f5367;outline-offset:1px;box-shadow:inset 0 0 0 3px white}
+#adventurePages header{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 12px;z-index:2}
+#adventureTitle{font:800 16px/1.2 Fredoka,system-ui,sans-serif;letter-spacing:.01em;margin:0;padding:7px 13px;background:#fffbeb;border-radius:20px;box-shadow:0 2px 5px #27402c47}
+#adventurePages [data-book-close]{width:44px;height:44px;background:#143e36;color:white;border:2px solid white;border-radius:50%;font:700 26px/1 system-ui;box-shadow:0 2px 5px #27402c47}
+#adventurePages:not(.illustrated) .book-body{padding:0 16px 16px;font-size:16px}
+#adventurePages.illustrated header{position:absolute;inset:0 0 auto;pointer-events:none}
+#adventurePages header button{pointer-events:auto}
+#adventurePages [data-book-read]{margin-left:auto;margin-right:2px;flex:0 0 44px;border:2px solid #fff;border-radius:50%;background:#143e36;color:#fff;box-shadow:0 2px 5px #27402c47}
+#adventurePages [data-book-read][hidden]{display:none}
+#adventurePages [data-book-read][aria-pressed=true]{background:#fff0a7;color:#153e37}
+#adventurePages [data-book-read][aria-pressed=true] svg{display:none}
+#adventurePages [data-book-read][aria-pressed=true]:before{content:"";width:15px;height:15px;background:currentColor;border-radius:3px}
+@media(orientation:landscape) and (min-width:480px) and (max-width:740px) and (max-height:510px){
+  #adventurePages header:has([data-book-read]:not([hidden])) h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;padding:0}
+  #adventurePages [data-book-read]{margin-left:0;margin-right:auto}
+}
+.book-art{position:relative;isolation:isolate;background:#bae0d7 url(village/valley.png) center 16%/cover;overflow:hidden;height:clamp(170px,min(49vw,33dvh),252px)}
+.book-art[data-scene=field]{background-image:url(village/cove.png);background-position:center 55%}
+.book-art[data-scene=brook],.book-art[data-scene=pond]{background-image:url(quest/springs.png);background-position:center 20%}
+.book-art[data-scene=pond]{background-position:center 62%}
+.book-art[data-scene=garden]{background-position:center bottom}
+.book-art[data-scene=bakery]{background-image:url(quest/panorama.png);background-size:200% 300%;background-position:left bottom}
+.book-art[data-scene=hall]{background-image:url(village/lounge_bg.webp);background-position:center 68%}
+.book-art:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#002f374d,transparent 34%,transparent 70%,#271b0a30)}
+.book-art img{display:block;position:absolute;left:13%;bottom:4%;width:46%;height:64%;object-fit:contain;object-position:center bottom;filter:drop-shadow(1px 5px 3px #38241166)}
+.book-art svg{position:absolute;width:25%;height:43%;max-width:116px;right:13%;bottom:10%;filter:drop-shadow(2px 4px 3px #2a180e59);overflow:visible}
+.book-art[data-prop=bird] svg,.book-art[data-prop=song] svg,.book-art[data-prop=feather] svg{bottom:32%}
+.book-art:is([data-prop=crumbs],[data-prop=paw],[data-prop=prints]) svg{bottom:4%;height:34%}
+.book-art:is([data-prop=banks],[data-prop=mud],[data-prop=float]) svg{bottom:6%;width:30%;height:47%;right:10%}
+.book-art [data-track] g,.book-art[data-prop=mud] svg>circle{fill:#7e3b23;stroke:#fff1c3;stroke-width:3px}
+.book-art[data-prop=mud] svg>circle{stroke-width:1.3px}
+.book-paper{padding:13px 20px 15px}
+.book-shelf{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #e4dcc2}
+.book-identity{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 10px;min-width:0;line-height:1.22}
+.book-identity b{font-size:17px;color:#176153;overflow-wrap:anywhere}
+.book-identity span{color:#775631;font-size:14px;font-weight:650}
+.book-pups{display:flex;gap:4px;flex:0 0 auto}
+.book-pups button{width:44px;height:44px;border-radius:50%;background-color:#f2e7cb}
+.book-pups button[aria-pressed=true]{box-shadow:0 0 0 2px #086556;background:#c3eed9}
+.book-pups img{width:39px;height:39px;object-fit:contain}
+.book-paper article{word-break:keep-all;overflow-wrap:anywhere}
+.book-paper h3{font-size:clamp(21px,5.6vw,25px);line-height:1.23;margin:0 0 8px;text-wrap:balance}
+.episode-copy{font-size:clamp(17px,4.5vw,19px);line-height:1.52;letter-spacing:.002em;font-weight:500;margin:0;color:#314638;text-wrap:pretty}
+.book-paper ol{display:flex;align-items:center;justify-content:center;margin:16px 0 0;padding:0;list-style:none;gap:3px}
+.book-paper ol[hidden]{display:none}
+.book-paper li{flex:1;max-width:48px}
+#adventurePages [data-page]{position:relative;width:100%;background:transparent;font-size:17px;line-height:1.1;border-radius:14px;font-variant-numeric:tabular-nums}
+#adventurePages [data-page]:hover{background:#f5e7c2}
+#adventurePages [data-page][aria-current]{background:#146252;color:white;box-shadow:inset 0 -3px #0b493d}
+#adventurePages [data-page][aria-current]:focus-visible{box-shadow:inset 0 0 0 3px #ffdc75}
+@media(max-width:374px){
+  .book-paper{padding:10px 13px}
+  .book-identity:has(+.book-pups){flex-direction:column;gap:1px}
+  .book-identity span{font-size:13px}
+  .book-pups{gap:2px}
+  .book-shelf{gap:4px;margin-bottom:10px;padding-bottom:8px}
+  .book-paper ol{gap:1px;margin-top:9px}
+}
+@media(orientation:landscape) and (max-height:510px) and (min-width:480px){
+  #adventurePages.illustrated{width:min(96vw,830px);max-height:94dvh}
+  #adventurePages.illustrated .book-body{display:grid;grid-template-columns:36% 64%}
+  .book-art{height:100%;min-height:218px}
+  .book-art img{left:1%;width:68%;bottom:16%;height:57%}
+  .book-art svg{right:5%;bottom:3%;width:42%;height:29%}
+  .book-art:is([data-prop=bird],[data-prop=song],[data-prop=feather]) svg{bottom:6%}
+  .book-art:is([data-prop=banks],[data-prop=mud],[data-prop=float]) svg{bottom:3%;width:40%;right:3%;height:34%}
+  #adventurePages.illustrated header{width:36%;padding:8px;box-sizing:border-box}
+  #adventureTitle{font-size:14px;padding:7px 9px}
+  .book-paper{padding:10px 14px}
+  .book-shelf{margin-bottom:8px;padding-bottom:6px}
+  .book-paper h3{font-size:19px;margin-bottom:5px}
+  .episode-copy{font-size:16px;line-height:1.38}
+  .book-paper ol{margin-top:6px;gap:1px}
+}
 
 html[lang=ko] #village.cove:not(.solving) .v-bar #cPet:not([hidden]){white-space:nowrap;gap:2px;padding-inline:2px;font-size:15px!important}
 html[lang=ko] #village.cove:not(.solving) .v-bar #cPet svg{width:20px}

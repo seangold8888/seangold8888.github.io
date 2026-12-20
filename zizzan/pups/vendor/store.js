@@ -78,6 +78,7 @@
     if (firstTry) {
       if (idx >= 0) {
         const w = state.wrong[idx];
+        if (w.due > t) return state;
         w.stage = (w.stage || 0) + 1;
         if (w.stage >= REVIEW_GAPS.length) state.wrong.splice(idx, 1);
         else w.due = addDays(t, REVIEW_GAPS[w.stage]);

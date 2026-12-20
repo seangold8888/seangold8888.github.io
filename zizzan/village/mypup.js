@@ -30,7 +30,15 @@ const $=id=>document.getElementById(id);
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();};
 const num=k=>{try{return Math.max(0,parseInt(localStorage.getItem(k),10)||0);}catch{return 0;}};
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.pups)return s;}catch{}return {cur:-1,pups:{}};}
-function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));window.ZGrowth?.refresh();return true;}catch{return false;}}
+function save(s){
+  try{
+    const value=JSON.stringify(s);
+    localStorage.setItem(KEY,value);
+    if(localStorage.getItem(KEY)!==value)return false;
+  }catch{return false;}
+  try{window.ZGrowth?.refresh();}catch{}
+  return true;
+}
 const packTotal=id=>window.ZPack?window.ZPack.read(id).total:0;
 const levelBest=()=>Math.max(num("zizzan:levelBest"),num("zizzan:level"));
 // pictures: village/mypup/<pup>_baby.webp, _junior.webp (AI art). Missing art = the grown picture drawn smaller.
@@ -92,9 +100,74 @@ growth.migrate();
 const rankName=r=>growth.titles[r]||"";
 const family=()=>{try{return window.ZFamily?.owned()===true;}catch{return false;}};
 const open=how=>how==="free"||how==="bones"||how==="family";   // adoption() answers that let the kid adopt now
+// A failed read is not evidence that the first (free) slot is empty.
+function readPups(){
+  const raw=localStorage.getItem(KEY);
+  const s=raw===null?{cur:-1,pups:{}}:JSON.parse(raw);
+  const record=p=>p && typeof p==="object" && !Array.isArray(p);
+  if(!record(s?.pups)||!Object.keys(s.pups).every(k=>/^[0-3]$/.test(k)&&record(s.pups[k])))throw Error("invalid pups");
+  if(!Number.isInteger(s.cur) || (Object.keys(s.pups).length ? !s.pups[s.cur] : s.cur!==-1))throw Error("invalid selection");
+  return {raw,s};
+}
+function adoptionFor(s,id){
+  if(!Number.isInteger(id)||id<0||id>3)return "invalid";
+  if(s.pups[id])return "owned";
+  const n=Object.keys(s.pups).length;
+  return n===0?"free":n===1?"bones":family()?"family":"friend";
+}
+let partialSave=false;
+const checkPups=()=>document.documentElement.lang==="ko"?
+  "저장을 마치지 못했어요. 어른과 함께 강아지와 뼈다귀를 확인해요.":
+  "Saving stopped partway. Check your pups and bones with a grown-up.";
+function restoreChoice(key,old,value){
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const current=localStorage.getItem(key);
+      if(current===old)return true;
+      if(current!==value)return false;
+      if(old===null)localStorage.removeItem(key);
+      else localStorage.setItem(key,old);
+      if(localStorage.getItem(key)===old)return true;
+    }catch{}
+  }
+  return false;
+}
+// Village and game selection must agree before taking any bones. Restore only
+// writes that still match this attempt, including writes that threw afterwards.
+function selectPup({raw,s},id,bank){
+  const active="zizzan:pack:v1:active", done=[];
+  s.cur=id;
+  try{
+    const changes=[[KEY,raw,JSON.stringify(s)]];
+    if(window.ZPack)changes.push([active,localStorage.getItem(active),String(id)]);
+    if(bank!==undefined)changes.push([BANK,bank,String(Number(bank)-PRICE)]);
+    for(const change of changes){
+      const [key,old,value]=change;
+      if(localStorage.getItem(key)!==old)throw Error("changed");
+      if(value===old)continue;
+      done.push(change);
+      if(key===active){
+        if(!window.ZPack.choose(id))throw Error("buddy");
+      }else localStorage.setItem(key,value);
+      if(localStorage.getItem(key)!==value)throw Error("not saved");
+    }
+  }catch{
+    for(const change of done.reverse()){
+      if(restoreChoice(...change))continue;
+      partialSave=true;
+      // Never undo the adoption while its payment may still be recorded.
+      if(change[0]===BANK)break;
+    }
+    if(partialSave)try{growth.refresh();}catch{}
+    return false;
+  }
+  if(bank!==undefined){const el=$("bankN");if(el)el.textContent=Number(bank)-PRICE;}
+  try{growth.refresh();}catch{}
+  return true;
+}
 let shopArgs=null;   // [play,done] while the pup list is on screen, so "familychange" can draw it again
 const api={
-  names:NAMES,classes:CLASS,price:PRICE,
+  names:NAMES,defaultName:nameOf,classes:CLASS,price:PRICE,
   state:load,
   has(){return load().cur>=0;},
   current(){const s=load();return s.cur;},
@@ -120,33 +193,33 @@ const api={
   seen(){const s=load(),p=s.pups[s.cur];if(!p)return;p.seen=stageOf(s,s.cur);save(s);},
   // "owned" | "free" | "bones" | "family" | "friend" | "invalid"
   adoption(id){
-    if(!Number.isInteger(id)||id<0||id>3)return "invalid";
-    const s=load();if(s.pups[id])return "owned";
-    const n=[0,1,2,3].filter(i=>s.pups[i]).length;
-    return n===0?"free":n===1?"bones":family()?"family":"friend";
+    try{return adoptionFor(readPups().s,id);}catch{return "invalid";}
   },
-  // The only way to adopt, and the only place bones are taken. The policy is read again here, so an old screen or a
-  // direct call cannot skip it. Pup first, then bones; if the bones cannot be saved the pup is undone.
+  // Derive the price from exactly the record we are about to change.
   adopt(id,name){
-    const how=api.adoption(id);if(!open(how))return false;
-    const bank=num(BANK);if(how==="bones"&&bank<PRICE)return false;
-    const s=load();let old;
-    try{old=localStorage.getItem(KEY);}catch{return false;}
-    const nick=clean(name);   // a default name (either language) is saved as the English one = "not renamed"
-    s.pups[id]={name:!nick||nick===NAMES_KO[id]?NAMES[id]:nick,base:packTotal(id),extra:0,start:levelBest(),born:today(),seen:0,pp:0,ppr:1,kept:0,ok:0,fx:1};s.cur=id;growth.init(s.pups[id]);
+    partialSave=false;
     try{
-      localStorage.setItem(KEY,JSON.stringify(s));
-      if(how==="bones")localStorage.setItem(BANK,String(bank-PRICE));
-    }catch{
-      try{if(old==null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,old);}catch{}
-      return false;
-    }
-    if(how==="bones"){const el=$("bankN");if(el)el.textContent=bank-PRICE;}
-    window.ZPack?.choose(id);try{growth.refresh();}catch{}
-    return true;
+      const data=readPups(),s=data.s,how=adoptionFor(s,id);
+      if(!open(how))return false;
+      let bank;
+      if(how==="bones"){
+        bank=localStorage.getItem(BANK);
+        if(!/^\d+$/.test(bank)||!Number.isSafeInteger(Number(bank))||Number(bank)<PRICE)return false;
+      }
+      const nick=clean(name);
+      s.pups[id]={name:!nick||nick===NAMES_KO[id]?NAMES[id]:nick,base:packTotal(id),extra:0,start:levelBest(),born:today(),seen:0,pp:0,ppr:1,kept:0,ok:0,fx:1};
+      growth.init(s.pups[id]);
+      return selectPup(data,id,bank);
+    }catch{return false;}
   },
   label(id){const p=load().pups[id];return p?shown(id,p.name):nameOf(id);},   // name to show for pup id (home closet)
-  pick(id){const s=load();if(!s.pups[id])return false;s.cur=id;window.ZPack?.choose(id);return save(s);},
+  pick(id){
+    partialSave=false;
+    try{
+      const data=readPups();
+      return adoptionFor(data.s,id)==="owned"&&selectPup(data,id);
+    }catch{return false;}
+  },
   canBuy(){return api.has()&&[0,1,2,3].some(id=>open(api.adoption(id)));},   // another pup can be adopted now
   buy(){return false;},   // bones are only taken inside adopt(); kept so an old caller does not break
   hungryToday(){const s=load();if(s.cur<0||s.hungry===today())return false;s.hungry=today();save(s);return true;},
@@ -170,11 +243,44 @@ function face(id,stage){
 function cushion(id,stage){
   return '<span class="mp-cushion">'+face(id,stage)+'</span>';
 }
+let returnTo=null, covered=[];
+function cancelPanel(e){
+  const back=$("myPup").querySelector(".mp-back, .mp-later");
+  if(back){e.preventDefault();back.click();}
+}
 function panel(html){
   shopArgs=null;
-  const el=$("myPup");el.innerHTML='<div class="mp-card">'+html+'</div>';el.hidden=false;el.scrollTop=0;return el;
+  const el=$("myPup"), village=$("village");
+  if(el.hidden){
+    returnTo=document.activeElement;
+    covered=[...el.parentElement.children,village.querySelector(".v-menu")].filter(n=>n&&n!==el&&!n.inert);
+    covered.forEach(n=>n.inert=true);
+    village.addEventListener("cancel",cancelPanel);
+    village.addEventListener("close",close);
+  }
+  el.innerHTML='<div class="mp-card">'+html+'</div>';el.hidden=false;el.scrollTop=0;
+  const heading=el.querySelector(".mp-big"), first=el.querySelector("input, button");
+  heading.id="mpHeading";
+  el.setAttribute("aria-modal","true");el.setAttribute("aria-labelledby",heading.id);
+  // Leave the touch keyboard closed until the child chooses to edit the suggested name.
+  if(first.tagName==="INPUT"&&matchMedia("(pointer: coarse)").matches){
+    heading.tabIndex=-1;heading.focus({preventScroll:true});
+  }else{
+    first.focus({preventScroll:true});
+    if(first.tagName==="INPUT")first.select();
+  }
+  return el;
 }
-function close(){shopArgs=null;const el=$("myPup");el.hidden=true;el.innerHTML="";}
+function close(){
+  shopArgs=null;
+  const el=$("myPup"), village=$("village");
+  el.hidden=true;el.innerHTML="";
+  covered.forEach(n=>n.inert=false);covered=[];
+  village.removeEventListener("cancel",cancelPanel);
+  village.removeEventListener("close",close);
+  if(village.open)(returnTo?.isConnected&&village.contains(returnTo)?returnTo:$("vClose")).focus({preventScroll:true});
+  returnTo=null;
+}
 /* 12-18 playtest: Korean names ("보리") were wiped to the default name, so Hangul syllables are kept too */
 function clean(t){return String(t||"").replace(/[^A-Za-z\uAC00-\uD7A3 ]/g,"").replace(/\s+/g," ").trim().slice(0,12);}
 // birth: shaking pizza box -> four babies -> pick -> name
@@ -193,14 +299,26 @@ api.birth=function(play,done,only,later){   // later: opened from the pup list, 
     if(later)p.querySelector(".mp-back").onclick=()=>{close();done?.(false);};   // 12-18 playtest: the pick screen had no way out
   };
   function name(id){
-    const p=panel(cushion(id,0)+'<p class="mp-big">Name your '+CLASS[id][0]+'!</p><input id="mpName" maxlength="12" autocomplete="off" spellcheck="false" value="'+nameOf(id)+'" aria-label="Pup name"><button class="mp-go">Done</button><button class="mp-back">Back</button>');
+    const p=panel(cushion(id,0)+'<p class="mp-big">Name your '+CLASS[id][0]+'!</p><input id="mpName" maxlength="12" autocomplete="off" spellcheck="false" value="'+nameOf(id)+'" aria-label="Pup name" aria-describedby="mpNameNote"><p id="mpNameNote" role="status"></p><button class="mp-go">Done</button><button class="mp-back">Back</button>');
     const go=()=>{const f=$("mpName");if(!f)return;const n=clean(f.value)||nameOf(id);
-      if(!api.adopt(id,n)){if(only!=null&&api.adoption(id)!=="owned"){close();done?.(false);}return;}   // no longer open: nothing was taken
+      if(!api.adopt(id,n)){
+        if(partialSave){$("mpNameNote").textContent=checkPups();return;}
+        const how=api.adoption(id);
+        if(!open(how)){close();done?.(false);return;}
+        if(how==="bones"){
+          const need=PRICE-num(BANK);
+          $("mpNameNote").textContent=need>0?"You need "+need+" more bones. Play games to earn bones!":"Could not save. Your bones were not spent.";
+        }else $("mpNameNote").textContent="Could not save. Please check your storage and try again.";
+        return;
+      }
       play?.(990);
       panel('<div class="mp-glow">'+cushion(id,0)+'</div><p class="mp-big">Welcome, '+n+'!</p><p>Solve sums with '+n+' and watch your pup grow.</p><button class="mp-go">Yay!</button>').querySelector(".mp-go").onclick=()=>{close();done?.(id);};};
     p.querySelector(".mp-go").onclick=go;
     p.querySelector(".mp-back").onclick=()=>api.birth(play,done,only,later);
-    $("mpName").addEventListener("keydown",e=>{if(e.key==="Enter")go();});
+    $("mpName").addEventListener("keydown",e=>{
+      if(e.key!=="Enter"||e.isComposing||e.keyCode===229)return;
+      e.preventDefault();go();
+    });
   }
 };
 // Each earned role is celebrated once. No repeat currency.
@@ -235,7 +353,13 @@ api.shop=function(play,done){
   p.querySelector(".mp-back").onclick=()=>{close();done?.(false);};
   p.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{
     const id=+b.dataset.id,how=api.adoption(id),note=p.querySelector(".mp-note");   // read again: this list may be old
-    if(how==="owned"){if(id!==api.current()){api.pick(id);play?.(700);}close();done?.(true);return;}
+    if(how==="invalid"){note.textContent=checkPups();return;}
+    if(how==="owned"){
+      const changed=id!==api.current();
+      if(!api.pick(id)){note.textContent=partialSave?checkPups():"Could not save. Please check your storage and try again.";return;}
+      if(changed)play?.(700);
+      close();done?.(true);return;
+    }
     if(how==="friend"){note.textContent=nameOf(id)+" is your friend. Friends visit and play in the village!";play?.(700);return;}
     if(how==="bones"&&num(BANK)<PRICE){note.textContent="You need "+(PRICE-num(BANK))+" more bones. Play games to earn bones!";play?.(335);return;}
     if(!open(how))return;

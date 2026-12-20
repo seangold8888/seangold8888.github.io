@@ -20,7 +20,13 @@
     im.src="village/"+name+".png";
     return im;
   }
-  const furniture=asset("furnish");
+  const furniture=new Image();
+  const houses=window.ZZ_HOME_ICONS&&devicePixelRatio<=3&&!new URLSearchParams(location.search).has("hq")?new Image():null;
+  function fullSize(){if(!furniture.src)furniture.src="village/furnish.png";}
+  if(houses){
+    houses.onerror=fullSize;
+    houses.src="village/home-houses.webp";
+  }else fullSize();
   let pups,pics;
   // Lounge pups by pack id (0 Olive, 1 Dough, 2 Roni, 3 Cheddar). h standing height in garden units: Dough the white Jindo
   // is the biggest, Roni the smallest. Each pose is [picture, height relative to standing]; rate is step speed, hop pet bounce.
@@ -36,9 +42,12 @@
     const c=el.getContext("2d"),b=items[n],w=el.width,h=el.height;
     const scale=Math.min(w/b[2],h/b[3]);
     c.clearRect(0,0,w,h);
-    if (furniture.naturalWidth) c.drawImage(furniture,...b,(w-b[2]*scale)/2,h-b[3]*scale,b[2]*scale,b[3]*scale);
+    const small=houses?.naturalWidth&&n<3&&el.closest("#villageOpen");
+    const sheet=small?houses:furniture;
+    if(sheet.naturalWidth)c.drawImage(sheet,...(small?b.map(v=>v/2):b),(w-b[2]*scale)/2,h-b[3]*scale,b[2]*scale,b[3]*scale);
   }
   function ready(){
+    fullSize();
     // The lounge already decoded its pup pictures; reuse them. romp.png is only loaded if that fails.
     const lounge=window.PupLounge;
     const art=pics?Promise.resolve():Promise.resolve().then(()=>lounge.load()).then(a=>{
@@ -235,5 +244,5 @@
       el.removeEventListener("click",click);el.removeEventListener("keydown",key);
     }};
   }
-  window.VillageScene={start,ready,thumbnail,furniture};
+  window.VillageScene={start,ready,thumbnail,furniture,houses};
 })();

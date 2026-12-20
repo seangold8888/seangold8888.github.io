@@ -651,8 +651,9 @@ function armChoices(panel, buttons, onPick) {
 }
 function disarm() { if (guard) guard.panel.classList.remove("locked"); guard = null; }
 addEventListener("keydown", e => {
+  if (e.repeat || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === "Escape" || e.key === "p") { if (mode === "play") pause(); else if (mode === "paused") unpause(); else if (mode === "build" || mode === "info") closeDock(); else if (mode === "buildquiz") cancelBuildQuiz(); }
-  if (e.repeat || !guard || performance.now() < guard.armAt) return;
+  if (!guard || performance.now() < guard.armAt) return;
   freshKeyAt = performance.now();
   const n = parseInt(e.key, 10);
   if (n >= 1 && n <= guard.buttons.length && !guard.buttons[n - 1].disabled) { e.preventDefault(); guard.onPick(guard.buttons[n - 1], n - 1); }
@@ -679,11 +680,11 @@ function tapAt(x, y) {
 }
 addEventListener("blur", () => { if (mode === "play") pause(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && mode === "play") pause(); });
-function openBuild(padIdx) {
+function openBuild(padIdx, chooseAnother = false) {
   mode = "build"; focusPad = padIdx;
   const rec = E.recommendKind(world, padIdx);
   const quiz = !!GameQuiz && E.buildNeedsQuiz(world);
-  const first = !!guide && !world.towers.length && !!rec;
+  const first = !chooseAnother && !!guide && !world.towers.length && !!rec;
   if (first && quiz && E.canBuild(world, padIdx, rec)) { sfx.tap(); openBuildQuiz(padIdx, rec); return; }
   $("build").classList.toggle("first", first);
   $("buildKicker").textContent = first ? (quiz ? __k("Tap the shiny tower · Answer right to build it") : __k("Tap the shiny tower!")) : world.freeTower ? __k("Magic badge: your first tower is free!") : __k("You have ") + plural(world.gems, "gem") + (quiz ? __k(" · Pick one to get a question") : "");
@@ -792,7 +793,7 @@ function openBuildQuiz(padIdx, kind) {
   const ba = buildAsk = { pad: padIdx, kind, wrong: false, done: false, t: null };
   showBack(true);
   GameQuiz.ask({
-    kid: L.PILOTS[pilot].kid, voice: soundOn, title: __k("First try = Lv 2 tower!"), pace: window.TDAge && window.TDAge.get() >= 7 ? undefined : "quick",
+    kid: L.PILOTS[pilot].kid, voice: soundOn, title: __k("First try = Lv 2 tower!"), retryTitle: window.__TD_KO ? "다시 맞히면 1단계 탑!" : "Try again for a Lv 1 tower!", pace: window.TDAge && window.TDAge.get() >= 7 ? undefined : "quick",
     hint: T.name + " · " + plural(cost, "gem"),     theme: QUIZ_THEME, closeDelay: 520,
     onWrong: () => { sfx.no(); if (buildAsk === ba) { ba.wrong = true; showBack(false); } },
     onCorrect: r => {
@@ -831,7 +832,7 @@ function cancelBuildQuiz() {
   buildAsk = null; showBack(false);
   if (GameQuiz) GameQuiz.close();
   E.resumeAfter(world); mode = "play"; last = performance.now();
-  sfx.tap(); openBuild(ba.pad);
+  sfx.tap(); openBuild(ba.pad, true);
   return true;
 }
 function dropBuildQuiz() { buildAsk = null; showBack(false); }
@@ -842,7 +843,7 @@ function openQuiz() {
   if (!GameQuiz) { rewardBlast(false); afterReward(false, true); return; }
   const n = world.tune.cards;
   GameQuiz.ask({
-    kid: L.PILOTS[pilot].kid, voice: soundOn, title: __k("Answer for a big spell + tower power-up!"), pace: "challenge",
+    kid: L.PILOTS[pilot].kid, voice: soundOn, title: __k("Answer for a big spell + tower power-up!"), retryTitle: window.__TD_KO ? "다시 맞히면 작은 마법!" : "Try again for a little spell!", pace: "challenge",
     hint: __k("First try: every goblin on the path floats away in a bubble · +") + L.BLAST_GEMS + __k(" gems · Pick 1 of ") + n + __k(" cards"), theme: QUIZ_THEME,
     onWrong: () => sfx.no(),
     onCorrect: r => { E.recordQuiz(world, r.firstTry); return rewardBlast(r.firstTry, true); },
@@ -1663,8 +1664,8 @@ function update(dt) {
   for (let i = 0; i < n && mode === "play"; i++) {
     E.stepWorld(world, total / n);
     handleEvents();
-    if (world.over) { showOver(); return; }
-    if (world.pending === "rescue") { openRescue(); return; }
+    if (world.over) { hud(); showOver(); return; }
+    if (world.pending === "rescue") { hud(); openRescue(); return; }
   }
   checkBoss();
   if (guide) {

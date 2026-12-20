@@ -51,7 +51,9 @@
  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px}
 .v-view,.v-menu{width:min(var(--wide),max(246px,calc((var(--high) - 282px)*.8)),650px);flex:none;
  border:3px solid #fff3c4;border-radius:28px;overflow:hidden;box-shadow:0 5px #221245,0 12px 25px #13083770}
-.v-view{aspect-ratio:4/5;position:relative;background:#9fdc54 url(valley.png) center/100% 100%;container-type:inline-size}
+.v-view{aspect-ratio:4/5;position:relative;background:#9fdc54 url(valley.png) center/100% 100%;container-type:inline-size;
+ display:grid;grid-template-columns:minmax(0,1fr) 68px;grid-template-rows:auto auto minmax(0,1fr)}
+.v-view > :is(#vScene,#cScene){position:absolute;inset:0}
 #vScene{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #vScene:active{cursor:grabbing}
 #vCamera{position:absolute;top:65px;right:10px;display:grid;gap:6px}
@@ -78,7 +80,7 @@
  font:600 19px/1 Fredoka,sans-serif!important;box-shadow:0 3px 0 #1c115a}
 #vHint{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);pointer-events:none;
  padding:5px 13px;border-radius:25px;background:#153959e8;border:1px solid #fff9da;white-space:nowrap;font-size:clamp(14px,3.8vw,18px)}
-.v-menu{display:grid;gap:10px;background:linear-gradient(145deg,#3757b0,#262077 70%);padding:12px 13px 9px;width:min(100%,560px);
+.v-menu{display:grid;grid-template-columns:minmax(0,1fr);container:menu / inline-size;gap:10px;background:linear-gradient(145deg,#3757b0,#262077 70%);padding:12px 13px 9px;width:min(100%,560px);
  box-shadow:inset 0 3px #6276d5,0 5px #201051,0 10px 24px #160f4855}
 .v-bar,#vTabs,#vChoices,#vBalls{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #vLabel{font:400 clamp(20px,5vw,29px)/1 'Lilita One',Fredoka,sans-serif;color:#fff1aa;white-space:nowrap}
@@ -104,17 +106,36 @@
 #vNote{height:35px;display:grid;align-items:center;text-align:center;color:#ecf4ff;font-size:clamp(14px,3.7vw,16px)}
 #vSum{text-align:center;font:400 38px/1.1 'Lilita One',sans-serif}
 #vSum.long,#village.cove #vSum.long{font:700 clamp(16px,4.4vw,22px)/1.2 Fredoka,sans-serif!important;align-self:center}
-#vRevenge{background:linear-gradient(#ff9a6b,#e2482b);border-radius:22px;border:2px solid #ffd0b8;box-shadow:0 3px #8a2412;
+#vRevenge{background:linear-gradient(#b83c27,#9d2e20);border-radius:22px;border:2px solid #ffd0b8;box-shadow:0 3px #8a2412;
  color:#fff;padding:0 10px;min-height:44px;font:700 18px/1 Fredoka,sans-serif!important;white-space:nowrap;flex:none}
+/* Keep the familiar symbols only when the action name has room beside them. */
+@container menu (min-width:350px){
+ #vRevenge[data-kind="try"]::before{content:"⭐ "}
+ #vRevenge[data-kind="rev"]::before{content:"🍕 "}
+ #vRevenge[data-kind="wish"]::before{content:"💬 "}
+}
 @media (prefers-reduced-motion:no-preference){#vRevenge{animation:revPulse 1.6s ease-in-out infinite}}
 @keyframes revPulse{50%{transform:scale(1.08) rotate(-3deg)}}
+/* A single optional practice item replaces the answer balls only on the review receipt. */
+#vSimilar{display:flex;align-items:center;justify-content:center;gap:12px;padding-block:4px}
+#village #vSimilar button{flex:1;min-width:0;max-width:170px;min-height:48px;border:2px solid #fff6dc;border-radius:22px;
+  padding:6px 8px;font:700 clamp(16px,4.4vw,19px)/1.2 Fredoka,sans-serif;white-space:normal;color:#fff6dc;background:#103443;box-shadow:0 3px #0a242f}
+#village #vSimilar #vSimilarPlay{color:#103443;background:linear-gradient(#ffe27a,#ffc531);box-shadow:0 3px #b9770a}
+#village #vSimilar button:focus-visible{outline:3px solid #5efbff;outline-offset:2px}
 #vBalls{justify-content:space-evenly}
 #vBalls button{width:min(23vw,82px);aspect-ratio:1;color:#fff;border-radius:50%;border:3px solid #fff;
  font:400 32px/1 'Lilita One',sans-serif;text-shadow:0 2px 3px #371655;
- background:radial-gradient(circle at 29% 18%,#ffdaba 1%,#ff5362 30%,#df1951 62%,#890d46);
+ background:radial-gradient(circle at 29% 18%,#ffdaba 1%,#c8204b 28%,#ad1645 62%,#890d46);
  box-shadow:0 4px #20104a}
 #vBalls button:disabled{opacity:.46;filter:grayscale(.8)}
-#vBalls .correct{background:radial-gradient(circle at 29% 18%,#fffaca,#0bc084 40%,#008283);border-color:#ffea7e}
+/* Keep every answer on a single line. Equal sizing avoids suggesting which one to pick. */
+#village .v-menu #vBalls button{padding:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+#village .v-menu #vBalls[data-digits="2"] button{font-size:clamp(22px,11cqw,30px)}
+#village .v-menu #vBalls:is([data-digits="3"],[data-digits="4"]) button{
+ width:min(96px,calc((100% - 24px)/3));font-size:clamp(21px,10cqw,32px)
+}
+#village .v-menu #vBalls[data-digits="4"] button{font-size:clamp(18px,8.4cqw,28px)}
+#vBalls .correct{background:radial-gradient(circle at 29% 18%,#fffaca,#057662 28%,#005d60);border-color:#ffea7e}
 @media (min-aspect-ratio:1/1) and (min-width:545px){
  .v-layout{flex-direction:row;gap:clamp(10px,2vw,32px)}
  .v-view{width:min(49%,calc(var(--high)*.8),780px)}
@@ -137,6 +158,11 @@
  .v-view{width:min(var(--wide),max(212px,calc((var(--high) - 246px)*.8)))}
  .v-banner{inset:6px 6px auto 10px}
  #vHint{padding:3px 8px}
+}
+/* Give a two-line village note room without narrowing the story and return controls. */
+@media(orientation:portrait) and (max-height:720px){
+ #village:not(.cove):not(.solving) .v-layout{height:100%}
+ #village:not(.cove):not(.solving) .v-view{flex-shrink:1;min-height:265px}
 }
 @media(max-height:350px) and (orientation:landscape){
  .v-view{width:min(47%,calc(var(--high)*.8))}
@@ -199,7 +225,7 @@
  background:repeating-linear-gradient(90deg,#d85537 0 16px,#fff2cd 16px 32px) top/100% 12px no-repeat,linear-gradient(#ffe199,#edaa53);
  box-shadow:0 5px #bc6331,0 12px #df8b40,0 15px #984e29,0 18px 9px #a25f2f44;transform:rotate(-4deg)}
 .mp-box span{font-size:clamp(48px,9dvh,72px);line-height:1;padding-top:12px}
-.mp-box b{font-size:17px;letter-spacing:1px;color:#9c3429}
+.mp-box b{font-size:17px;letter-spacing:1px;color:#7b291e}
 #mpName{display:block;width:min(88%,285px);min-height:52px;margin:8px auto;padding:8px 12px;border:2px solid #eca253;border-radius:16px;font:950 22px var(--play-font);text-align:center;color:#532f2b;background:white;box-shadow:inset 0 3px #99502319}
 #myPup :focus-visible{outline:3px solid #8145ad;outline-offset:1px}
 /* Two plush window seats per shelf. The bone is always a small currency mark. */
@@ -233,6 +259,15 @@
 .mp-pick .own:before,.mp-glow:before{content:"✦";position:absolute;left:8%;top:25%;color:#fffbe1;font-size:27px;line-height:1;text-shadow:0 2px #ed9f23}
 .mp-pick .own:after,.mp-glow:after{content:"✦";position:absolute;right:9%;top:23%;font-size:21px;color:#fffbcb;text-shadow:0 2px #ed9f23}
 #myPup .mp-note{margin:10px auto 0;font-size:16px}
+/* Leave room for the full "Not now" button below the four pups on short phones. */
+@media(orientation:portrait) and (max-height:610px){
+ .mp-card:has(.mp-first){padding-block:26px 10px}
+ .mp-card:has(.mp-first):before{height:22px}
+ .mp-card:has(.mp-first) .mp-big{margin-bottom:6px}
+ .mp-first{row-gap:10px}
+ .mp-first .mp-cushion{margin-bottom:10px}
+ #myPup .mp-first + .mp-back{margin-top:6px}
+}
 #myPup button:active{transform:translateY(3px) scale(.98);box-shadow:0 1px #985a38}
 .mp-glow{position:relative;background:radial-gradient(ellipse closest-side,#fff4a0,#ffe68180 70%,transparent)}
 @media(prefers-reduced-motion:no-preference){
@@ -242,7 +277,7 @@
 }
 @keyframes mpPop{from{transform:translateY(10%) scale(.78);opacity:0}}
 @keyframes mpShake{25%{transform:rotate(4deg)}55%{transform:rotate(-7deg)}80%{transform:rotate(0)}}
-@media(orientation:landscape) and (max-height:540px) and (min-width:640px){
+@media(orientation:landscape) and (max-height:540px) and (min-width:535px){
  .mp-card{padding:25px 12px 10px;width:min(100%,475px)}
  .mp-card:has(.mp-pick){width:min(100%,900px)}
  .mp-card:before{height:22px}
@@ -256,6 +291,12 @@
  #myPup .mp-note{display:inline-block;vertical-align:middle;max-width:70%;margin:6px 14px 0 0}
  #myPup :is(.mp-go,.mp-back,.mp-later){margin-top:6px}
  #myPup .mp-box{width:min(46dvh,200px)}
+ #myPup .mp-card:is(:has(#mpName),:has(.mp-glow)){
+   display:grid;grid-template-columns:32% repeat(2,minmax(0,1fr));align-items:center;width:min(100%,660px);column-gap:8px
+ }
+ #myPup .mp-card > :is(.mp-glow,.mp-cushion){grid-column:1;grid-row:1 / span 4}
+ #myPup .mp-card:is(:has(#mpName),:has(.mp-glow)) > :is(p,input,button:only-of-type){grid-column:2/-1}
+ #myPup .mp-card:is(:has(#mpName),:has(.mp-glow)) button{padding-inline:8px}
 }
 #vMode.nudge{animation:mpNudge 1s ease-in-out 4}
 @keyframes mpNudge{50%{transform:scale(1.12);box-shadow:0 0 0 5px #ffd84a}}
@@ -305,15 +346,24 @@
 /* nudge without growing: scale(1.12) + 5px ring ran into the neighbouring bar buttons */
 @media (prefers-reduced-motion:no-preference){#village:not(.cove) #vMode.nudge{animation:vNudge 1s ease-in-out 4}}
 @keyframes vNudge{50%{transform:translateY(-3px);filter:brightness(1.12);box-shadow:0 6px #b9770a,inset 0 0 0 3px #fff}}
-/* 12-16 narrow portrait (<=360px) 3D village: label + Tryout + Number Fetch were wider than the board, so the whole
-   grid column grew and the right edge (Number Fetch, third choice) was cut by ~10px */
-@media(max-width:360px) and (orientation:portrait){
- #village:not(.cove) .v-menu{grid-template-columns:minmax(0,1fr);padding-left:6px;padding-right:6px}
+/* Size the controls to their own column. A landscape phone can have less room than a portrait phone. */
+#village:not(.cove) :is(#vDecor,#vQuiz){grid-template-columns:minmax(0,1fr);height:auto}
+#village:not(.cove) #vDecor{grid-template-rows:minmax(48px,auto) 1fr}
+#village:not(.cove) #vQuiz{grid-template-rows:auto 1fr}
+#village:not(.cove) #vNote{height:auto;min-height:32px}
+#village:not(.cove) #vChoices button{grid-template-columns:minmax(0,1fr);white-space:normal;overflow-wrap:anywhere}
+#village:not(.cove) #vLabel{white-space:normal;text-wrap:balance}
+#village:not(.cove) #vMode{min-width:84px}
+@container menu (max-width:365px){
  #village:not(.cove) .v-bar{gap:4px}
- #village:not(.cove) #vLabel{font-size:18px}
+ #village:not(.cove) #vLabel{font-size:clamp(18px,7cqw,23px)}
  #village:not(.cove) #vRevenge{padding:0 6px;font-size:16px!important}
- #village:not(.cove) #vMode{padding:0 6px;min-width:0}
+ #village:not(.cove) #vMode{padding:0 6px}
  #village:not(.cove) #vChoices{gap:5px}
+}
+@container menu (max-width:275px){
+ #village:not(.cove) .v-bar:has(#vRevenge:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
+ #village:not(.cove) .v-bar:has(#vRevenge:not([hidden])) #vMode{grid-column:1/-1}
 }
 
 /* 12-15 inline bone picture (Flow art) used in text */
@@ -324,5 +374,5 @@
   position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden
 }
 #village:not(.cove):has(#myBar:not([hidden]) .mp-or) .v-banner{justify-content:flex-end}
-#village:not(.cove) #myBar:has(.mp-or){top:8px}
+#village:not(.cove) #myBar:has(.mp-or){margin-top:8px}
 #village:not(.cove) #myBar:has(.mp-or) em{gap:1px}

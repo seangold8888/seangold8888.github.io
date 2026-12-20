@@ -3,25 +3,25 @@
 <head>
 <script src="zz-storage.js"></script>
 <meta charset="utf-8">
-<script src="language.js?v=mxubzsd5"></script>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<script src="language.js?v=mxv74mty"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f6f77">
 <meta name="format-detection" content="telephone=no">
 <title>ZIZZAN</title>
-<link rel="stylesheet" href="pack/club.css?v=mxubzsd5">
-<link rel="stylesheet" href="pack/story.css?v=mxubzsd5">
-<link rel="stylesheet" href="village/training.css?v=mxubzsd5">
-<link rel="stylesheet" href="village/village.css?v=mxubzsd5">
-<link rel="stylesheet" href="village/cove.css?v=mxubzsd5">
-<link rel="stylesheet" href="home.css?v=mxubzsd5" media="all">
-<link rel="stylesheet" href="family.css?v=mxubzsd5">
-<link rel="stylesheet" href="pack/dogbook.css?v=mxubzsd5">
-<link rel="stylesheet" href="play-ui/play-ui.css?v=mxubzsd5">
-<link rel="stylesheet" href="pack/letters.css?v=mxubzsd5">
-<link rel="stylesheet" href="language.css?v=mxubzsd5">
-<link rel="stylesheet" href="welcome.css?v=mxubzsd5">
-<link rel="stylesheet" href="korean.css?v=mxubzsd5">
-<link rel="stylesheet" href="adventure.css?v=mxubzsd5">
+<link rel="stylesheet" href="pack/club.css?v=mxv74mty">
+<link rel="stylesheet" href="pack/story.css?v=mxv74mty">
+<link rel="stylesheet" href="village/training.css?v=mxv74mty">
+<link rel="stylesheet" href="village/village.css?v=mxv74mty">
+<link rel="stylesheet" href="village/cove.css?v=mxv74mty">
+<link rel="stylesheet" href="home.css?v=mxv74mty" media="all">
+<link rel="stylesheet" href="family.css?v=mxv74mty">
+<link rel="stylesheet" href="pack/dogbook.css?v=mxv74mty">
+<link rel="stylesheet" href="play-ui/play-ui.css?v=mxv74mty">
+<link rel="stylesheet" href="pack/letters.css?v=mxv74mty">
+<link rel="stylesheet" href="language.css?v=mxv74mty">
+<link rel="stylesheet" href="welcome.css?v=mxv74mty">
+<link rel="stylesheet" href="korean.css?v=mxv74mty">
+<link rel="stylesheet" href="adventure.css?v=mxv74mty">
 <link rel="icon" href="icon.png">
 </head>
 <body>
@@ -29,14 +29,14 @@
   <div class="vista">
     <header class="top">
       <h1 class="wordmark" aria-label="ZIZZAN"><span>Z</span><span>I</span><span>Z</span><span>Z</span><span>A</span><span>N</span></h1>
-      <span class="pill bank" id="bank" aria-label="Bones"><img src="village/bone.webp" alt=""><b id="bankN">0</b></span>
+      <button type="button" class="pill bank" id="bank" aria-haspopup="dialog" aria-labelledby="bankN closetBtn"><img src="village/bone.webp" alt="bones"><b id="bankN">0</b></button>
       <button type="button" id="languageChoice"></button>
       <button type="button" class="round" id="soundBtn" aria-pressed="true" aria-label="Sound">
-        <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
-        <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#fff"/><path d="m15.5 9.5 5 5m0-5-5 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="m15.5 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
       </button>
       <button type="button" class="pill" id="parentBtn" aria-label="Parents">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#fff"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#fff" stroke-width="2.4"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
         <span>Parents</span>
       </button>
     </header>
@@ -48,16 +48,24 @@
     <section class="agebar" aria-label="How old are you?">
     <span class="agelabel">My age</span>
     <div class="ages" id="ages" role="radiogroup" aria-label="My age"></div>
+    <p id="ageStatus" role="alert" hidden></p>
   </section>
   </div>
   <main class="games" id="games"></main>
   <nav class="home-nav">
-    <button id="bookOpen" type="button" aria-haspopup="dialog">Dog Book</button>
-    <section class="learning-trail" id="learningTrail" aria-label="Practice journey"></section>
-    <button type="button" class="pill kid" id="stickerBtn" aria-label="My stickers"><img src="pups/art/star.webp" alt=""><span>Stickers</span></button>
-    <button type="button" class="pill kid" id="closetBtn" aria-label="Pup closet"><img src="parade/art/g/acc_cap.webp" alt=""><span>Closet</span></button>
-    <button type="button" class="pill kid" id="digBtn" aria-label="Treasure Dig"><img src="village/bone.webp" alt=""><span>Dig</span></button>
-    <button id="pupMail" type="button" hidden><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 3l11 8 11-8V2H1zM1 6v12h22V6l-11 8z"/></svg><span id="mailText"></span></button>
+    <div class="home-group">
+      <button id="bookOpen" type="button" aria-haspopup="dialog">Dog Book</button>
+      <section class="learning-trail" id="learningTrail" aria-label="Practice journey"></section>
+      <button type="button" class="pill kid" id="stickerBtn" aria-haspopup="dialog" aria-label="My stickers"><img src="pups/art/star.webp" alt=""><span>Stickers</span></button>
+    </div>
+    <div class="home-group">
+      <button type="button" class="pill kid" id="closetBtn" aria-haspopup="dialog" aria-label="Pup closet"><img src="parade/art/g/acc_cap.webp" alt=""><span>Closet</span></button>
+      <button type="button" class="pill kid" id="digBtn" aria-haspopup="dialog" aria-label="Treasure Dig"><img src="village/bone.webp" alt=""><span>Dig</span></button>
+      <button id="pupMail" type="button" hidden>
+        <svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 3l11 8 11-8V2H1zM1 6v12h22V6l-11 8z"/></svg>
+        <span id="mailText"></span><span id="mailSubject" hidden>Pup Mail</span><span id="mailHint" hidden></span>
+      </button>
+    </div>
   </nav>
 </div>
 
@@ -70,7 +78,8 @@
     <div class="gate-left">
       <h2 id="gateTitle">Grown-ups only</h2>
       <p class="q" id="gateQ" aria-live="polite">3 × 4 = ?</p>
-      <p class="typed" id="gateTyped">&nbsp;</p>
+      <p class="typed" id="gateTyped" aria-live="polite">&nbsp;</p>
+      <p id="gateStatus" role="status"></p>
     </div>
     <div class="pad" id="gatePad"></div>
   </div>
@@ -91,7 +100,7 @@
       <section id="weeklyCoach"></section>
       <div class="familyButtons"><button type="button" id="familyBuy" hidden disabled>Unlock</button>
       <button type="button" id="familyRestore" hidden disabled>Restore purchases</button></div>
-      <small id="familyNote" role="status"></small>
+      <small id="familyNote" role="status" tabindex="-1"></small>
     </section>
     <section class="report" id="report" aria-label="This week"></section>
     <section class="practice" id="practice" aria-label="Practice"></section>
@@ -121,7 +130,7 @@
   <div class="sheet album-sheet" role="dialog" aria-modal="true" aria-labelledby="albumTitle">
     <button type="button" class="x" id="albumClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button>
     <h2 id="albumTitle">My Stickers <small id="albumN"></small></h2>
-    <div class="tabs" id="albumTabs" role="tablist"></div>
+    <div class="tabs" id="albumTabs" role="tablist" aria-labelledby="albumTitle"></div>
     <p class="hint" id="albumHint"></p>
     <div class="stkgrid" id="albumGrid"></div>
   </div>
@@ -134,6 +143,7 @@
       <h2 id="closetTitle">Pup Closet</h2>
       <div class="closet-pups" id="closetPups" role="tablist" aria-label="Which pup"></div>
       <p class="hint">Each pup wears its own outfit in every game. You have <img src="village/bone.webp" alt="bones"> <b id="closetN">0</b>.</p>
+      <p id="closetStatus" role="alert" hidden></p>
       <div class="accgrid" id="accGrid"></div>
       <h3 class="rechead">Pizza recipes <small>for the lounge oven: tap one to bake it next</small></h3>
       <div class="accgrid recgrid" id="recGrid"></div>
@@ -141,7 +151,7 @@
   </div>
 </div>
 
-<script src="games.js?v=mxubzsd5"></script>
+<script src="games.js?v=mxv74mty"></script>
 <dialog id="club" aria-labelledby="clubTitle">
   <header><h2 id="clubTitle">My Pup Club</h2><button type="button" id="clubClose" aria-label="Close pup club" autofocus>×</button></header>
   <div class="club-body">
@@ -162,12 +172,12 @@
   <div class="familyButtons"><button type="button" id="familyCancel">Cancel</button>
   <button type="button" id="familyContinue" disabled>Continue</button></div>
 </dialog>
-<script src="family.js?v=mxubzsd5"></script>
-<script src="pack/book.js?v=mxubzsd5"></script>
-<script src="pack/pack.js?v=mxubzsd5"></script>
-<script src="placement.js?v=mxubzsd5"></script>
-<script src="pack/growth.js?v=mxubzsd5"></script>
-<script src="pack/club.js?v=mxubzsd5"></script>
+<script src="family.js?v=mxv74mty"></script>
+<script src="pack/book.js?v=mxv74mty"></script>
+<script src="pack/pack.js?v=mxv74mty"></script>
+<script src="placement.js?v=mxv74mty"></script>
+<script src="pack/growth.js?v=mxv74mty"></script>
+<script src="pack/club.js?v=mxv74mty"></script>
 <dialog id="village" aria-labelledby="vTitle">
   <div class="v-layout">
     <div class="v-view">
@@ -206,44 +216,48 @@
       </div>
       <div id="vQuiz" hidden>
         <b id="vSum"></b>
-        <div id="vBalls" role="group" aria-label="Pick the answer"></div>
+        <div id="vBalls" role="group" aria-label="Pick the answer" aria-describedby="vSum"></div>
       </div>
       <div id="vNote" role="status"></div>
     </section>
   </div>
 </dialog>
-<script src="village/gl.js?v=mxubzsd5"></script>
-<script src="village/models.js?v=mxubzsd5"></script>
-<script src="village/world.js?v=mxubzsd5"></script>
-<script src="village/scene.js?v=mxubzsd5"></script>
-<script src="village/pupsounds.js?v=mxubzsd5"></script>
-<script src="village/cove.js?v=mxubzsd5"></script>
-<script src="village/yard.js?v=mxubzsd5"></script>
-<script src="village/care.js?v=mxubzsd5"></script>
-<script src="village/lounge.js?v=mxubzsd5"></script>
-<script src="village/mypup.js?v=mxubzsd5"></script>
-<script src="pups/vendor/curriculum.js?v=mxubzsd5"></script><script src="pups/vendor/quiz-en.js?v=mxubzsd5"></script>
-<script src="readaloud.js?v=mxubzsd5"></script>
-<script src="adventure.js?v=mxubzsd5"></script>
-<script src="village/village.js?v=mxubzsd5"></script>
-<script src="score.js?v=mxubzsd5"></script>
-<script src="village/training.js?v=mxubzsd5"></script>
-<script src="pack/story.js?v=mxubzsd5"></script>
-<script src="home.js?v=mxubzsd5"></script>
-<script src="dig.js?v=mxubzsd5"></script>
-<script src="quest/relief.js?v=mxubzsd5"></script>
-<script src="quest/pantry.js?v=mxubzsd5"></script><script src="quest/depth.js?v=mxubzsd5"></script>
-<script src="quest/encounters.js?v=mxubzsd5"></script>
-<script src="quest/coast.js?v=mxubzsd5"></script>
-<script src="quest/citadel.js?v=mxubzsd5"></script>
-<script src="quest/runway.js?v=mxubzsd5"></script>
-<script src="quest/gallery.js?v=mxubzsd5"></script>
-<script src="pack/breeds.js?v=mxubzsd5"></script>
-<script src="pack/compare.js?v=mxubzsd5"></script>
-<script src="pack/dogbook.js?v=mxubzsd5"></script>
+<script src="village/gl.js?v=mxv74mty"></script>
+<script src="village/models.js?v=mxv74mty"></script>
+<script src="village/world.js?v=mxv74mty"></script>
+<script src="village/scene.js?v=mxv74mty"></script>
+<script src="village/pupsounds.js?v=mxv74mty"></script>
+<script src="village/cove.js?v=mxv74mty"></script>
+<script src="village/yard.js?v=mxv74mty"></script>
+<script src="village/care.js?v=mxv74mty"></script>
+<script src="village/lounge.js?v=mxv74mty"></script>
+<script src="village/mypup.js?v=mxv74mty"></script>
+<script src="pups/vendor/curriculum.js?v=mxv74mty"></script><script src="pups/vendor/quiz-en.js?v=mxv74mty"></script>
+<script src="readaloud.js?v=mxv74mty"></script>
+<script src="math-hints.js?v=mxv74mty"></script>
+<script src="adventure.js?v=mxv74mty"></script>
+<script src="village/village.js?v=mxv74mty"></script>
+<script src="score.js?v=mxv74mty"></script>
+<script src="village/training.js?v=mxv74mty"></script>
+<script src="pack/story.js?v=mxv74mty"></script>
+<script src="home.js?v=mxv74mty"></script>
+<script src="dig.js?v=mxv74mty"></script>
+<template id="galleryScripts">
+<script src="quest/relief.js?v=mxv74mty"></script>
+<script src="quest/pantry.js?v=mxv74mty"></script><script src="quest/depth.js?v=mxv74mty"></script>
+<script src="quest/encounters.js?v=mxv74mty"></script>
+<script src="quest/coast.js?v=mxv74mty"></script>
+<script src="quest/citadel.js?v=mxv74mty"></script>
+<script src="quest/runway.js?v=mxv74mty"></script>
+<script src="quest/gallery.js?v=mxv74mty"></script>
+</template>
+<script src="play-ui/gallery-loader.js?v=mxv74mty"></script>
+<script src="pack/breeds.js?v=mxv74mty"></script>
+<script src="pack/compare.js?v=mxv74mty"></script>
+<script src="pack/dogbook.js?v=mxv74mty"></script>
 <dialog id="kidDialog" aria-labelledby="kidTitle"><header><h2 id="kidTitle"></h2><button type="button" id="kidClose" aria-label="Close">×</button></header><div id="kidContent"></div></dialog>
-<script src="pack/letters.js?v=mxubzsd5"></script>
-<script src="welcome.js?v=mxubzsd5"></script>
-<script src="korean.js?v=mxubzsd5"></script>
+<script src="pack/letters.js?v=mxv74mty"></script>
+<script src="welcome.js?v=mxv74mty"></script>
+<script src="korean.js?v=mxv74mty"></script>
 </body>
 </html>

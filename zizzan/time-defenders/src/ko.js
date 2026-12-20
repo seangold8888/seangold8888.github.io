@@ -6,7 +6,7 @@
   var KO = (q === "ko" || q === "en" ? q : s === "ko" || s === "en" ? s : "en") === "ko";
   window.__TD_KO = KO;
   window.__k = function (t) { return KO && Object.prototype.hasOwnProperty.call(M, t) ? M[t] : t; };
-  if (KO) { window.QuizEN = null; document.documentElement.lang = "ko"; }   // math questions in their Korean original
+  if (KO) { window.ZIZZAN.reviewEnglish = window.QuizEN; window.QuizEN = null; document.documentElement.lang = "ko"; }   // math questions in their Korean original
   function setLang(l) { try { localStorage.setItem("td_lang_v1", l); } catch (e) {} location.reload(); }
   document.addEventListener("DOMContentLoaded", function () {
     if (KO) {

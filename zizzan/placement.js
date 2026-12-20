@@ -9,7 +9,35 @@
   };
   function read(k){try{return localStorage.getItem(k);}catch{return null;}}
   function json(k){try{return JSON.parse(read(k));}catch{return null;}}
-  function put(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,String(v));return true;}catch{return false;}}
+  function put(k,v){
+    try{
+      if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,String(v));
+      return (localStorage.getItem(k)??null)===(v===null?null:String(v));
+    }catch{return false;}
+  }
+  // A course or level change touches the check, the saved step and sometimes a pup's starting step.
+  // Read before the first write. Keep the earlier check available when a write is refused.
+  let partial=false;
+  function change(values){
+    partial=false;
+    const written=[];
+    try{
+      const before=Object.keys(values).map(k=>[k,localStorage.getItem(k)??null]);
+      for(const [k,old] of before){
+        if(old===values[k])continue;
+        written.push([k,old]);
+        if(!put(k,values[k]))throw Error("save");
+      }
+      return true;
+    }catch{
+      for(const [k,old] of written.reverse()){
+        try{
+          if((localStorage.getItem(k)??null)!==old&&!put(k,old))partial=true;
+        }catch{partial=true;}
+      }
+      return false;
+    }
+  }
   function saved(){const lv=Number(read(level));return Number.isInteger(lv)&&lv>=1&&lv<=27?lv:0;}
   function curriculum(){
     const c=read(school);
@@ -20,8 +48,9 @@
   function choose(c){
     if(c!=="kr"&&c!=="us")return false;
     if(curriculum()===c)return true;
-    if(!put(school,c))return false;
-    cancel();put(key,null);put(practice,null);return true;
+    if(!change({[school]:c,[key]:null,[practice]:null}))return false;
+    check++;
+    return true;
   }
   function band(a){
     let age=Number(a??read("zizzan:age"));
@@ -35,54 +64,139 @@
     const ends=kr?[10,14,19,21,25]:[2,8,12,16,19,22];
     return (kr?1:0)+ends.filter(last=>lv>last).length;
   }
+  let check=0; // A cancelled card must not answer a replacement check in the same session.
   function restart(){
     const b=band(),base=saved();
     if(!b||!base||read("zizzan:ops"))return false;
-    return put(key,JSON.stringify({age:b.age,c:b.curriculum,base,trail:[]}));
+    if(!put(key,JSON.stringify({age:b.age,c:b.curriculum,base,trail:[]})))return false;
+    check++;return true;
   }
-  function cancel(){if(json(key)?.base)put(key,null);}
+  function cancel(){
+    if(!json(key)?.base || !put(key,null))return false;
+    check++;
+    return true;
+  }
+  const recent=(then,day)=>Number.isInteger(then)&&then<=day&&day-then<7;
+  function oldCheckDay(trail){
+    const log=json("zizzan:log");
+    if(!Array.isArray(log))return;
+    const rows=log.slice(-800).filter(x=>["village","tryout","pups","time-defenders"].includes(x?.g)).slice(-trail.length);
+    if(rows.length!==trail.length)return;
+    let last;
+    for(let i=0;i<trail.length;i++){
+      const row=rows[i], day=logDay(row.d);
+      if(day===undefined||(i&&!recent(last,day))||row.l!==Math.abs(trail[i])||row.ok!==Number(trail[i]>0))return;
+      last=day;
+    }
+    return last;
+  }
   function next(cap=27){
     const b=band(),base=saved();
     if(!b||read("zizzan:ops"))return null;
     const raw=json(key),valid=raw?.age===b.age&&(!raw.c||raw.c===b.curriculum)&&(raw.base||0)===base;
     if(base&&!valid)return null;
-    const trail=valid&&Array.isArray(raw.trail)&&raw.trail.length<6&&raw.trail.every(x=>Number.isInteger(x)&&x&&Math.abs(x)<=b.top)?raw.trail:[];
+    let trail=valid&&Array.isArray(raw.trail)&&raw.trail.length<6&&raw.trail.every(x=>Number.isInteger(x)&&x&&Math.abs(x)<=b.top)?raw.trail:[];
+    const day=today();
+    if(trail.length){
+      // Games log before answer(). Date a verified legacy trail before that new row arrives.
+      if(raw.day===undefined){
+        raw.day=oldCheckDay(trail);
+        if(recent(raw.day,day))put(key,JSON.stringify(raw));
+      }
+      if(!recent(raw.day,day))trail=[];
+    }
     const n=trail.length,last=trail[n-1],turn=trail.some(x=>x*last<0);
     let aim=n ? Math.abs(last)+Math.sign(last)*(turn?1:2) : b.first;
     if(n===1&&last>0)aim=b.second;
     if(n===2&&trail.every(x=>x>0))aim=b.start;
-    return {age:b.age,c:b.curriculum,base,retest:!!base,trail,n,lv:Math.max(1,Math.min(aim,b.top,cap))};
+    return {age:b.age,c:b.curriculum,base,retest:!!base,trail,n,day,check,lv:Math.max(1,Math.min(aim,b.top,cap))};
   }
   function answer(step,right){
     const current=next();
     if(!step||!current||current.age!==step.age||step.c!==current.c||step.base!==current.base||step.n!==current.n||step.lv!==current.lv)return;
+    if(step.check!==check||!recent(step.day,current.day))return;
     const trail=current.trail.concat(right?step.lv:-step.lv);
-    if(trail.length<6){put(key,JSON.stringify({age:step.age,c:step.c,base:step.base,trail}));return;}
+    if(trail.length<6){put(key,JSON.stringify({age:step.age,c:step.c,base:step.base,trail,day:current.day}));return;}
     // One lucky answer may change the next question but cannot place a child at that step.
     const hits=trail.filter(x=>x>0).sort((a,b)=>b-a),last=trail[5];
     const lv=Math.max(1,Math.min(hits[1]||Math.min(...trail.map(Math.abs))-1,Math.abs(last)+(last<0?-1:0)));
-    if(!put(level,lv))return;
-    put(level+"Best",Math.max(lv,step.base,Number(read(level+"Best"))||0));
-    put(key,null);put(practice,JSON.stringify({base:lv,recent:""}));
-    const pack=json("zizzan:mypup:v1");
-    let dirty=false;
-    for(const dog of Object.values(pack?.pups||{})){
-      if(dog?.start===0){dog.start=step.base||lv;dirty=true;}
-    }
-    if(dirty)put("zizzan:mypup:v1",JSON.stringify(pack));
+    if(setLevel(lv,step))return lv;
+  }
+  function setLevel(lv,step){
+    partial=false;
+    if(!Number.isInteger(lv)||lv<1||lv>27)return false;
+    const packKey="zizzan:mypup:v1", values={[level]:String(lv)};
+    try{
+      const pack=JSON.parse(localStorage.getItem(packKey)??"null");
+      let dirty=false;
+      for(const dog of Object.values(pack?.pups||{})){
+        if(dog?.start===0){dog.start=step?.base||lv;dirty=true;}
+      }
+      if(dirty)values[packKey]=JSON.stringify(pack);
+      if(step){
+        const best=Number(localStorage.getItem(level+"Best"))||0;
+        values[level+"Best"]=String(Math.max(lv,step.base,best));
+        values[practice]=JSON.stringify({base:lv,recent:""});
+      }
+    }catch{return false;}
+    values[key]=null;
+    if(!change(values))return false;
+    check++;
     window.ZGrowth?.refresh?.();
-    return lv;
+    return true;
+  }
+  // Count local calendar days, including 23- and 25-hour days at clock changes.
+  function today(){
+    const d=new Date();
+    return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5;
+  }
+  function logDay(text){
+    if(typeof text!=="string"||!/^\d{4}-\d{1,2}-\d{1,2}$/.test(text))return;
+    const [y,m,d]=text.split("-").map(Number),date=new Date(Date.UTC(y,m-1,d));
+    if(date.getUTCFullYear()===y&&date.getUTCMonth()+1===m&&date.getUTCDate()===d)return +date/864e5;
+  }
+  // Skills are estimated from real, dated first attempts at a curriculum step.
+  // A review reuses its original problem. Parade has its own unlevelled questions.
+  function stepRows(rows){
+    if(!Array.isArray(rows))return [];
+    const day=today();
+    return rows.slice(-800).filter(r=>r && (r.ok===0||r.ok===1) && r.moved!==false &&
+      Number.isInteger(r.l)&&r.l>=1&&r.l<=27&&logDay(r.d)<=day&&
+      ["village","tryout","wish","pups","time-defenders"].includes(r.g));
+  }
+  function afterBreak(s,day){
+    if(recent(s.day,day))return false;
+    // Fresh evidence decides the next climb. Keep the confirmed step and support range.
+    s.day=day;s.recent="";
+    if(s.streak>0&&!s.support)s.streak=0;
+    delete s.probe;delete s.stride;delete s.fast;
+    delete s.retry;delete s.missed;delete s.settled;
+    return true;
   }
   function plan(){
     const base=saved(),b=band();
     if(!base||!b||read("zizzan:ops")||next())return null;
+    const day=today();
     let state=json(practice);
-    if(state?.base!==base||typeof state.recent!=="string"){
-      // A returning child can qualify immediately using actual attempts at this step.
-      const log=json("zizzan:log");
-      const recent=Array.isArray(log)?log.filter(x=>x?.l===base&&["village","pups","time-defenders"].includes(x.g)).slice(-10).map(x=>x.ok?1:0).join(""):"";
-      state={base,recent};
+    const resume=state?.base===base&&typeof state.recent==="string";
+    if(!resume||!Number.isInteger(state.day)){
+      // Older saves have no practice date. Only use evidence from the relevant step.
+      const log=json("zizzan:log"),lv=resume&&state.probe?state.probe:base;
+      const rows=(Array.isArray(log)?log.slice(-800):[]).filter(x=>x?.l===lv&&x.moved!==false&&x.similar!==1&&x.filtered!==1&&(x.ok===0||x.ok===1)&&
+        ["village","pups","time-defenders"].includes(x.g)).slice(-10);
+      if(resume)state.day=logDay(rows[rows.length-1]?.d);
+      else{
+        state={base,recent:""};
+        const dated=rows.some(x=>x.d!==undefined);
+        for(const x of rows){
+          const when=dated?logDay(x.d):day;
+          if(when===undefined||when>day)continue;
+          afterBreak(state,when);
+          state.day=when;state.recent+=x.ok;
+        }
+      }
     }
+    afterBreak(state,day);
     const support=Math.max(0,Math.min(base-1,state.support|0));
     // Five first tries unlock a pair two steps higher. Leave a short final stretch
     // and use at most four more pairs to reach grade entry. Never jump past the grade entry.
@@ -113,7 +227,10 @@
     if(!q||q.base!==saved()||read("zizzan:ops")||next()||q.stamp!==read(practice))return;
     const b=band();
     if(!b||q.age!==b.age||q.c!==b.curriculum)return;
+    const day=today();
     let s={...q.state},up;
+    // An old challenge can also be left open while the app is in the background.
+    if(afterBreak(s,day)&&q.slot==="up"){put(practice,JSON.stringify(s));return;}
     if(q.slot==="up"){
       if(!ok){
         s={base:q.base,recent:""};
@@ -139,6 +256,7 @@
       s.streak=ok?Math.max(0,s.streak||0)+1:Math.min(0,s.streak||0)-1;
       s=supportStep(s,q);
     }
+    s.day=day;
     if(put(practice,JSON.stringify(s)))return up;
   }
   // A bounded, non-animated diagram. Only transform an unambiguous two-operand expression.
@@ -166,5 +284,6 @@
     if(q?.slot==="builder")return picture(text)||(ko?"천천히, 한 단계씩!":"One step at a time!");
     return "";
   }
-  window.ZPlacement={gradeOf,cue,picture,band,curriculum,choose,next,answer,restart,cancel,plan,record};
+  window.ZPlacement={gradeOf,cue,picture,band,curriculum,choose,next,answer,restart,cancel,plan,record,
+    stepRows,setLevel,incomplete:()=>partial};
 })();

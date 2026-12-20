@@ -278,6 +278,7 @@ canvas.addEventListener("pointermove", e => {
   if (grab.tap && Math.hypot(e.clientX - grab.tap.x, e.clientY - grab.tap.y) > 12) grab.tap = null;
   player.tx = clamp(toField(e.clientX) + grab.dx, 30, FW - 30);
   player.ty = clamp(toFieldY(e.clientY) + grab.dy, yr.min, yr.max);
+  if (flight && gate && !demo && !grab.tap && Math.hypot(player.tx - gate.originX, player.ty - gate.originY) >= 8) gate.steered = true;
 });
 const release = e => { if (grab && (!e || grab.id === e.pointerId)) grab = null; };
 canvas.addEventListener("pointerup", e => {
@@ -292,6 +293,15 @@ addEventListener("blur", () => { release(); for (const k in keys) keys[k] = fals
 const keys = {};
 addEventListener("keydown", e => {
   keys[e.key] = true;
+  if (flight && gate && !demo && mode === 'play' && !e.repeat && !e.isComposing && !e.altKey && !e.ctrlKey && !e.metaKey && !e.target?.closest?.('input, textarea, select, [contenteditable]')) {
+    if (/^(ArrowUp|ArrowDown|ArrowLeft|ArrowRight|[wasd])$/i.test(e.key)) gate.steered = true;
+    if (/^[123]$/.test(e.key)) {
+      const bubble = gate.row[Number(e.key) - 1];
+      e.preventDefault();
+      if (bubble && !bubble.dead) chooseBubble(bubble);
+      return;
+    }
+  }
   if (e.repeat || !guard || performance.now() < guard.armAt) return;
   freshKeyAt = performance.now();
   const n = parseInt(e.key, 10);
@@ -463,7 +473,8 @@ var trickleT = 0;
 function openGate(pace, ult) {
   if (FX.clearBanner) FX.clearBanner();
   const q = quizInst(), p = q.next({ pace: pace || warmPace() });
-  const text = (EN && window.QuizEN && (() => { try { return window.QuizEN.text(p); } catch (_) { return null; } })()) || String(p.text).replace(/□/g, "?");
+  const promptText = (EN && window.QuizEN && (() => { try { return window.QuizEN.text(p); } catch (_) { return null; } })()) || String(p.text).replace(/□/g, "?");
+  const text = window.ZMathHint?.display?.(promptText) ?? promptText;
   const nextFork = forkAt(level + 1);
   const title = ult ? L("어려운 문제! 맞히면 필살기!") : level >= MAX_WEAPON ? L("맞히면 별 보너스!") : nextFork ? (nextFork === "main" ? L("맞히면 새 무기를 골라요! ").trim() : L("맞히면 곁무기를 골라요! ").trim()) : L("맞히면 무기가 세져요 → ") + weapon(level + 1, path).name;
   const lines = wrapGate(text, FW < 400 ? 24 : 34);
@@ -473,7 +484,9 @@ function openGate(pace, ult) {
   clearShots(); say2("quiz", 1); S.play("star"); if (!demo) { const __g = gate; setTimeout(() => { if (gate === __g) window.ZZRead?.say(text); }, 900); } gateWait = 0; trickleT = GATE_TRICKLE.first;
   spawnGateRow();
 }
+function resetSteering(g) { g.steered = false; g.originX = player.tx; g.originY = player.ty; }
 function spawnGateRow() {
+  resetSteering(gate);
   const g = gate, lanes = [0.2, 0.5, 0.8].map(f => f * FW), y0 = hudY() + 152 + g.lines.length * 30 + (g.pic ? PIC_H : 0);
   if (!g.qy) g.qy = y0 + 40;
   if (flight) {
@@ -492,27 +505,31 @@ function updGate(dt) {
     if (d.dead) { d.pop += dt; continue; }
     if (go && !(g.retryTime > 0)) d.y += g.speed * dt * (d.y < player.y - 240 ? 2.2 : 1);
     alive++;
-    if ((!flight || (go && !(g.retryTime > 0))) && Math.abs(player.x - d.x) < 50 && Math.abs(player.y - d.y) < 46) {
+    if ((!flight || (g.steered && go && !(g.retryTime > 0))) && Math.abs(player.x - d.x) < 50 && Math.abs(player.y - d.y) < 46) {
       chooseBubble(d);
       if (!gate) return;
     }
   }
   if (!alive || g.row.every(d => d.dead || d.y > FH + 50)) {
-    if (g.rows >= 2) { flight?.miss(); gate = null; quizCool = 3; FX.callout(g.ult ? (EN ? "Super star comes back!" : "필살기 별이 다시 와요!") : EN ? "Next star, next try!" : "다음 별에서 또!", 5, "#cfd8ff", 1.4); return; }
+    if (g.rows >= 2) { window.ZZRead?.hush(); flight?.miss(); gate = null; quizCool = 3; FX.callout(g.ult ? (EN ? "Super star comes back!" : "필살기 별이 다시 와요!") : EN ? "Next star, next try!" : "다음 별에서 또!", 5, "#cfd8ff", 1.4); return; }
     g.first = false; spawnGateRow();
   }
 }
 function chooseBubble(d) {
   const g = gate;
+  if (!demo && !g.answered) {
+    g.answered = true;
+    g.growth = g.q.record(g.p, d.ok, { ms: performance.now() - g.at });
+  }
   if (d.ok) return passGate(d);
   d.dead = true; g.first = false; sfx.no(); FX.hit(d.x, d.y, "#ff6b6b", 3); const cost = gateBump(d.x, true); const hadCombo = FX.comboNow && FX.comboNow() >= 2; if (FX.breakCombo) FX.breakCombo(); shake = Math.max(shake || 0, 0.25);
   FX.callout(cost === "shield" ? (EN ? "Oops! Shield popped · pick another bubble!" : "앗! 보호막이 터졌어요 · 다른 방울로!") : hadCombo ? (EN ? "Oops! Combo lost · pick another bubble!" : "앗! 콤보가 끊겼어요 · 다른 방울로!") : (EN ? "Oops! Pick another bubble!" : "앗! 다른 방울로!"), 5, "#ffb3b3", 1.4, true);
-  if (flight) flight.retry(g, window.QuizEN);
+  if (flight) { resetSteering(g); flight.retry(g, window.QuizEN, d.v); }
 }
 function passGate(d) {
   const g = gate; gate = null; window.ZZRead?.hush();
   if (FX.clearCallout) FX.clearCallout();
-  const growth = g.q.record(g.p, g.first, { ms: performance.now() - g.at });
+  const growth = g.growth;
   if (flight && !demo) {
     player.inv = Math.max(player.inv, 1.2);
     flight.reward(g, d, () => {
@@ -553,7 +570,7 @@ function drawPic(toks, cx, cy, maxW) {
     x += w + 6;
   }
 }
-function wrapGate(t, n) { if (t.length <= n) return [t]; const out = []; let cur = ""; for (const w of t.split(" ")) { if ((cur + " " + w).trim().length > n && cur) { out.push(cur); cur = w; } else cur = (cur + " " + w).trim(); } if (cur) out.push(cur); return out.slice(0, 4); }
+function wrapGate(t, n) { if (t.length <= n) return [t]; const out = []; let cur = ""; for (const w of t.split(" ")) { if ((cur + " " + w).trim().length > n && cur) { out.push(cur); cur = w; } else cur = (cur + " " + w).trim(); } if (cur) out.push(cur); return out; }
 function drawGate() {
   if (flight) return flight.question(ctx, gate, FW, drawPic, calmUser || FX.reduced());
   const g = gate, n = g.lines.length, big = n === 1 && g.text.length <= 18, fs = big ? 28 : 19, ty = hudY() + 74;
@@ -845,6 +862,7 @@ function hurt(from) {
   if (hearts <= 0) gameOver();
 }
 function gameOver() {
+  gate = null;
   mode = "over"; grab = null; disarm(); S.gate(false); document.body.classList.add("ended"); if (GameQuiz) GameQuiz.close(); $("fork").hidden = true;
   let best = 0; try { best = parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0; } catch (_) {}
   const d = Math.floor(dist), record = d > best;

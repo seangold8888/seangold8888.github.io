@@ -78,7 +78,7 @@ function open(view="list"){
  if(pack)return unwrap();   // closed mid-unwrap: show the card that was earned
  render(view);
 }
-function render(view){
+function render(view,focus="close"){
  mode=view;
  const s=B.view(),g=ZGear.view(),full=s.park;
  if(anim){anim.cancel();anim=null}
@@ -147,6 +147,15 @@ function render(view){
  dlg.innerHTML=warming?html.replace(/<img[^>]*>/g,""):html;   // warm-up lays out text only, no picture requests
  dlg.querySelector('[data-do="close"]').setAttribute("aria-label","Close book");
  dlg.querySelector('.db-scroll').scrollTop=0;
+ const ko=document.documentElement.lang==="ko";
+ dlg.querySelector(".db-head button").setAttribute("aria-label",mode==="list"?
+   (ko?"도감 도움말":"Dog Book help"):(ko?"이전 화면":"Go back"));
+ if(mode==="list"){
+  dlg.querySelector('[data-do="prev"]').setAttribute("aria-label",ko?"이전 페이지":"Previous page");
+  dlg.querySelector('[data-do="next"]').setAttribute("aria-label",ko?"다음 페이지":"Next page");
+ }
+ // Replacing the dialog contents discards the focused button. Never focus the hidden warm-up.
+ if(dlg.open&&!warming)(dlg.querySelector('[data-do="'+focus+'"]')||dlg.querySelector('[data-do="close"]')).focus();
 }
 function puzzle(i){
  let age=6;try{age=Number(localStorage.getItem("zizzan:age"))||6}catch{}
@@ -205,10 +214,11 @@ dlg.addEventListener("click",e=>{
   const got=firstTry?B.compare(id,partner,question.metric,ok):1;
   if(!got){error();return}
   const reward=firstTry&&ok&&got===2;firstTry=false;
-  if(!ok){button.disabled=true;ZAdventure.markMean(question);$("dbTip").textContent=question.help;return}
+  if(!ok){button.disabled=true;ZAdventure.markMean(question);$("dbTip").textContent=question.help;dlg.querySelector(".db-answers button:enabled")?.focus();return}
   dlg.querySelectorAll(".db-answers button").forEach(x=>x.disabled=true);
   button.classList.add("got");
   $("dbTip").innerHTML="<b>Right! "+question.a+(reward?" · +1 ★ treat":"")+"</b> "+btn("compare","Next","go");
+  $("dbTip").querySelector("button").focus();
   return;
  }
  if(a==="frame"){
@@ -224,7 +234,7 @@ dlg.addEventListener("click",e=>{
  if(a==="quiz")question=puzzle(id);
  if(a==="pick"){
   if(question.opts[n]!==question.a){
-   button.disabled=true;$("dbTip").textContent=question.help;return;
+   button.disabled=true;$("dbTip").textContent=question.help;dlg.querySelector(".db-answers button:enabled")?.focus();return;
   }
   const repeat=s.solved.includes(id);
   if(!repeat&&!B.solve(id)){error();return}
@@ -232,6 +242,7 @@ dlg.addEventListener("click",e=>{
   button.classList.add("got");
   const pack=B.view().packs>s.packs;
   $("dbTip").innerHTML="<b>Right! "+question.a+(!repeat?" · +1 ★ treat":"")+(pack?" · Free pack!":"")+"</b> "+btn("list","My cards","go");
+  $("dbTip").querySelector("button").focus();
   refresh();return;
  }
  if(a==="throw"){
@@ -257,7 +268,8 @@ dlg.addEventListener("click",e=>{
   anim.onfinish=anim.oncancel=()=>{cancelAnimationFrame(raf);ZBreeds.pose(pup,"sit",1);hit=0;button.textContent="Throw again"};
   return;
  }
- if(a==="prev"||a==="next"||a==="page"){page=a==="page"?n:(page+(a==="next"?1:5))%6;return render("list")}
+ if(a==="prev"||a==="next"||a==="page"){page=a==="page"?n:(page+(a==="next"?1:5))%6;return render("list",a==="page"?"close":a)}
+ if(a==="list"&&(mode==="card"||mode==="quiz"))return render("list","dog-"+id);
  render(a);
 });
 // Guest care: tap the visitor for Pet / Treat / Card, or stroke it to pet. No bones, no saved state.
@@ -361,13 +373,23 @@ window.addEventListener("pageshow",refresh);
 refresh();
 // 12-18 the first open of the book stalled (~0.2 s on a phone, mostly first-time text shaping); later opens were fast.
 // Lay the list out once, invisibly, while the home screen is idle, so the first tap feels like the later ones.
-(window.requestIdleCallback||(f=>setTimeout(f,1500)))(()=>{
- if(dlg.open||pack)return;
- dlg.style.visibility="hidden";
+function queueWarmup(){
+ (window.requestIdleCallback||(f=>setTimeout(f,1500)))(warmBook,{timeout:4000});
+}
+function warmBook(){
+ if(dlg.open||pack||dlg.childElementCount)return;
+ // A returning player cannot open the book until the village closes.
+ if(v.open){v.addEventListener("close",queueWarmup,{once:true});return;}
+ // show() clears keyboard focus in another sheet even when the dialog is invisible.
+ const style=dlg.style.cssText;
  warming=true;
- try{render("list");dlg.show();void dlg.offsetHeight;}catch{}
- warming=false;
- if(dlg.open)dlg.close();
- dlg.style.visibility="";
-},{timeout:4000});
+ try{
+  dlg.style.cssText="visibility:hidden;display:flex;flex-direction:column";
+  render("list");void dlg.offsetHeight;
+ }catch{}finally{
+  dlg.style.cssText=style;
+  warming=false;
+ }
+}
+queueWarmup();
 })();

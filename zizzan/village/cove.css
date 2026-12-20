@@ -1,20 +1,25 @@
 /* Olive's Cove shares the village quiz and the same local reward balance. */
 /* 12-16 lounge growth bar: bold next goal on line one, two small badge counters on line two. */
 /* 12-16 art pass: slim ink plate sized to its text (was a 250px cream card over the oven wall) */
-#village #myBar{top:clamp(54px,14.5cqw,72px);min-width:0;width:max-content;max-width:min(66%,270px);padding:5px 10px 6px;
+#village #myBar{position:static;grid-area:1 / 1;justify-self:start;align-self:start;margin:clamp(58px,15.5cqw,78px) 0 0 8px;
+ display:flex;flex-wrap:wrap;justify-content:space-between;min-width:0;width:max-content;max-width:min(calc(100% - 12px),270px);padding:5px 10px 6px;
  border:2px solid #bff3e2;border-radius:14px;background:#103443eb;color:#fff6df;box-shadow:0 3px 0 #082028}
-#village #myBar>b{font-size:16px;color:#ffd45c}
+#village #myBar>b{font-size:16px;color:#ffd45c;overflow-wrap:anywhere}
 #village #myBar>small{color:#bff3e2}
-#village #myBar .mp-meter{height:8px;background:#ffffff26}
+#village #myBar .mp-meter{flex-basis:100%;height:8px;background:#ffffff26}
 #village #myBar .mp-meter i{background:linear-gradient(90deg,#ffc93c,#ffe27a)}
-#village #myBar em{display:grid;gap:3px;min-width:0;margin-top:2px;color:#bff3e2}
+#village #myBar em{display:grid;flex-basis:100%;gap:3px;min-width:0;margin-top:2px;color:#bff3e2}
 #village #myBar em b{font-size:13px;font-weight:700;color:#fff6df;white-space:nowrap}
 #village #myBar .mp-or{display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;font-size:11px;color:#bff3e2}
 #village #myBar .mp-or u{text-decoration:none;white-space:nowrap;padding:2px 6px;border-radius:9px;background:#ffffff1f;border:1px solid #bff3e266;color:#fff6df;font-weight:700}
 #village #myBar .mp-or s{text-decoration:none;font-weight:600}
-/* 12-17 phone status bar: the lounge header sits below it (--sat), so the name tag and My story move down with it */
-#village.cove #myBar{top:calc(var(--sat) + clamp(54px,14.5cqw,72px))}
-#village.cove #storyOpen{top:calc(var(--sat) + clamp(132px,calc(15.5cqw + 76px),156px))}
+/* The progress and story buttons share a column, clear of the camera and canvas controls. */
+#village.cove #myBar{margin-top:calc(var(--sat) + max(61px,11cqw + 12px))}
+#village #storyOpen{position:static;grid-area:2 / 1;justify-self:start;align-self:start;margin:9px 0 0 9px;min-height:44px}
+/* On a short town canvas keep today's count beside the title, clear of the return button. */
+@container (max-width:320px){
+ #village:not(.cove) #storyOpen[data-today]{flex-direction:row;gap:8px;width:max-content;max-width:calc(100% - 18px);padding-inline:9px}
+}
 @media(max-width:380px){#village #myBar{min-width:0;padding:5px 9px 6px}#village #myBar .mp-or s{display:none}#village #myBar .mp-or u{padding:1px 5px}}
 #village #cReturn{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);padding:7px 15px;
  font-weight:650;font-size:16px;white-space:nowrap;border:2px solid #ffe79d;border-radius:24px;
@@ -47,16 +52,16 @@
 /* 12-16 art pass: four buttons never fit one phone row (they overlapped). Portrait with the special button out = two rows:
    Number Fetch, the main gold CTA, full width on top; Pet / special / Throw share the row under it. */
 @media(orientation:portrait){
- #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:8px}
+ #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:8px}
  #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #vMode{grid-column:1/-1;grid-row:1;width:100%;max-width:none}
  #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cPet,
  #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cThrow,
  #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #vRevenge{width:100%;min-width:0;height:clamp(44px,5.4dvh,52px);min-height:44px}
  #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cPet,
- #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cThrow{flex-direction:row;gap:6px;padding:0 4px}
+ #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cThrow{flex-direction:row;gap:3px;padding:0 2px;white-space:nowrap}
  #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cPet svg{width:24px;height:24px}
  #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #cThrow i{width:28px;height:28px;margin:0}
- #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #vRevenge{overflow:hidden;text-overflow:ellipsis}
+ #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #vRevenge{padding-inline:0;white-space:normal;text-wrap:balance;letter-spacing:-.015em}
 }
 #village.cove #vMode{height:clamp(44px,6dvh,60px);padding:0 14px;
  font:400 clamp(17px,4.8vw,24px)/1 'Lilita One',sans-serif!important;
@@ -66,17 +71,20 @@
 #village.cove:not(.solving) #vMode{flex:1;max-width:290px}
 #village.cove #cPet:not([hidden]),#village.cove #cThrow:not([hidden]){
  display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #c9f7ea;
- background:linear-gradient(#27b5a0,#178a7c);box-shadow:inset 0 2px #ffffff40,0 3px #082028;
+ background:linear-gradient(#08726b,#075951);box-shadow:inset 0 2px #ffffff40,0 3px #082028;
  color:#fff7d9;border-radius:21px;font:650 clamp(14px,3.5vw,18px)/1 Fredoka,sans-serif;
  padding:3px 0 5px;gap:2px;min-width:clamp(56px,16vw,82px);height:clamp(48px,6.4dvh,64px)}
 #cThrow i{display:block;width:34px;height:34px;background:url(toy.png) 0 0/400% 400%;margin:-2px 0}
 .has-gold #cThrow i{background-position:0 66.666%}
-#village.cove #vNote{height:auto;min-height:24px;font-size:clamp(14px,3.76vw,18px);color:#f9fee9}
+#village.cove #vNote{height:auto;min-height:24px;font-size:clamp(14px,3.76vw,18px);color:#f9fee9;line-height:1.2;text-wrap:balance;overflow-wrap:anywhere}
+#village.cove #vNote .lounge-speech{color:#ffe193;font-weight:700;margin-top:4px}
+#village.cove:not(.solving) #vNote{min-height:2.7em;align-content:center}
+@container menu (max-width:375px){#village.cove:not(.solving) #vNote{min-height:3.9em}}
 #village.cove #vLabel{color:#ffe65a;letter-spacing:3px;text-shadow:0 2px 1px #68360a;font-size:26px}
 #village.cove:not(.solving) #vLabel{display:none}
 #village.cove #vBalls button{border-color:#fffdd9}
-#village.cove #vBalls button:not(.correct):nth-child(2){background:radial-gradient(circle at 29% 18%,#ccffff,#26adec 26%,#1367bd 62%,#0e3f99)}
-#village.cove #vBalls button:not(.correct):nth-child(3){background:radial-gradient(circle at 29% 18%,#feecff,#c575f2 26%,#8f3ac4 62%,#58257d)}
+#village.cove #vBalls button:not(.correct):nth-child(2){background:radial-gradient(circle at 29% 18%,#ccffff,#086da5 28%,#1151a0 62%,#0e3f99)}
+#village.cove #vBalls button:not(.correct):nth-child(3){background:radial-gradient(circle at 29% 18%,#feecff,#8943b5 28%,#7830ad 62%,#58257d)}
 #village.cove #vBalls .correct{border-color:#ffdf54}
 #village.cove.solving .v-menu{padding-top:10px;gap:4px}
 #village.cove.solving #vMode{font:650 16px/1 Fredoka,sans-serif!important;height:44px;border-width:2px}
@@ -84,10 +92,16 @@
 #village.cove #vBalls button{width:min(68px,17vw,9.2dvh);font-size:clamp(22px,7vw,34px)}
 #village.cove #vSum{font-size:clamp(31px,5.2dvh,50px)}
 #village.cove #vHint.counting{gap:4px}
-@container(max-width:355px){
+@container(max-width:420px){
  #village.cove .v-banner{gap:5px}
  #village.cove #cTown{padding:0 8px}
+}
+@container(max-width:355px){
  #village.cove #vTitle{font-size:clamp(19px,7.6cqw,26px);-webkit-text-stroke-width:5px}
+}
+/* A short landscape screen can leave less than 280px for all three items. */
+@container(max-width:319px){
+ #village.cove .v-banner #vTitle{flex-shrink:1;min-width:0;white-space:normal;padding:8px 10px 6px 16px}
 }
 @media(max-height:650px) and (orientation:portrait){
  #village.cove .v-menu{padding-top:9px;gap:6px;padding-bottom:calc(var(--sab) + 5px)}
@@ -115,6 +129,8 @@
    here it glows in place, is as tall as the other buttons, and the row wraps or re-grids where it cannot fit. */
 #village.cove #vRevenge{animation:none;min-height:48px;height:clamp(52px,7.8dvh,78px);padding:0 9px;font-size:clamp(15px,4.2vw,18px)!important;
  background:linear-gradient(#ff8a6e,#f0573f);border-color:#ffd9d2;box-shadow:inset 0 2px #ffffff40,0 3px #8f2f22}
+/* The lounge prompt tells the child to tap the pizza, even on small screens. */
+#village.cove #vRevenge[data-kind="rev"]::before{content:"🍕"}
 @media(orientation:landscape) and (min-width:535px){
  /* side menu: Number Fetch, then the special button on its own row, then Pet and Throw side by side (Throw was left alone on a third row) */
  #village.cove:not(.solving) .v-bar:has(#vRevenge:not([hidden])) #vRevenge{grid-column:1/3;grid-row:2;width:100%}
@@ -158,23 +174,24 @@
  #vTrick:not([hidden]){gap:6px}
  #tkBtns button{height:56px}
 }
-/* 12-16 short landscape phones (844x390: the stage is only ~336px wide). Games shows its icon only so it stays inside
-   the banner, and the hint wraps in the space right of the care column so it no longer covers the "0/3 sums" pill. */
-@media(max-height:500px) and (orientation:landscape){
+/* Size Games to the scene, which can be narrower than the phone. Keep its spoken label. */
+@container(max-width:520px){
  #village.cove #vClose span{display:none}
  #village.cove #vClose{padding:0;width:45px;font-size:22px!important}
- #village.cove #vHint{left:22%;right:2%;transform:none;width:fit-content;max-width:76%;margin:0 auto;white-space:normal;text-align:center;line-height:1.15}
+}
+@media(min-aspect-ratio:1/2){
+ #village.cove #vHint{left:36%;right:2%;transform:none;width:fit-content;max-width:62%;margin:0 auto;white-space:normal;text-align:center;line-height:1.15;text-wrap:balance}
 }
 /* 12-16 small phones (320x568) and short landscape (844x390): growth bar shrinks to ~70px so the speech bubble under it
    stops covering the pup's eyes. Name, stage, meter, next goal and both counters stay; only the "more right" tail hides. */
 @media(max-width:380px),(max-height:500px) and (orientation:landscape){
- #village #myBar{min-width:0;max-width:78%;padding:3px 9px 4px;gap:1px 6px;line-height:1.1}
+ #village #myBar{min-width:0;padding:3px 9px 4px;gap:1px 6px;line-height:1.1}
  #village #myBar>b{font-size:15px}
  #village #myBar>small{font-size:11px}
  #village #myBar .mp-meter{height:7px}
  #village #myBar em{gap:2px;margin-top:0}
  #village #myBar em b{font-size:12px}
- #village #myBar .mp-or{flex-wrap:nowrap;gap:3px;font-size:10.5px}
+ #village #myBar .mp-or{gap:3px;font-size:10.5px}
  #village #myBar .mp-or s{display:none}
  #village #myBar .mp-or u{padding:0 5px}
 }
@@ -186,3 +203,15 @@
 @keyframes mpNudgeGlow{50%{filter:brightness(1.28) saturate(1.2);border-color:#fff}}
 body #village #vMode.nudge{animation:mpNudgeGlow 1s ease-in-out 4;transform:none;scale:none}
 @media(prefers-reduced-motion:reduce){body #village #vMode.nudge{animation:none}}
+/* A word problem, the tryout label and the feedback each need their own height. */
+#village.cove.solving #vQuiz{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:10px}
+#village.cove.solving #vLabel{white-space:normal;text-wrap:balance;letter-spacing:normal}
+#village.cove.solving .v-bar #vMode{flex:0 1 42%;min-width:90px;white-space:normal;overflow:visible;height:auto}
+@container menu (max-width:300px){
+ #village.cove.solving #vLabel{font-size:clamp(18px,7.5cqw,22px)}
+ #village.cove.solving #vSum:not(.long){font-size:clamp(24px,12cqw,32px)}
+ #village.cove #cTrick:not([hidden]){gap:4px}
+ #village.cove #cTrick b{flex-basis:44px;text-align:center}
+ #village.cove #cTrick button{flex:1 1 44px;min-width:44px;white-space:normal;overflow:visible;height:auto;padding-inline:2px}
+ #village.cove #cTrick button.next{flex-basis:74px}
+}

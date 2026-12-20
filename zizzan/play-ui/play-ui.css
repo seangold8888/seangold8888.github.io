@@ -1,5 +1,7 @@
-/* Shared rounded fonts (copy of the family hub assets/play-ui.css, 12-18). Kept apart from same-named fonts the games load. */
-@font-face { font-family: PlayNunito; src: url("fonts/nunito-latin.woff2") format("woff2"); font-weight: 200 1000; font-display: swap; }
+/* Static Latin weights also render on WebKit builds that ignore the variable font's weight axis. */
+@font-face { font-family: PlayNunito; src: url("fonts/round-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: PlayNunito; src: url("fonts/round-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: PlayNunito; src: url("fonts/round-900.woff2") format("woff2"); font-weight: 900; font-display: swap; }
 /* 12-18 the Korean font covers only Korean characters, so English screens never download it */
 @font-face { font-family: PlayRound; src: url("fonts/NanumSquareRoundB.woff2") format("woff2"); font-weight: 700; font-display: swap; unicode-range: U+1100-11FF, U+3000-303F, U+3130-318F, U+A960-A97F, U+AC00-D7AF, U+D7B0-D7FF, U+FF01-FF60; }
 /* 12-18 the Korean font covers only Korean characters, so English screens never download it */
@@ -65,6 +67,76 @@ html[data-play] #start :is(.goal,.mchip) { background: #0b193f99; color: #f2fbff
 html[data-play] #start .pilot { min-width: 0; }
 html[data-play] .gq-panel .gq-btn:not(.gq-ok):not(.gq-no) { background: #fffbec; color: var(--play-ink); box-shadow: 0 4px 0 #e6b641; }
 html[data-play] .gq-layer .gq-panel { border-radius: 22px; }
+/* Keep Other tower centered throughout the press so release reaches the button. */
+html[data-play="zizzan-time-defenders"] #quizBack:active{transform:translate(-50%,3px)}
+#zzRead[hidden]{display:none!important}
+html[data-play] button#zzRead:not([hidden]){
+  display:grid;place-items:center;box-sizing:border-box;width:46px;height:46px;min-width:46px;min-height:46px;
+  flex:0 0 46px;padding:0;border:2px solid #ffe188;border-radius:50%;background:#144459;color:#fff;
+  box-shadow:0 3px 0 #092d36;touch-action:manipulation;cursor:pointer
+}
+body>#zzRead{position:fixed;right:8px;top:calc(118px + env(safe-area-inset-top));z-index:2147483000}
+.gq-panel #zzRead{float:right;margin:0 0 6px 8px}
+.gq-panel #zzRead~.gq-choices{clear:both}
+#village.solving .v-bar:has(#zzRead:not([hidden])) #vMode{min-width:0;white-space:normal}
+#village.solving .v-bar:has(#zzRead:not([hidden])) #vLabel{min-width:0;overflow-wrap:anywhere}
+/* Keep the youngest players' instruction strip quiet until they need a clue. */
+html[data-play].young .gq-panel:has(.gq-no) .gq-hint:not(:empty){display:block!important}
+html[data-play] .gq-panel .gq-hint:has(strong){background:#fff9e7;color:#173e48;padding:7px 10px;border-radius:14px;line-height:1.3;text-shadow:none!important;text-wrap:balance}
+html[data-play] .gq-layer .gq-panel .gq-btn:is(.gq-ok,.gq-no){position:relative;color:white;text-shadow:none;opacity:1}
+html[data-play] .gq-layer .gq-panel .gq-btn.gq-no{background:#aa4436}
+html[data-play] .gq-layer .gq-panel .gq-btn.gq-ok{background:#08705c}
+.gq-panel .gq-btn:is(.gq-ok,.gq-no):after{content:"";position:absolute;top:3px;right:4px;width:12px;height:12px}
+.gq-panel .gq-btn.gq-no:after{background:linear-gradient(45deg,transparent 42%,white 43% 57%,transparent 58%),linear-gradient(-45deg,transparent 42%,white 43% 57%,transparent 58%)}
+.gq-panel .gq-btn.gq-ok:after{height:7px;border:solid white;border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.gq-hint strong{display:block;font-size:17px;margin-top:3px;text-shadow:none}
+#fetchHelp strong.ah-dots,.gq-hint strong.ah-dots{--ball:clamp(10px,4cqw,18px);display:flex;flex-wrap:wrap;gap:3px;width:fit-content;max-width:min(100%,calc(10 * var(--ball) + 34px));margin:6px auto 0}
+.ah-dots i{box-sizing:border-box;width:var(--ball);height:var(--ball);border-radius:50%;background:radial-gradient(circle at 35% 28%,#ace7ff,#1183b9 56%,#175a81)}
+.ah-dots i:nth-child(10n+6){margin-left:7px}
+.ah-dots .empty{background:#fff;border:2px dashed #986020}
+.ah-dots .sun{background:radial-gradient(circle at 35% 28%,#fff0ac,#fa9723 56%,#ae5317)}
+.ah-dots .away{background:linear-gradient(135deg,transparent 43%,#8b3131 44% 56%,transparent 57%),#e7cfc1}
+.gq-hint strong.ah-dots{--ball:clamp(10px,3.5vmin,16px)}
+#fetchHelp strong.ah-blocks,.gq-hint strong.ah-blocks{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:6px}
+.ah-blocks span{display:grid;grid-auto-flow:column;grid-template-rows:repeat(5,7px);gap:2px 7px}
+.ah-blocks .ah-ten{width:70px;border-radius:2px;background:repeating-linear-gradient(90deg,#137591 0 6px,#d7f9ff 6px 7px)}
+.ah-blocks .ah-ones{grid-template-rows:repeat(3,7px);gap:2px}
+.ah-ones i{width:7px;background:#b9540e;border-radius:2px}
+#fetchHelp strong.ah-groups,.gq-hint strong.ah-groups{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin:6px auto 0}
+.ah-groups{--dot:clamp(6px,1.8vmin,8px)}
+.ah-groups.compact{--dot:clamp(4px,1.2vmin,6px)}
+.ah-groups>span{box-sizing:content-box;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:1px;width:calc(3 * var(--dot) + 2px);aspect-ratio:1;padding:2px;border:1px solid #0b5069;border-radius:6px;color:white;background:#106c87}
+.ah-groups i{width:var(--dot);height:var(--dot);background:currentColor;border-radius:50%}
+.ah-groups>span.ah-loose{width:calc(5 * var(--dot) + 4px);aspect-ratio:auto;background:transparent;color:#0b5069;border:0}
+.ah-groups.ah-share>span:not(.ah-loose){background:white;border-style:dashed;border-radius:3px 3px 15px 15px}
+.ah-groups .ah-arrow{align-self:center;color:#0b5069;line-height:1}
+.ah-groups.ah-units{--dot:clamp(7px,2.15vmin,9px)}
+@media(min-width:480px) and (max-height:470px){
+  html[data-play] .gq-layer .gq-panel:has(.ah-units){padding-bottom:8px!important}
+  html[data-play] .gq-layer .gq-panel:has(.ah-units) .gq-formula{font-size:clamp(17px,6.25vmin,22px)!important;line-height:1.2}
+  html[data-play] .gq-layer .gq-panel:has(.gq-no) .gq-hint:has(.ah-units){display:flex!important;align-items:center;justify-content:space-evenly;gap:8px;clear:both;margin:4px 0 7px;padding:5px 8px}
+  .gq-panel .gq-hint strong.ah-units{flex:none;margin:0}
+  html[data-play] .gq-layer .gq-panel:has(.ah-units) .gq-say{min-height:0;line-height:1.2;margin-top:4px}
+}
+.ah-groups.portions>span:not(.selected){border-style:dashed;color:#53666a;background:white}
+#fetchHelp strong.ah-groups.fraction,.gq-hint strong.ah-groups.fraction{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;width:min(100%,240px);border:1px solid #0b5069;border-radius:5px;overflow:hidden}
+.ah-groups.fraction>span{width:auto;aspect-ratio:auto;min-height:22px;border:0;border-radius:0;padding:0;background:white}
+.ah-groups.fraction>.selected{background:repeating-linear-gradient(135deg,#106c87 0 5px,#3489a2 5px 8px)}
+.ah-groups.fraction>span+span{box-shadow:inset 2px 0 #275469}
+.ah-groups.fraction>.selected+.selected{box-shadow:inset 2px 0 white}
+.ah-fractions{display:grid;gap:5px;width:min(100%,318px);margin:7px auto;color:#173e48;font-size:14px;line-height:1.2;text-shadow:none}
+.ah-fractions>span{display:grid;grid-template-columns:3em minmax(0,1fr) 3em;gap:4px;align-items:center}
+.ah-fractions b{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}
+.ah-fractions>span>span{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:16px;border:1px solid #486677;border-radius:4px;overflow:hidden;background:#fff}
+.ah-fractions i+i{border-left:1px solid #a1b9bd}
+.ah-fractions .fill{background:#1183ac;border-color:#d6f5ff}
+.ah-fractions>span+span .fill{background:repeating-linear-gradient(135deg,#ffb44d 0 4px,#e48b19 4px 6px);border-color:white}
+.ah-fractions i.boundary{box-shadow:inset 2px 0 #173e48;border-left:0}
+@media(min-width:480px) and (max-height:470px){
+  html[data-play] .gq-panel .gq-hint:has(.ah-fractions),html[data-play].young .gq-panel:has(.gq-no) .gq-hint:has(.ah-fractions){display:grid!important;grid-template-columns:2fr 3fr;align-items:center;column-gap:8px}
+  .gq-hint .ah-fractions{grid-area:1/2/3/3;margin:0 auto}
+  .gq-hint:has(.ah-fractions) strong{grid-area:2/1;margin:0}
+}
 html[data-play] .play-home {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
   padding: 0 14px; background: #f1faff; color: #193766; text-decoration: none;

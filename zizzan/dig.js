@@ -120,12 +120,13 @@
     return [SHOP_ACC.filter(function (x) { return acc.indexOf(x) < 0; }).length, SHOP_REC.filter(function (x) { return rec.indexOf(x) < 0; }).length, pups >= 2 ? 0 : 1];
   }
   function open() { var l = shopLeft(); return !l[0] && !l[1] && !l[2]; }
+  function needsDig(s) { return s.own.length + s.picks < N; }
   function bankChanged() { try { window.dispatchEvent(new Event("zz-bank")); } catch (e) {} }
 
   /* one dig: pays first, then saves the treasure; a failed save gives the bones back */
   function dig() {
     var s = load(), b = bones();
-    if (off() || !open() || s.n >= DAILY || b < PRICE) return null;
+    if (off() || !open() || !needsDig(s) || s.n >= DAILY || b < PRICE) return null;
     if (!set(BANK, String(b - PRICE))) { set(BANK, String(b)); return null; }
     var id = Math.floor(Math.random() * N), fresh = s.own.indexOf(id) < 0;
     s.n++;
@@ -137,14 +138,14 @@
   }
   function pick(id) {
     var s = load();
-    if (!s.picks || s.own.indexOf(id) >= 0 || !(id >= 0 && id < N)) return false;
+    if (off() || !open() || !s.picks || !Number.isInteger(id) || id < 0 || id >= N || s.own.indexOf(id) >= 0) return false;
     s.picks--; s.own.push(id);
     return save(s);
   }
 
   /* ---------- screen ---------- */
   var css = "#dig .sheet{max-width:720px;background:#102b32;border-color:#cdbd91}#dig h2{color:#fff4d8}" +
-    "#dig .dg-top{display:flex;gap:14px;align-items:center;flex-wrap:wrap}#dig .dg-hole{position:relative;width:132px;height:120px;flex:none}" +
+    "#dig .dg-top{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}#dig .dg-hole{position:relative;width:132px;height:120px;flex:none}" +
     "#dig .dg-hole img{position:absolute;left:8px;bottom:22px;width:116px;height:96px;object-fit:contain}" +
     "#dig .dg-hole:after{content:'';position:absolute;left:14px;right:14px;bottom:6px;height:28px;border-radius:50%;background:radial-gradient(#5b3a1e,#8a5a2b)}" +
     "#dig .dg-hole.go img{animation:dgDig .22s ease-in-out 6 alternate}#dig .dg-hole.go:before{content:'🟫 🟫';position:absolute;left:30px;bottom:30px;font-size:16px;z-index:2;animation:dgDirt .5s ease-out 3}" +
@@ -153,20 +154,38 @@
     "#dig .dg-go:disabled{opacity:.45;cursor:default}#dig .dg-go img{height:1.1em;vertical-align:-.2em}#dig .dg-odds{font-size:13px;color:#cfe3d6;font-weight:600}" +
     "#dig .dg-got{margin:10px 0;padding:12px;border-radius:16px;background:#1b4244;color:#fff4d8;text-align:center}#dig .dg-got i{display:block;font-style:normal;font-size:64px;line-height:1.1;animation:dgPop .5s cubic-bezier(.2,1.6,.4,1)}" +
     "#dig .dg-got b{display:block;font-size:20px}#dig .dg-got small{display:block;font-size:16px;color:#fde68a;margin-top:2px}@keyframes dgPop{from{transform:scale(.2) translateY(30px);opacity:0}to{transform:none;opacity:1}}" +
-    "#dig .dg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin-top:10px}" +
+    "#dig .dg-finish{color:#ffd978;font-size:20px}#dig .dg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin-top:10px}" +
+    "@media(prefers-reduced-motion:reduce){#dig .dg-got i{animation:none}}" +
     "#dig .dg-grid button{font:inherit;aspect-ratio:1;border-radius:12px;border:1px solid #b8d3bd55;background:#1b4244;font-size:28px;color:#fff4d8;cursor:pointer;padding:0}" +
     "#dig .dg-grid button.no{font-size:18px;color:#ffffff55;font-weight:900}#dig .dg-grid button.pk{border:2px dashed #ffd34d;color:#ffd34d}#dig .dg-grid button.sel{outline:3px solid #ffd34d}" +
     "#dig .dg-lock{color:#fff4d8;font-weight:700}#dig .dg-lock ul{list-style:none;padding:0}#dig .dg-lock li{margin:4px 0}#dig .dg-lock li:before{content:'\\2022  ';color:#ffd34d}";
   var modal = null, sel = -1, last = null, busy = false;
+  function closeDig() {
+    if (!modal || !modal.open) return;
+    modal.close();
+    modal.hidden = true;
+    var button = document.getElementById("digBtn");
+    (button.hidden ? document.getElementById("parentBtn") : button).focus({preventScroll:true});
+  }
   function build() {
     if (modal) return;
     var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
-    modal = document.createElement("div"); modal.className = "modal"; modal.id = "dig"; modal.hidden = true; modal.setAttribute("data-noko", "");
-    modal.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="digTitle"><button type="button" class="x" id="digClose" aria-label="Close">' +
+    modal = document.createElement("dialog"); modal.className = "modal"; modal.id = "dig"; modal.hidden = true; modal.setAttribute("data-noko", "");
+    modal.setAttribute("aria-labelledby", "digTitle");
+    modal.innerHTML = '<div class="sheet"><button type="button" class="x" id="digClose" aria-label="' + L("Close", "닫기") + '">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button>' +
       '<h2 id="digTitle"></h2><div id="digBody"></div></div>';
     document.body.appendChild(modal);
-    modal.querySelector("#digClose").addEventListener("click", function () { modal.hidden = true; });
+    modal.querySelector("#digClose").addEventListener("click", closeDig);
+    modal.addEventListener("cancel", function (e) { e.preventDefault(); closeDig(); });
+    modal.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab" || e.defaultPrevented) return;
+      var stops = modal.querySelectorAll("button:enabled");
+      if (document.activeElement === stops[e.shiftKey ? 0 : stops.length - 1]) {
+        e.preventDefault();
+        stops[e.shiftKey ? stops.length - 1 : 0].focus();
+      }
+    });
     modal.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
       if (b.id === "digGo") return go();
@@ -175,10 +194,12 @@
         if (s.picks && s.own.indexOf(id) < 0) { if (pick(id)) { last = { id: id, fresh: true, picked: true }; sel = id; } }
         else if (s.own.indexOf(id) >= 0) { sel = id; last = null; }
         draw();
+        modal.querySelector('[data-t="' + id + '"]')?.focus({preventScroll:true});
+        modal.querySelector(".dg-got")?.scrollIntoView({block:"nearest"});
       }
     });
   }
-  function pupPic() { var v = parseInt(get("zizzan:pack:v1:active"), 10); return "parade/art/g/dog_" + PUPS[v >= 0 && v < 4 ? v : 1] + "_1.webp"; }
+  function pupPic() { var v = parseInt(get("zizzan:pack:v1:active"), 10); return "parade/art/g/dog_" + PUPS[v >= 0 && v < 4 ? v : 0] + "_1.webp"; }
   function card(id, head) {
     var t = T[id];
     return '<div class="dg-got" role="status">' + (head ? "<small>" + head + "</small>" : "") + '<i aria-hidden="true">' + t[0] + "</i><b>" + L(t[1], t[2]) + "</b><small>" + L(t[3], t[4]) + "</small></div>";
@@ -197,21 +218,35 @@
     }
     var left = DAILY - s.n, can = left > 0 && b >= PRICE;
     var h = '<div class="dg-top"><div class="dg-hole" id="digHole"><img alt="" src="' + pupPic() + '"></div><div class="dg-info">' +
-      "<p>" + L("Treasures ", "모은 보물 ") + s.own.length + " / " + N + "</p>" +
+      "<p>" + L("Treasures ", "모은 보물 ") + s.own.length + " / " + N + "</p>";
+    if (s.own.length === N) {
+      h += '<p class="dg-finish" role="status">' + L("Collection complete!", "보물 도감을 완성했어요!") + "</p><p>" +
+        L("Pick a treasure to explore its math fact.", "보물을 눌러 숨은 수학 이야기를 읽어 봐요.") + "</p>";
+    } else if (!needsDig(s)) {
+      h += '<p class="dg-finish" role="status">' + L("Choose the last treasures for free!", "남은 보물은 무료로 골라요!") +
+        "</p><p>" + L("Tap a ★ to fill your collection.", "★ 칸을 눌러 도감을 완성해요.") + "</p>";
+    } else h +=
       "<p>" + L("Digs left today: ", "오늘 남은 파기: ") + left + " / " + DAILY + "</p>" +
       "<p>" + L("Repeats ", "겹친 보물 ") + s.rep + " / " + REP + L(" = choose one you don't have", " = 없는 보물 하나 고르기") + "</p>" +
       '<button type="button" class="dg-go" id="digGo"' + (can && !busy ? "" : " disabled") + '>' + L("Dig!", "파기!") + ' <img src="village/bone.webp" alt="' + L("bones", "뼈다귀") + '"> ' + PRICE + "</button>" +
       (left <= 0 ? "<p>" + L("Your pup is resting. More digs tomorrow!", "강아지가 쉬는 중이에요. 내일 또 파요!") + "</p>" : b < PRICE ? "<p>" + L("Solve sums to earn ", "문제를 풀어 뼈다귀 ") + (PRICE - b) + L(" more bones.", "개를 더 모아요.") + "</p>" : "") +
-      '<p class="dg-odds">' + L("Every treasure has the same chance: 1 in 80 (1.25%). Bones only, never money.", "모든 보물이 나올 확률은 똑같이 80분의 1(1.25%)이에요. 뼈다귀로만 파요, 돈은 쓰지 않아요.") + "</p></div></div>";
-    if (s.picks) h += '<p class="dg-lock">' + L("You can choose a treasure! Tap one with a ★.", "보물을 하나 고를 수 있어요! ★ 칸을 눌러요.") + " (" + s.picks + ")</p>";
+      '<p class="dg-odds">' + L("Every treasure has the same chance: 1 in 80 (1.25%). Bones only, never money.", "모든 보물이 나올 확률은 똑같이 80분의 1(1.25%)이에요. 뼈다귀로만 파요, 돈은 쓰지 않아요.") + "</p>";
+    h += "</div></div>";
+    if (s.picks && needsDig(s)) h += '<p class="dg-lock">' + L("You can choose a treasure! Tap one with a ★.", "보물을 하나 고를 수 있어요! ★ 칸을 눌러요.") + " (" + s.picks + ")</p>";
     if (last) h += card(last.id, last.picked ? L("You chose it!", "골랐어요!") : last.fresh ? L("New treasure!", "새 보물!") : L("Repeat! It counts toward a choice.", "겹쳤어요! 고르기 칸이 채워져요."));
     else if (sel >= 0 && s.own.indexOf(sel) >= 0) h += card(sel, "");
     h += '<div class="dg-grid">' + T.map(function (t, i) {
       var has = s.own.indexOf(i) >= 0;
       return '<button type="button" data-t="' + i + '" class="' + (has ? "" : s.picks ? "no pk" : "no") + (i === sel ? " sel" : "") + '"' + (has || s.picks ? "" : " disabled") +
-        ' aria-label="' + (has ? L(t[1], t[2]) : L("Not found yet", "아직 못 찾음")) + '">' + (has ? t[0] : s.picks ? "★" : "?") + "</button>";
+        ' aria-label="' + (has ? L(t[1], t[2]) : s.picks ? L("Choose " + t[1], t[2] + " 고르기") : L("Not found yet", "아직 못 찾음")) + '">' + (has ? t[0] : s.picks ? "★" : "?") + "</button>";
     }).join("") + "</div>";
+    var focused = body.contains(document.activeElement) && document.activeElement;
     body.innerHTML = h;
+    if (focused) {
+      // The paid action is disabled during its animation. Keep focus on a safe control.
+      var tile = focused.dataset.t != null && body.querySelector('[data-t="' + focused.dataset.t + '"]:enabled');
+      (tile || modal.querySelector("#digClose")).focus();
+    }
   }
   function go() {
     if (busy) return;
@@ -222,27 +257,44 @@
     if (hole && !still) hole.classList.add("go");
     setTimeout(function () { busy = false; last = r; sel = r.id; draw(); }, still ? 200 : 1400);
   }
-  function show() { build(); last = null; sel = -1; draw(); modal.hidden = false; }
+  function show() {
+    if (off()) return;
+    build(); last = null; sel = -1; draw(); modal.hidden = false;
+    if (!modal.open) modal.showModal();
+    modal.querySelector(".sheet").scrollTop = 0;
+    modal.querySelector("#digClose").focus({preventScroll:true});
+  }
 
   /* home button + parent switch */
   function boot() {
     var btn = document.getElementById("digBtn");
-    if (btn) { btn.hidden = off(); btn.addEventListener("click", show); }
+    if (btn) btn.addEventListener("click", show);
     var ps = document.getElementById("digParent");
     function drawParent() {
       if (!ps) return;
+      var focused = document.activeElement && document.activeElement.id === "digParentBtn";
       var on = !off();
       ps.innerHTML = "<h3>" + L("Treasure Dig", "보물 파기") + "</h3><p>" +
         L("After the shop is done, your child can spend game bones on 80 math treasures: 150 bones a dig, 2 a day, every treasure 1 in 80 (1.25%). Every 3 repeats lets your child choose a missing one. Bones are earned by right answers and are never sold.",
           "상점을 다 채운 뒤에는 게임에서 모은 뼈다귀로 수학 보물 80개를 파낼 수 있어요. 한 번에 150개, 하루 2번, 보물마다 확률은 80분의 1(1.25%)이에요. 겹친 보물 3개마다 없는 보물을 하나 고를 수 있어요. 뼈다귀는 정답으로만 모이고 판매하지 않아요.") +
         '</p><button class="pbtn" id="digParentBtn" type="button" aria-pressed="' + on + '">' + (on ? L("Treasure Dig: on", "보물 파기: 켜짐") : L("Treasure Dig: off", "보물 파기: 꺼짐")) + "</button>";
+      if (focused) ps.querySelector("#digParentBtn").focus({ preventScroll: true });
       ps.querySelector("#digParentBtn").addEventListener("click", function () {
         if (off()) { try { localStorage.removeItem(OFF); } catch (e) {} } else set(OFF, "1");
-        if (btn) btn.hidden = off();
-        drawParent();
+        sync();
       });
     }
-    drawParent();
+    function sync() {
+      if (btn) {
+        btn.hidden = off();
+        btn.style.display = btn.hidden ? "none" : "";  // .pill sets display:flex even when hidden
+      }
+      closeDig();
+      drawParent();
+    }
+    sync();
+    window.addEventListener?.("progressreset", sync);
+    window.addEventListener?.("storage", function (e) { if (!e.key || e.key === OFF) sync(); });
     var parent = document.getElementById("parent");
     if (parent && window.MutationObserver) new MutationObserver(function () { if (!parent.hidden) drawParent(); }).observe(parent, { attributes: true, attributeFilter: ["hidden"] });
   }

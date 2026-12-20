@@ -52,7 +52,7 @@ const I18N = {
     rescue: "{name} brought more friends!", charge: "Charge!", sweep: "Clean sweep!", pizza: "Pizza time!", dodge: "Dodge and attack!", bigBall: "Giant ball! Dodge!",
     ouch: "Ouch! -{n}", dodged: "Dodged!", shieldBreak: "Shield smashed!", shieldCrack: "Cracked! Get more than {n}!", shieldNum: "Number shield!",
     ultReady: "Super move ready!", ultKid: "{name}'s super move!", superPre: "Super ", make: "Make exactly {t}!", more: "More than {n}!",
-    tutN: "◀ Swipe to pick a gate ▶", tutL: "◀ Swipe to get MORE {unit}!", tutR: "Swipe to get MORE {unit}! ▶", streak: "×{n}", combo: "Combo {n}",
+    tutN: "Swipe to the bigger total", tutL: "◀ Swipe to get MORE {unit}!", tutR: "Swipe to get MORE {unit}! ▶", streak: "×{n}", combo: "Combo {n}",
     ultCharge: "Super", ultTop: "WOOF", ultTopHub: "HYA!", ultBot: "Super!", tap: "Tap!", hya: "Hya!", or: "or", cardMake: "Make {t}", cardMore: "More than {n}",
     next: "Next: {icon} {name} ▶", allDone: "🏆 Super Boss challenge ▶<small>Tougher bosses with giant balls · bones ×2</small>",
     whyDaily: "⭐ Bonus stage: {coin} ×2", whySuper: "👑 Super boss: {coin} ×2", allClear: "🏆 All stages cleared!", superNext: "👑 A Super Boss appears next time!",
@@ -82,7 +82,7 @@ const I18N = {
     rescue: "", charge: "돌격!", sweep: "싹쓸이!", pizza: "피자로 변신!", dodge: "피하면서 공격!", bigBall: "대왕공이 온다! 피해!",
     ouch: "으앗! -{n}", dodged: "휙! 피했다", shieldBreak: "방패 와장창!", shieldCrack: "방패에 금이 갔어! {n}보다 많게!", shieldNum: "숫자 방패!",
     ultReady: "필살기 준비!", ultKid: "{name} 필살기!", superPre: "슈퍼 ", make: "딱 {t} 만들기!", more: "{n}보다 많게!",
-    tutN: "◀ 밀어서 문을 골라요 ▶", tutL: "◀ 친구가 더 많아지는 쪽으로!", tutR: "친구가 더 많아지는 쪽으로! ▶", streak: "{n}연속", combo: "콤보 {n}",
+    tutN: "더 큰 수 쪽으로 밀어요", tutL: "◀ 친구가 더 많아지는 쪽으로!", tutR: "친구가 더 많아지는 쪽으로! ▶", streak: "{n}연속", combo: "콤보 {n}",
     ultCharge: "필살기", ultTop: "멍멍", ultTopHub: "얍!", ultBot: "필살기!", tap: "눌러!", hya: "얍!", or: "또는", cardMake: "딱 {t} 만들기", cardMore: "{n}보다 많게",
     next: "다음: {icon} {name} ▶", allDone: "🏆 1판부터 슈퍼 대장 도전 ▶<small>대장이 더 세고 대왕공을 던져요 · 코인 ×2</small>",
     whyDaily: "⭐ 보너스 판: {coin} ×2", whySuper: "👑 슈퍼 대장: {coin} ×2", allClear: "🏆 모든 판 클리어!", superNext: "👑 다음엔 슈퍼 대장이 나와요!",
@@ -111,7 +111,7 @@ const proj = (x, z) => { const s = F / (F + z); return { x: W / 2 + x * ROADPX *
 // 영어 = Fredoka(둥근 본문) + Lilita One(굵은 게임 제목), 한국어 = 주아 + 검은고딕. 글자가 없으면 다음 글꼴로 넘어감
 const FONT = EN ? 'PlayNunito, PlayRound, "Fredoka","Jua","Apple SD Gothic Neo",sans-serif' : 'PlayNunito, PlayRound, "Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 const BIG = EN ? 'PlayNunito, PlayRound, "Lilita One","Black Han Sans","Jua",sans-serif' : 'PlayNunito, PlayRound, "Black Han Sans","Jua","Apple SD Gothic Neo",sans-serif';
-if (document.fonts) { document.fonts.load('40px "Jua"'); document.fonts.load('40px "Black Han Sans"'); if (EN) { document.fonts.load('600 40px "Fredoka"'); document.fonts.load('40px "Lilita One"'); } }
+if (document.fonts) { document.fonts.load('40px "Jua"').catch(() => {}); document.fonts.load('40px "Black Han Sans"').catch(() => {}); if (EN) { document.fonts.load('600 40px "Fredoka"').catch(() => {}); document.fonts.load('40px "Lilita One"').catch(() => {}); } }
 // 게임식 글자: 그림자 + 굵은 남색 테두리 + 위아래 그라데이션 + 위쪽 하이라이트
 // 게임 글씨(그림자+남색 테두리+그라데이션). 굵은 둥근 테두리는 처음 그릴 때 매우 느려서(한 번에 수십 ms),
 // 글씨마다 정해진 크기 칸(bucket)으로 한 번 그려 두고 늘려 붙인다. 크기가 매 프레임 바뀌어도 다시 그리지 않음.
@@ -1115,7 +1115,7 @@ function passGate(e, z = 0) {
   const o = e.opts[side];
   S.total++;
   const moved = S.lastMoveT >= (e.spawnT ?? -1);
-  if (!S.demo && window.ZIZZAN && window.ZIZZAN.logAnswer) window.ZIZZAN.logAnswer({ q: c + ": " + e.opts.map(opLabel).join(" or "), k: ({ "+": "add", "−": "sub", "-": "sub", "×": "mul", "÷": "div" })[(o.steps ? o.steps[0].op : o.op)] || "other", ok, moved });   // 12-07 ZIZZAN parent report
+  if (!S.demo && window.ZIZZAN && window.ZIZZAN.logAnswer) window.ZIZZAN.logAnswer({ q: c + ": " + e.opts.map(opLabel).join(" or "), k: ({ "+": "add", "−": "sub", "-": "sub", "×": "mul", "÷": "div" })[(o.steps ? o.steps[0].op : o.op)] || "other", ok, moved: moved || !!e.held });   // 12-07 ZIZZAN parent report
   // 12-12: a right answer earns full star credit only if it was a real choice: the kid steered after the gate appeared,
   // or was holding the crowd (finger down / arrow key) during the think zone. Right-by-standing-still = half credit.
   const credit = ok ? (moved || e.held ? 1 : STAY_CREDIT) : 0;
@@ -1157,15 +1157,20 @@ function passGate(e, z = 0) {
       ring(p.x,p.y-45,"#68edff",300,.65,18);
       SFX.fanfare();
     }
-    if(!ok && S.age>6){
-      const example=parade.sum(c,e.opts[bi],applyOp);
-      if(example.includes("=")&&example.length<=25)S.review=example;
+    let comparison = "";
+    if (!ok) {
+      const label = e.target != null ? (EN ? "Goal " : "목표 ") + e.target + " · " :
+        N === 3 ? (EN ? "Biggest · " : "가장 큰 수 · ") : (EN ? "Bigger · " : "더 큰 수 · ");
+      comparison = label + parade.sum(c, e.opts[bi], applyOp);
+      if (comparison.length > 26) comparison = e.target == null ? other + " > " + mine : label + other;
+      if (e.target != null && other !== e.target) comparison = label + (EN ? "Closer " : "더 가까운 수 ") + other;
+      if ((moved || e.held) && S.age > 6) S.review = comparison;
     }
     S.receipt = {
       until: S.t + (ok ? 1.65 : 2.25), ok,
       line: parade.sum(c,o,applyOp),
       sub: ok ? (earned ? (EN ? "3 in a row! Streak shield" : "3연속! 연속 기록 보호막") : "") :
-        (EN ? (savedChain ? "Streak safe! Try " : "Try ") : (savedChain ? "기록 유지! 다시 " : "다시 ")) + parade.sum(c,e.opts[bi],applyOp)
+        savedChain ? (EN ? "Streak safe! " : "기록 유지! ") + comparison : comparison
     };
   }
   setCount(mine, gx, 80);
@@ -1861,10 +1866,15 @@ function showResult() {
     if(canNext)$("next").textContent=(EN ? "Next   " : "다음   ")+lvLabel(li+1)+"   ›";
   }
   $("result").classList.remove("hide");
-  $("rinfo").textContent = parade&&!S.total ? "" : t("rinfo", { c: S.correct, n: S.total });
+  const picks = S.log.filter(x => x.moved || x.held);
+  const auto = S.log.length - picks.length;
+  const fraction = picks.length && picks.filter(x => x.ok).length + "/" + picks.length;
+  const result = picks.length ? (EN ? fraction + " correct picks" : "직접 " + fraction + " 정답") :
+    (EN ? "No picks" : "직접 선택 0개");
+  $("rinfo").textContent = !S.total ? "" : result + (auto ? (EN ? " · " + auto + " auto" : " · 자동 " + auto + "개") : "");
   if(parade && S.review){
     const hint=document.createElement("div");
-    hint.textContent=(EN ? "Try   " : "다시 풀기   ")+S.review;
+    hint.textContent=S.review;
     hint.style.cssText="color:#ffda90;font-weight:600;line-height:1.4";
     $("rinfo").append(hint);
   }

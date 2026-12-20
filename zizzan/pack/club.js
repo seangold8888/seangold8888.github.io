@@ -8,6 +8,7 @@
   const trail = $("learningTrail");
   const buttons = $("clubPups");
   const levels = ["New friend","Explorer","Adventurer","Superstar"];
+  let pals=window.ZZ_HOME_ICONS&&devicePixelRatio<=3&&!new URLSearchParams(location.search).has("hq")?new Image():null;
   function portrait(p) {
     return '<span aria-hidden="true" class="puppy puppy-'+p.id+(p.royal?' royal':'')+'"></span>';
   }
@@ -26,20 +27,31 @@
   }
   function renderHome(today) {
     sync();
+    const focused=document.activeElement===$("clubOpen");
     const p=pack.read();
     const message=p.fresh ? (p.royal?"Royal card unlocked!":"New reward!") :
       (p.next ? (p.next-p.total)+" more to level up" : p.royal?"Royal buddy":p.badges+" of 3 badges");
-    trail.innerHTML='<button type="button" id="clubOpen" aria-haspopup="dialog" aria-controls="club" class="'+(p.fresh?'earned':'')+'">'+portrait(p)+
-      '<span class="buddy-info"><b>'+p.name+' <em>Lv '+p.level+'</em></b><span>'+message+'</span>'+
-      '<span class="buddy-today">'+progress(today,5,"Sums practised today")+'<small>'+Math.min(5,today)+'/5 today</small></span></span>'+
-      '<span class="club-link">Pup Club <i aria-hidden="true">›</i></span></button>';
+    trail.innerHTML='<button type="button" id="clubOpen" aria-haspopup="dialog" aria-controls="club" aria-labelledby="clubHomeLabel" '+
+      'aria-describedby="clubHomeBuddy clubHomeNext clubHomeToday" class="'+(p.fresh?'earned':'')+'">'+portrait(p)+
+      '<span class="buddy-info"><b id="clubHomeBuddy">'+p.name+' <em>Lv '+p.level+'</em></b><span id="clubHomeNext">'+message+'</span>'+
+      '<span class="buddy-today">'+progress(today,5,"Sums practised today")+'<small id="clubHomeToday">'+Math.min(5,today)+'/5 today</small></span></span>'+
+      '<span id="clubHomeLabel" class="club-link">Pup Club <i aria-hidden="true">›</i></span></button>';
+    // Roni and royal cards use their own art. The club dialog always uses the full sheet.
+    if(pals&&!p.royal&&p.id!==2){
+      if(!pals.src){
+        pals.onerror=()=>{pals=null;$("clubOpen")?.querySelector(".puppy")?.style.removeProperty("background-image");};
+        pals.src="pack/home-pals.webp";
+      }
+      $("clubOpen").querySelector(".puppy").style.backgroundImage='url("pack/home-pals.webp")';
+    }
+    if(focused)$("clubOpen").focus({preventScroll:true});
   }
   function renderClub() {
     sync();
     const p=pack.read(), mine=myPup();
     buttons.innerHTML=pack.names.map((name,id)=>{
       const member=pack.read(id), friend=mine && mine.adoption(id)!=="owned";
-      return '<button type="button" aria-pressed="'+(p.id===id)+'"'+(friend?' aria-disabled="true"':'')+' data-buddy="'+id+'">'+portrait(member)+
+      return '<button type="button"'+(friend?' data-friend':' aria-pressed="'+(p.id===id)+'"')+' data-buddy="'+id+'">'+portrait(member)+
         '<b>'+name+'</b><small>'+(friend?'Friend':'Lv '+member.level)+'</small></button>';
     }).join("");
     const info = p.next ? p.total+" / "+p.next+" sums" : p.total+" sums";
@@ -77,7 +89,10 @@
     });
     $("clubClose").addEventListener("click",()=>dialog.close());
     dialog.addEventListener("close",()=>{
-      refresh(); $("clubOpen").focus({preventScroll:true});
+      refresh();
+      // The native close event can arrive after the next Tab or another dialog opening.
+      if (!dialog.open && (document.activeElement===document.body || dialog.contains(document.activeElement)))
+        $("clubOpen").focus({preventScroll:true});
     });
     buttons.addEventListener("click",e=>{
       const choice=e.target.closest("[data-buddy]");
@@ -91,8 +106,16 @@
     });
     function update() {
       if (document.hidden) return;
+      // Refreshing the buddy and game lists replaces their focused buttons.
+      const focused=document.activeElement;
+      const buddy=buttons.contains(focused)?focused.dataset.buddy:null;
+      const game=Array.from($("clubGames").children).indexOf(focused);
       refresh();
-      if (dialog.open) renderClub();
+      if (dialog.open) {
+        renderClub();
+        if(buddy!=null)buttons.children[buddy]?.focus({preventScroll:true});
+        if(game>=0)$("clubGames").children[game]?.focus({preventScroll:true});
+      }
     }
     window.addEventListener("pageshow",update);
     document.addEventListener("visibilitychange",update);

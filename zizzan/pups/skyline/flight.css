@@ -14,6 +14,7 @@ body,.hud .chip,.panel button{font-family:"Flight Round","Pretendard Variable",s
 .hud #hearts{color:#ff7082;letter-spacing:1px;font-family:"Pretendard Variable",sans-serif}
 body.attract #sky{filter:brightness(.96)}
 body.flight-thinking #ultBar{visibility:hidden}
+body.flight-thinking>#zzRead{top:var(--flight-read-y,calc(118px + env(safe-area-inset-top)))}
 #start h1,#over h2,#fork h2,.panel .go{font-family:"Flight Display","Flight Round",sans-serif;letter-spacing:.01em;font-weight:400}
 #start h1{color:#fff8df;text-shadow:0 3px #172157,0 5px #091431}
 #start .brand{color:#ffe083;font-weight:600}
