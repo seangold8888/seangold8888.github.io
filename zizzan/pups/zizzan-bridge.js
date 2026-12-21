@@ -942,7 +942,7 @@
       [r.up ? k("level up! +", "레벨 업! +") + r.up : "", r.zone && !r.creditFailed ? k("just right x1.25", "딱 맞는 난이도 ×1.25") : "", daily && bones ? k("x2 first game", "오늘 첫 판 ×2") : "", r.streak ? k("streak +", "연속 +") + r.streak : "", sticker ? k("new sticker", "새 스티커") : "", r.shared ? k("pizza shared with pals", "친구들과 피자 나눔") : ""].filter(Boolean).slice(0, 2).join(" · ");
     var amount = r.creditFailed ? "" : '<span class="b"><img src="../village/bone.webp" alt="' + k("bones", "뼈다귀") + '" style="height:1em;width:auto;vertical-align:-.15em"></span><span>+' + bones + "</span>";
     t.innerHTML = amount + pizza + (sub ? "<small>" + sub + "</small>" : "") +
-      (sticker && !topping ? '<img alt="" src="' + STK_SRC[GAME] + sticker + '.webp">' : "") +
+      (sticker && !topping ? '<img alt="" src="' + STK_SRC[GAME] + sticker + ".webp" + (GAME === "pups" && /^(boss|snowking|squirrelboss)$/.test(sticker) ? "?v=1221" : "") + '">' : "") +
       (topping ? '<img alt="" src="../parade/art/g/acc_' + topping + '.webp">' : "");
     if (!t.innerHTML) return;
     show(t, 3600);

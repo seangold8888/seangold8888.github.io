@@ -787,7 +787,7 @@
     }
     $("albumGrid").innerHTML = pg.list.map(function (x, i) {
       var has = own.indexOf(x[0]) >= 0;
-      return '<div class="stk' + (has ? " own" : "") + '" style="--tilt:' + ((i * 37 % 7) - 3) + 'deg"><img src="' + x[1] + '.webp" alt="" loading="lazy"><span>' + (has ? x[2] : "?") + "</span></div>";
+      return '<div class="stk' + (has ? " own" : "") + '" style="--tilt:' + ((i * 37 % 7) - 3) + 'deg"><img src="' + x[1] + ".webp" + (/^pups\/art\/(boss|snowking|squirrelboss)$/.test(x[1]) ? "?v=1221" : "") + '" alt="" loading="lazy"><span>' + (has ? x[2] : "?") + "</span></div>";
     }).join("");
   }
   $("albumTabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (!b) return; tab = +b.dataset.tab; drawAlbum(); this.children[tab].focus(); blip(700); });
