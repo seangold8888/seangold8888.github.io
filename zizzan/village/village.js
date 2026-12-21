@@ -352,7 +352,11 @@
     const PUPW=["Olive","Dough","Roni","Cheddar"],WISH_N=5,
       WISH_TEXT=["Olive wants 5 yummy answers for a treat!","Dough needs 5 strong answers to guard the shop!","Roni is too fast! Catch 5 answers with me!","Cheddar got stuck! Help with 5 puzzles?"],
       OP_LV={add:[3,6,7,9,11,15],sub:[3,10,12,15],mul:[13,14,17],div:[16,18]},OP_NAME={add:"adding",sub:"taking away",mul:"times",div:"sharing"};
-    function wishPup(){return Math.floor(new Date().setHours(12,0,0,0)/864e5)%4;}
+    // 12-21 대표님: the wish belongs to the child's own pup. Rotate daily only when none is adopted.
+    function wishPup(){
+      let own;try{own=window.ZMyPup?.current?.();}catch{}
+      return Number.isInteger(own)&&own>=0&&own<4?own:Math.floor(new Date().setHours(12,0,0,0)/864e5)%4;
+    }
     // 12-15 closed-test trim: no wish on the tryout day, so day one is just tryout + games + lounge (wishes start tomorrow)
     function wishReady(){
       if(!window.Curriculum||!window.QuizEN)return false;
