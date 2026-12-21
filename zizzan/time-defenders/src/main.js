@@ -242,7 +242,7 @@ function beep(freq, dur, type = "sine", vol = 0.1, slide = 0) {
 }
 const lastSfx = {};
 const once = (k, gap, fn) => { const now = performance.now(); if (now - (lastSfx[k] || 0) < gap) return; lastSfx[k] = now; fn(); };
-const SFX_N = { fire: 5, ice: 5, bolt: 5, wind: 5, light: 5, fhit: 3, freeze: 3, pop: 3, blast: 1 };
+const SFX_N = { fire: 5, ice: 5, bolt: 5, wind: 5, light: 5, fhit: 3, freeze: 3, pop: 3, blast: 1, tap: 1, spark: 1, build: 1, up: 1, no: 1, steal: 1, wave: 1, boss: 1, win: 1, owl: 1, multi: 1, lvup: 1, bossph: 1, bossdn: 1, card: 1, gem: 1 };
 const synth = createSynth(audio, { base: "sfx/", map: Object.fromEntries(Object.entries(SFX_N).map(([k, n]) => [k, Array.from({ length: n }, (_, i) => k + (i + 1) + ".mp3")])) });
 const sfx = {
   home: step => once("home", 55, () => synth.pop(step || 0)),
@@ -251,17 +251,17 @@ const sfx = {
   bolt: (lv = 1, br) => once("bolt", 150, () => synth.bolt(lv, br)),
   wind: (lv = 1) => once("wind", 280, () => synth.wind(lv)),
   light: (lv = 1, br) => once("light", 200, () => synth.light(lv, br)),
-  owl: () => { beep(520, 0.16, "sine", 0.07, 440); setTimeout(() => beep(440, 0.22, "sine", 0.07, 380), 200); },
-  tap: () => beep(880, 0.06, "sine", 0.06),
-  sparkle: () => once("spark", 60, () => beep(rnd(1400, 1900), 0.07, "triangle", 0.05)),
-  build: () => [392, 523, 659].forEach((f, i) => setTimeout(() => beep(f, 0.12, "triangle", 0.09), i * 70)),
-  up: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.15, "triangle", 0.11), i * 85)),
-  no: () => beep(220, 0.18, "sine", 0.09, 160),
-  steal: () => beep(330, 0.25, "triangle", 0.07, 200),
-  wave: () => { beep(392, 0.15, "square", 0.04); setTimeout(() => beep(523, 0.2, "square", 0.04), 160); },
-  boss: () => { beep(130, 0.5, "square", 0.06, 90); setTimeout(() => beep(110, 0.6, "square", 0.05, 70), 300); },
+  owl: () => { if (synth.smp("owl", 0.6)) return; beep(520, 0.16, "sine", 0.07, 440); setTimeout(() => beep(440, 0.22, "sine", 0.07, 380), 200); },
+  tap: () => synth.smp("tap", 0.45) || beep(880, 0.06, "sine", 0.06),
+  sparkle: () => once("spark", 60, () => synth.smp("spark", 0.3) || beep(rnd(1400, 1900), 0.07, "triangle", 0.05)),
+  build: () => synth.smp("build", 0.55) || [392, 523, 659].forEach((f, i) => setTimeout(() => beep(f, 0.12, "triangle", 0.09), i * 70)),
+  up: () => synth.smp("up", 0.55) || [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.15, "triangle", 0.11), i * 85)),
+  no: () => synth.smp("no", 0.5) || beep(220, 0.18, "sine", 0.09, 160),
+  steal: () => synth.smp("steal", 0.55) || beep(330, 0.25, "triangle", 0.07, 200),
+  wave: () => { if (synth.smp("wave", 0.55)) return; beep(392, 0.15, "square", 0.04); setTimeout(() => beep(523, 0.2, "square", 0.04), 160); },
+  boss: () => { if (synth.smp("boss", 0.7)) return; beep(130, 0.5, "square", 0.06, 90); setTimeout(() => beep(110, 0.6, "square", 0.05, 70), 300); },
   blast: (big, hit) => synth.stinger(big, hit),
-  win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, 0.2, "triangle", 0.11), i * 110)),
+  win: () => synth.smp("win", 0.6) || [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, 0.2, "triangle", 0.11), i * 110)),
 };
 const HUD_H = 58, SAFE_L = { x0: -60, y0: -40, x1: 958, y1: 596 }, SAFE_R = { x0: 8, y0: -20, x1: 572, y1: 955 };
 let AS = 1, vw = 1, vh = 1, dpr = 1, mapS = 1, mapX = 0, mapY = 0, portrait = false, VS = 1.25, ROT = false, PHONE = false, FX_MAX = 40, HUD_SAFE = 64;
@@ -1924,6 +1924,8 @@ function render() {
 }
 const easeOutBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
 let rdt = 0, curK = 1, curOX = 0, curOY = 0;
+const WPN = {};
+for (const n of ["arrow", "stone", "spear"]) { const im = new Image(); im.src = "art/wpn_" + n + ".webp"; WPN[n] = im; }
 function drawShots(w) {
   for (const s of w.shots) {
     const lv = s.lv, ph = s.br === "a", vo = s.br === "b";
@@ -1937,6 +1939,7 @@ function drawShots(w) {
     if (w.map.arrow) {
       const ang = Math.atan2(s.ty - s.y, s.tx - s.x), L2 = s.size * (vo ? 5.2 : 3.8), th = vo ? 5 : 3.2;
       ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(ang);
+      if (WPN.arrow.naturalWidth) { const wd = L2 * 3, ht = wd * WPN.arrow.naturalHeight / WPN.arrow.naturalWidth; ctx.drawImage(WPN.arrow, -wd * 0.6, -ht / 2, wd, ht); ctx.restore(); continue; }
       ctx.strokeStyle = "#3e2a14"; ctx.lineWidth = th + 2.5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-L2, 0); ctx.lineTo(L2 * 0.55, 0); ctx.stroke();
       ctx.strokeStyle = "#c9944e"; ctx.lineWidth = th; ctx.beginPath(); ctx.moveTo(-L2, 0); ctx.lineTo(L2 * 0.55, 0); ctx.stroke();
       ctx.fillStyle = "#ffcf5a"; ctx.strokeStyle = "#5a3a10"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L2, 0); ctx.lineTo(L2 * 0.45, -th * 1.9); ctx.lineTo(L2 * 0.45, th * 1.9); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -1945,6 +1948,7 @@ function drawShots(w) {
     }
     const rs = s.size * (1.85 + (vo ? 0.6 : 0)), ang = clock * 14 + (s.tx | 0);
     ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(ang);
+    if (WPN.stone.naturalWidth) { const d = rs * 2.6; ctx.drawImage(WPN.stone, -d / 2, -d / 2, d, d); ctx.restore(); if (lv >= 3) { ctx.strokeStyle = L.LV_COLORS[lv - 1]; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.x, s.y, rs * 1.6, 0, TAU); ctx.stroke(); } continue; }
     ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(-rs + 2, -rs + 3, rs * 2, rs * 2);
     ctx.fillStyle = vo ? "#7d7a74" : "#a8a49c"; ctx.strokeStyle = "#3e3a34"; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-rs, -rs, rs * 2, rs * 2, rs * 0.45) : ctx.rect(-rs, -rs, rs * 2, rs * 2); ctx.fill(); ctx.stroke();
@@ -2008,6 +2012,7 @@ function drawBeams(fx) {
     const dx = b.x1 - b.x0, dy = b.y1 - b.y0, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
     const fly = Math.min(1, kk * 3.2), hx = b.x0 + dx * fly, hy = b.y0 + dy * fly, sl = 46 + lv * 6, tx0 = hx - ux * sl, ty0 = hy - uy * sl;
     ctx.globalAlpha = a * 0.35; ctx.strokeStyle = "#fff3d6"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(tx0, ty0); ctx.stroke();
+    if (WPN.spear.naturalWidth) { const wd = sl + 13 + lv * 1.5, ht = Math.max(6, wd * WPN.spear.naturalHeight / WPN.spear.naturalWidth) * (big ? 1.4 : 1); ctx.save(); ctx.globalAlpha = a; ctx.translate(hx, hy); ctx.rotate(Math.atan2(uy, ux)); if (lv >= 4 || big) { ctx.shadowColor = "#ffd24a"; ctx.shadowBlur = 10; } ctx.drawImage(WPN.spear, -wd * 0.85, -ht / 2, wd, ht); ctx.restore(); continue; }
     ctx.globalAlpha = a; ctx.strokeStyle = "#3b2410"; ctx.lineWidth = 5 + lv * 0.8 + (big ? 2 : 0); ctx.beginPath(); ctx.moveTo(tx0, ty0); ctx.lineTo(hx, hy); ctx.stroke();
     ctx.strokeStyle = "#a8743c"; ctx.lineWidth = 2.6 + lv * 0.6 + (big ? 1.5 : 0); ctx.stroke();
     const tl = 13 + lv * 1.5, tw = 6 + lv * 0.7, px = -uy, py = ux;
@@ -2542,7 +2547,7 @@ function ui(dt) {
   if (comboPop > 0) comboPop = Math.max(0, comboPop - dt * 5); if (multiPop > 0) multiPop = Math.max(0, multiPop - dt * 6);
   if (mode !== "paused") {
     parts.update(dt);
-    if (parts.arrived) { parts.arrived = 0; once("gemTing", 45, () => synth.tone(1568 * (1 + rr() * 0.06), 2093, 0.08, "sine", 0.03)); bumpChip("gems"); }
+    if (parts.arrived) { parts.arrived = 0; once("gemTing", 45, () => synth.smp("gem", 0.3) || synth.tone(1568 * (1 + rr() * 0.06), 2093, 0.08, "sine", 0.03)); bumpChip("gems"); }
     for (const c of cols) c.t += dt; for (let i = cols.length - 1; i >= 0; i--) if (cols[i].t >= cols[i].T) cols.splice(i, 1);
     for (const d of decals) d.t += dt; while (decals.length && decals[0].t >= decals[0].T) decals.shift();
     for (const z of echoes) z.t += dt; while (echoes.length && echoes[0].t >= echoes[0].T) echoes.shift();

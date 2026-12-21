@@ -390,8 +390,13 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   }
   // A pizza drawn in code (a prop, not a character): crust, sauce, cheese, pepperoni.
   // 12-14 cycle 6 pizza recipes (bought with bones in the Closet, zizzan:recipe): toppings drawn in code.
+  // 12-21 (looked like a PPT shape on the phone): AI pizza per recipe + slice (village/pizza_*.webp); code drawing stays until they load.
+  const pizzaImg={};for(const n of ["plain","pepperoni","mushroom","pineapple","golden"]){const im=new Image();im.src="village/pizza_"+n+".webp";pizzaImg[n]=im;}
+  const sliceImg=new Image();sliceImg.src="village/pizza_slice.webp";
   function drawPizza(x,y,r,rot=0,rc=st.recipe||""){
     c.save();c.translate(x,y);c.rotate(rot);
+    const pz=pizzaImg[rc]||pizzaImg.plain;
+    if(pz.naturalWidth){const d=r*2.1;c.drawImage(pz,-d/2,-d/2,d,d);c.restore();return;}
     if(rc==="golden"){c.save();c.strokeStyle="#ffd84a";c.lineWidth=r*.16;c.shadowColor="#ffe9a0";c.shadowBlur=r*.4;c.beginPath();c.arc(0,0,r*1.04,0,2*PI);c.stroke();c.restore();}
     c.fillStyle="#d98b3a";c.strokeStyle="#8a4f1c";c.lineWidth=r*.07;c.beginPath();c.arc(0,0,r,0,2*PI);c.fill();c.stroke();
     c.fillStyle="#c8432b";c.beginPath();c.arc(0,0,r*.84,0,2*PI);c.fill();
@@ -405,6 +410,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   }
   function sliceIcon(x,y,s,full){
     c.save();c.translate(x,y);c.globalAlpha=full?1:.35;
+    if(sliceImg.naturalWidth){const h=s*1.25,w=h*sliceImg.naturalWidth/sliceImg.naturalHeight;c.drawImage(sliceImg,-w/2,-h/2,w,h);c.restore();return;}
     c.fillStyle="#ffd36b";c.strokeStyle="#d98b3a";c.lineWidth=s*.14;c.lineJoin="round";
     c.beginPath();c.moveTo(0,s*.62);c.lineTo(-s*.5,-s*.45);c.quadraticCurveTo(0,-s*.68,s*.5,-s*.45);c.closePath();c.fill();c.stroke();
     if(full){c.fillStyle="#a8231c";for(const [a,b] of [[-.15,-.25],[.18,-.2],[0,.15]]){c.beginPath();c.arc(a*s,b*s,s*.11,0,2*PI);c.fill();}}
@@ -438,7 +444,8 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     c.save();c.font="400 34px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";c.fillStyle="#fff8dd";c.textBaseline="middle";c.fillText(slices+"/2",x+28,y+2);c.restore();
     { // Gemini review: show at the oven which recipe bakes next (chosen in the Closet), so kids link the two
       const ic={pepperoni:"🍕",mushroom:"🍄",pineapple:"🍍",golden:"👑"}[nextRecipe];   // 12-16 read in refresh(), not per frame
-      if(ic){c.save();c.fillStyle="rgba(60,35,20,.72)";c.beginPath();c.arc(x+122,y,32,0,2*PI);c.fill();c.lineWidth=3;c.strokeStyle="#ffd66b";c.stroke();c.font="36px PlayNunito, PlayRound, sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(ic,x+122,y+2);c.restore();}
+      const pz=pizzaImg[nextRecipe];   // 12-21 the next pizza itself instead of an emoji
+      if(ic){c.save();c.fillStyle="rgba(60,35,20,.72)";c.beginPath();c.arc(x+122,y,32,0,2*PI);c.fill();c.lineWidth=3;c.strokeStyle="#ffd66b";c.stroke();if(pz&&pz.naturalWidth){c.drawImage(pz,x+122-27,y-27,54,54);c.restore();}else{c.font="36px PlayNunito, PlayRound, sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(ic,x+122,y+2);c.restore();}}
     }
     if(ready){const s=motion.matches?1:1+.06*sin(t*5);c.save();c.translate(x,yTop);c.scale(s,s);pill(0,0,"Tap to bake!",34,"rgba(151,73,8,.96)");c.restore();}
     if(baking){c.save();c.globalAlpha=.9;pill(x,yTop,"Baking…",34,"rgba(60,35,20,.8)");c.restore();}

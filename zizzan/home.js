@@ -144,11 +144,22 @@
   new MutationObserver(() => villageScore(false)).observe(room, {attributes:true,attributeFilter:["open","class"]});
   room.addEventListener("pointerdown", () => villageScore(true), {passive:true});
   document.addEventListener("click", () => villageScore(true));
+  var tapBuf = null, tapLoading = false;
   function blip(f) {
     if (!soundOn) return;
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
       if (ac.state === "suspended") ac.resume();
+      // 12-21: ElevenLabs tap (village/ui_tap.mp3) pitched by f; the oscillator below only plays until it has loaded.
+      if (tapBuf) {
+        var src = ac.createBufferSource(), tg = ac.createGain();
+        src.buffer = tapBuf; src.playbackRate.value = Math.max(0.6, Math.min(1.5, f / 700)); tg.gain.value = 0.7;
+        src.connect(tg); tg.connect(ac.destination); src.start(); return;
+      }
+      if (!tapLoading) {
+        tapLoading = true;
+        fetch("village/ui_tap.mp3").then(function (r) { return r.arrayBuffer(); }).then(function (b) { ac.decodeAudioData(b, function (d) { tapBuf = d; }, function () {}); }).catch(function () {});
+      }
       var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
       o.type = "sine"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.5, t + 0.09);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);

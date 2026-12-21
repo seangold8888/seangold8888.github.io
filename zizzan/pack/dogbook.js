@@ -66,15 +66,14 @@ function sfx(){   // same rule as home.js: sound is on unless "zizzan:sound" is 
  let on=true;try{on=localStorage.getItem("zizzan:sound")!=="0"}catch{}
  if(!on||document.hidden)return null;
  try{
-  const ac=new(window.AudioContext||window.webkitAudioContext)(),t=ac.currentTime+.02;
-  // [wave, from Hz, to Hz, at s, length s]: paper thump, seal pop, card spring, three sparkles
-  [["triangle",170,110,.12,.09],["sine",520,820,.24,.07],["triangle",330,700,.5,.14],["sine",1047,1047,.66,.12],["sine",1319,1319,.75,.12],["sine",1568,1568,.84,.2]].forEach(([wave,a,b,at,len])=>{
-   const o=ac.createOscillator(),g=ac.createGain(),s=t+at;
-   o.type=wave;o.frequency.setValueAtTime(a,s);o.frequency.exponentialRampToValueAtTime(b,s+len);
-   g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.1,s+.012);g.gain.exponentialRampToValueAtTime(.0001,s+len);
-   o.connect(g);g.connect(ac.destination);o.start(s);o.stop(s+len+.02);
+  // 12-21 ElevenLabs files (village/ui_*.mp3, page-relative) instead of oscillator beeps: [file, at ms]: paper tear, seal pop, card spring, sparkle.
+  // Returns the same close() shape the old AudioContext had, so quiet() stops anything still pending.
+  const timers=[],sounds=[];
+  [["pack",0],["seal",240],["flip",500],["spark",700]].forEach(([n,at])=>{
+   const au=new Audio("village/ui_"+n+".mp3");au.volume=.8;sounds.push(au);
+   timers.push(setTimeout(()=>au.play().catch(()=>{}),at));
   });
-  return ac;
+  return {close(){timers.forEach(clearTimeout);sounds.forEach(au=>au.pause());return Promise.resolve()}};
  }catch{return null}
 }
 function unpack(n,before){

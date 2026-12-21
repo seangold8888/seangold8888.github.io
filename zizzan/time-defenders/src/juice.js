@@ -150,7 +150,7 @@ export function createSynth(getAc, samples = null) {
   }
   const L = lv => 0.6 + lv * 0.14;
   const S = {
-    tone, noise,
+    tone, noise, smp,
     fire(lv, br) {
       const k = L(lv);
       if (smp("fire", 0.42 * k, br === "b" ? 0.86 : 1)) { tone(150, 55, 0.12, "sine", 0.07 * k); if (br === "b") tone(90, 40, 0.25, "sine", 0.1 * k, 0.02); return; }
@@ -205,16 +205,18 @@ export function createSynth(getAc, samples = null) {
       tone(f, f * 2.1, 0.09, "sine", 0.07); tone(f * 2, f * 3, 0.06, "triangle", 0.025, 0.02);
       noise(0.05, 0.02, "highpass", 5000, 0, 0.8);
     },
-    multi(n) { [784, 988, 1175, 1568, 1976].slice(0, Math.min(5, n)).forEach((f, i) => tone(f, f, 0.12, "triangle", 0.06, i * 0.05)); tone(100, 50, 0.25, "sine", 0.12); },
+    multi(n) { if (smp("multi", 0.5)) return; [784, 988, 1175, 1568, 1976].slice(0, Math.min(5, n)).forEach((f, i) => tone(f, f, 0.12, "triangle", 0.06, i * 0.05)); tone(100, 50, 0.25, "sine", 0.12); },
     levelUp(lv, evo) {
+      if (smp("lvup", 0.55)) return;
       tone(90, 45, 0.4, "sine", 0.14);
       noise(0.5, 0.04, "bandpass", 500, 4000, 0.8, 0, 0.1);
       const notes = evo ? [523, 659, 784, 1047, 1319, 1568] : [523, 659, 784, 1047];
       notes.forEach((f, i) => tone(f, f, 0.18, "triangle", 0.08, 0.08 + i * 0.07));
       tone(2093, 2093, 0.6, "sine", 0.03, 0.08 + notes.length * 0.07);
     },
-    bossPhase() { tone(80, 40, 0.5, "sine", 0.16); noise(0.4, 0.06, "lowpass", 1200, 200, 0.7); tone(330, 220, 0.3, "square", 0.03, 0.05); },
+    bossPhase() { if (smp("bossph", 0.7)) return; tone(80, 40, 0.5, "sine", 0.16); noise(0.4, 0.06, "lowpass", 1200, 200, 0.7); tone(330, 220, 0.3, "square", 0.03, 0.05); },
     bossDown() {
+      if (smp("bossdn", 0.7)) return;
       [0, 0.25, 0.5, 0.8].forEach((d, i) => { tone(120 - i * 15, 35, 0.45, "sine", 0.17, d); noise(0.4, 0.07, "lowpass", 2400, 300, 0.7, d); });
       [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f, 0.22, "triangle", 0.07, 0.9 + i * 0.08));
       noise(1.2, 0.03, "highpass", 6000, 9000, 0.6, 0.9, 0.2);
@@ -230,8 +232,8 @@ export function createSynth(getAc, samples = null) {
       if (big) { tone(2637, 2637, 1.2, "sine", 0.025, hit + 0.3, 0.05); noise(1.3, 0.025, "highpass", 7000, 10000, 0.5, hit + 0.2, 0.2); }
     },
     comet(i) { const f = 900 + (i % 8) * 90; tone(f * 2, f, 0.18, "sine", 0.03); },
-    cardFly() { noise(0.4, 0.05, "bandpass", 600, 3000, 1.2, 0, 0.05); tone(400, 1200, 0.35, "sine", 0.04); },
-    tap() { tone(880, 880, 0.06, "sine", 0.05); },
+    cardFly() { if (smp("card", 0.5)) return; noise(0.4, 0.05, "bandpass", 600, 3000, 1.2, 0, 0.05); tone(400, 1200, 0.35, "sine", 0.04); },
+    tap() { if (smp("tap", 0.45)) return; tone(880, 880, 0.06, "sine", 0.05); },
   };
   return S;
 }
