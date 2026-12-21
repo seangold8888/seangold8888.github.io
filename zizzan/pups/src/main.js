@@ -89,6 +89,8 @@ for (const n of new Set([...EXTRA, ...PILOT_ART, "cloud", "zig", "bolt", "gift",
   im.onload = () => { ART[n] = im; if (n === "sky") skyTile = null; else if (FLASHY.has(n)) WHITE[n] = whiten(im); if (PILOT_ART.has(n)) DARK[n] = darken(im); if (RIM_ART.has(n)) RIM[n] = darken(im); };
   im.src = "art/" + n + ".webp?v=" + (PILOT_ART.has(n) ? EDITION.pilotArtV : 1);
 }
+// 12-21 대표님 "대장 소개 그림이 옛날거": the fight draws the new crowned cloud (skyline/king.png via flight.king); the intro card uses it too.
+const ZZ_KING = new Image(); ZZ_KING.src = "skyline/king.png";
 function sprite(n, x, y, w, hit) {
   if (flight && n === "boss" && flight.king(ctx, x, y, w, hit)) return true;
   const im = ART[n]; if (!im) return false;
@@ -364,7 +366,7 @@ function startWave() {
     if (wave >= 6 && Math.random() < 0.5) { const gap = Math.floor(Math.random() * 5); for (let i = 0; i < 5; i++) if (i !== gap) queue.push({ kind: "cloud", x: (i + 0.5) / 5, delay: 2.2 }); }
   }
   if (!demo && BOSS_LIST && wave === 6 * BOSS_LIST.length + 1 && FX.zoneBanner) FX.zoneBanner(EN ? "ROUND 2!" : "2회전!", storyTxt("round2") || (EN ? "Bosses are back, stronger!" : "대장들이 더 세져서 돌아왔어요!"), "#ff9ec4");
-  if (isBossWave(wave)) { const bo = bossOf(wave, BOSS_LIST); say2("boss", 9, 0.5); FX.bossIntro(nm(bo), ART[bossArt(bo.id)], EN ? bo.lineEn : bo.line); sfx.boss(); S.play("bossRumble"); setTimeout(() => S.shout("boss"), 1100); addGauge(ULT_RULES.gaugeBossIntro); }
+  if (isBossWave(wave)) { const bo = bossOf(wave, BOSS_LIST); say2("boss", 9, 0.5); FX.bossIntro(nm(bo), flight && bossArt(bo.id) === "boss" && ZZ_KING.naturalWidth ? ZZ_KING : ART[bossArt(bo.id)], EN ? bo.lineEn : bo.line); sfx.boss(); S.play("bossRumble"); setTimeout(() => S.shout("boss"), 1100); addGauge(ULT_RULES.gaugeBossIntro); }
 }
 function spawn(f) {
   const x = 26 + f.x * (FW - 52), hp = Math.max(1, Math.round(enemyHp(wave) * tune.hp), powerHp(POWER_HP.k)), speed = enemySpeed(wave) * tune.speed;
