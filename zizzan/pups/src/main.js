@@ -1190,7 +1190,8 @@ function update(dt, rdt = dt) {
       if ((b.x - e.x) ** 2 + (b.y - e.y) ** 2 > rr * rr) continue;
       if (b.kind === "missile") { b.dead = true; explode(b.x, b.y, b.splash, b.dmg, e); S.play("missileHit", level); if (e.dead) break; continue; }
       damage(e, b.dmg);
-      FX.hit(b.x, b.y - 4, b.home ? "#fff3a8" : (SHOT_LOOK[b.art] || SHOT_LOOK.pellet).c, b.pierce ? 2 : 1);
+      FX.hit(b.x, b.y - 4, b.home ? "#fff3a8" : (SHOT_LOOK[b.art] || SHOT_LOOK.pellet).c, b.pierce ? 3 : 2);
+      if (!e.dead && e.kind !== "boss" && e.y > hudY() + 60) e.y -= 3;
       if (!e.dead) S.play(e.kind === "boss" ? "bossHit" : "hit");
       if (b.pierce) b.hitT = 0.12; else b.dead = true;
       if (e.dead) break;
@@ -1510,8 +1511,9 @@ function render() {
     }
     else {
       const look = SHOT_LOOK[b.art] || SHOT_LOOK.pellet, c = b.art === "rainbow" ? RAINBOW4[Math.floor((b.y + b.x) / 24) & 3] : look.c, s = look.s;
-      const bs = solidFlight ? (b.wing ? .4 : .54) : soft ? 0.71 : b.wing ? 0.85 : 1.18;
-      if (soft) ctx.globalAlpha *= .54;
+      const bs = solidFlight ? (b.wing ? .5 : .68) : soft ? 1.05 : b.wing ? 1 : 1.35;
+      if (soft) ctx.globalAlpha *= .88;
+      if (!solidFlight && hiQ) { const ga = ctx.globalAlpha; ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = ga * 0.55; ctx.drawImage(FX.glow(c), b.x - 13 * bs, b.y - 18 * bs, 26 * bs, 34 * bs); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = ga; }
       if (!FX.OFF.bglow) { if (hiQ) { const im = FX.bullet(c, look.tl); ctx.drawImage(im, b.x - 16 * bs, b.y - 32 * bs, 32 * bs, im.height * bs); } else ctx.drawImage(FX.capsule(c), b.x - 9 * bs, b.y - 20 * bs, 18 * bs, 32 * bs); }
       if (!solidFlight && b.art !== "pellet" && b.art && topQ && !b.wing) sprite(b.art, b.x, b.y - 6, s * 0.8);
     }

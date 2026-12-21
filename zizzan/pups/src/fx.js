@@ -452,7 +452,7 @@ function strike(x, y) {
   shake(0.18);
 }
 export function update(dt, rdt) {
-  clockR += rdt; hitBudget = Math.max(hitBudget, q(6));
+  clockR += rdt; hitBudget = Math.max(hitBudget, q(10));
   if (hitStop > 0) hitStop -= rdt;
   if (slowT < slowDur) slowT += rdt;
   shakeA = Math.max(0, shakeA - rdt * 1.9); punch *= Math.exp(-rdt * 9);
