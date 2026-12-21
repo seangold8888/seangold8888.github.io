@@ -46,6 +46,8 @@
         const n = +p;
         if (n > 99999 || (/^\./.test(parts[i + 1] || "") && /^\d/.test(parts[i + 2] || ""))) return null;
         if (n >= 1 && n <= 20 && COUNTER.test(parts[i + 1] || "")) { out.push("k" + n); continue; }
+        // 21-99 before a counter are native too: 61개 = 예순(n6) + 한(k1) 개, not 육십일 개
+        if (n > 20 && n < 100 && COUNTER.test(parts[i + 1] || "")) { out.push("n" + Math.floor(n / 10)); if (n % 10) out.push("k" + n % 10); continue; }
         if (n === 0) { out.push("s0"); continue; }
         const m = Math.floor(n / 10000), t = Math.floor(n / 1000) % 10, h = Math.floor(n / 100) % 10, o = n % 100;
         if (m) out.push("m" + m); if (t) out.push("t" + t); if (h) out.push("h" + h); if (o) out.push("s" + o);
@@ -59,8 +61,8 @@
     return out.length ? out : null;
   }
   let playing = null;
-  function playClips(list) {
-    const run = playing = { at: 0, cur: null, dead: false, audios: list.map(f => {
+  function playClips(list, text) {
+    const run = playing = { at: 0, cur: null, dead: false, heard: false, audios: list.map(f => {
       if (f === ",") return null;
       const a = new Audio(CLIP_BASE + f + ".mp3"); a.preload = "auto"; return a;
     }) };
@@ -71,9 +73,11 @@
       const a = run.audios[run.at++];
       if (!a) { setTimeout(next, 220); return; }   // comma between numbers
       run.cur = a;
-      a.onended = () => setTimeout(next, 30);
-      a.onerror = end;
-      try { const p = a.play(); if (p && p.catch) p.catch(end); } catch (e) { end(); }
+      a.onended = () => { run.heard = true; setTimeout(next, 30); };
+      // A blocked or missing first clip must not leave the question silent: hand it to the device voice.
+      const fail = () => { if (run.dead || playing !== run) return; end(); const v = !run.heard && pickVoice(); if (v) speakLocal(text, v); };
+      a.onerror = fail;
+      try { const p = a.play(); if (p && p.catch) p.catch(fail); } catch (e) { fail(); }
     })();
     return true;
   }
@@ -189,7 +193,7 @@
       const read = replay || (pendingAuto && !muted());
       pendingAuto = false;
       if (!read || !active()) return;
-      if (clips) playClips(clips); else speakLocal(spoken(last), voice);
+      if (clips) playClips(clips, spoken(last)); else speakLocal(spoken(last), voice);
     }, 60);
     return true;
   }
