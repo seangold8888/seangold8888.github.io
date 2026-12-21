@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Nose Town · 코로 보는 동네</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}
+body{margin:0;background:#f6b184;color:#fff6dc;font:700 16px 'Trebuchet MS','Malgun Gothic',sans-serif;overflow:hidden;--ink:#432734}
+canvas,#ui,#start,#game{position:absolute;inset:0;width:100%;height:100%}
+#ui{pointer-events:none;text-align:center;background:radial-gradient(ellipse at center,transparent 58%,#43142529)}
+button{pointer-events:auto;cursor:pointer;border:0;font:inherit;color:inherit;background:none;padding:0}
+[hidden],.photo #ui,.demo #hint,.demo #guide{display:none!important}
+#brand{position:absolute;left:50%;top:8%;transform:translateX(-50%);width:min(67vw,94vh);filter:drop-shadow(0 .6vh .1vh #5b302b40)}
+svg{display:block;width:100%;overflow:visible}
+#sub{display:flex;align-items:center;justify-content:center;gap:1em;color:#512a28;font-size:clamp(15px,min(3.25vh,4.3vw),38px);letter-spacing:.18em;font-weight:1000;text-shadow:0 1px 1px #ffe9ae}
+#sub:before,#sub:after{content:'';width:2.2em;height:3px;background:currentColor;border-radius:3px}
+#go{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.7em;background:#ffcc49;border:.16em solid #492628;box-shadow:inset 0 .13em #ffeb94,0 .2em #492628,0 .44em .7em #411d2536;color:#41262a;padding:.48em 1.32em;border-radius:3em;font-size:clamp(17px,min(2.85vh,5.8vw),33px);transition:.2s;font-weight:900}
+#go:hover{transform:translateX(-50%) scale(1.045);background:#ffda68}
+#go svg{width:1.45em;transform:rotate(-16deg)}
+small{display:block;font-size:.69em;font-weight:700;margin-top:.18em;opacity:.89}
+#sound{position:absolute;right:2.2vw;top:3vh;background:#43253588;border:2px solid #fff2cd99;border-radius:50%;width:46px;height:46px;padding:10px}
+#sound.muted path:last-child{d:path('M15 9l6 6m0-6-6 6')}
+#team{position:absolute;display:flex;gap:10px;top:3vh;left:2.1vw}
+#team button{position:relative;width:clamp(44px,5.3vw,78px);text-shadow:0 1px 4px #361d25,0 1px 2px #361d25;font-size:14px}
+#team svg,#stats,#hint,#guide,#touch button{background:#341e2eca;border:2px solid #fff2d88c;border-radius:50%}
+#team svg{width:86%;margin:0 auto 5px}
+#team .selected svg{border:3px solid #ffd454;background:#e89249;box-shadow:0 0 0 2px #513039}
+#team b{position:absolute;top:0;left:-3px;background:var(--ink);border-radius:50%;width:20px;line-height:20px;font-size:12px}
+#team .found b{color:#522931;background:#ffd257;text-shadow:none}
+#stats,#hint,#guide{position:absolute;border:0;border-radius:24px;font-size:15px;padding:10px 20px}
+#stats{top:3vh;right:calc(3.2vw + 46px);display:flex;align-items:center;gap:12px;height:46px;white-space:nowrap}
+#stats svg{width:23px;color:#ffd65e}
+#track{width:10vw;height:6px;border-radius:5px;background:linear-gradient(90deg,#ffc748,#f78280,#847fce);display:flex;align-items:center}
+#sun{position:relative;transform:translateX(-50%);color:#ffe39f;font-size:22px}
+#hint,#guide,#credit,#memory,#go{width:max-content;max-width:90vw;white-space:normal;word-break:keep-all;text-align:center;text-wrap:balance}
+#hint,#guide,#marker,#credit{left:50%;transform:translateX(-50%)}
+#guide:has(~ #memory:not([hidden])){display:none}
+#hint{bottom:5vh}
+#guide{top:4vh;font-size:13px}
+#marker{position:absolute;font-size:14px;line-height:1.2;text-shadow:0 1px 3px #321320,0 1px 4px #321320}
+#marker b{display:block;background:#ffcf55;color:#442732;text-shadow:none;border:2px solid #472d32;border-radius:50%;width:36px;line-height:32px;margin:0 auto 3px}
+#memory,#credit{position:absolute;font:italic bold clamp(18px,min(3.6vh,6.8vw),42px) Georgia,serif;text-shadow:0 2px 6px #271026,0 0 20px #371928}
+/* Keep the 1.09x memory animation centered with room at both edges. */
+#memory{top:max(88px,23%);inset-inline:0;margin-inline:auto;max-width:min(86vw,900px);font-size:clamp(18px,min(3.6vh,5.5vw),42px)}
+#memory small,#credit small{font:700 .62em 'Malgun Gothic',sans-serif}
+#credit{top:40%;font-style:normal}
+#touch{display:none}
+@media(pointer:coarse){
+#touch{display:block}
+#stick,#touch button{position:absolute;width:112px;height:112px;border-radius:50%;background:#3f233960;border:2px solid #fff9;pointer-events:auto;bottom:6%;left:5%}
+#stick i{position:absolute;width:46px;height:46px;background:#fffa;border-radius:50%;inset:31px}
+#touch button{left:auto;right:4%;width:74px;height:74px;background:#45273baa}
+#touch #jump{right:calc(4% + 78px);bottom:14%}
+#touch #run{bottom:calc(6% + 90px);width:57px;height:57px;font-size:12px}
+#hint{bottom:max(8px,2%);font-size:12px;max-width:calc(92vw - 312px)}
+}
+@media(max-width:950px){#guide{top:max(86px,18%);font-size:11px}#team{gap:4px}#team button{font-size:11px}#stats{padding:6px 10px;gap:7px;font-size:12px}#hint{font-size:12px}}
+@media(max-aspect-ratio:1/1){#brand{top:17%;width:93vw}#credit{top:max(40%,calc(17% + 21vw + 1.6em))}#go{bottom:12%}#stats{top:14vh;right:3vw;height:36px}#guide{top:max(21%,calc(14vh + 40px))}#memory{top:30%}#hint{bottom:24%}#track{width:21vw}}
+@media(pointer:coarse) and (max-aspect-ratio:1/1), (pointer:coarse) and (max-width:560px){
+#hint{bottom:max(8px,1%);max-width:92vw;padding:6px 12px}
+#stick,#touch button{bottom:max(68px,8%)}
+#touch #jump{bottom:max(72px,16%)}
+#touch #run{bottom:max(158px,calc(8% + 90px))}
+}
+@media(pointer:coarse) and (max-width:560px) and (max-height:420px){
+#memory{top:max(86px,calc(14vh + 40px));max-width:calc(84vw - 112px);font-size:min(4vw,14px)}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="ui">
+<svg style="position:absolute;width:0;height:0"><defs><g id="paw" fill="currentColor"><ellipse cx="5" cy="13" rx="3.2" ry="4.6" transform="rotate(-27 5 13)"/><ellipse cx="12" cy="7" rx="3.35" ry="4.8"/><ellipse cx="20.5" cy="7" rx="3.35" ry="4.8"/><ellipse cx="27" cy="13" rx="3.2" ry="4.6" transform="rotate(27 27 13)"/><path d="M6 25Q6 21 12 16Q16 12 20 16Q28 23 25 27C22 31 19 27 16 28C12 28 7 32 6 25"/></g></defs></svg>
+<section id="start">
+<div id="brand">
+<svg viewBox="0 0 854 190" role="img" aria-label="Nose Town">
+<defs>
+<g id="letters" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M50 145L40 52L115 136L107 41"/>
+<path transform="translate(15)" d="M188 98C185 53 134 60 137 103S192 145 188 98Z"/>
+<path transform="translate(32)" d="M255 64C237 54 203 62 213 81C218 91 253 88 255 107C257 126 228 135 207 123"/>
+<path transform="translate(48)" d="M329 117C294 141 264 107 282 71C296 44 330 53 329 77L279 94"/>
+<path transform="translate(54)" d="M382 34L465 36M425 37L421 119"/>
+<path transform="translate(56)" d="M515 97C520 54 467 51 463 93S511 144 515 97Z"/>
+<path transform="translate(66)" d="M543 72L555 131L588 83L605 136L639 79"/>
+<path transform="translate(89)" d="M651 85L644 141M651 108C661 75 708 74 699 118L695 148"/>
+</g>
+</defs>
+<use href="#letters" stroke="#52262a" stroke-width="45" y="8"/>
+<use href="#letters" stroke="#52262a" stroke-width="45"/>
+<use href="#letters" stroke="#ffd598" stroke-width="24" y="2"/>
+<use href="#letters" stroke="#fff6d9" stroke-width="24" y="-2"/>
+<g fill="#fff1b5" stroke="#612d29" stroke-width="5" stroke-linejoin="round" transform="translate(46)">
+<path d="M353 17Q355 37 370 40Q355 43 353 61Q350 43 335 40Q350 37 353 17Z"/>
+<path d="M759 22Q761 39 774 41Q761 44 759 61Q757 44 744 41Q757 38 759 22Z"/>
+</g>
+<use href="#paw" transform="translate(648 5) rotate(14) scale(1.55)" color="#632f2b"/>
+</svg>
+<div id="sub" lang="ko">코로 보는 동네</div>
+</div>
+<div id="credit" hidden>Made with GPT-6.3 Astra<small>GPT-6.3 Astra로 만든 동네</small></div>
+<button id="go"><svg viewBox="0 0 32 32"><use href="#paw"/></svg><span id="prompt">Press any key to sniff<small>아무 키나 눌러 냄새 맡기</small></span></button>
+</section>
+<section id="game" hidden>
+<div id="team"></div>
+<div id="stats"><svg viewBox="0 0 32 32"><use href="#paw"/></svg><span id="count">0 / 4</span> · <div id="track"><span id="sun">☀</span></div>☾</div>
+<div id="guide"></div><div id="hint"></div><div id="memory" hidden></div><div id="marker"><b></b><span></span></div>
+<div id="touch"><div id="stick"><i></i></div><button id="run">Run<small>달리기</small></button><button id="jump">Jump<small>점프</small></button><button id="sniff">Sniff<small>냄새 맡기</small></button></div>
+</section>
+<button id="sound" aria-label="Sound / 소리"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"><path fill="currentColor" stroke-linejoin="round" d="M3 9H7L12 5V19L7 15H3Z"/><path d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/></svg></button>
+</div>
+<script type="module">
+try {
+  await import('./src/main.js')
+} catch (error) {
+  document.getElementById('prompt').innerHTML='Couldn’t load the alley · Retry<small>인터넷 연결과 WebGL 2를 확인하고 다시 시도하세요</small>'
+  document.getElementById('go').onclick=()=>location.reload()
+  console.error(error)
+}
+</script>
+</body>
+</html>
