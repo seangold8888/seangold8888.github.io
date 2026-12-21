@@ -30,7 +30,8 @@
       trickyYT: function (q) { return "Yesterday’s tricky sum solved today: " + q; },
       trickyT: function (q) { return "A tricky sum from before, solved today: " + q; },
       trickyY: function (q) { return "Tricky sum solved yesterday: " + q; },
-      games: { village: "Number Fetch" }
+      games: { village: "Number Fetch" },
+      steps: ["Pick your age", "Meet your pup", "Answer 3 questions"], stepsLabel: "First steps"
     },
     ko: {
       region: "환영",
@@ -49,7 +50,8 @@
       trickyYT: function (q) { return "어제 어려웠던 문제를 오늘 풀었어요: " + q; },
       trickyT: function (q) { return "전에 어려웠던 문제를 오늘 풀었어요: " + q; },
       trickyY: function (q) { return "어려웠던 문제를 어제 풀었어요: " + q; },
-      games: { village: "숫자 공놀이" }
+      games: { village: "숫자 공놀이" },
+      steps: ["나이 고르기", "강아지 만나기", "문제 3개 풀기"], stepsLabel: "처음 할 일"
     }
   };
   var t = function () { return ko() ? T.ko : T.en; };
@@ -126,6 +128,12 @@
   var box = document.createElement("section"); box.id = "zwHero"; box.className = "zw";
   var lastHtml = "", justDone = false, asked = false;
   function img(src, cls) { return '<img class="zw-pic' + (cls ? " " + cls : "") + '" src="' + src + '" alt="" width="56" height="56" decoding="async">'; }
+  // 12-21 (kids did not know what to tap first, tablets worst): numbered first steps, the current one lit.
+  function steps(now) {
+    var s = t(), li = "";
+    for (var i = 0; i < 3; i++) li += '<li class="' + (i + 1 < now ? "done" : i + 1 === now ? "now" : "") + '"' + (i + 1 === now ? ' aria-current="step"' : "") + '><b>' + (i + 1 < now ? "✓" : i + 1) + "</b>" + esc(s.steps[i]) + "</li>";
+    return '<ol class="zw-steps" aria-label="' + esc(s.stepsLabel) + '">' + li + "</ol>";
+  }
   function card(kind, title, sub, btns, extra) {
     return '<div class="zw-card zw-' + kind + '"><div class="zw-txt"><p class="zw-title">' + title + '</p>' +
       (sub ? '<p class="zw-sub">' + sub + '</p>' : "") + (extra || "") + '</div>' + (btns ? '<div class="zw-acts">' + btns + '</div>' : "") + '</div>';
@@ -441,6 +449,9 @@
         html = back;
       }
     }
+    var step = !window.ZMyPup ? 0 : a === null ? 1 : !p ? 2 : g && !g.done ? 3 : 0;
+    if (step) html = steps(step) + html;
+    var root = document.documentElement; if (root && root.dataset) root.dataset.zwstep = String(step);
     box.setAttribute("aria-label", s.region);
     // Keep the age radios in place. Before adoption, Tab after the age goes straight to Meet.
     row.parentElement.classList.toggle("first-visit", !p);

@@ -214,7 +214,7 @@ function reset() {
   path = {}; missileT = 0; boltT = 0; bombT = 1; boomT = 0.5; ultAt = -1; ultMini = false; gauge = 0; ultStar = null; ultQueued = false; ultTries = 0; ultEarned = 0; FX.reset();
   zone = 0; runDone = []; runIds = []; runBeat = []; runCombo = 0; if (!demo) { S.guideReset(["start"]); setTimeout(() => say2("star", 1), 3600); }
   gate = null; gqInst = null; newPilotRun = null; hpDps = 0; trickleT = 0;
-  over = 0; solved = 0; firstTries = 0; shield = 0; shake = 0; banner = ""; bannerT = 0; halfStep = 0; quizCool = 0; gateWait = 0;
+  stealth = null; stealthEarned = 0; droneT = 0; over = 0; solved = 0; firstTries = 0; shield = 0; shake = 0; banner = ""; bannerT = 0; halfStep = 0; quizCool = 0; gateWait = 0;
   if (!demo) drops.push({ x: FW / 2, y: yr.home - 300, vy: 70, t: 0, first: true });
   hud();
 }
@@ -833,10 +833,61 @@ function weaponColor() {
   if (w.bolt) return "#6fdcff";
   return level >= 7 ? "#4fd0ff" : level >= 4 ? "#ff7ab8" : "#ffd23a";
 }
+// 12-21 대표님 "주위에 드론이 날아다니던지 ... 필살기로 스텔스같은 비행기가 와서 쓸어주는": buddy drones from level 3 (two from 6)
+// orbit the plane and shoot the nearest enemy; every 3 right answers call a stealth jet that sweeps the screen once.
+let droneT = 0, droneVolley = 0, stealth = null, stealthEarned = 0;
+const ZZ_IMG = {}; for (const n of ["drone", "stealth"]) { const im = new Image(); im.src = new URL("../art/zz_" + n + ".webp", import.meta.url).href; ZZ_IMG[n] = im; }
+function droneCount() { return demo || gate ? 0 : level >= 6 ? 2 : level >= 3 ? 1 : 0; }
+function dronePos(i, n) { const side = n === 1 || i ? 1 : -1, a = clock * 2.4 + i * 1.7; return { x: player.x + side * (64 + Math.sin(a) * 12), y: player.y + 8 + Math.sin(a * 2) * 18 }; }
+function updDrones(dt) {
+  const n = droneCount(); if (!n || mode !== "play") return;
+  if ((droneT -= dt) > 0) return;
+  droneT = 0.45;
+  const dmg = dps(level, path) * tierHpK() * 0.1; let shot = false;
+  for (let i = 0; i < n; i++) {
+    const p = dronePos(i, n); let best = null, bd = 1e12;
+    for (const e of enemies) if (targetable(e) && !gateHidden(e) && e.kind !== "mini" && e.y < p.y) { const d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2; if (d < bd) { bd = d; best = e; } }
+    if (!best) continue;
+    const a = Math.atan2(best.y - p.y, best.x - p.x);
+    bullets.push({ x: p.x, y: p.y - 8, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, dmg, pierce: false, beam: false, art: "pellet", hitT: 0, wing: true, drone: true });
+    shot = true;
+  }
+  if (shot && (++droneVolley & 1)) S.play("drone", level);
+}
+function drawDrones() {
+  const n = droneCount(), im = ZZ_IMG.drone; if (!n || !im.naturalWidth) return;
+  for (let i = 0; i < n; i++) { const p = dronePos(i, n), w = 48, h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, p.x - w / 2, p.y - h / 2 + Math.sin(clock * 9 + i) * 1.5, w, h); }
+}
+function updStealth(dt) {
+  if (!stealth) {
+    if (stealthEarned >= 3 && mode === "play" && !gate && !demo && !quiz && !FX.ultActive()) {
+      stealthEarned -= 3; stealth = { t: 0, y: FH + 140, id: Math.random(), boomT: 0 };
+      S.play("stealth"); say(EN ? "Stealth jet incoming!" : "스텔스 지원 출동!", true); FX.flash("#9fe8ff", 0.14);
+    }
+    return;
+  }
+  stealth.t += dt; stealth.y = FH + 140 - stealth.t * 640;
+  const y = stealth.y;
+  if (y < FH + 20 && y > hudY() - 40) {
+    for (const e of enemies) {
+      if (e.sw === stealth.id || !targetable(e) || gateHidden(e) || e.kind === "mini" || Math.abs(e.y - y) > 60) continue;
+      e.sw = stealth.id;
+      damage(e, e.kind === "boss" ? e.max * 0.12 / powerMul() : e.hp / powerMul() + 1);
+    }
+    if ((stealth.boomT -= dt) <= 0) { stealth.boomT = 0.11; for (const fx of [0.18, 0.5, 0.82]) FX.blast(FW * fx + rnd(-16, 16), y - 20, 52, "#ffcf5a", 0.18); S.play("sweep"); FX.shake(0.22); }
+  }
+  if (y < -220) stealth = null;
+}
+function drawStealth() {
+  const im = ZZ_IMG.stealth; if (!stealth || !im.naturalWidth) return;
+  const w = Math.min(190, FW * 0.5), h = w * im.naturalHeight / im.naturalWidth;
+  ctx.save(); ctx.globalAlpha = 0.28; ctx.fillStyle = "#06121c"; ctx.beginPath(); ctx.ellipse(FW / 2 + 18, stealth.y + 34, w * 0.4, h * 0.22, 0, 0, 7); ctx.fill(); ctx.restore();
+  ctx.drawImage(im, FW / 2 - w / 2, stealth.y - h / 2, w, h);
+}
 function solve(firstTry, growth) {
   quiz = quiz || { firstTry };
   quiz.firstTry = firstTry;
-  solved++; if (quiz.firstTry) firstTries++;
+  solved++; if (quiz.firstTry) firstTries++; if (!demo) stealthEarned++;
   stars++; runStars++; try { localStorage.setItem(STAR_KEY, String(stars)); } catch (_) {}
   let msg;
   const slowNow = EDITION.slowGrowthFrom && level >= EDITION.slowGrowthFrom && level < MAX_WEAPON;
@@ -1145,7 +1196,7 @@ function update(dt, rdt = dt) {
     if (!e.dead && e.kind === "mini" && player.inv <= 0 && !gate && (player.x - e.x) ** 2 + (player.y - e.y) ** 2 < (e.r + 14) ** 2) bumpMini(e);
     if (!e.dead && e.kind !== "gift" && e.kind !== "mini" && player.inv <= 0 && !gateHidden(e) && (player.x - e.x) ** 2 + (player.y - e.y) ** 2 < (e.r + 12) ** 2) { hurt(e.x);     if (e.kind !== "boss") { e.dead = true; FX.kill(e.x, e.y, e.r, { silentCombo: true }); } }
   }
-  arms(dt, W());
+  arms(dt, W()); updDrones(dt); updStealth(dt);
   for (const r of rain) {
     if (r.dead) continue;
     if (r.warn > 0) { if ((r.warn -= dt) <= 0) { acornSplit(r); continue; } }
@@ -1484,7 +1535,7 @@ function render() {
     ctx.fillStyle = "#ff5a5a"; ctx.beginPath(); ctx.arc(w.x, hudBottom + 62, 15, 0, 7); ctx.fill();
     ctx.fillStyle = "#ffffff"; ctx.font = "900 22px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", w.x, hudBottom + 70);
   }
-  if (mode !== "start" || demo) drawPlane();
+  if (mode !== "start" || demo) { drawPlane(); drawDrones(); drawStealth(); }
   if (wNow && wNow.orb) {
     ctx.lineCap = "round";
     for (let i = 0; i < wNow.orb.n; i++) {

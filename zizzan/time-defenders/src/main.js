@@ -242,7 +242,7 @@ function beep(freq, dur, type = "sine", vol = 0.1, slide = 0) {
 }
 const lastSfx = {};
 const once = (k, gap, fn) => { const now = performance.now(); if (now - (lastSfx[k] || 0) < gap) return; lastSfx[k] = now; fn(); };
-const SFX_N = { fire: 5, ice: 5, bolt: 5, wind: 5, light: 5, fhit: 3, freeze: 3, pop: 3, blast: 1, tap: 1, spark: 1, build: 1, up: 1, no: 1, steal: 1, wave: 1, boss: 1, win: 1, owl: 1, multi: 1, lvup: 1, bossph: 1, bossdn: 1, card: 1, gem: 1 };
+const SFX_N = { fire: 5, ice: 5, bolt: 5, wind: 5, light: 5, fhit: 3, freeze: 3, pop: 3, blast: 1, tap: 1, spark: 1, build: 1, up: 1, no: 1, steal: 1, wave: 1, boss: 1, win: 1, owl: 1, multi: 1, lvup: 1, bossph: 1, bossdn: 1, card: 1, gem: 1, comet: 1 };
 const synth = createSynth(audio, { base: "sfx/", map: Object.fromEntries(Object.entries(SFX_N).map(([k, n]) => [k, Array.from({ length: n }, (_, i) => k + (i + 1) + ".mp3")])) });
 const sfx = {
   home: step => once("home", 55, () => synth.pop(step || 0)),

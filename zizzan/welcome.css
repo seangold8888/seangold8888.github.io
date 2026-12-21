@@ -283,3 +283,16 @@ html .app.meadow :is(.ages .age,.zw-go):focus-visible{outline:3px solid #0a5772;
  .meadow .zw-dots i{border:1px solid CanvasText}
  .meadow .zw-dots i.on{border-width:6px}
 }
+
+/* 12-21 numbered first steps (welcome.js steps()): 1 age, 2 meet the pup, 3 three questions. The current target glows. */
+.zw-steps{display:flex;gap:6px;justify-content:center;margin:0 0 8px;padding:0;list-style:none;flex-wrap:wrap}
+.zw-steps li{display:flex;align-items:center;gap:5px;padding:5px 12px 5px 5px;border-radius:99px;background:#ffffffb3;color:#5d6f63;font:700 clamp(15px,3vmin,22px)/1.2 var(--ui,sans-serif);opacity:.75}
+.zw-steps li b{display:grid;place-items:center;width:1.6em;height:1.6em;border-radius:50%;background:#c9d4c6;color:#fff;font-weight:800}
+.zw-steps li.now{background:#fff4d6;color:#7a3d00;opacity:1;box-shadow:0 0 0 3px #ffb627}
+.zw-steps li.now b{background:#ff8a1f}
+.zw-steps li.done b{background:#3fae6a}
+html[data-zwstep="1"] #ages button{animation:zwGlow 1.4s ease-in-out infinite}
+html[data-zwstep="2"] #villageOpen .village-cta,html[data-zwstep="2"] .zw-go,html[data-zwstep="3"] .zw-go{animation:zwGlow 1.4s ease-in-out infinite}
+html[data-zwstep="1"] #games,html[data-zwstep="2"] #games{opacity:.6}
+@keyframes zwGlow{0%,100%{box-shadow:0 0 0 0 #ffb62700}50%{box-shadow:0 0 0 6px #ffb627cc}}
+@media (prefers-reduced-motion:reduce){html[data-zwstep] #ages button,html[data-zwstep] .zw-go,html[data-zwstep] #villageOpen .village-cta{animation:none;box-shadow:0 0 0 4px #ffb627}}

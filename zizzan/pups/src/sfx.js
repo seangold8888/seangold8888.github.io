@@ -223,7 +223,7 @@ const R = {
   wrong(c, o, t) { tone(c, o, t, { f: 240, f2: 160, dur: 0.2, vol: 0.08 }); return 0.22; },
   tap(c, o, t) { tone(c, o, t, { type: "triangle", f: 1200, f2: 1500, dur: 0.06, vol: 0.06 }); return 0.07; },
 };
-const GAP = { shot: 120, laser: 180, missile: 200, missileHit: 90, bolt: 120, orb: 140, bombDrop: 300, bomb: 150, boom: 250, hit: 70, pop: 45, bossHit: 200, bossDown: 0, playerHit: 200, shieldOn: 300, shieldBreak: 200, star: 80, levelup: 300, correct: 300, fork: 200, bossWarn: 1000, warn: 400, wrong: 300, tap: 80, bigPop: 90, levelBlast: 300, ultStart: 800, ultHit: 70, bossRumble: 1200, bossPhase: 300, chainBoom: 1000, ultStar: 800, ultStarGet: 500 };
+const GAP = { shot: 120, laser: 180, missile: 200, missileHit: 90, bolt: 120, orb: 140, bombDrop: 300, bomb: 150, boom: 250, hit: 70, pop: 45, bossHit: 200, bossDown: 0, playerHit: 200, shieldOn: 300, shieldBreak: 200, star: 80, levelup: 300, correct: 300, fork: 200, bossWarn: 1000, warn: 400, wrong: 300, tap: 80, bigPop: 90, levelBlast: 300, ultStart: 800, ultHit: 70, bossRumble: 1200, bossPhase: 300, chainBoom: 1000, ultStar: 800, ultStarGet: 500, drone: 300, sweep: 150, stealth: 1500 };
 const PRIO = new Set(["levelup", "correct", "fork", "bossDown", "playerHit", "shieldBreak", "shieldOn", "bossWarn", "bomb", "star", "levelBlast", "ultStart", "bossPhase", "chainBoom", "bossRumble", "ultStar", "ultStarGet"]);
 const GATE_OK = new Set(["levelup", "correct", "fork", "levelBlast", "ultStarGet"]);
 let ac = null, comp = null, master = null, sfxBus = null, voiceBus = null;
@@ -296,7 +296,7 @@ export function bossMusic(on, fast = false) {
 export function gate(on) { gated = !!on; }
 function prune(t) { for (let i = voices.length - 1; i >= 0; i--) if (voices[i].end <= t) voices.splice(i, 1); }
 export function play(name, lv = 1) {
-  const recipe = R[name]; if (!recipe) return false;
+  const recipe = R[name] || (SFX_N[name] ? () => DUR[name] || 0.5 : null); if (!recipe) return false;
   const t = now(), e = { name, lv };
   if (!enabled) { e.blocked = "off"; record(e); return false; }
   if (gated && !GATE_OK.has(name)) { e.blocked = "gate"; record(e); return false; }
@@ -324,10 +324,10 @@ export function play(name, lv = 1) {
   return true;
 }
 const DUR = { shot: 0.1, laser: 0.17, missile: 0.42, missileHit: 0.32, bolt: 0.42, orb: 0.28, bombDrop: 0.2, bomb: 0.85, boom: 0.72, hit: 0.04, pop: 0.08, bossHit: 0.1, bossDown: 1.65, playerHit: 0.38, shieldOn: 0.46, shieldBreak: 0.32, star: 0.38, levelup: 0.98, correct: 0.6, fork: 0.42, bossWarn: 1.0, warn: 0.36, wrong: 0.22, tap: 0.07, bigPop: 0.28, levelBlast: 0.62, ultStart: 1.15, ultHit: 0.3, bossRumble: 1.5, bossPhase: 0.5, chainBoom: 2.3, ultStar: 0.9, ultStarGet: 0.45 };
-const SFX_N = { shot: 3, laser: 3, missile: 3, missileHit: 2, bolt: 3, orb: 3, bomb: 2, boom: 2, hit: 3, pop: 3, bossHit: 2, shieldOn: 1, shieldBreak: 1 };
+const SFX_N = { shot: 3, laser: 3, missile: 3, missileHit: 2, bolt: 3, orb: 3, bomb: 2, boom: 2, hit: 3, pop: 3, bossHit: 2, shieldOn: 1, shieldBreak: 1, bombDrop: 1, bigPop: 1, levelBlast: 1, ultStart: 1, ultHit: 1, ultStar: 1, ultStarGet: 1, bossRumble: 1, bossPhase: 1, chainBoom: 1, bossDown: 1, playerHit: 1, star: 1, levelup: 1, correct: 1, fork: 1, bossWarn: 1, warn: 1, wrong: 1, tap: 1, drone: 1, stealth: 1, sweep: 1 };
 const SFX_FILES = W ? { base: new URL("../sfx/", import.meta.url).href, map: Object.fromEntries(Object.entries(SFX_N).map(([k, n]) => [k, Array.from({ length: n }, (_, i) => k + (i + 1) + ".mp3")])),
-  vol: { shot: 0.45, laser: 0.5, missile: 0.55, missileHit: 0.6, bolt: 0.5, orb: 0.5, bomb: 0.8, boom: 0.75, hit: 0.35, pop: 0.5, bossHit: 0.6, shieldOn: 0.6, shieldBreak: 0.7 } } : null;
-const LAYER = { bomb: 0.5, boom: 0.5, bossDown: 0.6, chainBoom: 0.6, levelBlast: 0.5, ultStart: 0.5 };
+  vol: { shot: 0.45, laser: 0.5, missile: 0.55, missileHit: 0.6, bolt: 0.5, orb: 0.5, bomb: 0.8, boom: 0.75, hit: 0.35, pop: 0.5, bossHit: 0.6, shieldOn: 0.6, shieldBreak: 0.7, drone: 0.22, sweep: 0.5, stealth: 0.85, bigPop: 0.5, ultHit: 0.45, star: 0.6, tap: 0.45, fork: 0.6, warn: 0.6, wrong: 0.55, correct: 0.7, bombDrop: 0.5 } } : null;
+const LAYER = {};
 const smpBufs = {}; let sfxLoading = false;
 function loadSfx() {
   if (SILENT || !ac || sfxLoading || !SFX_FILES) return;

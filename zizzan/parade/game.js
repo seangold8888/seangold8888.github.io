@@ -288,19 +288,19 @@ function smp(n, vol = 0.6, rate = 1, delay = 0) {
 const SFX = {
   pop(i) { if (smp("pop", 0.5, 0.9 + Math.min(i, 24) * 0.04)) return; const f = 520 * Math.pow(2, Math.min(i, 24) / 12); tone(f, 0.09, "triangle", 0.12, f * 1.6); },
   shatter() { if (smp("shatter", 0.7, rand(0.95, 1.08))) return; noise(0.45, 0.35, 3500); for (let i = 0; i < 6; i++) tone(rand(2000, 4200), 0.25, "sine", 0.05, 0, i * 0.03); },
-  plus() { [0, 4, 7, 12].forEach((s, i) => tone(660 * Math.pow(2, s / 12), 0.14, "square", 0.06, 0, i * 0.05)); },
-  mult() { [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => tone(440 * Math.pow(2, s / 12), 0.16, "sawtooth", 0.05, 0, i * 0.04)); tone(110, 0.5, "sine", 0.3, 55); },
-  soft() { tone(330, 0.25, "triangle", 0.12, 220); },
+  plus() { if (smp("plus", 0.55)) return; [0, 4, 7, 12].forEach((s, i) => tone(660 * Math.pow(2, s / 12), 0.14, "square", 0.06, 0, i * 0.05)); },
+  mult() { if (smp("mult", 0.6)) return; [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => tone(440 * Math.pow(2, s / 12), 0.16, "sawtooth", 0.05, 0, i * 0.04)); tone(110, 0.5, "sine", 0.3, 55); },
+  soft() { if (smp("soft", 0.5)) return; tone(330, 0.25, "triangle", 0.12, 220); },
   bark(d = 0) { if (smp("bark", 0.50, rand(0.96, 1.04), d)) return; const f = rand(520, 700); tone(f, 0.07, "square", 0.07, f * 0.55, d); tone(f * 0.7, 0.09, "square", 0.05, f * 0.4, d + 0.08); },
   boom() { if (smp("boom", 0.9)) return; noise(0.9, 0.5, 260, "lowpass"); tone(90, 0.8, "sine", 0.5, 30); },
-  ding(i = 0) { tone(1320 * Math.pow(2, i / 12), 0.3, "sine", 0.12); tone(1980 * Math.pow(2, i / 12), 0.25, "sine", 0.05); },
-  whoosh() { noise(0.35, 0.18, 900, "bandpass"); },
+  ding(i = 0) { if (smp("ding", 0.45, Math.pow(2, Math.min(i, 12) / 24))) return; tone(1320 * Math.pow(2, i / 12), 0.3, "sine", 0.12); tone(1980 * Math.pow(2, i / 12), 0.25, "sine", 0.05); },
+  whoosh() { if (smp("whoosh", 0.5)) return; noise(0.35, 0.18, 900, "bandpass"); },
   // 탱탱볼: 일레븐랩스 효과음(없으면 합성음). 음높이를 조금씩 바꿔 매번 다르게
   boing(k = 0) { if (smp(k % 2 ? "ball2" : "ball1", 0.55, rand(0.9, 1.25))) return; const f = 230 + (k % 5) * 30; tone(f, 0.22, "sine", 0.16, f * 2.6); tone(f * 1.5, 0.12, "triangle", 0.05, f * 3.2, 0.01); },
   ballHit(k = 0) { if (smp("ballhit", 0.6, rand(0.92, 1.18))) return; this.boing(k); },
   ballBig() { if (smp("ballbig", 0.8, rand(0.95, 1.05))) return; this.boing(3); },
   fanfare() { if (smp("fanfare", 0.6)) return; [0, 4, 7, 12, 7, 12, 16].forEach((s, i) => tone(523 * Math.pow(2, s / 12), 0.22, "square", 0.07, 0, i * 0.11)); },
-  slam(i) { tone(140 + i * 40, 0.3, "square", 0.15, 60); noise(0.25, 0.3, 500, "lowpass"); tone(880 * Math.pow(2, i * 4 / 12), 0.4, "sine", 0.1, 0, 0.05); },
+  slam(i) { if (smp("slam", 0.6, 1 + Math.min(i, 6) * 0.04)) return; tone(140 + i * 40, 0.3, "square", 0.15, 60); noise(0.25, 0.3, 500, "lowpass"); tone(880 * Math.pow(2, i * 4 / 12), 0.4, "sine", 0.1, 0, 0.05); },
 };
 // 음악: 연속 정답에 따라 층이 늘어남
 const music = { on: false, step: 0, next: 0, layers: 1, duck: 1, bpm: 128 };
@@ -322,7 +322,7 @@ async function loadTracks() {
   if (!window.ZScore) queue.unshift([TRACK, "run"]);
   const pup = ["olive", "dough", "roni", "cheddar"][window.ZPack?.active() || 0];
   if (ED.id === "app") queue.splice(1, 0, ...VO_KEYS.slice(0, 4).map(k => [VOB, k]));
-  for (const k of ["shatter", "boom", "fanfare", "ball1", "ball2", "ballhit", "ballbig"]) queue.push([SMP, k]);
+  for (const k of ["shatter", "boom", "fanfare", "ball1", "ball2", "ballhit", "ballbig", "plus", "mult", "soft", "ding", "whoosh", "slam", "serve"]) queue.push([SMP, k]);
   if (ED.id === "app") for (const k of VO_KEYS.slice(4)) queue.push([VOB, k]);
   if (!window.ZScore) queue.push([TRACK, "boss"]);
   for (let i = 0; i < queue.length; i += 3) {
@@ -2631,9 +2631,9 @@ function render() {
     if(beat>(S.servedBeat||0)){
       S.servedBeat=beat;
       if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
-        tone([0,392,494,587][beat],.20,"sine",.073);
+        if(!smp("serve",.5,[1,1,1.12,1.26][beat])){tone([0,392,494,587][beat],.20,"sine",.073);
         tone(151,.09,"sine",.091,62);
-        noise(.09,.024,1350,"bandpass");
+        noise(.09,.024,1350,"bandpass");}
       }
     }
     ctx.restore();return;
