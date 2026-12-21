@@ -791,7 +791,7 @@
     helmet: ["front", 1.3, 0.5], crown: ["front", 0.72, -0.08], cape: ["back", 0.95, 0.58], wings: ["back", 1.55, 0.45],
     pepperoni: ["front", 1.0, 0.1], mushroom: ["front", 1.05, 0.06], olive: ["front", 1.0, 0.22], cheese: ["front", 0.95, 0.08], pineapple: ["front", 0.8, -0.2], tomato: ["front", 0.95, 0.1] };
   function activePup(read = get) { var v = parseInt(read("zizzan:pack:v1:active"), 10); return v >= 0 && v < 4 ? v : 0; }
-  var closetPup = null;
+  var closetPup = null, WORN = ["cap", "headphones", "ninja", "viking", "cape", "helmet", "wings", "crown"];
   function wearMap(read = get) {
     var raw = read("zizzan:wear");
     if (raw === null) { var o = read(ACC_ON) || ""; return { 0: o, 1: o, 2: o, 3: o }; }
@@ -925,10 +925,14 @@
       return '<button type="button" role="tab" tabindex="' + (i === closetPup ? 0 : -1) + '" aria-selected="' + (i === closetPup) + '" class="cpup' + (i === closetPup ? " on" : "") + '" data-pup="' + i + '"><img src="' + PG + "dog_" + p[0] + '_1.webp" alt="">' +
         (M[i] && FIT[M[i]] ? '<i style="background-image:url(' + PG + "acc_" + M[i] + '.webp)"></i>' : "") + "<span>" + pupLabel(i) + "</span></button>";
     }).join("");
-    var pupImg = $("closetPup"), src = PG + "dog_" + PUPS4[closetPup][0] + "_1.webp";
+    // 12-21 (floating sticker looked wrong on the tablet): bone items show an AI picture of the pup actually wearing it (closet/<pup>_<item>.webp).
+    var drawn = WORN.indexOf(on) >= 0;
+    var pupImg = $("closetPup"), src = drawn ? "closet/" + PUPS4[closetPup][0] + "_" + on + ".webp" : PG + "dog_" + PUPS4[closetPup][0] + "_1.webp";
     if (pupImg.getAttribute("src") !== src) { pupImg.src = src; pupImg.alt = pupLabel(closetPup); }
+    pupImg.classList.toggle("drawn", drawn);
     var w = $("closetWear");
-    if (on && FIT[on]) { w.dataset.id = on; w.style.visibility = "hidden"; w.hidden = false; var ws = PG + "acc_" + on + ".webp"; if (w.getAttribute("src") !== ws) w.src = ws; else requestAnimationFrame(fitWear); }
+    if (drawn) { w.hidden = true; w.dataset.id = ""; }
+    else if (on && FIT[on]) { w.dataset.id = on; w.style.visibility = "hidden"; w.hidden = false; var ws = PG + "acc_" + on + ".webp"; if (w.getAttribute("src") !== ws) w.src = ws; else requestAnimationFrame(fitWear); }
     else { w.hidden = true; w.dataset.id = ""; }
     $("accGrid").innerHTML = ACCS.map(function (a) {
       var has = own.indexOf(a[0]) >= 0, eq = on === a[0];

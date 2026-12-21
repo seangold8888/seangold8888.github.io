@@ -228,6 +228,7 @@ body.noage .agelabel { animation: nudge 1.6s ease-in-out infinite; }
 .pupview .pup { position: absolute; z-index: 1; inset: 14% 0 0 0; width: 100%; height: 86%; object-fit: contain; }
 .pupview .wear { position: absolute; z-index: 2; left: var(--wx, 50%); top: var(--wy, 4%); width: var(--ww, 44%); transform: translateX(-50%); object-fit: contain; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); }
 .pupview .wear.back { z-index: 0; }
+.pupview .pup.drawn { inset: 0; height: 100%; }   /* 12-21: the AI picture already wears the item, so use the whole box */
 .closet-right { flex: 1; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .accgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .acc { border: 3px solid rgba(255,255,255,.6); border-radius: 16px; background: rgba(20,8,60,.5); padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 800; }
