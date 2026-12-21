@@ -87,10 +87,11 @@ const FLASHY = new Set([...EXTRA, ...PILOT_ART, "cloud", "zig", "bolt", "gift", 
 for (const n of new Set([...EXTRA, ...PILOT_ART, "cloud", "zig", "bolt", "gift", "boss", "star", "drop", "sky", "gun", "helper", "pellet", "candy", "comet", "rainbow", "pop", "meteor", "tornado", "hail", "baby", "flake", "snowking", "typhoon", "heart", ...BOSS_EXTRA_ART])) {
   const im = new Image();
   im.onload = () => { ART[n] = im; if (n === "sky") skyTile = null; else if (FLASHY.has(n)) WHITE[n] = whiten(im); if (PILOT_ART.has(n)) DARK[n] = darken(im); if (RIM_ART.has(n)) RIM[n] = darken(im); };
-  im.src = "art/" + n + ".webp?v=" + (PILOT_ART.has(n) ? EDITION.pilotArtV : 1);
+  im.src = "art/" + n + ".webp?v=" + (PILOT_ART.has(n) ? EDITION.pilotArtV : ["boss", "snowking", "typhoon", "squirrelboss"].includes(n) ? 1221 : 1);   // new boss art must not come from an old cache
 }
 // 12-21 대표님 "대장 소개 그림이 옛날거": the fight draws the new crowned cloud (skyline/king.png via flight.king); the intro card uses it too.
 const ZZ_KING = new Image(); ZZ_KING.src = "skyline/king.png";
+const ZZ_PILOT = new Image(); ZZ_PILOT.src = "skyline/pilot.png";   // the same 2x2 hero sheet the player plane uses (buddy pups)
 function sprite(n, x, y, w, hit) {
   if (flight && n === "boss" && flight.king(ctx, x, y, w, hit)) return true;
   const im = ART[n]; if (!im) return false;
@@ -860,7 +861,7 @@ function updDrones(dt) {
 }
 function drawDrones() {
   const n = droneCount(), b = buddies(); if (!n) return;
-  for (let i = 0; i < n; i++) { const im = ART[b[i]?.art]; if (!im || !im.width) continue; const p = dronePos(i, n), w = 42, h = w * im.height / im.width; ctx.drawImage(im, p.x - w / 2, p.y - h / 2 + Math.sin(clock * 9 + i) * 1.5, w, h); }
+  for (let i = 0; i < n; i++) { const k = ["ronihero", "olivehero", "cheddarhero", "doughhero"].indexOf(b[i]?.art), sh = ZZ_PILOT; if (flight && k >= 0 && sh.naturalWidth) { const seam = Math.round(sh.height * .481), sw = sh.width / 2, sH = k < 2 ? seam : sh.height - seam, p = dronePos(i, n), w = 56, h = w * sH / sw; ctx.drawImage(sh, k % 2 * sw, k < 2 ? 0 : seam, sw, sH, p.x - w / 2, p.y - h / 2 + Math.sin(clock * 9 + i) * 1.5, w, h); continue; } const im = ART[b[i]?.art]; if (!im || !im.width) continue; const p = dronePos(i, n), w = 42, h = w * im.height / im.width; ctx.drawImage(im, p.x - w / 2, p.y - h / 2 + Math.sin(clock * 9 + i) * 1.5, w, h); }
 }
 function updStealth(dt) {
   if (!stealth) {
