@@ -1,6 +1,7 @@
 /* 12-14 cycle 7 (Gemini pick): read word problems aloud for 5-6 year olds who cannot read English yet.
    window.ZZRead.say(text)  - reads a word problem once (plain sums like "3 + 4" are skipped) and shows a 🔊 button
    window.ZZRead.say(text, true) - always reads (the 🔊 button)
+   window.ZZRead.replayOnly(text) - restore the current puzzle's button without starting or queuing speech
    window.ZZRead.hush()     - stops speaking and hides the button (new problem, answer, leaving)
    Muted app (zizzan:sound "0"): no auto reading, the 🔊 button still reads. No speech engine: does nothing. */
 (function () {
@@ -10,16 +11,62 @@
     if (document.querySelector('#sound[aria-pressed="false"], #soundBtn[aria-pressed="false"]')) return true;
     try { return localStorage.getItem("zizzan:sound") === "0"; } catch (e) { return false; }
   }
+  // Some WebViews can ignore the voice assignment. Never speak with a default
+  // or substituted voice, even when the original candidate was on the device.
+  function speakLocal(text, v, story) {
+    if (!v) return false;
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = v.lang; u.rate = 0.9; u.voice = v;
+      const applied = u.voice;
+      if (applied?.localService !== true || voiceKey(applied) !== voiceKey(v)) {
+        // Do not play the replacement. Try another on-device voice on the next request.
+        markFailed(voiceKey(v));
+        return false;
+      }
+      trackVoice(u, applied, story);
+      synth.speak(u);
+      return true;
+    } catch (e) { return false; }
+  }
   const ko = document.documentElement.lang === "ko";
   function wordy(t) { return ko ? /[가-힣]/.test(t) : (String(t).match(/[A-Za-z]{2,}/g) || []).length >= 2; }
   // On-device voices only (localService): a network voice would send the question text off the phone.
   // No matching local voice = no reading and no button.
+  // Prefer an alternative on the next request only. Never retry speech automatically.
+  const failed = new Set(), voiceKey = v => JSON.stringify([v.lang,v.name,v.voiceURI]);
+  function markFailed(key) {
+    failed.delete(key);
+    failed.add(key);
+  }
+  function trackVoice(u, voice, story) {
+    const key = voiceKey(voice), request = generation;
+    let finished = false;
+    function finish(error) {
+      if (finished || request !== generation || (story && story !== narration)) return;
+      finished = true;
+      if (error === null) failed.delete(key);
+      else if (error === "voice-unavailable" || error === "language-unavailable") {
+        markFailed(key);
+      }
+      story?.finish();
+    }
+    u.onend = () => finish(null);
+    u.onerror = e => finish(e?.error);
+  }
   function pickVoice() {
+    if(typeof SpeechSynthesisUtterance!=="function" || typeof synth?.speak!=="function")return null;
     try {
       const lang = ko ? /^ko(?:[-_]|$)/i : /^en(?:[-_]|$)/i;
       const local = synth.getVoices().filter(x => x && x.localService === true && lang.test(x.lang));
-      const preferred = local.filter(v => /^en[-_]US/i.test(v.lang));
-      const voices = preferred.length ? preferred : local;
+      const other = local.filter(v => !failed.has(voiceKey(v)));
+      // When all have failed, offer the least recently failed local voice.
+      if (!other.length) for (const key of failed) {
+        const retry = local.find(v => voiceKey(v) === key);
+        if (retry) return retry;
+      }
+      const preferred = other.filter(v => /^en[-_]US/i.test(v.lang));
+      const voices = preferred.length ? preferred : other;
       return voices.find(v => /female|samantha|aria|jenny|zira|google us/i.test(v.name)) || voices[0];
     } catch (e) { return null; }
   }
@@ -42,7 +89,7 @@
     return document.querySelector("#village[open].solving #vSum, .gq-layer:not([hidden]) .gq-formula");
   }
   function active() {
-    return last && !document.hidden && (!prompt || (question() === prompt && prompt.textContent === label));
+    return last && !document.hidden && question() === prompt && (!prompt || prompt.textContent === label);
   }
   function updateButton() {
     if (!active() || !wordy(last) || !pickVoice()) {
@@ -55,7 +102,11 @@
       btn.setAttribute("aria-label", ko ? "문제 다시 듣기" : "Read the question again");
       btn.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
       btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
-      btn.addEventListener("click", function (e) { e.stopPropagation(); say(last, true); });
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (!active()) { if (last) hush(); return; }
+        say(last, true);
+      });
     }
     // Body controls are inert behind a native dialog. Keep replay next to the live question.
     var anchor = document.querySelector("#village[open].solving #vMode, .gq-layer:not([hidden]) .gq-formula");
@@ -64,43 +115,46 @@
     } else if (btn.parentNode !== document.body) document.body.appendChild(btn);
     btn.hidden = false;
   }
-  var pending = "", timer = null, narration = null;
+  var pendingAuto = false, timer = null, narration = null, generation = 0;
   function stop() {
-    clearTimeout(timer); timer = null; pending = "";
+    generation++;
+    clearTimeout(timer); timer = null; pendingAuto = false;
     if (narration) narration.finish();
     try { if (synth) synth.cancel(); } catch (e) {}
   }
-  function schedule() {
-    if (!pending || timer !== null || !active()) return false;
-    const v = pickVoice();
-    if (!v) return false;
+  // Only automatic reading waits for voiceschanged. A tap expires with this delivery.
+  function schedule(replay = false) {
+    if ((!pendingAuto && !replay) || timer !== null || !active() || !pickVoice()) return false;
     // Some WebViews drop speak() in the same tick as cancel(). Check the
     // local voices again at delivery because the list can change meanwhile.
     timer = setTimeout(function () {
       timer = null;
       const voice = pickVoice();
-      if (!voice) return;
-      const read = pending === "replay" || (pending === "auto" && !muted());
-      pending = "";
+      if (!voice) { updateButton(); return; }
+      const read = replay || (pendingAuto && !muted());
+      pendingAuto = false;
       if (!read || !active()) return;
-      try {
-        const u = new SpeechSynthesisUtterance(spoken(last));
-        u.lang = voice.lang; u.rate = 0.9; u.voice = voice;
-        synth.speak(u);
-      } catch (e) {}
+      speakLocal(spoken(last), voice);
     }, 60);
     return true;
   }
-  function say(text, force) {
+  function replayOnly(text) {
     if (!synth || !text) return false;
     stop();
     last = window.ZMathHint?.display?.(text) || text;
+    // Step 5 has four slots and one missing number. Change the spoken line only.
+    if (ko && /^\d{1,2}(?: (?:\d{1,2}|[?□])){3}$/.test(last) && (last.match(/[?□]/g)||[]).length===1) {
+      last=last.replace(/[?□]/,"빈칸").split(" ").join(", ")+". 빈칸에 들어갈 수는 무엇일까요?";
+    }
     prompt = question();
     label = prompt?.textContent;
     updateButton();
-    if (document.hidden || (!force && (!wordy(text) || muted()))) return false;
-    pending = force ? "replay" : "auto";
-    return schedule();
+    return true;
+  }
+  function say(text, force) {
+    if (!replayOnly(text) || document.hidden || (!force && (!wordy(last) || muted()))) return false;
+    pendingAuto = !force;
+    return schedule(force);
   }
   // A story is played only on request. Do not expose it as a quiz replay.
   function narrate(text, done) {
@@ -113,14 +167,7 @@
     }};
     timer = setTimeout(function () {
       timer = null;
-      const voice = pickVoice();
-      if (!voice || document.hidden) return current.finish();
-      try {
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = voice.lang; u.rate = .9; u.voice = voice;
-        u.onend = u.onerror = current.finish;
-        synth.speak(u);
-      } catch (e) { current.finish(); }
+      if (document.hidden || !speakLocal(text, pickVoice(), current)) current.finish();
     }, 60);
     return true;
   }
@@ -151,5 +198,5 @@
     if (document.hidden) stop();
     updateButton();
   });
-  window.ZZRead = { say: say, hush: hush, ok: !!synth, available: () => !!pickVoice(), narrate };
+  window.ZZRead = { say: say, replayOnly, hush: hush, ok: !!synth, available: () => !!pickVoice(), narrate };
 })();

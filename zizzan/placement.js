@@ -7,8 +7,13 @@
     kr:[[1,4,1,1],[3,12,1,2],[11,16,6,9],[15,20,11,13],[20,23,15,16],[22,26,19,20],[26,27,22,23]],
     us:[[3,10,1,2],[9,13,3,6],[13,19,9,11],[17,21,13,15],[20,25,15,17],[23,27,20,22],[26,27,22,23]]
   };
-  function read(k){try{return localStorage.getItem(k);}catch{return null;}}
-  function json(k){try{return JSON.parse(read(k));}catch{return null;}}
+  // A missing key is null. A failed read stays unknown after one retry.
+  function read(k){
+    for(let i=0;i<2;i++)try{return localStorage.getItem(k)??null;}catch{}
+  }
+  function parse(raw){try{return JSON.parse(raw);}catch{}}
+  function json(k){return parse(read(k));}
+  function filtered(){const ops=read("zizzan:ops");return ops===undefined||!!ops;}
   function put(k,v){
     try{
       if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,String(v));
@@ -38,16 +43,34 @@
       return false;
     }
   }
-  function saved(){const lv=Number(read(level));return Number.isInteger(lv)&&lv>=1&&lv<=27?lv:0;}
+  function saved(){
+    const raw=read(level),lv=Number(raw);
+    if(raw!==undefined)return Number.isInteger(lv)&&lv>=1&&lv<=27?lv:0;
+  }
+  function initialCourse(){
+    const lang=read("zizzan:language");
+    if(lang===undefined)return null;
+    const first=lang || (typeof document!=="undefined" && document.documentElement.lang);
+    return first==="ko"?"kr":"us";
+  }
   function curriculum(){
     const c=read(school);
-    if(c==="kr"||c==="us")return c;
-    const first=read("zizzan:language") || (typeof document!=="undefined" && document.documentElement.lang);
-    const initial=first==="ko"?"kr":"us";put(school,initial);return initial;
+    if(c!==null)return c==="kr"||c==="us"?c:null;
+    const initial=initialCourse();
+    if(initial)put(school,initial);
+    return initial;
   }
   function choose(c){
     if(c!=="kr"&&c!=="us")return false;
-    if(curriculum()===c)return true;
+    partial=false;
+    const current=read(school);
+    if(current===undefined)return false;
+    if(current===c)return true;
+    if(current===null){
+      const initial=initialCourse();
+      if(!initial)return false;
+      if(initial===c)return put(school,c);
+    }
     if(!change({[school]:c,[key]:null,[practice]:null}))return false;
     check++;
     return true;
@@ -56,7 +79,9 @@
     let age=Number(a??read("zizzan:age"));
     if(!Number.isFinite(age)||age<5)return null;
     age=Math.max(6,Math.min(12,Math.round(age)));
-    const c=curriculum(),[start,top,first,second]=bands[c][age-6];
+    const c=curriculum();
+    if(!c)return null;
+    const [start,top,first,second]=bands[c][age-6];
     return {age,curriculum:c,grade:age-(c==="kr"?6:5),start,top,first,second};
   }
   function gradeOf(lv){
@@ -67,7 +92,7 @@
   let check=0; // A cancelled card must not answer a replacement check in the same session.
   function restart(){
     const b=band(),base=saved();
-    if(!b||!base||read("zizzan:ops"))return false;
+    if(!b||!base||filtered())return false;
     if(!put(key,JSON.stringify({age:b.age,c:b.curriculum,base,trail:[]})))return false;
     check++;return true;
   }
@@ -90,10 +115,13 @@
     }
     return last;
   }
-  function next(cap=27){
-    const b=band(),base=saved();
-    if(!b||read("zizzan:ops"))return null;
-    const raw=json(key),valid=raw?.age===b.age&&(!raw.c||raw.c===b.curriculum)&&(raw.base||0)===base;
+  function next(cap=27){return filtered()?null:pending(cap,band(),saved())??null;}
+  // An unavailable check cannot start a replacement or authorize a promotion.
+  function pending(cap,b,base){
+    if(!b||base===undefined)return;
+    const source=read(key),raw=parse(source);
+    if(source!==null&&!Array.isArray(raw?.trail))return;
+    const valid=raw?.age===b.age&&(!raw.c||raw.c===b.curriculum)&&(raw.base||0)===base;
     if(base&&!valid)return null;
     let trail=valid&&Array.isArray(raw.trail)&&raw.trail.length<6&&raw.trail.every(x=>Number.isInteger(x)&&x&&Math.abs(x)<=b.top)?raw.trail:[];
     const day=today();
@@ -155,6 +183,13 @@
     const [y,m,d]=text.split("-").map(Number),date=new Date(Date.UTC(y,m-1,d));
     if(date.getUTCFullYear()===y&&date.getUTCMonth()+1===m&&date.getUTCDate()===d)return +date/864e5;
   }
+  // Match the backup's two required fields. Local placement also recognizes an
+  // older, undated step log. Never invent a day for it or include it in a week.
+  function validLogRow(r){
+    if(!r||(r.ok!==0&&r.ok!==1))return false;
+    if(r.d!==undefined)return logDay(r.d)!==undefined;
+    return Number.isInteger(r.l)&&r.l>=1&&r.l<=27&&["village","pups","time-defenders"].includes(r.g);
+  }
   // Skills are estimated from real, dated first attempts at a curriculum step.
   // A review reuses its original problem. Parade has its own unlevelled questions.
   function stepRows(rows){
@@ -175,9 +210,17 @@
   }
   function plan(){
     const base=saved(),b=band();
-    if(!base||!b||read("zizzan:ops")||next())return null;
+    if(!base||filtered())return null;
+    const assessment=pending(27,b,base);
+    if(assessment)return null;
+    // Games use their own progression if no plan is supplied. Keep this card
+    // on the confirmed step without replacing support or counting a probe.
+    const pause=()=>({base,lv:base,slot:"at",state:{base,recent:""},paused:true});
+    if(assessment===undefined)return pause();
     const day=today();
-    let state=json(practice);
+    const stamp=read(practice);
+    let state=parse(stamp);
+    if(stamp!==null&&(!Number.isInteger(state?.base)||typeof state.recent!=="string"))return pause();
     const resume=state?.base===base&&typeof state.recent==="string";
     if(!resume||!Number.isInteger(state.day)){
       // Older saves have no practice date. Only use evidence from the relevant step.
@@ -205,7 +248,7 @@
     // 12-19: past the grade top a child keeps climbing to step 27, but only on 9 of the last 10 first tries (no fast pass).
     const up=jump||(!support&&base<27&&(state.fast&&base<b.top||state.recent.length===10&&state.recent.replace(/0/g,"").length>=9));
     const lv=jump?Math.min(b.start,base+(state.stride||(retry?state.retry:2))):up?base+1:base-support;
-    return {base,lv,slot:up?"up":support?"builder":"at",jump:!!jump,state,age:b.age,c:b.curriculum,stamp:read(practice)};
+    return {base,lv,slot:up?"up":support?"builder":"at",jump:!!jump,state,age:b.age,c:b.curriculum,stamp};
   }
   // The save stays at the last confirmed step. If even one step down is hard,
   // narrow the range between successes and misses using only practice items.
@@ -224,9 +267,9 @@
   }
   // Only a fresh first attempt on the same course can confirm a promotion.
   function record(q,ok){
-    if(!q||q.base!==saved()||read("zizzan:ops")||next()||q.stamp!==read(practice))return;
+    if(!q||q.paused||q.base!==saved()||filtered())return;
     const b=band();
-    if(!b||q.age!==b.age||q.c!==b.curriculum)return;
+    if(!b||q.age!==b.age||q.c!==b.curriculum||pending(27,b,q.base)!==null||q.stamp!==read(practice))return;
     const day=today();
     let s={...q.state},up;
     // An old challenge can also be left open while the app is in the background.
@@ -266,6 +309,8 @@
     const a=+m[1],b=+m[3],op=m[2],dots=n=>"●".repeat(n);
     if(!a||!b)return "";
     if(op==="×"){
+      // The retry picture also shows b groups, each containing a dots.
+      if(a>=2&&b>=2&&a*b<=10)return Array(b).fill(dots(a)).join("  ");
       const n=Math.min(a,b),k=Math.max(a,b);
       if(n<=4&&k<=5)return Array(n).fill(dots(k)).join("  ");
       if(n<=4)return Array(n).fill(k).join(" + ");
@@ -285,5 +330,5 @@
     return "";
   }
   window.ZPlacement={gradeOf,cue,picture,band,curriculum,choose,next,answer,restart,cancel,plan,record,
-    stepRows,setLevel,incomplete:()=>partial};
+    validLogRow,stepRows,setLevel,incomplete:()=>partial};
 })();

@@ -175,9 +175,13 @@
       document.removeEventListener("zzvoiceschanged",voices);
     },{once:true});
     const tabsByDog=[...body.querySelectorAll("[data-book-pup]")];
-    for(const tab of tabsByDog){
-      const id=+tab.dataset.bookPup;
-      tab.setAttribute("aria-label",name(id));
+    const labels=tabsByDog.map(tab=>name(+tab.dataset.bookPup));
+    for(const [i,tab] of tabsByDog.entries()){
+      const id=+tab.dataset.bookPup, label=labels[i];
+      // Keep the visible nickname first. Only shared names need a second cue.
+      const shared=labels.some((other,j)=>j!==i&&other.toLowerCase()===label.toLowerCase());
+      const base=shared&&window.ZMyPup?.defaultName?.(id);
+      tab.setAttribute("aria-label",base&&base!==label?label+" · "+base:label);
       tab.onclick=()=>open(id,counts[id]-1);
     }
     function open(id,z){

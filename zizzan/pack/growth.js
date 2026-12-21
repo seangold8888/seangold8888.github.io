@@ -12,11 +12,11 @@ const day=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-
 function read(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}}
 function num(k){try{return Number(localStorage.getItem("zizzan:"+k))||0;}catch{return 0;}}
 const record=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+const grownAt=p=>Math.min(window.ZPlacement?.band()?.top||19,(p.start|0)+2);
 function stage(p){
  if(!record(p))return -1;
- const n=(p.ok|0)+(p.kept|0), start=p.start|0;
- const top=window.ZPlacement?.band()?.top||19;
- const grown=n>=300&&((p.pp|0)>=60||Math.max(num("level"),num("levelBest"))>=Math.min(top,start+2));
+ const n=(p.ok|0)+(p.kept|0);
+ const grown=n>=300&&((p.pp|0)>=60||Math.max(num("level"),num("levelBest"))>=grownAt(p));
  return Math.min(2,Math.max(p.seen|0,grown?2:n>=30?1:0));
 }
 function init(p){
@@ -61,7 +61,7 @@ function snapshot(p,id){
  const next=titles[rank+1]||"Mentor";
  const hint=st<2?"Grow together":rank===5?"Teach a puppy":j?.rankDay===day()&&learn>rank&&points>=goal?next+" tomorrow!":learn<=rank&&points>=goal?
  "Try a new skill or review an old sum":(goal-points)+" new sums to "+next;
- return {id,name:p?.name||window.ZPack?.names?.[id]||["Olive","Dough","Roni","Cheddar"][id],stage:st,
+ return {id,name:p?.name||window.ZPack?.names?.[id]||["Olive","Dough","Roni","Cheddar"][id],stage:st,growLevel:st===1?grownAt(p):undefined,
   rank,title:st===2?titles[rank]:st===1?"Junior":"Baby",role:roles[id],talent:talents[id],bond:Math.min(5,Math.floor((j?.bond||0)/3)),
   skills,learn,mentored:j?.students?.length||0,best:j?.best||0,story:j?.story||[],points,goal,next,hint,move:moves[rank],legacy:j?.legacy||0};
 }
@@ -103,13 +103,22 @@ function keyOf(text){
  for(const c of q)h=Math.imul(h^c.charCodeAt(0),16777619);
  return h>>>0;
 }
+// Different three-digit stories can have the same 32-bit log ID. The first
+// quantity survives both translations and the 40-character log limit. Keep
+// the ID in the log and use the extra digits only for comparisons and the journal.
+function reviewKey(text,id){
+ if(!Number.isInteger(id)||typeof text!=="string")return id;
+ const n=/^(?:A book has |You picked |You had |There were |You jumped rope |There are |사과 |동화책 |줄넘기를 어제 |색종이 |운동장에 |(?=\d{3}쪽짜리))(\d{3})(?!\d)/.exec(text);
+ return n?id+Number(n[1])*0x100000000:id;
+}
 function answer(id,game,a){
  if(!a||!a.q||game==="parade"&&a.moved===false)return;
- const hash=keyOf(a.en||a.q);
+ const text=a.en||a.q, id32=keyOf(text), hash=reviewKey(text,id32);
  if(hash===undefined)return;
  update(id,(j,st)=>{
   const today=day();
-  const mistake=j.miss.find(x=>x[0]===hash);
+  // Entries created before the quantity check only have the original ID.
+  const mistake=j.miss.find(x=>x[0]===hash||x[0]===id32);
   if(!a.ok){
    j.streak=0;
    if(mistake)mistake[1]=today;
@@ -119,7 +128,7 @@ function answer(id,game,a){
   if(mistake&&mistake[1]===today)return false;
   const lv=a.lv|0;
   if(lv>0&&lv+1<num("level")&&!mistake)return false;
-  const last=j.seen.find(x=>x[0]===hash);
+  const last=j.seen.find(x=>x[0]===hash||x[0]===id32);
   const review=!!mistake;
   const spaced=last&&last[1]!==today&&!last[2];
   // A later success resolves the miss even if this question already earned both awards.
@@ -243,5 +252,5 @@ function migrate(){
 addEventListener("pageshow",refresh);
 addEventListener("progressreset",refresh);
 addEventListener("storage",e=>{if(!e.key||e.key===KEY||["zizzan:level","zizzan:levelBest","zizzan:age","zizzan:curriculum"].includes(e.key))refresh();});
-window.ZGrowth={partner:window.ZPack?.active()||0,view,refresh,answer,keyOf,care,train,win,titles,moves,init,stage,migrate,celebrateStep};
+window.ZGrowth={partner:window.ZPack?.active()||0,view,refresh,answer,keyOf,reviewKey,care,train,win,titles,moves,init,stage,migrate,celebrateStep};
 })();

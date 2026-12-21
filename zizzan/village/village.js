@@ -6,21 +6,24 @@
   const needs=[0,3,15,0,6,20,0,10,30];
   const key="zizzan:village:1";
   // Painted stages, one per pup that has one (12-14: Dough's Yard joins Olive's Cove).
-  const STAGES={0:{name:"Olive",title:"Pizza Lounge",hint:"Tap a pup · drag a treat · toss the ball!",mod:()=>window.PupLounge},1:{name:"Dough",title:"Pizza Lounge",hint:"Tap a pup · drag a treat · toss the ball!",mod:()=>window.PupLounge},
-    2:{name:"Roni",title:"Pizza Lounge",hint:"Tap a pup · drag a treat · toss the ball!",mod:()=>window.PupLounge},3:{name:"Cheddar",title:"Pizza Lounge",hint:"Tap a pup · drag a treat · toss the ball!",mod:()=>window.PupLounge}};
+  const STAGES={0:{name:"Olive",title:"Pizza Lounge",hint:"Drag a treat!",mod:()=>window.PupLounge},1:{name:"Dough",title:"Pizza Lounge",hint:"Drag a treat!",mod:()=>window.PupLounge},
+    2:{name:"Roni",title:"Pizza Lounge",hint:"Drag a treat!",mod:()=>window.PupLounge},3:{name:"Cheddar",title:"Pizza Lounge",hint:"Drag a treat!",mod:()=>window.PupLounge}};
   const stage=()=>{const st=STAGES[pack.active()];return st&&st.mod()?st:null;};
   const ops=["add","sub","mul","div"];
   const rand=n=>Math.floor(Math.random()*n);
   const pick=a=>a[rand(a.length)];
-  const read=k=>{try{return localStorage.getItem(k);}catch{return null;}};
+  const read=k=>{for(let i=0;i<2;i++)try{return localStorage.getItem(k);}catch{}};
   function parse(k){try{return JSON.parse(read(k));}catch{return null;}}
   function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch{return false;}}
-  const selectedOps=()=>(read("zizzan:ops")||"").split(",").filter(k=>ops.includes(k));
-  function sum(target,starter){
+  let lastOps="";
+  function selectedOps(raw=read("zizzan:ops")){
+    if(raw!==undefined)lastOps=raw||"";
+    return lastOps.split(",").filter(k=>ops.includes(k));
+  }
+  function sum(target,starter,allowed=selectedOps(),level=read("zizzan:level")){
     // 12-14: the shared math level (zizzan:level, set by Top Pups / Pizza Defenders or the parent) wins over the home age.
-    const lv=starter||parseInt(read("zizzan:level"),10);
+    const lv=starter||parseInt(level,10);
     const age=lv>=1&&lv<=27?(lv<=4?6:lv<=10?7:lv<=14?8:lv<=19?9:lv<=22?10:lv<=25?11:12):Math.min(12,Math.max(6,parseInt(read("zizzan:age"),10)||6));
-    const allowed=selectedOps();
     const op=target&&(!allowed.length||allowed.includes(target))?target:pick(allowed.length?allowed:ops.slice(0,age<7?1:age<8?2:age<9?3:4));
     const early=(starter||allowed.length)&&(op==="add"||op==="sub")&&[0,5,9,9,10][lv];
     const limit=early||(age<6?5:age<7?10:age<8?20:age<10?50:age<12?100:250);
@@ -71,7 +74,15 @@
       const then=utcDay(d);
       return Number.isFinite(then)?utcDay(dayKey(new Date()))-then:99;
     }
-    const sameDay=(v,day)=>typeof v==="string"&&typeof day==="string"&&v.replace(/-0(?=\d)/g,"-")===day.replace(/-0(?=\d)/g,"-");
+    const sameDay=(v,day)=>utcDay(v)===utcDay(day);
+    // Treat matching numeric prompts as copies only after checking the actual
+    // formula. Never remove text from the queue based on its hash alone.
+    function reviewText(q){
+      const formula=window.ZAdventure?.sumKey?.(q);
+      return formula?formula.replace(/ *([/=]) */g,"$1"):q;
+    }
+    const reviewId=(q,h)=>window.ZGrowth?.reviewKey?.(q,h)??h;
+    const queuedId=m=>reviewId(m.q,window.ZGrowth?.keyOf?.(m.q));
     function revQueue(M,log){
       const day=dayKey(new Date());
       if(M===undefined){
@@ -79,8 +90,8 @@
         M=parse(MISSES);log=parse("zizzan:log");
       }
       if(!Array.isArray(M)||!M.length)return [];
-      const reviews=Array.isArray(log)?log.filter(r=>r?.g==="revenge")
-        .map(r=>({r,age:daysAgo(r.d)})).filter(({r,age})=>age===0||r.ok===1&&age>-7&&age<7):[];
+      const history=Array.isArray(log)?log.filter(r=>r?.g==="revenge").map(r=>({r,age:daysAgo(r.d)})):[];
+      const reviews=history.filter(({r,age})=>age===0||r.ok===1&&age>-7&&age<7);
       const played=reviews.filter(x=>x.age===0).length;
       if(played>=3)return [];
       const allowed=selectedOps();
@@ -90,25 +101,47 @@
       const latest=new Map();
       for(const m of M){
         if(!m||typeof m.q!=="string"||!m.q.trim()||m.q.length>110||!Number.isSafeInteger(m.a)||m.a<0)continue;
-        const ago=daysAgo(m.d);
-        if(ago<0||ago>7||latest.get(m.q)?.ago<ago)continue;
-        latest.delete(m.q);
-        latest.set(m.q,{m,ago});
+        const ago=daysAgo(m.d),key=queuedId(m)??reviewText(m.q);
+        const prior=latest.get(key);
+        if(ago<0||ago>7||prior?.ago<ago)continue;
+        // Two answers on the same date have no trustworthy order in a backup.
+        // Skip only that group until there is a newer, unambiguous answer.
+        if(prior?.ago===ago&&(prior.conflict||prior.m.a!==m.a)){prior.conflict=true;continue;}
+        // The payment receipt also uses this key. Don't offer an unpayable second slot.
+        latest.delete(key);
+        latest.set(key,{m,ago});
       }
-      return [...latest.values()].filter(({m,ago})=>ago>0&&(!allowed.length||allowed.includes(op(m,allowed)))&&
+      let due=[...latest.values()].filter(({m,ago,conflict})=>!conflict&&ago>0&&(!allowed.length||allowed.includes(op(m,allowed)))&&
         !reviews.some(({r,age})=>{
           // Keep conflicting old answers intact. A receipt must follow the miss within
           // its seven-day window, even if the device clock has since moved backwards.
           if(age>=ago||ago-age>7)return false;
-          const h=window.ZGrowth?.keyOf?.(m.q);
-          const match=h!==undefined&&r.h!==undefined?h===r.h:
+          const h=queuedId(m);
+          const match=h!==undefined&&r.h!==undefined?h===reviewId(r.q,r.h):
             [m.q,m.ko].some(q=>typeof q==="string"&&(age===0||q.length<=40)&&
-              (r.q===q||r.q===(window.ZAdventure?.sumKey?.(q)||q.slice(0,40))));
+              (reviewText(r.q)===reviewText(q)||r.q===q.slice(0,40)));
           if(!match||age===0||h===undefined)return match;
           // After a clock reset the log's append order can prove a newer first miss.
           const receipt=log.indexOf(r);
-          return !log.some((x,i)=>i>receipt&&x?.ok===0&&x.moved!==false&&x.h===h&&sameDay(x.d,m.d));
-        })).slice(played-3).map(({m})=>({...m,k:op(m),source:m}));
+          return !log.some((x,i)=>i>receipt&&x?.ok===0&&x.moved!==false&&reviewId(x.q,x.h)===h&&sameDay(x.d,m.d));
+        }));
+      const slots=3-played;
+      if(due.length>slots){
+        // Revisit missed reviews first, but keep one place for an unseen review.
+        // Oldest first in each group, including when resuming a partial round.
+        const failed=new Set(history.filter(({r,age})=>age>0&&age<=7&&r.ok===0&&Number.isInteger(r.h))
+          .map(({r,age})=>age+":"+reviewId(r.q,r.h)));
+        const again=[],fresh=[];
+        for(const x of due.sort((a,b)=>a.ago-b.ago)){
+          const id=x.ago+":"+queuedId(x.m);
+          (failed.has(id)?again:fresh).push(x);
+        }
+        // Stable sorts keep the last N entries of a tied date in their original order.
+        const take=(list,n)=>list.slice(Math.max(0,list.length-n)).sort((a,b)=>b.ago-a.ago);
+        const first=take(again,slots-(fresh.length?1:0));
+        due=first.concat(take(fresh,slots-first.length));
+      }
+      return due.map(({m})=>({...m,k:op(m),source:m}));
     }
     function keepMiss(p){
       const q=p.en||p.show||p.q+" = ?";
@@ -117,7 +150,7 @@
         const raw=localStorage.getItem(MISSES),M=JSON.parse(raw??"[]");
         if(!Array.isArray(M)||M.some(m=>!m||typeof m.d!=="string"||typeof m.q!=="string"||
           !m.q.trim()||!Number.isSafeInteger(m.a)||m.a<0))break;
-        const L=M.filter(m=>m.q!==q&&m.q!==p.ko);
+        const L=M.filter(m=>m.a!==p.answer||m.q!==q&&m.q!==p.ko);
         L.push({d:dayKey(new Date()),q,ko:p.ko!==q?p.ko:undefined,a:p.answer,c:p.values,g:"village",k:p.op,l:p.lv,
           model:window.ZMathHint?.model?.(p)});
         const value=JSON.stringify(L.slice(-40));
@@ -138,13 +171,22 @@
       const valid=x=>Number.isInteger(x)&&x>=minimum&&x<=maximum;
       let pool=Array.isArray(m.c)?m.c:[];
       const nums=(m.q.match(/\d+/g)||[]).map(Number);
+      const cards=/^(숫자 카드|Number cards:)/.test(m.q);
+      const compare=/중 (더|가장) (큰|작은) 수는|Which is (bigger|smaller|largest|smallest):/.test(m.q);
       if(/짝수는|홀수는|Which number is (even|odd)/.test(m.q))pool=nums;
-      else if(/^(숫자 카드|Number cards:)/.test(m.q)){
-        const tens=Math.floor(m.a/10),ones=m.a%10,spare=nums.slice(0,3).find(n=>n!==tens&&n!==ones);
-        pool=[10*tens+spare,10*ones+tens];
-      }else if(/중 더 (큰|작은) 수|Which is (bigger|smaller):/.test(m.q)){
+      else if(cards){
+        // Both directions offer the smallest, largest and one other buildable number.
+        const [lo,mid,hi]=nums.slice(0,3).sort((a,b)=>a-b);
+        const all=[10*lo+mid,10*hi+mid,10*lo+hi,10*hi+lo,10*mid+lo,10*mid+hi];
+        const saved=!m.freshLevel&&pool.length===3&&new Set(pool).size===3&&
+          pool.includes(m.a)&&pool.every(x=>all.includes(x));
+        if(!saved)pool=[all[0],all[1],all[2+rand(4)]];
+      }else if(compare&&nums.length===3)pool=nums;
+      else if(compare&&nums.length===2){
+        // Only older reviews have a pair. Keep both numbers and choose the third independently.
         const lo=Math.min(...nums),hi=Math.max(...nums);
-        pool=[lo,hi,hi-lo>1?lo+1:m.a===hi?lo-1:hi+1];
+        const sides=[lo-1,hi+1].filter(x=>x>=51&&x<=99);
+        pool=[lo,hi,hi-lo>1?lo+1+rand(hi-lo-1):sides[rand(sides.length)]];
       }else if(m.freshLevel){
         // Draw a feasible numeric rank before shuffling buttons. Keep the curriculum's
         // wrong answers first on each side. Saved reviews retain their original choices.
@@ -160,6 +202,7 @@
       if(!v.includes(m.a))v.unshift(m.a);
       for(const d of [1,-1,2,-2,10])if(v.length<3&&valid(m.a+d)&&!v.includes(m.a+d))v.push(m.a+d);
       v=[m.a,...v.filter(x=>x!==m.a).slice(0,2)];
+      if(cards||compare)v.sort((a,b)=>a-b); // Start the shuffle in the same order for either question.
       for(let i=v.length-1;i>0;i--){const j=rand(i+1);[v[i],v[j]]=[v[j],v[i]];}
       return v;
     }
@@ -186,8 +229,11 @@
         }
         case "bigger":case "smaller":{
           const big=type==="bigger";
-          if(!/^\d\d[과와] \d\d 중 더 (큰|작은) 수는 \?$/.test(ko)||big!==ko.includes("큰")||a<51||b<51||a===b)return false;
-          expected=big?Math.max(a,b):Math.min(a,b);visual={a:expected,b:0,op:"+"};break;
+          const pair=/^\d\d[과와] \d\d 중 더 (큰|작은) 수는 \?$/.test(ko);
+          if(!pair&&!/^\d\d, \d\d, \d\d 중 가장 (큰|작은) 수는 \?$/.test(ko))return false;
+          const nums=pair?[a,b]:[a,b,c];
+          if(big!==ko.includes("큰")||nums.some(x=>x<51)||new Set(nums).size!==nums.length)return false;
+          expected=big?Math.max(...nums):Math.min(...nums);visual={a:expected,b:0,op:"+"};break;
         }
         case "placeDigit":{
           const r=/^([1-9]\d{3})에서 ([천백십일])의 자리 숫자는 \?$/.exec(ko);
@@ -243,10 +289,11 @@
       lastOffer=prior.day;
       return tryProblem(track.lv,fetchSeen,null,{...task,avoid:new Set([task.h,...log.slice(-20).map(r=>r.h)])});
     }
-    function tryProblem(lv,seen,target,similar,kind){
+    function tryProblem(lv,seen,target,similar,kind,accept){
       for(let k=0;k<(kind?24:8);k++){
         let p=null;try{p=window.Curriculum.makeProblem(lv,Math.random,kind||similar?.type);}catch{}
         if(!p||kind&&(p.level!==lv||p.type!==kind)||similar&&(p.type!==similar.type||p.level!==lv||typeof p.text!=="string"))continue;
+        if(accept&&!accept(p))continue;
         const ko=String(p.text||"").replace(/□/g,"?"),en=englishText?.(p);
         const ans=p.answer,q=document.documentElement.lang==="ko"?ko:en,op=operation(ko,p);
         if(target&&op!==target)continue;
@@ -270,15 +317,21 @@
     }
     function tryAnswer(b,n){
       const first=problem.first,level=problem.placed;
+      const prize=tryo.prize;
       window.ZZRead?.hush();b.classList.add("correct");$("vSum").classList.remove("long");$("vSum").textContent=problem.answer+"!";
       note(level ? (document.documentElement.lang==="ko"?"잘했어요!":"Well done!") :
+        window.ZPlacement?.next?.()?.lv===tryo.lv?"Got it! Keep practicing.":
         first?pupName()+" wags! Next one is a bit harder.":"Got it! Next one is a bit easier.");
       world?.toss([334,560,719][problem.values.indexOf(n)],1000,n,gold);
       timer=setTimeout(()=>{
         if(!ui.open||!quiz||!tryo)return;
         if(!level){
           const step=window.ZPlacement.next();
-          if(!step||step.n<=tryo.n){mode(false);return;}
+          if(!step||step.n<=tryo.n){
+            mode(false);
+            note(document.documentElement.lang==="ko"?"단계 기록을 확인해 주세요.":"Please check your saved step.");
+            return;
+          }
           Object.assign(tryo,step);next();return;
         }
         if(tryo.retest){
@@ -286,10 +339,11 @@
           note(document.documentElement.lang==="ko"?"다시 확인했어요! 수학 "+level+"단계":"Check complete! Math step "+level);
           return;
         }
-        try{localStorage.setItem("zizzan:tryDay",dayKey(new Date()));
-          const s=parseInt(localStorage.getItem("zizzan:slices"),10)||0;if(s<6)localStorage.setItem("zizzan:slices",String(s+1));}catch{}
-        addBones(10);tryo=null;mode(false);play(990);refresh();
-        note("You made the pack! Math step "+level+". +10 bones, +1 pizza slice");
+        tryo=null;mode(false);play(990);refresh();
+        const ko=document.documentElement.lang==="ko";
+        if(prize?.slice)note("You made the pack! Math step "+level+". +10 bones, +1 pizza slice");
+        else if(prize)note(ko?"수학 "+level+"단계! 뼈다귀 +10. 오븐은 가득 찼어요.":"Math step "+level+"! +10 bones. The oven is full.");
+        else note(ko?"수학 "+level+"단계! 보상 기록을 확인해 주세요.":"Math step "+level+"! Check your rewards with a grown-up.");
       },1600);
     }
     /* 12-14 Pup's Daily Wish (cycle 3 with Gemini): once a day one pup (turns by day) asks for 5 sums of the kid's weakest
@@ -300,10 +354,21 @@
       OP_LV={add:[3,6,7,9,11,15],sub:[3,10,12,15],mul:[13,14,17],div:[16,18]},OP_NAME={add:"adding",sub:"taking away",mul:"times",div:"sharing"};
     function wishPup(){return Math.floor(new Date().setHours(12,0,0,0)/864e5)%4;}
     // 12-15 closed-test trim: no wish on the tryout day, so day one is just tryout + games + lounge (wishes start tomorrow)
-    function wishReady(){const t=dayKey(new Date());return !!(window.Curriculum&&window.QuizEN)&&!sameDay(read("zizzan:wishDay"),t)&&!sameDay(read("zizzan:tryDay"),t)&&!tryReady();}
-    function wishSkill(){
+    function wishReady(){
+      if(!window.Curriculum||!window.QuizEN)return false;
+      const day=dayKey(new Date());
+      // Only offer a payable wish. Keep invalid and future receipts untouched.
+      try{
+        const prev=readRound("zizzan:wishDay");
+        if(prev!==null&&!(utcDay(prev)<utcDay(day)))return false;
+        if(sameDay(readRound("zizzan:tryDay"),day))return false;
+        const raw=readRound("tp_coin_app");
+        return /^\d+$/.test(raw??"0")&&Number.isSafeInteger(Number(raw)+15)&&!tryReady();
+      }catch{return false;}
+    }
+    function wishSkill(selected=selectedOps()){
       const prev=parse("zizzan:wishOp"),skip=prev&&daysAgo(prev.d)===1?prev.op:null;
-      const selected=selectedOps(),allowed=selected.length?selected:ops;
+      const allowed=selected.length?selected:ops;
       const now=new Date(),keys=Array.from({length:7},(_,i)=>dayKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()-6+i)));
       const week=ZAdventure.reportWeek(parse("zizzan:log"),keys);
       if(week.partial)return null;
@@ -312,7 +377,14 @@
       const alternatives=allowed.filter(k=>k!==skip);
       const focus=keys=>ZAdventure.weeklyFocus(week,false,keys.join(",")).operation;
       const skill=(skip&&alternatives.length&&focus(alternatives))||focus(allowed);
-      if(skill)return skill;
+      // Don't raise a weak fact score with short warm-ups. Only the target
+      // story may have misses at this step and operation this week.
+      if(!selected.length&&(skill?.step===13&&skill.format==="mulGroups"||
+          skill?.step===16&&skill.format==="divShare")){
+        const otherMisses=week.current.filter(r=>r.l===skill.step&&r.k===skill.key&&!r.ok).length-(skill.n-skill.right);
+        return {...skill,link:otherMisses===0};
+      }
+      if(skill)return {...skill,fresh:ZAdventure.freshStory(skill,week.current)};
       // Wishes can also revisit an operation just below the existing 90% goal.
       let best=null,score=.9;
       for(const key of allowed){
@@ -323,8 +395,8 @@
       }
       return best;
     }
-    function wishLevel(op){
-      const lv=parseInt(read("zizzan:level"),10)||5;if(!op)return lv;
+    function wishLevel(op,lv){
+      if(!op)return lv;
       const L=OP_LV[op],under=L.filter(x=>x<=lv);return under.length?under[under.length-1]:0;   // 0 = that kind is above this child's level
     }
     function starterType(lv,op){
@@ -333,22 +405,20 @@
       if(lv===3)return op;
       if(lv===4)return op==="add"?"make10":"from10";
     }
-    function chooseWishSkill(){
-      const base=wishLevel(null);
-      let skill=wishSkill();
+    function chooseWishSkill(base,allowed){
+      let skill=wishSkill(allowed);
       if(skill?.step===24&&base<24&&base>=21)
         skill={...skill,step:21,format:"fraction"};
       if(skill?.key==="div"&&!skill.step&&base>=16)
         skill={key:"div",step:16};
       const kind=skill?.step<=base?starterType(skill.step,skill.key)||ZAdventure.practiceType(skill):null;
-      let op=skill?.key||null,lv=kind?skill.step:wishLevel(op);
+      let op=skill?.key||null,lv=kind?skill.step:wishLevel(op,base);
       if(!lv){op=null;lv=base;}
-      Object.assign(wish,{op,lv,kind,base,filter:selectedOps().join(",")});
+      Object.assign(wish,{op,lv,kind,base,link:skill?.link,fresh:skill?.fresh,filter:allowed.join(",")});
       if(op)write("zizzan:wishOp",{d:dayKey(new Date()),op});
     }
     function startWish(){
       wish={pup:wishPup(),i:0,seen:[]};
-      chooseWishSkill();
       rev=null;tryo=null;mode(true);
     }
     function saveWish(day,round){
@@ -382,35 +452,40 @@
         mode(false);play(990);refresh();
         const ko=document.documentElement.lang==="ko";
         if(result==="paid")note("Wish granted! "+PUPW[id]+" loves you! +15 bones");
-        else if(result==="claimed")note(ko?"잘했어요! 오늘 소원 보상은 이미 받았어요.":"Great job! You already earned today's wish reward.");
+        else if(result==="claimed")note(ko?"오늘 소원 기록이 있어 보상을 다시 지급하지 않았어요.":"Today's wish is already recorded. No extra bones were added.");
         else note(ko?"다섯 문제를 풀었어요! 보상 저장을 확인할 수 없어요.":"All five done! We couldn't check if the reward was saved.");
         world?.cheer?.(id,PUPW[id]+": You're the best!");
       }
+      // A second renderer can still see yesterday's receipt after a lock handoff.
+      // Elect one writer for the toss. A busy tab only checks the receipt at the end.
+      // This timer must release the lock even when mode(false) cancels the quiz timer.
+      let active=true,result="unknown";
+      const tossed=new Promise(done=>setTimeout(()=>{
+        active=false;done();
+        if(result==="busy"&&sameDay(read("zizzan:wishDay"),day))result="claimed";
+        finish(result);
+      },1600));
       try{
-        if(window.navigator?.locks?.request){
-          const saved=navigator.locks.request("zizzan:wishDay",async()=>{
-            const result=pay();
-            // Another renderer can acquire this lock before its storage events arrive.
-            // Allow propagation within the toss animation. This is not an atomic store.
-            if(result==="paid")await new Promise(resolve=>setTimeout(resolve,50));
-            return result;
-          }).catch(pay);
-          timer=setTimeout(()=>saved.then(finish),1600);
-          return;
-        }
+        const locks=window.navigator?.locks;
+        if(!locks?.request){result=pay();return;}
+        locks.request("zizzan:wishDay",{ifAvailable:true},lock=>{
+          if(!active)return;
+          if(!lock){result="busy";return;}
+          result=pay();
+          if(result==="paid")return tossed;
+        }).catch(()=>{}); // A failed request must not trigger a second, unlocked payment.
       }catch{}
-      const result=pay();
-      timer=setTimeout(()=>finish(result),1600);
     }
     /* 12-14 cycle 5: the home Village tile shows today's special (tryout / burnt pizzas / a pup's wish), so a kid finds it
        without opening the village first. Same order as the village bar button. */
     function tileBadge(){
       const t=$("villageOpen");if(!t)return;
       let tag=t.querySelector(".vtag");
-      const n=revQueue().length,txt=tryReady()?"⭐ Level check":n?"🔥🍕×"+n:wishReady()?"💬 "+PUPW[wishPup()]:"";
-      if(!txt){tag?.remove();t.setAttribute("aria-label","Village");return;}
+      const n=revQueue().length,check=tryReady();
+      const txt=!read("zizzan:age")?"":check?"⭐ Level check":n?"🔥🍕×"+n:wishReady()?"💬 "+PUPW[wishPup()]:"";
+      if(!txt){tag?.remove();t.setAttribute("aria-label","Pup Village");return;}
       if(!tag){tag=document.createElement("i");tag.className="vtag";tag.setAttribute("aria-hidden","true");t.append(tag);}
-      tag.textContent=txt;t.setAttribute("aria-label","Village: "+(tryReady()?"level check":n?n+" burnt pizzas":PUPW[wishPup()]+" has a wish"));
+      tag.textContent=txt;t.setAttribute("aria-label","Pup Village: "+(check?"Level check":n?n+" burnt pizzas":PUPW[wishPup()]+" has a wish"));
     }
     function revButton(){tileBadge();const b=$("vRevenge");if(!b)return;
       const ko=document.documentElement.lang==="ko";
@@ -435,11 +510,43 @@
       b.setAttribute("aria-label",ko?n+"문제 복습. 전에 틀린 문제를 다시 풀어요.":
         "Review "+n+(n===1?" question":" questions")+" you missed before.");
     }
-    function addBones(n){try{const b=(parseInt(localStorage.getItem("tp_coin_app"),10)||0)+n;localStorage.setItem("tp_coin_app",String(b));const el=$("bankN");if(el)el.textContent=b;}catch{}}   // 12-17 the home bones pill stayed at the old number until a reload
-    let cove=false;
+    // Record the day before adding rewards. If storage fails, keep the old amounts.
+    function fetchPrize(assessment){
+      const receipt=assessment?"zizzan:tryDay":"zizzan:fetchSlice",day=dayKey(new Date());
+      try{
+        const prev=readRound(receipt);
+        if(prev!==null&&!(utcDay(prev)<utcDay(day)))return;
+        const raw=readRound("zizzan:slices"),n=Number(raw);
+        if(!/^\d+$/.test(raw??"0")||n>6||(!assessment&&n===6))return;
+        const changes=[[receipt,prev,day]];
+        if(n<6)changes.push(["zizzan:slices",raw,String(n+1)]);
+        let total;
+        if(assessment){
+          const bank=readRound("tp_coin_app");
+          total=Number(bank)+10;
+          if(!/^\d+$/.test(bank??"0")||!Number.isSafeInteger(total))return;
+          changes.push(["tp_coin_app",bank,String(total)]);
+        }
+        if(!commitRound(changes,{}))return;
+        if(assessment&&$("bankN"))$("bankN").textContent=total;
+        return {slice:n<6};
+      }catch{}
+    }
+    let cove=false,villageRaw,villageState;
     function restore(){
-      total=pack.names.reduce((s,_,i)=>s+pack.read(i).total,0);
-      const state=parse(key);
+      const pups=pack.names.map((_,i)=>pack.read(i,true));
+      total=pups.reduce((n,p)=>n+(p?.total||0),0);
+      // A missing score may hide an earned decoration. Never persist the fallback.
+      villageRaw=pups.includes(null)?undefined:read(key);
+      let state;
+      try{state=JSON.parse(villageRaw??"{}");}catch{}
+      // Older visits can omit fields. Keep unreadable, malformed and newer visits intact.
+      if(!state||typeof state!=="object"||Array.isArray(state)||
+         (state.gold!==undefined&&typeof state.gold!=="boolean")||
+         (state.stars!==undefined&&![0,1,2].includes(state.stars))||
+         (state.chosen!==undefined&&(!Array.isArray(state.chosen)||state.chosen.length>3||
+           state.chosen.some(n=>![0,1,2].includes(n)))))villageRaw=undefined;
+      villageState=state;
       gold=state?.gold===true;
       stars=[1,2].includes(state?.stars)?state.stars:0;
       chosen=[0,1,2].map(i=>{
@@ -448,7 +555,13 @@
       });
       scene.thumbnail($("villageOpen").querySelector("canvas"),chosen[0]);
     }
-    function save(){return write(key,{chosen,gold,stars});}
+    function save(){
+      if(villageRaw===undefined)return false;
+      const value=JSON.stringify({...villageState,chosen,gold,stars});
+      if(!commitRound([[key,villageRaw,value]],{}))return false;
+      villageRaw=value;
+      return true;
+    }
     /* 12-18 playtest: say the name the child gave the adopted pup (pack names are the default English names) */
     function pupName(){try{const p=window.ZMyPup?.progress?.();if(p&&p.name)return p.name;}catch{}return pack.read().name;}
     function note(s){$("vNote").textContent=s;}
@@ -501,7 +614,8 @@
     ui.addEventListener("keydown",e=>{
       if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
       usingKeys=true;
-      if(e.repeat&&(e.key==="Enter"||e.key===" ")&&(balls.contains(e.target)||$("vSimilar")?.contains(e.target)))e.preventDefault();
+      if(e.repeat&&(e.key==="Enter"||e.key===" ")&&
+        (balls.contains(e.target)||$("vSimilar")?.contains(e.target)||e.target.closest("#vTrick,#cTrick,#vRevenge,#vMode")))e.preventDefault();
       if(!balls.contains(e.target))return;
       if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;
       e.preventDefault();
@@ -510,18 +624,46 @@
       choices[(i+choices.length+(e.key==="ArrowRight"?1:-1))%choices.length]?.focus();
     });
     const promptFor=q=>/\?|[.!]$/.test(q)?q:q+" = ?";
+    function revealChoices(feedback=false){
+      if(!ui.open||!window.requestAnimationFrame)return;
+      requestAnimationFrame(()=>{
+        const card=$("vQuiz");
+        if(!ui.open||!quiz||!getComputedStyle(card).getPropertyValue("--expanded"))return;
+        const q=card.getBoundingClientRect(), cue=$("fetchHelp")?.getBoundingClientRect();
+        const top=cue&&cue.bottom<=q.top?cue.top:q.top;
+        const bottom=$("vNote").getBoundingClientRect().bottom,h=ui.clientHeight;
+        // A long story starts at the beginning with its answers pinned. After a pick,
+        // show the result (especially a failed save) together with the answer buttons.
+        if(feedback&&bottom-q.top+16>h){
+          ui.scrollTop+=Math.min(bottom-h+8,q.bottom-balls.offsetHeight-8);
+        }else if(q.height+16>h){
+          ui.scrollTop+=q.top-8;
+        }else{
+          const start=q.bottom-top+16<=h?top:q.top;
+          const end=bottom-start+16<=h?bottom:q.bottom;
+          const menu=card.parentElement.getBoundingClientRect();
+          // When the menu bar cannot fit above the question, start on the question.
+          if(q.bottom-menu.top>h-8&&q.height+16<=h&&start===q.top)ui.scrollTop+=q.top-8;
+          else if(end>h-8||start<8)ui.scrollTop+=Math.min(start-8,end-h+8);
+        }
+      });
+    }
+    function followBalls(){
+      const active=document.activeElement;
+      return usingKeys&&(active===$("vMode")||active===$("vRevenge")||active===document.body||balls.contains(active));
+    }
     function showBalls(){
       // Keep the original curriculum key for review. Only the wording shown changes.
       const prompt=window.ZMathHint.display(problem.show||promptFor(problem.q));
       const text=prompt.replace(/^(\d+)[은는] (\d+[과와]) \?$/,"$2 얼마를 모으면 $1일까요?");
       $("vSum").textContent=text;
       $("vSum").toggleAttribute("data-parts",text!==prompt);
+      $("vSum").toggleAttribute("data-compare",problem.type==="bigger"||problem.type==="smaller");
       $("vSum").classList.toggle("long",text!==prompt||text.length>18);
       window.ZZRead?.say(problem.q);
       // The first number steps use a picture as part of the question.
       if(problem.cur && problem.lv<=10)ZAdventure.coach(problem,M?.current?.(),true);
-      const active=document.activeElement;
-      const move=usingKeys&&(active===$("vMode")||active===$("vRevenge")||active===document.body||balls.contains(active));
+      const move=followBalls();
       balls.replaceChildren();
       balls.dataset.digits=String(Math.max(...problem.values.map(value=>String(value).length)));
       for(const value of problem.values){
@@ -531,13 +673,36 @@
         balls.append(button);
       }
       if(move)balls.firstElementChild.focus({preventScroll:true});
+      revealChoices();
     }
     function next(){
       ZAdventure.clear();
       if(wish){
         // Honour a parent change on the next question, without replacing an open card or restarting the reward.
-        const allowed=selectedOps();
-        if(wish.base!==wishLevel(null)||wish.filter!==allowed.join(","))chooseWishSkill();
+        // One settings snapshot per new card. A failed read must never lift a parent restriction.
+        const level=read("zizzan:level"),rawOps=read("zizzan:ops");
+        $("vHint").classList.remove("counting");$("vHint").textContent=PUPW[wish.pup]+"'s wish "+(wish.i+1)+" / "+WISH_N;
+        $("vLabel").textContent="💬 "+PUPW[wish.pup]+"'s wish";
+        if(level===undefined||rawOps===undefined){
+          const ko=document.documentElement.lang==="ko",move=followBalls();
+          const retry=wish.retry=document.createElement("button");
+          retry.type="button";retry.textContent="↻";
+          retry.setAttribute("aria-label",ko?"다시 시도":"Retry");
+          retry.setAttribute("aria-describedby","vNote");
+          $("vSum").textContent=ko?"다시 시도":"Try again";
+          $("vSum").toggleAttribute("data-parts",false);
+          $("vSum").toggleAttribute("data-compare",false);
+          balls.dataset.digits="1";balls.replaceChildren();balls.append(retry);
+          note(ko?"설정을 읽지 못했어요. ↻를 눌러 주세요.":"Can’t read your settings. Tap ↻ to retry.");
+          if(move)retry.focus({preventScroll:true});
+          revealChoices(true);return;
+        }
+        if(wish.retry){
+          if(!wish.i&&(!wishReady()||revQueue().length)){mode(false);return;}
+          wish.retry=null;note("");
+        }
+        const base=parseInt(level,10)||5,allowed=selectedOps(rawOps);
+        if(wish.base!==base||wish.filter!==allowed.join(","))chooseWishSkill(base,allowed);
         // sums 2 and 4 are easier ones from the child's own level, so a wish is never 5 hard sums in a row
         const easier=wish.op&&(wish.i===1||wish.i===3);
         const targeted=wish.kind&&(!allowed.length||allowed.includes(wish.op));
@@ -547,11 +712,25 @@
         const starter=targeted&&starterType(lv,wish.op);
         const kind=same?(wish.op==="add"?"fracAddSame":"fracSubSame"):starter||(!easier&&targeted?wish.kind:null);
         const target=(kind||!easier)?wish.op:null;
-        const m=allowed.length&&!kind?null:tryProblem(lv,wish.seen,target,null,kind);
-        problem=m?question(m):sum(wish.op,starter?lv:null);
-        $("vHint").classList.remove("counting");$("vHint").textContent=PUPW[wish.pup]+"'s wish "+(wish.i+1)+" / "+WISH_N;
+        // Only these stories have a small fact with the same picture on a miss.
+        // A division fact shows sharing, so never use it to model making packs.
+        const link=targeted&&wish.link&&!allowed.length&&wish.lv===wish.base;
+        const total=p=>p?.visual?.size*p?.visual?.count;
+        const fresh=p=>!wish.totals?.includes(total(p));
+        let m;
+        if(link&&easier&&problem?.type===wish.kind&&problem.lv===wish.lv&&total(problem)>6){
+          const raw=read("zizzan:practice:v1");
+          let free=raw===null;
+          if(!free)try{const s=JSON.parse(raw);free=s.base===wish.base&&typeof s.recent==="string"&&!s.support;}catch{}
+          if(free)m=tryProblem(wish.lv,wish.seen,wish.op,null,wish.op+"Fact",
+            p=>[6,8,10].includes(total(p))&&total(p)<total(problem)&&fresh(p));
+          if(m)wish.linked=true;
+        }
+        if(link&&!easier&&wish.linked)m=tryProblem(lv,wish.seen,target,null,kind,fresh);
+        m??=allowed.length&&!kind?null:tryProblem(lv,wish.seen,target,null,kind,kind&&wish.fresh);
+        if(link&&[6,8,10].includes(total(m)))(wish.totals??=[]).push(total(m));
+        problem=m?question(m):sum(wish.op,starter?lv:null,allowed,level);
         showBalls();
-        $("vLabel").textContent="💬 "+PUPW[wish.pup]+"'s wish";
         if(!wish.i)note(wish.op?"Some "+OP_NAME[wish.op]+" practice, just for "+PUPW[wish.pup]+"!":WISH_TEXT[wish.pup]);
         return;
       }
@@ -572,7 +751,7 @@
         $("vHint").classList.remove("counting");$("vHint").textContent="Burnt pizza "+(rev.i+1)+" / "+rev.list.length;
         showBalls();
         $("vLabel").textContent="🔥 Burnt pizza!";
-        note(rev.i?"Another burnt pizza! Fix it on the first try!":"Burnt pizzas! Sums that beat you before. Fix them!");
+        note(rev.i?"Take your time.":"Try this one again.");
         return;
       }
       // 12-17 Number Fetch asked sums by a coarse age band: a 12-year-old on step 12 got "3 − 2" and "4 + 4", and the pup
@@ -581,7 +760,7 @@
       // "only these operations" choice keeps the old sums, which follow it exactly.
       const step=window.ZPlacement?.next(),track=step?null:window.ZPlacement?.plan();
       const lvq=step?.lv||track?.lv||parseInt(read("zizzan:level"),10);
-      if(lvq>=1&&lvq<=27&&window.Curriculum&&window.QuizEN&&!(read("zizzan:ops")||"")){
+      if(lvq>=1&&lvq<=27&&window.Curriculum&&window.QuizEN&&!selectedOps().length){
         const lv=lvq;
         const m=returnPractice(track)||tryProblem(lv,fetchSeen);if(fetchSeen.length>12)fetchSeen.splice(0,fetchSeen.length-12);
         const show=promptFor(m.q);
@@ -606,16 +785,44 @@
       mark();
       note(gold?"Pick a ball for "+pupName()+"!":"Get 3 stars to win a golden ball!");
     }
+    function validHistory(rows){
+      // A cached placement script may lack the shared check. Keep dated legacy rows.
+      return Array.isArray(rows)&&rows.every(window.ZPlacement?.validLogRow ||
+        (r=>r&&(r.ok===0||r.ok===1)&&Number.isFinite(utcDay(r.d))));
+    }
     function saveAnswer(row){
       // An unavailable history must not be replaced by a one-answer log.
       const key="zizzan:log";
-      let raw,rows;
-      try{raw=localStorage.getItem(key);}
-      catch{try{raw=localStorage.getItem(key);}catch{return false;}}
-      try{rows=JSON.parse(raw);}catch{}
-      if(!Array.isArray(rows))rows=[];
-      rows.push(row);
-      return write(key,rows.slice(-800));
+      try{
+        const raw=readRound(key);
+        let rows=JSON.parse(raw??"[]");
+        if(!Array.isArray(rows)){
+          // Only the legacy empty object can safely start an empty history.
+          if(!rows||typeof rows!=="object"||Object.keys(rows).length)return false;
+          rows=[];
+        }
+        if(!validHistory(rows))return false;
+        rows.push(row);
+        const value=JSON.stringify(rows.slice(-800));
+        // Retry only this write, and only if no change was observed.
+        for(let i=0;i<2;i++){
+          if(readRound(key)!==raw)return false;
+          try{localStorage.setItem(key,value);}catch{}
+          const stored=readRound(key);
+          if(stored===value)return true;
+          if(stored!==raw)return false;
+        }
+      }catch{}
+      return false;
+    }
+    function saveStep(base,up){
+      try{
+        const level=readRound("zizzan:level"),best=readRound("zizzan:levelBest");
+        if(Number(level)!==base||!/^\d+$/.test(best??"0")||Number(best)>27)return false;
+        const changes=[["zizzan:level",level,String(up)]];
+        if(Number(best)<up)changes.push(["zizzan:levelBest",best,String(up)]);
+        return commitRound(changes,{});
+      }catch{return false;}
     }
     // Save the first attempt even if the child leaves before solving. Retries still finish the round.
     function recordFirst(ok){
@@ -623,24 +830,39 @@
       if(problem.similar)return recordExtra(ok);
       const step=tryo||problem.step;
       if(step)problem.placed=window.ZPlacement.answer(step,ok);
+      // The check is complete once all six first attempts determine a saved level.
+      // A retry is practice and does not change that level or grant a second reward.
+      if(tryo&&problem.placed){
+        if(!tryo.retest)tryo.prize=fetchPrize(true);
+        if(!ok)$("vLabel").textContent=document.documentElement.lang==="ko"?"단계 찾기 완료":"Check complete";
+      }
       if(problem.track){
         const up=window.ZPlacement.record(problem.track,ok);
-        if(up&&write("zizzan:level",up)){
-          write("zizzan:levelBest",Math.max(up,+read("zizzan:levelBest")||0));
+        if(up&&!saveStep(problem.track.base,up))problem.stepUnconfirmed=true;
+        else if(up){
           window.ZGrowth?.refresh?.();
           try{window.ZGrowth?.celebrateStep?.(problem.track.base,up);}catch(e){}
         }
       }
       if(!ok&&!tryo)problem.missUnconfirmed=!keepMiss(problem);
-      problem.logged=saveAnswer({d:dayKey(new Date()),g:tryo?"tryout":wish?"wish":"village",q:problem.q.slice(0,40),
+      // The English version can lose the second quantity at the 40-character
+      // limit. Keep the complete source prompt in the same slot and the same
+      // English identity for reviews. Older rows and the live question stay as-is.
+      let q=problem.q.slice(0,40);
+      if(problem.lv===15&&problem.type==="story3"&&problem.q===problem.en&&problem.q.length>40&&
+        q.match(/\d+/g)?.length===1&&problem.ko?.length<=40&&problem.ko.match(/\d+/g)?.length===2)q=problem.ko;
+      problem.logged=saveAnswer({d:dayKey(new Date()),g:tryo?"tryout":wish?"wish":"village",q,
         h:window.ZGrowth?.keyOf?.(problem.en||problem.q),k:problem.op,ok:ok?1:0,l:problem.lv});
       if(problem.logged)refresh();
     }
     function answer(e){
       const b=e.target.closest("button");
+      if(wish?.retry){if(quiz&&b===wish.retry)next();return;}
       if(!b||!quiz||problem.done||b.disabled)return;
+      if(reviewChangedDay(true))return;
       const n=Number(b.textContent),ok=n===problem.answer;
       if(problem.similar&&problem.first&&!sameVisit(problem.similar)){mode(false);return;}
+      revealChoices(true);
       const recorded=problem.first?recordFirst(ok):rev&&ok&&rev.i+1===rev.list.length?recordReview(true):true;
       if(recorded===false){
         // Retrying a failed write must not turn the first miss into a correct answer.
@@ -652,6 +874,9 @@
         return;
       }
       if(problem.retryButtons){for(const x of problem.retryButtons)x.disabled=false;delete problem.retryButtons;}
+      const warning=problem.stepUnconfirmed?
+        (document.documentElement.lang==="ko"?"단계 저장을 확인하지 못했어요.":"Could not confirm your new step."):
+        problem.first&&problem.logged===false&&(document.documentElement.lang==="ko"?"답이 저장되지 않았을 수 있어요.":"Answer may not be saved.");
       if(ok){
         problem.done=true;
         window.ZZRead?.hush();
@@ -662,20 +887,38 @@
       }
       if(problem.first&&!problem.similar)window.ZGrowth?.answer(M?.current(),"village",{q:problem.q,en:problem.en,k:problem.op,ok,lv:problem.lv});
       if(!ok){
+        const move=usingKeys||document.activeElement===b||e.detail===0;
         b.disabled=true;problem.first=false;
-        if(usingKeys)balls.querySelector("button:enabled")?.focus({preventScroll:true});
-        ZAdventure.coach(problem,M?.current?.(),false,n);
+        const coached=ZAdventure.coach(problem,M?.current?.(),false,n);
+        if(coached)for(const option of balls.querySelectorAll("button:enabled"))option.setAttribute("aria-describedby","fetchHelp");
+        if(move)balls.querySelector("button:enabled")?.focus({preventScroll:true});
         if(problem.missUnconfirmed){
-          note(document.documentElement.lang==="ko"?"복습 목록에 안 보일 수 있어요.":"This may not appear in Review.");
+          const ko=document.documentElement.lang==="ko";
+          if(problem.logged===false)note(ko?"답과 복습 기록을 저장했는지 확인할 수 없어요.":"Could not verify the saved answer or review.");
+          else note(ko?"복습 목록에 안 보일 수 있어요.":"This may not appear in Review.");
           problem.missUnconfirmed=false;
-        }else note(n+" is too "+(n<problem.answer?"small. Try a bigger":"big. Try a smaller")+" number.");
+        }else if(warning)note(warning);
+        else {
+          // A size comparison can give away the only remaining answer. Let
+          // the concept hint guide the retry, even for a middle distractor.
+          const ko=document.documentElement.lang==="ko";
+          if(coached&&(problem.type==="evenPick"||problem.type==="oddPick")){
+            const last=n%10;
+            note(ko?n+"의 끝자리 "+last+" · 힌트에서 찾을 수 있나요?":n+" ends in "+last+". Is "+last+" in the hint?");
+          }
+          else if(coached)note(ko?"힌트를 보고 다시 풀어 봐요.":"Use the hint and try again.");
+          else note(ko?"고른 수 "+n+" · 문제를 다시 살펴봐요.":"Check "+n+" against the question.");
+        }
         world?.think?.();
         play(335);return;
       }
       ZAdventure.clear();
       myBar();world?.refresh?.();
-      if(wish)return wishAnswer(b,n);
-      if(tryo)return tryAnswer(b,n);
+      if(wish||tryo){
+        const result=wish?wishAnswer(b,n):tryAnswer(b,n);
+        if(warning)note(warning);
+        return result;
+      }
       if(rev)return revAnswer(b,n);
       if(problem.similar)return extraAnswer(b,n);
       const logged=problem.logged;
@@ -689,11 +932,9 @@
       const reward=won&&!gold;
       if(won){stars=0;gold=true;}
       // 12-14 token loop: three stars in Number Fetch = one pizza slice for the Lounge oven, once a day.
-      let slice=false;
-      if(won)try{const day=dayKey(new Date());if(localStorage.getItem("zizzan:fetchSlice")!==day){const s=parseInt(localStorage.getItem("zizzan:slices"),10)||0;
-        if(s<6){localStorage.setItem("zizzan:slices",String(s+1));slice=true;localStorage.setItem("zizzan:fetchSlice",day);}}}catch{}   // full (6): try again later today
+      const slice=won&&fetchPrize(false)?.slice;
       const saved=save();
-      note(!saved||!logged?"Great fetch! Saving is off.":reward?"You won the golden ball!":won?"Three stars! Great fetch!":"Yes! "+pupName()+" got it!");
+      note(warning||(!saved||!logged?"Great fetch! Saving is off.":reward?"You won the golden ball!":won?"Three stars! Great fetch!":"Yes! "+pupName()+" got it!"));
       world?.toss([334,560,719][problem.values.indexOf(n)],1000,n,gold);
       timer=setTimeout(()=>{
         if(!ui.open||!quiz)return;
@@ -709,9 +950,9 @@
       let done=0;
       try{
         for(const [k,old,value] of changes){
-          if(localStorage.getItem(k)!==old)throw Error("changed");
+          if(readRound(k)!==old)throw Error("changed");
           done++;localStorage.setItem(k,value);
-          if(localStorage.getItem(k)!==value)throw Error("not saved");
+          if(readRound(k)!==value)throw Error("not saved");
         }
         return true;
       }catch{
@@ -742,19 +983,22 @@
         const log=readRound("zizzan:log"),rows=JSON.parse(log??"[]"),raw=readRound(MISSES),queue=JSON.parse(raw);
         const day=readRound(REV_DAY);
         if(!Array.isArray(rows)||!Array.isArray(queue)||sameDay(day,d))return false;
+        // A retry cannot fix a damaged history. Keep the review and payment untouched.
+        if(!validHistory(rows)){problem.partial=true;return false;}
         const m=rev.list[rev.i].source;
         const current=first?revQueue(queue,rows).find(x=>x.q===m.q)?.source:
           queue.slice().reverse().find(x=>x?.q===m.q&&sameDay(x.d,d));
         if(!current||JSON.stringify(current)!==JSON.stringify(first?m:{...m,d}))return false;
         const played=rows.filter(r=>r?.g==="revenge"&&sameDay(r.d,d));
-        const previous=played.find(r=>h!==undefined&&r.h!==undefined?r.h===h:r.q===q);
+        const previous=played.find(r=>h!==undefined&&r.h!==undefined?reviewId(r.q,r.h)===reviewId(q,h):reviewText(r.q)===reviewText(q));
         if(first){
           if(previous||played.length>=3)return false;
           rows.push({d,g:"revenge",q,h,k:problem.op,ok:ok?1:0});
           if(ok){
-            // Only clear due copies of this exact question and answer.
+            // Only clear due copies of the same expression and answer.
+            const text=reviewText(m.q);
             for(let i=queue.length-1;i>=0;i--){
-              const x=queue[i];if(x?.q!==m.q||x.a!==m.a)continue;
+              const x=queue[i];if(x?.a!==m.a||reviewText(x.q)!==text)continue;
               const ago=daysAgo(x.d);if(ago>=1&&ago<=7)queue.splice(i,1);
             }
           }else queue[queue.indexOf(current)]={...m,d};
@@ -785,11 +1029,23 @@
       try{return s.day===dayKey(new Date())&&s.lang===document.documentElement.lang&&
         s.watch.every(([k,value])=>readRound(k)===value);}catch{return false;}
     }
+    // A missed review advances the queue date, not the date of the original lesson.
+    // Only reconnect three consecutive first answers with full, unambiguous evidence.
+    function repeatedTask(m,log,misses){
+      if(misses.length||log.length<3||log.length>=800)return;
+      const [source,retry,win]=log.slice(-3),texts=[m.q,m.ko??m.q];
+      if(source.similar||retry.similar||retry.moved===false||retry.g!=="revenge"||retry.ok!==0||
+        !sameDay(retry.d,m.d)||daysAgo(source.d)>7||utcDay(source.d)>=utcDay(retry.d)||
+        retry.h!==source.h||retry.h!==win.h||retry.k!==m.k||
+        !texts.some(q=>q.length<=40&&(ZAdventure.sumKey(q)||q)===retry.q))return;
+      if(log.slice(0,-3).some(r=>(r.h===source.h||texts.includes(r.q)||r.q===retry.q)&&daysAgo(r.d)<=7))return;
+      return originalTask({...m,d:source.d},[source]);
+    }
     function extraQuestion(m,receipt){
       if(!receipt||!window.Curriculum||!read("zizzan:curriculum"))return;
       const track=window.ZPlacement?.plan(),prior=parse("zizzan:practice:v1"),ago=daysAgo(m.d);
       if(!track||track.slot!=="at"||track.base!==m.l||track.lv!==m.l||prior?.base!==m.l||
-        !Number.isInteger(prior.day)||prior.day>track.state.day||prior.day<track.state.day-ago||
+        !Number.isInteger(prior.day)||prior.day>track.state.day||
         typeof prior.recent!=="string"||!/^[01]{1,10}$/.test(prior.recent)||!prior.recent.includes("0"))return;
       const day=new Date();day.setDate(day.getDate()-ago);
       if(ago<1||ago>7||!sameDay(m.d,dayKey(day)))return;
@@ -799,14 +1055,16 @@
       if(!sameVisit(s))return;
       const log=JSON.parse(receipt[0][1]),misses=JSON.parse(receipt[1][1]);
       if(misses.length>=40||misses.some(x=>!x||typeof x.q!=="string"||x.q===m.q))return;
-      const task=originalTask(m,log.slice(0,-1));if(!task)return;
-      const avoid=new Set([...log.map(r=>r?.h),...misses.map(x=>window.ZGrowth.keyOf(x.q))]);
+      const task=originalTask(m,log.slice(0,-1))||repeatedTask(m,log,misses);
+      if(!task||prior.day<track.state.day-daysAgo(task.m.d))return;
+      const avoid=new Set([...log.map(r=>r?.h??window.ZGrowth.keyOf(r?.q)),...misses.map(x=>window.ZGrowth.keyOf(x.q))]);
       const fresh=tryProblem(m.l,null,null,{...task,avoid});
       if(fresh)return {...question(fresh),cur:1,show:fresh.q,similar:s};
     }
     function recordExtra(ok){
       const p=problem,s=p.similar,[[key,log],[queue,raw]]=s.watch;
       const rows=JSON.parse(log),d=s.day,h=window.ZGrowth.keyOf(p.en);
+      if(!validHistory(rows)){problem.partial=true;return false;}
       rows.push({d,g:"village",q:p.q.slice(0,40),h,k:p.op,ok:ok?1:0,l:p.lv,similar:1});
       const changes=[[key,log,JSON.stringify(rows.slice(-800))]];
       if(!ok){
@@ -830,10 +1088,13 @@
       start.textContent=ko?"한 문제 더":"Try one";done.textContent=ko?"마치기":"Done";
       $("vQuiz").dataset.similar="offer";
       $("vLabel").textContent=ko?"복습 완료!":"Review done!";
+      $("vSum").toggleAttribute("data-compare",false);
       $("vSum").textContent=ko?"비슷한 문제, 하나 더 풀까요?":"Try one similar question?";
       $("vSum").classList.add("long");$("vHint").textContent=ko?"숫자를 바꿔 봐요!":"New numbers!";
+      const move=usingKeys&&balls.contains(document.activeElement);
       balls.hidden=true;box.append(start,done);$("vQuiz").append(box);
-      if(usingKeys)start.focus({preventScroll:true});
+      if(move)start.focus({preventScroll:true});
+      revealChoices();
       done.addEventListener("click",()=>{if($("vSimilar")===box)mode(false);});
       start.addEventListener("click",()=>{
         if(!ui.open||!quiz||$("vSimilar")!==box)return;
@@ -850,28 +1111,44 @@
       world?.toss([334,560,719][problem.values.indexOf(n)],1000,n,gold);
       timer=setTimeout(()=>{if(ui.open&&quiz&&problem.similar)mode(false);},1700);
     }
+    function reviewChangedDay(tapped){
+      const extra=tapped&&problem?.first&&problem.similar;
+      const opened=extra?extra.day:rev?.day;
+      if(!opened||sameDay(opened,dayKey(new Date())))return false;
+      // Never turn yesterday's retry into today's first attempt or pay for a stale round.
+      mode(false);
+      const ko=document.documentElement.lang==="ko",button=$("vRevenge");
+      if(!tapped)note(ko?"날짜가 바뀌었어요. 오늘 할 일을 확인해요.":"New day! Check today's activities.");
+      else if(!extra&&button?.dataset.kind==="rev"&&!button.hidden){
+        note(ko?"날짜가 바뀌었어요. 복습을 다시 열고 풀어 주세요.":"New day. Reopen Review to save your answer.");
+        if(usingKeys)button.focus();
+      }
+      else note(ko?"날짜가 바뀌어 이번 답은 저장되지 않았어요.":"New day. This answer wasn’t saved.");
+      return true;
+    }
     function revAnswer(b,n){
       if(problem.first)rev.won++;
       b.classList.add("correct");
       $("vSum").classList.remove("long");
       $("vSum").textContent=problem.first?"✨🍕 "+problem.answer+"!":String(problem.answer)+"!";
       $("vLabel").textContent=problem.first?"✨ Golden pizza!":"🔥 Burnt pizza!";
-      note(problem.first?"Fixed! A golden pizza! +5 bones":"Got it! This one comes back another day.");
+      note(problem.first?"Fixed! A golden pizza! +5 bones":"Got it! Keep practicing.");
       play(problem.first?990:520);
       world?.toss([334,560,719][problem.values.indexOf(n)],1000,n,gold);
       const won=rev.won,all=rev.list.length,slice=problem.slice;
+      // A parent can change settings while the success animation is still on screen.
+      let fresh;
+      if(problem.receipt)try{fresh=extraQuestion(rev.list[all-1].source,problem.receipt);}catch{}
       timer=setTimeout(()=>{
         if(!ui.open||!quiz||!rev)return;
-        if(++rev.i<rev.list.length){next();return;}
-        let fresh;
-        try{fresh=extraQuestion(rev.list[all-1].source,problem.receipt);}catch{}
+        if(++rev.i<rev.list.length){if(!reviewChangedDay(false))next();return;}
         delete problem.receipt;rev=null;
-        if(fresh)offerExtra(fresh);else mode(false);
+        if(fresh&&sameVisit(fresh.similar))offerExtra(fresh);else mode(false);
         play(870);refresh();
-        note((won===all?"All fixed! ":"Nice try! ")+(slice?"+1 pizza slice":"Oven full: +5 bones")+(won<all?" · The rest come back tomorrow.":""));
+        note((won===all?"All fixed! ":"Nice try! ")+(slice?"+1 pizza slice":"Oven full: +5 bones")+(won<all?" · Up to 3 reviews a day.":""));
       },1700);
     }
-    function startRevenge(){const list=revQueue();if(!list.length)return;rev={list,i:0,won:0};mode(true);}
+    function startRevenge(){const list=revQueue();if(!list.length)return;rev={list,i:0,won:0,day:dayKey(new Date())};mode(true);}
     function mode(on){
       if(!on)clearExtra();
       ZAdventure.clear();
@@ -899,6 +1176,7 @@
         $("vHint").textContent=stage().hint||"Tap "+stage().name+" or toss the ball!";
         note(gold?"Your golden ball is ready!":stars?(3-stars)+" more "+(stars===2?"star":"stars")+" for a golden ball!":"Earn a golden ball with 3 stars!");
       }else showTab(tab);
+      if(was&&!on&&!cove&&document.activeElement===$("vMode"))$("vMode").scrollIntoView({block:"nearest"});
     }
     function tap(i,x,y){
       if(quiz)return;
@@ -923,6 +1201,7 @@
           $("vMode").classList.add("nudge");}},1200);
       if(!M)return ask();
       const age=M.birthday();
+      if(age)refresh();
       if(!M.has())return M.birth(play,ok=>ok===false?ui.close():open(),undefined,true);   // 12-18 playtest: first visit could not leave without adopting; "Not now" goes home
       if(age)return M.party(age,()=>M.grow(play,ask));
       M.grow(play,ask);
@@ -958,7 +1237,14 @@
     }
     function tkTurn(){
       if(!trick)return;trick.phase="input";tkLock(false);tkMsg("Your turn! Move "+(trick.step+1)+" of "+trick.seq.length);
-      if(trick.fails>=trick.hintAt)$("tkBtns").querySelector('[data-m="'+trick.seq[trick.step]+'"]')?.classList.add("hint");
+      const buttons=$("tkBtns");
+      if(trick.fails>=trick.hintAt){
+        const cue=trick.seq[trick.step];
+        buttons.querySelector('[data-m="'+cue+'"]')?.classList.add("hint");
+        $("tkMsg").append(" · "+(window.ZKo?.(TK[cue])||TK[cue]));
+      }
+      if(!ui.contains(document.activeElement)||document.activeElement===ui||$("cTrick").contains(document.activeElement)||document.activeElement.disabled)
+        buttons.firstElementChild.focus({preventScroll:true});
     }
     function tkPress(e){
       const b=e.target.closest("button");if(!b||b.disabled||!trick||trick.phase!=="input")return;
@@ -968,8 +1254,9 @@
       world?.trick?.(m);play(700+trick.step*70);
       if(++trick.step<trick.seq.length){tkWait(1100,tkTurn);return;}
       const i=trick.i,name=trick.name;
-      if(!M.learn(trick.seq)){tkMsg("Could not save the trick. Try again later.");return;}
+      if(!M.learn(trick.seq)){tkMsg("Could not save the trick. Try again later.");$("tkDone").focus();return;}
       const n=tkList().length;tkMsg(name+" learned the "+TKN[i]+" trick! "+n+"/3");
+      $("tkDone").focus({preventScroll:true});
       tkWait(1300,()=>{world?.cheer?.(M.current(),"Great teaching! "+name+" knows "+TKN[i]+"!");play(990);});
       tkWait(4300,()=>{tkEnd();note(n<3?"Next goal: teach "+name+" the "+TKN[n]+" trick!":name+" knows all 3 tricks! Tap a star to see one.");});
     }
@@ -979,8 +1266,11 @@
       ui.classList.add("tricking");$("vTrick").hidden=false;world.train(true);world.settle();play(710);tkDemo();
     }
     function tkEnd(){
-      tkGen++;tkBusy=0;if(!trick)return;trick=null;
+      tkGen++;tkBusy=0;if(!trick)return;
+      const slot=trick.i;
+      trick=null;
       ui.classList.remove("tricking");$("vTrick").hidden=true;world?.train?.(false);world?.settle?.();trickRow();
+      if(ui.open&&cove&&!quiz)$("cTrick").querySelector('[data-t="'+slot+'"]')?.focus({preventScroll:true});
     }
     function tkShow(i){   // one tap: the pup does a trick it knows
       const s=tkList()[i],g=M?.progress();if(!s||!g||quiz||trick||!world?.trick||!$("myPup").hidden||performance.now()<tkBusy)return;
@@ -1001,6 +1291,10 @@
       ZAdventure.clear();
     }
     async function open(wantCove=true){
+      if(!M){
+        document.querySelector('#zwHero [data-zw="reload"]')?.focus();
+        return;
+      }
       stop();restore();tab=0;
       cove=wantCove&&!!stage();
       ui.classList.toggle("cove",cove);
@@ -1080,6 +1374,10 @@
     // The first pageshow can arrive after a child has already started a quiz.
     // A cached page still needs its scene restarted after pagehide stopped it.
     window.addEventListener("pageshow",e=>{if(e.persisted||!ui.open)sync();});
+    // The home picker saves the age before this handler. Refresh the same
+    // suggestion and accessible label that a restored page would show.
+    $("ages")?.addEventListener("click",tileBadge);
+    window.addEventListener("progressreset",tileBadge);
     tileBadge();
     const homeIcon=()=>scene.thumbnail($("villageOpen").querySelector("canvas"),chosen[0]);
     scene.furniture.addEventListener("load",homeIcon,{once:true});

@@ -46,7 +46,16 @@
 #village [hidden]{display:none}
 #village button{font:inherit;cursor:pointer;touch-action:manipulation;letter-spacing:0}
 #village :focus-visible,#villageOpen:focus-visible{outline:4px solid #5efbff;outline-offset:-4px}
+/* The inset focus ring sits on the button face. Keep cyan on dark controls, including the lounge quiz exit. */
+#village.cove:not(.solving) #vMode:focus-visible,
+#village:not(.cove) :is(#vClose,#vMode,#vZoom[aria-pressed=true],#vTabs button[aria-pressed=true],#vChoices button):focus-visible{outline-color:#103443}
 #village button:active{transform:translateY(2px)}
+/* A held tap used to shrink a 44px button to 42.24px even with reduced motion.
+   Keep the brightness feedback and the full hit area. */
+@media(prefers-reduced-motion:reduce){
+ #village button{scale:none}
+ #village button:active{transform:none}
+}
 .v-layout{min-height:100%;padding:calc(10px + var(--sat)) calc(10px + var(--sar)) calc(10px + var(--sab)) calc(10px + var(--sal));
  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px}
 .v-view,.v-menu{width:min(var(--wide),max(246px,calc((var(--high) - 282px)*.8)),650px);flex:none;
@@ -104,7 +113,7 @@
 #vChoices button.locked::after{content:"";width:16px;height:12px;background:#3c3985;border-radius:3px;top:11px;right:5px}
 #vChoices button.locked::before{content:"";position:absolute;right:8px;top:4px;border:3px solid #3c3985;border-radius:9px 9px 0 0;width:6px;height:8px}
 #vNote{height:35px;display:grid;align-items:center;text-align:center;color:#ecf4ff;font-size:clamp(14px,3.7vw,16px)}
-#vSum{text-align:center;font:400 38px/1.1 'Lilita One',sans-serif}
+#vSum{text-align:center;font:400 38px/1.3 'Lilita One',sans-serif}
 #vSum.long,#village.cove #vSum.long{font:700 clamp(16px,4.4vw,22px)/1.2 Fredoka,sans-serif!important;align-self:center}
 #vRevenge{background:linear-gradient(#b83c27,#9d2e20);border-radius:22px;border:2px solid #ffd0b8;box-shadow:0 3px #8a2412;
  color:#fff;padding:0 10px;min-height:44px;font:700 18px/1 Fredoka,sans-serif!important;white-space:nowrap;flex:none}
@@ -335,6 +344,12 @@
 #village:not(.cove) #vTabs{background:#0a242f}
 #village:not(.cove) #vTabs button{color:#fff6dc;font-weight:700}
 #village:not(.cove) #vTabs button[aria-pressed=true]{background:linear-gradient(#8ff0d8,#3fd0b4);color:#103443;box-shadow:inset 0 2px #d6fff4,0 2px #17836f}
+@media(forced-colors:active){
+ /* A gradient backdrop is removed in high contrast, leaving the home controls behind the dialog. */
+ #village[open]{background:Canvas;color:CanvasText}
+ #village[open] #vTitle{-webkit-text-stroke-width:0!important;text-shadow:none}
+ #village #vTabs button[aria-pressed=true]{text-decoration:underline 3px;text-underline-offset:4px}
+}
 #village:not(.cove) #vChoices button{border-color:#fff6dc;box-shadow:0 3px #17836f;background:linear-gradient(#d9f7ee,#fff6dc);color:#103443;font-weight:700}
 #village:not(.cove) #vChoices button.locked{background:linear-gradient(#b9d3d2,#e3eeea);border-color:#8fb3b1;box-shadow:0 3px #0a242f}
 #village:not(.cove) #vChoices button[aria-pressed=true]{border-color:#ffc531;background:linear-gradient(#ffe27a,#fff6dc);box-shadow:0 3px #b9770a}
@@ -376,3 +391,45 @@
 #village:not(.cove):has(#myBar:not([hidden]) .mp-or) .v-banner{justify-content:flex-end}
 #village:not(.cove) #myBar:has(.mp-or){margin-top:8px}
 #village:not(.cove) #myBar:has(.mp-or) em{gap:1px}
+
+/* Enlarged village type needs dedicated space outside the 3D playfield. */
+#village:not(.cove):not(.solving){container:town / inline-size}
+@container town (max-width:calc(100vw - 128px + 10ch)){
+ #village:not(.cove):not(.solving) .v-layout{height:auto;justify-content:safe center;gap:10px}
+ #village:not(.cove) .v-view{width:min(100%,490px);height:auto;aspect-ratio:auto;grid-template-columns:minmax(0,1fr) 100px;grid-template-rows:auto;gap:8px;padding:8px;align-items:center;background:#103443}
+ #village:not(.cove) .v-view .v-banner{position:static;grid-area:1/1/2/-1;justify-content:space-between}
+ #village:not(.cove):has(#myBar) .v-view .v-banner #vTitle{position:static;clip-path:none;width:auto;height:auto;white-space:normal;overflow-wrap:anywhere;font-size:17px;text-wrap:balance}
+ #village:not(.cove) .v-view .v-banner #vClose{width:56px;height:54px;padding:0;font-size:17px!important}
+ #village:not(.cove) .v-view #vScene{position:static;grid-area:2/1;aspect-ratio:1;max-width:270px;height:auto;justify-self:center;border-radius:14px}
+ #village:not(.cove) .v-view:has(#vCamera[hidden]) #vScene{grid-column:1/-1}
+ /* The 2D renderer has a transparent 1000×1250 playfield. Its backdrop must move with it. */
+ #village:not(.cove) .v-view #vScene[data-renderer="2d"]{aspect-ratio:4/5;max-width:min(240px,54dvh);background:#9fdc54 url(valley.png) center/100% 100%}
+ #village:not(.cove) .v-view #vCamera{position:static;grid-area:2/2;gap:8px}
+ #village:not(.cove) .v-view #vCamera button{min-height:52px}
+ #village:not(.cove) .v-view :is(#cReturn,#vHint,#myBar,#storyOpen){position:static;transform:none;grid-area:auto;grid-column:1/-1;margin:0;width:100%;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+ #village:not(.cove) .v-view #storyOpen[data-today]{flex-flow:row wrap;justify-content:space-evenly;width:100%;max-width:100%;padding-inline:4px;min-height:52px}
+ #village:not(.cove) .v-view #myBar em b{white-space:normal}
+ #village:not(.cove) .v-menu{width:min(100%,490px);gap:10px;padding:10px}
+ #village:not(.cove) .v-menu .v-bar{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;text-align:center}
+ #village:not(.cove) .v-menu .v-bar :is(#vRevenge,#vMode){grid-column:1/-1;scroll-margin-block:12px;height:auto;min-height:50px;white-space:normal;overflow-wrap:anywhere;padding:6px}
+ #village:not(.cove) .v-menu #vLabel{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+ #village:not(.cove) #vTabs{flex-wrap:wrap;gap:4px}
+ #village:not(.cove) #vTabs button{flex:1 1 auto;min-height:48px;height:auto;padding:4px 8px}
+ #village:not(.cove) #vChoices{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ #village:not(.cove) #vChoices button{grid-template-columns:28% minmax(0,1fr);align-items:center;min-height:64px;padding:4px 35px 4px 4px}
+ #village:not(.cove) #vChoices button[aria-pressed=true]::after{display:grid;place-items:center;width:32px;height:32px;line-height:1}
+ #village:not(.cove) #vChoices canvas{height:54px}
+ @media(min-width:545px) and (orientation:landscape){
+  #village:not(.cove) .v-layout{align-items:flex-start}
+  #village:not(.cove) .v-view,#village:not(.cove) .v-menu{width:min(49%,490px)}
+ }
+}
+/* On short WebGL quiz screens the camera can sit beside the canvas. */
+@container fetch (max-width:calc(100vw - 128px + 10ch)){
+ #village:not(.cove).solving .v-view #vScene[data-renderer="2d"]{aspect-ratio:4/5;max-width:min(128px,29dvh);background:#9fdc54 url(valley.png) center/100% 100%}
+ @media(min-width:535px) and (orientation:landscape) and (max-height:410px){
+  #village:not(.cove).solving .v-view:has(#vCamera:not([hidden])):not(:has(#fetchHelp)){grid-template-columns:minmax(0,1fr) 96px}
+  #village:not(.cove).solving .v-view:not(:has(#fetchHelp)) #vCamera{grid-area:2/2;grid-template-columns:minmax(0,1fr)}
+  #village:not(.cove).solving .v-view #vHint{grid-column:1/-1}
+ }
+}

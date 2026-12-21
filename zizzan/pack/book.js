@@ -22,11 +22,30 @@ const cost=id=>isId(id)?(id%PAGE===PAGE-1?100:50):0;
 const bank=()=>{try{return Math.max(0,parseInt(localStorage.getItem(BANK),10)||0);}catch{return 0;}};
 function setBank(n){try{localStorage.setItem(BANK,String(n));return localStorage.getItem(BANK)===String(n);}catch{return false;}}
 const idList=(a,ok)=>{const out=[];if(Array.isArray(a))a.forEach(x=>{if(isId(x)&&ok(x)&&!out.includes(x))out.push(x);});return out;};
-function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));return true;}catch{return false;}}
+// Keep the source string off the serialized book. A missing key is null, a failed read is unknown.
+const snapshots=new WeakMap();
+function readBook(attempts=2){
+  for(let i=0;i<attempts;i++)try{return localStorage.getItem(KEY)??null;}catch{}
+}
+function save(s,exchange=false){
+  const before=snapshots.get(s);
+  if(before===undefined||readBook()!==before)return false;
+  const value=JSON.stringify(s);
+  try{localStorage.setItem(KEY,value);}catch{}
+  // Shared slices were already debited. Only refund them if the old book is still intact.
+  const after=readBook(exchange?3:2);
+  if(after!==value)return exchange&&after!==before?null:false;
+  snapshots.set(s,value);
+  return true;
+}
 // Reads and repairs the stored state, then settles an unfinished purchase (see buy).
 function load(){
-  let r=null;try{r=JSON.parse(localStorage.getItem(KEY));}catch{}
-  if(!r||typeof r!=="object"||r.v!==1)r={};
+  const raw=readBook();
+  let r;try{r=JSON.parse(raw);}catch{}
+  // Older v1 saves omit optional fields. Only a missing key or an empty object starts a new book.
+  const known=raw===null||r&&typeof r==="object"&&!Array.isArray(r)&&
+    (!Object.keys(r).length||r.v===1&&(r.ids===undefined||Array.isArray(r.ids)));
+  if(!known||!r)r={};
   const ids=idList(r.ids,()=>true);
   const tried=Math.max(0,r.study?.tried|0);
   const kg=Math.min(tried,Math.max(0,r.study?.kg|0)),cm=Math.min(tried-kg,Math.max(0,r.study?.cm|0));
@@ -49,6 +68,7 @@ function load(){
     day:typeof r.day==="string"?r.day:"",got:Math.max(0,Math.min(DAY,r.got|0)),
     clears:Array.isArray(r.clears)?r.clears.filter(k=>typeof k==="string"&&k.length<=MAXBOSS+20).slice(0,MAXCLEARS):[],
     j:null};
+  if(known)snapshots.set(s,raw);
   const j=r.j;
   if(j&&isId(j.id)&&Number.isFinite(j.from)){
     // The card was written with "payment pending". Bones still at the old amount = never paid: take the card back.
@@ -62,10 +82,17 @@ function load(){
 }
 const unseen=s=>{const out=[];for(let i=0;i<N;i++)if(!s.ids.includes(i))out.push(i);return out;};
 function pages(s){const out=[];for(let p=0;p<N/PAGE;p++){let all=true;for(let i=0;i<PAGE;i++)if(!s.ids.includes(p*PAGE+i))all=false;if(all)out.push(p);}return out;}
-// Adds n packs and saves. Returns how many were added (0 when the write failed).
 const left=s=>s.day===today()?Math.max(0,DAY-s.got):DAY;
-function grant(s,n,free){if(!free){if(s.day!==today()){s.day=today();s.got=0;}n=Math.min(n,DAY-s.got);s.got+=Math.max(0,n);}
-  if(n>0)s.packs=Math.min(MAXPACKS,s.packs+n);return save(s)?Math.max(0,n):0;}
+// Stage all packs from one event before its single save. The first game is outside the daily limit.
+function grant(s,n,extra=0){
+  if(n){
+    if(s.day!==today()){s.day=today();s.got=0;}
+    n=Math.min(n,DAY-s.got);s.got+=n;
+  }
+  const added=Math.min(MAXPACKS-s.packs,n+extra);
+  s.packs+=added;
+  return added;
+}
 
 // Correct, active practice carries across games. Gear is sampled on run start.
 const thresholds=[0,10,30,60,100];
@@ -133,9 +160,10 @@ window.ZBook={
     return save(s);
   },
   // star treats from pizza slices shared with the village pals (zizzan-bridge.js shareSlices)
+  // null means the write may have landed, so the caller must not restore the same slices.
   treat(n){
     n=Math.max(0,Math.min(99,n|0));if(!n)return false;
-    const s=load();s.stars+=n;return save(s);
+    const s=load();s.stars+=n;return save(s,true);
   },
   compare(i,j,metric,right){
     const s=load();
@@ -157,7 +185,7 @@ window.ZBook={
     const s=load();
     if(!s.ids.includes(id)||s.solved.includes(id))return false;
     s.solved.push(id);s.stars++;
-    if(s.solved.length%5===0)return grant(s,1)>=0&&save(s);
+    if(s.solved.length%5===0)grant(s,1);
     return save(s);
   },
   // Returns the number of packs earned by this call (0 or 1).
@@ -174,7 +202,8 @@ window.ZBook={
     if(s.prog<9){s.prog++;save(s);return 0;}
     if(!left(s)){save(s);return 0;}   // stays at 9/10: the pack comes with the first right answer tomorrow
     s.prog=0;
-    return grant(s,1);
+    const added=grant(s,1);
+    return save(s)?added:0;
   },
   // Returns the number of packs earned by this call (0, 1 or 2). bossKey: null for a normal game.
   finish(game,bossKey){
@@ -185,7 +214,9 @@ window.ZBook={
       const k=game+":"+bossKey;
       if(!s.clears.includes(k)&&s.clears.length<MAXCLEARS){s.clears.push(k);n++;}
     }
-    return (f?grant(s,f,true):0)+(n?grant(s,n):0);
+    if(!f&&!n)return 0;
+    const added=grant(s,n,f);
+    return save(s)?added:0;
   }
 };
 try{load();}catch{}   // settle a purchase cut off by a crash before anything else touches the bones; grants nothing

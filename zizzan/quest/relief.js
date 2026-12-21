@@ -17,6 +17,7 @@ float fb(vec2 p){
  return noise(p)*.52+noise(q)*.28+noise(2.17*q)*.14+noise(q*4.33)*.06;
 #endif
 }
+#ifndef DEFENSE_BOARD
 vec3 valley(float m,vec3 N,vec3 V,vec3 base){
  vec3 P=world;
  float dusk=float(region==3.||region==6.);
@@ -148,6 +149,7 @@ vec3 valley(float m,vec3 N,vec3 V,vec3 base){
  lit+=gold*.08*air*exp(-abs(V.x+sun.x)*5.);
  return lit;
 }
+#endif
 vec3 highland(float m,vec3 N,vec3 V,vec3 base,float shade,float light){
  vec2 p=world.xz;
  // World-space grain (was per-screen-pixel hash): no static crawl or
@@ -314,7 +316,7 @@ function meadowSpray(){
  }
  return {data,indices};
 }
-function shapes(surface,lathe,loft){
+function shapes(surface,lathe,loft,skipValleyTerrain=false){
  const far=o=>({...o,vista:true});
  // Light devices build coarser repeated shapes: ground, banks, trees, rocks.
  const lite=!!window.ZDepth?.lite,k=n=>lite?Math.max(4,Math.round(n*.6)):n;
@@ -322,7 +324,10 @@ function shapes(surface,lathe,loft){
  const cube=surface(4,1,(u,v)=>[Math.SQRT2*sin(2*PI*u+PI/4),v*2-1,Math.SQRT2*cos(2*PI*u+PI/4)]);
  return {
   heavens:far(surface(1,1,(u,v)=>[u*2-1,v*2-1,0])),
-  lake:far(plane),shore:far(surface(k(68),k(112),shore)),
+  lake:far(plane),
+  // The tower board uses ground(), never the river banks or the distant range.
+  ...(!skipValleyTerrain?{
+  shore:far(surface(k(68),k(112),shore)),
   // Light devices, result screen: the same bank at half resolution for
   // sections far beyond the deck, where a phone cannot show the difference.
   ...(lite?{distantShore:far(surface(k(34),k(56),shore))}:{}),
@@ -330,6 +335,7 @@ function shapes(surface,lathe,loft){
     const f=ridges(u*12+7.72,v*3+11.8);
     return [(u-.5)*31000,-470+pow(v,.78)*(1900+3800*f)+940*(f-.5),-v*4600];
   })),
+  }:{}),
   fir:far(spruce(lite?14:21)),skyline:far(cube),
   heath:surface(lite?56:100,lite?66:120,(u,v)=>{
    const x=u*2-1,z=1-2*v,a=ridges(9*u,9*v);

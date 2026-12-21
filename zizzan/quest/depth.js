@@ -1866,6 +1866,7 @@ vec3 coatLight(float m,vec3 albedo,vec3 N,vec3 V,vec3 P,float shade,float grain)
  return mix(color,vec3(.56,.62,.56),smoothstep(1550.,5900.,-world.z)*.72);
 }
 #else
+#ifndef DEFENSE_BOARD
 uniform sampler2D pantry;
 vec3 cook(vec3 N,vec3 V,vec3 P,float shadow){
  int i=foodId;
@@ -1948,6 +1949,7 @@ vec3 tableware(float m,vec3 N,vec3 V,vec3 P,float shade,float grain){
  return (c*(.76+.22*N.y)+spec)*(.54+.46*shade)*(.53+.56*glow);
 }
 
+#endif
 ${ZRelief.fragment}
 #endif
 void main(){
@@ -1962,7 +1964,9 @@ void main(){
    color=vec4(vec3(.052,.036,.035)*a,a);
    return;
  }
+#ifndef DEFENSE_BOARD
  if(m>=12.&&m<=18.){color=vec4(valley(m,N,V,base),1.);return;}
+#endif
 #endif
  float light=dot(N,L),rim=pow(1.-clamp(dot(N,V),0.,1.),3.);
  float shade=1.;
@@ -1983,8 +1987,10 @@ void main(){
 #else
  vec2 uv=world.xz+vec2(.51,-.83)*world.y;
  float spec=.045,rough=14.,glow=0.;
+#ifndef DEFENSE_BOARD
  if(m==30.){color=vec4(cook(N,V,P,shade),1.);return;}
  if(m>=31.&&m<=33.){color=vec4(tableware(m,N,V,P,shade,grain),1.);return;}
+#endif
 
  if(m>=19.){color=vec4(highland(m,N,V,base,shade,light),1.);return;}
  if(m==11.){
@@ -2088,7 +2094,7 @@ void main(){
 `;
 function materialShaders(field,withDogs){
  return (withDogs?[0,1,2]:[0]).map(layer=>shader.replace("#version 300 es",
-    "#version 300 es\n#define MATERIAL "+layer+(field?"\n#define FIELD_COAT":"")+(lite?"\n#define LITE":""))
+    "#version 300 es\n#define MATERIAL "+layer+(defenseOnly?"\n#define DEFENSE_BOARD":"")+(field?"\n#define FIELD_COAT":"")+(lite?"\n#define LITE":""))
     .replace("void main(){","void shadeMain(){")+sunnyGrade);
 }
 // Surfaces with smooth analytic profiles, including the airfoil and cloth.
@@ -5370,44 +5376,51 @@ function coatsFor(field,parts){
  
  return parts;
 }
-function geometry(field,withDogs){
+function geometry(field,withDogs,boardOnly=false){
  const spindle=lathe([[-1,.012],[-.92,.44],[-.76,.69],[-.38,.94],[0,1],[.36,.9],[.72,.62],[.95,.27],[1,.01]],14);
  const parts={spindle,
-brow:loft([[-10.6,.08,.08,.62],[-9.8,4.48,5.2,.9],[-8,7.85,8,.83],[-5,10.17,10.15,.65],[-1,11.05,10.83,.42],[3,10.7,10,.4],[6.5,9,8.6,.2],[9,6,5.6,-.2],[10.5,.08,.08,-.14]],28),
-  snout:loft([[-16.9,.12,.1,-2.65],[-16,3.3,1.81,-2.5],[-14.5,5.1,3.01,-2.36],[-11.9,6,3.61,-2.19],[-9,6.4,4.8,-1.7],[-5.5,6.2,5.6,-1],[-3,.1,.1,0]],22),
-  whip:surface(12,22,(u,v)=>{
-    const a=u*PI*2,b=2.23*v,r=.052+1.68*(1-v*v);
-    return [-r*sin(a),10.3*(1-cos(b))+r*cos(a)*cos(b),10.3*sin(b)-r*cos(a)*sin(b)];
-  }),
-  pointEar:surface(22,15,(u,v)=>{
-    const a=2*PI*u,f=.006+.92*Math.pow(Math.max(.001,1-v),.66)*(.71+.49*sin(PI*v));
-    const k=cos(a);
-    return [f*sin(a),v*2-1,k*f+.78*f*Math.pow(Math.max(0,-k),4)-.43*v*v];
-  }),
-  floppy:lathe([[-1,.01],[-.95,.4],[-.83,.7],[-.59,.9],[-.2,1],[.25,.974],[.62,.86],[.85,.66],[.96,.37],[1,.01]],16),
-  lock:surface(10,8,(u,v)=>{
-    const a=u*PI*2,b=PI*(v-.5),k=(1+.14*sin(3*a+6*b)+.1*cos(5*a-4*b))*cos(b);
-    return [k*sin(a),sin(b)+.09*k*cos(a+b*3),k*cos(a)];
-  }),
-  bib:surface(40,9,(u,v)=>{
-    const a=u*PI*2,k=cos(a),point=Math.pow(Math.max(0,-k),6);
-    const r=1.+.12*sin(PI*v)+.04*cos(5*PI*v+.48*sin(a*3));
-    return [r*sin(a),v-(1-v)*point*1.67,r*k-.37*point*(1-v)];
-  }),
+  // The standalone tower map never draws pilots, plates or aircraft.
+  ...(boardOnly?null:{
+   brow:loft([[-10.6,.08,.08,.62],[-9.8,4.48,5.2,.9],[-8,7.85,8,.83],[-5,10.17,10.15,.65],[-1,11.05,10.83,.42],[3,10.7,10,.4],[6.5,9,8.6,.2],[9,6,5.6,-.2],[10.5,.08,.08,-.14]],28),
+   snout:loft([[-16.9,.12,.1,-2.65],[-16,3.3,1.81,-2.5],[-14.5,5.1,3.01,-2.36],[-11.9,6,3.61,-2.19],[-9,6.4,4.8,-1.7],[-5.5,6.2,5.6,-1],[-3,.1,.1,0]],22),
+   whip:surface(12,22,(u,v)=>{
+     const a=u*PI*2,b=2.23*v,r=.052+1.68*(1-v*v);
+     return [-r*sin(a),10.3*(1-cos(b))+r*cos(a)*cos(b),10.3*sin(b)-r*cos(a)*sin(b)];
+   }),
+   pointEar:surface(22,15,(u,v)=>{
+     const a=2*PI*u,f=.006+.92*Math.pow(Math.max(.001,1-v),.66)*(.71+.49*sin(PI*v));
+     const k=cos(a);
+     return [f*sin(a),v*2-1,k*f+.78*f*Math.pow(Math.max(0,-k),4)-.43*v*v];
+   }),
+   floppy:lathe([[-1,.01],[-.95,.4],[-.83,.7],[-.59,.9],[-.2,1],[.25,.974],[.62,.86],[.85,.66],[.96,.37],[1,.01]],16),
+   lock:surface(10,8,(u,v)=>{
+     const a=u*PI*2,b=PI*(v-.5),k=(1+.14*sin(3*a+6*b)+.1*cos(5*a-4*b))*cos(b);
+     return [k*sin(a),sin(b)+.09*k*cos(a+b*3),k*cos(a)];
+   }),
+   bib:surface(40,9,(u,v)=>{
+     const a=u*PI*2,k=cos(a),point=Math.pow(Math.max(0,-k),6);
+     const r=1.+.12*sin(PI*v)+.04*cos(5*PI*v+.48*sin(a*3));
+     return [r*sin(a),v-(1-v)*point*1.67,r*k-.37*point*(1-v)];
+   }),
 
- platter:lathe([[-1,.001],[-1,.7],[-.98,.78],[-.67,.88],[-.28,.96],[.38,.995],[.66,1],[.89,.995],[1,.98],[.96,.95],[.83,.92],[.36,.86],[.26,.83],[.26,.001]],96),
- hound:loft([[-21,.1,.1,2],[-19,5,6.1,2],[-15,8,10.3,1.9],[-10,9.5,11.2,1],[-5,9.1,9.8,.5],[0,8.3,8,.9],[6,7.7,7.7,1.4],[11,8.9,9,.9],[15,8.1,7.9,.4],[19,5.6,5.9,.2],[21,.1,.1,.1]]),
+  platter:lathe([[-1,.001],[-1,.7],[-.98,.78],[-.67,.88],[-.28,.96],[.38,.995],[.66,1],[.89,.995],[1,.98],[.96,.95],[.83,.92],[.36,.86],[.26,.83],[.26,.001]],96),
+  hound:loft([[-21,.1,.1,2],[-19,5,6.1,2],[-15,8,10.3,1.9],[-10,9.5,11.2,1],[-5,9.1,9.8,.5],[0,8.3,8,.9],[6,7.7,7.7,1.4],[11,8.9,9,.9],[15,8.1,7.9,.4],[19,5.6,5.9,.2],[21,.1,.1,.1]]),
+  }),
  skull:loft([[-12,.1,.2,-1],[-9,5.7,5.9,-.4],[-6,8,8.3,.4],[-2,9.9,9.7,.5],[3,9.7,10,.3],[7,8,8.6,0],[10,4.6,5,-1],[11,.1,.2,-1]]),
- fuselage:loft([[-1,.02,.02,0],[-.98,.7,.68,0],[-.88,.87,.9,0],[-.69,.96,1,0],[-.45,1,1,0],[-.16,.98,.98,0],[.05,.85,.81,0],[.57,.42,.46,.08],[.92,.13,.27,.18],[1,.04,.07,.18]],24),
+  ...(boardOnly?null:{
+  fuselage:loft([[-1,.02,.02,0],[-.98,.7,.68,0],[-.88,.87,.9,0],[-.69,.96,1,0],[-.45,1,1,0],[-.16,.98,.98,0],[.05,.85,.81,0],[.57,.42,.46,.08],[.92,.13,.27,.18],[1,.04,.07,.18]],24),
+  }),
  barrel:lathe([[-1,.001],[-1,.87],[-.91,.96],[-.8,1],[.8,1],[.96,.94],[1,.86],[1,.001]]),
  spire:lathe([[-1,.01],[-1,1],[-.91,1],[-.7,.74],[-.25,.5],[.4,.22],[1,.012]],16),
  bell:lathe([[-1,.001],[-1,1],[-.93,.94],[-.55,.79],[.06,.73],[.69,.7],[.92,.77],[1,.76],[1,.001]]),
  facet:lathe([[-1,.01],[-.44,.86],[.2,1],[.48,.82],[1,.01]],6),
  plume:lathe([[-1,.01],[-.7,.73],[-.3,1],[.2,.87],[.64,.5],[1,.012]],8),
+  ...(boardOnly?null:{
  foil:surface(24,16,(u,v)=>{
-   const a=u*2*PI,x=v*2-1,r=Math.sqrt(Math.max(.0001,1-x*x*.999)),h=.12+.88*r;
-   return [x,r*(-sin(a)+.17*cos(a*2))+.78*x*x,cos(a)*h+Math.pow(x,2)*.43];
- }),
+    const a=u*2*PI,x=v*2-1,r=Math.sqrt(Math.max(.0001,1-x*x*.999)),h=.12+.88*r;
+    return [x,r*(-sin(a)+.17*cos(a*2))+.78*x*x,cos(a)*h+Math.pow(x,2)*.43];
+  }),
+  }),
  cloth:surface(16,8,(u,v)=>[(u-.5)*(1.05+.95*v),.2*sin(u*PI*5+v*3)-v*v+.27*sin(v*5),-v-.08*cos(7*u)*v]),
  };
  return withDogs?coatsFor(field,parts):parts;
@@ -5860,10 +5873,40 @@ function stride(g,coat,trim,fur,t,lift,width,idle,far,rise,pitch,yaw,roll,skin,s
 // composites the live colour buffer immediately, retaining native HUD and input.
 if(typeof document==="undefined"){
  // The parade worker needs the same mesh profiles and camera, not DOM assets.
- window.ZDepth={lite,perspective,fieldShapes:()=>({...geometry(true,false),...ZRelief.shapes(surface,lathe,loft)})};
+ window.ZDepth={lite,perspective,packShapes:()=>geometry(true,true),fieldShapes:()=>({...geometry(true,false),...ZRelief.shapes(surface,lathe,loft)})};
  return;
 }
-const artPath=new URL(".",document.currentScript.src);
+const depthURL=new URL(document.currentScript.src);
+const artPath=new URL(".",depthURL);
+// The home gallery shares one renderer across games, including food and the valley.
+// Only the standalone board can safely omit those materials for its entire lifetime.
+const defenseOnly=document.documentElement?.dataset?.play==="zizzan-time-defenders";
+let meshJob,pack;
+function stopMeshes(){
+ if(!meshJob)return;
+ clearTimeout(meshJob.timer);
+ meshJob.worker.terminate();
+ meshJob=null;
+}
+function preparePack(){
+ if(!window.Worker||!window.OffscreenCanvas)return;
+ try{
+   const url=new URL("parade-worker.js",depthURL);
+   url.search=depthURL.search;
+   url.searchParams.set(lite?"lite":"hq","1");
+   const worker=new Worker(url);
+   const job=meshJob={worker,timer:setTimeout(stopMeshes,45000)};
+   const finish=e=>{
+     if(job!==meshJob)return;
+     if(e.data?.shapes?.whiskers0)pack=e.data.shapes;
+     else e.preventDefault?.();
+     if(qa)stats.packWorker=!!pack;
+     stopMeshes();
+   };
+   worker.onmessage=worker.onmessageerror=worker.onerror=finish;
+   worker.postMessage({pack:true});
+ }catch{stopMeshes();}
+}
 const fleece=new Image();
 const dogFur=new Image();
 function loadCoats(){
@@ -5871,8 +5914,8 @@ function loadCoats(){
  fleece.src=new URL("fleece.png",artPath);
  dogFur.src=new URL("coats.png",artPath);
 }
-const pantry=new Image();
-pantry.src=new URL("oven.png",artPath);
+const pantry=defenseOnly?null:new Image();
+if(pantry)pantry.src=new URL("oven.png",artPath);
 const atlas=new Image();
 atlas.src=new URL("materials.png",artPath);
 let canvas,gl,broken=false,lost=false;
@@ -5936,11 +5979,11 @@ function watchPace(name){
  stats.steps++;pace.slow=pace.fast=0;pace.n=-40;
 }
 function frame(ctx,name,x,y,w,h,time,camera,paint){
- if(!pantry.complete||!pantry.naturalWidth||broken||lost||!window.PupGL||!atlas.complete||!atlas.naturalWidth)return false;
+ if((pantry&&(!pantry.complete||!pantry.naturalWidth))||broken||lost||!window.PupGL||!atlas.complete||!atlas.naturalWidth)return false;
  try{
   if(!canvas){
    canvas=document.createElement("canvas");
-   canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();lost=true;stats.mode="lost";});
+   canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();stopMeshes();pack=null;gl=null;lost=true;stats.mode="lost";});
    canvas.addEventListener("webglcontextrestored",()=>{gl=null;lost=false;});
   }
   if(!gl){
@@ -5954,14 +5997,16 @@ function frame(ctx,name,x,y,w,h,time,camera,paint){
      loadCoats();
      if(!fleece.complete||!fleece.naturalWidth||!dogFur.complete||!dogFur.naturalWidth)return false;
    }
-   gl=PupGL.create(canvas,{asyncCompile:!withDogs,sceneryOnly:!withDogs,atlas,pantry,dogFur:withDogs?dogFur:null,fleece:withDogs?fleece:null,transparent:true,aa:!lite,shadowSize:lite?512:768,reflectScale:lite?.34:.5,shadowEvery,fragments:materialShaders(name!=="pups",withDogs),programFor:dogProgram,
-buildShapes:()=>({...geometry(name!=="pups",withDogs),...ZKitchen(),...ZRelief.shapes(surface,lathe,loft)})});
+   gl=PupGL.create(canvas,{asyncCompile:!withDogs||name==="parade",sceneryOnly:!withDogs,atlas,pantry,dogFur:withDogs?dogFur:null,fleece:withDogs?fleece:null,transparent:true,aa:!lite,shadowSize:lite?512:768,reflectScale:lite?.34:.5,shadowEvery,fragments:materialShaders(name!=="pups",withDogs),programFor:dogProgram,
+     buildShapes:()=>({...(pack||geometry(name!=="pups",withDogs,defenseOnly&&name==="defense"&&!withDogs)),...(defenseOnly?null:ZKitchen()),...ZRelief.shapes(surface,lathe,loft,name==="defense"&&!withDogs)})});
    if(!gl){broken=true;stats.mode="canvas";return false;}
-   if(gl.pending)return false;
+   if(gl.pending){if(withDogs&&name==="parade")preparePack();return false;}
   }
   if(gl.lost())return false;
   if(gl.pending){
+    if(meshJob)return false;
     const ready=gl.poll();
+    pack=null;
     if(!ready)return false;
     gl=ready;
   }
@@ -6006,7 +6051,9 @@ buildShapes:()=>({...geometry(name!=="pups",withDogs),...ZKitchen(),...ZRelief.s
   stats.frames++;stats.drawn++;stats.mode=name;
   return true;
  }catch(err){
+  stopMeshes();pack=null;
   if(gl&&gl.pending)gl.dispose();
+  gl=null;
   stats.error=String(err);stats.fallbacks++;broken=true;stats.mode="canvas";
   console.warn("3D layer unavailable",err);
   return false;
@@ -6015,8 +6062,24 @@ buildShapes:()=>({...geometry(name!=="pups",withDogs),...ZKitchen(),...ZRelief.s
 const img=new Image(),variant=new Image(),portraits=new Image();
 const roni=new Image();
 roni.src=new URL("../parade/art/g/dog_roni_1.webp",artPath);
-portraits.src=new URL("wildlife.png",artPath);
-portraits.decode().then(()=>document.documentElement.classList.add("field-ready")).catch(()=>{});
+// Keep Olive's atlas portrait if the village art is offline or still loading.
+if(/\/(?:pups|time-defenders)\//.test(location.pathname)){
+ const olive=new Image();
+ olive.onload=()=>document.documentElement.classList.add("olive-ready");
+ olive.src=new URL("../village/olive_sit.webp",artPath);
+}
+// At this size each HUD portrait uses at most one 256px cell. Keep full art for high resolution.
+const smallPortraits=document.documentElement.hasAttribute("data-hud-portraits")&&
+ !new URLSearchParams(location.search).has("hq")&&Math.max(innerWidth,innerHeight)*(window.devicePixelRatio||1)<=2560;
+function loadPortraits(small){
+ portraits.src=new URL(small?"wildlife-hud.webp":"wildlife.png",artPath);
+ portraits.decode().then(()=>{
+  const root=document.documentElement;
+  if(small)root.style.setProperty("--hud-portraits",'url("'+portraits.src+'")');
+  root.classList.add("field-ready");
+ }).catch(()=>{if(small)loadPortraits(false);});
+}
+loadPortraits(smallPortraits);
 const route=location.pathname.includes("parade")?"springs":location.pathname.includes("pups")?"gorge":"meadow";
 function loadFallback(){
 img.src="../quest/"+route+".png";
@@ -6061,14 +6124,26 @@ function landscape(ctx,w,h,index=0,tilt=0){
  ctx.drawImage(cache,-dx*(1+tilt),0,w+dx*2,h);
  return true;
 }
+let olivePortrait;
 function portrait(c,id,x,y,r){
- if(!portraits.complete||!portraits.naturalWidth)return false;
- const w=portraits.naturalWidth/3,h=portraits.naturalHeight/2;
+ if(id===1&&!olivePortrait){
+   olivePortrait=new Image();
+   olivePortrait.src=new URL("../village/olive_sit.webp",artPath);
+ }
+ // Olive and Roni can still lead the parade if both shared portrait sheets fail.
+ const useRoni=id===0&&roni.naturalWidth>0;
+ const useOlive=id===1&&olivePortrait.complete&&olivePortrait.naturalWidth>0;
+ if(!useRoni&&!useOlive&&(!portraits.complete||!portraits.naturalWidth))return false;
+ const w=portraits.naturalWidth/3,h=portraits.naturalHeight/2,pad=3*w/512;
  c.save();c.beginPath();c.arc(x,y,r,0,2*PI);c.clip();
  c.fillStyle="#493729";c.fillRect(x-r,y-r,2*r,2*r);
- if(id===0&&roni.naturalWidth){
-    c.drawImage(roni,40,0,160,160,x-r,y-r,2*r,2*r);
- }else c.drawImage(portraits,w*(id%3)+3,h*Math.floor(id/3)+3,w-6,h-6,x-r,y-r,2*r,2*r);
+ if(useRoni){
+    // The Roni sprite is 199 px wide.
+    c.drawImage(roni,39,0,160,160,x-r,y-r,2*r,2*r);
+ }else if(useOlive){
+    c.fillStyle="#eac795";c.fillRect(x-r,y-r,2*r,2*r);
+    c.drawImage(olivePortrait,75,0,358,358,x-r,y-r,2*r,2*r);
+ }else c.drawImage(portraits,w*(id%3)+pad,h*Math.floor(id/3)+pad,w-2*pad,h-2*pad,x-r,y-r,2*r,2*r);
  c.restore();return true;
 }
 window.ZDepth={stature,frame,ortho,perspective,companion,landscape,portrait,lite};

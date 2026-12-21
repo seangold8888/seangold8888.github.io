@@ -32,6 +32,8 @@
 #village.cove .v-view{width:100%;height:auto;flex:1;min-height:0;aspect-ratio:auto;
  border:0;border-radius:0;box-shadow:none;background:#4ba5c7 url(cove.png) center/cover}
 #cScene{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
+/* These canvases have keyboard button semantics. Keep the playfield and drag targets fixed. */
+#village :is(#cScene,#vScene){scale:none;filter:none}
 #village.cove .v-banner{inset:calc(var(--sat) + 14px) 3% auto 4%;gap:8px;z-index:1}
 #village.cove #vTitle{max-width:none;white-space:nowrap;letter-spacing:-.018em;
  color:#fff9d7;font:400 clamp(22px,8.15cqw,48px)/1 'Lilita One',sans-serif;
@@ -152,17 +154,18 @@
 #cTrick:not([hidden]){display:flex;align-items:center;gap:6px}
 #cTrick b{flex:none;color:#ffe65a;font:650 clamp(13px,3.6vw,16px)/1.1 Fredoka,sans-serif}
 #cTrick button{flex:1 1 0;min-width:0;height:44px;padding:0 4px;border-radius:16px;border:2px solid #c7ffef;color:#fff7d9;
- background:linear-gradient(#23baba,#087081);box-shadow:0 3px #0b3954;font:650 clamp(13px,3.6vw,16px)/1 Fredoka,sans-serif;
+ background:linear-gradient(#08797e,#075660);box-shadow:0 3px #0b3954;font:650 clamp(13px,3.6vw,16px)/1 Fredoka,sans-serif;
  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cTrick button.next{background:linear-gradient(#ffef91,#ffb52e);border-color:#fff9c5;color:#582b16;box-shadow:0 3px #bd5715}
 #cTrick button:disabled{opacity:.5}
-#village.tricking .v-bar,#village.tricking #cTrick,#village.tricking #vNote{display:none}
+#village.tricking .v-bar,#village.tricking #cTrick,#village.tricking #vNote{display:none!important}
+#village.tricking #vTrick button:focus-visible,#cTrick button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #vTrick:not([hidden]){display:grid;gap:8px;text-align:center}
 #tkMsg{display:grid;align-items:center;min-height:2.3em;color:#fff9d7;font:650 clamp(16px,4.4vw,21px)/1.15 Fredoka,sans-serif}
 #tkBtns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 #tkBtns button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;
  height:clamp(60px,10dvh,84px);border-radius:18px;border:3px solid #fffdd9;color:#fff;
- background:linear-gradient(#4f8df0,#2450b8);box-shadow:0 4px #14233d;font:650 clamp(13px,3.6vw,17px)/1.1 Fredoka,sans-serif}
+ background:linear-gradient(#3565bb,#173e95);box-shadow:0 4px #14233d;font:650 clamp(13px,3.6vw,17px)/1.1 Fredoka,sans-serif}
 #tkBtns button i{font-style:normal;font-size:clamp(20px,5.6vw,28px);line-height:1}
 #tkBtns button:disabled{opacity:.55}
 #tkBtns button.show,#tkBtns button.hint{opacity:1;color:#582b16;border-color:#fff;background:linear-gradient(#fff3a0,#ffc138);box-shadow:0 4px #bd5715,0 0 0 4px #ffe65a99}
@@ -172,7 +175,13 @@
 .tk-row button:disabled{opacity:.5}
 @media(max-height:410px) and (orientation:landscape){
  #vTrick:not([hidden]){gap:6px}
- #tkBtns button{height:56px}
+ #tkBtns button{height:56px;padding:0}
+}
+@media(orientation:landscape) and (min-width:535px) and (max-width:680px){
+ #tkBtns{grid-template-columns:1fr 1fr}
+ #tkBtns button{flex-direction:row;gap:4px;height:46px;font-size:16px;padding:0}
+ #tkBtns button i{font-size:21px}
+ .tk-row button{padding:0 10px}
 }
 /* Size Games to the scene, which can be narrower than the phone. Keep its spoken label. */
 @container(max-width:520px){
@@ -195,6 +204,12 @@
  #village #myBar .mp-or s{display:none}
  #village #myBar .mp-or u{padding:0 5px}
 }
+/* On a short, split lounge keep the growth card between the 45px controls and the pup's eyes. */
+@media(orientation:landscape) and (min-width:535px) and (max-height:360px){
+ #village.cove .v-banner{top:2px}
+ #village.cove .v-banner #vTitle{margin-top:-5px}
+ #village.cove #myBar{margin-top:calc(var(--sat) + 52px);padding-block:1px;min-height:44px}
+}
 /* Short screens: the Number Fetch nudge only brightens, it no longer grows into the buttons next to it. */
 @keyframes mpNudgeLite{50%{filter:brightness(1.28) saturate(1.2)}}
 @media(max-height:600px){#village #vMode.nudge{animation:mpNudgeLite 1s ease-in-out 4}}
@@ -210,8 +225,181 @@ body #village #vMode.nudge{animation:mpNudgeGlow 1s ease-in-out 4;transform:none
 @container menu (max-width:300px){
  #village.cove.solving #vLabel{font-size:clamp(18px,7.5cqw,22px)}
  #village.cove.solving #vSum:not(.long){font-size:clamp(24px,12cqw,32px)}
+}
+@container menu (max-width:380px){
  #village.cove #cTrick:not([hidden]){gap:4px}
  #village.cove #cTrick b{flex-basis:44px;text-align:center}
  #village.cove #cTrick button{flex:1 1 44px;min-width:44px;white-space:normal;overflow:visible;height:auto;padding-inline:2px}
  #village.cove #cTrick button.next{flex-basis:74px}
+}
+/* Keep the checklist readable on the smallest playfield. The same meals
+   work by dragging, by tapping the list, or with the keyboard. */
+#village #snackMenu{display:none}
+#village.cove:not(.solving):not(.tricking):has(#myPup[hidden]) #snackMenu:not([hidden]){
+ display:grid;position:relative;grid-area:2/1/3/-1;justify-self:end;align-self:start;
+ margin:8px 7px 0 0;padding:3px 16px 3px 8px;text-align:left;min-height:44px;
+ white-space:nowrap;border-radius:14px;border:2px solid #ffe694;box-shadow:var(--snack-depth,0 3px 0 #371b0e);
+ background:#543015ed;color:#fff8e2;font:650 clamp(12px,3.9cqw,17px)/1.18 Fredoka,system-ui,sans-serif}
+#village #snackMenu::after{content:"";position:absolute;right:6px;top:calc(50% - 4px);
+ width:6px;height:6px;transform:rotate(45deg);border:solid currentColor;border-width:2px 2px 0 0}
+#village #snackMenu .done{color:#94ffe3}
+#village #snackSheet{
+ width:min(360px,94vw);max-width:calc(100vw - 16px);max-height:calc(100dvh - 18px - var(--sat) - var(--sab));margin:auto;
+ background:#123c39;color:#fff9df;border:3px solid #ffefb6;border-radius:24px;box-shadow:0 5px 0 #072420;
+ padding:16px;overflow:auto;overscroll-behavior:contain;text-align:center;
+ font:600 clamp(15px,4.3vw,18px)/1.3 Fredoka,system-ui,sans-serif;overflow-wrap:anywhere}
+#village #snackSheet::backdrop{background:#061e2cb8}
+#village #snackSheet h2{color:#ffdb78;font-size:1.35em;margin:0}
+#village #snackTitle:focus{outline:none}
+#village #snackSheet p{margin:.45em 0;white-space:pre-line;text-wrap:balance}
+#village #snackTip{font-weight:500;color:#ddfff6}
+#village #snackSheet button{
+ width:100%;min-height:46px;white-space:normal;margin:4px 0;padding:6px 8px;font:inherit;
+ border:2px solid #a2eedf;border-radius:16px;background:#0d5552;color:#fffae6;box-shadow:0 2px 0 #082722}
+#village #snackSheet button[hidden]{display:none}
+#village #snackSheet [data-act=pizza]:enabled{color:#442505;background:#ffbd42;border-color:#ffe991}
+#village #snackSheet [data-act=back]{background:none;color:#fff4ca;border-color:#fff4ca}
+#village #snackSheet [data-act]:disabled{background:#314346;color:#dbded6;border:2px dashed #93c8bd;box-shadow:none;cursor:default;opacity:1}
+#village :is(#snackMenu,#snackSheet button):focus-visible{outline:3px solid #6effff;outline-offset:1px}
+#village #snackMenu:focus-visible{--snack-depth:0 0 0 6px #132832}
+@media(forced-colors:active){
+ #village :is(#snackMenu,#snackSheet button):focus-visible{outline:3px solid Highlight}
+ #village #snackSheet [data-act]:disabled{color:GrayText;border-color:GrayText}
+}
+@media(max-height:390px){
+ #village #snackSheet{padding:10px 14px}
+ #village #snackSheet h2{font-size:1.08em}
+}
+@media(min-width:480px) and (max-height:390px){
+ #village #snackSheet[open]{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;width:min(500px,94vw)}
+ #village #snackSheet :is(h2,p,[data-act=back]){grid-column:1/-1}
+ #village #snackSheet p{margin:.24em 0}
+ #village #snackSheet button{margin:3px 0}
+ #village #snackSheet [data-act=scoop]{grid-area:4/2}
+ #village #snackSheet [data-act=pizza]:has(~[data-act=scoop][hidden]){grid-column:1/-1}
+}
+/* Real buttons stay the same size when the room shrinks. Use the regular layout
+   flow instead of an overlay when the phone enlarges text. */
+#village.cove:not(.solving):not(.tricking) #careShelf:not([hidden]){
+ position:absolute;inset:auto 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.09fr);
+ align-items:stretch;gap:4px;padding:4px 6px 5px;
+ font:650 clamp(12px,3.85cqw,16px)/1.1 Fredoka,system-ui,sans-serif;
+ color:#fff8dd;background:linear-gradient(0deg,#061b1fef,transparent)}
+#village #careShelf,#village.cove:has(#myPup:not([hidden])) #careShelf{display:none}
+#village #careShelf button{
+ display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:4px;
+ border-radius:15px;border:2px solid #bff3e2;background:#0e524d;color:#fff8dd;box-shadow:0 2px 0 #192714;
+ min-width:0;min-height:44px;padding:1px 2px 2px;white-space:normal;font:inherit}
+#village #careShelf button[hidden]{display:none}
+#village #careShelf button.empty{background:#533729;border-color:#e5cda0}
+#village #careShelf button.needed{border-color:#ffdf71}
+#village #careShelf button.buying{background:#743e10;border-color:#fff8dd}
+#village #careShelf button.buying img{display:none}
+#village #careShelf button.buying b{grid-area:1/1/2/-1;color:#fff4ae;font-size:1em}
+#village #careShelf button span{grid-area:2/1/auto/-1;overflow-wrap:anywhere}
+#village #careShelf img{grid-row:1;width:clamp(21px,6cqw,32px);height:clamp(21px,6cqw,32px);object-fit:contain}
+#village #careShelf b{color:#ffdf71;font-size:1.12em}
+#village #careShelf>span{display:grid;align-content:center;text-align:center;white-space:pre-line;overflow-wrap:anywhere;
+ border-radius:14px;background:#103443;color:#fff8dd;padding:2px 3px;line-height:1.25;border:1px solid #fff6df}
+#village #careShelf>button[hidden]~span{grid-column:1/-1;min-height:44px}
+#village.cove:not(.solving):not(.tricking) #vHint:has(~#careShelf:not([hidden])){
+ left:2%;bottom:max(58px,14cqw);right:auto;width:30%;max-width:148px;margin:0;
+ transform:none;padding:5px;font-size:clamp(13px,3.9cqw,18px);text-align:center;white-space:normal;line-height:1.18;
+ background:#103443eb;border-radius:14px}
+@container(min-width:515px){
+ #village #careShelf button{grid-template-columns:auto auto;gap:0 6px;padding:4px 0}
+ #village #careShelf img{grid-row:1/3}
+ #village #careShelf button span{grid-area:1/2}
+ #village #careShelf b{grid-area:2/2}
+}
+@media (forced-colors:active){
+ #village #careShelf button.needed{border:3px double Highlight}
+ #village #careShelf button:focus-visible{outline:3px solid Highlight;outline-offset:-4px}
+}
+/* A larger system type size can leave too little room for controls over the dog.
+   The dialog spans the phone. 10ch follows text enlargement even when em keeps its old size. */
+@media (max-width:700px){
+ #village.cove:not(.solving):not(.tricking){container:lounge / inline-size}
+ @container lounge (max-width:calc(100vw - 128px + 10ch)){
+  #village.cove .v-layout{flex-direction:column;justify-content:start;gap:10px;height:auto;width:min(100%,440px);padding:8px}
+  #village.cove .v-view{width:100%;flex:none;height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:8px;
+   padding:8px;background:#103443;border:0;border-radius:18px;box-shadow:none}
+  #village.cove .v-banner{position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;margin-top:var(--sat)}
+  #village.cove .v-banner #vTitle{grid-column:1/-1;margin:0;padding:6px;font-size:clamp(19.5px,4vw,22px);justify-content:center;white-space:normal;overflow-wrap:anywhere;border-radius:12px}
+  #village.cove .v-banner :is(#vClose,#cTown){margin:0;padding:3px 8px;height:auto;min-height:52px;width:auto;white-space:normal;overflow-wrap:anywhere}
+  #village.cove :is(#myBar,#storyOpen,#vHint){grid-area:auto;position:static;max-width:100%;width:100%;margin:0;padding:6px 10px;white-space:normal}
+  #village.cove #storyOpen{flex-direction:row;justify-content:space-evenly;flex-wrap:wrap;column-gap:8px}
+  #village.cove #myBar em b{white-space:normal}
+  #village.cove #myBar{grid-row:2}
+  #village.cove #storyOpen{grid-row:3}
+  #village.cove .v-view #cScene{position:static;grid-row:4;justify-self:center;width:min(100%,84dvh);height:auto;aspect-ratio:14/15;border-radius:14px}
+  #village.cove #vHint{grid-row:5}
+  #village.cove:not(.solving):not(.tricking):has(#myPup[hidden]) #snackMenu:not([hidden]){
+   grid-area:6/1;width:100%;margin:0;display:flex;flex-wrap:wrap;justify-content:space-evenly;
+   gap:4px 9px;padding:8px 20px 8px 8px;white-space:normal;min-height:54px}
+  #village.cove:not(.solving):not(.tricking) #careShelf:not([hidden]){position:static;grid-row:7;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0;background:none}
+  #village #careShelf button{min-height:54px;padding:6px 3px;row-gap:3px}
+  #village.cove:not(.solving):not(.tricking) #vHint:has(~#careShelf:not([hidden])){width:100%;max-width:100%}
+  #village.cove .v-menu{width:100%;gap:10px;padding:10px}
+  #village.cove:not(.solving) .v-menu .v-bar:has(#vMode){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #village.cove:not(.solving) .v-menu .v-bar:has(#vMode) :is(#vMode,#vRevenge,#cPet,#cThrow){
+   height:auto;min-height:52px;white-space:normal;overflow-wrap:anywhere;padding:6px;flex-wrap:wrap}
+  #village.cove .v-menu .v-bar :is(#vRevenge,#vMode){grid-column:1/-1}
+  #village.cove .v-menu #vMode{grid-row:1;max-width:none}
+  #village.cove .v-menu #vRevenge{grid-row:2}
+  #village.cove #cTrick:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #village.cove .v-menu #cTrick button{height:auto;min-height:48px;white-space:normal;overflow-wrap:anywhere;padding:4px}
+ }
+}
+/* Enlarged system type needs a scrollable question, an unobscured hint and three equal hit targets. */
+#village.solving{container:fetch / inline-size}
+@container fetch (max-width:calc(100vw - 128px + 10ch)){
+ #village.solving .v-layout{width:min(100%,620px);height:auto;flex-direction:column;justify-content:safe center;gap:8px;padding:8px max(8px,var(--sar)) 8px max(8px,var(--sal))}
+ #village.solving .v-view{flex:none;width:100%;height:auto;aspect-ratio:auto;grid-template-columns:42% minmax(0,1fr);grid-template-rows:auto;gap:8px;
+  background:#103443;padding:8px;border:0;border-radius:18px;box-shadow:none;align-items:center}
+ #village.solving .v-banner{position:static;grid-area:1/1/2/-1;gap:6px;margin-top:var(--sat)}
+ #village.solving .v-banner #vTitle{margin:0;padding:2px 0;background:transparent;white-space:normal;overflow-wrap:anywhere;font-size:17px}
+ #village.solving .v-banner #vClose{flex:none;width:50px;height:50px;padding:0;font-size:17px!important}
+ #village.solving #vClose span{display:none}
+ #village.solving .v-view :is(#vScene,#cScene){position:static;grid-area:2/1;justify-self:center;width:min(100%,160px);height:auto;aspect-ratio:1;border-radius:14px}
+ #village.solving .v-view :is(#vHint,#fetchHelp){grid-area:2/2;position:relative;inset:auto;transform:none;width:100%;max-width:none;min-width:0;margin:0;padding:8px;white-space:normal;overflow-wrap:anywhere}
+ #village.solving .v-view #vHint{text-align:center;text-wrap:balance}
+ #village.solving .v-view #vCamera{position:static;grid-column:1/-1;grid-row:4;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #village.solving .v-view #fetchHelp::before{display:none}
+ #village.solving .v-view #fetchHelp{grid-column:1/-1;font-size:15px}
+ #village.solving .v-view:has(#fetchHelp) :is(#cScene,#vScene){position:absolute;visibility:hidden}
+ #village.solving #fetchHelp+#vHint{display:none}
+ #village.solving .v-menu{width:100%;padding:10px 8px calc(10px + var(--sab));gap:10px;border:0;border-radius:18px;overflow:visible}
+ #village.solving .v-menu .v-bar{flex-wrap:wrap;gap:8px}
+ #village.solving .v-menu #vLabel{flex:1 1 100px;min-width:0;text-align:center;font-size:16px;white-space:normal;overflow-wrap:anywhere}
+ #village.solving .v-menu .v-bar #vMode{height:auto;min-height:48px;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:16px!important;padding:6px 8px}
+ #village.solving .v-menu #vQuiz{--expanded:1;display:flex;flex-direction:column;height:auto;gap:10px}
+ #village.solving .v-menu #vSum{line-height:1.25;overflow-wrap:anywhere;text-wrap:balance}
+ #village.solving .v-menu #vSum:not(.long){font-size:clamp(20px,7.4cqw,28px)}
+ #village.solving .v-menu #vSum.long{font-size:clamp(16px,4.5cqw,22px)!important}
+ #village.solving .v-menu #vBalls{gap:9px}
+ #village.solving .v-menu #vSum.long+#vBalls{position:sticky;bottom:0;background:#133d39;box-shadow:0 -4px 4px #133d39;padding:6px 0 9px}
+ #village.solving .v-menu #vBalls[data-digits] button{width:min(28cqw,112px);min-width:44px;aspect-ratio:1;font-size:clamp(20px,7cqw,28px)}
+ #village.solving .v-menu #vBalls:is([data-digits="3"],[data-digits="4"]) button{width:min(31cqw,136px);font-size:clamp(17px,6.4cqw,26px)}
+ #village.solving .v-menu #vBalls[data-digits="4"] button{font-size:clamp(15px,calc(9.5cqw - .68ch),24px)}
+ #village.solving .v-menu #vNote{height:auto;overflow-wrap:anywhere}
+ @media (min-width:535px) and (orientation:landscape){
+  #village.solving .v-layout{width:min(100%,1040px);flex-direction:row;align-items:safe center;gap:10px}
+  #village.solving .v-menu{width:auto;flex:1;min-width:0}
+  #village.solving .v-view{width:39%;align-self:flex-start;grid-template-columns:minmax(0,1fr);position:sticky;top:8px}
+  #village.solving .v-view :is(#cScene,#vScene){width:min(100%,38dvh)}
+  #village.solving .v-view #vHint{grid-area:3/1;font-size:14px}
+  #village.solving .v-menu{gap:8px}
+  #village.solving .v-menu .v-bar{gap:5px}
+  #village.solving .v-menu #vLabel{font-size:15px}
+  #village.solving .v-menu .v-bar #vMode{font-size:14px!important;padding:5px;flex:0 1 43%}
+  #village.solving .v-menu #vNote{font-size:14px}
+  @media (max-height:410px){
+   #village.solving .v-layout:has(#vSum.long) .v-view{width:36%}
+   #village.solving .v-layout:has(#vSum.long) .v-banner #vTitle{font-size:15px}
+   #village.solving .v-menu #vQuiz{gap:6px}
+   #village.solving .v-menu #vSum.long{line-height:1.15!important}
+   #village.solving .v-menu #vSum.long+#vBalls:is([data-digits="1"],[data-digits="2"]) button{width:min(27cqw,23dvh);font-size:clamp(19px,6cqw,22px)}
+  }
+ }
 }

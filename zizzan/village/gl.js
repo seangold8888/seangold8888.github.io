@@ -1147,6 +1147,25 @@ const resources=[];
  });
  // Opt-in: let the caller keep its fallback on screen while drivers link.
  const parallel=config.asyncCompile?gl.getExtension("KHR_parallel_shader_compile"):null;
+ // Prepare static game textures during shader linking. Never wait on a bitmap.
+ let prepared;
+ function releaseTextures(){
+   if(!prepared)return;
+   for(const bitmap of prepared.values())bitmap.close();
+   prepared=null;
+   canvas.removeEventListener("webglcontextlost",releaseTextures);
+ }
+ function upload(image){
+   const bitmap=prepared?.get(image);
+   if(bitmap){
+     try{
+       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
+       // WebGL can signal an invalid source without throwing. Only check at startup.
+       if(gl.getError()===gl.NO_ERROR||gl.isContextLost())return;
+     }catch{} // Use the existing image if this driver rejects the bitmap.
+   }
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+ }
  function finish(){
  try{
    // Give background shader compilation a head start while the CPU
@@ -1217,7 +1236,7 @@ const resources=[];
    const surface=resource("Texture");
    gl.activeTexture(gl.TEXTURE1);
    gl.bindTexture(gl.TEXTURE_2D,surface);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,config.atlas);
+   upload(config.atlas);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
    gl.generateMipmap(gl.TEXTURE_2D);
@@ -1247,7 +1266,7 @@ const resources=[];
  if(config.pantry){
    gl.activeTexture(gl.TEXTURE3);
    gl.bindTexture(gl.TEXTURE_2D,resource("Texture"));
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,config.pantry);
+   upload(config.pantry);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,5);
    gl.generateMipmap(gl.TEXTURE_2D);
@@ -1463,6 +1482,17 @@ const resources=[];
  return {group,add,still,draw,screen,camera:()=>cam,lost:()=>gl.isContextLost(),dispose(){for(const f of resources)f();}};
  }
  if(!parallel)return finish();
+ if(config.sceneryOnly&&typeof HTMLImageElement!=="undefined"&&typeof createImageBitmap==="function"){
+   prepared=new Map();
+   canvas.addEventListener("webglcontextlost",releaseTextures);
+   for(const img of [config.atlas,config.pantry])if(img instanceof HTMLImageElement){
+     try{
+       createImageBitmap(img,{premultiplyAlpha:"none"}).then(bitmap=>{
+         if(prepared)prepared.set(img,bitmap);else bitmap.close();
+       },()=>{});
+     }catch{} // Older implementations can reject the options synchronously.
+   }
+ }
  gl.flush();
  let ready=null,failed=null,nextCheck=0;
  return {pending:true,lost:()=>gl.isContextLost(),
@@ -1470,22 +1500,30 @@ const resources=[];
    poll(){
      if(failed)throw failed;
      if(ready||gl.isContextLost())return ready;
-     // Build meshes on a separate frame from texture uploads. Completion
-     // queries still cross the GPU process boundary on some mobile browsers.
-     if(config.buildShapes&&!config.shapes){
-       config={...config,shapes:config.buildShapes()};
-       return null;
+     try{
+       // Build meshes on a separate frame from texture uploads. Completion
+       // queries still cross the GPU process boundary on some mobile browsers.
+       if(config.buildShapes&&!config.shapes){
+         config={...config,shapes:config.buildShapes()};
+         return null;
+       }
+       const now=performance.now();
+       if(now<nextCheck)return null;
+       nextCheck=now+64;
+       for(const {program} of passes)
+         if(!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR))return null;
+       return ready=finish();
+     }catch(error){
+       releaseTextures();
+       throw failed=error;
+     }finally{
+       if(ready)releaseTextures();
      }
-     const now=performance.now();
-     if(now<nextCheck)return null;
-     nextCheck=now+64;
-     for(const {program} of passes)
-       if(!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR))return null;
-     try{return ready=finish();}catch(error){throw failed=error;}
    },
    // Safe before or after poll() resolves; drops in-flight shaders too.
    dispose(){
      if(!ready&&!failed){
+       releaseTextures();
        failed=Error("Renderer disposed");
        gl.deleteShader(vs);
        for(const {fs} of passes)gl.deleteShader(fs);

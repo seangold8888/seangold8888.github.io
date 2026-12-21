@@ -250,7 +250,8 @@ function resize() {
   if (flight && gate) {
     const prevY = gate.row[0].y, prevStart = gate.startY;
     flight.layout(gate, FW, FH, hudY(), enemies.some(e => e.kind === "boss"));
-    const progress = clamp((prevY - prevStart) / Math.max(1, gate.room), 0, 1);
+    resetSteering(gate);
+    const progress = gate.still ? 0 : clamp((prevY - prevStart) / Math.max(1, gate.room), 0, 1);
     gate.room = FH + 50 - gate.startY;
     gate.row.forEach((d, i) => { d.x = FW * (0.2 + i * 0.3); d.y = gate.startY + progress * gate.room; });
     grab = null;
@@ -266,29 +267,30 @@ function resize() {
 }
 let grab = null;
 const toField = clientX => (clientX - offX) / scale, toFieldY = clientY => clientY / scale;
-canvas.addEventListener("pointerdown", e => { audio(); if (mode !== "play") return; grab = { id: e.pointerId, dx: player.tx - toField(e.clientX), dy: player.ty - toFieldY(e.clientY) };
+$("flightBoard").addEventListener("pointerdown", e => { if (!e.isPrimary) { grab = null; if (gate) resetSteering(gate); return; } if (e.target !== canvas) e.preventDefault(); audio(); if (mode !== "play") return; grab = { id: e.pointerId, dx: player.tx - toField(e.clientX), dy: player.ty - toFieldY(e.clientY) };
   if (flight && gate && !demo && e.isPrimary && e.button === 0) {
     const x = toField(e.clientX), y = toFieldY(e.clientY);
     const target = gate.row.find(d => !d.dead && Math.hypot(d.x - x, d.y - y) <= gate.radius + 3);
     if (target) grab.tap = { target, x: e.clientX, y: e.clientY, at: performance.now() };
   }
 });
-canvas.addEventListener("pointermove", e => {
+$("flightBoard").addEventListener("pointermove", e => {
   if (mode !== "play" || !grab || grab.id !== e.pointerId) return;
   if (grab.tap && Math.hypot(e.clientX - grab.tap.x, e.clientY - grab.tap.y) > 12) grab.tap = null;
+  if (gate && !demo && e.pointerType === "touch" && window.visualViewport?.scale > 1.01) return;
   player.tx = clamp(toField(e.clientX) + grab.dx, 30, FW - 30);
   player.ty = clamp(toFieldY(e.clientY) + grab.dy, yr.min, yr.max);
   if (flight && gate && !demo && !grab.tap && Math.hypot(player.tx - gate.originX, player.ty - gate.originY) >= 8) gate.steered = true;
 });
 const release = e => { if (grab && (!e || grab.id === e.pointerId)) grab = null; };
-canvas.addEventListener("pointerup", e => {
+$("flightBoard").addEventListener("pointerup", e => {
   const tap = grab && grab.id === e.pointerId && grab.tap;
   release(e);
   if (tap && mode === "play" && gate && gate.row.includes(tap.target) && !tap.target.dead &&
-      performance.now() - tap.at < 420 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= 12) {
+      (gate.still || performance.now() - tap.at < 420) && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= 12) {
     chooseBubble(tap.target);
   }
-}); canvas.addEventListener("pointercancel", release);
+}); $("flightBoard").addEventListener("pointercancel", e => { if (gate && grab?.id === e.pointerId) resetSteering(gate); release(e); });
 addEventListener("blur", () => { release(); for (const k in keys) keys[k] = false; });
 const keys = {};
 addEventListener("keydown", e => {
@@ -302,20 +304,25 @@ addEventListener("keydown", e => {
       return;
     }
   }
-  if (e.repeat || !guard || performance.now() < guard.armAt) return;
-  freshKeyAt = performance.now();
+  if (e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.metaKey || !guard || !guard.panel.contains(document.activeElement) || performance.now() < guard.armAt) return;
   const n = parseInt(e.key, 10);
   if (n >= 1 && n <= guard.buttons.length) { e.preventDefault(); guard.onPick(guard.buttons[n - 1], n - 1); }
 });
 addEventListener("keyup", e => { keys[e.key] = false; });
 const LOCK_MS = 700;
-let guard = null, freshKeyAt = 0;
+let guard = null;
 function armChoices(panel, buttons, onPick) {
   if (guard && guard.panel !== panel) guard.panel.classList.remove("locked");
   const g = guard = { armAt: performance.now() + LOCK_MS, buttons, onPick, panel, down: null };
   panel.classList.add("locked");
+  panel.setAttribute("aria-labelledby", "forkTitle");
+  buttons[0]?.focus({preventScroll:true});
   setTimeout(() => { if (guard === g) panel.classList.remove("locked"); }, LOCK_MS);
   buttons.forEach((b, i) => {
+    b.setAttribute("aria-keyshortcuts", String(i+1));
+    b.addEventListener("keydown", e => {
+      if ((e.key === "Enter" || e.key === " ") && (e.repeat || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || performance.now() < g.armAt)) e.preventDefault();
+    });
     b.addEventListener("pointerdown", e => { g.down = guard === g && performance.now() >= g.armAt ? { b, id: e.pointerId } : null; });
     b.addEventListener("pointerup", e => {
       const d = g.down; g.down = null;
@@ -326,7 +333,7 @@ function armChoices(panel, buttons, onPick) {
     });
     b.addEventListener("pointercancel", () => { g.down = null; });
     b.addEventListener("click", e => {
-      if (e.detail === 0 && guard === g && freshKeyAt >= g.armAt && performance.now() - freshKeyAt < 1500) onPick(b, i);
+      if (e.detail === 0 && guard === g && !b.disabled && performance.now() >= g.armAt) onPick(b, i);
     });
   });
 }
@@ -481,7 +488,17 @@ function openGate(pace, ult) {
   const GQ = window.GameQuiz, kid = GQ && GQ.kidById ? GQ.kidById(PILOTS[pilot].kid) : null;
   const pic = GQ && GQ.picTokens && kid ? GQ.picTokens(text, kid.age) : null;
   gate = { p, q, text, lines, title, pic, t: 0, first: true, rows: 0, row: [], speed: (EDITION.tiers ? TIERS[flightTier].gate : 58), hint: littleKid(), ult: !!ult, at: performance.now() };
-  clearShots(); say2("quiz", 1); S.play("star"); if (!demo) { const __g = gate; setTimeout(() => { if (gate === __g) window.ZZRead?.say(text); }, 900); } gateWait = 0; trickleT = GATE_TRICKLE.first;
+  clearShots(); say2("quiz", 1); S.play("star");
+  if (!demo) {
+    const g = gate;
+    g.resetSteering = () => resetSteering(g);
+    g.activate = d => { if (gate === g && mode === "play" && !demo && g.row.includes(d) && !d.dead) chooseBubble(d); };
+    g.readTimer = setTimeout(() => {
+      if (gate !== g || mode !== "play" || g.readTimer == null) return;
+      g.readTimer = null; window.ZZRead?.say(text);
+    }, 900);
+  }
+   gateWait = 0; trickleT = GATE_TRICKLE.first;
   spawnGateRow();
 }
 function resetSteering(g) { g.steered = false; g.originX = player.tx; g.originY = player.ty; }
@@ -497,6 +514,7 @@ function spawnGateRow() {
   g.row = g.p.choices.map((v, i) => ({ x: lanes[i], y: flight ? g.startY : y0, v, ok: Number(v) === Number(g.p.answer), dead: false, pop: 0 }));
 }
 function updGate(dt) {
+  if (flight?.holdAnswers(gate)) return;
   const g = gate; g.t += dt;
   if (flight && g.retryTime > 0) g.retryTime -= dt;
   const go = g.t > 0.9;
@@ -1320,7 +1338,7 @@ function render() {
   if (tile) { const th = FW * tile.height / tile.width; for (let y = (skyY % th) - th; y < FH + 12; y += th) ctx.drawImage(tile, -12, y, FW + 24, th + 0.5); }
   else { ctx.fillStyle = "#2a4f8f"; ctx.fillRect(-12, 0, FW + 24, FH); ctx.globalAlpha = 0.16; for (const c of clouds) puff(c.x, c.y, c.r, "#ffffff"); ctx.globalAlpha = 1; }
   }
-  if (flight) flight.thinking(!!focus);
+  if (flight) flight.thinking(!!focus && mode === "play");
   if (focus) {
     const boss = enemies.find(e => e.kind === "boss");
     flight.scene(ctx, FW, FH, gate, hudY(), !solidFlight && boss && bossArt(boss.who || "boss"), sprite);
@@ -1788,10 +1806,13 @@ const pauseBtn = $("pauseBtn"), pausePanel = $("pause");
 function pauseGame() {
   if (mode !== "play" || demo) return;
   mode = "pause"; grab = null; S.gate(true); pausePanel.hidden = false;
+  if (gate) { clearTimeout(gate.readTimer); gate.readTimer = null; window.ZZRead?.hush(); }
 }
 function resumeGame() {
   if (mode !== "pause") return;
-  pausePanel.hidden = true; mode = "play"; S.gate(false); last = performance.now(); player.inv = Math.max(player.inv, 0.8);
+  pausePanel.hidden = true; mode = "play"; S.gate(false);
+  if (gate) window.ZZRead?.replayOnly?.(gate.text);
+   last = performance.now(); player.inv = Math.max(player.inv, 0.8);
 }
 if (pauseBtn) {
   pauseBtn.setAttribute("aria-label", L("멈춤"));

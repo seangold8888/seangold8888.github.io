@@ -173,19 +173,20 @@
       if (list.length === 3 && list.indexOf(ans) >= 0) return list.sort(function (a, b) { return a - b; });
     }
     if (p.type === "bigger" || p.type === "smaller") {
-      if (nums.length >= 2) {
-        var a = nums[0], b = nums[1], lo = Math.min(a, b), hi = Math.max(a, b), third;
-        if (hi - lo >= 2) third = lo + 1 + Math.floor(rng() * (hi - lo - 1));
-        else third = p.type === "bigger" ? hi + 1 : Math.max(0, lo - 1);
-        if (rng() < 0.5) third = p.type === "bigger" ? hi + 1 + Math.floor(rng() * 3) : Math.max(0, lo - 1 - Math.floor(rng() * 3));
-        if (third !== a && third !== b) return [a, b, third].sort(function (x, y) { return x - y; });
+      if (nums.length === 3 && new Set(nums).size === 3 && nums.includes(ans)) return nums;
+      if (nums.length === 2 && nums[0] !== nums[1] && nums.includes(ans)) {
+        const lo = Math.min(...nums), hi = Math.max(...nums);
+        if (hi - lo > 1) return [lo, hi, lo + 1 + Math.floor(rng() * (hi - lo - 1))];
+        const sides = [lo - 1, hi + 1].filter(v => v >= 51 && v <= 99);
+        if (sides.length) return [lo, hi, sides[Math.floor(rng() * sides.length)]];
       }
     }
     if ((p.type === "biggest2" || p.type === "smallest2") && nums.length >= 4) {
       var cards = nums.slice(0, 3), made = [];
       for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) if (i !== j) made.push(cards[i] * 10 + cards[j]);
-      var others = shuffled(made.filter(function (v) { return v !== ans; }), rng).slice(0, 2);
-      if (others.length === 2) return [ans].concat(others).sort(function (x, y) { return x - y; });
+      made.sort((a, b) => a - b);
+      if (new Set(made).size === 6 && (ans === made[0] || ans === made[5]))
+        return [made[0], made[5], made[1 + Math.floor(rng() * 4)]];
     }
     return null;
   }
@@ -572,14 +573,14 @@
     if (typeof theme.top === "number") { panel.style.setProperty("--gq-top", theme.top + "px"); panel.style.setProperty("--gq-top-num", theme.top + "px"); }
   }
   var LOCK_MS = 700;
-  var guard = null, freshKeyAt = 0, keyHooked = false;
+  var guard = null, keyHooked = false;
   function hookKeys() {
     if (keyHooked || !hasDom) return; keyHooked = true;
     window.addEventListener("keydown", function (e) {
       if (!guard || e.repeat || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || performance.now() < guard.armAt) return;
-      freshKeyAt = performance.now();
       var n = parseInt(e.key, 10);
       if (n >= 1 && n <= guard.buttons.length) {
+        if (session?.kind === "ask" && !panel.contains(document.activeElement)) return;
         e.preventDefault(); e.stopPropagation();
         var b = guard.buttons[n - 1];
         if (!b.disabled) guard.onPick(b, n - 1);
@@ -592,6 +593,9 @@
     panel.classList.add("gq-locked");
     setTimeout(function () { if (guard === g) panel.classList.remove("gq-locked"); }, LOCK_MS);
     buttons.forEach(function (b, i) {
+      b.addEventListener("keydown", function (e) {
+        if ((e.key === "Enter" || e.key === " ") && (e.repeat || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || performance.now() < g.armAt)) e.preventDefault();
+      });
       b.addEventListener("pointerdown", function (e) { g.down = guard === g && performance.now() >= g.armAt ? { b: b, id: e.pointerId } : null; });
       b.addEventListener("pointerup", function (e) {
         var d = g.down; g.down = null;
@@ -602,7 +606,7 @@
       });
       b.addEventListener("pointercancel", function () { g.down = null; });
       b.addEventListener("click", function (e) {
-        if (e.detail === 0 && guard === g && !b.disabled && freshKeyAt >= g.armAt && performance.now() - freshKeyAt < 1500) onPick(b, i);
+        if (e.detail === 0 && guard === g && !b.disabled && performance.now() >= g.armAt) onPick(b, i);
       });
     });
   }
@@ -659,6 +663,8 @@
   function show() { layer.hidden = false; }
   function picTokens(text, age) {
     if (!(age > 0) || age > 6) return null;
+    text = String(text || "").replace(/^(\d+)[은는] (\d+)[과와] [□?]$/, "$2 + ? = $1")
+      .replace(/^(\d+)[과와] (\d+)[을를] 모으면 [□?]$/, "$1 + $2 = ?");
     var t0 = String(text || "").replace(/\b(and|make|take away)\b/gi, " ");
     if (/[^0-9\s+−=?□-]/.test(t0.replace(/\.\s*$/, ""))) return null;
     var raw = String(text).match(/\d+|[?□]|[+−-]|=|\band\b|\bmake\b|\btake away\b/gi) || [];
@@ -679,7 +685,15 @@
     });
     box.hidden = false;
   }
-  function hide() { if (layer) layer.hidden = true; }
+  var backFocus;
+  function hide() {
+    if (!layer) return;
+    var previous = backFocus && panel.contains(document.activeElement) && backFocus;
+    backFocus = null;
+    layer.hidden = true;
+    panel.removeAttribute?.("aria-describedby");
+    if (previous) previous.focus?.({preventScroll:true});
+  }
   var quizCache = {};
   function quizFor(kidId) { if (!quizCache[kidId]) quizCache[kidId] = forKid(kidId); return quizCache[kidId]; }
   function ask(opts) {
@@ -704,15 +718,33 @@
     els.say.textContent = "";
     var values = problem.choices.slice();
     var buttons = makeButtons(values);
+    var ko = document.documentElement.lang === "ko";
+    els.choices.setAttribute("data-keys", ko ? "왼쪽부터 1, 2, 3 키" : "Keys 1, 2, 3 from left to right");
+    buttons.forEach(function (b, i) {
+      b.setAttribute("aria-keyshortcuts", String(i + 1));
+      b.setAttribute("aria-label", b.textContent + (ko ? ", " + (i + 1) + "번 키" : ", key " + (i + 1)));
+    });
+    function clearShortcut(b) {
+      b.removeAttribute("aria-keyshortcuts");
+      b.removeAttribute("aria-label");
+    }
     panel.setAttribute("aria-label", uiText.aria || "수학 문제");
     show();
+    els.formula.id = "gq-question";
+    panel.setAttribute("aria-describedby", els.formula.id);
+    panel.tabIndex = -1;
+    backFocus = document.activeElement;
+    panel.focus?.({preventScroll:true});
     arm(buttons, function (b, i) {
       if (session !== s || s.done || b.disabled) return;
       if (s.firstMs == null && guard) s.firstMs = Math.max(0, performance.now() - guard.armAt);
       if (Number(values[i]) !== Number(problem.answer)) {
+        var hadFocus = document.activeElement === b;
         if (s.firstTry) s.growth = q.record(problem, false, { ms: s.firstMs });
         if (opts.retryTitle) els.kicker.textContent = opts.retryTitle;
         s.firstTry = false; b.disabled = true; b.classList.add("gq-no");
+        clearShortcut(b);
+        if (hadFocus) buttons.find(function (x) { return !x.disabled; })?.focus();
         els.say.textContent = opts.retryText || uiText.retry || "괜찮아요. 천천히 다시 골라 봐요.";
         if (uiText.textFor && root.QuizEN && root.QuizEN.explain) {
           var help = root.QuizEN.explain(problem);
@@ -731,7 +763,8 @@
       }
       s.done = true; disarm();
       b.classList.add("gq-ok");
-      buttons.forEach(function (x) { x.disabled = true; });
+      buttons.forEach(function (x) { x.disabled = true; clearShortcut(x); });
+      els.choices.removeAttribute("data-keys");
       null
       root.ZZRead?.hush();
       var growth = s.firstTry ? q.record(problem, true, { ms: s.firstMs }) : s.growth;

@@ -41,12 +41,22 @@ function whiten(im, col = "#fff") {
   return c;
 }
 let artTimer = 0;
-for (const n of ART_NAMES) {
+const pendingArt = new Set(ART_NAMES);
+function loadOpenArt() {
+  const open = L.openMapsOf(save), locked = L.MAP_IDS.filter(id => !open.includes(id));
+  for (const n of pendingArt) {
+    if (!n.startsWith("era_") && locked.some(id => n.split("_").includes(id))) continue;
+    pendingArt.delete(n);
+    loadArt(n);
+  }
+}
+loadOpenArt();
+function loadArt(n) {
   const im = new Image();
   im.onload = () => {
-    ART[n] = im; if (MON_ART.includes(n) || MON_FR.includes(n) || MON_ERA.includes(n)) { WHITE[n] = whiten(im); TINT[n] = { fire: whiten(im, "#ff8a2a"), ice: whiten(im, "#7fdcff"), zap: whiten(im, "#fff27a") }; }
+    ART[n] = im; if (MON_ART.includes(n) || MON_FR.includes(n) || MON_ERA.includes(n)) { WHITE[n] = whiten(im); if (!/_[123]$/.test(n)) TINT[n] = { fire: whiten(im, "#ff8a2a"), ice: whiten(im, "#7fdcff"), zap: whiten(im, "#fff27a") }; }
     if (n === "crystal") paintGemTex();
-    clearTimeout(artTimer); artTimer = setTimeout(() => { bgKey = ""; towerCache.clear(); monCache.clear(); iconCache.clear(); paintStart(); }, 60);
+    clearTimeout(artTimer); artTimer = setTimeout(() => { bgKey = ""; towerCache.clear(); monCache.clear(); iconCache.clear(); }, 60);
   };
   im.src = "art/" + n + ".webp?v=" + (MON_ART.includes(n) || MON_FR.includes(n) ? 2 : 1);
 }
@@ -217,7 +227,7 @@ function callout(text, { size = 34, col = "#ffe27a", x = null, y = null, wx = nu
 let ac = null, soundOn = true, quiet = false;
 try { soundOn = localStorage.getItem(L.SOUND_KEY) !== "0"; } catch (_) {}
 function audio() {
-  if (!soundOn || quiet) return null;
+  if (!soundOn || quiet || window.ZIZZAN?.sound === false) return null;
   if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; try { ac = new AC(); } catch (_) { return null; } }
   if (ac.state === "suspended") ac.resume().catch(() => {});
   return ac;
@@ -260,7 +270,8 @@ const SCR_W = () => (ROT ? L.MAP_H : L.MAP_W), SCR_H = () => (ROT ? L.MAP_W : L.
 function setWorldTf(k, ox, oy) { if (ROT) ctx.setTransform(0, k, -k, 0, ox + L.MAP_H * k, oy); else ctx.setTransform(k, 0, 0, k, ox, oy); }
 function safeTop() { try { const d = document.createElement("div"); d.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top);visibility:hidden"; document.body.appendChild(d); const h = d.offsetHeight; d.remove(); return h || 0; } catch (e) { return 0; } }
 function resize() {
-  const vv = window.visualViewport;
+  if (guide) guide.dir = null;
+  const vv = window.visualViewport?.scale > 1.01 ? null : window.visualViewport;
   vw = Math.max(1, Math.round(vv && vv.width ? vv.width : innerWidth)); vh = Math.max(1, Math.round(vv && vv.height ? vv.height : innerHeight));
   dpr = Math.min(devicePixelRatio || 1, 1.5);
   canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
@@ -658,13 +669,36 @@ addEventListener("keydown", e => {
   const n = parseInt(e.key, 10);
   if (n >= 1 && n <= guard.buttons.length && !guard.buttons[n - 1].disabled) { e.preventDefault(); guard.onPick(guard.buttons[n - 1], n - 1); }
 });
+let mapPress = null;
+addEventListener("pointerdown", e => { if (!e.isPrimary) mapPress = null; }, true);
+canvas.addEventListener("pointercancel", () => { mapPress = null; });
 canvas.addEventListener("pointerdown", e => {
   audio();
+  if (e.pointerType !== "touch") { useMap(e); return; }
+  if (e.isPrimary) mapPress = { id:e.pointerId, x:e.clientX, y:e.clientY, mode, world };
+});
+canvas.addEventListener("pointerup", e => {
+  const p = mapPress;
+  mapPress = null;
+  if (!p || p.id !== e.pointerId || p.mode !== mode || p.world !== world) return;
+  if (Math.hypot(p.x-e.clientX,p.y-e.clientY)*(window.visualViewport?.scale || 1) <= 12) useMap(e);
+});
+// Cancel the compatibility mouse click on a newly opened question only.
+canvas.addEventListener("touchend", e => {
+  if (e.cancelable && (mode === "buildquiz" || mode === "quiz")) e.preventDefault();
+}, { passive:false });
+// A successful tower tap also opens the quiz on pointerup. Its synthetic
+// mousedown would land on the map and take focus from the numeric choices.
+$("build").addEventListener("touchend", e => {
+  if (e.cancelable && !e.touches.length && mode === "buildquiz" && e.target.closest?.(".tbtn.ok")) e.preventDefault();
+}, { passive:false });
+function useMap(e) {
   if (spell && spell.on && mode === "reward") { skipSpell(); return; }
   if (mode !== "play" || !world) return;
   const p = toMap(e.clientX, e.clientY);
   tapAt(p.x, p.y);
-});
+  if (e.cancelable && (mode === "buildquiz" || mode === "quiz")) e.preventDefault();
+}
 function tapAt(x, y) {
   if (world.owl) {
     const o = E.owlPos(world.owl), R = Math.max(L.OWL_HIT_R * VS * 0.9, 44 / mapS);
@@ -777,6 +811,7 @@ $("buildClose").addEventListener("click", closeDock);
 $("infoClose").addEventListener("click", closeDock);
 let buildAsk = null;
 const backBtn = $("quizBack");
+backBtn.addEventListener("touchend", e => e.preventDefault(), { passive: false });
 let backArmAt = 0, backDown = null;
 function showBack(on) {
   backBtn.hidden = !on;
@@ -1015,7 +1050,7 @@ function endRun(quit) {
   if (quit) rec.result = "quit";
   const was = allAgesDone(save);
   const r = L.applyRun(save, rec);
-  save = r.save; save.map = mapId; writeSave();
+  save = r.save; save.map = mapId; writeSave(); if (r.newMaps.length) loadOpenArt();
   r.firstAllAges = !was && rec.result === "win" && allAgesDone(save);
   streak = S.logRun(lsGet(S.STREAK_KEY), rec); lsSet(S.STREAK_KEY, JSON.stringify(streak));
   return { rec, r };
@@ -1078,8 +1113,20 @@ function eraRoadHtml(g, small) {
 }
 function paintEras() {
   const g = L.eraGoal(save), box = $("eras"), line = $("eraGoal"); if (!box || !line) return;
+  const restoreEra = box.contains(document.activeElement);
   box.outerHTML = eraRoadHtml(g).replace('<div class="eras" aria-hidden="true"', '<div class="eras" id="eras"');
-  $("eras").querySelectorAll("[data-map]").forEach(el => el.addEventListener("click", () => {
+  const road = $("eras");
+  for (const el of road.querySelectorAll("[data-map]")) {
+    el.setAttribute("aria-pressed", String(el.dataset.map === mapId));
+    el.setAttribute("aria-label", L.mapOf(el.dataset.map).name);
+    el.addEventListener("keydown", e => {
+      if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      if (!e.repeat) el.click();
+    });
+  }
+  if (restoreEra) road.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+  road.querySelectorAll("[data-map]").forEach(el => el.addEventListener("click", () => {
     const id = el.dataset.map; if (id === mapId) return;
     mapId = id; save.map = id; L.setEra(mapId); writeSave(); paintMaps(); paintChips(); paintEras(); paintFaces(); sfx.tap(); bgKey = "";
     if (mode === "start") startDemo();
@@ -2565,6 +2612,7 @@ L.PILOTS.forEach((p, i) => {
   pilotBox.appendChild(b);
 });
 function paintMaps() {
+  const restoreMap = mapBox.contains(document.activeElement);
   mapBox.innerHTML = "";
   const open = L.openMapsOf(save);
   for (const m of L.MAPS) {
@@ -2578,6 +2626,7 @@ function paintMaps() {
       if (changed && mode === "start") startDemo();
     });
     mapBox.appendChild(b);
+    if (restoreMap && m.id === mapId) b.focus({preventScroll:true});
   }
   const next = L.MAPS.find(m => !open.includes(m.id)), stars = L.MAPS.reduce((n, m) => n + save.maps[m.id].stars, 0);
   $("nextMap").textContent = __k("Stars ") + stars + "/" + L.MAPS.length * 3 + __k(" · Maps open ") + open.length + "/" + L.MAPS.length + (next ? __k(" · Next ‘") + next.name + "’: " + (next.after ? __k("★★★ or 3 wins in ") + L.mapOf(next.after).name : __k("win ") + plural(next.need - save.wins, __k("more time"))) : "");
@@ -2662,7 +2711,7 @@ paintSound();
 paintStart();
 addEventListener("resize", resize);
 addEventListener("orientationchange", () => setTimeout(resize, 150));
-if (window.visualViewport) visualViewport.addEventListener("resize", resize);
+if (window.visualViewport) visualViewport.addEventListener("resize", () => { if (visualViewport.scale <= 1.01) resize(); });
 resize();
 startDemo();
 handleHash(location.hash);

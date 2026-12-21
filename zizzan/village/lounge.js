@@ -1,7 +1,7 @@
 // Pizza Lounge (12-14): the back room of the pizza shop where all four pups hang out. Same stage contract as OliveCove:
 // load() then start(canvas,art,sound,hasGold,free). Design: review/lounge_1214/SPEC.md (Claude x Gemini Neon debate).
 // - 12-15 care (care.js, 대표님 "다마고치에서 하는 거"): poop to scoop, a water bowl, dusty pups to wash, a sick pup to treat.
-//   Water, soap and medicine come only from math (3 right answers = 1 item). Nobody dies or leaves.
+//   Water, soap and medicine can be earned with math or bought with bones. Nobody dies or leaves.
 // - One pup is in front ("focus"); the other three play in the back on their own.
 // - Tap a pup in the back and it trots to the front.  Rub the front pup, drag a treat to its mouth, tap the floor to throw
 //   the ball, tap the delivery boxes. Every pup answers in its own way (real personalities: Olive cat-like and greedy,
@@ -105,19 +105,74 @@ async function load({solo=false}={}){
   return {bg:pics.lounge_bg,toy:pics.toy,pics};
 }
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();};
-function read(){
-  let v={};try{v=JSON.parse(localStorage.getItem(STORE))||{};}catch{}
-  const fresh=v.day!==today();
-  return {day:today(),greet:fresh?[]:(Array.isArray(v.greet)?v.greet:[]),fed:!fresh&&!!v.fed,pizza:!fresh&&!!v.pizza,
-    bonus:!fresh&&!!v.bonus,out:!!v.out,recipe:v.out&&typeof v.recipe==="string"?v.recipe:"",away:Number.isFinite(v.at)?Date.now()-v.at:0};   // out = a baked pizza waiting on the boxes (kept across days)
+function stored(k){
+  try{return localStorage.getItem(k);}catch{try{return localStorage.getItem(k);}catch{}}
 }
-function save(s){try{localStorage.setItem(STORE,JSON.stringify({day:s.day,greet:s.greet,fed:s.fed,pizza:s.pizza,bonus:s.bonus,out:s.out,recipe:s.recipe||"",at:Date.now()}));}catch{}}
+function read(raw){
+  let s;try{s=JSON.parse(raw===null?"{}":raw);}catch{return;}
+  if(!s||typeof s!=="object"||Array.isArray(s))return;
+  const day=today();
+  if(Object.keys(s).length){
+    if(typeof s.day!=="string"||!/^\d{4}-\d{1,2}-\d{1,2}$/.test(s.day))return;
+    const [y,m,d]=s.day.split("-").map(Number),date=new Date(y,m-1,d);
+    if(date.getFullYear()!==y||date.getMonth()!==m-1||date.getDate()!==d||date>Date.now())return;
+    if("greet" in s&&(!Array.isArray(s.greet)||!s.greet.every(v=>Number.isInteger(v)&&v>=0&&v<4)))return;
+    if(["fed","pizza","bonus","out"].some(k=>k in s&&typeof s[k]!=="boolean")||
+       ("recipe" in s&&typeof s.recipe!=="string")||("at" in s&&(!Number.isSafeInteger(s.at)||s.at<0)))return;
+    if([y,m,d].join("-")!==day)Object.assign(s,{greet:[],fed:false,pizza:false,bonus:false});
+  }
+  // A pizza in the oven and its recipe survive midnight.
+  return {greet:[],fed:false,pizza:false,bonus:false,out:false,recipe:"",...s,day};
+}
+// Write the daily record before granting bones. Never erase a receipt if
+// the later balance write cannot be checked or reversed.
+function commit(changes){
+  const touched=[];
+  try{
+    for(const item of changes){
+      const [k,old,value]=item;
+      if(stored(k)!==old)throw Error();
+      if(old===value)continue;
+      touched.push(item);localStorage.setItem(k,value);
+      if(stored(k)!==value)throw Error();
+    }
+    return true;
+  }catch{
+    for(const [k,old,value] of touched.reverse()){
+      let current=stored(k);
+      for(let i=0;i<2&&current===value;i++){
+        try{if(old===null)localStorage.removeItem(k);else localStorage.setItem(k,old);}catch{}
+        current=stored(k);
+      }
+      if(current!==old)break;
+    }
+    return false;
+  }
+}
+function visit(){
+  const raw=stored(STORE),s=read(raw);
+  if(s)commit([[STORE,raw,JSON.stringify({...s,at:Date.now()})]]);
+  return s||{greet:[]};
+}
 const num=k=>{try{return max(0,parseInt(localStorage.getItem(k),10)||0);}catch{return 0;}};
 function cheerPup(){try{const b=JSON.parse(localStorage.getItem(BUFF)||"null");return b&&b.pup>=0&&b.pup<4?b.pup:-1;}catch{return -1;}}
-function mathToday(){try{const L=JSON.parse(localStorage.getItem("zizzan:log")||"[]"),d=today();return L.filter(r=>r&&r.d===d).length;}catch{return 0;}}
-function bones(n){
-  try{localStorage.setItem(BANK,String((parseInt(localStorage.getItem(BANK),10)||0)+n));}catch{}
-  const bank=document.getElementById("bankN");if(bank){const v=parseInt(bank.textContent,10);if(Number.isFinite(v))bank.textContent=v+n;}
+function mathToday(){
+  try{
+    const rows=JSON.parse(stored("zizzan:log")??"[]"),day=today();
+    if(Array.isArray(rows))return rows.slice(-800).filter(r=>r&&r.moved!==false&&(r.ok===0||r.ok===1)&&
+      typeof r.d==="string"&&r.d.replace(/-0(?=\d(?:-|$))/g,"-")===day).length;
+  }catch{}
+  return 0;
+}
+// An unreadable topping must not turn a two-slice purchase into plain cheese.
+function selectedRecipe(){
+  const choice=stored("zizzan:recipe");
+  if(choice===null||choice==="")return "";
+  if(!["pepperoni","mushroom","pineapple","golden"].includes(choice))return;
+  try{
+    const owned=JSON.parse(stored("zizzan:recipes")??"[]");
+    if(Array.isArray(owned)&&owned.includes(choice))return choice;
+  }catch{}
 }
 function voice(id,kind,opt){
   const S=window.PupSounds;if(!S)return false;
@@ -130,14 +185,14 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   const c=canvas.getContext("2d",{alpha:false});
   const motion=matchMedia("(prefers-reduced-motion: reduce)");
   const input=new AbortController(),on=(o,n,f,opt)=>o.addEventListener(n,f,{signal:input.signal,...opt});
-  const st=read();
+  const st=visit();
   let H=1500,raf,stopped=false,last=0,time=0;
   const village=document.getElementById("village"),panel=document.getElementById("myPup");
   let covered=false,nextPaint=0,urgent=false;
   let ball=null,stroke=null,treat=null,toast=null,eventAt=8,closing=0,night=false,hint=null,lastToss=-1e9;
   let slices=num(SLICES),cheer=cheerPup(),baking=0,pizzaPop=st.out?1:0,pizza=null,receipt=0;
   const hearts=[];
-  let care=window.ZCare?.state()||null,wash=null;   // 12-15 care.js
+  let care=null,wash=null;
   // bg placement, refreshed every frame
   let bx=0,by=0,bw=1000,bh=1500;
   const P=(u,v)=>[bx+u*bw,by+v*bh];
@@ -150,8 +205,12 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   function refresh(){
     kid=window.ZMyPup?.look?.(solo)||null;
     {const v=window.ZGrowth?.view?.(solo);rk=v&&v.stage>=2&&!kid?clamp(v.rank|0,0,5):0;bond=v?v.bond|0:0;}
-    let rc="";try{rc=localStorage.getItem("zizzan:recipe")||"";const own=JSON.parse(localStorage.getItem("zizzan:recipes")||"[]");if(!Array.isArray(own)||!own.includes(rc))rc="";}catch{rc="";}
-    nextRecipe=rc;
+    nextRecipe=selectedRecipe()||"";
+    if(st.day!==today()){
+      receipt=0;
+      const current=read(stored(STORE));
+      if(current)Object.assign(st,current);
+    }
   }
   refresh();
   const pupName=id=>window.ZMyPup?.progress?.(id)?.name||PUPS[id].name;
@@ -169,7 +228,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   }
   layout(true);
   let homeBx=0;
-  const asleep=st.away>NAP_AFTER;
+  const asleep=Number.isFinite(st.at)&&Date.now()-st.at>NAP_AFTER;
   if(asleep){for(const d of dogs){d.pose="sleep";}hint="Shh… they’re napping. Tap to wake them!";}
   function resize(){
     const w=max(1,canvas.clientWidth),h=max(1,canvas.clientHeight);
@@ -187,14 +246,20 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   // 12-16 the #myBar name tag (DOM, drawn over the canvas) hid the oven labels on short / wide screens: keep its
   // right and bottom edge in canvas units, measured only when the bar or the canvas changes size (never per frame)
   let barR=0,barB=0,satC=0,storyB=0;   // 12-17 satC: the phone status bar (safe area) in canvas units; the HTML header already sits below it
+  let cssUnit=1,shelfHeight=0,floorEdge=0;
   function measureBar(){
     barR=barB=0;
     const el=document.getElementById("myBar"),r=canvas.getBoundingClientRect();
     if(r.width<2)return;
+    cssUnit=1000/r.width;
+    const tray=shelf.getBoundingClientRect();
+    shelfHeight=tray.width&&tray.top<r.bottom?(r.bottom-tray.top)*cssUnit:0;
     const ban=document.querySelector("#village .v-banner");
     satC=ban?max(0,ban.getBoundingClientRect().top-r.top-14)*1000/r.width:0;
     const so=document.getElementById("storyOpen"),sb=so&&so.offsetParent?so.getBoundingClientRect():null;   // 12-17 My story button: toasts go under it
     storyB=sb&&sb.height>2?(sb.bottom-r.top)*1000/r.width:0;
+    const note=document.getElementById("vHint")?.getBoundingClientRect();
+    floorEdge=note?.width&&note.top>r.top&&note.top<r.bottom?(note.top-r.top)*cssUnit:H-shelfHeight;
     if(!el)return;
     const b=el.getBoundingClientRect();
     if(b.width<2)return;
@@ -211,7 +276,15 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   // Keep the pup and the oven clear. The live status keeps its own progress
   // text, and a new quiz message automatically replaces this temporary line.
   const status=document.getElementById("vNote");
-  function clearToast(){toast?.line.remove();toast=null;}
+  let buyAsk=null,careIntent=0;
+  function clearToast(){
+    toast?.line.remove();toast=null;
+    if(buyAsk){buyAsk=null;syncShelf();}
+  }
+  function cancelOffer(){careIntent++;if(buyAsk)clearToast();}
+  on(window,"blur",cancelOffer);
+  on(document,"visibilitychange",cancelOffer);
+  on(canvas,"blur",cancelOffer);
   function say(text,seconds=2.2){
     if(!status||!free())return;
     clearToast();
@@ -227,7 +300,11 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   const depth=d=>{const t=clamp((d.y-.55)/(FRONT[1]-.55),0,1);return mix(.62,1,t)*d.scale;};   // 12-15 back pups were toy-small
   function drawDog(d,t){
     const reduced=motion.matches,k=depth(d),[fx,fy]=P(d.x,d.y);
-    const kd=d.id===solo?kid:null,unit=(kd?kd.h:d.p.size)*bh*k;   // 12-15 my pup as a baby / junior (mypup.js)
+    const kd=d.id===solo?kid:null,baseHeight=(kd?kd.h:d.p.size)*bh;
+    // Size the whole pose from the standing spot so the name card never hides
+    // the resting pup's eyes. Keep this scale steady while the pup is walking.
+    const room=P(...FRONT)[1]-max(0,barB)-8;
+    const unit=(night||canvas.inert?baseHeight:min(baseHeight,max(220,room)))*k;
     const one=(pose,alpha,cur)=>{
       if(canvas.inert&&pose==="sick")pose="idle";
       let [name,hh,right]=d.p.poses[pose]||d.p.poses.idle,img=pics[name];
@@ -267,7 +344,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
       // 12-15 warm grade so studio-lit pup art sits in the firelit room (filter where supported)
       c.save();c.globalAlpha=alpha;c.translate(fx,fy+y);c.rotate(r);c.scale(sx*flip,sy);
-      const dusty=!canvas.inert&&!night&&care?.dirty.includes(d.id);
+      const dusty=!canvas.inert&&!night&&!care?.unavailable&&care?.dirty.includes(d.id);
       c.filter=night?"brightness(.72) saturate(.85)":dusty?"sepia(.55) saturate(.8) brightness(.76) contrast(1.05)":"sepia(.3) saturate(1.1) brightness(.86) contrast(1.05)";
       c.drawImage(img,-w/2,-h,w,h);
       c.filter="none";
@@ -289,9 +366,10 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       c.fillText(value,x,y+rad*.053,rad*1.151);c.restore();
     }
   }
-  function pill(x,y,text,size,fill,stroke="#fff8dd"){
+  function pill(x,y,text,size,fill,stroke="#fff8dd",right=false){
     c.save();c.font="400 "+size+"px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";c.textBaseline="middle";
     const w=c.measureText(text).width+size*1.1,h=size*1.5;
+    if(right)x-=w/2;
     c.fillStyle=fill;c.beginPath();c.roundRect(x-w/2,y-h/2,w,h,h/2);c.fill();
     c.lineWidth=3;c.strokeStyle=stroke;c.stroke();
     c.fillStyle="#fff8dd";c.textAlign="center";c.fillText(text,x,y+size*.05);c.restore();
@@ -340,7 +418,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const yTop=max(o.y-o.r*.95,190+satC,under?barB+42:0),y=max(o.y+o.r*.95,yTop+78);
     // The room is cropped from the top. If there is no space above the
     // pup's head, put both controls on the boxes, below the waiting pizza.
-    if(y>H-745)return {x:805,yTop:H-390,y:H-312};
+    if(y>H-745)return {x:805,yTop:H-366,y:H-288};
     return {x:o.x,yTop,y};
   }
   // Keep the nap hint clear of the name tag.
@@ -372,13 +450,70 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     c.save();c.fillStyle="#9a6332";c.strokeStyle="#5e3a1a";c.lineWidth=5;c.beginPath();c.ellipse(p.x,p.y+14,p.r*1.25,p.r*.45,0,0,2*PI);c.fill();c.stroke();c.restore();
     drawPizza(p.x,p.y-bounce-(1-u)*120,p.r*mix(.4,1,u),t*.2);
   }
-  const plate=()=>({x:P(.41,.875)[0],y:P(.41,.875)[1],r:58});   // 12-15 moved left to make room for the water bowl
-  const waterAt=()=>{const [x,y]=P(.6,.885);return {x,y,r:50};};
-  const TOOLS=["water","soap","med"],ITEM={water:"water",soap:"soap",med:"medicine"},CAP_ITEM={water:"Water",soap:"Soap",med:"Medicine"};
-  const toolAt=i=>({x:78,y:H*.64+i*118,r:50});   // 12-15 below the corner cushion, on the floor it left free
+  // On short screens keep the two bowls clear of the native care buttons.
+  const plate=()=>{const [x,y]=P(.41,.875);return {x,y:min(y,H-shelfHeight-64),r:58};};
+  const waterAt=()=>{const [x,y]=P(.6,.885);return {x,y:min(y,H-shelfHeight-54),r:50};};
+  const TOOLS=["water","soap","med"],ITEM={water:"water",soap:"soap",med:"medicine"};
+  const ko=document.documentElement.lang==="ko";
+  canvas.setAttribute("aria-label",ko?"강아지 놀이터. Enter 키로 공 던지기":"Pup play area. Press Enter to throw the ball.");
+  const shelf=document.createElement("div"),itemProgress=document.createElement("span");
+  shelf.id="careShelf";shelf.hidden=true;shelf.setAttribute("role","group");
+  shelf.setAttribute("aria-label",ko?"강아지 돌보기":"Pup care");
+  const storageHelp=ko?"돌봄 기록을 확인할 수 없어요. 어른과 함께 저장 공간을 확인해 주세요.":"Can't check your care items. Ask a grown-up to check storage.";
+  const toolButtons=TOOLS.map((k,i)=>{
+    const b=document.createElement("button"),name=document.createElement("span"),count=document.createElement("b");
+    const img=k==="water"?careImg.water_full:careImg[k];img.alt="";
+    name.textContent=(ko?["물","비누","약"]:["Water","Soap","Medicine"])[i];
+    b.type="button";b.dataset.tool=k;b.append(img,name,count);shelf.append(b);
+    on(b,"keydown",e=>{if(e.repeat&&(e.key==="Enter"||e.key===" "))e.preventDefault();});
+    on(b,"click",()=>{
+      if(!free()||stopped||!care||night||care.unavailable||!panel?.hidden)return;
+      lastTouch=time;
+      if(asleepNow()){wakeAll();return;}
+      useTool(k,b);
+    });
+    on(b,"blur",cancelOffer);
+    return {b,name,count};
+  });
+  itemProgress.setAttribute("role","status");shelf.append(itemProgress);panel.before(shelf);
+  function syncShelf(){
+    syncMenu();shelf.hidden=!care||night;
+    if(shelf.hidden)return;
+    if(care.unavailable){
+      buyAsk=null;
+      if(shelf.contains(document.activeElement))canvas.focus({preventScroll:true});
+      for(const {b} of toolButtons)b.hidden=true;
+      if(itemProgress.textContent!==storageHelp)itemProgress.textContent=storageHelp;
+      itemProgress.removeAttribute("aria-label");return;
+    }
+    const want=[care.thirsty,care.dirty.includes(solo),care.sick===solo];
+    toolButtons.forEach(({b,name,count},i)=>{
+      const n=care.items[TOOLS[i]],qty=n>2?(ko?n+"개":String(n)):n+"/2";
+      const offered=buyAsk?.kind===TOOLS[i]&&!n;
+      b.classList.toggle("buying",offered);
+      b.hidden=false;b.classList.toggle("needed",want[i]);b.classList.toggle("empty",!n);
+      const value=offered?(ko?"뼈 "+buyAsk.price+"개":buyAsk.price+" bones"):qty;
+      if(count.textContent!==value)count.textContent=value;
+      const label=offered?(ko?name.textContent+" 한 개를 뼈다귀 "+buyAsk.price+"개로 사기":"Buy "+name.textContent+" for "+buyAsk.price+" bones"):
+        name.textContent+" "+qty+(want[i]?(ko?", 지금 필요해요":", needed now"):"");
+      if(b.getAttribute("aria-label")!==label)b.setAttribute("aria-label",label);
+    });
+    const full=TOOLS.every(k=>care.items[k]>=2),progress=care.credit+"/"+window.ZCare.PER_ITEM;
+    const label=full?(ko?"선반 가득":"Shelf full"):(ko?"다음 물건":"Next item")+"\n"+progress;
+    if(itemProgress.textContent!==label)itemProgress.textContent=label;
+    const description=full?label:(ko?"다음 물건까지 첫 시도 정답 "+progress:"First tries correct toward the next item: "+progress);
+    if(itemProgress.getAttribute("aria-label")!==description)itemProgress.setAttribute("aria-label",description);
+  }
+  // Old room coordinates can now land under the oven or the hint. Leave the save
+  // alone and use the same clear strip to draw and tap up to five messes.
+  function messAt(i){
+    const bottom=min(floorEdge,H-shelfHeight),space=bottom-max(0,storyB);
+    const y=bottom-clamp(space*.22,12,85);
+    return [157+(i-(care.poops.length-1)/2)*57,y];
+  }
   function drawCare(t){ // poop on the floor + the water bowl (under the pups)
-    if(!care)return;
-    for(const p of care.poops){if(!ready(careImg.poop))break;const [x,y]=P(p.u,p.v),h=64,w=h*careImg.poop.naturalWidth/careImg.poop.naturalHeight;
+    if(!care||care.unavailable)return;
+    for(let i=0;i<care.poops.length;i++){if(!ready(careImg.poop))break;const [x,y]=messAt(i),h=64,w=h*careImg.poop.naturalWidth/careImg.poop.naturalHeight;
       c.save();c.globalAlpha=.35;c.fillStyle="#1e0c02";c.beginPath();c.ellipse(x,y,w*.5,10,0,0,2*PI);c.fill();c.restore();
       c.drawImage(careImg.poop,x-w/2,y-h+6,w,h);}
     if(night)return;
@@ -388,43 +523,66 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       c.save();c.translate(wa.x+6,wa.y+wa.r*.45);c.scale(wa.r*1.4,wa.r*.45);c.fillStyle=sh;c.fillRect(-1,-1,2,2);c.restore();
       c.drawImage(im,wa.x-w/2,wa.y-h*.62,w,h);}
   }
-  function drawTools(t){ // left column: water / soap / medicine with counts, and how many sums to the next item
-    if(!care||night)return;
-    const want={water:care.thirsty,soap:care.dirty.includes(solo),med:care.sick===solo};
-    TOOLS.forEach((k,i)=>{const b=toolAt(i),n=care.items[k]|0,im=k==="water"?careImg.water_full:careImg[k],glow=want[k]&&n>0&&!motion.matches?.5+.5*sin(t*5):0;
-      c.save();c.fillStyle="rgba(60,35,20,.74)";c.beginPath();c.arc(b.x,b.y,b.r,0,2*PI);c.fill();
-      c.lineWidth=4;c.strokeStyle=want[k]?(n>0?"rgba(255,214,107,"+(.55+.45*glow)+")":"#ff8a7a"):"#fff8dd";c.stroke();
-      if(ready(im)){const s=b.r*1.45,h=s*im.naturalHeight/im.naturalWidth;c.globalAlpha=n>0?1:.45;c.drawImage(im,b.x-s/2,b.y-h/2,s,h);}
-      c.restore();
-      // 12-19 대표님 "아이템개수는 보여줘야지": item name and count beside the icon (was a small number badge)
-      c.save();c.font="400 30px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";const lab=window.ZKo?.(CAP_ITEM[k]+" "+n+"/2")??CAP_ITEM[k]+" "+n+"/2",lw=c.measureText(lab).width;c.restore();
-      pill(b.x+b.r+12+(lw+28)/2,b.y,lab,30,n>0?"rgba(46,150,90,.92)":"rgba(138,106,85,.92)");});
-    const b=toolAt(3);
-    const nx=TOOLS.every(k=>(care.items[k]|0)>=2)?"Shelf full":"Next item: "+care.credit+"/"+(window.ZCare.PER_ITEM)+" sums";   // 12-17 with every shelf full the count sat at 9/10 for ever
-    // 12-19 the longer "Next item" text ran off the left edge: keep the whole pill on screen
-    c.save();c.font="400 24px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";const nw=c.measureText(window.ZKo?.(nx)??nx).width+24*1.1;c.restore();
-    pill(Math.max(b.x+30,12+nw/2),b.y-22,nx,24,"rgba(46,150,90,.9)");
+  // Even a refresh can award items or add a new spot. Keep the whole read,
+  // action and save together across tabs, without holding a lock between taps.
+  function inRoom(run){
+    if(stopped||!window.ZCare)return;
+    // The shelf has a persistent status. Do not interrupt play with a new
+    // toast on every automatic refresh while the browser denies storage.
+    function failed(){
+      if(stopped||care?.unavailable)return;
+      if(buyAsk)say(storageHelp,5);
+      cancelOffer();care=window.ZCare.unavailable();syncShelf();
+    }
+    try{
+      const locks=globalThis.navigator?.locks;
+      if(locks?.request){
+        locks.request("zizzan:care:v1",{signal:input.signal},()=>{if(!stopped)run();}).catch(failed);
+        return;
+      }
+    }catch{failed();return;}
+    run(); // Older WebViews retain the snapshot and write checks in care.js.
   }
-  let buyAsk=null;   // 12-19 an empty shelf offers the needed item for Z.BUY bones: tap the same tool again within 5 s
-  function useTool(kind){
-    const Z=window.ZCare;if(!Z||!care)return;
-    const buy=buyAsk&&buyAsk.kind===kind&&time-buyAsk.t<5;buyAsk=null;
+  function refreshRoom(){
+    care=window.ZCare.state();syncShelf();
+  }
+  // Only the same control can confirm a visible offer. A paused animation clock
+  // must not keep a purchase pending after the tab is hidden.
+  function useTool(kind,source){
+    // A pending first tap has no offer yet. Losing focus cancels that tap too.
+    const offer=buyAsk,intent=careIntent;
+    inRoom(()=>{
+      if(intent!==careIntent||offer!==buyAsk||!free()||night||isCovered())return;
+      refreshRoom();
+      applyTool(kind,source);
+    });
+  }
+  function applyTool(kind,source){
+    const Z=window.ZCare;if(!Z||!care||care.unavailable)return;
+    const buy=!!buyAsk&&buyAsk.kind===kind&&buyAsk.source===source&&buyAsk.price===Z.BUY&&
+      buyAsk.until>performance.now()&&toast?.line.isConnected&&!document.hidden;
+    cancelOffer();
     let id=-1;
     if(kind==="soap"){id=care.dirty.includes(solo)?solo:-1;if(id<0){say(PUPS[solo].name+" is clean!",1.8);return;}}
     if(kind==="med"){id=care.sick===solo?solo:-1;if(id<0){
       if(care.sick>=0)say(sickHelp(),4);   // 12-16 another of my pups is the sick one: say where the medicine goes
       else say(PUPS[solo].name+" is not sick. Yay!",1.8);return;}}
     const r=Z.use(kind,id,buy);
+    if(r==="unavailable"){say(storageHelp,5);return;}
     if(r==="no-need"){say("The water bowl is full.",1.8);return;}
     if(r==="poor"){say("Not enough bones. Solve sums to earn more!",2.4);return;}
-    if(r==="none"&&Z.BUY&&Z.bones()>=Z.BUY){buyAsk={kind,t:time};say("No "+ITEM[kind]+" left. Tap again to buy one for "+Z.BUY+" bones!",4);return;}
+    if(r==="none"&&Z.BUY&&Z.bones()>=Z.BUY){
+      say("No "+ITEM[kind]+" left. Tap again to buy one for "+Z.BUY+" bones!",5);
+      if(toast){buyAsk={kind,source,price:Z.BUY,until:performance.now()+5000};syncShelf();}
+      return;
+    }
     if(r==="none"){
       // 12-16 the next math gift is the item the room needs most (medicine before water), so say what really comes and when
       const w=Z.wait?.(kind),left=w?w.sums:Z.PER_ITEM-care.credit,cap=s=>s[0].toUpperCase()+s.slice(1);
       // 12-19 대표님 "어떻게 구하는지 설명을 적어줘야지": say where items come from (any game) and the bone price
       const how=w&&w.first!==kind?cap(ITEM[w.first])+" comes first. "+cap(ITEM[kind])+" in "+left+" sums!":"Solve "+left+" more sum"+(left>1?"s":"")+" to get "+ITEM[kind]+"!";
       say("No "+ITEM[kind]+" yet. "+how+" Play any game below. Or save "+Z.BUY+" bones to buy one.",6);return;}
-    care=Z.state();
+    refreshRoom();
     if(kind==="water"){const w=waterAt();burst(w.x,w.y-30,"s",4);say("Fresh water!",1.6);dogs.forEach(d=>{if(d.pose!=="sleep")d.hop=.001;});return;}
     const d=dogs[id];
     if(kind==="soap"){wash={id,t:0};say(d.p.name+" is squeaky clean!",2);}
@@ -435,7 +593,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   // 12-16 math gifts: every item won is announced once (several at a time are summed up, none dropped). They stay queued in
   // care.js while another message or the night screen is up.
   function announce(){
-    if(!care||night||toast||!free())return;
+    if(!care||care.unavailable||night||toast||!free()||isCovered())return;
     if(care.gifts?.length){
       const n={};for(const k of window.ZCare.takeGifts())n[k]=(n[k]|0)+1;
       const parts=TOOLS.filter(k=>n[k]).map(k=>"+"+n[k]+" "+ITEM[k]);
@@ -445,11 +603,27 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(!sickTold&&care.sick>=0&&care.sick!==solo){sickTold=true;say(sickHelp(),4);}
   }
   function scoop(i){
-    const p=care.poops[i];if(!window.ZCare.scoop(i))return;
-    care=window.ZCare.state();const [x,y]=P(p.u,p.v);burst(x,y-30,"s",3);say("Clean!",1);
+    const spot=care?.poops[i];if(!spot)return;
+    inRoom(()=>{
+      if(!free()||night||isCovered())return;
+      refreshRoom();
+      if(!care||care.unavailable){say(storageHelp,5);return;}
+      // A second tab might have cleaned this spot, shifting all later indices.
+      const index=care.poops.findIndex(p=>p.u===spot.u&&p.v===spot.v);
+      if(index<0)return;
+      const [x,y]=messAt(index);
+      if(!window.ZCare.scoop(index)){say(storageHelp,5);return;}
+      refreshRoom();burst(x,y-30,"s",3);say("Clean!",1);
+    });
   }
-  const onTool=(x,y)=>care&&!night?TOOLS.find((k,i)=>{const b=toolAt(i);return hypot(x-b.x,y-b.y)<b.r+10;}):null;
-  const onPoop=(x,y)=>care?care.poops.findIndex(p=>{const [px,py]=P(p.u,p.v);return hypot(x-px,y-(py-28))<52;}):-1;
+  function onPoop(x,y){
+    let hit=-1,best=52;
+    for(let i=0;i<care.poops.length;i++){
+      const [px,py]=messAt(i),dist=hypot(x-px,y-(py-28));
+      if(dist<best){hit=i;best=dist;}
+    }
+    return hit;
+  }
   const onWater=(x,y)=>{const w=waterAt();return hypot((x-w.x)/1.3,y-w.y)<w.r+16;};
   const bowlImg=new Image();bowlImg.src="village/bowl.webp";   // 12-15 treat bowl from Flow (Nano Banana 3)
   function drawPlate(t){
@@ -464,6 +638,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   }
   function drawNeon(t){
     const [x0,y0]=P(NEON[0],NEON[1]),[x1,y1]=P(NEON[2],NEON[3]),cx=(x0+x1)/2,cy=(y0+y1)/2,size=(y1-y0)*.62;
+    if(cy-size*.65<max(0,satC)+120)return;
     const text=night?"CLOSED":"OPEN",col=night?"#ff4a6b":"#ffd66b";
     const flick=night&&closing<1.2&&!motion.matches?(sin(t*40)>0?1:.3):1;
     c.save();c.font="400 "+size+"px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";c.textAlign="center";c.textBaseline="middle";
@@ -478,19 +653,67 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
    else{const r=s*.46,q=s*.08;c.moveTo(x,y-r);c.quadraticCurveTo(x+q,y-q,x+r,y);c.quadraticCurveTo(x+q,y+q,x,y+r);c.quadraticCurveTo(x-q,y+q,x-r,y);c.quadraticCurveTo(x-q,y-q,x,y-r);}
    c.closePath();c.stroke();c.fill();
   }
-  // Today's goals: a small column at the top right, under the header buttons.
-  function drawGoals(){
-    const items=[["Say hi",st.greet.length>=1],["Treat",st.fed],["Pizza",st.pizza]];
-    const y0=max(230,H*.11)+satC;
-    items.forEach(([s,done],i)=>{
-      c.save();c.font="400 30px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";const w=c.measureText("✓ "+s).width+34;c.restore();
-      pill(970-w/2,y0+i*58,(done?"✓ ":"○ ")+s,30,done?"rgba(46,150,90,.92)":"rgba(60,35,20,.66)");
+  // Each task can be done with a tap or the keyboard, using the same game
+  // actions, saved goals and rewards as dragging food through the room.
+  const menu=document.createElement("button"),sheet=document.createElement("dialog");
+  menu.id="snackMenu";menu.type="button";menu.setAttribute("aria-haspopup","dialog");
+  sheet.id="snackSheet";sheet.setAttribute("aria-labelledby","snackTitle");
+  const heading=document.createElement("h2"),detail=document.createElement("p"),tip=document.createElement("p");
+  heading.id="snackTitle";heading.tabIndex=-1;heading.textContent=ko?"오늘의 돌봄":"Care for your pup";
+  detail.setAttribute("role","status");tip.id="snackTip";sheet.append(heading,detail);
+  const labels=ko?["인사","간식","피자"]:["Say hi","Treat","Pizza"];
+  const rows=labels.map(()=>{const span=document.createElement("span");menu.append(span);return span;});
+  const put=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
+  function action(key,name,run){
+    const b=document.createElement("button");b.type="button";b.textContent=name;b.dataset.act=key;
+    sheet.append(b);
+    on(b,"click",()=>{
+      if(!sheet.open||stopped)return;
+      sheet.close();menu.focus({preventScroll:true});
+      if(!run||night||!free()||!panel.hidden)return;
+      lastTouch=time;urgent=true;
+      if(asleepNow())wakeAll();
+      run();syncMenu();
     });
-    if(cheer>=0){ // who cheers in the next game
-      const s=PUPS[cheer].name+" cheers: "+CHEER_GAME[cheer];
-      c.save();c.font="400 26px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";const w=c.measureText(s).width+30;c.restore();
-      pill(970-w/2,y0+3*58+4,s,26,"rgba(90,45,130,.9)","#ffd66b");
-    }
+    return b;
+  }
+  action("hi",ko?"쓰다듬어 인사하기":"Pet to say hi",()=>rub());
+  action("treat",ko?"간식 주기":"Give a treat",eat);
+  const bake=action("pizza","",()=>pizzaPop>=1?feedPizza():tapOven());
+  bake.setAttribute("aria-describedby","snackTip");
+  sheet.append(tip);
+  const clean=action("scoop","",()=>{if(care?.poops.length)scoop(0);});
+  action("back",ko?"돌아가기":"Back");
+  panel.before(menu,sheet);
+  for(const node of [menu,sheet])on(node,"keydown",e=>{
+    if(e.repeat&&(e.key==="Enter"||e.key===" "))e.preventDefault();
+  });
+  on(menu,"click",()=>{
+    if(!free()||stopped||!panel.hidden||night||sheet.open||treat||pizza)return;
+    cancelOffer();lastTouch=time;refresh();
+    syncMenu();sheet.showModal();heading.focus({preventScroll:true});sheet.scrollTop=0;
+  });
+  function syncMenu(){
+    if(night&&sheet.open)sheet.close();
+    if(night&&document.activeElement===menu)canvas.focus({preventScroll:true});
+    menu.hidden=night;
+    if(night)return;
+    const goals=[!!st.greet.length,!!st.fed,!!st.pizza];
+    rows.forEach((el,i)=>{put(el,(goals[i]?"✓ ":"○ ")+labels[i]);el.classList.toggle("done",goals[i]);});
+    const n=care?.poops.length||0,more=n?(ko?" · 바닥 청소":" · Clean up"):"";
+    const label=labels.map((s,i)=>s+(goals[i]?(ko?" 완료":" done"):"")).join(", ")+more;
+    if(menu.getAttribute("aria-label")!==label)menu.setAttribute("aria-label",label);
+    const waiting=!!baking||pizzaPop>0&&pizzaPop<1;
+    bake.disabled=waiting||!pizzaPop&&slices<2;
+    put(bake,waiting?(ko?"굽는 중…":"Baking…"):pizzaPop?(ko?"피자 주기":"Give pizza"):
+      (ko?"피자 굽기 · 2조각":"Bake pizza · 2 slices"));
+    const tail=cheer>=0?"\n"+(window.ZKo?.(PUPS[cheer].name+" cheers: "+CHEER_GAME[cheer])??PUPS[cheer].name+" cheers: "+CHEER_GAME[cheer]):"";
+    put(detail,(ko?"오늘 "+goals.filter(Boolean).length+" / 3 · 피자 조각 "+slices+"개":
+      "Today "+goals.filter(Boolean).length+" / 3 · Slices "+slices)+tail);
+    put(tip,pizzaPop&&!waiting?(ko?"피자를 주면 게임에서 응원해요.":"Give pizza to get a cheer in a game."):
+      (ko?"숫자 공놀이나 게임으로 피자 조각을 모아요.":"Collect slices in Number Fetch or a game."));
+    clean.hidden=!n;
+    if(n)put(clean,(ko?"바닥 청소 · ":"Clean up · ")+n);
   }
   function draw(t){
     const s=max(1000/bg.width,H/bg.height);bw=bg.width*s;bh=bg.height*s;bx=(1000-bw)/2;by=H-bh;
@@ -508,7 +731,6 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       drawBall(x,y,mix(58,36,u),ball.age*14,ball.n);
     }
     if(play&&!night)drawPlate(t);
-    if(play)drawTools(t);
     if(treat)biscuit(treat.x,treat.y,70,sin(time*8)*.15);
     if(pizza)drawPizza(pizza.x,pizza.y,66,sin(time*6)*.1);
     c.save();c.textAlign="center";
@@ -522,34 +744,64 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       if(p.ch!=="z"&&p.ch!=="a")mark(p.ch==="h",px,py-21,50);else{c.strokeText(ch,px,py);c.fillText(ch,px,py);}
     }
     c.restore();
-    if(play)drawGoals();
     if(hint&&!toast)pill(500,toastLow()?barB+46:max(H*.3+satC,storyB+44),hint,34,"rgba(60,35,20,.7)");   // 12-19 was H*.16: hidden under the name card on tall phones
     if(night&&receipt>0&&closing>5.2){ // today's math receipt under the CLOSED sign
-      c.save();c.globalAlpha=min(1,(closing-5.2)*2);pill(500,H*.3,"Today: "+receipt+" math problems!",40,"rgba(46,150,90,.94)");c.restore();
+      c.save();c.globalAlpha=min(1,(closing-5.2)*2);pill(500,H*.3,"Today: "+receipt+" math problems!",40,"#106451");c.restore();
     }
   }
   // ---- goals ----
-  function greet(id){
-    if(st.greet.includes(id))return;
-    st.greet.push(id);
-    if(st.greet.length===1){bones(GOAL_BONES);say("Hi, "+PUPS[id].name+"! +"+GOAL_BONES+" bones");}
-    check();
+  function blocked(){
+    say(ko?"저장을 확인할 수 없어요. 어른과 함께 피자와 뼈다귀를 확인해요.":"Could not verify the save. Check pizza and bones with a grown-up.",5);
+    return false;
   }
-  function goal(k,text){if(st[k])return;st[k]=true;bones(GOAL_BONES);say(text+" +"+GOAL_BONES+" bones");check();}
-  function check(){
-    save(st);
-    if(!st.bonus&&st.greet.length>=1&&st.fed&&st.pizza){
-      st.bonus=true;save(st);bones(BONUS_BONES);
+  function greet(id){
+    if(st.day===today()&&st.greet.includes(id))return true;
+    return goal(id,"greet");
+  }
+  function goal(id,action,extra,recipe){
+    const raw=stored(STORE),s=read(raw);
+    if(!s)return blocked();
+    const hi=id>=0&&!s.greet.length,food=action==="fed"&&!s.fed,pie=action==="pizza"&&!s.pizza;
+    if(id>=0&&!s.greet.includes(id))s.greet.push(id);
+    if(food)s.fed=true;
+    if(action==="bake"){
+      if(s.out)return blocked();
+      s.out=true;s.recipe=recipe;
+    }
+    if(action==="pizza"){
+      if(!s.out||s.recipe!==st.recipe)return blocked();
+      s.out=false;s.pizza=true;
+    }
+    const bonus=!s.bonus&&s.greet.length>0&&s.fed&&s.pizza;
+    if(bonus)s.bonus=true;
+    const gain=(Number(hi)+Number(food)+Number(pie))*GOAL_BONES+(bonus?BONUS_BONES:0);
+    const changes=[[STORE,raw,JSON.stringify({...s,at:Date.now()})]];
+    if(extra)changes.push(extra);
+    let balance;
+    if(gain){
+      const old=stored(BANK);
+      if(old!==null&&!/^\d+$/.test(old))return blocked();
+      balance=Number(old)+gain;
+      if(!Number.isSafeInteger(balance))return blocked();
+      changes.push([BANK,old,String(balance)]);
+    }
+    if(!commit(changes))return blocked();
+    Object.assign(st,s);syncMenu();
+    if(gain){const bank=document.getElementById("bankN");if(bank)bank.textContent=String(balance);}
+    if(food)say("Yum! +"+(hi?2:1)*GOAL_BONES+" bones");
+    else if(hi)say("Hi, "+PUPS[id].name+"! +"+GOAL_BONES+" bones");
+    if(bonus){
       setTimeout(()=>{if(stopped)return;say("All done today! +"+BONUS_BONES+" bones",2.6);
         {const d=front();burst(d.box.x,d.box.top+30,"h",6);d.hop=.001;voice(d.id,"bark");}
         setTimeout(tryClose,3200);},900);
     }
+    return true;
   }
   // Don't close mid-quiz: wait until no number ball was tossed for 12 s.
-  function tryClose(){if(stopped||night)return;if(performance.now()-lastToss<12000){setTimeout(tryClose,3000);return;}closeShop();}
+  function tryClose(){if(stopped||night)return;if(sheet.open||performance.now()-lastToss<12000){setTimeout(tryClose,3000);return;}closeShop();}
   function closeShop(){
     if(stopped||night)return;
-    night=true;closing=0;ball=null;treat=null;pizza=null;receipt=mathToday();
+    night=true;closing=0;ball=null;treat=null;pizza=null;receipt=mathToday();syncShelf();
     // Three small pups curl up on the cushion; big Dough lies on the floor right beside it, keeping watch.
     const spots=[[-.11,-.02],[.38,-.04],[-.01,.045],[.1,-.035]];
     // 12-15 대표님 "방석은 저기 구석으로": the cushion sits in the back-left corner now, my one pup curls up in the middle of it
@@ -558,7 +810,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     setTimeout(()=>{if(night&&!stopped)say("See you tomorrow!",3.5);},1400);
   }
   function wakeAll(){
-    night=false;hint=null;closing=0;
+    night=false;hint=null;closing=0;syncShelf();
     dogs.forEach(d=>{d.scale=1;set(d,"idle");d.hop=.001;});layout(false);
     burst(front().box.x,front().box.top+40,"s",6);voice(focus,"bark");
   }
@@ -599,10 +851,12 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     }
   }
   function eat(){
-    const d=front();greet(d.id);lastTouch=time;
+    const d=front();lastTouch=time;
+    // Save before Dough pauses to sniff. Leaving during the pause must keep the reward.
+    if(!goal(d.id,"fed"))return;
     const go=()=>{set(d,"eat",3.2);voice(d.id,d.id===1?"chew":"soft",{gap:1,volume:.8});burst(d.box.x,d.box.top+40,"s",4);
-      if(d.id===2)d.hop=.001;goal("fed","Yum!");};
-    if(d.id===1){d.tilt=.06;setTimeout(()=>{if(!stopped)go();},500);}else go();
+      if(d.id===2)d.hop=.001;};
+    if(d.id===1){d.tilt=.06;setTimeout(()=>{if(!stopped&&free()&&!night&&!isCovered()&&front()===d)go();},500);}else go();
   }
   // Join the resident on a free throw. Keep the back lane clear of the food bowl.
   const guest=document.getElementById("dogGuest");
@@ -672,26 +926,33 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   function tapOven(){
     if(baking||night)return;
     if(pizzaPop){say("Give the pizza to a pup!",1.8);return;}
+    const old=stored(SLICES);
+    if(old!==null&&(!/^\d+$/.test(old)||Number(old)>6))return blocked();
+    slices=Number(old);
     if(slices<2){say(slices?"One more slice! Play a game.":"Play a game to get pizza slices!",2.2);return;}
-    slices-=2;try{localStorage.setItem(SLICES,String(slices));}catch{}
-    {let rc="";try{rc=localStorage.getItem("zizzan:recipe")||"";const own=JSON.parse(localStorage.getItem("zizzan:recipes")||"[]");if(!Array.isArray(own)||!own.includes(rc))rc="";}catch{rc="";}st.recipe=rc;}
-    st.out=true;save(st);   // 12-14 Gemini review: save the pizza with the slices, so leaving during the 1.6 s bake loses nothing
-    baking=1.6;voice(1,"yip",{volume:.5});
+    const rc=selectedRecipe();
+    if(rc===undefined)return blocked();
+    if(!goal(-1,"bake",[SLICES,old,String(slices-2)],rc))return;
+    slices-=2;
+    baking=1.6;syncMenu();voice(1,"yip",{volume:.5});
     dogs.forEach(d=>{if(d.pose!=="sleep"&&d.id!==focus){d.face=d.x<OVEN[0]?1:-1;}});
   }
   function feedPizza(){
-    const d=front();greet(d.id);
-    st.out=false;pizzaPop=0;save(st);
-    set(d,"eat",3.4);d.hop=.001;burst(d.box.x,d.box.top+40,"h",6);voice(d.id,d.id===1?"chew":"bark",{gap:.3,volume:.8});
+    const d=front(),previous=stored(BUFF);
+    let old;
+    if(previous!==null){
+      try{old=JSON.parse(previous);}catch{return blocked();}
+      if(!Number.isInteger(old?.pup)||old.pup<0||old.pup>=4)return blocked();
+    }
     const rc=st.recipe||"",buff={pup:d.id,day:today(),r:rc,left:rc==="pineapple"?2:1};
     if(rc==="golden"){const o=[0,1,2,3].filter(i=>i!==d.id);buff.also=o[Math.floor(Math.random()*o.length)];}
     else{ // Gemini review: a cheer not used yet (say the second Pineapple game) is kept as the second cheer, not lost
-      try{const old=JSON.parse(localStorage.getItem(BUFF)||"null");if(old&&old.pup>=0&&old.pup<4&&old.pup!==d.id)buff.also=old.pup;}catch{}
+      if(old&&old.pup!==d.id)buff.also=old.pup;
     }
-    cheer=d.id;try{localStorage.setItem(BUFF,JSON.stringify(buff));}catch{}
-    if(!st.pizza){st.pizza=true;bones(GOAL_BONES);}
+    if(!goal(d.id,"pizza",[BUFF,previous,JSON.stringify(buff)]))return;
+    pizzaPop=0;cheer=d.id;syncMenu();
+    set(d,"eat",3.4);d.hop=.001;burst(d.box.x,d.box.top+40,"h",6);voice(d.id,d.id===1?"chew":"bark",{gap:.3,volume:.8});
     say(rc==="golden"?d.p.name+" and "+PUPS[buff.also].name+" will cheer!":rc==="pineapple"?d.p.name+" will cheer for 2 games!":rc==="mushroom"?d.p.name+" is super strong now!":d.p.name+" will cheer in "+CHEER_GAME[d.id]+"!",3);
-    check();
   }
   // ---- 12-15 my pup lives on its own: wanders, zooms, plays, naps when left alone (tap wakes it) ----
   let lastTouch=0;
@@ -723,11 +984,14 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(has(1))pick.push(()=>{const dg=has(1);set(dg,"sleep",4.5);});
     if(pick.length)pick[(random()*pick.length)|0]();
   }
-  function paint(now,resized=false){
-    // Keep physics, catches, care and cooking on the normal clock. Quiz mode also uses
-    // canvas.inert, so it must not be mistaken for a covering dialog.
-    const obscured=!!(document.hidden||(panel&&!panel.hidden)||document.getElementById("pupStory")?.open||
+  // Keep physics, catches, care and cooking on the normal clock. Quiz mode also uses
+  // canvas.inert, so it must not be mistaken for a covering dialog.
+  function isCovered(){
+    return !!(document.hidden||sheet.open||(panel&&!panel.hidden)||document.getElementById("pupStory")?.open||
       document.getElementById("zTrain")?.open||document.getElementById("adventurePages")?.open);
+  }
+  function paint(now,resized=false){
+    const obscured=isCovered();
     if(!resized&&obscured===covered&&(obscured||(motion.matches&&!urgent&&now<nextPaint)))return;
     covered=obscured;urgent=false;nextPaint=now+1000/12;
     draw(motion.matches?0:time);
@@ -737,10 +1001,10 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const dt=last?min(.085,(now-last)/1000):0;last=now;time+=dt;
     if(night)closing+=dt;
     if(baking>0&&(baking-=dt)<=0){baking=0;pizzaPop=.001;burst(pizzaAt().x,pizzaAt().y-40,"s",6);say("Pizza! Give it to a pup.",2.2);}
-    if(pizzaPop>0&&pizzaPop<1)pizzaPop=min(1,pizzaPop+dt*2.5);
-    if(((time*2)|0)!==(((time-dt)*2)|0))slices=num(SLICES); // games and Number Fetch add slices
-    if(toast&&(toast.t+=dt)>toast.life)clearToast();
-    if(((time*.5)|0)!==(((time-dt)*.5)|0)){refresh();if(window.ZCare){care=window.ZCare.state();announce();}}   // 12-15 sums -> care items
+    if(pizzaPop>0&&pizzaPop<1){pizzaPop=min(1,pizzaPop+dt*2.5);if(pizzaPop===1)syncMenu();}
+    if(((time*2)|0)!==(((time-dt)*2)|0)){const n=num(SLICES);if(n!==slices){slices=n;syncMenu();}}
+    if(toast&&((toast.t+=dt)>toast.life||buyAsk&&performance.now()>=buyAsk.until))clearToast();
+    if(((time*.5)|0)!==(((time-dt)*.5)|0)){refresh();inRoom(()=>{refreshRoom();announce();});}
     if(wash&&(wash.t+=dt)>1.8)wash=null;
     for(let i=hearts.length-1;i>=0;i--)if((hearts[i].t+=dt)>=.9)hearts.splice(i,1);
     for(const d of dogs){
@@ -817,7 +1081,10 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   };
   const onPizza=(x,y)=>{const p=pizzaAt();return hypot(x-p.x,y-p.y)<p.r+36;};
   const onBoxes=(x,y)=>{const [u0,v0]=P(BOXES[0],BOXES[1]),[u1,v1]=P(BOXES[2],BOXES[3]);return x>u0&&x<u1&&y>v0&&y<v1;};
-  if(village)on(village,"click",()=>{urgent=true;},{capture:true});
+  if(village)on(village,"click",e=>{
+    urgent=true;
+    if(buyAsk&&!buyAsk.source.contains(e.target))cancelOffer();
+  },{capture:true});
   on(canvas,"pointerdown",e=>{
     urgent=true;
     lastTouch=time;
@@ -834,7 +1101,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       return;
     }
     const d=hit(x,y);
-    if(d&&d.id===focus&&!onOvenTag(x,y)){try{canvas.setPointerCapture(e.pointerId);}catch{}stroke={id:e.pointerId,x,y,sx:x,sy:y,t:performance.now(),far:0,lvl:0};}
+    if(d&&d.id===focus&&!onOvenTag(x,y)&&!(care&&onPoop(x,y)>=0)){try{canvas.setPointerCapture(e.pointerId);}catch{}stroke={id:e.pointerId,x,y,sx:x,sy:y,t:performance.now(),far:0,lvl:0};}
   });
   on(canvas,"pointermove",e=>{
     if(treat||pizza||stroke)urgent=true;
@@ -879,7 +1146,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     }
     if(e.type!=="pointerup"||!free())return;
     if(night||asleepNow()){wakeAll();return;}
-    {const k=onTool(x,y);if(k){useTool(k);return;}const pi=onPoop(x,y);if(pi>=0){scoop(pi);return;}if(!night&&onWater(x,y)){useTool("water");return;}}
+    if(care&&!care.unavailable){const pi=onPoop(x,y);if(pi>=0){scoop(pi);return;}if(onWater(x,y)){useTool("water",canvas);return;}}
     if(onOvenTag(x,y)){tapOven();return;}   // a visible oven label wins over the pup standing under it
     const d=hit(x,y);
     if(d&&d.id!==focus){bringForward(d.id);return;}
@@ -893,9 +1160,9 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   on(canvas,"lostpointercapture",()=>{stroke=null;pizza=null;if(treat){treat=null;front().scale=1;}});
   on(canvas,"keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();throwToy();}});
   const observer=new ResizeObserver(resize);observer.observe(canvas);
-  const barWatch=new ResizeObserver(measureBar);barWatch.observe(canvas);for(const id of ["myBar","storyOpen"]){const el=document.getElementById(id);if(el)barWatch.observe(el);}
+  const barWatch=new ResizeObserver(measureBar);barWatch.observe(canvas);for(const id of ["myBar","storyOpen","vHint"]){const el=document.getElementById(id);if(el)barWatch.observe(el);}
+  barWatch.observe(shelf);syncShelf();inRoom(refreshRoom);
   resize();measureBar();tick(performance.now());
-  save(st);
   return {
     pet(){if(!free())return;if(night||asleepNow()){wakeAll();return;}rub();},
     throwToy:()=>throwToy(),
@@ -911,7 +1178,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       if(rk>=4&&d.id===solo&&!motion.matches)setTimeout(()=>{if(stopped||night||d.trick)return;set(d,"idle",1.4);d.trick={m:VICTORY[d.id],t:0,face:d.face};d.hop=.001;},1500);
       burst(d.box.x,d.box.top+30,"h",12);setTimeout(()=>{if(!stopped){d.hop=.001;burst(d.box.x,d.box.top+30,"h",8);}},700);voice(id,"bark",{gap:.2});say(text,3.4);},
     toss(x,y,n){lastToss=performance.now();if(ball)return;if(night||asleepNow())wakeAll();ball={age:0,x0:x,y0:H*.9,n};alertTo(front(),x);},
-    stop(){clearToast();finishDash();stopped=true;save(st);input.abort();observer.disconnect();barWatch.disconnect();cancelAnimationFrame(raf);},
+    stop(){clearToast();finishDash();stopped=true;visit();input.abort();observer.disconnect();barWatch.disconnect();shelf.remove();if(sheet.open)sheet.close();sheet.remove();menu.remove();cancelAnimationFrame(raf);},
     state:()=>({focus,night,slices,cheer,pizzaOut:!!st.out,receipt,goals:{greet:st.greet.slice(),fed:st.fed,pizza:st.pizza,bonus:st.bonus},
       dogs:dogs.map(d=>({id:d.id,pose:d.pose,x:+d.x.toFixed(3),y:+d.y.toFixed(3),box:d.box}))}),
     _debug:{bringForward,rub,eat,boxes,closeShop,incident,roam,wakeAll,tapOven,feedPizza}

@@ -14,13 +14,15 @@ const cv = document.getElementById("c"), ctx = cv.getContext("2d");
 const wrap = document.getElementById("wrap");
 let scale = 1, dpr = 1;
 function fit() {
-  const a = innerWidth / Math.max(1, innerHeight);
+  const root = document.documentElement;
+  const width = root.clientWidth || innerWidth, height = root.clientHeight || innerHeight;
+  const a = width / Math.max(1, height);
   if (a < 540 / 960) { W = 540; H = Math.round(Math.min(1280, 540 / a)); }
   else { H = 960; W = Math.round(Math.min(1800, 960 * a)); }
   HOR = Math.round(300 + (H - 960) * 0.45); CROWD_Y = H - 170;
   ZOOM = W > 760 ? Math.min(1.32, W / 1050) : 1; UIS = W > 760 ? 1.3 : 1;   // 가로(패드): 위쪽 글자·판도 1.3배
   VHOR = ZC - (ZC - HOR) * ZOOM;   // 보이는 지평선 (12-05: 이 줄이 위 주석 속에 묻혀 있어 늘 300이었다)
-  scale = Math.min(innerWidth / W, innerHeight / H);
+  scale = Math.min(width / W, height / H);
   // 노치·다이나믹 아일랜드: CSS env(safe-area-inset-top) 를 게임 단위로
   try { const pr = document.getElementById("safeProbe"); SAFE_T = pr ? pr.getBoundingClientRect().height / scale : 0; } catch (e) { SAFE_T = 0; }
   dpr = Math.min(1.5, window.devicePixelRatio || 1);   // 2배면 폰에서 칠할 픽셀이 너무 많아 버벅임
@@ -57,6 +59,7 @@ const I18N = {
     next: "Next: {icon} {name} ▶", allDone: "🏆 Super Boss challenge ▶<small>Tougher bosses with giant balls · bones ×2</small>",
     whyDaily: "⭐ Bonus stage: {coin} ×2", whySuper: "👑 Super boss: {coin} ×2", allClear: "🏆 All stages cleared!", superNext: "👑 A Super Boss appears next time!",
     newStage: "New stage unlocked! {icon} {name}", need2: "Get 2 stars to open the next stage", newStk: "New sticker!", starsPlus: "⭐ +{n} stars",
+    unlockHint: "2 stars on {lv} unlock {next}",
     rinfo: "{c} / {n} correct", pts: "{n}", notYet: "Not yet", max: "MAX!", wearing: "Wearing", wear: "Wear", bonus: "Bonus ×2", sideBonus: "⭐ Bonus ×2",
     ask: "How old are you? Tap to play!", ageB: "{n}", ageS: "years old", goAge: "Play! · Age {n}", ageChg: "Change age ▾", bookBtn: "📒 Stickers", shopBtn: "💪 Power Up",
     bookTitle: "📒 Sticker Book", bookHint: "1 star = 1 new sticker!", close: "Close", shopTitle: "💪 Power Up", accTitle: "🎩 Dress Up",
@@ -87,6 +90,7 @@ const I18N = {
     next: "다음: {icon} {name} ▶", allDone: "🏆 1판부터 슈퍼 대장 도전 ▶<small>대장이 더 세고 대왕공을 던져요 · 코인 ×2</small>",
     whyDaily: "⭐ 보너스 판: {coin} ×2", whySuper: "👑 슈퍼 대장: {coin} ×2", allClear: "🏆 모든 판 클리어!", superNext: "👑 다음엔 슈퍼 대장이 나와요!",
     newStage: "새 스테이지 열림! {icon} {name}", need2: "별 2개면 다음 스테이지가 열려요", newStk: "새 스티커!", starsPlus: "⭐ 별 +{n}",
+    unlockHint: "{lv} 별 2개로 {next} 열기",
     rinfo: "{c} / {n} 정답", pts: "{n}점", notYet: "아직 없음", max: "최고!", wearing: "쓰는 중", wear: "쓰기", bonus: "보너스 ×2", sideBonus: "⭐ 보너스 ×2",
     ask: "몇 살이에요? 누르면 출발!", ageB: "{n}살", ageS: "", goAge: "{n}살로 출발!", ageChg: "나이 바꾸기 ▾", bookBtn: "📒 스티커북", shopBtn: "💪 강해지기",
     bookTitle: "📒 스티커북", bookHint: "별 1개 = 새 스티커 1장!", close: "닫기", shopTitle: "💪 강해지기", accTitle: "🎩 꾸미기",
@@ -243,11 +247,11 @@ function starIcon(x, y, r) {
 let AC = null, master = null, musicBus = null;
 // Prepare the output device in the menu. Only a gesture connects and starts sound.
 let prepared = null;
-if (parade && window.AudioContext) requestAnimationFrame(() => {
+if (parade && window.ZIZZAN?.sound !== false && window.AudioContext) requestAnimationFrame(() => {
   if (AC || document.hidden) return;
   try { prepared = new AudioContext(); } catch {}
 });
-function audioInit() {
+function audioInit() { if (window.ZIZZAN?.sound === false) return;
   if (AC) return;
   try {
     AC = prepared || new (window.AudioContext || window.webkitAudioContext)(); prepared = null;
@@ -919,8 +923,20 @@ function easyPair(c, age) {
 // 해금(별 2개 이상으로 깨면 다음 판), 코인, 강화 4종 — 판마다 강해짐
 const KEY = k => `tp_${k}_${ED.id}`;
 // 판 단위 저장(tp_lvl·tp_lvlsel·tp_lbest). 옛 세계 단위 저장(tp_stage)이 있으면 그 세계 첫 판까지 연다
-function unlockedL() { const v = lsGet(KEY("lvl")); if (v == null) return Math.min(LEVELS.length - 1, Math.max(0, +lsGet(KEY("stage")) || 0) * 5); return Math.min(LEVELS.length - 1, Math.max(0, +v || 0)); }
-function selLevel() { const v = lsGet(KEY("lvlsel")); return v == null ? unlockedL() : Math.min(unlockedL(), Math.max(0, +v || 0)); }
+function unlockedL() {
+  const saved = lsGet(KEY("lvl"));
+  // Legacy saves count worlds. Resolve the whole world before converting to a level.
+  const level = saved == null ? wholeLevel(lsGet(KEY("stage"))) * 5 : wholeLevel(saved);
+  return Math.min(LEVELS.length - 1, level);
+}
+function wholeLevel(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
+}
+function selLevel() {
+  const v = lsGet(KEY("lvlsel"));
+  return v == null ? unlockedL() : Math.min(unlockedL(), wholeLevel(v));
+}
 function unlocked() { return Math.floor(unlockedL() / 5); }   // 열린 세계
 function selStage() { return Math.floor(selLevel() / 5); }
 function coins() { return Math.max(0, +lsGet(KEY("coin")) || 0); }
@@ -964,8 +980,26 @@ function ups() { let o = {}; try { o = JSON.parse(lsGet(KEY("ups")) || "{}"); } 
   }
   for (const u of UPS) o[u.id] = Math.min(u.max, Math.max(0, +o[u.id] || 0)); return o; }
 // 판별 최고 별 · 오늘의 판(날짜마다 열린 판 중 하나, 코인 2배 하루 한 번) · 꾸미기(머리 위 아이템)
-function bestL() { try { return JSON.parse(lsGet(KEY("lbest")) || "{}"); } catch (e) { return {}; } }
-function bestStars() { const b = bestL(), o = {}; for (const k in b) { const w = Math.floor(+k / 5); o[w] = Math.max(o[w] || 0, b[k]); } return o; }   // 세계별 최고 별(옆 패널)
+function bestL() {
+  try {
+    const saved = JSON.parse(lsGet(KEY("lbest")) || "{}");
+    return saved && typeof saved === "object" ? saved : {};
+  } catch (e) { return {}; }
+}
+// Read through a bounded view. New scores still update just their own saved entry.
+function starsAt(record, level) {
+  const stars = record[level];
+  if (typeof stars === "string" && /^[0-3]$/.test(stars)) return Number(stars);
+  return Number.isInteger(stars) && stars >= 0 && stars <= 3 ? stars : 0;
+}
+function bestStars() {
+  const scores = bestL(), worlds = {};
+  for (let i = 0; i < LEVELS.length; ++i) {
+    const w = Math.floor(i / 5);
+    worlds[w] = Math.max(worlds[w] || 0, starsAt(scores, i));
+  }
+  return worlds;
+}
 const todayKey = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
 function dailyStage() { const k = todayKey(); let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % (unlockedL() + 1); }   // 보너스 판(판 번호)
 const dailyDone = () => unlockedL() < 3 || lsGet(KEY("daily")) === todayKey();   /* 12-06 8th review: 첫 판(1-1)부터 "Bonus stage ×2"가 떠서 헷갈림 → 3판 연 뒤부터 */
@@ -995,7 +1029,7 @@ function newGame(age, demo, lvl) {
   if (GL) { UP.start = Math.max(UP.start, GL); UP.ult = Math.max(UP.ult, GL); }
   loadWorldArt(STAGES[stg]);
   S = {
-    stage: stg, lvl: li, mech: MK, up: UP, shields: 0, super: !demo && LV.boss && (bestL()[li] || 0) >= 3, daily: !demo && li === dailyStage() && !dailyDone(),
+    stage: stg, lvl: li, mech: MK, up: UP, shields: 0, super: !demo && LV.boss && starsAt(bestL(), li) >= 3, daily: !demo && li === dailyStage() && !dailyDone(),
     age, mode: "run", t: 0, d: 0, speed: V, count: AGE[age].start, shown: AGE[age].start,
     cx: 0, tx: 0, score: 0, streak: 0, best: 0, correct: 0, total: 0, combo: 0, comboT: 0,
     ev: CO.map(([type, p]) => ({ type, p, spawned: false, done: false })),
@@ -1210,7 +1244,14 @@ function wipe() {
 
 // ---------- 갱신 ----------
 let keys = {};
-const holding = () => !!drag || !!(keys.ArrowLeft || keys.ArrowRight);   // 12-12: finger on screen / arrow held = deliberate lane choice
+const holding = gate => {
+  if (keys.ArrowLeft || keys.ArrowRight) return true;
+  if (!drag || !drag.touch) return !!drag;
+  if (!drag.moved && performance.now()-drag.at < 110) return false;
+  // A second finger can arrive after an ordinary touch has already registered.
+  if (!gate.held) (drag.holds ??= []).push(gate);
+  return true;
+};   // 12-12: finger on screen / arrow held = deliberate lane choice
 function update(dt) {
   S.t += dt;
   if (S.flashA > 0) S.flashA = Math.max(0, S.flashA - dt * 1.2);
@@ -1269,7 +1310,7 @@ function updateRun(dt) {
     const z = e.p - S.d;
     if (!e.spawned && z < SPAWN) spawnEv(e);
     if (!e.spawned) continue;
-    if ((e.type === "gate" || e.type === "target") && z < 900 && z > 120) { think = true; if (S.age >= 11 && e.opts && e.opts.some(o => o.steps)) think2 = true; if (holding()) e.held = true; }
+    if ((e.type === "gate" || e.type === "target") && z < 900 && z > 120) { think = true; if (S.age >= 11 && e.opts && e.opts.some(o => o.steps)) think2 = true; if (holding(e)) e.held = true; }
     if ((e.type === "gate" || e.type === "target") && z <= 0) { passGate(e); if (S.mode !== "run") return; }
     if (e.type === "swarm" && z <= 300 && !S.battle) startBattle(e);   // 12-12: 70 -> 300, the fight now holds the army in front of the crowd
     if (e.type === "boss" && z <= BOSS_Z) { startBoss(e); return; }
@@ -1675,7 +1716,7 @@ function updateBoss(dt) {
     const g = b.gate;
     if (g && !g.done) {
       g.z -= dt * 150; const think = g.z > 90;
-      music.duck = think ? 0.55 : 1; if (think && holding()) g.held = true;
+      music.duck = think ? 0.55 : 1; if (think && holding(g)) g.held = true;
       if (g.z <= 0) { passGate(g, 1); if (S.mode !== "boss") return; b.charge = 0.0001; }
     }
     if (b.charge > 0) {
@@ -1729,7 +1770,7 @@ function finisherTick(dt) {
   }
   const g = b.gate; if (!g || g.done) return;
   g.z -= dt * FIN_SPEED(); const think = g.z > 90;
-  music.duck = think ? 0.55 : 1; if (think && holding()) g.held = true;
+  music.duck = think ? 0.55 : 1; if (think && holding(g)) g.held = true;
   if (g.z > 0) return;
   const ok = passGate(g, 1); if (S.mode !== "boss") return;
   const bp = bossPos();
@@ -1751,12 +1792,13 @@ function startShield() {
   newShieldGate();
 }
 function newShieldGate() {
+  S.lastMoveT = -1;
   const b = S.boss, c = S.count;
   const opts = genPair(c, S.age, false, S.age <= 8 ? 1 : 1.6), rs = opts.map(o => applyOp(o, c));
   const hi = Math.max(...rs), lo = Math.min(...rs);
   b.shield = lo + Math.floor((hi - lo) / 2);
   if (b.shield < 1) b.shield = 1;
-  b.gate = { opts, z: BOSS_Z - 40, done: false, shieldGate: true };
+  b.gate = { opts, z: BOSS_Z - 40, done: false, shieldGate: true, spawnT: S.t };
   banner(t("shieldNum"), "#7dd3fc"); vo("shield", 0.4); SFX.whoosh();
 }
 function fireUlt() {
@@ -1834,7 +1876,7 @@ function showResult() {
   // 코인: 정답 2 + 별 5 + 처음 깬 판 20. 별 2개 이상이면 다음 스테이지 열림
   const li = S.lvl, LV = LEVELS[li], last = LEVELS.length - 1;
   const firstClear = stars >= 2 && unlockedL() === li && li < last;
-  const bl = bestL(), wasBest = bl[li] || 0; if (stars > wasBest) { bl[li] = stars; lsSet(KEY("lbest"), JSON.stringify(bl)); }
+  const bl = bestL(), wasBest = starsAt(bl, li); if (stars > wasBest) { bl[li] = stars; lsSet(KEY("lbest"), JSON.stringify(bl)); }
   const mult = (S.super ? 2 : 1) * (S.daily ? 2 : 1);
   const earn0 = (S.correct * 2 + stars * 5 + (firstClear ? 20 : 0)) * mult, earn = window.ZIZZAN?.settle ? window.ZIZZAN.settle(earn0, S.correct, { bank: false, toast: true, delay: 1500 }).bones : earn0;
   if (S.daily) lsSet(KEY("daily"), todayKey());
@@ -2659,16 +2701,50 @@ function autoplay() {
 
 // ---------- 입력 ----------
 let drag = null;
-cv.addEventListener("pointerdown", ev => {
-  touched = true; audioInit(); if (AC && AC.state === "suspended") AC.resume();
-  if (!S) return;
-  const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / scale, y = (ev.clientY - r.top) / scale;
-  if (S.battle) throwVolley(); else superMove();   // 12-12: any tap during a swarm fight throws a volley (still starts a drag so steering works); 12-17 a tap also fires a charged Super Move
-  drag = { x: ev.clientX, tx: S.tx }; cv.setPointerCapture(ev.pointerId);
-});
-cv.addEventListener("pointermove", ev => { if (!drag || !S) return; S.lastMoveT = S.t; S.tx = drag.tx + (ev.clientX - drag.x) / scale / ZOOM / ROADPX * 1.3; });
-const endDrag = () => { drag = null; };
-cv.addEventListener("pointerup", endDrag); cv.addEventListener("pointercancel", endDrag);
+function cancelRoad() {
+  const press = drag;
+  drag = null;
+  if (!press?.touch || press.run !== S) return;
+  // Undo only this gesture. Keep earlier choices and completed gates.
+  for (const gate of press.holds || []) if (!gate.done) gate.held = false;
+  if (press.moved && press.last === S.lastMoveT) {
+    S.lastMoveT = press.prior;
+    S.tx = press.tx;
+  }
+}
+function bindRoad(surface) {
+  const fire = () => { if (S.battle) throwVolley(); else superMove(); };
+  surface.addEventListener("pointerdown", ev => {
+    if (!ev.isPrimary) return;
+    if (surface === cv) { touched = true; audioInit(); if (AC && AC.state === "suspended") AC.resume(); }
+    if (!S || S.demo || S.resultShown) return;
+    const touch = ev.pointerType === "touch";
+    if (!touch) fire();
+    // A dodge that began before the ball appeared must not spend a charge.
+    const ready = S.mode === "boss" && S.boss?.phase === 1 && S.ultGauge >= 1 && S.balls.some(b => !b.hit);
+    drag = { id:ev.pointerId, x:ev.clientX, tx:S.tx, touch, at:performance.now(), run:S, battle:S.battle, ready };
+    surface.setPointerCapture(ev.pointerId);
+  });
+  surface.addEventListener("pointermove", ev => {
+    if (!drag || ev.pointerId !== drag.id || S !== drag.run) return;
+    const dx = ev.clientX - drag.x;
+    if (drag.touch && !drag.moved && Math.abs(dx) < 4) return;
+    if (!drag.moved || drag.last !== S.lastMoveT) drag.prior = S.lastMoveT;
+    drag.moved = true;
+    drag.last = S.lastMoveT = S.t;
+    S.tx = drag.tx + dx / scale / ZOOM / ROADPX * 1.3;
+  });
+  surface.addEventListener("pointerup", ev => {
+    const press = drag;
+    drag = null;
+    if (!press?.touch || press.id !== ev.pointerId || press.run !== S || S.resultShown || S.battle !== press.battle) return;
+    if (press.battle || (press.ready && !press.moved)) fire();
+  });
+  surface.addEventListener("pointercancel", cancelRoad);
+}
+addEventListener("pointerdown", ev => { if (!ev.isPrimary) cancelRoad(); }, true);
+addEventListener("blur", cancelRoad);
+bindRoad(cv);
 addEventListener("keydown", e => { keys[e.key] = true; if (e.key === " " && S) { if (S.battle) throwVolley(); else superMove(); } });
 addEventListener("keyup", e => { keys[e.key] = false; });
 
@@ -2786,9 +2862,7 @@ if (ED.picker === "kid") { // 허브판: 아이 얼굴 4개 + 큰 출발. 고른
       <div class="card"><div class="stat">${ED.coin.icon} ${coins()}</div><div class="stat">📒 ${bookGet().length} / ${STICKERS.length}</div></div>`;
   }
   // 양옆 빈 곳을 밀어도 무리가 움직인다(아이 손가락이 게임판 밖에 있어도)
-  bg.addEventListener("pointerdown", ev => { if (!S || S.demo || S.resultShown) return; if (S.battle) throwVolley(); else superMove(); drag = { x: ev.clientX, tx: S.tx }; bg.setPointerCapture(ev.pointerId); });
-  bg.addEventListener("pointermove", ev => { if (!drag || !S) return; S.lastMoveT = S.t; S.tx = drag.tx + (ev.clientX - drag.x) / scale / ZOOM / ROADPX * 1.3; });
-  bg.addEventListener("pointerup", () => { drag = null; }); bg.addEventListener("pointercancel", () => { drag = null; });
+  bindRoad(bg);
   addEventListener("resize", () => { last = ""; upd(); });
   setInterval(upd, 700); setTimeout(upd, 50);
 })();
@@ -2796,21 +2870,37 @@ $("again").addEventListener("click", () => start(S.age, S.kid));
 $("next").addEventListener("click", () => { lsSet(KEY("lvlsel"), $("next").dataset.to || String(S.lvl + 1)); start(S.age, S.kid); });
 // 판마다 제목(허브판 = 탱탱볼 대작전): 로고 글자를 한 자씩 다시 만든다
 { const ttl = ED.title || t("title"), h1 = document.querySelector(".logo h1"); if (h1) h1.style.fontSize = Math.min(EN ? 76 : 84, Math.floor(480 / (ttl.length * 0.6))) + "px"; if (h1) h1.innerHTML = [...ttl].map(ch => ch === " " ? '<span class="sp"></span>' : `<span>${ch}</span>`).join(""); }
+let mapHintTimer;
 function renderMap() {
+  const keepWorld = document.activeElement?.matches("#map .st");
+  const keepLevel = document.activeElement?.matches("#lvls .lv");
+  clearTimeout(mapHintTimer);
   const ul = unlockedL(), sl = selLevel(), sw = Math.floor(sl / 5), uw = Math.floor(ul / 5), bl = bestL(), ds = dailyDone() ? -1 : dailyStage();
-  $("map").innerHTML = STAGES.map((st, i) => `${i ? "<b></b>" : ""}<button class="st${i > uw ? " lock" : ""}${i === sw ? " now" : ""}" data-st="${i}"><i>${i > uw ? "🔒" : st.icon}</i>${Math.floor(ds / 5) === i ? '<em class="daily">⭐</em>' : ""}${[0, 1, 2, 3, 4].every(k => (bl[i * 5 + k] || 0) >= 3) ? '<em class="crown">👑</em>' : ""}<small>${st.name}</small></button>`).join("");
+  const title = $("stTitle"), stageName = `${STAGES[sw].title} · ${lvLabel(sl)}`;
+  const hint = t("unlockHint", { lv: lvLabel(ul), next: lvLabel(ul + 1) });
+  function showLocked(btn) {
+    btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake");
+    clearTimeout(mapHintTimer);
+    title.textContent = hint;
+    mapHintTimer = setTimeout(() => { title.textContent = stageName; }, 4000);
+  }
+  $("map").innerHTML = STAGES.map((st, i) => `${i ? "<b></b>" : ""}<button class="st${i > uw ? " lock" : ""}${i === sw ? " now" : ""}" data-st="${i}" aria-pressed="${i === sw}"${i > uw ? ` aria-disabled="true" aria-label="${st.name}, ${t("locked")} ${hint}"` : ""}><i>${i > uw ? "🔒" : st.icon}</i>${Math.floor(ds / 5) === i ? '<em class="daily">⭐</em>' : ""}${[0, 1, 2, 3, 4].every(k => starsAt(bl, i * 5 + k) >= 3) ? '<em class="crown">👑</em>' : ""}<small>${st.name}</small></button>`).join("");
   $("map").querySelectorAll(".st").forEach(btn => btn.addEventListener("click", () => {
-    const i = +btn.dataset.st; if (i > uw) { btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake"); return; }
+    const i = +btn.dataset.st; if (i > uw) return showLocked(btn);
     const lv = Math.min(ul, i * 5 + 4); lsSet(KEY("lvlsel"), String(lv)); renderMap(); newGame(7, true, lv); SFX.ding && SFX.ding(3);
   }));
   // 그 세계의 5판: 숫자 + 별, 5판째는 대장(왕관), 보너스 판엔 별 표시
-  $("lvls").innerHTML = [0, 1, 2, 3, 4].map(k => { const li = sw * 5 + k, lock = li > ul, st = bl[li] || 0;
-    return `<button class="lv${lock ? " lock" : ""}${li === sl ? " now" : ""}${k === 4 ? " boss" : ""}" data-lv="${li}"><b>${lock ? "🔒" : k === 4 ? "👑" : k + 1}</b><s>${lock ? "" : "★".repeat(st) + "☆".repeat(3 - st)}</s>${li === ds ? '<em>⭐</em>' : ""}</button>`; }).join("");
+  $("lvls").innerHTML = [0, 1, 2, 3, 4].map(k => { const li = sw * 5 + k, lock = li > ul, st = starsAt(bl, li);
+    return `<button class="lv${lock ? " lock" : ""}${li === sl ? " now" : ""}${k === 4 ? " boss" : ""}" data-lv="${li}" aria-pressed="${li === sl}"${lock ? ` aria-disabled="true" aria-label="${t("lv", { lv: lvLabel(li) })}, ${t("locked")} ${hint}"` : ""}><b>${!lock && k === 4 ? "👑" : k + 1}</b><s>${lock ? "🔒" : "★".repeat(st) + "☆".repeat(3 - st)}</s>${li === ds ? '<em>⭐</em>' : ""}</button>`; }).join("");
   $("lvls").querySelectorAll(".lv").forEach(btn => btn.addEventListener("click", () => {
-    const li = +btn.dataset.lv; if (li > ul) { btn.classList.remove("shake"); void btn.offsetWidth; btn.classList.add("shake"); return; }
+    const li = +btn.dataset.lv; if (li > ul) return showLocked(btn);
     lsSet(KEY("lvlsel"), String(li)); renderMap(); newGame(7, true, li); SFX.ding && SFX.ding(3);
   }));
-  $("stTitle").textContent = `${STAGES[sw].title} · ${lvLabel(sl)}`;
+  title.setAttribute("aria-live", "polite");
+  title.textContent = stageName;
+  // Both rows are rebuilt when a player changes stages. Keep keyboard focus in the same row.
+  if (keepWorld) $("map").querySelector(".now")?.focus({ preventScroll: true });
+  if (keepLevel) $("lvls").querySelector(".now")?.focus({ preventScroll: true });
   $("shopBtnN").textContent = `${ED.coin.icon} ${coins()}`;
 }
 function renderShop() {

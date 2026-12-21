@@ -44,7 +44,14 @@
     if (op === "+" || op === "−") {
       const plus = op === "+";
       if ((plus ? a+b : a-b) !== answer || answer < 0) return null;
-      if (Math.max(a,answer) <= 20) return frame(plus?a:answer,b,plus?"add":"sub");
+      if (Math.max(a,answer) <= 20) {
+        const help=frame(plus?a:answer,b,plus?"add":"sub");
+        if (help && plus && a<10 && b<10 && answer>10)
+          help.tip=t("How many more does "+a+" need to make 10?",a+"에 몇 개를 더하면 10이 될까요?");
+        if (help && !plus && a>10 && answer<10 && b<10)
+          help.tip=t("How many can you take from "+a+" to get to 10?",a+"에서 먼저 몇 개를 빼면 10이 될까요?");
+        return help;
+      }
       const tens = b - b%10;
       if (tens && b%10) return clue("Separate the ones.", "일의 자리를 따로 떼어 계산해요.", a+" "+op+" "+tens+" "+op+" "+b%10);
       if (!tens && a%10 && (plus ? a%10+b>10 : a%10<b)) {
@@ -55,11 +62,12 @@
     }
     if (op === "×" && a*b === answer) {
       if (!a || !b) return clue("How many in zero groups?", "묶음이 하나도 없으면 몇 개일까요?");
-      const n=Math.min(a,b), k=Math.max(a,b);
-      if (n===1) return clue("Think of just one group.", "한 묶음에 몇 개일까요?");
-      if (n<=4) return clue("Add equal groups.", "같은 크기의 묶음을 더해요.", Array(n).fill(k).join(" + "));
-      const split = n>10 && n%10 ? n-n%10 : Math.floor(n/2);
-      return clue("Split one factor into two parts.", "한 수를 둘로 나눠 곱해요.", k+" × "+split+" + "+k+" × "+(n-split));
+      if (a===1 || b===1) return clue("Think of just one group.", "한 묶음에 몇 개일까요?");
+      // As in the group pictures, a is the size of each group and b is the count.
+      if (b<=4) return clue("Add equal groups.", "같은 크기의 묶음을 더해요.", Array(b).fill(a).join(" + "));
+      const split = b>10 && b%10 ? b-b%10 : Math.floor(b/2);
+      return clue("Multiply each pair first, then add.", "괄호 안의 곱을 먼저 구한 뒤 더해요.",
+        "("+a+" × "+split+") + ("+a+" × "+(b-split)+")");
     }
     if (op === "÷" && b && a/b === answer) return clue("Which factor is missing?", "곱셈으로 확인해요.", b+" × ? = "+a);
     return null;
@@ -71,6 +79,9 @@
     const answer = Number(p.answer);
     if (!q || q.length>150 || !Number.isSafeInteger(answer) || answer<0) return null;
     const pair = /^(\d{1,5})\s*([+−×÷])\s*(\d{1,5})(?:\s*=\s*\?)?$/.exec(q);
+    // A division fact with the sharing model asks for the amount in each bowl.
+    if (pair && type==="divFact" && verifiedGroups(p,type,q))
+      return clue("How many per group? Check by multiplying.", "한 묶음에 몇 개일까요? 곱해서 확인해요.", "? × "+pair[3]+" = "+pair[1]);
     if (pair) return simple(+pair[1],pair[2],+pair[3],answer);
     const hole = /^(\d+)\s*([+×])\s*\?\s*=\s*(\d+)$/.exec(q);
     if (hole) {
@@ -91,24 +102,40 @@
     const nums = (q.match(/\d+/g)||[]).map(Number);
     const [a,b,c,d,e] = nums;
     switch(type) {
-      case "join": case "split": case "split10":
-        if (v.total<=20 && v.a>=0 && v.total>=v.a && (type==="join"?v.total:v.total-v.a)===answer)
-          return frame(v.a,v.total-v.a,type==="join"?"add":"missing");
-        return null;
+      case "join": case "split": case "split10": {
+        // An old saved frame may have the same answer but entirely different counters.
+        if (!Number.isInteger(v.a) || !Number.isInteger(v.total) || v.a<1 || v.a>=v.total || v.total>20) return null;
+        if (type==="join") {
+          if (!/^(?:\d+[와과] \d+[을를] 모으면 \?|\d+ and \d+ make \?)$/.test(q) ||
+              a!==v.a || a+b!==v.total || answer!==v.total) return null;
+          return frame(a,b,"add");
+        }
+        if (type==="split10" && v.total!==10) return null;
+        const korean=/^\d+[은는] \d+[과와] \?$/.test(q);
+        if (!korean && !/^\d+ and \? make \d+\.?$/.test(q)) return null;
+        if ((korean?b:a)!==v.a || (korean?a:b)!==v.total || v.total-v.a!==answer) return null;
+        return frame(v.a,answer,"missing");
+      }
       case "three": return clue("Start on the left.", "왼쪽부터 차례대로 계산해요.", "("+a+" "+(q.includes("+")?"+":"−")+" "+b+")");
       case "story3": return simple(v.a,v.op,v.b,answer);
       case "mulGroups": case "mulTimes": case "mul21Story":
-        if (!v.size || !v.count || v.size*v.count!==answer) return null;
-        return clue("Multiply the group size by the number of groups.", "한 묶음의 수에 묶음 수를 곱해요.", v.size+" × "+v.count);
-      case "divGroups": case "divShare":
-        return simple(v.count*v.size,"÷",type==="divShare"?v.count:v.size,answer);
+      case "divGroups": case "divShare": {
+        const groups=verifiedGroups(p,type,q);
+        if (!groups) return null;
+        if (groups.mode==="share") return clue("How many per friend? Check by multiplying.",
+          "한 명이 받는 수는 얼마일까요? 곱해서 확인해요.", "? × "+groups.count+" = "+a);
+        if (groups.mode==="pack") return clue("How many groups make the total?",
+          "몇 묶음을 모으면 전체 수가 될까요?", groups.size+" × ? = "+a);
+        return clue("Multiply the group size by the number of groups.", "한 묶음의 수에 묶음 수를 곱해요.", groups.size+" × "+groups.count);
+      }
       case "divQuot": case "divRem": {
         const groups=q.startsWith("How many full groups of ");
+        if (nums.length!==2 || !(type==="divQuot"?/몫|quotient|full groups/:/나머지|remainder/).test(q)) return null;
         const total=groups?b:a, size=groups?a:b;
         if (!size || v.size!==size || v.size*v.count+v.left!==total || v.left<0 || v.left>=size ||
             (type==="divQuot"?v.count:v.left)!==answer) return null;
-        return type==="divQuot" ? clue("Count full groups only.", "가득 찬 묶음만 세어요.", size+" × ? + "+v.left+" = "+total)
-          : clue("What is left after the full groups?", "묶고 남은 수를 찾아요.", total+" − "+size+" × "+v.count);
+        return type==="divQuot" ? clue("Count full groups only.", "가득 찬 묶음만 세어요.", "("+size+" × ?) + "+v.left+" = "+total)
+          : clue("Subtract the number in all full groups from the total.", "전체에서 묶음에 들어간 수를 빼요.", total+" − ("+size+" × "+v.count+")");
       }
       case "evenPick": return clue("Even numbers end in one of these digits.", "짝수의 끝자리를 살펴봐요.", "0 · 2 · 4 · 6 · 8");
       case "oddPick": return clue("Odd numbers end in one of these digits.", "홀수의 끝자리를 살펴봐요.", "1 · 3 · 5 · 7 · 9");
@@ -130,8 +157,17 @@
       case "leftover": return clue("Look at the ones digit.", "일의 자리를 찾아요.");
       case "tensCount": case "tensOnes": case "readKor": case "readSino":
         return tens(answer);
-      case "placeDigit": case "bigDigit":
+      case "placeDigit": case "bigDigit": {
+        // Grouping by a thousand asks for a count, not the digit at a named place.
+        const groups=/^(\d+)(?:[은는] (10000?)이 \?개| is how many (10000?)s\?)$/.exec(q);
+        const shown=/^How many groups of (10000?) make (\d+)\?$/.exec(q);
+        if(groups||shown){
+          const unit=Number(shown?shown[1]:groups[2]||groups[3]),total=shown?b:a;
+          if(type!=="bigDigit"||answer<2||answer>9||unit*answer!==total)return null;
+          return clue("Count equal groups to reach the total.",unit+"씩 묶어서 전체 수를 만들어요.",unit+" × ? = "+total);
+        }
         return clue("Start at the ones place on the right.", "오른쪽 일의 자리부터 세어 봐요.", String(a).split("").join("  "));
+      }
       case "fracCount": {
         const bottom=q.includes("/?"), {den,num}=v;
         const h=bottom ? clue("Count all equal parts.", "똑같이 나눈 전체 조각 수를 세어요.")
@@ -155,12 +191,16 @@
         h.groups={size:per,count:den,selected:num};
         return h;
       }
-      case "fracSubSame": case "fracAddSame":
-        return q.includes("+") ? clue("Add just the numerators.", "분자끼리 더해요.", a+" + "+c)
-          : clue("Subtract just the numerators.", "분자끼리 빼요.", a+" − "+c);
-      case "fracAddDiff": case "fracSubDiff": {
-        if (e<2 || e>24 || !b || !d || e%b!==0 || e%d!==0 || a<1 || c<1 || a>=b || c>=d) return null;
-        const left=a*(e/b), right=c*(e/d), plus=q.includes("+");
+      case "fracSubSame": case "fracAddSame": case "fracAddDiff": case "fracSubDiff": {
+        const plus=q.includes("+");
+        if (!/^\d+\/\d+\s*[+−]\s*\d+\/\d+\s*=\s*\?\/\d+$/.test(q) || plus!==type.startsWith("fracAdd") ||
+            e<2 || e>24 || !b || !d || e%b!==0 || e%d!==0 || a<1 || c<1 || a>=b || c>=d) return null;
+        if (type.endsWith("Same")) {
+          if (b!==d || b!==e || (plus?a+c:a-c)!==answer) return null;
+          return plus ? clue("Add just the numerators.", "분자끼리 더해요.", a+" + "+c)
+            : clue("Subtract just the numerators.", "분자끼리 빼요.", a+" − "+c);
+        }
+        const left=a*(e/b), right=c*(e/d);
         if ((plus?left+right:left-right)!==answer) return null;
         const h=clue("Use the same size pieces.", "조각의 크기를 같게 만들어요.",
           left+"/"+e+(plus?" + ":" − ")+right+"/"+e);
@@ -168,19 +208,23 @@
         return h;
       }
       case "fracReduce": {
-        if (!b || !c || b%c || a/(b/c)!==answer) return null;
+        if (!/^\d+\/\d+\s*=\s*\?\/\d+$/.test(q) || !b || !c || b%c || a/(b/c)!==answer) return null;
         const by=b/c;
         return clue("Divide the top and bottom by "+by+".", "분자와 분모를 모두 "+by+(by===3?"으로":"로")+" 나눠요.", a+" ÷ "+by);
       }
-      case "fracMul": return clue("Find one part first.", "한 조각의 크기부터 구해요.", "("+c+" ÷ "+b+") × "+a);
-      case "fracDiv": return clue("Multiply by the reciprocal.", "나누는 분수를 뒤집어 곱해요.", a+" × "+c+"/"+b);
+      case "fracMul":
+        if (!/^\d+\/\d+\s*×\s*\d+(?:\s*=\s*\?)?$/.test(q) || !b || a*c!==b*answer) return null;
+        return clue("Find one part first.", "한 조각의 크기부터 구해요.", "("+c+" ÷ "+b+") × "+a);
+      case "fracDiv":
+        if (!/^\d+\s*÷\s*(?:\d+\/\d+|\(\d+\/\d+\))(?:\s*=\s*\?)?$/.test(q) || !b || !c || a*c!==b*answer) return null;
+        return clue("Multiply by the reciprocal.", "나누는 분수를 뒤집어 곱해요.", a+" × "+c+"/"+b);
       case "decAddSub": return clue("Count tenths.", "0.1이 몇 개인지 계산해요.", b+(q.includes("+")?" + ":" − ")+d);
       case "decMul": return clue("Multiply as whole numbers, then divide by 10.", "자연수로 곱한 다음 10으로 나눠요.", "("+ (10*a+b)+" × "+c+") ÷ 10");
       case "decDiv": return clue("Multiply both numbers by 10.", "두 수에 똑같이 10을 곱해요.");
       case "mixMul": case "mixDiv":
         return clue("Do this part first.", "곱셈이나 나눗셈부터 계산해요.", b+(type==="mixMul"?" × ":" ÷ ")+c);
       case "mixParen": return clue("Work inside the brackets first.", "괄호 안부터 계산해요.", q.split(")")[0]+")");
-      case "factorCount": return clue("Find pairs that multiply to this number.", "곱해서 이 수가 되는 짝을 찾아요.", "? × ? = "+a);
+      case "factorCount": return clue("Find factor pairs. Count each different number once.", "곱셈 짝을 찾고 서로 다른 수를 한 번씩 세어요.", "? × ? = "+a);
       case "gcd": return clue("Find the largest number that divides both.", "두 수를 나누어떨어지게 하는 가장 큰 수를 찾아요.");
       case "lcm": return clue("Skip-count by each number. Find the first match.", "두 수의 배수 중 처음 겹치는 수를 찾아요.");
       case "average": return clue("Add the numbers, then divide by how many.", "모두 더한 후 개수로 나눠요.", "("+nums.join(" + ")+") ÷ "+nums.length);
@@ -210,8 +254,7 @@
   }
   // Use the wording to distinguish sharing among friends from making packs of a given size.
   // A plain arithmetic prompt in Number Fetch may have no saved curriculum model.
-  function smallGroups(p,type) {
-    const q=String(p.q||p.text||p.ko||"").trim().replace(/□/g,"?");
+  function verifiedGroups(p,type,q=String(p.q||p.text||p.ko||"").trim().replace(/□/g,"?")){
     const nums=(q.match(/\d+/g)||[]).map(Number);
     if(nums.length!==2||q.length>150)return;
     const [a,b]=nums, v=p.visual||p.raw?.visual;
@@ -221,13 +264,19 @@
     }else if((type==="mulGroups"&&/씩 \d+묶음은 모두 \?|^There are \d+ groups of \d+ .+ in all\?$/.test(q))||
              (type==="mulTimes"&&/^\d+의 \d+배는 \?$|^What is \d+ times \d+\?$/.test(q))){
       mode="times";[size,count]=/^[A-Z]/.test(q)?[b,a]:[a,b];
+    }else if(type==="mul21Story"){
+      // Only the English box story gives the number of groups first.
+      mode="times";
+      if(/^There are \d+ boxes with \d+ oranges/.test(q))[size,count]=[b,a];
+      else if(/^(?:한 상자에 귤이 |한 줄에 |구슬을 하루에 |\d+ kids stand in each row|You collect \d+ marbles a day)/.test(q))[size,count]=[a,b];
+      else return;
     }else if(((!type||type==="divFact")&&/^\d+\s*÷\s*\d+(?:\s*=\s*\?)?$/.test(q))||
              (type==="divShare"&&/명에게 똑같이 나누면 한 명에게 \?|^Share .+ equally among \d+ friends\. .+ does each friend get\?$/.test(q))){
       mode="share";size=p.answer;count=b;
     }else if(type==="divGroups"&&/씩 묶으면 \?묶음$|^Put .+ into groups of \d+\. How many groups are there\?$/.test(q)){
       mode="pack";size=b;count=p.answer;
     }else return;
-    if(!Number.isInteger(p.answer)||size<2||count<2||size*count>10||
+    if(!Number.isInteger(p.answer)||size<2||count<2||size>(type==="mul21Story"?49:9)||count>9||
        size*count!==(mode==="times"?p.answer:a))return;
     if((type||v)&&(v?.size!==size||v?.count!==count||v.kind&&v.kind!=="groups"))return;
     return {mode,size,count,friends:type==="divShare"};
@@ -259,8 +308,8 @@
       case "mulFact": case "mulGroups": case "mulTimes":
       case "divFact": case "divShare": case "divGroups": case undefined: {
         if(options.length===3&&new Set(options).size===3&&options.every(x=>Number.isSafeInteger(x)&&x>=0)){
-          const groups=smallGroups(p,type);
-          if(groups)help.groups=groups;
+          const groups=verifiedGroups(p,type);
+          if(groups&&groups.size*groups.count<=10)help.groups=groups;
         }
         break;
       }
@@ -280,10 +329,18 @@
         if (help.groups && pick===help.groups.size)
           return t("That is one group. Take as many as the top number.", "한 묶음의 수예요. 분자만큼 묶음을 모아요.");
         break;
-      case "bigger": case "smaller":
-        if (a!==b && pick!==a && pick!==b && (type==="bigger"?Math.max(a,b):Math.min(a,b))===answer)
+      case "bigger": case "smaller": {
+        const nums=c===undefined?[a,b]:[a,b,c],big=type==="bigger";
+        if(new Set(nums).size!==nums.length||!nums.every(n=>n>=51&&n<=99)||
+            (big?Math.max(...nums):Math.min(...nums))!==answer)break;
+        if(nums.length===2&&!nums.includes(pick))
           return t("Choose one of the two numbers in the question.", "문제에 나온 두 수 중에서 골라요.");
-        break;
+        if(nums.length!==3||!nums.includes(pick))break;
+        if(Math.floor(answer/10)===Math.floor(pick/10))
+          return t("Compare the ones in numbers with the same tens.", "십의 자리가 같은 수끼리 일의 자리를 비교해요.");
+        return big ? t("Look for a number with more tens.", "십의 자리 숫자가 더 큰 수를 찾아봐요.")
+          : t("Look for a number with fewer tens.", "십의 자리 숫자가 더 작은 수를 찾아봐요.");
+      }
       case "biggest2": case "smallest2": {
         const large=type==="biggest2", cards=[a,b,c].sort((x,y)=>large?y-x:x-y);
         if (new Set(cards).size===3 && cards.every(v=>v>0&&v<10) &&
@@ -345,6 +402,11 @@
   window.ZMathHint = function (p,pick) {
     const help=hint(p);
     if (!help || /NaN|undefined|Infinity/.test(help.line)) return null;
+    // Imported reviews can carry a valid Korean prompt alongside a different visible one.
+    if (p.ko && p.q && p.q!==p.ko && /^(mul|div|frac|join$|split(?:10)?$)/.test(p.type)) {
+      const shown=hint({...p,ko:undefined,text:p.q});
+      if (!shown || shown.line!==help.line) return null;
+    }
     help.tip=choiceTip(p,pick,help)||help.tip;
     return help;
   };
@@ -353,7 +415,14 @@
   window.ZMathHint.display = function (text) {
     if (typeof text !== "string") return text;
     return text.replace(/^(\d+\s*÷\s*)(\d+\/\d+)(?=\s*(?:=\s*(?:[?□]|\d+))?\s*$)/,"$1($2)")
-      .replace(/^What is the quotient of (\d+) ÷ (\d+)\?$/,"How many full groups of $2 fit into $1?");
+      .replace(/^(\d+, \d+, \d+ 중 가장 (?:큰|작은) 수는) \?$/,"$1?")
+      .replace(/^(\d+, \d+, \d+ 중에서 (?:짝수|홀수)는) \?$/,"$1?")
+      .replace(/^(\d+ groups of 10 and 1) ones make \?$/,"$1 more make ?")
+      .replace(/^You put ([5-9][1-9]) marbles in boxes, 10 in each box\. How many boxes are full\?$/,"You have $1 marbles. Each box holds 10. How many boxes can you fill?")
+      .replace(/^(There are \d+ groups of \d+ sheets of colored paper\. How many sheets) of colored paper in all\?$/,"$1 in all?")
+      .replace(/^What is the quotient of (\d+) ÷ (\d+)\?$/,"How many full groups of $2 fit into $1?")
+      .replace(/^(\d+) is how many (10000?)s\?$/,"How many groups of $2 make $1?")
+      .replace(/^Cut a shape into (\d) equal pieces\. ([2-9]) pieces is \2\/\?$/,"A shape has $1 equal parts. $2 parts make $2/?");
   };
   function fractionBars({a,b,c,d,unit}) {
     const bars=document.createElement("span");
@@ -405,8 +474,8 @@
       dots.className="ah-loose";
       dots.innerHTML="<i></i>".repeat(share?total:total-size);
       if(share){
-        body.textContent=friends?t("Give one to each friend. How many per friend?","돌아가며 하나씩 나눠요. 한 명이 몇 개 받나요?")
-          :t("Put one in each bowl. How many per bowl?","그릇마다 하나씩 나눠요. 한 그릇에 몇 개일까요?");
+        body.textContent=friends?t("Give one to each until none are left. How many per friend?","남김없이 하나씩 나눠요. 한 명이 몇 개 받나요?")
+          :t("Put one in each until none are left. How many per bowl?","남김없이 하나씩 나눠요. 한 그릇에 몇 개일까요?");
         row.className+=" ah-share";
         const bowls=t(total+" dots and "+count+" empty bowls.","점 "+total+"개와 빈 그릇 "+count+"개.");
         row.setAttribute("aria-label",bowls+(friends?t(" One bowl per friend."," 한 명당 그릇 하나예요."):""));

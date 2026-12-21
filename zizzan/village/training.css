@@ -13,7 +13,7 @@
 #ztList,#ztField{display:grid;gap:10px}
 
 /* activity picker */
-.zt-who{display:flex;align-items:center;gap:14px;padding:6px 10px;border-radius:20px;background:linear-gradient(130deg,#426dcc,#192968);border:1px solid #87a9ef}
+.zt-who{display:flex;align-items:center;gap:14px;padding:6px 10px;border-radius:20px;background:linear-gradient(130deg,#3764bc,#192968);border:1px solid #87a9ef}
 .zt-who img{height:clamp(64px,18vw,92px);width:auto;filter:drop-shadow(0 3px 2px #0005)}
 .zt-who div{display:grid;gap:2px;min-width:0}
 .zt-who b{font-size:clamp(21px,5.6vw,28px);line-height:1.1}
@@ -32,11 +32,19 @@
 .zt-scene{position:relative;height:clamp(170px,36dvh,300px);border-radius:20px;border:2px solid #ffe69b;overflow:hidden;
  background:#8ea84e url(dough_yard.webp) center bottom/cover no-repeat}
 .zt-scene.zt-win::before{content:"✨ ⭐ ✨";position:absolute;top:8%;left:0;right:0;text-align:center;font-size:clamp(24px,7vw,38px);z-index:4;animation:zt-pop .9s ease-out}
+.zt-scene.zt-trick.zt-win::before{top:50%;font-size:24px;white-space:nowrap;z-index:1}
 .zt-p{position:absolute;bottom:5%;transform:translateX(-50%);transition:left .7s linear;pointer-events:none;z-index:3}
 .zt-p.flip{transform:translateX(-50%) scaleX(-1)}
 .zt-p img{display:block;height:100%;width:auto;transform-origin:50% 100%;filter:drop-shadow(0 3px 2px #0004)}
 .zt-p::after{content:"";position:absolute;left:12%;right:12%;bottom:-3%;height:9%;border-radius:50%;background:#0f3d1455;z-index:-1}
-.zt-p.has::before{content:"🎾";position:absolute;right:-6%;top:34%;font-size:clamp(16px,4.4vw,24px);z-index:1}
+/* The ball is a picture. Preserve its light and dark edges over the grass in forced colors. */
+.zt-orb,.zt-ball,.zt-p.has::before{display:block;box-sizing:border-box;width:1em;height:1em;border-radius:50%;
+ border:2px solid #10265d;outline:2px solid white;forced-color-adjust:none;
+ background:radial-gradient(circle at 45% 20%,white 0 7%,transparent 9%),
+ radial-gradient(circle at -25% 10%,transparent 37%,#10265d 38% 43%,transparent 44%),
+ radial-gradient(circle at 125% 90%,transparent 37%,#10265d 38% 43%,transparent 44%),
+ linear-gradient(135deg,#ffe979,#ffc326)}
+.zt-p.has::before{content:"";position:absolute;right:-6%;top:34%;font-size:clamp(16px,4.4vw,24px);z-index:1}
 .zt-prop{position:absolute;bottom:6%;transform:translateX(-50%);z-index:2}
 .zt-hurdle{width:clamp(34px,9%,54px);height:24%;border:solid #fff;border-width:0 5px;
  background:linear-gradient(#ff6b5e,#ff6b5e) 0 22%/100% 7px no-repeat,linear-gradient(#ffd34d,#ffd34d) 0 58%/100% 7px no-repeat}
@@ -46,23 +54,35 @@
 .zt-mat::after{content:"🏁";position:absolute;left:50%;bottom:90%;transform:translateX(-50%);font-size:clamp(20px,5vw,28px)}
 .zt-ball{bottom:8%;font-size:clamp(20px,5.4vw,30px);line-height:1}
 .zt-ball.zt-drop{animation:zt-drop .6s ease-in}
-.zt-chips{bottom:auto;top:6%;display:flex;gap:8px}
-.zt-chips b{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#fffc;border:3px solid #fff;font-size:24px;line-height:1}
-.zt-chips .lit{background:#ffe27a;border-color:#ff9d2e;animation:zt-pulse .7s ease-in-out infinite}
-.zt-chips .ok{background:#9be88f;border-color:#2f9c3c}
-#zTrain .zt-box{position:absolute;bottom:38%;transform:translateX(-50%);width:clamp(50px,15%,84px);aspect-ratio:1;padding:0;z-index:2;opacity:1;
- border:3px solid #7a4a1c;border-radius:12px;background:linear-gradient(#e9ad63,#b8742f);box-shadow:0 5px #6b3d12}
-.zt-box::before{content:"?";font:400 clamp(24px,7vw,36px)/1 "Lilita One",Fredoka,sans-serif;color:#fff3d0}
+.zt-demo{top:8%;bottom:auto;display:flex;align-items:center;gap:7px;white-space:nowrap;
+ padding:6px 12px;border:2px solid #fff5bf;border-radius:18px;color:#fff6c4;background:#10265d;box-shadow:0 3px #060c39a6}
+.zt-demo i{font-size:24px;font-style:normal}
+.zt-demo::after{content:"";position:absolute;top:100%;left:calc(50% - 8px);border:8px solid transparent;border-top-color:#fff5bf}
+.zt-chips{bottom:auto;top:6%;display:grid;width:min(264px,94%);grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.zt-chips b{display:grid;place-items:center;gap:3px;min-height:58px;padding:4px 0;border-radius:16px;background:#fffdf3;border:3px solid #fff;color:#10265d;font-size:23px;line-height:1}
+.zt-chips b span{font:700 14px/1.08 Fredoka,system-ui,sans-serif;overflow-wrap:anywhere;text-align:center;word-break:keep-all}
+.zt-chips b i{font-style:normal}
+.zt-chips .lit{background:#ffe27a;border-color:#10265d;outline:2px solid #10265d;outline-offset:-6px;animation:zt-pulse .7s ease-in-out infinite}
+.zt-chips .ok{position:relative;background:#9be88f;border-color:#143d38}
+.zt-chips .ok::after{content:"";position:absolute;right:6px;top:7px;width:10px;height:6px;
+ border:solid #143d38;border-width:0 0 3px 3px;transform:rotate(-45deg)}
+#zTrain .zt-box{position:absolute;bottom:32%;transform:translateX(-50%);width:clamp(44px,15%,84px);aspect-ratio:1;padding:0;z-index:2;opacity:1;
+ border:3px solid #7a4a1c;border-radius:12px;background:linear-gradient(#e9ad63,#d18a3b);box-shadow:0 5px #6b3d12}
+.zt-box::before{content:"?";font:400 clamp(24px,7vw,36px)/1 "Lilita One",Fredoka,sans-serif;color:#2b1509}
 .zt-box.open::before{content:""}
 .zt-box i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:clamp(26px,7.5vw,40px);opacity:0;transition:opacity .2s,transform .25s}
-.zt-box.open i{opacity:1;transform:translateY(-72%)}
+.zt-box.open i{opacity:1;transform:translateY(-77%)}
+.zt-toy-name{display:none}
+.zt-box.open .zt-toy-name{position:absolute;inset:12% -2px 0;display:grid;place-items:center;
+ color:#2b1509;font:700 14px/1.05 Fredoka,system-ui,sans-serif;text-align:center;word-break:keep-all}
 #zTrain .zt-box.yes{border-color:#ffe27a;box-shadow:0 5px #6b3d12,0 0 0 4px #ffe27a}
 .zt-box.no,#ztCtl .no{animation:zt-shake .4s}
 
 /* progress, words, big buttons */
 #ztDots{display:flex;justify-content:center;gap:9px;min-height:18px}
 #ztDots i{width:16px;height:16px;border-radius:50%;border:2px solid #ffe69b;background:#fff2}
-#ztDots i.on{background:#ffcc54;box-shadow:0 0 8px #ffcc54}
+#ztDots i.on{display:grid;place-items:center;background:#ffcc54;box-shadow:0 0 8px #ffcc54}
+#ztDots i.on::after{content:"";border:3px solid #10265d;border-radius:50%}
 #ztSay{margin:0;min-height:2.5em;text-align:center;font-size:clamp(17px,4.4vw,21px)}
 #ztCtl{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:10px;min-height:68px}
 #ztCtl button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:68px;padding:6px 10px;font-size:clamp(18px,4.8vw,22px);font-weight:700;
@@ -70,7 +90,7 @@
 #ztCtl button:active{transform:translateY(3px);box-shadow:0 2px #be610c}
 #ztCtl i{font-style:normal;font-size:28px;line-height:1}
 #ztCtl i img{display:block;height:48px;width:auto}
-#ztCtl .zt-soft{color:#fff;background:linear-gradient(#4a7be0,#2a4fae);border-color:#bcd6ff;box-shadow:0 5px #0c1f5c}
+#ztCtl .zt-soft{color:#fff;background:linear-gradient(#345fc5,#2a4fae);border-color:#bcd6ff;box-shadow:0 5px #0c1f5c}
 #ztCtl button:disabled{opacity:.55;cursor:default}
 #ztCtl .yes:disabled{opacity:1;background:linear-gradient(#c8f7a8,#63cf5c);border-color:#eaffd8;box-shadow:0 5px #2c7d2d}
 
@@ -94,15 +114,80 @@
 @keyframes zt-pop{from{opacity:0;scale:.4}}
 @keyframes zt-drop{from{transform:translate(-50%,-420%)}70%{transform:translate(-50%,0)}85%{transform:translate(-50%,-60%)}}
 
+#ztCtl button span,.zt-who b{min-width:0;overflow-wrap:anywhere}
+#ztCtl button i{flex:none}
+#ztCtl button i img{max-width:46px;object-fit:contain}
+#ztSay{overflow-wrap:anywhere}
+#zTrain:has(#ztField:not([hidden])) button:focus-visible{outline-color:#fff;outline-offset:2px;box-shadow:0 0 0 3px #101946}
+@media (max-height:650px) and (orientation:portrait){
+ #ztField{gap:7px}
+ .zt-scene{height:clamp(150px,30dvh,186px)}
+ #ztCtl{min-height:48px;gap:8px}
+ #ztCtl button{min-height:48px;gap:4px;font-size:16px;padding:5px 6px}
+ #ztCtl button.zt-soft:last-child:nth-child(odd){grid-column:1/-1}
+}
 /* phones held sideways: field on the left, words and buttons on the right */
-@media (orientation:landscape) and (max-height:520px){
+@media (orientation:landscape) and (max-height:600px){
  #zTrain{width:min(900px,calc(100vw - 16px))}
  #zTrain header{padding:4px 12px}
  #ztList{grid-template-columns:1fr 1fr}
  .zt-who{grid-column:1/-1}
- #ztField{grid-template-columns:1.35fr 1fr;align-items:center}
- .zt-scene{grid-row:1/4;height:max(150px,calc(100dvh - 110px))}
+ #ztField{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:center;gap:6px 10px}
+ .zt-scene{grid-row:1/4;height:clamp(150px,calc(100dvh - 110px),min(335px,45vw))}
+ #ztCtl{min-height:44px;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #ztCtl button{min-height:44px;padding:3px 6px;font-size:16px;gap:4px}
+ #ztCtl button:only-child,#ztCtl button.zt-soft:last-child:nth-child(odd){grid-column:1/-1}
+ #ztCtl i{font-size:21px}
+ #ztCtl i img{height:34px;max-width:36px}
+ #ztSay{font-size:16px;min-height:0;line-height:1.16}
+ #ztDots{min-height:12px}
+ #ztDots i{width:12px;height:12px}
+ .zt-body{padding:8px}
+ #zTrain header{padding:2px 10px}
+ #zTrain h2{font-size:23px}
+ #zTrain .zt-box{width:clamp(44px,16%,72px)}
+ #ztList .zt-card{padding-inline:8px;column-gap:6px}
+ #ztList .zt-card b{font-size:17px}
 }
 @media (prefers-reduced-motion:reduce){
  #zTrain *,#zTrain *::before,#zTrain *::after{animation:none!important;transition:none!important}
+}
+/* A removed gradient must not let story text show through the dialog or sticky title. */
+@media (forced-colors:active){
+ #zTrain,#zTrain header,#zTrain::backdrop{background:Canvas;color:CanvasText}
+ #zTrain .zt-box{background:ButtonFace}
+ /* The course props use gradients as artwork. Without them the cones disappear. */
+ .zt-hurdle,.zt-cones,.zt-mat{forced-color-adjust:none;filter:drop-shadow(0 1px 1px #10265d)}
+}
+/* Let enlarged text use another row instead of pushing cards outside the dialog. */
+#zTrain .zt-card{grid-template-columns:auto minmax(0,1fr);min-width:0;overflow-wrap:anywhere}
+#zTrain h2{min-width:0;overflow-wrap:anywhere}
+#zTrain{container:training / inline-size;scroll-padding-top:3.2lh}
+#zTrain button{scroll-margin-block:6px}
+@media(max-width:400px),(orientation:landscape) and (max-height:410px){
+ #ztCtl{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(116px,10ch)),1fr))}
+ #ztCtl button{flex-wrap:wrap}
+ #ztCtl i[aria-hidden=true],.zt-chips i[aria-hidden=true]{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+}
+@container training (max-width:23ch){
+ #zTrain header{padding:6px;gap:4px}
+ #zTrain h2{padding:0}
+ #ztList,#ztList .zt-card{grid-template-columns:minmax(0,1fr)}
+ #ztList .zt-card{text-align:center;justify-items:center;row-gap:5px}
+ #ztList .zt-card i{grid-row:auto}
+}
+@media(orientation:landscape) and (max-height:410px){
+ #zTrain{scroll-padding-top:56px}
+ @container training (480px <= width <= 42ch){
+  #ztList{grid-template-columns:minmax(0,1fr)}
+ }
+ #zTrain .zt-scene{position:sticky;align-self:start;top:58px}
+}
+/* Keep the picture inside its box. Let the toy name grow on alternating rows. */
+#ztScene{container:field/inline-size}
+@container field (max-width:23ch){
+ #ztScene .zt-box.open i[aria-hidden=true]{-webkit-text-size-adjust:100%;text-size-adjust:100%;transform:translateY(-105%)}
+ #ztScene .zt-box.open .zt-toy-name{inset:auto auto 1px 50%;transform:translateX(-50%);width:max-content;padding:2px 4px;background:#fff1ba;border-radius:6px}
+ #ztScene .zt-box.open:nth-child(odd) .zt-toy-name{bottom:auto;top:calc(100% + 8px)}
+ #ztScene .zt-box.open:last-child .zt-toy-name{left:auto;right:-10px;transform:none}
 }

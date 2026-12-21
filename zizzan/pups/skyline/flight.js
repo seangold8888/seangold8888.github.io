@@ -27,6 +27,15 @@
   }
   preload();
   addEventListener("resize", preload);
+  let zoomed=false;
+  if(window.visualViewport){
+    const syncZoom=()=>{
+      zoomed=window.visualViewport.scale>1.01;
+      document.documentElement.classList.toggle("flight-zoomed",zoomed);
+    };
+    syncZoom();
+    window.visualViewport.addEventListener("resize",syncZoom);
+  }
   const pilots = {};
   // Split the artist's transparent 2x2 sheet once. Keep each canvas available to the closet.
   image("pilot", a => {
@@ -230,7 +239,28 @@ const studio=new Image(), horizon=new Image();
     }
     return lines;
   }
+  let untimed=false;
+  document.addEventListener("DOMContentLoaded",()=>{
+    const controls=[];
+    for(const panel of ["start","pause"]){
+      const b=document.createElement("button");
+      b.type="button";
+      b.className="flightPace";
+      b.textContent=ko?"천천히 풀기":"No timer";
+      b.setAttribute("aria-description",ko?"문제가 넘어가지 않아요. 멈춘 방울을 누르거나 숫자 키로 골라요.":
+        "The question stays on screen. Tap a stationary bubble or use keys 1, 2 and 3.");
+      b.setAttribute("aria-pressed","false");
+      controls.push(b);
+      b.addEventListener("click",()=>{
+        untimed=!untimed;
+        for(const control of controls)control.setAttribute("aria-pressed",String(untimed));
+      });
+      if(panel==="start")document.getElementById("goals").prepend(b);
+      else document.getElementById("pauseTitle").after(b);
+    }
+  },{once:true});
   function layout(g,w,h,hud,boss) {
+    g.still=!!g.activate&&(untimed||zoomed);
     const compact=h<600, scale=innerHeight/h, numeric=/^[0-9 ?=+×÷−.,()*/-]+$/.test(g.text);
     const pw=Math.min(w-26,Math.max(490,Math.ceil(340/scale)));
     const font=numeric?(compact?38:44):Math.max(Math.ceil(14/scale),g.text.length>19?19:25);
@@ -238,6 +268,7 @@ const studio=new Image(), horizon=new Image();
     if(!g.tip&&!g.p.review)g.tip=window.ZPlacement?.cue(g.p.track,g.text);
     const keyHint=matchMedia("(any-pointer:fine)").matches;
     const choose=keyHint ? (ko?"왼쪽부터 1, 2, 3 키로 골라요":"Keys 1, 2, 3 from left to right") :
+      g.still?(ko?"천천히 방울을 눌러요":"Tap a bubble when ready"):
       (ko?"정답을 누르거나 날아가요":"Tap or fly to the answer");
     const tip=g.tip || (g.ult ? (ko?"슈퍼 도전":"Super challenge") :
       g.first ? choose : (ko?"다른 방울을 골라요":"Try another bubble"));
@@ -255,15 +286,90 @@ const studio=new Image(), horizon=new Image();
     g.qy=g.startY+r;
   }
   let seenRow, seenPanel, defaultLabel;
+  let answers, answerGate;
+  function holdAnswers(g) {
+    if(!g.activate)return false;
+    // A pause can change the pace mid-question. Keep the same row, misses and rewards.
+    if(g.still!==(untimed||zoomed)&&g.panel){
+      const {w,h,hud,boss}=g.panel;
+      layout(g,w,h,hud,boss);
+      g.resetSteering();
+      for(const d of g.row)d.y=g.startY;
+    }
+    return g.still||(!g.steered&&!!answers?.contains(document.activeElement));
+  }
+  function syncAnswers(g,clue) {
+    if(answerGate!==g){
+      answers?.remove();
+      answers=null;
+      answerGate=g;
+    }
+    if(!answers){
+      answers=document.createElement("div");
+      answers.id="flightAnswers";
+      answers.setAttribute("role","group");
+      document.getElementById("flightBoard").appendChild(answers);
+    }
+    answers.setAttribute("aria-label",clue);
+    const scale=innerHeight/g.panel.h;
+    const size=Math.max(44,Math.round(2*g.radius*scale));
+    let moveFocus=false;
+    g.row.forEach((d,i)=>{
+      let b=answers.children[i];
+      if(!b){
+        b=document.createElement("button");
+        b.type="button";
+        b.setAttribute("aria-keyshortcuts",String(i+1));
+        // Touch and mouse gestures are handled by the board, including drags.
+        b.addEventListener("click",e=>{if(e.detail===0)g.activate(g.row[i]);});
+        b.addEventListener("focus",()=>{
+          g.resetSteering();
+          for(const option of g.row)option.y=g.startY;
+          alignAnswers(g);
+        });
+        b.addEventListener("keydown",e=>{
+          if((e.key==="Enter"||e.key===" ")&&(e.repeat||e.isComposing||e.ctrlKey||e.altKey||e.metaKey))e.preventDefault();
+          // While choosing an answer, moving focus must not also steer the plane.
+          if(!/^(ArrowUp|ArrowDown|ArrowLeft|ArrowRight|[wasd])$/i.test(e.key))return;
+          e.stopPropagation();
+          if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;
+          e.preventDefault();
+          if(e.repeat)return;
+          const choices=[...answers.querySelectorAll("button:enabled")];
+          const step=/^(ArrowLeft|ArrowUp|[wa])$/i.test(e.key)?-1:1;
+          choices[(choices.indexOf(b)+step+choices.length)%choices.length]?.focus({preventScroll:true});
+        });
+        answers.appendChild(b);
+      }
+      if(d.dead&&document.activeElement===b)moveFocus=true;
+      b.hidden=b.disabled=d.dead;
+      b.setAttribute("aria-label",String(d.v));
+      b.style.width=b.style.height=size+"px";
+      b.style.left=innerWidth/2+(d.x-g.panel.w/2)*scale+"px";
+    });
+    if(moveFocus)answers.querySelector("button:enabled")?.focus({preventScroll:true});
+  }
+  function alignAnswers(g) {
+    if(!answers)return;
+    const first=g.row.find(d=>!d.dead);
+    if(first)answers.style.transform="translateY("+(first.y*innerHeight/g.panel.h)+"px)";
+  }
   function describe(g) {
     const sky=document.getElementById("sky");
     if (!sky) return;
     if (defaultLabel==null) defaultLabel=sky.getAttribute("aria-label")||"Pizza Top Pups";
     const options=g.row.map((d,i)=>d.dead?"":(i+1)+": "+d.v).filter(Boolean);
     const again=options.length<g.row.length ? (ko?"다시 골라요. ":"Try again. ") : "";
-    sky.setAttribute("aria-label",g.text+" "+again+g.panel.tips.join(" ")+". "+options.join(", "));
+    const tip=g.panel.tips.join(" ").trim();
+    const clue=tip&&!/[.!?…]$/.test(tip)?tip+".":tip;
+    sky.setAttribute("aria-label",[g.text,again.trim(),clue,options.join(", ")].filter(Boolean).join(" "));
     sky.setAttribute("aria-keyshortcuts",g.row.map((d,i)=>d.dead?"":i+1).filter(Boolean).join(" "));
     sky.tabIndex=0;
+    // WebKit remembers the now-hidden start button after the choices in DOM order.
+    // Start the next Tab from the question, leaving any other active control alone.
+    if(g.activate&&answerGate!==g&&document.hasFocus()&&document.activeElement===document.body)
+      sky.focus({preventScroll:true});
+    if(g.activate)syncAnswers(g,[g.text,again.trim(),clue].filter(Boolean).join(" "));
     seenRow=g.row;
     seenPanel=g.panel;
   }
@@ -274,10 +380,14 @@ const studio=new Image(), horizon=new Image();
       sky.removeAttribute("aria-keyshortcuts");
       sky.removeAttribute("tabindex");
     }
+    answers?.remove(); answers=answerGate=null;
     seenRow=seenPanel=defaultLabel=null;
   }
   function question(c,g,w,picture,calm) {
-    if (g.row!==seenRow || g.panel!==seenPanel) describe(g);
+    if (studying) {
+      if (g.row!==seenRow || g.panel!==seenPanel) describe(g);
+      alignAnswers(g);
+    }
     const {top,pw,ph,font,line,header,small,tips}=g.panel,mid=w/2;
     c.save();
     plaque(c,mid,top,pw,ph);
@@ -320,8 +430,11 @@ const studio=new Image(), horizon=new Image();
     }
     const clue=window.ZMathHint?.(g.p,pick);
     const specific=clue && clue.tip!==window.ZMathHint(g.p)?.tip;
-    const step=clue && !g.pic && (specific?clue.tip:clue.line||clue.tip);
-    g.tip=window.ZPlacement?.picture(g.text)||step||g.tip;
+    const step=clue && !g.pic && (clue.line||clue.tip);
+    // Keep the small dot picture, then preserve the same group roles as the quiz and review.
+    const kind=g.p.type||g.p.raw?.type;
+    const grouped=kind==="divFact" || (g.p.answer>10 && /^(mulFact|mulTens|mul21|mul22)$/.test(kind));
+    g.tip=(specific&&clue.tip)||(grouped&&step)||window.ZPlacement?.picture(g.text)||step||g.tip;
     if(g.panel){
       const {w,h,hud,boss}=g.panel;
       layout(g,w,h,hud,boss);
@@ -362,7 +475,7 @@ const studio=new Image(), horizon=new Image();
     label(c,msg,w/2,top+46,31,pw-22);
     c.restore();
   }
-  window.ZizzanFlight = {hasClouds:()=>!!horizon.naturalWidth,sea,king,pilot,layout,question,scene,retry,reward,celebrate,
+  window.ZizzanFlight = {hasClouds:()=>!!horizon.naturalWidth,sea,king,pilot,layout,question,holdAnswers,scene,retry,reward,celebrate,
     thinking(on){if(studying!==on){studying=on;document.body.classList.toggle("flight-thinking",on);if(!on)clearQuestion();}},
     rewarding(){return !!prize;},
     miss(){chain=0;},

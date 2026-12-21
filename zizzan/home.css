@@ -292,6 +292,9 @@ body.noage .agelabel { animation: nudge 1.6s ease-in-out infinite; }
 .rchk button { flex: 1 1 200px; background: rgba(255,255,255,.14); }
 .rchk button:disabled { opacity: .4; cursor: default; }
 .rnote.rwarn { color: #fde68a; font-weight: 700; }
+.history-notice { margin: 12px 0; padding: 14px 16px; border: 1px solid #f4cf7b; border-radius: 16px; background: #342b26; color: #ffedc1; text-align: left; }
+.history-notice p { margin: 0; line-height: 1.5; font-size: 15px; overflow-wrap: anywhere; }
+#historyBackup { min-height: 44px; margin-top: 10px; padding: 10px 15px; font-size: 16px; }
 #report .rsn-row > b, #report .rsn-row i, #report .rtile b, #report .rop,
 #report .rchk p b, #report .rmiss span { color: #f5fffe; }
 #report .rsn-row span { background:#103b49; }
@@ -314,8 +317,29 @@ body.noage .agelabel { animation: nudge 1.6s ease-in-out infinite; }
 .rmiss { display: flex; flex-wrap: wrap; gap: 6px; }
 .rmiss span { background: rgba(251,113,133,.18); border: 2px solid rgba(251,113,133,.6); border-radius: 12px; padding: 4px 10px; font-weight: 800; font-size: 15px; }
 .rmiss small { color: #fecdd3; margin-left: 4px; font-weight: 700; }
+.rmiss span:has(.story-cue) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: keep-all; }
+.rmiss .story-cue { display: block; margin-top: 3px; font-size: 14px; line-height: 1.4; font-style: normal; font-weight: 600; color: #d5eeef; }
 .rnote { font-size: 13px; color: #c4b5fd; margin: 8px 0 0; }
 @media (max-width: 520px) { .rtiles { grid-template-columns: repeat(2, 1fr); } .rop { grid-template-columns: 90px 1fr 80px; } }
+/* Leave whole figures together when the device enlarges text. */
+#weekPreview .zw-tiles{display:flex;flex-wrap:wrap}
+#weekPreview .zw-tiles>div{flex:1 1 7ch}
+#weekPreview .zw-tiles b,#report .rtile b{white-space:nowrap}
+#weekPreview,#report{container:report / inline-size}
+#report .rdays{height:auto;min-height:110px;grid-auto-rows:1fr}
+#report .rday{height:auto;white-space:nowrap}
+@container report (max-width:39ch){
+  #weekPreview .zw-tiles,#weekPreview .zw-goal{grid-column:1/-1}
+  .rtiles{grid-template-columns:repeat(2,1fr)}
+}
+@container report (max-width:23ch){
+  .rdays{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:12px}
+  .rday:last-child{grid-column:span 2}
+  .rday i{max-width:36px}
+}
+@container report (max-width:17ch){
+  .rtiles,.rcur{grid-template-columns:1fr}
+}
 /* 12-08 practice ops */
 .practice h3 { margin: 18px 0 4px; }
 .practice p { margin: 0 0 10px; opacity: .85; font-size: 15px; }
@@ -473,7 +497,9 @@ body{background:radial-gradient(ellipse at 25% 0,#234a48 0%,#102a30 48%,#081921 
 .backup .bkrow { display: flex; gap: 10px; flex-wrap: wrap; }
 .backup .bkrow .pbtn { flex: 1 1 180px; }
 #bkText { display: block; width: 100%; box-sizing: border-box; margin-top: 10px; padding: 8px 10px; border-radius: 12px; border: 2px solid rgba(255,255,255,.3); background: rgba(0,0,0,.25); color: #fff; font: 600 12px/1.3 ui-monospace, Consolas, monospace; word-break: break-all; resize: vertical; }
-#bkText[hidden] { display: none; }
+#bkText[hidden], #bkPartial[hidden] { display: none; }
+#bkPartial { max-width:100%; white-space:normal; min-height:44px; padding-inline:8px; line-height:1.15; scroll-margin-block-end:10px; }
+#bkNote[tabindex="0"] { margin-top:10px; opacity:1; border-radius:8px; }
 
 /* 12-14 cycle 6 pizza recipes in the closet */
 .rechead{margin:12px 0 6px;font:700 17px/1.2 Fredoka,sans-serif;color:#fff}.rechead small{display:block;font-size:12px;font-weight:500;color:#fde68a}
@@ -606,6 +632,45 @@ body{background:linear-gradient(180deg,#0f6f77 0%,#1fa38f 26%,#bfe9d6 58%,#fff3d
 .gate-left{gap:4px}
 .gate-left .q{white-space:nowrap;font-variant-numeric:tabular-nums}
 #gateStatus{margin:0;min-height:1.4em;font-size:15px;line-height:1.4;color:#ffe38d}
+/* At large mobile text sizes the width of a digit grows even on a fixed viewport.
+   Allow for the modal's 24px gutters, then switch once ten digits need over 120px. */
+#gate{container:gate / inline-size}
+@media(max-width:360px){.gate-left h2{padding-inline:0 26px}}
+@container gate (max-width:calc(100vw - 144px + 10ch)){
+  #gate .gate-sheet{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:3px 8px;place-items:center;padding:6px 8px}
+  .gate-left{display:contents}
+  #gateTitle{grid-area:1/1;margin:0;padding:0;line-height:1;overflow-wrap:anywhere}
+  #gateClose{position:static;grid-area:1/2}
+  #gateQ,#gateTyped,#gateStatus,#gatePad{grid-column:1/-1;max-width:100%;margin:0}
+  #gateQ{line-height:1;white-space:normal;text-wrap:balance;word-spacing:-.33ch;letter-spacing:-.035ch}
+  #gateTyped{line-height:.92}
+  #gateStatus{line-height:1.05;overflow-wrap:anywhere;text-wrap:balance}
+  #gateStatus:empty{min-height:0}
+  #gatePad{gap:8px;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,276px)}
+  #gatePad .key{height:auto;min-height:52px;line-height:.96;padding:0}
+  #gatePad .key:focus-visible{outline-offset:1px}
+  @media(max-height:660px) and (max-width:560px){
+    /* Keep the focused key in view while an incorrect entry and its feedback coexist. */
+    #gateTyped:has(+ #gateStatus:not(:empty)){grid-row:3;justify-self:start}
+    #gateStatus:not(:empty){grid-row:3;justify-self:end;width:calc(100% - 125px);line-height:1}
+  }
+  @media(min-width:561px) and (max-height:560px){
+    #gate .gate-sheet{grid-template-columns:minmax(0,1fr) 35% 44px;row-gap:2px}
+    #gateQ{grid-area:2/1}
+    #gateTyped{grid-area:3/1;line-height:.88}
+    #gateStatus{grid-row:4}
+    #gatePad{grid-area:1/2/4/3;gap:6px}
+    #gateClose{grid-area:1/3;align-self:start}
+  }
+}
+@media(forced-colors:active){
+  /* System colors without the browser's text backplates covering adjacent glyphs. */
+  #gate .gate-left,#gatePad .key{forced-color-adjust:none}
+  #gateTitle,#gateQ,#gateStatus,#gateTyped{color:CanvasText;border-color:CanvasText}
+  #gatePad .key{color:ButtonText;background:ButtonFace;box-shadow:none;outline:1px solid ButtonText}
+  #gatePad .key:focus-visible{outline:3px solid Highlight}
+  #gatePad .key svg path[stroke]{stroke:currentColor}
+}
 #familyNote,#bkNote{scroll-margin-block:10px}
 #familyCard :focus-visible,#familyConfirm :focus-visible{outline:3px solid #0b625d;outline-offset:2px}
 @media(orientation:landscape) and (max-height:410px){

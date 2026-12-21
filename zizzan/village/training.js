@@ -12,9 +12,11 @@ const POSE=[{idle:"olive_sit",run:"olive_sneak",joy:"olive_belly"},{idle:"dough_
   {idle:"roni_nip",run:"roni_run",joy:"roni_jump"},{idle:"cheddar_sit",run:"cheddar_ball",joy:"cheddar_ball"}];
 const RATIO={olive_sneak:.82,olive_belly:.92,dough_play:.86,roni_run:.8,roni_jump:1.25,cheddar_ball:.8};
 const GH=[34,46,25,29]; // grown height, % of the field: Dough biggest, Roni smallest
+// Some emoji fonts draw a racket. Use the same outlined ball in the picker, boxes and field.
+const BALL='<em class="zt-orb" aria-hidden="true"></em>';
 const ACTS=[["jump","🏅","Jump Course","Give the right cue at hurdles and cones.","Scout"],
   ["find","🔎","Memory Find","Remember where the toy is hiding.","Ranger"],
-  ["team","🎾","Team Fetch","Play fetch with a pack friend.","Captain"],
+  ["team",BALL,"Team Fetch","Play fetch with a pack friend.","Captain"],
   ["trick","🌟","Signature Trick","Learn the trick only this pup does.","Champion"],
   ["mentor","🎓","Mentor Mode","Teach a little pup the moves.","Legend"]];
 const MOVES={jump:["⬆️","Jump","leap"],spin:["🔄","Spin","spin"],bow:["🙇","Bow","bow"],wag:["💛","Wag","wag"]};
@@ -47,12 +49,20 @@ function build(){
   list=q("#ztList");field=q("#ztField");scene=q("#ztScene");dotsEl=q("#ztDots");sayEl=q("#ztSay");ctl=q("#ztCtl");back=q("#ztBack");
   q("#ztX").onclick=()=>dlg.close();
   back.onclick=picker;
-  dlg.addEventListener("close",()=>{gen++;scene.replaceChildren();ctl.replaceChildren();});
+  // A held key must not answer the next question as focus changes.
+  dlg.addEventListener("keydown",e=>{if(e.repeat&&(e.key==="Enter"||e.key===" "))e.preventDefault();});
+  dlg.addEventListener("close",()=>{if(dlg.open)return;gen++;scene.replaceChildren();ctl.replaceChildren();});
 }
 function btn(icon,label,cls){
   const b=h("button",cls);b.type="button";
   if(icon)b.innerHTML='<i aria-hidden="true">'+icon+"</i>"; // icon is always one of this file's own strings
   b.append(h("span","",label));return b;
+}
+// Translated prompts can wrap after the text changes. Follow the focused control only.
+function reveal(b){
+  queueMicrotask(()=>{
+    if(document.activeElement===b&&dlg.scrollHeight>dlg.clientHeight)b.scrollIntoView({block:"nearest"});
+  });
 }
 // Ask until the right one is tapped. o: {opts:[[icon,label]]} or {els:[buttons already on the field]}, ok = index
 // (null = any), again:[label,async fn] = a "show me again" button, miss = the gentle words before the question.
@@ -64,13 +74,28 @@ function choose(text,o){
     const all=extra?els.concat(extra):els;
     const draw=()=>ctl.replaceChildren(...(o.els?[]:els),...(extra?[extra]:[]));
     const lock=v=>all.forEach(b=>{b.disabled=v;});
-    draw();lock(false);
+    const ready=()=>{
+      draw();lock(false);
+      if(o.clue)els.forEach(b=>b.setAttribute("aria-description",o.clue()));
+      // Keep focus on Back or Close if the child moved there while watching.
+      if(!dlg.contains(document.activeElement)||document.activeElement===dlg||list.contains(document.activeElement)||document.activeElement.disabled){
+        els[0].focus({preventScroll:true});
+        // Large text can push the first control below the field. Keep the cue in view when possible.
+        dlg.scrollTop=0;
+        reveal(els[0]);
+      }
+    };
+    ready();
     els.forEach((b,i)=>{b.onclick=()=>{
       if(g!==gen)return;
       if(o.ok==null||i===o.ok){lock(true);b.classList.add("yes");res(i);}
-      else{b.classList.remove("no");void b.offsetWidth;b.classList.add("no");say((o.miss||"Almost! Try again. ")+text);}
+      else{
+        b.classList.remove("no");void b.offsetWidth;b.classList.add("no");
+        say(typeof o.miss==="function"?o.miss():(o.miss||"Almost! Try again. ")+text);
+        reveal(b);
+      }
     };});
-    if(extra)extra.onclick=async()=>{if(g!==gen)return;lock(true);await o.again[1]();draw();lock(false);say(text);};
+    if(extra)extra.onclick=async()=>{if(g!==gen)return;lock(true);await o.again[1]();say(text);ready();};
   });
 }
 // one pup on the field. o: {x,h,poses} for a grown pup, {x,h,src,back} for a little one with a single picture
@@ -100,6 +125,9 @@ async function done(c,kind,pups,other){
   const again=btn("🔁","Play again"),more=btn("🐾","More training","zt-soft");
   again.onclick=()=>start(kind);more.onclick=picker;
   ctl.replaceChildren(again,more);
+  if(!dlg.contains(document.activeElement)||document.activeElement===dlg){
+    again.focus({preventScroll:true});reveal(again);
+  }
 }
 
 const RUN={
@@ -119,21 +147,24 @@ async jump(c){
   done(c,"jump",[me]);
 },
 async find(c){
-  const me=c.me(9),TOY=[["🎾","ball"],["🦴","bone"],["🧸","teddy"]];
+  const me=c.me(9),TOY=[[BALL,"ball"],["🦴","bone"],["🧸","teddy"]];
   dots(3);
   for(let r=0;r<3;r++){
     const n=r<2?3:4,slots=shuffle([...Array(n).keys()]).slice(0,r+1),want=rnd(r+1),word=TOY[want][1];
     scene.querySelectorAll(".zt-box").forEach(b=>b.remove());
     const boxes=Array.from({length:n},(_,i)=>{
-      const b=h("button","zt-box"),t=slots.indexOf(i);b.type="button";b.style.left=(n<4?36+i*22:30+i*18)+"%";
-      b.append(h("i","",t<0?"":TOY[t][0]));b.firstChild.setAttribute("aria-hidden","true");
-      b.dataset.toy=t<0?"empty":TOY[t][1];scene.append(b);return b;
+      const b=h("button","zt-box"),t=slots.indexOf(i);b.type="button";b.style.left=(n<4?36+i*22:22+i*22)+"%";
+      const icon=h("i");icon.setAttribute("aria-hidden","true");b.append(icon);
+      if(t>=0)icon.innerHTML=TOY[t][0];
+      b.dataset.toy=t<0?"empty":TOY[t][1];
+      if(t>=0)b.append(h("span","zt-toy-name",b.dataset.toy));
+      scene.append(b);return b;
     });
     const label=open=>boxes.forEach((b,i)=>b.setAttribute("aria-label","Box "+(i+1)+(open?": "+b.dataset.toy:"")));
     const peek=async()=>{
       boxes.forEach(b=>{b.classList.add("open");b.disabled=true;});label(1);
-      await choose("Look! Remember where the "+word+" is.",{opts:[["👀","I remember!"]],ok:0});
-      boxes.forEach(b=>{b.classList.remove("open");b.disabled=false;});label(0);await T(350);
+      await choose("Look! Remember where the "+word+" is.",{opts:[["👀","I remember!"]],ok:0,clue:()=>boxes.map(b=>window.ZKo?.(b.getAttribute('aria-label'))||b.getAttribute('aria-label')).join(', ')});
+      boxes.forEach(b=>b.classList.remove("open"));label(0);await T(350);
     };
     await peek();
     const at=await choose("Where is the "+word+"? Tap the box.",{els:boxes,ok:slots[want],again:["Peek again",peek],miss:"Not in that one. No rush! "});
@@ -151,14 +182,18 @@ async team(c){
   const me=c.me(14);
   const o=others[await choose("Who will play fetch with "+c.name+"?",{opts:others.map(i=>['<img alt="" src="'+BASE+POSE[i].idle+'.webp">',nameOf(i)]),ok:null})];
   const mn=nameOf(o),mate=pup({x:86,h:GH[o],poses:POSE[o],flip:1}),ball=prop("zt-ball",50);
-  ball.textContent="🎾";ball.hidden=true;
+  ball.setAttribute("aria-hidden","true");ball.hidden=true;
   for(let r=0;r<3;r++){
-    await choose("Round "+(r+1)+" of 3. Throw the ball!",{opts:[["🎾","Throw!"]],ok:0});
+    await choose("Round "+(r+1)+" of 3. Throw the ball!",{opts:[[BALL,"Throw!"]],ok:0});
     const bx=[30,40,60,70][rnd(4)],mine=bx<50,a=mine?me:mate,b=mine?mate:me,home=a.x;
     ball.style.left=bx+"%";ball.hidden=false;ball.classList.remove("zt-drop");void ball.offsetWidth;ball.classList.add("zt-drop");
     await T(600);
-    await choose("Who is closer to the ball? Call that pup!",{opts:[["📣",c.name],["📣",mn]],ok:mine?0:1,miss:"Look where the ball landed. "});
-    say((mine?c.name:mn)+" brings the ball to "+(mine?mn:c.name)+"!");
+    const ko=document.documentElement.lang==="ko";
+    const names=[c.name,mn].map(name=>window.ZKo?.(name)||name);
+    const where=names.map((name,i)=>names[0]===names[1]?(i?(ko?"오른쪽":"Right"):(ko?"왼쪽":"Left")):name);
+    const distances=[bx-14,86-bx].map((d,i)=>where[i]+" "+d+(ko?"칸":" steps")).join(", ");
+    await choose("Who is closer to the ball? Call that pup!",{opts:[["📣",where[0]],["📣",where[1]]],clue:()=>distances,ok:mine?0:1,miss:"Look where the ball landed. "});
+    say((mine?where[0]:where[1])+" brings the ball to "+(mine?where[1]:where[0])+"!");
     await go(a,bx,700);ball.hidden=true;a.el.classList.add("has");
     await go(a,b.x+(mine?-16:16),900);a.el.classList.remove("has");
     await Promise.all([act(a,"wag"),act(b,"hop")]);
@@ -170,14 +205,21 @@ async team(c){
 },
 async trick(c){
   const me=c.me(50),nm=SIG[c.id][0],seq=SIG[c.id][1],keys=Object.keys(MOVES),chips=prop("zt-chips",50);
-  seq.forEach(m=>chips.append(h("b","",MOVES[m][0])));
+  seq.forEach(m=>{
+    const chip=h("b"),icon=h("i","",MOVES[m][0]);icon.setAttribute("aria-hidden","true");
+    chip.append(icon,h("span","",MOVES[m][1]));chips.append(chip);
+  });
   dots(3);
   const show=async()=>{for(let i=0;i<3;i++){chips.children[i].classList.add("lit");await act(me,MOVES[seq[i]][2]);chips.children[i].classList.remove("lit");await T(150);}};
   ctl.replaceChildren();say("Watch "+c.name+"’s signature trick: the "+nm+"!");
   await T(600);await show();
   for(let i=0;i<3;i++){
     chips.children[i].classList.add("lit");
-    await choose("Your turn! Move "+(i+1)+" of 3: tap the cue.",{opts:keys.map(k=>MOVES[k]),ok:keys.indexOf(seq[i]),again:["Watch again",show],miss:"Not that one yet. Check the glowing move. "});
+    const move=()=>window.ZKo?.(MOVES[seq[i]][1])||MOVES[seq[i]][1];
+    await choose("Your turn! Move "+(i+1)+" of 3: tap the cue.",{opts:keys.map(k=>MOVES[k]),ok:keys.indexOf(seq[i]),clue:move,
+      again:["Watch again",async()=>{chips.children[i].classList.remove("lit");await show();chips.children[i].classList.add("lit");}],
+      // On a narrow screen the moving cue can scroll out of sight above the last button.
+      miss:()=>document.documentElement.lang==="ko"?"다시 해 봐요. ‘"+move()+"’ 버튼을 눌러요.":"Try again. Tap “"+move()+"”."});
     chips.children[i].className="ok";await act(me,MOVES[seq[i]][2]);dots(3,i+1);
   }
   ctl.replaceChildren();say("Now the whole "+nm+"!");
@@ -192,7 +234,17 @@ async mentor(c){
   let last=-1;
   for(let r=0;r<3;r++){
     let m;do m=rnd(3);while(m===last);last=m;
-    const show=async()=>{ctl.replaceChildren();say(c.name+" shows a move. Watch!");await T(300);await act(me,MOVES[ks[m]][2],850);};
+    const show=async()=>{
+      const move=MOVES[ks[m]],tile=prop("zt-demo",30);
+      tile.append(h("i","",move[0]),h("b","",move[1]));
+      ctl.replaceChildren();say(c.name+" shows a move. Watch!");
+      await act(me,move[2],850);
+      // Leave a static cue until the child is ready, including when motion is off.
+      const label=window.ZKo?.(move[1])||move[1];
+      await choose(document.documentElement.lang==="ko"?"이 동작을 기억해요. "+label:"Remember this move. "+label,
+        {opts:[["👀","I remember!"]],ok:0,clue:()=>label});
+      tile.remove();
+    };
     await show();
     await choose("Help "+y.name+" copy "+c.name+". Which move was it?",{opts:ks.map(k=>MOVES[k]),ok:m,again:["Show again",show],miss:"Oops, "+y.name+" tilts its head. "});
     await act(kid,MOVES[ks[m]][2],850);await act(me,"wag",600);dots(4,r+1);
@@ -221,15 +273,18 @@ function picker(){
   txt.append(h("b","",cur.name),h("span","",grown?(v.title||"Grown")+" · pick a training":!v||v.stage<0?"This pup is not in your pack yet.":"Training opens when "+cur.name+" is all grown up."));
   who.append(im,txt);
   list.replaceChildren(who,...ACTS.map((a,i)=>{
-    const open=unlocked(v,i),b=h("button","zt-card");b.type="button";b.disabled=!open;
+    const open=unlocked(v,i),b=h("button","zt-card");b.type="button";b.dataset.kind=a[0];b.disabled=!open;
     b.innerHTML='<i aria-hidden="true">'+(open?a[1]:"🔒")+"</i>";
     b.append(h("b","",a[2]),h("small","",open?a[3]:"Unlocks at "+a[4]+" rank"));
     b.onclick=()=>start(a[0]);return b;
   }));
+  if(cur.kind)list.querySelector('[data-kind="'+cur.kind+'"]')?.focus();
 }
 function start(kind){
   gen++;
   list.hidden=true;field.hidden=false;back.hidden=false;
+  cur.kind=kind;
+  dlg.scrollTop=0;
   scene.className="zt-scene zt-"+kind;scene.replaceChildren();ctl.replaceChildren();dotsEl.replaceChildren();
   const id=cur.id;
   RUN[kind]({id,name:cur.name,me:x=>pup({x,h:GH[id],poses:POSE[id]}),young:()=>young(id)});

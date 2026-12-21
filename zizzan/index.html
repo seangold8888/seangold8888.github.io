@@ -3,25 +3,25 @@
 <head>
 <script src="zz-storage.js"></script>
 <meta charset="utf-8">
-<script src="language.js?v=mxv74mty"></script>
+<script src="language.js?v=mxwtixgz"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f6f77">
 <meta name="format-detection" content="telephone=no">
 <title>ZIZZAN</title>
-<link rel="stylesheet" href="pack/club.css?v=mxv74mty">
-<link rel="stylesheet" href="pack/story.css?v=mxv74mty">
-<link rel="stylesheet" href="village/training.css?v=mxv74mty">
-<link rel="stylesheet" href="village/village.css?v=mxv74mty">
-<link rel="stylesheet" href="village/cove.css?v=mxv74mty">
-<link rel="stylesheet" href="home.css?v=mxv74mty" media="all">
-<link rel="stylesheet" href="family.css?v=mxv74mty">
-<link rel="stylesheet" href="pack/dogbook.css?v=mxv74mty">
-<link rel="stylesheet" href="play-ui/play-ui.css?v=mxv74mty">
-<link rel="stylesheet" href="pack/letters.css?v=mxv74mty">
-<link rel="stylesheet" href="language.css?v=mxv74mty">
-<link rel="stylesheet" href="welcome.css?v=mxv74mty">
-<link rel="stylesheet" href="korean.css?v=mxv74mty">
-<link rel="stylesheet" href="adventure.css?v=mxv74mty">
+<link rel="stylesheet" href="pack/club.css?v=mxwtixgz">
+<link rel="stylesheet" href="pack/story.css?v=mxwtixgz">
+<link rel="stylesheet" href="village/training.css?v=mxwtixgz">
+<link rel="stylesheet" href="village/village.css?v=mxwtixgz">
+<link rel="stylesheet" href="village/cove.css?v=mxwtixgz">
+<link rel="stylesheet" href="home.css?v=mxwtixgz" media="all">
+<link rel="stylesheet" href="family.css?v=mxwtixgz">
+<link rel="stylesheet" href="pack/dogbook.css?v=mxwtixgz">
+<link rel="stylesheet" href="play-ui/play-ui.css?v=mxwtixgz">
+<link rel="stylesheet" href="pack/letters.css?v=mxwtixgz">
+<link rel="stylesheet" href="language.css?v=mxwtixgz">
+<link rel="stylesheet" href="welcome.css?v=mxwtixgz">
+<link rel="stylesheet" href="korean.css?v=mxwtixgz">
+<link rel="stylesheet" href="adventure.css?v=mxwtixgz">
 <link rel="icon" href="icon.png">
 </head>
 <body>
@@ -29,7 +29,7 @@
   <div class="vista">
     <header class="top">
       <h1 class="wordmark" aria-label="ZIZZAN"><span>Z</span><span>I</span><span>Z</span><span>Z</span><span>A</span><span>N</span></h1>
-      <button type="button" class="pill bank" id="bank" aria-haspopup="dialog" aria-labelledby="bankN closetBtn"><img src="village/bone.webp" alt="bones"><b id="bankN">0</b></button>
+      <button type="button" class="pill bank" id="bank" aria-haspopup="dialog" aria-labelledby="bankN bankUnit closetBtn"><img id="bankUnit" src="village/bone.webp" alt="bones"><b id="bankN">0</b></button>
       <button type="button" id="languageChoice"></button>
       <button type="button" class="round" id="soundBtn" aria-pressed="true" aria-label="Sound">
         <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
@@ -71,7 +71,7 @@
 
 <!-- Parent gate + parent area -->
 <div class="modal" id="gate" hidden>
-  <div class="sheet gate-sheet" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="sheet gate-sheet" role="dialog" aria-modal="true" aria-labelledby="gateTitle" aria-describedby="gateQ">
     <button type="button" class="x" id="gateClose" aria-label="Close">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
     </button>
@@ -95,7 +95,7 @@
     <div id="weekPreview"></div>
     <section id="familyCard" aria-labelledby="familyTitle">
       <div class="familyLine"><h3 id="familyTitle">ZIZZAN Family</h3><b id="familyBadge">Lifetime</b></div>
-      <p>See which questions your child got right on a later day. Try a short activity together, with a new question for tomorrow.</p>
+      <p>See how many questions your child solved on a later day, with up to 3 matching sums. Try an activity together and a new question tomorrow.</p>
       <p>Family adds pups three and four. Your first pup is free and your second costs 150 bones. All three games, growth and the basic report stay free.</p>
       <section id="weeklyCoach"></section>
       <div class="familyButtons"><button type="button" id="familyBuy" hidden disabled>Unlock</button>
@@ -107,13 +107,14 @@
     <section class="practice" id="digParent" aria-label="Treasure Dig"></section>
     <section class="practice"><h3>Thinking time</h3><p>Pause Pizza Defenders while a math question is open. Turn this off for a moving challenge.</p><button class="pbtn" id="thinkTimeBtn" type="button" aria-pressed="true">Thinking time: on</button></section>
     <section class="practice backup" aria-label="Backup"><h3>Backup</h3>
-      <p>New phone or reinstalling? Copy the backup code and keep it somewhere safe, like a note or an email to yourself. Paste it here later to bring back pups, bones, outfits, medals and progress.</p>
+      <p>The backup code contains your child's play history. Keep it where only you can access it. Paste it here to restore pups, items and progress on a new device.</p>
       <div class="bkrow"><button class="pbtn" id="bkCopy" type="button">Copy backup code</button><button class="pbtn" id="bkRestore" type="button">Restore from code</button></div>
       <textarea id="bkText" rows="3" spellcheck="false" autocomplete="off" hidden aria-label="Backup code"></textarea>
       <p class="rnote" id="bkNote" role="status"></p>
+      <button class="pbtn" id="bkPartial" type="button" hidden aria-describedby="bkNote">Copy partial backup</button>
     </section>
     <section class="practice feedback" aria-label="Feedback"><h3>Feedback</h3>
-      <p>Testing ZIZZAN with us? Tell us what your child liked, where they got stuck, or anything that broke. Only what you write is sent. To share play history, tap Copy backup code above and paste it into the email.</p>
+      <p>Tell us what you liked or where you got stuck. The email includes the app version. Please do not send names, personal details or your backup code.</p>
       <div class="bkrow"><a class="pbtn" id="fbLink" href="mailto:hello@zoopan.app?subject=ZIZZAN%20feedback">Email feedback</a></div>
     </section>
     <div class="plist">
@@ -151,7 +152,7 @@
   </div>
 </div>
 
-<script src="games.js?v=mxv74mty"></script>
+<script src="games.js?v=mxwtixgz"></script>
 <dialog id="club" aria-labelledby="clubTitle">
   <header><h2 id="clubTitle">My Pup Club</h2><button type="button" id="clubClose" aria-label="Close pup club" autofocus>×</button></header>
   <div class="club-body">
@@ -172,12 +173,12 @@
   <div class="familyButtons"><button type="button" id="familyCancel">Cancel</button>
   <button type="button" id="familyContinue" disabled>Continue</button></div>
 </dialog>
-<script src="family.js?v=mxv74mty"></script>
-<script src="pack/book.js?v=mxv74mty"></script>
-<script src="pack/pack.js?v=mxv74mty"></script>
-<script src="placement.js?v=mxv74mty"></script>
-<script src="pack/growth.js?v=mxv74mty"></script>
-<script src="pack/club.js?v=mxv74mty"></script>
+<script src="family.js?v=mxwtixgz"></script>
+<script src="pack/book.js?v=mxwtixgz"></script>
+<script src="pack/pack.js?v=mxwtixgz"></script>
+<script src="placement.js?v=mxwtixgz"></script>
+<script src="pack/growth.js?v=mxwtixgz"></script>
+<script src="pack/club.js?v=mxwtixgz"></script>
 <dialog id="village" aria-labelledby="vTitle">
   <div class="v-layout">
     <div class="v-view">
@@ -222,42 +223,42 @@
     </section>
   </div>
 </dialog>
-<script src="village/gl.js?v=mxv74mty"></script>
-<script src="village/models.js?v=mxv74mty"></script>
-<script src="village/world.js?v=mxv74mty"></script>
-<script src="village/scene.js?v=mxv74mty"></script>
-<script src="village/pupsounds.js?v=mxv74mty"></script>
-<script src="village/cove.js?v=mxv74mty"></script>
-<script src="village/yard.js?v=mxv74mty"></script>
-<script src="village/care.js?v=mxv74mty"></script>
-<script src="village/lounge.js?v=mxv74mty"></script>
-<script src="village/mypup.js?v=mxv74mty"></script>
-<script src="pups/vendor/curriculum.js?v=mxv74mty"></script><script src="pups/vendor/quiz-en.js?v=mxv74mty"></script>
-<script src="readaloud.js?v=mxv74mty"></script>
-<script src="math-hints.js?v=mxv74mty"></script>
-<script src="adventure.js?v=mxv74mty"></script>
-<script src="village/village.js?v=mxv74mty"></script>
-<script src="score.js?v=mxv74mty"></script>
-<script src="village/training.js?v=mxv74mty"></script>
-<script src="pack/story.js?v=mxv74mty"></script>
-<script src="home.js?v=mxv74mty"></script>
-<script src="dig.js?v=mxv74mty"></script>
+<script src="village/gl.js?v=mxwtixgz"></script>
+<script src="village/models.js?v=mxwtixgz"></script>
+<script src="village/world.js?v=mxwtixgz"></script>
+<script src="village/scene.js?v=mxwtixgz"></script>
+<script src="village/pupsounds.js?v=mxwtixgz"></script>
+<script src="village/cove.js?v=mxwtixgz"></script>
+<script src="village/yard.js?v=mxwtixgz"></script>
+<script src="village/care.js?v=mxwtixgz"></script>
+<script src="village/lounge.js?v=mxwtixgz"></script>
+<script src="village/mypup.js?v=mxwtixgz"></script>
+<script src="pups/vendor/curriculum.js?v=mxwtixgz"></script><script src="pups/vendor/quiz-en.js?v=mxwtixgz"></script>
+<script src="readaloud.js?v=mxwtixgz"></script>
+<script src="math-hints.js?v=mxwtixgz"></script>
+<script src="adventure.js?v=mxwtixgz"></script>
+<script src="village/village.js?v=mxwtixgz"></script>
+<script src="score.js?v=mxwtixgz"></script>
+<script src="village/training.js?v=mxwtixgz"></script>
+<script src="pack/story.js?v=mxwtixgz"></script>
+<script src="home.js?v=mxwtixgz"></script>
+<script src="dig.js?v=mxwtixgz"></script>
 <template id="galleryScripts">
-<script src="quest/relief.js?v=mxv74mty"></script>
-<script src="quest/pantry.js?v=mxv74mty"></script><script src="quest/depth.js?v=mxv74mty"></script>
-<script src="quest/encounters.js?v=mxv74mty"></script>
-<script src="quest/coast.js?v=mxv74mty"></script>
-<script src="quest/citadel.js?v=mxv74mty"></script>
-<script src="quest/runway.js?v=mxv74mty"></script>
-<script src="quest/gallery.js?v=mxv74mty"></script>
+<script src="quest/relief.js?v=mxwtixgz"></script>
+<script src="quest/pantry.js?v=mxwtixgz"></script><script src="quest/depth.js?v=mxwtixgz"></script>
+<script src="quest/encounters.js?v=mxwtixgz"></script>
+<script src="quest/coast.js?v=mxwtixgz"></script>
+<script src="quest/citadel.js?v=mxwtixgz"></script>
+<script src="quest/runway.js?v=mxwtixgz"></script>
+<script src="quest/gallery.js?v=mxwtixgz"></script>
 </template>
-<script src="play-ui/gallery-loader.js?v=mxv74mty"></script>
-<script src="pack/breeds.js?v=mxv74mty"></script>
-<script src="pack/compare.js?v=mxv74mty"></script>
-<script src="pack/dogbook.js?v=mxv74mty"></script>
+<script src="play-ui/gallery-loader.js?v=mxwtixgz"></script>
+<script src="pack/breeds.js?v=mxwtixgz"></script>
+<script src="pack/compare.js?v=mxwtixgz"></script>
+<script src="pack/dogbook.js?v=mxwtixgz"></script>
 <dialog id="kidDialog" aria-labelledby="kidTitle"><header><h2 id="kidTitle"></h2><button type="button" id="kidClose" aria-label="Close">×</button></header><div id="kidContent"></div></dialog>
-<script src="pack/letters.js?v=mxv74mty"></script>
-<script src="welcome.js?v=mxv74mty"></script>
-<script src="korean.js?v=mxv74mty"></script>
+<script src="pack/letters.js?v=mxwtixgz"></script>
+<script src="welcome.js?v=mxwtixgz"></script>
+<script src="korean.js?v=mxwtixgz"></script>
 </body>
 </html>
