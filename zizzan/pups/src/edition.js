@@ -5,7 +5,7 @@ export const EDITION = {
   id: "zap-aces",
   lang: "en",                             // 11-29: 영어 기본(시작 화면 🌐 로 한국어)
   parentGate: true,
-  voiceGuide: { base: "vo/" },             // 음성 안내 녹음(vo/<lang>_<key>.mp3, 영어 Laura · 한국어 밝은 소녀)                       // 부모 확인(개인정보 요약·언어·기록 지우기)
+  voiceGuide: { base: "vo/" },             // 음성 안내 녹음(vo/<lang>_<key>.mp3, 12-21 영어 Jessica · 한국어 Eunji, multilingual_v2 무반향)                       // 부모 확인(개인정보 요약·언어·기록 지우기)
   title: "ZIZZAN: Pizza Top Pups",        // 11-30 대표님 "Pizza Top Pups"
   brand: "ZIZZAN",                        // 11-30 첫 화면 제목 위 작은 브랜드 글씨
   heading: "Pizza Top Pups",               // 11-30 대표님 결정(옛 가칭 Zap Aces)

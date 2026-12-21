@@ -353,9 +353,17 @@
       WISH_TEXT=["Olive wants 5 yummy answers for a treat!","Dough needs 5 strong answers to guard the shop!","Roni is too fast! Catch 5 answers with me!","Cheddar got stuck! Help with 5 puzzles?"],
       OP_LV={add:[3,6,7,9,11,15],sub:[3,10,12,15],mul:[13,14,17],div:[16,18]},OP_NAME={add:"adding",sub:"taking away",mul:"times",div:"sharing"};
     // 12-21 대표님: the wish belongs to the child's own pup. Rotate daily only when none is adopted.
+    // 12-21 대표님 "휴대폰에서 강아지 바꿔가며": test APKs (build-app --test) keep one wish per pup per day,
+    // starting with the child's own pup, so a tester can try each of the four. Released builds keep one wish a day.
+    const TEST_WISH=!!window.ZZ_BUILD?.test;
+    function wishKey(pup){return TEST_WISH?"zizzan:wishDay:"+pup:"zizzan:wishDay";}
     function wishPup(){
       let own;try{own=window.ZMyPup?.current?.();}catch{}
-      return Number.isInteger(own)&&own>=0&&own<4?own:Math.floor(new Date().setHours(12,0,0,0)/864e5)%4;
+      const first=Number.isInteger(own)&&own>=0&&own<4?own:Math.floor(new Date().setHours(12,0,0,0)/864e5)%4;
+      if(!TEST_WISH)return first;
+      const day=dayKey(new Date());
+      for(let i=0;i<4;i++){const p=(first+i)%4;if(!sameDay(read(wishKey(p)),day))return p;}
+      return first;
     }
     // 12-15 closed-test trim: no wish on the tryout day, so day one is just tryout + games + lounge (wishes start tomorrow)
     function wishReady(){
@@ -363,7 +371,7 @@
       const day=dayKey(new Date());
       // Only offer a payable wish. Keep invalid and future receipts untouched.
       try{
-        const prev=readRound("zizzan:wishDay");
+        const prev=readRound(wishKey(wishPup()));
         if(prev!==null&&!(utcDay(prev)<utcDay(day)))return false;
         if(sameDay(readRound("zizzan:tryDay"),day))return false;
         const raw=readRound("tp_coin_app");
@@ -425,15 +433,15 @@
       wish={pup:wishPup(),i:0,seen:[]};
       rev=null;tryo=null;mode(true);
     }
-    function saveWish(day,round){
+    function saveWish(day,round,key){
       // Only retry the payout. The five answers are already recorded.
       for(let attempt=0;attempt<2&&!round.partial;attempt++)try{
-        const prev=readRound("zizzan:wishDay"),raw=readRound("tp_coin_app"),bones=Number(raw);
+        const prev=readRound(key),raw=readRound("tp_coin_app"),bones=Number(raw);
         if(!/^\d+$/.test(raw??"0")||!Number.isSafeInteger(bones+15))break;
         // A lock can be granted after midnight. Never replace a later or unreadable receipt.
         if(prev!==null&&!(utcDay(prev)<=utcDay(day)))break;
         const claimed=sameDay(prev,day);
-        if(!claimed&&!commitRound([["zizzan:wishDay",prev,day],["tp_coin_app",raw,String(bones+15)]],round))continue;
+        if(!claimed&&!commitRound([[key,prev,day],["tp_coin_app",raw,String(bones+15)]],round))continue;
         if($("bankN"))$("bankN").textContent=claimed?bones:bones+15;
         return claimed?"claimed":"paid";
       }catch{}
@@ -450,7 +458,7 @@
       }
       // Save at the last answer, even if the child leaves during the celebration.
       const current=wish,round=problem,id=wish.pup,day=dayKey(new Date());
-      const pay=()=>saveWish(day,round);
+      const pay=()=>saveWish(day,round,wishKey(id));
       function finish(result){
         if(!ui.open||!quiz||wish!==current)return;
         mode(false);play(990);refresh();
@@ -466,7 +474,7 @@
       let active=true,result="unknown";
       const tossed=new Promise(done=>setTimeout(()=>{
         active=false;done();
-        if(result==="busy"&&sameDay(read("zizzan:wishDay"),day))result="claimed";
+        if(result==="busy"&&sameDay(read(wishKey(id)),day))result="claimed";
         finish(result);
       },1600));
       try{

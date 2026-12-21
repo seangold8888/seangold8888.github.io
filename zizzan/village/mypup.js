@@ -113,6 +113,8 @@ function adoptionFor(s,id){
   if(!Number.isInteger(id)||id<0||id>3)return "invalid";
   if(s.pups[id])return "owned";
   const n=Object.keys(s.pups).length;
+  // 12-21 대표님 "열어야지": test APKs (build-app --test) open all four pups without bones or a purchase.
+  if(n>0&&window.ZZ_BUILD?.test)return "family";
   return n===0?"free":n===1?"bones":family()?"family":"friend";
 }
 let partialSave=false;
