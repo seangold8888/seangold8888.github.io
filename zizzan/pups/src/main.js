@@ -836,7 +836,9 @@ function weaponColor() {
 // 12-21 대표님 "주위에 드론이 날아다니던지 ... 필살기로 스텔스같은 비행기가 와서 쓸어주는": buddy drones from level 3 (two from 6)
 // orbit the plane and shoot the nearest enemy; every 3 right answers call a stealth jet that sweeps the screen once.
 let droneT = 0, droneVolley = 0, stealth = null, stealthEarned = 0;
-const ZZ_IMG = {}; for (const n of ["drone", "stealth"]) { const im = new Image(); im.src = new URL("../art/zz_" + n + ".webp", import.meta.url).href; ZZ_IMG[n] = im; }
+const ZZ_IMG = {}; for (const n of ["doughjet"]) { const im = new Image(); im.src = new URL("../art/zz_" + n + ".webp", import.meta.url).href; ZZ_IMG[n] = im; }
+// 12-21 대표님 "드론말고 강아지 관련된거": the buddies are the other pups (not the pilot, not Dough who flies the jet) in their hero capes.
+function buddies() { return PILOTS.filter((o, k) => k !== pilot && o.art !== "doughhero").slice(0, 2); }
 function droneCount() { return demo || gate ? 0 : level >= 6 ? 2 : level >= 3 ? 1 : 0; }
 function dronePos(i, n) { const side = n === 1 || i ? 1 : -1, a = clock * 2.4 + i * 1.7; return { x: player.x + side * (64 + Math.sin(a) * 12), y: player.y + 8 + Math.sin(a * 2) * 18 }; }
 function updDrones(dt) {
@@ -855,14 +857,14 @@ function updDrones(dt) {
   if (shot && (++droneVolley & 1)) S.play("drone", level);
 }
 function drawDrones() {
-  const n = droneCount(), im = ZZ_IMG.drone; if (!n || !im.naturalWidth) return;
-  for (let i = 0; i < n; i++) { const p = dronePos(i, n), w = 48, h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, p.x - w / 2, p.y - h / 2 + Math.sin(clock * 9 + i) * 1.5, w, h); }
+  const n = droneCount(), b = buddies(); if (!n) return;
+  for (let i = 0; i < n; i++) { const im = ART[b[i]?.art]; if (!im || !im.width) continue; const p = dronePos(i, n), w = 42, h = w * im.height / im.width; ctx.drawImage(im, p.x - w / 2, p.y - h / 2 + Math.sin(clock * 9 + i) * 1.5, w, h); }
 }
 function updStealth(dt) {
   if (!stealth) {
     if (stealthEarned >= 3 && mode === "play" && !gate && !demo && !quiz && !FX.ultActive()) {
       stealthEarned -= 3; stealth = { t: 0, y: FH + 140, id: Math.random(), boomT: 0 };
-      S.play("stealth"); say(EN ? "Stealth jet incoming!" : "스텔스 지원 출동!", true); FX.flash("#9fe8ff", 0.14);
+      S.play("stealth"); { const d = PILOTS.find(o => o.art === "doughhero"), dn = d ? nm(d) : (EN ? "Dough" : "도우"); say(EN ? dn + "'s jet incoming!" : dn + " 전투기 출동!", true); } FX.flash("#9fe8ff", 0.14);
     }
     return;
   }
@@ -879,8 +881,8 @@ function updStealth(dt) {
   if (y < -220) stealth = null;
 }
 function drawStealth() {
-  const im = ZZ_IMG.stealth; if (!stealth || !im.naturalWidth) return;
-  const w = Math.min(190, FW * 0.5), h = w * im.naturalHeight / im.naturalWidth;
+  const im = ZZ_IMG.doughjet; if (!stealth || !im.naturalWidth) return;
+  const w = Math.min(230, FW * 0.58), h = w * im.naturalHeight / im.naturalWidth;
   ctx.save(); ctx.globalAlpha = 0.28; ctx.fillStyle = "#06121c"; ctx.beginPath(); ctx.ellipse(FW / 2 + 18, stealth.y + 34, w * 0.4, h * 0.22, 0, 0, 7); ctx.fill(); ctx.restore();
   ctx.drawImage(im, FW / 2 - w / 2, stealth.y - h / 2, w, h);
 }
