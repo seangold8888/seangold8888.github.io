@@ -91,7 +91,9 @@ for (const n of new Set([...EXTRA, ...PILOT_ART, "cloud", "zig", "bolt", "gift",
 }
 // 12-21 대표님 "대장 소개 그림이 옛날거": the fight draws the new crowned cloud (skyline/king.png via flight.king); the intro card uses it too.
 const ZZ_KING = new Image(); ZZ_KING.src = "skyline/king.png";
-const ZZ_PILOT = new Image(); ZZ_PILOT.src = "skyline/pilot.png";   // the same 2x2 hero sheet the player plane uses (buddy pups)
+const ZZ_PILOT = new Image(); ZZ_PILOT.src = "skyline/pilot.png";
+// 12-21 jagged lightning path (midpoint displacement); pushes points after (x1,y1) up to (x2,y2)
+function zzJag(x1, y1, x2, y2, d, out) { if (d < 4) { out.push([x2, y2]); return; } const mx = (x1 + x2) / 2 + (Math.random() - 0.5) * d, my = (y1 + y2) / 2 + (Math.random() - 0.5) * d; zzJag(x1, y1, mx, my, d / 2, out); zzJag(mx, my, x2, y2, d / 2, out); }   // the same 2x2 hero sheet the player plane uses (buddy pups)
 function sprite(n, x, y, w, hit) {
   if (flight && n === "boss" && flight.king(ctx, x, y, w, hit)) return true;
   const im = ART[n]; if (!im) return false;
@@ -1005,7 +1007,7 @@ function arms(dt, w) {
   if (w.bolt) {
     const B = w.bolt; boltT -= dt;
     if (boltT <= 0) {
-      const hit = []; let from = { x: player.x, y: player.y - 24 }, range = 300;
+      const hit = []; let from = { x: player.x, y: player.y - 24 }, range = 520;
       while (hit.length < B.chain) {
         let best = null, bd = range * range;
         for (const e of enemies) { if (!targetable(e) || hit.includes(e) || e.y > player.y + 10) continue; const d = (e.x - from.x) ** 2 + (e.y - from.y) ** 2; if (d < bd) { bd = d; best = e; } }
@@ -1529,13 +1531,28 @@ function render() {
     ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.t * 16 * m.k); ctx.drawImage(boomTex, -17, -17, 34, 34); ctx.restore();
   }
   for (const z of zaps) {
-    const fl = Math.floor(clock * 20) & 1, pts = fl ? z.echo : z.pts;
-    ctx.globalAlpha = Math.min(1, z.t / 0.1) * (fl ? 0.75 : 1); ctx.lineJoin = "round"; ctx.lineCap = "round";
-    ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
-    ctx.strokeStyle = "rgba(30,8,60,.35)"; ctx.lineWidth = z.big ? 26 : 20; ctx.stroke();
-    ctx.strokeStyle = "rgba(0,245,255,.35)"; ctx.lineWidth = z.big ? 20 : 15; ctx.stroke();
-    ctx.strokeStyle = "#00f5ff"; ctx.lineWidth = z.big ? 9 : 7; ctx.stroke();
-    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = z.big ? 4 : 3; ctx.stroke();
+    const still = FX.reduced();
+    if (!z.path || (!still && clock - z.rt > 0.06)) {   // re-roll the jagged path a few times while it lives: real lightning crackles
+      z.rt = clock; const nodes = z.pts.filter((p, i) => i % 4 === 0), path = [nodes[0]];
+      for (let i = 1; i < nodes.length; i++) { const [x1, y1] = nodes[i - 1], [x2, y2] = nodes[i]; zzJag(x1, y1, x2, y2, Math.min(70, Math.hypot(x2 - x1, y2 - y1) * 0.3), path); }
+      z.path = path; z.br = [];
+      for (let k = 0; k < (z.big ? 4 : 2) && path.length > 3; k++) {
+        const q = path[1 + Math.floor(Math.random() * (path.length - 2))], an = -Math.PI / 2 + rnd(-1.4, 1.4), l = rnd(22, z.big ? 60 : 42), br = [q];
+        zzJag(q[0], q[1], q[0] + Math.cos(an) * l, q[1] + Math.sin(an) * l, l * 0.45, br); z.br.push(br);
+      }
+    }
+    const life = Math.min(1, z.t / 0.12), fl = still ? 1 : 0.78 + 0.22 * Math.random();
+    const line = (pts) => { ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.stroke(); };
+    ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.globalAlpha = 0.28 * life; ctx.strokeStyle = "#140a3c"; ctx.lineWidth = z.big ? 11 : 8; line(z.path);   // faint shadow so it reads on a bright sky
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.2 * life * fl; ctx.strokeStyle = "#3d8bff"; ctx.lineWidth = z.big ? 24 : 17; line(z.path);
+    ctx.globalAlpha = 0.55 * life * fl; ctx.strokeStyle = "#7fe6ff"; ctx.lineWidth = z.big ? 8 : 6; line(z.path);
+    for (const br of z.br) { ctx.globalAlpha = 0.45 * life * fl; ctx.strokeStyle = "#7fe6ff"; ctx.lineWidth = 4; line(br); }
+    ctx.globalAlpha = life; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = z.big ? 3 : 2.2; line(z.path);
+    for (const br of z.br) { ctx.globalAlpha = 0.85 * life * fl; ctx.lineWidth = 1.2; line(br); }
+    if (hiQ) { const g = FX.glow("#9fe8ff"); z.pts.forEach((q, i) => { if (i % 4) return; const r = (i ? (z.big ? 34 : 26) : 18) * fl; ctx.globalAlpha = 0.85 * life; ctx.drawImage(g, q[0] - r, q[1] - r, 2 * r, 2 * r); }); }
+    ctx.restore();
   } ctx.globalAlpha = 1;
   for (const s of sparks) {
     ctx.globalAlpha = Math.min(1, s.life * 3); ctx.fillStyle = s.color;
@@ -1753,8 +1770,14 @@ function drawBossSky() {
   if (thunder) {
     const k = thunder.t / 0.5, a = (k < 0.12 ? 1 : k < 0.2 ? 0.3 : k < 0.3 ? 0.8 : 1 - k) * m;
     ctx.fillStyle = "rgba(220,200,255," + (0.22 * a).toFixed(3) + ")"; ctx.fillRect(0, 0, FW, FH);
-    ctx.strokeStyle = "rgba(240,230,255," + (0.85 * a).toFixed(3) + ")"; ctx.lineWidth = 3; ctx.beginPath();
-    let x = thunder.x, y = 0; ctx.moveTo(x, y); for (let i = 1; i <= 9; i++) { y = FH * 0.5 * i / 9; x += Math.sin(thunder.seed + i * 2.7) * 22; ctx.lineTo(x, y); } ctx.stroke();
+    if (!thunder.path) { const ex = thunder.x + rnd(-60, 60), ey = FH * rnd(0.42, 0.6); thunder.path = [[thunder.x, 0]]; zzJag(thunder.x, 0, ex, ey, 90, thunder.path);
+      thunder.br = []; for (let k = 0; k < 3; k++) { const q = thunder.path[2 + Math.floor(Math.random() * (thunder.path.length - 4))], an = Math.PI / 2 + rnd(-0.9, 0.9), l = rnd(50, 120), br = [q]; zzJag(q[0], q[1], q[0] + Math.cos(an) * l, q[1] + Math.sin(an) * l, l * 0.4, br); thunder.br.push(br); } }
+    const tl = (pts) => { ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.stroke(); };
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineJoin = "round"; ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(150,120,255," + (0.25 * a).toFixed(3) + ")"; ctx.lineWidth = 16; tl(thunder.path);
+    ctx.strokeStyle = "rgba(200,180,255," + (0.6 * a).toFixed(3) + ")"; ctx.lineWidth = 5; tl(thunder.path); for (const br of thunder.br) tl(br);
+    ctx.strokeStyle = "rgba(255,255,255," + (0.95 * a).toFixed(3) + ")"; ctx.lineWidth = 2; tl(thunder.path); ctx.lineWidth = 1; for (const br of thunder.br) tl(br);
+    ctx.restore();
   }
   ctx.strokeStyle = "rgba(200,190,255," + (0.28 * m).toFixed(3) + ")"; ctx.lineWidth = 1.5; ctx.beginPath();
   for (const r of RAIN) { const x = r.x * FW, y = r.y * FH; ctx.moveTo(x, y); ctx.lineTo(x - r.l * 0.3, y + r.l); } ctx.stroke();
