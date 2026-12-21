@@ -836,7 +836,7 @@ function weaponColor() {
 // 12-21 대표님 "주위에 드론이 날아다니던지 ... 필살기로 스텔스같은 비행기가 와서 쓸어주는": buddy drones from level 3 (two from 6)
 // orbit the plane and shoot the nearest enemy; every 3 right answers call a stealth jet that sweeps the screen once.
 let droneT = 0, droneVolley = 0, stealth = null, stealthEarned = 0;
-const ZZ_IMG = {}; for (const n of ["doughjet"]) { const im = new Image(); im.src = new URL("../art/zz_" + n + ".webp", import.meta.url).href; ZZ_IMG[n] = im; }
+const ZZ_IMG = {}; for (const n of ["doughjet", "missile"]) { const im = new Image(); im.src = new URL("../art/zz_" + n + ".webp", import.meta.url).href; ZZ_IMG[n] = im; }
 // 12-21 대표님 "드론말고 강아지 관련된거": the buddies are the other pups (not the pilot, not Dough who flies the jet) in their hero capes.
 function buddies() { return PILOTS.filter((o, k) => k !== pilot && o.art !== "doughhero").slice(0, 2); }
 function droneCount() { return demo || gate ? 0 : level >= 6 ? 2 : level >= 3 ? 1 : 0; }
@@ -973,7 +973,7 @@ function beamGeo(b) { const a = b[0]; return { ox: player.x + b[1], oy: player.y
 const targetable = e => e.kind !== "meteor" && e.y > -10 && !e.dead;
 function explode(x, y, r, dmg, direct, big) {
   for (const m of enemies) if (targetable(m) && (m.x - x) ** 2 + (m.y - y) ** 2 < (r + m.r) ** 2) damage(m, m === direct ? dmg : dmg * 0.6);
-  if (big) FX.blast(x, y, r, "#ffcf5a", 0.3); else FX.blast(x, y, r * 0.75, "#ffb24a", 0.12);
+  if (big) FX.blast(x, y, r, "#ffcf5a", 0.3); else { FX.blast(x, y, r * 1.05, "#ff8a2a", 0.16); FX.hit(x, y, "#ffe45c", 2); }
 }
 function arms(dt, w) {
   if (w.laser) {
@@ -1145,7 +1145,7 @@ function update(dt, rdt = dt) {
       const sp = 440, turn = Math.min(1, dt * 4.5);
       if (target) { const a = Math.atan2(target.y - b.y, target.x - b.x); b.vx += (Math.cos(a) * sp - b.vx) * turn; b.vy += (Math.sin(a) * sp - b.vy) * turn; }
       else { b.vx *= 1 - turn; b.vy += (-sp - b.vy) * turn; }
-      b.smokeT -= dt; if (b.smokeT <= 0 && smoke.length < 90) { b.smokeT = 0.04; smoke.push({ x: b.x - b.vx * 0.03, y: b.y - b.vy * 0.03, t: 0 }); }
+      b.smokeT -= dt; if (b.smokeT <= 0 && smoke.length < 150) { b.smokeT = 0.022; smoke.push({ x: b.x - b.vx * 0.03, y: b.y - b.vy * 0.03, t: 0 }); }
     }
     else if (b.home) {
       b.life -= dt;
@@ -1467,27 +1467,41 @@ function render() {
   if (wNow && wNow.laser && !(mode === "quiz" && !$("fork").hidden)) {
     const L = wNow.laser, tex = BEAM[L.color] || BEAM.pink, flick = 0.82 + Math.sin(clock * 40) * 0.12, hx = beamHex[L.color] || "#ff60aa";
     for (const b of L.beams) {
-      const cw = soft ? 0.46 : calmUser ? 0.62 : EDITION.calmFx ? 0.8 : 1, ca = soft ? 0.32 : calmUser ? 0.5 : EDITION.calmFx ? 0.72 : 1;
-      const g = beamGeo(b), len = (g.oy + 20) / Math.max(0.3, -g.sy), half = cw * L.w * (1.1 + Math.sin(clock * 62.8 + b[1]) * (cw < 1 ? 0.06 : 0.15));
+      const cw = calmUser ? 0.62 : soft ? 0.85 : 1, ca = calmUser ? 0.5 : soft ? 0.75 : 1;
+      const g = beamGeo(b), len = (g.oy + 20) / Math.max(0.3, -g.sy), half = 1.15 * cw * L.w * (1.1 + Math.sin(clock * 9 + b[1]) * 0.05);
       ctx.save(); ctx.translate(g.ox, g.oy); ctx.rotate(g.a);
-      if (hiQ && cw === 1) { ctx.globalAlpha = 1; ctx.drawImage(FX.darkStrip, -half * 2.6, -len, half * 5.2, len); }
-      if (hiQ) { ctx.globalAlpha = 0.32 * ca * ca; ctx.drawImage(tex, -half * 2.2, -len, half * 4.4, len); }
-      ctx.globalAlpha = (cw < 1 ? 0.8 : flick) * ca; ctx.drawImage(tex, -half, -len, half * 2, len);
-      ctx.globalAlpha = soft ? 0.45 : 1; ctx.fillStyle = "#ffffff"; const core = Math.max(2.5, L.w * 0.32); ctx.fillRect(-core / 2, -len, core, len);
-      ctx.globalAlpha = 0.7; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6;
-      if (hiQ && cw === 1) for (let i = 0; i < 4; i++) { const yy = -((clock * 520 + i * len / 4) % len); ctx.beginPath(); ctx.ellipse(0, yy, half * 1.3, half * 0.35, 0, 0, 7); ctx.stroke(); }
-      ctx.globalAlpha = 1; const mz = L.w * (hiQ ? 3.4 : 1.8) + Math.sin(clock * 30) * 3; ctx.drawImage(FX.glow(hx), -mz, -mz, mz * 2, mz * 2);
-      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(0, 0, L.w * 0.6 + Math.sin(clock * 30) * 1.2, 0, 7); ctx.fill();
+      if (hiQ && !calmUser) { ctx.globalAlpha = 0.85 * ca; ctx.drawImage(FX.darkStrip, -half * 2.6, -len, half * 5.2, len); }
+      ctx.globalCompositeOperation = "lighter";
+      if (hiQ) { ctx.globalAlpha = 0.28 * ca; ctx.drawImage(tex, -half * 2.4, -len, half * 4.8, len); }
+      ctx.globalAlpha = 0.85 * ca; ctx.drawImage(tex, -half, -len, half * 2, len);
+      ctx.globalAlpha = ca; ctx.fillStyle = "#ffffff"; const core = Math.max(3, L.w * 0.42); ctx.fillRect(-core / 2, -len, core, len);
+      if (hiQ) { ctx.globalAlpha = 0.5 * ca; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.lineCap = "round";
+        for (let i = 0; i < 5; i++) { const yy = -((clock * 900 + i * len / 5) % len); ctx.beginPath(); ctx.moveTo(-half * 0.6, yy); ctx.lineTo(0, yy - 22); ctx.lineTo(half * 0.6, yy); ctx.stroke(); } }
+      ctx.globalAlpha = 1; const mz = L.w * (hiQ ? 3.2 : 2) + Math.sin(clock * 12) * 2; ctx.drawImage(FX.glow(hx), -mz, -mz, mz * 2, mz * 2);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(0, 0, L.w * 0.75, 0, 7); ctx.fill();
       ctx.restore();
+      ctx.globalCompositeOperation = "lighter";
+      for (const e of enemies) {
+        if (!targetable(e)) continue;
+        const rx = e.x - g.ox, ry = e.y - g.oy, along = rx * g.sx + ry * g.sy;
+        if (along < -e.r || Math.abs(rx * g.sy - ry * g.sx) > e.r + L.w / 2) continue;
+        const d = Math.max(0, along - e.r * 0.5), px = g.ox + g.sx * d, py = g.oy + g.sy * d, fs = L.w * 3.4 * cw * (1 + Math.sin(clock * 11 + e.x) * 0.08);
+        ctx.globalAlpha = 0.9 * ca; ctx.drawImage(FX.glow(hx), px - fs, py - fs, fs * 2, fs * 2);
+        ctx.globalAlpha = ca; ctx.drawImage(FX.glow("#ffffff"), px - fs * 0.45, py - fs * 0.45, fs * 0.9, fs * 0.9);
+      }
+      ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
     }
   }
   for (const b of bullets) {
     ctx.globalAlpha = b.y < hudBottom + 8 ? 0.25 : 1;
     if (b.kind === "missile") {
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
-      ctx.drawImage(FX.glow("#ff9b3d"), -12, 6, 24, 24);
-      ctx.fillStyle = Math.floor(clock * 30) % 2 ? "#ffe45c" : "#ff9b3d"; ctx.beginPath(); ctx.arc(0, 16, 5, 0, 7); ctx.fill();
-      ctx.drawImage(missileTex, -8, -18, 16, 36); ctx.restore();
+      const fl = 1 + Math.sin(clock * 14 + b.x * 0.1) * 0.12; ctx.globalCompositeOperation = "lighter";
+      ctx.drawImage(FX.glow("#ff6a1a"), -17, 8, 34, 52 * fl); ctx.drawImage(FX.glow("#ffd24a"), -10, 12, 20, 30 * fl);
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(0, 21, 3.4, 8 * fl, 0, 0, 7); ctx.fill(); ctx.globalCompositeOperation = "source-over";
+      const mi = ZZ_IMG.missile; if (mi && mi.width) { const mh = 50, mw = mh * mi.width / mi.height; ctx.drawImage(mi, -mw / 2, -mh * 0.62, mw, mh); } else ctx.drawImage(missileTex, -8, -18, 16, 36);
+      ctx.restore();
     }
     else if (b.home) {
       if (b.hist) { ctx.lineCap = "round"; let px = b.x, py = b.y; for (let i = 1; i < 8; i++) { const j = ((b.hi - i) & 7) * 2, qx = b.hist[j], qy = b.hist[j + 1]; if (qx !== qx) break; ctx.globalAlpha = 0.75 * (1 - i / 8); ctx.strokeStyle = i & 1 ? "#ffe45c" : "#ff9ec4"; ctx.lineWidth = 7 * (1 - i / 9); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(qx, qy); ctx.stroke(); px = qx; py = qy; } ctx.globalAlpha = 1; }
