@@ -94,7 +94,7 @@
       case 'nextNum': case 'prevNum': case 'seq': return '수직선에서 한 칸씩 움직이며 수의 순서를 생각해 봐요.';
       case 'mulFact': case 'mulGroups': case 'mulTimes': return '같은 수를 여러 번 더해 봐요. 구구단을 차례로 외워 봐도 좋아요.';
       case 'mulMissing': return '그 단 구구단을 차례로 외우다가 곱이 나오는 곳에서 멈춰 봐요.';
-      case 'add3': return '일, 십, 백의 자리 순서로 더해요. 10이 넘으면 윗자리에 1을 올려요.';
+      case 'add3': return '일, 십, 백의 자리 순서로 더해요. 10 이상이면 윗자리에 1을 올려요.';
       case 'sub3': return '일의 자리부터 빼요. 모자라면 윗자리에서 10을 빌려 와요.';
       case 'story3': return '"모두"는 더하기, "남은 것"은 빼기예요. 식부터 세워 봐요.';
       case 'divFact': case 'divShare': case 'divGroups': return '곱셈구구를 거꾸로 생각해요. 몇을 곱하면 이 수가 될까요?';

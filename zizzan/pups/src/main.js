@@ -1,8 +1,8 @@
-import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=mxynpec1";
-import * as S from "./sfx.js?v=mxynpec1";
-import * as FX from "./fx.js?v=mxynpec1";
-import { EDITION } from "./edition.js?v=mxynpec1";
-import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=mxynpec1";
+import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=mxyt574l";
+import * as S from "./sfx.js?v=mxyt574l";
+import * as FX from "./fx.js?v=mxyt574l";
+import { EDITION } from "./edition.js?v=mxyt574l";
+import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=mxyt574l";
 const $ = id => document.getElementById(id);
 const canvas = $("sky"), ctx = canvas.getContext("2d", { alpha: false });
 const flight = window.ZizzanFlight || null;
@@ -1404,8 +1404,7 @@ function render() {
   if (offX > 4) {
     const side = offX / scale + 30, st = !scenery && sky(0.4);
     if (st) { const tw = FW + 24, th = tw * st.height / st.width; for (let y = (skyY % th) - th; y < FH + 12; y += th) for (let x = -tw; x > -side - tw; x -= tw) { ctx.drawImage(st, x, y, tw, th + 0.5); ctx.drawImage(st, FW - x - tw, y, tw, th + 0.5); } }
-    ctx.fillStyle = "rgba(8,12,40,.42)"; ctx.fillRect(-side, 0, side, FH); ctx.fillRect(FW, 0, side, FH);
-    ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.fillRect(-2, 0, 2, FH); ctx.fillRect(FW, 0, 2, FH);
+    for (const [from, to, x] of [[0, -side, -side], [FW, FW + side, FW]]) { const g = ctx.createLinearGradient(from, 0, to, 0); g.addColorStop(0, "rgba(8,12,40,0)"); g.addColorStop(Math.min(1, 150 / side), "rgba(8,12,40,.42)"); g.addColorStop(1, "rgba(8,12,40,.5)"); ctx.fillStyle = g; ctx.fillRect(x, 0, side, FH); }
   }
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, FW, FH); ctx.clip();
   if (!solidFlight && !scenery) {

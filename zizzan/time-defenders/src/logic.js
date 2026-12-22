@@ -130,14 +130,14 @@ export const MONSTERS = {
   boss: { name: __k("Goblin King"), hp: 330, speed: 26, cake: 3, gem: 30, r: 34, from: 4, w: 104 },
 };
 export const MONSTER_IDS = Object.keys(MONSTERS);
-export const CROWD = { slime: { buddies: 2, lead: 0.42, buddy: 0.2 }, imp: { buddies: 1, lead: 0.5, buddy: 0.32 } };
-export const CROWD_GAP = 0.18;
+export const CROWD = { slime: { buddies: 1, lead: 0.5, buddy: 0.32 }, imp: { buddies: 0, lead: 0.82, buddy: 0 } };
+export const CROWD_GAP = 0.7;
 const MIX = { slime: 3, imp: 2, shell: 1.4, bat: 1.2, ghost: 1.2, troll: 0.6 };
 export const LATE = [1.3, 1.25, 1.15, 1.15, 2, 3.8, 9.5, 17], BOSS_LAST = 20;
 export const hpMul = n => (1 + 0.16 * (n - 1) + 0.04 * (n - 1) * (n - 1)) * LATE[Math.max(0, Math.min(LATE.length - 1, n - 1))];
 export const speedMul = n => 1 + 0.025 * (n - 1);
 export const waveCount = n => 8 + 2 * n;
-export const waveSpan = n => 6 + n * 1.2;
+export const waveSpan = n => 9 + n * 1.8;
 export const WAVE_TAIL = 12;
 export const isBossWave = n => n === 4 || n === WAVES;
 export function monsterHp(kind, n, tune = tuning(1), mapHp = 1) {

@@ -3,7 +3,7 @@
 #bookOpen{display:flex;align-items:center;gap:10px;flex:none;width:100%;min-height:52px;padding:6px 12px;border:2px solid #fff9dc;border-radius:17px;background:#fff4d8;box-shadow:0 3px #1336483b;cursor:pointer}
 #bookOpen small{font-size:14px;color:#416674}
 #bookOpen strong{margin-left:auto;font-size:14px;background:#176355;color:white;padding:8px 12px;border-radius:12px}
-#bookOpen .db-stack{display:grid;place-items:center;background:#fdbd50;box-shadow:-3px 2px #68bdab;border:2px solid white;width:25px;height:32px;border-radius:6px;transform:rotate(9deg)}
+#bookOpen .db-stack{width:32px;height:32px;object-fit:contain}
 /* The book lives on its own paper sheet. The village keeps its original guest styles. */
 #dogBook{--ink:#173456;--paper:#fffbeb;--blue:#21548c;box-sizing:border-box;position:fixed;inset:0;
  width:min(96vw,570px);max-width:calc(100vw - 12px - env(safe-area-inset-left) - env(safe-area-inset-right));

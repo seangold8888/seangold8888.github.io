@@ -560,7 +560,7 @@
       case "mulFact": case "mulTimes": return eul(v.size) + " " + v.count + "번 더하면 " + ie(p.answer);
       case "mulGroups": return v.size + "씩 " + v.count + "묶음이니까 " + v.size + " × " + v.count + " = " + ie(p.answer);
       case "mulMissing": return v.size + "단에서 " + eul(v.size * p.answer) + " 찾아요. " + v.size + " × " + p.answer + " = " + ie(v.size * p.answer);
-      case "add3": return "일의 자리부터 더하고, 10이 넘으면 윗자리로 1을 올려요. 답은 " + ie(p.answer);
+      case "add3": return "일의 자리부터 더하고, 10 이상이면 윗자리로 1을 올려요. 답은 " + ie(p.answer);
       case "sub3": return "일의 자리부터 빼고, 모자라면 윗자리에서 10을 빌려 와요. 답은 " + ie(p.answer);
       case "story3": return (v.op === "+" ? "모두를 구할 땐 더해요. " + v.a + " + " + v.b : "남은 것을 구할 땐 빼요. " + v.a + " − " + v.b) + " = " + ie(p.answer);
       case "divFact": return v.count + " × " + p.answer + " = " + nikka(v.count * p.answer) + " " + (v.count * p.answer) + " ÷ " + v.count + " = " + ie(p.answer);

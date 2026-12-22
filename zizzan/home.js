@@ -698,6 +698,7 @@
     "Times 6·7·8·9", "Three-digit sums", "Sharing ÷", "Two-digit × one", "Remainders", "Fractions & big numbers",
     "Two-digit × and ÷", "Fraction & decimal sums", "Order of operations", "Factors & multiples", "Unlike fractions",   // 12-19 steps 20-27 (zizzan-bridge.js SKILL)
     "Fraction & decimal ×, averages", "Fraction & decimal ÷, percent", "Ratios"];
+  window.ZSkillNames = SKILLS;   // mathmap.js
   function medals() { try { var b = JSON.parse(get("zizzan:badges") || "{}"); return b && typeof b === "object" && !Array.isArray(b) ? b : {}; } catch (e) { return {}; } }
   function medalTries(rows) {   // level -> right-first-try count in the last 10 sums at that level
     var by = {};

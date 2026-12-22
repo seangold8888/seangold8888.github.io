@@ -1744,3 +1744,10 @@ html[data-play="zizzan-time-defenders"] body #over .news {
 html[data-play="zizzan-time-defenders"] body #over .news .newera {
   margin-bottom: 4px !important;
 }
+
+/* 12-22 The four pups were hidden: the panel colour above replaced the picture set in quest.css. */
+html[data-play="zizzan-parade"].painted-pack body #wrap #result.podium {
+  background:
+    linear-gradient(180deg, rgba(16, 20, 48, 0) 40%, rgba(22, 26, 66, 0.86) 52%, #14183c 100%),
+    url(../quest/rally.png) 50% 15% / min(92%, 560px) auto no-repeat !important;
+}

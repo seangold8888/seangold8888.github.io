@@ -1039,7 +1039,7 @@ function growCheck() {
   const p = proj(S.cx, 60);
   const news = EN ? `${pupName()} is ${GROWN_UP[st][0]}!` : `${pupName()}: 나 ${GROWN_UP[st][1]} 됐어!`;
   banner(news, "#fde047");
-  if (S.receipt) { S.receipt.sub = news; S.receipt.until = S.t + 2.6; }   // the sum card covers the banner, so the news goes on the card
+  if (S.receipt) { S.receipt.sub = news; S.receipt.bars = null; S.receipt.until = S.t + 2.6; }   // the sum card covers the banner, so the news goes on the card
   ring(p.x, p.y - 60, "rainbow", 420, 0.8, 26); burst(p.x, p.y - 70, 50, ["#fde047", "#fff", "#facc15"], 10, 1.1, "star"); SFX.fanfare(); vib(60);
 }
 function newGame(age, demo, lvl) {
@@ -1183,7 +1183,7 @@ function passGate(e, z = 0) {
   // or was holding the crowd (finger down / arrow key) during the think zone. Right-by-standing-still = half credit.
   const credit = ok ? (moved || e.held ? 1 : STAY_CREDIT) : 0;
   S.log.push({ c, opts: e.opts.map(opLabel), rs, ok, genTier: e.genTier, tier: S.tier, target: e.target, moved, held: !!e.held, credit });
-  if (!S.demo && e.genTier != null) adaptTier(ok, moved);
+  if (!S.demo && e.genTier != null) adaptTier(ok, moved || !!e.held);
   const savedChain = !ok && S.shields > 0 && S.streak > 0;
   if (ok) {
     S.correct++; S.credit += credit; S.streak++; S.best = Math.max(S.best, S.streak);
@@ -1230,7 +1230,8 @@ function passGate(e, z = 0) {
       if ((moved || e.held) && S.age > 6) S.review = comparison;
     }
     S.receipt = {
-      until: S.t + (ok ? 1.65 : 2.25), ok,
+      until: S.t + (ok ? 1.65 : 2.9), ok,
+      bars: ok ? null : { mine, best: other, goal: e.target },
       line: parade.sum(c,o,applyOp),
       sub: ok ? (earned ? (EN ? "3 in a row! Streak shield" : "3연속! 연속 기록 보호막") : "") :
         savedChain ? pupName() + (EN ? ": streak safe! " : ": 기록 지켰어! ") + comparison : comparison
@@ -2144,6 +2145,11 @@ function drawGate(e, z) {
       ctx.fillStyle = "#ffd23f"; ctx.fillRect(px + pw * 0.3, py + ph - Math.max(1.5, 4 * a.s), pw * 0.4, Math.max(1, 2.2 * a.s));
     }
     if (S.age === 5 && !S.demo && (o.op === "+" || o.op === "−")) drawPicOp(o, (a.x + b.x) / 2, a.y - hpx / 2, a.s, b.x - a.x, hpx);
+    else if (o.steps && boneH && NG === 2 && o.steps.length === 2 && !/[×÷]/.test(o.steps[1].op)) {   // 12-22 judges "two-line gate text tiny": one line, read left to right
+      const cx = (a.x + b.x) / 2, w = b.x - a.x;
+      o.steps.forEach((t, i) => { const g = t.op === "×" ? ["#fff8d6", "#ffd23f", "#ff9f1c"] : t.op === "÷" || t.op === "−" ? ["#ffffff", "#ffd1dc", "#ff6b8b"] : ["#ffffff", "#c8f7ff", "#5ad1ff"];
+        gtext(t.op + t.v, cx + (i ? .2 : -.2) * w, a.y - hpx / 2, Math.min(96 * a.s, boneH * .74), { c1: g[0], c2: g[1], c3: g[2], max: w * .37 }); });
+    }
     else if (o.steps) { // 두 단계: 위아래 두 줄
       const cx = (a.x + b.x) / 2, cy = a.y - hpx / 2, w = (b.x - a.x) * 0.8;
       o.steps.forEach((t, i) => { const g = t.op === "×" ? ["#fff8d6", "#ffd23f", "#ff9f1c"] : t.op === "÷" || t.op === "−" ? ["#ffffff", "#ffd1dc", "#ff6b8b"] : ["#ffffff", "#c8f7ff", "#5ad1ff"];
@@ -2214,6 +2220,16 @@ function drawPackRun(list, accId, accImg) {
     if (d.sc < 0.9 && d.bornT == null) d.bornT = S.t;
     const p = proj(S.cx + d.ox + d.lx, z + Math.sin(g.ph * 0.23 + g.h1 * 6) * 5);
     items.push({ d, g, x: p.x, y: p.y, s: p.s * 0.9 * d.sc * PK.k });
+  }
+  // 12-22 judges "small dark pups on brown planks": a warm pool of light runs under the pack
+  if (items.length) {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const { x, y } of items) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2 + 58, ry = (y1 - y0) / 2 + 46;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx);
+    const glow = ctx.createRadialGradient(0, 0, rx * 0.2, 0, 0, rx);
+    glow.addColorStop(0, "rgba(255,243,205,.62)"); glow.addColorStop(0.6, "rgba(255,238,190,.38)"); glow.addColorStop(1, "rgba(255,238,190,0)");
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 7); ctx.fill(); ctx.restore();
   }
   // contact shadows in one path: tighter while the pup is off the ground
   ctx.fillStyle = "rgba(6,24,31,.26)"; ctx.beginPath();
@@ -2569,7 +2585,7 @@ function drawParadeGuide() {
   } else if (S.receipt?.until>S.t && !S.battle) {
     const r=S.receipt;
     S.cardOn=true;
-    parade.message(ctx,panel,W,y,UIS,r.line,r.sub,r.ok);
+    parade.message(ctx,panel,W,y,UIS,r.line,r.sub,r.ok,r.bars);
   }
   if (S.boss && S.boss.ultT >= 0) return;
   ctx.save();

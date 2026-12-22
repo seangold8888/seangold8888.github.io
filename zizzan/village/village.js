@@ -162,6 +162,11 @@
       return false;
     }
     window.ZVillage.reviewCount=()=>tryReady()?0:revQueue().length;
+    // The home card names the sum itself. Word problems stay a plain count.
+    window.ZVillage.reviewNext=()=>{
+      const q=tryReady()?"":String(revQueue()[0]?.q||"").replace(/\s*=?\s*[?□]\s*$/,"").trim();
+      return /^\d{1,3} [+−×÷] \d{1,3}$/.test(q)?q:"";
+    };
     function revBalls(m){
       // Saved retries can predate type metadata, so recognize both displayed languages.
       const digit=["decAddSub","placeDigit","bigDigit"].includes(m.type)||/0\.[?□]|자리 숫자|which digit is|10000?이 [□?]개|how many 10000?s/i.test(m.q);

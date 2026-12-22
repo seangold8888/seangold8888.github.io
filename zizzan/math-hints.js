@@ -73,6 +73,22 @@
     return null;
   }
 
+  // Two-digit sums and times tables get a picture as well as the written step.
+  function drawn(help, a, op, b) {
+    if (!help || help.frame || help.tens || help.groups) return help;
+    if (op==="+" && a>0 && b>0 && a+b<=100 || op==="−" && a<100 && b>0 && b<=a) {
+      help.base={a,b,op};
+      // Checking backwards does not match the blocks. Count what the picture shows.
+      if (help.line.startsWith("?")) {
+        help.tip=op==="+" ? t("Count the sticks by tens, then the squares.","막대는 10씩 세고 네모를 더 세어 봐요.")
+          : t("Count only what is not crossed out.","줄을 긋지 않은 것만 세어 봐요.");
+        help.line=a+" "+op+" "+b;
+      }
+    }
+    else if (op==="×" && a>1 && b>1 && a<10 && b<10) help.array={a,b};
+    return help;
+  }
+
   function hint(p) {
     const q = String(p.ko || p.text || p.q || "").trim().replace(/□/g,"?").replace(/-/g,"−");
     const type = p.type || p.raw?.type, v = p.visual || p.raw?.visual || {};
@@ -82,7 +98,7 @@
     // A division fact with the sharing model asks for the amount in each bowl.
     if (pair && type==="divFact" && verifiedGroups(p,type,q))
       return clue("How many per group? Check by multiplying.", "한 묶음에 몇 개일까요? 곱해서 확인해요.", "? × "+pair[3]+" = "+pair[1]);
-    if (pair) return simple(+pair[1],pair[2],+pair[3],answer);
+    if (pair) return drawn(simple(+pair[1],pair[2],+pair[3],answer),+pair[1],pair[2],+pair[3]);
     const hole = /^(\d+)\s*([+×])\s*\?\s*=\s*(\d+)$/.exec(q);
     if (hole) {
       const a=+hole[1], total=+hole[3];
@@ -117,7 +133,7 @@
         return frame(v.a,answer,"missing");
       }
       case "three": return clue("Start on the left.", "왼쪽부터 차례대로 계산해요.", "("+a+" "+(q.includes("+")?"+":"−")+" "+b+")");
-      case "story3": return simple(v.a,v.op,v.b,answer);
+      case "story3": return drawn(simple(v.a,v.op,v.b,answer),v.a,v.op,v.b);
       case "mulGroups": case "mulTimes": case "mul21Story":
       case "divGroups": case "divShare": {
         const groups=verifiedGroups(p,type,q);
@@ -126,7 +142,7 @@
           "한 명이 받는 수는 얼마일까요? 곱해서 확인해요.", "? × "+groups.count+" = "+a);
         if (groups.mode==="pack") return clue("How many groups make the total?",
           "몇 묶음을 모으면 전체 수가 될까요?", groups.size+" × ? = "+a);
-        return clue("Multiply the group size by the number of groups.", "한 묶음의 수에 묶음 수를 곱해요.", groups.size+" × "+groups.count);
+        return drawn(clue("Multiply the group size by the number of groups.", "한 묶음의 수에 묶음 수를 곱해요.", groups.size+" × "+groups.count),groups.size,"×",groups.count);
       }
       case "divQuot": case "divRem": {
         const groups=q.startsWith("How many full groups of ");
@@ -493,12 +509,69 @@
     }
     body.append(row);
   }
+  /* 12-22 Base-ten blocks and rows of dots. A stick is ten, a square is one. The
+     dashed box marks ten ones: made while adding, opened up while subtracting. */
+  const BLUE="#137591", SUN="#e0761a", OFF="#d9cdbf";
+  function rod(x, fill, away) {
+    let s='<rect x="'+x+'" y="1" width="7" height="50" rx="1.5" fill="'+fill+'"/>';
+    for (let i=1;i<10;i++) s+='<path d="M'+x+' '+(1+i*5)+'h7" stroke="#fff" stroke-width=".8"/>';
+    return s+(away?'<path d="M'+(x-1)+' 50L'+(x+8)+' 2" stroke="#a02f2f" stroke-width="2"/>':"");
+  }
+  function one(n, x, fill, away) {
+    const cx=x+Math.floor(n/5)*10+(n<10?0:5), cy=2+(n%5)*10;
+    return '<rect x="'+cx+'" y="'+cy+'" width="8" height="8" rx="1.5" fill="'+fill+'"/>'+
+      (away?'<path d="M'+(cx-1)+' '+(cy+9)+'l10 -10" stroke="#a02f2f" stroke-width="2"/>':"");
+  }
+  function picture(width, height, body, label) {
+    if (label===null) return {w:width,h:height,body};
+    const box=document.createElement("span");
+    box.className="ah-picture";
+    box.setAttribute("role","img");
+    box.setAttribute("aria-label",label);
+    box.innerHTML='<svg viewBox="0 0 '+width+' '+height+'" style="--w:'+width+'" aria-hidden="true">'+body+"</svg>";
+    return box;
+  }
+  function baseTen({a,b,op}, label) {
+    const at=Math.floor(a/10), ao=a%10, bt=Math.floor(b/10), bo=b%10;
+    let x=2, s="";
+    if (op==="+") {
+      for (let i=0;i<at;i++,x+=9) s+=rod(x,BLUE);
+      if (at && bt) x+=5;
+      for (let i=0;i<bt;i++,x+=9) s+=rod(x,SUN);
+      x+=8;
+      for (let i=0;i<ao+bo;i++) s+=one(i,x,i<ao?BLUE:SUN);
+      if (ao+bo>=10) s+='<rect x="'+(x-3)+'" y="0" width="24" height="52" rx="4" fill="none" stroke="#7a3d00" stroke-width="1.6" stroke-dasharray="4 3"/>';
+      return picture(x+Math.max(1,Math.ceil((ao+bo)/5))*10+8,52,s,label);
+    }
+    // Open one ten only when there are too few ones to take away.
+    const open=ao<bo?1:0, tens=at-open, ones=ao+open*10;
+    for (let i=0;i<tens;i++,x+=9) s+=rod(x,i<tens-bt?BLUE:OFF,i>=tens-bt);
+    x+=8;
+    for (let i=0;i<ones;i++) s+=one(i,x,i<ones-bo?BLUE:OFF,i>=ones-bo);
+    if (open) s+='<rect x="'+(x-3)+'" y="0" width="24" height="52" rx="4" fill="none" stroke="#7a3d00" stroke-width="1.6" stroke-dasharray="4 3"/>';
+    return picture(x+Math.max(1,Math.ceil(ones/5))*10+8,52,s,label);
+  }
+  function dotRows({a,b}, label) {
+    const cut=b<=4?0:Math.floor(b/2);   // the same split as the written step
+    let s="";
+    for (let row=0;row<b;row++) for (let i=0;i<a;i++)
+      s+='<circle cx="'+(5+i*10)+'" cy="'+(5+row*9+(cut && row>=cut?5:0))+'" r="3.7" fill="'+((cut?row>=cut:row%2)?SUN:BLUE)+'"/>';
+    return picture(a*10,b*9+(cut?6:1),s,label);
+  }
+  // The plane draws on a canvas, so it takes the same picture as an SVG file.
+  window.ZMathHint.art = function (hint) {
+    const art=hint?.base ? baseTen(hint.base,null) : hint?.array ? dotRows(hint.array,null) : null;
+    return art && {w:art.w,h:art.h,svg:'<svg xmlns="http://www.w3.org/2000/svg" width="'+art.w*3+'" height="'+art.h*3+
+      '" viewBox="0 0 '+art.w+' '+art.h+'">'+art.body+"</svg>"};
+  };
   // Use the same model in both games and the village. Stored text stays plain.
   window.ZMathHint.show = function (body, hint) {
     if(hint.groups?.mode)return showSmallGroups(body,hint.groups);
     body.textContent=hint.tip;
     if (hint.groups) body.append(equalGroups(hint.groups));
     if (hint.parts) body.append(fractionBars(hint.parts));
+    if (hint.base) body.append(baseTen(hint.base,t("Blocks: sticks of ten and single ones.","수 모형: 막대는 10, 네모는 1이에요.")));
+    if (hint.array) body.append(dotRows(hint.array,t(hint.array.b+" rows of "+hint.array.a+" dots.","점 "+hint.array.a+"개씩 "+hint.array.b+"줄.")));
     if (hint.line) {
       const line=document.createElement("strong");
       line.textContent=hint.line;

@@ -3,25 +3,27 @@
 <head>
 <script src="zz-storage.js"></script>
 <meta charset="utf-8">
-<script src="language.js?v=mxynpec1"></script>
+<script src="language.js?v=mxyt574l"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f6f77">
 <meta name="format-detection" content="telephone=no">
 <title>ZIZZAN</title>
-<link rel="stylesheet" href="pack/club.css?v=mxynpec1">
-<link rel="stylesheet" href="pack/story.css?v=mxynpec1">
-<link rel="stylesheet" href="village/training.css?v=mxynpec1">
-<link rel="stylesheet" href="village/village.css?v=mxynpec1">
-<link rel="stylesheet" href="village/cove.css?v=mxynpec1">
-<link rel="stylesheet" href="home.css?v=mxynpec1" media="all">
-<link rel="stylesheet" href="family.css?v=mxynpec1">
-<link rel="stylesheet" href="pack/dogbook.css?v=mxynpec1">
-<link rel="stylesheet" href="play-ui/play-ui.css?v=mxynpec1">
-<link rel="stylesheet" href="pack/letters.css?v=mxynpec1">
-<link rel="stylesheet" href="language.css?v=mxynpec1">
-<link rel="stylesheet" href="welcome.css?v=mxynpec1">
-<link rel="stylesheet" href="korean.css?v=mxynpec1">
-<link rel="stylesheet" href="adventure.css?v=mxynpec1">
+<link rel="stylesheet" href="pack/club.css?v=mxyt574l">
+<link rel="stylesheet" href="pack/story.css?v=mxyt574l">
+<link rel="stylesheet" href="village/training.css?v=mxyt574l">
+<link rel="stylesheet" href="village/village.css?v=mxyt574l">
+<link rel="stylesheet" href="village/cove.css?v=mxyt574l">
+<link rel="stylesheet" href="home.css?v=mxyt574l" media="all">
+<link rel="stylesheet" href="family.css?v=mxyt574l">
+<link rel="stylesheet" href="pack/dogbook.css?v=mxyt574l">
+<link rel="stylesheet" href="play-ui/play-ui.css?v=mxyt574l">
+<link rel="stylesheet" href="pack/letters.css?v=mxyt574l">
+<link rel="stylesheet" href="language.css?v=mxyt574l">
+<link rel="stylesheet" href="welcome.css?v=mxyt574l">
+<link rel="stylesheet" href="mathmap.css?v=mxyt574l">
+<link rel="stylesheet" href="bridge/bridge.css?v=mxyt574l">
+<link rel="stylesheet" href="korean.css?v=mxyt574l">
+<link rel="stylesheet" href="adventure.css?v=mxyt574l">
 <link rel="icon" href="icon.png">
 </head>
 <body>
@@ -49,6 +51,7 @@
     <span class="agelabel">My age</span>
     <div class="ages" id="ages" role="radiogroup" aria-label="My age"></div>
     <p id="ageStatus" role="alert" hidden></p>
+    <div class="home-chips"><button type="button" id="ageChip" aria-expanded="false" aria-controls="ages" data-noko><span></span></button><button type="button" id="mapOpen" aria-haspopup="dialog" aria-controls="mathMap" data-noko hidden><img src="village/icon_map.webp" alt=""><span></span></button></div>
   </section>
   </div>
   <main class="games" id="games"></main>
@@ -62,7 +65,7 @@
       <button type="button" class="pill kid" id="closetBtn" aria-haspopup="dialog" aria-label="Pup closet"><img src="parade/art/g/acc_cap.webp" alt=""><span>Closet</span></button>
       <button type="button" class="pill kid" id="digBtn" aria-haspopup="dialog" aria-label="Treasure Dig"><img src="village/bone.webp" alt=""><span>Dig</span></button>
       <button id="pupMail" type="button" hidden>
-        <svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 3l11 8 11-8V2H1zM1 6v12h22V6l-11 8z"/></svg>
+        <img src="village/icon_mail.webp" alt="">
         <span id="mailText"></span><span id="mailSubject" hidden>Pup Mail</span><span id="mailHint" hidden></span>
       </button>
     </div>
@@ -152,7 +155,7 @@
   </div>
 </div>
 
-<script src="games.js?v=mxynpec1"></script>
+<script src="games.js?v=mxyt574l"></script>
 <dialog id="club" aria-labelledby="clubTitle">
   <header><h2 id="clubTitle">My Pup Club</h2><button type="button" id="clubClose" aria-label="Close pup club" autofocus>×</button></header>
   <div class="club-body">
@@ -173,12 +176,12 @@
   <div class="familyButtons"><button type="button" id="familyCancel">Cancel</button>
   <button type="button" id="familyContinue" disabled>Continue</button></div>
 </dialog>
-<script src="family.js?v=mxynpec1"></script>
-<script src="pack/book.js?v=mxynpec1"></script>
-<script src="pack/pack.js?v=mxynpec1"></script>
-<script src="placement.js?v=mxynpec1"></script>
-<script src="pack/growth.js?v=mxynpec1"></script>
-<script src="pack/club.js?v=mxynpec1"></script>
+<script src="family.js?v=mxyt574l"></script>
+<script src="pack/book.js?v=mxyt574l"></script>
+<script src="pack/pack.js?v=mxyt574l"></script>
+<script src="placement.js?v=mxyt574l"></script>
+<script src="pack/growth.js?v=mxyt574l"></script>
+<script src="pack/club.js?v=mxyt574l"></script>
 <dialog id="village" aria-labelledby="vTitle">
   <div class="v-layout">
     <div class="v-view">
@@ -226,42 +229,48 @@
     </section>
   </div>
 </dialog>
-<script src="village/gl.js?v=mxynpec1"></script>
-<script src="village/models.js?v=mxynpec1"></script>
-<script src="village/world.js?v=mxynpec1"></script>
-<script src="village/scene.js?v=mxynpec1"></script>
-<script src="village/pupsounds.js?v=mxynpec1"></script>
-<script src="village/cove.js?v=mxynpec1"></script>
-<script src="village/yard.js?v=mxynpec1"></script>
-<script src="village/care.js?v=mxynpec1"></script>
-<script src="village/lounge.js?v=mxynpec1"></script>
-<script src="village/mypup.js?v=mxynpec1"></script>
-<script src="pups/vendor/curriculum.js?v=mxynpec1"></script><script src="pups/vendor/quiz-en.js?v=mxynpec1"></script>
-<script src="readaloud.js?v=mxynpec1"></script>
-<script src="math-hints.js?v=mxynpec1"></script>
-<script src="adventure.js?v=mxynpec1"></script>
-<script src="village/village.js?v=mxynpec1"></script>
-<script src="score.js?v=mxynpec1"></script>
-<script src="village/training.js?v=mxynpec1"></script>
-<script src="pack/story.js?v=mxynpec1"></script>
-<script src="home.js?v=mxynpec1"></script>
-<script src="dig.js?v=mxynpec1"></script>
+<dialog id="mathMap" aria-labelledby="mapTitle">
+  <header><h2 id="mapTitle"></h2><button type="button" id="mapClose">×</button></header>
+  <div id="mapBody"></div>
+</dialog>
+<script src="village/gl.js?v=mxyt574l"></script>
+<script src="village/models.js?v=mxyt574l"></script>
+<script src="village/world.js?v=mxyt574l"></script>
+<script src="village/scene.js?v=mxyt574l"></script>
+<script src="village/pupsounds.js?v=mxyt574l"></script>
+<script src="village/cove.js?v=mxyt574l"></script>
+<script src="village/yard.js?v=mxyt574l"></script>
+<script src="village/care.js?v=mxyt574l"></script>
+<script src="village/lounge.js?v=mxyt574l"></script>
+<script src="village/mypup.js?v=mxyt574l"></script>
+<script src="pups/vendor/curriculum.js?v=mxyt574l"></script><script src="pups/vendor/quiz-en.js?v=mxyt574l"></script>
+<script src="readaloud.js?v=mxyt574l"></script>
+<script src="math-hints.js?v=mxyt574l"></script>
+<script src="adventure.js?v=mxyt574l"></script>
+<script src="village/village.js?v=mxyt574l"></script>
+<script src="score.js?v=mxyt574l"></script>
+<script src="village/training.js?v=mxyt574l"></script>
+<script src="pack/story.js?v=mxyt574l"></script>
+<script src="home.js?v=mxyt574l"></script>
+<script src="dig.js?v=mxyt574l"></script>
+<script src="mathmap.js?v=mxyt574l"></script>
+<script src="bridge/rules.js?v=mxyt574l"></script><script src="bridge/bridge.js?v=mxyt574l"></script>
 <template id="galleryScripts">
-<script src="quest/relief.js?v=mxynpec1"></script>
-<script src="quest/pantry.js?v=mxynpec1"></script><script src="quest/depth.js?v=mxynpec1"></script>
-<script src="quest/encounters.js?v=mxynpec1"></script>
-<script src="quest/coast.js?v=mxynpec1"></script>
-<script src="quest/citadel.js?v=mxynpec1"></script>
-<script src="quest/runway.js?v=mxynpec1"></script>
-<script src="quest/gallery.js?v=mxynpec1"></script>
+<script src="quest/relief.js?v=mxyt574l"></script>
+<script src="quest/pantry.js?v=mxyt574l"></script><script src="quest/depth.js?v=mxyt574l"></script>
+<script src="quest/encounters.js?v=mxyt574l"></script>
+<script src="quest/coast.js?v=mxyt574l"></script>
+<script src="quest/citadel.js?v=mxyt574l"></script>
+<script src="quest/runway.js?v=mxyt574l"></script>
+<script src="quest/gallery.js?v=mxyt574l"></script>
 </template>
-<script src="play-ui/gallery-loader.js?v=mxynpec1"></script>
-<script src="pack/breeds.js?v=mxynpec1"></script>
-<script src="pack/compare.js?v=mxynpec1"></script>
-<script src="pack/dogbook.js?v=mxynpec1"></script>
+<script src="play-ui/gallery-loader.js?v=mxyt574l"></script>
+<script src="pack/breeds.js?v=mxyt574l"></script>
+<script src="pack/compare.js?v=mxyt574l"></script>
+<script src="pack/dogbook.js?v=mxyt574l"></script>
 <dialog id="kidDialog" aria-labelledby="kidTitle"><header><h2 id="kidTitle"></h2><button type="button" id="kidClose" aria-label="Close">×</button></header><div id="kidContent"></div></dialog>
-<script src="pack/letters.js?v=mxynpec1"></script>
-<script src="welcome.js?v=mxynpec1"></script>
-<script src="korean.js?v=mxynpec1"></script>
+<script src="pack/letters.js?v=mxyt574l"></script>
+<script src="welcome.js?v=mxyt574l"></script>
+<script src="korean.js?v=mxyt574l"></script>
 </body>
 </html>

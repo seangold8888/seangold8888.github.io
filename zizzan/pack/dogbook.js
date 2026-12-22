@@ -91,7 +91,7 @@ function unwrap(){const {n,before}=pack;quiet();pack=null;reveal(n,before)}
 function refresh(){
  const s=B.view(),g=ZGear.view(),i=s.visitor;
  home.classList.toggle("waiting",s.packs>0);
- home.innerHTML='<span class="db-stack" aria-hidden="true">★</span><b>Dog Book <small>'+s.ids.length+'/30</small></b><strong>'+(s.packs?'Open pack ×'+s.packs:s.park?'Dog Park':'Kit '+g.level+' ›')+'</strong>';
+ home.innerHTML='<img class="db-stack" src="village/icon_book.webp" alt=""><b>Dog Book <small>'+s.ids.length+'/30</small></b><strong>'+(s.packs?'Open pack ×'+s.packs:s.park?'Dog Park':'Kit '+g.level+' ›')+'</strong>';
  $("bankN").textContent=s.bones;
  if(i==null||guest.dataset.dog!==String(i))closeCare(true);   // guest left or changed: drop strip and any reaction
  guest.hidden=i==null;
@@ -129,11 +129,12 @@ function render(view,focus="close"){
     (full?btn("park","Dog Park","sun"):s.packs?btn("open","Open ×"+s.packs,"sun"):btn("help","How?"))+'</section>'+
     '<nav>'+btn("prev","‹","arrow")+'<div><b>'+pages[page]+'</b><small>'+(page+1)+' / 6 · '+(done?'Got ':'Earn ')+decor[page]+' '+icon[page]+'</small></div>'+btn("next","›","arrow")+'</nav><div class="db-grid">';
   for(let i=start;i<start+5;i++){
-   const has=s.ids.includes(i);
-   body+=btn("dog-"+i,'<small>'+num(i)+(i%5===4?' ★':'')+'</small><span class="db-portrait">'+art(i)+'</span><b>'+title(i)+'</b><em>'+(has?(s.bond[i]>=6?"★ Best friend":s.solved.includes(i)?"✓ Solved":"Play math"):(s.packs>=30-s.ids.length?'In a pack':B.cost(i)+' bones'))+'</em>',(has?"found"+(s.bond[i]>=6?" best":"")+(i===latest?" latest":""):"missing")+(i%5===4?' rare':''));
+   // 12-22 Only a card with news carries a line. Six counters on one page hid the dogs.
+   const has=s.ids.includes(i),state=has?(s.bond[i]>=6?"★ Best friend":s.solved.includes(i)?"✓ Solved":""):(s.packs>=30-s.ids.length?'In a pack':B.cost(i)+' bones');
+   body+=btn("dog-"+i,'<small>'+num(i)+(i%5===4?' ★':'')+'</small><span class="db-portrait">'+art(i)+'</span><b>'+title(i)+'</b>'+(state?'<em>'+state+'</em>':''),(has?"found"+(s.bond[i]>=6?" best":"")+(i===latest?" latest":""):"missing")+(i%5===4?' rare':''));
   }
-  body+=btn('park','<strong>'+icon[page]+'</strong><b>'+(full?'Dog Park':'Garden')+'</b><small>'+s.pages.length+' / 6 gifts</small>','gift')+'</div>'+
-    '<section class="db-kit">'+btn("gear","Kit "+g.level+" ›")+'<div><b>'+(g.next?g.next-g.right+' right to level up':'All boosts ready')+'</b>'+progress(g.right,g.next||100)+'</div><b>'+s.bones+' bones</b></section>';
+  body+=btn('park','<strong>'+icon[page]+'</strong><b>'+(full?'Dog Park':'Garden')+'</b>','gift')+'</div>'+
+    '<section class="db-kit">'+btn("gear","Kit "+g.level+" ›")+'<div><b>'+(g.next?g.next-g.right+' right to level up':'All boosts ready')+'</b>'+progress(g.right,g.next||100)+'</div>'+(s.ids.filter(i=>i>=start&&i<start+5).length<5?'<b>'+s.bones+' bones</b>':'')+'</section>';
  }else if(mode==="gear"||mode==="help"){
   head=mode==="gear"?"My kit":"Free packs";
   body=mode==="gear"?'<h3>Auto kit · Level '+g.level+'</h3><p>Correct answers grow your kit, up to 20 a day. New boosts start next round.</p>'+

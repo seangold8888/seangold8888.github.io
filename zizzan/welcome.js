@@ -17,7 +17,7 @@
       region: "Welcome",
       askTitle: "How old are you?", askHint: "Pick your age to play math games with a pup.", myAge: "My age",
       boxTitle: "Pizza delivery!", boxHint: "Pick and name your pup.", boxGo: "Meet my pup",
-      fetchTitle: function (n) { return "Play Number Fetch with " + n; }, fetchHint: "Try 3 questions. Take your time.", fetchGo: "Play now",
+      fetchTitle: function (n) { return "Build bridges for " + n + "!"; }, fetchHint: "3 rivers to cross. Take your time.", fetchGo: "Let’s build",
       goalLabel: function (g) { return g + " of " + GOAL + " questions tried"; },
       doneTitle: function (n) { return "3 right answers! " + n + " is wagging."; }, doneHint: "Every right answer helps your pup grow.", again: "Play again",
       hi: ["Good morning", "Hello again", "Good evening"],
@@ -31,13 +31,13 @@
       trickyT: function (q) { return "A tricky sum from before, solved today: " + q; },
       trickyY: function (q) { return "Tricky sum solved yesterday: " + q; },
       games: { village: "Number Fetch" },
-      steps: ["Pick your age", "Meet your pup", "Answer 3 questions"], stepsLabel: "First steps"
+      steps: ["Pick your age", "Meet your pup", "Build 3 bridges"], stepsLabel: "First steps"
     },
     ko: {
       region: "환영",
       askTitle: "몇 살이에요?", askHint: "나이를 고르고 강아지와 수학 놀이를 해요.", myAge: "내 나이",
       boxTitle: "피자 상자 도착!", boxHint: "강아지를 골라 이름을 지어요.", boxGo: "강아지 만나기",
-      fetchTitle: function (n) { return n + ": 숫자 공놀이 한 판!"; }, fetchHint: "세 문제에 도전해요. 다시 풀어도 돼요.", fetchGo: "지금 하기",
+      fetchTitle: function (n) { return n + ": 강을 건너고 싶어요!"; }, fetchHint: "딱 맞는 다리 3개를 놓아 줘요.", fetchGo: "다리 놓기",
       goalLabel: function (g) { return GOAL + "문제 중 " + g + "문제 도전"; },
       doneTitle: function (n) { return "정답 3개! " + n + ": 꼬리 살랑살랑"; }, doneHint: "정답을 맞힐 때마다 강아지가 자라요.", again: "한 번 더",
       hi: ["좋은 아침", "다시 만나 반가워요", "좋은 저녁"],
@@ -51,7 +51,7 @@
       trickyT: function (q) { return "전에 어려웠던 문제를 오늘 풀었어요: " + q; },
       trickyY: function (q) { return "어려웠던 문제를 어제 풀었어요: " + q; },
       games: { village: "숫자 공놀이" },
-      steps: ["나이 고르기", "강아지 만나기", "문제 3개 풀기"], stepsLabel: "처음 할 일"
+      steps: ["나이 고르기", "강아지 만나기", "다리 3개 놓기"], stepsLabel: "처음 할 일"
     }
   };
   var t = function () { return ko() ? T.ko : T.en; };
@@ -88,7 +88,7 @@
       if (ago > 0) f.earlier = true;
       if (r.ok && ago >= 0 && ago < 7) f.weekRight++;
       var counts = f.days[d] || (f.days[d] = { balls: 0, games: 0 });
-      if (["village","revenge","tryout","wish"].includes(r.g)) { counts.balls++; f.villageTotal++; }
+      if (["village","revenge","tryout","wish","bridge"].includes(r.g)) { counts.balls++; f.villageTotal++; }
       else if (["parade","pups","time-defenders"].includes(r.g)) counts.games++;
       if (ago === 0) {
         if (r.ok) f.todayRight++;
@@ -220,24 +220,32 @@
     var reread=chapter>=tales[id].length;
     var ep=tales[id][chapter%tales[id].length][lang], who=id===p.id?p.name:storyName(id);
     if (reread) ep=choose("Read again · ","다시 읽기 · ")+ep;
-    var mode=tr.balls<tr.goal?"fetch":done?"pages":"trail";
+    var mode=tr.balls<tr.goal?"bridge":done?"pages":"trail";
     var next=["parade","pups","time-defenders"][chapter%3];
-    var label=mode==="fetch"?choose("Fetch","공놀이"):done?choose("My story","추억 보기"):[["Parade","퍼레이드"],["Fly","비행"],["Defend","디펜스"]][chapter%3][lang];
+    var label=mode==="bridge"?choose("Build","다리 놓기"):done?choose("My story","추억 보기"):[["Parade","퍼레이드"],["Fly","비행"],["Defend","디펜스"]][chapter%3][lang];
     var title=(celebrate&&!done?choose("You tried 3! ","세 문제 도전 완료! "):"")+(who||p.name)+" · "+ep;
-    var sub=mode==="fetch"?choose("Today · Village ","오늘의 모험 · 마을 ")+tr.balls+"/"+tr.goal:
-      done?choose("Chapter ","모험 ")+(chapter+1)+(saved?choose(" saved · More tomorrow","화 완성 · 내일 또 만나!"):
+    var sub=mode==="bridge"?choose((tr.goal-tr.balls)+(tr.goal-tr.balls===1?" bridge":" bridges")+" to go","놓을 다리 "+(tr.goal-tr.balls)+"개!"):
+      done?choose("Chapter ","모험 ")+(chapter+1)+(saved?choose(" done! Tomorrow: ","화 완성! 내일은 ")+tales[id][(chapter+1)%tales[id].length][lang]:
         choose(" · Could not save. Check storage.","화 · 저장하지 못했어요. 저장 공간을 확인해 주세요.")):
-      choose("Next · Any game ","다음 · 아무 게임에서 풀기 ")+tr.games+"/"+tr.goal;
+      choose("Now "+(tr.goal-tr.games)+" in any game","이제 아무 게임에서 "+(tr.goal-tr.games)+"문제!");
     if (done && reread && saved) sub=choose("Days together · ","함께한 모험 · ")+(chapter+1)+choose("","일");
-    var due=mode==="fetch" && ZVillage.reviewCount();
+    var due=mode==="bridge" && ZVillage.reviewCount();
     if(due){
       mode="review";label=choose("Try again","다시 도전");
-      sub=choose("Bake a golden pizza · ","황금 피자 굽기 · ")+due+choose(due===1?" sum":" sums","문제");
+      var old=ZVillage.reviewNext?.();
+      sub=old?choose("Remember "+old+"? Let’s solve it together!","어려웠던 "+old+", 오늘 같이 풀자!"):
+        choose("Bake a golden pizza · ","황금 피자 굽기 · ")+due+choose(due===1?" sum":" sums","문제");
     }
     progress(tr, mode, next, label, ep, saved, !!g.done);
     return card(done?"done":"back",esc(title),esc(sub),
       '<button type="button" class="zw-go" data-zw="'+mode+'" data-next="'+next+'">'+label+'</button>',
-      proof?'<p class="zw-proof">✓ '+esc(proof)+'</p>':"");
+      steps6(tr.balls+tr.games,2*tr.goal)+(proof?'<p class="zw-proof">✓ '+esc(proof)+'</p>':""));
+  }
+  // The one number for today: a paw print for every question tried, wherever it was played.
+  function steps6(n,total) {
+    var paws="";
+    for (var i=0;i<total;i++) paws+='<i class="'+(i<n?"on":"")+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c3 0 6 3 6 6s-3 3-6 2c-3 1-6 1-6-2s3-6 6-6ZM5 13a2.3 2.8 0 1 0-.1 0ZM19 13a2.3 2.8 0 1 0-.1 0ZM9 9a2.3 3 0 1 0-.1 0ZM15 9a2.3 3 0 1 0-.1 0Z"/></svg></i>';
+    return '<span class="zw-paws" role="img" aria-label="'+(ko()?"오늘 "+total+"문제 중 "+n+"문제 도전":n+" of "+total+" questions tried today")+'">'+paws+'<b>'+n+"/"+total+"</b></span>";
   }
   function progress(tr, mode, next, label, ep, saved, canChoose) {
     var choose = function (en, kr) { return ko() ? kr : en; };
@@ -252,22 +260,22 @@
     var panel = document.querySelector("#pupStory .daily-trail");
     if (!panel) return;
     var havePages = shownPages.some(Boolean);
-    var detail=choose("Try "+tr.goal+" in the village and "+tr.goal+" in any game.",
-      "마을에서 "+tr.goal+"문제, 아무 게임에서 "+tr.goal+"문제에 도전해요.");
+    var detail=choose("Build "+tr.goal+(tr.goal===1?" bridge":" bridges")+" and try "+tr.goal+" in any game. Village questions count as bridges.",
+      "다리 "+tr.goal+"개를 놓고, 아무 게임에서 "+tr.goal+"문제에 도전해요. 마을 문제도 다리로 세요.");
     if (mode === "review") {
       label = choose("Review with my pup", "강아지와 다시 풀기");
       detail = choose("Try an old puzzle again. It counts here too!", "어려웠던 문제를 다시 풀어도 모험이 이어져요.");
-    } else if (mode === "fetch" && window.ZPlacement?.next()) {
+    } else if (mode === "bridge" && window.ZPlacement?.next()) {
       mode = "tryout";
       label = choose("Find my level", "내 단계 찾기");
       var left=tr.goal-tr.balls;
       detail=choose("The level check has 6 questions. "+left+" left for today’s village goal.",
         "단계 찾기는 6문제예요. 오늘 마을 목표까지 "+left+"문제 남았어요.");
-    } else if (mode === "fetch") {
-      label = choose("Play Number Fetch", "숫자 공놀이 시작");
+    } else if (mode === "bridge") {
+      label = choose("Build a bridge", "다리 놓기 시작");
       if (tr.balls) detail = tr.goal - tr.balls === 1 ?
-        choose("One more try to finish the village stop!", "한 문제만 더 풀면 마을 도전 완료예요!") :
-        choose("Two more tries to finish the village stop!", "두 문제 더 풀면 마을 도전 완료예요!");
+        choose("One more bridge to finish this stop!", "다리 하나만 더 놓으면 완료예요!") :
+        choose("Two more bridges to finish this stop!", "다리 두 개 더 놓으면 완료예요!");
     } else if (mode === "trail") {
       label = choose("Play ", "") + label + choose("", " 시작");
       detail = choose("Pick any game. Even a wrong first try counts!", "어떤 게임이든 첫 시도를 세요. 틀려도 괜찮아요!");
@@ -285,7 +293,7 @@
       '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M4 15 16 3l5 5-12 12-6 1Z M13 6l5 5"/></svg></button>';
     var html = '<div class="daily-top"><h3 id="todayTitle">' + title + '</h3>' +
       (havePages && !done ? '<button type="button" class="daily-read" data-daily="pages">' + choose("Stories", "지난 모험") + ' ›</button>' : '') +
-      '</div><div class="daily-route">' + stop(choose("Village", "마을"), tr.balls) + stop(choose("Games", "게임"), tr.games) +
+      '</div><div class="daily-route">' + stop(choose("Bridges", "다리"), tr.balls) + stop(choose("Games", "게임"), tr.games) +
       '</div><p>' + esc(detail) + '</p><button class="daily-start" type="button" data-daily="' + mode + '" data-next="' + next + '">' + label + '</button>';
     if (panel._content !== html) {
       var active=document.activeElement;
@@ -316,7 +324,7 @@
       [1,2,3].map(function(n){
         return '<label><input type="radio" name="pace" value="'+n+'"'+(n===selected?' checked':'')+'>'+
           '<b>'+choose(2*n+" questions",2*n+"문제")+'</b><span>'+
-          choose("Village "+n+" + games "+n,"마을 "+n+" + 게임 "+n)+'</span></label>';
+          choose("Bridges "+n+" + games "+n,"다리 "+n+" + 게임 "+n)+'</span></label>';
       }).join("")+'</fieldset><p role="alert" hidden></p>'+
       '<button class="pace-save" type="submit">'+choose("Use this goal","이 목표로 할래요")+'</button>'+
       '<small>'+choose("Keep this goal until you change it.","다음 날에도 이어져요. 언제든 바꿔요.")+'</small></form>';
@@ -442,8 +450,8 @@
       var back = adventure(g, f, p, proof, justDone);
       if (!g.done) {
         var dots = ""; for (var i = 0; i < GOAL; i++) dots += '<i class="' + (i < g.got ? "on" : "") + '"></i>';
-        html = card("fetch", esc(s.fetchTitle(p.name)), esc(s.fetchHint),
-          '<button type="button" class="zw-go" data-zw="fetch">' + esc(s.fetchGo) + "</button>",
+        html = card("bridge", esc(s.fetchTitle(p.name)), esc(s.fetchHint),
+          '<button type="button" class="zw-go" data-zw="bridge">' + esc(s.fetchGo) + "</button>",
           '<span class="zw-dots" role="img" aria-label="' + esc(s.goalLabel(g.got)) + '">' + dots + "</span>");
       } else {
         html = back;
@@ -479,6 +487,8 @@
       box.innerHTML = lastHtml = html;
       if (refocus) box.querySelector(".zw-go")?.focus({preventScroll:true});
     }
+    // One golden button: the card has it, so the village entrance steps back.
+    row.parentElement.classList.toggle("today-first", !!p && !!box.querySelector(".zw-go"));
     /* focus the age picker once for a brand-new player, only when nothing else has focus and no dialog is open */
     if (a === null && !asked) {
       asked = true;
@@ -507,6 +517,7 @@
       var tile = $("tile-" + next);
       if (tile) return tile.click();
     }
+    if (mode === "bridge") return window.ZBridge ? ZBridge.open() : $("villageOpen")?.click();
     if (["fetch","review","tryout"].includes(mode) && age() !== null) {
       document.dispatchEvent(new CustomEvent("pupmailplay", {detail: mode}));
     } else $("villageOpen")?.click();
@@ -518,6 +529,9 @@
       if ((document.activeElement === document.body || this.contains(document.activeElement)) &&
           !document.querySelector('dialog[open],.modal:not([hidden])'))
         (box.querySelector(".zw-go") || $("villageOpen")).focus({ preventScroll: true });
+    }, { once: true });
+    if (b && b.dataset.zw === "bridge") $("bridge")?.addEventListener("close", function () {   // each bridge redraws this card
+      render(); box.querySelector(".zw-go")?.focus({ preventScroll: true });
     }, { once: true });
     if (b) follow(b.dataset.zw, b.dataset.next, b);
   });

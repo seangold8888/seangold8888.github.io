@@ -1,0 +1,60 @@
+/* 12-22 Math map and the folded age row. */
+.home-chips{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.home-chips button{
+ display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 14px;border:0;border-radius:99px;cursor:pointer;
+ background:#fffdf7;color:#143d38;box-shadow:0 2px #dfc797,0 0 0 1.4px #ecd7ad;font:700 clamp(15px,4vmin,20px)/1.1 Fredoka,Pretendard,system-ui,sans-serif
+}
+.home-chips button[hidden]{display:none}
+.home-chips img{width:28px;height:28px;object-fit:contain;flex:none}
+#ageChip::after{content:"";border:solid transparent;border-width:6px 5px 0;border-top-color:currentColor}
+#ageChip[aria-expanded=true]::after{transform:rotate(180deg)}
+.home-chips button:focus-visible,#mathMap :focus-visible{outline:3px solid #0a5772;outline-offset:2px}
+.app.first-visit .home-chips{display:none}
+.app:not(.first-visit) .agebar.folded #ages{display:none}
+/* One golden button at a time. Today's task comes before the village. */
+html .meadow.today-first #villageOpen .village-cta{
+ background:#143d38;color:#fff9e6;border:2px solid #fff6d7;box-shadow:0 2px 6px #1a2c3052;text-shadow:none;min-width:auto;
+ min-height:var(--launch);height:auto;padding:0 17px 0 12px;font:700 clamp(16px,4.2vmin,21px)/1.15 var(--ui)
+}
+.meadow.today-first #villageOpen{--launch:clamp(48px,6dvh,60px)}
+#mathMap{
+ width:min(94vw,620px);max-height:90dvh;padding:0;border:0;border-radius:24px;overflow:auto;overscroll-behavior:contain;scroll-padding-top:110px;
+ background:#fff9e9;color:#143d38;font:600 17px/1.35 Fredoka,Pretendard,system-ui,sans-serif;box-shadow:0 16px 64px #031e3580
+}
+#mathMap::backdrop{background:#082c3cb0}
+#mathMap header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:10px 12px 10px 18px;background:#0e5457;color:#fff}
+#mathMap h2{margin:0;font:400 25px/1.1 "Lilita One",Pretendard,sans-serif}
+#mapClose{width:44px;height:44px;border:0;border-radius:50%;background:#ffffff26;color:#fff;font-size:26px;cursor:pointer}
+#mathMap #mapClose:focus-visible{outline-color:#ffdf73}
+#mapBody{padding:12px 16px 20px}
+#mapBody .mm-sum{margin:2px 0 8px;color:#3d574f;word-break:keep-all;text-wrap:pretty}
+#mapBody h3{margin:16px 0 8px;font:400 20px/1.1 "Lilita One",Pretendard,sans-serif;color:#7a3d00}
+#mapBody ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mm-step{
+ display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 14px 6px 8px;border:0;border-radius:16px;text-align:left;cursor:pointer;
+ background:#fff;color:inherit;font:inherit;box-shadow:0 2px #e3cfa4
+}
+.mm-step b{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#d6ded3;color:#143d38;font-size:18px}
+.mm-step span{flex:1;min-width:0;overflow-wrap:anywhere}
+.mm-step small{font-size:14px;color:#4d6258;white-space:nowrap}
+.past .mm-step b{background:#bfe5cf}
+.medal .mm-step b{background:#ffc43c;color:#59300b;font-size:22px}
+.here .mm-step{background:#fff1c7;box-shadow:0 0 0 3px #ffb627}
+.here .mm-step b{background:#d8570a;color:#fff}
+.mm-lesson{margin:6px 0 4px;padding:14px;border-radius:16px;background:#e7f4ee;text-align:center}
+.mm-lesson[hidden],.mm-acts [hidden]{display:none}
+.mm-lesson .mm-q{margin:0 0 6px;font-size:clamp(20px,5.6vmin,28px);font-weight:800;line-height:1.25;word-break:keep-all}
+.mm-lesson .mm-a{min-height:0;margin:8px 0 0;font-weight:700;color:#0b5c48;word-break:keep-all}
+.mm-acts{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:12px}
+.mm-acts button{min-height:46px;padding:8px 18px;border:0;border-radius:14px;background:#ffc33b;color:#402608;font:inherit;font-weight:800;box-shadow:0 3px #c66a1d;cursor:pointer}
+.mm-acts button+button{background:#fff;color:#143d38;box-shadow:0 3px #c9d8cf}
+@media(forced-colors:active){.home-chips button,.mm-step,.mm-acts button{border:1px solid ButtonText}.here .mm-step{border-width:4px}}
+.app:not(.first-visit) .agebar:not(.folded) .home-chips{margin-top:8px}
+.mm-lesson .ah-picture svg{width:calc(var(--w) * 1.9px);max-height:clamp(72px,19dvh,150px)}
+/* Tall phones: today's button takes the full width. */
+@media(max-width:500px) and (min-height:740px){
+ .meadow.today-first .zw-card{flex-direction:column;align-items:stretch;gap:10px;text-align:center}
+ .meadow.today-first .zw-acts{max-width:none}
+ .meadow.today-first .zw-dots{justify-content:center}
+ .meadow.today-first .zw-go{width:100%;min-height:58px;font-size:23px}
+}

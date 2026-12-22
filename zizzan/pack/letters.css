@@ -4,7 +4,7 @@
 .app .kidRow .wordmark{justify-content:flex-start;flex:1;min-width:0;text-align:left;font-size:clamp(26px,7.7vw,44px)}
 .app .kidRow button{display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid #c9f5de;border-radius:24px;background:#103443;color:#fff6da;min-height:44px;min-width:76px;padding:4px 8px;font:700 14px/1 Fredoka,system-ui,sans-serif}
 
-#pupMail svg{width:24px;height:22px;fill:#ffe093}
+#pupMail img{width:28px;height:24px;object-fit:contain}
 #pupMail.waiting{color:#123b43;background:#ffdb62}
 #pupMail.waiting svg{fill:#123b43}
 @media(max-width:900px){.app .top .kidRow{flex:1 0 100%}.app .top{flex-wrap:wrap;justify-content:center}}

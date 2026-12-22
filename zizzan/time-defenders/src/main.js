@@ -1,8 +1,8 @@
-import * as L from "./logic.js?v=mxynpec1";
+import * as L from "./logic.js?v=mxyt574l";
 { const names = (window.ZIZZAN?.nicknames || {}); for (const p of L.PILOTS) if (names[p.kid]) p.name = names[p.kid]; }
-import * as E from "./engine.js?v=mxynpec1";
-import * as S from "./share.js?v=mxynpec1";
-import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=mxynpec1";
+import * as E from "./engine.js?v=mxyt574l";
+import * as S from "./share.js?v=mxyt574l";
+import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=mxyt574l";
 const $ = id => document.getElementById(id);
 const PL_KO = { gem: n => "보석 " + n + "개", goblin: n => String(n), slice: n => "피자 " + n + "조각", wave: n => n + "번", star: n => "별 " + n + "개", win: n => n + "승" };
 const plural = (n, one, many) => window.__TD_KO && PL_KO[one] ? PL_KO[one](n) : n + " " + (n === 1 ? one : many || one + (window.__TD_KO ? "" : "s"));
@@ -374,7 +374,7 @@ function buildBg() {
       for (let px = a[0] + 70; px < b[0] - 80; px += 16) { x.beginPath(); x.moveTo(px, a[1] - 22); x.lineTo(px, a[1] + 22); x.stroke(); }
     }
     const st = map.paths[0][1];
-    if (ART.portal) { const pw = 96, ph = pw * aspect("portal"); x.drawImage(ART.portal, 38 - pw / 2, map.paths[0][0][1] - ph / 2, pw, ph); } else { x.fillStyle = "rgba(40,30,50,.55)"; x.beginPath(); x.ellipse(8, map.paths[0][0][1], 26, 36, 0, 0, TAU); x.fill(); }
+    if (ART.portal) { const pw = 96, ph = pw * aspect("portal"); x.drawImage(ART.portal, 50 - pw / 2, map.paths[0][0][1] - ph / 2, pw, ph); } else { x.fillStyle = "rgba(40,30,50,.55)"; x.beginPath(); x.ellipse(8, map.paths[0][0][1], 26, 36, 0, 0, TAU); x.fill(); }
     x.setTransform(k, 0, 0, k, 0, 0);
     for (const [kind, wx, wy, dw] of map.decor) {
       const dx = SX(wx, wy), dy = SY(wx, wy);
@@ -1713,11 +1713,11 @@ function handleEvents() {
     else if (e.type === "owl") { sfx.owl(); if (!saidOwl && !guide) { saidOwl = true; say(__k("The ? owl is here! Tap it!"), true, ""); } }
     else if (e.type === "shield") { sfx.sparkle(); flashFx(0.14, "150,210,255"); shake(0.15); say(__k("The cheer shield blocked a goblin! 🛡"), true, ""); hudKey = ""; }
     else if (e.type === "pupblock") { sfx.sparkle(); flashFx(0.14, "150,210,255"); shake(0.15); say(PG.line(window.__TD_KO ? "내가 도깨비를 막았어!" : "I stopped a goblin!"), true, ""); }
-    else if (e.type === "steal") { sfx.steal(); flashFx(0.12, "255,150,170"); say(L.MONSTERS[e.kind].name + __k(" stole ") + plural(e.n, __k("pizza slice")) + "!", false); }
+    else if (e.type === "steal") { sfx.steal(); flashFx(0.12, "255,150,170"); const thief = L.MONSTERS[e.kind].name; say(document.documentElement.lang === "ko" ? thief + ((thief.charCodeAt(thief.length - 1) - 44032) % 28 > 0 ? "이" : "가") + " 피자 " + e.n + "조각을 훔쳐 갔어요!" : thief + __k(" stole ") + plural(e.n, __k("pizza slice")) + "!", false); }
     else if (e.type === "wave") { if (e.boss) { sfx.boss(); megaFx(1.0, 0.8); shake(0.35); say(__k("Wave ") + e.n + __k(" · The Goblin King is coming!"), true, ""); } else { sfx.wave(); if (e.n === 2 && !DEMO) say(__k("Match colours! \ud83c\udf33 > \u26f0\ufe0f > \ud83d\udca7 > \ud83d\udd25 > \u2694\ufe0f > \ud83c\udf33 \u00b7 Bats: \ud83d\udd25 \u2694\ufe0f"), true, "\uc0c9\uc744 \ub9de\ucdb0\uc694! \ubc15\uc950\ub294 \ud83d\udd25 \u2694\ufe0f \ud0d1\ub9cc"); } waveFx = { n: e.n, boss: !!e.boss, t: 0 }; hideFact(); }
     else if (e.type === "wave-clear") { if (e.n < L.WAVES) { say(__k("Wave ") + e.n + __k(" done! +") + L.WAVE_GEMS + __k(" gems"), false, e.n + "" + L.WAVE_GEMS); setTimeout(() => { if (mode === "play" && world && world.phase === "prep") factBreak(); }, 1400); } }
     else if (e.type === "meet" && e.kind === "ghost") say(__k("Hide-and-seek ghost! Tap it to find it with sparkle dust"), false, "");
-    else if (e.type === "meet" && e.kind === "bat") { const air = L.TOWER_IDS.filter(k => L.TOWERS[k].air); say(__k("Only ") + air.slice(0, -1).map(k => L.TOWERS[k].name).join(", ") + __k(" and ") + L.TOWERS[air[air.length - 1]].name + __k(" can hit flying bats"), false, "" + air.map(k => L.TOWERS[k].ko || { bolt: "", wind: "", light: "" }[k]).join("·") + ""); }
+    else if (e.type === "meet" && e.kind === "bat") { const air = L.TOWER_IDS.filter(k => L.TOWERS[k].air); say(window.__TD_KO ? air.map(k => L.TOWERS[k].name).join(", ") + "만 박쥐를 맞힐 수 있어요!" : __k("Only ") + air.slice(0, -1).map(k => L.TOWERS[k].name).join(", ") + __k(" and ") + L.TOWERS[air[air.length - 1]].name + __k(" can hit flying bats"), false, "" + air.map(k => L.TOWERS[k].ko || { bolt: "", wind: "", light: "" }[k]).join("·") + ""); }
   }
   ev.length = 0;
 }
@@ -1868,10 +1868,10 @@ function render() {
     }
     const W = L.MONSTERS[h.kind].w * VS, rise = t * t * 60 + t * 50, x = hx + Math.sin(t * 5) * 8 + h.vx * t, y = hy - rise, a = t < 1.4 ? 1 : Math.max(0, 1 - (t - 1.4) / 0.4);
     if (y < -SCR_H()) continue;
-    const bs = W * 1.35 * Math.min(1, 0.5 + t * 2.5);
-    ctx.globalAlpha = a;
+    const bs = W * 1.12 * Math.min(1, 0.5 + t * 2.5), see = a * (t < 0.5 ? 0.8 : 0.6);
+    ctx.globalAlpha = see;
     if (solidBoard) ctx.globalAlpha = a * 0.32; if (ART.bubble) { const bh = bs * aspect("bubble"); ctx.drawImage(ART.bubble, x - bs / 2, y - bh / 2 - 4, bs, bh); } else ctx.drawImage(BUBBLE, x - bs / 2, y - bs / 2 - 4, bs, bs);
-    if (!solidBoard) drawMon(h.kind, x, y, W * 0.7, hf > 0, false, a);
+    if (!solidBoard) drawMon(h.kind, x, y, W * 0.7, hf > 0, false, see);
     ctx.globalAlpha = a * 0.5; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y - 4, bs * 0.46, 0, TAU); ctx.stroke();
     if (quality >= 0.6) { const hr = clock * 3 + h.x * 0.05; ctx.globalAlpha = a * 0.9; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(x, y - 4, bs * 0.38, hr, hr + 1.1); ctx.stroke(); } ctx.globalAlpha = a;
     if (rdt > 0 && t > 0.05 && a > 0.3 && quality >= 0.5 && rr() < rdt * 10) { if (rr() < 0.75) pa(P_SPIN, TX.miniBubble, x + (rr() - 0.5) * bs * 0.6, y + bs * 0.35, (rr() - 0.5) * 30, 20, 0.65, 7 + rr() * 9, 5, -60, 0.5, 0, 0, 0, 0.9); else pa(P_SPIN, TX.star[(h.x | 0) % 4], x + (rr() - 0.5) * bs * 0.5, y + bs * 0.3, (rr() - 0.5) * 40, 10, 0.5, 10, 3, -40, 0.5, 0, rr() * TAU, 6); }
@@ -1935,7 +1935,7 @@ function render() {
     if (hudEls.next.style.visibility !== visibility) hudEls.next.style.visibility = visibility;
   }
   if (bannerT > 0 && mode !== "over" && mode !== "cards" && !quietTxt && (!realm || (mode === "play" && !waveFx && !world.monsters.some(m=>m.kind==="boss")))) {
-    const by = mode === "cards" || mode === "quiz" ? vh * 0.86 : topRow();
+    const by = mode === "cards" || mode === "quiz" ? vh * 0.86 : realm && ROT ? vh * 0.885 : topRow();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const size = bannerBig ? Math.min(30, Math.max(16, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05))) : Math.min(21, Math.max(14, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05)));
     ctx.globalAlpha = Math.min(1, bannerT * 2); ctx.font = (bannerBig ? "900 " : "800 ") + size + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -2233,7 +2233,7 @@ function drawCallouts() {
   }
   if ((!realm || (!waveFx && !bannerShown && !world?.monsters.some(m=>m.kind==="boss"))) && combo >= 3 && clock - comboAt < 1.8 && mode !== "over" && mode !== "quiz" && mode !== "buildquiz" && mode !== "cards" && world) {
     const a = Math.min(1, (1.8 - (clock - comboAt)) / 0.4), sc = 1 + comboPop * 0.45, base = PHONE ? 22 : 28;
-    const tx = "x" + combo + __k(" combo!"), x = 14, y = topRow() + (bannerShown ? (PHONE ? 30 : 36) : 0);
+    const tx = "x" + combo + __k(" combo!"), x = 14, y = topRow() + (realm && ROT ? 22 : 0) + (bannerShown && !(realm && ROT) ? (PHONE ? 30 : 36) : 0);
     ctx.globalAlpha = a;
     const tw = outlined(tx, x, y, base, combo >= 20 ? "#ff9ee0" : combo >= 10 ? "#ffd24a" : "#ffffff", "left", sc);
     if ((!realm || !PHONE) && multiText && clock - multiAt < 1.3) {
@@ -2261,6 +2261,7 @@ function drawBigBirth(g) {
 }
 function cakeIconCtx(x, y, s) { cakeIcon(ctx, x, y, s); }
 function gemIconCtx(x, y, s) { gemIcon(ctx, x, y, s); }
+const RIM = canvasOf(96, 96, y => { const g = y.createRadialGradient(48, 48, 14, 48, 48, 48); g.addColorStop(0, "rgba(18,10,30,.75)"); g.addColorStop(0.6, "rgba(18,10,30,.4)"); g.addColorStop(1, "rgba(18,10,30,0)"); y.fillStyle = g; y.fillRect(0, 0, 96, 96); });
 const faceMem = new Map();
 function screenFace(e, sx) {
   if (!ROT) return e.face;
@@ -2436,17 +2437,20 @@ function drawWaveFx() {
 }
 function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function drawMonster(e, ex, ey, face) {
-  const M = L.MONSTERS[e.kind], hidden = e.hidden && e.revealT <= 0, bob = M.fly ? Math.sin(e.t * 8) * 4 : Math.abs(Math.sin(e.t * 6)) * -3;
+  const out = Math.max(0, (e.s - (49 - e.path.pts[0][0]) + 14) / 26);   // small inside the portal, never invisible: towers can already hit it
+  const lag = realm ? Math.max(0, 44 - e.path.pts[0][0] - e.s) : 0; if (ROT) ey += lag; else ex += lag;   // wait inside the portal, not above it
+    const M = L.MONSTERS[e.kind], hidden = e.hidden && e.revealT <= 0, bob = M.fly ? Math.sin(e.t * 8) * 4 : Math.abs(Math.sin(e.t * 6)) * -3;
   const y = M.fly ? ey + bob - 18 : ey + M.r * 0.7 + bob, foot = !M.fly;
   if (!solidBoard && !M.fly) { ctx.fillStyle = "rgba(30,20,40,.34)"; ctx.beginPath(); ctx.ellipse(ex, ey + M.r * 0.6, M.r * 1.15 * VS, M.r * 0.4 * VS, 0, 0, TAU); ctx.fill(); }
   const alpha = hidden ? 0.16 : e.kind === "ghost" ? 0.85 : 1;
   if (!solidBoard && e.el && !hidden) { const rx = M.r * 1.2 * VS, ry = M.r * 0.46 * VS, ry0 = M.fly ? ey + 14 : ey + M.r * 0.6; ctx.lineWidth = 4 * VS; ctx.strokeStyle = "#1c1026"; ctx.beginPath(); ctx.ellipse(ex, ry0, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = 2.6 * VS; ctx.strokeStyle = L.ELEM_COLOR[e.el]; ctx.stroke(); }
-  const MW = M.w * VS * (e.kind === "boss" ? 1 : e.buddy ? 1.12 : realm ? 1.07 : 1.3);
+  const MW = M.w * VS * (e.kind === "boss" ? 1 : e.buddy ? 1.12 : realm ? 1.42 : 1.3) * Math.min(1, 0.45 + out * 0.55);
   if (e.fl > 0) { if (!e._flS) { e._flS = true; e._hitT = clock; if (!DEMO && !hidden && !(e._wT > clock - 0.35)) { e._wT = clock; hitWord(e.x, e.y, M.r * 1.4 + 22, false); ringAt(ex, y - M.r * 0.5 * VS, TX.cWhite, 6, (M.r + 18) * VS, 0.2, 3); } } } else e._flS = false;
-  const hk = e._hitT != null ? (clock - e._hitT) / 0.15 : 9;
-  if (hk < 1 && !hidden && !SKIP.squash) { const c2 = Math.cos(hk * Math.PI * 1.5) * (1 - hk); SQX = 1 + 0.2 * c2; SQY = 1 - 0.18 * c2; ex -= face * 7 * VS * Math.sin(Math.min(1, hk * 2.2) * Math.PI) * (1 - hk); }
+  const hk = e._hitT != null ? (clock - e._hitT) / 0.22 : 9;
+  if (hk < 1 && !hidden && !SKIP.squash) { const c2 = Math.cos(hk * Math.PI * 1.5) * (1 - hk); SQX = 1 + 0.3 * c2; SQY = 1 - 0.26 * c2; ex -= face * 12 * VS * Math.sin(Math.min(1, hk * 2.2) * Math.PI) * (1 - hk); }
   const MWd = realm && e.kind==="slime" ? MW*.84 : MW;
   MONFRAME = e.freezeT > 0 ? 0 : Math.floor(e.t * (M.fly ? 10 : 5 + (e.sp || M.speed) / 12)) % 4;
+  if (!solidBoard && !hidden && RIM && quality >= 0.45) { ctx.globalAlpha = 0.5; const rw = MWd * 0.62; ctx.drawImage(RIM, ex - rw, (foot ? y - MWd * aspectOf(e.kind) * 0.5 : y) - rw, rw * 2, rw * 2); ctx.globalAlpha = 1; }
   if (!solidBoard || hidden) drawMon(e.kind, ex, y, MWd, face > 0, false, alpha, foot);
   if (!solidBoard && e.fl > 0 && !hidden) drawMon(e.kind, ex, y, MWd, face > 0, true, 0.65, foot);
   if (!hidden && rdt > 0 && !SKIP.dust) {

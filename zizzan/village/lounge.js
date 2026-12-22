@@ -98,7 +98,7 @@ async function load({solo=false}={}){
   const id=solo?selectedPup():-1,group=solo?[PUPS[id]]:PUPS;
   const names=new Set(group.flatMap(p=>Object.values(p.poses).map(v=>v[0])));
   let pics,error;
-  try{pics=Object.fromEntries(await Promise.all(["lounge_bg","toy",...names].map(picture)));}
+  try{pics=Object.fromEntries(await Promise.all(["lounge_bg","fetch_bg","toy",...names].map(picture)));}
   catch(e){error=e;}
   if(solo&&id!==selectedPup())return load({solo});
   if(!pics)throw error;
@@ -515,7 +515,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   }
   function drawCare(t){ // poop on the floor + the water bowl (under the pups)
     if(!care||care.unavailable)return;
-    for(let i=0;i<care.poops.length;i++){if(!ready(careImg.poop))break;const [x,y]=messAt(i),h=64,w=h*careImg.poop.naturalWidth/careImg.poop.naturalHeight;
+    for(let i=0;i<care.poops.length;i++){if(!ready(careImg.poop))break;const [x,y]=messAt(i),h=46,w=h*careImg.poop.naturalWidth/careImg.poop.naturalHeight;
       c.save();c.globalAlpha=.35;c.fillStyle="#1e0c02";c.beginPath();c.ellipse(x,y,w*.5,10,0,0,2*PI);c.fill();c.restore();
       c.drawImage(careImg.poop,x-w/2,y-h+6,w,h);}
     if(night)return;
@@ -743,11 +743,12 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(n)put(clean,(ko?"바닥 청소 · ":"Clean up · ")+n);
   }
   function draw(t){
+    const beach=canvas.inert&&!night,bg=beach?pics.fetch_bg:pics.lounge_bg;   // Number Fetch is played outside, on the beach
     const s=max(1000/bg.width,H/bg.height);bw=bg.width*s;bh=bg.height*s;bx=(1000-bw)/2;by=H-bh;
     if(bx!==homeBx){homeBx=bx;if(dogs.every(d=>!d.busy&&!d.walk))layout(true);}
     c.drawImage(bg,bx,by,bw,bh);
     if(night){c.fillStyle="rgba(10,15,45,"+min(.42,closing*.3)+")";c.fillRect(0,0,1000,H);}
-    drawNeon(t);
+    if(!beach)drawNeon(t);
     // Care controls cannot be used while choosing an answer. Their state lives on.
     const play=!canvas.inert;
     if(play){drawOven(t);drawCare(t);}

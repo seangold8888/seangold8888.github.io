@@ -299,7 +299,8 @@ const studio=new Image(), horizon=new Image();
     const tip=g.tip || (g.ult ? (ko?"슈퍼 도전":"Super challenge") :
       g.first ? choose : (ko?"다른 방울을 골라요":"Try another bubble"));
     const small=Math.max(w<400?16:18,Math.ceil(13/scale)), tips=linesFor(tip,small,pw-26);
-    const header=10+(small+2)*tips.length, line=font+4, ph=header+line*g.lines.length+(g.pic?44:0)+7;
+    const art=g.art?Math.min(compact?56:104,h*.14):0;   // a wrong pick opens the same picture as the other games
+    const header=10+(small+2)*tips.length, line=font+4, ph=header+line*g.lines.length+(g.pic?44:0)+(art?art+10:0)+7;
     const r=g.radius=Math.min(46,w*.124);
     // Leave room for the local replay control when it cannot sit beside the panel.
     const readGap=!numeric && (innerWidth-pw*scale)/2<56?58/scale:0;
@@ -307,7 +308,7 @@ const studio=new Image(), horizon=new Image();
     const ideal=boss?hud+196:minTop+(compact?0:Math.min(42,h*.042));
     const top=clamp(ideal,minTop,Math.max(minTop,h*.8-ph-r-132));
     document.body.style.setProperty("--flight-read-y", Math.ceil(Math.max(hud*scale+4,top*scale-54))+"px");
-    g.panel={w,h,hud,boss,top,pw,ph,font,line,header,small,tips};
+    g.panel={w,h,hud,boss,top,pw,ph,font,line,header,small,tips,art};
     g.startY=top+ph+17+r;
     g.qy=g.startY+r;
   }
@@ -414,12 +415,17 @@ const studio=new Image(), horizon=new Image();
       if (g.row!==seenRow || g.panel!==seenPanel) describe(g);
       alignAnswers(g);
     }
-    const {top,pw,ph,font,line,header,small,tips}=g.panel,mid=w/2;
+    const {top,pw,ph,font,line,header,small,tips,art}=g.panel,mid=w/2;
     c.save();
     plaque(c,mid,top,pw,ph);
     tips.forEach((ln,i)=>label(c,ln,mid,top+9+(small+2)*(i+.5),small,pw-26,"#ffe68a"));
     g.lines.forEach((ln,i)=>label(c,ln,mid,top+header+line*(i+.5),font,pw-28));
     if (g.pic) picture(g.pic,mid,top+ph-28,pw-22);
+    if (art && g.art.img.complete && g.art.img.naturalWidth) {
+      const k=Math.min((pw-60)/g.art.w,(art-12)/g.art.h), aw=g.art.w*k, ah=g.art.h*k;
+      rect(c,mid-aw/2-10,top+ph-art-9,aw+20,art,10,"#fffaf0");
+      c.drawImage(g.art.img,mid-aw/2,top+ph-9-art/2-ah/2,aw,ah);
+    }
     for (const d of g.row) {
       c.save();
       const r=g.radius, y=d.y;
@@ -474,7 +480,13 @@ const studio=new Image(), horizon=new Image();
     // Keep the small dot picture, then preserve the same group roles as the quiz and review.
     const kind=g.p.type||g.p.raw?.type;
     const grouped=kind==="divFact" || (g.p.answer>10 && /^(mulFact|mulTens|mul21|mul22)$/.test(kind));
-    g.tip=(specific&&clue.tip)||(grouped&&step)||window.ZPlacement?.picture(g.text)||step||g.tip;
+    const art=!g.pic && window.ZMathHint?.art?.(clue);
+    // One picture at a time: the drawn dots replace the small text dots, or a child counts them twice.
+    g.tip=(specific&&clue.tip)||(grouped&&step)||(art?step:window.ZPlacement?.picture(g.text))||step||g.tip;
+    if(art && !g.art){
+      g.art={...art,img:new Image()};
+      g.art.img.src="data:image/svg+xml,"+encodeURIComponent(art.svg);
+    }
     if(g.panel){
       const {w,h,hud,boss}=g.panel;
       layout(g,w,h,hud,boss);
@@ -482,7 +494,7 @@ const studio=new Image(), horizon=new Image();
       // The disabled choice and its shortcut must disappear together, even before the next paint.
       describe(g);
     }
-    g.retryTime=1.65;
+    g.retryTime=g.art?3.2:1.65;   // time to count the picture
     for (const d of g.row) d.y=g.startY;
   }
   function reward(g,d,charge) {

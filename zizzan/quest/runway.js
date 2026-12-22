@@ -18,7 +18,7 @@ D.run=(ctx,S,w,h,hor,y0,F,px,id,accessory,bossZ=380)=>{
  const f=760,ratio=f/F,span=64;
  const extent=h+(S.demo?(w<h?h*.045:231):0);
  const podium=!!S.resultShown;
- if(podium){hor=h*(S.showcase?.29:.16);y0=h*(S.showcase?.77:w>=h?.348:.38);}
+ if(podium&&!D.paintedPack){hor=h*(S.showcase?.29:.16);y0=h*(S.showcase?.77:w>=h?.348:.38);}
  const travel=S.d*ratio,cam=D.perspective(w,extent,f,hor,y0-hor);
  cam.night=id==="bed"?1:id==="neon"?2:0;
  // Lets the renderer and the valley pick result-screen detail on light devices.
@@ -33,7 +33,8 @@ D.run=(ctx,S,w,h,hor,y0,F,px,id,accessory,bossZ=380)=>{
   const region=["bath","bed","teeth","toys","table","neon"].indexOf(id);
   // 12-22: during the run each world keeps its own painted scenery behind the bridge (parade.js backdrop);
   // the valley used to cover all six with nearly the same hills and river.
-  if(!D.paintedPack||podium)ZRelief.valley(g,cam,D.perspective,w,extent,Math.max(region,0),d,still?0:S.cx*86,hor,y0-hor);
+  cam.region=Math.max(region,0);   // deck colour of this world
+  if(!D.paintedPack)ZRelief.valley(g,cam,D.perspective,w,extent,Math.max(region,0),d,still?0:S.cx*86,hor,y0-hor);
   const count=Math.floor(d/span);
   // The decking wraps plank by plank. Each section retains its own weathering.
   // A plank keeps its identity (slot + steps travelled) as it scrolls, so tone,

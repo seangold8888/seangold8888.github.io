@@ -796,15 +796,27 @@ function weeklySnapshot(rows, key, ko, week=ZAdventure.reportWeek(rows,key), foc
   if(again.tried&&again.unmatched)retry+="<br>"+t("Only matched questions count toward this result.",
     "이전 날짜의 오답과 연결된 문제만 집계했어요.");
   var tile = function (v, label) { return "<div><b>" + v + "</b><span>" + label + "</span></div>"; };
+  // One bar per operation, best first, so a parent sees the strong and the weak one without reading.
+  var names = {add:t("Addition","덧셈"),sub:t("Subtraction","뺄셈"),mul:t("Multiplication","곱셈"),div:t("Division","나눗셈")};
+  var bars = Object.keys(names).map(function (k) {
+    var a = C.filter(function (x) { return x.k === k; });
+    return {k:k, n:a.length, ok:right(a)};
+  }).filter(function (b) { return b.n >= 3; }).sort(function (a, b) { return b.ok/b.n - a.ok/a.n || b.n - a.n; });
+  var skills = bars.length ? '<div class="zw-skills" role="list">' + bars.map(function (b) {
+    var share = Math.round(100*b.ok/b.n);
+    return '<div role="listitem"' + (share < 80 ? ' class="low"' : "") + '><span>' + names[b.k] + '</span><i aria-hidden="true"><i style="width:' + share + '%"></i></i><b>' + b.ok + "/" + b.n + "</b></div>";
+  }).join("") + "</div>" : "";
+  var fold = !week.damaged && !week.partial, small =
+    (extra ? '<div class="zw-cmp">' + extra + "</div>" : "") +
+    (n && !week.limited ? '<div class="zw-cmp"><b>' + t("Missed questions retried on another day", "다른 날 다시 푼 오답") + '</b><br>' + retry + "</div>" : "") +
+    '<div class="zw-cmp">' + cmp + "</div>";
   return '<section class="z-week"' + (ko ? ' lang="ko"' : "") + ' aria-label="' + t("Last 7 days", "최근 7일") + '">' +
     '<div class="zw-h" role="heading" aria-level="3">' + t("Last 7 days at a glance", "최근 7일 한눈에 보기") + "</div>" +
     '<div class="zw-tiles">' + tile(n, week.partial?t("saved answers","저장된 응답"):t("answers", "응답 수")) +
     tile(n >= MIN ? pct(ok, n) + "%" : n ? ok + "/" + n : "–", t("right first try", "첫 시도 정답")) +
     tile((week.partial && nd<7 ? "≥" : "") + nd + "/7", t("practice days", "연습한 날")) + "</div>" +
-    (extra ? '<div class="zw-cmp">' + extra + "</div>" : "") +
-    (n && !week.limited ? '<div class="zw-cmp"><b>' + t("Missed questions retried on another day", "다른 날 다시 푼 오답") + '</b><br>' +
-      retry + "</div>" : "") +
+    skills +
     '<div class="zw-goal"><b>' + t("Next small goal", "다음 작은 목표") + "</b><div>" + goal + "</div></div>" +
-    '<div class="zw-cmp">' + cmp + "</div>" +
+    (fold ? '<details class="zw-more"><summary>' + t("More about this week", "이번 주 자세히 보기") + "</summary>" + small + "</details>" : small) +
     '<div class="zw-note">' + t("Practice feedback only, not a school assessment.", "연습 기록이며 학교 평가가 아니에요.") + "</div></section>";
 }

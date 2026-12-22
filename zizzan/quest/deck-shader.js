@@ -152,6 +152,9 @@ void main(){
    }else if(m==5.){
     // Bridge deck: warm weathered timber with a cool wet rim.
     base=(.23+1.08*textile(P.xz*vec2(.47,.065)+vec2(.5,.47)+fract(base.r*41.),vec2(0)))*base*(.9+.19*tn(uv*.003,1.))+vec3(.34,.47,.54)*rim*.53;
+    // 12-22 each world has its own boards. Lighter wood keeps the dark pups readable.
+    vec3 dye=region<.5?vec3(1.62,1.44,1.2):region<1.5?vec3(1.6,1.46,1.8):region<2.5?vec3(1.2,1.78,1.68):region<3.5?vec3(1.86,1.5,1.12):region<4.5?vec3(1.78,1.34,1.1):vec3(1.7,1.42,1.92);
+    base=mix(base,vec3(dot(base,vec3(.35,.5,.15))),region<.5?.38:.8)*dye;
     spec=.1;rough=28.;
    }else if(m==10.)base*=.22+1.5*textile(P.xy*.39+P.z*.17,vec2(0));
    else base*=.8+.4*tn(uv*.11,0.);

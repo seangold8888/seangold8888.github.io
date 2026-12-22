@@ -328,16 +328,28 @@
     }
     return terms.join(" ")+" = "+v;
   };
-  api.message = (ctx,panel,w,y,scale,line,subtitle,good=true) => {
+  api.message = (ctx,panel,w,y,scale,line,subtitle,good=true,bars=null) => {
     ctx.save();ctx.translate(w/2,y);ctx.scale(scale,scale);
     const half=Math.min(224,(w/scale-26)/2);
     const h=subtitle?103:72;
-    panel(-half,-h/2,2*half,h,32,{top:"#1d4a4d",bot:"#0c2529",rim:good?"#ffe087":"#ffaba0"});
+    panel(-half,-h/2,2*half,h+(bars?66:0),32,{top:"#1d4a4d",bot:"#0c2529",rim:good?"#ffe087":"#ffaba0"});
     ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="700 43px PlayNunito, PlayRound, Fredoka, sans-serif";
     ctx.fillStyle="white";ctx.fillText(line,0,subtitle?-17:0,2*half-36);
     if (subtitle) {
       ctx.fillStyle=good?"#fff39a":"#ffd4bb";ctx.font="650 29px PlayNunito, PlayRound, Fredoka, sans-serif";
       ctx.fillText(subtitle,0,24,2*half-30);
+    }
+    if (bars) {
+      // 12-22 After a miss: the picked gate over the better one, drawn to the same scale. A line marks a goal number.
+      const x=-half+26,room=2*half-128,top=Math.max(bars.mine,bars.best,bars.goal||0,1);
+      ctx.textAlign="left";ctx.font="700 25px PlayNunito, PlayRound, Fredoka, sans-serif";
+      [[bars.mine,"#ff9d6b"],[bars.best,"#6fe0a0"]].forEach(([n,colour],i)=>{
+        const by=49+i*28,bw=Math.max(8,room*n/top);
+        ctx.fillStyle="#ffffff1f";ctx.beginPath();ctx.roundRect(x,by,room,20,10);ctx.fill();
+        ctx.fillStyle=colour;ctx.beginPath();ctx.roundRect(x,by,bw,20,Math.min(10,bw/2));ctx.fill();
+        ctx.fillText(String(n),x+room+12,by+11,half-(x+room+12)-10);
+      });
+      if (bars.goal) {ctx.fillStyle="#fff";ctx.fillRect(x+room*bars.goal/top-1.5,45,3,56);}
     }
     ctx.restore();
   };

@@ -122,6 +122,8 @@ html[data-play] .gq-layer .gq-panel .gq-btn.gq-ok{background:#08705c}
 .ah-dots .away{background:linear-gradient(135deg,transparent 43%,#8b3131 44% 56%,transparent 57%),#e7cfc1}
 .gq-hint strong.ah-dots{--ball:clamp(10px,3.5vmin,16px)}
 #fetchHelp strong.ah-blocks,.gq-hint strong.ah-blocks{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:6px}
+.ah-picture{display:block;margin:6px auto 2px;line-height:0;text-align:center}
+.ah-picture svg{width:calc(var(--w) * 1.25px);max-width:100%;height:auto;max-height:clamp(58px,13dvh,104px)}
 .ah-blocks span{display:grid;grid-auto-flow:column;grid-template-rows:repeat(5,7px);gap:2px 7px}
 .ah-blocks .ah-ten{width:70px;border-radius:2px;background:repeating-linear-gradient(90deg,#137591 0 6px,#d7f9ff 6px 7px)}
 .ah-blocks .ah-ones{grid-template-rows:repeat(3,7px);gap:2px}

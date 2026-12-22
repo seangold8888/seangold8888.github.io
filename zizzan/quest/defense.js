@@ -199,7 +199,7 @@
         ctx.beginPath(); ctx.moveTo(-4,-8); ctx.lineTo(4,0); ctx.lineTo(-4,8); ctx.stroke(); ctx.restore();
       }
     }
-    if (portal && !api.decor) ctx.drawImage(portal, -11, map.paths[0][0][1]-48,96,96);
+    if (portal && !api.decor) ctx.drawImage(portal, 1, map.paths[0][0][1]-48,96,96);
     ctx.restore();
     ctx.save();
     for (const [a,b] of map.pads) {
