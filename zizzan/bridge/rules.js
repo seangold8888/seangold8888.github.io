@@ -141,5 +141,18 @@
     return spare || { lv: lv, rows: [{ t: piece(8), op: "+", fix: piece(5) }], pieces: nums([2, 3, 4]) };
   }
 
-  root.ZBridgeRules = { make: make, solutions: solutions, sound: sound, span: span, near: near };
+  /* The parent's choice of sums. A step without that kind of sum gives way to the nearest one below it, or else above it. */
+  var KINDS = { add: "+", sub: "-", mul: "x", div: "/" };
+  var HAS = { 3: "+-", 10: "-", 12: "-", 13: "x", 14: "x", 16: "/", 17: "x", 18: "x", 20: "x", 23: "x", 25: "x" };
+  function makeFor(lv, ops, rng) {
+    var signs = (ops || []).map(function (k) { return KINDS[k]; }).filter(Boolean).join("");
+    if (!signs) return make(lv, rng);
+    var fits = function (n) { return (HAS[n] || "+").split("").some(function (s) { return signs.indexOf(s) >= 0; }); };
+    var n = lv; while (n > 0 && !fits(n)) n--;
+    if (!n) { n = lv; while (n < 27 && !fits(n)) n++; }
+    for (var i = 0; i < 60; i++) { var p = make(n, rng); if (signs.indexOf(p.rows[0].op) >= 0) return p; }
+    return p;
+  }
+
+  root.ZBridgeRules = { makeFor: makeFor,  make: make, solutions: solutions, sound: sound, span: span, near: near };
 })(globalThis);

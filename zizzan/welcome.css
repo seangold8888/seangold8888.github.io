@@ -293,13 +293,16 @@ html .app.meadow :is(.ages .age,.zw-go):focus-visible{outline:3px solid #0a5772;
 html[data-zwstep="1"] #ages button{animation:zwGlow 1.4s ease-in-out infinite}
 html[data-zwstep="2"] #villageOpen .village-cta,html[data-zwstep="2"] .zw-go,html[data-zwstep="3"] .zw-go{animation:zwGlow 1.4s ease-in-out infinite}
 html[data-zwstep="1"] #games,html[data-zwstep="2"] #games{opacity:.6}
+/* 12-23 a first visit has one thing to do. The book, closet and mail arrive once an age is picked. */
+.meadow.brand-new .home-nav{display:none}
 @keyframes zwGlow{0%,100%{box-shadow:0 0 0 0 #ffb62700}50%{box-shadow:0 0 0 6px #ffb627cc}}
 @media (prefers-reduced-motion:reduce){html[data-zwstep] #ages button,html[data-zwstep] .zw-go,html[data-zwstep] #villageOpen .village-cta{animation:none;box-shadow:0 0 0 4px #ffb627}}
+@media(max-width:480px){.zw-steps{flex-wrap:nowrap}.zw-steps li:not(.now){gap:0;padding:5px}.zw-steps li:not(.now) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 /* 12-22 the smallest phones (320 x 568): the whole first screen fits without scrolling. Only the current step keeps its words. */
 @media(max-width:350px) and (max-height:620px){
  .app.meadow.first-visit{grid-template-rows:minmax(160px,1fr) auto auto auto}
  .zw-steps{flex-wrap:nowrap;gap:6px;margin-bottom:3px}
- .zw-steps li:not(.now){font-size:0;gap:0;padding:4px}
+ .zw-steps li:not(.now){gap:0;padding:4px}
  .zw-steps li b{font-size:15px}
  .meadow.first-visit .zw-ask{min-height:32px}
  .meadow.first-visit #games .tile .cover{max-height:66px}

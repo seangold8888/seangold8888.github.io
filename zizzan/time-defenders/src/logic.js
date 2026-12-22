@@ -136,13 +136,13 @@ const MIX = { slime: 3, imp: 2, shell: 1.4, bat: 1.2, ghost: 1.2, troll: 0.6 };
 export const LATE = [1.3, 1.25, 1.15, 1.15, 2, 3.8, 9.5, 17], BOSS_LAST = 20;
 export const hpMul = n => (1 + 0.16 * (n - 1) + 0.04 * (n - 1) * (n - 1)) * LATE[Math.max(0, Math.min(LATE.length - 1, n - 1))];
 export const speedMul = n => 1 + 0.025 * (n - 1);
-export const waveCount = n => 8 + 2 * n;
+export const waveCount = n => 11 + 3 * n;
 export const waveSpan = n => 9 + n * 1.8;
 export const WAVE_TAIL = 12;
 export const isBossWave = n => n === 4 || n === WAVES;
 export function monsterHp(kind, n, tune = tuning(1), mapHp = 1) {
   const M = MONSTERS[kind]; if (!M) return 1;
-  const mul = kind === "boss" ? (n >= WAVES ? BOSS_LAST : 1) : hpMul(n);
+  const mul = kind === "boss" ? (n >= WAVES ? BOSS_LAST : 1) : hpMul(n) * (8 + 2 * n) / waveCount(n);
   return Math.max(1, Math.round(M.hp * mul * tune.hp * mapHp));
 }
 export const monsterSpeed = (kind, n, tune = tuning(1)) => (MONSTERS[kind] ? MONSTERS[kind].speed : 40) * speedMul(n) * tune.speed;
@@ -272,13 +272,43 @@ export const MAPS = [
       { en: __k("Egyptians wrote with picture signs called hieroglyphs."), ko: "" },
       { en: __k("Greeks watched plays in big open-air theaters."), ko: "" },
     ] },
+  { id: "medieval", name: __k("Middle Ages"), en: __k("Middle Ages"), need: 0, after: "ancient", hp: 1.6, bal: 1, span: 1.1, tint: null, ground: "#b9c85a", dirt: "#dcc79c", edge: "#8a7a62", bg: true, towerArt: true, kidArt: false, monArt: true, arrow: true,
+    ambient: {},
+    paths: [[[-40, 300], [230, 300], [230, 410], [430, 410], [430, 190], [640, 190], [640, 400], [785, 400], [785, 265], [850, 265]],
+      [[-40, 300], [230, 300], [230, 190], [430, 190], [640, 190], [640, 400], [785, 400], [785, 265], [850, 265]]],
+    castle: { x: 860, y: 262 },
+    pads: [[330, 300], [535, 285], [130, 385], [535, 395], [712, 300], [330, 105], [735, 190]],
+    decor: [],
+    towers: {
+      fire: { name: __k("Giant Crossbow"), short: __k("Crossbow"), ko: "", say: __k("Shoots big bolts fast at one goblin"), branches: { a: __k("Rapid Crossbow"), b: __k("Iron Bolt") } },
+      ice: { name: __k("Moat Gate"), short: __k("Moat"), ko: "", say: __k("Moat water slows down goblins nearby"), branches: { a: __k("Wide Moat"), b: __k("Muddy Moat") } },
+      bolt: { name: __k("Bell Tower"), short: __k("Bell"), ko: "", say: __k("Ding-dong! The sound jumps from goblin to goblin"), branches: { a: __k("Many Bells"), b: __k("Great Bell") } },
+      wind: { name: __k("Windmill"), short: __k("Windmill"), ko: "", say: __k("Whoosh! Blows goblins back"), branches: { a: __k("Wide Sails"), b: __k("Storm Sails") } },
+      light: { name: __k("Trebuchet"), short: __k("Trebuchet"), ko: "", say: __k("Throws stones really far"), branches: { a: __k("Triple Stones"), b: __k("Long Arm") } },
+    },
+    intro: { en: __k("Kings and knights built strong stone castles with deep moats."), ko: "" },
+    facts: {
+      fire: { en: __k("A crossbow could be held ready to shoot while the archer took aim."), ko: "" },
+      ice: { en: __k("Many castles had a moat, a wide ditch often filled with water."), ko: "" },
+      bolt: { en: __k("Town bells told everyone the time and warned of danger."), ko: "" },
+      wind: { en: __k("Windmills used the wind to grind grain into flour."), ko: "" },
+      light: { en: __k("A trebuchet used a heavy weight to swing its long arm."), ko: "" },
+    },
+    more: [
+      { en: __k("Castle stairs were often spirals inside the towers."), ko: "" },
+      { en: __k("Before printing, many books were copied by hand."), ko: "" },
+      { en: __k("Goryeo printed books with movable metal type."), ko: "" },
+      { en: __k("Knights painted signs on their shields so friends knew them."), ko: "" },
+      { en: __k("Blacksmiths heated iron until it glowed, then hammered it."), ko: "" },
+      { en: __k("Drawbridges could be pulled up to keep a castle safe."), ko: "" },
+    ] },
 ];
 export const MAP_IDS = MAPS.map(m => m.id);
 export const ERAS = [
   { id: "stone", en: __k("Stone Age"), ko: "", icon: "🪨", map: "stone" },
   { id: "bronze", en: __k("Bronze Age"), ko: "", icon: "🛡️", map: "bronze" },
   { id: "ancient", en: __k("Ancient World"), ko: "", icon: "🏛️", map: "ancient" },
-  { id: "castle", en: __k("Middle Ages"), ko: "", icon: "🏰" },
+  { id: "castle", en: __k("Middle Ages"), ko: "", icon: "🏰", map: "medieval" },
 ];
 export const STAR_GOAL = 3, OPEN_WINS = 3;
 export const eraCleared = (save, mapId) => { const m = (save.maps || {})[mapId] || {}; return (m.stars || 0) >= STAR_GOAL || (m.wins || 0) >= OPEN_WINS; };

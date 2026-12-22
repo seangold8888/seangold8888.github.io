@@ -489,7 +489,7 @@ const DISH = [
 // 순서 = 기획서(거품 욕실 → 한밤 침대 → 양치 시간 → 장난감 정리 → 저녁 식탁). 판마다 길어지고 적·대장이 세짐.
 const C_ = (...a) => a.map(([t, p]) => [t, p]);
 const STAGES = [
-  { id: "bath", ground: "#b9d7e8", icon: "🛁", name: "욕실", title: "거품 욕실 대모험", bossName: "거품 대왕!", win: "보송보송 목욕 끝!", swarm: 0.45, throws: 4,
+  { id: "bath", ground: "#b9d7e8", icon: "🛁", name: "호수", title: "거품 호수 대모험", bossName: "거품 대왕!", win: "거품 청소 끝!", swarm: 0.45, throws: 4,
     floor: ["#f5fbff", "#bfe3f7", "#7cc7ec"], side: "#8fbfdc", edge: "rgba(30,90,140,.45)", fog: [196, 224, 240], light: [200, 235, 255], sky: ["#5aa9d6", "#cfeaf7"],
     props: [["prop_bath_duck", 80], ["prop_bath_soap", 66]], emo: ["🫧", "💦", "🧼", "🦆", "🛁"],
     course: C_(["gate", 1400], ["gate", 3200], ["target", 5000], ["swarm", 6600], ["gate", 8000], ["gate", 9800], ["swarm", 11400], ["gate", 12800], ["target", 14400], ["boss", 16400]) },
@@ -516,7 +516,7 @@ const STAGES = [
 ];
 const STG = () => STAGES[(S && S.stage) || 0];
 const STAGE_EN = { // [짧은 이름, 제목, 대장, 이겼을 때]
-  bath: ["Bath", "Bubble Bath Adventure", "Bubble King!", "Squeaky clean!"],
+  bath: ["Lake", "Bubble Lake Adventure", "Bubble King!", "Squeaky clean!"],
   bed: ["Bed", "Midnight Bed Adventure", "Nightmare Cloud!", "Sweet dreams party!"],
   teeth: ["Teeth", "Toothbrush Adventure", "Captain Cavity!", "Sparkly smile party!"],
   toys: ["Toys", "Toy Cleanup Adventure", "Toy Mountain Monster!", "All tidy party!"],
@@ -1419,8 +1419,8 @@ function spawnEv(e) {
     e.opts = g.opts; e.target = g.target;
   } else if (e.type === "swarm") {
     const c = projected(); e.n = S.age === 8 && c > 12 ? c - ri(4, 9) : S.age >= 9 && !S.demo ? Math.max(10, Math.round(c * 0.055) * 10) : Math.max(2, Math.round(c * STG().swarm)); if (e.n >= c) e.n = Math.max(1, c - 2); e.left = e.n;
-    e.veg = []; const shown = Math.min(e.n, 60), cols = Math.min(8, Math.max(3, Math.ceil(Math.sqrt(shown * 2))));
-    for (let i = 0; i < shown; i++) e.veg.push({ x: ((i % cols) - (cols - 1) / 2) * (1.7 / Math.max(cols, 4)), z: Math.floor(i / cols) * 70, k: i % 3, ph: Math.random() * 6, alive: true });
+    e.veg = []; const shown = Math.min(e.n, 100), cols = Math.min(10, Math.max(3, Math.ceil(Math.sqrt(shown * 1.3))));   // 12-23 one troublemaker per number up to 100, like our own pack
+    for (let i = 0; i < shown; i++) e.veg.push({ x: ((i % cols) - (cols - 1) / 2 + (Math.floor(i / cols) % 2 ? .22 : -.22)) * (1.7 / Math.max(cols, 4)), z: Math.floor(i / cols) * 95, k: i % 3, ph: Math.random() * 6, alive: true });
   }
 }
 // 11-29 피자 퍼레이드: 적 무리를 다 물리치면 대왕 피자가 무리 위로 튀어나와 돌고, 피자 조각이 쏟아진다
@@ -2177,11 +2177,11 @@ function drawSwarm(e, z) {
   const flat = !solidPack || window.ZDepth?.paintedPack;
   if (flat && parade) { ctx.fillStyle = "rgba(6,24,31,.28)"; ctx.beginPath(); for (const v of vs) { const p = proj(v.x, Math.max(z + v.z, -100)), r = 26 * p.s; ctx.moveTo(p.x + r, p.y + 2 * p.s); ctx.ellipse(p.x, p.y + 2 * p.s, r, r * .3, 0, 0, 7); } ctx.fill(); }
   if (flat) for (const v of vs) {
-    const p = proj(v.x, Math.max(z + v.z, -100)), s = p.s * 1.25, hop = Math.abs(Math.sin(S.t * 8 + v.ph)) * 10 * s;
-    drawFit(small(foeImg(v.k)), p.x, p.y + 4 * s - hop, Math.max(100 * s, 38));   // 11-29: 멀어도 적 정체가 보이게 최소 크기
+    const p = proj(v.x, Math.max(z + v.z, -100)), s = p.s * (vs.length > 40 ? .92 : 1.15), hop = Math.abs(Math.sin(S.t * 8 + v.ph)) * 14 * s;
+    drawFit(small(foeImg(v.k)), p.x, p.y + 4 * s - hop, Math.max(100 * s, vs.length > 40 ? 24 : 34));   // 11-29: 멀어도 적 정체가 보이게 최소 크기
   }
-  const p = proj(0, Math.max(z, -100));
-  gtext(String(e.left), p.x, p.y - Math.max(190 * p.s, 70), Math.max(84 * p.s, 40), { c1: "#f0fff0", c2: "#86efac", c3: "#16a34a", stroke: "#0b3d1e" });
+  const p = proj(0, Math.max(z, -100)), back = vs.length ? proj(0, Math.max(z + vs[0].z, -100)) : p;
+  gtext(String(e.left), p.x, back.y - Math.max(190 * back.s, 62), Math.max(84 * p.s, 40), { c1: "#f0fff0", c2: "#86efac", c3: "#16a34a", stroke: "#0b3d1e" });
   ctx.globalAlpha = 1;
 }
 // 작은 그림 캐시(11-29 최적화): 무리 강아지 최대 120마리를 큰 원본(최대 400px)에서 매번 줄여 그리던 것을
@@ -2664,7 +2664,7 @@ function drawHUD() {
     if(parade){ctx.fillStyle="#ffe4a9";ctx.beginPath();ctx.arc(px+4+Math.max(12,124*k),41,7.5,0,7);ctx.fill();}else { const sa = ART[STAGE_ART[STG().icon.replace("\uFE0F", "")]]; if (sa) drawFit(sa, px + 4 + Math.max(12, 124 * k), 54, 30); else ctx.fillText(STG().icon, px + 4 + Math.max(12, 124 * k), 40); }
   }
   // 콤보
-  if (S.combo > 3 && S.battle) gtext(t("combo", { n: S.combo }), W / 2, (VHOR + 150) / UIS, Math.min(48, 30 + Math.sqrt(S.combo) * 2), { c1: "#fffbe0", c2: "#ffd23f", c3: "#ff7b00", stroke: "#4a1500" });
+  if (S.combo > 3 && S.battle) gtext(t("combo", { n: S.combo }), W / 2, (parade ? H * .225 : VHOR + 150) / UIS, Math.min(48, 30 + Math.sqrt(S.combo) * 2), { c1: "#fffbe0", c2: "#ffd23f", c3: "#ff7b00", stroke: "#4a1500" });
   if (S.stormT > 0 && S.mode === "run") {
     const k = Math.min(1, S.stormT / 5), pz = 1 + Math.sin(S.t * 14) * 0.05;
     ctx.save(); ctx.translate(W / 2, 98); ctx.scale(pz, pz);
@@ -2677,7 +2677,7 @@ function drawHUD() {
   // 배너
   if (S.bannerT > 0 && !(S.cardOn && (parade || S.mode === "run")) && !(parade && (S.tutOn || S.boss?.intro > 0))) {
     const k = S.bannerT, sc = k > 1.4 ? 1 + (k - 1.4) * 1.2 : 1;
-    ctx.save(); ctx.globalAlpha = clamp(k * 8 - 0.4, 0, 1); /* 12-06 7th review: 사라질 때 반투명 잔상 → 짧게 */ ctx.translate(W / 2, S.mode === "boss" ? Math.max(VHOR - 108, 150 * UIS + 56 + SAFE_T) : (W > 760 ? 100 : 70) + SAFE_T + 66 * UIS);   /* 12-05 3rd review "WOW·Pizza time 띠가 문 숫자를 가림": 달리는 중엔 길(문이 오는 곳) 대신 위 하늘에 */ const runK = S.mode === "boss" ? 1 : 0.64; ctx.scale(sc * UIS * runK, sc * UIS * runK); ctx.rotate(-0.04);   /* 12-06 5th review "Pizza time 띠가 하늘 대장 모자·얼굴 덮음" → 달리는 중엔 작게 */   // 대장전: 대장 얼굴을 가리지 않게 위쪽 카드 자리
+    ctx.save(); ctx.globalAlpha = clamp(k * 8 - 0.4, 0, 1); /* 12-06 7th review: 사라질 때 반투명 잔상 → 짧게 */ ctx.translate(W / 2, S.mode === "boss" ? Math.max(VHOR - 108, 150 * UIS + 56 + SAFE_T) : (W > 760 ? 100 : 70) + SAFE_T + 66 * UIS + (parade && S.stormT > 0 ? 34 * UIS : 0));   /* 12-05 3rd review "WOW·Pizza time 띠가 문 숫자를 가림": 달리는 중엔 길(문이 오는 곳) 대신 위 하늘에 */ const runK = S.mode === "boss" ? 1 : 0.64; ctx.scale(sc * UIS * runK, sc * UIS * runK); ctx.rotate(-0.04);   /* 12-06 5th review "Pizza time 띠가 하늘 대장 모자·얼굴 덮음" → 달리는 중엔 작게 */   // 대장전: 대장 얼굴을 가리지 않게 위쪽 카드 자리
     const rw = Math.min((W - 40) / UIS, 600); /* 12-08 대표님 "문제·대화가 게임 화면을 최소한으로 가리게": 판 없이 테두리 글자만 */   // 11-29: 어두운 띠 — 밝은 배경에서도 글자 대비
     gtext(S.banner, 0, 0, 62, { c1: "#ffffff", c2: S.bannerCol, c3: S.bannerCol, max: rw - 30 });
     ctx.restore();

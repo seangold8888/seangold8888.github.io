@@ -225,7 +225,7 @@
     if(!resume||!Number.isInteger(state.day)){
       // Older saves have no practice date. Only use evidence from the relevant step.
       const log=json("zizzan:log"),lv=resume&&state.probe?state.probe:base;
-      const rows=(Array.isArray(log)?log.slice(-800):[]).filter(x=>x?.l===lv&&x.moved!==false&&x.similar!==1&&x.filtered!==1&&(x.ok===0||x.ok===1)&&
+      const rows=(Array.isArray(log)?log.slice(-800):[]).filter(x=>x?.l===lv&&x.moved!==false&&x.similar!==1&&x.filtered!==1&&x.helped!==1&&(x.ok===0||x.ok===1)&&
         ["village","pups","time-defenders"].includes(x.g)).slice(-10);
       if(resume)state.day=logDay(rows[rows.length-1]?.d);
       else{

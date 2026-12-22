@@ -140,7 +140,8 @@
   const palette = {
     stone: ["#663820", "#e79c3e", "#fff1a7", "#d48b50", "#ffe3a0"],
     bronze: ["#522d26", "#bb652a", "#ffe08a", "#a55233", "#ffb964"],
-    ancient: ["#333274", "#a07749", "#ffea9e", "#6482b6", "#d7eeff"]
+    ancient: ["#333274", "#a07749", "#ffea9e", "#6482b6", "#d7eeff"],
+    medieval: ["#4a3a2c", "#8f8272", "#f4e3b8", "#b9a98a", "#efe4cc"]
   };
   if (solid) Promise.all(images.map(i => i.decode())).then(() => {
     // Transparent sprites, sampled once. Keep the flame and roof tips within their cells.

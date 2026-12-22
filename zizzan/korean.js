@@ -37,6 +37,8 @@
     "ZIZZAN Family": "ZIZZAN 패밀리", "Lifetime": "평생 이용", "Active": "이용 중", "Unlock": "잠금 해제", "Restore purchases": "구매 복원", "Price unavailable": "가격을 불러올 수 없어요",
     "See how many questions your child solved on a later day, with up to 3 matching sums. Try an activity together and a new question tomorrow.": "틀렸다가 다른 날 맞힌 문제 수와 수식 예시를 최대 3개까지 확인하세요. 오늘은 함께 활동하고 내일은 새 문제에 도전해 보세요.",
     "Family adds pups three and four. Your first pup is free and your second costs 150 bones. All three games, growth and the basic report stay free.": "셋째와 넷째 강아지도 입양할 수 있어요. 첫째는 무료, 둘째는 뼈다귀 150개예요. 게임 세 가지와 성장, 기본 리포트는 계속 무료예요.",
+    "Free": "무료", "Family": "패밀리", "Yes": "있음", "No": "없음", "All games and all 27 math steps": "모든 게임과 수학 27단계", "Weekly report": "주간 리포트", "Pups one and two": "첫째·둘째 강아지", "Pups three and four": "셋째·넷째 강아지", "Weekly guide with a task to try together": "함께 하는 활동이 담긴 주간 가이드",
+    "Your first pup is free. The second costs 150 bones, earned by playing.": "첫째 강아지는 무료예요. 둘째는 놀면서 모은 뼈다귀 150개로 데려와요.",
     "Family is active. Your weekly guide and both extra adoptions are unlocked.": "패밀리를 이용 중이에요. 주간 가이드와 추가 입양 두 마리가 열렸어요.",
     "Waiting for store approval. You will not need to buy again.": "스토어 승인을 기다리고 있어요. 다시 구매하지 않아도 돼요.",
     "Purchase cancelled. No changes made.": "구매를 취소했어요. 바뀐 것은 없어요.",

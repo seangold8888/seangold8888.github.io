@@ -81,24 +81,26 @@
     return b && b.start || 2;
   }
 
+  function allowed() { return (read("zizzan:ops") || "").split(",").filter(function (k) { return /^(add|sub|mul|div)$/.test(k); }); }
+
   /* ---------- one round of three bridges ---------- */
-  var g = null, raf = 0;
+  var g = null, raf = 0, turn = 0;
   function text(row, x) {   // "8 + 6 = 14"; x = what stands in the two places
     var second = row.times ? x[1] + " × " + row.times : x[1];
     return x[0] + " " + SIGN[row.op] + " " + second + (row.add ? " + " + row.add : "") + " = " + row.t.s;
   }
   function start() {
-    var s = load(), old = s.miss.find(function (m) { return m.d !== today(); });
+    var only = allowed(), s = load(), old = s.miss.find(function (m) { return m.d !== today() && (!only.length || only.indexOf(OP[m.p.rows[0].op]) >= 0); });
     g = { i: 0, lv: level(), old: old ? old.p : null, first: 0, marks: [], pup: pup(), s: s };
     done.hidden = true; q(".br-desk").hidden = false;
     next();
   }
   function next() {
-    var p = g.i === 0 ? g.old || R.make(Math.max(1, g.lv - 1)) : R.make(g.lv);
+    var p = g.i === 0 ? g.old || R.makeFor(Math.max(1, g.lv - 1), allowed()) : R.makeFor(g.lv, allowed());
     g.back = g.i === 0 && !!g.old;
     g.p = p; g.tries = 0; g.busy = false; g.help = false; g.river = 0;
     g.put = p.rows.map(function (r) { return r.fix ? [r.fix, null] : [null, null]; });
-    g.at = null; g.anim = null; g.x = 0;
+    g.at = null; g.anim = null; g.x = 0; g.shown = null;
     draw();
     tell(g.back ? t("This bridge floated back. Fix it!", "떠내려간 다리가 돌아왔어요. 다시 놓아 봐요!") :
       p.rows.length > 1 ? t("Two rivers, one box of planks. Plan ahead!", "강은 두 개, 널빤지는 한 상자! 먼저 계획해요.") :
@@ -141,7 +143,10 @@
       put(0); mark(SIGN[r.op]); put(1);
       if (r.times) mark("× " + r.times);
       if (r.add) mark("+ " + r.add);
-      mark("="); mark(face(r.t), "br-goal");
+      // A wrong sum must never read as a true one: 3 x 9 = 12 becomes a question until Go!, then "is not".
+      var full = g.put[i][0] && g.put[i][1], known = full && g.shown && g.shown[i] !== undefined;
+      if (!full) mark("="); else if (!known) mark("=<sup>?</sup>", "br-op ask"); else mark(g.shown[i] ? "=" : "≠", "br-op " + (g.shown[i] ? "yes" : "no"));
+      mark(face(r.t), "br-goal");
       rowsBox.appendChild(line);
     });
     tray.innerHTML = ""; tray.className = "br-tray n" + p.pieces.length;
@@ -160,7 +165,7 @@
     if (g.busy || !x || where(x)) return;
     slot = slot || free(); if (!slot) return;
     g.put[slot[0]][slot[1]] = x; g.at = null; g.order = (g.order || []).filter(function (o) { return o !== x; }).concat([x]);
-    g.anim = null; g.x = 0; g.river = 0;
+    g.anim = null; g.x = 0; g.river = 0; g.shown = null;
     sound("time-defenders/sfx/build1.mp3", .5, 1.1);
     draw(); paint();
     var left = free(); (go.disabled ? left && tray.querySelector("button:enabled") : go).focus({ preventScroll: true });
@@ -169,7 +174,7 @@
     if (g.busy) return;
     var x = g.put[slot[0]][slot[1]];
     if (!x) { g.at = slot; draw(); box.querySelector('[data-slot="' + slot + '"]').focus({ preventScroll: true }); return; }
-    g.put[slot[0]][slot[1]] = null; g.at = slot; g.anim = null; g.x = 0; g.river = 0;
+    g.put[slot[0]][slot[1]] = null; g.at = slot; g.anim = null; g.x = 0; g.river = 0; g.shown = null;
     sound("village/ui_tap.mp3", .5); draw(); paint();
     var b = tray.querySelector('[data-piece="' + g.p.pieces.indexOf(x) + '"]'); if (b) b.focus({ preventScroll: true });
   }
@@ -181,13 +186,14 @@
     g.busy = true; g.tries++;
     if (g.tries === 1) first(ok);
     draw(); tell("");
-    g.river = 0; g.fits = fits; lay();
+    g.river = 0; g.fits = fits; g.shown = []; lay();
     function lay() { g.anim = { kind: "lay", t: 0 }; sound("time-defenders/sfx/build1.mp3", .7, .8); loop(); }
     g.after = function () {
       if (round !== g || !box.open) return;
       var k = g.anim.kind, fit = fits[g.river];
       if (k === "lay") { g.anim = { kind: fit ? "run" : "stop", t: 0 }; if (fit && window.PupSounds) PupSounds.bark(g.pup.id, { volume: .5 }); if (!fit) sound("time-defenders/sfx/no1.mp3", .45); return; }
       if (k === "stop") return miss();
+      if (k === "run") { g.shown[g.river] = true; draw(); }
       if (k === "run" && g.river + 1 < g.p.rows.length) { g.anim = { kind: "walk", t: 0 }; return; }
       if (k === "walk") { g.river++; draw(); g.anim = { kind: "lay", t: 0 }; sound("time-defenders/sfx/build1.mp3", .7, .8); return; }
       if (k === "run") { g.anim = { kind: "win", t: 0 }; win(); return; }
@@ -206,15 +212,19 @@
   function amount(v) {   // a difference as the child would write it
     v = Math.abs(v); var unit = g.p.rows[g.river].t.s;
     if (/%/.test(unit)) return Math.round(v * 100) + "%";
-    if (/\//.test(unit) || g.p.lv === 24 || g.p.lv === 19) for (var d = 1; d <= 24; d++) if (R.near(v * d, Math.round(v * d))) { var n = Math.round(v * d), w = Math.floor(n / d); return (w ? w + (n % d ? " " : "") : "") + (n % d ? n % d + "/" + d : ""); }
+    if (/\//.test(unit) || g.p.lv === 24 || g.p.lv === 19 || g.p.rows[g.river].op === "/") for (var d = 1; d <= 99; d++) if (R.near(v * d, Math.round(v * d))) { var n = Math.round(v * d), w = Math.floor(n / d); return (w ? w + (n % d ? " " : "") : "") + (n % d ? n % d + "/" + d : ""); }
     return String(+v.toFixed(2));
   }
   function miss() {
-    var r = g.p.rows[g.river], v = R.span(r, g.put[g.river][0].v, g.put[g.river][1].v), gap = r.t.v - v;
+    var r = g.p.rows[g.river], A = g.put[g.river][0], B = g.put[g.river][1], v = R.span(r, A.v, B.v), gap = r.t.v - v, sum = text({ op: r.op, times: r.times, add: r.add, t: { s: amount(v) } }, [g.put[g.river][0].s, g.put[g.river][1].s]) + ". ";
+    g.shown[g.river] = false;
     g.anim = { kind: "held", t: 1 }; g.busy = false;
     if (g.tries >= 2) g.help = true;
     draw();
-    tell((gap > 0 ? t("Too short by " + amount(gap) + ".", amount(gap) + " 모자라요!") : t("Too long by " + amount(gap) + ".", amount(gap) + " 넘쳐요!")) + " " +
+    // Taking more than there is, and a cut that leaves a piece over, have no plain whole answer at these steps.
+    var part = r.op === "/" ? Math.round(A.v % B.v) : 0;
+    tell((r.op === "-" && v < 0 ? t("You can't cut " + B.s + " off " + A.s + ". Start with the longer plank.", A.s + "에서 " + B.s + "만큼 자를 수 없어요. 긴 것부터 놓아요.") :
+      part ? A.s + " ÷ " + B.s + " = " + Math.floor(A.v / B.v) + t(" remainder " + part + ". It does not cut evenly.", ", 나머지 " + part + ". 똑같이 나누어지지 않아요.") : sum + (gap > 0 ? t("Too short by " + amount(gap) + ".", amount(gap) + " 모자라요!") : t("Too long by " + amount(gap) + ".", amount(gap) + " 넘쳐요!"))) + " " +
       (g.help ? t("Look how long each plank is.", "널빤지 길이를 보고 골라요.") : t("Swap one plank.", "한 장만 바꿔 봐요.")), "no");
     paint(); (rowsBox.querySelector("button.full") || go).focus({ preventScroll: true });
   }
@@ -240,13 +250,13 @@
   /* ---------- the river ---------- */
   var LONG = { lay: 1.15, run: 1.15, stop: .9, walk: .8, win: 1.5, party: 2.4 };
   function loop() {
-    cancelAnimationFrame(raf); var last = 0;
+    cancelAnimationFrame(raf); var last = 0, mine = ++turn;
     raf = requestAnimationFrame(function tick(now) {
-      if (!g || !box.open) return;
+      if (!g || !box.open || mine !== turn) return;
       var dt = last ? Math.min(.05, (now - last) / 1000) : .016; last = now;
       if (g.anim && LONG[g.anim.kind]) {
         g.anim.t += dt / (calm.matches && g.anim.kind !== "win" && g.anim.kind !== "party" ? .15 : LONG[g.anim.kind]);
-        if (g.anim.t >= 1) { g.anim.t = 1; paint(); g.after(); }
+        if (g.anim.t >= 1) { g.anim.t = 1; paint(); g.after(); if (mine !== turn) return; }
       }
       paint();
       if (g && g.anim && LONG[g.anim.kind]) raf = requestAnimationFrame(tick);
@@ -294,7 +304,7 @@
 
     function river(ri, live) {
       var r = g.p.rows[ri], h = Math.max(22, Math.min(34 * Z, H * .085)), put = g.put[ri], y = deck - h * .3;
-      var unit = gap / r.t.v, a = put[0], b = put[1], v = a && b ? R.span(r, a.v, b.v) : 0;
+      var unit = gap / r.t.v, a = put[0], b = put[1], v = a && b ? Math.max(0, R.span(r, a.v, b.v)) : 0;   // a plank is never shorter than nothing
       var shown = live && (k === "lay" || k === "run" || k === "stop" || k === "held" || k === "win" || k === "walk" || k === "party");
       sign(r);
       if (g.p.lv <= 6 && r.t.v <= 20) { c.fillStyle = "#fff9dc"; for (var i = 0; i <= r.t.v; i++) { c.beginPath(); c.roundRect(L + i * unit - 1.5, deck + h * .95, 3, i % 5 ? 6 : 11, 1.5); c.fill(); } }
@@ -314,8 +324,9 @@
       var parts = [], one = Math.min(1, u * 2), two = Math.max(0, u * 2 - 1), i;
       if (r.op === "+") { parts = [[a, 0]]; for (i = 0; i < (r.times || 1); i++) parts.push([b, 1]); }
       else if (r.op === "x") { var big = Math.max(a, b), few = Math.min(a, b); if (few % 1) { big = few; few = Math.max(a, b); }   // 9 planks of 0.4, never 0.4 planks of 9
-        for (i = 0; i < few; i++) parts.push([big, i % 2]); }
-      else if (r.op === "-") parts = [[a - b * ease(two), 0]];
+        if (few % 1) parts = [[v, 0]];   // 0.6 of a 0.7 plank is one short plank
+        else for (i = 0; i < few; i++) parts.push([big, i % 2]); }
+      else if (r.op === "-") parts = [[Math.max(0, a - b * ease(two)), 0]];
       else parts = [[v, 0]];
       if (r.add) parts.push([r.add, 2]);
       if (r.op === "/" && u < 1) {   // one long plank is cut into equal parts; one part comes down

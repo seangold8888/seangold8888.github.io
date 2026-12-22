@@ -670,9 +670,11 @@
     streakToast(n, pay, false);
     return n;
   }
+  // Parade keeps its pup count at the bottom, so its toast sits in the sky.
+  function chase() { return " zz-chase" + (GAME === "parade" ? " zz-high" : ""); }
   function streakToast(n, pay, end) {
     toastCss();
-    var t = document.createElement("div"); t.className = "zz-toast zz-badge" + (end ? "" : " zz-chase"); t.setAttribute("role", "status");
+    var t = document.createElement("div"); t.className = "zz-toast zz-badge" + (end ? "" : chase()); t.setAttribute("role", "status");
     var need = 5 - n % 5;
     var ko = document.documentElement.lang === "ko";
     var title = ko ? n + "문제 연속 정답!" : n + " in a row!";
@@ -684,7 +686,7 @@
   function chaseToast(lv, progress, end) {
     toastCss();
     var ko = document.documentElement.lang === "ko";
-    var t = document.createElement("div"); t.className = "zz-toast zz-badge zz-medal" + (end ? "" : " zz-chase"); t.setAttribute("role", "status");
+    var t = document.createElement("div"); t.className = "zz-toast zz-badge zz-medal" + (end ? "" : chase()); t.setAttribute("role", "status");
     t.innerHTML = '<span class="b">🏅</span><span>' + (ko ? lv + "단계 · 첫 시도 " : "Step " + lv + " · First try ") +
       progress.ok + "/" + progress.n + "</span><small>" + (ko ? "목표 9개" : "Goal 9") + "</small>";
     show(t, end ? 3600 : 1800);
@@ -1030,7 +1032,7 @@
         ".zz-badge{background:#5a3b06;border-color:#ffd66b}.zz-badge .b{font-size:26px}" +
         ".zz-medal{flex-wrap:wrap;justify-content:center;row-gap:3px;border-radius:22px}" +
         ".zz-pup{pointer-events:auto;cursor:pointer;background:#1d4a3f;border-color:#bff3e2;font-size:17px}.zz-pup img{width:40px;height:40px;margin:-4px 0}.zz-pup small{font-size:14px}.zz-news{background:#7a3a12;border-color:#ffd66b}" +
-        ".zz-chase{top:auto!important;bottom:calc(14px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;font-size:15px;padding:2px 12px 2px 6px}.zz-chase.in{transform:translate(-50%,0);opacity:.92}.zz-chase .b{font-size:20px}" +
+        ".zz-chase{top:auto!important;bottom:calc(14px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;font-size:15px;padding:2px 12px 2px 6px}.zz-chase.in{transform:translate(-50%,0);opacity:.92}.zz-chase .b{font-size:20px}.zz-chase.zz-high{top:21vh!important;bottom:auto}" +
         "@media (max-height:600px){.zz-toast{top:calc(10px + env(safe-area-inset-top))}}";   /* 12-11: on short screens the toast sat on the result title; the top row has room between the home and sound buttons */
       document.head.appendChild(c);
     }

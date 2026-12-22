@@ -1,8 +1,8 @@
-import * as L from "./logic.js?v=mxyt574l";
+import * as L from "./logic.js?v=mxywsx8j";
 { const names = (window.ZIZZAN?.nicknames || {}); for (const p of L.PILOTS) if (names[p.kid]) p.name = names[p.kid]; }
-import * as E from "./engine.js?v=mxyt574l";
-import * as S from "./share.js?v=mxyt574l";
-import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=mxyt574l";
+import * as E from "./engine.js?v=mxywsx8j";
+import * as S from "./share.js?v=mxywsx8j";
+import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=mxywsx8j";
 const $ = id => document.getElementById(id);
 const PL_KO = { gem: n => "보석 " + n + "개", goblin: n => String(n), slice: n => "피자 " + n + "조각", wave: n => n + "번", star: n => "별 " + n + "개", win: n => n + "승" };
 const plural = (n, one, many) => window.__TD_KO && PL_KO[one] ? PL_KO[one](n) : n + " " + (n === 1 ? one : many || one + (window.__TD_KO ? "" : "s"));
@@ -516,7 +516,7 @@ function monShape(x, kind, r, white) {
 }
 function eraMon(kind) { const m = world ? world.map : L.mapOf(mapId); return m.monArt && ART[kind + "_" + m.id] ? kind + "_" + m.id : kind; }
 function monSprite(kind0, white = false) {
-  const actor = realm?.actor(kind0, MONFRAME, white);
+  const actor = eraMon(kind0) === kind0 && realm?.actor(kind0, MONFRAME, white);
   if (actor) return actor;
   let kind = eraMon(kind0); const art = ART[kind];
   if (art) { const fn = MONFRAME ? kind + "_" + MONFRAME : kind; if (MONFRAME && ART[fn]) return white ? (WHITE[fn] || WHITE[kind]) : ART[fn]; return white ? WHITE[kind] : art; }
@@ -534,7 +534,7 @@ const aspectOf = kind => { const s = monSprite(kind); return s ? s.height / s.wi
 function drawMon(kind, x, y, w, faceRight, white, alpha = 1, foot = false) {
   if (white) { drawMonSrc(monSprite(kind, true), x, y, w, faceRight, alpha, foot); return; }
   const src = monSprite(kind, false);
-  if (realm?.actor(kind,MONFRAME,false)) { drawMonSrc(src,x,y,w,faceRight,alpha,foot); return; }
+  if (eraMon(kind) === kind && realm?.actor(kind,MONFRAME,false)) { drawMonSrc(src,x,y,w,faceRight,alpha,foot); return; }
   const o = rimmed(src); if (!o) return;
   drawMonSrc(o, x, y, w * o.width / src.width, faceRight, alpha, foot);
 }
@@ -1099,7 +1099,7 @@ function nextGoalBox(win, stars, cakeMax) {
   }
   if (g.kind === "soon") { en = "★★★! " + (g.era ? __k("The ") + g.era.en + __k(" is being built — coming next") : __k("You cleared every age!")); ko = g.era ? g.era.ko + "" : ""; }
   else if (!win) { en = __k("Next: clear all ") + L.WAVES + __k(" waves for a ★");     ko = L.WAVES + "" + g.winsLeft + "" + (g.next ? g.next.ko : ""); }
-  else { en = plural(g.winsLeft, __k("more win")) + " → " + (g.next ? g.next.en : __k("next age"));     ko = g.era.ko + "" + g.winsLeft + "" + (g.next ? g.next.ko : ""); }
+  else { en = plural(g.winsLeft, __k("more win")) + " → " + (g.next ? g.next.en : __k("all ages cleared!"));     ko = g.era.ko + "" + g.winsLeft + "" + (g.next ? g.next.ko : ""); }
   return '<div class="nextgoal">' + eraRoadHtml(g, true) + '<p class="ng-en">' + en + '</p></div>';
 }
 function eraRoadHtml(g, small) {
@@ -1135,7 +1135,7 @@ function paintEras() {
   }));
   const need = L.booksFor3(L.tuning(pilot).cake);
   if (g.kind === "soon") line.innerHTML = "★★★! " + (g.era ? __k("The ") + g.era.en + __k(" is coming next") : __k("Every age cleared!")) + '<small>' + (g.era ? g.era.ko + "" : "") + "</small>";
-  else line.innerHTML = (g.stars ? "★".repeat(g.stars) + " · " : "") + __k("★★★ or ") + (window.__TD_KO ? g.winsLeft + "승" : plural(g.winsLeft, "win")) + " → " + (g.next ? g.next.en : __k("next age"));
+  else line.innerHTML = (g.stars ? "★".repeat(g.stars) + " · " : "") + __k("★★★ or ") + (window.__TD_KO ? g.winsLeft + "승" : plural(g.winsLeft, "win")) + " → " + (g.next ? g.next.en : __k("all ages cleared!"));
   $("eraGoalWrap") && $("eraGoalWrap").setAttribute("aria-label", __k("Ages: ") + L.ERAS.map(e => e.en).join(", "));
 }
 function pause() {
@@ -2452,14 +2452,14 @@ function drawMonster(e, ex, ey, face) {
   MONFRAME = e.freezeT > 0 ? 0 : Math.floor(e.t * (M.fly ? 10 : 5 + (e.sp || M.speed) / 12)) % 4;
   if (!solidBoard && !hidden && RIM && quality >= 0.45) { ctx.globalAlpha = 0.5; const rw = MWd * 0.62; ctx.drawImage(RIM, ex - rw, (foot ? y - MWd * aspectOf(e.kind) * 0.5 : y) - rw, rw * 2, rw * 2); ctx.globalAlpha = 1; }
   if (!solidBoard || hidden) drawMon(e.kind, ex, y, MWd, face > 0, false, alpha, foot);
-  if (!solidBoard && e.fl > 0 && !hidden) drawMon(e.kind, ex, y, MWd, face > 0, true, 0.65, foot);
+  if (!solidBoard && e.fl > 0 && !hidden && clock - (e._hitT || 0) < 0.09) drawMon(e.kind, ex, y, MWd, face > 0, true, 0.5, foot);
   if (!hidden && rdt > 0 && !SKIP.dust) {
     if (!M.fly && quality >= 0.6 && e.freezeT <= 0 && clock > (e._dustT || 0)) { e._dustT = clock + 0.42 + rr() * 0.12; pa(P_GLOW, TX.gDust, ex + (rr() - 0.5) * M.r, ey + M.r * 0.55, (rr() - 0.5) * 24, -12 - rr() * 10, 0.38, 8, 16, 0, 1, 0, 0, 0, 0.55); }
     if (e._hk && clock - e._hitT < 0.8 && rr() < rdt * 6) pa(P_GLOW, e._hk, ex + (rr() - 0.5) * MW * 0.4, y - MW * 0.4, (rr() - 0.5) * 20, -30 - rr() * 20, 0.5, 10, 3, 0, 0, 1);
   }
-  const cy = foot ? y - MW * aspectOf(e.kind) * 0.5 : y, T = !solidBoard && (TINT[eraMon(e.kind)] || TINT[e.kind]);
+  const cy = foot ? y - MW * aspectOf(e.kind) * 0.5 : y, T = !solidBoard && (eraMon(e.kind) !== e.kind || !realm?.actor(e.kind, 0, false)) && TINT[eraMon(e.kind)];
   if (!hidden && !SKIP.status) {
-    if (T && e._burnU > clock && quality >= 0.6) { drawMonSrc(T.fire, ex, y, MWd, face > 0, 0.28 + Math.sin(clock * 24 + e.id) * 0.12, foot); if (rr() < rdt * 9) pa(P_GLOW, TX.gFire, ex + (rr() - 0.5) * MW * 0.5, cy + (rr() - 0.3) * MW * 0.4, (rr() - 0.5) * 20, -50 - rr() * 40, 0.45, 14, 3, 0, 0, 1); }
+    if (T && e._burnU > clock && quality >= 0.6) { drawMonSrc(T.fire, ex, y, MWd, face > 0, 0.12 + Math.sin(clock * 24 + e.id) * 0.05, foot); if (rr() < rdt * 9) pa(P_GLOW, TX.gFire, ex + (rr() - 0.5) * MW * 0.5, cy + (rr() - 0.3) * MW * 0.4, (rr() - 0.5) * 20, -50 - rr() * 40, 0.45, 14, 3, 0, 0, 1); }
     if (e.freezeT > 0) {
       if (T) drawMonSrc(T.ice, ex, y, MWd, face > 0, 0.55, foot);
       if (!e._fz) { e._fz = true; spinBurst(ex, cy, QN(6), TX.shard, 140, 18, 0.45); glowAt(ex, cy, TX.gIce, 20, MW * 1.8, 0.3); once("freeze", 200, () => synth.freeze()); }
@@ -2474,7 +2474,7 @@ function drawMonster(e, ex, ey, face) {
       }
     }
     if (e._zapU > clock) {
-      if (T && ((clock * 30) | 0) % 2) drawMonSrc(T.zap, ex, y, MWd, face > 0, 0.5, foot);
+      if (T && ((clock * 30) | 0) % 2) drawMonSrc(T.zap, ex, y, MWd, face > 0, 0.16, foot);
       ctx.strokeStyle = "#fff6a0"; ctx.lineWidth = 2.5; ctx.beginPath();
       for (let i = 0; i < 2; i++) { const a = clock * 20 + i * 3 + e.id, r = MW * 0.45; ctx.moveTo(ex + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.lineTo(ex + Math.cos(a + 0.5) * r * 0.7 + 4, cy + Math.sin(a + 0.5) * r * 0.7); ctx.lineTo(ex + Math.cos(a + 0.9) * r, cy + Math.sin(a + 0.9) * r); }
       ctx.stroke();
@@ -2484,7 +2484,7 @@ function drawMonster(e, ex, ey, face) {
       for (let i = -1; i <= 1; i++) { const px = ex - Math.sin(d) * i * MW * 0.28, py = cy + Math.cos(d) * i * MW * 0.28, back = MW * (0.45 + (i & 1) * 0.15); ctx.moveTo(px - Math.cos(d) * back, py - Math.sin(d) * back); ctx.lineTo(px - Math.cos(d) * (back + MW * 0.5), py - Math.sin(d) * (back + MW * 0.5)); }
       ctx.stroke();
     }
-    if (!solidBoard && e._litU > clock) drawMon(e.kind, ex, y, MWd, face > 0, true, 0.45 * (e._litU - clock) / 0.25, foot);
+    if (!solidBoard && e._litU > clock) drawMon(e.kind, ex, y, MWd, face > 0, true, 0.2 * (e._litU - clock) / 0.25, foot);
   }
   SQX = 1; SQY = 1; MONFRAME = 0;
   if (e.hp < e.max && !hidden) {

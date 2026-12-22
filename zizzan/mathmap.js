@@ -78,6 +78,22 @@
     $("mapTitle").textContent = t("My math map", "내 수학 지도");
     $("mapClose").setAttribute("aria-label", t("Close", "닫기"));
   }
+  // For parents: where the child stands among the 27 steps, by school grade.
+  window.ZMathStrip = function (box) {
+    var now = level(), of = progress(), groups = [], lv;
+    box.hidden = !now || !names().length;
+    if (box.hidden) { box.textContent = ""; return; }
+    for (lv = 1; lv <= 27; lv++) {
+      var g = grade(lv), last = groups[groups.length - 1];
+      if (!last || last.g !== g) groups.push(last = { g: g, html: "", n: 0 });
+      last.html += '<i class="' + (of(lv).medal ? "medal" : lv === now ? "here" : lv < now ? "past" : "") + '"></i>'; last.n++;
+    }
+    var line = function (label, i) { return '<p><b>' + label + "</b> <span>" + esc(names()[i]) + "</span></p>"; };
+    box.innerHTML = "<h3>" + t("Math step " + now + " of 27 · " + grade(now), "수학 27단계 중 " + now + "단계 · " + grade(now)) + '</h3><div class="ss-bar" aria-hidden="true">' +
+      groups.map(function (x) { return '<div style="flex:' + x.n + '"><div>' + x.html + "</div><small>" + esc(x.g.replace(/^Grade /, "G").replace("Kindergarten", "K").replace("유치원", "유").replace("학년", "")) + "</small></div>"; }).join("") + "</div>" +
+      line(t("Now", "지금"), now - 1) + (now < 27 ? line(t("Next", "다음"), now) : "") +
+      "<small>" + t("Grades are a rough guide. The step moves with your child’s answers.", "막대 아래 숫자는 학년이에요(대략의 기준). 아이의 답에 따라 단계가 움직여요.") + "</small>";
+  };
   function toggle(button, show) {
     var box = button.nextElementSibling;
     if (show) body.querySelectorAll('.mm-step[aria-expanded="true"]').forEach(function (b) { toggle(b, false); });

@@ -831,8 +831,23 @@
         }
       }
       showBalls();
+      if(!step&&!countable)offerHow(hint);
       mark();
       note(gold?"Pick a ball for "+pupName()+"!":"Get 3 stars to win a golden ball!");
+    }
+    // 12-23 the first step is there before a guess, not only after a miss. The level check stays unaided.
+    function offerHow(hint){
+      if(document.getElementById("fetchHelp")||!window.ZMathHint(problem))return;
+      const how=document.createElement("button"),ko=document.documentElement.lang==="ko";
+      how.type="button";how.className="v-how";how.setAttribute("data-noko","");
+      how.textContent=ko?"💡 어떻게 풀까?":"💡 Show me how";
+      how.onclick=()=>{
+        if(!quiz||problem.done||!ZAdventure.coach(problem,M?.current?.()))return;
+        problem.helped=true;
+        for(const b of balls.querySelectorAll("button:enabled"))b.setAttribute("aria-describedby","fetchHelp");
+        if(document.activeElement===how||document.activeElement===document.body)balls.querySelector("button:enabled")?.focus({preventScroll:true});
+      };
+      hint.replaceChildren(how);
     }
     function validHistory(rows){
       // A cached placement script may lack the shared check. Keep dated legacy rows.
@@ -885,7 +900,8 @@
         if(!tryo.retest)tryo.prize=fetchPrize(true);
         if(!ok)$("vLabel").textContent=document.documentElement.lang==="ko"?"단계 찾기 완료":"Check complete";
       }
-      if(problem.track){
+      // An answer found with the first step shown is good practice, but it does not raise the level by itself.
+      if(problem.track&&!(ok&&problem.helped)){
         const up=window.ZPlacement.record(problem.track,ok);
         if(up&&!saveStep(problem.track.base,up))problem.stepUnconfirmed=true;
         else if(up){
@@ -901,7 +917,7 @@
       if(problem.lv===15&&problem.type==="story3"&&problem.q===problem.en&&problem.q.length>40&&
         q.match(/\d+/g)?.length===1&&problem.ko?.length<=40&&problem.ko.match(/\d+/g)?.length===2)q=problem.ko;
       problem.logged=saveAnswer({d:dayKey(new Date()),g:tryo?"tryout":wish?"wish":"village",q,
-        h:window.ZGrowth?.keyOf?.(problem.en||problem.q),k:problem.op,ok:ok?1:0,l:problem.lv});
+        h:window.ZGrowth?.keyOf?.(problem.en||problem.q),k:problem.op,ok:ok?1:0,l:problem.lv,...(ok&&problem.helped?{helped:1}:{})});
       if(problem.logged)refresh();
     }
     function answer(e){

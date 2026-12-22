@@ -500,7 +500,7 @@ const studio=new Image(), horizon=new Image();
   function reward(g,d,charge) {
     chain=g.first ? chain+1 : 0;
     const bonus=chain>0 && chain%3===0 && !g.ult ? charge() : 0;
-    const complete=/^[0-9 +×÷−*/()-]+\s*=\s*\?$/.test(g.text);
+    const complete=/^[0-9 +×÷−*/()=?-]+$/.test(g.text) && /^[^?]*\?[^?]*$/.test(g.text) && /^[^=]*=[^=]*$/.test(g.text);   // "5 × ? = 150" too: the sign shows the whole sum
     const msg=complete ? g.text.replace("?",String(d.v)) : (ko ? "정답  " : "Answer  ") + d.v;
     prize={msg, age:0, x:d.x,y:d.y, first:g.first,bonus};
   }

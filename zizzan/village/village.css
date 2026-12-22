@@ -433,3 +433,8 @@
   #village:not(.cove).solving .v-view #vHint{grid-column:1/-1}
  }
 }
+/* 12-23 the caption doubles as the way to ask for the first step */
+#village #vHint:has(.v-how),#village.cove #vHint:has(.v-how){padding:0;background:none;border:0;box-shadow:none;pointer-events:auto}
+.v-how{min-height:44px;padding:8px 18px;border:2px solid #fff6dc;border-radius:99px;background:#fff9e7;color:#173e48;font:800 17px/1.2 var(--ui,PlayNunito,sans-serif);box-shadow:0 3px 0 #13314466;cursor:pointer}
+.v-how:active{transform:translateY(2px);box-shadow:0 1px 0 #13314466}
+.v-how:focus-visible{outline:3px solid #ffb627;outline-offset:2px}

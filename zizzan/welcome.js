@@ -131,7 +131,7 @@
   // 12-21 (kids did not know what to tap first, tablets worst): numbered first steps, the current one lit.
   function steps(now) {
     var s = t(), li = "";
-    for (var i = 0; i < 3; i++) li += '<li class="' + (i + 1 < now ? "done" : i + 1 === now ? "now" : "") + '"' + (i + 1 === now ? ' aria-current="step"' : "") + '><b>' + (i + 1 < now ? "✓" : i + 1) + "</b>" + esc(s.steps[i]) + "</li>";
+    for (var i = 0; i < 3; i++) li += '<li class="' + (i + 1 < now ? "done" : i + 1 === now ? "now" : "") + '"' + (i + 1 === now ? ' aria-current="step"' : "") + '><b>' + (i + 1 < now ? "✓" : i + 1) + "</b><span>" + esc(s.steps[i]) + "</span></li>";
     return '<ol class="zw-steps" aria-label="' + esc(s.stepsLabel) + '">' + li + "</ol>";
   }
   function card(kind, title, sub, btns, extra) {
@@ -224,7 +224,7 @@
     var next=["parade","pups","time-defenders"][chapter%3];
     var label=mode==="bridge"?choose("Build","다리 놓기"):done?choose("My story","추억 보기"):[["Parade","퍼레이드"],["Fly","비행"],["Defend","디펜스"]][chapter%3][lang];
     var title=(celebrate&&!done?choose("You tried 3! ","세 문제 도전 완료! "):"")+(who||p.name)+" · "+ep;
-    var sub=mode==="bridge"?choose((tr.goal-tr.balls)+(tr.goal-tr.balls===1?" bridge":" bridges")+" to go","놓을 다리 "+(tr.goal-tr.balls)+"개!"):
+    var sub=mode==="bridge"?"":
       done?choose("Chapter ","모험 ")+(chapter+1)+(saved?choose(" done! Tomorrow: ","화 완성! 내일은 ")+tales[id][(chapter+1)%tales[id].length][lang]:
         choose(" · Could not save. Check storage.","화 · 저장하지 못했어요. 저장 공간을 확인해 주세요.")):
       choose("Now "+(tr.goal-tr.games)+" in any game","이제 아무 게임에서 "+(tr.goal-tr.games)+"문제!");
@@ -463,6 +463,7 @@
     box.setAttribute("aria-label", s.region);
     // Keep the age radios in place. Before adoption, Tab after the age goes straight to Meet.
     row.parentElement.classList.toggle("first-visit", !p);
+    row.parentElement.classList.toggle("brand-new", a === null && !get("zizzan:log") && !get("tp_coin_app"));
     var label = bar.querySelector(".agelabel"), ageTitle = a === null ? s.askTitle : s.myAge;
     if (label.textContent !== ageTitle) label.textContent = ageTitle;
     if (!p) {
