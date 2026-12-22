@@ -1457,6 +1457,8 @@
     </div>
   </header>
 
+  <button class="ball-strip" id="ballStrip" type="button" aria-haspopup="dialog"></button>
+
   <section class="hero-grid" aria-label="Today's Study">
   <section id="study" aria-live="polite" aria-labelledby="studyTitle">
     <div class="study-welcome">
@@ -1750,6 +1752,9 @@
     <h3 class="book-sub">Review Notes</h3>
     <p class="book-hint">Problems the child got wrong. Get a review problem right on the first try and the miss count goes down; at 0 it is removed from the notes.</p>
     <ol id="bookList"></ol>
+    <h3 class="book-sub">Dog Ball Play (7-day trial)</h3>
+    <p class="book-hint">How many different days each child threw a ball on this device. Please don't remind them: we are checking whether they come back on their own.</p>
+    <ul id="ballLog" class="ball-log"></ul>
     <h3 class="book-sub">Game History</h3>
     <p class="book-hint">Games you play most come first. Haven't played one in a while? 😄</p>
     <ul id="gameList"></ul>
@@ -1767,6 +1772,8 @@
 <script src="assets/study/english-reading.js?v=27"></script>
 <script src="assets/bgm/bgm-player.js?v=66"></script>
 <script src="assets/study/play-timer.js?v=4" data-mode="hub"></script>
+<link rel="stylesheet" href="assets/ball/ball.css?v=1">
+<script src="assets/ball/ball.js?v=1"></script>
 <script>
 (function () {
   'use strict';
@@ -2386,6 +2393,7 @@
       (typeof quietToday === 'function' && quietToday() ? ' · 🤫 Quiet Mode' :
         window.EnglishReading ? ' · Speaking Level ' + readingLevel.level : '');
     updateLobbyHud(crowns);
+    if (typeof ballPlay !== 'undefined' && ballPlay) ballPlay.refresh();
   }
   function updateLobbyHud(crowns) {
     crowns = typeof crowns === 'number' ? crowns : masteredCount();
@@ -2473,6 +2481,7 @@
     renderStudySettings();
     renderSkills();
     renderGames();
+    renderBallLog();
     bookListEl.innerHTML = '';
     var mathWrong = mathState && Array.isArray(mathState.wrong) ? mathState.wrong : [];
     if (!state.wrong.length && !mathWrong.length) {
@@ -3132,6 +3141,18 @@
       .forEach(function (o) { grid.appendChild(o.c); });
   }
   var gameListEl = document.getElementById('gameList');
+  function renderBallLog() {
+    var list = document.getElementById('ballLog');
+    if (!list || !window.HubBall) return;
+    list.textContent = '';
+    window.HubBall.report(localStorage).forEach(function (row) {
+      var li = document.createElement('li'), face = document.createElement('img');
+      face.src = window.HubBall.picture('face-' + row.face); face.alt = '';
+      li.appendChild(face);
+      li.appendChild(document.createTextNode(row.days + (row.days === 1 ? ' day' : ' days') + ' · all 3 balls on ' + row.full));
+      list.appendChild(li);
+    });
+  }
   function renderGames() {
     gameListEl.innerHTML = '';
     var rows = [];
@@ -3214,6 +3235,27 @@
   window.addEventListener('storage', function (e) {
     if (window.HubMathCredits && e.key === window.HubMathCredits.KEY) restoreStudyProgress();
   });
+
+  /* 〈내일 또 던져 줘!〉 시험판: 오늘 푼 문제 수만 읽어 공을 준다. 티켓·공부 기록은 건드리지 않는다. */
+  var ballPlay = null;
+  if (window.HubBall && document.getElementById('ballStrip')) {
+    ballPlay = window.HubBall.mount({
+      strip: document.getElementById('ballStrip'),
+      day: todayKey,
+      solved: function () { return state.solved; },
+      muted: quietToday,
+      canStudy: function () { return !isFree() && !hasTicket(); },
+      goStudy: function () { document.getElementById('ballStrip').scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+      onOpen: function () {
+        stopListenClip();
+        var mic = choicesEl.querySelector('.reading-actions > button');
+        if (mic && mic.disabled && readingView && readingView.stop) readingView.stop();
+      },
+      onSound: function (phase, ctx, closing) {
+        if (window.EnglishReading && window.EnglishReading.noteListen) window.EnglishReading.noteListen(window, { phase: phase, ctx: ctx, closing: closing });
+      }
+    });
+  }
 
   applyState();
   annotatePlays();

@@ -1,7 +1,7 @@
 "use strict";
 
 // Advance this generation whenever a shared shell or optional game's immutable assets change.
-const CACHE_VERSION = "v389";
+const CACHE_VERSION = "v390";
 const CACHE_PREFIX = "adventure-box-";
 // 큰 그림과 소리(삼국지 배경 200MB+, 궁금해요 낭독 등)는 배포 번호와 따로 둔다.
 // 배포마다 이 캐시를 버리면 기기가 236MB를 다시 받는다.
@@ -1023,6 +1023,8 @@ const CORE_SHELL = [
   "./assets/bgm/bgm-player.js?v=66",
   "./assets/bgm/bgm-player.js?v=67",
   "./assets/study/play-timer.js?v=4",
+  "./assets/ball/ball.js?v=1",
+  "./assets/ball/ball.css?v=1",
   "./assets/sfx/kit.js?v=1",
   "./assets/study/kid-voices.js?v=2",
   "./assets/study/game-quiz.js?v=6",
@@ -1061,6 +1063,38 @@ const PRINCESS_STUDIO_ASSETS = Object.entries({
 ));
 const OPTIONAL_SHELL = [
   // 12-22 진짜 녹음 효과음·배경음악과 새 그림. 소리를 덮어쓰면 assets/sfx/kit.js VER 와 이 목록의 ?v= 를 같이 올린다. MEDIA_REVISION은 그대로.
+  // 12-23 〈내일 또 던져 줘!〉 7일 시험판 그림과 개 소리
+  "./assets/ball/dough-wait.webp?v=1",
+  "./assets/ball/dough-catch.webp?v=1",
+  "./assets/ball/roni-wait.webp?v=1",
+  "./assets/ball/roni-catch.webp?v=1",
+  "./assets/ball/olive-wait.webp?v=1",
+  "./assets/ball/olive-catch.webp?v=1",
+  "./assets/ball/cheddar-wait.webp?v=1",
+  "./assets/ball/cheddar-catch.webp?v=1",
+  "./assets/ball/bell.webp?v=1",
+  "./assets/ball/owl.webp?v=1",
+  "./assets/ball/bubbles.webp?v=1",
+  "./assets/ball/drum.webp?v=1",
+  "./assets/ball/whale.webp?v=1",
+  "./assets/ball/cannon.webp?v=1",
+  "./assets/ball/trumpet.webp?v=1",
+  "./assets/ball/face-taeo.webp?v=1",
+  "./assets/ball/face-yungeon.webp?v=1",
+  "./assets/ball/face-jaei.webp?v=1",
+  "./assets/ball/face-yunchan.webp?v=1",
+  "./assets/ball/jingle.webp?v=1",
+  "./assets/ball/ball.webp?v=1",
+  "./assets/ball/cloth.webp?v=1",
+  "./assets/ball/paw.webp?v=1",
+  "./assets/ball/basket.webp?v=1",
+  "./assets/ball/plank.webp?v=1",
+  "./assets/ball/joint.webp?v=1",
+  "./assets/ball/lawn.webp?v=1",
+  "./assets/sfx/bark_dough.mp3?v=1",
+  "./assets/sfx/bark_roni.mp3?v=1",
+  "./assets/sfx/bark_olive.mp3?v=1",
+  "./assets/sfx/bark_cheddar.mp3?v=1",
   "./assets/bgm/math-focus.mp3?v=1",
   "./assets/bgm/math-party.mp3?v=1",
   "./assets/bgm/sleigh.mp3?v=1",

@@ -22,5 +22,7 @@ Copied from files already in this repository (CC0 1.0, see the CREDITS/licence f
 - splash.mp3 <- sanguo/audio/cinematic-water/water-splash-light-01-cc0-v1.ogg
 - splashbig.mp3 <- sanguo/audio/cinematic-water/water-splash-heavy-01-cc0-v1.ogg
 
+- bark_dough.mp3, bark_roni.mp3, bark_olive.mp3, bark_cheddar.mp3 <- zizzan/village/<dog>_bark.mp3 (see zizzan/credits.html)
+
 All other mp3 files in this folder: generated with ElevenLabs Sound Effects (paid Creator plan) on 2026-12-22 from our own text prompts.
 assets/bgm/math-focus.mp3, math-party.mp3, sleigh.mp3: generated with ElevenLabs Music on 2026-12-22 from our own prompts (no lyrics, no existing songs).

@@ -1,0 +1,113 @@
+/* 〈내일 또 던져 줘!〉 첫 화면 띠와 놀이 화면 */
+.ball-strip { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: end; gap: 6px 14px; width: 100%; height: 148px; padding: 0 22px 10px; border: 1px solid var(--card-line, #d5e3f2); border-radius: 24px; overflow: hidden; background: #a9d873 url("lawn.webp?v=1") center / cover no-repeat; color: #1f2a44; font: inherit; text-align: left; cursor: pointer; box-shadow: var(--lift, 0 4px 14px rgba(40,80,140,.14)); -webkit-tap-highlight-color: transparent; }
+.ball-strip:focus-visible, .ball-view button:focus-visible { outline: 4px solid #1f6fe0; outline-offset: 3px; }
+.ball-strip img { display: block; pointer-events: none; }
+.bs-dog { height: 92px; width: auto; }
+.bs-dog.is-big { height: 134px; }
+.bs-dog.flip, .ball-view .flip { transform: scaleX(-1); }
+.bs-mid { align-self: center; justify-self: start; display: grid; gap: 4px; padding: 10px 16px; border-radius: 18px; background: rgba(255,255,255,.92); }
+.bs-mid strong { font-size: clamp(18px, 2.2vw, 24px); font-weight: 1000; line-height: 1.2; }
+.bs-mid small { font-size: 16px; font-weight: 800; color: #3f4f6d; line-height: 1.3; }
+.bs-balls, .bv-balls { display: flex; gap: 6px; }
+.bs-balls img { width: 28px; height: 28px; }
+.empty { opacity: .28; filter: grayscale(1); }
+.used { opacity: .4; }
+.ball-strip.is-ready .full { animation: ball-hop .7s ease-in-out infinite alternate; }
+.ball-strip.is-ready { border: 3px solid #ff9a2b; }
+.bs-lump { height: 84px; width: auto; margin-right: 10px; }
+.bs-crew { display: flex; align-items: flex-end; gap: 2px; }
+.bs-crew img { height: 70px; width: auto; } .bs-crew .is-big { height: 124px; }
+@media (max-width: 860px) { .ball-strip { grid-template-columns: auto minmax(0, 1fr) auto; } .bs-crew { display: none; } }
+.wiggle { transform-origin: 50% 100%; animation: ball-wiggle 2.6s ease-in-out infinite; }
+@keyframes ball-hop { to { transform: translateY(-7px); } }
+@keyframes ball-wiggle { 0%, 60%, 100% { transform: none; } 66% { transform: rotate(-6deg) scale(1.03,.98); } 72% { transform: rotate(6deg) scale(.98,1.04); } 78% { transform: rotate(-4deg); } 84% { transform: rotate(3deg); } }
+@media (max-width: 600px) {
+  .ball-strip { height: 126px; padding: 0 10px 8px; gap: 4px 8px; border-radius: 20px; }
+  .bs-dog { height: 66px; } .bs-dog.is-big { height: 98px; } .bs-lump { height: 54px; margin-right: 0; }
+  .bs-mid { padding: 8px 10px; } .bs-mid strong { font-size: 17px; } .bs-mid small { font-size: 15px; } .bs-balls img { width: 22px; height: 22px; }
+}
+
+/* 첫 화면 띠가 안 보일 때 새 공이 여기서 통통 튄다 */
+.ball-float { position: fixed; z-index: 70; right: calc(18px + env(safe-area-inset-right,0px)); bottom: calc(18px + env(safe-area-inset-bottom,0px)); width: 84px; height: 84px; padding: 9px; border: 4px solid #ff9a2b; border-radius: 50%; background: #fff; box-shadow: 0 6px 18px rgba(30,60,20,.35); cursor: pointer; }
+.ball-float[hidden] { display: none; }
+.ball-float img { display: block; width: 100%; height: 100%; animation: ball-hop .7s ease-in-out infinite alternate; }
+
+.ball-open, .ball-open body { overflow: hidden; }
+.ball-view { position: fixed; inset: 0; z-index: 120; display: flex; flex-direction: column; padding: env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px); background: #a9d873 url("lawn.webp?v=1") center / cover no-repeat; color: #1f2a44; -webkit-user-select: none; user-select: none; touch-action: manipulation; overflow: hidden; }
+.ball-view button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ball-view img { pointer-events: none; }
+.bv-top { display: flex; align-items: center; gap: 12px; padding: 12px 14px 4px; }
+.bv-gap { flex: 1; }
+.bv-close, .bv-me { flex: none; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 50%; background: #fff; font-size: 24px !important; font-weight: 900; overflow: hidden; box-shadow: 0 2px 8px rgba(30,60,20,.25); }
+.bv-me img { width: 100%; height: 100%; display: block; }
+.bv-goal { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 8px; min-height: 66px; padding: 6px 14px; border-radius: 20px; background: rgba(255,255,255,.94); box-shadow: 0 2px 8px rgba(30,60,20,.18); }
+.goal-icon { display: grid; place-items: center; width: 50px; height: 50px; }
+.goal-icon img { display: block; width: 50px; height: 50px; object-fit: contain; }
+.goal-arrow { font-size: 26px; font-weight: 1000; color: #d9730d; }
+.goal-text { display: grid; line-height: 1.25; }
+.goal-text b { font-size: clamp(17px, 2.2vw, 22px); font-weight: 950; }
+.goal-text small { font-size: 16px; font-weight: 800; color: #a5480a; }
+.goal .stamp, .stamp { position: absolute; right: 10px; top: 50%; width: 58px; margin-top: -29px; animation: ball-stamp .4s ease-out; }
+@keyframes ball-stamp { from { transform: scale(2.4) rotate(-30deg); opacity: 0; } to { transform: rotate(-12deg); } }
+
+.bv-stage { position: relative; flex: 1; min-height: 0; }
+.bv-stage > * { position: absolute; transform: translate(-50%,-50%); }
+.plank { transition: transform .22s ease, left .22s ease, top .22s ease, width .22s ease; z-index: 1; }
+.plank.lit { filter: brightness(1.12) drop-shadow(0 0 7px #fff59a); }
+.joint { z-index: 2; }
+.bell { z-index: 3; pointer-events: none; }
+.bell img { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); max-width: 100%; max-height: 100%; }
+.bell .cloth { animation: cloth-stir 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes cloth-stir { 0%, 60%, 100% { transform: translateX(-50%); } 66% { transform: translateX(-50%) rotate(-7deg); } 72% { transform: translateX(-50%) rotate(7deg); } 78% { transform: translateX(-50%) rotate(-4deg); } }
+.bell .cloth.fly { animation: cloth-fly .7s ease-in forwards; }
+@keyframes cloth-fly { to { transform: translate(-20%,-190%) rotate(50deg) scale(.7); opacity: 0; } }
+.bell.ring .dev { animation: dev-ring .9s ease-out; transform-origin: 50% 100%; }
+@keyframes dev-ring { 0% { transform: translateX(-50%) scale(1); } 20% { transform: translateX(-50%) scale(1.45) rotate(-12deg); } 45% { transform: translateX(-50%) scale(1.3) rotate(12deg); } 70% { transform: translateX(-50%) scale(1.15) rotate(-6deg); } 100% { transform: translateX(-50%); } }
+.paw { z-index: 4; padding: 0; border: 0; border-radius: 50%; background: none; }
+.paw img { display: block; width: 100%; height: 100%; transition: transform .22s ease; filter: drop-shadow(0 3px 3px rgba(40,50,10,.35)); }
+.paw[aria-pressed="true"] img { transform: rotate(90deg); }
+.paw.hit img { animation: paw-hit .25s ease; }
+@keyframes paw-hit { 40% { scale: .84; } }
+.bv-stage .dog[alt="Dough"] { z-index: 4; }
+.bv-stage .dog { z-index: 5; object-fit: contain; object-position: 50% 100%; pointer-events: none; }
+.bv-stage .dog.flip { transform: translate(-50%,-50%) scaleX(-1); }
+.bv-stage .dog.toss { animation: dog-toss .5s ease-out; }
+@keyframes dog-toss { 30% { transform: translate(-54%,-46%) rotate(-7deg); } 60% { transform: translate(-44%,-56%) rotate(9deg); } }
+.bv-stage .dog.happy { animation: dog-happy .42s ease-in-out 4; }
+@keyframes dog-happy { 50% { transform: translate(-50%,-58%) scale(1.06); } }
+.basket { z-index: 6; pointer-events: none; }
+.basket .pile { position: absolute; width: 42%; transform: translate(-50%,-50%); }
+.basket .weave { position: absolute; inset: auto 0 0; width: 100%; }
+.bv-stage .ball { z-index: 7; pointer-events: auto; cursor: pointer; filter: drop-shadow(0 3px 3px rgba(40,50,10,.35)); }
+
+.bv-foot { display: flex; align-items: center; justify-content: center; gap: 18px; min-height: 84px; padding: 6px 14px 14px; }
+.bv-balls { padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,.9); }
+.bv-balls img { width: 38px; height: 38px; }
+.ball-view .bv-go { min-height: 60px; padding: 10px 30px; border: 0; border-radius: 999px; background: #ff9a2b; box-shadow: 0 5px 0 #c96a0b; color: #2a1500; font-size: clamp(20px, 2.6vw, 26px); font-weight: 1000; }
+.ball-view .bv-go:active { transform: translateY(3px); box-shadow: 0 2px 0 #c96a0b; }
+.ball-view .bv-go.need { background: #fff; box-shadow: 0 5px 0 #b9c7a4; font-size: clamp(18px, 2.2vw, 22px); }
+.is-rolling .bv-go { visibility: hidden; }
+
+.bv-faces { flex: 1; display: grid; align-content: center; justify-items: center; gap: 26px; padding: 12px; }
+.bv-faces h2, .tm-card h2 { margin: 0; font-size: clamp(26px, 4vw, 40px); font-weight: 1000; text-align: center; }
+.bv-faces h2 { padding: 10px 26px; border-radius: 999px; background: rgba(255,255,255,.94); }
+.bv-face-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; max-width: 760px; }
+.bv-face { width: min(150px, 38vw); aspect-ratio: 1; padding: 0; border: 6px solid #fff; border-radius: 50%; background: #dff1ff; overflow: hidden; box-shadow: 0 5px 14px rgba(30,60,20,.3); }
+.bv-face img { width: 100%; height: 100%; display: block; }
+
+.bv-tomorrow { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; background: rgba(28,52,20,.45); animation: tm-in .3s ease; }
+@keyframes tm-in { from { opacity: 0; } }
+.tm-card { display: grid; justify-items: center; gap: 18px; width: min(620px, 100%); padding: 26px 22px 30px; border-radius: 30px; background: #fffdf3; box-shadow: 0 16px 40px rgba(20,40,10,.35); }
+.tm-row { display: flex; align-items: center; justify-content: center; gap: 20px; min-height: 200px; }
+.tm-dog { height: 130px; } .tm-dog.is-big { height: 200px; }
+.tm-shadow { position: relative; display: grid; place-items: center; width: 170px; height: 170px; }
+.tm-dev { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: brightness(0); opacity: .78; animation: ball-wiggle 2.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.tm-shadow b { position: relative; color: #fff; font-size: 74px; font-weight: 1000; }
+@media (max-width: 600px) {
+  .bv-goal { padding: 5px 8px; } .goal-icon, .goal-icon img { width: 38px; height: 38px; } .goal-text b { font-size: 16px; } .goal-text small { font-size: 15px; }
+  .tm-dog { height: 96px; } .tm-dog.is-big { height: 150px; } .tm-shadow { width: 120px; height: 120px; } .tm-row { min-height: 150px; gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .wiggle, .bell .cloth, .tm-dev, .ball-strip.is-ready .full, .ball-float img { animation: none; } }
+.ball-log { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.ball-log li { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; }
+.ball-log img { width: 40px; height: 40px; border-radius: 50%; background: #dff1ff; }
