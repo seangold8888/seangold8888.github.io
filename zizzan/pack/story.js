@@ -1,6 +1,8 @@
 // A memory stores a day, an event and sometimes a friend, never a photo or video.
 (() => {
 "use strict";
+// The village actions stay hidden until the puppy profile module is available.
+if(!window.ZMyPup)return;
 const $=id=>document.getElementById(id), growth=ZGrowth;
 const dialog=document.createElement("dialog");
 dialog.id="pupStory";dialog.setAttribute("aria-labelledby","storyHeading");

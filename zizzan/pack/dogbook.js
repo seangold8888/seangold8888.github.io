@@ -1,6 +1,47 @@
-(() => {
+(function mountBook(){
 "use strict";
-const $=id=>document.getElementById(id),B=window.ZBook,{dogs,art}=ZBreeds;
+const $=id=>document.getElementById(id),B=window.ZBook;
+if(!window.ZBreeds){
+ // A failed card file must not disable stories or mark any letters as read.
+ const button=$("bookOpen"),ko=document.documentElement.lang==="ko";
+ const source=document.querySelector('script[src^="pack/breeds.js"]')?.getAttribute("src")||"pack/breeds.js";
+ let tries=0;
+ button.textContent=ko?"도감 다시 열기":"Retry Dog Book";
+ button.dataset.retry="1";
+ button.onclick=()=>{
+  if(button.getAttribute("aria-busy")==="true")return;
+  if(window.ZBreeds){delete button.dataset.retry;mountBook();button.click();return;}
+  button.setAttribute("aria-busy","true");
+  const script=document.createElement("script"),focus=document.activeElement;
+  let cancelled=false;
+  const cancel=()=>{cancelled=true;};
+  document.addEventListener("focusin",cancel,true);
+  document.addEventListener("visibilitychange",cancel);
+  window.addEventListener("blur",cancel);
+  function finish(ready){
+   clearTimeout(timeout);
+   document.removeEventListener("focusin",cancel,true);
+   document.removeEventListener("visibilitychange",cancel);
+   window.removeEventListener("blur",cancel);
+   script.onload=script.onerror=null;
+   script.remove();
+   button.removeAttribute("aria-busy");
+   if(!ready||!window.ZBreeds)return;
+   delete button.dataset.retry;
+   mountBook();
+   if(!cancelled&&!document.hidden&&document.activeElement===focus&&!button.closest("[inert]")&&
+      !document.querySelector("dialog[open]")&&button.getClientRects().length)button.click();
+  }
+  // A stalled request must not block another attempt or open a book after the child left.
+  const timeout=setTimeout(()=>finish(false),8000);
+  script.src=source+(source.includes("?")?"&":"?")+"retry="+(++tries);
+  script.onload=()=>finish(true);
+  script.onerror=()=>finish(false);
+  document.head.append(script);
+ };
+ return;
+}
+const {dogs,art}=window.ZBreeds;
 const pages=["Little paws","Trail buddies","Big friends","Sheep herders","Working dogs","World tour"];
 const decor=["Daisies","Butterflies","Pine trees","Birdhouse","Fountain","Bunting"];
 const icon=["🌼","🦋","🌲","🏡","⛲","🚩"];
@@ -25,15 +66,14 @@ function sfx(){   // same rule as home.js: sound is on unless "zizzan:sound" is 
  let on=true;try{on=localStorage.getItem("zizzan:sound")!=="0"}catch{}
  if(!on||document.hidden)return null;
  try{
-  const ac=new(window.AudioContext||window.webkitAudioContext)(),t=ac.currentTime+.02;
-  // [wave, from Hz, to Hz, at s, length s]: paper thump, seal pop, card spring, three sparkles
-  [["triangle",170,110,.12,.09],["sine",520,820,.24,.07],["triangle",330,700,.5,.14],["sine",1047,1047,.66,.12],["sine",1319,1319,.75,.12],["sine",1568,1568,.84,.2]].forEach(([wave,a,b,at,len])=>{
-   const o=ac.createOscillator(),g=ac.createGain(),s=t+at;
-   o.type=wave;o.frequency.setValueAtTime(a,s);o.frequency.exponentialRampToValueAtTime(b,s+len);
-   g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.1,s+.012);g.gain.exponentialRampToValueAtTime(.0001,s+len);
-   o.connect(g);g.connect(ac.destination);o.start(s);o.stop(s+len+.02);
+  // 12-21 ElevenLabs files (village/ui_*.mp3, page-relative) instead of oscillator beeps: [file, at ms]: paper tear, seal pop, card spring, sparkle.
+  // Returns the same close() shape the old AudioContext had, so quiet() stops anything still pending.
+  const timers=[],sounds=[];
+  [["pack",0],["seal",240],["flip",500],["spark",700]].forEach(([n,at])=>{
+   const au=new Audio("village/ui_"+n+".mp3");au.volume=.8;sounds.push(au);
+   timers.push(setTimeout(()=>au.play().catch(()=>{}),at));
   });
-  return ac;
+  return {close(){timers.forEach(clearTimeout);sounds.forEach(au=>au.pause());return Promise.resolve()}};
  }catch{return null}
 }
 function unpack(n,before){
@@ -104,8 +144,8 @@ function render(view,focus="close"){
  }else if(mode==="compare"){
   head="Compare dogs";back="card";
   const unit=question.metric,attr=unit==="kg"?3:2;
-  body='<div class="db-pair db-sky">'+[id,partner].map(i=>'<div><b>'+title(i)+'</b>'+art(i)+'<strong>'+dogs[i][attr]+' '+unit+ZAdventure.ruler(dogs[i][attr],dogs[i===id?partner:id][attr])+'</strong></div>').join("")+'</div><div class="db-play">'+
-   '<h4>'+question.q+'</h4><section class="db-answers">'+question.opts.map((a,k)=>btn("choice-"+k,a)).join("")+'</section>'+
+  body='<div class="db-pair db-sky" id="dbPair">'+[id,partner].map(i=>'<div><b>'+title(i)+'</b>'+art(i)+'<strong>'+dogs[i][attr]+' '+unit+ZAdventure.ruler(dogs[i][attr],dogs[i===id?partner:id][attr])+'</strong></div>').join("")+'</div><div class="db-play">'+
+   '<h4 id="dbQuestion">'+question.q+'</h4><section class="db-answers" role="group" aria-labelledby="dbQuestion" aria-describedby="dbPair">'+question.opts.map((a,k)=>btn("choice-"+k,a)).join("")+'</section>'+
    '<p id="dbTip" role="status">'+(s.cleft>0?'Get it right on your first try for a star treat! ('+s.cleft+' left today)':'Today\'s 3 compare treats are done. Keep practising, more treats tomorrow!')+'</p></div>';
  }else if(mode==="park"){
   head=full?"Dog Park":"Village garden";
@@ -124,7 +164,7 @@ function render(view,focus="close"){
   body='<div class="db-detail '+(fresh?'reveal':'')+'"><div class="db-image db-sky '+(s.bond[id]>=6?'best':'')+(s.frame?.[id]?' db-frame'+s.frame[id]:'')+'">'+sparkles+art(id)+'<b>No. '+num(id)+'</b></div><h3>'+name+'</h3><small>'+place+' · '+trait+'</small>'+
     '<div class="db-measure" role="group" aria-label="This dog"><b>'+ruler+cm+' cm</b><b>'+weight+kg+' kg</b></div></div><div class="db-play">';
   if(quiz){
-    body+='<h4>'+question.q+'</h4><section class="db-answers">'+question.opts.map((a,k)=>btn("pick-"+k,a)).join("")+'</section><p id="dbTip" role="status">Take your time.</p>';
+    body+='<h4 id="dbQuestion">'+question.q+'</h4><section class="db-answers" role="group" aria-labelledby="dbQuestion">'+question.opts.map((a,k)=>btn("pick-"+k,a)).join("")+'</section><p id="dbTip" role="status">Take your time.</p>';
   }else if(owned){
    const level=s.bond[id],keep=fresh&&s.visitor!=null&&s.visitor!==id;
    if(keep)body+='<div class="db-actions db-choice">'+btn("keep","Keep "+shortName(s.visitor))+btn("invite","Invite "+shortName(id),"sun")+'</div>';

@@ -113,6 +113,8 @@ function adoptionFor(s,id){
   if(!Number.isInteger(id)||id<0||id>3)return "invalid";
   if(s.pups[id])return "owned";
   const n=Object.keys(s.pups).length;
+  // 12-21 대표님 "열어야지": test APKs (build-app --test) open all four pups without bones or a purchase.
+  if(n>0&&window.ZZ_BUILD?.test)return "family";
   return n===0?"free":n===1?"bones":family()?"family":"friend";
 }
 let partialSave=false;
@@ -226,12 +228,30 @@ const api={
   // 12-15: the age picked on day one used to stay forever (a 6-year-old stuck at step 4). One year after the age is first
   // seen, it goes up by one (max 12); a parent can still change it any time on the home screen.
   birthday(){
-    const age=num("zizzan:age");if(!(age>=6&&age<=12))return false;
-    let at=num("zizzan:ageAt");
-    if(!at){try{localStorage.setItem("zizzan:ageAt",String(Date.now()));}catch{}return false;}
-    if(age>=12||Date.now()-at<365*864e5)return false;
-    try{localStorage.setItem("zizzan:age",String(age+1));localStorage.setItem("zizzan:ageAt",String(at+365*864e5));}catch{return false;}
-    return age+1;
+    const key="zizzan:age",stamp="zizzan:ageAt",year=365*864e5;
+    let raw,at,nextAge,nextDate,touchedAge=false;
+    try{
+      raw=localStorage.getItem(key);at=localStorage.getItem(stamp);
+      if(!/^(?:[6-9]|1[0-2])$/.test(raw))return false;
+      if(at===null){localStorage.setItem(stamp,String(Date.now()));return false;}
+      if(+raw===12||!Number.isSafeInteger(+at)||+at<=0||Date.now()-Number(at)<year)return false;
+      nextAge=String(+raw+1);nextDate=String(+at+year);
+      // Advance the anniversary first. A failed age update must not repeat at every visit.
+      if(localStorage.getItem(stamp)!==at)return false;
+      localStorage.setItem(stamp,nextDate);
+      if(localStorage.getItem(stamp)!==nextDate||localStorage.getItem(key)!==raw)throw Error("changed");
+      touchedAge=true;
+      localStorage.setItem(key,nextAge);
+      if(localStorage.getItem(key)!==nextAge||localStorage.getItem(stamp)!==nextDate)throw Error("changed");
+      return +nextAge;
+    }catch{
+      if(nextDate){
+        if(touchedAge)restoreChoice(key,raw,nextAge);
+        // A second window or a failed rollback may have left the new age in place.
+        try{if(localStorage.getItem(key)!==nextAge)restoreChoice(stamp,at,nextDate);}catch{}
+      }
+      return false;
+    }
   }
 };
 // ---------- screens (inside the village dialog) ----------

@@ -1,8 +1,8 @@
-import * as L from "./logic.js?v=8";
+import * as L from "./logic.js?v=mxy0btvt";
 { const names = (window.ZIZZAN?.nicknames || {}); for (const p of L.PILOTS) if (names[p.kid]) p.name = names[p.kid]; }
-import * as E from "./engine.js?v=10";
-import * as S from "./share.js?v=1";
-import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=3";
+import * as E from "./engine.js?v=mxy0btvt";
+import * as S from "./share.js?v=mxy0btvt";
+import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=mxy0btvt";
 const $ = id => document.getElementById(id);
 const PL_KO = { gem: n => "보석 " + n + "개", goblin: n => String(n), slice: n => "피자 " + n + "조각", wave: n => n + "번", star: n => "별 " + n + "개", win: n => n + "승" };
 const plural = (n, one, many) => window.__TD_KO && PL_KO[one] ? PL_KO[one](n) : n + " " + (n === 1 ? one : many || one + (window.__TD_KO ? "" : "s"));
@@ -41,12 +41,22 @@ function whiten(im, col = "#fff") {
   return c;
 }
 let artTimer = 0;
-for (const n of ART_NAMES) {
+const pendingArt = new Set(ART_NAMES);
+function loadOpenArt() {
+  const open = L.openMapsOf(save), locked = L.MAP_IDS.filter(id => !open.includes(id));
+  for (const n of pendingArt) {
+    if (!n.startsWith("era_") && locked.some(id => n.split("_").includes(id))) continue;
+    pendingArt.delete(n);
+    loadArt(n);
+  }
+}
+loadOpenArt();
+function loadArt(n) {
   const im = new Image();
   im.onload = () => {
-    ART[n] = im; if (MON_ART.includes(n) || MON_FR.includes(n) || MON_ERA.includes(n)) { WHITE[n] = whiten(im); TINT[n] = { fire: whiten(im, "#ff8a2a"), ice: whiten(im, "#7fdcff"), zap: whiten(im, "#fff27a") }; }
+    ART[n] = im; if (MON_ART.includes(n) || MON_FR.includes(n) || MON_ERA.includes(n)) { WHITE[n] = whiten(im); if (!/_[123]$/.test(n)) TINT[n] = { fire: whiten(im, "#ff8a2a"), ice: whiten(im, "#7fdcff"), zap: whiten(im, "#fff27a") }; }
     if (n === "crystal") paintGemTex();
-    clearTimeout(artTimer); artTimer = setTimeout(() => { bgKey = ""; towerCache.clear(); monCache.clear(); iconCache.clear(); paintStart(); }, 60);
+    clearTimeout(artTimer); artTimer = setTimeout(() => { bgKey = ""; towerCache.clear(); monCache.clear(); iconCache.clear(); }, 60);
   };
   im.src = "art/" + n + ".webp?v=" + (MON_ART.includes(n) || MON_FR.includes(n) ? 2 : 1);
 }
@@ -217,7 +227,7 @@ function callout(text, { size = 34, col = "#ffe27a", x = null, y = null, wx = nu
 let ac = null, soundOn = true, quiet = false;
 try { soundOn = localStorage.getItem(L.SOUND_KEY) !== "0"; } catch (_) {}
 function audio() {
-  if (!soundOn || quiet) return null;
+  if (!soundOn || quiet || window.ZIZZAN?.sound === false) return null;
   if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; try { ac = new AC(); } catch (_) { return null; } }
   if (ac.state === "suspended") ac.resume().catch(() => {});
   return ac;
@@ -232,7 +242,7 @@ function beep(freq, dur, type = "sine", vol = 0.1, slide = 0) {
 }
 const lastSfx = {};
 const once = (k, gap, fn) => { const now = performance.now(); if (now - (lastSfx[k] || 0) < gap) return; lastSfx[k] = now; fn(); };
-const SFX_N = { fire: 5, ice: 5, bolt: 5, wind: 5, light: 5, fhit: 3, freeze: 3, pop: 3, blast: 1 };
+const SFX_N = { fire: 5, ice: 5, bolt: 5, wind: 5, light: 5, fhit: 3, freeze: 3, pop: 3, blast: 1, tap: 1, spark: 1, build: 1, up: 1, no: 1, steal: 1, wave: 1, boss: 1, win: 1, owl: 1, multi: 1, lvup: 1, bossph: 1, bossdn: 1, card: 1, gem: 1, comet: 1 };
 const synth = createSynth(audio, { base: "sfx/", map: Object.fromEntries(Object.entries(SFX_N).map(([k, n]) => [k, Array.from({ length: n }, (_, i) => k + (i + 1) + ".mp3")])) });
 const sfx = {
   home: step => once("home", 55, () => synth.pop(step || 0)),
@@ -241,17 +251,17 @@ const sfx = {
   bolt: (lv = 1, br) => once("bolt", 150, () => synth.bolt(lv, br)),
   wind: (lv = 1) => once("wind", 280, () => synth.wind(lv)),
   light: (lv = 1, br) => once("light", 200, () => synth.light(lv, br)),
-  owl: () => { beep(520, 0.16, "sine", 0.07, 440); setTimeout(() => beep(440, 0.22, "sine", 0.07, 380), 200); },
-  tap: () => beep(880, 0.06, "sine", 0.06),
-  sparkle: () => once("spark", 60, () => beep(rnd(1400, 1900), 0.07, "triangle", 0.05)),
-  build: () => [392, 523, 659].forEach((f, i) => setTimeout(() => beep(f, 0.12, "triangle", 0.09), i * 70)),
-  up: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.15, "triangle", 0.11), i * 85)),
-  no: () => beep(220, 0.18, "sine", 0.09, 160),
-  steal: () => beep(330, 0.25, "triangle", 0.07, 200),
-  wave: () => { beep(392, 0.15, "square", 0.04); setTimeout(() => beep(523, 0.2, "square", 0.04), 160); },
-  boss: () => { beep(130, 0.5, "square", 0.06, 90); setTimeout(() => beep(110, 0.6, "square", 0.05, 70), 300); },
+  owl: () => { if (synth.smp("owl", 0.6)) return; beep(520, 0.16, "sine", 0.07, 440); setTimeout(() => beep(440, 0.22, "sine", 0.07, 380), 200); },
+  tap: () => synth.smp("tap", 0.45) || beep(880, 0.06, "sine", 0.06),
+  sparkle: () => once("spark", 60, () => synth.smp("spark", 0.3) || beep(rnd(1400, 1900), 0.07, "triangle", 0.05)),
+  build: () => synth.smp("build", 0.55) || [392, 523, 659].forEach((f, i) => setTimeout(() => beep(f, 0.12, "triangle", 0.09), i * 70)),
+  up: () => synth.smp("up", 0.55) || [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.15, "triangle", 0.11), i * 85)),
+  no: () => synth.smp("no", 0.5) || beep(220, 0.18, "sine", 0.09, 160),
+  steal: () => synth.smp("steal", 0.55) || beep(330, 0.25, "triangle", 0.07, 200),
+  wave: () => { if (synth.smp("wave", 0.55)) return; beep(392, 0.15, "square", 0.04); setTimeout(() => beep(523, 0.2, "square", 0.04), 160); },
+  boss: () => { if (synth.smp("boss", 0.7)) return; beep(130, 0.5, "square", 0.06, 90); setTimeout(() => beep(110, 0.6, "square", 0.05, 70), 300); },
   blast: (big, hit) => synth.stinger(big, hit),
-  win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, 0.2, "triangle", 0.11), i * 110)),
+  win: () => synth.smp("win", 0.6) || [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, 0.2, "triangle", 0.11), i * 110)),
 };
 const HUD_H = 58, SAFE_L = { x0: -60, y0: -40, x1: 958, y1: 596 }, SAFE_R = { x0: 8, y0: -20, x1: 572, y1: 955 };
 let AS = 1, vw = 1, vh = 1, dpr = 1, mapS = 1, mapX = 0, mapY = 0, portrait = false, VS = 1.25, ROT = false, PHONE = false, FX_MAX = 40, HUD_SAFE = 64;
@@ -260,7 +270,8 @@ const SCR_W = () => (ROT ? L.MAP_H : L.MAP_W), SCR_H = () => (ROT ? L.MAP_W : L.
 function setWorldTf(k, ox, oy) { if (ROT) ctx.setTransform(0, k, -k, 0, ox + L.MAP_H * k, oy); else ctx.setTransform(k, 0, 0, k, ox, oy); }
 function safeTop() { try { const d = document.createElement("div"); d.style.cssText = "position:fixed;top:0;height:env(safe-area-inset-top);visibility:hidden"; document.body.appendChild(d); const h = d.offsetHeight; d.remove(); return h || 0; } catch (e) { return 0; } }
 function resize() {
-  const vv = window.visualViewport;
+  if (guide) guide.dir = null;
+  const vv = window.visualViewport?.scale > 1.01 ? null : window.visualViewport;
   vw = Math.max(1, Math.round(vv && vv.width ? vv.width : innerWidth)); vh = Math.max(1, Math.round(vv && vv.height ? vv.height : innerHeight));
   dpr = Math.min(devicePixelRatio || 1, 1.5);
   canvas.width = Math.round(vw * dpr); canvas.height = Math.round(vh * dpr);
@@ -658,13 +669,36 @@ addEventListener("keydown", e => {
   const n = parseInt(e.key, 10);
   if (n >= 1 && n <= guard.buttons.length && !guard.buttons[n - 1].disabled) { e.preventDefault(); guard.onPick(guard.buttons[n - 1], n - 1); }
 });
+let mapPress = null;
+addEventListener("pointerdown", e => { if (!e.isPrimary) mapPress = null; }, true);
+canvas.addEventListener("pointercancel", () => { mapPress = null; });
 canvas.addEventListener("pointerdown", e => {
   audio();
+  if (e.pointerType !== "touch") { useMap(e); return; }
+  if (e.isPrimary) mapPress = { id:e.pointerId, x:e.clientX, y:e.clientY, mode, world };
+});
+canvas.addEventListener("pointerup", e => {
+  const p = mapPress;
+  mapPress = null;
+  if (!p || p.id !== e.pointerId || p.mode !== mode || p.world !== world) return;
+  if (Math.hypot(p.x-e.clientX,p.y-e.clientY)*(window.visualViewport?.scale || 1) <= 12) useMap(e);
+});
+// Cancel the compatibility mouse click on a newly opened question only.
+canvas.addEventListener("touchend", e => {
+  if (e.cancelable && (mode === "buildquiz" || mode === "quiz")) e.preventDefault();
+}, { passive:false });
+// A successful tower tap also opens the quiz on pointerup. Its synthetic
+// mousedown would land on the map and take focus from the numeric choices.
+$("build").addEventListener("touchend", e => {
+  if (e.cancelable && !e.touches.length && mode === "buildquiz" && e.target.closest?.(".tbtn.ok")) e.preventDefault();
+}, { passive:false });
+function useMap(e) {
   if (spell && spell.on && mode === "reward") { skipSpell(); return; }
   if (mode !== "play" || !world) return;
   const p = toMap(e.clientX, e.clientY);
   tapAt(p.x, p.y);
-});
+  if (e.cancelable && (mode === "buildquiz" || mode === "quiz")) e.preventDefault();
+}
 function tapAt(x, y) {
   if (world.owl) {
     const o = E.owlPos(world.owl), R = Math.max(L.OWL_HIT_R * VS * 0.9, 44 / mapS);
@@ -777,6 +811,7 @@ $("buildClose").addEventListener("click", closeDock);
 $("infoClose").addEventListener("click", closeDock);
 let buildAsk = null;
 const backBtn = $("quizBack");
+backBtn.addEventListener("touchend", e => e.preventDefault(), { passive: false });
 let backArmAt = 0, backDown = null;
 function showBack(on) {
   backBtn.hidden = !on;
@@ -1015,7 +1050,7 @@ function endRun(quit) {
   if (quit) rec.result = "quit";
   const was = allAgesDone(save);
   const r = L.applyRun(save, rec);
-  save = r.save; save.map = mapId; writeSave();
+  save = r.save; save.map = mapId; writeSave(); if (r.newMaps.length) loadOpenArt();
   r.firstAllAges = !was && rec.result === "win" && allAgesDone(save);
   streak = S.logRun(lsGet(S.STREAK_KEY), rec); lsSet(S.STREAK_KEY, JSON.stringify(streak));
   return { rec, r };
@@ -1078,8 +1113,20 @@ function eraRoadHtml(g, small) {
 }
 function paintEras() {
   const g = L.eraGoal(save), box = $("eras"), line = $("eraGoal"); if (!box || !line) return;
+  const restoreEra = box.contains(document.activeElement);
   box.outerHTML = eraRoadHtml(g).replace('<div class="eras" aria-hidden="true"', '<div class="eras" id="eras"');
-  $("eras").querySelectorAll("[data-map]").forEach(el => el.addEventListener("click", () => {
+  const road = $("eras");
+  for (const el of road.querySelectorAll("[data-map]")) {
+    el.setAttribute("aria-pressed", String(el.dataset.map === mapId));
+    el.setAttribute("aria-label", L.mapOf(el.dataset.map).name);
+    el.addEventListener("keydown", e => {
+      if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      if (!e.repeat) el.click();
+    });
+  }
+  if (restoreEra) road.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+  road.querySelectorAll("[data-map]").forEach(el => el.addEventListener("click", () => {
     const id = el.dataset.map; if (id === mapId) return;
     mapId = id; save.map = id; L.setEra(mapId); writeSave(); paintMaps(); paintChips(); paintEras(); paintFaces(); sfx.tap(); bgKey = "";
     if (mode === "start") startDemo();
@@ -1877,6 +1924,8 @@ function render() {
 }
 const easeOutBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
 let rdt = 0, curK = 1, curOX = 0, curOY = 0;
+const WPN = {};
+for (const n of ["arrow", "stone", "spear"]) { const im = new Image(); im.src = "art/wpn_" + n + ".webp"; WPN[n] = im; }
 function drawShots(w) {
   for (const s of w.shots) {
     const lv = s.lv, ph = s.br === "a", vo = s.br === "b";
@@ -1890,6 +1939,7 @@ function drawShots(w) {
     if (w.map.arrow) {
       const ang = Math.atan2(s.ty - s.y, s.tx - s.x), L2 = s.size * (vo ? 5.2 : 3.8), th = vo ? 5 : 3.2;
       ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(ang);
+      if (WPN.arrow.naturalWidth) { const wd = L2 * 3, ht = wd * WPN.arrow.naturalHeight / WPN.arrow.naturalWidth; ctx.drawImage(WPN.arrow, -wd * 0.6, -ht / 2, wd, ht); ctx.restore(); continue; }
       ctx.strokeStyle = "#3e2a14"; ctx.lineWidth = th + 2.5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-L2, 0); ctx.lineTo(L2 * 0.55, 0); ctx.stroke();
       ctx.strokeStyle = "#c9944e"; ctx.lineWidth = th; ctx.beginPath(); ctx.moveTo(-L2, 0); ctx.lineTo(L2 * 0.55, 0); ctx.stroke();
       ctx.fillStyle = "#ffcf5a"; ctx.strokeStyle = "#5a3a10"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L2, 0); ctx.lineTo(L2 * 0.45, -th * 1.9); ctx.lineTo(L2 * 0.45, th * 1.9); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -1898,6 +1948,7 @@ function drawShots(w) {
     }
     const rs = s.size * (1.85 + (vo ? 0.6 : 0)), ang = clock * 14 + (s.tx | 0);
     ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(ang);
+    if (WPN.stone.naturalWidth) { const d = rs * 2.6; ctx.drawImage(WPN.stone, -d / 2, -d / 2, d, d); ctx.restore(); if (lv >= 3) { ctx.strokeStyle = L.LV_COLORS[lv - 1]; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.x, s.y, rs * 1.6, 0, TAU); ctx.stroke(); } continue; }
     ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(-rs + 2, -rs + 3, rs * 2, rs * 2);
     ctx.fillStyle = vo ? "#7d7a74" : "#a8a49c"; ctx.strokeStyle = "#3e3a34"; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-rs, -rs, rs * 2, rs * 2, rs * 0.45) : ctx.rect(-rs, -rs, rs * 2, rs * 2); ctx.fill(); ctx.stroke();
@@ -1961,6 +2012,7 @@ function drawBeams(fx) {
     const dx = b.x1 - b.x0, dy = b.y1 - b.y0, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
     const fly = Math.min(1, kk * 3.2), hx = b.x0 + dx * fly, hy = b.y0 + dy * fly, sl = 46 + lv * 6, tx0 = hx - ux * sl, ty0 = hy - uy * sl;
     ctx.globalAlpha = a * 0.35; ctx.strokeStyle = "#fff3d6"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(tx0, ty0); ctx.stroke();
+    if (WPN.spear.naturalWidth) { const wd = sl + 13 + lv * 1.5, ht = Math.max(6, wd * WPN.spear.naturalHeight / WPN.spear.naturalWidth) * (big ? 1.4 : 1); ctx.save(); ctx.globalAlpha = a; ctx.translate(hx, hy); ctx.rotate(Math.atan2(uy, ux)); if (lv >= 4 || big) { ctx.shadowColor = "#ffd24a"; ctx.shadowBlur = 10; } ctx.drawImage(WPN.spear, -wd * 0.85, -ht / 2, wd, ht); ctx.restore(); continue; }
     ctx.globalAlpha = a; ctx.strokeStyle = "#3b2410"; ctx.lineWidth = 5 + lv * 0.8 + (big ? 2 : 0); ctx.beginPath(); ctx.moveTo(tx0, ty0); ctx.lineTo(hx, hy); ctx.stroke();
     ctx.strokeStyle = "#a8743c"; ctx.lineWidth = 2.6 + lv * 0.6 + (big ? 1.5 : 0); ctx.stroke();
     const tl = 13 + lv * 1.5, tw = 6 + lv * 0.7, px = -uy, py = ux;
@@ -2495,7 +2547,7 @@ function ui(dt) {
   if (comboPop > 0) comboPop = Math.max(0, comboPop - dt * 5); if (multiPop > 0) multiPop = Math.max(0, multiPop - dt * 6);
   if (mode !== "paused") {
     parts.update(dt);
-    if (parts.arrived) { parts.arrived = 0; once("gemTing", 45, () => synth.tone(1568 * (1 + rr() * 0.06), 2093, 0.08, "sine", 0.03)); bumpChip("gems"); }
+    if (parts.arrived) { parts.arrived = 0; once("gemTing", 45, () => synth.smp("gem", 0.3) || synth.tone(1568 * (1 + rr() * 0.06), 2093, 0.08, "sine", 0.03)); bumpChip("gems"); }
     for (const c of cols) c.t += dt; for (let i = cols.length - 1; i >= 0; i--) if (cols[i].t >= cols[i].T) cols.splice(i, 1);
     for (const d of decals) d.t += dt; while (decals.length && decals[0].t >= decals[0].T) decals.shift();
     for (const z of echoes) z.t += dt; while (echoes.length && echoes[0].t >= echoes[0].T) echoes.shift();
@@ -2565,6 +2617,7 @@ L.PILOTS.forEach((p, i) => {
   pilotBox.appendChild(b);
 });
 function paintMaps() {
+  const restoreMap = mapBox.contains(document.activeElement);
   mapBox.innerHTML = "";
   const open = L.openMapsOf(save);
   for (const m of L.MAPS) {
@@ -2578,6 +2631,7 @@ function paintMaps() {
       if (changed && mode === "start") startDemo();
     });
     mapBox.appendChild(b);
+    if (restoreMap && m.id === mapId) b.focus({preventScroll:true});
   }
   const next = L.MAPS.find(m => !open.includes(m.id)), stars = L.MAPS.reduce((n, m) => n + save.maps[m.id].stars, 0);
   $("nextMap").textContent = __k("Stars ") + stars + "/" + L.MAPS.length * 3 + __k(" · Maps open ") + open.length + "/" + L.MAPS.length + (next ? __k(" · Next ‘") + next.name + "’: " + (next.after ? __k("★★★ or 3 wins in ") + L.mapOf(next.after).name : __k("win ") + plural(next.need - save.wins, __k("more time"))) : "");
@@ -2662,7 +2716,7 @@ paintSound();
 paintStart();
 addEventListener("resize", resize);
 addEventListener("orientationchange", () => setTimeout(resize, 150));
-if (window.visualViewport) visualViewport.addEventListener("resize", resize);
+if (window.visualViewport) visualViewport.addEventListener("resize", () => { if (visualViewport.scale <= 1.01) resize(); });
 resize();
 startDemo();
 handleHash(location.hash);

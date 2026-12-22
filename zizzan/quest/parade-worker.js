@@ -5,9 +5,9 @@ let reduced=false;
 self.matchMedia=query=>({matches:query.includes("reduced-motion")?reduced:true});
 const version=new URL(location.href).searchParams.get("v")||"";
 const asset=name=>name+"?v="+encodeURIComponent(version);
-const canvas=new OffscreenCanvas(1,1);
 let renderer, view, stats, warming=true;
 async function setup({still,lite,qa}){
+ const canvas=new OffscreenCanvas(1,1);
  reduced=still;
  self.matchMedia=q=>({matches:q.includes("reduced-motion")?reduced:lite});
  const tex=Promise.all([fetch("materials.png"),fetch("oven.png")].map(async file=>{
@@ -71,8 +71,21 @@ async function setup({still,lite,qa}){
  // The food meshes are not needed for the first frame or the menu.
  self.loadPantry=()=>{importScripts(asset("pantry.js"));Object.assign(shapes,ZKitchen());};
 }
+// Optional 3D pack. Build the same dog meshes while the driver links the
+// coat shaders. Transfer GPU-format arrays, retaining all rig and pad data.
+function packMeshes(){
+ importScripts(asset("relief.js"),asset("depth.js"));
+ const shapes=ZDepth.packShapes(),buffers=[];
+ for(const part of new Set(Object.values(shapes))){
+   part.data=new Float32Array(part.data);
+   part.indices=new Uint16Array(part.indices);
+   buffers.push(part.data.buffer,part.indices.buffer);
+ }
+ self.postMessage({shapes},buffers);
+}
 self.onmessage=async({data})=>{
  try{
+   if(data.pack){packMeshes();return;}
    if(data.init){await setup(data);return;}
    view=data;
    reduced=data.still;

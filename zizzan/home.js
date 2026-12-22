@@ -86,7 +86,10 @@
   [agesEl, $("albumTabs"), $("closetPups")].forEach(choiceKeys);
   function drawJourney() {
     var day = dayKey(new Date());
-    var count = answerRows().filter(function (a) { return a.d === day; }).length;
+    var count = jget("zizzan:log").slice(-800).filter(function (a) {
+      return a && (a.ok === 0 || a.ok === 1) && a.moved !== false &&
+        typeof a.d === "string" && a.d.replace(/-0(?=\d(?:-|$))/g,"-") === day;
+    }).length;
     ZClub.renderHome(count);
     /* 12-16 Village hero shows the adopted pup (ZMyPup), so it can no longer disagree with the lounge. Display only. */
     var vp = $("villagePup"), g = null;
@@ -98,9 +101,17 @@
   }
   drawJourney();
   window.addEventListener("pupgrowth",drawJourney);
-  $("village").addEventListener("close",drawJourney);
+  function refreshVillageHome() {
+    // The dialog close event can run after the first visible home frame.
+    var current = Number(get("zizzan:age"));
+    if (Number.isInteger(current) && current >= 6 && current <= 12 && current !== age) {
+      age = current; drawAges();
+    }
+    drawJourney();
+  }
+  $("village").addEventListener("close", refreshVillageHome);
   ZClub.init(drawJourney,blip);
-  ZVillage.init(drawJourney,blip,dayKey);
+  ZVillage.init(refreshVillageHome,blip,dayKey);
   var thinkBtn = $("thinkTimeBtn");
   function drawThinkTime() { var on = get("zizzan:thinkTime") !== "0"; thinkBtn.setAttribute("aria-pressed", String(on)); thinkBtn.textContent = "Thinking time: " + (on ? "on" : "off"); }
   thinkBtn.addEventListener("click", function () { set("zizzan:thinkTime", get("zizzan:thinkTime") === "0" ? "1" : "0"); drawThinkTime(); });
@@ -133,11 +144,22 @@
   new MutationObserver(() => villageScore(false)).observe(room, {attributes:true,attributeFilter:["open","class"]});
   room.addEventListener("pointerdown", () => villageScore(true), {passive:true});
   document.addEventListener("click", () => villageScore(true));
+  var tapBuf = null, tapLoading = false;
   function blip(f) {
     if (!soundOn) return;
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
       if (ac.state === "suspended") ac.resume();
+      // 12-21: ElevenLabs tap (village/ui_tap.mp3) pitched by f; the oscillator below only plays until it has loaded.
+      if (tapBuf) {
+        var src = ac.createBufferSource(), tg = ac.createGain();
+        src.buffer = tapBuf; src.playbackRate.value = Math.max(0.6, Math.min(1.5, f / 700)); tg.gain.value = 0.7;
+        src.connect(tg); tg.connect(ac.destination); src.start(); return;
+      }
+      if (!tapLoading) {
+        tapLoading = true;
+        fetch("village/ui_tap.mp3").then(function (r) { return r.arrayBuffer(); }).then(function (b) { ac.decodeAudioData(b, function (d) { tapBuf = d; }, function () {}); }).catch(function () {});
+      }
       var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
       o.type = "sine"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.5, t + 0.09);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
@@ -164,7 +186,10 @@
   }
   function closeSheet() {
     if (!activeSheet) return;
-    if (activeSheet === parent) bkCancel();
+    if (activeSheet === parent) {
+      bkCancel(); resetArmed = 0;
+      bkText.value = ""; bkText.hidden = true; bkNote.textContent = "";
+    }
     clearTimeout(retryTimer);
     retryTimer = null;
     activeSheet.hidden = true;
@@ -220,16 +245,52 @@
     bkCancel();
     bkRestore.textContent = "Restore from code";
     bkText.value = ""; bkText.hidden = true; bkNote.textContent = "";
-    if (Date.now() - resetArmed > 4000) { resetArmed = Date.now(); resetBtn.textContent = "Tap again to erase everything"; return; }
-    resetArmed = 0;
-    var result = replaceProgress(null);
-    if (result !== "ok") { resetBtn.textContent = result === "partial" ? recoveryWarning : "Could not erase progress. Nothing was changed."; return; }
-    resetBtn.textContent = "All progress erased"; window.dispatchEvent(new Event("progressreset"));
-    age = null; drawAges(); drawBank(); drawJourney(); drawThinkTime(); drawReport(); drawPractice();
+    if (!resetArmed || Date.now() < resetArmed.at || Date.now() - resetArmed.at > 4000) {
+      try { resetArmed = { data: storedProgress(true), at: Date.now() }; }
+      catch (e) { resetArmed = 0; resetBtn.textContent = "Could not erase progress. Nothing was changed."; return; }
+      bkTimer = setTimeout(function () { resetArmed = 0; resetBtn.textContent = "Reset all progress"; }, 4000);
+      resetBtn.textContent = "Tap again to erase everything";
+      return;
+    }
+    var approved = resetArmed; resetArmed = 0;
+    writeApproved(null, approved, function (result) {
+      if (result !== "ok") {
+        resetBtn.textContent = result === "busy" ? progressBusy : result === "changed" ? progressChanged :
+          result === "expired" ? "Reset all progress" :
+          result === "partial" ? recoveryWarning : "Could not erase progress. Nothing was changed.";
+        return;
+      }
+      resetBtn.textContent = "All progress erased"; window.dispatchEvent(new Event("progressreset"));
+      age = null; drawAges(); drawBank(); drawJourney(); drawThinkTime(); drawReport(); drawPractice();
+    });
   });
   /* ZZ1 = base64(gzip(JSON)), ZZ0 = base64(JSON). Old backups can contain unrelated
      storage on the same origin. Only transfer this app's progress and settings. */
   var recoveryWarning = "Some progress could not be recovered. Check your saved data.";
+  var progressChanged = "Saved progress changed. Check the latest records and try again.";
+  var progressBusy = "Progress is in use. Try again in a moment.";
+  // A copy must never see a half-finished restore or reset in another parent window.
+  // On older devices, keep the snapshot checks and verified writes below.
+  async function progressAccess(my, work) {
+    function run(lock) {
+      if (my !== bkSeq || parent.hidden) return;
+      if (!lock) throw new Error("busy");
+      return work();
+    }
+    var locks = window.navigator?.locks;
+    if (!locks?.request) return run(true);
+    return locks.request("zizzan:backup", {ifAvailable:true}, run);
+  }
+  function writeApproved(next, approval, finish) {
+    var my = bkSeq, reset = next === null;
+    progressAccess(my, function () {
+      if (!reset && (bkText.hidden || bkText.readOnly || bkNorm(bkText.value) !== approval.code)) return;
+      var elapsed = Date.now() - approval.at;
+      finish(elapsed < 0 || elapsed > (reset ? 4000 : 6000) ? "expired" : replaceProgress(next, approval.data));
+    }).catch(function () {
+      if (my === bkSeq && !parent.hidden) finish("busy");
+    });
+  }
   var deviceSettings = new Set(["zizzan:sound","zizzan:digOff","zizzan:language","zizzan:thinkTime",
     "tp_lang","tp_vo","plane_sound_v1","plane_calm_v1","plane_fxq_v1","plane_lang_v1","ages_sound_v1","td_lang_v1"]);
   function appKey(k) {
@@ -240,7 +301,7 @@
       /^tp_(?:(?:age|stage|lvl|lvlsel|coin|ups|lbest|daily|accs|acc|book)_app|tier_(?:[5-9]|1[0-3])|tut_done|stars)$/.test(k) ||
       /^(?:plane_(?:adopt|age|best|bestlv|missions|pilot|stars|tier|totals|trail|tut)|ages_(?:save|wizard|streak|shield)|td_age|gq_kid(?:_(?:rookie|ace|turbo|player|age(?:[5-9]|1[0-3])))?)_v1$/.test(k);
   }
-  function storedProgress(reset) {
+  function collectProgress(reset) {
     var data = Object.create(null);
     for (var i = 0, n = localStorage.length; i < n; i++) {
       var k = localStorage.key(i);
@@ -251,10 +312,21 @@
     }
     return data;
   }
-  function replaceProgress(next) {
+  function sameProgress(a, b) {
+    var keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every(function (k) { return a[k] === b[k]; });
+  }
+  function storedProgress(reset) {
+    // localStorage.key(i) can shift while a different window is writing.
+    var first = collectProgress(reset);
+    if (!sameProgress(first, collectProgress(reset))) throw new Error("changed");
+    return first;
+  }
+  function replaceProgress(next, expected) {
     var reset = next === null, old, touched = [];
     if (reset) next = Object.create(null);
-    try { old = storedProgress(reset); } catch (e) { return "failed"; }
+    try { old = storedProgress(reset); } catch (e) { return e.message === "changed" ? "changed" : "failed"; }
+    if (expected && !sameProgress(old, expected)) return "changed";
     // Curriculum travels with the child's math step. An older code may predate it.
     Object.keys(old).forEach(function (k) {
       if (deviceSettings.has(k) || (k === "zizzan:curriculum" && !(k in next))) next[k] = old[k];
@@ -264,10 +336,16 @@
       else localStorage.setItem(k, value);
       if (localStorage.getItem(k) !== (value === undefined ? null : value)) throw new Error("save");
     }
+    function replace(k) {
+      if (localStorage.getItem(k) !== (k in old ? old[k] : null)) throw new Error("changed");
+      touched.push(k);
+      write(k, next[k]);
+    }
     try {
       // Keep old keys until replacement writes have succeeded. Never clear the whole origin.
-      Object.keys(next).forEach(function (k) { if (next[k] !== old[k]) { touched.push(k); write(k, next[k]); } });
-      Object.keys(old).forEach(function (k) { if (!(k in next)) { touched.push(k); write(k, undefined); } });
+      Object.keys(next).forEach(function (k) { if (next[k] !== old[k]) replace(k); });
+      Object.keys(old).forEach(function (k) { if (!(k in next)) replace(k); });
+      if (!sameProgress(next, storedProgress(reset))) throw new Error("changed");
       return "ok";
     } catch (e) {
       var restored = true;
@@ -284,10 +362,10 @@
         }
         restored = false;
       });
-      return restored ? "failed" : "partial";
+      return !restored ? "partial" : e.message === "changed" ? "changed" : "failed";
     }
   }
-  function checkedData(raw) {
+  function checkedData(raw, offer) {
     var data = Object.create(null), keys = Object.keys(raw), progress = false;
     if (keys.length > 5000) throw new Error("bad");
     function object(v) { return v && typeof v === "object" && !Array.isArray(v); }
@@ -319,6 +397,7 @@
       if (k === "zizzan:levelBest" && !whole(+v, 0, 27)) throw new Error("bad");
       if (k === "zizzan:slices" && (!/^\d+$/.test(v) || !whole(+v, 0, 6))) throw new Error("bad");
       if (k.startsWith("zizzan:pack:v1:") && (!/^\d+$/.test(v) || !whole(+v, 0, k.endsWith(":active") ? 3 : 999999))) throw new Error("bad");
+      if (k === "zizzan:wishDay" && !validDay(v)) throw new Error("bad");
       if (k === "zizzan:welcome:v1" && !validStory(JSON.parse(v))) throw new Error("bad");
       if (k === "zizzan:week") {
         var week = JSON.parse(v);
@@ -357,9 +436,16 @@
       }
       if (k === "zizzan:log") {
         var rows = JSON.parse(v);
-        if (!Array.isArray(rows) || rows.some(function (r) {
-          return !object(r) || !validDay(r.d) || (r.ok !== 0 && r.ok !== 1);
-        })) throw new Error("bad");
+        if (!Array.isArray(rows)) throw new Error(offer ? "log" : "bad");
+        var valid = rows.filter(r => object(r) && validDay(r.d) && (r.ok === 0 || r.ok === 1));
+        if (valid.length !== rows.length) {
+          // Only an export can offer a separate copy. Imports remain all or nothing.
+          if (!offer || !valid.length) throw new Error(offer ? "log" : "bad");
+          offer.log = v;
+          offer.kept = valid.length;
+          offer.omitted = rows.length - valid.length;
+          v = JSON.stringify(valid);
+        }
       }
       if (k === "zizzan:runs") {
         var runs = JSON.parse(v);
@@ -381,9 +467,10 @@
     if (!progress) throw new Error("bad");
     return data;
   }
-  /* 12-16: the second tap only counts for the very same checked code. bkPending = {code, at}; bkSeq drops any read or
+  /* 12-16: the second tap only counts for the very same checked code. bkPending = {code, at, data}; bkSeq drops any read or
      approval that is older than the last edit / close / reopen / tap. */
   var bkText = $("bkText"), bkNote = $("bkNote"), bkRestore = $("bkRestore"), bkPending = null, bkSeq = 0, bkTimer = 0;
+  var bkPartial = $("bkPartial"), bkOffer = null;
   // A held key must count as a single activation. Keep native clicks and keyup intact.
   [resetBtn, bkRestore].forEach(function (button) {
     button.addEventListener("keydown", function (e) {
@@ -396,7 +483,12 @@
       bkNote.scrollIntoView({ block: "nearest" });
   }).observe(bkNote, { childList: true, subtree: true, characterData: true });
   function bkNorm(v) { return String(v || "").replace(/\s+/g, ""); }
-  function bkCancel() { bkSeq++; bkPending = null; clearTimeout(bkTimer); }
+  function bkCancel() {
+    bkSeq++; bkPending = null; clearTimeout(bkTimer);
+    bkOffer = null;
+    bkNote.tabIndex = -1;
+    if (bkPartial) bkPartial.hidden = true;
+  }
   function b64(bytes) { var s = "", i; for (i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
   function unb64(t) { var s = atob(t), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
   async function pipe(bytes, Stream) {
@@ -410,12 +502,21 @@
     }
     return new Uint8Array(await new Blob(parts).arrayBuffer());
   }
-  async function makeBackup() {
-    var data = checkedData(storedProgress(false));
-    var raw = new TextEncoder().encode(JSON.stringify({ v: 1, at: new Date().toISOString().slice(0, 10), data: data }));
-    if (raw.length > 12e6) throw new Error("bad");
-    var code = typeof CompressionStream === "function" ? "ZZ1." + b64(await pipe(raw, CompressionStream)) : "ZZ0." + b64(raw);
+  async function makeBackup(offer, approvedLog) {
+    var raw = storedProgress(false);
+    if (approvedLog && raw["zizzan:log"] !== approvedLog) throw new Error("changed");
+    var data = checkedData(raw, offer);
+    if (offer && offer.log && !approvedLog) return;
+    var copy = { v: 1, at: new Date().toISOString().slice(0, 10), data: data };
+    // Keep the count outside the saved settings. Never include a rejected row.
+    if (approvedLog && offer?.omitted) copy.omitted = offer.omitted;
+    var bytes = new TextEncoder().encode(JSON.stringify(copy));
+    if (bytes.length > 12e6) throw new Error("bad");
+    var code = typeof CompressionStream === "function" ? "ZZ1." + b64(await pipe(bytes, CompressionStream)) : "ZZ0." + b64(bytes);
     if (code.length > 6e6) throw new Error("bad");
+    var latest = storedProgress(false);
+    if (approvedLog && latest["zizzan:log"] !== approvedLog) throw new Error("changed");
+    if (!sameProgress(raw, latest)) throw new Error("progress");
     return code;
   }
   async function readBackup(code) {
@@ -427,45 +528,95 @@
     if (m[1] === "1") bytes = await pipe(bytes, DecompressionStream);
     var o = JSON.parse(new TextDecoder("utf-8", {fatal:true}).decode(bytes));
     if (!o || o.v !== 1 || !o.data || typeof o.data !== "object" || Array.isArray(o.data)) throw new Error("bad");
-    return {at:o.at, data:checkedData(o.data)};
+    var data = checkedData(o.data);
+    if ("omitted" in o && (!Number.isSafeInteger(o.omitted) || o.omitted < 1 ||
+      !data["zizzan:log"] || !JSON.parse(data["zizzan:log"]).length)) throw new Error("bad");
+    return {at:o.at, data, omitted:o.omitted};
   }
-  $("bkCopy").addEventListener("click", function () {
+  $("bkCopy").addEventListener("click", copyProgress);
+  if (bkPartial) bkPartial.addEventListener("click", copyProgress);
+  function copyProgress(e) {
+    var partial = e.currentTarget === bkPartial;
+    if (partial && !bkOffer) return;
+    var offer = {}, approvedLog = partial ? bkOffer : null;
+    if (partial) $("bkCopy").focus({preventScroll:true});
     bkCancel(); var my = bkSeq;
     resetArmed = 0; resetBtn.textContent = "Reset all progress"; bkRestore.textContent = "Restore from code";
     bkText.hidden = true; bkText.value = ""; bkNote.textContent = "";
-    makeBackup().then(function (code) {
+    progressAccess(my, function () { return makeBackup(bkPartial ? offer : null, approvedLog); }).then(function (code) {
       if (my !== bkSeq || parent.hidden) return;
+      if (!code) {
+        bkOffer = offer.log;
+        bkNote.textContent = "This copy will include " + offer.kept + (offer.kept === 1 ? " learning record" : " learning records") +
+          " and leave out " + offer.omitted + " with unverified dates or results. Records on this device stay unchanged.";
+        bkPartial.hidden = false;
+        // Focus the explanation first. A held Enter must never approve a partial copy.
+        bkNote.tabIndex = 0;
+        bkNote.focus({preventScroll:true});
+        bkPartial.scrollIntoView({block:"nearest"});
+        return;
+      }
       bkText.hidden = false; bkText.readOnly = true; bkText.value = code;
-      var done = function () { if (my === bkSeq) bkNote.textContent = "Backup code copied (" + Math.ceil(code.length / 1024) + " KB of text). Paste it into a note or an email to yourself."; };
-      function manual() { if (my === bkSeq) { bkText.select(); bkNote.textContent = "Select the code above and copy it."; } }
+      var done = function () {
+        if (my !== bkSeq) return;
+        if (partial) bkNote.textContent = "Partial backup copied. Store it where only you can access it.";
+        else bkNote.textContent = "Backup code copied (" + Math.ceil(code.length / 1024) + " KB of text). Store it where only you can access it.";
+      };
+      function manual() {
+        if (my !== bkSeq) return;
+        bkText.select();
+        bkNote.textContent = !partial ? "Select the code above and copy it." :
+          "This is a partial backup. Select the code above and copy it.";
+      }
       try { navigator.clipboard.writeText(code).then(done, manual); } catch (e) { manual(); }
-    }, function () { if (my === bkSeq) bkNote.textContent = "Could not make a backup on this device."; });
-  });
+    }, function (error) {
+      if (my !== bkSeq) return;
+      if (error.message === "busy") bkNote.textContent = progressBusy;
+      else if (error.message === "changed" && approvedLog) bkNote.textContent =
+        "The answer history changed. Select Copy backup code to check it again.";
+      else if (error.message === "changed" || error.message === "progress") bkNote.textContent = progressChanged;
+      else if (error.message === "log") bkNote.textContent =
+        "We could not verify the answers. No backup was made. Records on this device stay unchanged.";
+      else bkNote.textContent = "Could not make a backup on this device.";
+    });
+  }
   bkRestore.addEventListener("click", function () {
     resetArmed = 0; resetBtn.textContent = "Reset all progress";
     if (bkText.hidden || bkText.readOnly) { bkCancel(); bkText.hidden = false; bkText.readOnly = false; bkText.value = ""; bkText.focus(); bkNote.textContent = "Paste your backup code above, then tap Restore."; bkRestore.textContent = "Restore"; return; }
     var code = bkNorm(bkText.value);
-    var confirmed = !!bkPending && bkPending.code === code && Date.now() - bkPending.at <= 6000;
+    var confirmed = bkPending && bkPending.code === code && Date.now() >= bkPending.at &&
+      Date.now() - bkPending.at <= 6000 && bkPending;
     bkCancel(); var my = bkSeq;   // any older read or approval is void from here
     readBackup(code).then(function (o) {
       if (my !== bkSeq || parent.hidden || bkText.hidden || bkText.readOnly || bkNorm(bkText.value) !== code) return;   // edited, closed or tapped again meanwhile
       var keys = Object.keys(o.data), n = keys.length;
       if (!confirmed) {
-        bkPending = { code: code, at: Date.now() };
+        try { bkPending = { code: code, data: storedProgress(false), at: Date.now() }; }
+        catch (e) {
+          bkRestore.textContent = "Restore";
+          bkNote.textContent = e.message === "changed" ? progressChanged : "Could not restore on this device. Nothing was changed.";
+          return;
+        }
         bkTimer = setTimeout(function () { if (my !== bkSeq) return; bkCancel(); bkRestore.textContent = "Restore"; bkNote.textContent = "Restore was not confirmed. Nothing was changed."; }, 6000);
         bkRestore.textContent = "Tap again to replace this device's progress";
-        bkNote.textContent = "Backup from " + (/^\d{4}-\d{2}-\d{2}$/.test(o.at) ? o.at : "an unknown day") + " (" + n + " saved items). It replaces your ZIZZAN progress.";
+        var when = /^\d{4}-\d{2}-\d{2}$/.test(o.at) ? o.at : "an unknown day";
+        bkNote.textContent = o.omitted ?
+          "Partial backup from " + when + ". " + o.omitted + (o.omitted === 1 ? " learning record was" : " learning records were") +
+          " left out. It replaces your ZIZZAN progress." :
+          "Backup from " + when + " (" + n + " saved items). It replaces your ZIZZAN progress.";
         return;
       }
-      bkCancel();
-      var result = replaceProgress(o.data);
-      if (result !== "ok") {
-        bkRestore.textContent = "Restore";
-        bkNote.textContent = result === "partial" ? recoveryWarning : "Could not restore on this device. Nothing was changed.";
-        return;
-      }
-      bkRestore.disabled = resetBtn.disabled = $("bkCopy").disabled = true;
-      bkNote.textContent = "Restored! Reloading…"; setTimeout(function () { location.reload(); }, 700);
+      writeApproved(o.data, confirmed, function (result) {
+        if (result !== "ok") {
+          bkRestore.textContent = "Restore";
+          bkNote.textContent = result === "busy" ? progressBusy : result === "changed" ? progressChanged :
+            result === "expired" ? "Restore was not confirmed. Nothing was changed." :
+            result === "partial" ? recoveryWarning : "Could not restore on this device. Nothing was changed.";
+          return;
+        }
+        bkRestore.disabled = resetBtn.disabled = $("bkCopy").disabled = true;
+        bkNote.textContent = "Restored! Reloading…"; setTimeout(function () { location.reload(); }, 700);
+      });
     }, function (err) {
       if (my !== bkSeq) return;
       bkRestore.textContent = "Restore"; bkNote.textContent = err && err.message === "old" ? "This phone's browser is too old to open this code. Update it and try again." : "That code does not look right. Copy the whole code and try again.";
@@ -478,12 +629,14 @@
   });
   $("ver").textContent = BUILD.version ? "Version " + BUILD.version : "";
   /* 12-15 closed test: feedback email (parent area only, behind the grown-up check). Subject carries the version so reports can be matched to a build. */
-  (function () {
+  // The language layer is loaded after home.js. Translate the email only after it is ready.
+  window.addEventListener("DOMContentLoaded", function () {
     var fb = $("fbLink"); if (!fb) return;
     var v = (BUILD.version || "?") + (BUILD.builtAt ? " build " + String(BUILD.builtAt).slice(0, 16).replace("T", " ") : "");
-    var body = "What happened:\n\n\nChild's age: \nPhone or tablet model: \n\n(ZIZZAN " + v + ")";
+    var prompt = "What happened?\nPlease do not include names, personal details or your backup code.";
+    var body = (window.ZKo ? ZKo(prompt) : prompt) + "\n\n\n(ZIZZAN " + v + ")";
     fb.href = "mailto:hello@zoopan.app?subject=" + encodeURIComponent("ZIZZAN feedback (" + v + ")") + "&body=" + encodeURIComponent(body);
-  })();
+  }, {once:true});
 
   // Returning from a document also requires a fresh parent check.
   if (location.hash === "#parent") {
@@ -565,11 +718,6 @@
     try { var data = JSON.parse(get(k) || "[]"); return Array.isArray(data) ? data : []; }
     catch (e) { return []; }
   }
-  function answerRows() {
-    return jget("zizzan:log").filter(function (a) {
-      return a && (a.ok === 0 || a.ok === 1) && typeof a.d === "string" && /^\d{4}-\d{1,2}-\d{1,2}$/.test(a.d);
-    });
-  }
   function bones() { return Math.max(0, parseInt(get(BANK), 10) || 0); }
   var bankN = $("bankN"), lastBank = null;
   function drawBank() {
@@ -597,12 +745,16 @@
     var week=ZAdventure.reportWeek(rows,keys), tries=medalTries(steps);
     var t=tries[last], retry=week.retryByStep[last], text="";
     if (t) {
-      text='<b>'+SKILLS[last-1]+'</b><span>Right on your first try · '+t.ok+'/'+t.n+'</span>';
-      if (retry) text+='<span>Last 7 days · You got '+retry.right+' of '+retry.tried+' right on your first try on another day.</span>';
+      text='<b>'+SKILLS[last-1]+'</b><span>Latest step · '+t.ok+'/'+t.n+' right first try</span>';
+      if (retry) {
+        text+='<span>Last 7 days · First review · '+retry.firstRight+' of '+retry.tried+' correct</span>';
+        if (retry.later) text+='<span>'+ZAdventure.reviewGain(retry,document.documentElement.lang==="ko")+'</span>';
+      }
     } else text='<b>Try a few questions to see your progress.</b>';
     var action="", label="";
     if (!age) text+='<span>Choose your age on the home screen to start.</span>';
-    else if (!window.ZMyPup?.has()) { action="adopt"; label="Meet my puppy"; }
+    else if (!window.ZMyPup) text+="<span>Reload on the home screen to open Puppy Village.</span>";
+    else if (!window.ZMyPup.has()) { action="adopt"; label="Meet my puppy"; }
     else if (window.ZPlacement?.next()) { action="tryout"; label="Find my level"; }
     else if (ZVillage.reviewCount()) { action="review"; label="Review with my pup"; }
     else { action="fetch"; label="Play Number Fetch"; }
@@ -635,7 +787,7 @@
     }
     $("albumGrid").innerHTML = pg.list.map(function (x, i) {
       var has = own.indexOf(x[0]) >= 0;
-      return '<div class="stk' + (has ? " own" : "") + '" style="--tilt:' + ((i * 37 % 7) - 3) + 'deg"><img src="' + x[1] + '.webp" alt="" loading="lazy"><span>' + (has ? x[2] : "?") + "</span></div>";
+      return '<div class="stk' + (has ? " own" : "") + '" style="--tilt:' + ((i * 37 % 7) - 3) + 'deg"><img src="' + x[1] + ".webp" + (/^pups\/art\/(boss|snowking|squirrelboss)$/.test(x[1]) ? "?v=1221" : "") + '" alt="" loading="lazy"><span>' + (has ? x[2] : "?") + "</span></div>";
     }).join("");
   }
   $("albumTabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (!b) return; tab = +b.dataset.tab; drawAlbum(); this.children[tab].focus(); blip(700); });
@@ -649,29 +801,58 @@
   var FIT = { cap: ["front", 0.95, 0.12], headphones: ["front", 1.2, 0.42], ninja: ["front", 0.92, 0.2], viking: ["front", 1.05, 0.1],
     helmet: ["front", 1.3, 0.5], crown: ["front", 0.72, -0.08], cape: ["back", 0.95, 0.58], wings: ["back", 1.55, 0.45],
     pepperoni: ["front", 1.0, 0.1], mushroom: ["front", 1.05, 0.06], olive: ["front", 1.0, 0.22], cheese: ["front", 0.95, 0.08], pineapple: ["front", 0.8, -0.2], tomato: ["front", 0.95, 0.1] };
-  function activePup() { var v = parseInt(get("zizzan:pack:v1:active"), 10); return v >= 0 && v < 4 ? v : 0; }
-  var closetPup = null;
-  function wearMap() {
-    var m = null; try { m = JSON.parse(get("zizzan:wear") || "null"); } catch (e) {}
-    if (!m || typeof m !== "object") { var o = get(ACC_ON) || ""; m = { 0: o, 1: o, 2: o, 3: o }; }
-    return m;
+  function activePup(read = get) { var v = parseInt(read("zizzan:pack:v1:active"), 10); return v >= 0 && v < 4 ? v : 0; }
+  var closetPup = null, WORN = ["cap", "headphones", "ninja", "viking", "cape", "helmet", "wings", "crown"];
+  function wearMap(read = get) {
+    var raw = read("zizzan:wear");
+    if (raw === null) { var o = read(ACC_ON) || ""; return { 0: o, 1: o, 2: o, 3: o }; }
+    try { var m = JSON.parse(raw); if (m && typeof m === "object" && !Array.isArray(m)) return m; } catch (e) {}
   }
   // Save the item and selection before spending bones. Roll back the successful writes on an error.
-  function saveChoice(listKey, id, cost, selection) {
+  function saveChoice(listKey, id, cost, selection, removeOnly) {
     var previous = {}, written = [], status = $("closetStatus");
+    // Only a missing map may inherit the old shared outfit. A failed read must stop checkout.
+    function snapshot(k) {
+      try { previous[k] = localStorage.getItem(k); }
+      catch (e) { previous[k] = localStorage.getItem(k); }
+      return previous[k];
+    }
     status.hidden = true;
     try {
-      var own = JSON.parse(localStorage.getItem(listKey) || "[]");
+      var own = JSON.parse(snapshot(listKey) ?? "[]");
       if (!Array.isArray(own)) throw new Error("Bad inventory");
+      if (!removeOnly && !cost && id && !own.includes(id)) {
+        // A different window can replace the collection after the button showed Wear or Use.
+        status.hidden = false;
+        status.textContent = "Items changed. Check the price before buying.";
+        return true; // Refresh the list and keep focus on the same item.
+      }
+      if (listKey === ACC_OWN) {
+        var worn = wearMap(snapshot);
+        if (!worn) throw new Error("Bad outfits");
+        if (removeOnly && worn[closetPup] !== id) return true; // Another window changed this outfit.
+        worn[closetPup] = removeOnly ? "" : id;
+        selection = {"zizzan:wear": JSON.stringify(worn)};
+        if (closetPup === activePup(snapshot)) {
+          if (!(ACC_ON in previous)) snapshot(ACC_ON);
+          selection[ACC_ON] = worn[closetPup];
+        }
+      }
       var buying = cost > 0 && !own.includes(id);
       if (buying) {
-        var balance = bones();
+        var raw = snapshot(BANK), balance = Number(raw);
+        if (!/^\d+$/.test(raw ?? "0") || !Number.isSafeInteger(balance)) throw new Error("Bad balance");
         if (balance < cost) { drawCloset(); drawBank(); return false; }
         selection[listKey] = JSON.stringify(own.concat(id));
         selection[BANK] = String(balance - cost);
       }
+      for (var key of Object.keys(previous)) {
+        if (!(key in selection) && localStorage.getItem(key) !== previous[key]) throw new Error("Changed");
+      }
       for (var k of Object.keys(selection)) {
-        previous[k] = localStorage.getItem(k);
+        var current = localStorage.getItem(k);
+        if (k in previous && current !== previous[k]) throw new Error("Changed");
+        previous[k] = current;
         if (previous[k] === selection[k]) continue;
         written.push(k);
         localStorage.setItem(k, selection[k]);
@@ -683,7 +864,9 @@
       var restored = true;
       written.reverse().forEach(function (k) {
         try {
-          if (localStorage.getItem(k) === previous[k]) return;
+          var now = localStorage.getItem(k);
+          if (now === previous[k]) return;
+          if (now !== selection[k]) { restored = false; return; }
           if (previous[k] === null) localStorage.removeItem(k);
           else localStorage.setItem(k, previous[k]);
           if (localStorage.getItem(k) !== previous[k]) restored = false;
@@ -730,50 +913,48 @@
   function drawRecipes() {
     var own = jget("zizzan:recipes"), on = get("zizzan:recipe") || "", n = bones();
     if (own.indexOf(on) < 0) on = "";
-    $("recGrid").innerHTML = RECIPES.map(function (r) {
+    $("recGrid").innerHTML = RECIPES.map(function (r,i) {
       var has = !r[2] || own.indexOf(r[0]) >= 0, eq = on === r[0];
-      return '<button type="button" class="acc rec' + (eq ? " on" : "") + '" data-rec="' + r[0] + '"' + (!has && n < r[2] ? " disabled" : "") +
-        ' aria-label="' + r[1] + ": " + r[4] + (has ? "" : ", " + r[2] + " bones") + '"><i aria-hidden="true">' + r[3] + "</i><b>" + r[1] + "</b><small>" + r[4] + "</small><span>" +
+      return '<button type="button" class="acc rec' + (eq ? " on" : "") + '" data-rec="' + r[0] + '"' + (has ? ' aria-pressed="' + eq + '" aria-describedby="recAction' + i + '"' : ' data-buy="1"') + (!has && n < r[2] ? " disabled" : "") +
+        ' aria-label="' + r[1] + ": " + r[4] + (has ? "" : ", " + r[2] + " bones") + '"><i aria-hidden="true">' + r[3] + "</i><b>" + r[1] + "</b><small>" + r[4] + '</small><span id="recAction' + i + '">' +
         (eq ? "Baking next" : has ? "Use" : '<img class="zb" src="village/bone.webp" alt="bones"> ' + r[2]) + "</span></button>";
     }).join("");
   }
   $("recGrid").addEventListener("click", function (e) {
     var b = e.target.closest("[data-rec]"); if (!b || b.disabled) return;
     var id = b.dataset.rec, r = RECIPES.filter(function (x) { return x[0] === id; })[0];
-    if (!r || !saveChoice("zizzan:recipes", id, r[2], {"zizzan:recipe": id})) return;
+    if (!r || !saveChoice("zizzan:recipes", id, b.dataset.buy === "1" ? r[2] : 0, {"zizzan:recipe": id})) return;
     drawCloset(); drawBank();
     this.querySelector('[data-rec="' + id + '"]').focus({ preventScroll: true });
   });
   function drawCloset() {
     drawRecipes();
     if (closetPup === null) closetPup = activePup();
-    var own = jget(ACC_OWN), on = wearMap()[closetPup] || "", n = bones();
+    var own = jget(ACC_OWN), M = wearMap() || {}, on = M[closetPup] || "", n = bones();
     $("closetN").textContent = n;
-    var M = wearMap();
     $("closetPups").innerHTML = PUPS4.map(function (p, i) {
       return '<button type="button" role="tab" tabindex="' + (i === closetPup ? 0 : -1) + '" aria-selected="' + (i === closetPup) + '" class="cpup' + (i === closetPup ? " on" : "") + '" data-pup="' + i + '"><img src="' + PG + "dog_" + p[0] + '_1.webp" alt="">' +
         (M[i] && FIT[M[i]] ? '<i style="background-image:url(' + PG + "acc_" + M[i] + '.webp)"></i>' : "") + "<span>" + pupLabel(i) + "</span></button>";
     }).join("");
-    var pupImg = $("closetPup"), src = PG + "dog_" + PUPS4[closetPup][0] + "_1.webp";
+    // 12-21 (floating sticker looked wrong on the tablet): bone items show an AI picture of the pup actually wearing it (closet/<pup>_<item>.webp).
+    var drawn = WORN.indexOf(on) >= 0;
+    var pupImg = $("closetPup"), src = drawn ? "closet/" + PUPS4[closetPup][0] + "_" + on + ".webp" : PG + "dog_" + PUPS4[closetPup][0] + "_1.webp";
     if (pupImg.getAttribute("src") !== src) { pupImg.src = src; pupImg.alt = pupLabel(closetPup); }
+    pupImg.classList.toggle("drawn", drawn);
     var w = $("closetWear");
-    if (on && FIT[on]) { w.dataset.id = on; w.style.visibility = "hidden"; w.hidden = false; var ws = PG + "acc_" + on + ".webp"; if (w.getAttribute("src") !== ws) w.src = ws; else requestAnimationFrame(fitWear); }
+    if (drawn) { w.hidden = true; w.dataset.id = ""; }
+    else if (on && FIT[on]) { w.dataset.id = on; w.style.visibility = "hidden"; w.hidden = false; var ws = PG + "acc_" + on + ".webp"; if (w.getAttribute("src") !== ws) w.src = ws; else requestAnimationFrame(fitWear); }
     else { w.hidden = true; w.dataset.id = ""; }
     $("accGrid").innerHTML = ACCS.map(function (a) {
       var has = own.indexOf(a[0]) >= 0, eq = on === a[0];
-      var top = !a[2], tag = eq ? "Wearing" : has ? "Wear" : top ? "🍕 Pizza Defenders" : '<img class="zb" src="village/bone.webp" alt="bones"> ' + a[2];
-      return '<button type="button" class="acc' + (eq ? " on" : "") + (top && !has ? " locked" : "") + '" data-acc="' + a[0] + '"' + (!has && (top || n < a[2]) ? " disabled" : "") + '><img src="' + PG + "acc_" + a[0] + '.webp" alt=""><b>' + a[1] + "</b><span>" + tag + "</span></button>";
+      var top = !a[2], tag = eq && !has ? "Take off" : eq ? "Wearing" : has ? "Wear" : top ? "🍕 Pizza Defenders" : '<img class="zb" src="village/bone.webp" alt="bones"> ' + a[2];
+      return '<button type="button" class="acc' + (eq ? " on" : "") + (top && !has && !eq ? " locked" : "") + '" data-acc="' + a[0] + '"' + (eq ? ' data-remove="1"' : !has && !top ? ' data-buy="1"' : "") + (!has && !eq && (top || n < a[2]) ? " disabled" : "") + '><img src="' + PG + "acc_" + a[0] + '.webp" alt=""><b>' + a[1] + "</b><span>" + tag + "</span></button>";
     }).join("");
   }
   $("accGrid").addEventListener("click", function (e) {
     var b = e.target.closest("[data-acc]"); if (!b || b.disabled) return;
     var id = b.dataset.acc, a = ACCS.filter(function (x) { return x[0] === id; })[0];
-    if (!a || (!a[2] && !jget(ACC_OWN).includes(id))) return;
-    var worn = wearMap();
-    worn[closetPup] = worn[closetPup] === id ? "" : id;
-    var selection = {"zizzan:wear": JSON.stringify(worn)};
-    if (closetPup === activePup()) selection[ACC_ON] = worn[closetPup];
-    if (!saveChoice(ACC_OWN, id, a[2], selection)) return;
+    if (!a || !saveChoice(ACC_OWN, id, b.dataset.buy === "1" ? a[2] : 0, null, b.dataset.remove === "1")) return;
     drawCloset(); drawBank();
     this.querySelector('[data-acc="' + id + '"]').focus({ preventScroll: true });
   });
@@ -783,6 +964,22 @@
   $("bank").addEventListener("click", openCloset);
   /* ---------- 12-07 parent report: last 7 days, from zizzan:log / zizzan:runs written by zizzan-bridge.js ---------- */
   function dayKey(dt) { return dt.getFullYear() + "-" + (dt.getMonth() + 1) + "-" + dt.getDate(); }
+  function weeklyRuns(days) {
+    try {
+      var runs = JSON.parse(localStorage.getItem("zizzan:runs") ?? "{}"), count = 0;
+      if (!runs || typeof runs !== "object" || Array.isArray(runs)) return null;
+      for (var [key, games] of Object.entries(runs)) {
+        // A restored day and a new game can use different zero padding.
+        if (!Object.hasOwn(days, key.replace(/-0(?=\d(?:-|$))/g, "-"))) continue;
+        if (!games || typeof games !== "object" || Array.isArray(games)) return null;
+        for (var n of Object.values(games)) {
+          if (!Number.isSafeInteger(n) || n < 0 || !Number.isSafeInteger(count + n)) return null;
+          count += n;
+        }
+      }
+      return count;
+    } catch (e) { return null; }
+  }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   var rNote = { cur: "", chk: "", level: "" };
   var saveWarning = "Could not save. Please check your storage and try again.";
@@ -816,17 +1013,30 @@
   }
   function drawReport() {
     var el = $("report"); if (!el) return;
-    var L = jget("zizzan:log"), R = {};
-    try { R = JSON.parse(get("zizzan:runs") || "{}") || {}; } catch (e) {}
+    var L = ZAdventure.readReportLog();
     var days = [], now = new Date();
     var keys = [];
     for (var j=13;j>=0;j--) keys.push(dayKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()-j)));
     var ko = document.documentElement.lang === "ko", week = ZAdventure.reportWeek(L,keys);
     var focus = ZAdventure.weeklyFocus(week, ko, get("zizzan:ops"));
-    $("weekPreview").innerHTML = weeklySnapshot(L,keys,ko,week,focus);
+    var notice = "", recoverable = false;
+    if (week.damaged) {
+      recoverable = L?.some(r => r?.d && window.ZPlacement?.validLogRow?.(r));
+      var warning = recoverable ?
+        "The history is incomplete. These totals use readable answers only. Backup shows how many answers would be left out." :
+        "We couldn't read the answer history. Keep your previous backup safe.";
+      notice = '<div class="history-notice"><p id="historyWarning" role="status">' + warning + '</p>' +
+        (recoverable ? '<button type="button" id="historyBackup" class="pbtn" aria-describedby="historyWarning">' +
+          'Go to backup</button>' : "") + '</div>';
+    }
+    $("weekPreview").innerHTML = notice + (week.damaged && !week.current.length ? "" : weeklySnapshot(L,keys,ko,week,focus));
+    if (recoverable) $("historyBackup").onclick = function () {
+      $("bkCopy").focus({preventScroll:true});
+      $("bkCopy").scrollIntoView({block:"center"});
+    };
     var period = "Last 7 days";
     el.setAttribute("aria-label",period);
-    var weeklyTitle = "<h3>" + period + "</h3>" + (week.partial ? '<p class="rnote">' +
+    var weeklyTitle = "<h3>" + period + "</h3>" + (week.partial && !week.damaged ? '<p class="rnote">' +
       "Answer counts and accuracy use the latest 800 saved answers. Earlier practice days may be missing.</p>" : "");
     for (var i = 6; i >= 0; i--) { var dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); days.push({ k: dayKey(dt), name: i === 0 ? "Today" : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dt.getDay()], n: 0, ok: 0 }); }
     var inWeek = {}; days.forEach(function (d) { inWeek[d.k] = d; });
@@ -853,9 +1063,10 @@
     try { if (LV && !nx && has("plan")) track = ZP.plan(); } catch (e) {}
     var guide = challengeGuide(band, track, !!get("zizzan:ops"));
     if (lvPct !== null) guide.push("First-try accuracy over the last " + atLv.length + " answers at this step was " + lvPct + "%.");
+    if (atLv.some(function (a) { return a.similar === 1; })) guide.push("Extra questions count toward medals but do not change the step.");
     var lvH = '<h3>Math level</h3><div class="rlv"><button type="button" data-lv="-1" aria-label="Easier"' + (LV === 1 ? " disabled" : "") + '>−</button><div>' +
       (LV ? "<b>Step " + LV + " of 27</b><span>" + esc(ALLSK[LV - 1]) + "</span><small>" + (cur === "kr" ? "Korean" : "US") + " curriculum: about " + (gradeOf(LV) ? "grade " + gradeOf(LV) : "kindergarten") + "</small>"
-        : "<b>Not set yet</b><span>Choose Level check in the village to answer 6 short questions.</span>") +
+        : "<b>Not set yet</b><span>" + (get("zizzan:ops") ? "Turn on all practice types below to start a level check." : "Choose Level check in the village to answer 6 short questions.") + "</span>") +
       '</div><button type="button" data-lv="1" aria-label="Harder"' + (LV >= LVTOP ? " disabled" : "") + ">+</button></div>" +
       (rNote.level ? '<p class="rnote rwarn" role="status">' + rNote.level + "</p>" : "") +
       (guide.length ? '<p class="rnote"><span>' + guide.map(esc).join("</span> <span>") + "</span></p>" : "");
@@ -863,12 +1074,12 @@
     if (has("choose")) {
       var gr = band ? +band.grade : 0;
       curH = '<h3>Curriculum</h3><div class="rcur" role="group" aria-label="Curriculum">' + [["kr", "Korea"], ["us", "United States"]].map(function (c) {
-        return '<button type="button" data-cur="' + c[0] + '" aria-pressed="' + (cur === c[0]) + '">' + c[1] + "</button>"; }).join("") + '</div><p class="rnote">' +
-        (band ? "Estimated placement at age " + band.age + " is " + (gr ? "grade " + gr : "kindergarten") + ". " : "") + "Changing the curriculum keeps your language and saved progress." + "</p>" + (rNote.cur ? '<p class="rnote rwarn" role="status">' + rNote.cur + "</p>" : "");
+        return '<button type="button" data-cur="' + c[0] + '" aria-describedby="courseEffect" aria-pressed="' + (cur === c[0]) + '">' + c[1] + "</button>"; }).join("") + '</div><p class="rnote" id="courseEffect">' +
+        (band ? "Estimated placement at age " + band.age + " is " + (gr ? "grade " + gr : "kindergarten") + ". " : "") + "Switching keeps your language, saved step and answers. It ends an unfinished level check and resets the practice plan." + "</p>" + (rNote.cur ? '<p class="rnote rwarn" role="status">' + rNote.cur + "</p>" : "");
     }
     if (has("restart") && has("cancel")) {
       var retest = !!(nx && nx.retest);
-      var why = get("zizzan:ops") ? "Turn every Practice kind back on below to check the level again." : !age ? "Choose an age on the home screen first." : !LV ? "There is no saved level yet. The first six answers set it." : "";
+      var why = get("zizzan:ops") ? "Turn every Practice kind back on below to check the level again." : !age ? "Choose an age on the home screen first." : !LV ? "Six level-check questions set the first step. The daily adventure has a separate goal." : "";
       chkH = '<h3>Level check</h3><div class="rchk">' + (retest
         ? "<p><b>Level check in progress</b><span>" + Math.min(6, Math.max(0, nx.n | 0)) + ' of 6 answered</span></p><button type="button" data-chk="cancel">Cancel level check</button>'
         : '<button type="button" data-chk="start"' + (why ? " disabled" : "") + ">Check the level again</button>") + '</div><p class="rnote">' +
@@ -893,14 +1104,14 @@
       snRow("few", "Too early to say", SN.filter(function (s) { return s.n < 8; }).sort(function (a, b) { return b.n - a.n || b.l - a.l; }), 1) +
       '</div><p class="rnote">We use the last 20 first tries at each step. After 8 tries, 85% or more counts as going well and below 65% needs practice.</p>'
       : '<p class="empty">No step answers yet. A step is rated after 8 first tries.</p>');
-    lvH += curH + chkH + snH;
+    lvH += curH + chkH + (week.damaged ? "" : snH);
     var MD = medals(), MT = medalTries(steps);
     var mk = SKILLS.map(function (_, i) { return i + 1; }).filter(function (k) { return MD[k]; });
     var near = Object.keys(MT).map(Number).filter(function (k) { return !MD[k]; }).sort(function (a, b) { return MT[b].ok - MT[a].ok; }).slice(0, 2);
     if (mk.length || near.length) lvH += '<h3>Skill medals ' + mk.length + '/' + SKILLS.length + '</h3><p class="rnote">' +
       (mk.length ? "Earned: " + mk.map(function (k) { return esc(ALLSK[k - 1] || "Step " + k); }).join(", ") + ". " : "") +
       (near.length ? "Working on: " + near.map(function (k) { return esc(ALLSK[k - 1] || "Step " + k) + " (" + MT[k].ok + "/" + MT[k].n + ")"; }).join(", ") + ". " : "") +
-      "A medal = 9 of the last 10 sums at that step right on the first try.</p>";
+      "For a medal, get 9 right on the first try at one step. Up to 10 recent questions count.</p>";
     el.onclick = function (e) {
       var pick = e.target.closest("[data-cur]"), chk = e.target.closest("[data-chk]");
       if (pick) {
@@ -937,35 +1148,43 @@
       '<div class="rtile"><b>' + (tried ? right + "/" + tried : "–") + '</b><span>compare: right first try</span></div></div>' +
       '<p class="rnote">' + (tried ? "Comparing two dogs: " + Math.round(100 * right / tried) + "% right on the first try (weight " + num(st.kg) + ", height " + num(st.cm) + ")."
         : "No compare questions yet. Your child compares the weight and height of two dogs they own.") + "</p></div>";
+    if (week.damaged && !W.length) { el.innerHTML = lvH + dogH; return; }
     if (!W.length) { el.innerHTML = lvH + weeklyTitle + '<p class="empty">' +
       "No answers recorded in the last 7 days. Dog Book practice is shown separately.</p>" + dogH; return; }
     W.forEach(function (a) { var d = inWeek[a.d]; d.n++; d.ok += a.ok; });
-    var runs = 0;
-    days.forEach(function (d) {
-      var r = R[d.k] || R[d.k.replace(/-(\d)(?=-|$)/g,"-0$1")] || {};
-      for (var g in r) if (Number.isSafeInteger(r[g]) && r[g] > 0) runs += r[g];
-    });
-    var ok = W.reduce(function (s, a) { return s + a.ok; }, 0), pct = Math.round(100 * ok / W.length), played = days.filter(function (d) { return d.n; }).length;
+    var runs = weeklyRuns(inWeek);
+    var ok = W.reduce(function (s, a) { return s + a.ok; }, 0), pct = ZAdventure.weeklyRate(ok,W.length), played = days.filter(function (d) { return d.n; }).length;
     var max = Math.max.apply(null, days.map(function (d) { return d.n; }));
     var h = lvH + weeklyTitle + '<div class="rtiles">' +
       '<div class="rtile"><b>' + W.length + '</b><span>' + (week.partial ? "saved answers" : "questions") + '</span></div>' +
       '<div class="rtile"><b>' + pct + '%</b><span>right first try</span></div>' +
-      '<div class="rtile"><b>' + runs + '</b><span>games played</span></div>' +
+      '<div class="rtile"><b>' + (runs ?? "–") + '</b><span>games played</span></div>' +
       '<div class="rtile"><b>' + (week.partial && played<7 ? "≥" : "") + played + '/7</b><span>days played</span></div></div>';
+    if (runs === null) h += '<p class="rnote rwarn">The game count is unavailable. Your answers are shown separately.</p>';
     h += '<h3>Questions each day</h3><div class="rdays">' + days.map(function (d) {
-      var p = d.n ? Math.round(100 * d.ok / d.n) : 0, cls = !d.n ? "" : p >= 80 ? "good" : p >= 60 ? "mid" : "low";
-      return '<div class="rday"><em>' + (d.n ? d.n : "") + '</em><i class="' + cls + '" style="height:' + (d.n ? Math.max(6, Math.round(70 * d.n / max)) : 3) + 'px" title="' + p + '% right"></i>' + d.name + "</div>";
+      var p = d.n ? ZAdventure.weeklyRate(d.ok,d.n) : 0, cls = !d.n ? "" : p >= 80 ? "good" : p >= 60 ? "mid" : "low";
+      return '<div class="rday"><em>' + (d.n ? d.n : "") + '</em><i class="' + cls + '" style="height:' + (d.n ? Math.max(6, Math.round(70 * d.n / max)) : 3) + 'px"' + (d.n ? ' title="' + p + '% right"' : "") + '></i>' + d.name + "</div>";
     }).join("") + "</div>";
     var OPS = [["add", "Adding"], ["sub", "Taking away"], ["mul", "Times"], ["div", "Sharing (÷)"], ["other", "Other"]];
     h += '<h3>By type</h3><div class="rops">' + OPS.map(function (o) {
       var A = W.filter(function (a) { return a.k === o[0]; }); if (!A.length) return "";
-      var p = Math.round(100 * A.reduce(function (s, a) { return s + a.ok; }, 0) / A.length);
+      var p = ZAdventure.weeklyRate(A.reduce(function (s, a) { return s + a.ok; }, 0),A.length);
       return '<div class="rop"><span>' + o[1] + '</span><div class="bar"><i style="width:' + p + '%"></i></div><small>' + p + "% of " + A.length + "</small></div>";
     }).join("") + "</div>";
     h += '<h3>How to help</h3><p class="rnote" id="practiceTip" data-noko>' + esc(focus.action) + '</p>';
-    var miss = {}; W.forEach(function (a) { if (!a.ok && a.q) miss[a.q] = (miss[a.q] || 0) + 1; });
-    var top = Object.keys(miss).sort(function (a, b) { return miss[b] - miss[a]; }).slice(0, 6);
-    if (top.length) h += '<h3>Missed at least once in the last 7 days</h3><div class="rmiss">' + top.map(function (q) { return "<span>" + esc(window.ZMathHint.display(q)) + (miss[q] > 1 ? "<small>×" + miss[q] + "</small>" : "") + "</span>"; }).join("") + "</div>";
+    var queue = W.some(r=>!r.ok&&(r.l===15||r.g==="revenge")&&r.q?.length===40) ?
+      jget("zizzan:misses").slice(-40) : [];
+    var missed = ZAdventure.recentMisses(W,ko,queue,week.previous);
+    if (missed.items.length || missed.incomplete) h += '<h3>Missed at least once in the last 7 days</h3>';
+    if (missed.items.length) h += '<div class="rmiss">' + missed.items.map(function (item) {
+      var title = item.cards ? "<em>" + esc(item.cards) + "</em> " : "";
+      var repeat = item.count > 1 ? " <small>" + item.count + " misses</small>" : "";
+      var cue = item.cue ? '<em class="story-cue" data-noko>' + esc(item.cue) + '</em>' : "";
+      return "<span>" + title + esc(window.ZMathHint.display(item.label)) + repeat + cue + "</span>";
+    }).join("") + "</div>";
+    if (missed.incomplete) h += '<p class="rnote">' + missed.incomplete +
+      (missed.incomplete === 1 ? " question has" : " questions have") +
+      " incomplete text. Included in totals only.</p>";
     h += dogH;
     h += '<p class="rnote">Green = 80%+ right first try · yellow = 60–79% · red = below 60%. Kept only on this device.</p>';
     el.innerHTML = h;

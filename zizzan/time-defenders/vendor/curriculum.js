@@ -36,6 +36,14 @@
     const first = others.splice(between(rng, 0, 24), 1)[0];
     return shuffle(rng, [answer, first, pick(rng, others)]);
   }
+  function compareThree(rng, largest) {
+    const span = rng() < 0.2 ? 3 : 49, start = between(rng, 51, 100 - span);
+    const pool = Array.from({ length: span }, (_, i) => start + i);
+    const list = Array.from({ length: 3 }, () => pool.splice(between(rng, 0, pool.length - 1), 1)[0]);
+    const answer = largest ? Math.max(...list) : Math.min(...list);
+    return { text: list.join(", ") + (largest ? " 중 가장 큰 수는 □" : " 중 가장 작은 수는 □"),
+      answer, visual: { kind: "blocks", a: answer, b: 0, op: "+" } };
+  }
   function levelById(id) { return LEVELS.find(function (l) { return l.id === id; }) || UPPER.find(function (l) { return l.id === id; }) || LEVELS[0]; }
   function between(rng, lo, hi) { return lo + Math.floor(rng() * (hi - lo + 1)); }
   function pick(rng, list) { return list[Math.floor(rng() * list.length)]; }
@@ -214,16 +222,8 @@
       const nums = [start, start + 1, start + 2, start + 3].map(function (v, i) { return i === hole ? "□" : v; });
       return { text: nums.join(" "), answer: start + hole, visual: { kind: "blocks", a: start + hole, b: 0, op: "+" } };
     },
-    bigger: function (rng) {
-      const a = between(rng, 51, 99); let b = between(rng, 51, 99);
-      if (b === a) b = a > 60 ? a - 7 : a + 7;
-      return { text: wa(a) + " " + b + " 중 더 큰 수는 □", answer: Math.max(a, b), visual: { kind: "blocks", a: Math.max(a, b), b: 0, op: "+" } };
-    },
-    smaller: function (rng) {
-      const a = between(rng, 51, 99); let b = between(rng, 51, 99);
-      if (b === a) b = a > 60 ? a - 7 : a + 7;
-      return { text: wa(a) + " " + b + " 중 더 작은 수는 □", answer: Math.min(a, b), visual: { kind: "blocks", a: Math.min(a, b), b: 0, op: "+" } };
-    },
+    bigger: function (rng) { return compareThree(rng, true); },
+    smaller: function (rng) { return compareThree(rng, false); },
     hundred: function (rng) {
       const which = Math.floor(rng() * 3);
       const text = which === 0 ? "99보다 1만큼 더 큰 수는 □" : which === 1 ? "90보다 10만큼 더 큰 수는 □" : "10개씩 묶음 10개는 □";

@@ -55,9 +55,21 @@
    const s=M.view(),done=s.last===M.day(),available=Math.min(s.count,30);
    // Another tab can reset or advance the mailbox while an arrow is visible.
    n=Math.max(s.count-available,Math.min(n,s.count-1));
-   const offset=(n*7)%30;
-   const [dog,place,cm,kg,fact]=ZBreeds.dogs[offset];
-   const card='<article class="letter" tabindex="-1" aria-labelledby="letterTitle" aria-describedby="letterText"><div><span>FROM '+place.toUpperCase()+'</span><b>No. '+(offset+1)+'</b></div>'+ZBreeds.art(offset)+'<h3 id="letterTitle">'+dog+'</h3><p id="letterText">'+notes[offset]+'</p><small>'+fact+' · '+cm+' cm · '+kg+' kg</small></article>';
+   let card="";
+   if(available){
+     if(!window.ZBreeds){
+       const ko=document.documentElement.lang==="ko";
+       title.textContent=ko?"강아지 우편함":"Pup Mail";
+       body.textContent=ko?"편지는 그대로 있어요. 홈에서 도감을 다시 연 뒤 편지를 눌러 주세요.":
+         "Your letter is safe. Retry Dog Book on the home screen, then open your letter.";
+       if(!sheet.open)sheet.showModal();
+       $("kidClose").focus();
+       return;
+     }
+     const offset=(n*7)%30;
+     const [dog,place,cm,kg,fact]=ZBreeds.dogs[offset];
+     card='<article class="letter" tabindex="-1" aria-labelledby="letterTitle" aria-describedby="letterText"><div><span>FROM '+place.toUpperCase()+'</span><b>No. '+(offset+1)+'</b></div>'+ZBreeds.art(offset)+'<h3 id="letterTitle">'+dog+'</h3><p id="letterText">'+notes[offset]+'</p><small>'+fact+' · '+cm+' cm · '+kg+' kg</small></article>';
+   }
    const stars='<div class="pawdots" role="progressbar" aria-labelledby="mailGoal" aria-valuemin="0" aria-valuemax="5" aria-valuenow="'+s.progress+'" aria-valuetext="'+s.progress+'/5">'+
      [1,2,3,4,5].map(x=>x<=s.progress?'<i class="lit" aria-hidden="true">★</i>':'<i aria-hidden="true">☆</i>').join("")+'<span aria-hidden="true">'+s.progress+'/5</span></div>';
    body.innerHTML=(!done?'<div class="mission"><b id="mailGoal">Get 5 right on the first try</b>'+stars+'<small>Earn a puppy letter in any game. Take a break and keep your stars.</small></div><button class="kidGo" data-play="1">'+(!age()?"Choose my age":window.ZMyPup?.has()?"Play Number Fetch":"Meet my pup")+'</button>':'')+
@@ -81,41 +93,51 @@
      document.dispatchEvent(new Event("pupmailplay"));
    }
  };
- function week(){
+ function week(ko){
    const days=new Set(),prior=new Set(),now=new Date();
    for(let j=0;j<14;j++){
      const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-j);
      (j<7?days:prior).add(d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate());
    }
-   let raw=[],filter="",level=0;
+   let filter="",level=0;
    try{
      filter=localStorage.getItem("zizzan:ops")||"";
      const lv=Number(localStorage.getItem("zizzan:level"));
      if(Number.isInteger(lv)&&lv>=1&&lv<=27)level=lv;
-     raw=JSON.parse(localStorage.getItem("zizzan:log"));
    }catch{}
-   const report=ZAdventure.reportWeek(raw,[...prior,...days]);
+   const report=ZAdventure.reportWeek(ZAdventure.readReportLog(),[...prior,...days]);
    const {current,previous,retry,canCompare,partial,limited}=report;
    const right=a=>a.filter(x=>x.ok).length;
    const selected=filter.split(",").filter(k=>Object.hasOwn(ops,k));
-   const {operation:weak,step}=ZAdventure.weeklyFocus(report,document.documentElement.lang==="ko",selected.join(","));
+   const {operation:weak,topic,sample,step,concept}=ZAdventure.weeklyFocus(report,document.documentElement.lang==="ko",selected.join(","));
    const recent=!partial&&current.slice().reverse().find(x=>!x.ok&&Object.hasOwn(ops,x.k)&&
      (!selected.length||selected.includes(x.k)));
    const active=new Set(current.map(x=>x.d));
-   const dots=[...days].reverse().map(day=>'<i class="'+(active.has(day)?'played':'')+'"></i>').join("");
-   return {n:current.length,ok:right(current),days:active.size,dots,retry,recent:recent?.k,
-     prior:previous.length,priorOk:right(previous),weak,step,canCompare,partial,limited,selected,level};
+   const names=ko?["일요일","월요일","화요일","수요일","목요일","금요일","토요일"]:
+     ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+   const played=[];
+   const dots=[...days].reverse().map((day,i)=>{
+     const name=names[(now.getDay()+i+1)%7],done=active.has(day);
+     if(done)played.push(name);
+     return '<i class="'+(done?'played':'')+'"><span>'+name.slice(0,ko?1:2)+'</span><b>'+(done?'✓':'')+'</b></i>';
+   }).join("");
+   const practice=played.length?(ko?"연습한 날 · ":"Practiced on ")+played.join(", "):
+     (ko?"기록된 연습일이 없어요":"No practice days recorded");
+   return {n:current.length,ok:right(current),days:active.size,dots,practice,today:names[now.getDay()],retry,recent:recent?.k,
+     extra:ZAdventure.oneMoreResult(report,ko),
+     fresh:ZAdventure.freshStory(sample||weak,current),
+     damaged:report.damaged,prior:previous.length,priorOk:right(previous),weak,topic,sample,step,concept,canCompare,partial,limited,selected,level};
  }
  // When the report points to a step such as place value, model that skill with two
  // new questions. Keep the pair stable for today, without reading any saved question text.
- function stepActivity(step,ko,t,skill){
+ function stepActivity(step,ko,t,skill,topic,fresh){
    const C=window.Curriculum,H=window.ZMathHint;
    if(!step||!C||!H||(!ko&&!window.QuizEN))return;
    const date=new Date(),day=Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/864e5;
    // Match the operation as well as the step. Steps 1–4 use the bounded
    // starter activities below. Legacy rows without an operation keep a step example.
    const op=skill?.key;
-   const type=ZAdventure.practiceType(skill);
+   const type=topic?.format||ZAdventure.practiceType(skill);
    if(op&&!type)return;
    const types=type?[type]:({18:["placeDigit"],24:["fracReduce"],25:["average"],26:["percentOf"]})[step]||
      C.levelById(step).types.filter(type=>type!=="hundred");
@@ -124,23 +146,37 @@
    const rng=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
    const text=s=>s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
    const pair=[];
+   let requested=types[day%types.length];
    for(let i=0;i<48&&pair.length<2;i++){
-     const p=C.makeProblem(step,rng,types[day%types.length]);
-     if(op && !p.text.includes({add:"+",sub:"−",mul:"×",div:"÷"}[op]))continue;
+     const p=C.makeProblem(step,rng,requested);
+     if(type&&(p.level!==step||p.type!==requested))continue;
+     const story=["divShare","divGroups","mulTimes","mulGroups","mul21Story"].includes(type);
+     const sign={add:"+",sub:"−",mul:"×",div:"÷"}[op];
+     if(op&&!story&&(type==="story3"?p.visual?.op!==sign:!p.text.includes(sign)))continue;
+     if(fresh&&!fresh(p))continue;
      const q=H.display(ko?p.text:window.QuizEN.text(p)),hint=H(p);
      if(!q||!hint||!Number.isSafeInteger(p.answer)||q===pair[0]?.q||p.answer===pair[0]?.answer)continue;
      // Equal values can hide behind different numerators, such as 3/5 and 6/10.
      const denominator=Number(p.text.match(/=\s*[□?]\/(\d+)$/)?.[1]);
      if(denominator&&pair[0]?.denominator&&p.answer*pair[0].denominator===pair[0].answer*denominator)continue;
-     pair.push({q,answer:p.answer,denominator,tip:hint.tip,line:hint.line});
+     const unit=type==="divGroups"?t(" groups","묶음"):
+       type==="divShare"?t(" each",p.text.match(/[□?](\S+씩)$/)?.[1]||""):"";
+     // Some prompts ask for just one part of a number, such as 0.□ or □/5.
+     const slot=p.text.match(/\d+[./][□?]|[□?](?:\/\d+|%)/)?.[0];
+     const value=slot?.replace(/[□?]/,String(p.answer));
+     pair.push({q,answer:p.answer,value,unit,denominator,tip:hint.tip,line:hint.line});
+     // All three "hundred" prompts give 100. Keep the same counting task with a new answer.
+     if(requested==="hundred")requested=p.text.startsWith("99")?"nextNum":p.text.startsWith("90")?"tenMore":"tensCount";
    }
    if(pair.length!==2)return;
    const [first,next]=pair;
-   const answer=n=>'<b>'+t("Answer ","정답 ")+n+'</b>';
-   return '<div class="familyTask stepExample" data-noko><b>'+t("Step "+step+" example",step+"단계 예시")+'</b><p>'+text(first.q)+
-      '</p><details><summary>'+t("Show answer and follow-up","풀이와 다음 질문 보기")+'</summary><p>'+answer(first.answer)+
-      '<br>'+text(first.tip)+(first.line?'<br>'+text(first.line):'')+'</p><p class="another"><strong>'+t("Try another together","한 문제 더 물어보세요")+
-      '</strong><span>'+text(next.q)+'</span>'+answer(next.answer)+'</p></details></div>';
+   const answer=item=>item.value
+     ? '<b>'+t("Blank ","빈칸 ")+item.answer+(item.q.includes("=")?t(" · Result "," · 계산 결과 "):t(" · Value "," · 완성한 수 "))+text(item.value)+'</b>'
+     : '<b>'+t("Answer ","정답 ")+item.answer+text(item.unit)+'</b>';
+   return '<div class="familyTask stepExample" data-noko><b>'+t("Suggested practice · Step "+step+" example","추천 연습 · "+step+"단계 예시")+'</b><p>'+text(first.q)+
+      '</p><details><summary>'+t("Show answer and follow-up","풀이와 다음 질문 보기")+'</summary><p>'+answer(first)+
+      '<br>'+text(first.tip)+(first.line?'<br>'+text(first.line):'')+'</p><p class="another"><strong>'+t("Try another together","함께 풀어 볼 다음 예시")+
+      '</strong><span>'+text(next.q)+'</span>'+answer(next)+'</p></details></div>';
  }
  // Illustrations never read or write the child's answers. The full guide uses the
  // same exercise format with an operation selected from this week's practice.
@@ -148,7 +184,7 @@
    if(parent.hidden)return;
    const ko=document.documentElement.lang==="ko", t=(en,kr)=>ko?kr:en;
    const years=age(), owned=window.ZFamily?.owned();
-   const a=owned?week():null;
+   const a=owned?week(ko):null;
    const lv=a?.weak?.step||a?.level||0;
    const start=lv?(lv>=16?"div":lv>=13?"mul":lv<4?"add":"sub"):
      years>=10?"div":years>=8?"mul":"sub";
@@ -198,21 +234,32 @@
      return;
    }
    const title='<h3>Weekly practice guide</h3>';
-   const example=stepActivity(a.step,ko,t,a.weak);
-   const focus=example&&!a.weak?t("Ask how your child would start.","어떻게 풀기 시작할지 물어보세요."):
-     a.weak?t(ops[k]+" · "+a.weak.right+" of "+a.weak.n+" right first try",
-     ({add:"덧셈",sub:"뺄셈",mul:"곱셈",div:"나눗셈"})[k]+" · "+a.weak.n+"문제 중 "+a.weak.right+"문제 첫 시도 정답"):
+   if(a.damaged){
+     coach.innerHTML=title+'<div class="kidWeek"><p>'+t("Some answers could not be read. Here is an activity to try together.",
+       "확인할 수 없는 답이 있어요. 함께 해 볼 활동을 소개할게요.")+'</p>'+activity+'</div>';
+     return;
+   }
+   const sample=a.sample;
+   const example=sample?stepActivity(sample.step,ko,t,typeof sample.key==="string"?sample:null,
+     typeof sample.key==="number"?sample:null,a.fresh):stepActivity(a.step,ko,t,a.weak,a.topic,a.fresh);
+   const skill=a.weak||a.topic;
+   const focus=example&&sample?t("Try a question like one missed in the last 7 days.","최근 7일간 놓친 문제와 같은 유형을 함께 풀어 보세요."):
+     example&&!skill?t("Ask how your child would start.","어떻게 풀기 시작할지 물어보세요."):
+     skill?(skill.n<a.n?t("Focus · ","그중 "):"")+t((a.concept||ops[k])+" · "+skill.right+" of "+skill.n+" right first try",
+     (a.concept||({add:"덧셈",sub:"뺄셈",mul:"곱셈",div:"나눗셈"})[k])+" · "+skill.n+"문제 중 "+skill.right+"문제 첫 시도 정답"):
      a.recent?t("Try the same operation as a recent miss","최근 틀린 문제와 같은 연산을 연습해요"):
      t("An activity to start with","함께 시작할 활동");
    const activeDays=(a.partial&&a.days<7?"≥":"")+a.days;
    const compare=a.canCompare?t(" · Previous 7 days "," · 그 전 7일 ")+a.priorOk+"/"+a.prior:"";
    const examples=a.retry.examples.slice(-3).map(q=>window.ZMathHint?.display?.(q)??q).join(" · ");
-   coach.innerHTML=title+'<div class="kidWeek"><b>'+t("Last 7 days · "+activeDays+(a.days===1?" practice day":" practice days"),
-      "최근 7일 · 연습한 날 "+activeDays+"일")+'</b><div class="dayDots" aria-hidden="true">'+a.dots+'</div><small>'+
-      t("Gold marks practice. Today is on the right.","연습한 날은 금색이에요. 맨 오른쪽이 오늘이에요.")+'</small><p>'+
-      (a.n?t(a.ok+' of '+a.n+' right first try',a.n+'문제 중 '+a.ok+'문제 첫 시도 정답'):t('No answers yet','아직 기록된 응답이 없어요'))+compare+'</p>'+
-      (a.retry.tried?'<p><b>'+t("First try on a later day ","다른 날 다시 푼 오답의 첫 시도 정답 ")+a.retry.right+'/'+a.retry.tried+'</b>'+
-        (examples?'<br>'+examples:'')+'</p>':'')+
+   coach.innerHTML=title+'<div class="kidWeek"><div class="weekHead"><b>'+t("Last 7 days · "+activeDays+(a.days===1?" practice day":" practice days"),
+      "최근 7일 · 연습한 날 "+activeDays+"일")+'</b><small>'+t("Today is ","오늘은 ")+a.today+'</small></div>'+
+      '<div class="dayDots" role="img" aria-label="'+a.practice+'">'+a.dots+'</div><p>'+
+      (a.n?t('Overall · '+a.ok+' of '+a.n+' right first try','전체 · '+a.n+'문제 중 '+a.ok+'문제 첫 시도 정답'):t('No answers yet','아직 기록된 응답이 없어요'))+compare+'</p>'+
+      (a.extra?'<p>'+a.extra+'</p>':'')+
+      (a.retry.tried?'<p><b>'+t("First review on another day ","다른 날 첫 복습 정답 ")+a.retry.firstRight+'/'+a.retry.tried+'</b>'+
+        (a.retry.later?'<br>'+ZAdventure.reviewGain(a.retry,ko):'')+
+        (examples?'<br>'+t("Solved on another day · ","다른 날 맞힌 문제 · ")+examples:'')+'</p>':'')+
       '<p>'+focus+'</p>'+(example||activity)+
       (a.limited?'<small>'+t("Only the latest 800 answers are saved. Earlier days may be missing.",
         "최근 800개 응답만 저장돼요. 빠진 날이 있을 수 있어요.")+'</small>':'')+'</div>';

@@ -30,7 +30,8 @@
       trickyYT: function (q) { return "Yesterday’s tricky sum solved today: " + q; },
       trickyT: function (q) { return "A tricky sum from before, solved today: " + q; },
       trickyY: function (q) { return "Tricky sum solved yesterday: " + q; },
-      games: { village: "Number Fetch" }
+      games: { village: "Number Fetch" },
+      steps: ["Pick your age", "Meet your pup", "Answer 3 questions"], stepsLabel: "First steps"
     },
     ko: {
       region: "환영",
@@ -49,7 +50,8 @@
       trickyYT: function (q) { return "어제 어려웠던 문제를 오늘 풀었어요: " + q; },
       trickyT: function (q) { return "전에 어려웠던 문제를 오늘 풀었어요: " + q; },
       trickyY: function (q) { return "어려웠던 문제를 어제 풀었어요: " + q; },
-      games: { village: "숫자 공놀이" }
+      games: { village: "숫자 공놀이" },
+      steps: ["나이 고르기", "강아지 만나기", "문제 3개 풀기"], stepsLabel: "처음 할 일"
     }
   };
   var t = function () { return ko() ? T.ko : T.en; };
@@ -126,6 +128,12 @@
   var box = document.createElement("section"); box.id = "zwHero"; box.className = "zw";
   var lastHtml = "", justDone = false, asked = false;
   function img(src, cls) { return '<img class="zw-pic' + (cls ? " " + cls : "") + '" src="' + src + '" alt="" width="56" height="56" decoding="async">'; }
+  // 12-21 (kids did not know what to tap first, tablets worst): numbered first steps, the current one lit.
+  function steps(now) {
+    var s = t(), li = "";
+    for (var i = 0; i < 3; i++) li += '<li class="' + (i + 1 < now ? "done" : i + 1 === now ? "now" : "") + '"' + (i + 1 === now ? ' aria-current="step"' : "") + '><b>' + (i + 1 < now ? "✓" : i + 1) + "</b>" + esc(s.steps[i]) + "</li>";
+    return '<ol class="zw-steps" aria-label="' + esc(s.stepsLabel) + '">' + li + "</ol>";
+  }
   function card(kind, title, sub, btns, extra) {
     return '<div class="zw-card zw-' + kind + '"><div class="zw-txt"><p class="zw-title">' + title + '</p>' +
       (sub ? '<p class="zw-sub">' + sub + '</p>' : "") + (extra || "") + '</div>' + (btns ? '<div class="zw-acts">' + btns + '</div>' : "") + '</div>';
@@ -333,6 +341,7 @@
     };
     dlg.addEventListener("close",function(){
       dlg.remove();
+      if(document.activeElement && document.activeElement!==document.body)return;
       document.querySelector("#pupStory[open] .daily-pace")?.focus({preventScroll:true});
     },{once:true});
     document.body.append(dlg);
@@ -375,6 +384,7 @@
     document.body.append(dlg);
     dlg.addEventListener("close",function(){
       dlg.remove();
+      if(document.activeElement && document.activeElement!==document.body)return;
       // Midnight or a restored save can redraw the opener while the book is open.
       var target=opener.isConnected?opener:fromStory?
         document.querySelector("#pupStory[open] [data-daily=pages],#pupStory[open] .daily-start"):box.querySelector(".zw-go");
@@ -391,9 +401,32 @@
   function render() {
     var s = t(), a = age(), bar = document.querySelector(".agebar"), row = document.querySelector(".journey-row");
     if (!bar || !bar.parentNode) return;
+    // home.js creates all seven age choices before this script runs. A
+    // missing picker must not trigger adoption or settle a returning story.
+    var ages = $("ages");
+    if (ages && ages.querySelectorAll("button[role=radio]").length !== 7) {
+      var retry = card("back", ko()?"나이를 고를 수 없어요.":"Age choices didn’t load.", "",
+        '<button type="button" class="zw-go" data-zw="reload">'+(ko()?"새로고침":"Reload")+'</button>');
+      if (lastHtml === retry) return;
+      bar.style.display = "none";
+      box.setAttribute("aria-label", s.region);
+      box.setAttribute("aria-live", "polite");
+      var wasHere = box.contains(document.activeElement);
+      box.innerHTML = lastHtml = retry;
+      if (box.parentNode !== row) row.appendChild(box);
+      if (!document.hidden && (wasHere || !asked && document.activeElement === document.body) &&
+          !document.querySelector("dialog[open],.modal:not([hidden])"))
+        box.querySelector(".zw-go").focus({preventScroll:true});
+      asked = true;
+      return;
+    }
+    if (bar.style?.display === "none") bar.style.removeProperty("display");
     var html, f = facts(), p = a === null ? null : pup();
     var g = p && f && goal(f);
-    if (a === null) {
+    if (!window.ZMyPup) {
+      html = card("back", ko()?"강아지를 불러오지 못했어요.":"Couldn’t load your puppy.", "",
+        '<button type="button" class="zw-go" data-zw="reload">'+(ko()?"새로고침":"Reload")+'</button>');
+    } else if (a === null) {
       html = card("ask", esc(s.askHint));
     } else if (!p) {
       html = card("box", esc(s.boxTitle), esc(s.boxHint),
@@ -416,6 +449,9 @@
         html = back;
       }
     }
+    var step = !window.ZMyPup ? 0 : a === null ? 1 : !p ? 2 : g && !g.done ? 3 : 0;
+    if (step) html = steps(step) + html;
+    var root = document.documentElement; if (root && root.dataset) root.dataset.zwstep = String(step);
     box.setAttribute("aria-label", s.region);
     // Keep the age radios in place. Before adoption, Tab after the age goes straight to Meet.
     row.parentElement.classList.toggle("first-visit", !p);
@@ -457,6 +493,7 @@
 
   box.addEventListener("error", function (e) { if (e.target && e.target.tagName === "IMG") e.target.style.visibility = "hidden"; }, true);
   function follow(mode, next, opener) {
+    if (mode === "reload") return location.reload();
     if (mode === "retry") {
       render();
       box.querySelector(".zw-go")?.focus({preventScroll:true});

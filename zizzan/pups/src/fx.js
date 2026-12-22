@@ -1,4 +1,4 @@
-import { L } from "./i18n.js?v=4";
+import { L } from "./i18n.js?v=mxy0btvt";
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const easeOut = k => 1 - (1 - k) * (1 - k) * (1 - k);
@@ -363,7 +363,6 @@ export function miniUltimate(pilot, api, radius) {
   const U = ULTS[pilot] || ULTS[0], pl = api.player();
   mini = { t: 0, U, x: pl.x, y: pl.y, r: radius };
   stop(0.06); shake(0.4); zoom(0.03); flash(U.color, 0.2);
-  ring(pl.x, pl.y, radius, U.color, 0.55, 12); ring(pl.x, pl.y, radius * 0.75, "#ffffff", 0.4, 6, 10, 0.08); ring(pl.x, pl.y, radius * 1.2, U.color, 0.7, 5, 20, 0.16);
   const g = part(T_GLOW, pl.x, pl.y, 0, 0, 0.3, 60, U.color); if (g) g.grow = radius * 4;
   sparkleBurst(pl.x, pl.y, 18, [U.color, "#ffffff", "#ffe45c"]);
   callout(L("작은 필살기!"), 5, U.color, 1.0);
@@ -374,29 +373,26 @@ function ultBurst(x, y, r) {
   if (p === 0) {
     const g = part(T_GLOW, x, y, 0, 0, 0.2, r * 2, "#9fe8ff"); if (g) g.grow = r * 10;
     const f = part(T_FLARE, x, y, 0, 0, 0.18, r * 4, "#fff"); if (f) f.grow = -r * 8;
-    ring(x, y, r * 2.8, "#7fe3ff", 0.35, 5);
     for (let i = 0; i < q(10); i++) { const a = rnd(0, TAU), sp = rnd(220, 420); const s = part(T_STREAK, x, y, Math.cos(a) * sp, Math.sin(a) * sp, 0.3, 2.6, i % 2 ? "#ffffff" : "#5fd8ff"); if (s) s.drag = 3; }
   } else if (p === 1) {
     const g = part(T_GLOW, x, y, 0, 0, 0.22, r * 2, "#ff5fb0"); if (g) g.grow = r * 8;
-    ring(x, y, r * 2.6, "#ff5fb0", 0.4, 6);
     for (let i = 0; i < q(8); i++) { const a = rnd(0, TAU), sp = rnd(120, 260); const h = part(T_HEART, x, y, Math.cos(a) * sp, Math.sin(a) * sp - 60, rnd(0.6, 0.9), rnd(14, 20), "#fff"); if (h) { h.grav = 260; h.drag = 1.5; } }
   } else if (p === 2) {
     sheet("flame", x, y, r * 4.4, 0.5, rnd(-0.5, 0.5), 1, 0, 1.1);
     const g = part(T_GLOW, x, y, 0, 0, 0.2, r * 2.2, "#ff4a1a"); if (g) g.grow = r * 8;
-    ring(x, y, r * 2.6, "#ff5a1f", 0.35, 6);
     for (let i = 0; i < q(9); i++) { const a = rnd(0, TAU), sp = rnd(160, 320); const s = part(T_STREAK, x, y, Math.cos(a) * sp, Math.sin(a) * sp, 0.35, 3, i % 2 ? "#ff3a12" : "#ffb020"); if (s) { s.drag = 2.5; s.grav = -60; } }
   } else {
     for (let i = 0; i < q(7); i++) { const a = rnd(0, TAU), sp = rnd(50, 140); const d = part(T_PUFF, x, y, Math.cos(a) * sp, Math.sin(a) * sp, rnd(0.5, 0.8), rnd(r * 0.7, r * 1.1), "#c79a62"); if (d) { d.grow = r * 1.4; d.drag = 2.4; } }
     for (let i = 0; i < q(5); i++) { const a = rnd(0, TAU), sp = rnd(120, 240); const s = part(T_STAR, x, y, Math.cos(a) * sp, Math.sin(a) * sp, 0.7, rnd(10, 14), "#ffd23a"); if (s) s.drag = 2; }
-    ring(x, y, r * 2.6, "#2ec4a0", 0.4, 6);
   }
 }
 function updUlt(dt) {
   if (mini) { mini.t += dt; if (mini.t > 1.0) mini = null; }
-  if (!ult) return;
+  for (const b of ultBolts) b.t += dt;
+  if (!ult) { ultBolts.length = 0; return; }
   const u = ult, t0 = u.t; u.t += dt; const t = u.t, A = 0.75, B = 1.85;
   const pl = u.api.player();
-  if (t0 < 0.26 && t >= 0.26) { ring(FW / 2, FH * 0.4 + Math.min(FW * 0.6, FH * 0.32, 240) * 0.74, FW * 0.7, u.U.color, 0.4, 9); shake(0.35); zoom(0.04); }
+  if (t0 < 0.26 && t >= 0.26) { shake(0.35); zoom(0.04); }
   if (t > 0.1 && t < 0.6) for (let i = 0; i < 2; i++) { const a = rnd(0, TAU), r = rnd(120, 170); part(T_IN, pl.x + Math.cos(a) * r, pl.y + Math.sin(a) * r, -Math.cos(a) * r / 0.42, -Math.sin(a) * r / 0.42, 0.4, rnd(10, 18), i ? u.U.color : "#ffffff"); }
   if (t0 < 0.55 && t >= 0.55) { const g = part(T_GLOW, pl.x, pl.y - 10, 0, 0, 0.3, 40, "#ffffff"); if (g) g.grow = 260; ring(pl.x, pl.y, 90, u.U.color, 0.3, 8); zoom(0.06); }
   if (t0 < A && t >= A) { u.list = u.api.targets(); u.order = u.list.slice().sort((a, b) => a.x - b.x); u.api.clearShots(); shake(0.4); flash("#ffffff", 0.2); }
@@ -417,17 +413,14 @@ function updUlt(dt) {
       u.ghostY = gy;
       for (const e of u.list) if (!u.done.has(e) && !e.dead && e.y > gy - 10) { ultKill(e); }
       if (kk < 1) {
-        const nm = Math.random() < 0.65 ? "flame" : "boom";
-        sheet(nm, pl.x + rnd(-30, 30), gy + rnd(80, 170), rnd(90, 180), rnd(0.35, 0.6), rnd(-0.45, 0.45), rnd(0.7, 1));
-        u.fired += dt; if (u.fired > 0.09) { u.fired = 0; ring(pl.x, gy + 40, FW * 0.75, "#ffcf6a", 0.5, 7, 30); }
-        const s = part(T_STREAK, pl.x + rnd(-60, 60), gy + rnd(0, 120), 0, 900, 0.18, 2.4, "#fff2d0");
+        for (let i = 0; i < 2; i++) { const e = part(T_GLOW, pl.x + rnd(-FW * 0.4, FW * 0.4), gy + rnd(20, 150), rnd(-50, 50), rnd(60, 220), rnd(0.3, 0.6), rnd(8, 20), i ? "#ff7a1a" : "#ffd24a"); if (e) e.grow = -16; }
       } else for (const e of u.list) ultKill(e);
     } else {
       const n = Math.min(5, Math.floor(k * 5.4) + 1);
       while (u.stomps < n) {
         const i = u.stomps++, sx = i % 2 ? FW * 0.7 : FW * 0.3, sy = FH * 0.1 + (Math.max(FH * 0.3, pl.y - 110) - FH * 0.1) * (i / 4);
         stomps.push({ x: sx, y: sy, t: 0, flip: i % 2 }); if (stomps.length > 6) stomps.shift();
-        sheet("stomp", sx, sy, 300, 0.6, 0, 0.85); ring(sx, sy, 170, "#2ec4a0", 0.5, 12); shake(0.55); zoom(0.025);
+        shake(0.55); zoom(0.025);
         for (let j = 0; j < q(7); j++) { const a = rnd(0, TAU), sp = rnd(60, 160); const p = part(T_PUFF, sx, sy, Math.cos(a) * sp, Math.sin(a) * sp, rnd(0.5, 0.8), rnd(16, 26), "#c79a62"); if (p) { p.grow = 30; p.drag = 2.5; } }
         for (const e of u.list) if (!u.done.has(e) && !e.dead && (e.y < sy + 90 || i === 4)) ultKill(e);
       }
@@ -436,7 +429,7 @@ function updUlt(dt) {
   if (t0 < B && t >= B) {
     for (const e of u.list) ultKill(e);
     u.api.bossHit();
-    ring(FW / 2, FH * 0.45, FH * 0.8, u.U.color, 0.6, 14); ring(FW / 2, FH * 0.45, FH * 0.55, "#ffffff", 0.45, 6, 20, 0.05);
+    for (const [c, s, g] of [[u.U.color, 200, 2200], ["#ffffff", 50, 420]]) { const e = part(T_GLOW, FW / 2, FH * 0.42, 0, 0, 0.4, s, c); if (e) e.grow = g; }
     shake(0.6); zoom(0.05);
     dim(0); speedLines(0);
     callout(u.done.size >= 5 ? L("싹 다 펑! 최고예요!") : L("멋져요!"), 6, "#ffe45c", 1.3);
@@ -445,14 +438,8 @@ function updUlt(dt) {
 }
 let stomps = [];
 function swingGeo() { const L = FH * 1.35, py = FH * 0.45 - L; return { px: FW / 2, py, L, amp: Math.asin(Math.min(0.95, (FW / 2 + 30) / L)) }; }
-function strike(x, y) {
-  sheet("zap", x, FH * 0.5, 104, 0.32, 0, 1, FH + 40);
-  sheet("hit", x, y, 96, 0.3, 0, 1);
-  const g = part(T_GLOW, x, y, 0, 0, 0.18, 40, "#9fe8ff"); if (g) g.grow = 220;
-  shake(0.18);
-}
 export function update(dt, rdt) {
-  clockR += rdt; hitBudget = Math.max(hitBudget, q(6));
+  clockR += rdt; hitBudget = Math.max(hitBudget, q(10));
   if (hitStop > 0) hitStop -= rdt;
   if (slowT < slowDur) slowT += rdt;
   shakeA = Math.max(0, shakeA - rdt * 1.9); punch *= Math.exp(-rdt * 9);
@@ -559,63 +546,102 @@ export function drawWorld() {
   }
   ctx.globalAlpha = 1;
   if (mini) {
-    const m = mini, k = m.t;
-    ctx.globalAlpha = Math.max(0, 0.5 - k * 0.5); ctx.drawImage(glow(m.U.color), m.x - m.r, m.y - m.r, m.r * 2, m.r * 2); ctx.globalAlpha = 1;
+    drawMini();
+  }
+}
+// 12-22 대표님 "필살기 효과도 바꿔야겠다 옛날거야": painted super moves. tools/build-app.mjs splices this file into pups/src/fx.js
+// in place of the old drawUlt/foot/strike/drawCutIn, so it uses that module's own ctx, FW, FH, quality, glow, ring, part...
+const ULT_ART = {};
+export function loadUltArt(base) { for (const n of ["cut", "bolt", "wind", "bird", "foot"]) { const im = new Image(); im.onload = () => { ULT_ART[n] = im; }; im.src = base + "zz_ult_" + n + ".webp"; } }
+const ULT_CUT = [0, 1, 3, 2];   // panel in zz_ult_cut.webp for each move: Roni, Olive, Dough, Cheddar
+function ultSprite(n, x, y, size, rot, alpha, flip) {
+  const im = ULT_ART[n]; if (!im || alpha <= 0) return;
+  ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); if (flip) ctx.scale(-1, 1);
+  ctx.globalAlpha = Math.min(1, alpha); ctx.drawImage(im, -size / 2, -size / 2, size, size);
+  if (quality >= 0.6) { ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(1, alpha) * 0.4; ctx.drawImage(im, -size / 2, -size / 2, size, size); }
+  ctx.restore();
+}
+function ultJag(x1, y1, x2, y2, d, out) {
+  if (d < 5) { out.push([x2, y2]); return; }
+  const mx = (x1 + x2) / 2 + (Math.random() - 0.5) * d, my = (y1 + y2) / 2 + (Math.random() - 0.5) * d * 0.5;
+  ultJag(x1, y1, mx, my, d / 2, out); ultJag(mx, my, x2, y2, d / 2, out);
+}
+let ultBolts = [];
+function strike(x, y) {
+  const x0 = x + rnd(-70, 70), path = [[x0, -20]], br = [];
+  ultJag(x0, -20, x, y, 90, path);
+  for (let k = 0; k < (quality < 0.6 ? 1 : 3) && path.length > 4; k++) { const s = path[1 + ((Math.random() * (path.length - 2)) | 0)], a = Math.PI / 2 + rnd(-1, 1), l = rnd(50, 130), b = [s]; ultJag(s[0], s[1], s[0] + Math.cos(a) * l, s[1] + Math.sin(a) * l, l * 0.4, b); br.push(b); }
+  ultBolts.push({ x, y, path, br, t: 0, rot: rnd(0, TAU) }); if (ultBolts.length > 9) ultBolts.shift();
+  for (let i = 0; i < q(5); i++) { const a = rnd(-Math.PI, 0), sp = rnd(180, 380), p = part(T_STREAK, x, y, Math.cos(a) * sp, Math.sin(a) * sp, 0.3, 2.6, "#dff6ff"); if (p) { p.drag = 2.5; p.grav = 500; } }
+  shake(0.2);
+}
+function drawUltBolts() {
+  const line = pts => { ctx.beginPath(); pts.forEach((s, i) => (i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]))); ctx.stroke(); };
+  for (const b of ultBolts) {
+    const k = b.t / 0.36; if (k >= 1) continue;
+    const a = 1 - k * k;
+    ultSprite("bolt", b.x, b.y, 150 + 60 * k, b.rot, a);
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineJoin = ctx.lineCap = "round";
+    ctx.globalAlpha = a * 0.3; ctx.strokeStyle = "#3d8bff"; ctx.lineWidth = 24; line(b.path);
+    ctx.globalAlpha = a * 0.7; ctx.strokeStyle = "#86dcff"; ctx.lineWidth = 8; line(b.path); ctx.lineWidth = 4; b.br.forEach(line);
+    ctx.globalAlpha = a; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3; line(b.path); ctx.lineWidth = 1.4; b.br.forEach(line);
+    ctx.restore();
   }
 }
 function drawUlt() {
-  const u = ult, t = u.t, A = 0.75, pl = u.api.player();
+  const u = ult, t = u.t, A = 0.75, B = 1.85, pl = u.api.player();
   if (t < A) return;
-  const k = Math.min(1, (t - A) / 1.1);
-  if (u.p === 1) {
-    const G = swingGeo(), px = G.px, py = G.py, L = G.L, ang = u.sweep;
-    const a0 = Math.PI / 2 + G.amp, a1 = Math.PI / 2 - ang, lo = Math.min(a0, a1), hi = Math.max(a0, a1);
-    const bands = [["rgba(255,95,176,.42)", 70, 0], ["rgba(255,170,215,.38)", 40, -64], ["rgba(255,95,176,.3)", 34, 60]];
-    ctx.lineCap = "round";
-    for (const [c, w, off] of bands) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(px, py, L + off, lo, hi); ctx.stroke(); }
-    ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 3;
-    for (let i = 0; i < 4; i++) { const r = L - 50 + i * 34, sh = (t * 3 + i * 0.3) % 1; ctx.beginPath(); ctx.arc(px, py, r, lo + (hi - lo) * sh * 0.6, lo + (hi - lo) * (sh * 0.6 + 0.3)); ctx.stroke(); }
+  const k = Math.min(1, (t - A) / (B - A)), end = Math.max(0, 1 - Math.max(0, t - B) / 0.35), spin = REDUCED ? 0 : t;
+  if (u.p === 0) {
+    ultSprite("bolt", FW / 2, FH * 0.16, FW * 1.5, spin * 1.2, end * Math.min(1, k * 6) * 0.9);
+    drawUltBolts();
+  } else if (u.p === 1) {
+    const G = swingGeo(), size = Math.min(FW * 1.05, 460), at = a => [G.px + Math.sin(a) * G.L, G.py + Math.cos(a) * G.L];
     const dir = Math.cos((k * 1.5 - 0.5) * Math.PI) >= 0 ? 1 : -1;
-    ctx.strokeStyle = "rgba(255,210,235,.75)"; ctx.lineWidth = 4; ctx.beginPath();
-    for (let i = 0; i < 9; i++) { const y = FH * (0.12 + i * 0.08), x = ((t * 1100 * dir + i * 97) % (FW + 200) + FW + 200) % (FW + 200) - 100; ctx.moveTo(x, y); ctx.lineTo(x - dir * 110, y + 6); }
-    ctx.stroke();
-    const bx = px + Math.sin(ang) * L, by = py + Math.cos(ang) * L, size = Math.min(FW * 0.62, 230);
-    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(bx, by - size * 0.3); ctx.stroke();
-    ctx.lineWidth = 6;
-    for (let i = 0; i < 3; i++) { const r = size * (0.45 + i * 0.12), st = t * (7 + i * 2) + i * 2; ctx.strokeStyle = i === 1 ? "rgba(255,255,255,.7)" : "rgba(255,95,176,.7)"; ctx.beginPath(); ctx.arc(bx, by, r, st, st + 2.2); ctx.stroke(); }
-    ctx.save(); ctx.translate(bx, by); ctx.rotate(-ang * 0.35); ctx.drawImage(bigHeart, -size / 2, -size / 2, size, size); ctx.restore();
+    if (quality >= 0.6) for (let i = 3; i >= 1; i--) { const [x, y] = at(u.sweep - dir * i * G.amp * 0.22); ultSprite("wind", x, y, size * (1 - i * 0.14), -spin * 9 + i, end * 0.34 / i); }
+    const [bx, by] = at(u.sweep); ultSprite("wind", bx, by, size, -spin * 9, end);
   } else if (u.p === 2) {
-    const gy = u.ghostY, art = u.art;
-    if (gy > -220) {
-      ctx.globalAlpha = 0.55; ctx.drawImage(tail("#ff7a1a"), pl.x - 64, gy + 30, 128, Math.max(10, pl.y - gy + 40)); ctx.globalAlpha = 1;
-      ctx.drawImage(glow("#ff9a3a"), pl.x - 110, gy - 110, 220, 220);
-      if (art) {
-        const w = 150 * (1 + Math.sin(t * 40) * 0.03), h = w * art.height / art.width;
-        ctx.globalAlpha = 0.3; ctx.drawImage(art, pl.x - w / 2, gy + 70 - h / 2, w, h);
-        ctx.globalAlpha = 0.5; ctx.drawImage(art, pl.x - w / 2, gy + 35 - h / 2, w, h);
-        ctx.globalAlpha = 1; ctx.drawImage(art, pl.x - w / 2, gy - h / 2, w, h);
-      }
-      ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 3; ctx.beginPath();
-      for (let i = 0; i < 6; i++) { const x = pl.x + (i < 3 ? -1 : 1) * (90 + (i % 3) * 22), y = gy + ((t * 1400 + i * 40) % 160); ctx.moveTo(x, y); ctx.lineTo(x, y + 60); }
-      ctx.stroke();
+    const gy = u.ghostY, w = Math.min(FW * 1.25, 560) * (REDUCED ? 1 : 1 + Math.sin(t * 26) * 0.03);
+    if (gy > -w * 0.6) {
+      if (quality >= 0.6) { ultSprite("bird", pl.x, gy + w * 0.3, w * 0.8, 0, 0.22); ultSprite("bird", pl.x, gy + w * 0.15, w * 0.92, 0, 0.35); }
+      ultSprite("bird", pl.x, gy, w, 0, 1);
     }
-  } else if (u.p === 3) {
-    for (const s of stomps) {
-      const kk = Math.min(1, s.t / 0.12), a = s.t < 0.9 ? 1 : Math.max(0, 1 - (s.t - 0.9) / 0.5), sc = 1.5 - 0.5 * kk;
-      ctx.save(); ctx.translate(s.x, s.y); ctx.scale(sc * (s.flip ? -1 : 1), sc); ctx.globalAlpha = a;
-      foot();
-      ctx.restore();
-    }
-    ctx.globalAlpha = 1;
   } else {
-    ctx.globalAlpha = 0.35 * (1 - k * 0.5); ctx.fillStyle = "#bfe9ff"; ctx.fillRect(0, 0, FW, 40 + Math.sin(t * 30) * 4); ctx.globalAlpha = 1;
+    for (const s of stomps) { const hit = Math.min(1, s.t / 0.1), a = s.t < 0.8 ? 1 : Math.max(0, 1 - (s.t - 0.8) / 0.5); ultSprite("foot", s.x, s.y, (REDUCED ? 1 : 1.7 - 0.7 * hit) * Math.min(FW * 0.8, 330), s.flip ? 0.12 : -0.12, a * hit, s.flip); }
   }
+  ctx.globalAlpha = 1;
 }
-function foot() {
-  ctx.fillStyle = "#2ec4a0"; ctx.strokeStyle = "#4a2a0a"; ctx.lineWidth = 9; ctx.lineJoin = "round";
-  ctx.beginPath(); ctx.ellipse(0, 14, 34, 40, 0, 0, TAU); ctx.stroke(); ctx.fill();
-  for (const [x, y, r] of [[-30, -34, 14], [0, -46, 15], [30, -34, 14]]) { ctx.beginPath(); ctx.ellipse(x, y, r * 0.8, r * 1.15, x * 0.012, 0, TAU); ctx.stroke(); ctx.fill(); }
-  ctx.fillStyle = "rgba(255,255,255,.5)"; ctx.beginPath(); ctx.ellipse(-10, 0, 9, 14, 0, 0, TAU); ctx.fill();
+const MINI_ART = ["bolt", "wind", "bird", "foot"];
+function drawMini() {
+  const m = mini, k = Math.min(1, m.t / 0.7), i = ULTS.indexOf(m.U);
+  ultSprite(MINI_ART[i] || "bolt", m.x, m.y - (i === 2 ? k * m.r * 0.6 : 0), m.r * 2.3 * (0.45 + 0.55 * easeOut(k)), i < 2 && !REDUCED ? m.t * 5 : 0, k < 0.6 ? 1 : (1 - k) / 0.4);
+}
+function drawCutIn() {
+  const u = ult, t = u.t; if (t > 1.05) return;
+  // A slanted full-width picture slams in, holds, then whips away as the move starts.
+  const im = ULT_ART.cut, H = Math.min(FW * 0.66, FH * 0.4, 420), cy = FH * 0.4, tilt = H * 0.09;
+  const inn = easeOut(Math.min(1, t / 0.18)), out = t > 0.78 ? Math.min(1, (t - 0.78) / 0.24) : 0, open = REDUCED ? 1 - out : inn * (1 - out * out);
+  if (open <= 0.01) return;
+  const h = H * open, y0 = cy - h / 2, y1 = cy + h / 2, edge = (y, s) => { ctx.beginPath(); ctx.moveTo(-10, y + tilt * s); ctx.lineTo(FW + 10, y - tilt * s); };
+  ctx.save(); ctx.beginPath(); ctx.moveTo(-10, y0 + tilt); ctx.lineTo(FW + 10, y0 - tilt); ctx.lineTo(FW + 10, y1 - tilt); ctx.lineTo(-10, y1 + tilt); ctx.closePath();
+  ctx.save(); ctx.clip();
+  ctx.fillStyle = u.U.color; ctx.fillRect(-10, y0 - tilt, FW + 20, h + tilt * 2);
+  if (im) {
+    const n = ULT_CUT[u.p] || 0, sw = im.width / 2, sh = im.height / 2, H2 = H + tilt * 2, z = REDUCED ? 1.04 : 1.16 - 0.1 * Math.min(1, t / 0.8), dh = Math.max(H2, (FW + 20) * sh / sw) * z, dw = dh * sw / sh;
+    // the pup sits right of centre in every panel, so narrow phones crop the energy side, never the face
+    const x = FW / 2 - Math.max(FW / 2 / dw, Math.min(1 - FW / 2 / dw, 0.64)) * dw + (REDUCED ? 0 : (1 - inn) * FW * 0.6);
+    ctx.drawImage(im, (n % 2) * sw + 2, (n >> 1) * sh + 2, sw - 4, sh - 4, x, cy - dh / 2, dw, dh);
+  }
+  if (!REDUCED) { ctx.globalCompositeOperation = "lighter"; ctx.strokeStyle = "#ffffff"; ctx.lineCap = "round"; for (let i = 0; i < 9; i++) { const y = cy - H / 2 + H * ((i * 0.37) % 1), x = FW * 1.3 - ((t * 1900 + i * 173) % (FW * 1.7)); ctx.globalAlpha = 0.16 + (i % 3) * 0.08; ctx.lineWidth = 1.5 + (i % 3); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 130, y - 22 * tilt / 30); ctx.stroke(); } }
+  ctx.restore();
+  for (const y of [y0, y1]) { ctx.strokeStyle = u.U.color; ctx.lineWidth = 13; edge(y, 1); ctx.stroke(); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4; edge(y, 1); ctx.stroke(); }
+  ctx.restore();
+  if (t > 0.12 && out < 1) {
+    const k = Math.min(1, (t - 0.12) / 0.12), slam = 1 + (REDUCED ? 0 : (1 - k) * (1 - k) * 0.8), big = FW < 420 ? (u.U.name.length > 14 ? 24 : u.U.name.length > 6 ? 28 : 32) : 38;
+    ctx.save(); ctx.globalAlpha = (1 - out) * k; ctx.translate(FW / 2, cy + H / 2 - big * 0.2); ctx.rotate(-Math.atan2(tilt * 2, FW + 20)); ctx.scale(slam, slam); outlined(u.U.name, 0, 0, big, "#fff6a8", 900); ctx.restore();
+    ctx.save(); ctx.globalAlpha = (1 - out) * k; ctx.translate(FW * 0.24, cy - H / 2 + tilt * 0.6); ctx.rotate(-Math.atan2(tilt * 2, FW + 20)); outlined(L("필살기!"), 0, 0, Math.round(big * 0.8), "#ffffff", 900); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
 }
 const FONT = "PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif";
 const txtCache = new Map();
@@ -710,39 +736,6 @@ export function drawTop() {
     outlined(CO.text, 0, 0, CO.size, CO.color, 900, CO.mid ? "center" : "right"); ctx.restore(); ctx.globalAlpha = 1;
   }
   if (flashA > 0.005) { ctx.globalAlpha = flashA; ctx.fillStyle = flashColor; ctx.fillRect(-20, -20, FW + 40, FH + 40); ctx.globalAlpha = 1; }
-}
-function drawCutIn() {
-  const u = ult, t = u.t; if (t > 1.05) return;
-  const cx = FW / 2, cy = FH * 0.4, S0 = Math.min(FW * 0.6, FH * 0.32, 240);
-  const leave = t > 0.78 ? Math.min(1, (t - 0.78) / 0.24) : 0, lk = leave * leave;
-  const ax = cx + (player.x - cx) * lk, ay = cy + (player.y - cy) * lk;
-  if (!REDUCED && leave < 1) {
-    ctx.save(); ctx.translate(cx, cy); ctx.globalAlpha = (1 - leave) * 0.55;
-    const R = Math.hypot(FW, FH), n = 30;
-    for (let i = 0; i < n; i++) {
-      const a = i / n * TAU + Math.sin(i * 7.3) * 0.08 + t * 0.6, w = 0.012 + ((i * 37) % 5) * 0.004, r0 = S0 * (0.62 + ((i * 13) % 7) * 0.05 + Math.sin(t * 40 + i) * 0.04);
-      ctx.fillStyle = i % 3 ? "#ffffff" : u.U.color; ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a - w) * R, Math.sin(a - w) * R); ctx.lineTo(Math.cos(a + w) * R, Math.sin(a + w) * R); ctx.fill();
-    }
-    ctx.restore(); ctx.globalAlpha = 1;
-  }
-  const pop = easeBack(Math.min(1, t / 0.24)), sz = S0 * (0.35 + 0.65 * pop) * (1 - lk * 0.8);
-  const jit = t < 0.6 && !REDUCED ? Math.sin(t * 90) * 2.2 : 0;
-  ctx.save(); ctx.translate(ax + jit, ay);
-  ctx.globalAlpha = 1 - lk * 0.3;
-  ctx.drawImage(glow(u.U.color), -sz * 1.15, -sz * 1.15, sz * 2.3, sz * 2.3);
-  ctx.save(); ctx.rotate(t * 2.4); ctx.drawImage(burstTex, -sz * 0.95, -sz * 0.95, sz * 1.9, sz * 1.9); ctx.restore();
-  for (let i = 0; i < 6; i++) { const a = t * 3.2 + i * 1.047, r = sz * 0.6; ctx.drawImage(starTex("#fff6a8"), Math.cos(a) * r - 8, Math.sin(a) * r * 0.8 - 8, 16, 16); }
-  if (u.art) { const w = sz * 0.82, h = w * u.art.height / u.art.width; ctx.rotate(Math.sin(t * 5) * 0.06); ctx.drawImage(u.art, -w / 2, -h / 2, w, h); }
-  ctx.restore(); ctx.globalAlpha = 1;
-  if (t > 0.14 && leave < 1) {
-    const k = Math.min(1, (t - 0.14) / 0.12), slam = 1 + (1 - k) * (1 - k) * 0.6, ty = cy + S0 * 0.74;
-    ctx.save(); ctx.globalAlpha = (1 - leave) * Math.min(1, k * 1.5); ctx.translate(cx, ty - leave * 30); ctx.scale(slam, slam);
-    const big = FW < 420 ? (u.U.name.length > 6 ? 26 : 30) : 34;
-    outlined(u.U.name, 0, 0, big, "#fff6a8", 900);
-    outlined(L("필살기!"), 0, -S0 * 1.46 + leave * 30, Math.round(big * 0.7), "#ffffff", 900);
-    ctx.restore(); ctx.globalAlpha = 1;
-  }
 }
 const countOn = a => { let n = 0; for (let i = 0; i < a.length; i++) if (a[i].on) n++; return n; };
 export const qa = () => ({ particles: pCount, sheets: countOn(SH), rings: countOn(RG), callout: CO.on ? CO.text : null, quality, avgMs: +avgMs.toFixed(2), ult: ult ? { p: ult.p, t: +ult.t.toFixed(2) } : null, mini: !!mini, combo, scale: timeScale(), sheetsReady: sheetsReady(), reduced: REDUCED });

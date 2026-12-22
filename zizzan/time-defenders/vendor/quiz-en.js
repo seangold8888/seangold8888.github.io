@@ -37,8 +37,8 @@
       return /큰/.test(p.text) ? "What is 10 more than " + n + "?" : "What is 10 less than " + n + "?";
     },
     seq: function (p) { return "Fill in the missing number: " + blank(p.text).split(" ").join(", "); },
-    bigger: function (p) { return "Which is bigger: " + orList(nums(p.text)) + "?"; },
-    smaller: function (p) { return "Which is smaller: " + orList(nums(p.text)) + "?"; },
+    bigger: function (p) { var list = nums(p.text); return (list.length === 3 ? "Which is largest: " : "Which is bigger: ") + orList(list) + "?"; },
+    smaller: function (p) { var list = nums(p.text); return (list.length === 3 ? "Which is smallest: " : "Which is smaller: ") + orList(list) + "?"; },
     hundred: function (p) {
       if (/^99/.test(p.text)) return "What is 1 more than 99?";
       if (/^90/.test(p.text)) return "What is 10 more than 90?";

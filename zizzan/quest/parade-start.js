@@ -60,17 +60,30 @@ function scene(s){
    ingredients,ev,boss,balls,battle:!!s.battle};
 }
 const view=new Image(),portraits=new Image(),roni=new Image();
+const olive=new Image();
 view.src=new URL("springs.png",here);
-portraits.src=new URL("wildlife.png",here);
+// At this size each HUD portrait uses at most one 256px cell. Keep full art for high resolution.
+const smallPortraits=document.documentElement.hasAttribute("data-hud-portraits")&&
+ !args.has("hq")&&Math.max(innerWidth,innerHeight)*(window.devicePixelRatio||1)<=2560;
+if(smallPortraits)portraits.addEventListener("error",()=>{portraits.src=new URL("wildlife.png",here);},{once:true});
+portraits.src=new URL(smallPortraits?"wildlife-hud.webp":"wildlife.png",here);
 roni.src=new URL("../parade/art/g/dog_roni_1.webp",here);
 function portrait(c,id,x,y,r){
- if(!portraits.complete||!portraits.naturalWidth)return false;
- const w=portraits.naturalWidth/3,h=portraits.naturalHeight/2;
+ if(id===1&&!olive.src)olive.src=new URL("../village/olive_sit.webp",here);
+ // Keep a ready individual portrait even when neither shared sheet loads.
+ const useRoni=id===0&&roni.naturalWidth>0;
+ const useOlive=id===1&&olive.complete&&olive.naturalWidth>0;
+ if(!useRoni&&!useOlive&&(!portraits.complete||!portraits.naturalWidth))return false;
+ const w=portraits.naturalWidth/3,h=portraits.naturalHeight/2,pad=3*w/512;
  c.save();c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.clip();
  c.fillStyle="#493729";c.fillRect(x-r,y-r,2*r,2*r);
- if(id===0&&roni.naturalWidth){
-    c.drawImage(roni,40,0,160,160,x-r,y-r,2*r,2*r);
- }else c.drawImage(portraits,w*(id%3)+3,h*Math.floor(id/3)+3,w-6,h-6,x-r,y-r,2*r,2*r);
+ if(useRoni){
+    // The Roni sprite is 199 px wide.
+    c.drawImage(roni,39,0,160,160,x-r,y-r,2*r,2*r);
+ }else if(useOlive){
+    c.fillStyle="#eac795";c.fillRect(x-r,y-r,2*r,2*r);
+    c.drawImage(olive,75,0,358,358,x-r,y-r,2*r,2*r);
+ }else c.drawImage(portraits,w*(id%3)+pad,h*Math.floor(id/3)+pad,w-2*pad,h-2*pad,x-r,y-r,2*r,2*r);
  c.restore();return true;
 }
 

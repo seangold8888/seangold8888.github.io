@@ -7,7 +7,8 @@ const {sin,cos,PI}=Math;
 // painted 2D art drawn by game.js on top (small code-built dogs seen from behind
 // lost every face). ?pack3d brings the 3D crowd back. Result screen and the pizza
 // supper follow the same switch.
-D.paintedPack=!/[?&]pack3d\b/.test(location.search);
+// Without the mesh worker, keep the painted pilots over the 3D world.
+D.paintedPack=!/[?&]pack3d\b/.test(location.search)||!window.Worker||!window.OffscreenCanvas;
 if(typeof document!=="undefined")document.documentElement.classList.toggle("painted-pack",D.paintedPack);
 // 12-16: sun-weathered larch instead of orange varnish. The shader's grain and
 // the sunny grade both push warm, so the swatches stay on the silvered side.

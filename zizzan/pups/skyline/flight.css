@@ -15,6 +15,44 @@ body,.hud .chip,.panel button{font-family:"Flight Round","Pretendard Variable",s
 body.attract #sky{filter:brightness(.96)}
 body.flight-thinking #ultBar{visibility:hidden}
 body.flight-thinking>#zzRead{top:var(--flight-read-y,calc(118px + env(safe-area-inset-top)))}
+#start #goals .flightPace,#pause button.flightPace{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;min-width:44px;padding:5px 12px;font:700 14px/1.15 "PlayRound","Pretendard Variable",sans-serif;
+  background:#ffffff17!important;color:#fff!important;border:1px solid #b9eee4aa!important;border-radius:24px!important;
+  box-shadow:none!important;text-shadow:none;cursor:pointer;white-space:nowrap
+}
+#pause button.flightPace{margin:0 auto 12px;padding-inline:18px}
+.flightPace::before{content:"";width:14px;height:14px;border:2px solid;border-radius:50%}
+#start #goals .flightPace[aria-pressed=true],#pause button.flightPace[aria-pressed=true]{
+  background:#c4fced!important;color:#113b3e!important;border-color:#5ce3c9!important
+}
+.flightPace[aria-pressed=true]::before{content:"✓";display:grid;place-items:center;font:900 13px/1 system-ui}
+body.young #start #goals{display:flex!important}
+body.young #start #goals>:not(.flightPace){display:none!important}
+@media(orientation:landscape) and (max-height:370px){
+  #start #startBtn{grid-row:1 / span 4}
+  #start #goals{grid-column:2;grid-row:5 / span 2;align-self:start;margin:0}
+  #start:not([hidden]){align-content:safe center}
+  #pause button.flightPace{margin-bottom:5px}
+}
+@media(max-width:410px),(max-height:420px){
+  #start #goals .meter{display:none}
+  #start #goals .flightPace,#start #goals .goal{padding-inline:8px;font-size:13px}
+}
+/* Native controls follow the painted bubbles. The board still owns tap and drag. */
+#flightBoard #sky{touch-action:pinch-zoom}
+.flight-zoomed body.flight-thinking #flightBoard #sky,.flight-zoomed body.flight-thinking #flightAnswers button{touch-action:manipulation}
+#flightAnswers{position:fixed;inset:0 0 auto;height:0;pointer-events:none;z-index:1}
+#flightAnswers button{
+  position:absolute;top:0;transform:translate(-50%,-50%);border-radius:50%;border:0;
+  pointer-events:auto;touch-action:pinch-zoom;background:transparent;box-shadow:none;padding:0;
+  appearance:none;cursor:pointer;-webkit-tap-highlight-color:transparent
+}
+#flightAnswers button:focus{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 8px #092d40}
+@media(forced-colors:active){
+  #flightAnswers button{forced-color-adjust:none}
+  #flightAnswers button:focus{outline-color:Highlight;box-shadow:0 0 0 8px Canvas}
+}
 #start h1,#over h2,#fork h2,.panel .go{font-family:"Flight Display","Flight Round",sans-serif;letter-spacing:.01em;font-weight:400}
 #start h1{color:#fff8df;text-shadow:0 3px #172157,0 5px #091431}
 #start .brand{color:#ffe083;font-weight:600}
@@ -80,7 +118,7 @@ body #over.panel:not([hidden]),body #pause.panel:not([hidden]),body #build,body 
 body #over #overTitle,body #start h1,body #over h1{color:#fff9ec!important;font:700 clamp(23px,5.1vmin,38px)/1.1 Fredoka,system-ui!important;letter-spacing:-.5px;text-shadow:none!important}
 body #over button,body #pause button,body #ctrl .chip,body #build .tbtn,body #info button,body #cards button{
  background:#214448!important;box-shadow:none!important;color:#faf5df!important;border:1px solid #c5d6ca77!important;text-shadow:none!important;border-radius:13px}
-body #over #againBtn,body #start #startBtn,body #ctrl .go-now,body #pause .go{background:#f2ce8a!important;color:#192c2b!important;box-shadow:none!important;text-shadow:none!important}
+body #over #againBtn,body #start #startBtn,body #ctrl .go-now,body #pause .go:not(.alt){background:#f2ce8a!important;color:#192c2b!important;box-shadow:none!important;text-shadow:none!important}
 body #over #overText,body #over #overText *{text-shadow:none!important}
 body #over #overText .orec,body #over #overText .big{color:#ffd98c}
 body #over #overText .stars{height:auto}
@@ -118,7 +156,7 @@ body{
 body #over button,body #pause button,body #fork button,#wrap #result button,
 body #start .mchip,body #start .mini,body #start .lang{
  background:var(--teal-face)!important;border-color:#d8c48b70!important;box-shadow:var(--teal-edge)!important;color:#fff8e8!important}
-body #start #startBtn,body #start .go,body #over .go,body #over #againBtn,body #pause .go,#wrap #result #next{
+body #start #startBtn,body #start .go,body #over .go,body #over #againBtn,body #pause .go:not(.alt),#wrap #result #next{
  background:var(--brass-face)!important;border-color:#ffe9a8!important;box-shadow:var(--brass-edge)!important;color:#1a2b2a!important}
 body #start button:active,body #over button:active,body #pause button:active,body #fork button:active,#wrap #result button:active{box-shadow:var(--pressed)!important}
 body #start .pilot{box-shadow:inset 0 1px 0 #ffffff1f}
@@ -208,3 +246,6 @@ body .gq-panel .gq-btn:not(.gq-ok):not(.gq-no){
  text-shadow:none;font-weight:700;box-shadow:inset 0 -3px 0 #e0c88f,0 3px 0 #082028}
 body .gq-panel .gq-btn.gq-ok{background:#22896f;color:#fff;border-color:#fff}
 body .gq-panel .gq-btn.gq-no{background:var(--coral);color:#fff;border-color:#fff}
+
+/* 12-22: lost hearts wrapped onto a second line on narrow phones */
+#hearts{white-space:nowrap}
