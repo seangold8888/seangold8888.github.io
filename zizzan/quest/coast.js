@@ -125,7 +125,8 @@ D.starPickups=true;
 // pickups and storm foes. ?pack3d brings the 3D sailplane back.
 D.paintedPlane=!/[?&]pack3d\b/.test(location.search);
 const types=new Set(["cloud","zig","hail","tornado","baby","boss","mini","bolt","dryer","cat"]);
-D.storm=e=>types.has(e.kind);
+// 12-22: bosses are the painted art from the intro card too (the 3D models were an old owl, fan and squirrel).
+D.storm=e=>types.has(e.kind)&&!(D.paintedPlane&&e.kind==="boss");
 D.fly=(ctx,w,h,p,time,name,flash,enemies,focus,calm,level,drawPlayer,scroll,snacks=[],drops=[])=>{
  const pitch=.83,view=D.ortho(w,h+20,pitch,Math.max(h*.81,w*.88)),a=sin(pitch);
  const at=(x,y)=>[x-w*.5,0,(y-h*.5)/a];
@@ -160,6 +161,7 @@ D.fly=(ctx,w,h,p,time,name,flash,enemies,focus,calm,level,drawPlayer,scroll,snac
      G(x,0,z,0,0,0,1,()=>bonusStar(g,d,calm));
    }
    for(const e of enemies){
+    if(e.kind==="boss"&&!D.storm(e))shade(e.x-w*.5,(e.y-h*.5)/a,40);
     if(!D.storm(e))continue;
     if(e.kind!=="bolt")shade(e.x-w*.5,(e.y-h*.5)/a,e.kind==="boss"?40:e.kind==="baby"?9:["mini","dryer","cat"].includes(e.kind)?24:17);
     G(...at(e.x,e.y),-.24,.18*sin(e.t*2),.07*sin(e.t*4),e.kind==="baby"?.52:1,()=>["boss","mini","bolt","dryer","cat"].includes(e.kind)?D.encounters.flight(g,e,t):squall(g,e));

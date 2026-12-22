@@ -6,7 +6,7 @@ import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=4"
 const $ = id => document.getElementById(id);
 const canvas = $("sky"), ctx = canvas.getContext("2d", { alpha: false });
 const flight = window.ZizzanFlight || null;
-FX.init(ctx); FX.loadSheets("art/", 1);
+FX.init(ctx); FX.loadSheets("art/", 1); FX.loadUltArt("art/");
 (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => FX.prewarm(["#ffb627", "#ff5aa8", "#2fbfff", "#ff9ec4", "#ff7a9c", "#ffd95a", "#7dffb0", "#6fd3ff", "#fff6c8", "#fff2c0", "#ffb24a", "#ffcf5a", "#9fe8ff", "#8fe8ff", "#7fe8ff", "#ff9b3d", "#ffd23a", "#ff60aa", "#46d7ff", "#ffc83c", "#6fdcff", "#4fd0ff", "#ff7ab8", "#ffcc00", "#ff6a00", "#ffffff", "#ffe45c"], Object.values(SHOT_LOOK).map(l => [l.c, l.tl]).concat(RAINBOW4.map(c => [c, 92])))).catch(() => {});
 let FW = 360;
 let FH = 640, scale = 1, offX = 0, vw = 0, vh = 0, dpr = 1, bg = null, dprCap = 1.5;
@@ -344,7 +344,7 @@ function armChoices(panel, buttons, onPick) {
 }
 function disarm() { if (guard) guard.panel.classList.remove("locked"); guard = null; }
 function bossBar(e) {
-  const w = 160, h = 14, x = e.x - w / 2, y = e.y + 86, k = Math.max(0, e.hp / e.max);
+  const w = 160, h = 14, x = Math.max(8, Math.min(FW - w - 8, e.x - w / 2)), y = e.y + 86, k = Math.max(0, e.hp / e.max);
   ctx.fillStyle = "rgba(20,14,50,.75)"; ctx.beginPath(); ctx.roundRect(x - 3, y - 3, w + 6, h + 6, 10); ctx.fill();
   ctx.fillStyle = k > 0.34 ? "#ff5f8a" : "#ffb02e"; ctx.beginPath(); ctx.roundRect(x, y, Math.max(h, w * k), h, 7); ctx.fill();
   ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x - 3, y - 3, w + 6, h + 6, 10); ctx.stroke();
@@ -1446,7 +1446,7 @@ function render() {
       const k = 1 - e.wind / SQ.wind, wx = e.x + Math.sin(e.wind * 60) * 5, art = bossInfo(e.who).shot || "acorn";
       if (!sprite(bossArt(e.who), wx, e.y + bob, bossInfo(e.who).size || 160, hit)) puff(wx, e.y, e.r, "#8a5a3a", "grump");
       ctx.drawImage(FX.glow("#ffd36b"), e.x - 30, e.y + 10, 60, 60); sprite(art, e.x, e.y + 40 - k * 6, 12 + k * 14);
-      ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.fillRect(e.x - 50, e.y + 84, 100, 8); ctx.fillStyle = "#ff7a9c"; ctx.fillRect(e.x - 50, e.y + 84, 100 * Math.max(0, e.hp / e.max), 8);
+      bossBar(e);
     }
     else if (e.kind === "boss") { if (!sprite(bossArt(e.who || "boss"), e.x, e.y + bob, bossInfo(e.who).size || (e.who === "boss" || !e.who ? 176 : 160), hit)) puff(e.x, e.y, e.r, hit ? "#ffffff" : "#4a4f7c", "grump"); bossBar(e); }
     else if (e.kind === "tornado" && sprite("tornado", e.x + Math.sin(e.t * 14) * 1.5, e.y, 46, hit)) {}

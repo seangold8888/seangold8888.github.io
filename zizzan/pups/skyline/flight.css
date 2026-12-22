@@ -246,3 +246,6 @@ body .gq-panel .gq-btn:not(.gq-ok):not(.gq-no){
  text-shadow:none;font-weight:700;box-shadow:inset 0 -3px 0 #e0c88f,0 3px 0 #082028}
 body .gq-panel .gq-btn.gq-ok{background:#22896f;color:#fff;border-color:#fff}
 body .gq-panel .gq-btn.gq-no{background:var(--coral);color:#fff;border-color:#fff}
+
+/* 12-22: lost hearts wrapped onto a second line on narrow phones */
+#hearts{white-space:nowrap}
