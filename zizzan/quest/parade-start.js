@@ -76,12 +76,11 @@ function portrait(c,id,x,y,r){
  if(!useRoni&&!useOlive&&(!portraits.complete||!portraits.naturalWidth))return false;
  const w=portraits.naturalWidth/3,h=portraits.naturalHeight/2,pad=3*w/512;
  c.save();c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.clip();
- c.fillStyle="#493729";c.fillRect(x-r,y-r,2*r,2*r);
+ c.fillStyle="#eac795";c.fillRect(x-r,y-r,2*r,2*r);
  if(useRoni){
     // The Roni sprite is 199 px wide.
     c.drawImage(roni,39,0,160,160,x-r,y-r,2*r,2*r);
  }else if(useOlive){
-    c.fillStyle="#eac795";c.fillRect(x-r,y-r,2*r,2*r);
     c.drawImage(olive,75,0,358,358,x-r,y-r,2*r,2*r);
  }else c.drawImage(portraits,w*(id%3)+pad,h*Math.floor(id/3)+pad,w-2*pad,h-2*pad,x-r,y-r,2*r,2*r);
  c.restore();return true;

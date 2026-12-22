@@ -1,8 +1,8 @@
-import * as L from "./logic.js?v=mxy6p0vl";
+import * as L from "./logic.js?v=mxyl3txx";
 { const names = (window.ZIZZAN?.nicknames || {}); for (const p of L.PILOTS) if (names[p.kid]) p.name = names[p.kid]; }
-import * as E from "./engine.js?v=mxy6p0vl";
-import * as S from "./share.js?v=mxy6p0vl";
-import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=mxy6p0vl";
+import * as E from "./engine.js?v=mxyl3txx";
+import * as S from "./share.js?v=mxyl3txx";
+import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=mxyl3txx";
 const $ = id => document.getElementById(id);
 const PL_KO = { gem: n => "보석 " + n + "개", goblin: n => String(n), slice: n => "피자 " + n + "조각", wave: n => n + "번", star: n => "별 " + n + "개", win: n => n + "승" };
 const plural = (n, one, many) => window.__TD_KO && PL_KO[one] ? PL_KO[one](n) : n + " " + (n === 1 ? one : many || one + (window.__TD_KO ? "" : "s"));
@@ -828,13 +828,14 @@ function openBuildQuiz(padIdx, kind) {
   const ba = buildAsk = { pad: padIdx, kind, wrong: false, done: false, t: null };
   showBack(true);
   GameQuiz.ask({
-    kid: L.PILOTS[pilot].kid, voice: soundOn, title: __k("First try = Lv 2 tower!"), retryTitle: window.__TD_KO ? "다시 맞히면 1단계 탑!" : "Try again for a Lv 1 tower!", pace: window.TDAge && window.TDAge.get() >= 7 ? undefined : "quick",
+    kid: L.PILOTS[pilot].kid, voice: soundOn, title: __k("First try = Lv 2 tower!"), retryTitle: PG?.has(0) ? PG.line(window.__TD_KO ? "한 번 더 기회! 맞히면 2단계 탑!" : "Second chance! Lv 2 tower!") : window.__TD_KO ? "다시 맞히면 1단계 탑!" : "Try again for a Lv 1 tower!", pace: window.TDAge && window.TDAge.get() >= 7 ? undefined : "quick",
     hint: T.name + " · " + plural(cost, "gem"),     theme: QUIZ_THEME, closeDelay: 520,
     onWrong: () => { sfx.no(); if (buildAsk === ba) { ba.wrong = true; showBack(false); } },
     onCorrect: r => {
       if (buildAsk !== ba || !world) return "";
       showBack(false);
       E.recordQuiz(world, r.firstTry);
+      if (!r.firstTry && PG?.use(0)) { ba.kept = true; r = { ...r, firstTry: true }; }   // the answer above is recorded as it was
       const t = E.buildByQuiz(world, padIdx, kind, r.firstTry);
       ba.done = true; ba.t = t; ba.firstTry = r.firstTry;
       handleEvents();
@@ -848,7 +849,7 @@ function openBuildQuiz(padIdx, kind) {
 function towerBorn(ba) {
   const t = ba.t, T = L.TOWERS[ba.kind];
   if (t) factForBuild(ba.kind);
-  if (t) { birthFx(t, !!ba.firstTry); say(ba.firstTry ? __k("First try! Lv 2 ") + T.name + "!" : __k("You built a ") + T.name + "!", !!ba.firstTry); }
+  if (t) { birthFx(t, !!ba.firstTry); say(ba.kept ? PG.line(window.__TD_KO ? "한 번 더 기회! 2단계 " : "Second chance! Lv 2 ") + T.name + "!" : ba.firstTry ? __k("First try! Lv 2 ") + T.name + "!" : __k("You built a ") + T.name + "!", !!ba.firstTry); }
   startResume();
 }
 function birthFx(t, big) {
@@ -878,10 +879,10 @@ function openQuiz() {
   if (!GameQuiz) { rewardBlast(false); afterReward(false, true); return; }
   const n = world.tune.cards;
   GameQuiz.ask({
-    kid: L.PILOTS[pilot].kid, voice: soundOn, title: __k("Answer for a big spell + tower power-up!"), retryTitle: window.__TD_KO ? "다시 맞히면 작은 마법!" : "Try again for a little spell!", pace: "challenge",
+    kid: L.PILOTS[pilot].kid, voice: soundOn, title: __k("Answer for a big spell + tower power-up!"), retryTitle: PG?.has(0) ? PG.line(window.__TD_KO ? "한 번 더 기회! 맞히면 큰 마법!" : "Second chance! Big spell!") : window.__TD_KO ? "다시 맞히면 작은 마법!" : "Try again for a little spell!", pace: "challenge",
     hint: __k("First try: every goblin on the path floats away in a bubble · +") + L.BLAST_GEMS + __k(" gems · Pick 1 of ") + n + __k(" cards"), theme: QUIZ_THEME,
     onWrong: () => sfx.no(),
-    onCorrect: r => { E.recordQuiz(world, r.firstTry); return rewardBlast(r.firstTry, true); },
+    onCorrect: r => { E.recordQuiz(world, r.firstTry); return rewardBlast(r.firstTry || !!PG?.use(0), true); },
     onDone: r => { if (mode !== "quiz") return; startSpell(); afterReward(r.firstTry, false); },
   });
 }
@@ -984,7 +985,7 @@ function begin(opts = {}) {
   L.setEra(mapId);
   const tk = S.takeShield(lsGet(S.SHIELD_KEY)); if (tk.shield) lsSet(S.SHIELD_KEY, JSON.stringify(tk.store));
   world = E.createWorld({ kid: pilot, map: mapId, badges: L.openBadges(save.solved), shield: tk.shield ? 1 : 0 });
-  { const kit=window.ZGear.start("cake"); world.shield+=kit.shields; world.gems+=kit.extra*10; } if (realm) world.teamPlay = true;
+  { const kit=window.ZGear.start("cake"); world.shield+=kit.shields; world.gems+=kit.extra*10; } pupStart(); if (realm) world.teamPlay = true;
   { const __zb = window.ZIZZAN?.takeBuff?.("time-defenders"); if (__zb) { world.cakeMax += __zb > 1 ? 2 : 1; world.cake += __zb > 1 ? 2 : 1; } }
   if (tk.shield) setTimeout(() => { if (mode === "play" && world && world.shield) say(__k("Cheer shield is on! ") + (tk.shield.from ? __k("From ") + tk.shield.from + " " : "") + "🛡", true, (tk.shield.from ? tk.shield.from + "" : "") + ""); }, 3400);
   ["start", "over", "cards", "pause", "dex", "build", "info"].forEach(id => { $(id).hidden = true; });
@@ -1082,6 +1083,7 @@ function showOver() {
   if (r.newMonsters.length) news.push(__k("New in your collection: ") + r.newMonsters.map(k => L.MONSTERS[k].name).join(" · "));
   $("againBtn").textContent = r.newMaps.length ? __k("Go to the ") + L.mapOf(r.newMaps[r.newMaps.length - 1]).name + " ▶" : __k("Play again");
   $("overText").innerHTML = lines.join("") + (news.length ? '<p class="news">' + news.join("<br>") + "</p>" : "") + nextGoalBox(win, r.stars, rec.cakeMax);
+  PG?.card($("overText")); factQ = []; hideFact();   // a late history card covered the end buttons
   $("over").hidden = false; nextWaveChip(false);
   const sb = $("shareBtn"); if (sb) sb.addEventListener("click", () => { sfx.tap(); openShareGate(); });
   paintStart();
@@ -1678,6 +1680,25 @@ function megaFx(k = 1.4, dur = 0.7) {
 }
 const lightAt = (x, y, size = 80, oy = 0) => addFx("light", x, y, size * VS, { dur: 0.45, oy });
 function padFx(pad) { const p = world && world.pads[pad]; if (p) lightAt(p.x, p.y, 96, -36 * VS); }
+const PG = window.ZGrow, PUP_GEMS = 20;
+let pupSolved = 0, pupHello = 0, pupNews = 0;
+function pupStart() {
+  pupSolved = 0; pupNews = 0; PG?.start("time-defenders", window.ZGrowth.partner); pupHello = PG?.hello() ? 3.4 : 0;
+  world.gems += PUP_GEMS * (PG?.left(3) || 0);
+}
+function pupTick(dt) {
+  if (!PG || DEMO || !world || mode !== "play") return;
+  if (pupHello > 0 && (pupHello -= dt) <= 0) say(PG.hello(), true, "");
+  if (world.solved !== pupSolved) {
+    pupSolved = world.solved;
+    if (PG.grew()) { pupNews = 1.2; if (PG.has(3)) { world.gems += PUP_GEMS; hudKey = ""; hud(); } }
+  }
+  if (pupNews > 0 && (pupNews -= dt) <= 0) { const c = world.map.castle; say(PG.news(), true, ""); sfx.up(); confetti(SX(c.x, c.y), SY(c.x, c.y) - 30, QN(18), 260); }
+  if (PG.has(2)) for (const m of world.monsters) if (m.kind === "boss" && !m.gone && !m.nipped && m.s > 70 && PG.use(2)) {
+    m.nipped = true; m.hp = Math.max(1, m.hp - m.max * 0.2); m.fl = 0.08; addFx("mega", m.x, m.y, 150 * VS, { dur: 0.5 }); shake(0.25); sfx.up();
+    say(PG.line(window.__TD_KO ? "대장 앙!" : "Boss nip!"), true, ""); break;
+  }
+}
 function handleEvents() {
   const ev = world.events; if (!ev.length) return;
   for (const e of ev) {
@@ -1691,6 +1712,7 @@ function handleEvents() {
     else if (e.type === "shot") onShot(e);
     else if (e.type === "owl") { sfx.owl(); if (!saidOwl && !guide) { saidOwl = true; say(__k("The ? owl is here! Tap it!"), true, ""); } }
     else if (e.type === "shield") { sfx.sparkle(); flashFx(0.14, "150,210,255"); shake(0.15); say(__k("The cheer shield blocked a goblin! 🛡"), true, ""); hudKey = ""; }
+    else if (e.type === "pupblock") { sfx.sparkle(); flashFx(0.14, "150,210,255"); shake(0.15); say(PG.line(window.__TD_KO ? "내가 도깨비를 막았어!" : "I stopped a goblin!"), true, ""); }
     else if (e.type === "steal") { sfx.steal(); flashFx(0.12, "255,150,170"); say(L.MONSTERS[e.kind].name + __k(" stole ") + plural(e.n, __k("pizza slice")) + "!", false); }
     else if (e.type === "wave") { if (e.boss) { sfx.boss(); megaFx(1.0, 0.8); shake(0.35); say(__k("Wave ") + e.n + __k(" · The Goblin King is coming!"), true, ""); } else { sfx.wave(); if (e.n === 2 && !DEMO) say(__k("Match colours! \ud83c\udf33 > \u26f0\ufe0f > \ud83d\udca7 > \ud83d\udd25 > \u2694\ufe0f > \ud83c\udf33 \u00b7 Bats: \ud83d\udd25 \u2694\ufe0f"), true, "\uc0c9\uc744 \ub9de\ucdb0\uc694! \ubc15\uc950\ub294 \ud83d\udd25 \u2694\ufe0f \ud0d1\ub9cc"); } waveFx = { n: e.n, boss: !!e.boss, t: 0 }; hideFact(); }
     else if (e.type === "wave-clear") { if (e.n < L.WAVES) { say(__k("Wave ") + e.n + __k(" done! +") + L.WAVE_GEMS + __k(" gems"), false, e.n + "" + L.WAVE_GEMS); setTimeout(() => { if (mode === "play" && world && world.phase === "prep") factBreak(); }, 1400); } }
@@ -1833,7 +1855,7 @@ function render() {
   if (!DEMO && mode !== "start") {
     const c=w.map.castle, x=SX(c.x,c.y), y=SY(c.x,c.y);
     const danger=w.monsters.some(m=>!m.gone && (m.kind==="boss" || Math.hypot(m.x-c.x,m.y-c.y)<110));
-    window.ZField?.guard(ctx,window.ZGrowth.partner,Math.max(25,Math.min(SCR_W()-25,x+(x>SCR_W()/2?-1:1)*44*VS)),Math.min(SCR_H()-12,y+25*VS),54*VS,clock,danger,false);
+    window.ZField?.guard(ctx,window.ZGrowth.partner,Math.max(25,Math.min(SCR_W()-25,x+(x>SCR_W()/2?-1:1)*52*VS)),Math.min(SCR_H()-12,y+8*VS),78*VS,clock,danger,false);
   }
   if (!SKIP.homes) for (const h of fx.homes) {
     const hx = SX(h.x, h.y), hy = SY(h.x, h.y), hf = ROT ? 1 : h.face;
@@ -2564,6 +2586,7 @@ function ui(dt) {
     if (!flowing()) E.stepFx(world, dt);
     for (const t of world.towers) { if (t.grow > 0) t.grow -= dt * 1.6; if (t.flash > 0) t.flash -= dt; }
   }
+  pupTick(dt);
   if (mode === "resume") { resumeT -= dt; if (resumeT <= 0) { E.resumeAfter(world); mode = "play"; last = performance.now(); } }
 }
 const ivBuf = new Float32Array(30); let ivN = 0, ivSum = 0, lastNow = 0, qCool = 0, fastAcc = 0;

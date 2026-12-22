@@ -1,4 +1,4 @@
-import * as L from "./logic.js?v=mxy6p0vl";
+import * as L from "./logic.js?v=mxyl3txx";
 const TAU = Math.PI * 2;
 const d2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 const cap = (arr, n) => { if (arr.length > n) arr.splice(0, arr.length - n); };
@@ -172,7 +172,7 @@ function sendHome(w, e, via = null) {
   e.gone = true; e.hp = 0; w.sent++; w.dex[e.kind] = (w.dex[e.kind] || 0) + 1;
   const g = e.buddy ? 0 : L.MONSTERS[e.kind].gem; w.gems += g;
   if (w.fx.homes.length >= 60) w.fx.homes.shift();
-  w.fx.homes.push({ kind: e.kind, x: e.x, y: e.y, t: 0, face: e.face, vx: (w.rng() - 0.5) * 40, delay: via === "storm" ? w.rng() * 0.35 : 0 });
+  w.fx.homes.push({ kind: e.kind, el: e.el, x: e.x, y: e.y, t: 0, face: e.face, vx: (w.rng() - 0.5) * 40, delay: via === "storm" ? w.rng() * 0.35 : 0 });
   if (via !== "storm" && g) num(w, e.x, e.y - 20, "+" + g, "gem", true);
   emit(w, "home", { kind: e.kind, x: e.x, y: e.y, via });
 }
@@ -180,6 +180,7 @@ function num(w, x, y, text, icon, small = false) { if (w.fx.nums.length >= 30) w
 function reachCastle(w, e) {
   e.gone = true;
   const c = e.buddy ? 0 : L.MONSTERS[e.kind].cake;
+  if (c > 0 && globalThis.ZGrow?.use(1)) { emit(w, "pupblock", { kind: e.kind, x: e.x, y: e.y }); return; }
   if (c > 0 && w.shield > 0) { w.shield--; w.shieldUsed++; emit(w, "shield", { kind: e.kind, x: e.x, y: e.y }); return; }
   w.cake = Math.max(0, w.cake - c); w.stolen += c;
   if (w.fx.steals.length >= 12) w.fx.steals.shift();

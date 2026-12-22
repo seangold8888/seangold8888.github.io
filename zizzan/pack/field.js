@@ -1,6 +1,7 @@
 // ZField: what a grown pup has earned, shown inside the three games (Canvas2D, drawn by the game's own loop).
 // Reads window.ZGrowth.view(id) only (cached there). Nothing is stored here, nothing changes scores or sizes.
-// Shows only for a Grown pup (stage 2) of rank 1+ (Scout, Ranger, Captain, Champion, Legend).
+// Shows only for a Grown pup (stage 2) of rank 1+ (Scout, Ranger, Captain, Champion, Legend), except the guard dog:
+// 12-22 any adopted pup stands by the pizza at its own growth stage; the pennant still needs a rank.
 (() => {
 "use strict";
 const PI = Math.PI, TAU = PI * 2;
@@ -22,9 +23,13 @@ function view(id) {
 const rk = v => Math.min(5, v.rank | 0);
 const sk = (v, game) => Math.max(0, Math.min(3, (v.skills && v.skills[game]) | 0));
 const pics = {};
-function pic(id) {
-  if (!pics[id]) { pics[id] = new Image(); pics[id].src = new URL("../parade/art/g/dog_" + FILE[id] + "_1.webp", SRC).href; }
-  const im = pics[id]; return im.complete && im.naturalWidth ? im : null;
+// 12-22 Olive = the slim picture from the pup room; the old round one stays out.
+const picSrc = (id, st) => new URL(st === 0 || st === 1 ? "../village/mypup/" + FILE[id] + (st ? "_junior" : "_baby") + ".webp" :
+  id === 0 ? "../village/olive_sit.webp" : "../parade/art/g/dog_" + FILE[id] + "_1.webp", SRC).href;
+function pic(id, st = 2) {
+  const k = id * 3 + st;
+  if (!pics[k]) { pics[k] = new Image(); pics[k].src = picSrc(id, st); }
+  const im = pics[k]; return im.complete && im.naturalWidth ? im : null;
 }
 function star(ctx, x, y, R, col, a) {   // four-point sparkle
   ctx.save(); ctx.globalAlpha *= a; ctx.fillStyle = col; ctx.beginPath();
@@ -167,8 +172,9 @@ function flight(ctx, id, x, y, w, t, boss, won) {
 // ---------- Pizza Defenders: a living guard dog by the castle ----------
 // face (optional 9th argument): 1 = looks right (default), -1 = looks left.
 function guard(ctx, id, x, y, size, t, danger, won, face) {
-  const v = view(id); if (!v || !(size > 0)) return;
-  const r = rk(v), s = sk(v, "time-defenders"), g = G[id], f = face < 0 ? -1 : 1, m = RM ? 0 : 1, im = pic(id), h = size * g[4];
+  let v = null; try { v = G[id] && window.ZGrowth.view(id); } catch (e) {}
+  if (!v || !(v.stage >= 0) || !(size > 0)) return;
+  const r = v.stage < 2 ? 0 : rk(v), s = sk(v, "time-defenders"), g = G[id], f = face < 0 ? -1 : 1, m = RM ? 0 : 1, im = pic(id, v.stage), h = size * g[4] * [.72, .88, 1][v.stage];
   const beat = (t * 2.4) % 1;
   let hop = 0, rot = Math.sin(t * g[0] * .15) * g[2] * .5 * m, sy = 1 + Math.sin(t * 2.2) * .015 * m;
   if (won) { hop = Math.abs(Math.sin(t * 6)) * h * .12 * m; rot = Math.sin(t * 12) * (.03 + g[3]) * m; }
@@ -177,10 +183,10 @@ function guard(ctx, id, x, y, size, t, danger, won, face) {
   ctx.globalAlpha = .22; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(x, y, h * .36, h * .07, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
   if (danger && !won && s >= 2) {   // trained guards mark their ground
     const p = RM ? .5 : beat;
-    ctx.globalAlpha = .45 * (1 - p); ctx.strokeStyle = RC[r]; ctx.lineWidth = Math.max(1, h * .03);
+    ctx.globalAlpha = .45 * (1 - p); ctx.strokeStyle = RC[r] || DC[id]; ctx.lineWidth = Math.max(1, h * .03);
     ctx.beginPath(); ctx.ellipse(x, y, h * (.4 + p * .25), h * (.08 + p * .05), 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
   }
-  ctx.save(); ctx.translate(x - f * h * .4, y); ctx.scale(f, 1); ctx.rotate(-.05); flag(ctx, r, id, t, h * 1.05); ctx.restore();   // post pennant behind the dog
+  if (r >= 1) { ctx.save(); ctx.translate(x - f * h * .4, y); ctx.scale(f, 1); ctx.rotate(-.05); flag(ctx, r, id, t, h * 1.05); ctx.restore(); }   // post pennant behind the dog
   if (im) {
     const wd = h * im.naturalWidth / im.naturalHeight;
     ctx.save(); ctx.translate(x, y - hop); ctx.rotate(rot); ctx.scale(f, sy); ctx.drawImage(im, -wd / 2, -h, wd, h); ctx.restore();
@@ -217,7 +223,7 @@ function celebrate(game, id) {
   d.setAttribute("aria-hidden", "true");
   d.style.cssText = "position:fixed;right:4%;bottom:5%;width:" + sz + "px;height:" + sz + "px;pointer-events:none;z-index:2147483000;opacity:0;border-radius:50%;" +
     "background:radial-gradient(closest-side," + RC[r] + (r >= 4 ? "99" : "55") + ",transparent)";
-  im.alt = ""; im.style.cssText = "width:100%;height:100%;object-fit:contain;display:block"; im.src = new URL("../parade/art/g/dog_" + FILE[id] + "_1.webp", SRC).href;
+  im.alt = ""; im.style.cssText = "width:100%;height:100%;object-fit:contain;display:block"; im.src = picSrc(id, 2);
   d.appendChild(im); document.body.appendChild(d);
   let done = false;
   const to = setTimeout(() => end(), dur + 400);

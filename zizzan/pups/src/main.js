@@ -1,8 +1,8 @@
-import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=mxy6p0vl";
-import * as S from "./sfx.js?v=mxy6p0vl";
-import * as FX from "./fx.js?v=mxy6p0vl";
-import { EDITION } from "./edition.js?v=mxy6p0vl";
-import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=mxy6p0vl";
+import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=mxyl3txx";
+import * as S from "./sfx.js?v=mxyl3txx";
+import * as FX from "./fx.js?v=mxyl3txx";
+import { EDITION } from "./edition.js?v=mxyl3txx";
+import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=mxyl3txx";
 const $ = id => document.getElementById(id);
 const canvas = $("sky"), ctx = canvas.getContext("2d", { alpha: false });
 const flight = window.ZizzanFlight || null;
@@ -844,7 +844,7 @@ let droneT = 0, droneVolley = 0, stealth = null, stealthEarned = 0;
 const ZZ_IMG = {}; for (const n of ["doughjet", "missile"]) { const im = new Image(); im.src = new URL("../art/zz_" + n + ".webp", import.meta.url).href; ZZ_IMG[n] = im; }
 // 12-21 대표님 "드론말고 강아지 관련된거": the buddies are the other pups (not the pilot, not Dough who flies the jet) in their hero capes.
 function buddies() { return PILOTS.filter((o, k) => k !== pilot && o.art !== "doughhero").slice(0, 2); }
-function droneCount() { return demo || gate ? 0 : level >= 6 ? 2 : level >= 3 ? 1 : 0; }
+function droneCount() { return demo || gate ? 0 : Math.max(level >= 6 ? 2 : level >= 3 ? 1 : 0, Math.min(2, PG?.left(3) || 0)); }
 function dronePos(i, n) { const side = n === 1 || i ? 1 : -1, a = clock * 2.4 + i * 1.7; return { x: player.x + side * (64 + Math.sin(a) * 12), y: player.y + 8 + Math.sin(a * 2) * 18 }; }
 function updDrones(dt) {
   const n = droneCount(); if (!n || mode !== "play") return;
@@ -898,11 +898,12 @@ function solve(firstTry, growth) {
   stars++; runStars++; try { localStorage.setItem(STAR_KEY, String(stars)); } catch (_) {}
   let msg;
   const slowNow = EDITION.slowGrowthFrom && level >= EDITION.slowGrowthFrom && level < MAX_WEAPON;
+  const kept = !demo && !firstTry && !slowNow && level < MAX_WEAPON && halfStep < 1 && !!PG?.use(0);
   if (!quiz.firstTry || slowNow) halfStep++;
   let leveled = false;
   const shoutLater = (ev, ms) => setTimeout(() => S.shout(ev, true), ms);
-  const gains = [], pre = growth && growth.promoted ? T.mathUp(growth.level) : "";
-  if (level < MAX_WEAPON && (slowNow ? halfStep >= 2 : (quiz.firstTry || halfStep >= 2))) {
+  const gains = [], pre = kept ? PG.line(EN ? "Second chance! " : "한 번 더 기회! ") : growth && growth.promoted ? T.mathUp(growth.level) : "";
+  if (level < MAX_WEAPON && (slowNow ? halfStep >= 2 : (quiz.firstTry || kept || halfStep >= 2))) {
     if (!quiz.firstTry || slowNow) halfStep = 0; level++; leveled = true;
     S.play("levelup", level); if (!forkAt(level)) shoutLater("upgrade", 550);
     const before = weapon(level - 1, path), now = weapon(level, path);
@@ -929,10 +930,24 @@ function bumpMini(e) {
   if (bumps >= 3) { bumps = 0; hurt(); }
   else { player.inv = 0.5; FX.callout(EN ? "Bonk! " + bumps + "/3" : "쿵! " + bumps + "/3", 5, "#ffb3b3", 1.0); }
 }
+const PG = window.ZGrow, pupId = () => ["olivehero", "doughhero", "ronihero", "cheddarhero"].indexOf(PILOTS[pilot].art);
+let pupSolved = 0, pupHello = 0, pupNews = 0;
+function pupStart() { pupSolved = 0; pupNews = 0; PG?.start("pups", pupId()); pupHello = PG?.hello() ? 0.7 : 0; }
+function pupTick(dt) {
+  if (!PG || demo) return;
+  if (pupHello > 0 && !gate && (pupHello -= dt) <= 0) FX.callout(PG.hello(), 4, "#ffe45c", 2.4);
+  if (solved !== pupSolved) { pupSolved = solved; if (PG.grew()) pupNews = 1.8; }
+  if (pupNews > 0 && !gate && (pupNews -= dt) <= 0) { FX.callout(PG.news(), 7, "#ffe45c", 2.6); FX.blast(player.x, player.y, 90, "#ffe45c", 0.3); S.play("levelup", level); }
+  if (PG.has(2)) for (const e of enemies) if (e.kind === "boss" && !e.dead && e.t > 2.4 && !e.nipped && PG.use(2)) {
+    e.nipped = true; FX.hit(e.x, e.y + 20, "#fff3a8", 4); S.play("bossHit"); FX.callout(PG.line(EN ? "Boss nip!" : "대장 앙!"), 6, "#ffe45c", 1.8);
+    damage(e, Math.min(e.hp - 1, e.max * 0.2)); break;
+  }
+}
 function hurt(from) {
   if (demo || player.inv > 0 || hearts <= 0 || mode === "over") return;
   if (gate && gateBump(from == null ? player.x : from, false) !== "heart") return;
   if (shield > 0) { shield--; player.inv = 1.2; FX.callout(L("보호막이 막아 줬어요"), 6, "#9ff0ff", 1.6); S.play("shieldBreak"); return; }
+  if (PG?.use(1)) { bumps = 0; player.inv = 1.4; FX.blast(player.x, player.y, 80, "#9ff0ff", 0.25); FX.callout(PG.line(EN ? "I blocked it!" : "내가 막았어!"), 6, "#9ff0ff", 1.8); S.play("shieldBreak"); return; }
   hearts--; bumps = 0; player.inv = 1.8; shake = 0.35; FX.shake(0.45); sfx.hit(); hud();
   if (hearts === 1) say2("lowHeart", 2, 0.3);
   if (hearts <= 0) gameOver();
@@ -972,6 +987,7 @@ function gameOver() {
     $("overText").insertAdjacentHTML("afterbegin", '<p class="orank">' + rk[1] + " " + (EN ? "Rank: <b>" + rk[2] + "</b>" : "등급: <b>" + rk[3] + "</b>") + ('<small>' + (EN ? "Score <b>" + pts + "</b> pts" : "점수 <b>" + pts + "</b>점") + (nx ? (EN ? " · Next: " + nx[2] + " in " + (nx[0] - pts) : " · 다음 " + nx[3] + "까지 " + (nx[0] - pts) + "점") : "") + "</small>") + "</p>");
   }
   { const GQ = window.GameQuiz, kid = GQ && GQ.kidById ? GQ.kidById(PILOTS[pilot].kid) : null; $("over").classList.toggle("young", !!(kid && kid.age <= 6)); }
+  PG?.card($("overText"));
   $("over").hidden = false;
 }
 function beamGeo(b) { const a = b[0]; return { ox: player.x + b[1], oy: player.y - 60, sx: Math.sin(a), sy: -Math.cos(a), a }; }
@@ -1204,7 +1220,7 @@ function update(dt, rdt = dt) {
     if (!e.dead && e.kind === "mini" && player.inv <= 0 && !gate && (player.x - e.x) ** 2 + (player.y - e.y) ** 2 < (e.r + 14) ** 2) bumpMini(e);
     if (!e.dead && e.kind !== "gift" && e.kind !== "mini" && player.inv <= 0 && !gateHidden(e) && (player.x - e.x) ** 2 + (player.y - e.y) ** 2 < (e.r + 12) ** 2) { hurt(e.x);     if (e.kind !== "boss") { e.dead = true; FX.kill(e.x, e.y, e.r, { silentCombo: true }); } }
   }
-  arms(dt, W()); updDrones(dt); updStealth(dt);
+  arms(dt, W()); pupTick(dt); updDrones(dt); updStealth(dt);
   for (const r of rain) {
     if (r.dead) continue;
     if (r.warn > 0) { if ((r.warn -= dt) <= 0) { acornSplit(r); continue; } }
@@ -1636,7 +1652,7 @@ function begin() {
   document.body.classList.remove("at-start");
   let tut = false; try { tut = !localStorage.getItem(TUT_KEY); localStorage.setItem(TUT_KEY, "1"); } catch (_) {}
   tutT = tut ? 6 : young() ? 3.5 : 0; if (tut) setTimeout(() => say2("drag", 1), 500);
-  demo = false; document.body.classList.remove("attract", "ended"); disarm(); if (GameQuiz) { GameQuiz.close(); GameQuiz.setKid(PILOTS[pilot].kid); } quiz = null; $("start").hidden = true; $("over").hidden = true; $("fork").hidden = true; reset(); { const kit=window.ZGear.start("hearts"); shield=kit.shields; gauge=kit.extra*15; tune={...tune,magnet:tune.magnet*(1+(kit.level-1)*.05)}; hud(); } { const __zb = window.ZIZZAN?.takeBuff?.("pups"); if (__zb) { hearts += __zb > 1 ? 2 : 1; hud(); } } mode = "play"; last = performance.now(); S.gate(false); document.body.classList.toggle("turbo", !!fightOf()); if (fightOf() && FX.zoneBanner) setTimeout(() => { if (mode === "play") FX.zoneBanner("🔥 TURBO", EN ? "Faster, tougher, harder math!" : "더 빠르고 더 세고 더 어려운 문제!", "#ff9d3c"); }, 400); S.setPilot(PILOTS[pilot].kid); audio(); }
+  demo = false; document.body.classList.remove("attract", "ended"); disarm(); if (GameQuiz) { GameQuiz.close(); GameQuiz.setKid(PILOTS[pilot].kid); } quiz = null; $("start").hidden = true; $("over").hidden = true; $("fork").hidden = true; reset(); { const kit=window.ZGear.start("hearts"); shield=kit.shields; gauge=kit.extra*15; tune={...tune,magnet:tune.magnet*(1+(kit.level-1)*.05)}; hud(); } { const __zb = window.ZIZZAN?.takeBuff?.("pups"); if (__zb) { hearts += __zb > 1 ? 2 : 1; hud(); } } pupStart(); mode = "play"; last = performance.now(); S.gate(false); document.body.classList.toggle("turbo", !!fightOf()); if (fightOf() && FX.zoneBanner) setTimeout(() => { if (mode === "play") FX.zoneBanner("🔥 TURBO", EN ? "Faster, tougher, harder math!" : "더 빠르고 더 세고 더 어려운 문제!", "#ff9d3c"); }, 400); S.setPilot(PILOTS[pilot].kid); audio(); }
 $("startBtn").addEventListener("click", begin);
 $("againBtn").addEventListener("click", begin);
 { const cb = $("changeBtn"); if (cb) { cb.textContent = (EDITION.story && EDITION.story[EN ? "changeEn" : "changeKo"]) || (EN ? "Change pilot" : "조종사 바꾸기");
@@ -1886,6 +1902,7 @@ function drawTut() {
     new MutationObserver(fit).observe(st, { attributes: true, attributeFilter: ["hidden"] });
     fit();
   }
+  if (!EN) { const h = document.querySelector("#start h1"); if (h) h.textContent = "피자 탑 퍼피"; }
   if (!EN && EDITION.tagKo) { const t = document.querySelector("#start .tag"); if (t) t.innerHTML = EDITION.tagKo; }
   if (!EN) return;
   const set = (sel, txt, html) => { const el = document.querySelector(sel); if (el) el[html ? "innerHTML" : "textContent"] = txt; };

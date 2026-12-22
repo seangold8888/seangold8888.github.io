@@ -103,9 +103,6 @@ body #hud .chip.grow b,body .hud .chip.grow b{font-family:system-ui,sans-serif;f
 .field-ready #start .pilot:nth-child(3) img{background-position:100% 0%}
 .field-ready #start .pilot:nth-child(4) img{background-position:0% 100%}
 
-.field-ready body #start .pilot img[src*="roni"]{
- background:#4d4134 url(../../parade/art/g/dog_roni_1.webp) center / contain no-repeat;
-}
 /* 12-16 QA: landscape pup picker stretched the portraits wide and cut Roni at the eyes -> square box, whole dog, original ratio */
 @media(orientation:landscape) and (max-height:500px){
  .field-ready body #start .pilot img{
