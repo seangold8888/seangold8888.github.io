@@ -182,7 +182,7 @@ function gtext(str, x, y, size, o = {}) {
     if(!sp){
       if(PT.size>500)PT.clear();
       const m=ptM||(ptM=document.createElement("canvas").getContext("2d")),font="800 "+bk+"px system-ui, sans-serif";
-      let u=PTW.get(str);if(u==null){if(PTW.size>800)PTW.clear();m.font="800 100px PlayNunito, PlayRound, system-ui, sans-serif";u=m.measureText(str).width/100;PTW.set(str,u);}   // width is measured once per text, not once per size
+      let u=PTW.get(str);if(u==null){if(PTW.size>800)PTW.clear();m.font="800 100px system-ui, sans-serif";u=m.measureText(str).width/100;PTW.set(str,u);}   // width is measured once per text, not once per size
       const tw=u*bk,lw=Math.min(11,Math.max(2.4,bk*.15)),pad=Math.ceil(lw)+2,w=tw+pad*2,h=bk*1.5+pad*2;
       const cv=document.createElement("canvas");cv.width=Math.max(1,Math.ceil(w*k));cv.height=Math.max(1,Math.ceil(h*k));
       const g=cv.getContext("2d");g.scale(k,k);g.font=font;g.textAlign="left";g.textBaseline="middle";g.lineJoin="round";g.lineWidth=lw;   // 12-16: heavier ink outline, thin strokes sank into the background
@@ -1020,6 +1020,28 @@ function adaptTier(ok, moved) {
   if (S.wrongRun >= 2 && S.tier > 0) { S.tier--; S.wrongRun = 0; S.hist = []; }
   try { localStorage.setItem("tp_tier_" + S.age, S.tier); } catch (e) {}
 }
+// 12-22 the lead pup runs at its real growth stage, and each stage earned by sums brings one more use of its own trick.
+// Tricks work by themselves and never skip a gate or an answer. No adopted pup: grown look, no trick.
+const PUP_SKILL = [["Streak keeper", "연속 기록 지키기"], ["Ball blocker", "공 막아주기"], ["Veggie nip", "채소 앙 물기"], ["Bring friends", "친구 데려오기"]];
+const GROWN_UP = [["", ""], ["a Junior", "어린이"], ["all grown up", "다 큰 강아지"]];
+function pupStage() { try { return parade ? window.ZGrowth?.view(S.captain || 0)?.stage ?? -1 : -1; } catch (e) { return -1; } }
+function pupName() { return ED.cast[S.captain || 0].name; }
+function pupLine(text) { return pupName() + ": " + text; }
+function pupPals() { return Math.max(1, Math.round(AGE[S.age].start * 0.25)) * Math.max(1, S.grow); }
+function pupTrick(id) { if (S.demo || (S.captain || 0) !== id || !(S.skill > 0)) return false; S.skill--; return true; }
+function growCheck() {
+  if (S.demo || !(S.grow >= 0) || S.grow > 1) return;
+  window.ZGrowth?.refresh?.();
+  const st = pupStage(); if (st <= S.grow) return;
+  S.grow = st; S.skill++; window.ZParade?.litter?.(S.captain || 0, st);
+  if (S.captain === 0) S.shields++;
+  if (S.captain === 3 && S.count > 0) setCount(S.count + pupPals());
+  const p = proj(S.cx, 60);
+  const news = EN ? `${pupName()} is ${GROWN_UP[st][0]}!` : `${pupName()}: 나 ${GROWN_UP[st][1]} 됐어!`;
+  banner(news, "#fde047");
+  if (S.receipt) { S.receipt.sub = news; S.receipt.until = S.t + 2.6; }   // the sum card covers the banner, so the news goes on the card
+  ring(p.x, p.y - 60, "rainbow", 420, 0.8, 26); burst(p.x, p.y - 70, 50, ["#fde047", "#fff", "#facc15"], 10, 1.1, "star"); SFX.fanfare(); vib(60);
+}
 function newGame(age, demo, lvl) {
   const UP = demo ? { start: 0, ult: 0 } : ups(), li = lvl ?? selLevel(), LV = LEVELS[li], stg = LV.w;
   const MK = demo ? {} : mechFor(LV.mech, age), CO = demo || LV.boss ? LV.course : levelCourse(li, MK);
@@ -1045,11 +1067,16 @@ function newGame(age, demo, lvl) {
   if (demo) { S.count = S.shown = 14; S.dogs = []; } else for (const k in voCount) if (k !== "ask") delete voCount[k];
   syncDogs(true);
   music.on = true; music.layers = 1; music.step = 0; if (AC) music.next = AC.currentTime + 0.05;
-  const sb = demo ? 0 : startBonus(age, UP.start);
+  S.grow = S.grown0 = pupStage(); window.ZParade?.litter?.(S.captain || 0, S.grow);
+  S.skill = demo ? 0 : Math.max(0, S.grow);
+  if (S.skill && S.captain === 0) S.shields = S.skill;   // Olive keeps the streak through the existing shield
+  const pals = S.skill && S.captain === 3 ? pupPals() : 0;
+  const sb = demo ? 0 : startBonus(age, UP.start) + pals;
   if (sb) { S.count = S.shown = S.count + sb; syncDogs(true); }
   { const __zb = !demo && window.ZIZZAN?.takeBuff?.("parade"); if (__zb) { S.count = S.shown = S.count + (__zb > 1 ? 5 : 3); syncDogs(true); } }
   const ttl = `${STAGES[stg].title} ${lvLabel(li)}`;
   if (!demo) banner(sb ? t("startFr", { title: ttl, n: sb }) : t("start", { title: ttl }), "#fde047");
+  if (S.skill) { S.note = pupLine(PUP_SKILL[S.captain][EN ? 0 : 1] + (S.captain === 3 ? " +" + pals : " ×" + S.skill)); S.noteT = 1.9; }
   if (!demo && MK.intro) { S.note = t("m_" + MK.intro); S.noteT = 1.9; }   // 새 장치 안내(시작 배너 다음)
 }
 
@@ -1172,7 +1199,7 @@ function passGate(e, z = 0) {
     if (!parade) text(t("gain", { g: gain }), 120, 92 + SAFE_T, 28, "#fde047", 0.6, -30);
 
   } else {
-    if (S.shields > 0 && S.streak > 0) { S.shields--; banner(t("shieldSave", { n: S.streak }), "#7dd3fc"); ring(p.x, p.y - 60, "#7dd3fc", 300, 0.6, 18); }
+    if (S.shields > 0 && S.streak > 0) { S.shields--; if (!S.captain && S.skill > 0) S.skill--; banner(pupLine(EN ? "Streak safe!" : "기록은 내가 지켰어!"), "#7dd3fc"); ring(p.x, p.y - 60, "#7dd3fc", 300, 0.6, 18); }
     else S.streak = 0;
     SFX.soft(); vo("oops", 0.3);
     burst(p.x, p.y - 40, 20, ["#e7e5e4", "#a8a29e"], 4, 0.7);
@@ -1204,7 +1231,7 @@ function passGate(e, z = 0) {
       until: S.t + (ok ? 1.65 : 2.25), ok,
       line: parade.sum(c,o,applyOp),
       sub: ok ? (earned ? (EN ? "3 in a row! Streak shield" : "3연속! 연속 기록 보호막") : "") :
-        savedChain ? (EN ? "Streak safe! " : "기록 유지! ") + comparison : comparison
+        savedChain ? pupName() + (EN ? ": streak safe! " : ": 기록 지켰어! ") + comparison : comparison
     };
   }
   setCount(mine, gx, 80);
@@ -1212,6 +1239,7 @@ function passGate(e, z = 0) {
   if (e.spawnT != null) regenFar();
   if (S.tut && e.gateIdx != null && e.gateIdx >= 1) { S.tut = false; lsSet("tp_tut_done", "1"); }
   if (S.count <= 0) wipe();
+  growCheck();
   return ok;
 }
 function castOf(id) { return ED.cast.find(c => c.id === id) || ED.cast[0]; }
@@ -1552,6 +1580,13 @@ const BATTLE_GRACE = 0.5, BATTLE_SECS = 3.2, VOLLEY_PARTS = 6, TAP_GAP = 0.12;
 function startBattle(e) {
   S.battle = { e, t: 0, acc: 0, rate: Math.max(4, e.n / BATTLE_SECS), dmg: Math.max(1, Math.ceil(e.n / VOLLEY_PARTS)), saved: 0, lost: 0 }; S.speed *= 0.35;
   banner(t("charge"), "#fb7185"); vo("charge"); SFX.whoosh();
+  const k = Math.floor(e.n / 4);
+  if (k && pupTrick(2)) {   // Roni nips a quarter of the army first
+    e.left -= k; S.battle.saved += k;
+    let keep = Math.ceil(e.left * e.veg.length / e.n); for (const v of e.veg) if (v.alive && --keep < 0) v.alive = false;
+    const p = proj(0, Math.max(e.p - S.d, 5));
+    banner(pupLine(EN ? `Nip! -${k}` : `앙! 채소 -${k}`), "#fde047"); SFX.bark(); ring(p.x, p.y - 60, "#fde047", 300, 0.6, 18); burst(p.x, p.y - 60, 30, ["#fff", "#fef3c7", "#86efac"], 7, 0.8, "pop");
+  }
 }
 function popVeg(e, costly) {
   e.left--; S.combo++; S.comboT = 1.2; S.score += costly ? 1 : 2;
@@ -1702,7 +1737,10 @@ function updateBoss(dt) {
       ball.t += dt;
       if (ball.t >= ball.T && !ball.hit) {
         ball.hit = true; const p = proj(ball.tx, 0);
-        if (Math.abs(S.cx - ball.tx) < (ball.big ? 0.36 : 0.24)) {
+        const hitsPack = Math.abs(S.cx - ball.tx) < (ball.big ? 0.36 : 0.24);
+        if (hitsPack && pupTrick(1)) {   // Dough stands in front
+          banner(pupLine(EN ? "Blocked it!" : "내가 막았어!"), "#7dd3fc"); ring(p.x, p.y - 60, "#7dd3fc", 300, 0.6, 18); SFX.ballHit(3); SFX.bark(); shake(0.2); vib(30);
+        } else if (hitsPack) {
           const lose = Math.max(1, Math.round(S.count * (ball.big ? 0.14 : 0.06))); setCount(S.count - lose); if (ball.big) shake(0.4);
           burst(p.x, p.y - 20, 30, ["#22c55e", "#86efac", "#f97316"], 6, 0.8); shake(0.35); SFX.soft();
           text(t("ouch", { n: lose }), p.x, p.y - 80, 40, "#fecaca"); S.streak = 0; updateMusicLayers();
@@ -1906,6 +1944,15 @@ function showResult() {
     $("result").classList.toggle("podium",solidPack);
     $("rdogs").textContent= (EN ? "STAGE " : "스테이지 ")+lvLabel(li);
     if(canNext)$("next").textContent=(EN ? "Next   " : "다음   ")+lvLabel(li+1)+"   ›";
+  }
+  $("grewUp")?.remove();
+  if (S.grown0 >= 0 && S.grow > S.grown0) {   // the pup grew during this run: show it before the stars
+    const c = ED.cast[S.captain || 0], el = document.createElement("div"); el.id = "grewUp";
+    const im = document.createElement("img"); im.alt = ""; im.src = S.grow === 1 ? `../village/mypup/${c.id}_junior_happy.webp` : c.sticker; im.onerror = () => im.remove();
+    const tx = document.createElement("span"), b = document.createElement("b"), sm = document.createElement("small");
+    b.textContent = EN ? `${c.name} is ${GROWN_UP[S.grow][0]}!` : `${c.name}: 나 ${GROWN_UP[S.grow][1]} 됐어!`;
+    sm.textContent = PUP_SKILL[S.captain || 0][EN ? 0 : 1] + " ×" + S.grow;
+    tx.append(b, sm); el.append(im, tx); $("coinGain").before(el);
   }
   $("result").classList.remove("hide");
   const picks = S.log.filter(x => x.moved || x.held);
@@ -2179,7 +2226,7 @@ function drawPackRun(list, accId, accImg) {
       ctx.fillStyle = `rgba(6,24,31,${(0.3 - 0.13 * air).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(x, y + 1.5 * s, 11 * s * k, 3.6 * s * k, 0, 0, 7); ctx.fill();
       ctx.strokeStyle = "#ffd23fd9"; ctx.lineWidth = Math.max(1.2, 1.7 * s); ctx.beginPath(); ctx.ellipse(x, y + 1.5 * s, 23 * s, 8 * s, 0, 0, 7); ctx.stroke();
     }
-    const img0 = DOG[d.b][Math.floor(g.ph / Math.PI) & 1], captain = lead && !accImg && parade.captain(d.ph, d.b);
+    const img0 = DOG[d.b][Math.floor(g.ph / Math.PI) & 1], young = lead && S.grow >= 0 && S.grow < 2, captain = lead && (!accImg || young) && parade.captain(d.ph, d.b, S.grow);
     ctx.save();
     ctx.translate(x + g.side * 1.3 * s, y + 4 * s - g.air * g.amp * s - d.y * 6 * s);
     ctx.rotate(g.side * 0.028 + lean * (lead ? 0.8 : 1) + (lead ? 0 : -d.lx * 0.9));
@@ -2188,7 +2235,7 @@ function drawPackRun(list, accId, accImg) {
     else if (img0 instanceof HTMLImageElement) drawFit(lead ? img0 : small(img0), 0, 0, (lead ? 76 : 88) * s * cs);
     else ctx.drawImage(img0, -32 * s, -64 * s, 64 * s, 64 * s);
     if (lead && !S.demo) window.ZField?.parade(ctx,S.captain||0,0,0,(d.b===0?71:61)*s,S.t,S.count>1,S.mode==="end"&&!S.failed);
-    if (accImg && lead) { const box = 76 * s * cs, low = accId === "cape" || accId === "wings"; drawFit(accImg, 0, -box * (low ? 0.18 : 0.64), box * (low ? 0.6 : 0.42)); }
+    if (accImg && lead) { const box = 76 * s * cs * (captain ? [0.84, 0.96][S.grow] || 1 : 1), low = accId === "cape" || accId === "wings"; drawFit(accImg, 0, -box * (low ? 0.18 : 0.64), box * (low ? 0.6 : 0.42)); }
     ctx.restore();
   };
   for (const it of items) one(it, false);
@@ -2221,12 +2268,12 @@ function drawDogs() {
       ctx.fillStyle = "rgba(0,0,0,.14)"; ctx.beginPath(); ctx.ellipse(x, y + 1.5 * s, 19 * s * k, 6.5 * s * k, 0, 0, 7); ctx.fill();
       ctx.fillStyle = `rgba(0,0,0,${(0.26 - 0.12 * air).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(x, y + 1.5 * s, 11 * s * k, 3.6 * s * k, 0, 0, 7); ctx.fill();
     }
-    const captain = lead && parade && !accImg && parade.captain(d.ph,d.b);
+    const young = lead && S.grow >= 0 && S.grow < 2, captain = lead && parade && (!accImg || young) && parade.captain(d.ph,d.b,S.grow);
     if (captain) drawFit(captain,x,yy,(d.b===0?71:61)*s);
     else if (img0 instanceof HTMLImageElement) drawFit(img, x, yy, (lead ? 76 : 88) * s * (ED.cast[d.b].scale || 1));   // 12-11: crowd pups 76 -> 104 (lead already x1.9)
     else ctx.drawImage(img, x - 32 * s, y - 60 * s - bob - d.y * 6 * s, 64 * s, 64 * s);
     if (lead && !S.demo) window.ZField?.parade(ctx,S.captain||0,x,yy,(d.b===0?71:61)*s,S.t,S.count>1,S.mode==="end"&&!S.failed);
-    if (accImg && lead) { const box = 76 * s * (ED.cast[d.b].scale || 1), low = accId === "cape" || accId === "wings"; drawFit(accImg, x, yy - box * (low ? 0.18 : 0.64), box * (low ? 0.6 : 0.42)); }
+    if (accImg && lead) { const box = 76 * s * (ED.cast[d.b].scale || 1) * (captain ? [0.84, 0.96][S.grow] || 1 : 1), low = accId === "cape" || accId === "wings"; drawFit(accImg, x, yy - box * (low ? 0.18 : 0.64), box * (low ? 0.6 : 0.42)); }
   };
   let leader = null;
   for (const { d, z } of list) {

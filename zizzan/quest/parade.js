@@ -86,7 +86,22 @@
     }
     c.restore();
   };
-  api.captain=(phase,id)=>{
+  // Growing pups from behind: rows olive/dough/roni/cheddar, two baby then two junior frames. Fetched only for a pup that is still growing.
+  const small=new Image(),cubs=[];
+  api.litter=(id,stage)=>{
+    if(!(stage===0||stage===1))return;
+    if(!small.src)small.src="../quest/litter.webp";
+    const key=id*2+stage;
+    if(!cubs[key]&&small.complete&&small.naturalWidth)cubs[key]=[0,1].map(i=>{
+      const c=document.createElement("canvas");c.width=200;c.height=220;
+      c.getContext("2d").drawImage(small,(stage*2+i)*200,id*220,200,220,0,0,200,220);
+      return c;
+    });
+    return cubs[key];
+  };
+  api.captain=(phase,id,stage)=>{
+    const cub=api.litter(id||0,stage);
+    if(cub)return cub[Math.sin(phase)>0?1:0];
     if(!id)return api.leader(phase);
     return other[id-1]?.[Math.sin(phase)>0?1:0];
   };

@@ -1153,6 +1153,12 @@ html[data-play="zizzan-parade"] body #wrap #result #toMenu {
     background: linear-gradient(180deg, #10143066, #161a42db 45%, #0f1332f5) !important;
   }
   html[data-play="zizzan-parade"] body #wrap #result #rtitle { grid-area: title; margin: 0 !important; font-size: 21px !important; }
+  /* The pup grew up in this run: its card takes the title's place, so nothing else moves. */
+  html[data-play="zizzan-parade"] body #wrap #result:has(#grewUp) #rtitle { display: none; }
+  html[data-play="zizzan-parade"] body #wrap #result #grewUp { grid-area: title; padding: 1px 12px 1px 5px; gap: 6px; }
+  html[data-play="zizzan-parade"] body #wrap #result #grewUp img { width: 38px; height: 38px; }
+  html[data-play="zizzan-parade"] body #wrap #result #grewUp b { font-size: 16px; }
+  html[data-play="zizzan-parade"] body #wrap #result #grewUp small { font-size: 12px; }
   html[data-play="zizzan-parade"] body #wrap #result .stars { grid-area: stars; margin: 8px 0 0 !important; }
   html[data-play="zizzan-parade"] body #wrap #result .stars .star {
     width: 40px !important;

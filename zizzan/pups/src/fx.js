@@ -1,4 +1,4 @@
-import { L } from "./i18n.js?v=mxy4siq1";
+import { L } from "./i18n.js?v=mxy6p0vl";
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const easeOut = k => 1 - (1 - k) * (1 - k) * (1 - k);
