@@ -341,11 +341,12 @@ html[data-zwstep="1"] #games,html[data-zwstep="2"] #games{opacity:.6}html[data-z
 /* 12-23 hide and find: the pup sits behind a prop in the meadow (hide.js) */
 /* --p: height of the prop, --r: the line it hides the pup below, --v: how much of the pup shows above that line */
 .field-pups.spot{--p:56%;--r:56%;--v:37%}
-.field-pups.spot.hid{--v:19%}
+.field-pups.spot.hid{--v:23%}
 .field-pups.spot.basket{--p:46%;--r:33%}
 .field-pups.spot.leaves{--p:48%;--r:47%}
 .field-pups.spot.tent{--p:72%;--r:47%}
-.field-pups.spot .hole{position:absolute;inset:0 0 4%;clip-path:inset(-20% -10% 22%);z-index:1}
+.field-pups.spot.tent.hid{--v:27%}
+.field-pups.spot .hole{position:absolute;inset:0;clip-path:inset(-20% -10% 22%);z-index:1}
 .field-pups.spot .my-pup{position:absolute;left:8%;width:84%;height:84%;max-height:none;margin:0;object-position:50% 0;top:calc(104% - var(--r) - var(--v))}
 .field-pups.hid .my-pup{animation:peek 3.6s ease-in-out infinite}
 .field-pups.spot .prop{position:absolute;bottom:0;left:5%;width:90%;height:var(--p);max-height:none;margin:0;z-index:2}

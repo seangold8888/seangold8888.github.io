@@ -504,7 +504,7 @@
     if (group && group.dataset.pose !== pose) {
       group.dataset.pose = pose;
       group.className = "field-pups" + (spot ? " spot " + spot : p && foundNow ? " found" : "");
-      group.innerHTML = spot ? (hid.place === "basket" ? img("village/hide/basket.webp", "prop") : "") + '<span class="hole">' + img(p.src, "my-pup") + "</span>" +
+      group.innerHTML = spot ? (hid.place === "basket" ? img("village/hide/basket.webp", "prop") : "") + '<div class="hole">' + img(p.src, "my-pup") + "</div>" +
         img("village/hide/" + hid.place + (hid.place === "basket" ? "_front" : "") + ".webp", "prop") : p ? img(p.src, "my-pup") : [1, 0, 3, 2].map(function (id) {
         return img("village/mypup/" + FILE[id] + "_baby" + (id === 3 ? "_happy" : "") + ".webp", FILE[id]);
       }).join("");
