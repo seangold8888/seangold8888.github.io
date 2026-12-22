@@ -1,8 +1,8 @@
-import * as THREE from '../../kart3d/vendor/three.module.min.js';
-import {mergeVertices} from '../../kart3d/vendor/BufferGeometryUtils.js';
-import {createJelly,clamp} from './physics.js?v=workshop-17';
-import {jellyMaterial} from './material.js?v=workshop-17';
-import {jellyMixins} from './mixins.js?v=workshop-17';
+import * as THREE from '../vendor/three.module.min.js';
+import {mergeVertices} from '../vendor/BufferGeometryUtils.js';
+import {createJelly,clamp} from './physics.js?v=workshop-18';
+import {jellyMaterial} from './material.js?v=workshop-18';
+import {jellyMixins} from './mixins.js?v=workshop-18';
 // Room-mates beside the main friend. Same soft-body solver and gel material, but a
 // 642-vertex skin (about 1/7 of the touch skin), no caustic pass and a pooled set
 // of meshes: splitting never allocates new GPU programs or geometry after the first.

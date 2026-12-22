@@ -8,7 +8,7 @@ const pass=()=>{const d=new Date();return JSON.stringify({free:true,day:d.getFul
   const c=await b.newContext({viewport:{width:1180,height:820},hasTouch:true,serviceWorkers:'block'});
   await c.addInitScript(p=>{if(!sessionStorage.getItem('qa'))localStorage.setItem('hub_play_pass',p);sessionStorage.setItem('qa','1');},pass());
   const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',e=>{if(e.type()==='error')errors.push(e.text());});
-  await p.goto('http://127.0.0.1:8765/slime/?v=workshop-17',{timeout:90000});await p.waitForFunction(()=>!!window.__slime,{},{polling:100,timeout:90000});
+  await p.goto('http://127.0.0.1:8765/slime/?v=workshop-18',{timeout:90000});await p.waitForFunction(()=>!!window.__slime,{},{polling:100,timeout:90000});
   await p.evaluate(()=>{__slime.reset();__slime.advance(.5);});
   const tap=async sel=>{const r=await p.locator(sel).boundingBox();assert.ok(r,sel);await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);};
   const inView=sel=>p.locator(sel).evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+.5&&r.top>=0&&r.bottom<=innerHeight+.5;});
@@ -110,14 +110,14 @@ const pass=()=>{const d=new Date();return JSON.stringify({free:true,day:d.getFul
   const blocked=await b.newContext({viewport:{width:1180,height:820},hasTouch:true,serviceWorkers:'block'});
   await blocked.addInitScript(()=>{Object.defineProperty(window,'localStorage',{configurable:true,get(){throw new DOMException('blocked','SecurityError');}});});
   const q=await blocked.newPage(),qErrors=[];q.on('pageerror',e=>qErrors.push(e.message));q.on('console',e=>{if(e.type()==='error')qErrors.push(e.text());});
-  await q.goto('http://127.0.0.1:8765/slime/?v=workshop-17',{timeout:90000});await q.waitForFunction(()=>!!window.__slime,{},{polling:100,timeout:90000});
+  await q.goto('http://127.0.0.1:8765/slime/?v=workshop-18',{timeout:90000});await q.waitForFunction(()=>!!window.__slime,{},{polling:100,timeout:90000});
   const r=await q.evaluate(()=>{__slime.make({a:1},{stars:true},'별이');__slime.advance(1);for(let i=0;i<5;i++){__slime.feed('water');__slime.advance(1.3);}__slime.advance(1.5);return{n:__slime.room.slimes.length,dex:__slime.dex.entries.length,name:__slime.room.active.name};});
   assert.deepEqual(r,{n:3,dex:1,name:'별이'});assert.deepEqual(qErrors,[]);await blocked.close();
   console.log('PASS works with storage blocked, no console errors');
   // 12. iPad-like touch device (coarse pointer = 4412-vertex skin): CPU cost of one frame, 1 vs 4 slimes.
   await c.close();// software WebGL of the earlier page would compete for the same CPU
   const pad=await b.newContext({viewport:{width:1180,height:820},hasTouch:true,isMobile:true,deviceScaleFactor:1,serviceWorkers:'block'});const z=await pad.newPage();
-  await z.goto('http://127.0.0.1:8765/slime/?v=workshop-17',{timeout:90000});await z.waitForFunction(()=>!!window.__slime,{},{polling:100,timeout:90000});
+  await z.goto('http://127.0.0.1:8765/slime/?v=workshop-18',{timeout:90000});await z.waitForFunction(()=>!!window.__slime,{},{polling:100,timeout:90000});
   const cost=await z.evaluate(()=>{const S=__slime,m=()=>{let best=1e9;for(let k=0;k<6;k++){const t=performance.now();S.advance(.5);best=Math.min(best,(performance.now()-t)/30);}return best;};
    S.advance(1);const one=m();S.make({r:1,w:1},{beads:true,foam:true,stars:true,glitter:true},'');for(let i=0;i<30&&S.room.slimes.length<4;i++){S.feed('candy');S.advance(1.3);}S.advance(2);
    return{vertices:S.state().vertices,slimes:S.room.slimes.length,one,four:m()};});

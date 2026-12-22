@@ -222,11 +222,6 @@ html[data-play] .panel :is(.go.alt,.ghost) { background: #e1f2ff; color: #203c61
 [data-play="zizzan"] .app #games a:active { box-shadow: none; }
 /* 가로 화면과 보관 중인 게임 */
 html[data-play] #rotate { background: var(--play-night); color: #fff; text-shadow: none; }
-[data-play="kart3d"] #menu .lobby-picker { background: #f2f9ff; color: var(--play-ink); }
-[data-play="avengers"] #game-shell::after { font-family: var(--play-font); top: auto; bottom: calc(38px + env(safe-area-inset-bottom)); }
-[data-play="kedehun"] .start-header h1 { color: #adfff0; }
-[data-play="bori"] .tiles .tile { height: auto; color: #fff; background: #58429d; }
-[data-play="bori"] .tiles .tile:nth-child(even) { background: #12627a; }
 
 /* 시작 메뉴 아래쪽을 가리는 시간 표시는 상단의 빈 자리로 옮긴다. */
 :is([data-play="plane"],[data-play="dive"],[data-play="ages"],[data-play="towers"]):has(#start:not([hidden])) .hub-play-chip,
@@ -271,24 +266,8 @@ html[data-play] #rotate { background: var(--play-night); color: #fff; text-shado
   [data-play="multiverse"] #map .world { min-height: clamp(180px, (100dvh - 146px) / 3, 330px); }
 }
 @media (min-width: 700px) and (min-height: 600px) {
-  [data-play="kedehun"] #guardianGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  [data-play="kedehun"] .guardian-card-content { grid-template-columns: 40% minmax(0,1fr); gap: 8px; }
-  [data-play="kedehun"] .guardian-portrait { width: 100%; height: clamp(100px,16dvh,155px); }
-  [data-play="kedehun"] .start-card { padding: 16px; }
-  [data-play="kedehun"] .start-header { margin-bottom: 12px; }
-  [data-play="kedehun"] .start-actions { margin-top: 10px; }
-  [data-play="kedehun"]:has(#menuSelect:not([hidden])) .hub-play-chip { left: 50%; transform: translateX(-50%); bottom: max(2px,env(safe-area-inset-bottom)); }
-  [data-play="kart3d"] #menu .lobby-footer { padding-left: 88px; }
-  [data-play="bori"] .hub .hero-art { background-position: center 20%; aspect-ratio: 2.15; }
-  [data-play="bori"]:has(.hub .hero-art) .hub-play-chip { bottom: auto; top: max(8px,env(safe-area-inset-top)); }
 }
 @media (min-width: 900px) and (min-height: 600px) and (max-height: 780px) {
-  [data-play="kart3d"] #menu-list.chars { gap: 7px; }
-  [data-play="kart3d"] #menu-list.chars .card { padding-block: 2px 4px; }
-  [data-play="kart3d"] #menu-list.chars .card img { height: clamp(32px, calc(21dvh - 103px), 54px); }
-  [data-play="kart3d"] .picker-note, [data-play="kart3d"] .lobby-steps { margin-bottom: 6px; }
-  [data-play="kart3d"] #menu-list.chars .card strong { font-size: 15px; }
-  [data-play="kart3d"] #menu-list.chars .card small { font-size: 12px; }
 }
 @media (orientation: landscape) and (min-width: 900px) and (min-height: 521px) and (max-height: 900px) {
   [data-play="sleigh"] #title { width: min(80vw, 780px); padding: 14px 18px; max-height: calc(100dvh - 32px); }

@@ -11,7 +11,7 @@ import {
 	Vector4,
 	WebGLRenderTarget,
 	HalfFloatType
-} from '../../kart3d/vendor/three.module.min.js';
+} from './three.module.min.js';
 
 class Reflector extends Mesh {
 

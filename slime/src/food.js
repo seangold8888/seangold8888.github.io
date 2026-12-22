@@ -1,4 +1,4 @@
-import * as THREE from '../../kart3d/vendor/three.module.min.js';
+import * as THREE from '../vendor/three.module.min.js';
 // Snacks fall onto the active friend, are swallowed and stay visible inside the gel
 // for a moment (opaque, so the transmission pass refracts them) before dissolving.
 export const FOODS=[

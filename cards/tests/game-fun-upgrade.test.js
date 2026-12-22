@@ -2,11 +2,10 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'../..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
-const html=read('magic/index.html'),main=read('kart/src/main.js');
+const html=read('magic/index.html');
 const scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
-test('all magic school scripts and kart scripts compile',()=>{
+test('all magic school scripts compile',()=>{
   scripts.forEach(s=>new vm.Script(s));
-  for(const f of ['main','kart','extras','track','mode7','sprites','music','track-art'])new vm.Script(read('kart/src/'+f+'.js'));
 });
 function forest(){
   const held=new Set(),pressed=new Set(),button={style:{}},reports=[],announcements=[];
@@ -58,37 +57,4 @@ test('first chapter can run through actual cast/collect/update loop',()=>{
   const {game,p,held}=forest();held.add('cast');
   for(let i=0;i<60*150&&!p.done;i++){if(p.boss)p.p.y=p.boss.y;game.update(1/60);}
   assert.equal(p.done,true);assert.ok(Number.isFinite(p.p.x));assert.ok(Number.isFinite(p.p.y));
-});
-function kart(){
-  const storage=new Map(),win={SK:{},addEventListener(){}},audio=new Proxy({},{get:()=>()=>{}});
-  const context=vm.createContext({window:win,console,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},Math,setTimeout});
-  context.SK=win.SK;context.navigator={maxTouchPoints:0};vm.runInContext(read('kart/src/track.js'),context);
-  vm.runInContext(read('kart/src/extras.js'),context);context.SK.paintPads=()=>{};
-  vm.runInContext(read('kart/src/kart.js'),context);
-  context.SK.createAudio=()=>audio;context.SK.buildTrackTexture=()=>({width:2048,height:2048});
-  vm.runInContext(main.replace('SK._debug = {','SK._test={challenge:()=>challenge,useItem,earnedMedals,readRecords,best:()=>bestLap,medals:()=>medals};\n  SK._debug = {'),context);
-  return {SK:context.SK,storage};
-}
-test('kart race resets inputs and starts with two actual full laps',()=>{
-  const {SK}=kart();SK._debug.press('Space');SK._debug.startRace();const p=SK._debug.player;
-  assert.equal(p.lap,-1);const T=SK.Track;
-  function cross(){p.progress=T.length-1;const pt=T.center[0];p.x=pt.x;p.y=pt.y;return p.updateProgress(2);}
-  assert.equal(cross(),false);assert.equal(p.lap,0);
-  assert.equal(cross(),false);assert.equal(cross(),true);
-});
-test('kart challenge progress counts only player items and resets on retry',()=>{
-  const {SK}=kart();SK._debug.startRace();const p=SK._debug.player;
-  p.item='boost';SK._test.useItem(p);p.item='ribbon';SK._test.useItem(p);
-  assert.equal(SK._test.challenge().items,2);assert.equal(SK._test.earnedMedals(),2);
-  const ai=SK._debug.karts[1];ai.item='boost';SK._test.useItem(ai);assert.equal(SK._test.challenge().items,2);
-  SK._debug.startRace();assert.equal(SK._test.challenge().items,0);
-});
-test('lap records are isolated by course and legacy meadow record survives',()=>{
-  const {SK,storage}=kart();storage.set('sanrio-kart:best:meadow','31');SK._test.readRecords();assert.equal(SK._test.best(),31);
-  SK._debug.setTrack(1);SK._test.readRecords();assert.equal(SK._test.best(),null);
-});
-test('kart physics remains finite on every track over a simulated minute',()=>{
-  const {SK}=kart();
-  for(let i=0;i<SK.TRACKS.length;i++){SK._debug.setTrack(i);SK._debug.startRace();for(let j=0;j<3600;j++)SK._debug.step(1/60);
-    assert.ok(SK._debug.karts.every(k=>Number.isFinite(k.x)&&Number.isFinite(k.y)&&Number.isFinite(k.speed)));}
 });

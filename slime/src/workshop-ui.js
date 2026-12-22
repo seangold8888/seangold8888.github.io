@@ -1,4 +1,4 @@
-import {PAINTS,MIXINS,MAX_DROPS,SECRETS,ROOM_MAX,cook,dropCount} from './workshop.js?v=workshop-17';
+import {PAINTS,MIXINS,MAX_DROPS,SECRETS,ROOM_MAX,cook,dropCount} from './workshop.js?v=workshop-18';
 // DOM for the 슬라임 공방 dialog: paint bowl, mix-ins, naming and the 도감 grid.
 const $=id=>document.getElementById(id);
 function hash(s){let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;}

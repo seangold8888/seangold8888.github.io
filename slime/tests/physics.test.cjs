@@ -41,7 +41,7 @@ test('every local module, stylesheet and vendor file the page loads is in the of
  while(queue.length){const f=queue.shift();if(seen.has(f))continue;seen.add(f);if(!/\.js(\?|$)/.test(f))continue;
   const src=fs.readFileSync(path.join(root,f.split('?')[0]),'utf8'),dir=path.posix.dirname(f);
   for(const m of src.matchAll(/from '(\.{1,2}\/[\w\-\/]+\.js(?:\?v=[\w-]+)?)'/g)){const next=path.posix.normalize(path.posix.join(dir,m[1]));if(!next.startsWith('..'))queue.push(next);}}
- assert.ok(seen.has('src/workshop.js?v=workshop-17')&&seen.has('vendor/Reflector.js'));
+ assert.ok(seen.has('src/workshop.js?v=workshop-18')&&seen.has('vendor/Reflector.js?v=2'));
  const missing=[...seen,'vendor/THREE-LICENSE.txt'].filter(f=>worker.BACKGROUND_ASSETS.filter(x=>x==='./slime/'+f).length!==1);
  assert.deepEqual(missing,[],'sw.js BACKGROUND_ASSETS needs exactly one entry for each of these');
 });

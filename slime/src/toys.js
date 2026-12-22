@@ -1,5 +1,5 @@
-import * as THREE from '../../kart3d/vendor/three.module.min.js';
-import {jellyBubbleMaterial} from './bubble-material.js?v=bubbles-10';
+import * as THREE from '../vendor/three.module.min.js';
+import {jellyBubbleMaterial} from './bubble-material.js?v=bubbles-11';
 // Fixed pools and shared geometry: no per-frame allocations or extra render pass.
 export function jellyToys(scene,camera,solver,onPlay){
  const root=new THREE.Group();scene.add(root);const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();let mode='none',hits=0,cooldown=0;

@@ -11,7 +11,7 @@ import {
 	MeshStandardMaterial,
 	PointLight,
 	Scene,
-} from '../../kart3d/vendor/three.module.min.js';
+} from './three.module.min.js';
 
 class RoomEnvironment extends Scene {
 

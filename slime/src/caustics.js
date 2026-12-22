@@ -1,4 +1,4 @@
-import * as THREE from '../../kart3d/vendor/three.module.min.js';
+import * as THREE from '../vendor/three.module.min.js';
 import {OPTICS_BUDGET as B} from './optics.js?v=5';
 
 // Forward refractive caustic map. Entry uses the actual animated skin and normals;

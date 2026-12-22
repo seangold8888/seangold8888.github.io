@@ -76,7 +76,7 @@ test("install is strict only for core and card art; optional warmup is bounded a
     assert.equal(sw.backgroundCacheName(runtime), sw.RUNTIME_CACHE, runtime);
   }
 
-  for (const game of ["odyssey", "bori", "magic", "kedehun"]) {
+  for (const game of ["odyssey", "magic"]) {
     assert.ok(sw.OPTIONAL_SHELL.includes(`./${game}/`), game);
     assert.ok(!sw.OPTIONAL_SHELL.includes(`./${game}/index.html`), game);
   }
@@ -383,29 +383,6 @@ test("audio downloads still time out instead of hanging", () => {
   assert.equal(sw.AUDIO_FETCH_TIMEOUT_MS, 45000);
   assert.match(swSource, /AbortController/);
   assert.match(swSource, /fetchWithTimeout\(key\)/);
-});
-
-test("Avengers migrates the legacy child scope before its bundle and tombstones the child worker", () => {
-  const index = fs.readFileSync(path.join(siteRoot, "avengers", "index.html"), "utf8");
-  // 번들 파일명은 빌드마다 해시가 바뀌므로 고정하지 않는다.
-  const moduleMatch = index.match(/\.\/assets\/index-[A-Za-z0-9_-]+\.js/);
-  assert.ok(moduleMatch, "avengers bundle script must be referenced");
-  const modulePosition = moduleMatch.index;
-  const migrationPosition = index.indexOf("migrateToRootWorker");
-  assert.ok(migrationPosition >= 0 && migrationPosition < modulePosition);
-  assert.match(index, /registration\.scope === childScopeUrl/);
-  assert.match(index, /registration\.unregister\(\)/);
-  assert.match(index, /nativeRegister\(rootScriptUrl, \{ scope: rootScopeUrl \}\)/);
-  assert.match(index, /\.then\(waitForRootWorker\)/);
-  assert.ok(
-    index.indexOf("nativeRegister(rootScriptUrl") < index.indexOf("registration.unregister()"),
-    "root registration must begin before child unregister",
-  );
-  assert.match(index, /resolved === childScriptUrl[\s\S]{0,100}migrateToRootWorker/);
-
-  const tombstone = fs.readFileSync(path.join(siteRoot, "avengers", "sw.js"), "utf8");
-  assert.doesNotMatch(tombstone, /registration\.unregister|importScripts|caches\.|addEventListener\("fetch"/);
-  assert.match(swSource, /key\.startsWith\(CACHE_PREFIX\)/);
 });
 
 test("big media and saved voices live in caches that survive a deploy", () => {

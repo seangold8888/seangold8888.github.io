@@ -1,6 +1,6 @@
-import * as THREE from '../../kart3d/vendor/three.module.min.js';
+import * as THREE from '../vendor/three.module.min.js';
 import {AURORA_VOLUME_GLSL} from './aurora-volume.js?v=rainbow-16';
-import {GLITTER_GLSL} from './glitter.js?v=workshop-17';
+import {GLITTER_GLSL} from './glitter.js?v=workshop-18';
 export const FLAVORS=[
  {id:'soda',name:'소다',color:'#a2eaff',deep:'#3db8f6',glow:'#a8eeff'},
  {id:'berry',name:'딸기',color:'#ffa3c2',deep:'#f2508a',glow:'#ffc6da'},

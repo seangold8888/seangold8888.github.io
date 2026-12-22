@@ -39,12 +39,6 @@ test("new cue and player revision are deployed without erasing previous music or
   assert.equal(bytes.length, info.measured.sizeBytes);
   assert.equal(crypto.createHash("sha256").update(bytes).digest("hex"), info.measured.sha256);
   assert.equal(info.measured.durationSeconds, 30); assert.ok(info.measured.truePeakDbfs < -2);
-  for (const game of ["kart", "kart3d"]) {
-    assert.match(fs.readFileSync(path.join(root, game, "index.html"), "utf8"), /bgm-player\.js\?v=67/);
-    const music = fs.readFileSync(path.join(root, game, "src/music.js"), "utf8");
-    assert.match(music, /if \(file && !userBuf\)/, "private uploaded music still takes precedence");
-    assert.ok(fs.existsSync(path.join(root, "assets/bgm", game + ".mp3")), "previous cue retained");
-  }
   const sw = require("../../sw.js");
   assert.ok(sw.CORE_SHELL.includes("./assets/bgm/bgm-player.js?v=67"));
   assert.ok(!sw.CORE_SHELL.some(s => s.includes(info.file)), "new music is cached on demand, not forced on install");

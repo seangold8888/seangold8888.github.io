@@ -14,8 +14,6 @@ const server = http.createServer((q, r) => {
 });
 const GAMES = [
   ["/magic/", "[data-action]"],
-  ["/kart/", "canvas"],
-  ["/kart3d/", "#t-left"],
   ["/odyssey/", "canvas"],
   ["/sanguo/", "body"], // 막대기(#touch-stick)는 전투 화면에서만 생긴다. 막대기는 pointercancel에 stickUp을 건다.
 ];

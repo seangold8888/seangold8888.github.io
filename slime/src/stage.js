@@ -1,6 +1,6 @@
-import * as THREE from '../../kart3d/vendor/three.module.min.js';
-import {RoomEnvironment} from '../vendor/RoomEnvironment.js';
-import {Reflector} from '../vendor/Reflector.js';
+import * as THREE from '../vendor/three.module.min.js';
+import {RoomEnvironment} from '../vendor/RoomEnvironment.js?v=2';
+import {Reflector} from '../vendor/Reflector.js?v=2';
 
 const marbleShader={
  name:'SlimeMarble',uniforms:{color:{value:new THREE.Color()},tDiffuse:{value:null},textureMatrix:{value:new THREE.Matrix4()},uTexel:{value:new THREE.Vector2(1/512,1/384)},uFocus:{value:10},

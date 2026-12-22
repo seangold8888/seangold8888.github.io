@@ -25,7 +25,6 @@
 ```powershell
 node --test "cards/tests/*.test.js"
 node cards/tools/campaign-ui-smoke.cjs
-node cards/tools/avengers-worker-smoke.cjs
 ```
 
 브라우저 스크립트는 Playwright와 Edge가 필요하다. 별도의 로컬 서버와 격리 컨텍스트를 사용하므로 실제 사용자 진행을 바꾸지 않는다. 테스트가 끝나면 서버와 브라우저를 닫는다. 스크린샷은 시스템 임시 폴더에 남긴다.

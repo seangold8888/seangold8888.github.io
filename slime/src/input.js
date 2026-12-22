@@ -1,5 +1,5 @@
-import * as THREE from '../../kart3d/vendor/three.module.min.js';
-import {clamp} from './physics.js?v=workshop-17';
+import * as THREE from '../vendor/three.module.min.js';
+import {clamp} from './physics.js?v=workshop-18';
 export function jellyInput({canvas,solver,mesh,group,scene,camera,touch,bump,particles,jump,mood,happy,audio,time,petMode=()=>false,toyTap=()=>false,ripple=()=>{}}){
  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),plane=new THREE.Plane(),floor=new THREE.Plane(new THREE.Vector3(0,1,0),0),point=new THREE.Vector3();
  const fingers=new Map(),trace=[];let grab=null,pinch=null,floorTap=null,hover=null,lastTap=null,petStroke=null,strokeLevel=0,wheelUntil=0,gestureBase=0,pointer={x:0,y:0,has:false};

@@ -1,5 +1,5 @@
-import * as THREE from '../../kart3d/vendor/three.module.min.js';
-import { mergeVertices } from '../../kart3d/vendor/BufferGeometryUtils.js';
+import * as THREE from '../vendor/three.module.min.js';
+import { mergeVertices } from '../vendor/BufferGeometryUtils.js';
 // Icosahedral triangles avoid pinched poles and give uniformly spaced springs.
 export function jellyTopology(coarse){
   const g=new THREE.IcosahedronGeometry(1,coarse?20:26);g.deleteAttribute('normal');g.deleteAttribute('uv');

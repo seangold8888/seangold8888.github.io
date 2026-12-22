@@ -1,4 +1,4 @@
-import * as THREE from '../../kart3d/vendor/three.module.min.js';
+import * as THREE from '../vendor/three.module.min.js';
 // Beads, foam and star flakes suspended inside a jelly. They are opaque instanced
 // pieces, so the transmission pass shows them refracted through the gel. Each piece
 // rides an interior point between the body centre and one skin vertex: it squashes,

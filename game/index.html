@@ -358,8 +358,6 @@
   .gem    { background: linear-gradient(135deg, #ffd3e2, #f79ac0); }
   .stage  { background: linear-gradient(135deg, #b8e8f3, #f3b8e4); }
   .war    { background: linear-gradient(135deg, #f5c78a, #e08a7a); }
-  .kart   { background: linear-gradient(135deg, #ffd3e2, #ffe9a8); }
-  .kart3d { background: linear-gradient(135deg, #c9b2e8, #ffd3e2); }
   .hero   { background: linear-gradient(135deg, #ff9a9e, #7ea9f0); }
   .battle { background: linear-gradient(135deg, #cdb7f6, #ffd36a); }
   .badge {
@@ -753,8 +751,6 @@
   .card.sea { --cover-pos: 50% 28%; }
   .card.war { --cover-pos: 50% 50%; }
   .card.castle { --cover: url('assets/covers/cover-magic-school-v1.webp'); --cover-size: cover; --cover-pos: 50% 42%; background: linear-gradient(145deg, #302257, #111832); }
-  .card.kart3d { --cover: url('assets/covers/cover-sanrio-kart-team-v1.webp'); --cover-pos: 50% 34%; }
-  .card.kart { --cover: linear-gradient(180deg, rgba(20,16,50,.05), rgba(20,16,50,.45)), url('assets/covers/cover_kart.webp'); --cover-pos: 50% 50%; }
   .card.slime { --cover:url('assets/covers/cover_slime.svg'); --cover-pos:50% 30%; }
   .card.usa { --cover:url('usa/cover.webp'); --cover-pos:50% 35%; }
   .card.onecard { --cover:url('onecard/cover.webp?v=2'); --cover-pos:50% 40%; }
@@ -763,12 +759,9 @@
   .card.ages { --cover:url('ages/cover.webp?v=2'); --cover-pos:50% 50%; }
   .card.topping { --cover:url('topping/cover.webp?v=2'); --cover-pos:50% 60%; }
   .card.zizzan { --cover:url('zizzan/pups/art/keyart.webp'); --cover-pos:50% 40%; }
-  /* 11-21 대표님 "저작권 자료는 일단 숨기자" — 헬로키티·산리오 카트·케데헌 카드는 hidden(파일은 그대로) */
   .card[hidden] { display: none !important; }
   .card.sports { --cover:url('sports/cover.webp'); --cover-pos:50% 45%; }
   .card.sleigh { --cover:url('sleigh/cover.webp'); --cover-pos:50% 40%; }
-  .card.stage { --cover: url('assets/covers/cover-kedehun-team-v1.webp'); --cover-pos: 50% 24%; }
-  .card.gem { --cover: url('assets/covers/cover-ribbon-room-v1.webp'); --cover-pos: 55% 42%; }
   .card.princess { --cover-size: 78%; --cover-pos: 50% 22%; background: linear-gradient(150deg, #f7b8dc, #7e58c8); }
   .card .badge { position: relative; z-index: 2; width: 48px; height: 48px; border: 1px solid rgba(255,255,255,.22); border-radius: 15px 5px; background: rgba(12,15,39,.7); color: white; font-size: 25px; backdrop-filter: blur(10px); }
   .card .meta { position: relative; z-index: 2; gap: 6px; }
@@ -1639,16 +1632,6 @@
         <span class="go">Meet Slimes ▶</span>
       </span>
     </a>
-    <a class="card kart3d" href="kart3d/" hidden data-hidden-reason="copyright">
-      <span class="padlock">🔒</span>
-      <span class="badge">🏁</span>
-      <span class="meta">
-        <span class="name">Sanrio Kart</span>
-        <span class="tags"><span class="genre">🏁 3D Racing</span></span>
-        <span class="desc">Race through 7 fun 3D tracks!</span>
-        <span class="go">Start Race ▶</span>
-      </span>
-    </a>
     <a class="card war" href="sanguo/" style="--cover:url('sanguo/art/side-scroller/hulao-arcade-bg-v3.png')">
       <span class="padlock">🔒</span>
       <span class="badge">🐉</span>
@@ -1667,26 +1650,6 @@
         <span class="tags"><span class="genre">✨ Magic Adventure</span></span>
         <span class="desc">Help friends with clever magic.</span>
         <span class="go">Start Magic ▶</span>
-      </span>
-    </a>
-    <a class="card stage" href="kedehun/" hidden data-hidden-reason="copyright">
-      <span class="padlock">🔒</span>
-      <span class="badge">🎤</span>
-      <span class="meta">
-        <span class="name">K-Pop Hunters</span>
-        <span class="tags"><span class="genre">⚔️ Stage Action</span></span>
-        <span class="desc">Fight demons on stage!</span>
-        <span class="go">Start Action ▶</span>
-      </span>
-    </a>
-    <a class="card gem" href="bori/" hidden data-hidden-reason="copyright">
-      <span class="padlock">🔒</span>
-      <span class="badge">💎</span>
-      <span class="meta">
-        <span class="name">Hello Kitty</span>
-        <span class="tags"><span class="genre">🔍 Mystery Game</span></span>
-        <span class="desc">Find the missing jewels!</span>
-        <span class="go">Start Mystery ▶</span>
       </span>
     </a>
     <a class="card princess" href="princess/?heads=natural&amp;v=picnic-1" data-play-key="princess" style="--cover:url('princess/cover-natural-v50.png');--cover-size:cover;--cover-pos:center 25%">

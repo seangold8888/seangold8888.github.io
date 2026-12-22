@@ -76,10 +76,7 @@ test("검수된 게임 대표 원화가 월드 타일에 실제 이미지로 연
     "cards/art/odysseus.webp",
     "sanguo/art/side-scroller/hulao-arcade-bg-v3.png",
     "multiverse/art/cover.webp",
-    "assets/covers/cover-magic-school-v1.webp",
-    "assets/covers/cover-kedehun-team-v1.webp",
-    "assets/covers/cover-ribbon-room-v1.webp",
-    "assets/covers/cover-sanrio-kart-team-v1.webp"
+    "assets/covers/cover-magic-school-v1.webp"
   ];
   images.forEach((relative) => {
     assert.match(html, new RegExp(relative.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
@@ -102,8 +99,8 @@ test("로비 공유 카드는 로컬 이미지와 절대 URL 메타데이터를 
 
 test("기존 게임 링크·티켓 게임과 상시 개방 구분을 보존한다", () => {
   const ticketRoutes = [
-    "multiverse/", "cards/", "odyssey/", "kart3d/",
-    "sanguo/", "magic/", "kedehun/", "bori/", "princess/", "slime/", "usa/", "onecard/", "plane/", "dive/", "ages/", "topping/", "zizzan/", "sports/", "sleigh/"
+    "multiverse/", "cards/", "odyssey/",
+    "sanguo/", "magic/", "princess/", "slime/", "usa/", "onecard/", "plane/", "dive/", "ages/", "topping/", "zizzan/", "sports/", "sleigh/"
   ];
   ticketRoutes.forEach((route) => {
     const query=route==='princess/'?'\\?heads=natural&amp;v=picnic-1':'';
@@ -131,19 +128,19 @@ test('카드 배틀 이름은 카드 덱으로 표시하고 기존 게임 경로
   assert.match(html,/\.card\.battle\s*\{[^}]*cover-jaei-taeo-card-battle-v1\.webp/);
 });
 
-test('카트는 3D 하나로 정리하고 간단판 원본과 기록은 호환용으로 보존한다',()=>{
-  assert.equal(count(/class="card kart3d"/g),1);
-  assert.doesNotMatch(html, /class="card kart"|산리오 카트 간단판/);
-  assert.match(html, /<span class="name">Sanrio Kart<\/span>/);
-  assert(fs.existsSync(path.join(root,'kart/index.html')));
-  const kart3d=fs.readFileSync(path.join(root,'kart3d/index.html'),'utf8');
-  assert.match(kart3d,/href="\.\.\/kart\/"/);
+test('남의 캐릭터를 쓰던 게임 다섯은 사이트에 없다(12-22 대표님 "숨긴 게임 5개 내리고")',()=>{
+  const worker=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+  for(const game of ['avengers','bori','kart','kart3d','kedehun']){
+    assert.equal(fs.existsSync(path.join(root,game,'index.html')),false,game);
+    assert.doesNotMatch(html,new RegExp('href="'+game+'/'),game);
+    assert.doesNotMatch(worker,new RegExp('"\\./'+game+'/'),game);
+  }
   assert.doesNotMatch(html,/removeItem\(['"]sanrio-kart/);
 });
 
-test('마법학교·케데헌·리본방·산리오카트 표지는 실제 게임 주인공이며 오프라인 셸에도 보존한다',()=>{
+test('마법학교·카드 배틀 표지는 실제 게임 주인공이며 오프라인 셸에도 보존한다',()=>{
   const worker=fs.readFileSync(path.join(root,'sw.js'),'utf8');
-  for(const file of ['cover-magic-school-v1.webp','cover-kedehun-team-v1.webp','cover-ribbon-room-v1.webp','cover-sanrio-kart-team-v1.webp','cover-jaei-taeo-card-battle-v1.webp']){
+  for(const file of ['cover-magic-school-v1.webp','cover-jaei-taeo-card-battle-v1.webp']){
     assert(html.includes('assets/covers/'+file));
     assert(worker.includes('./assets/covers/'+file));
     assert(fs.statSync(path.join(root,'assets/covers',file)).size>3000);

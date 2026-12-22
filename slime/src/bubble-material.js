@@ -1,4 +1,4 @@
-import * as THREE from '../../kart3d/vendor/three.module.min.js';
+import * as THREE from '../vendor/three.module.min.js';
 // A clear soap-film shell, not a filled white ball. Shared by the six toys.
 export function jellyBubbleMaterial(){return new THREE.ShaderMaterial({
  transparent:true,depthWrite:false,toneMapped:false,
