@@ -390,6 +390,7 @@
     try {
       var row = { d: today(), g: GAME, q: prompt.slice(0, 40), k: kind, ok: a.ok ? 1 : 0, h: window.ZGrowth?.keyOf?.(en) };
       if (a.filtered) row.filtered = 1;
+      if (!a.ok && Number.isSafeInteger(a.pick) && a.pick >= 0) row.w = a.pick;   // the first wrong pick, for the parent report (slips.js)
       if (GAME !== "parade" && a.moved !== false && Number.isInteger(a.lv) && a.lv >= 1 && a.lv <= LVTOP) row.l = a.lv;
       var L = appendAnswer(row);
       if (!L) {

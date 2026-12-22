@@ -8,7 +8,7 @@ body,.hud .chip,.panel button{font-family:"Flight Round","Pretendard Variable",s
 }
 .hud{gap:5px}
 .hud .chip{font-weight:600;line-height:1.05;justify-content:center;padding:0 9px;text-shadow:0 2px 1px #051035}
-.hud .chip.grow b{flex-shrink:1;font-size:clamp(14px,3.8vw,19px);letter-spacing:0}
+.hud .chip.grow b{flex-shrink:1;font-size:clamp(14px,3.8vw,19px);letter-spacing:0;white-space:normal;line-height:1.05;text-align:center;text-wrap:balance}
 .hud #pauseBtn,.hud #sound{padding:0;min-width:44px;min-height:44px;border-radius:50%;font-family:"Pretendard Variable",sans-serif}
 .hud #sound[aria-pressed=false]{opacity:.88}
 .hud #hearts{color:#ff7082;letter-spacing:1px;font-family:"Pretendard Variable",sans-serif}

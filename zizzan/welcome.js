@@ -15,7 +15,7 @@
   var T = {
     en: {
       region: "Welcome",
-      askTitle: "How old are you?", askHint: "Pick your age to play math games with a pup.", myAge: "My age",
+      askTitle: "How old are you?", askHint: "Math games with your own puppy!", myAge: "My age",
       boxTitle: "Pizza delivery!", boxHint: "Pick and name your pup.", boxGo: "Meet my pup",
       fetchTitle: function (n) { return "Build bridges for " + n + "!"; }, fetchHint: "3 rivers to cross. Take your time.", fetchGo: "Let’s build",
       goalLabel: function (g) { return g + " of " + GOAL + " questions tried"; },
@@ -35,7 +35,7 @@
     },
     ko: {
       region: "환영",
-      askTitle: "몇 살이에요?", askHint: "나이를 고르고 강아지와 수학 놀이를 해요.", myAge: "내 나이",
+      askTitle: "몇 살이에요?", askHint: "내 강아지와 함께하는 수학 놀이!", myAge: "내 나이",
       boxTitle: "피자 상자 도착!", boxHint: "강아지를 골라 이름을 지어요.", boxGo: "강아지 만나기",
       fetchTitle: function (n) { return n + ": 강을 건너고 싶어요!"; }, fetchHint: "딱 맞는 다리 3개를 놓아 줘요.", fetchGo: "다리 놓기",
       goalLabel: function (g) { return GOAL + "문제 중 " + g + "문제 도전"; },
@@ -222,7 +222,7 @@
     if (reread) ep=choose("Read again · ","다시 읽기 · ")+ep;
     var mode=tr.balls<tr.goal?"bridge":done?"pages":"trail";
     var next=["parade","pups","time-defenders"][chapter%3];
-    var label=mode==="bridge"?choose("Build","다리 놓기"):done?choose("My story","추억 보기"):[["Parade","퍼레이드"],["Fly","비행"],["Defend","디펜스"]][chapter%3][lang];
+    var label=mode==="bridge"?choose("Build the way","다리 놓고 가기"):done?choose("My story","추억 보기"):[["Parade","퍼레이드"],["Fly","비행"],["Defend","디펜스"]][chapter%3][lang];
     var title=(celebrate&&!done?choose("You tried 3! ","세 문제 도전 완료! "):"")+(who||p.name)+" · "+ep;
     var sub=mode==="bridge"?"":
       done?choose("Chapter ","모험 ")+(chapter+1)+(saved?choose(" done! Tomorrow: ","화 완성! 내일은 ")+tales[id][(chapter+1)%tales[id].length][lang]:
@@ -463,7 +463,7 @@
     box.setAttribute("aria-label", s.region);
     // Keep the age radios in place. Before adoption, Tab after the age goes straight to Meet.
     row.parentElement.classList.toggle("first-visit", !p);
-    row.parentElement.classList.toggle("brand-new", a === null && !get("zizzan:log") && !get("tp_coin_app"));
+    row.parentElement.classList.toggle("brand-new", !p && !get("zizzan:log") && !get("tp_coin_app"));
     var label = bar.querySelector(".agelabel"), ageTitle = a === null ? s.askTitle : s.myAge;
     if (label.textContent !== ageTitle) label.textContent = ageTitle;
     if (!p) {

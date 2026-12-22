@@ -23,7 +23,9 @@
       box.append(picture);
     }
     const body=document.createElement("div");
-    window.ZMathHint.show(body,hint);
+    // The child does the moving. A picture with nothing to move is shown as before.
+    const ready=held=>{if(held)document.querySelector("#vBalls button:enabled")?.focus({preventScroll:true});};
+    if(preview||!window.ZMathHint.hands?.(body,hint,ready))window.ZMathHint.show(body,hint);
     box.append(body);
     document.getElementById("vHint").before(box);
     return true;
@@ -128,7 +130,7 @@
     const days=new Set(range.slice(-7)),prior=new Set(range.slice(0,-7)),minimum=8;
     // Older backups only required day and score. Keep those even if a broken
     // optional field cannot be used as text in the report or parent activity.
-    const log=raw.filter(valid).map(x=>({...x,d:dayKey(x.d),
+    const log=raw.filter(x=>valid(x)&&x.helped!==1).map(x=>({...x,d:dayKey(x.d),
       q:typeof x.q==="string"?x.q:undefined,k:typeof x.k==="string"?x.k:undefined}));
     const current=log.filter(x=>days.has(x.d)),previous=log.filter(x=>prior.has(x.d));
     const check=window.ZPlacement?.validLogRow;
@@ -768,8 +770,9 @@
 })();
 
 // weeklySnapshot(rows, key, ko) -> HTML string. Pure: no storage, listeners, links, names or question text.
+// slip = optional, already escaped name of the commonest slip (slips.js).
 // rows = parsed zizzan:log, oldest first ({d:"Y-M-D", ok:0|1, k:"add|sub|mul|div|other"}). key = 14 local day keys, oldest first.
-function weeklySnapshot(rows, key, ko, week=ZAdventure.reportWeek(rows,key), focus=ZAdventure.weeklyFocus(week,ko)) {
+function weeklySnapshot(rows, key, ko, week=ZAdventure.reportWeek(rows,key), focus=ZAdventure.weeklyFocus(week,ko), slip="") {
   var t = function (en, kr) { return ko ? kr : en; };
   var C=week.current, P=week.previous, again=week.retry, MIN=week.minimum;
   var right = function (a) { return a.reduce(function (s, x) { return s + x.ok; }, 0); };
@@ -816,7 +819,7 @@ function weeklySnapshot(rows, key, ko, week=ZAdventure.reportWeek(rows,key), foc
     tile(n >= MIN ? pct(ok, n) + "%" : n ? ok + "/" + n : "–", t("right first try", "첫 시도 정답")) +
     tile((week.partial && nd<7 ? "≥" : "") + nd + "/7", t("practice days", "연습한 날")) + "</div>" +
     skills +
-    '<div class="zw-goal"><b>' + t("Next small goal", "다음 작은 목표") + "</b><div>" + goal + "</div></div>" +
+    '<div class="zw-goal"><b>' + t("Next small goal", "다음 작은 목표") + "</b><div>" + goal + "</div>" + (slip ? '<div class="zw-slip">' + t("Seen most: ", "자주 나온 실수: ") + slip + "</div>" : "") + "</div>" +
     (fold ? '<details class="zw-more"><summary>' + t("More about this week", "이번 주 자세히 보기") + "</summary>" + small + "</details>" : small) +
     '<div class="zw-note">' + t("Practice feedback only, not a school assessment.", "연습 기록이며 학교 평가가 아니에요.") + "</div></section>";
 }

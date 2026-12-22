@@ -291,8 +291,8 @@ html .app.meadow :is(.ages .age,.zw-go):focus-visible{outline:3px solid #0a5772;
 .zw-steps li.now b{background:#ff8a1f}
 .zw-steps li.done b{background:#3fae6a}
 html[data-zwstep="1"] #ages button{animation:zwGlow 1.4s ease-in-out infinite}
-html[data-zwstep="2"] #villageOpen .village-cta,html[data-zwstep="2"] .zw-go,html[data-zwstep="3"] .zw-go{animation:zwGlow 1.4s ease-in-out infinite}
-html[data-zwstep="1"] #games,html[data-zwstep="2"] #games{opacity:.6}
+html[data-zwstep="2"] .zw-go,html[data-zwstep="3"] .zw-go{animation:zwGlow 1.4s ease-in-out infinite}
+html[data-zwstep="1"] #games,html[data-zwstep="2"] #games{opacity:.6}html[data-zwstep="1"] .app.meadow .games .tile .label:after,html[data-zwstep="2"] .app.meadow .games .tile .label:after{display:none}
 /* 12-23 a first visit has one thing to do. The book, closet and mail arrive once an age is picked. */
 .meadow.brand-new .home-nav{display:none}
 @keyframes zwGlow{0%,100%{box-shadow:0 0 0 0 #ffb62700}50%{box-shadow:0 0 0 6px #ffb627cc}}

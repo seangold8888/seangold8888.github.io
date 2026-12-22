@@ -442,3 +442,44 @@ body #wrap #menu #ageGo{min-height:var(--pt);font-size:max(30px,calc(18px/var(--
 /* 12-22: on short screens the reward notice covered the Defenders win title; that panel is open → notice goes to the corner. */
 @media(max-height:600px){html:has(#over:not([hidden])) .zz-toast:not(.zz-chase){left:calc(8px + env(safe-area-inset-left));transform:translate(0,-30px);max-width:240px;white-space:normal}
  html:has(#over:not([hidden])) .zz-toast.in:not(.zz-chase){transform:none}}
+/* 12-23 Pizza Defenders win card: hero first, big stars, one thing per line. */
+body #over.won.panel:not([hidden]){box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;text-align:center;background:radial-gradient(120% 62% at 50% 0,#5b8f5c,#1d4a3f 58%,#0f2b2d)!important;border:2px solid #ffe1a0!important}
+body #over.won>*{flex:none}
+#over .wonHero{position:relative;height:clamp(84px,19vh,150px);margin:0 auto;aspect-ratio:1.25}
+#over .wonHero::before{content:"";position:absolute;inset:-18%;border-radius:50%;background:radial-gradient(#fff3b8cc,#ffd45c44 45%,#ffd45c00 70%)}
+#over .wonHero img{position:absolute;bottom:0;height:100%;left:50%;translate:-62% 0;object-fit:contain;filter:drop-shadow(0 5px 6px #0006)}
+#over .wonHero img+img{height:46%;translate:22% 6%}
+body #over.won #overTitle{margin:4px 0 0!important;font-size:clamp(25px,7.2vmin,40px)!important;color:#fff3cd!important}
+body #over.won #overText{display:flex;flex-direction:column;gap:6px;margin:0 0 8px;flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+body #over.won #overText>*{flex:none}
+body #over.won #overText>*{margin:0;order:4}
+body #over.won #overText .stars{order:1;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;height:auto;font-size:clamp(42px,8vh,62px)!important;line-height:1.08;letter-spacing:0;color:#ffd84a}
+body #over.won .stars span{display:inline-block;-webkit-text-stroke:2px #7a4600;paint-order:stroke fill;filter:drop-shadow(0 3px 0 #7a460088)}
+body #over.won .stars .off{color:#ffffff30;-webkit-text-stroke-color:#ffffff40;filter:none}
+body #over.won .stars span:nth-child(2){font-size:1.22em}
+body #over.won #overText .quizwin{order:2;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
+body #over.won .quizwin .qw-title{display:none}
+body #over.won #overText .quizwin .qw-row{display:flex!important;justify-content:center;gap:6px}
+html[data-play] body #over.won .quizwin .qw-row>span{flex:0 1 96px!important;min-width:0!important;max-width:110px!important}
+body #over.won #overText .news{order:3;padding:0;background:none;font-size:15px!important;line-height:1.35!important;color:#ffe9b0}
+body #over.won .nextgoal{order:4;margin:0;padding:4px 0;background:none;border:0}
+html[data-play] body #over.won #overText .sharebox{order:5;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;display:flex!important;justify-content:center!important}
+body #over.won .sharebox .sb-line{display:none}
+body #over.won .sharebox .sharebtn{width:auto;margin-inline:auto!important;min-height:44px;margin:0;padding:4px 18px;font-size:15px}
+@media (prefers-reduced-motion:no-preference){
+ body #over.won .stars span:not(.off){animation:wonStar .5s cubic-bezier(.2,1.7,.4,1) calc(.25s + var(--i)*.22s) both}
+ #over .wonHero img:first-child{animation:wonHop .7s cubic-bezier(.3,1.5,.5,1) both,wonBob 1.5s ease-in-out .8s infinite}
+}
+@keyframes wonStar{from{scale:0;rotate:-60deg;opacity:0}}
+@keyframes wonHop{from{transform:translateY(46%) scale(.6)}}
+@keyframes wonBob{50%{transform:translateY(-5%) rotate(-3deg)}}
+@media (orientation:landscape) and (max-height:520px){
+ body #over.won.panel:not([hidden]){display:grid;grid-template:minmax(0,1fr) auto auto/38% minmax(0,1fr);gap:6px 16px;align-items:center}
+ #over .wonHero{grid-area:1/1;height:min(38vh,170px)}
+ body #over.won #overTitle{grid-area:1/2;align-self:start;font-size:24px!important}
+ body #over.won #overText{grid-area:1/2/4/3;align-self:end;max-height:calc(100% - 38px)}
+ body #over.won #againBtn{grid-area:2/1;margin:0;font-size:19px}
+ body #over.won #menuBtn{grid-area:3/1;margin:0}
+}
+/* The smallest phones: the gold button already names the next age, so the map row does not peek out half cut. */
+@media (orientation:portrait) and (max-height:600px){body #over.won .nextgoal{display:none}#over .wonHero{height:76px}body #over.won #overText .stars{font-size:36px!important}}

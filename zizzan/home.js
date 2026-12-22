@@ -296,7 +296,7 @@
   function appKey(k) {
     return deviceSettings.has(k) ||
       /^zizzan:(?:age|ageAt|badges|buff|curriculum|dig|fetchSlice|level|levelBest|log|misses|ops|recipe|recipes|revenge|runs|shared|slices|streak|tryDay|wear|week|wishDay|wishOp|village:1|yard:dough)$/.test(k) ||
-      /^zizzan:(?:book|bridge|care|lounge|mypup|placement|practice|welcome):v1$/.test(k) ||
+      /^zizzan:(?:book|bridge|care|lounge|mypup|placement|practice|teach|welcome):v1$/.test(k) ||
       /^zizzan:(?:(?:book|daily):(?:parade|pups|time-defenders)|bridged:(?:parade|pups|time-defenders):(?:age|level|sound)|pack:v1:(?:active|seen:[0-3]|[0-3]:(?:parade|pups|time-defenders)))$/.test(k) ||
       /^tp_(?:(?:age|stage|lvl|lvlsel|coin|ups|lbest|daily|accs|acc|book)_app|tier_(?:[5-9]|1[0-3])|tut_done|stars)$/.test(k) ||
       /^(?:plane_(?:adopt|age|best|bestlv|missions|pilot|stars|tier|totals|trail|tut)|ages_(?:save|wizard|streak|shield)|td_age|gq_kid(?:_(?:rookie|ace|turbo|player|age(?:[5-9]|1[0-3])))?)_v1$/.test(k);
@@ -460,7 +460,7 @@
         }) || !Number.isInteger(s.cur) || (Object.keys(s.pups).length ? !s.pups[s.cur] : s.cur !== -1)) throw new Error("bad");
       }
       if (/^(?:zizzan:(?:recipes|book:(?:pups|time-defenders))|tp_(?:accs|book)_app|plane_missions_v1)$/.test(k) && !Array.isArray(JSON.parse(v))) throw new Error("bad");
-      if (/^(?:zizzan:(?:badges|dig|wear|book:v1|village:1|bridge:v1|care:v1|lounge:v1)|ages_(?:save|streak|shield)_v1|tp_(?:ups|lbest)_app|plane_totals_v1|gq_kid_.+_v1)$/.test(k) && !object(JSON.parse(v))) throw new Error("bad");
+      if (/^(?:zizzan:(?:badges|dig|wear|book:v1|village:1|bridge:v1|care:v1|lounge:v1|teach:v1)|ages_(?:save|streak|shield)_v1|tp_(?:ups|lbest)_app|plane_totals_v1|gq_kid_.+_v1)$/.test(k) && !object(JSON.parse(v))) throw new Error("bad");
       if (!deviceSettings.has(k) && !/^(?:zizzan:(?:curriculum|ops|bridged:.*)|gq_kid_v1)$/.test(k)) progress = true;
       data[k] = v;
     });
@@ -1030,7 +1030,7 @@
         (recoverable ? '<button type="button" id="historyBackup" class="pbtn" aria-describedby="historyWarning">' +
           'Go to backup</button>' : "") + '</div>';
     }
-    $("weekPreview").innerHTML = notice + (week.damaged && !week.current.length ? "" : weeklySnapshot(L,keys,ko,week,focus));
+    $("weekPreview").innerHTML = notice + (week.damaged && !week.current.length ? "" : weeklySnapshot(L,keys,ko,week,focus,esc(window.ZSlips?.top(window.ZPlacement?.stepRows?.(L) || [], ko) || "")));
     if (window.ZMathStrip) window.ZMathStrip($("stepStrip"));
     if (recoverable) $("historyBackup").onclick = function () {
       $("bkCopy").focus({preventScroll:true});
@@ -1106,7 +1106,8 @@
       snRow("few", "Too early to say", SN.filter(function (s) { return s.n < 8; }).sort(function (a, b) { return b.n - a.n || b.l - a.l; }), 1) +
       '</div><p class="rnote">We use the last 20 first tries at each step. After 8 tries, 85% or more counts as going well and below 65% needs practice.</p>'
       : '<p class="empty">No step answers yet. A step is rated after 8 first tries.</p>');
-    lvH += curH + chkH + (week.damaged ? "" : snH);
+    /* 12-23 what the wrong picks have in common: the number the child tapped, not only that it was wrong. */
+    lvH += curH + chkH + (week.damaged ? "" : snH + (window.ZSlips?.html(steps, ko, esc) || ""));
     var MD = medals(), MT = medalTries(steps);
     var mk = SKILLS.map(function (_, i) { return i + 1; }).filter(function (k) { return MD[k]; });
     var near = Object.keys(MT).map(Number).filter(function (k) { return !MD[k]; }).sort(function (a, b) { return MT[b].ok - MT[a].ok; }).slice(0, 2);

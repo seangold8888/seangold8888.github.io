@@ -1,8 +1,8 @@
-import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=mxywsx8j";
-import * as S from "./sfx.js?v=mxywsx8j";
-import * as FX from "./fx.js?v=mxywsx8j";
-import { EDITION } from "./edition.js?v=mxywsx8j";
-import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=mxywsx8j";
+import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=mxz51yad";
+import * as S from "./sfx.js?v=mxz51yad";
+import * as FX from "./fx.js?v=mxz51yad";
+import { EDITION } from "./edition.js?v=mxz51yad";
+import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=mxz51yad";
 const $ = id => document.getElementById(id);
 const canvas = $("sky"), ctx = canvas.getContext("2d", { alpha: false });
 const flight = window.ZizzanFlight || null;
@@ -100,7 +100,9 @@ function sprite(n, x, y, w, hit) {
   if (hit) w *= 1.12;
   const h = w * im.height / im.width;
   if (!hit && RIM[n]) { const rw = w * 1.1, rh = h * 1.1; ctx.drawImage(RIM[n], x - rw / 2, y - rh / 2 + 1.5, rw, rh); }
-  ctx.drawImage(hit && WHITE[n] ? WHITE[n] : im, x - w / 2, y - h / 2, w, h);
+  const own = hit && PILOT_ART.has(n);   // the pup glows over its own flying picture
+  if (!own) ctx.drawImage(im, x - w / 2, y - h / 2, w, h);
+  if (hit && WHITE[n]) { const a = ctx.globalAlpha; ctx.globalAlpha = own ? a : a * .45; ctx.drawImage(WHITE[n], x - w / 2, y - h / 2, w, h); ctx.globalAlpha = a; }
   return true;
 }
 function prerender(size, draw) { const c = document.createElement("canvas"); c.width = c.height = size; draw(c.getContext("2d"), size / 2); return c; }
@@ -484,7 +486,7 @@ function gateTrickle(dt) {
 var trickleT = 0;
 function openGate(pace, ult) {
   if (FX.clearBanner) FX.clearBanner();
-  const q = quizInst(), p = q.next({ pace: pace || warmPace() });
+  const q = quizInst(), p = q.next({ pace: pace || warmPace(), recall: !demo && !ult && !!flight?.recall?.() });
   const promptText = (EN && window.QuizEN && (() => { try { return window.QuizEN.text(p); } catch (_) { return null; } })()) || String(p.text).replace(/□/g, "?");
   const text = window.ZMathHint?.display?.(promptText) ?? promptText;
   const nextFork = forkAt(level + 1);
@@ -542,7 +544,7 @@ function chooseBubble(d) {
   const g = gate;
   if (!demo && !g.answered) {
     g.answered = true;
-    g.growth = g.q.record(g.p, d.ok, { ms: performance.now() - g.at });
+    g.growth = g.q.record(g.p, d.ok, { ms: performance.now() - g.at, pick: Number(d.v) });
   }
   if (d.ok) return passGate(d);
   d.dead = true; g.first = false; sfx.no(); FX.hit(d.x, d.y, "#ff6b6b", 3); const cost = gateBump(d.x, true); const hadCombo = FX.comboNow && FX.comboNow() >= 2; if (FX.breakCombo) FX.breakCombo(); shake = Math.max(shake || 0, 0.25);

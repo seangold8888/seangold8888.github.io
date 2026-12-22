@@ -438,3 +438,12 @@
 .v-how{min-height:44px;padding:8px 18px;border:2px solid #fff6dc;border-radius:99px;background:#fff9e7;color:#173e48;font:800 17px/1.2 var(--ui,PlayNunito,sans-serif);box-shadow:0 3px 0 #13314466;cursor:pointer}
 .v-how:active{transform:translateY(2px);box-shadow:0 1px 0 #13314466}
 .v-how:focus-visible{outline:3px solid #ffb627;outline-offset:2px}
+@container fetch (max-width:calc(100vw - 128px + 10ch)){.v-how{padding:5px 6px;font-size:15px;border-radius:22px}}
+/* 12-23 judges: empty bands above and below on tall phones, and too many counts at once. The picture fills the screen; the growth and
+   story counts stay in the lounge, so the town shows only what unlocks the next building. */
+@media(orientation:portrait) and (min-height:700px) and (max-width:600px){
+ #village:not(.cove):not(.solving) .v-layout{height:100%}
+ #village:not(.cove):not(.solving) .v-view{flex:1 1 auto;aspect-ratio:auto;height:auto;min-height:0}
+}
+#village:not(.cove) #myBar{min-height:44px}
+#village:not(.cove) #myBar :is(em,.mp-meter),#village:not(.cove) #storyOpen::after{display:none}

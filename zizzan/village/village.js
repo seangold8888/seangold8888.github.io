@@ -355,7 +355,7 @@
        kind this week (or the current level if there is not enough data). Done = +15 bones and that pup's big cheer. */
     let wish=null;
     const PUPW=["Olive","Dough","Roni","Cheddar"],WISH_N=5,
-      WISH_TEXT=["Olive wants 5 yummy answers for a treat!","Dough needs 5 strong answers to guard the shop!","Roni is too fast! Catch 5 answers with me!","Cheddar got stuck! Help with 5 puzzles?"],
+      WISH_TEXT=["Olive wants 5 yummy answers for a treat!","Dough needs 5 strong answers to guard the shop!","Roni is too fast! Catch 5 answers with me!","Cheddar lost 5 balls! Solve 5 sums to find them?"],
       OP_LV={add:[3,6,7,9,11,15],sub:[3,10,12,15],mul:[13,14,17],div:[16,18]},OP_NAME={add:"adding",sub:"taking away",mul:"times",div:"sharing"};
     // 12-21 대표님: the wish belongs to the child's own pup. Rotate daily only when none is adopted.
     // 12-21 대표님 "휴대폰에서 강아지 바꿔가며": test APKs (build-app --test) keep one wish per pup per day,
@@ -513,6 +513,13 @@
         return;
       }
       const n=revQueue().length;
+      // 12-23 once a day the pup asks the child to check its work (teach.js), before the wish
+      if(!n&&window.ZTeach?.due()){
+        b.hidden=!!quiz;b.dataset.kind="teach";
+        b.textContent=ko?"선생님 되기":"Be the teacher";
+        b.setAttribute("aria-label",ko?"선생님 되기. 강아지가 푼 문제가 맞는지 봐 줘요.":"Be the teacher. Check the sum your pup worked out.");
+        return;
+      }
       // Burnt pizzas (3 quick sums) come before the wish (5 sums), so a short revenge is never stuck behind the wish
       if(!n&&wishReady()){
         const name=PUPW[wishPup()];
@@ -550,7 +557,7 @@
       }
       // The pup may be mid-sentence, or offering an item for bones: keep that line under the new one.
       const kind=$("vRevenge").dataset.kind,speech=$("vNote").querySelector(".lounge-speech");
-      note(big!=="ask"?care?.note||goldNote():kind==="wish"?WISH_TEXT[wishPup()]:
+      note(big!=="ask"?care?.note||goldNote():kind==="wish"?WISH_TEXT[wishPup()]:kind==="teach"?(ko?"선생님, 제가 푼 문제 좀 봐 주세요!":"Teacher, can you check my work?"):
         kind==="try"?"Join the pack! 6 quick sums so the games fit you.":ko?"틀렸던 문제를 다시 풀어 봐요!":"Let's fix the ones you missed!");
       if(speech)$("vNote").append(speech);
     }
@@ -889,7 +896,7 @@
       }catch{return false;}
     }
     // Save the first attempt even if the child leaves before solving. Retries still finish the round.
-    function recordFirst(ok){
+    function recordFirst(ok,pick){
       if(rev)return recordReview(ok);
       if(problem.similar)return recordExtra(ok);
       const step=tryo||problem.step;
@@ -917,7 +924,7 @@
       if(problem.lv===15&&problem.type==="story3"&&problem.q===problem.en&&problem.q.length>40&&
         q.match(/\d+/g)?.length===1&&problem.ko?.length<=40&&problem.ko.match(/\d+/g)?.length===2)q=problem.ko;
       problem.logged=saveAnswer({d:dayKey(new Date()),g:tryo?"tryout":wish?"wish":"village",q,
-        h:window.ZGrowth?.keyOf?.(problem.en||problem.q),k:problem.op,ok:ok?1:0,l:problem.lv,...(ok&&problem.helped?{helped:1}:{})});
+        h:window.ZGrowth?.keyOf?.(problem.en||problem.q),k:problem.op,ok:ok?1:0,l:problem.lv,...(ok&&problem.helped?{helped:1}:{}),...(!ok&&Number.isSafeInteger(pick)?{w:pick}:{})});
       if(problem.logged)refresh();
     }
     function answer(e){
@@ -928,7 +935,7 @@
       const n=Number(b.textContent),ok=n===problem.answer;
       if(problem.similar&&problem.first&&!sameVisit(problem.similar)){mode(false);return;}
       revealChoices(true);
-      const recorded=problem.first?recordFirst(ok):rev&&ok&&rev.i+1===rev.list.length?recordReview(true):true;
+      const recorded=problem.first?recordFirst(ok,n):rev&&ok&&rev.i+1===rev.list.length?recordReview(true):true;
       if(recorded===false){
         // Retrying a failed write must not turn the first miss into a correct answer.
         problem.retryButtons??=[...balls.children].filter(x=>!x.disabled);
@@ -1435,7 +1442,8 @@
     $("vClose").addEventListener("click",()=>ui.close());
     ui.addEventListener("close",()=>{if(!ui.open)stop();});
     $("vMode").addEventListener("click",()=>{play(710);mode(!quiz);});
-    $("vRevenge")?.addEventListener("click",e=>{play(760);const k=e.currentTarget.dataset.kind;if(k==="try")startTryout();else if(k==="wish")startWish();else startRevenge();});
+    $("vRevenge")?.addEventListener("click",e=>{play(760);const k=e.currentTarget.dataset.kind;if(k==="try")startTryout();else if(k==="wish")startWish();else if(k==="teach")ZTeach.open()||nextStep();else startRevenge();});
+    document.addEventListener("teachdone",()=>{if(!ui.open)return;revButton();stepKey="";nextStep();if(usingKeys)$("vRevenge").focus({preventScroll:true});});
     $("vChoices").addEventListener("click",choose);
     $("vBalls").addEventListener("click",answer);
     [...$("vTabs").children].forEach((b,i)=>b.addEventListener("click",()=>tap(i)));

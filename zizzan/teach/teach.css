@@ -1,0 +1,56 @@
+/* 12-23 I'm the teacher */
+#teach{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#143d38;background:#7c4a26 url(../village/lounge_bg.webp) center 30%/cover;
+ font:700 18px/1.3 Fredoka,Pretendard,system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#teach[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+#teach button{font:inherit;color:inherit;cursor:pointer;border:0}
+#teach :focus-visible{outline:4px solid #ffe08a;outline-offset:2px}
+#teach header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 6px) max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left));background:#0e5457;color:#fff9e6}
+#teach h2:focus-visible{outline:0}
+#teach h2{margin:0;font:400 25px/1.1 "Lilita One",Pretendard,sans-serif}
+#teach .te-x{width:48px;height:48px;border-radius:50%;background:#ffffff26;display:grid;place-items:center}
+.te-x svg{width:26px;height:26px}
+.te-view{position:relative;min-height:0;display:grid;grid-template:minmax(clamp(72px,17vmin,92px),auto) minmax(0,1fr)/minmax(0,1fr);justify-items:center;gap:8px;padding:12px 12px 0}
+.te-say{z-index:2;align-self:center;margin:0;max-width:min(560px,100%);padding:11px 18px;border-radius:20px;background:#fffdf3;box-shadow:0 4px 12px #2b120066;text-align:center;font-size:clamp(18px,5vmin,25px);word-break:keep-all;text-wrap:balance}
+.te-say.no{background:#ffe9c7}.te-say.yes{background:#dff7e4}
+.te-board{align-self:start;border-radius:18px;padding:clamp(8px,2.4vmin,20px) clamp(18px,6vmin,44px);background:linear-gradient(160deg,#2d6b56,#1d4d3f);box-shadow:inset 0 0 26px #0b2a2266,0 0 0 9px #b9793f,0 0 0 12px #7f4a1f,0 12px 22px #2b120080;color:#fffdf0;--s:clamp(30px,min(17vw,8.2vh - 3px),104px);margin:12px}
+.te-sum{position:relative;display:grid;grid-template-columns:.8em 1.05em 1.05em;column-gap:.12em;justify-items:center;align-items:center;font-size:var(--s);line-height:1.12;font-variant-numeric:tabular-nums}
+.te-sum>span{grid-column:auto;min-width:.85em;text-align:center}
+.te-sum .t{grid-column:2}.te-sum .o{grid-column:3}.te-sum .te-op{grid-column:1}
+.te-sum i{grid-column:1/-1;width:100%;height:4px;border-radius:2px;background:#fffdf0;margin:.06em 0}
+.te-sum .te-m{font-size:.56em;height:1.3em;line-height:1.3;color:#ffdf73}
+.te-sum .cut{position:relative;opacity:.75}
+.te-sum .cut:after{content:"";position:absolute;left:12%;right:12%;top:50%;height:4px;border-radius:2px;background:#ffdf73;transform:rotate(-24deg)}
+.te-sum .open{border-radius:.2em;color:#143d38;background:#ffdf73;box-shadow:0 0 0 3px #fff,0 0 18px #ffdf73}
+.te-sum .yes{color:#a9f5b9}
+#teach .te-zone{position:absolute;top:-.05em;bottom:-.05em;width:1.12em;border-radius:.24em;background:#ffffff14;box-shadow:inset 0 0 0 3px #ffffff80}
+#teach .te-zone.tens{left:.88em}#teach .te-zone.ones{right:-.03em}
+#teach .te-zone:hover{background:#ffffff30}
+#teach .te-zone.glow{background:#ffdf7340;box-shadow:inset 0 0 0 4px #ffdf73}
+.te-pup{position:absolute;right:max(4px,calc(50% - 300px));bottom:0;height:min(34%,240px);max-width:42%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 6px 5px #2b120066)}
+.te-desk{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:center;min-height:98px;box-sizing:border-box;padding:14px max(14px,env(safe-area-inset-right),calc(50% - 280px)) calc(env(safe-area-inset-bottom) + 14px) max(14px,env(safe-area-inset-left),calc(50% - 280px));background:linear-gradient(#fff6df,#fdeac0);box-shadow:0 -3px #e4c88e}
+.te-desk.three{grid-template-columns:repeat(3,1fr)}.te-desk.one{grid-template-columns:1fr;gap:8px}
+.te-desk p{margin:0;text-align:center;word-break:keep-all}
+#teach .te-desk button{min-height:66px;padding:4px 12px;border-radius:20px;font-size:clamp(23px,6.4vmin,32px);background:#fffdf5;box-shadow:inset 0 0 0 3px #d8bc84,0 4px #d8bc84}
+#teach .te-desk .yes{background:#1a7a4b;color:#fff;box-shadow:0 4px #0f5432}
+#teach .te-desk .no{background:#b3310f;color:#fff;box-shadow:0 4px #7c1f07}
+#teach .te-desk .main{min-height:58px;background:linear-gradient(#ffd766,#ffad1f);color:#4a2500;font-size:23px;box-shadow:0 4px #c97a08}
+#teach .te-desk .off{opacity:.35}
+#teach .te-desk :focus-visible{outline-color:#0a5772}
+@media(max-height:640px) and (orientation:portrait){
+ .te-view{grid-template-rows:minmax(58px,auto) minmax(0,1fr);gap:0}.te-say{padding:7px 14px}
+ .te-board{--s:clamp(28px,7vh,44px);padding-block:6px}.te-pup{height:27%}
+}
+@media(prefers-reduced-motion:no-preference){
+ .te-sum .open,#teach .te-zone.glow{animation:tePulse 1s ease-in-out infinite alternate}
+ #teach.happy .te-pup{animation:teHop .5s ease-out 3}
+ .te-sum .yes{animation:tePop .45s ease-out}
+}
+@keyframes tePulse{to{filter:brightness(1.25)}}
+@keyframes teHop{40%{transform:translateY(-18px)}}
+@keyframes tePop{40%{transform:scale(1.35)}}
+@media(max-height:560px) and (orientation:landscape){
+ .te-view{grid-template:minmax(0,1fr)/minmax(0,1fr) auto;align-items:center;justify-items:center;padding:4px 14px}
+ .te-say{align-self:start;margin-top:10px}.te-board{align-self:center;--s:clamp(26px,11.5vh,54px);margin:8px 14px;padding:4px 26px}
+ .te-pup{right:auto;left:max(14px,16%);height:min(52%,200px)}
+ .te-desk{min-height:0;padding-top:8px;padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}#teach .te-desk button{min-height:50px}.te-desk.one{grid-template-columns:auto 1fr;align-items:center}
+}

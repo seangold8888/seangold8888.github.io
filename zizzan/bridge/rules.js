@@ -43,7 +43,14 @@
     return ok && p.rows.every(function (r) { return r.t.v > 0; }) && solutions(p).length === 1;
   }
 
-  function make(lv, rng) {
+  /* 12-23 Big river: at least two different ways to fill every slot, and never the same way with + or x turned round. */
+  function soundBig(p) {
+    var seen = {};
+    return p.pieces.every(function (x) { var k = x.v.toFixed(6), fresh = !seen[k]; seen[k] = 1; return fresh && Number.isFinite(x.v) && x.v > 0; }) &&
+      p.rows.every(function (r) { return r.t.v > 0; }) && !(p.rows[1] && near(p.rows[0].t.v, p.rows[1].t.v)) && solutions(p).length > 1;
+  }
+
+  function make(lv, rng, big) {
     lv = Math.max(1, Math.min(27, lv | 0)); rng = rng || Math.random;
     var int = function (a, b) { return a + Math.floor(rng() * (b - a + 1)); };
     var pick = function (a) { return a[Math.floor(rng() * a.length)]; };
@@ -62,7 +69,7 @@
     function build() {
       switch (lv) {
         case 1: case 2:
-          t = lv === 1 ? int(3, 5) : int(6, 9); a = int(1, t - 1); b = t - a;
+          t = lv === 1 ? big ? int(5, 7) : int(3, 5) : int(6, 9); a = int(1, t - 1); b = t - a;
           return one({ t: piece(t), op: "+", fix: piece(a) }, nums([b, b + 1, b > 1 ? b - 1 : b + 2]));
         case 3:
           if (rng() < .5) { t = int(6, 9); a = int(2, t - 2); return one({ t: piece(t), op: "+", fix: piece(a) }, nums([t - a, t - a + 1, t - a - 1])); }
@@ -109,7 +116,7 @@
         case 22:
           a = int(3, 20); b = int(3, 9); k = int(2, 6); return one({ t: piece(a + b * k), op: "+", times: k }, nums([a, b, a + 1, b + 1, b - 1]));
         case 23: {
-          var f = shuffle([2, 3, 4, 5, 6, 7, 8, 9, 12, 15]).slice(0, 6);
+          var f = shuffle(big ? [2, 3, 4, 5, 6, 8, 9, 10, 12, 15] : [2, 3, 4, 5, 6, 7, 8, 9, 12, 15]).slice(0, 6);
           return { lv: lv, rows: [0, 2].map(function (i) { return { t: piece(f[i] * f[i + 1]), op: "x" }; }), pieces: shuffle(nums(f)) };
         }
         case 24: {
@@ -128,7 +135,40 @@
         }
       }
     }
+    /* A second pair for the same river: move some length across, or share it out in other equal groups. */
+    function widen(p) {
+      var r = p.rows[0], s = solutions(p)[0], x, y, d, m = 1, name = function (n) { return piece(n); }, name2 = name;
+      if (p.rows.length > 1) return p;
+      if (r.fix) {   // steps 1 to 3: nothing is fixed here, so there is something to choose
+        x = r.fix.v; y = p.pieces[s[0][1]].v; delete r.fix;
+      } else { x = p.pieces[s[0][0]].v; y = p.pieces[s[0][1]].v; }
+      if (lv === 25) { m = 10; x = Math.round(x * 10); y = Math.round(y * 10); if (x > y) { d = x; x = y; y = d; } if (y % 10) return null; y /= 10; name = dec; }
+      var x2, y2;
+      if (r.op === "+") { d = lv === 5 || lv === 15 ? 10 * int(1, 3) : int(1, lv < 5 ? 3 : 6); if (rng() < .5) d = -d; x2 = x + d * (r.times || 1); y2 = y - d; }
+      else if (r.op === "-") { d = int(1, 5) * (rng() < .5 ? 1 : -1); x2 = x + d; y2 = y + d; }
+      else if (r.op === "/") { y2 = int(2, 9); x2 = y2 * r.t.v; }
+      else {
+        var all = x * y, top = lv < 14 ? 10 : lv < 19 ? 24 : 40, ways = [];
+        for (d = 2; d <= top; d++) if (all % d === 0 && all / d >= 2 && all / d <= top && d !== x && d !== y) ways.push(d);
+        if (!ways.length) return null;
+        x2 = pick(ways); y2 = all / x2;
+      }
+      if (x2 < 1 || y2 < 1) return null;
+      var extra = pick([x + 1, y + 1, x2 + 1, y2 + 1, Math.max(1, y - 1), Math.max(1, y2 - 1)]);
+      p.pieces = shuffle([name(x), name2(y), name(x2), name2(y2), rng() < .5 ? name(extra) : name2(extra)]);
+      return p;
+    }
     var spare = null;
+    if (big) {
+      for (var n = 0; n < 4000; n++) {
+        var w = build(); if (!w || w.rows.length < 2 && !sound(w)) continue;
+        w = widen(w); if (!w || !soundBig(w)) continue;
+        /* With two rivers, one tempting pair must spoil the other river. */
+        if (w.rows.length > 1 && solutions(w, 0).length + solutions(w, 1).length <= 2 * solutions(w).length - 1 && n < 3000) continue;
+        w.big = true; return w;
+      }
+      return { lv: lv, rows: [{ t: piece(8), op: "+" }], pieces: nums([5, 2, 3, 6, 4]), big: true };
+    }
     for (var i = 0; i < 600; i++) {
       var p = build();
       if (!p || !sound(p)) continue;
@@ -144,15 +184,32 @@
   /* The parent's choice of sums. A step without that kind of sum gives way to the nearest one below it, or else above it. */
   var KINDS = { add: "+", sub: "-", mul: "x", div: "/" };
   var HAS = { 3: "+-", 10: "-", 12: "-", 13: "x", 14: "x", 16: "/", 17: "x", 18: "x", 20: "x", 23: "x", 25: "x" };
-  function makeFor(lv, ops, rng) {
+  function makeFor(lv, ops, rng, big) {
     var signs = (ops || []).map(function (k) { return KINDS[k]; }).filter(Boolean).join("");
-    if (!signs) return make(lv, rng);
+    if (!signs) return make(lv, rng, big);
     var fits = function (n) { return (HAS[n] || "+").split("").some(function (s) { return signs.indexOf(s) >= 0; }); };
     var n = lv; while (n > 0 && !fits(n)) n--;
     if (!n) { n = lv; while (n < 27 && !fits(n)) n++; }
-    for (var i = 0; i < 60; i++) { var p = make(n, rng); if (signs.indexOf(p.rows[0].op) >= 0) return p; }
+    for (var i = 0; i < 60; i++) { var p = make(n, rng, big); if (signs.indexOf(p.rows[0].op) >= 0) return p; }
     return p;
   }
 
-  root.ZBridgeRules = { makeFor: makeFor,  make: make, solutions: solutions, sound: sound, span: span, near: near };
+  /* 12-23 Move a piece: 8 + 5 is as long as 10 + 3. One plank gives a piece to the other and the bridge keeps its length.
+     Teens make a ten; other sums make the shorter plank a little longer. a, b are the two planks as they lie. */
+  function move(row, a, b, rng) {
+    rng = rng || Math.random;
+    var t = row.t.v, whole = [a, b, t].every(function (v) { return Number.isInteger(v) && v > 0; });
+    if (row.op !== "+" || row.times || row.add || !whole || t > 20) return null;
+    var goal, at, from, need, ten = t > 10 && t < 20 && a !== 10 && b !== 10, small = a < b ? 0 : 1;
+    if (ten) { at = small ? 0 : 1; goal = 10; need = Math.abs(10 - Math.max(a, b)); from = Math.max(a, b) < 10 ? small : at; }
+    else {
+      var ok = [1, 2, 3].filter(function (n) { var g = Math.min(a, b) + n; return n < Math.max(a, b) && g !== a && g !== b; });
+      if (!ok.length) return null;
+      at = small; from = 1 - small; need = ok[Math.floor(rng() * ok.length)]; goal = Math.min(a, b) + need;
+    }
+    var most = (from ? b : a) - 1, picks = [need].concat([need + 1, need - 1, need + 2, need - 2].filter(function (n) { return n > 0 && n <= most; })).slice(0, 3);
+    return need > most || picks.length < 2 ? null : { goal: goal, at: at, from: from, need: need, picks: picks.sort(function (x, y) { return x - y; }) };
+  }
+
+  root.ZBridgeRules = { move: move, makeFor: makeFor,  make: make, soundBig: soundBig, solutions: solutions, sound: sound, span: span, near: near };
 })(globalThis);

@@ -39,6 +39,7 @@
 .z-week .zw-skills i i{display:block;height:100%;border-radius:9px;background:#5fd08a}
 .z-week .zw-skills .low i i{background:#ff9f5a}
 .z-week .zw-goal{font-size:16px}
+.z-week .zw-slip{margin-top:7px;padding-top:7px;border-top:1px dashed #e3cd94;font-weight:750}
 .z-week .zw-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:3px;color:#cfe3da}
 .z-week .zw-more .zw-cmp+.zw-cmp{margin-top:10px}
 @media (orientation:landscape) and (min-width:560px){.z-week{grid-template-columns:1fr 1fr;align-items:start}.z-week .zw-h,.z-week .zw-cmp,.z-week .zw-skills,.z-week .zw-more,.z-week .zw-note{grid-column:1/-1}}
@@ -178,7 +179,7 @@ html[lang=ko] #village.cove:not(.solving) .v-bar #cPet svg{width:20px}
 .ss-bar small{display:block;margin-top:5px;text-align:center;font-size:14px;font-weight:700}
 .familyTable{width:100%;border-collapse:collapse;margin:10px 0;font:600 15px/1.3 system-ui,sans-serif;color:#163a39}
 .familyTable th,.familyTable td{padding:9px 4px;border-bottom:1px solid #c0dfd0;text-align:center;color:#163a39}
-.familyTable thead th{white-space:nowrap;padding-inline:8px}.familyTable tbody th{text-align:left;font-weight:600}.familyTable tr>:nth-child(3){background:#d7eee3}
+.familyTable :is(th,td){overflow-wrap:anywhere;hyphens:auto}.familyTable thead th{white-space:nowrap;overflow-wrap:normal;hyphens:none;padding:9px 7px}.familyTable tbody th{text-align:left;font-weight:600}.familyTable tr>:nth-child(3){background:#d7eee3}
 .familyTable i{display:inline-block}
 .ft-y{width:8px;height:15px;border:solid #0f7a5a;border-width:0 4px 4px 0;transform:rotate(45deg) translate(-2px,-2px)}
 .ft-n{width:14px;height:3px;background:#8aa79d;border-radius:2px}

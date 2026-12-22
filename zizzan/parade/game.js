@@ -1237,6 +1237,9 @@ function passGate(e, z = 0) {
         savedChain ? pupName() + (EN ? ": streak safe! " : ": 기록 지켰어! ") + comparison : comparison
     };
   }
+  // 12-23 Both futures: the pack the other gate would have made runs beside ours for a moment.
+  if (parade && !S.demo && !S.battle && !e.shieldGate && !e.finGate && other > 0 && other !== mine)
+    S.ghost = { n: other, mine, x: N === 3 ? GX3[alt] : alt === 0 ? -0.5 : 0.5, t0: S.t };
   setCount(mine, gx, 80);
   refitNext();
   if (e.spawnT != null) regenFar();
@@ -2263,7 +2266,46 @@ function drawPackRun(list, accId, accImg) {
   for (const it of items) one(it, false);
   if (leader) { one(leader, true); if (!S.demo) parade.ribbon(ctx, leader.x, leader.y - 14 * leader.ps, leader.ps, S.t, 0, 0); }
 }
+const GHOST_T = 1.9, PALE = new WeakMap();
+function pale(im) {   // one colour for every ghost, so no one mistakes it for the real pack
+  im = small(im); if (!im || !im.width) return im;
+  let c = PALE.get(im); if (c) return c;
+  c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+  const x = c.getContext("2d"); x.drawImage(im, 0, 0, c.width, c.height);
+  x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(196,232,255,.72)"; x.fillRect(0, 0, c.width, c.height);
+  PALE.set(im, c); return c;
+}
+function drawGhost() {
+  const g = S.ghost; if (!g) return;
+  const t = S.t - g.t0;
+  if (t > GHOST_T || S.battle || S.mode === "end") { S.ghost = null; return; }
+  // Ghosts keep to the free side of the road, and their number on screen matches the real pack's scale.
+  const right = S.cx < g.x, x = right ? clamp(S.cx + .66, g.x, .74) : clamp(S.cx - .66, -.74, g.x);
+  const show = clamp(Math.round(g.n * Math.max(1, S.dogs.length) / Math.max(1, g.mine)), 1, 48), sq = Math.sqrt(show), pups = [];
+  const fade = Math.min(1, t * 6, (GHOST_T - t) * 2.2);
+  for (let i = 0; i < show; i++) {
+    const q = Math.sqrt((i + .5) / show), a = i * 2.39996;
+    pups.push({ x: x + Math.cos(a) * q * Math.min(.24, .05 * sq), z: 150 + Math.sin(a) * q * Math.min(170, 28 * sq), i });
+  }
+  pups.sort((a, b) => b.z - a.z);
+  ctx.save(); ctx.globalAlpha = .6 * fade;
+  for (const u of pups) {
+    const p = proj(u.x, u.z), h = Math.abs(Math.sin(S.t * 9 + u.i * 1.7)), b = u.i % ED.cast.length;
+    drawFit(pale(DOG[b][(S.t * 6 + u.i) & 1]), p.x, p.y + 4 * p.s - h * 5 * p.s, 80 * p.s * (ED.cast[b].scale || 1));
+  }
+  ctx.restore();
+}
+function drawGhostNumbers() {   // over both packs: ours in gold, the other future in ice blue
+  const g = S.ghost; if (!g || g.n === g.mine) return;
+  const t = S.t - g.t0, fade = clamp(Math.min(t * 6, (GHOST_T - t) * 2.2), 0, 1), right = S.cx < g.x;
+  const x = right ? clamp(S.cx + .66, g.x, .74) : clamp(S.cx - .66, -.74, g.x), a = proj(x, 330), b = proj(S.cx, 330);
+  ctx.save(); ctx.globalAlpha = fade;
+  gtext(String(g.n), a.x, a.y - 50 * a.s, 70 * a.s, { c1: "#ffffff", c2: "#cfeaff", c3: "#8fc4e8", stroke: "#1d4560" });
+  gtext(String(g.mine), b.x, a.y - 50 * a.s, 96 * a.s, { c1: "#fffbe0", c2: "#ffd23f", c3: "#ff9f1c", stroke: "#5a2a00" });
+  ctx.restore();
+}
 function drawDogs() {
+  if (S.ghost) drawGhost();
   const accId = accOn(), accImg0 = accId ? ART["acc_" + accId] : null, accImg = accImg0 && small(accImg0);
   if (solidPack && !(window.ZDepth?.paintedPack && !S.resultShown)) {
     const leader=S.dogs[0];
@@ -2632,7 +2674,7 @@ function drawParadeGuide() {
 function drawHUD() {
   drawRescue();
   S.cardOn = false;
-  if (parade) drawParadeGuide();
+  if (parade) { drawGhostNumbers(); drawParadeGuide(); }
   else { drawGateCard(); drawMiss(); }
   ctx.save(); ctx.translate(0, SAFE_T);   // 위쪽 줄(점수·연속·진행·체력·폭풍·안내)은 노치 아래로
   drawTutorial();
@@ -2891,7 +2933,7 @@ if (ED.picker === "kid") { // 허브판: 아이 얼굴 4개 + 큰 출발. 고른
   const box = document.querySelector(".ages"), saved = +lsGet(KEY("age"));
   if (saved && AGE[saved]) {
     const go = document.createElement("div"); go.className = "agego";
-    go.innerHTML = `<button class="gobtn2" id="ageGo">${t("goAge", { n: saved })}</button><button class="agechg" id="ageChg">${t("ageChg")}</button>`;
+    go.innerHTML = `<button class="gobtn2" id="ageGo">${window.ZIZZAN ? t("go") : t("goAge", { n: saved })}</button><button class="agechg" id="ageChg">${t("ageChg")}</button>`;
     box.before(go); box.classList.add("hide"); document.querySelector(".ask").classList.add("hide");
     $("ageGo").addEventListener("click", () => start(saved));
     $("ageChg").addEventListener("click", () => { box.classList.toggle("hide"); document.querySelector(".ask").classList.toggle("hide"); });
@@ -2948,6 +2990,8 @@ function renderMap() {
   const keepLevel = document.activeElement?.matches("#lvls .lv");
   clearTimeout(mapHintTimer);
   const ul = unlockedL(), sl = selLevel(), sw = Math.floor(sl / 5), uw = Math.floor(ul / 5), bl = bestL(), ds = dailyDone() ? -1 : dailyStage();
+  // Before the first star there is nothing to choose: the title shows the pups and one button.
+  $("menu").classList.toggle("fresh", ED.id === "app" && ul === 0 && !starsAt(bl, 0));
   const title = $("stTitle"), stageName = `${STAGES[sw].title} · ${lvLabel(sl)}`;
   const hint = t("unlockHint", { lv: lvLabel(ul), next: lvLabel(ul + 1) });
   function showLocked(btn) {

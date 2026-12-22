@@ -300,7 +300,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     // Size the whole pose from the standing spot so the name card never hides
     // the resting pup's eyes. Keep this scale steady while the pup is walking.
     const room=P(...FRONT)[1]-max(0,barB)-8;
-    const unit=(night||canvas.inert?baseHeight:min(baseHeight,max(220,room)))*k;
+    const unit=(night?baseHeight:canvas.inert?baseHeight*1.4:min(baseHeight,max(220,room)))*k;
     const one=(pose,alpha,cur)=>{
       if(canvas.inert&&pose==="sick")pose="idle";
       let [name,hh,right]=d.p.poses[pose]||d.p.poses.idle,img=pics[name];
@@ -334,24 +334,34 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       if(alpha>.5){d.box={x:fx,top:fy-h+y,w,feet:fy};}
       // contact shadow: wide soft pool + dark core under the feet, cast a bit away from the oven light (12-15)
       const lift=clamp(-y/(h*.5+1),0,1);   // 12-16 off the floor (hop, bounce) = a smaller, lighter shadow, so the pup reads as standing on it
-      c.save();c.globalAlpha=alpha*(1-.4*lift);c.translate(fx+w*.06,fy-2);c.scale(w*.48*(1-.22*lift),(h*.07+6)*(1-.22*lift));
+      c.save();c.globalAlpha=alpha*(1-.4*lift);c.translate(fx+w*.06,fy-2);c.scale(w*.48*(1-.22*lift),(h*.1+8)*(1-.22*lift));
       const g=c.createRadialGradient(0,0,0,0,0,1);
-      g.addColorStop(0,"rgba(30,12,2,.62)");g.addColorStop(.45,"rgba(30,12,2,.3)");g.addColorStop(1,"rgba(30,12,2,0)");
+      g.addColorStop(0,"rgba(30,12,2,.8)");g.addColorStop(.5,"rgba(30,12,2,.42)");g.addColorStop(1,"rgba(30,12,2,0)");
       c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
       // 12-15 warm grade so studio-lit pup art sits in the firelit room (filter where supported)
       c.save();c.globalAlpha=alpha;c.translate(fx,fy+y);c.rotate(r);c.scale(sx*flip,sy);
       const dusty=!canvas.inert&&!night&&!care?.unavailable&&care?.dirty.includes(d.id);
-      c.filter=night?"brightness(.72) saturate(.85)":dusty?"sepia(.5) saturate(.85) brightness(.86) contrast(1.05)":"sepia(.16) saturate(1.1) brightness(.97) contrast(1.03)";
-      c.drawImage(img,-w/2,-h,w,h);
+      c.filter=night?"brightness(.72) saturate(.85)":"sepia(.16) saturate(1.1) brightness(.97) contrast(1.03)";
+      c.drawImage(dusty&&ready(careImg.mud)?muddy(img):img,-w/2,-h,w,h);
       c.filter="none";
       if(rk&&!ki&&d.id===solo)gear(c,d.id,rk,name,w,h);
-      if(dusty&&ready(careImg.dust)){const s=w*.5;c.globalAlpha=alpha*.7;c.drawImage(careImg.dust,w*.12,-s*.75,s,s*careImg.dust.naturalHeight/careImg.dust.naturalWidth);}
       c.restore();
       if(!canvas.inert&&alpha>.5&&!night&&care?.sick===d.id&&ready(careImg.thermo)){const th=min(90,h*.45),bob=reduced?0:sin(t*3)*5;c.drawImage(careImg.thermo,fx+w*.22,fy-h-th*.6+bob,th*careImg.thermo.naturalWidth/careImg.thermo.naturalHeight,th);}
       if(alpha>.5&&wash&&wash.id===d.id&&ready(careImg.bubbles)){const u=wash.t/1.8,s=w*1.25*(1+.08*sin(t*6));c.save();c.globalAlpha=min(1,u*4,(1-u)*3);c.drawImage(careImg.bubbles,fx-s/2,fy-h*.95-(reduced?0:u*30),s,s*careImg.bubbles.naturalHeight/careImg.bubbles.naturalWidth);c.restore();}
     };
     if(d.prev&&d.fade<1)one(d.prev,1-d.fade,false);
     one(d.pose,d.fade,true);
+  }
+  // 12-23 judges kept reading the grey dust as a picture fault: mud splats, painted only where there is fur.
+  let mudFor=null,mudPic=null;
+  function muddy(img){
+    if(mudFor===img)return mudPic;
+    const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height,m=careImg.mud;
+    mudFor=img;mudPic=document.createElement("canvas");mudPic.width=W;mudPic.height=H;
+    const x=mudPic.getContext("2d");x.drawImage(img,0,0);x.globalCompositeOperation="source-atop";
+    for(const [px,py,k,turn] of [[.3,.68,.34,.4],[.66,.8,.26,2.2],[.64,.2,.2,4],[.44,.93,.22,1.2]]){
+      const s=W*k;x.save();x.translate(W*px,H*py);x.rotate(turn);x.globalAlpha=.92;x.drawImage(m,-s/2,-s*.45,s,s*m.naturalHeight/m.naturalWidth);x.restore();}
+    return mudPic;
   }
   function drawBall(x,y,rad,turn,value){
     const idx=(hasGold()?8:0)+(Math.floor(turn)%8+8)%8;
@@ -374,7 +384,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   // A dog biscuit drawn in code (no emoji fonts).
   const boneImg=new Image();boneImg.src="village/bone.webp";
   const pawImg=new Image();pawImg.src="village/paw.webp";   // 12-15 bone, paw and care art from Flow (Nano Banana 3)
-  const careImg={};for(const n of ["poop","water_empty","water_full","soap","med","bubbles","dust","thermo"]){const im=new Image();im.src="village/care_"+n+".webp";careImg[n]=im;}
+  const careImg={};for(const n of ["poop","water_empty","water_full","soap","med","bubbles","mud","thermo"]){const im=new Image();im.src="village/care_"+n+".webp";careImg[n]=im;}
   const ready=im=>!!im&&im.naturalWidth>0;
   function biscuit(x,y,s,rot=0){
     c.save();c.translate(x,y);c.rotate(rot);

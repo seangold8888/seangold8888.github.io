@@ -85,3 +85,10 @@
 }
 @media(prefers-reduced-motion:reduce){#bridge *{transition:none!important}}
 @media(forced-colors:active){#bridge button{border:1px solid ButtonText}}
+/* 12-23 the words about a miss sit in the sky: the fish needs the water */
+@media(orientation:portrait){.br-say.no{top:10px;bottom:auto}}
+/* 12-23 move a piece: four planks in one line */
+.br-act[hidden]{display:none}
+#bridge .br-row.move{gap:clamp(4px,1.4vw,12px)}
+#bridge .br-row.move .br-slot{min-width:clamp(46px,14vmin,88px);padding-inline:4px}
+@media(orientation:landscape){#bridge .br-row.move{gap:5px}#bridge .br-row.move .br-slot{min-width:50px}}
