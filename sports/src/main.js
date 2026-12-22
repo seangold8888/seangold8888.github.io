@@ -2,11 +2,11 @@
 // 종목은 src/events/ 에 하나씩(약속은 EVENTS.md). 그림 방식은 종목의 view 로 분리 — 바꿀 때는 VIEW_KIND 만.
 import { KIDS, TEAMS, kidById, kidArt, makeTeams, difficultyBadge } from "./kids.js?v=1";
 import { loadSave, writeSave, recordResult } from "./save.js?v=1";
-import { sfx, unlock, setOn } from "./sfx.js?v=1";
+import { sfx, unlock, setOn } from "./sfx.js?v=2";
 import { createQuiz } from "./quiz.js?v=1";
-import { createJuice } from "./juice.js?v=1";
+import { createJuice } from "./juice.js?v=2";
 import { createReplay } from "./replay.js?v=1";
-import { SLOTS, isOpen, loadEvent } from "./events/index.js?v=3";
+import { SLOTS, isOpen, loadEvent } from "./events/index.js?v=4";
 import { medalFor, rankResults, teamPoints, addPoints, winner, cpuScore, MEDAL_LABEL, TEAM_POINT_CAPTION, teamScoreText, podiumGroups } from "./scoring.js?v=1";
 import { safeArea } from "./layout.js?v=1";
 import { poseCanvas, CEREMONY_POSE, CHEER_POSE, CALM_POSE } from "./render/pose-card.js?v=1";

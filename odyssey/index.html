@@ -138,1043 +138,124 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     <a class="rot-home" href="../game/">← 처음 화면으로</a>
   </div>
   <noscript>이 게임은 자바스크립트가 필요해요.</noscript>
+  <script src="../assets/sfx/kit.js?v=1"></script>
   <script src="../assets/bgm/bgm-player.js?v=66"></script>
 <script>
 /* src/audio.js */
-// 오디세이아 — 외부 파일 없이 합성하는 오리지널 그리스풍 OST
-// 고대 리라·아울로스·프레임드럼·청동 공의 질감을 Web Audio로 재해석한다.
+// 오디세이아 소리 — 효과음은 assets/sfx 녹음(kit.js), 배경음악은 assets/bgm/odyssey.mp3
 (function () {
   'use strict';
   window.ODY = window.ODY || {};
   const S = {};
-
-  let ctx = null;
-  let master = null;
-  let sfxBus = null;
-  let ambienceBus = null;
-  let musicBuses = [];
-  let activeMusicBus = 0;
-  let musicBus = null;
-  let aulosWave = null;
-  let noiseBuffers = { white: null, brown: null };
-  let pluckBuffers = new Map();
-  let muted = false;
-  let musicWanted = false;
-  let musicMode = 'title';
-  let musicState = 'play';
-  let musicIntensity = 0.28;
-  let scheduler = null;
-  let nextNoteTime = 0;
-  let musicStep = 0;
-  let pauseWanted = false;
-  let userUnlocked = false;
-  let resumeEpoch = 0;
-  const voices = { music: [], sfx: [] };
-  let busVoices = [[], []];
-  const VOICE_CAP = { music: 28, sfx: 36 };
-
+  let ctx = null, master = null, sfxBus = null, muted = false, pauseWanted = false, userUnlocked = false;
   try { muted = localStorage.getItem('ody_muted') === '1'; } catch (_) {}
-
-  function clamp(value, a, b) {
-    return Math.max(a, Math.min(b, value));
-  }
-
-  function mtof(midi) {
-    return 440 * Math.pow(2, (midi - 69) / 12);
-  }
-
-  function seeded(seed) {
-    let value = seed >>> 0;
-    return function () {
-      value = (value * 1664525 + 1013904223) >>> 0;
-      return value / 4294967296;
-    };
-  }
-
-  function clearVoiceLists() {
-    voices.music.length = 0;
-    voices.sfx.length = 0;
-  }
-
-  function resetClosedGraph() {
-    resumeEpoch++;
-    stopScheduler();
-    ctx = null;
-    master = null;
-    sfxBus = null;
-    ambienceBus = null;
-    musicBuses = [];
-    musicBus = null;
-    busVoices = [[], []];
-    aulosWave = null;
-    noiseBuffers = { white: null, brown: null };
-    pluckBuffers = new Map();
-    clearVoiceLists();
-  }
+  const NAMES = ['jump', 'land', 'hurt', 'thud', 'whoosh', 'whiff', 'roar', 'tap', 'press', 'combo', 'winbig', 'win', 'stamp',
+    'sparkle', 'page', 'golden', 'thunder', 'splash', 'shield', 'throwit', 'poke', 'heal', 'magnet', 'pig', 'cast',
+    'warn', 'cheer', 'star', 'note_harp', 'step'];
+  const kit = window.GameSfx ? window.GameSfx.create({ ctx: () => ctx, out: () => sfxBus, names: NAMES, max: 28 }) : null;
+  const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
 
   function ensure() {
     if (ctx && ctx.state !== 'closed') return true;
-    if (ctx && ctx.state === 'closed') resetClosedGraph();
-    try {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-    } catch (_) {
-      return false;
-    }
-
-    master = ctx.createGain();
-    master.gain.value = muted ? 0.0001 : 0.7;
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { ctx = null; return false; }
+    master = ctx.createGain(); master.gain.value = muted ? 0.0001 : 0.7;
     const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = -12;
-    limiter.knee.value = 4;
-    limiter.ratio.value = 12;
-    limiter.attack.value = 0.003;
-    limiter.release.value = 0.16;
-    master.connect(limiter);
-    limiter.connect(ctx.destination);
-
-    sfxBus = ctx.createGain();
-    sfxBus.gain.value = 0.56;
-    ambienceBus = ctx.createGain();
-    ambienceBus.gain.value = 0.055;
-    sfxBus.connect(master);
-    ambienceBus.connect(master);
-
-    musicBuses = [ctx.createGain(), ctx.createGain()];
-    musicBuses.forEach(bus => {
-      bus.gain.value = 0.0001;
-      bus.connect(master);
-    });
-    // 짧고 어두운 청동 방 울림. 외부 임펄스 파일 없이 장대한 공간감만 더한다.
-    if (ctx.createDelay) {
-      const echo = ctx.createDelay(0.8);
-      const echoFilter = ctx.createBiquadFilter();
-      const echoFeedback = ctx.createGain();
-      const echoWet = ctx.createGain();
-      echo.delayTime.value = 0.23;
-      echoFilter.type = 'lowpass'; echoFilter.frequency.value = 1650; echoFilter.Q.value = 0.55;
-      echoFeedback.gain.value = 0.16;
-      echoWet.gain.value = 0.11;
-      musicBuses.forEach(bus => bus.connect(echo));
-      echo.connect(echoFilter); echoFilter.connect(echoWet); echoWet.connect(master);
-      echoFilter.connect(echoFeedback); echoFeedback.connect(echo);
-    }
-    activeMusicBus = 0;
-    musicBus = musicBuses[activeMusicBus];
-
-    // startBgm()이 자동재생 제한 때문에 처음엔 컨텍스트를 만들지 못했거나,
-    // 모바일 브라우저가 컨텍스트를 닫은 뒤 새 그래프를 만든 경우에도 현재 곡을 복원한다.
-    if (musicWanted) {
-      musicBus.gain.setValueAtTime(0.0001, ctx.currentTime);
-      fadeParam(musicBus.gain, musicGainTarget(), 0.34);
-      nextNoteTime = ctx.currentTime + 0.06;
-    }
-
-    const graphContext = ctx;
-    ctx.onstatechange = function () {
-      if (ctx !== graphContext) return;
-      if (graphContext.state === 'running' && !pauseWanted && !muted) {
-        startScheduler();
-      } else {
-        stopScheduler();
-        if (graphContext.state === 'running' && pauseWanted) {
-          graphContext.suspend().catch(() => {});
-        }
-      }
-    };
+    limiter.threshold.value = -12; limiter.knee.value = 4; limiter.ratio.value = 12;
+    limiter.attack.value = 0.003; limiter.release.value = 0.16;
+    master.connect(limiter); limiter.connect(ctx.destination);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = 0.9; sfxBus.connect(master);
+    if (kit) kit.load();
     if (pauseWanted && ctx.state === 'running') ctx.suspend().catch(() => {});
     return true;
   }
+  function p(name, vol, o) { if (!muted && kit && ensure()) kit.play(name, Object.assign({ vol }, o)); }
+  // 리라(하프 녹음) 여러 음. 실제 하프 줄 소리를 음 높이만 바꿔 튼다
+  function harp(midis, vol, gap) { if (!muted && kit && ensure()) midis.forEach((m, i) => kit.note(hz(m), { vol, at: i * gap, kind: 'harp' })); }
+  const near = () => 0.95 + Math.random() * 0.1;
+  const pick = (list, i) => list[Math.min(list.length - 1, Math.max(0, i | 0))];
 
-  function voiceKind(dest, explicit) {
-    if (explicit) return explicit;
-    return dest === sfxBus ? 'sfx' : 'music';
-  }
-
-  function trackVoice(source, kind, dest) {
-    kind = kind === 'sfx' ? 'sfx' : 'music';
-    const list = voices[kind];
-    while (list.length >= VOICE_CAP[kind]) {
-      const old = list.shift();
-      try { old.stop(ctx.currentTime + 0.005); } catch (_) {}
-    }
-    list.push(source);
-    const busIndex = musicBuses.indexOf(dest);
-    if (busIndex >= 0) busVoices[busIndex].push(source);
-    const remove = function () {
-      const index = list.indexOf(source);
-      if (index >= 0) list.splice(index, 1);
-      if (busIndex >= 0) {
-        const busIndexOfSource = busVoices[busIndex].indexOf(source);
-        if (busIndexOfSource >= 0) busVoices[busIndex].splice(busIndexOfSource, 1);
-      }
-    };
-    source.addEventListener ? source.addEventListener('ended', remove, { once: true }) : source.onended = remove;
-  }
-
-  function tone(o) {
-    if (muted || !ensure()) return null;
-    const start = o.abs !== undefined ? Math.max(ctx.currentTime, o.abs) : ctx.currentTime + (o.at || 0);
-    const duration = Math.max(0.03, o.dur || 0.16);
-    const attack = Math.min(duration * 0.28, o.attack === undefined ? 0.008 : o.attack);
-    const releaseAt = start + Math.max(attack + 0.01, duration * (o.sustain === undefined ? 0.62 : o.sustain));
-    const osc = ctx.createOscillator();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
-    const dest = o.dest || sfxBus;
-
-    osc.type = o.type || 'triangle';
-    osc.frequency.setValueAtTime(Math.max(20, o.f || 440), start);
-    if (o.f2) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.f2), start + duration);
-    if (o.detune) osc.detune.value = o.detune;
-    filter.type = o.filterType || 'lowpass';
-    filter.frequency.setValueAtTime(o.filter || 4200, start);
-    if (o.filter2) filter.frequency.exponentialRampToValueAtTime(Math.max(80, o.filter2), start + duration);
-    filter.Q.value = o.q || 0.7;
-
-    const volume = o.vol === undefined ? 0.14 : Math.max(0.0001, o.vol);
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(volume, start + Math.max(0.002, attack));
-    gain.gain.setValueAtTime(volume * (o.body === undefined ? 0.7 : o.body), releaseAt);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    osc.connect(filter); filter.connect(gain); gain.connect(dest);
-    trackVoice(osc, voiceKind(dest, o.kind), dest);
-    osc.start(start); osc.stop(start + duration + 0.035);
-    return osc;
-  }
-
-  function getNoiseBuffer(brown) {
-    const key = brown ? 'brown' : 'white';
-    if (noiseBuffers[key]) return noiseBuffers[key];
-    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate), ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    const random = seeded(brown ? 0x0d155ea5 : 0x51a7e123);
-    let last = 0;
-    for (let i = 0; i < data.length; i++) {
-      const white = random() * 2 - 1;
-      last = last * 0.75 + white * 0.25;
-      data[i] = brown ? last * 1.45 : white;
-    }
-    noiseBuffers[key] = buffer;
-    return buffer;
-  }
-
-  function noise(o) {
-    if (muted || !ensure()) return null;
-    const start = o.abs !== undefined ? Math.max(ctx.currentTime, o.abs) : ctx.currentTime + (o.at || 0);
-    const duration = Math.max(0.025, o.dur || 0.1);
-    const source = ctx.createBufferSource();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
-    const dest = o.dest || sfxBus;
-    source.buffer = getNoiseBuffer(!!o.brown);
-    source.loop = duration > 0.96;
-    filter.type = o.filterType || 'lowpass';
-    filter.frequency.value = o.filter || 1200;
-    filter.Q.value = o.q || 0.7;
-    const volume = o.vol === undefined ? 0.08 : Math.max(0.0001, o.vol);
-    gain.gain.setValueAtTime(volume, start);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    source.connect(filter); filter.connect(gain); gain.connect(dest);
-    trackVoice(source, voiceKind(dest, o.kind), dest);
-    source.start(start); source.stop(start + duration + 0.03);
-    return source;
-  }
-
-  function getPluckBuffer(midi) {
-    if (pluckBuffers.has(midi)) return pluckBuffers.get(midi);
-    const frequency = mtof(midi);
-    const length = Math.floor(ctx.sampleRate * 0.92);
-    const period = Math.max(2, Math.round(ctx.sampleRate / frequency));
-    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    const random = seeded(0x6c797265 + midi * 7919);
-    for (let i = 0; i < period && i < length; i++) data[i] = (random() * 2 - 1) * 0.72;
-    for (let i = period; i < length; i++) {
-      const previous = data[i - period];
-      const neighbor = data[Math.max(0, i - period + 1)];
-      data[i] = (previous + neighbor) * 0.4972;
-    }
-    pluckBuffers.set(midi, buffer);
-    return buffer;
-  }
-
-  // 리라: Karplus–Strong 현 모델에 작은 손가락 잡음을 더한다.
-  function lyre(midi, at, volume, dest, kind) {
-    if (muted || !ensure()) return;
-    const start = at === undefined ? ctx.currentTime : Math.max(ctx.currentTime, at);
-    const output = dest || musicBus || sfxBus;
-    const source = ctx.createBufferSource();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
-    source.buffer = getPluckBuffer(midi);
-    filter.type = 'lowpass'; filter.frequency.value = 3600; filter.Q.value = 0.55;
-    const vol = volume === undefined ? 0.08 : volume;
-    gain.gain.setValueAtTime(Math.max(0.0001, vol), start);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.88);
-    source.connect(filter); filter.connect(gain); gain.connect(output);
-    trackVoice(source, voiceKind(output, kind), output);
-    source.start(start); source.stop(start + 0.9);
-    tone({ f: mtof(midi + 12), dur: 0.11, type: 'sine', vol: vol * 0.18,
-      attack: 0.002, sustain: 0.22, filter: 4800, abs: start, dest: output, kind });
-  }
-
-  // 아울로스: 홀수 배음과 숨결, 5Hz 비브라토를 섞은 부드러운 이중관 질감.
-  function aulos(midi, at, duration, volume, dest) {
-    if (muted || !ensure()) return;
-    const start = at === undefined ? ctx.currentTime : Math.max(ctx.currentTime, at);
-    const dur = Math.max(0.22, duration || 0.7);
-    const output = dest || musicBus;
-    if (!aulosWave) {
-      aulosWave = ctx.createPeriodicWave(
-        new Float32Array([0, 0, 0, 0, 0, 0]),
-        new Float32Array([0, 1, 0.34, 0.17, 0.08, 0.035]),
-        { disableNormalization: false }
-      );
-    }
-    const osc = ctx.createOscillator();
-    const vibrato = ctx.createOscillator();
-    const vibratoGain = ctx.createGain();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
-    osc.setPeriodicWave(aulosWave);
-    osc.frequency.setValueAtTime(mtof(midi), start);
-    vibrato.frequency.value = 5.1;
-    vibratoGain.gain.value = 5.5;
-    vibrato.connect(vibratoGain); vibratoGain.connect(osc.detune);
-    filter.type = 'lowpass'; filter.frequency.value = 2600; filter.Q.value = 1.1;
-    const vol = volume === undefined ? 0.045 : volume;
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(vol, start + Math.min(0.14, dur * 0.22));
-    gain.gain.setValueAtTime(vol * 0.82, start + dur * 0.68);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-    osc.connect(filter); filter.connect(gain); gain.connect(output);
-    trackVoice(osc, voiceKind(output, output === sfxBus ? 'sfx' : 'music'), output);
-    osc.start(start); vibrato.start(start);
-    osc.stop(start + dur + 0.03); vibrato.stop(start + dur + 0.03);
-    noise({ abs: start, dur: Math.min(dur, 0.92), vol: vol * 0.16,
-      filterType: 'bandpass', filter: 1750, q: 1.4, dest: output, kind: 'music' });
-  }
-
-  function frameDrum(type, at, volume, dest) {
-    const output = dest || musicBus;
-    const vol = volume === undefined ? 0.06 : volume;
-    if (type === 'dum') {
-      tone({ f: 126, f2: 64, dur: 0.23, type: 'sine', vol,
-        attack: 0.002, sustain: 0.28, filter: 520, abs: at, dest: output, kind: 'music' });
-      noise({ dur: 0.12, vol: vol * 0.32, filter: 520, brown: true,
-        abs: at, dest: output, kind: 'music' });
-    } else {
-      tone({ f: 410, f2: 235, dur: 0.085, type: 'triangle', vol: vol * 0.48,
-        attack: 0.002, sustain: 0.2, filter: 1800, abs: at, dest: output, kind: 'music' });
-      noise({ dur: 0.065, vol: vol * 0.3, filterType: 'bandpass', filter: 2300,
-        q: 1.2, abs: at, dest: output, kind: 'music' });
-    }
-  }
-
-  function bronzeGong(midi, at, volume, dest) {
-    const output = dest || musicBus;
-    const partials = [1, 1.39, 1.83, 2.74];
-    const weights = [1, 0.5, 0.32, 0.18];
-    partials.forEach((partial, index) => {
-      tone({ f: mtof(midi) * partial, dur: 2.4 - index * 0.18, type: 'sine',
-        vol: (volume || 0.035) * weights[index], attack: 0.008, sustain: 0.18,
-        filter: 3100, abs: at, dest: output, kind: output === sfxBus ? 'sfx' : 'music' });
-    });
-  }
-
-  function drone(midi, at, duration, volume, dest) {
-    const output = dest || musicBus;
-    const dur = Math.max(0.5, duration);
-    tone({ f: mtof(midi), dur, type: 'sine', vol: volume,
-      attack: 0.32, sustain: 0.78, body: 0.76, filter: 520,
-      abs: at, dest: output, kind: 'music' });
-    tone({ f: mtof(midi + 7), dur, type: 'triangle', vol: volume * 0.36,
-      attack: 0.4, sustain: 0.76, body: 0.68, filter: 720,
-      abs: at, dest: output, kind: 'music' });
-  }
-
-  function duckMusic(depth, duration) {
-    if (!ctx || !musicBus || !musicWanted) return;
-    const now = ctx.currentTime;
-    const target = musicGainTarget();
-    musicBus.gain.cancelScheduledValues(now);
-    musicBus.gain.setTargetAtTime(Math.max(0.0001, target * depth), now, 0.025);
-    musicBus.gain.setTargetAtTime(target, now + duration * 0.45, Math.max(0.04, duration * 0.25));
-  }
-
-  // ---- 효과음 -------------------------------------------------------------
-  S.jump = function () {
-    tone({ f: 310, f2: 690, dur: 0.17, type: 'triangle', vol: 0.16, filter: 3100, filter2: 5200 });
-    tone({ f: 155, f2: 260, dur: 0.12, type: 'sine', vol: 0.075 });
-  };
-  S.land = function (strength) {
-    const k = strength || 1;
-    tone({ f: 145, f2: 82, dur: 0.1, type: 'sine', vol: 0.15 * k, filter: 900 });
-    noise({ dur: 0.075, vol: 0.05 * k, filter: 820, brown: true });
-  };
-  S.step = function () { noise({ dur: 0.035, vol: 0.02, filter: 1050, brown: true }); };
-
-  const PICKUP_PAIRS = {
-    cave: [[76,83], [80,86], [83,89], [88,95]],
-    dorian: [[74,81], [77,84], [81,88], [86,93]],
-    circe: [[72,79], [76,83], [78,84], [83,90]],
-    underworld: [[72,79], [74,81], [75,82], [77,84]],
-    sirens: [[76,83], [78,85], [80,86], [81,88]],
-    scylla: [[74,81], [75,82], [77,84], [79,86]],
-    helios: [[79,86], [81,88], [83,90], [85,91]]
-  };
-
-  function pickupPair(combo) {
-    let family = 'dorian';
-    if (musicMode === 'cave' || musicMode === 'storyCave') family = 'cave';
-    else if (musicMode === 'storyCirce' || musicMode === 'circe' || musicMode === 'rewardCirce') family = 'circe';
-    else if (/Underworld|underworld/.test(musicMode)) family = 'underworld';
-    else if (/Sirens|sirens/.test(musicMode)) family = 'sirens';
-    else if (/Scylla|scylla/.test(musicMode)) family = 'scylla';
-    else if (/Helios|helios/.test(musicMode)) family = 'helios';
-    return PICKUP_PAIRS[family][Math.min(3, Math.max(0, combo || 0))];
-  }
-
-  S.pickup = function (combo) {
-    if (muted || !ensure()) return;
-    const pair = pickupPair(combo);
-    const now = ctx.currentTime;
-    lyre(pair[0], now, 0.13, sfxBus, 'sfx');
-    lyre(pair[1], now + 0.055, 0.09, sfxBus, 'sfx');
-  };
-  S.hit = function () {
-    duckMusic(0.58, 0.3);
-    noise({ dur: 0.14, vol: 0.16, filter: 620, brown: true });
-    tone({ f: 235, f2: 76, dur: 0.22, type: 'triangle', vol: 0.17, filter: 1400, filter2: 420 });
-  };
-  S.thud = function () {
-    duckMusic(0.68, 0.25);
-    tone({ f: 92, f2: 48, dur: 0.22, type: 'sine', vol: 0.21, filter: 500 });
-    noise({ dur: 0.12, vol: 0.1, filter: 410, brown: true });
-  };
-  S.warning = function (step) {
-    const notes = [69, 74, 81]; lyre(notes[Math.min(2, step || 0)], undefined, 0.09, sfxBus, 'sfx');
-  };
-  S.whoosh = function () { noise({ dur: 0.18, vol: 0.06, filterType: 'bandpass', filter: 1800, q: 0.9 }); };
-  // Only the hard Cyclops chase calls this quiet, low-register warning.
-  S.chaseRoar = function () {
-    if (muted) return;
-    noise({dur:0.25,vol:0.04,filter:260,brown:true});
-    tone({f:82,f2:52,dur:0.3,type:'triangle',vol:0.07,filter:360});
-  };
-  S.nearMiss = function () { tone({ f: 690, f2: 970, dur: 0.11, type: 'sine', vol: 0.065, filter: 4200 }); };
-  S.click = function () { tone({ f: 530, f2: 760, dur: 0.07, type: 'sine', vol: 0.09, filter: 5000 }); };
-  // ---- 손맛(juice) 효과음: 버튼 누름·콤보·출발 신호·승리·등급 도장 ----
-  S.press = function () { tone({ f: 400, f2: 310, dur: 0.05, type: 'sine', vol: 0.045, filter: 2600 }); };
-  S.combo = function (count) {
-    if (muted || !ensure()) return;
-    const now = ctx.currentTime;
-    const step = Math.min(14, Math.max(0, (count || 3) - 3));
-    lyre(79 + step, now + 0.07, 0.07, sfxBus, 'sfx');
-    if (count % 5 === 0) {
-      lyre(86 + Math.min(7, step), now + 0.13, 0.08, sfxBus, 'sfx');
-      tone({ f: mtof(91 + Math.min(7, step)), dur: 0.16, type: 'sine', vol: 0.035, abs: now + 0.16 });
-    }
-  };
-  S.countdown = function (step) {
-    if (muted || !ensure()) return;
-    const now = ctx.currentTime;
-    if (!step) { lyre(69, now, 0.09, sfxBus, 'sfx'); return; }
-    lyre(74, now, 0.1, sfxBus, 'sfx');
-    lyre(81, now + 0.05, 0.1, sfxBus, 'sfx');
-    tone({ f: 330, f2: 660, dur: 0.18, type: 'triangle', vol: 0.06, filter: 3600 });
-  };
-  S.victory = function () {
-    if (muted || !ensure()) return;
-    const now = ctx.currentTime + 0.05;
-    [67, 72, 76, 79, 84].forEach((midi, i) => lyre(midi, now + i * 0.06, 0.1, sfxBus, 'sfx'));
-    bronzeGong(55, now, 0.035, sfxBus);
-  };
-  S.stamp = function (rank) {
-    if (muted || !ensure()) return;
-    const now = ctx.currentTime;
-    tone({ f: 150, f2: 62, dur: 0.2, type: 'sine', vol: 0.2, filter: 700 });
-    noise({ dur: 0.09, vol: 0.08, filter: 900, brown: true });
-    const chord = rank === 'S' ? [72, 76, 79, 84] : rank === 'A' ? [72, 76, 79] : [72, 76];
-    chord.forEach((midi, i) => lyre(midi, now + 0.08 + i * 0.05, 0.09, sfxBus, 'sfx'));
-  };
-  S.page = function () {
-    noise({ dur: 0.1, vol: 0.03, filterType: 'bandpass', filter: 2400, q: 0.5 });
-    tone({ f: 420, f2: 560, dur: 0.09, type: 'sine', vol: 0.038 });
-  };
-  S.depart = function () {
-    if (muted || !ensure()) return;
-    const now = ctx.currentTime + 0.025;
-    // 첫 사용자 입력에 예약해 두는 짧은 귀향 동기. 컨텍스트가 아직 잠겨 있어도
-    // 잠금이 풀리는 즉시 들리며 다음 그림책 음악으로 자연스럽게 이어진다.
-    [62,65,69,67].forEach((midi, i) => lyre(midi, now + i * 0.13, 0.1 - i * 0.008, sfxBus, 'sfx'));
-    aulos(62, now + 0.07, 0.62, 0.021, sfxBus);
-  };
-  S.athena = function () {
-    if (muted || !ensure()) return;
-    const now = ctx.currentTime;
-    [74, 77, 81, 79, 86].forEach((midi, i) => lyre(midi, now + i * 0.07, 0.082, sfxBus, 'sfx'));
-    aulos(74, now + 0.08, 0.48, 0.028, sfxBus);
-  };
-  S.clear = function () {
-    if (muted || !ensure()) return;
-    duckMusic(0.55, 0.46);
-    const now = ctx.currentTime;
-    [62, 65, 69, 67, 72, 74].forEach((midi, i) => lyre(midi, now + i * 0.09, 0.115, sfxBus, 'sfx'));
-    bronzeGong(50, now + 0.08, 0.048, sfxBus);
-  };
-  S.steer = function (direction) {
-    const up = direction < 0;
-    tone({ f: up ? 330 : 470, f2: up ? 610 : 255, dur: 0.14,
-      type: 'sine', vol: 0.058, filter: 3600, filter2: 1800 });
-    noise({ dur: 0.09, vol: 0.021, filterType: 'bandpass', filter: up ? 1900 : 1250, q: 0.8 });
-  };
-  S.current = function (combo) {
-    if (muted || !ensure()) return;
-    const now = ctx.currentTime;
-    const chords = [[62,65,69], [64,67,71], [65,69,72], [69,72,76]];
-    chords[Math.min(3, combo || 0)].forEach((midi, i) => lyre(midi, now + i * 0.045, 0.08, sfxBus, 'sfx'));
-  };
-  S.storm = function () {
-    tone({ f: 155, f2: 108, dur: 0.24, type: 'sine', vol: 0.1, filter: 720, filter2: 420 });
-    noise({ dur: 0.18, vol: 0.045, filter: 560, brown: true });
-  };
-  S.splash = function () {
-    duckMusic(0.65, 0.28);
-    noise({ dur: 0.19, vol: 0.095, filterType: 'bandpass', filter: 1150, q: 0.55 });
-    tone({ f: 180, f2: 92, dur: 0.18, type: 'triangle', vol: 0.095, filter: 850 });
-  };
-  S.shield = function () {
-    if (muted || !ensure()) return;
-    const now = ctx.currentTime;
-    [76, 83, 88, 95].forEach((midi, i) => lyre(midi, now + i * 0.055, 0.08, sfxBus, 'sfx'));
-  };
-  S.herbThrow = function () {
-    if (muted || !ensure()) return;
-    const now = ctx.currentTime;
-    noise({ abs: now, dur: 0.16, vol: 0.045, filterType: 'bandpass',
-      filter: 1850, q: 0.72, dest: sfxBus, kind: 'sfx' });
-    tone({ f: mtof(72), f2: mtof(79), dur: 0.18, type: 'triangle', vol: 0.075,
-      attack: 0.003, sustain: 0.3, filter: 3600, filter2: 1700,
-      abs: now, dest: sfxBus, kind: 'sfx' });
-  };
-  S.herbHit = function (progress) {
-    if (muted || !ensure()) return;
-    const index = Math.min(3, Math.max(0, (Number(progress) || 1) - 1));
-    const notes = [72, 76, 78, 83];
-    const now = ctx.currentTime;
-    lyre(notes[index], now, 0.075, sfxBus, 'sfx');
-    tone({ f: mtof(notes[index] - 12), f2: mtof(notes[index]), dur: 0.11,
-      type: 'sine', vol: 0.042, attack: 0.003, sustain: 0.34,
-      filter: 2800, filter2: 4100, abs: now + 0.015, dest: sfxBus, kind: 'sfx' });
-  };
-  S.cure = function (count) {
-    if (muted || !ensure()) return;
-    const phrases = [
-      [72, 76, 79],
-      [74, 78, 81],
-      [76, 79, 83],
-      [78, 83, 84]
-    ];
-    const index = Math.min(3, Math.max(0, (Number(count) || 1) - 1));
-    const now = ctx.currentTime;
-    phrases[index].forEach((midi, i) => lyre(midi, now + i * 0.055, 0.09, sfxBus, 'sfx'));
-    tone({ f: mtof(48), f2: mtof(60), dur: 0.34, type: 'sine', vol: 0.045,
-      attack: 0.015, sustain: 0.42, filter: 900, abs: now + 0.03, dest: sfxBus, kind: 'sfx' });
-  };
-  S.circeCharm = function () {
-    if (muted || !ensure()) return;
-    duckMusic(0.72, 0.42);
-    const now = ctx.currentTime;
-    [83, 81, 78, 76, 72].forEach((midi, i) => {
-      lyre(midi, now + i * 0.06, 0.065 - i * 0.004, sfxBus, 'sfx');
-    });
-    noise({ abs: now, dur: 0.38, vol: 0.025, filterType: 'bandpass',
-      filter: 1450, q: 1.25, dest: sfxBus, kind: 'sfx' });
-  };
-  S.pigCheer = function () {
-    if (muted || !ensure()) return;
-    const now = ctx.currentTime;
-    tone({ f: mtof(52), f2: mtof(55), dur: 0.13, type: 'triangle', vol: 0.085,
-      attack: 0.004, sustain: 0.34, filter: 1050, abs: now, dest: sfxBus, kind: 'sfx' });
-    tone({ f: mtof(55), f2: mtof(52), dur: 0.11, type: 'sine', vol: 0.065,
-      attack: 0.003, sustain: 0.3, filter: 1250, abs: now + 0.095, dest: sfxBus, kind: 'sfx' });
-    noise({ abs: now + 0.025, dur: 0.12, vol: 0.025, filterType: 'bandpass',
-      filter: 780, q: 1.4, brown: true, dest: sfxBus, kind: 'sfx' });
-  };
-  S.lanternPulse = function () {
-    if (muted || !ensure()) return;
-    const now = ctx.currentTime;
-    [60, 67, 74].forEach((midi, i) => lyre(midi, now + i * 0.045, 0.07, sfxBus, 'sfx'));
-    tone({ f: 220, f2: 660, dur: 0.28, type: 'sine', vol: 0.045,
-      filter: 1200, filter2: 3900, abs: now, dest: sfxBus, kind: 'sfx' });
-  };
-  S.memoryStar = function (count) {
-    S.pickup(Math.max(0, (count || 1) - 1));
-  };
-  S.sirenWave = function () {
-    if (muted || !ensure()) return;
-    const now = ctx.currentTime;
-    aulos(76, now, 0.34, 0.025, sfxBus);
-    tone({ f: mtof(71), f2: mtof(76), dur: 0.3, type: 'sine', vol: 0.042,
-      filter: 2600, abs: now, dest: sfxBus, kind: 'sfx' });
-  };
-  S.sirenBlock = function (combo) {
-    if (muted || !ensure()) return;
-    duckMusic(0.78, 0.22);
-    const now = ctx.currentTime;
-    const notes = [76, 78, 80, 81];
-    const note = notes[Math.min(3, Math.max(0, combo || 0))];
-    [note, note + 7].forEach((midi, i) => lyre(midi, now + i * 0.04, 0.085, sfxBus, 'sfx'));
-    noise({ abs: now, dur: 0.1, vol: 0.026, filterType: 'bandpass',
-      filter: 2300, q: 0.8, dest: sfxBus, kind: 'sfx' });
-  };
-  S.whirlpool = function () {
-    noise({ dur: 0.3, vol: 0.05, filterType: 'bandpass', filter: 760, q: 0.9, brown: true });
-    tone({ f: 150, f2: 82, dur: 0.28, type: 'sine', vol: 0.055, filter: 620 });
-  };
-  S.scyllaWarn = function () {
-    if (muted || !ensure()) return;
-    const now = ctx.currentTime;
-    [75, 70, 67].forEach((midi, i) => lyre(midi, now + i * 0.07, 0.06, sfxBus, 'sfx'));
-  };
-  S.crewCall = function () {
-    if (muted || !ensure()) return;
-    const now = ctx.currentTime;
-    [79, 83, 86].forEach((midi, i) => lyre(midi, now + i * 0.05, 0.075, sfxBus, 'sfx'));
-  };
-  S.campCheer = function (count) {
-    S.pickup(Math.max(0, (count || 1) - 1));
-  };
-
-  // ---- 장면별 오리지널 악보 ---------------------------------------------
-  // 공통 귀향 동기 D-F-A-G-E-D를 각 선법과 박자에 맞게 새로 변주한다.
-  function sparse(length, entries) {
-    const result = new Array(length).fill(0);
-    Object.keys(entries).forEach(key => { result[Number(key)] = entries[key]; });
-    return result;
-  }
-
-  function score(name, tempo, meter, root, scale, intensity, aulosMin, drums, bassRoots, bars, aulosEntries) {
-    const melody = [];
-    bars.forEach(bar => melody.push.apply(melody, bar));
-    return {
-      name, tempo, meter, root, scale,
-      defaultIntensity: intensity, aulosMin, drums, bassRoots,
-      melody, aulos: sparse(melody.length, aulosEntries || {})
-    };
-  }
-
-  const TRACKS = {
-    title: {
-      name: '달빛 귀향', tempo: 72, meter: 6, root: 50, scale: [60, 62, 64, 65, 67, 69, 71],
-      defaultIntensity: 0.28, aulosMin: 0.24, drums: null, bassRoots: [38, 45, 43, 38],
-      melody: [62,0,65,0,69,0, 67,0,64,0,62,0, 57,0,62,0,65,0, 64,0,60,0,62,0],
-      aulos: sparse(24, { 12: 69, 18: 67 })
-    },
-    storyCave: {
-      name: '돌문 너머의 지혜', tempo: 64, meter: 7, root: 40, scale: [62,64,65,68,69,71,72,74],
-      defaultIntensity: 0.2, aulosMin: 0.18, drums: null, bassRoots: [40, 45, 47, 40],
-      melody: [64,0,65,68,0,65,0, 64,0,71,69,68,0,0, 65,0,68,69,0,65,0, 64,0,62,64,0,0,0],
-      aulos: sparse(28, { 7: 71, 21: 68 })
-    },
-    cave: {
-      name: '거인의 잠든 동굴', tempo: 104, meter: 7, root: 40,
-      scale: [62,64,65,68,69,71,72,74], defaultIntensity: 0.28,
-      drums: ['dum',0,0,'tek',0,'tek',0], bassRoots: [40,40,45,40,47,45,40,40],
-      melody: [
-        64,0,65,68,0,65,0, 64,0,71,69,68,65,0,
-        64,65,68,69,0,68,65, 64,0,62,64,65,0,0,
-        71,0,72,74,72,69,0, 68,69,71,0,68,65,0,
-        64,65,68,71,69,68,65, 64,0,62,64,0,0,0
-      ],
-      aulos: sparse(56, { 7: 71, 21: 68, 28: 74, 42: 71, 49: 68 })
-    },
-    storySea: {
-      name: '바람왕의 선물', tempo: 66, meter: 6, root: 50, scale: [60,62,64,65,67,69,71,72,74],
-      defaultIntensity: 0.21, aulosMin: 0.19, drums: null, bassRoots: [38,43,45,38],
-      melody: [62,0,65,0,69,0, 67,0,65,64,62,0, 69,0,71,0,67,0, 65,0,64,0,62,0],
-      aulos: sparse(24, { 6: 69, 18: 67 })
-    },
-    sea: {
-      name: '푸른 순풍의 노래', tempo: 96, meter: 6, root: 50,
-      scale: [60,62,64,65,67,69,71,72,74], defaultIntensity: 0.28,
-      drums: ['dum',0,0,'tek',0,'tek'], bassRoots: [38,45,43,45,38,41,43,38],
-      melody: [
-        62,0,65,69,0,67, 64,0,62,0,57,0,
-        62,65,69,71,69,65, 64,0,67,65,62,0,
-        69,0,71,74,0,72, 69,67,65,64,62,0,
-        62,65,69,67,64,65, 62,0,57,0,62,0
-      ],
-      aulos: sparse(48, { 6: 69, 18: 67, 24: 74, 36: 69, 42: 67 })
-    },
-    storyCirce: {
-      name: '마법 섬의 꽃향기', tempo: 68, meter: 5, root: 48,
-      scale: [60,62,64,66,67,69,71,72,74,76,78,79], defaultIntensity: 0.22,
-      aulosMin: 0.18, drums: null, bassRoots: [36,43,42,36],
-      melody: [
-        60,0,64,66,67, 69,0,67,66,64,
-        62,0,66,69,67, 64,0,62,60,0
-      ],
-      aulos: sparse(20, { 5: 69, 15: 67 })
-    },
-    circe: {
-      name: '몰리꽃 술래잡기', tempo: 94, meter: 5, root: 48,
-      scale: [60,62,64,66,67,69,71,72,74,76,78,79], defaultIntensity: 0.3,
-      aulosMin: 0.42, drums: ['dum',0,'tek',0,'tek'], bassRoots: [36,43,42,36,45,40,43,36],
-      melody: [
-        60,0,64,66,67, 69,0,67,66,64,
-        62,64,66,0,69, 67,0,64,62,60,
-        72,0,71,69,67, 66,67,69,0,66,
-        64,66,67,69,71, 67,64,62,60,0
-      ],
-      aulos: sparse(40, { 5: 69, 15: 67, 20: 72, 30: 71, 35: 67 })
-    },
-    storyUnderworld: score(
-      '달빛 기억의 문', 64, 5, 48, [60,62,63,65,67,69,70,72,74,75,77],
-      0.2, 0.18, null, [36,43,41,36],
-      [[60,0,63,67,0], [62,0,65,70,0], [63,67,69,0,67], [65,62,60,0,0]],
-      { 5: 70, 15: 67 }
-    ),
-    underworld: score(
-      '기억별이 비추는 길', 92, 5, 48, [60,62,63,65,67,69,70,72,74,75,77],
-      0.29, 0.43, ['dum',0,'tek',0,'tek'], [36,43,41,36,39,41,43,36],
-      [
-        [60,0,63,67,0], [62,65,70,0,67], [63,67,69,70,0], [67,65,62,60,0],
-        [72,0,70,67,69], [75,72,70,0,67], [65,67,69,63,62], [60,0,63,62,60]
-      ],
-      { 5: 70, 15: 67, 20: 72, 30: 70, 35: 67 }
-    ),
-    rewardUnderworld: score(
-      '다시 찾은 기억별', 72, 3, 48, [60,62,63,65,67,69,70,72,74,75,77],
-      0.37, 0.31, ['dum',0,0], [36,43,41,36,39,41,43,36],
-      [[60,63,67], [72,70,67], [65,69,72], [70,67,63], [62,65,69], [74,72,70], [67,65,62], [60,0,0]],
-      { 3: 72, 12: 70, 18: 67 }
-    ),
-    storySirens: score(
-      '멀리서 들리는 노래', 66, 6, 52, [64,66,68,69,71,73,74,76,78,80,81,83],
-      0.2, 0.18, null, [40,47,45,40],
-      [[64,0,68,71,0,69], [66,0,73,71,68,0], [69,0,74,76,0,73], [71,69,68,66,64,0]],
-      { 6: 76, 18: 74 }
-    ),
-    sirens: score(
-      '지혜 방패의 박자', 102, 6, 52, [64,66,68,69,71,73,74,76,78,80,81,83],
-      0.3, 0.44, ['dum',0,'tek',0,'dum','tek'], [40,47,45,40,44,45,47,40],
-      [
-        [64,0,68,71,0,69], [66,68,73,71,68,0], [69,71,74,76,73,0], [71,69,68,66,64,0],
-        [76,0,78,80,0,76], [74,73,71,68,69,0], [66,68,71,73,74,71], [69,68,66,64,0,64]
-      ],
-      { 6: 76, 18: 74, 24: 80, 36: 76, 42: 74 }
-    ),
-    rewardSirens: score(
-      '고요해진 푸른 노래', 78, 3, 52, [64,66,68,69,71,73,74,76,78,80,81,83],
-      0.38, 0.31, ['dum',0,'tek'], [40,47,45,40,44,45,47,40],
-      [[64,68,71], [76,74,71], [69,73,76], [74,71,68], [66,69,73], [78,76,74], [71,68,66], [64,0,0]],
-      { 3: 76, 12: 74, 18: 71 }
-    ),
-    storyScylla: score(
-      '두 물길 사이', 62, 7, 50, [62,63,65,67,69,70,72,74,75,77,79,81],
-      0.2, 0.18, null, [38,45,43,38],
-      [[62,0,63,67,0,65,0], [69,0,70,72,70,67,0], [63,65,67,69,0,65,0], [62,0,67,65,63,62,0]],
-      { 7: 72, 21: 70 }
-    ),
-    scylla: score(
-      '좁은 해협의 지혜', 98, 7, 50, [62,63,65,67,69,70,72,74,75,77,79,81],
-      0.29, 0.43, ['dum',0,0,'tek',0,'tek',0], [38,45,43,38,41,43,45,38],
-      [
-        [62,0,63,67,0,65,0], [69,70,72,0,70,67,0], [63,65,67,69,0,65,0], [62,0,67,65,63,62,0],
-        [74,0,75,79,77,74,0], [72,70,69,67,0,63,0], [62,65,69,70,72,69,65], [63,67,65,63,62,0,62]
-      ],
-      { 7: 72, 21: 70, 28: 79, 42: 74, 49: 70 }
-    ),
-    rewardScylla: score(
-      '해협을 지난 햇살', 74, 3, 50, [62,63,65,67,69,70,72,74,75,77,79,81],
-      0.37, 0.31, ['dum',0,0], [38,45,43,38,41,43,45,38],
-      [[62,65,69], [74,72,69], [67,70,74], [72,69,65], [63,67,70], [75,74,72], [69,65,63], [62,0,0]],
-      { 3: 74, 12: 72, 18: 69 }
-    ),
-    storyHelios: score(
-      '햇살 목장의 약속', 70, 6, 55, [67,69,71,73,74,76,78,79,81,83,85],
-      0.22, 0.19, null, [43,50,48,43],
-      [[67,0,71,74,0,73], [69,0,76,74,71,0], [73,0,78,79,0,76], [74,71,69,67,0,0]],
-      { 6: 79, 18: 78 }
-    ),
-    helios: score(
-      '황금 들판의 행진', 96, 6, 55, [67,69,71,73,74,76,78,79,81,83,85],
-      0.3, 0.43, ['dum',0,'tek',0,'dum','tek'], [43,50,48,43,47,48,50,43],
-      [
-        [67,0,71,74,0,73], [69,71,76,74,71,0], [73,74,78,79,76,0], [74,71,69,67,0,0],
-        [79,0,81,83,0,79], [78,76,74,71,73,0], [69,71,74,76,78,74], [73,71,69,67,0,67]
-      ],
-      { 6: 79, 18: 78, 24: 83, 36: 79, 42: 78 }
-    ),
-    rewardHelios: score(
-      '지켜 낸 황금 약속', 80, 3, 55, [67,69,71,73,74,76,78,79,81,83,85],
-      0.39, 0.32, ['dum',0,'tek'], [43,50,48,43,47,48,50,43],
-      [[67,71,74], [79,78,74], [73,76,79], [78,74,71], [69,73,76], [81,79,78], [74,71,69], [67,0,0]],
-      { 3: 79, 12: 78, 18: 74 }
-    ),
-    reward: {
-      name: '지혜의 별', tempo: 72, meter: 3, root: 50, scale: [60,62,64,65,67,69,71,72,74],
-      defaultIntensity: 0.36, aulosMin: 0.32, drums: ['dum',0,0], bassRoots: [38,45,43,38,41,43,45,38],
-      melody: [62,65,69, 74,72,69, 67,69,65, 62,0,0, 65,69,72, 71,67,65, 64,65,62, 57,0,0],
-      aulos: sparse(24, { 3: 74, 12: 72, 18: 67 })
-    },
-    rewardCirce: {
-      name: '친구로 돌아온 노래', tempo: 76, meter: 3, root: 48,
-      scale: [60,62,64,66,67,69,71,72,74,76,78,79], defaultIntensity: 0.38,
-      aulosMin: 0.31, drums: ['dum',0,'tek'], bassRoots: [36,43,45,42,40,45,43,36],
-      melody: [
-        60,64,67, 71,69,67, 66,69,72, 71,67,64,
-        62,66,69, 72,71,67, 64,66,62, 60,0,0
-      ],
-      aulos: sparse(24, { 3: 71, 12: 69, 18: 67 })
-    },
-    map: {
-      name: '별이 잇는 바닷길', tempo: 78, meter: 6, root: 50, scale: [60,62,64,65,67,69,71,72],
-      defaultIntensity: 0.25, aulosMin: 0.22, drums: null, bassRoots: [38,43,45,38],
-      melody: [62,65,0,69,67,0, 64,0,62,0,57,0, 60,62,65,0,64,0, 67,65,64,0,62,0],
-      aulos: sparse(24, { 12: 67, 18: 65 })
-    }
-  };
-
-  function currentTrack() { return TRACKS[musicMode] || TRACKS.title; }
-  function stepDuration() { return 60 / currentTrack().tempo / 2; }
-  function effectiveIntensity() { return musicState === 'rescue' ? Math.min(0.16, musicIntensity) : musicIntensity; }
-  function musicGainTarget() {
-    return musicState === 'rescue' ? 0.115 : 0.16 + effectiveIntensity() * 0.11;
-  }
-
-  function fadeParam(param, target, seconds) {
-    if (!ctx || ctx.state === 'closed' || !param) return;
-    const now = ctx.currentTime;
-    param.cancelScheduledValues(now);
-    param.setTargetAtTime(Math.max(0.0001, target), now, Math.max(0.025, seconds / 3));
-  }
-
-  function scheduleMusic() {
-    if (!musicWanted || muted || !ctx || ctx.state !== 'running') return;
-    const track = currentTrack();
-    const step = stepDuration();
-    if (nextNoteTime < ctx.currentTime - step * 2) {
-      const missed = Math.floor((ctx.currentTime - nextNoteTime) / step);
-      musicStep = (musicStep + missed) % track.melody.length;
-      nextNoteTime = ctx.currentTime + 0.06;
-    }
-
-    let guard = 0;
-    while (nextNoteTime < ctx.currentTime + 0.18 && guard++ < 10) {
-      const local = musicStep % track.melody.length;
-      const barPos = local % track.meter;
-      const bar = Math.floor(local / track.meter);
-      const intensity = effectiveIntensity();
-      const bus = musicBus;
-      const note = track.melody[local];
-      const windNote = track.aulos[local];
-
-      if (note && (musicState !== 'rescue' || barPos === 0 || barPos === track.meter - 1)) {
-        lyre(note, nextNoteTime, 0.052 + intensity * 0.025, bus, 'music');
-      }
-      if (barPos === 0) {
-        const bass = track.bassRoots[bar % track.bassRoots.length];
-        drone(bass, nextNoteTime, step * track.meter * 1.04, 0.026 + intensity * 0.018, bus);
-      }
-      if (track.drums && musicState === 'play' && intensity >= 0.34 && track.drums[barPos]) {
-        frameDrum(track.drums[barPos], nextNoteTime, 0.038 + intensity * 0.035, bus);
-      }
-      if (windNote && musicState === 'play' && intensity >= (track.aulosMin || 0.47)) {
-        aulos(windNote, nextNoteTime, step * Math.max(2.2, track.meter - barPos - 0.4), 0.025 + intensity * 0.025, bus);
-      }
-      if (barPos === 0 && bar % 4 === 0 && musicState === 'play' && intensity >= 0.6) {
-        bronzeGong(track.root, nextNoteTime, 0.023 + intensity * 0.014, bus);
-      }
-
-      nextNoteTime += step;
-      musicStep = (musicStep + 1) % track.melody.length;
-    }
-  }
-
-  function startScheduler() {
-    if (!ctx || ctx.state !== 'running' || muted || !musicWanted || scheduler) return;
-    if (nextNoteTime < ctx.currentTime) nextNoteTime = ctx.currentTime + 0.06;
-    scheduler = setInterval(scheduleMusic, 40);
-    scheduleMusic();
-  }
-
-  function stopScheduler() {
-    if (!scheduler) return;
-    clearInterval(scheduler);
-    scheduler = null;
-  }
-
-  function requestContextResume() {
-    if (!ctx || ctx.state === 'closed' || pauseWanted) return;
-    const targetContext = ctx;
-    const epoch = ++resumeEpoch;
-    const afterResume = function () {
-      if (ctx !== targetContext || epoch !== resumeEpoch) return;
-      if (pauseWanted) {
-        stopScheduler();
-        if (targetContext.state === 'running') targetContext.suspend().catch(() => {});
-        return;
-      }
-      if (!muted) startScheduler();
-    };
-    if (targetContext.state === 'running') {
-      afterResume();
-      return;
-    }
-    targetContext.resume().then(afterResume).catch(() => {});
-  }
-
-  function activateMusicBus(fadeSeconds) {
-    if (!ctx || musicBuses.length < 2) return;
-    const oldBus = musicBuses[activeMusicBus];
-    activeMusicBus = 1 - activeMusicBus;
-    // 두 전환 전의 긴 드론·공이 새 곡에 되살아나지 않게 재사용 버스를 비운다.
-    busVoices[activeMusicBus].splice(0).forEach(source => {
-      try { source.stop(ctx.currentTime + 0.012); } catch (_) {}
-    });
-    musicBus = musicBuses[activeMusicBus];
-    fadeParam(oldBus.gain, 0.0001, fadeSeconds);
-    musicBus.gain.cancelScheduledValues(ctx.currentTime);
-    musicBus.gain.setValueAtTime(0.0001, ctx.currentTime);
-    fadeParam(musicBus.gain, musicGainTarget(), fadeSeconds);
-  }
+  S.jump = () => p('jump', 0.45, { rate: near() });
+  S.land = strength => p('land', 0.4 * (strength || 1), { rate: near() });
+  S.step = () => p('step', 0.14, { rate: near() });
+  S.pickup = combo => harp(pick([[74, 81], [77, 84], [81, 88], [86, 93]], combo), 0.45, 0.055);
+  S.hit = () => p('hurt', 0.6);
+  S.thud = () => p('thud', 0.6);
+  S.warning = step => harp([pick([69, 74, 81], step)], 0.5, 0);
+  S.whoosh = () => p('whoosh', 0.35);
+  // 어려움 모드의 거인 추격에서만 쓰는 낮고 작은 울음
+  S.chaseRoar = () => p('roar', 0.3, { rate: 0.85 });
+  S.nearMiss = () => p('whiff', 0.35, { rate: 1.2 });
+  S.click = () => p('tap', 0.4);
+  S.press = () => p('press', 0.3);
+  S.combo = count => { harp([72 + Math.min(14, Math.max(0, (count || 3) - 3))], 0.35, 0); if (count % 5 === 0) p('combo', 0.4); };
+  S.countdown = step => harp(step ? [74, 81] : [69], 0.5, 0.05);
+  S.victory = () => p('win', 0.6);
+  S.stamp = rank => { p('stamp', 0.65); if (rank === 'S') p('golden', 0.45, { at: 0.12 }); else p('sparkle', 0.35, { at: 0.12 }); };
+  S.page = () => p('page', 0.5);
+  S.depart = () => harp([62, 65, 69, 67], 0.5, 0.13);
+  S.athena = () => harp([74, 77, 81, 79, 86], 0.45, 0.07);
+  S.clear = () => p('winbig', 0.7);
+  S.steer = direction => p('whiff', 0.3, { rate: direction < 0 ? 1.15 : 0.9 });
+  S.current = combo => harp(pick([[62, 65, 69], [64, 67, 71], [65, 69, 72], [69, 72, 76]], combo), 0.4, 0.045);
+  S.storm = () => p('thunder', 0.45, { dur: 1.2 });
+  S.splash = () => p('splash', 0.55);
+  S.shield = () => p('shield', 0.5);
+  S.herbThrow = () => p('throwit', 0.45);
+  S.herbHit = progress => p('poke', 0.45, { rate: 0.9 + Math.min(4, Number(progress) || 1) * 0.08 });
+  S.cure = count => p('heal', 0.55, { rate: 0.94 + Math.min(4, Number(count) || 1) * 0.04 });
+  S.circeCharm = () => p('cast', 0.5, { rate: 0.8 });
+  S.pigCheer = () => p('pig', 0.6, { rate: near() });
+  S.lanternPulse = () => p('magnet', 0.4);
+  S.memoryStar = count => p('star', 0.45, { rate: 0.94 + Math.min(6, count || 1) * 0.04 });
+  // 세이렌의 노래 물결: 하프가 내려앉는 소리
+  S.sirenWave = () => harp([83, 81, 78, 76], 0.3, 0.09);
+  S.sirenBlock = () => p('shield', 0.45, { rate: 1.1 });
+  S.whirlpool = () => p('splash', 0.45, { rate: 0.75 });
+  S.scyllaWarn = () => p('warn', 0.35);
+  S.crewCall = () => harp([79, 83, 86], 0.4, 0.05);
+  S.campCheer = () => p('cheer', 0.4, { dur: 1.2 });
 
   S.unlock = function () {
     userUnlocked = true;
     if (!ensure()) return;
-    requestContextResume();
+    if (!pauseWanted && ctx.state !== 'running') ctx.resume().catch(() => {});
   };
-
   S.pause = function () {
     if (!ctx) return false;
     const wasActive = !pauseWanted && (userUnlocked || ctx.state === 'running');
-    // 아직 한 번도 사용자 제스처로 열린 적 없는 suspended 컨텍스트는
-    // 원래 무음이므로, 탭 전환만으로 수동 일시정지 상태를 만들지 않는다.
-    if (!wasActive && !pauseWanted) {
-      stopScheduler();
-      return false;
-    }
+    // 아직 한 번도 손가락으로 열린 적 없으면 원래 무음이므로, 탭 전환만으로 일시정지 상태를 만들지 않는다.
+    if (!wasActive && !pauseWanted) return false;
     pauseWanted = true;
-    resumeEpoch++;
-    stopScheduler();
-    if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {});
+    if (ctx.state === 'running') ctx.suspend().catch(() => {});
     return wasActive;
   };
-
   S.resume = function () {
-    const hadContext = !!ctx;
     pauseWanted = false;
-    resumeEpoch++;
-    if (!hadContext || muted) return;
-    if (ctx.state === 'closed') {
-      resetClosedGraph();
-      if (!ensure()) return;
-    }
-    requestContextResume();
+    if (ctx && !muted && ctx.state !== 'closed' && ctx.state !== 'running') ctx.resume().catch(() => {});
   };
 
-  // 공용 파일 배경음악(assets/bgm/odyssey.mp3). 있으면 합성곡 대신 이것을 튼다.
   let fileBgm = null;
-  function fileBgmPlayer() {
-    if (fileBgm !== null) return fileBgm;
-    fileBgm = window.HubBgm ? window.HubBgm.create({ basePath: '../assets/bgm/', volume: 0.62 }) : false;
-    if (fileBgm) fileBgm.setMuted(muted);
-    return fileBgm;
-  }
-
-  S.startBgm = function (mode, options) {
-    const file = fileBgmPlayer();
-    if (file) {
-      musicWanted = true;
-      stopScheduler();
-      file.setTrack('odyssey');
-      return;
+  S.startBgm = function () {
+    if (fileBgm === null) {
+      fileBgm = window.HubBgm ? window.HubBgm.create({ basePath: '../assets/bgm/', volume: 0.62 }) : false;
+      if (fileBgm) fileBgm.setMuted(muted);
     }
-    const nextMode = TRACKS[mode] ? mode : 'title';
-    const opts = typeof options === 'number' ? { intensity: options } : (options || {});
-    const sameTrack = musicWanted && musicMode === nextMode;
-    musicMode = nextMode;
-    musicState = 'play';
-    musicWanted = true;
-    musicIntensity = clamp(opts.intensity === undefined ? TRACKS[nextMode].defaultIntensity : opts.intensity, 0, 1);
-    const fade = clamp(opts.fade === undefined ? 0.72 : opts.fade, 0.08, 2);
-    if (!ensure()) return;
-    if (sameTrack) {
-      fadeParam(musicBus.gain, musicGainTarget(), fade);
-    } else {
-      musicStep = 0;
-      nextNoteTime = ctx.currentTime + 0.07;
-      activateMusicBus(fade);
-    }
-    startScheduler();
+    if (fileBgm) fileBgm.setTrack('odyssey');
   };
-
-  S.setMusicIntensity = function (value, fadeSeconds) {
-    musicIntensity = clamp(Number(value) || 0, 0, 1);
-    if (ctx && musicBus) fadeParam(musicBus.gain, musicGainTarget(), fadeSeconds || 0.75);
-  };
-
-  S.setMusicState = function (state) {
-    musicState = state === 'rescue' ? 'rescue' : 'play';
-    if (ctx && musicBus) fadeParam(musicBus.gain, musicGainTarget(), musicState === 'rescue' ? 0.3 : 0.85);
-  };
-
-  S.stopBgm = function () {
-    musicWanted = false;
-    if (fileBgm) fileBgm.stop();
-    stopScheduler();
-    if (ctx) musicBuses.forEach(bus => fadeParam(bus.gain, 0.0001, 0.42));
-  };
-
+  S.setMusicIntensity = function () {};
+  S.setMusicState = function () {};
+  S.stopBgm = function () { if (fileBgm) fileBgm.stop(); };
   S.muted = function () { return muted; };
   S.toggleMute = function () {
     muted = !muted;
     if (fileBgm) fileBgm.setMuted(muted);
     try { localStorage.setItem('ody_muted', muted ? '1' : '0'); } catch (_) {}
     if (ensure()) {
-      fadeParam(master.gain, muted ? 0.0001 : 0.7, 0.09);
-      if (muted) stopScheduler();
-      else if (ctx.state === 'running' && !pauseWanted) startScheduler();
+      const t = ctx.currentTime;
+      master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(muted ? 0.0001 : 0.7, t, 0.03);
+      if (!muted && !pauseWanted && ctx.state !== 'running') ctx.resume().catch(() => {});
     }
     return muted;
-  };
-
-  S.debug = function () {
-    const tracks = {};
-    Object.keys(TRACKS).forEach(key => {
-      const track = TRACKS[key];
-      tracks[key] = {
-        name: track.name, tempo: track.tempo, meter: track.meter,
-        length: track.melody.length, aulosLength: track.aulos.length,
-        bars: track.melody.length / track.meter,
-        scale: track.scale.slice(), bassBars: track.bassRoots.length,
-        inScale: track.melody.every(note => !note || track.scale.some(scaleNote => scaleNote % 12 === note % 12))
-      };
-    });
-    return {
-      wanted: musicWanted, mode: musicMode, state: musicState,
-      intensity: musicIntensity, muted, schedulerCount: scheduler ? 1 : 0,
-      contextState: ctx ? ctx.state : 'none', pausedIntent: pauseWanted,
-      musicGain: musicBus ? musicBus.gain.value : 0,
-      voices: { music: voices.music.length, sfx: voices.sfx.length },
-      caps: { music: VOICE_CAP.music, sfx: VOICE_CAP.sfx },
-      noiseKinds: ['white', 'brown'],
-      noiseReady: { white: !!noiseBuffers.white, brown: !!noiseBuffers.brown },
-      noiseSeparated: !noiseBuffers.white || !noiseBuffers.brown || noiseBuffers.white !== noiseBuffers.brown,
-      pickupPairs: {
-        cave: PICKUP_PAIRS.cave.map(pair => pair.slice()),
-        dorian: PICKUP_PAIRS.dorian.map(pair => pair.slice()),
-        circe: PICKUP_PAIRS.circe.map(pair => pair.slice()),
-        underworld: PICKUP_PAIRS.underworld.map(pair => pair.slice()),
-        sirens: PICKUP_PAIRS.sirens.map(pair => pair.slice()),
-        scylla: PICKUP_PAIRS.scylla.map(pair => pair.slice()),
-        helios: PICKUP_PAIRS.helios.map(pair => pair.slice())
-      },
-      tracks
-    };
   };
 
   ODY.Snd = S;
@@ -4736,454 +3817,37 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   const TAU = Math.PI * 2;
   const INK = '#342442';
 
-  function drawLittleHero(ctx, x, y, scale, time, running) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(scale, scale);
-    const step = running ? Math.sin(time * 10) : 0;
-    const bob = running ? Math.abs(Math.sin(time * 10)) * -3 : Math.sin(time * 2) * 2;
-    ctx.translate(0, bob);
-    ctx.strokeStyle = INK;
-    ctx.lineCap = 'round';
-    // 망토
-    ctx.fillStyle = '#e66d72';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-9, -47);
-    ctx.quadraticCurveTo(-35 - step * 3, -30, -25, -7);
-    ctx.quadraticCurveTo(-12, -15, -5, -25);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    // 다리
-    ctx.lineWidth = 9;
-    ctx.beginPath(); ctx.moveTo(-5, -15); ctx.lineTo(-7 + step * 10, 0); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(6, -15); ctx.lineTo(8 - step * 10, 0); ctx.stroke();
-    ctx.strokeStyle = '#e7aa82'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(-5, -15); ctx.lineTo(-7 + step * 10, 0); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(6, -15); ctx.lineTo(8 - step * 10, 0); ctx.stroke();
-    // 몸
-    const tunic = ctx.createLinearGradient(0, -49, 0, -13);
-    tunic.addColorStop(0, '#79b9da'); tunic.addColorStop(1, '#477eae');
-    ctx.fillStyle = tunic; ctx.strokeStyle = INK; ctx.lineWidth = 3;
-    ODY.UI.rr(ctx, -16, -48, 32, 36, 10); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#f2bd4d'; ctx.fillRect(-16, -24, 32, 6);
-    // 팔
-    ctx.strokeStyle = INK; ctx.lineWidth = 9;
-    ctx.beginPath(); ctx.moveTo(9, -40); ctx.lineTo(20 + step * 4, -29); ctx.stroke();
-    ctx.strokeStyle = '#f5c59e'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(9, -40); ctx.lineTo(20 + step * 4, -29); ctx.stroke();
-    // 머리
-    ctx.fillStyle = '#f5c59e'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(2, -65, 18, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#75482e';
-    ctx.beginPath(); ctx.arc(2, -69, 18, Math.PI, TAU); ctx.fill();
-    ctx.strokeStyle = '#d85b66'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.arc(2, -65, 16, Math.PI * 1.05, Math.PI * 1.92); ctx.stroke();
-    ctx.fillStyle = INK;
-    ctx.beginPath(); ctx.arc(7, -63, 2.3, 0, TAU); ctx.arc(15, -63, 2.3, 0, TAU); ctx.fill();
-    ctx.strokeStyle = '#70432e'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(11, -56, 4, 0.15 * Math.PI, 0.78 * Math.PI); ctx.stroke();
-    ctx.restore();
+  // 삽화 28장은 art/story/<장면>.webp (AI 그림). 그림책을 펼칠 때 그 이야기 쪽만 미리 받는다.
+  const pics = Object.create(null);
+  function loadPic(scene) {
+    if (pics[scene]) return pics[scene];
+    const img = pics[scene] = new Image();
+    img.decoding = 'async';
+    img.src = 'art/story/' + scene + '.webp?v=1';
+    return img;
   }
-
-  function drawTroy(ctx, time) {
-    const x = 78, y = 76, w = 804, h = 260;
-    const sky = ctx.createLinearGradient(0, y, 0, y + h);
-    sky.addColorStop(0, '#8777ba');
-    sky.addColorStop(0.55, '#f3a8a5');
-    sky.addColorStop(1, '#ffd4a0');
-    ctx.fillStyle = sky;
-    ODY.UI.rr(ctx, x, y, w, h, 22); ctx.fill();
-    ctx.save();
-    ODY.UI.rr(ctx, x, y, w, h, 22); ctx.clip();
-    // 해
-    ctx.fillStyle = '#fff0b0';
-    ctx.beginPath(); ctx.arc(690, 175, 49, 0, TAU); ctx.fill();
-    // 트로이 성
-    ctx.fillStyle = '#71678e';
-    ctx.fillRect(78, 228, 205, 108);
-    for (let i = 0; i < 5; i++) {
-      ctx.fillRect(83 + i * 42, 203 + (i % 2) * 10, 30, 33);
-      ctx.fillRect(83 + i * 42, 194 + (i % 2) * 10, 7, 12);
-      ctx.fillRect(106 + i * 42, 194 + (i % 2) * 10, 7, 12);
-    }
-    ctx.fillStyle = '#352d52';
-    ctx.beginPath(); ctx.arc(181, 295, 27, Math.PI, TAU); ctx.lineTo(208, 336); ctx.lineTo(154, 336); ctx.closePath(); ctx.fill();
-    // 바다
-    ctx.fillStyle = '#5ea9c6'; ctx.fillRect(x, 278, w, 70);
-    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 3;
-    for (let j = 0; j < 3; j++) {
-      ctx.beginPath();
-      for (let px = x - 20; px < x + w + 30; px += 22) {
-        const py = 294 + j * 20 + Math.sin(px * 0.025 + time * (1.2 + j * 0.25)) * 4;
-        if (px === x - 20) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-    }
-    ODY.UI.drawShip(ctx, 585, 281 + Math.sin(time * 1.7) * 3, 0.62, time);
-    // 집 쪽으로 이어지는 황금빛 별
-    for (let i = 0; i < 6; i++) {
-      ODY.UI.drawStar(ctx, 500 + i * 48, 128 + Math.sin(i * 1.4) * 18, 5, time + i, '#ffe39a');
-    }
-    ctx.restore();
-  }
-
-  function drawCave(ctx, time) {
-    const x = 78, y = 76, w = 804, h = 260;
-    const cave = ctx.createLinearGradient(0, y, 0, y + h);
-    cave.addColorStop(0, '#211a3b');
-    cave.addColorStop(1, '#49375e');
-    ctx.fillStyle = cave;
-    ODY.UI.rr(ctx, x, y, w, h, 22); ctx.fill();
-    ctx.save();
-    ODY.UI.rr(ctx, x, y, w, h, 22); ctx.clip();
-    // 동굴 테두리
-    ctx.fillStyle = '#18132d';
-    for (let i = 0; i < 9; i++) {
-      const px = 96 + i * 100;
-      const ph = 35 + (i * 37) % 60;
-      ctx.beginPath(); ctx.moveTo(px - 38, 76); ctx.lineTo(px + 40, 76); ctx.lineTo(px, 76 + ph); ctx.closePath(); ctx.fill();
-    }
-    // 횃불
-    for (const tx of [310, 775]) {
-      const flick = 1 + Math.sin(time * 11 + tx) * 0.08;
-      const glow = ctx.createRadialGradient(tx, 188, 4, tx, 188, 82);
-      glow.addColorStop(0, 'rgba(255,186,91,0.38)');
-      glow.addColorStop(1, 'rgba(255,186,91,0)');
-      ctx.fillStyle = glow; ctx.fillRect(tx - 85, 103, 170, 170);
-      ctx.fillStyle = '#ffae57';
-      ctx.beginPath(); ctx.ellipse(tx, 188, 8, 15 * flick, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#ffe079';
-      ctx.beginPath(); ctx.ellipse(tx, 192, 4, 8 * flick, 0, 0, TAU); ctx.fill();
-    }
-    // 귀여운 키클롭스
-    ODY.UI.drawCyclopsPortrait(ctx, 570, 226 + Math.sin(time * 1.5) * 3, 1.32, time);
-    ctx.font = '800 23px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,0.72)';
-    ctx.fillText('쿨…', 668, 141 + Math.sin(time * 2) * 5);
-    // 돌문
-    ctx.fillStyle = '#655578'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.ellipse(820, 256, 67, 96, 0, 0, TAU); ctx.fill(); ctx.stroke();
-    // 숨어 있는 작은 영웅들
-    for (let i = 0; i < 3; i++) {
-      drawLittleHero(ctx, 178 + i * 62, 314, 0.52, time + i * 0.2, false);
-    }
-    ctx.restore();
-  }
-
-  function drawEscape(ctx, time) {
-    const x = 78, y = 76, w = 804, h = 260;
-    const cave = ctx.createLinearGradient(0, y, 0, y + h);
-    cave.addColorStop(0, '#292043');
-    cave.addColorStop(1, '#59436b');
-    ctx.fillStyle = cave;
-    ODY.UI.rr(ctx, x, y, w, h, 22); ctx.fill();
-    ctx.save();
-    ODY.UI.rr(ctx, x, y, w, h, 22); ctx.clip();
-    // 출구에서 들어오는 빛
-    const light = ctx.createRadialGradient(814, 216, 6, 814, 216, 250);
-    light.addColorStop(0, 'rgba(255,248,198,1)');
-    light.addColorStop(0.33, 'rgba(255,218,132,0.58)');
-    light.addColorStop(1, 'rgba(255,218,132,0)');
-    ctx.fillStyle = light; ctx.fillRect(560, 76, 330, 260);
-    ctx.fillStyle = '#fff1b5';
-    ctx.beginPath(); ctx.ellipse(842, 228, 78, 120, 0, 0, TAU); ctx.fill();
-    // 바닥 선
-    ctx.strokeStyle = 'rgba(211,185,225,0.28)'; ctx.lineWidth = 3;
-    for (let i = 0; i < 8; i++) {
-      ctx.beginPath(); ctx.moveTo(80 + i * 120 - (time * 80) % 120, 323);
-      ctx.lineTo(120 + i * 120 - (time * 80) % 120, 309); ctx.stroke();
-    }
-    drawLittleHero(ctx, 450, 318, 1.05, time, true);
-    drawLittleHero(ctx, 340, 322, 0.78, time + 0.15, true);
-    ODY.UI.drawOwl(ctx, 610, 170 + Math.sin(time * 4) * 9, 0.58, time, true);
-    // 점프를 말없이 보여 주는 별 아치
-    for (let i = 0; i < 6; i++) {
-      const k = i / 5;
-      const sx = 505 + k * 190;
-      const sy = 276 - Math.sin(k * Math.PI) * 92;
-      ODY.UI.drawStar(ctx, sx, sy, 7, time * 1.6 + i, '#ffe285');
-    }
-    ctx.restore();
-  }
-
-  function windFrame(ctx, top, bottom) {
-    const x = 78, y = 76, w = 804, h = 260;
-    const sky = ctx.createLinearGradient(0, y, 0, y + h);
-    sky.addColorStop(0, top || '#8583c3');
-    sky.addColorStop(0.55, '#f3b6ba');
-    sky.addColorStop(1, bottom || '#ffd7aa');
-    ctx.fillStyle = sky;
-    ODY.UI.rr(ctx, x, y, w, h, 22); ctx.fill();
-    ctx.save(); ODY.UI.rr(ctx, x, y, w, h, 22); ctx.clip();
-  }
-
-  function drawStoryCloud(ctx, x, y, scale, color) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
-    ctx.fillStyle = color || '#fff0e9';
-    ctx.beginPath();
-    ctx.arc(-37, 8, 25, 0, TAU); ctx.arc(-10, -8, 34, 0, TAU);
-    ctx.arc(24, 0, 29, 0, TAU); ctx.arc(48, 13, 21, 0, TAU);
-    ctx.rect(-39, 7, 88, 31); ctx.fill(); ctx.restore();
-  }
-
-  function drawWindFriend(ctx, x, y, scale, time, phase) {
-    ctx.save(); ctx.translate(x, y + Math.sin(time * 5 + phase) * 5); ctx.scale(scale, scale);
-    ctx.strokeStyle = '#6cd5c2'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-42, 4); ctx.bezierCurveTo(-18, -21, 27, -20, 27, 0);
-    ctx.bezierCurveTo(27, 17, 2, 20, -9, 8); ctx.stroke();
-    ctx.fillStyle = '#d9fff2'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(28, 0, 18, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(23, -3, 2.5, 0, TAU); ctx.fill();
-    ctx.strokeStyle = '#6a5167'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(31, 4, 5, 0.15 * Math.PI, 0.8 * Math.PI); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,132,148,0.38)'; ctx.beginPath(); ctx.arc(38, 4, 4, 0, TAU); ctx.fill();
-    ctx.restore();
-  }
-
-  function drawAeolus(ctx, time) {
-    windFrame(ctx, '#8583c3', '#ffd7aa');
-    // 구름 섬
-    drawStoryCloud(ctx, 190, 295, 1.65, '#f5e8e4');
-    drawStoryCloud(ctx, 378, 310, 1.42, '#fff1e7');
-    drawStoryCloud(ctx, 745, 306, 1.65, '#f5e8e4');
-    // 바람 왕 아이올로스: 둥글고 친절한 모습
-    ctx.save(); ctx.translate(265, 282 + Math.sin(time * 2) * 2);
-    ctx.fillStyle = '#7667a0'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.ellipse(0, 0, 52, 63, 0, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#f4c7a4'; ctx.beginPath(); ctx.arc(0, -68, 35, 0, TAU); ctx.fill(); ctx.stroke();
-    // 구름 같은 머리카락과 수염
-    ctx.fillStyle = '#f5eee6';
-    for (const p of [[-24,-89,15],[-3,-99,17],[22,-88,15],[-27,-56,12],[27,-56,12],[0,-44,17]]) {
-      ctx.beginPath(); ctx.arc(p[0], p[1], p[2], 0, TAU); ctx.fill(); ctx.stroke();
-    }
-    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-10, -70, 3, 0, TAU); ctx.arc(10, -70, 3, 0, TAU); ctx.fill();
-    ctx.strokeStyle = '#744f4f'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(0, -59, 8, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
-    // 주머니를 건네는 팔
-    ctx.strokeStyle = INK; ctx.lineWidth = 13; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(32, -12); ctx.lineTo(83, 6); ctx.stroke();
-    ctx.strokeStyle = '#f4c7a4'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(32, -12); ctx.lineTo(83, 6); ctx.stroke();
-    ctx.restore();
-    ODY.UI.drawWindBag(ctx, 482, 246, 0.72, time, false);
-    drawLittleHero(ctx, 655, 313, 0.88, time, false);
-    drawWindFriend(ctx, 526, 130, 0.72, time, 0);
-    drawWindFriend(ctx, 696, 163, 0.55, time, 2);
-    ctx.restore();
-  }
-
-  function drawFairWind(ctx, time) {
-    windFrame(ctx, '#7779bd', '#ffd7aa');
-    ctx.fillStyle = '#fff0a9'; ctx.beginPath(); ctx.arc(754, 145, 42, 0, TAU); ctx.fill();
-    // 먼 이타카와 따뜻한 집 불빛
-    ctx.fillStyle = '#70658e';
-    ctx.beginPath(); ctx.ellipse(804, 257, 115, 31, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#51466c'; ctx.fillRect(789, 218, 33, 28);
-    ctx.beginPath(); ctx.moveTo(782, 220); ctx.lineTo(806, 199); ctx.lineTo(829, 220); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ffe488'; ctx.fillRect(798, 224, 8, 10);
-    // 잔잔한 바다
-    ctx.fillStyle = '#5fb2ca'; ctx.fillRect(78, 260, 804, 92);
-    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 3;
-    for (let j = 0; j < 3; j++) {
-      ctx.beginPath();
-      for (let px = 58; px <= 900; px += 24) {
-        const py = 276 + j * 24 + Math.sin(px * 0.025 + time * (1.2 + j * 0.2)) * 4;
-        if (px === 58) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-    }
-    ODY.UI.drawShip(ctx, 438, 267 + Math.sin(time * 1.7) * 3, 0.73, time);
-    // 금빛 순풍길
-    for (let i = 0; i < 7; i++) {
-      const k = i / 6;
-      const x = 514 + k * 225;
-      const y = 198 - Math.sin(k * Math.PI) * 43;
-      ODY.UI.drawStar(ctx, x, y, 6, time + i, '#ffe493');
-    }
-    drawWindFriend(ctx, 270, 166, 0.72, time, 1);
-    drawWindFriend(ctx, 364, 129, 0.55, time, 3);
-    // 꾸벅꾸벅 조는 말풍선
-    ctx.fillStyle = 'rgba(255,248,224,0.84)'; ctx.font = '900 22px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
-    ctx.fillText('꾸벅…', 322, 225 + Math.sin(time * 2) * 3);
-    ctx.restore();
-  }
-
-  function drawOpenBag(ctx, time) {
-    windFrame(ctx, '#6f6ca8', '#efb1b5');
-    // 기울어진 바다와 배. 흔들리지만 무섭지 않다.
-    ctx.save(); ctx.translate(0, 10); ctx.rotate(-0.018);
-    ctx.fillStyle = '#4f9fc0'; ctx.fillRect(65, 264, 835, 102);
-    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 4;
-    for (let j = 0; j < 3; j++) {
-      ctx.beginPath();
-      for (let px = 48; px <= 920; px += 24) {
-        const py = 280 + j * 25 + Math.sin(px * 0.03 + time * 2.2 + j) * 7;
-        if (px === 48) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      ctx.stroke();
-    }
-    ODY.UI.drawShip(ctx, 426, 274, 0.72, time);
-    ctx.restore();
-    ODY.UI.drawWindBag(ctx, 256, 242, 0.74, time, true);
-    // 튀어나온 바람 친구들이 배 주변을 둥글게 돈다.
-    const friends = [[348,139,0.67,0],[463,119,0.54,1.4],[590,155,0.7,2.8],[690,118,0.5,4.2]];
-    friends.forEach(f => drawWindFriend(ctx, f[0], f[1], f[2], time, f[3]));
-    // 침착하게 키를 잡는 오디세우스를 강조하는 황금 원
-    ctx.strokeStyle = 'rgba(255,232,130,0.75)'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(393, 242, 27 + Math.sin(time * 4) * 2, 0, TAU); ctx.stroke();
-    ODY.UI.drawOwl(ctx, 765, 218 + Math.sin(time * 4) * 7, 0.52, time, false);
-    ctx.restore();
-  }
-
-  function drawStoryPig(ctx, x, y, scale, time, phase) {
-    const bounce = Math.abs(Math.sin(time * 4.4 + (phase || 0))) * -4;
-    ctx.save(); ctx.translate(x, y + bounce); ctx.scale(scale, scale);
-    ctx.fillStyle = '#f3a9b4'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
-    ctx.beginPath(); ctx.ellipse(0, 0, 38, 27, 0, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(30, -7, 23, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(17, -24); ctx.lineTo(22, -43); ctx.lineTo(34, -27); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(37, -27); ctx.lineTo(48, -42); ctx.lineTo(51, -20); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#f6cad0'; ctx.beginPath(); ctx.ellipse(48, -2, 15, 11, 0, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(43, -4, 2.2, 0, TAU); ctx.arc(52, -4, 2.2, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.arc(30, -11, 2.8, 0, TAU); ctx.fill();
-    ctx.strokeStyle = '#8f526b'; ctx.lineWidth = 2.3;
-    ctx.beginPath(); ctx.arc(-37, -3, 13, -1.5, 1.4); ctx.arc(-43, -3, 7, -1.4, 1.5); ctx.stroke();
-    ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-18, 20); ctx.lineTo(-20, 34); ctx.moveTo(18, 20); ctx.lineTo(20, 34); ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawStoryCirce(ctx, x, y, scale, time) {
-    ctx.save(); ctx.translate(x, y + Math.sin(time * 2.1) * 2); ctx.scale(scale, scale);
-    ctx.fillStyle = '#8d6fc3'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(-46, 54); ctx.quadraticCurveTo(0, -10, 46, 54); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#f3c3a2'; ctx.beginPath(); ctx.arc(0, -30, 29, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#5a3e68';
-    for (let i = -2; i <= 2; i++) {
-      ctx.beginPath(); ctx.arc(i * 12, -49 + Math.abs(i) * 4, 13, 0, TAU); ctx.fill(); ctx.stroke();
-    }
-    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-9, -31, 2.4, 0, TAU); ctx.arc(9, -31, 2.4, 0, TAU); ctx.fill();
-    ctx.strokeStyle = '#9e5264'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, -20, 8, 0.15, Math.PI - 0.15); ctx.stroke();
-    ctx.strokeStyle = '#e8c76b'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(28, 6); ctx.lineTo(60, -35); ctx.stroke();
-    ctx.fillStyle = '#ffe783'; ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const r = i % 2 ? 6 : 12; const a = -Math.PI * 0.5 + i * Math.PI / 5;
-      if (!i) ctx.moveTo(60 + Math.cos(a) * r, -35 + Math.sin(a) * r);
-      else ctx.lineTo(60 + Math.cos(a) * r, -35 + Math.sin(a) * r);
-    }
-    ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#8d5b35'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawMoly(ctx, x, y, scale, time) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
-    ctx.strokeStyle = '#5d824f'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(0, 38); ctx.quadraticCurveTo(-3, 4, 0, -28); ctx.stroke();
-    const leaves = [[-15,18,-0.6],[15,8,0.55],[-14,-2,-0.55],[13,-15,0.5]];
-    leaves.forEach((leaf, i) => {
-      ctx.save(); ctx.translate(leaf[0], leaf[1]); ctx.rotate(leaf[2] + Math.sin(time * 3 + i) * 0.05);
-      ctx.fillStyle = '#7ed89e'; ctx.strokeStyle = '#426c50'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.ellipse(0, 0, 16, 7, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore();
-    });
-    ctx.fillStyle = '#fff8dc'; ctx.strokeStyle = '#8f704f'; ctx.lineWidth = 2;
-    for (let i = 0; i < 6; i++) {
-      const a = i * TAU / 6 + time * 0.04;
-      ctx.beginPath(); ctx.ellipse(Math.cos(a) * 9, -37 + Math.sin(a) * 9, 8, 4.5, a, 0, TAU); ctx.fill(); ctx.stroke();
-    }
-    ctx.fillStyle = '#f4c65e'; ctx.beginPath(); ctx.arc(0, -37, 5, 0, TAU); ctx.fill();
-    ctx.restore();
-  }
-
-  function drawCirceGarden(ctx, time, scene) {
-    const x = 78, y = 76, w = 804, h = 260;
-    const sky = ctx.createLinearGradient(0, y, 0, y + h);
-    sky.addColorStop(0, scene === 'circeIsland' ? '#89a9ca' : '#9d90c9');
-    sky.addColorStop(1, '#ffd0a7');
-    ctx.fillStyle = sky; ODY.UI.rr(ctx, x, y, w, h, 22); ctx.fill();
-    ctx.save(); ODY.UI.rr(ctx, x, y, w, h, 22); ctx.clip();
-
-    ctx.fillStyle = '#7fb88a';
-    ctx.beginPath(); ctx.moveTo(x, 260);
-    for (let px = x; px <= x + w; px += 48) ctx.lineTo(px, 232 + Math.sin(px * 0.018) * 14);
-    ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#5f9771'; ctx.fillRect(x, 291, w, 65);
-
-    // 궁전은 둥근 탑과 따뜻한 창으로 보여 무섭지 않게 한다.
-    ctx.fillStyle = '#efe0c4'; ctx.strokeStyle = '#6d5870'; ctx.lineWidth = 3;
-    ctx.fillRect(650, 164, 146, 132); ctx.strokeRect(650, 164, 146, 132);
-    [665,716,767].forEach((tx, i) => {
-      ctx.fillStyle = i === 1 ? '#d8c1a9' : '#ead5ba';
-      ODY.UI.rr(ctx, tx, 131 - (i === 1 ? 18 : 0), 32, 165 + (i === 1 ? 18 : 0), 14); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffe889'; ODY.UI.rr(ctx, tx + 10, 188, 12, 20, 5); ctx.fill();
-    });
-
-    // 올리브 나무와 꽃밭
-    for (let i = 0; i < 5; i++) {
-      const tx = 125 + i * 124;
-      ctx.strokeStyle = '#6e5a48'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(tx, 304); ctx.lineTo(tx + 4, 241); ctx.stroke();
-      ctx.fillStyle = i % 2 ? '#6eaa77' : '#78b481';
-      ctx.beginPath(); ctx.arc(tx - 17, 235, 24, 0, TAU); ctx.arc(tx + 13, 226, 29, 0, TAU); ctx.arc(tx + 31, 246, 22, 0, TAU); ctx.fill();
-    }
-    for (let i = 0; i < 20; i++) {
-      ctx.fillStyle = i % 2 ? '#fff2a8' : '#f6b6ca';
-      ctx.beginPath(); ctx.arc(105 + (i * 79) % 735, 316 + (i % 3) * 9, 3.5, 0, TAU); ctx.fill();
-    }
-
-    if (scene === 'circeIsland') {
-      ctx.fillStyle = '#58a8bf'; ctx.fillRect(78, 304, 300, 52);
-      ODY.UI.drawShip(ctx, 210, 307 + Math.sin(time * 2) * 2, 0.42, time);
-      drawLittleHero(ctx, 430, 294, 0.62, time, true);
-      drawStoryCirce(ctx, 735, 270, 0.7, time);
-    } else if (scene === 'pigFriends') {
-      drawStoryPig(ctx, 258, 287, 0.82, time, 0);
-      drawStoryPig(ctx, 420, 300, 0.72, time, 1.2);
-      drawStoryPig(ctx, 563, 281, 0.78, time, 2.3);
-      drawStoryCirce(ctx, 742, 271, 0.72, time);
-      for (let i = 0; i < 7; i++) {
-        const a = time * 0.8 + i * TAU / 7;
-        ctx.fillStyle = '#ead7ff'; ctx.beginPath(); ctx.arc(636 + Math.cos(a) * 34, 193 + Math.sin(a) * 22, 4, 0, TAU); ctx.fill();
-      }
-    } else {
-      drawLittleHero(ctx, 264, 294, 0.72, time, false);
-      drawMoly(ctx, 425, 235, 1.15, time);
-      drawStoryPig(ctx, 590, 296, 0.72, time, 0.8);
-      drawStoryPig(ctx, 710, 286, 0.68, time, 2.0);
-      // 헤르메스의 날개 달린 모자
-      ctx.fillStyle = '#f2c28f'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(158, 191, 25, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#f7eee0'; ctx.beginPath(); ctx.moveTo(133,181); ctx.lineTo(109,166); ctx.lineTo(125,196); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(183,181); ctx.lineTo(207,166); ctx.lineTo(191,196); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#69a8b7'; ctx.beginPath(); ctx.moveTo(126,292); ctx.quadraticCurveTo(158,208,190,292); ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-
-    ctx.strokeStyle = 'rgba(255,255,220,0.55)'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(95, 329); ctx.bezierCurveTo(300, 303, 555, 348, 855, 315); ctx.stroke();
-    ctx.restore();
-  }
-
+  // 숨 쉬듯 아주 천천히 다가가는 그림 한 장
   function drawIllustration(ctx, scene, time) {
-    if (scene === 'aeolus') drawAeolus(ctx, time);
-    else if (scene === 'fairWind') drawFairWind(ctx, time);
-    else if (scene === 'openBag') drawOpenBag(ctx, time);
-    else if (scene === 'circeIsland' || scene === 'pigFriends' || scene === 'moly') drawCirceGarden(ctx, time, scene);
-    else if ((scene === 'underworldGate' || scene === 'memoryStars' || scene === 'tiresias') &&
-      ODY.Art && ODY.Art.underworld && ODY.Art.underworld.drawStory) ODY.Art.underworld.drawStory(ctx, scene, time);
-    else if ((scene === 'sirenIsland' || scene === 'waxAndRope' || scene === 'songWave') &&
-      ODY.Art && ODY.Art.sirens && ODY.Art.sirens.drawStory) ODY.Art.sirens.drawStory(ctx, scene, time);
-    else if ((scene === 'narrowStrait' || scene === 'scyllaPeek' || scene === 'whirlpoolChoice') &&
-      ODY.Art && ODY.Art.scylla && ODY.Art.scylla.drawStory) ODY.Art.scylla.drawStory(ctx, scene, time);
-    else if ((scene === 'sunPasture' || scene === 'hungryCrew' || scene === 'campfire') &&
-      ODY.Art && ODY.Art.helios && ODY.Art.helios.drawStory) ODY.Art.helios.drawStory(ctx, scene, time);
-    else if ((scene === 'ithacaShore' || scene === 'bowChallenge' || scene === 'twelveAxes' || scene === 'endingBow' ||
-      scene === 'argos' || scene === 'reunion' || scene === 'crewHome') &&
-      ODY.Art && ODY.Art.ithaca && ODY.Art.ithaca.drawStory) ODY.Art.ithaca.drawStory(ctx, scene, time);
-    else if (scene === 'cave') drawCave(ctx, time);
-    else if (scene === 'escape') drawEscape(ctx, time);
-    else drawTroy(ctx, time);
+    const img = loadPic(scene), x = 78, y = 76, w = 804, h = 260;
+    ctx.save();
+    ODY.UI.rr(ctx, x, y, w, h, 22);
+    ctx.fillStyle = '#e8d8c0'; ctx.fill(); ctx.clip();
+    if (img.complete && img.naturalWidth) {
+      const zoom = 1 + 0.05 * Math.min(1, (time || 0) / 9), dw = w * zoom, dh = Math.max(h, w * img.naturalHeight / img.naturalWidth) * zoom;
+      ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle = 'rgba(52,36,66,0.55)'; ctx.lineWidth = 3;
+    ODY.UI.rr(ctx, x, y, w, h, 22); ctx.stroke();
+    ctx.restore();
   }
 
   ODY.Story = {
+    draw: drawIllustration,
     Cutscene(pages, onDone, options) {
       options = options || {};
+      pages.forEach(p => loadPic(p.scene));
       let page = 0;
       let shownChars = 0;
       let time = 0;
@@ -11922,57 +10586,6 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.restore();
   };
 
-  function storyBackdrop(ctx, time) {
-    const sky = ctx.createLinearGradient(0, 0, 0, 260);
-    sky.addColorStop(0, '#514a80'); sky.addColorStop(1, '#8f89ae');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, 804, 260);
-    for (let i = 0; i < 28; i++) {
-      const x = (i * 97 + (time || 0) * (i % 2 ? 2 : 0.8)) % 830 - 12;
-      const y = 18 + (i * 53) % 168;
-      ctx.fillStyle = 'rgba(255,245,195,' + (0.38 + (i % 4) * 0.12) + ')';
-      ctx.beginPath(); ctx.arc(x, y, 1.2 + (i % 3) * 0.55, 0, TAU); ctx.fill();
-    }
-    ctx.fillStyle = '#777493';
-    ctx.beginPath(); ctx.moveTo(0, 190);
-    ctx.quadraticCurveTo(120, 145, 245, 198); ctx.quadraticCurveTo(390, 142, 545, 198);
-    ctx.quadraticCurveTo(680, 150, 804, 192); ctx.lineTo(804, 260); ctx.lineTo(0, 260); ctx.closePath(); ctx.fill();
-  }
-
-  // story.js가 그림책의 일러스트 영역에 바로 호출하는 세 장면.
-  A.drawStory = function (ctx, scene, time) {
-    const key = typeof scene === 'string' ? scene : (scene && (scene.id || scene.scene)) || 'underworldGate';
-    ctx.save();
-    rr(ctx, 78, 76, 804, 260, 22); ctx.clip();
-    ctx.translate(78, 76); storyBackdrop(ctx, time || 0);
-
-    if (key === 'memoryStars') {
-      ctx.strokeStyle = 'rgba(255,238,163,0.46)'; ctx.lineWidth = 3; ctx.setLineDash([4, 12]);
-      ctx.beginPath(); ctx.moveTo(112, 194); ctx.bezierCurveTo(250, 75, 480, 235, 694, 88); ctx.stroke(); ctx.setLineDash([]);
-      const pts = [[175,152],[295,105],[420,176],[555,127],[684,87]];
-      pts.forEach((p, i) => drawLittleStar(ctx, p[0], p[1] + Math.sin((time || 0) * 2 + i) * 4, 12 + i, ['#ffe893','#9fe3dc','#bdb8f0','#9ecff2','#f2b8cb'][i], time + i));
-      A.drawHero(ctx, { angle: -0.35, sq: { sx: 1, sy: 1 }, moving: true, runPhase: time * 5 }, 95, 205, time, 1);
-      drawLantern(ctx, 113, 185, 0.8, time, true);
-    } else if (key === 'tiresias') {
-      A.drawHero(ctx, { angle: 0, sq: { sx: 1, sy: 1 }, moving: false }, 235, 203, time, 0.5);
-      A.drawTiresias(ctx, {}, 590, 191, time, true);
-      ctx.strokeStyle = 'rgba(255,238,164,0.52)'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(300, 84); ctx.lineTo(380, 49); ctx.lineTo(458, 86); ctx.lineTo(530, 45); ctx.stroke();
-      [[300,84],[380,49],[458,86],[530,45]].forEach((p, i) => drawLittleStar(ctx, p[0], p[1], 7, '#ffe99b', time + i));
-      if (window.ODY.UI && ODY.UI.drawOwl) ODY.UI.drawOwl(ctx, 706, 92 + Math.sin((time || 0) * 3) * 5, 0.42, time, false);
-    } else {
-      A.drawHero(ctx, { angle: 0, sq: { sx: 1, sy: 1 }, moving: false }, 170, 209, time, 0.45);
-      ctx.strokeStyle = '#9791b5'; ctx.lineWidth = 16; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(495, 206, 88, Math.PI, TAU); ctx.stroke();
-      for (let i = 0; i < 7; i++) {
-        const a = Math.PI + i * Math.PI / 6;
-        drawLittleStar(ctx, 495 + Math.cos(a) * 88, 206 + Math.sin(a) * 88, i === 3 ? 10 : 6, '#ffe797', time + i);
-      }
-      A.drawTiresias(ctx, {}, 685, 200, time, false);
-      if (window.ODY.UI && ODY.UI.drawOwl) ODY.UI.drawOwl(ctx, 290, 105 + Math.sin((time || 0) * 3.4) * 5, 0.4, time, true);
-    }
-    ctx.restore();
-  };
-
   A.drawCardArt = function (ctx, x, y, time) {
     A.drawMemory(ctx, { order: 1, color: '#ffe89a' }, x - 27, y + 3, time, true, 1, false);
     drawLantern(ctx, x + 36, y + 17, 1.05, time, true);
@@ -13623,73 +12236,6 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.fillStyle = vignette; ctx.fillRect(0, 0, 960, 540);
   };
 
-  function drawStorySea(ctx, time) {
-    const sky = ctx.createLinearGradient(0, 0, 0, 540);
-    sky.addColorStop(0, '#8580bf'); sky.addColorStop(0.52, '#f3b0b7'); sky.addColorStop(1, '#438fab');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, 960, 540);
-    cloud(ctx, 170, 84, 0.85, 0.38); cloud(ctx, 700, 116, 0.7, 0.32);
-    seaBand(ctx, 300, '#62b4c3', 9, time * 15, time, 0.6);
-    seaBand(ctx, 382, '#438eae', 14, time * 25, time, 0.9);
-  }
-
-  // story.js에서 쓰는 960×540 그림책 삽화 세 장.
-  A.drawStory = function (ctx, scene, time) {
-    time = time || 0;
-    ctx.save();
-    rr(ctx, 78, 76, 804, 260, 22); ctx.clip();
-    ctx.translate(78, 76);
-    ctx.scale(804 / 960, 260 / 540);
-    drawStorySea(ctx, time);
-
-    if (scene === 'sirenIsland') {
-      drawRock(ctx, 730, 337, 1.36);
-      drawSiren(ctx, 674, 248, 0.92, time, 0.2, true);
-      drawSiren(ctx, 785, 270, 0.78, time, 1.7, true);
-      ODY.UI.drawShip(ctx, 230, 363 + Math.sin(time * 1.7) * 4, 0.72, time);
-      for (let i = 0; i < 4; i++) {
-        ctx.strokeStyle = 'rgba(255,214,239,' + (0.65 - i * 0.11) + ')';
-        ctx.lineWidth = 6 - i;
-        ctx.beginPath(); ctx.arc(700, 270, 105 + i * 48, Math.PI * 0.68, Math.PI * 1.22); ctx.stroke();
-      }
-    } else if (scene === 'waxAndRope') {
-      ODY.UI.drawShip(ctx, 475, 370 + Math.sin(time * 1.5) * 3, 1.1, time);
-      // 큰 돛대와 포근한 밧줄, 귀를 막은 선원 둘.
-      ctx.strokeStyle = '#6a4934'; ctx.lineWidth = 12; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(470, 153); ctx.lineTo(470, 390); ctx.stroke();
-      ctx.fillStyle = '#f5c59e'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(470, 250, 24, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#75482e'; ctx.beginPath(); ctx.arc(470, 242, 24, Math.PI, TAU); ctx.fill();
-      drawMastRope(ctx, 470, 288, 1.25);
-      for (const dx of [-130, 135]) {
-        ctx.fillStyle = '#f5c59e'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(470 + dx, 330, 20, 0, TAU); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffe77f'; ctx.beginPath(); ctx.arc(470 + dx + (dx < 0 ? 18 : -18), 331, 7, 0, TAU); ctx.fill();
-      }
-    } else {
-      // songWave: 노래 파동을 지혜의 빛으로 튕겨 내는 장면.
-      ODY.UI.drawShip(ctx, 365, 370 + Math.sin(time * 1.8) * 3, 0.92, time);
-      const pulse = 1 + Math.sin(time * 4) * 0.04;
-      ctx.save(); ctx.translate(373, 334); ctx.scale(pulse, pulse);
-      ctx.fillStyle = 'rgba(255,239,124,0.14)'; ctx.strokeStyle = '#fff09b'; ctx.lineWidth = 9;
-      ctx.beginPath(); ctx.ellipse(0, 0, 132, 102, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore();
-      drawRock(ctx, 800, 347, 1.05);
-      drawSiren(ctx, 800, 270, 0.8, time, 0.5, true);
-      for (let i = 0; i < 4; i++) {
-        ctx.strokeStyle = i < 2 ? 'rgba(241,174,222,0.72)' : 'rgba(255,234,133,0.6)';
-        ctx.lineWidth = 7 - i;
-        ctx.beginPath(); ctx.arc(735, 292, 85 + i * 66, Math.PI * 0.65, Math.PI * 1.35); ctx.stroke();
-      }
-      ctx.fillStyle = '#fff1a0'; ctx.font = '900 38px PlayNunito, PlayRound, serif'; ctx.fillText('♪', 520, 216); ctx.fillText('♫', 591, 328);
-    }
-
-    // 종이결과 둥근 그림책 테두리.
-    ctx.globalAlpha = 0.035; ctx.fillStyle = '#392d50';
-    for (let i = 0; i < 150; i++) ctx.fillRect((i * 71) % 960, (i * 97) % 540, 2, 1);
-    ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(255,248,231,0.72)'; ctx.lineWidth = 12;
-    rr(ctx, 6, 6, 948, 528, 30); ctx.stroke();
-    ctx.restore();
-  };
-
   A.drawCardArt = function (ctx, x, y, time) {
     A.drawShip(ctx, {
       x: x - 26, y: y + 18, tilt: Math.sin((time || 0) * 1.8) * 0.025,
@@ -15027,73 +13573,6 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       }
       ctx.restore();
     }
-    ctx.restore();
-  };
-
-  function storySea(ctx, time) {
-    const sky = ctx.createLinearGradient(0, 0, 0, 540);
-    sky.addColorStop(0, '#c5bce4'); sky.addColorStop(0.52, '#ffd7bc'); sky.addColorStop(1, '#59aec5');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, 960, 540);
-    for (let i = 0; i < 5; i++) cloud(ctx, 110 + i * 205, 74 + (i % 2) * 33, 0.72, '#fff2e9', 0.65);
-    waveBand(ctx, 315, '#67bdd0', 10, time * 0.45, 540);
-    waveBand(ctx, 395, '#438faf', 15, time * 0.72, 540);
-  }
-
-  function storyBoat(ctx, x, y, time, scale) {
-    A.drawShip(ctx, {
-      x, y, tilt: Math.sin(time * 1.4) * 0.035, invin: 0,
-      sq: { sx: scale, sy: scale }
-    }, time, true);
-  }
-
-  A.drawStory = function (ctx, scene, time) {
-    time = Number(time) || 0;
-    ctx.save();
-    rounded(ctx, 78, 76, 804, 260, 22); ctx.clip();
-    ctx.translate(78, 76);
-    ctx.scale(804 / 960, 260 / 540);
-    storySea(ctx, time);
-
-    if (scene === 'narrowStrait') {
-      // 두 절벽 사이의 작지만 따뜻한 배.
-      ctx.fillStyle = '#73657e'; ctx.strokeStyle = '#4d405a'; ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.moveTo(0, 70); ctx.lineTo(255, 55); ctx.quadraticCurveTo(329, 210, 275, 540); ctx.lineTo(0, 540); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(960, 52); ctx.lineTo(724, 72); ctx.quadraticCurveTo(654, 218, 710, 540); ctx.lineTo(960, 540); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#9ba874';
-      for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(64 + (i * 83) % 830, 87 + (i % 2) * 25, 17, 0, TAU); ctx.fill(); }
-      storyBoat(ctx, 480, 346, time, 1.12);
-      ctx.fillStyle = 'rgba(255,242,153,0.58)';
-      ctx.beginPath(); ctx.ellipse(480, 340, 126, 45, 0, 0, TAU); ctx.fill();
-    } else if (scene === 'scyllaPeek') {
-      ctx.fillStyle = '#6e5d7d'; ctx.strokeStyle = '#493b56'; ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(410, 0); ctx.quadraticCurveTo(360, 155, 403, 335); ctx.quadraticCurveTo(319, 350, 275, 540); ctx.lineTo(0, 540); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.save(); ctx.translate(355, 154); drawScyllaFace(ctx, time, false); ctx.restore();
-      // 여러 팔은 멀리서 손을 흔드는 꽃처럼 보인다.
-      for (let i = 0; i < 3; i++) {
-        ctx.strokeStyle = i % 2 ? '#cf9bd7' : '#b987cb'; ctx.lineWidth = 25; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(348, 174); ctx.quadraticCurveTo(440 + i * 35, 202 + i * 30, 442 + i * 50, 270 + i * 10); ctx.stroke();
-        ctx.fillStyle = '#ffe18d'; ctx.beginPath(); ctx.arc(442 + i * 50, 270 + i * 10, 11, 0, TAU); ctx.fill();
-      }
-      storyBoat(ctx, 650, 365, time, 1.02);
-    } else {
-      // whirlpoolChoice — 아래의 카립디스와 위의 밝은 지혜 길.
-      ctx.fillStyle = '#776985'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(960, 0); ctx.lineTo(960, 118); ctx.quadraticCurveTo(510, 76, 0, 134); ctx.closePath(); ctx.fill();
-      const fake = { x: 0, y: 420, rx: 150, ry: 92, pull: 0 };
-      drawWhirlpool(ctx, fake, 565, time, 1);
-      ctx.strokeStyle = 'rgba(255,240,139,0.76)'; ctx.lineWidth = 11; ctx.lineCap = 'round'; ctx.setLineDash([18, 20]);
-      ctx.beginPath(); ctx.moveTo(160, 245); ctx.quadraticCurveTo(420, 175, 760, 230); ctx.stroke(); ctx.setLineDash([]);
-      storyBoat(ctx, 290, 250, time, 1.05);
-      ctx.save(); ctx.translate(815, 120); ctx.fillStyle = '#f4e8ff'; ctx.beginPath(); ctx.arc(0, 0, 54, 0, TAU); ctx.fill();
-      ctx.strokeStyle = '#b28bd0'; ctx.lineWidth = 4; ctx.stroke();
-      ctx.fillStyle = '#ffe17b'; ctx.font = '900 46px PlayNunito, PlayRound, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('★', 0, 17); ctx.restore();
-    }
-
-    // 그림책 종이결과 둥근 테두리.
-    ctx.save(); ctx.globalAlpha = 0.055; ctx.fillStyle = '#513c61';
-    for (let i = 0; i < 180; i++) ctx.fillRect((i * 67) % 960, (i * 113) % 540, 1 + i % 2, 1);
-    ctx.restore();
-    ctx.strokeStyle = 'rgba(255,248,226,0.78)'; ctx.lineWidth = 13;
-    rounded(ctx, 9, 9, 942, 522, 27); ctx.stroke();
     ctx.restore();
   };
 
@@ -16595,44 +15074,6 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   // 영웅과 여정 지도 그림은 키르케 편 것을 그대로 쓴다.
   A.drawHero = function (ctx, hero, sx, sy, time, calling) {
     ODY.Art.circe.drawHero(ctx, hero, sx, sy, time, calling);
-  };
-
-  A.drawStory = function (ctx, scene, time) {
-    const x = 78, y = 76, w = 804, h = 260;
-    ctx.save();
-    roundRect(ctx, x, y, w, h, 22); ctx.clip();
-    const sky = ctx.createLinearGradient(0, y, 0, y + h);
-    sky.addColorStop(0, '#ffe8a1'); sky.addColorStop(1, '#c9e59a');
-    ctx.fillStyle = sky; ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = '#9bcb72'; ctx.beginPath(); ctx.moveTo(x, 267);
-    for (let px = x; px <= x + w; px += 48) ctx.lineTo(px, 251 + Math.sin(px * 0.02) * 13);
-    ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#fff3b1'; ctx.beginPath(); ctx.arc(760, 124, 35 + Math.sin(time) * 2, 0, Math.PI * 2); ctx.fill();
-
-    if (scene === 'sunPasture') {
-      A.drawCow(ctx, 310, 270, 29, time, 0);
-      A.drawCow(ctx, 485, 248, 25, time, 0);
-      A.drawCow(ctx, 650, 280, 30, time, 0);
-      drawSunBanner(ctx, 155, 226, time);
-    } else if (scene === 'hungryCrew') {
-      for (let i = 0; i < 4; i++) {
-        A.drawCrew(ctx, {
-          id: i + 1, kid: ['taeo', 'jaei', 'yungeon', 'yunchan'][i], state: 'wander', moving: i % 2 === 0, restTimer: 0,
-          targeted: 0, sq: { sx: 1, sy: 1 }
-        }, 215 + i * 145, 276 + (i % 2) * 18, time);
-      }
-      A.drawCow(ctx, 760, 260, 28, time, 0.4);
-    } else {
-      A.drawCamp(ctx, 475, 260, 64, time, true);
-      for (let i = 0; i < 4; i++) {
-        A.drawCrew(ctx, {
-          id: i + 1, kid: ['taeo', 'jaei', 'yungeon', 'yunchan'][i], state: 'home', moving: false, restTimer: 0,
-          targeted: 0, sq: { sx: 1, sy: 1 }
-        }, 240 + i * 155, 293, time);
-      }
-      drawSunAltar(ctx, 790, 255, time);
-    }
-    ctx.restore();
   };
 
   A.drawCardArt = function (ctx, x, y, time) {
@@ -18494,126 +16935,6 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     }
   };
 
-  // ---- 그림책 ---------------------------------------------------------------
-  function storyFrame(ctx, top, bottom) {
-    const x = 78, y = 76, w = 804, h = 260;
-    ctx.save();
-    rr(ctx, x, y, w, h, 22); ctx.clip();
-    const sky = ctx.createLinearGradient(0, y, 0, y + h);
-    sky.addColorStop(0, top); sky.addColorStop(1, bottom);
-    ctx.fillStyle = sky; ctx.fillRect(x, y, w, h);
-  }
-
-  function hallBackdrop(ctx, time) {
-    storyFrame(ctx, '#d6afd9', '#f7dcaf');
-    for (const cx of [140, 480, 820]) {
-      ctx.fillStyle = '#fbeedd'; ctx.fillRect(cx - 18, 76, 36, 230);
-      ctx.fillStyle = '#e9cfa9'; ctx.fillRect(cx - 25, 84, 50, 12);
-    }
-    const glow = ctx.createRadialGradient(480, 200, 10, 480, 200, 300);
-    glow.addColorStop(0, 'rgba(255,225,150,0.35)'); glow.addColorStop(1, 'rgba(255,225,150,0)');
-    ctx.fillStyle = glow; ctx.fillRect(78, 76, 804, 260);
-    ctx.fillStyle = '#c98d62'; ctx.fillRect(78, 296, 804, 40);
-    ctx.fillStyle = 'rgba(80,40,30,0.18)';
-    for (let x = 90; x < 882; x += 70) ctx.fillRect(x, 296, 3, 40);
-    void time;
-  }
-
-  function kidsRow(ctx, xs, y, time, opts) {
-    const ids = ODY.Kids.ORDER;
-    ids.forEach((id, i) => ODY.Kids.drawKid(ctx, id, xs[i], y, time, Object.assign({ scale: 0.95 }, opts)));
-  }
-
-  A.drawStory = function (ctx, scene, time) {
-    if (scene === 'ithacaShore') {
-      storyFrame(ctx, '#ffcf9e', '#ffe9c2');
-      ctx.fillStyle = '#fff1b8'; ctx.beginPath(); ctx.arc(240, 156, 40, 0, TAU); ctx.fill();
-      // 이타카 섬과 궁전
-      ctx.fillStyle = '#7fa66a'; ctx.beginPath(); ctx.moveTo(470, 270); ctx.quadraticCurveTo(650, 120, 882, 190); ctx.lineTo(882, 300); ctx.lineTo(470, 300); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#fbeedd'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
-      ctx.fillRect(660, 160, 130, 58); ctx.strokeRect(660, 160, 130, 58);
-      ctx.beginPath(); ctx.moveTo(650, 162); ctx.lineTo(725, 124); ctx.lineTo(800, 162); ctx.closePath(); ctx.fill(); ctx.stroke();
-      for (let i = 0; i < 5; i++) { ctx.fillStyle = '#e9cfa9'; ctx.fillRect(672 + i * 24, 170, 10, 46); }
-      ctx.fillStyle = '#5ea9c6'; ctx.fillRect(78, 270, 804, 70);
-      ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 3;
-      for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(130 + i * 130 + Math.sin(time + i) * 6, 300, 18, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
-      ODY.UI.drawShip(ctx, 330, 282 + Math.sin(time * 1.7) * 3, 0.8, time);
-    } else if (scene === 'bowChallenge') {
-      hallBackdrop(ctx, time);
-      A.drawPenelope(ctx, 300, 300, 0.95, time, { bow: true });
-      // 활시위를 못 당겨 끙끙대는 구혼자 둘
-      A.drawStrainingSuitor(ctx, 560, 300, 0.95, time, '#d9826a');
-      A.drawStrainingSuitor(ctx, 730, 300, 0.9, time + 0.7, '#8fa6d9');
-    } else if (scene === 'twelveAxes') {
-      hallBackdrop(ctx, time);
-      for (let i = 0; i < 12; i++) {
-        const x = 380 + i * 38;
-        drawMiniAxe(ctx, x, 222, i <= ((time * 3) % 14) - 1);
-      }
-      A.drawOdysseus(ctx, 220, 305, 0.95, time, { cloak: true, aim: -83, pull: 0.6 + Math.sin(time * 2) * 0.2, arrow: true });
-      ctx.strokeStyle = 'rgba(255,230,130,0.8)'; ctx.setLineDash([8, 10]); ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(300, 222); ctx.lineTo(860, 222); ctx.stroke(); ctx.setLineDash([]);
-    } else if (scene === 'endingBow') {
-      hallBackdrop(ctx, time);
-      for (let i = 0; i < 12; i++) drawMiniAxe(ctx, 380 + i * 38, 222, true);
-      A.drawArrow(ctx, 812, 222, 1, 44);
-      A.drawOdysseus(ctx, 220, 305, 0.95, time, { aim: -83 });
-      for (let i = 0; i < 6; i++) {
-        const a = time * 1.5 + i;
-        ODY.UI.drawStar(ctx, 470 + Math.cos(a) * 260, 150 + Math.sin(a * 1.3) * 30, 7, time + i, '#fff08a');
-      }
-    } else if (scene === 'argos') {
-      storyFrame(ctx, '#ffd6a0', '#ffe9c2');
-      ctx.fillStyle = '#e8c79b'; ctx.fillRect(78, 250, 804, 90);
-      // 궁전 문
-      ctx.fillStyle = '#fbeedd'; ctx.fillRect(560, 110, 250, 150);
-      ctx.fillStyle = '#e9cfa9'; ctx.fillRect(548, 100, 274, 16);
-      ctx.fillStyle = '#7a5032'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(640, 260); ctx.lineTo(640, 196); ctx.arc(680, 196, 40, Math.PI, TAU); ctx.lineTo(720, 260); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#f2bd4d'; ctx.beginPath(); ctx.arc(708, 222, 4, 0, TAU); ctx.fill();
-      A.drawOdysseus(ctx, 330, 300, 0.95, time, { cloak: true, hug: true });
-      A.drawArgos(ctx, 420, 300, 1.05, time, { happy: true });
-      for (let i = 0; i < 3; i++) {
-        const hy = 150 - ((time * 30 + i * 30) % 90);
-        ctx.globalAlpha = Math.max(0, 1 - ((time * 30 + i * 30) % 90) / 90);
-        ctx.fillStyle = '#f08a9a'; ctx.font = '900 24px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('♥', 450 + i * 22, hy + 80);
-      }
-      ctx.globalAlpha = 1;
-    } else if (scene === 'reunion') {
-      hallBackdrop(ctx, time);
-      A.drawOdysseus(ctx, 400, 305, 0.95, time, { hug: true });
-      A.drawPenelope(ctx, 470, 305, 0.95, time, { hug: true, happy: true });
-      A.drawTelemachus(ctx, 330, 305, 0.9, time, { cheer: true });
-      A.drawArgos(ctx, 590, 305, 0.9, time, { happy: true });
-      for (let i = 0; i < 5; i++) ODY.UI.drawStar(ctx, 250 + i * 110, 110 + Math.sin(time * 2 + i) * 8, 8, time + i, '#fff08a');
-    } else {
-      // crewHome — 아이들 선원 넷과 가족이 함께 부르는 귀향 잔치
-      storyFrame(ctx, '#ffc9a0', '#ffeec8');
-      ctx.fillStyle = '#5ea9c6'; ctx.fillRect(78, 230, 804, 30);
-      ctx.fillStyle = '#9bcb72'; ctx.fillRect(78, 256, 804, 90);
-      ODY.UI.drawShip(ctx, 760, 238 + Math.sin(time * 1.7) * 2, 0.5, time);
-      A.drawOdysseus(ctx, 200, 318, 0.78, time, { wave: true });
-      A.drawPenelope(ctx, 262, 318, 0.78, time, { happy: true });
-      kidsRow(ctx, [380, 460, 540, 620], 296, time, { cheer: true, label: true });
-      A.drawArgos(ctx, 700, 318, 0.75, time, { happy: true });
-      for (let i = 0; i < 8; i++) {
-        const a = time * 2 + i;
-        ctx.fillStyle = ['#ffd65a', '#e96f72', '#8ee4cf', '#c79bff'][i % 4];
-        ctx.fillRect(130 + i * 95 + Math.sin(a) * 10, 110 + ((time * 40 + i * 37) % 120), 7, 11);
-      }
-    }
-    ctx.restore();
-  };
-
-  function drawMiniAxe(ctx, x, ringY, lit) {
-    ctx.strokeStyle = '#a4703f'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(x, 298); ctx.lineTo(x, ringY + 8); ctx.stroke();
-    ctx.fillStyle = lit ? '#ffd65a' : '#9aa6b6'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(x, ringY, 10, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = lit ? '#fff8d8' : '#3d3350'; ctx.beginPath(); ctx.arc(x, ringY, 5, 0, TAU); ctx.fill();
-  }
-
   A.drawCardArt = function (ctx, x, y, time) {
     for (let i = 0; i < 5; i++) drawMiniAxe2(ctx, x - 40 + i * 20, y + 4);
     A.drawArrow(ctx, x - 62, y + 4, 1, 56);
@@ -19909,7 +18230,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         const bg = ctx.createLinearGradient(0, 0, 0, H);
         bg.addColorStop(0, '#6f659f'); bg.addColorStop(0.6, '#f1aaa7'); bg.addColorStop(1, '#ffd7a5');
         ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-        ctx.save(); ctx.translate(0, 24); ODY.Art.ithaca.drawStory(ctx, 'crewHome', time); ctx.restore();
+        ctx.save(); ctx.translate(0, 24); ODY.Story.draw(ctx, 'crewHome', time); ctx.restore();
         const pop = ODY.Feel.ease.outBack(ODY.Feel.clamp01(time / 0.6));
         ctx.save(); ctx.translate(W * 0.5, 54); ctx.scale(pop, pop); ctx.textAlign = 'center';
         ctx.font = '900 44px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.lineJoin = 'round'; ctx.lineWidth = 10; ctx.strokeStyle = '#342442';
@@ -20590,7 +18911,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 
   // ---- 배 꾸미기: 황금 조개로 돛·깃발·뱃머리·금테·물결 자국을 산다 ---------
   // 사기 전에 왼쪽 큰 배로 미리 보고, 산 것은 언제든 달고 뗄 수 있다.
+  let duskSea = null;   // 12-22 배 꾸미기 배경 그림(열 때 받는다)
   function showShipyard(onBack) {
+    if (!duskSea) { duskSea = new Image(); duskSea.src = 'art/dusk-sea.webp?v=1'; }
+    const duskOk = () => duskSea.complete && duskSea.naturalWidth > 0;
     let time = 0, done = false, sel = -1, msgFlash = 0;
     const W = ODY.E.W, H = ODY.E.H;
     const ITEMS = ODY.UI.SHIP_ITEMS;
@@ -20727,10 +19051,14 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         const sky = ctx.createLinearGradient(0, 0, 0, H);
         sky.addColorStop(0, '#6f659f'); sky.addColorStop(0.6, '#e8a8a5'); sky.addColorStop(1, '#ffd8a5');
         ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+        if (duskOk()) { const bh = W * duskSea.naturalHeight / duskSea.naturalWidth; ctx.drawImage(duskSea, 0, (H - bh) * 0.35, W, bh); ctx.fillStyle = 'rgba(255,236,214,0.3)'; ctx.fillRect(0, 0, W, H); }
         // 미리보기 창: 노을 바다 위의 큰 배
         ctx.save();
         ODY.UI.panel(ctx, 18, 76, 452, 352, 24, '#fff8e8');
         ODY.UI.rr(ctx, 30, 88, 428, 300, 18); ctx.clip();
+        const seaH = 480 * (duskOk() ? duskSea.naturalHeight / duskSea.naturalWidth : 1), seaX = 4 + Math.sin(time * 0.25) * 10;
+        if (duskOk()) ctx.drawImage(duskSea, seaX, 76, 480, seaH);
+        else {
         const pv = ctx.createLinearGradient(0, 88, 0, 388);
         pv.addColorStop(0, '#8575b6'); pv.addColorStop(0.55, '#f6b4a6'); pv.addColorStop(1, '#ffd7a5');
         ctx.fillStyle = pv; ctx.fillRect(30, 88, 428, 300);
@@ -20738,10 +19066,13 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.fillStyle = '#61a9c6'; ctx.beginPath(); ctx.moveTo(30, 300);
         for (let x = 30; x <= 480; x += 20) ctx.lineTo(x, 304 + Math.sin(x * 0.03 + time * 1.4) * 6);
         ctx.lineTo(480, 400); ctx.lineTo(30, 400); ctx.closePath(); ctx.fill();
+        }
         ODY.UI.drawShip(ctx, 262, 290 + Math.sin(time * 1.7) * 4, 1.2, time, previewLook());
         ctx.fillStyle = '#4b8fb7'; ctx.beginPath(); ctx.moveTo(30, 338);
         for (let x = 30; x <= 480; x += 20) ctx.lineTo(x, 342 + Math.sin(x * 0.035 + time * 1.9 + 2) * 5);
-        ctx.lineTo(480, 400); ctx.lineTo(30, 400); ctx.closePath(); ctx.fill();
+        ctx.lineTo(480, 400); ctx.lineTo(30, 400); ctx.closePath();
+        if (duskOk()) { ctx.save(); ctx.clip(); ctx.drawImage(duskSea, seaX, 76, 480, seaH); ctx.restore(); ctx.strokeStyle = 'rgba(255,246,238,0.7)'; ctx.lineWidth = 3; ctx.beginPath(); for (let x = 30; x <= 480; x += 20) ctx.lineTo(x, 342 + Math.sin(x * 0.035 + time * 1.9 + 2) * 5); ctx.stroke(); }
+        else ctx.fill();
         if (sel >= 0 && !owned(ITEMS[sel].id)) {
           ctx.fillStyle = 'rgba(28,18,49,0.62)'; ODY.UI.rr(ctx, 42, 100, 110, 30, 15); ctx.fill();
           ctx.fillStyle = '#fff7dd'; ctx.font = '900 15px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';

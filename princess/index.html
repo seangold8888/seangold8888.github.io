@@ -407,9 +407,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 <script src="studio.js?v=49"></script>
 <script src="icons.js?v=1"></script>
 <script src="outings.js?v=1"></script>
+<script src="../assets/sfx/kit.js?v=1"></script>
 <script src="../assets/study/princess-growth.js?v=2"></script>
 <script src="journey.js?v=2"></script>
-<script src="fashion.js?v=1"></script>
+<script src="fashion.js?v=2"></script>
 <script src="../assets/bgm/bgm-player.js?v=66"></script>
 <script>
 (function () {
@@ -1614,10 +1615,11 @@ function randomize(){
 // ---------- 소리 ----------
 let actx=null;
 function ac(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(actx&&actx.state==='suspended')actx.resume();return actx}
-function tone(f,t0,dur,type='sine',vol=.18){const a=ac();if(!a||muted)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,a.currentTime+t0);g.gain.linearRampToValueAtTime(vol,a.currentTime+t0+.01);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+dur);o.connect(g);g.connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+dur+.02)}
-function click(){tone(880,0,.08,'triangle',.12)}
-function tada(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.08,.25,'triangle',.16))}
-function shutter(){tone(1200,0,.05,'square',.1);tone(600,.06,.1,'square',.1)}
+const sfxKit=globalThis.GameSfx?GameSfx.create({ctx:()=>actx,out:()=>actx.destination,names:['tap','pop2','sparkle','shutter','applause','step','star','drumroll','fanfare','winbig']}):null;
+function playSfx(name,vol,o){if(muted||!sfxKit||!ac())return;sfxKit.play(name,{vol,...o})}
+function click(){playSfx('tap',.4)}
+function tada(){playSfx('sparkle',.5)}
+function shutter(){playSfx('shutter',.6)}
 
 // ---------- 사진·앨범 ----------
 function svgToPng(svgText,w,h){
@@ -1695,7 +1697,7 @@ document.getElementById('photoClose').addEventListener('click',()=>document.getE
 document.getElementById('photoSave').addEventListener('click',addToAlbum);
 document.getElementById('albumClose').addEventListener('click',()=>document.getElementById('albumOverlay').classList.remove('show'));
 document.getElementById('soundIc').textContent=muted?'🔇':'🔊';
-document.getElementById('stage').addEventListener('click',()=>{popStage();tone(660,0,.12,'sine',.1);});
+document.getElementById('stage').addEventListener('click',()=>{popStage();playSfx('pop2',.3);});
 
 let last='snow';try{last=localStorage.getItem('princess:last')||'snow'}catch(e){}
 const requestedPrincess=new URLSearchParams(location.search).get('princess');
@@ -1727,7 +1729,7 @@ if(globalThis.PrincessFashion)globalThis.princessFashionUI=PrincessFashion.mount
   background:id=>PrincessStudio.path('bg',id),
   selectTab:key=>{tab=key;renderTabs();renderPanel();},
   itemName:(key,id)=>itemOf(key,id)?.name||'',
-  audio:()=>muted?null:ac(),
+  sfx:playSfx,
   sound:kind=>({click,tada,shutter}[kind]||click)(),notify:toast,
   saveAlbum:pushAlbum
 });

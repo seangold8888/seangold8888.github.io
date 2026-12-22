@@ -46,14 +46,13 @@ function setup(options={}) {
       audios.push(nodeObj);return nodeObj;
     }
     createGain(){const param={value:1,setValueAtTime(){},exponentialRampToValueAtTime(){}};const gain={gain:param,connect(){}};gains.push(gain);return gain;}
-    createOscillator(){return {type:"",frequency:{value:0},connect(){},start(){events.push("chime")},stop(){}};}
     createDynamicsCompressor(){return {threshold:{value:0},knee:{value:0},ratio:{value:0},attack:{value:0},release:{value:0},connect(){}};}
     close(){this.closed=true;events.push("release");if(options.deferredClose)return {then:fn=>{this.finishClose=fn;}};return settled();}
   }
   const synth={ getVoices:()=>options.voices || [{lang:"ko-KR",localService:true},{lang:"en-US",localService:false},{name:"Samantha",lang:"en-US",localService:true}],
     speak(u) { assert.ok(recognizers.every(r=>!r.live)); events.push("speak:"+u.text);utterances.push(u); },
     cancel() {events.push("cancel");} };
-  const env=Object.assign(target(),{document:doc,navigator:{onLine:true},isSecureContext:true,SpeechRecognition:Recognition,AudioContext:Ctx,fetch:fetchMock,
+  const env=Object.assign(target(),{document:doc,GameSfx:{create:()=>({play(name){events.push("chime:"+name);}})},navigator:{onLine:true},isSecureContext:true,SpeechRecognition:Recognition,AudioContext:Ctx,fetch:fetchMock,
     SpeechSynthesisUtterance:class {constructor(text){this.text=text;}},speechSynthesis:synth,
     setTimeout(fn,delay) {timers.set(++timerId,{fn,at:now+delay});return timerId;},clearTimeout:id=>timers.delete(id)});
   if(options.noAudio){env.AudioContext=null;env.fetch=null;}
@@ -179,7 +178,7 @@ test("praise waits for stop AND end, then releases the audio device before the n
   assert.equal(clip.playing, true);
   assert.equal(s.contexts.length, 1, "praise reuses the context unlocked by the microphone tap");
   assert.ok(s.gains.some(g => g.gain.value === 1.28), "praise voice gets a clear volume lift");
-  assert.equal(s.events.filter(e => e === "chime").length, 3, "a three-note victory chime starts with the voice");
+  assert.equal(s.events.filter(e => /^chime:(correct|golden)$/.test(e)).length, 1, "one recorded victory chime starts with the voice");
   assert.ok(s.events.indexOf("stop") < s.events.indexOf("play:" + clip.src));
   assert.equal(s.passes(), 0);
   clip.onended(); s.tick(0);
@@ -467,10 +466,10 @@ test("recognizer alternatives can pass; display uses the first guess; session sh
 
 test("the hub clears stale permanent silence and the worker precaches every clip", () => {
   const sw = require("../../sw.js"), html = fs.readFileSync(path.join(__dirname, "../../game/index.html"), "utf8");
-  assert.equal(sw.CACHE_VERSION, "v386");
-  assert.ok(sw.CORE_SHELL.includes("./assets/study/english-reading.js?v=26"));
+  assert.equal(sw.CACHE_VERSION, "v387");
+  assert.ok(sw.CORE_SHELL.includes("./assets/study/english-reading.js?v=27"));
   assert.ok(sw.CORE_SHELL.includes("./assets/study/praise/perfect-v2.wav"));
-  assert.match(html, /english-reading\.js\?v=26/);
+  assert.match(html, /english-reading\.js\?v=27/);
   assert.match(html, /removeItem\('hub2_reading_silent'\)/);
   assert.doesNotMatch(html, /setItem\('hub2_reading_silent'/);
   assert.match(html, /silent: readingSilent/);

@@ -1322,22 +1322,13 @@
       env.clearTimeout(soundTimer);
       soundTimer = env.setTimeout(fn, ms);
     }
-    function victoryChime(ctx, destination, big) {
-      if (!ctx || !ctx.createOscillator || !ctx.createGain) return;
-      const start = ctx.currentTime || 0;
-      const notes = big ? [659.25, 783.99, 987.77] : [523.25, 659.25, 783.99];
-      notes.forEach(function (frequency, index) {
-        const oscillator = ctx.createOscillator();
-        const gain = ctx.createGain();
-        const at = start + index * 0.085;
-        oscillator.type = "triangle";
-        oscillator.frequency.value = frequency;
-        gain.gain.setValueAtTime(0.0001, at);
-        gain.gain.exponentialRampToValueAtTime(big ? 0.13 : 0.09, at + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.32);
-        oscillator.connect(gain); gain.connect(destination);
-        oscillator.start(at); oscillator.stop(at + 0.34);
-      });
+    // Recorded chime (assets/sfx via kit.js) under the praise voice. No kit on the page: just the voice.
+    let chimeCtx = null;
+    const chimeKit = env.GameSfx ? env.GameSfx.create({ ctx: function () { return chimeCtx; }, out: function () { return chimeCtx.destination; }, names: ["correct", "golden"] }) : null;
+    function victoryChime(ctx, big) {
+      if (!ctx || !chimeKit) return;
+      chimeCtx = ctx;
+      chimeKit.play(big ? "golden" : "correct", { vol: big ? 0.4 : 0.32 });
     }
     // Plays one clip on the shared element. onDone fires once: at the ended
     // event, at a playback error, or when progress stalls for stallMs.
@@ -1390,7 +1381,7 @@
             } else voice.connect(ctx.destination);
             destination = voice;
             if (node.playbackRate) node.playbackRate.value = 1.035;
-            victoryChime(ctx, ctx.destination, !!options.big);
+            victoryChime(ctx, !!options.big);
           }
           node.connect(destination);
           node.onended = function () { finish("ended"); };

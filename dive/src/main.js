@@ -3,7 +3,7 @@
 // 그림은 art/ 의 그림 파일을 쓰고, 못 읽으면 캔버스 도형으로 대신 그린다. shadowBlur 는 쓰지 않는다(아이패드에서 가장 느리다).
 import * as L from "./logic.js?v=4";
 import * as E from "./engine.js?v=5";
-import * as S from "./sfx.js?v=5";
+import * as S from "./sfx.js?v=6";
 import * as F from "./fx.js?v=4";
 
 const $ = id => document.getElementById(id);

@@ -68,13 +68,12 @@
     return null;
   }
   function ding(ok) {
-    if (!state.sound) return;
+    if (!state.sound || !window.GameSfx) return;
     try {
       const ctx = ding.ctx || (ding.ctx = new (window.AudioContext || window.webkitAudioContext)());
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = "sine"; o.frequency.value = ok ? 880 : 330;
-      g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + (ok ? 0.35 : 0.2));
-      o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.4);
+      if (!ding.kit) ding.kit = window.GameSfx.create({ ctx: () => ctx, out: () => ctx.destination, names: ["correct", "no"] });
+      if (ctx.state === "suspended") ctx.resume();
+      ding.kit.play(ok ? "correct" : "no", { vol: ok ? 0.5 : 0.4 });
     } catch (_) {}
   }
   // 정답 순간 작은 색종이 (CSS만, 0.7초)

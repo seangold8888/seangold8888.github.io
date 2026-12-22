@@ -57,6 +57,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     Object.keys(D.ENEMIES).forEach(function (k) { image(D.ENEMIES[k].src); });
     Object.keys(D.BOSSES).forEach(function (k) { image(D.BOSSES[k].src); });
     D.WORLDS.forEach(function (w) { image(w.bg); });
+    image("art/cage.webp?v=1"); image("art/cage-open.webp?v=1");
   }
 
   // ---------- 소리 ----------
@@ -78,40 +79,27 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       if (ac.state === "suspended") ac.resume();
       return ac;
     }
-    function tone(freq, dur, type, vol, slide, delay) {
-      if (muted) return;
-      var a = ctx(); if (!a) return;
-      var t = a.currentTime + (delay || 0);
-      var o = a.createOscillator(), g = a.createGain();
-      o.type = type || "square";
-      o.frequency.setValueAtTime(freq, t);
-      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
-      g.gain.setValueAtTime(vol || 0.12, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); g.connect(a.destination);
-      o.start(t); o.stop(t + dur + 0.02);
-    }
-    function noise(dur, vol) {
-      if (muted) return;
-      var a = ctx(); if (!a) return;
-      var len = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
-      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-      var s = a.createBufferSource(), g = a.createGain();
-      s.buffer = buf; g.gain.value = vol || 0.15;
-      s.connect(g); g.connect(a.destination); s.start();
+    var kit = window.GameSfx ? window.GameSfx.create({ ctx: function () { return ac; }, out: function () { return ac.destination; },
+      names: ["hit", "hitbig", "block", "coin", "hurt", "charge", "unlock", "winbig", "lose", "warn"] }) : null;
+    // 소리 하나(녹음 파일). 한꺼번에 너무 크게 겹치지 않게 같은 소리는 45ms 간격
+    var last = {};
+    function p(name, vol, rate) {
+      if (muted || !kit || !ctx()) return;
+      var t = Date.now(); if (t - (last[name] || 0) < 45) return; last[name] = t;
+      kit.play(name, { vol: vol, rate: rate || 1 });
     }
     return {
-      unlock: function () { ctx(); },
-      hit: function () { noise(0.07, 0.18); tone(220, 0.08, "square", 0.07, 0.5); },
-      big: function () { noise(0.16, 0.28); tone(110, 0.2, "sawtooth", 0.1, 0.4); },
-      block: function () { tone(900, 0.06, "triangle", 0.08, 0.8); },
-      coin: function () { tone(988, 0.07, "sine", 0.1); tone(1318, 0.12, "sine", 0.1, 1, 0.06); },
-      hurt: function () { tone(330, 0.18, "sawtooth", 0.08, 0.5); },
-      special: function () { tone(220, 0.5, "sawtooth", 0.09, 4); noise(0.4, 0.12); },
-      free: function () { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.12, "triangle", 0.1, 1, i * 0.07); }); },
-      win: function () { [523, 659, 784, 1046, 1318].forEach(function (f, i) { tone(f, 0.18, "triangle", 0.12, 1, i * 0.1); }); },
-      lose: function () { [392, 330, 262].forEach(function (f, i) { tone(f, 0.22, "triangle", 0.1, 1, i * 0.16); }); },
-      warn: function () { tone(660, 0.1, "square", 0.05); tone(660, 0.1, "square", 0.05, 1, 0.15); }
+      unlock: function () { if (ctx() && kit && !last.ready) { last.ready = 1; kit.load(); } },
+      hit: function () { p("hit", 0.35, 0.93 + Math.random() * 0.14); },
+      big: function () { p("hitbig", 0.5); },
+      block: function () { p("block", 0.35); },
+      coin: function () { p("coin", 0.3); },
+      hurt: function () { p("hurt", 0.4); },
+      special: function () { p("charge", 0.5); },
+      free: function () { p("unlock", 0.5); },
+      win: function () { p("winbig", 0.6); },
+      lose: function () { p("lose", 0.5); },
+      warn: function () { p("warn", 0.3); }
     };
   })();
 
@@ -1493,22 +1481,33 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     } else if (o.kind === "cage") {
       shadow(g, o.x, o.y, 70);
       if (o.freed) {
+        var openIm = image("art/cage-open.webp?v=1");
+        if (o.t > 0 && ready(openIm)) { var oh = 128 * openIm.naturalHeight / openIm.naturalWidth; g.globalAlpha = Math.min(1, o.t); g.drawImage(openIm, o.x - 64, o.y + 8 - oh, 128, oh); g.globalAlpha = 1; }
         if (o.t > 0) { var up = (1.4 - o.t) * 160; g.font = "64px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.globalAlpha = Math.min(1, o.t); g.fillText(o.animal, o.x + (1.4 - o.t) * 140, o.y - 40 - up); g.globalAlpha = 1; }
         return;
       }
       var shakeX = o.t > 0 ? Math.sin(t * 60) * 5 : 0;
-      var cageLook = game.world.cage || {};
+      var cageLook = game.world.cage || {}, cageIm = image("art/cage.webp?v=1"), cageTop = 0;
+      if (ready(cageIm)) {   // 12-22 철창 그림: 동물을 먼저 그리고 그 앞에 창살
+        var cw = 118, chh = cw * cageIm.naturalHeight / cageIm.naturalWidth;
+        g.fillStyle = "rgba(255,244,214,0.92)"; g.fillRect(o.x - 46 + shakeX, o.y - 134, 92, 130);
+        g.fillStyle = "#fff"; g.font = "68px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.fillText(o.animal, o.x + shakeX, o.y - 22);
+        g.drawImage(o.flash > 0 ? whiteOf(cageIm) : cageIm, o.x - cw / 2 + shakeX, o.y + 8 - chh, cw, chh);
+        g.globalAlpha = 0.6; g.fillText(o.animal, o.x + shakeX, o.y - 22); g.globalAlpha = 1;   // 창살에 가려도 어떤 동물인지 보이게
+        cageTop = chh - 164;
+      } else {
       if (cageLook.bar) { g.fillStyle = "rgba(255,240,210,0.75)"; g.beginPath(); g.arc(o.x + shakeX, o.y - 62, 40, 0, Math.PI * 2); g.fill(); }
       g.font = "64px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.fillText(o.animal, o.x + shakeX, o.y - 40);
       g.strokeStyle = o.flash > 0 ? "#ffffff" : cageLook.bar || "#8e96ad"; g.lineWidth = 8;
       g.strokeRect(o.x - 60 + shakeX, o.y - 150, 120, 150);
       for (var k2 = 1; k2 < 5; k2++) { g.beginPath(); g.moveTo(o.x - 60 + k2 * 24 + shakeX, o.y - 150); g.lineTo(o.x - 60 + k2 * 24 + shakeX, o.y); g.stroke(); }
       g.fillStyle = cageLook.top || "#5d6479"; g.fillRect(o.x - 70 + shakeX, o.y - 164, 140, 18);
-      bar(g, o.x - 55, o.y - 186, 110, 12, o.hp / o.maxHp, "#58d6ff");
+      }
+      bar(g, o.x - 55, o.y - 186 - cageTop, 110, 12, o.hp / o.maxHp, "#58d6ff");
       // 안내 글은 주인공에게 가장 가까운 철창 하나에만(겹쳐 두 줄로 보이지 않게, 11-21)
       var pl = game.player, near = null, nd = 1e9;
       if (pl) for (var ci = 0; ci < game.cages.length; ci++) { var cg = game.cages[ci]; if (cg.freed) continue; var cd = Math.hypot(cg.x - pl.x, cg.y - pl.y); if (cd < nd) { nd = cd; near = cg; } }
-      if (!pl || near === o) { g.font = "900 22px PlayNunito, PlayRound, system-ui"; g.fillStyle = "#fff"; g.fillText("때려서 열어요!", o.x, o.y - 196); }
+      if (!pl || near === o) { g.font = "900 22px PlayNunito, PlayRound, system-ui"; g.fillStyle = "#fff"; g.fillText("때려서 열어요!", o.x, o.y - 196 - cageTop); }
     } else if (o.kind === "spark") {
       var glow = 0.6 + 0.4 * Math.sin(t * 8 + o.x);
       if (o.z < 30) { g.fillStyle = "rgba(255,230,120,0.25)"; g.beginPath(); g.ellipse(o.x, o.y, 26, 8, 0, 0, Math.PI * 2); g.fill(); }

@@ -265,10 +265,10 @@ test("양쪽 전투 카드가 같은 전투 정보 렌더러를 사용하고 카
   assert.match(app, /CardView\.create\(side\.card, \{[\s\S]*?compact: true/);
   assert.match(viewSource, /else if \(options\.compact\) \{[\s\S]*?crown, facts, art/);
   assert.equal((html.match(/\?v=70/g) || []).length, 3);
-  assert.match(html, /js\/audio\.js\?v=71/);
+  assert.match(html, /js\/audio\.js\?v=72/);
   assert.match(html, /js\/story-gates\.js\?v=72/);
   assert.match(html, /\.\.\/wonder\/data\.js\?v=2/);
-  assert.match(html, /js\/app\.js\?v=77/);
+  assert.match(html, /js\/app\.js\?v=78/);
   assert.match(html, /js\/tactics\.js\?v=1/);
   assert.match(html, /bgm-player\.js\?v=66/);
   assert.doesNotMatch(html, /\?v=(?:25|26|27|28|29|30|31)/);

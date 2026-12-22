@@ -3,7 +3,7 @@
 //       몸으로 하기 = 엉덩이 돌리기(hipCircle) 한 바퀴가 한 번(두 아이 모두, 넓은 창). 손가락도 늘 같이 된다.
 // 판: 1 빙글빙글 → 보너스 문제(요술 후프) → 2 빨라져요 → 보너스 문제 → 3 빠르게 천천히. 한 사람 약 75초.
 import * as R from "./hula-rules.js?v=2";
-import { context as audioCtx, output as audioOut, isOn as soundOn } from "../sfx.js?v=1";
+import { play, note, loadSounds } from "../sfx.js?v=2";
 
 const VIEWS = {
   stage: () => import("../views/hula-stage.js?v=1"),
@@ -25,37 +25,21 @@ export default {
 
 const TAU = Math.PI * 2;
 
-/* ---------- 훌라후프 전용 효과음(WebAudio, 공용 sfx 출력에 붙인다; 소리 끔·자동 검증이면 조용) ---------- */
+/* ---------- 훌라후프 전용 효과음(녹음 파일; 소리 끔·자동 검증이면 조용) ---------- */
 function makeHoopSfx(mute) {
-  const ready = () => { if (mute || !soundOn()) return null; const a = audioCtx(); return a && a.state === "running" && audioOut() ? a : null; };
-  function tone(f, dur, type = "sine", vol = 0.06, slide = 0, at = 0) {
-    const a = ready(); if (!a) return;
-    const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at;
-    o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, slide), t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    o.connect(g); g.connect(audioOut()); o.start(t); o.stop(t + dur + 0.03); o.onended = () => { try { g.disconnect(); } catch (_) {} };
-  }
-  let nb = null;
-  function swish(dur, vol, from, to, at = 0) {
-    const a = ready(); if (!a) return;
-    if (!nb) { nb = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + at;
-    s.buffer = nb; s.loop = true; f.type = "bandpass"; f.Q.value = 2.2;
-    f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.45); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    s.connect(f); f.connect(g); g.connect(audioOut()); s.start(t); s.stop(t + dur + 0.03); s.onended = () => { try { g.disconnect(); } catch (_) {} };
-  }
+  const p = (name, vol, o) => { if (!mute) play(name, vol, o); };
+  if (!mute) loadSounds(["hoop", "tick", "hoopdrop", "jump", "levelup", "golden", "whooshbig"]);
   const NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];
   return {
-    swoosh: (period, hoops = 1) => swish(Math.min(0.5, period * 0.55), 0.05 + 0.015 * hoops, 500, 1900 + hoops * 300),
-    tick: () => tone(1568, 0.05, "sine", 0.035),
-    ok: combo => { const n = NOTES[combo % NOTES.length]; tone(n, 0.12, "triangle", 0.07); tone(n * 1.5, 0.1, "sine", 0.03, 0, 0.03); },
-    perfect: () => { [0, 1, 2].forEach(i => tone(NOTES[5 + i], 0.18, "sine", 0.05, 0, i * 0.035)); },
-    slip: () => { tone(330, 0.18, "triangle", 0.06, 220); },
-    drop: () => { tone(520, 0.12, "square", 0.06, 260); tone(240, 0.45, "sawtooth", 0.05, 70, 0.1); [0.35, 0.5, 0.62, 0.71].forEach((at, i) => tone(900 - i * 120, 0.06, "triangle", 0.05 - i * 0.008, 0, at)); },
-    pickup: () => { tone(392, 0.1, "triangle", 0.06, 784); },
-    hoopUp: n => { for (let i = 0; i < 5; i++) tone(NOTES[Math.min(8, 2 + i + n)], 0.16, "square", 0.04, 0, i * 0.05); swish(0.4, 0.06, 800, 4000, 0.05); },
-    magic: () => { for (let i = 0; i < 12; i++) tone(NOTES[i % 9] * (i > 8 ? 2 : 1), 0.22, i % 2 ? "triangle" : "sine", 0.05, 0, i * 0.04); swish(0.8, 0.05, 2000, 9000); },
+    swoosh: (period, hoops = 1) => p("whoosh", 0.22 + 0.05 * hoops, { rate: Math.max(0.6, Math.min(1.5, 0.35 / Math.max(0.2, period) + 0.05 * hoops)) }),
+    tick: () => p("tick", 0.28),
+    ok: combo => { if (!mute) note(NOTES[combo % NOTES.length], 0.45); },
+    perfect: () => p("sparkle", 0.5),
+    slip: () => p("no", 0.35),
+    drop: () => p("hoopdrop", 0.65),
+    pickup: () => p("jump", 0.45),
+    hoopUp: n => { p("hoop", 0.5); p("levelup", 0.5, { rate: 1 + n * 0.04 }); },
+    magic: () => { p("golden", 0.55); p("whooshbig", 0.3); },
   };
 }
 

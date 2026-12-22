@@ -1,0 +1,26 @@
+Shared game sounds (added 2026-12-22). Mono mp3, trimmed and level-matched. Nothing here is synthesised in code.
+
+Copied from files already in this repository (CC0 1.0, see the CREDITS/licence files next to the originals):
+- fire.mp3 <- ages/sfx/fire1.mp3
+- ice.mp3 <- ages/sfx/ice1.mp3
+- wind.mp3 <- ages/sfx/wind1.mp3
+- light.mp3 <- ages/sfx/light1.mp3
+- zap.mp3 <- plane/sfx/bolt1.mp3
+- laser.mp3 <- plane/sfx/laser1.mp3
+- missile.mp3 <- plane/sfx/missile1.mp3
+- orb.mp3 <- plane/sfx/orb1.mp3
+- boom.mp3 <- plane/sfx/boom1.mp3
+- boombig.mp3 <- plane/sfx/bomb1.mp3
+- hit.mp3 <- plane/sfx/hit1.mp3
+- hit2.mp3 <- plane/sfx/hit2.mp3
+- freeze.mp3 <- ages/sfx/freeze1.mp3
+- pop.mp3 <- ages/sfx/pop1.mp3
+- pop2.mp3 <- ages/sfx/pop2.mp3
+- m_metal.mp3 <- sanguo/audio/kenney-impact/impactMetal_light_000.ogg
+- clang.mp3 <- sanguo/audio/kenney-impact/impactMetal_heavy_000.ogg
+- step.mp3 <- sanguo/audio/kenney-impact/footstep_concrete_000.ogg
+- splash.mp3 <- sanguo/audio/cinematic-water/water-splash-light-01-cc0-v1.ogg
+- splashbig.mp3 <- sanguo/audio/cinematic-water/water-splash-heavy-01-cc0-v1.ogg
+
+All other mp3 files in this folder: generated with ElevenLabs Sound Effects (paid Creator plan) on 2026-12-22 from our own text prompts.
+assets/bgm/math-focus.mp3, math-party.mp3, sleigh.mp3: generated with ElevenLabs Music on 2026-12-22 from our own prompts (no lyrics, no existing songs).

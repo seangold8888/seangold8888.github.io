@@ -2,7 +2,7 @@
 // 한 판 = 5번 차기(2·4번째 뒤 보너스 타임: 맞히면 불꽃 슛) + 청백전 동점이면 서든 데스. 한 사람 약 70초.
 // 조준: 골대 구석 쪽으로 쓱(방향 = 과녁, 길이 = 힘) · 그냥 톡(또는 큰 톡 버튼·스페이스) = 움직이는 과녁으로 · 카메라 = 몸 기울여 조준 + 발차기.
 import * as R from "./soccer-rules.js?v=1";
-import { ssfx } from "./soccer-sfx.js?v=1";
+import { ssfx, load as loadBallSounds } from "./soccer-sfx.js?v=2";
 
 const VIEWS = {
   stage: () => import("../views/soccer-stage.js?v=1"),
@@ -30,6 +30,7 @@ const muted = new Proxy({}, { get: () => () => {} });
 async function start(ctx) {
   const { kid, juice, hud } = ctx;
   const sfx = ctx.sfx, S = ctx.demo ? muted : ssfx;
+  if (!ctx.demo) loadBallSounds();
   const level = kid.level, camera = !!ctx.camera;
   const quizOn = !ctx.demo && ctx.quiz.enabled;
   const run = R.createRun({ level, camera });

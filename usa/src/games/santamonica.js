@@ -145,7 +145,12 @@ export function create(env) {
       if (!bgi) palm(ctx, W * 0.05, shoreY + 10, H * 0.3, 0.12, t);
       if (!bgi) palm(ctx, W * 0.13, shoreY + 6, H * 0.24, -0.1, t + 1);
       // 모래성
-      castle(ctx, g.castle.x, g.castle.y, U * (1 + buildPop * 0.4), level, t);
+      const cim = env.img && env.img("castle" + Math.max(1, level));
+      if (cim) {   // 12-22 쌓는 단계마다 그림 한 장(맨 처음은 낮은 모래 더미를 작게)
+        const k = U * (1 + buildPop * 0.4), cw = (level ? 290 : 190) * k, ch = cw * cim.height / cim.width;
+        ctx.fillStyle = "rgba(120,80,30,.22)"; ctx.beginPath(); ctx.ellipse(g.castle.x, g.castle.y + 12 * U, cw * 0.52, 18 * U, 0, 0, 7); ctx.fill();
+        ctx.drawImage(cim, g.castle.x - cw / 2, g.castle.y + 24 * U - ch, cw, ch);
+      } else castle(ctx, g.castle.x, g.castle.y, U * (1 + buildPop * 0.4), level, t);
       // 쌓기 진행 칸
       if (level < 5) {
         const bw = 26 * U, gap = 6 * U, total = per * bw + (per - 1) * gap, bx = g.castle.x - total / 2, by = g.castle.y + 34 * U;
@@ -158,7 +163,7 @@ export function create(env) {
       sprite(ctx, env.kid("beach", "player"), g.castle.x - (g.castle.x - kx), g.castle.y + 40 * U, kh);
       sprite(ctx, env.kid("beach", "buddy"), W - kx, g.castle.y + 40 * U, kh * 0.92, true);
       // 파도
-      for (const w of waves.slice().sort((a, b) => a.p - b.p)) drawWave(ctx, wavePos(w, g), w, t);
+      for (const w of waves.slice().sort((a, b) => a.p - b.p)) drawWave(ctx, wavePos(w, g), w, t, env.img && env.img("wave"));
       fx.draw(ctx); fl.draw(ctx);
       ctx.restore();
     },
@@ -166,10 +171,16 @@ export function create(env) {
   };
 }
 
-function drawWave(ctx, p, w, t) {
+function drawWave(ctx, p, w, t, im) {
   const { x, y } = p, hw = p.w / 2, h = p.h;
   const wob = w.hitAge < 0.2 ? Math.sin(w.hitAge * 60) * 6 : 0;
   ctx.save(); ctx.translate(x + wob, y);
+  if (im) {
+    const iw = p.w * 1.12, ih = iw * im.height / im.width;
+    ctx.save(); ctx.rotate(Math.sin(t * 5 + w.hp) * 0.025); ctx.drawImage(im, -iw / 2, h * 0.6 - ih, iw, ih); ctx.restore();
+    for (let i = 0; i < w.hp; i++) { const dx = (i - (w.hp - 1) / 2) * 20; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(dx, h * 0.18, 8, 0, 7); ctx.fill(); ctx.fillStyle = "#1f6fb2"; ctx.beginPath(); ctx.arc(dx, h * 0.18, 5.5, 0, 7); ctx.fill(); }
+    ctx.restore(); return;
+  }
   const g = ctx.createLinearGradient(0, -h, 0, h * 0.5);
   g.addColorStop(0, "#9be3ff"); g.addColorStop(0.5, "#3fb2e8"); g.addColorStop(1, "rgba(63,178,232,.35)");
   ctx.fillStyle = g;

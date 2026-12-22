@@ -4,7 +4,7 @@
 // 그림은 art/ 의 그림 파일을 쓰고, 못 읽으면 캔버스 도형으로 대신 그린다. shadowBlur 와 매 프레임 그라데이션은 쓰지 않는다.
 import * as L from "./logic.js?v=4";
 import * as E from "./engine.js?v=6";
-import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=2";
+import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=3";
 
 const $ = id => document.getElementById(id);
 const canvas = $("map"), ctx = canvas.getContext("2d", { alpha: false });
@@ -232,7 +232,7 @@ function callout(text, { size = 34, col = "#ffe27a", x = null, y = null, wx = nu
   callouts.push({ text, size, col, x, y, wx, wy, t: 0, T, rise, top });
 }
 
-/* ---------- 소리: Web Audio 비프(음성 합성 금지) ---------- */
+/* ---------- 소리: 녹음 파일(음성 합성 금지) ---------- */
 let ac = null, soundOn = true, quiet = false;   // quiet: 처음 화면 시연이 내는 소리는 끈다
 try { soundOn = localStorage.getItem(L.SOUND_KEY) !== "0"; } catch (_) {}
 function audio() {
@@ -241,17 +241,9 @@ function audio() {
   if (ac.state === "suspended") ac.resume().catch(() => {});
   return ac;
 }
-function beep(freq, dur, type = "sine", vol = 0.1, slide = 0) {
-  const a = audio(); if (!a) return;
-  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
-  o.type = type; o.frequency.setValueAtTime(freq, t);
-  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, slide), t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
-}
 const lastSfx = {};
 const once = (k, gap, fn) => { const now = performance.now(); if (now - (lastSfx[k] || 0) < gap) return; lastSfx[k] = now; fn(); };
-// 겹소리(쿵 + 몸통 + 반짝 꼬리). 소리 끔이면 audio() 가 null 이라 아무것도 안 난다.
+// 소리 끔이면 audio() 가 null 이라 아무것도 안 난다.
 const synth = createSynth(audio);
 const sfx = {
   home: step => once("home", 55, () => synth.pop(step || 0)),
@@ -260,17 +252,17 @@ const sfx = {
   bolt: (lv = 1, br) => once("bolt", 150, () => synth.bolt(lv, br)),
   wind: (lv = 1) => once("wind", 280, () => synth.wind(lv)),
   light: (lv = 1, br) => once("light", 200, () => synth.light(lv, br)),
-  owl: () => { beep(520, 0.16, "sine", 0.07, 440); setTimeout(() => beep(440, 0.22, "sine", 0.07, 380), 200); },
-  tap: () => beep(880, 0.06, "sine", 0.06),
-  sparkle: () => once("spark", 60, () => beep(rnd(1400, 1900), 0.07, "triangle", 0.05)),
-  build: () => [392, 523, 659].forEach((f, i) => setTimeout(() => beep(f, 0.12, "triangle", 0.09), i * 70)),
-  up: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.15, "triangle", 0.11), i * 85)),
-  no: () => beep(220, 0.18, "sine", 0.09, 160),
-  steal: () => beep(330, 0.25, "triangle", 0.07, 200),
-  wave: () => { beep(392, 0.15, "square", 0.04); setTimeout(() => beep(523, 0.2, "square", 0.04), 160); },
-  boss: () => { beep(130, 0.5, "square", 0.06, 90); setTimeout(() => beep(110, 0.6, "square", 0.05, 70), 300); },
+  owl: () => synth.play("owl", 0.5),
+  tap: () => synth.tap(),
+  sparkle: () => once("spark", 60, () => synth.play("sparkle", 0.22, { rate: rnd(0.95, 1.2), dur: 0.35 })),
+  build: () => synth.play("stamp", 0.55),
+  up: () => synth.play("levelup", 0.55),
+  no: () => synth.play("no", 0.45),
+  steal: () => synth.play("whiff", 0.45),
+  wave: () => synth.play("unlock", 0.45),
+  boss: () => synth.play("bossin", 0.65),
   blast: (big, hit) => synth.stinger(big, hit),
-  win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, 0.2, "triangle", 0.11), i * 110)),
+  win: () => synth.play("winbig", 0.65),
 };
 
 /* ---------- 화면 크기 ----------
@@ -2120,7 +2112,7 @@ function ui(dt) {
   if (comboPop > 0) comboPop = Math.max(0, comboPop - dt * 5); if (multiPop > 0) multiPop = Math.max(0, multiPop - dt * 6);
   if (mode !== "paused") {
     parts.update(dt);
-    if (parts.arrived) { parts.arrived = 0; once("gemTing", 45, () => synth.tone(1568 * (1 + rr() * 0.06), 2093, 0.08, "sine", 0.03)); bumpChip("gems"); }
+    if (parts.arrived) { parts.arrived = 0; once("gemTing", 45, () => synth.play("gem", 0.2, { rate: 1.1 + rr() * 0.06, dur: 0.25 })); bumpChip("gems"); }
     for (const c of cols) c.t += dt; for (let i = cols.length - 1; i >= 0; i--) if (cols[i].t >= cols[i].T) cols.splice(i, 1);
     for (const d of decals) d.t += dt; while (decals.length && decals[0].t >= decals[0].T) decals.shift();
     for (const z of echoes) z.t += dt; while (echoes.length && echoes[0].t >= echoes[0].T) echoes.shift();

@@ -71,7 +71,7 @@ test("drawing prefers themes without a gold trophy and never repeats the current
  for(let i=0;i<20;i++)assert.notEqual(F.draw({themes:{}},"ball",()=>i/20).id,"ball");
 });
 test("page loads the fashion show module, keeps the album key and existing module versions",()=>{
- for(const f of ["fashion.js?v=1","fashion.css?v=1","studio.js?v=49","outings.js?v=1","journey.js?v=2"])assert.ok(html.includes(f),f);
+ for(const f of ["fashion.js?v=2","fashion.css?v=1","studio.js?v=49","outings.js?v=1","journey.js?v=2"])assert.ok(html.includes(f),f);
  assert.ok(html.includes("ALBUM_KEY='princess:album'"));assert.ok(html.includes("PrincessFashion.mount("));assert.ok(html.includes("princessFashionUI?.refresh()"));
  assert.equal(F.KEY,"princess:fashion:v1");
 });

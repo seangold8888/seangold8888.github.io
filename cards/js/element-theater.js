@@ -13,7 +13,7 @@
   function glow(x,y,r,color,alpha){ctx.save();ctx.globalAlpha*=alpha;const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(.25,color+'88');g.addColorStop(1,color+'00');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.restore();}
   function leaf(x,y,size,angle,color){ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-size,0);ctx.quadraticCurveTo(0,-size,size,0);ctx.quadraticCurveTo(0,size,-size,0);ctx.fill();ctx.restore();}
   function shard(x,y,size,angle,color){ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-size,-size*.4);ctx.lineTo(size*.3,-size*.8);ctx.lineTo(size,size*.3);ctx.lineTo(-size*.2,size*.7);ctx.closePath();ctx.fill();ctx.restore();}
-  function draw(now){if(!active||!ctx)return;const a=active,age=now-a.started,contact=a.contact===null?-1:now-a.contact;
+  function draw(now){if(!active||!ctx)return;const a=active,age=Math.max(0,now-a.started),contact=a.contact===null?-1:now-a.contact;
    if(document.hidden||motion.matches||age>Math.max(a.plan.totalMs,a.plan.impactAtMs+TAIL)+120){reset();return;}
    if(last&&now-last>32){if(++slow>5){quality=.65;stats.quality=quality;}}else slow=Math.max(0,slow-1);last=now;
    ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.setTransform(canvas.width/a.w,0,0,canvas.height/a.h,0,0);

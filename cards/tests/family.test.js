@@ -115,26 +115,23 @@ test("가족 기술 이모지는 옛 51장과 겹치지 않고 새 소리 재질
   });
 });
 
-test("기존 51장의 11개 소리 프로필과 이모지 매핑은 고정 해시다", () => {
+test("기존 재질 11개와 가족 재질 4개는 저마다 다른 녹음 파일을 쓰고, 이모지 매핑은 고정 해시다", () => {
   const source = fs.readFileSync(path.join(root, "js", "audio.js"), "utf8")
     .replace(/\r\n/g, "\n");
-  const profiles = source.match(
-    /    stone: Object\.freeze\([\s\S]*?    hollow: Object\.freeze\(\{[\s\S]*?\n    \}\)/
-  );
-  assert.ok(profiles);
+  const block = source.match(/const MATERIAL_PROFILES = Object\.freeze\(\{([\s\S]*?)\n  \}\);/)[1];
+  const files = Object.fromEntries([...block.matchAll(/^    (\w+): \{ file: "(\w+)"/gm)].map((m) => [m[1], m[2]]));
+  assert.deepEqual(Object.keys(files), ["stone", "metal", "wood", "glass", "body", "paper", "crystal", "air",
+    "fire", "earth", "hollow", "gas", "belch", "flick", "stink"]);
+  assert.equal(new Set(Object.values(files)).size, 15, "재질마다 소리가 달라야 한다");
+  Object.values(files).forEach((name) =>
+    assert.ok(fs.existsSync(path.join(root, "..", "assets", "sfx", name + ".mp3")), name));
   const mappingStart = source.indexOf('    "🪨": "stone"');
   const mappingEnd = source.indexOf('"♟️": "stone"', mappingStart) + '"♟️": "stone"'.length;
   assert.ok(mappingStart >= 0 && mappingEnd > mappingStart);
   assert.equal(
-    sha(profiles[0]),
-    "294c1dc579dcf5fc1cc1749dd352a1197b1b116ba0acd0f64afcf6e319847130"
-  );
-  assert.equal(
     sha(source.slice(mappingStart, mappingEnd)),
     "4b8a000b28d0dcf68011d3e02c9c94f25363eb236a74ddea5933bc3b8e754a2e"
   );
-  assert.match(source, /if \(profile\.wobbleHz && profile\.wobbleCents\)/);
-  assert.doesNotMatch(profiles[0], /wobble(?:Hz|Cents)/);
 });
 
 test("승률은 재이 > 태오 > 부모이고 네 장 모두 S급 70% 이상, 교착 0이다", () => {

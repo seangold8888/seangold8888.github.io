@@ -7,16 +7,16 @@ export const SLOTS = [
     load: () => import("./jumprope.js?v=2") },
 
   { id: "baseball", name: "야구", icon: "⚾",
-    load: () => import("./baseball.js?v=2") },
+    load: () => import("./baseball.js?v=3") },
 
   { id: "hula", name: "훌라후프", icon: "⭕",
-    load: () => import("./hula.js?v=2") },
+    load: () => import("./hula.js?v=3") },
 
   { id: "soccer", name: "축구", icon: "⚽",
-    load: () => import("./soccer.js?v=1") },
+    load: () => import("./soccer.js?v=2") },
 
   { id: "basketball", name: "농구", icon: "🏀",
-    load: () => import("./basketball.js?v=1") },
+    load: () => import("./basketball.js?v=2") },
 
 ];
 

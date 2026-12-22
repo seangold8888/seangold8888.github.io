@@ -1,6 +1,6 @@
 // 화면 효과(그림 방식과 무관한 DOM 겹 층): 통통 튀는 글자, 해설 띠, 번쩍, 흔들림, 꽃가루.
 // 3D·2.5D 어느 그림 방식이든 이 층은 맨 위에 그대로 쓴다. 해설 목소리 자리는 announce(…, { voice }) → sfx.voice(key).
-import { sfx } from "./sfx.js?v=1";
+import { sfx } from "./sfx.js?v=2";
 import { createBannerQueue } from "./banner-queue.js?v=1";
 
 export function createJuice(layer) {

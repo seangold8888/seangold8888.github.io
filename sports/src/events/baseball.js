@@ -2,7 +2,7 @@
 // 공 10개: 곰돌이 투수가 던지면 톡 → 휘두르기. 5번째 공 뒤 보너스 타임(문제) → 황금 방망이(다음 공 3개 무조건 홈런).
 // 태오: 느린 곧은 공·넓은 창·타이밍 고리 늘. 재이: 더 빠르고 뒤쪽에 가끔 느린 커브, 고리는 처음 두 공만.
 import * as R from "./baseball-rules.js?v=1";
-import { bb } from "./baseball-sfx.js?v=1";
+import { bb, load as loadBatSounds } from "./baseball-sfx.js?v=2";
 
 const VIEWS = {
   stage: () => import("../views/baseball-stage.js?v=2"),
@@ -35,6 +35,7 @@ function snap(s, extra) {
 
 async function start(ctx) {
   const { kid, sfx, juice, hud } = ctx;
+  if (!ctx.demo) loadBatSounds();
   const level = kid.level;
   const camera = !!ctx.camera;
   const quizOn = !ctx.demo && ctx.quiz.enabled;

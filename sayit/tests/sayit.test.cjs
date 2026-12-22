@@ -106,7 +106,7 @@ test("page wiring: no speech synthesis, fresh recognizer with five alternatives,
     assert.doesNotMatch(src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""), /틀렸|틀린|오답|땡/);
     assert.doesNotMatch(src, /별빛/);
   }
-  assert.match(html, /english-reading\.js\?v=26/);
+  assert.match(html, /english-reading\.js\?v=27/);
   assert.match(html, /bgm-player\.js\?v=66/);
 });
 

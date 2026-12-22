@@ -129,23 +129,9 @@
     const nameOf=(cat,id)=>{try{return api.itemName(cat,id)||id;}catch(_){return id;}};
     const reduce=()=>{try{return root.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(_){return false;}};
 
-    // ---------- 소리(Web Audio, 말소리 합성 없음) ----------
-    let noise=null;
-    function audio(){try{return api.audio();}catch(_){return null;}}
-    function tone(a,f,t0,dur,type='triangle',vol=.14){const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.03);}
-    function noiseBuffer(a){if(noise&&noise.sampleRate===a.sampleRate)return noise;const n=Math.floor(a.sampleRate*.06),b=a.createBuffer(1,n,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);noise=b;return b;}
-    function clapAt(a,t0,vol){const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=noiseBuffer(a);f.type='bandpass';f.frequency.value=1100+Math.random()*1200;f.Q.value=.9;g.gain.value=vol;s.connect(f);f.connect(g);g.connect(a.destination);s.start(a.currentTime+t0);}
-    function sfx(kind){
-      const a=audio();if(!a)return;
-      try{
-        if(kind==='clap'){for(let i=0;i<46;i++)clapAt(a,Math.random()*1.9,.1+Math.random()*.14);}
-        else if(kind==='step'){tone(a,196,0,.12,'sine',.07);}
-        else if(kind==='star'){tone(a,1318,0,.18,'triangle',.11);tone(a,1760,.06,.2,'sine',.07);}
-        else if(kind==='drum'){for(let i=0;i<10;i++)tone(a,110+i*6,i*.06,.08,'square',.035);}
-        else if(kind==='fanfare'){[523,659,784,1047,784,1047].forEach((f,i)=>tone(a,f,i*.11,.32,'triangle',.13));}
-        else if(kind==='trophy'){[784,988,1175,1568].forEach((f,i)=>tone(a,f,i*.09,.5,'triangle',.13));tone(a,2093,.42,.7,'sine',.08);}
-      }catch(_){}
-    }
+    // ---------- 소리(녹음 파일, 말소리 합성 없음) ----------
+    const SOUNDS={clap:['applause',.6],step:['step',.35],star:['star',.45],drum:['drumroll',.45],fanfare:['fanfare',.6],trophy:['winbig',.6]};
+    function sfx(kind){const s=SOUNDS[kind];if(s&&api.sfx)try{api.sfx(s[0],s[1]);}catch(_){}}
 
     // ---------- 입구 버튼과 진행 막대 ----------
     const navHost=d.querySelector('.outing-nav')||d.querySelector('header');

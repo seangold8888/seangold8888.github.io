@@ -285,22 +285,15 @@
     });
   }
 
-  // 짧은 "딩동" 소리(Web Audio). 쓰고 나면 닫아서 오디오 장치를 돌려준다.
+  // 짧은 "딩동" 소리(녹음 파일). 쓰고 나면 닫아서 오디오 장치를 돌려준다.
+  var chimeCtx = null, chimeKit = root.GameSfx ? root.GameSfx.create({ ctx: function () { return chimeCtx; }, out: function () { return chimeCtx.destination; }, names: ["correct"] }) : null;
   function chime() {
     var AC = root.AudioContext || root.webkitAudioContext;
-    if (!AC) return;
+    if (!AC || !chimeKit) return;
     try {
-      var ctx = new AC();
-      [[880, 0], [1318.5, 0.13]].forEach(function (note) {
-        var osc = ctx.createOscillator(), gain = ctx.createGain(), at = ctx.currentTime + note[1];
-        osc.type = "sine"; osc.frequency.value = note[0];
-        gain.gain.setValueAtTime(0.0001, at);
-        gain.gain.exponentialRampToValueAtTime(0.25, at + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.45);
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(at); osc.stop(at + 0.5);
-      });
-      setTimeout(function () { try { ctx.close(); } catch (_) {} }, 900);
+      var ctx = chimeCtx = new AC();
+      chimeKit.play("correct", { vol: 0.6 });
+      setTimeout(function () { if (chimeCtx === ctx) chimeCtx = null; try { ctx.close(); } catch (_) {} }, 1800);
     } catch (_) {}
   }
 

@@ -491,6 +491,7 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
   }
   const battleCry = battleCryProfile(heroId);
   const elevenVoices = elevenVoiceFiles(heroId);
+  const FX_NAMES = ['whiff', 'whirl', 'whoosh', 'whooshbig', 'hit', 'hit2', 'hitbig', 'clang', 'fire', 'thunder', 'zap', 'wind', 'ice', 'm_earth', 'boom', 'boombig', 'golden', 'shield', 'charge', 'cast', 'throwit', 'jump', 'unlock', 'thud', 'win', 'splash', 'roar'];
   const sampleManifest = {
     elevenDash: elevenVoices.dash,
     elevenSpecial: elevenVoices.special,
@@ -501,7 +502,8 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
     elevenWhirlwind: elevenVoices.whirlwind,
     elevenCounter: elevenVoices.counter,
     footstep: [0, 1, 2, 3].map((index) => 'audio/kenney-impact/footstep_concrete_00' + index + '.ogg'),
-    // 실제 동물 녹음을 중심에 두고 절차 합성은 안장·호흡·강제이탈 보강층으로 쓴다.
+    // 효과음은 전부 녹음 파일이다(공용 assets/sfx). 코드로 만든 잡음·합성음은 쓰지 않는다.
+    ...Object.fromEntries(FX_NAMES.map((name) => ['fx_' + name, ['../assets/sfx/' + name + '.mp3?v=1']])),
     mountHorse: ['audio/mount-sfx/horse-neigh-pd-v1.ogg'],
     mountBoar: ['audio/mount-sfx/boar-grunt-ccby-v1.ogg'],
     // 적 피격 비명은 아이가 듣기 거칠어 비워 둔다. 영웅의 공격·필살 함성은
@@ -533,7 +535,7 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
   };
   const voiceProfile = voiceProfiles[heroId] || { rate: .98, gain: .62, lowpass: 5100, wet: .09 };
   const BGM_VOLUME = .30;
-  let ctx, master, sfxBus, musicBus, voiceBus, reverb, noiseBuffer, bgm, bgmSource, muted = false, loading = false;
+  let ctx, master, sfxBus, musicBus, voiceBus, reverb, bgm, bgmSource, muted = false, loading = false;
   let lastVoiceAt = -Infinity, lastSpecialVoiceAt = -Infinity, lastEnemyVoiceAt = 0, lastMountSfxAt = -Infinity, lastMountVocalAt = -Infinity, musicDuckTimer = 0;
   let activeCallout = null;
   let duckRequests = [];
@@ -603,10 +605,6 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
       reverb.buffer = impulse;
       const wet = ctx.createGain();
       wet.gain.value = .095;
-
-      noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-      const noise = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < noise.length; i++) noise[i] = Math.random() * 2 - 1;
 
       sfxBus.connect(master);
       musicBus.connect(master);
@@ -712,90 +710,8 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
     return true;
   };
 
-  // 짧은 필터 노이즈가 모든 베기·타격의 핵심이다. 지속음을 쓰지 않아
-  // 금속 종이나 신디사이저처럼 울리지 않으며, delay/attack으로 영화적 순서를 만든다.
-  const burst = (opts = {}) => {
-    ensure();
-    const {
-      type = 'lowpass', from = 900, to = 260, q = 1, gain = .3,
-      decay = .1, attack = 0, delay = 0, pan = 0, wet = .05,
-    } = opts;
-    const at = ctx.currentTime + Math.max(0, delay);
-    const endAt = at + Math.max(.018, decay);
-    const peakAt = at + Math.min(Math.max(0, attack), decay * .82);
-    const source = trackAudioSource(ctx.createBufferSource());
-    const filter = ctx.createBiquadFilter();
-    const volume = ctx.createGain();
-    source.buffer = noiseBuffer;
-    source.playbackRate.value = .88 + Math.random() * .24;
-    filter.type = type;
-    filter.Q.value = Math.min(5, q);
-    filter.frequency.setValueAtTime(Math.max(40, from), at);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(40, to), endAt);
-    volume.gain.setValueAtTime(attack ? .0001 : Math.min(.76, gain), at);
-    if (attack) volume.gain.linearRampToValueAtTime(Math.min(.76, gain), peakAt);
-    volume.gain.exponentialRampToValueAtTime(.0001, endAt);
-    source.connect(filter).connect(volume);
-    route(volume, pan, wet);
-    source.start(at, Math.random() * .16);
-    source.stop(endAt + .025);
-  };
-
-  // 저역 백색잡음을 짧게 눌러 만든 압력층. 사인파를 쓰지 않아 반복해도
-  // 전자 저음의 음정이 남지 않고, 타격의 공기 압력만 더한다.
-  const subThump = (gain = .06, delay = 0, pan = 0, duration = .16) => {
-    burst({ type: 'lowpass', from: 185, to: 42, q: .42, gain: Math.min(.18, gain * 1.45), decay: duration, attack: .005, delay, pan, wet: 0 });
-  };
-
-  const wind = (heavy = false, pan = 0, delay = 0) => {
-    burst({
-      type: 'bandpass', from: heavy ? 2800 : 4100, to: heavy ? 420 : 850,
-      q: heavy ? .78 : 1.05, gain: heavy ? .18 : .095,
-      decay: heavy ? .24 : .12, attack: .012, delay, pan, wet: heavy ? .10 : .055,
-    });
-  };
-
-  // 녹음 샘플 없이도 동물마다 다른 성대와 공명강을 만든다. 배음이 풍부한
-  // 발진원을 두 개의 포먼트로 걸러 말 울음은 길고 높게, 야저는 짧고 낮게 들린다.
-  const animalVoice = ({
-    type = 'sawtooth', points = [[0, 180], [1, 120]], duration = .35,
-    gain = .18, delay = 0, pan = 0, wet = .06, formants = [720, 1700],
-    vibrato = 18,
-  } = {}) => {
-    ensure();
-    const at = ctx.currentTime + Math.max(0, delay);
-    const endAt = at + Math.max(.10, duration);
-    const source = trackAudioSource(ctx.createOscillator());
-    const lfo = trackAudioSource(ctx.createOscillator());
-    const lfoDepth = ctx.createGain();
-    source.type = type;
-    source.frequency.setValueAtTime(Math.max(45, points[0]?.[1] || 180), at);
-    for (let i = 1; i < points.length; i++) {
-      const position = Math.max(0, Math.min(1, points[i][0]));
-      source.frequency.exponentialRampToValueAtTime(Math.max(45, points[i][1]), at + duration * position);
-    }
-    lfo.type = 'sine';
-    lfo.frequency.value = type === 'triangle' ? 13 : 21;
-    lfoDepth.gain.value = vibrato;
-    lfo.connect(lfoDepth).connect(source.detune);
-
-    const body = ctx.createBiquadFilter(), nasal = ctx.createBiquadFilter();
-    const bodyGain = ctx.createGain(), nasalGain = ctx.createGain(), volume = ctx.createGain();
-    body.type = nasal.type = 'bandpass';
-    body.frequency.value = formants[0]; body.Q.value = 1.15;
-    nasal.frequency.value = formants[1]; nasal.Q.value = 1.55;
-    bodyGain.gain.value = .88; nasalGain.gain.value = .34;
-    source.connect(body).connect(bodyGain).connect(volume);
-    source.connect(nasal).connect(nasalGain).connect(volume);
-    const peak = Math.max(.001, Math.min(.34, gain));
-    volume.gain.setValueAtTime(.0001, at);
-    volume.gain.exponentialRampToValueAtTime(peak, at + Math.min(.045, duration * .16));
-    volume.gain.setValueAtTime(peak, Math.max(at + .05, endAt - Math.min(.11, duration * .25)));
-    volume.gain.exponentialRampToValueAtTime(.0001, endAt);
-    route(volume, pan, wet);
-    source.start(at); lfo.start(at);
-    source.stop(endAt + .02); lfo.stop(endAt + .02);
-  };
+  // 녹음 효과음 하나. delay 로 접촉 순간에 맞추고 rate 로 무게를 준다(낮을수록 무겁다).
+  const fx = (name, gain = .5, { rate = 1, delay = 0, pan = 0, wet = .06 } = {}) => playSample('fx_' + name, gain, rate, pan, wet, { delay, gainCeiling: .80 });
 
   const normalizeTechniqueTheme = (theme = 'steel') => ({
     inferno: 'flame', thunder: 'storm', lightning: 'storm', cloud: 'wind',
@@ -805,58 +721,38 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
   // 고정 속성으로 재생하지 않아 물 화면에서 불·금속 소리가 나는 불일치가 없다.
   const elementalStinger = (rawTheme = 'steel', powerful = false, impactAt = .414) => {
     const theme = normalizeTechniqueTheme(rawTheme);
-    const power = powerful ? 1 : .72;
+    const power = powerful ? 1 : .76;
     const lead = (seconds) => Math.max(.01, impactAt - seconds);
     if (theme === 'flame') {
-      burst({ type: 'bandpass', from: 520, to: 4300, q: .7, gain: .26 * power, decay: .34, attack: .20, delay: lead(.28), pan: -.12, wet: .13 });
-      burst({ type: 'highpass', from: 7600, to: 2300, q: .55, gain: .20 * power, decay: .06, delay: impactAt, pan: .14, wet: .035 });
-      burst({ type: 'bandpass', from: 3900, to: 1100, q: 1.2, gain: .12 * power, decay: .19, delay: impactAt + .025, pan: .28, wet: .08 });
+      fx('fire', .62 * power, { delay: lead(.12), wet: .13 }); fx('boom', .42 * power, { delay: impactAt });
     } else if (theme === 'storm') {
-      burst({ type: 'bandpass', from: 420, to: 4700, q: .52, gain: .20 * power, decay: .30, attack: .19, delay: lead(.25), pan: -.30, wet: .14 });
-      burst({ type: 'highpass', from: 9500, to: 2800, q: .6, gain: .30 * power, decay: .038, delay: impactAt, pan: .18, wet: .07 });
-      burst({ type: 'lowpass', from: 760, to: 55, q: .72, gain: .42 * power, decay: .42, delay: impactAt, pan: .08, wet: .16 });
-      subThump(.075 * power, impactAt, 0, .22);
+      fx('zap', .50 * power, { delay: impactAt, pan: .18 }); fx('thunder', .60 * power, { delay: impactAt, wet: .16 });
     } else if (theme === 'wind') {
-      burst({ type: 'bandpass', from: 260, to: 3200, q: .55, gain: .25 * power, decay: .43, attack: .27, delay: lead(.34), pan: -.55, wet: .18 });
-      burst({ type: 'bandpass', from: 360, to: 4100, q: .6, gain: .22 * power, decay: .40, attack: .24, delay: lead(.30), pan: .55, wet: .16 });
+      fx('wind', .55 * power, { delay: lead(.34), pan: -.35, wet: .18 }); fx('whooshbig', .55 * power, { delay: lead(.12), pan: .35, wet: .16 });
     } else if (theme === 'water') {
-      burst({ type: 'lowpass', from: 3100, to: 110, q: .6, gain: .27 * power, decay: .52, attack: .20, delay: lead(.28), pan: -.22, wet: .21 });
-      burst({ type: 'bandpass', from: 4700, to: 520, q: .7, gain: .15 * power, decay: .32, delay: impactAt + .025, pan: .32, wet: .16 });
+      fx('whooshbig', .40 * power, { delay: lead(.20), pan: -.22, wet: .18 });
     } else if (theme === 'frost') {
-      burst({ type: 'highpass', from: 8200, to: 3100, q: .65, gain: .20 * power, decay: .25, attack: .10, delay: lead(.16), pan: -.25, wet: .18 });
-      burst({ type: 'bandpass', from: 5600, to: 1800, q: 1.1, gain: .16 * power, decay: .19, delay: impactAt, pan: .25, wet: .13 });
+      fx('ice', .60 * power, { delay: impactAt, wet: .16 });
     } else if (theme === 'earth') {
-      burst({ type: 'lowpass', from: 1150, to: 62, q: .65, gain: .46 * power, decay: .42, delay: impactAt, wet: .10 });
-      burst({ type: 'bandpass', from: 2100, to: 280, q: .8, gain: .18 * power, decay: .20, delay: impactAt + .015, pan: -.12, wet: .06 });
-      subThump(.085 * power, impactAt, .06, .24);
+      fx('m_earth', .65 * power, { delay: impactAt, wet: .10 }); fx('boom', .45 * power, { delay: impactAt, rate: .88 });
     } else if (theme === 'solar') {
-      burst({ type: 'bandpass', from: 480, to: 6200, q: .52, gain: .28 * power, decay: .40, attack: .26, delay: lead(.32), pan: -.18, wet: .19 });
-      burst({ type: 'highpass', from: 9800, to: 2100, q: .5, gain: .23 * power, decay: .055, delay: impactAt, pan: .18, wet: .07 });
-      burst({ type: 'lowpass', from: 1250, to: 65, q: .65, gain: .36 * power, decay: .34, delay: impactAt, wet: .13 });
+      fx('golden', .42 * power, { delay: lead(.10), wet: .17 }); fx('boombig', .52 * power, { delay: impactAt, wet: .13 });
     } else if (theme === 'jade') {
-      burst({ type: 'bandpass', from: 6500, to: 680, q: 1.05, gain: .24 * power, decay: .30, delay: lead(.18), pan: -.30, wet: .16 });
-      burst({ type: 'bandpass', from: 5200, to: 540, q: .9, gain: .21 * power, decay: .32, delay: lead(.12), pan: .30, wet: .14 });
-      burst({ type: 'lowpass', from: 980, to: 72, q: .7, gain: .31 * power, decay: .31, delay: impactAt, wet: .11 });
+      fx('cast', .48 * power, { delay: lead(.18), pan: -.25, wet: .16 }); fx('shield', .40 * power, { delay: impactAt, pan: .25, wet: .14 });
     } else {
-      burst({ type: 'bandpass', from: 4200, to: 620, q: 1.1, gain: .21 * power, decay: .22, delay: lead(.12), pan: .20, wet: .10 });
-      burst({ type: 'highpass', from: 8800, to: 2400, q: .7, gain: .24 * power, decay: .045, delay: impactAt, pan: -.16, wet: .045 });
-      burst({ type: 'lowpass', from: 1020, to: 70, q: .65, gain: .29 * power, decay: .28, delay: impactAt, wet: .08 });
+      fx('clang', .46 * power, { delay: impactAt, wet: .08 }); fx('hitbig', .55 * power, { delay: impactAt });
     }
 
-    // 흐르는 계열은 CC0 실제 물보라를 중심에 두고, 접촉 전 흡입과 접촉 후
-    // 포말만 절차음으로 보강한다. 동일 샘플 반복은 커서와 속도 편차로 피한다.
+    // 흐르는 계열은 실제 물보라 녹음이 접촉 순간에 터진다. 같은 녹음 반복은 커서와 속도 편차로 피한다.
     if (['water', 'jade', 'storm', 'frost'].includes(theme)) {
       const heavyWater = powerful || theme === 'water';
-      const group = heavyWater ? 'waterSplashHeavy' : 'waterSplashLight';
-      playSample(group, powerful ? .38 : .29, theme === 'frost' ? 1.08 : 1, 0, .19, {
+      playSample(heavyWater ? 'waterSplashHeavy' : 'waterSplashLight', powerful ? .42 : .33, theme === 'frost' ? 1.08 : 1, 0, .19, {
         highpass: 85, lowpass: theme === 'frost' ? 9200 : 11800,
         gainCeiling: .46, delay: impactAt,
       }, true);
-      if (powerful) playSample('waterSplashLight', .15, 1.10, .30, .13, {
+      if (powerful) playSample('waterSplashLight', .17, 1.10, .30, .13, {
         highpass: 180, lowpass: 10500, gainCeiling: .20, delay: impactAt + .065,
       }, true);
-      burst({ type: 'bandpass', from: 360, to: 3600, q: .48, gain: powerful ? .18 : .13, decay: impactAt + .08, attack: Math.max(.12, impactAt * .68), delay: .01, pan: -.36, wet: .18 });
-      burst({ type: 'highpass', from: 7200, to: 2100, q: .50, gain: powerful ? .14 : .10, decay: .22, attack: .035, delay: impactAt + .035, pan: .38, wet: .17 });
     }
   };
 
@@ -958,27 +854,11 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
     startMusic,
     footstep(kind = 'foot') {
       const pan = (Math.random() - .5) * .28;
-      if (kind === 'cloud') { wind(false, pan); return; }
-      if (kind === 'wheels') {
-        burst({ type: 'highpass', from: 820, to: 5200, q: .62, gain: .13, decay: .11, pan, wet: .10 });
-        burst({ type: 'bandpass', from: 2600, to: 880, q: .48, gain: .09, decay: .09, delay: .018, pan: -pan, wet: .07 });
-        return;
-      }
-      if (kind === 'boar') {
-        playSample('footstep', .12, .78 + Math.random() * .07, pan, .02, { lowpass: 1500 });
-        burst({ type: 'lowpass', from: 720, to: 85, gain: .11, decay: .08, pan, wet: .025 });
-        return;
-      }
-      if (kind === 'horse') {
-        playSample('footstep', .14, .82 + Math.random() * .08, pan, .025, { lowpass: 2100 });
-        burst({ type: 'lowpass', from: 980, to: 115, gain: .10, decay: .07, pan, wet: .025 });
-        return;
-      }
-      if (kind === 'waterBeast') {
-        burst({ type: 'highpass', from: 760, to: 3100, q: .55, gain: .12, decay: .10, attack: .018, pan, wet: .12 });
-        burst({ type: 'lowpass', from: 1350, to: 95, q: .48, gain: .13, decay: .13, pan: -pan, wet: .15 });
-        return;
-      }
+      if (kind === 'cloud') { fx('whiff', .14, { pan, rate: .9 }); return; }
+      if (kind === 'wheels') { fx('whirl', .16, { pan, rate: 1.2, wet: .10 }); return; }
+      if (kind === 'waterBeast') { playSample('waterSplashLight', .12, 1.05, pan, .12, { lowpass: 6500 }); return; }
+      if (kind === 'boar') { playSample('footstep', .17, .84, pan, .02, { lowpass: 1500 }); return; }
+      if (kind === 'horse') { playSample('footstep', .19, .86 + Math.random() * .08, pan, .025, { lowpass: 2100 }); return; }
       playSample('footstep', .13, .98 + Math.random() * .09, pan, .018, { lowpass: 3300 });
     },
 
@@ -992,61 +872,22 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
       duckMusic(forced ? .19 : dismount ? .25 : .22, forced ? 560 : dismount ? 280 : 680);
       const pan = (Math.random() - .5) * .18;
 
-      // 발굽/안장 또는 탈것 표면과 접촉하는 공통 층.
-      if (kind === 'cloud') {
-        burst({ type: 'bandpass', from: dismount ? 3600 : 260, to: dismount ? 260 : 4200, q: .48, gain: .31, decay: dismount ? .34 : .55, attack: dismount ? .02 : .17, pan: -.42, wet: .20 });
-        burst({ type: 'bandpass', from: dismount ? 2900 : 340, to: dismount ? 220 : 3700, q: .52, gain: .26, decay: dismount ? .31 : .50, attack: dismount ? .01 : .15, delay: .035, pan: .42, wet: .18 });
-        if (!dismount) subThump(.045, .18, 0, .24);
-        return;
-      }
-      if (kind === 'wheels') {
-        burst({ type: 'highpass', from: dismount ? 4600 : 620, to: dismount ? 780 : 5600, q: .58, gain: .28, decay: dismount ? .24 : .48, attack: .045, pan: -.34, wet: .14 });
-        burst({ type: 'bandpass', from: dismount ? 3200 : 900, to: dismount ? 520 : 4200, q: .50, gain: .22, decay: .38, delay: .035, pan: .34, wet: .12 });
-        if (!dismount) subThump(.04, .15, 0, .19);
-        return;
-      }
-      if (kind === 'waterBeast') {
-        burst({ type: 'highpass', from: 520, to: 4100, q: .52, gain: forced ? .30 : .25, decay: forced ? .44 : .34, attack: .055, pan: -.30, wet: .24 });
-        burst({ type: 'lowpass', from: 1900, to: 78, q: .48, gain: .27, decay: .42, delay: .035, pan: .28, wet: .22 });
-      } else {
-        playSample('footstep', kind === 'boar' ? .18 : .17, kind === 'boar' ? .76 : .84, pan, .03, { lowpass: kind === 'boar' ? 1550 : 2200 });
-        burst({ type: 'lowpass', from: kind === 'boar' ? 820 : 1150, to: kind === 'boar' ? 72 : 105, q: .48, gain: forced ? .19 : .14, decay: forced ? .15 : .10, pan, wet: .035 });
-        burst({ type: 'highpass', from: 5400, to: 1250, q: .48, gain: .08, decay: .055, delay: .018, pan: -pan, wet: .025 });
-      }
+      // 탈것 표면과 닿는 소리
+      if (kind === 'cloud') { fx(dismount ? 'whoosh' : 'whooshbig', dismount ? .35 : .45, { wet: .20 }); return; }
+      if (kind === 'wheels') { fx('whirl', dismount ? .35 : .45, { wet: .14 }); if (!dismount) fx('fire', .35, { delay: .05, wet: .12 }); return; }
+      if (kind === 'waterBeast') playSample('waterSplashHeavy', forced ? .40 : .32, 1, pan, .22, { gainCeiling: .46 }, true);
+      else playSample('footstep', kind === 'boar' ? .24 : .22, .84, pan, .03, { lowpass: kind === 'boar' ? 1550 : 2200 });
 
       // 소환 직후 실제 탑승은 반드시 들려야 한다. 같은 종류의 일반 소환만
-      // 연타 방지하고 mount/forced는 항상 자신만의 울음·공기음을 낸다.
+      // 연타 방지하고 mount/forced는 항상 자신만의 울음을 낸다.
       if (!forced && phase !== 'mount' && now - lastMountVocalAt < 620) return;
       lastMountVocalAt = now;
       if (kind === 'horse') {
-        if (dismount) {
-          burst({ type: 'bandpass', from: 680, to: 210, q: .72, gain: .19, decay: .22, attack: .018, delay: .03, pan, wet: .06 });
-          burst({ type: 'lowpass', from: 1800, to: 320, q: .45, gain: .13, decay: .18, delay: .02, pan, wet: .04 });
-        } else {
-          const realHorse = playSample('mountHorse', forced ? .72 : .76, forced ? 1.08 : 1, pan, .08, { lowpass: 9200, highpass: 70, gainCeiling: .78, fixedRate: true }, true);
-          if (!realHorse) {
-            animalVoice({
-              type: 'sawtooth',
-              points: forced ? [[0, 310], [.34, 520], [.62, 430], [1, 275]] : [[0, 330], [.28, 590], [.58, 455], [1, 315]],
-              duration: forced ? .52 : .72, gain: forced ? .19 : .21, delay: .045,
-              pan, wet: .09, formants: [920, 2050], vibrato: 25,
-            });
-          }
-          burst({ type: 'bandpass', from: 1900, to: 480, q: .55, gain: .12, decay: .30, attack: .025, delay: .08, pan, wet: .07 });
-        }
+        if (!dismount) playSample('mountHorse', forced ? .72 : .76, forced ? 1.08 : 1, pan, .08, { lowpass: 9200, highpass: 70, gainCeiling: .78, fixedRate: true }, true);
       } else if (kind === 'boar') {
-        const realBoar = playSample('mountBoar', forced ? .72 : dismount ? .48 : .68, forced ? 1.10 : dismount ? .90 : .96, pan, .055, { lowpass: 8600, highpass: 65, gainCeiling: .76, fixedRate: true }, true);
-        if (forced) {
-          // 놀란 야저는 실제 저음 울음 위에 짧은 상승 비명을 얹는다.
-          animalVoice({ type: 'sawtooth', points: [[0, 240], [.38, 610], [1, 180]], duration: .43, gain: .12, delay: .05, pan, wet: .07, formants: [640, 1380], vibrato: 30 });
-        } else if (!realBoar) {
-          // 디코딩 실패 시에만 절차 합성 두 번 울음으로 안전하게 폴백한다.
-          animalVoice({ type: 'triangle', points: [[0, 122], [.58, 86], [1, 72]], duration: .24, gain: .23, delay: .025, pan: -.08, wet: .045, formants: [510, 1120], vibrato: 11 });
-          if (!dismount) animalVoice({ type: 'triangle', points: [[0, 132], [.55, 91], [1, 76]], duration: .22, gain: .19, delay: .16, pan: .08, wet: .045, formants: [540, 1180], vibrato: 12 });
-        }
-        burst({ type: 'bandpass', from: 920, to: 310, q: 1.0, gain: .13, decay: .24, attack: .018, delay: .04, pan, wet: .05 });
+        playSample('mountBoar', forced ? .72 : dismount ? .48 : .68, forced ? 1.10 : dismount ? .90 : .96, pan, .055, { lowpass: 8600, highpass: 65, gainCeiling: .76, fixedRate: true }, true);
       } else if (kind === 'waterBeast') {
-        animalVoice({ type: 'triangle', points: [[0, 158], [.42, 124], [1, 92]], duration: forced ? .44 : .35, gain: forced ? .17 : .13, delay: .06, pan, wet: .18, formants: [430, 1080], vibrato: 9 });
+        fx('roar', forced ? .34 : .26, { delay: .06, pan, rate: 1.15, wet: .18 });
       }
     },
 
@@ -1087,7 +928,7 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
       lastEnemyVoiceAt = now;
       const rate = profile.rate * (defeated ? .97 : 1) * (.97 + Math.random() * .06);
       playSample(group, profile.gain * (.92 + Math.random() * .14), rate, pan, profile.wet, profile, true);
-      if (defeated) burst({ type: 'lowpass', from: key === 'boss' ? 620 : 780, to: key === 'demon' ? 54 : 78, gain: key === 'boss' ? .20 : .11, decay: key === 'boss' ? .18 : .10, pan, wet: profile.wet });
+      if (defeated) fx('thud', key === 'boss' ? .42 : .26, { pan, rate: key === 'boss' ? .86 : 1 });
     },
 
     specialCry(powerful = false, theme = 'steel') {
@@ -1137,102 +978,70 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
       if (!performed && !completeTake) playSample(powerful ? 'breathDeep' : 'breathNeutral', powerful ? .21 : .16, 1, -.10, .025, {
         highpass: 105, lowpass: 7200, gainCeiling: .23, fixedRate: true,
       }, true);
-      burst({ type: 'bandpass', from: 520, to: 2850, q: .48, gain: powerful ? .09 : .062, decay: impactAt - .035, attack: .14, delay: .01, pan: -.18, wet: .06 });
-      burst({ type: 'highpass', from: 1500, to: 6200, q: .45, gain: powerful ? .075 : .052, decay: .20, attack: .11, delay: .025, pan: .18, wet: .04 });
-      wind(true, 0, Math.max(.02, impactAt - .105));
+      fx('charge', powerful ? .26 : .18, { wet: .06 });
+      fx('whoosh', .32, { delay: Math.max(.02, impactAt - .105), rate: .9 });
       elementalStinger(theme, powerful, impactAt);
     },
 
-    // 무기별 공기 절단음. 모든 스타일은 잡음 기반이라 종처럼 음정이 남지 않는다.
+    // 무기별 휘두르는 소리: 같은 녹음도 무기 무게에 맞춰 빠르기를 달리한다.
     swing(heavy = false, style = 'guandao') {
       startMusic();
       const pan = (Math.random() - .5) * .32;
       if (heavy) duckMusic(.23, 150);
 
-      if (style === 'spear') {
-        burst({ type: 'highpass', from: heavy ? 9200 : 10800, to: heavy ? 2100 : 2900, q: .65, gain: heavy ? .20 : .13, decay: heavy ? .095 : .060, pan, wet: .035 });
-        burst({ type: 'bandpass', from: heavy ? 3100 : 4200, to: 780, q: 1.35, gain: heavy ? .13 : .075, decay: heavy ? .15 : .085, pan, wet: .055 });
-      } else if (style === 'dual') {
-        burst({ type: 'bandpass', from: 5700, to: 1050, q: 1.0, gain: heavy ? .16 : .10, decay: heavy ? .14 : .075, pan: pan - .18, wet: .055 });
-        burst({ type: 'highpass', from: 8200, to: 2200, q: .65, gain: heavy ? .13 : .075, decay: heavy ? .10 : .055, delay: .032, pan: pan + .20, wet: .04 });
-      } else if (style === 'staff') {
-        burst({ type: 'bandpass', from: heavy ? 2500 : 3300, to: heavy ? 380 : 620, q: .68, gain: heavy ? .23 : .13, decay: heavy ? .19 : .105, pan, wet: .055 });
-        burst({ type: 'lowpass', from: 960, to: 110, q: .55, gain: heavy ? .15 : .08, decay: heavy ? .16 : .09, pan, wet: .025 });
-      } else if (style === 'crescent') {
-        burst({ type: 'bandpass', from: heavy ? 4400 : 5600, to: heavy ? 480 : 760, q: .78, gain: heavy ? .22 : .13, decay: heavy ? .22 : .13, pan, wet: .12 });
-        burst({ type: 'lowpass', from: 2300, to: 160, q: .55, gain: heavy ? .14 : .08, decay: heavy ? .25 : .14, pan: -pan, wet: .13 });
-      } else if (style === 'monkstaff') {
-        burst({ type: 'lowpass', from: heavy ? 2100 : 2800, to: 210, q: .62, gain: heavy ? .27 : .16, decay: heavy ? .23 : .14, pan, wet: .065 });
-        burst({ type: 'highpass', from: 6900, to: 2100, q: .58, gain: heavy ? .12 : .07, decay: .045, pan, wet: .025 });
-      } else if (style === 'rake') {
-        burst({ type: 'lowpass', from: heavy ? 1700 : 2350, to: 180, q: .72, gain: heavy ? .29 : .17, decay: heavy ? .25 : .15, pan, wet: .065 });
-        burst({ type: 'bandpass', from: 5200, to: 950, q: 1.25, gain: heavy ? .15 : .085, decay: heavy ? .12 : .075, pan, wet: .035 });
-      } else if (style === 'fan') {
-        burst({ type: 'bandpass', from: 420, to: 3300, q: .48, gain: heavy ? .24 : .14, decay: heavy ? .32 : .19, attack: heavy ? .12 : .07, pan: -.42, wet: .17 });
-        burst({ type: 'bandpass', from: 520, to: 3900, q: .5, gain: heavy ? .21 : .12, decay: heavy ? .29 : .17, attack: heavy ? .10 : .06, pan: .42, wet: .15 });
-      } else {
-        // 청룡언월도 같은 장병기: 긴 저역 스윕 위에 짧은 날 끝 소리를 얹는다.
-        burst({ type: 'bandpass', from: heavy ? 3200 : 4300, to: heavy ? 360 : 620, q: .72, gain: heavy ? .25 : .15, decay: heavy ? .27 : .16, pan, wet: .09 });
-        burst({ type: 'highpass', from: 7800, to: 1900, q: .62, gain: heavy ? .12 : .075, decay: heavy ? .070 : .045, delay: heavy ? .025 : .012, pan, wet: .035 });
-      }
+      const [name, rate] = {
+        spear: ['whiff', 1.25], dual: ['whiff', 1.12], staff: ['whoosh', 1], crescent: ['whirl', 1],
+        monkstaff: ['whoosh', .88], rake: ['whoosh', .92], fan: ['wind', 1.15],
+      }[style] || ['whiff', .94];
+      fx(name, heavy ? .52 : .34, { rate: heavy ? Math.max(.84, rate * .9) : rate, pan });
+      if (style === 'dual') fx('whiff', heavy ? .34 : .22, { rate: 1.3, pan: pan + .2, delay: .045 });
+      if (heavy) fx('whooshbig', .30, { pan: -pan, wet: .10 });
     },
 
     bow() {
       startMusic();
-      burst({ type: 'highpass', from: 9800, to: 3100, q: .68, gain: .18, decay: .028, pan: .08, wet: .018 });
-      burst({ type: 'bandpass', from: 2800, to: 420, q: .85, gain: .10, decay: .13, pan: .10, wet: .055 });
+      fx('throwit', .50, { pan: .08, rate: 1.15 });
     },
 
     fan() {
       startMusic();
       duckMusic(.21, 330);
-      burst({ type: 'bandpass', from: 260, to: 3600, q: .48, gain: .35, decay: .48, attack: .18, pan: -.50, wet: .20 });
-      burst({ type: 'bandpass', from: 340, to: 4300, q: .52, gain: .32, decay: .45, attack: .16, pan: .50, wet: .18 });
-      burst({ type: 'lowpass', from: 1350, to: 62, q: .58, gain: .38, decay: .38, delay: .17, wet: .12 });
+      fx('wind', .50, { pan: -.35, wet: .18 });
+      fx('whooshbig', .48, { pan: .35, delay: .10, wet: .14 });
     },
 
-    // 크랙(찰나) + 절단(중고역) + 몸통(저역) + 압력(서브)의 네 레이어.
+    // 가벼운 타격은 두 녹음을 번갈아, 강타는 묵직한 녹음에 쿵을 더한다.
     hit(heavy = false, context = 'normal') {
       startMusic();
       const pan = (Math.random() - .5) * .38;
       const ultimate = ['musou', 'special', 'whirlwind'].includes(context);
       const scale = ultimate ? .72 : 1;
       if (!ultimate) duckMusic(heavy ? .22 : .25, heavy ? 220 : 105);
-      burst({ type: 'highpass', from: heavy ? 11000 : 9200, to: heavy ? 3200 : 3800, q: .5, gain: (heavy ? .37 : .24) * scale, decay: heavy ? .030 : .018, pan, wet: .018 });
-      burst({ type: 'bandpass', from: heavy ? 4100 : 5200, to: heavy ? 820 : 1250, q: .82, gain: (heavy ? .24 : .15) * scale, decay: heavy ? .105 : .062, pan, wet: heavy ? .075 : .045 });
-      burst({ type: 'lowpass', from: heavy ? 1250 : 1450, to: heavy ? 72 : 150, q: .62, gain: (heavy ? .58 : .36) * scale, decay: heavy ? .19 : .105, pan, wet: heavy ? .08 : .04 });
-      if (!ultimate) subThump(heavy ? .095 : .045, 0, pan, heavy ? .19 : .11);
-      if (heavy && !ultimate) burst({ type: 'bandpass', from: 2300, to: 480, q: .72, gain: .18, decay: .16, delay: .018, pan: -pan, wet: .07 });
+      if (heavy) { fx('hitbig', .66 * scale, { pan }); if (!ultimate) fx('thud', .34, { pan: -pan }); }
+      else fx(Math.random() < .5 ? 'hit' : 'hit2', .46 * scale, { pan });
     },
 
     jump() {
       startMusic();
-      wind(false, 0);
+      fx('jump', .30);
     },
 
-    // 획득음도 음정 없는 천·바람 질감으로 통일해 전투 중 '딩딩'을 제거한다.
     pickup() {
       startMusic();
-      burst({ type: 'highpass', from: 2300, to: 6500, q: .55, gain: .17, decay: .12, attack: .035, pan: -.18, wet: .08 });
-      burst({ type: 'bandpass', from: 1100, to: 3600, q: .72, gain: .13, decay: .16, attack: .055, delay: .045, pan: .18, wet: .10 });
+      fx('unlock', .42, { wet: .08 });
     },
 
-    // 0.3초 흡입/긴장 뒤 전음·몸통·서브가 동시에 터지는 필살기 시퀀스.
+    // 0.3초 기를 모은 뒤 큰 폭발이 터지는 필살기 시퀀스.
     musou(powerful = true) {
       startMusic();
       const impactAt = powerful ? .315 : .275;
       duckMusic(powerful ? .14 : .17, powerful ? 1350 : 1000);
-      burst({ type: 'bandpass', from: 190, to: 3900, q: .55, gain: powerful ? .28 : .19, decay: impactAt + .045, attack: impactAt - .025, pan: -.42, wet: .17 });
-      if (powerful) burst({ type: 'highpass', from: 850, to: 7200, q: .48, gain: .14, decay: .34, attack: .27, pan: .42, wet: .13 });
-      burst({ type: 'highpass', from: 11200, to: 2800, q: .5, gain: powerful ? .34 : .25, decay: .038, delay: impactAt, wet: .045 });
-      burst({ type: 'lowpass', from: 1750, to: 52, q: .62, gain: powerful ? .58 : .40, decay: powerful ? .42 : .31, delay: impactAt, wet: .15 });
-      if (powerful) burst({ type: 'bandpass', from: 4600, to: 520, q: .72, gain: .24, decay: .22, delay: impactAt + .01, pan: -.10, wet: .13 });
-      subThump(powerful ? .095 : .065, impactAt, 0, powerful ? .24 : .18);
+      fx('whooshbig', powerful ? .46 : .34, { pan: -.2, wet: .15 });
+      fx(powerful ? 'boombig' : 'boom', powerful ? .66 : .50, { delay: impactAt, wet: .13 });
     },
 
     win() {
-      burst({ type: 'lowpass', from: 1450, to: 78, q: .6, gain: .43, decay: .30, wet: .14 });
-      burst({ type: 'highpass', from: 7200, to: 2400, q: .55, gain: .14, decay: .06, wet: .06 });
+      fx('win', .60, { wet: .10 });
       playSample('playerShout', voiceProfile.gain * .62, Math.max(.94, voiceProfile.rate), 0, .10, voiceProfile, true);
     },
 

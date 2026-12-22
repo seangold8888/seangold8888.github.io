@@ -82,51 +82,38 @@ addEventListener("resize", resize); resize();
 const IMG = {};
 function img(n) { if (!IMG[n]) { IMG[n] = new Image(); IMG[n].src = "art/" + n + ".webp?v=8"; } return IMG[n]; }
 const ok = im => im && im.complete && im.naturalWidth > 0;
-["bg_sky", "bg_city", "bg_forest", "bg_santa", "bg_plaza", "boss", "sleigh", "kid0", "kid1", "kid2", "kid3", "gift_red", "gift_blue", "gift_green", "gift_purple", "gift_gold"].concat(Object.keys(SPR)).forEach(img);
+["bg_sky", "bg_city", "bg_forest", "bg_santa", "bg_plaza", "boss", "sleigh", "kid0", "kid1", "kid2", "kid3", "gift_red", "gift_blue", "gift_green", "gift_purple", "gift_gold", "drift", "drift2", "fence", "post"].concat(Object.keys(SPR)).forEach(img);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-// ---------- 소리(Web Audio 합성, 말소리 없음) ----------
+// ---------- 소리(녹음 파일만, 말소리 없음) ----------
 let AC = null, master = null, soundOn = true;
 try { soundOn = localStorage.getItem("sleigh_sound") !== "0"; } catch (_) {}
 function audio() {
   if (AC) { if (AC.state === "suspended") AC.resume(); return; }
-  try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = soundOn ? 0.5 : 0; master.connect(AC.destination); } catch (_) { AC = null; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = soundOn ? 0.5 : 0; master.connect(AC.destination); if (kit) kit.load(); } catch (_) { AC = null; }
 }
-function tone(f, t0, dur, type = "sine", vol = 0.2, slide = 0) {
-  if (!AC) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + t0;
-  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f * slide), t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
-}
-function noise(t0, dur, vol = 0.15, hp = 800) {
-  if (!AC) return; const n = AC.createBufferSource(), b = AC.createBuffer(1, AC.sampleRate * dur, AC.sampleRate), d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-  const f = AC.createBiquadFilter(); f.type = "highpass"; f.frequency.value = hp; const g = AC.createGain(); g.gain.value = vol;
-  n.buffer = b; n.connect(f); f.connect(g); g.connect(master); n.start(AC.currentTime + t0);
-}
-const bell = (f, t0 = 0, v = 0.12) => { tone(f, t0, 0.5, "sine", v); tone(f * 2.76, t0, 0.25, "sine", v * 0.4); tone(f * 5.4, t0, 0.12, "sine", v * 0.2); };
+const kit = window.GameSfx ? window.GameSfx.create({ ctx: () => AC, out: () => master, names: ["throwit", "bell", "sparkle", "star", "unlock", "ice", "hurt", "golden", "winbig", "tap", "no", "coin"] }) : null;
+const p = (n, vol, o) => { if (kit && AC) kit.play(n, { vol, ...o }); };
 const sfx = {
-  throw: () => { tone(760, 0, 0.16, "triangle", 0.1, 0.45); noise(0, 0.12, 0.05, 2500); },
-  score: (n, perfect) => { [0, 4, 7, 12].forEach((k, i) => bell(523 * Math.pow(2, (k + Math.min(n, 7)) / 12), i * 0.06, 0.14)); if (perfect) [16, 19, 24].forEach((k, i) => bell(523 * Math.pow(2, k / 12), 0.26 + i * 0.05, 0.12)); },
-  miss: () => { tone(200, 0, 0.2, "sine", 0.16, 0.5); noise(0, 0.15, 0.05, 500); },
-  star: () => { bell(1320, 0, 0.1); bell(1760, 0.06, 0.08); },
-  item: () => { [0, 7, 12, 19].forEach((k, i) => bell(660 * Math.pow(2, k / 12), i * 0.05, 0.12)); },
-  hit: () => { noise(0, 0.3, 0.2, 200); tone(140, 0, 0.3, "square", 0.08, 0.5); },
-  gold: () => { [0, 4, 7, 12, 16, 19, 24].forEach((k, i) => bell(523 * Math.pow(2, k / 12), i * 0.06, 0.13)); },
-  end: () => { [0, 4, 7, 12, 7, 12, 16].forEach((k, i) => bell(392 * Math.pow(2, k / 12), i * 0.11, 0.14)); },
+  throw: () => p("throwit", 0.5, { rate: rnd(0.95, 1.1) }),
+  // 선물이 굴뚝에 쏙: 이어서 맞힐수록 종소리가 높아진다
+  score: (n, perfect) => { p("bell", 0.5, { rate: 1 + Math.min(n, 7) * 0.05 }); p("coin", 0.4); if (perfect) p("sparkle", 0.45, { at: 0.15 }); },
+  miss: () => p("no", 0.4, { rate: 0.9 }),
+  star: () => p("star", 0.45),
+  item: () => p("unlock", 0.55),
+  hit: () => { p("ice", 0.5); p("hurt", 0.45); },
+  gold: () => p("golden", 0.65),
+  end: () => p("winbig", 0.65),
+  buy: () => p("tap", 0.5),
+  poor: () => p("no", 0.5),
 };
-const SONG = [[64, 1], [64, 1], [64, 2], [64, 1], [64, 1], [64, 2], [64, 1], [67, 1], [60, 1.5], [62, .5], [64, 4], [65, 1], [65, 1], [65, 1.5], [65, .5], [65, 1], [64, 1], [64, 1], [64, .5], [64, .5], [64, 1], [62, 1], [62, 1], [64, 1], [62, 2], [67, 2]];
-const BASS = [48, 48, 53, 55];
-let songT = 0, songI = 0;
-function music(dt) {
-  if (!AC || !soundOn || mode !== "play") return;
-  songT -= dt; if (songT > 0) return;
-  const [n, len] = SONG[songI % SONG.length];
-  const f = 440 * Math.pow(2, (n - 69) / 12); tone(f, 0, len * 0.22, "triangle", 0.045);
-  if (songI % 4 === 0) tone(440 * Math.pow(2, (BASS[(songI >> 2) % 4] - 69) / 12), 0, 0.5, "sine", 0.05);
-  if (songI % 2 === 0) noise(0, 0.04, 0.025, 6000);
-  songI++; songT = len * 0.25;
+// 배경 음악: 썰매 방울 노래. 달리는 동안만 들린다
+let bgm = null;
+function music() {
+  if (!AC || !kit) return;
+  if (!bgm) bgm = window.GameSfx.loop(AC, master, "../assets/bgm/sleigh.mp3?v=1", 27.6919, 0, 0.1);
+  const v = mode === "play" ? 0.5 : 0; if (bgm.want !== v) { bgm.want = v; bgm.ready.then(() => bgm.volume(bgm.want, 0.8)).catch(() => {}); }
 }
 
 // ---------- 상태 ----------
@@ -180,7 +167,7 @@ function begin(n) {
   qz = null; try { if (GQ && (!navigator.webdriver || QS.get("quiz") === "1")) qz = GQ.forKid(K.id); } catch (_) { qz = null; }
   qList = []; qStreak = 0; setsDone = 0; gold = false; bossWin = false; reveal = null;
   houses = []; gifts = []; parts = []; pops = []; pickups = []; items = []; clouds = []; trails = [];
-  waitsLeft = cfg.waits; delivered = 0; sack = cfg.endless ? 10 : cfg.waits + K.gifts + 4; combo = 0; runStars = 0; score = 0; shownScore = 0; endT = 0; cool = 0; clock = 0; songI = 0;
+  waitsLeft = cfg.waits; delivered = 0; sack = cfg.endless ? 10 : cfg.waits + K.gifts + 4; combo = 0; runStars = 0; score = 0; shownScore = 0; endT = 0; cool = 0; clock = 0;
   spill = []; tut = n === 0 ? 5 : 0; triple = 0; magnet = 0; fever = 0; boss = null; bossDone = !cfg.boss; snowballs = []; plaza = null; treeGifts = 0; slow = 0; sleigh.stun = 0;
   sleigh.x = Math.max(190, W * 0.24); sleigh.y = sleigh.ty = clamp(240, 120, GROUND - 260);
   spawnX = W + 360;   // 12-10 첫 문제도 먼저 보이고 집은 조금 뒤에
@@ -425,7 +412,7 @@ function updateBoss(dt) {
       b.shot = rnd(1.8, 2.6) / (K.id === "taeo" ? 0.7 : 1);
       const tx = sleigh.x + 30, ty = sleigh.y, T = 1.5, sx = b.x - 60, sy = b.y - 40;
       snowballs.push({ x: sx, y: sy, vx: (tx - sx) / T, vy: (ty - sy) / T - 0.5 * 600 * T, t: 0 });
-      tone(300, 0, 0.15, "triangle", 0.08, 0.6);
+      p("throwit", 0.35, { rate: 0.8 });
     }
     if (sack <= 0 && gifts.length === 0) { b.refill -= dt; if (b.refill <= 0) { sack += 3; b.refill = 4; hud(); pop(sleigh.x + 200, sleigh.y - 20, "선물 보충 +3", "#a6ff7a", 24, 1); } }
     if (b.ft > 24) { b.phase = "flee"; banner("💨 도깨비가 도망갔어요!", "다음엔 꼭 잡아요!"); }
@@ -468,7 +455,7 @@ function chapLine() {   // 이 밤이 든 장의 선물까지 남은 밤
 }
 function finish() {
   if (mode !== "play") return;
-  mode = "result"; touch = null;
+  mode = "result"; music(); touch = null;
   pops = [];
   const id = K.id, endless = !!cfg.endless;
   const need2 = Math.ceil(cfg.waits * 0.7), need1 = Math.ceil(cfg.waits * 0.4);
@@ -618,8 +605,10 @@ function drawBg() {
   if (cfg.tint) { ctx.fillStyle = cfg.tint; ctx.fillRect(0, 0, W, GROUND); }
   if (H > 760) { const g = ctx.createLinearGradient(0, 0, 0, H * 0.25); g.addColorStop(0, "#0b1033"); g.addColorStop(1, "rgba(11,16,51,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H * 0.25); }
   // 가까운 눈 언덕(빠르게 흐름)
-  ctx.fillStyle = "rgba(235,243,255,.9)";
-  for (let i = -1; i < W / 300 + 2; i++) { const x = i * 300 - (farX % 300); ctx.beginPath(); ctx.ellipse(x + 150, GROUND + 10, 190, 38 + (i % 3) * 8, 0, Math.PI, 0); ctx.fill(); }
+  const dr = img("drift");
+  if (ok(dr)) for (let i = -1; i < W / 260 + 2; i++) { const n = Math.floor(farX / 260) + i, x = i * 260 - (farX % 260), w = 330 + (((n % 3) + 3) % 3) * 40, h = w * dr.naturalHeight / dr.naturalWidth; ctx.drawImage(dr, x, GROUND + 26 - h * 0.72, w, h); }
+  else { ctx.fillStyle = "rgba(235,243,255,.9)";
+  for (let i = -1; i < W / 300 + 2; i++) { const x = i * 300 - (farX % 300); ctx.beginPath(); ctx.ellipse(x + 150, GROUND + 10, 190, 38 + (i % 3) * 8, 0, Math.PI, 0); ctx.fill(); } }
   const gg = ctx.createLinearGradient(0, GROUND, 0, H); gg.addColorStop(0, "#f2f7ff"); gg.addColorStop(1, "#c9d9f6");
   ctx.fillStyle = gg; ctx.fillRect(0, GROUND, W, H - GROUND);
   ctx.fillStyle = "rgba(170,195,240,.6)"; ctx.fillRect(0, GROUND, W, 4);
@@ -629,6 +618,11 @@ function drawNear() {   // 맨 앞 눈밭: 눈 더미·작은 전나무·가로�
   const seg = 220, off = (farX * 2.2) % seg, by = H - Math.max(18, (H - GROUND) * 0.35);
   for (let i = -1; i < W / seg + 2; i++) {
     const x = i * seg - off, k = ((Math.floor((farX * 2.2) / seg) + i) % 4 + 4) % 4;
+    const near = img(["drift2", "fence", "drift", "post"][k]);
+    if (ok(near)) {   // 12-22 눈밭 소품 그림: 눈 더미·울타리·사탕 기둥
+      const w = [190, 170, 170, 92][k], h = w * near.naturalHeight / near.naturalWidth;
+      ctx.drawImage(near, x + 100 - w / 2, by + (k === 1 ? 8 : 16) - h, w, h); continue;
+    }
     ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(x + 60, by + 6, 80, 22, 0, Math.PI, 0); ctx.fill();
     ctx.fillStyle = "rgba(150,175,225,.35)"; ctx.beginPath(); ctx.ellipse(x + 70, by + 8, 70, 8, 0, 0, Math.PI); ctx.fill();
     if (k === 1) {   // 작은 전나무
@@ -803,11 +797,11 @@ $("shopBtn").addEventListener("click", () => { audio(); $("title").hidden = true
 $("shopClose").addEventListener("click", () => { $("shop").hidden = true; $("title").hidden = false; paintNights(); });
 $("shopGrid").addEventListener("click", e => {
   const b = e.target.closest("button[data-id]"); if (!b) return; const it = SHOP.find(x => x.id === b.dataset.id), id = kidId();
-  if (!owns(it.id)) { if (coins() < it.price) { bell(220, 0, 0.1); b.classList.add("shake"); setTimeout(() => b.classList.remove("shake"), 400); return; } save.coins[id] = coins() - it.price; save.own[id] = save.own[id] || []; save.own[id].push(it.id); sfx.gold(); }
-  else bell(988, 0, 0.08);
+  if (!owns(it.id)) { if (coins() < it.price) { sfx.poor(); b.classList.add("shake"); setTimeout(() => b.classList.remove("shake"), 400); return; } save.coins[id] = coins() - it.price; save.own[id] = save.own[id] || []; save.own[id].push(it.id); sfx.gold(); }
+  else sfx.buy();
   save.equip[id] = save.equip[id] || {}; save.equip[id][it.kind] = it.id; store(); paintShop();
 });
-function toTitle() { mode = "title"; cfg = pick === "endless" ? ENDLESS : NIGHTS[pick]; $("shop").hidden = true; houses = []; gifts = []; pops = []; clouds = []; items = []; pickups = []; plaza = null; $("result").hidden = true; $("hud").hidden = true; $("throwBtn").hidden = true; $("title").hidden = false; paintKids(); paintNights(); }
+function toTitle() { mode = "title"; music(); cfg = pick === "endless" ? ENDLESS : NIGHTS[pick]; $("shop").hidden = true; houses = []; gifts = []; pops = []; clouds = []; items = []; pickups = []; plaza = null; $("result").hidden = true; $("hud").hidden = true; $("throwBtn").hidden = true; $("title").hidden = false; paintKids(); paintNights(); }
 
 // ---------- 출발 ----------
 async function start(n) {

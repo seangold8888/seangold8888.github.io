@@ -155,6 +155,15 @@ export function create(env) {
         const y = horizon + 40 + (g.baseY - horizon - 60) * i / 8, sp = 0.15 + i * 0.08, off = (scroll * sp + i * 53) % 160;
         for (let x = -off; x < W; x += 160) { ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 20, y - 5, x + 40, y); ctx.stroke(); }
       }
+      const swell = env.img && env.img("wave");
+      if (swell) {   // 12-22 먼 물결 그림: 앞줄일수록 크고 빠르게
+        for (let i = 0; i < 3; i++) {
+          const sw = (70 + i * 34) * u0, sh = sw * swell.height / swell.width, gap = sw * 3.1, y = horizon + 26 * u0 + (g.baseY - horizon - 120 * u0) * (i + 0.6) / 3, off = (scroll * (0.12 + i * 0.1) + i * 170) % gap;
+          ctx.globalAlpha = 0.42 + i * 0.1;
+          for (let x = -off - sw; x < W + sw; x += gap) ctx.drawImage(swell, x, y - sh * 0.6 + Math.sin(t * 1.6 + x * 0.01 + i) * 4, sw, sh);
+        }
+        ctx.globalAlpha = 1;
+      }
       // 앞 물결(타는 파도)
       const front = ctx.createLinearGradient(0, g.baseY - 160 * u0, 0, H);
       front.addColorStop(0, "#5fd0f2"); front.addColorStop(0.4, "#2aa3d8"); front.addColorStop(1, "#1b7fbf");
@@ -162,6 +171,13 @@ export function create(env) {
       ctx.beginPath(); ctx.moveTo(0, H);
       for (let x = 0; x <= W + 10; x += 10) ctx.lineTo(x, surf(x, g));
       ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+      const deep = env.img && env.img("bg-undersea");
+      if (deep) {   // 12-22 물속 그림: 파도 선 아래만 보이게 오려서 천천히 흘린다(그림 양끝이 이어지게 만들어 둠)
+        const top = g.baseY - 170 * u0, dh = H - top, dw = dh * deep.width / deep.height, off = (scroll * 0.3) % dw;
+        ctx.save(); ctx.clip();
+        for (let x = -off; x < W; x += dw) ctx.drawImage(deep, x, top, dw + 1, dh);
+        ctx.restore();
+      }
       ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 6 * u0; ctx.lineJoin = "round";
       ctx.beginPath();
       for (let x = 0; x <= W + 10; x += 10) { const y = surf(x, g); x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
@@ -171,7 +187,9 @@ export function create(env) {
         const fy = g.baseY + 70 * u0 + ((i * 97) % Math.max(60, H - g.baseY - 110 * u0));
         if (fy > H - 20) continue;
         const fx2 = W + 60 - ((scroll * (0.35 + i * 0.07) + i * 260) % (W + 120));
-        fish(ctx, fx2, fy + Math.sin(t * 2 + i) * 6, u0 * (0.8 + (i % 3) * 0.2), ["#ffb347", "#ff7a9c", "#ffe14d"][i % 3]);
+        const fim = env.img && env.img("fish-" + ["orange", "pink", "blue", "turtle"][i % 4]), fs = u0 * (0.8 + (i % 3) * 0.2), fy2 = fy + Math.sin(t * 2 + i) * 6;
+        if (fim) { const fw = 74 * fs, fh = fw * fim.height / fim.width; ctx.save(); ctx.translate(fx2, fy2); ctx.rotate(Math.sin(t * 3 + i) * 0.06); ctx.scale(-1, 1); ctx.drawImage(fim, -fw / 2, -fh / 2, fw, fh); ctx.restore(); }
+        else fish(ctx, fx2, fy2, fs, ["#ffb347", "#ff7a9c", "#ffe14d"][i % 3]);
       }
       ctx.fillStyle = "rgba(255,255,255,.35)";
       for (let i = 0; i < 10; i++) {
@@ -190,8 +208,8 @@ export function create(env) {
         if (o.dead) continue;
         const y = surf(o.x, g);
         if (o.kind === "star") star(ctx, o.x, y - 40 * u0 - o.off + Math.sin(t * 4 + o.x * 0.05) * 4, 20 * u0, "#ffd23f", "#e58e00", Math.sin(t * 2 + o.x) * 0.2);
-        else if (o.kind === "log") logDraw(ctx, o.x, y, o.w, u0, t);
-        else buoy(ctx, o.x, y, u0, t);
+        else if (o.kind === "log") { if (!floatPic(ctx, env, "log", o.x, y - 8 * u0, o.w * 1.12, t)) logDraw(ctx, o.x, y, o.w, u0, t); }
+        else if (!floatPic(ctx, env, "buoy", o.x, y - 14 * u0, 66 * u0, t)) buoy(ctx, o.x, y, u0, t);
       }
       // 친구(뒤에서 따라와요)
       const bimg = env.kid("surf", "buddy"), bx = W * 0.12, bys = surf(bx, g) + buddyY;
@@ -208,6 +226,13 @@ export function create(env) {
     },
     summary() { return { got, total, wipes }; },
   };
+}
+
+function floatPic(ctx, env, name, x, y, w, t) {
+  const im = env.img && env.img(name); if (!im) return false;
+  const h = w * im.height / im.width;
+  ctx.save(); ctx.translate(x, y + Math.sin(t * 3 + x * 0.01) * 3); ctx.rotate(Math.sin(t * 2 + x * 0.01) * 0.06); ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
+  return true;
 }
 
 function board(ctx, img, x, y, h, rot, a) {

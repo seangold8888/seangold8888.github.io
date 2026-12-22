@@ -6,8 +6,8 @@ import { loadImage, text, rr } from "./engine.js";
 import * as vegas from "./games/vegas.js";
 import * as park from "./games/park.js?v=5";
 import * as beverly from "./games/beverly.js";
-import * as santamonica from "./games/santamonica.js?v=2";
-import * as huntington from "./games/huntington.js?v=2";
+import * as santamonica from "./games/santamonica.js?v=3";
+import * as huntington from "./games/huntington.js?v=3";
 import * as erewhon from "./games/erewhon.js";
 
 const GAMES = { vegas, park, beverly, santamonica, huntington, erewhon };
@@ -17,7 +17,8 @@ const $$ = s => Array.from(document.querySelectorAll(s));
 const S = Save.load();
 const IMG = {};
 const ART = ["map", "bg-vegas", "bg-park", "bg-beverly", "bg-market", "bg-santamonica", "bg-huntington", "q-1", "q-2", "q-3", "q-4", "q-5", "q-6", "q-7", "q-8", "q-k1", "q-k2", "q-k3", "q-k4",
-  "jaei-travel", "jaei-cheer", "jaei-beach", "jaei-surf", "taeo-travel", "taeo-cheer", "taeo-beach", "taeo-surf"];
+  "jaei-travel", "jaei-cheer", "jaei-beach", "jaei-surf", "taeo-travel", "taeo-cheer", "taeo-beach", "taeo-surf",
+  "bg-undersea", "castle1", "castle2", "castle3", "castle4", "castle5", "fish-orange", "fish-blue", "fish-pink", "fish-turtle", "log", "buoy", "wave"];
 const ready = Promise.all(ART.map(k => loadImage("art/" + k + (k === "q-5" ? "-v2" : "") + ".webp").then(im => { IMG[k] = im; })))
   .then(() => (document.fonts && document.fonts.load ? document.fonts.load('900 20px "Pretendard"').catch(() => {}) : null));
 

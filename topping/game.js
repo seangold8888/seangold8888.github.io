@@ -179,7 +179,7 @@ function starIcon(x, y, r) {
   ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = "#7c2d12"; ctx.stroke(); ctx.restore();
 }
 
-// ---------- 오디오 (합성, 음성 없음) ----------
+// ---------- 오디오 (녹음 파일만) ----------
 let AC = null, master = null, musicBus = null;
 function audioInit() {
   if (AC) return;
@@ -187,27 +187,11 @@ function audioInit() {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     master = AC.createGain(); master.gain.value = 0.8; master.connect(AC.destination);
     musicBus = AC.createGain(); musicBus.gain.value = 0.35; musicBus.connect(master);
-    loadTracks(); loadVO();
+    loadTracks(); loadVO(); if (KIT) KIT.load();
   } catch (e) { AC = null; }
 }
-function tone(f, dur, type = "sine", vol = 0.2, slide = 0, delay = 0, bus) {
-  if (!AC || (S && S.demo && !bus)) return; // 첫 화면 시연 중엔 효과음 없음
-  const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
-  o.type = type; o.frequency.setValueAtTime(f, t);
-  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, slide), t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g); g.connect(bus || master); o.start(t); o.stop(t + dur + 0.02);
-}
-let noiseBuf = null;
-function noise(dur, vol = 0.2, freq = 2000, ftype = "highpass", delay = 0, bus) {
-  if (!AC || (S && S.demo && !bus)) return;
-  if (!noiseBuf) { noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  const t = AC.currentTime + delay, s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain();
-  s.buffer = noiseBuf; fl.type = ftype; fl.frequency.value = freq;
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(fl); fl.connect(g); g.connect(bus || master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
-}
+const KIT = window.GameSfx ? window.GameSfx.create({ ctx: () => AC, out: () => master, names: ["correct", "golden", "no", "note_bell", "whoosh", "stamp", "thud"] }) : null;
+const kp = (n, vol, o) => { if (KIT && AC && !(S && S.demo)) KIT.play(n, { vol, ...o }); };   // 첫 화면 시연 중엔 효과음 없음
 const SMP = {};
 function smp(n, vol = 0.6, rate = 1, delay = 0) {
   if (!AC || !SMP[n]) return false;
@@ -216,27 +200,24 @@ function smp(n, vol = 0.6, rate = 1, delay = 0) {
   src.connect(g); g.connect(master); src.start(AC.currentTime + delay); return true;
 }
 const SFX = {
-  pop(i) { if (smp("pop", 0.5, 0.9 + Math.min(i, 24) * 0.04)) return; const f = 520 * Math.pow(2, Math.min(i, 24) / 12); tone(f, 0.09, "triangle", 0.12, f * 1.6); },
-  shatter() { if (smp("shatter", 0.7, rand(0.95, 1.08))) return; noise(0.45, 0.35, 3500); for (let i = 0; i < 6; i++) tone(rand(2000, 4200), 0.25, "sine", 0.05, 0, i * 0.03); },
-  plus() { [0, 4, 7, 12].forEach((s, i) => tone(660 * Math.pow(2, s / 12), 0.14, "square", 0.06, 0, i * 0.05)); },
-  mult() { [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => tone(440 * Math.pow(2, s / 12), 0.16, "sawtooth", 0.05, 0, i * 0.04)); tone(110, 0.5, "sine", 0.3, 55); },
-  soft() { tone(330, 0.25, "triangle", 0.12, 220); },
-  bark(d = 0) { if (smp("bark", 0.45, rand(0.85, 1.25), d)) return; const f = rand(520, 700); tone(f, 0.07, "square", 0.07, f * 0.55, d); tone(f * 0.7, 0.09, "square", 0.05, f * 0.4, d + 0.08); },
-  boom() { if (smp("boom", 0.9)) return; noise(0.9, 0.5, 260, "lowpass"); tone(90, 0.8, "sine", 0.5, 30); },
-  ding(i = 0) { tone(1320 * Math.pow(2, i / 12), 0.3, "sine", 0.12); tone(1980 * Math.pow(2, i / 12), 0.25, "sine", 0.05); },
-  whoosh() { noise(0.35, 0.18, 900, "bandpass"); },
-  // 탱탱볼: 일레븐랩스 효과음(없으면 합성음). 음높이를 조금씩 바꿔 매번 다르게
-  boing(k = 0) { if (smp(k % 2 ? "ball2" : "ball1", 0.55, rand(0.9, 1.25))) return; const f = 230 + (k % 5) * 30; tone(f, 0.22, "sine", 0.16, f * 2.6); tone(f * 1.5, 0.12, "triangle", 0.05, f * 3.2, 0.01); },
-  ballHit(k = 0) { if (smp("ballhit", 0.6, rand(0.92, 1.18))) return; this.boing(k); },
-  ballBig() { if (smp("ballbig", 0.8, rand(0.95, 1.05))) return; this.boing(3); },
-  fanfare() { if (smp("fanfare", 0.6)) return; [0, 4, 7, 12, 7, 12, 16].forEach((s, i) => tone(523 * Math.pow(2, s / 12), 0.22, "square", 0.07, 0, i * 0.11)); },
-  slam(i) { tone(140 + i * 40, 0.3, "square", 0.15, 60); noise(0.25, 0.3, 500, "lowpass"); tone(880 * Math.pow(2, i * 4 / 12), 0.4, "sine", 0.1, 0, 0.05); },
+  pop(i) { smp("pop", 0.5, 0.9 + Math.min(i, 24) * 0.04); },
+  shatter() { smp("shatter", 0.7, rand(0.95, 1.08)); },
+  plus() { kp("correct", 0.5); },
+  mult() { kp("golden", 0.6); },
+  soft() { kp("no", 0.4); },
+  bark(d = 0) { smp("bark", 0.45, rand(0.85, 1.25), d); },
+  boom() { smp("boom", 0.9); },
+  ding(i = 0) { if (KIT && AC && !(S && S.demo)) KIT.note(1320 * Math.pow(2, i / 12), { vol: 0.4, kind: "bell" }); },
+  whoosh() { kp("whoosh", 0.4); },
+  // 탱탱볼: 음높이를 조금씩 바꿔 매번 다르게
+  boing(k = 0) { smp(k % 2 ? "ball2" : "ball1", 0.55, rand(0.9, 1.25)); },
+  ballHit() { smp("ballhit", 0.6, rand(0.92, 1.18)); },
+  ballBig() { smp("ballbig", 0.8, rand(0.95, 1.05)); },
+  fanfare() { smp("fanfare", 0.6); },
+  slam(i) { kp("stamp", 0.7, { rate: 1 + i * 0.08 }); KIT && AC && KIT.note(880 * Math.pow(2, i * 4 / 12), { vol: 0.35, at: 0.05, kind: "bell" }); },
 };
 // 음악: 연속 정답에 따라 층이 늘어남
-const music = { on: false, step: 0, next: 0, layers: 1, duck: 1, bpm: 128 };
-const SCALE = [0, 2, 4, 7, 9, 12, 14, 16];
-const BASS = [0, 0, 7, 7, 9, 9, 5, 7];
-const LEAD = [7, -1, 9, 7, 4, -1, 2, 4, 7, -1, 12, 9, 7, -1, 4, -1];
+const music = { on: false, layers: 1, duck: 1 };
 const TRACK = { run: null, boss: null }, LP = { f: null };
 let trackSrc = null, trackName = "";
 function loadTracks() {
@@ -278,18 +259,6 @@ function musicTick() {
     LP.f.frequency.setTargetAtTime(f, AC.currentTime, 0.25);
     musicBus.gain.setTargetAtTime(0.5 * music.duck * voDuck(), AC.currentTime, 0.1);
     return;
-  }
-  const spb = 60 / music.bpm / 4;
-  musicBus.gain.setTargetAtTime(0.35 * music.duck * voDuck(), AC.currentTime, 0.1);
-  while (music.next < AC.currentTime + 0.12) {
-    const s = music.step % 16, bar = Math.floor(music.step / 16) % 8, d = Math.max(0, music.next - AC.currentTime);
-    const root = 130.8 * Math.pow(2, BASS[bar] / 12);
-    if (s % 4 === 0) { tone(150, 0.12, "sine", 0.5, 45, d, musicBus); }
-    if (s % 4 === 2) tone(root, 0.18, "triangle", 0.25, 0, d, musicBus);
-    if (music.layers >= 2) { if (s % 2 === 0) noise(0.04, 0.08, 7000, "highpass", d, musicBus); if (s === 4 || s === 12) noise(0.14, 0.22, 1500, "bandpass", d, musicBus); }
-    if (music.layers >= 3) tone(root * 4 * Math.pow(2, SCALE[(s * 3 + bar) % 8] / 12) / 2, 0.08, "square", 0.04, 0, d, musicBus);
-    if (music.layers >= 4 && LEAD[s] >= 0) tone(523 * Math.pow(2, (LEAD[s] + BASS[bar]) / 12), 0.16, "sawtooth", 0.05, 0, d, musicBus);
-    music.step++; music.next += spb;
   }
 }
 
@@ -800,7 +769,7 @@ function newGame(age, demo, lvl) {
   };
   if (demo) { S.count = S.shown = 14; S.dogs = []; } else for (const k in voCount) if (k !== "ask") delete voCount[k];
   syncDogs(true);
-  music.on = true; music.layers = 1; music.step = 0; if (AC) music.next = AC.currentTime + 0.05;
+  music.on = true; music.layers = 1;
   const sb = demo ? 0 : startBonus(age, UP.start);
   if (sb) { S.count = S.shown = S.count + sb; syncDogs(true); }
   const ttl = `${STAGES[stg].title} ${lvLabel(li)}`;
@@ -1230,7 +1199,7 @@ function startBoss(e) {
   e.done = true; S.mode = "boss"; S.speed = 0;
   S.boss = { hp: 1, phase: 0, t: 0, throwT: 1.5, throws: 0, noteT: 0, x: 0, hitT: 0, shield: 0, gate: null, charge: 0, dead: false, intro: 2.2, ultT: -1 };
   banner(S.super ? t("superPre") + STG().bossName : STG().bossName, S.super ? "#facc15" : "#f87171"); SFX.boom(); shake(0.6); flash(S.super ? "#a16207" : "#7f1d1d", 0.3);
-  updateMusicLayers(); music.bpm = 140; vo("boss", 0.6);
+  updateMusicLayers(); vo("boss", 0.6);
 }
 const BOSS_Z = 380;
 function bossPos() { const b = S.boss; return proj(b.x + Math.sin(S.t * 1.3) * 0.15, BOSS_Z); }
@@ -1371,7 +1340,7 @@ function ultTick(dt) {
     banner(STG().win, "#facc15"); vo("win", 0.3); SFX.fanfare(); confetti(160);
     rain(36, TREATS.filter(i => i.complete && i.naturalWidth)); rain(30, goodList());
   }
-  if (b.ultT >= 2.6 && S.mode !== "end") { S.mode = "end"; S.resultT = 0; music.bpm = 128; }
+  if (b.ultT >= 2.6 && S.mode !== "end") { S.mode = "end"; S.resultT = 0; }
 }
 
 // ---------- 결과 ----------

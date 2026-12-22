@@ -142,10 +142,14 @@ const pages = { '/current.html': instrument(current), '/baseline.html': instrume
     r.bossReflects = H.reflects; r.bossOpened = opened;
 
     // 2-e 아무것도 안 하면(1학년) 구조된다. 일반 하트는 쓰지 않는다. 몇 초에 처음 구조되는지 기록.
-    H = start('BroomRescue', true);
-    let firstRescueAt = null, t = 0, minGlow = 100;
-    run('BroomRescue', 60 * 70, () => { t += 1 / 60; minGlow = Math.min(minGlow, H.value); if (firstRescueAt === null && H.rescues > 0) firstRescueAt = Math.round(t); });
-    r.idleRescueAt = firstRescueAt; r.idleRescues = H.rescues; r.idleMinGlow = Math.round(minGlow);
+    // 운에 따라 열 번에 한 번쯤은 70초를 버틴다(40번 재 보니 36번 구조) → 여덟 번 중 다섯 번 넘게 구조되면 통과.
+    let firstRescueAt = null, minGlow = 100, idleRuns = 0;
+    for (let k = 0; k < 8; k++) {
+      let t = 0, at = null; H = start('BroomRescue', true);
+      run('BroomRescue', 60 * 70, () => { t += 1 / 60; minGlow = Math.min(minGlow, H.value); if (at === null && H.rescues > 0) at = Math.round(t); });
+      if (at !== null) { idleRuns++; if (firstRescueAt === null) firstRescueAt = at; }
+    }
+    r.idleRescueAt = firstRescueAt; r.idleRescues = idleRuns; r.idleMinGlow = Math.round(minGlow);
 
     // 2-f 금빛 구름은 주문으로 사라지지 않는다 (방어전 1구간). 성벽을 훑으며 주문을 쏘면
     //     보통 구름은 다 터지고 금빛 구름만 남는다.
@@ -176,7 +180,7 @@ const pages = { '/current.html': instrument(current), '/baseline.html': instrume
   assert.ok(hard.reflectsRoom1 >= 1 && hard.hinted, 'gold bludgers get reflected by the shield');
   assert.equal(hard.bossRoom, 4);
   assert.ok(hard.bossReflects >= 1 && hard.bossOpened, 'reflecting a gold bludger opens the snitch window');
-  assert.ok(hard.idleRescues >= 1, 'doing nothing in the forest ends in a rescue');
+  assert.ok(hard.idleRescues >= 5, 'doing nothing in the forest ends in a rescue');
   assert.equal(hard.defRoom, 1);
   assert.equal(hard.goldCloudsSurviveCast, true, 'gold clouds survive spells');
   assert.deepEqual([hard.rating3, hard.rating2, hard.rating1], [3, 2, 1]);

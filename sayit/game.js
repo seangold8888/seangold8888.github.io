@@ -278,16 +278,13 @@
     if (ctx && ctx.close) { try { return ctx.close(); } catch (_) {} }
     return null;
   }
+  // 정답 종소리(녹음 파일). 다음 소리까지 기다릴 ms 를 돌려준다
+  var chimeCtx = null, chimeKit = root.GameSfx ? root.GameSfx.create({ ctx: function () { return chimeCtx; }, out: function () { return chimeCtx.destination; }, names: ["correct", "golden"] }) : null;
   function chime(ctx, big) {
-    if (!ctx.createOscillator) return 0;
-    var t0 = ctx.currentTime, notes = big ? [659.25, 783.99, 987.77, 1318.5] : [523.25, 659.25, 783.99];
-    notes.forEach(function (f, i) {
-      var o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + i * 0.09;
-      o.type = "triangle"; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
-      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.35);
-    });
-    return notes.length * 90 + 260;
+    if (!chimeKit || !ctx.createGain) return 0;
+    chimeCtx = ctx;
+    chimeKit.play(big ? "golden" : "correct", { vol: 0.55 });
+    return big ? 620 : 530;
   }
   // 차례대로 튼다. 하나가 막혀도(파일 없음·재생 막힘) 다음 걸음은 반드시 간다.
   function playSeq(items, done) {

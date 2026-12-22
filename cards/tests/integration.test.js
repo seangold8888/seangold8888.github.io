@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { fakeAudio } = require("./fake-audio.js");
 const Engine = require("../js/engine.js");
 
 const cardsRoot = path.join(__dirname, "..");
@@ -45,82 +46,13 @@ function loadAudioRuntime() {
   return sandbox.window.CardAudio;
 }
 
-function loadAudioRuntimeWithFakeContext() {
-  const contexts = [];
-  const started = [];
-  class Param {
-    constructor(value = 1) { this.value = value; }
-    setValueAtTime(value) { this.value = value; }
-    linearRampToValueAtTime(value) { this.value = value; }
-    exponentialRampToValueAtTime(value) { this.value = value; }
-    cancelScheduledValues() {}
-  }
-  class Node {
-    constructor() {
-      [
-        "gain", "frequency", "Q", "detune", "delayTime", "pan",
-        "threshold", "knee", "ratio", "attack", "release"
-      ].forEach((key) => { this[key] = new Param(); });
-    }
-    connect(target) { return target; }
-    start(when = 0) {
-      this.startAt = when;
-      started.push(this);
-    }
-    stop(when = 0) { this.stopAt = when; }
-    addEventListener() {}
-  }
-  class FakeAudioContext {
-    constructor() {
-      this.state = "running";
-      this.currentTime = 0;
-      this.sampleRate = 100;
-      this.destination = new Node();
-      contexts.push(this);
-    }
-    createGain() { return new Node(); }
-    createConvolver() { return new Node(); }
-    createDynamicsCompressor() { return new Node(); }
-    createBiquadFilter() { return new Node(); }
-    createWaveShaper() { return new Node(); }
-    createDelay() { return new Node(); }
-    createStereoPanner() { return new Node(); }
-    createOscillator() { return new Node(); }
-    createBufferSource() { return new Node(); }
-    createBuffer(channels, length, rate) {
-      const data = Array.from(
-        { length: channels },
-        () => new Float32Array(length)
-      );
-      return {
-        numberOfChannels: channels,
-        duration: length / rate,
-        getChannelData(index) { return data[index]; }
-      };
-    }
-    resume() {
-      this.state = "running";
-      return Promise.resolve();
-    }
-  }
-  const sandbox = {
-    window: { AudioContext: FakeAudioContext },
-    document: { hidden: false },
-    localStorage: {
-      getItem() { return null; },
-      setItem() {}
-    },
-    setTimeout() { return 1; },
-    clearTimeout() {}
-  };
-  vm.runInNewContext(read(path.join("js", "audio.js")), sandbox, {
-    filename: "cards/js/audio.js"
-  });
-  return {
-    Audio: sandbox.window.CardAudio,
-    contexts,
-    started
-  };
+async function loadAudioRuntimeWithFakeContext() {
+  const fake = fakeAudio();
+  vm.runInNewContext(read(path.join("js", "audio.js")), fake.sandbox, { filename: "cards/js/audio.js" });
+  const Audio = fake.window.CardAudio;
+  Audio.prime();
+  await fake.settle();
+  return { Audio, contexts: fake.contexts, started: fake.started, settle: fake.settle };
 }
 
 test("이야기 조각 데이터는 9종 효과·완청 키·초기 3장 풀 계약을 지킨다", () => {
@@ -175,7 +107,7 @@ test("손패·원정 UI와 캐시 버전 43이 함께 배포되도록 묶여 있
   });
   assert.match(html, /styles\.css\?v=73/);
   ["engine", "audio", "card-view", "vfx-recipes", "story-gates", "campaign", "campaign-ui", "combat-cinema", "app"].forEach((file) => {
-    const version = file === "app" ? "77" : file === "campaign-ui" ? "72" : ["card-view", "story-gates"].includes(file) ? "72" : ["audio", "campaign"].includes(file) ? "71" : "70";
+    const version = file === "app" ? "78" : file === "campaign-ui" ? "72" : ["card-view", "story-gates"].includes(file) ? "72" : file === "audio" ? "72" : file === "campaign" ? "71" : "70";
     assert.match(html, new RegExp("js/" + file + "\\.js\\?v=" + version));
   });
   assert.doesNotMatch(html, /\?v=(?:19|20|21|22|23|24|25|26|27|28|29|30|31)/);
@@ -377,39 +309,19 @@ test("프리미엄 사운드는 발동·명중을 나누고 재질·결과·안�
   const audio = read(path.join("js", "audio.js"));
   const Audio = loadAudioRuntime();
 
-  assert.match(audio, /createWaveShaper\(\)/);
-  assert.match(audio, /makeSoftClipCurve\(2048, 1\.4\)/);
-  assert.match(audio, /toneFilter\.frequency\.value = 9500/);
-  assert.match(audio, /bodyLow\.frequency\.value = 170/);
-  assert.match(audio, /bodyLow\.gain\.value = 2\.4/);
   assert.match(audio, /compressor\.threshold\.value = -8/);
   assert.match(audio, /compressor\.ratio\.value = 12/);
-  assert.match(audio, /Math\.min\(0\.003,/);
   assert.match(audio, /const MATERIAL_BY_EMOJI/);
-  assert.match(audio, /const MATERIAL_PROFILES/);
-  assert.match(audio, /function materialResonanceAt\(audio, start, soundPlan\)/);
   assert.match(audio, /function stableTechniqueSignature\(plan\)/);
-  assert.match(audio, /const MAX_ACTIVE_ONE_SHOTS = 24/);
-  assert.match(audio, /function trackOneShot\(audio, source, start, stopAt, priority\)/);
-  assert.match(audio, /function techniqueLaunch\(plan\)/);
-  assert.match(audio, /function techniqueImpact\(plan\)/);
-  assert.match(audio, /musicDuckBus/);
   assert.match(audio, /function attemptContextResume\(audio\)/);
-  assert.match(audio, /audio\.state === "running"/);
   assert.match(audio, /}, 480\)/);
-  assert.match(audio, /context\.state !== "closed"/);
-  assert.match(audio, /function releaseClosedGraph\(\)/);
-  assert.match(audio, /activeOneShots\.splice\(0\)/);
   assert.match(audio, /lastSelectAt = -Infinity/);
-  assert.doesNotMatch(audio, /function impactCore/);
   assert.equal(typeof Audio.techniqueLaunch, "function");
   assert.equal(typeof Audio.techniqueImpact, "function");
   assert.equal(typeof Audio.soundPlanForTechnique, "function");
-  assert.equal(Audio.soundConfig.version, 20);
+  assert.equal(Audio.soundConfig.version, 21);
   assert.equal(Audio.soundConfig.maxActiveOneShots, 24);
-  assert.equal(Audio.soundConfig.maxMusicStepsPerTick, 8);
   assert.equal(Audio.soundConfig.materialProfiles.length, 15);
-  assert.match(audio, /scheduledSteps < MAX_MUSIC_STEPS_PER_TICK/);
 
   const base = {
     type: "wise",
@@ -449,78 +361,49 @@ test("프리미엄 사운드는 발동·명중을 나누고 재질·결과·안�
   assert.equal(Audio.soundPlanForTechnique({ ...base, emoji: "👊" }).material, "body");
   assert.equal(Audio.soundPlanForTechnique({ ...base, emoji: "📏" }).material, "wood");
 
-  assert.doesNotMatch(audio, /\bfetch\s*\(|new\s+Audio\s*\(|\.(mp3|ogg|wav)\b/i);
+  assert.doesNotMatch(audio, /createOscillator|createBuffer\(/, "소리는 녹음 파일만 쓴다");
 });
 
-test("닫힌 iPad AudioContext를 다시 만들어도 선택음 시계가 초기화된다", () => {
-  const runtime = loadAudioRuntimeWithFakeContext();
-  const first = runtime.Audio.prime();
+test("닫힌 iPad AudioContext를 다시 만들어도 선택음 시계가 초기화된다", async () => {
+  const runtime = await loadAudioRuntimeWithFakeContext();
+  const first = runtime.contexts[0];
   first.currentTime = 100;
   runtime.Audio.select();
-  assert.ok(runtime.started.length > 0);
+  assert.equal(runtime.started.length, 1);
 
   first.state = "closed";
   const second = runtime.Audio.prime();
+  await runtime.settle();
   assert.notEqual(second, first);
   assert.equal(runtime.contexts.length, 2);
 
-  const before = runtime.started.length;
   runtime.Audio.select();
-  assert.ok(
-    runtime.started.length > before,
+  assert.equal(
+    runtime.started.length,
+    2,
     "새 context의 0초를 예전 100초 선택음 throttle과 비교하면 안 된다"
   );
 });
 
-test("연속 강타에도 실제 동시 발음은 24개를 넘지 않고 UI가 강타를 밀어내지 않는다", () => {
-  const runtime = loadAudioRuntimeWithFakeContext();
-  runtime.Audio.prime();
+test("연속 강타에도 동시에 나는 소리는 24개를 넘지 않는다", async () => {
+  const runtime = await loadAudioRuntimeWithFakeContext();
   const plan = {
-    attack: "열두 과업",
-    type: "brave",
-    kind: "burst",
-    emoji: "💥",
-    outcome: "hit",
-    big: true,
-    weakness: false,
-    impactAtMs: 0,
-    totalMs: 500
+    attack: "열두 과업", type: "brave", kind: "burst", emoji: "💥",
+    outcome: "hit", big: true, weakness: false, impactAtMs: 0, totalMs: 500
   };
-  for (let index = 0; index < 20; index += 1) {
-    runtime.Audio.techniqueImpact(plan);
-  }
-
-  let peak = 0;
-  for (let time = 0; time < 0.6; time += 0.0005) {
-    const active = runtime.started.filter((source) =>
-      source.startAt <= time && time < source.stopAt
-    ).length;
-    peak = Math.max(peak, active);
-  }
-  assert.ok(
-    peak <= runtime.Audio.soundConfig.maxActiveOneShots,
-    "peak " + peak
-  );
-
-  const beforeUi = runtime.started.length;
-  runtime.Audio.star();
-  assert.equal(
-    runtime.started.length,
-    beforeUi,
-    "priority 1 UI tails must be dropped before priority 3 impact voices"
-  );
+  for (let index = 0; index < 20; index += 1) runtime.Audio.techniqueImpact(plan);
+  assert.equal(runtime.started.length, runtime.Audio.soundConfig.maxActiveOneShots);
 });
 
-test("iPad pagehide 뒤 예약음을 버리고 다음 사용자 prime에서 새 그래프를 만든다", () => {
-  const runtime = loadAudioRuntimeWithFakeContext();
-  const first = runtime.Audio.prime();
+test("iPad pagehide 뒤 예약음을 버리고 다음 사용자 prime에서 새 그래프를 만든다", async () => {
+  const runtime = await loadAudioRuntimeWithFakeContext();
+  const first = runtime.contexts[0];
   first.currentTime = 12;
-  runtime.Audio.setScene("battle");
   runtime.Audio.select();
   assert.ok(runtime.started.length > 0);
 
   runtime.Audio.setPageHidden(true);
-  assert.ok(runtime.started.every((source) => source.stopAt <= 12));
+  assert.ok(runtime.started.every((source) => source.stopAt <= 12.05));
   const hiddenCount = runtime.started.length;
   runtime.Audio.techniqueImpact({
     attack: "청동 검",
@@ -533,16 +416,16 @@ test("iPad pagehide 뒤 예약음을 버리고 다음 사용자 prime에서 새 
 
   runtime.Audio.setPageHidden(false);
   runtime.Audio.prime();
+  await runtime.settle();
   assert.equal(runtime.contexts.length, 2);
   assert.notEqual(runtime.contexts[1], first);
   runtime.Audio.select();
   assert.ok(runtime.started.length > hiddenCount);
 });
 
-test("miss·evade는 충돌음을 만들지 않고 날아가는 시작음만 낸다", () => {
-  ["miss", "evade"].forEach((outcome) => {
-    const runtime = loadAudioRuntimeWithFakeContext();
-    runtime.Audio.prime();
+test("miss·evade는 충돌음을 만들지 않고 날아가는 시작음만 낸다", async () => {
+  for (const outcome of ["miss", "evade"]) {
+    const runtime = await loadAudioRuntimeWithFakeContext();
     const input = {
       attack: "조약돌 던지기",
       type: "wise",
@@ -559,7 +442,7 @@ test("miss·evade는 충돌음을 만들지 않고 날아가는 시작음만 낸
     assert.equal(result.hasTransient, false);
     runtime.Audio.techniqueLaunch(input);
     assert.ok(runtime.started.length > before, outcome + " fly-by");
-  });
+  }
 });
 
 test("재윙 확장 193개 기술은 §9의 6종 VFX 매핑을 빠짐없이 가진다", () => {
@@ -914,30 +797,18 @@ test("기술 무대는 풀을 재사용하고 프레임·기울기·60px 조작 
   assert.match(css, /\.action-button \{[\s\S]*?min-height: 68px/);
 });
 
-test("§9c BGM은 합성 음원·두 장면·위기 변주·별도 토글을 제공한다", () => {
+test("§9c 배경음악은 녹음 파일만 쓰고 별도 토글을 제공한다", () => {
   const html = read("index.html");
   const app = read(path.join("js", "app.js"));
   const audio = read(path.join("js", "audio.js"));
 
   assert.match(html, /id="musicButton"/);
-  assert.match(audio, /const LOOKAHEAD_MS = 50/);
-  assert.match(audio, /const SCHEDULE_AHEAD_SECONDS = 0\.18/);
-  assert.match(audio, /const COLLECTION_BPM = 66/);
-  assert.match(audio, /const BATTLE_BPM = 92/);
-  assert.match(audio, /const COLLECTION_BARS = 8/);
-  assert.match(audio, /const BATTLE_BARS = 8/);
-  assert.match(audio, /Math\.pow\(2, 1 \/ 12\)/);
-  assert.match(audio, /setTimeout\(schedulerTick, LOOKAHEAD_MS\)/);
   assert.match(audio, /cards_bgm_muted/);
-  assert.match(audio, /musicVariation = Math\.random\(\) < 0\.5 \? 0 : 1/);
-  assert.match(audio, /win: function \(\) \{\s*stopBgm\(\)/);
-  assert.match(audio, /lose: function \(\) \{\s*stopBgm\(\)/);
-  assert.doesNotMatch(audio, /\bfetch\s*\(|new\s+Audio\s*\(|\.(mp3|ogg|wav)\b/i);
-  ["setScene", "stopBgm", "updateBattleHp", "setPageHidden", "isBgmMuted", "setBgmMuted"]
-    .forEach((name) => assert.ok(audio.includes(name), name));
-
-  assert.match(app, /CardAudio\.setScene\(battle \? "battle" : "collection"\)/);
-  assert.match(app, /updateBattleHp\(player\.hp, player\.card\.hp\)/);
+  assert.doesNotMatch(audio, /BPM|schedulerTick/, "코드로 만든 배경음은 없어야 한다");
+  ["setPageHidden", "isBgmMuted", "setBgmMuted"].forEach((name) => assert.ok(audio.includes(name), name));
+  assert.match(app, /window\.CardBgm\.setTrack\("cards-menu"\)/);
   assert.match(app, /setPageHidden\(document\.hidden\)/);
   assert.match(app, /musicButton\.addEventListener\("click"/);
+  ["cards-menu", "cards-battle", "cards-boss"].forEach((name) =>
+    assert.ok(fs.existsSync(path.join(__dirname, "../../assets/bgm", name + ".mp3")), name));
 });

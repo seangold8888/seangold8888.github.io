@@ -704,9 +704,6 @@
     dom.battleScreen.hidden = !battle;
     if (dom.campaignScreen) dom.campaignScreen.hidden = name !== "campaign";
     document.body.classList.toggle("in-battle", battle);
-    if (window.CardAudio.setScene) {
-      window.CardAudio.setScene(battle ? "battle" : "collection");
-    }
     if (window.CardBgm) window.CardBgm.setTrack(battle ? battleBgmTrack() : "cards-menu");
     scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -725,12 +722,6 @@
       volume: 0.66
     });
     window.CardBgm.setMuted(window.CardAudio.isBgmMuted());
-    window.CardBgm.onChange(function (state) {
-      // 파일이 없거나 막히면 기존 합성 배경음이 그대로 울린다.
-      if (window.CardAudio.setSynthBgmSuspended) {
-        window.CardAudio.setSynthBgmSuspended(Boolean(state.playing));
-      }
-    });
     window.CardBgm.setTrack("cards-menu");
   }
 
@@ -2613,9 +2604,6 @@
     dom.turnNumber.textContent = String(Math.max(1, Math.ceil(displayGame.turnNumber / 2)));
     dom.battleStars.textContent = "⭐ " + player.stars;
     dom.battleStars.setAttribute("aria-label", "나의 별사탕 " + player.stars + "개");
-    if (window.CardAudio.updateBattleHp) {
-      window.CardAudio.updateBattleHp(player.hp, player.card.hp);
-    }
     dom.leaveBattleButton.disabled = busy;
     if (bossStage && bossStage.isActive()) bossStage.update(enemy.hp, enemy.card.hp);
     updateWeaknessHint(player.card, enemy.card);
@@ -3500,9 +3488,6 @@
 
     const primeAudioOnce = function () {
       window.CardAudio.prime();
-      window.CardAudio.setScene(
-        document.body.classList.contains("in-battle") ? "battle" : "collection"
-      );
     };
     document.addEventListener("pointerdown", primeAudioOnce, {
       capture: true,
@@ -3566,9 +3551,6 @@
     updateMusicButton();
     if (window.CardAudio.setPageHidden) {
       window.CardAudio.setPageHidden(document.hidden);
-    }
-    if (window.CardAudio.setScene) {
-      window.CardAudio.setScene("collection");
     }
     try {
       const response = await fetch("cards.json", { cache: "no-store" });

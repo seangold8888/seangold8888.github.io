@@ -4,7 +4,7 @@ import * as Save from "./save.js?v=2";
 import { cardEl, backEl, MASCOT, poseSrc, FACE, FACE_NAME } from "./cards.js?v=4";
 // 테마 바탕 그림(뮤즈) 미리 받아 두기: 테마를 바꿀 때 깜빡이지 않게
 const BG_PRELOAD = id => { const i = new Image(); i.src = `art/bg/${id}.webp`; };
-import { sfx, unlock as audioUnlock, setMuted } from "./sfx.js?v=2";
+import { sfx, unlock as audioUnlock, setMuted } from "./sfx.js?v=3";
 import * as P from "./progress.js?v=1";
 
 const $ = s => document.querySelector(s);

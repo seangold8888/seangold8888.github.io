@@ -5,11 +5,12 @@
   const main = S.load(storage);
   let state = E.load(storage, S.today(), main.climber), notice = "", showPreview = false;
   const name = () => state.character === "kitty" ? "도우" : "체다";
-  const dots = n => Array.from({ length:n }, (_,i) => '<span class="story-friend" aria-hidden="true" style="--friend-hue:'+((i*43+18)%360)+'deg"></span>').join("");
+  const FRIENDS = ["rabbit","frog","bear","cat","penguin","lion","fox","otter","hedgehog","turtle","egg","cloud"];
+  const dots = (n, from) => Array.from({ length:n }, (_,i) => '<span class="story-friend" aria-hidden="true" style="background-image:url(../assets/friends/'+FRIENDS[((from||0)+i)%FRIENDS.length]+'-v1.webp)"></span>').join("");
   const pairScene = (n, paired) => {
     const remaining = n - paired*2;
-    const swings = Array.from({length:paired},(_,i)=>'<div class="story-swing" role="img" aria-label="'+(i+1)+'번째 그네에 친구 두 명"><i class="swing-bar"></i><i class="swing-rope left"></i><i class="swing-rope right"></i><div class="swing-seat">'+dots(2)+'</div></div>').join("");
-    return '<div class="swing-land"><div class="swing-grid">'+swings+'</div><div class="waiting-friends" role="img" aria-label="아직 그네에 타지 않은 친구 '+remaining+'명">'+dots(remaining)+'</div></div><p class="board-caption">'+paired+'쌍이 탔어요 · 기다리는 친구 '+remaining+'명</p>';
+    const swings = Array.from({length:paired},(_,i)=>'<div class="story-swing" role="img" aria-label="'+(i+1)+'번째 그네에 친구 두 명"><div class="swing-seat">'+dots(2,i*2)+'</div></div>').join("");
+    return '<div class="swing-land"><div class="swing-grid">'+swings+'</div><div class="waiting-friends" role="img" aria-label="아직 그네에 타지 않은 친구 '+remaining+'명">'+dots(remaining,paired*2)+'</div></div><p class="board-caption">'+paired+'쌍이 탔어요 · 기다리는 친구 '+remaining+'명</p>';
   };
   function button(action,label,kind) { return '<button type="button" data-action="'+action+'" class="story-button '+(kind||'')+'">'+label+'</button>'; }
   function render() {
