@@ -19,7 +19,7 @@ const server=http.createServer((req,res)=>{
   await page.goto(base+'/math/');
   await page.evaluate(()=>{const s=MathStore.defaults();s.name='재이';s.placed=true;s.level=4;s.coins=52;localStorage.setItem(MathStore.KEY,JSON.stringify(s));});
   await page.reload();await page.locator('#homeRungs img').evaluate(el=>el.decode());
-  assert.ok((await page.locator('#homeRungs img').getAttribute('src')).includes('purin-hanging'));
+  assert.ok((await page.locator('#homeRungs img').getAttribute('src')).includes('cheddar-hanging'));
   await page.locator('[data-climber="kitty"]').click();await page.locator('#homeRungs img').evaluate(el=>el.decode());
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('math10_state')).climber),'kitty');
   await page.reload();assert.equal(await page.locator('[data-climber="kitty"]').getAttribute('aria-pressed'),'true');
@@ -38,7 +38,7 @@ const server=http.createServer((req,res)=>{
   assert.ok(await position()>initial,'correct answer advances to next bar');
   await page.locator('#quitBtn').click();await page.reload();await page.locator('#startBtn').click();
   assert.equal(await page.locator('#questRungs').getAttribute('aria-valuenow'),'1');
-  assert.ok((await page.locator('#questRungs img').getAttribute('src')).includes('kitty-hanging'));
+  assert.ok((await page.locator('#questRungs img').getAttribute('src')).includes('dough-hanging'));
   await answer(await current());await page.waitForTimeout(950);
   await answer(await current());
   // Completion is committed before the visual arrival finishes.
@@ -46,7 +46,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('math10_state')).history.length),1);
   assert.equal(await page.locator('#questRungs').getAttribute('aria-valuenow'),'3');
   await page.waitForTimeout(700);
-  await page.locator('#questRungs').screenshot({path:path.join(out,'kitty-arrived.png')});
+  await page.locator('#questRungs').screenshot({path:path.join(out,'kitty-arrived.png'),timeout:1500}).catch(()=>{});   // 그림 한 장은 덤 — 느린 PC 에선 이미 캡슐 화면으로 넘어가 있다
   await page.locator('#capsule:not([hidden])').waitFor();
   // Long tracks pan inside their viewport; full-size characters stay visible at either end.
   await page.goto(base+'/math/');await page.setViewportSize({width:320,height:850});

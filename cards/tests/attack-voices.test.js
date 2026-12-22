@@ -40,7 +40,7 @@ test('every non-family card maps its big (last) attack to a shipped, cached clip
     if (noVoice.has(card.id)) { assert.equal(ATTACK_LINES[card.id], undefined, card.id); continue; }
     assert.equal(ATTACK_LINES[card.id], big, card.id);
     const entry = manifest.cards[card.id];
-    assert.equal(entry.attack, big); assert.equal(entry.file, card.id + '.mp3');
+    assert.equal(entry.attack, big); assert.match(entry.file, new RegExp('^' + card.id + '(-v\\d+)?\\.mp3$'));
     // exact/near: blind transcription says the attack name; minor: accent-level slip after 3 takes.
     assert.ok(['exact', 'near', 'minor'].includes(entry.check), card.id + ' transcription check');
     assert.ok(entry.heard.length > 0 && entry.takes <= 3, card.id + ' at most 3 takes, transcripts kept');
@@ -52,11 +52,12 @@ test('every non-family card maps its big (last) attack to a shipped, cached clip
     assert.equal(eligible({ cardId: card.id, attack: big }), true);
     for (const other of card.attacks.slice(0, -1)) assert.equal(eligible({ cardId: card.id, attack: other.name, big: true }), false, card.id + ' ' + other.name);
   }
-  const shipped = fs.readdirSync(path.join(cardsDir, ATTACK_DIR)).filter(f => f.endsWith('.mp3')).sort();
+  const shippedFiles = fs.readdirSync(path.join(cardsDir, ATTACK_DIR)).filter(f => f.endsWith('.mp3'));
+  const shipped = shippedFiles.map(f => f.replace(/-v\d+(?=\.mp3$)/, '')).sort();
   assert.deepEqual(shipped, Object.keys(ATTACK_LINES).map(id => id + '.mp3').sort(), 'no stray or missing clips');
   assert.deepEqual(Object.keys(manifest.cards).sort(), Object.keys(ATTACK_LINES).sort());
   assert.ok(Object.values(manifest.cards).filter(e => e.check === 'exact').length >= 60, 'most shouts transcribed exactly');
-  const bytes = shipped.reduce((n, f) => n + fs.statSync(path.join(cardsDir, ATTACK_DIR, f)).size, 0);
+  const bytes = shippedFiles.reduce((n, f) => n + fs.statSync(path.join(cardsDir, ATTACK_DIR, f)).size, 0);
   assert.ok(bytes < 3 * 1024 * 1024, 'attack voice pack stays under 3 MB: ' + bytes);
 });
 

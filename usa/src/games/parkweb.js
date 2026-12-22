@@ -1,4 +1,4 @@
-// 스파이더맨(아이들이 부르던 이름표): 고장 난 '로봇 복사기'에서 꼬마 로봇들이 자꾸자꾸 튀어나와 도망간다!
+// 거미줄 대작전: 고장 난 '로봇 복사기'에서 꼬마 로봇들이 자꾸자꾸 튀어나와 도망간다!
 // 로봇을 콕 누르면 끈끈이 거미줄이 휙 날아가 붙잡고, 손가락으로 쓱 그으면 거미줄이 줄줄이 날아가 끈끈이 덫이 된다.
 // 로봇은 둘로 갈라지며 늘어나지만 정해진 수만큼만 나온다. 전부 잡으면 끝!
 // 로봇·복사기·놀이기구 차는 모두 이 게임만의 그림. 거미줄은 그냥 끈끈한 그물 모양(옷·무늬·가면은 그리지 않는다).
@@ -219,7 +219,7 @@ export function create(env) {
       fx.draw(ctx);
       rideCar(ctx, env, W, H, U, rim(), kidX("p"), kidX("b"), t);
       fl.draw(ctx);
-      if (stage === "intro") bigTitle(ctx, env, "🕸️ 스파이더맨 로봇 잡기!", st, U, "#fff", "#2a3a8a");
+      if (stage === "intro") bigTitle(ctx, env, "🕸️ 거미줄로 로봇 잡기!", st, U, "#fff", "#2a3a8a");
       if (stage === "outro") bigTitle(ctx, env, `로봇 ${mine + theirs}개 다 잡았다! 🎉`, st, U, "#fff36b", "#3a2a7a");
     },
   };

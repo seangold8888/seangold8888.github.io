@@ -5,8 +5,8 @@
  *   <script src="../math/learning.js?v=30"></script>
  *   <script src="../math/store.js?v=34"></script>
  *   <script src="../assets/study/math-bridge.js?v=3"></script>
- *   <script src="../assets/study/kid-voices.js?v=1"></script>
- *   <script src="../assets/study/game-quiz.js?v=4"></script>
+ *   <script src="../assets/study/kid-voices.js?v=2"></script>
+ *   <script src="../assets/study/game-quiz.js?v=6"></script>
  *
  * 쓰는 법:
  *   // 1) 누가 하는지 모르면 먼저 묻는다(이미 골랐으면 그 아이).
@@ -520,7 +520,7 @@
         state = load();
         var s = state, before = s.level, bestBefore = s.best || s.level, ok = !!firstTry, ms = info && typeof info.ms === "number" && isFinite(info.ms) ? info.ms : null;
         s.solved++; if (ok) s.firstTries++;
-        if (window.ZIZZAN && window.ZIZZAN.logAnswer) window.ZIZZAN.logAnswer({ q: problem.text, k: opOf(problem), ok: ok });   // 12-07 ZIZZAN app parent report (family hub has no ZIZZAN)
+        if (typeof window !== "undefined" && window.ZIZZAN && window.ZIZZAN.logAnswer) window.ZIZZAN.logAnswer({ q: problem.text, k: opOf(problem), ok: ok });   // 12-07 ZIZZAN app parent report (family hub has no ZIZZAN)
         s.last = { k: problem.key, t: problem.type, l: problem.level };
         // 함부로 누른 오답(잠금 풀린 뒤 0.7초 안, 또는 그런 누름 뒤 5문제 안의 오답): 내려가는 증거로 세지 않는다.
         // 복습 목록에도 넣지 않는다. 다만 올라가는 창에서는 오답으로 센다(마구 눌러 맞힌 것만 모여 올라가지 않게).

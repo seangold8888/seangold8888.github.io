@@ -262,7 +262,7 @@ html[data-play] #rotate { background: var(--play-night); color: #fff; text-shado
     margin-block: 0; min-height: 0; height: calc(100dvh - 74px - env(safe-area-inset-bottom)); overflow-y: auto;
   }
   [data-play="sanguo"] .cm-shell > * { flex-shrink: 0; }
-  [data-play="sanguo"] .cm-launchbar { position: static; }
+  [data-play="sanguo"] .cm-launchbar { position: sticky; bottom: 0; }
   [data-play="magic"] .hub-play-chip { top: max(18px,env(safe-area-inset-top)); bottom: auto; }
   [data-play="multiverse"]:has(#map:not([hidden])) .hub-play-chip { bottom: auto; left: auto; top: calc(22px + env(safe-area-inset-top)); right: 118px; }
 }

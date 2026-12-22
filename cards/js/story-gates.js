@@ -262,7 +262,7 @@
 
     question("taeo-favorite-heroes", "taeo",
       "태오가 제일 좋아하는 영웅들은 누구인가요?",
-      [["avengers", "어벤져스"], ["sanguo", "삼국지 장수들"], ["princess", "공주님들"]], "avengers",
+      [["heroes", "힘을 합치는 슈퍼 영웅들"], ["sanguo", "삼국지 장수들"], ["princess", "공주님들"]], "heroes",
       ["가족 확인 2026-09-09"]),
     question("taeo-stack-move", "taeo",
       "태오의 「연속 방귀」는 쓸 때마다 어떻게 되나요?",
@@ -433,15 +433,15 @@
     question("taeppul-stubborn", "taeppul", "태뿔의 특성 「꼴통 고집」은 무엇을 하나요?", [["yes","받는 피해가 10 줄어요"],["no","매턴 체력을 채워요"],["other","피해가 두 배가 돼요"]], "yes", ["카드: 태뿔"]),
     question("taeppul-sock", "taeppul", "태뿔이 별사탕 1개로 던지는 것은?", [["yes","구린 양말"],["no","축구공"],["other","잠자리채"]], "yes", ["카드: 태뿔"]),
     question("chanppul-who", "chanppul", "찬뿔은 누구의 악마 모드인가요?", [["yes","윤찬"],["no","태오"],["other","재이"]], "yes", ["카드: 찬뿔 소개"]),
-    question("chanppul-power", "chanppul", "찬뿔의 별명은?", [["yes","번개맨 차니"],["no","헐크 거니"],["other","꼴통 태오"]], "yes", ["카드: 찬뿔 소개"]),
+    question("chanppul-power", "chanppul", "찬뿔의 별명은?", [["yes","번개맨 차니"],["no","괴력 거니"],["other","꼴통 태오"]], "yes", ["카드: 찬뿔 소개"]),
     question("chanppul-zap", "chanppul", "「찌릿 손가락」은 상대에게서 무엇을 빼앗나요?", [["yes","별사탕 1개"],["no","체력 20"],["other","카드 한 장"]], "yes", ["카드: 찬뿔"]),
     question("chanppul-cape", "chanppul", "찬뿔의 「번개 망토」는 무엇을 막나요?", [["yes","처음 받는 공격 한 번"],["no","모든 공격"],["other","아무것도 못 막아요"]], "yes", ["카드: 찬뿔"]),
     question("chanppul-where", "chanppul", "찬뿔이 번개 장난을 친 곳은?", [["yes","신들의 산"],["no","동화 나라"],["other","세 나라 전장"]], "yes", ["원정 3장"]),
     question("geonppul-who", "geonppul", "건뿔은 누구의 악마 모드인가요?", [["yes","윤건"],["no","윤찬"],["other","태오"]], "yes", ["카드: 건뿔 소개"]),
-    question("geonppul-name", "geonppul", "건뿔의 별명은?", [["yes","헐크 거니"],["no","번개맨 차니"],["other","꼴통 태오"]], "yes", ["카드: 건뿔 소개"]),
-    question("geonppul-rage", "geonppul", "건뿔의 「헐크 변신」은 언제 더 세지나요?", [["yes","체력이 절반 아래일 때"],["no","처음 시작할 때"],["other","별사탕이 없을 때"]], "yes", ["카드: 건뿔"]),
+    question("geonppul-name", "geonppul", "건뿔의 별명은?", [["yes","괴력 거니"],["no","번개맨 차니"],["other","꼴통 태오"]], "yes", ["카드: 건뿔 소개"]),
+    question("geonppul-rage", "geonppul", "건뿔의 「괴력 변신」은 언제 더 세지나요?", [["yes","체력이 절반 아래일 때"],["no","처음 시작할 때"],["other","별사탕이 없을 때"]], "yes", ["카드: 건뿔"]),
     question("geonppul-cart", "geonppul", "건뿔이 세 나라 전장에서 번쩍 들어 던진 것은?", [["yes","수레"],["no","성문"],["other","배"]], "yes", ["원정 5장"]),
-    question("geonppul-big", "geonppul", "건뿔이 별사탕 4개로 쓰는 큰 기술은?", [["yes","헐크 박치기"],["no","쿵쿵 발구르기"],["other","수레 번쩍 던지기"]], "yes", ["카드: 건뿔"])
+    question("geonppul-big", "geonppul", "건뿔이 별사탕 4개로 쓰는 큰 기술은?", [["yes","괴력 박치기"],["no","쿵쿵 발구르기"],["other","수레 번쩍 던지기"]], "yes", ["카드: 건뿔"])
   ].forEach(item => all.push(item));
 
   function deepFreeze(value) {

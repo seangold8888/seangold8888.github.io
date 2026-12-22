@@ -2,7 +2,7 @@
  *
  * 불러오는 순서(일반 <script>, game-quiz.js 보다 먼저):
  *   curriculum → learning → store → math-bridge → kid-voices → game-quiz
- *   <script src="../assets/study/kid-voices.js?v=1"></script>
+ *   <script src="../assets/study/kid-voices.js?v=2"></script>
  *
  * 쓰는 법:
  *   KidVoices.list("taeo")                → [[주소, "대사"], ...]  (주소는 이 파일 위치 기준으로 풀어 둔 절대 주소)
@@ -38,7 +38,7 @@
     ],
     yungeon: [
       [HC + "yungeon-callout-v2.wav", "너무 쉽잖아!"],
-      [AV + "geonppul.mp3", "헐크 박치기!"],
+      [AV + "geonppul-v2.mp3", "괴력 박치기!"],
       [FS + "yungeon-special-eleven-bulletshot-v1.mp3", "총알 슛!"],
       [FS + "yungeon-special-eleven-hurricaneshot-v1.mp3", "해리케인 슛!"],
       [FS + "yungeon-special-eleven-yamalshot-v1.mp3", "라민 야말 슛!"]

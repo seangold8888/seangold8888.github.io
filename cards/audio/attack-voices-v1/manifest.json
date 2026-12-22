@@ -1461,20 +1461,19 @@
   "geonppul": {
    "cardId": "geonppul",
    "card": "건뿔",
-   "attack": "헐크 박치기",
-   "text": "헐크 박치기!",
+   "attack": "괴력 박치기",
+   "text": "괴력 박치기!",
    "voice": "Liam",
    "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
    "direction": "[childlike][growling]",
    "takes": 3,
    "take": 2,
    "heard": [
-    "하르크 박치기",
-    "하크 박치기"
+    "괴력 박치기"
    ],
-   "check": "minor",
-   "duration": 1.748,
-   "file": "geonppul.mp3"
+   "check": "exact",
+   "duration": 1.58,
+   "file": "geonppul-v2.mp3"
   }
  },
  "noVoice": []

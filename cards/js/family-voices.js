@@ -116,11 +116,12 @@
     jaewing: '바이킹 그네 밀기',
     taeppul: '꼴통 떼쓰기',
     chanppul: '번개맨 천둥쇼',
-    geonppul: '헐크 박치기',
+    geonppul: '괴력 박치기',
   });
   // ATTACK_LINES:END
   const hasAttackLine = id => !supports(id) && Object.prototype.hasOwnProperty.call(ATTACK_LINES, id);
-  const attackFile = id => ATTACK_DIR + id + '.mp3';
+  const ATTACK_REV = { geonppul: '-v2' };   // 다시 녹음한 외침은 새 파일 이름으로(옛 소리가 기기에 남지 않게)
+  const attackFile = id => ATTACK_DIR + id + (ATTACK_REV[id] || '') + '.mp3';
   function attackLine(plan) { return !!(plan && hasAttackLine(plan.cardId) && ATTACK_LINES[plan.cardId] === plan.attack); }
   function actionFiles(plan) {
     if (attackLine(plan)) return [attackFile(plan.cardId)];

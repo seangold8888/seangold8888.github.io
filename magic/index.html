@@ -68,8 +68,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   <script src="../math/learning.js?v=30"></script>
   <script src="../math/store.js?v=34"></script>
   <script src="../assets/study/math-bridge.js?v=3"></script>
-  <script src="../assets/study/kid-voices.js?v=1"></script>
-  <script src="../assets/study/game-quiz.js?v=4"></script>
+  <script src="../assets/study/kid-voices.js?v=2"></script>
+  <script src="../assets/study/game-quiz.js?v=6"></script>
 <script>
   /* keep the iPad screen awake during play (best effort, silent fallback) */
   (function(){
@@ -91,7 +91,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     if(scroll==null){ctx.drawImage(im,0,0,960,540);return true}
     const off=((scroll%1920)+1920)%1920;for(let k=-1;k<2;k++){const x=k*960-off%960,flip=(Math.floor((off)/960)+k)%2!==0;
       if(flip){ctx.save();ctx.translate(x+960,0);ctx.scale(-1,1);ctx.drawImage(im,0,0,960,540);ctx.restore()}else ctx.drawImage(im,x,0,960,540)}return true}};
-  ['forest','stairs','potion','quidditch','require','defense'].forEach(id=>{const im=new Image();im.src='art/bg-'+id+'.webp?v=1';WQ.BG.img[id]=im});
+  ['forest','stairs','potion','quidditch','require','defense'].forEach(id=>{const im=new Image();im.src='art/bg-'+(id==='quidditch'?'broom':id==='require'?'attic':id)+'.webp?v=1';WQ.BG.img[id]=im});
   const held=Object.create(null),pressed=Object.create(null);let canvas,ctx,last=0,dpr=1,scale=1,ox=0,oy=0,scene=null;
   const map={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'cast',Enter:'ok',Escape:'pause',KeyP:'pause',KeyX:'nova',ShiftLeft:'shield',ShiftRight:'shield',KeyK:'shield'};
   const input=E.input={
@@ -410,7 +410,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   }
   /* 11-21 비디오게임 캐릭터: 드리미나 3D 꼬마 마법사 그림(오른쪽 3/4 보기, 지팡이 든 손). 서 있으면 숨쉬기·걸으면 통통,
      빗자루(fly)면 윗몸 65%만 그려 앉은 듯. 그림이 없으면 아래 예전 코드 그림. */
-  const HERO_ART={};['jaei','taeo','yunchan','yungeon'].forEach(id=>{const im=new Image();im.src='art/hero-'+id+'.webp?v=1';HERO_ART[id]=im});
+  const HERO_ART={};['jaei','taeo','yunchan','yungeon'].forEach(id=>{const im=new Image();im.src='art/hero-'+id+'-v2.webp';HERO_ART[id]=im});
   const HERO_H={taeo:.86,jaei:.94,yungeon:.95,yunchan:1.04};
   function drawHeroArt(ctx,d,o){
     const im=HERO_ART[d.id];if(!im||!im.complete||!im.naturalWidth)return false;
@@ -1477,7 +1477,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     function announceRoom(){
       const lines=[
         '반짝이는 링을 통과해요.',
-        '쿵쿵공가 날아와요. 스페이스 주문으로 튕겨 내요.',
+        '쿵쿵공이 날아와요. 스페이스 주문으로 튕겨 내요.',
         '움직이는 링을 이어서 통과해요.',
         '구름 위에서 별을 모으며 쉬어요.',
         '별새가 금빛으로 반짝일 때 주문을 써요.'
@@ -1507,7 +1507,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       return false;
     }
     function noteFailure(){
-      failures++;if(failures>=3&&assist===1){assist=H.assist(.82);if(!assistShown){assistShown=true;E.announce(helper.name+'가 쿵쿵공를 느리게 했어요. 천천히 다시 해봐요!')}}
+      failures++;if(failures>=3&&assist===1){assist=H.assist(.82);if(!assistShown){assistShown=true;E.announce(helper.name+'가 쿵쿵공을 느리게 했어요. 천천히 다시 해봐요!')}}
     }
     function hurt(){
       if(p.inv>0||rescue||done)return;if(PW.guard())return;H.hurt(p);p.hits++;p.inv=H.inv(1.4);noteFailure();
@@ -1558,7 +1558,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       for(const b of bludgers){if(!b.dead&&!b.gold&&b.age>b.warn&&Math.hypot(b.x-p.x,b.y-p.y)<range){b.dead=true;popped++;p.wisdom++;
         F.spark(b.x,b.y,'#ffd98a',16);F.pop(b.x,b.y,'튕겨 냈다!','#fff0c9')}}
       F.ring(p.x,p.y,popped?'#ffd98a':'#fff1a0');
-      if(!popped&&room>=1&&room<=2)F.pop(p.x,p.y-40,'쿵쿵공가 가까이 오면 다시!','#eee4ff');
+      if(!popped&&room>=1&&room<=2)F.pop(p.x,p.y-40,'쿵쿵공이 가까이 오면 다시!','#eee4ff');
     }
     function beginSnitchFlight(){
       if(!boss||boss.hp<=0)return;const perches=[[300,150],[760,140],[520,320],[820,330],[380,400],[640,110]];
@@ -1704,7 +1704,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     }
     function drawPrompt(ctx){
       let text='';if(room===0&&roomTime<9)text=roomTime<4.5?'방향키로 하늘을 날아요':'반짝이는 링을 통과해요';
-      else if(room===1&&roomTime<7)text='쿵쿵공가 오면 스페이스바!';
+      else if(room===1&&roomTime<7)text='쿵쿵공이 오면 스페이스바!';
       else if(room===2&&roomTime<7)text='링이 위아래로 움직여요';
       else if(room===3&&roomTime<6)text='괜찮아. 구름 위에서 쉬어 가요.';
       else if(room===4&&boss?.state==='vulnerable')text='지금! 금빛 별새에 주문!';
@@ -2359,18 +2359,18 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       [helper.name+'가 계단의 리듬을 알아냈어요.','“빛날 때 움직이면 안전해!”','차분히 관찰하면 비밀이 열려요.']
     ],epilogue:'비밀의 문이 열렸어요! 계단이 잠잠해지고 성이 다시 조용해졌어요.',card:{title:'움직이는 계단',lines:['마법학교의 계단은 길을 바꾸기도 해요.','잘 관찰하면 안전한 길이 보여요.']},reward:'빛나는 열쇠 장식'},
     {id:'potion',number:3,year:'3학년 · 수업의 해',title:'마법약 교실 소동',short:'재료를 받고 대왕 솥을 달래요',theme:'potion',accent:'#7fbf7a',icon:'⚗',nextId:'quidditch',stage:onClear=>WQ.PotionClass(onClear),story:(hero,helper)=>[
-      ['삼학년, 지하 마법약 교실 첫 시간이에요.','까다로운 선생님이 오늘 시험을 낸다고 했어요.','반짝임 물약을 만들어야 해요.'],
+      ['삼학년, 지하 마법약 교실 첫 시간이에요.','수염 긴 선생님이 오늘 시험을 낸다고 했어요.','반짝임 물약을 만들어야 해요.'],
       ['그런데 대왕 솥이 화가 나서 부글부글!','반짝 재료가 천장에서 쏟아져요.',hero.name+'는 얼른 국자를 집어 들었어요.'],
       [helper.name+'가 낡은 레시피를 펼쳤어요.','“순서만 지키면 솥이 잠잠해질 거야!”','재료를 잘 보고 천천히 받아요.']
-    ],epilogue:'물약이 반짝반짝 완성! 까다로운 선생님도 처음으로 고개를 끄덕였어요.',card:{title:'반짝임 물약',lines:['기운을 되찾아 주는 밝은 물약이에요.','레시피 순서를 지키면 반짝반짝 빛나요.']},reward:'무지개 국자'},
+    ],epilogue:'물약이 반짝반짝 완성! 수염 긴 선생님도 활짝 웃으며 고개를 끄덕였어요.',card:{title:'반짝임 물약',lines:['기운을 되찾아 주는 밝은 물약이에요.','레시피 순서를 지키면 반짝반짝 빛나요.']},reward:'무지개 국자'},
     {id:'quidditch',number:4,year:'4학년 · 시합의 해',title:'빗자루 경주 결승전',short:'링을 통과하고 별새를 잡아요',theme:'quidditch',accent:'#e8a54b',icon:'✪',nextId:'require',stage:onClear=>WQ.Quidditch(onClear),story:(hero,helper)=>[
       ['사학년, 온 학교가 들썩이는 큰 시합의 해예요.','다른 학교 마법사들도 구경하러 왔어요.','오늘은 빗자루 경기장의 결승전!'],
       ['그런데 황금 별새가 신이 나서 도망쳤어요.','별새를 잡아야 경기가 끝나요.',hero.name+'는 빗자루를 꽉 잡고 하늘로 솟았어요.'],
-      [helper.name+'가 하늘에 반짝 링을 켜 주었어요.','“링을 따라 날면 별새를 만날 거야!”','쿵쿵공를 조심하며 하늘을 달려요.']
-    ],epilogue:'별새를 잡았다! 관중석에서 세 학교의 함성이 하늘까지 울려 퍼졌어요.',card:{title:'황금 별새',lines:['경기장에서 가장 빠른 황금 공이에요.','지친 순간 금빛으로 반짝인답니다.']},reward:'황금 별새 배지'},
+      [helper.name+'가 하늘에 반짝 링을 켜 주었어요.','“링을 따라 날면 별새를 만날 거야!”','쿵쿵공을 조심하며 하늘을 달려요.']
+    ],epilogue:'별새를 잡았다! 관중석에서 세 학교의 함성이 하늘까지 울려 퍼졌어요.',card:{title:'황금 별새',lines:['경기장에서 가장 빠른 황금 새예요.','지친 순간 금빛으로 반짝인답니다.']},reward:'황금 별새 배지'},
     {id:'require',number:5,year:'5학년 · 비밀 연습의 해',title:'보물 다락방 수색',short:'랜턴으로 숨은 보물을 찾아요',theme:'require',accent:'#9a7fd0',icon:'❖',nextId:'defense',stage:onClear=>WQ.RequireRoom(onClear),story:(hero,helper)=>[
       ['오학년, 학교가 조금 엄격해졌어요.','친구들은 몰래 모여 마법을 연습하기로 했어요.','연습할 비밀 장소가 필요해요.'],
-      ['필요한 사람에게만 나타나는 방이 있대요.','8층 복도를 세 번 지나가니 문이 나타났어요!',hero.name+'는 랜턴을 들고 조용히 들어갔어요.'],
+      ['착한 마음으로 두드리면 열리는 다락방이 있대요.','책장 뒤 작은 문을 똑똑똑 두드리니 문이 열렸어요!',hero.name+'는 랜턴을 들고 조용히 들어갔어요.'],
       [helper.name+'가 반딧불 랜턴을 건네주었어요.','“빛이 닿으면 보물이 반짝일 거야!”','먼지 유령을 조심하며 천천히 찾아요.']
     ],epilogue:'보물 다락방을 찾았어요! 이제 친구들은 몰래 모여 마음껏 마법을 연습할 수 있어요.',card:{title:'숨바꼭질 장롱',lines:['보물을 숨기는 장난꾸러기 장롱이에요.','숨는 곳을 잘 기억하면 이길 수 있어요.']},reward:'반딧불 랜턴 고리'},
     {id:'defense',number:6,year:'마지막 해 · 마법학교 전투',title:'마법학교 방어전',short:'성벽에서 심술 구름을 막아요',theme:'defense',accent:'#5f8fd8',icon:'♜',nextId:null,stage:onClear=>WQ.CastleDefense(onClear),story:(hero,helper)=>[
@@ -2436,7 +2436,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   function drawChapterIllustration(ctx,chapter,page,age){ctx.save();ctx.translate(480,198);ctx.scale(1+Math.sin(age*2)*.01,1-Math.sin(age*2)*.01);
     if(chapter.id==='forest'){if(page===0){ctx.fillStyle='#41586a';ctx.beginPath();ctx.arc(0,0,88,0,TAU);ctx.fill();ctx.fillStyle='#8f6ad0';for(let i=0;i<5;i++){const a=i/5*TAU+age*.12;ctx.beginPath();ctx.arc(Math.cos(a)*120,Math.sin(a)*48,15,0,TAU);ctx.fill()}ctx.fillStyle='#ffd66f';ctx.font='950 55px PlayNunito, PlayRound, serif';ctx.textAlign='center';ctx.fillText('✦',0,18)}else{ctx.strokeStyle='#986039';ctx.lineWidth=10;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-110,40);ctx.lineTo(105,40);ctx.stroke();ctx.fillStyle='#5a2440';ctx.beginPath();ctx.arc(-18,5,34,0,TAU);ctx.fill();ctx.fillStyle='#fff0a2';ctx.font='950 55px PlayNunito, PlayRound, serif';ctx.textAlign='center';ctx.fillText('✦',95,-48)}}
     else if(chapter.id==='stairs'){ctx.fillStyle='#d7eef0';for(let i=0;i<4;i++){const x=-130+i*70,y=55-i*35;rr(ctx,x,y,100,18,8);ctx.fill()}ctx.strokeStyle='#53708f';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(-130,73);ctx.lineTo(180,-72);ctx.stroke();ctx.fillStyle='#ffd66f';ctx.shadowColor='#fff0a2';ctx.shadowBlur=18;ctx.font='950 62px PlayNunito, PlayRound, serif';ctx.textAlign='center';ctx.fillText(page===0?'◆':'⚿',page===0?115:-95,page===0?-55:-35);ctx.shadowBlur=0}
-    else if(chapter.id==='quidditch'){/* rings across the sky, the snitch on page 1 */
+    else if(chapter.id==='quidditch'){/* rings across the sky, the star bird on page 1 */
       ctx.strokeStyle='#ffe98e';ctx.lineWidth=9;
       [[-95,10,34],[10,-30,42],[110,20,32]].forEach(q=>{ctx.beginPath();ctx.arc(q[0],q[1],q[2],0,TAU);ctx.stroke()});
       if(page===0){ctx.strokeStyle='#8f552e';ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-160,72);ctx.lineTo(-70,58);ctx.stroke();

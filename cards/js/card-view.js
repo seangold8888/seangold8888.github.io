@@ -1,14 +1,8 @@
 (function () {
   "use strict";
 
-  // Familiar nicknames for the existing original hero art; IDs and balance data stay unchanged.
-  const HERO_NAMES = Object.freeze({
-    gearwing: "아이언 윙", starshield: "캡틴 스타", thunderguard: "토르 썬더",
-    redknot: "블랙 위도", walllizard: "스파이더 키드",
-    neonjumper: "마일스 점퍼", moonmoth: "고스트 스파이더"
-  });
-  function displayName(card) { return HERO_NAMES[card.id] || card.name; }
-  function presentCard(card) { return HERO_NAMES[card.id] ? { ...card, name: displayName(card) } : card; }
+  function displayName(card) { return card.name; }
+  function presentCard(card) { return card; }
   function filterCollection(cards, element) {
     return cards.filter(card => element === "all" || card.element === element);
   }

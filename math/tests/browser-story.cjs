@@ -20,7 +20,7 @@ const server=http.createServer((req,res)=>{
    await page.goto(base+'/math/');
    await page.evaluate(()=>{const s=MathStore.defaults();s.name='재이';s.placed=true;s.level=4;s.coins=17;localStorage.setItem(MathStore.KEY,JSON.stringify(s));});
    await page.reload();await page.locator('.story-launch').click();
-   assert.match(page.url(),/\/math\/story\//,name+': story opens from home');
+   assert.match(page.url(),/\/math\/story\//,name+': story opens from home');await page.waitForFunction(()=>typeof MathStore!=='undefined'&&typeof MathSwingStory!=='undefined');
    const initial=await page.evaluate(()=>localStorage.getItem(MathStore.KEY));
    const p=await page.evaluate(()=>MathSwingStory.plan(MathStore.today()));
    assert.equal(await page.locator('.story-steps [aria-current="step"]').count(),1);

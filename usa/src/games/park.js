@@ -1,9 +1,9 @@
-// 디즈니랜드(테마파크): 놀이기구 하루. 다섯 개 중에 골라서 → 줄 서고(투덜투덜! ⚡ 라이트닝 패스) → 타고, 세 번. 마지막은 불꽃놀이.
+// 캘리포니아 놀이공원(테마파크): 놀이기구 하루. 다섯 개 중에 골라서 → 줄 서고(투덜투덜! ⚡ 라이트닝 패스) → 타고, 세 번. 마지막은 불꽃놀이.
 // 하루에 세 개만(다섯 살에게 다섯 개는 길다). 한 번이라도 탄 놀이기구는 '놀이기구 도감'에 남고, 다시 하면 안 탄 것을 고를 수 있다.
-// 놀이기구 이름(레이서스·스타워즈·피터팬·토이스토리·스파이더맨)은 아이들이 부르던 이름표일 뿐, 그림은 모두 이 게임만의 것.
+// 놀이기구 이름·그림 모두 이 게임만의 것(남의 영화·만화 이름을 쓰지 않는다).
 // 퍼레이드 마스코트도 이 게임만의 구름토끼·별곰.
 import { cover, text, star, sprite, Particles, Floaters, clamp, rr } from "../engine.js";
-import { createQueue } from "./parkqueue.js?v=2";
+import { createQueue } from "./parkqueue.js?v=3";
 import { unit, emo } from "./parkkit.js";
 import * as racers from "./parkracers.js";
 import * as space from "./parkspace.js";
@@ -13,11 +13,11 @@ import * as web from "./parkweb.js";
 
 const FIRE_COLORS = [["#ff5fa2", "#ffd1e8"], ["#ffd23f", "#fff4b8"], ["#5fd4ff", "#d8f6ff"], ["#9b7bff", "#e2d8ff"], ["#7cf06b", "#e0ffd8"]];
 const RIDES = [
-  { id: "racers", name: "레이서스", icon: "🏎️", sub: "빨간 사막 자동차 경주", c: "#e0603a", c2: "#ffb36b", mod: racers },
-  { id: "space", name: "스타워즈", icon: "🚀", sub: "우주선 타고 탈출!", c: "#3a4a8a", c2: "#151a40", mod: space },
-  { id: "pan", name: "피터팬", icon: "⛵", sub: "밤하늘 날아 네버랜드로", c: "#5a3a9f", c2: "#1a1446", mod: pan },
-  { id: "toy", name: "토이스토리", icon: "🎯", sub: "장난감 과녁 콕콕 맞히기", c: "#d8344f", c2: "#ff9f5a", mod: toy },
-  { id: "web", name: "스파이더맨", icon: "🕸️", sub: "거미줄로 도망 로봇 잡기", c: "#2a4ab0", c2: "#5a8aff", mod: web, ib: "rgba(10,20,70,.55)" },
+  { id: "racers", name: "사막 레이서", icon: "🏎️", sub: "빨간 사막 자동차 경주", c: "#e0603a", c2: "#ffb36b", mod: racers },
+  { id: "space", name: "우주선 탈출", icon: "🚀", sub: "우주선 타고 탈출!", c: "#3a4a8a", c2: "#151a40", mod: space },
+  { id: "pan", name: "하늘 돛단배", icon: "⛵", sub: "밤하늘 날아 구름 섬으로", c: "#5a3a9f", c2: "#1a1446", mod: pan },
+  { id: "toy", name: "장난감 과녁", icon: "🎯", sub: "빙글빙글 콕콕 맞히기", c: "#d8344f", c2: "#ff9f5a", mod: toy },
+  { id: "web", name: "거미줄 대작전", icon: "🕸️", sub: "거미줄로 도망 로봇 잡기", c: "#2a4ab0", c2: "#5a8aff", mod: web, ib: "rgba(10,20,70,.55)" },
 ];
 const DAY = 3;                 // 하루에 타는 놀이기구 수
 const MEMO = "parkRides";      // 도감(한 번이라도 탄 놀이기구) 저장 이름

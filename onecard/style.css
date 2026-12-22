@@ -866,6 +866,11 @@ body.tinyhand .hand .pc.jt .gems.two { font-size: calc(var(--cw) * .165); }
   .kid-card .stickers span { font-size: 13px; }
   .kid-card .stickers em, .kid-card .kd { font-size: 12px; }
   .lead-tip { display: none; }
+  .kid-card { width: clamp(136px, 19vw, 164px); }   /* 12-22 휴대폰 가로: 좁은 카드에서 별·도전 칸이 삐져나오고 아래가 잘리던 것 */
+  .kid-card img { max-height: 17vh; object-position: 50% 25%; }
+  #home .home-body { gap: 4px; }
+  .kid-card { padding: 5px 8px; }
+  .kid-card b { line-height: 1; }
 }
 @media (orientation: portrait) and (max-height: 760px) { .kid-card .go { padding: 4px 0; font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { .kid-card.on .go, .suit-burst .rays { animation: none; } }

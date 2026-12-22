@@ -34,7 +34,7 @@ export const EDITION = {
       jaei: [["../sanguo/audio/hero-callouts-eleven-v2/jaei-callout-v2.wav", "김태오!"], ["../sanguo/audio/family-skills-v1/jaei-special-eleven-no-v1.mp3", "아니야!"],
         ["../sanguo/audio/family-skills-v1/jaei-special-eleven-wait-v1.mp3", "기다려!"], ["../sanguo/audio/family-skills-v1/jaei-special-eleven-sireo-v1.mp3", "시러!"],
         ["../cards/audio/attack-voices-v1/jaewing.mp3", "바이킹 그네 밀기!"]],
-      yungeon: [["../sanguo/audio/hero-callouts-eleven-v2/yungeon-callout-v2.wav", "너무 쉽잖아!"], ["../cards/audio/attack-voices-v1/geonppul.mp3", "헐크 박치기!"]],
+      yungeon: [["../sanguo/audio/hero-callouts-eleven-v2/yungeon-callout-v2.wav", "너무 쉽잖아!"], ["../cards/audio/attack-voices-v1/geonppul-v2.mp3", "괴력 박치기!"]],
       taeo: [["../sanguo/audio/family-skills-v1/taeo-special-eleven-sseugumi-only-v1.mp3", "쓰구미!"], ["../sanguo/audio/family-skills-v1/taeo-special-eleven-fight-v1.mp3", "싸우자!"],
         ["../sanguo/audio/family-skills-v1/taeo-special-eleven-kiap-v1.mp3", "치앗! 촤! 치앗! 촤!"], ["../sanguo/audio/family-skills-v1/taeo-special-eleven-meganaptor-v1.mp3", "메가냅터킥!"],
         ["../sanguo/audio/family-skills-v1/taeo-special-eleven-yummy-v1.mp3", "맛있는 거죠!"]],

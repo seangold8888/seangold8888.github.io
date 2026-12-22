@@ -77,9 +77,9 @@ test("five sort choices are stable, leave source data intact and keep ready orde
   assert.equal(JSON.stringify(data.cards),before);
   assert.deepEqual(Array.from(view.sortCollection(data.cards,"unknown",unlocked,playable)),ready);
 });
-test("familiar hero names stay consistent without changing stored cards or mechanics", () => {
+test("story heroes keep our own names, never borrowed film or comic names", () => {
   const view=loadCardView(),before=JSON.stringify(data.cards);
-  for(const [id,name] of Object.entries({gearwing:"아이언 윙",starshield:"캡틴 스타",thunderguard:"토르 썬더",redknot:"블랙 위도",walllizard:"스파이더 키드",neonjumper:"마일스 점퍼",moonmoth:"고스트 스파이더"})) {
+  for(const [id,name] of Object.entries({gearwing:"기어윙",starshield:"별방패 대장",thunderguard:"천둥북 수호자",redknot:"붉은매듭 첩보원",walllizard:"벽달림 도마뱀",neonjumper:"네온도약자",moonmoth:"달빛 나방수호자"})) {
     const original=data.cards.find(c=>c.id===id),shown=view.presentCard(original);
     assert.equal(shown.name,name);assert.equal(shown.id,original.id);
     assert.equal(JSON.stringify({...shown,name:original.name}),JSON.stringify(original));
@@ -264,16 +264,16 @@ test("양쪽 전투 카드가 같은 전투 정보 렌더러를 사용하고 카
   assert.match(app, /syncBattleCard\(dom\.enemyCardSlot/);
   assert.match(app, /CardView\.create\(side\.card, \{[\s\S]*?compact: true/);
   assert.match(viewSource, /else if \(options\.compact\) \{[\s\S]*?crown, facts, art/);
-  assert.equal((html.match(/\?v=70/g) || []).length, 4);
+  assert.equal((html.match(/\?v=70/g) || []).length, 3);
   assert.match(html, /js\/audio\.js\?v=71/);
-  assert.match(html, /js\/story-gates\.js\?v=71/);
+  assert.match(html, /js\/story-gates\.js\?v=72/);
   assert.match(html, /\.\.\/wonder\/data\.js\?v=2/);
   assert.match(html, /js\/app\.js\?v=77/);
   assert.match(html, /js\/tactics\.js\?v=1/);
   assert.match(html, /bgm-player\.js\?v=66/);
   assert.doesNotMatch(html, /\?v=(?:25|26|27|28|29|30|31)/);
-  assert.equal((sw.match(/\.\/cards\/[^"\n]+\?v=70/g) || []).length, 4);
-  assert.equal((sw.match(/\.\/cards\/js\/story-gates\.js\?v=71/g) || []).length, 1);
+  assert.equal((sw.match(/\.\/cards\/[^"\n]+\?v=70/g) || []).length, 3);
+  assert.equal((sw.match(/\.\/cards\/js\/story-gates\.js\?v=72/g) || []).length, 1);
   assert.equal((sw.match(/\.\/wonder\/data\.js\?v=2"/g) || []).length, 1);
   assert.equal((sw.match(/\.\/cards\/js\/tactics\.js\?v=1/g) || []).length, 1);
 });

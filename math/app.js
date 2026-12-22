@@ -104,8 +104,8 @@
     friendTimer = null;
     if (!friendPromptEligible()) return;
     $("friendPromptText").textContent = state.climber === "kitty"
-      ? "키티: 재이야, 다음 봉까지 같이 갈 방법을 찾아볼까?"
-      : "폼폼푸린: 재이야, 다음 봉까지 같이 갈 방법을 찾아보자!";
+      ? "도우: 재이야, 다음 봉까지 같이 갈 방법을 찾아볼까?"
+      : "체다: 재이야, 다음 봉까지 같이 갈 방법을 찾아보자!";
     $("friendPrompt").hidden = false;
     const climber = $("questRungs").querySelector(".monkey-climber");
     if (climber) climber.classList.add("waiting");
@@ -133,7 +133,7 @@
       const number=document.createElement("span");number.textContent=String(l);node.appendChild(number);
       const label=document.createElement("small");label.textContent=l===state.level?"지금":mastered?"익혔어요":"단계";node.appendChild(label);
       node.setAttribute("aria-label",l+"단계, "+C.levelById(l).name+(l===state.level?", 현재 위치":mastered?", 익힌 단계":""));
-      if(l===state.level) {node.setAttribute("aria-current","step");const puppy=document.createElement("img");puppy.src="assets/jaei-progress-friends.webp";puppy.alt="";node.appendChild(puppy);}
+      if(l===state.level) {node.setAttribute("aria-current","step");const puppy=document.createElement("img");puppy.src="assets/friends/dogs-small-v1.webp";puppy.alt="";node.appendChild(puppy);}
       track.appendChild(node);
     }
     // 단계가 19칸이라 좁은 화면에선 가로로 넘친다: 지금 단계가 보이게 가운데로 옮긴다

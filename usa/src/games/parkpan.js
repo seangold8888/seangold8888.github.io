@@ -1,4 +1,4 @@
-// 피터팬: 작은 하늘 돛단배를 타고 밤의 런던 지붕 위를 지나 네버랜드까지.
+// 하늘 돛단배: 작은 하늘 돛단배를 타고 밤의 런던 지붕 위를 지나 구름 섬까지.
 // 손가락 높이로 배가 따라온다. 반짝이 별을 모은다. (책 속 이야기 느낌으로 직접 그린 그림만 쓴다)
 import { text, star, Particles, Floaters, clamp, rng, rr } from "../engine.js";
 import { unit, upper, bigTitle, hash } from "./parkkit.js";
@@ -36,7 +36,7 @@ export function create(env) {
         const p = x / L;
         if (!said1 && p > 0.12) { said1 = true; fl.add("런던 밤하늘이다! 🌙", env.W / 2, env.H * 0.26, "#fff7c2", 32 * U); }
         if (!said2 && p > 0.44) { said2 = true; env.toast("오른쪽 두 번째 별로, 아침까지 쭉~! ⭐", 2800); }
-        if (!said3 && p > 0.64) { said3 = true; fl.add("네버랜드다! 🏝️", env.W / 2, env.H * 0.26, "#fff36b", 36 * U); sfx.level(); }
+        if (!said3 && p > 0.64) { said3 = true; fl.add("구름 섬다! 🏝️", env.W / 2, env.H * 0.26, "#fff36b", 36 * U); sfx.level(); }
         const reach = (easy ? 78 : 60) * U;
         const cy = y - 40 * U;
         for (const s of stars) {
@@ -117,14 +117,14 @@ export function create(env) {
         roofs(ctx, W, H, x * 0.6, 120 * U, H * 0.9, "#0d1430", U, true, 2);
         ctx.globalAlpha = 1;
       }
-      // 구름 다리(런던 → 네버랜드)
+      // 구름 다리(런던 → 구름 섬)
       if (p > 0.38 && p < 0.72) {
         for (let i = 0; i < 7; i++) {
           const cx0 = W * 1.1 + (L * 0.47 - x) * 1.1 + i * 210 * U, cy0 = H * (0.25 + hash(i + 40) * 0.6);
           puff(ctx, cx0, cy0, (60 + hash(i + 7) * 40) * U, "rgba(255,255,255,.75)");
         }
       }
-      // 네버랜드
+      // 구름 섬
       if (k > 0) {
         ctx.globalAlpha = k;
         const sea = H * 0.8;
@@ -150,8 +150,8 @@ export function create(env) {
       fx.draw(ctx);
       ship(ctx, sx(), y, U, clamp(vy / 900, -0.25, 0.25), t, env.kid(stage === "outro" || got % 7 === 6 ? "cheer" : "travel", "player"), env.kid("cheer", "buddy"));
       fl.draw(ctx);
-      if (stage === "intro") bigTitle(ctx, env, "⛵ 피터팬 출발!", st, U, "#fff", "#3a4fa0");
-      if (stage === "outro") bigTitle(ctx, env, "네버랜드 도착! 🏝️", st, U, "#fff36b", "#5a3a8f");
+      if (stage === "intro") bigTitle(ctx, env, "⛵ 하늘 돛단배 출발!", st, U, "#fff", "#3a4fa0");
+      if (stage === "outro") bigTitle(ctx, env, "구름 섬 도착! 🏝️", st, U, "#fff36b", "#5a3a8f");
     },
   };
   return api;

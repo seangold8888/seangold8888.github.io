@@ -1,4 +1,4 @@
-// 레이서스: 빨간 바위 사막 협곡을 달리는 자동차. 꾹 누르면 부릉부릉 빨라지고, 손가락 높이로 길을 바꿔 바위를 피한다.
+// 사막 레이서: 빨간 바위 사막 협곡을 달리는 자동차. 꾹 누르면 부릉부릉 빨라지고, 손가락 높이로 길을 바꿔 바위를 피한다.
 // 마지막엔 옆 차와 나란히 경주! 차는 모두 이 게임만의 놀이기구 차(얼굴 없음).
 import { text, Particles, Floaters, clamp, rng, rr } from "../engine.js";
 import { unit, upper, bigTitle, hash } from "./parkkit.js";
@@ -153,7 +153,7 @@ export function create(env) {
         text(ctx, "👆 꾹!", W - 90 * U, H * 0.42, 40 * U, { color: "#fff", stroke: "rgba(120,40,20,.8)" });
         ctx.globalAlpha = 1;
       }
-      if (stage === "intro") bigTitle(ctx, env, "🏎️ 레이서스 출발!", st, U, "#fff", "#c8553d");
+      if (stage === "intro") bigTitle(ctx, env, "🏎️ 사막 레이서 출발!", st, U, "#fff", "#c8553d");
       if (stage === "outro") bigTitle(ctx, env, win ? "우리가 1등! 🏁" : "아깝다! 2등! 그래도 신나!", st, U, "#fff36b", "#c8553d");
     },
   };

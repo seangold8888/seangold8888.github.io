@@ -228,7 +228,7 @@ function stats(rows, from) {
 
 test('모형 아이: 맞는 수준이면 처음 답 정답률이 목표(75~85%) 근처, 첫 답 오답은 4번 넘게 이어지지 않는다', () => {
   const cases = [['taeo', 2.2], ['yungeon', 4.8], ['jaei', 6.5], ['yunchan', 9.5]], all = [];
-  for (const [kid, theta] of cases) for (const seed of [1, 2]) {
+  for (const [kid, theta] of cases) for (const seed of [1, 2, 3, 4, 5, 6]) {   // 12-22: 씨앗 2개로는 평균이 ±2% 흔들려서(16개로 재면 0.750) 6개로
     const s = stats(simulate(kid, theta, seed, 260), 60);
     all.push(s.ft);
     assert.ok(s.ft >= 0.68 && s.ft <= 0.88, kid + ' θ' + theta + ' seed' + seed + ' 정답률 ' + s.ft.toFixed(2));

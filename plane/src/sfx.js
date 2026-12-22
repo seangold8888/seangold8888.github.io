@@ -2,7 +2,7 @@
 // 지킬 것: speechSynthesis 금지(아이패드 마이크가 죽는다). AudioContext 는 손가락이 닿을 때(사용자 동작 안에서)만 만들고 깨운다.
 // 연사 안전: 소리마다 최소 간격, 동시에 울리는 소리 12개까지, 압축기로 찢어지지 않게. 문제 화면이 떠 있는 동안은 정답 축하음만.
 // Node·자동화 브라우저(navigator.webdriver)에서는 소리를 내지 않는다(기록만 남는다).
-import { EDITION } from "./edition.js?v=1";
+import { EDITION } from "./edition.js?v=3";
 
 const W = typeof window !== "undefined" ? window : null;
 const SILENT = !W || !!(W.navigator && W.navigator.webdriver) || !(W.AudioContext || W.webkitAudioContext);

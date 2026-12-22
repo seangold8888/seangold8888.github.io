@@ -28,7 +28,7 @@ test('아이 넷 모두 클립이 있고, 새 대사 6개가 그 아이 목록�
 
 test('모든 클립 파일이 실제로 있고, sw.js 에 오프라인 저장된다', () => {
   const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  assert.ok(sw.includes('"./assets/study/kid-voices.js?v=1"'));
+  assert.ok(sw.includes('"./assets/study/kid-voices.js?v=2"'));
   for (const kid of KV.kids()) for (const [src] of KV.TABLE[kid]) {
     const bytes = fs.statSync(path.join(root, src)).size;
     assert.ok(bytes > 5000, src);
@@ -77,8 +77,8 @@ test('GameQuiz 를 쓰는 모든 페이지가 kid-voices 를 game-quiz?v=4 바�
   const pages = ['magic', 'odyssey', 'multiverse', 'kedehun', 'kart3d', 'towers', 'sanguo', 'plane', 'dive'];
   for (const p of pages) {
     const html = fs.readFileSync(path.join(root, p, 'index.html'), 'utf8');
-    const gq = 'assets/study/game-quiz.js?v=4';
-    const order = ['math/curriculum.js', 'math/learning.js', 'math/store.js', 'assets/study/math-bridge.js', 'assets/study/kid-voices.js?v=1', gq].map(s => html.indexOf(s));
+    const gq = 'assets/study/game-quiz.js?v=6';
+    const order = ['math/curriculum.js', 'math/learning.js', 'math/store.js', 'assets/study/math-bridge.js', 'assets/study/kid-voices.js?v=2', gq].map(s => html.indexOf(s));
     assert.ok(order.every(i => i >= 0), p + ' ' + order);
     assert.deepEqual([...order].sort((x, y) => x - y), order, p);
     assert.ok(!html.includes('game-quiz.js?v=2'), p);

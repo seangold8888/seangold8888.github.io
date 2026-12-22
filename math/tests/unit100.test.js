@@ -81,6 +81,6 @@ test("the schedule gives the new unit real time and the guides cover twelve leve
   const plan = Sc.buildPlan({ start: "2026-09-08", end: "2027-01-29", daysPerWeek: 6 });
   const ms = Sc.milestones(plan), days = Object.fromEntries(ms.map(m => [m.level, m.days]));
   assert.ok(days[5] >= 12, "100까지의 수 gets a real block: " + days[5]);
-  assert.equal(F.guideFor(5).name, "헬로키티"); assert.equal(F.guideFor(6).name, "폼폼푸린"); assert.equal(F.guideFor(12).name, "모아나");
+  assert.equal(F.guideFor(5).name, "도우"); assert.equal(F.guideFor(6).name, "체다"); assert.equal(F.guideFor(12).name, "수달선장");
   assert.match(F.storyFor(5), /100까지의 수/);
 });

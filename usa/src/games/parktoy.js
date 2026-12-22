@@ -1,4 +1,4 @@
-// 토이스토리(아이들이 부르던 이름표): 놀이공원 장난감 사격 부스 세 곳을 빙글 돌며 과녁을 콕콕!
+// 장난감 과녁: 놀이공원 장난감 사격 부스 세 곳을 빙글 돌며 과녁을 콕콕!
 // ① 접시 깨기(가끔 달걀·금접시) ② 풍선 터뜨리기 ③ 고리 던지기. 빨리 이어 맞히면 콤보!
 // 끈을 당기는 장난감 대포·과녁·부스는 모두 이 게임만의 그림(만화 속 인물은 하나도 그리지 않는다).
 // 옆자리 형제도 같이 쏜다. 마지막에 점수판으로 누가 이겼나 본다.
@@ -250,7 +250,7 @@ export function create(env) {
         text(ctx, `${b.icon} ${booth + 1}. ${b.name}!`, W / 2, H * 0.46, 64 * U, { color: "#fff", stroke: b.a, lw: 13 * U });
         ctx.globalAlpha = 1;
       }
-      if (stage === "intro") bigTitle(ctx, env, "🎯 토이스토리 장난감 사격!", st, U, "#fff", "#e0344f");
+      if (stage === "intro") bigTitle(ctx, env, "🎯 장난감 과녁 맞히기!", st, U, "#fff", "#e0344f");
       if (stage === "final" || stage === "end") finalBoard(ctx, g, env, st, score, buddy, maxCombo);
     },
   };

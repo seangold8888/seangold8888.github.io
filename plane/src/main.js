@@ -1,10 +1,10 @@
 // 스카이 샷 — 세로로 나는 비행기 슈팅. 별을 먹고 수학 문제를 맞히면 무기가 한 단계씩 세진다.
 // 그림은 art/ 의 그림책풍 그림 파일을 쓴다(못 읽으면 캔버스 도형으로 대신 그린다). shadowBlur 는 쓰지 않는다 — 아이패드에서 가장 느리다.
-import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=8";
-import * as S from "./sfx.js?v=14";
-import * as FX from "./fx.js?v=18";
-import { EDITION } from "./edition.js?v=2";
-import { EN, LANG, L, T, nm, setLang, QUIZ_UI } from "./i18n.js?v=4";   // 화면 글자(11-29 영어판)   // 판마다 다른 값(조종사·제목·돌아가기 링크·수학 아이 목록·외침)
+import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=9";
+import * as S from "./sfx.js?v=15";
+import * as FX from "./fx.js?v=19";
+import { EDITION } from "./edition.js?v=3";
+import { EN, LANG, L, T, nm, setLang, QUIZ_UI } from "./i18n.js?v=5";   // 화면 글자(11-29 영어판)   // 판마다 다른 값(조종사·제목·돌아가기 링크·수학 아이 목록·외침)
 
 const $ = id => document.getElementById(id);
 const canvas = $("sky"), ctx = canvas.getContext("2d", { alpha: false });

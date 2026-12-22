@@ -141,14 +141,14 @@ test("plan settings persist independently of learning readiness", () => {
   assert.ok(clean.planEnd>clean.planStart);assert.equal(clean.planDays,6);assert.equal(clean.planFrom,12);
 });
 
-test("friends: 22 characters across three families, every icon drawn by us, a guide per level, stable daily stickers", () => {
+test("friends: 22 friends of our own, one portrait each, no borrowed characters, a guide per level, stable daily stickers", () => {
   assert.equal(F.CHARACTERS.length, 22);
-  assert.deepEqual([...new Set(F.CHARACTERS.map(c => c.from))].sort(), ["디즈니 프린세스", "산리오", "티니핑"]);
+  assert.deepEqual([...new Set(F.CHARACTERS.map(c => c.from))].sort(), ["숲과 바다", "연못 마을", "우리 집 강아지", "콩콩 요정", "하늘 마을"].sort());
   for (const c of F.CHARACTERS) {
-    assert.ok(F.icons.includes(c.icon), c.id);
     const svg = F.badge(c, 40);
-    assert.match(svg, /^<span class="b3d"[^>]*assets\/3d\/badges\/[a-z]+\.png[^>]*><svg/); assert.doesNotMatch(svg, /<image|href=|<text/, "no external art, no text");
-    assert.ok(fs.existsSync(path.join(__dirname, "../assets/3d/badges/" + c.id + ".png")), "3d badge for " + c.id);
+    assert.match(svg, /^<span class="b3d"[^>]*assets\/friends\/[a-z]+-v1\.webp[^>]*><\/span>$/); assert.doesNotMatch(svg, /<image|href=|<text/, "no external art, no text");
+    assert.ok(fs.existsSync(path.join(__dirname, "../assets/friends/" + c.art + "-v1.webp")), "portrait for " + c.id);
+    assert.doesNotMatch(JSON.stringify([c.name, c.from, c.say, F.badge(c, 40)]), /산리오|키티|푸린|쿠로미|시나모롤|멜로디|케로피|포차코|구데타마|바츠마루|티니핑|[가-힣]츄핑|디즈니|엘사|라푼젤|신데렐라|모아나|아리엘|백설|kitty|elsa/, c.id + " uses our own name");
     assert.ok(c.say.length >= 2 && c.say.every(s => !/틀렸|바보|느려/.test(s)));
   }
   for (let l = 1; l <= C.LEVELS.length; l++) assert.ok(F.guideFor(l).name);

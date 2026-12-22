@@ -70,8 +70,8 @@ const server=http.createServer((req,res)=>{
    await page.locator("#collectionSort").selectOption("hp");
    await page.locator("#collectionSort").selectOption("ready");
    await page.locator('#collectionGrid [data-card-id="gearwing"]').click();
-   assert.equal(await page.locator("#cardDetailTitle").innerText(),"아이언 윙");
-   assert.ok(await page.evaluate(()=>CardStoryGates.all.filter(q=>q.cardId==="gearwing").every(q=>q.prompt.includes("아이언 윙"))));
+   assert.equal(await page.locator("#cardDetailTitle").innerText(),"기어윙");
+   assert.ok(await page.evaluate(()=>CardStoryGates.all.filter(q=>q.cardId==="gearwing").every(q=>q.prompt.includes("기어윙"))));
    await page.locator("[data-detail-close]").first().click();
    for(const mode of ["hp","power","element","name","ready"]){
      await page.locator("#collectionSort").selectOption(mode);

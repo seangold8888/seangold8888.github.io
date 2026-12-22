@@ -12,4 +12,4 @@ window.TP_EDITION = {
   ],
 };
 // 필살기 외침 = 허브 공용 아이 목소리(KidVoices, 미리 녹음된 로컬 클립). 허브 폴더에서 열릴 때만 소리가 난다.
-document.write('<script src="../assets/study/kid-voices.js?v=1"><\/script>');
+document.write('<script src="../assets/study/kid-voices.js?v=2"><\/script>');

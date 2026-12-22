@@ -2,7 +2,7 @@
 export const PLACES = [
   { id: "vegas", name: "라스베이거스", en: "LAS VEGAS", icon: "⛲", color: "#8b5cf6", pin: [70, 27],
     title: "분수쇼 리듬", goal: "물방울이 동그라미에 오면 콕!<br>음악에 맞춰 분수를 쏴요 🎵", bgm: "" },
-  { id: "park", name: "디즈니랜드", en: "THEME PARK", icon: "🎢", color: "#ec4899", pin: [83, 56],
+  { id: "park", name: "캘리포니아 놀이공원", en: "THEME PARK", icon: "🎢", color: "#ec4899", pin: [83, 56],
     title: "롤러코스터 별 모으기", goal: "콕 누르면 번쩍 점프!<br>별 ⭐ 을 모으고 불꽃놀이 🎆", bgm: "kart" },
   { id: "beverly", name: "베벌리힐스 숙소", en: "BEVERLY HILLS", icon: "🌴", color: "#f59e0b", pin: [50, 52],
     title: "숙소 보물찾기", goal: "내일은 바다! 가방을 챙겨요 🧳<br>그림에서 물건을 찾아 콕!", bgm: "story" },

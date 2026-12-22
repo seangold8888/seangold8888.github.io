@@ -1,6 +1,6 @@
 // 스카이 샷 화면 글자(11-29). 가족판 = 한국어 기본(edition.js lang:"ko"), 공개판 Zap Aces = 영어 기본(lang:"en").
 // 바꾸는 법: ?lang=en|ko 또는 localStorage plane_lang_v1. 글자는 한국어 원문을 열쇠로 영어를 찾는다(L) — 원문을 바꾸면 여기도 같이.
-import { EDITION } from "./edition.js?v=1";
+import { EDITION } from "./edition.js?v=3";
 const G = typeof window !== "undefined" ? window : null;
 export const LANG = (() => {
   try { const q = new URLSearchParams(G.location.search).get("lang"); if (q === "en" || q === "ko") return q; } catch (_) {}

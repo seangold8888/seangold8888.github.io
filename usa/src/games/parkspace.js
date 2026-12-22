@@ -1,4 +1,4 @@
-// 스타워즈: 커다란 적 우주선 안 격납고에서 작은 탈출선을 타고 빠져나와 우주로 슝!
+// 우주선 탈출: 커다란 적 우주선 안 격납고에서 작은 탈출선을 타고 빠져나와 우주로 슝!
 // 손가락 높이로 배를 움직여 피하고, 날아오는 빨간 빛을 콕 누르면 방패로 튕겨 낸다.
 // 우주선·격납고는 모두 이 게임만의 모양으로 직접 그린다.
 import { text, Particles, Floaters, clamp, rng, rr } from "../engine.js";
@@ -151,7 +151,7 @@ export function create(env) {
       pod(ctx, sx() + flyOff, y, U, clamp(vy / 1200, -0.3, 0.3), t, shieldT, env.kid(shieldT > 0 ? "travel" : "cheer", "player"), env.kid("cheer", "buddy"));
       fl.draw(ctx);
       if (hyper > 0) { ctx.fillStyle = `rgba(220,240,255,${hyper * 0.25})`; ctx.fillRect(0, 0, W, H); }
-      if (stage === "intro") bigTitle(ctx, env, "🚀 스타워즈 탈출!", st, U, "#fff", "#2a3a8a");
+      if (stage === "intro") bigTitle(ctx, env, "🚀 우주선 탈출!", st, U, "#fff", "#2a3a8a");
       if (stage === "outro") bigTitle(ctx, env, "슝~ 우주로 탈출 성공! 🌌", st, U, "#9fe8ff", "#1a1a4a");
     },
   };

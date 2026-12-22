@@ -1,5 +1,5 @@
 "use strict";
-// 미국 여행 점검: 여섯 미니게임을 끝까지 돌리고(디즈니랜드는 줄 서기·놀이기구 다섯 중 셋, 다시 하기로 나머지 둘까지), 열리는 순서·도장·앨범(사진 0장/1장)·새로고침 저장·놀이기구 도감·한 화면 맞춤·오류 0을 본다.
+// 미국 여행 점검: 여섯 미니게임을 끝까지 돌리고(놀이공원는 줄 서기·놀이기구 다섯 중 셋, 다시 하기로 나머지 둘까지), 열리는 순서·도장·앨범(사진 0장/1장)·새로고침 저장·놀이기구 도감·한 화면 맞춤·오류 0을 본다.
 // 사용: (사이트 뿌리에서) python -m http.server 8791  →  BASE=http://127.0.0.1:8791 SHOTS=<폴더> node usa/tests/smoke.cjs
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
@@ -26,7 +26,7 @@ async function fitsOneScreen(page, label) {
   assert.deepEqual(r.off, [], `${label}: elements outside the screen`);
 }
 
-// 디즈니랜드 놀이기구 하루: 다섯 중에 고르기 → 줄 서기(말풍선·떼쓰기·⚡ 라이트닝 패스) → 타고, 세 번이면 하루 끝. 진짜 손가락 입력도 섞는다.
+// 놀이공원 놀이기구 하루: 다섯 중에 고르기 → 줄 서기(말풍선·떼쓰기·⚡ 라이트닝 패스) → 타고, 세 번이면 하루 끝. 진짜 손가락 입력도 섞는다.
 async function playPark(page, tag, ORDER, everBefore) {
   const shot = n => page.screenshot({ path: path.join(SHOTS, `${tag}-park-${n}.png`) });
   const G = f => page.evaluate(f);
@@ -156,7 +156,7 @@ async function playPark(page, tag, ORDER, everBefore) {
   return fin;
 }
 
-// 토이스토리: 부스 셋(접시·풍선·고리)에서 진짜로 과녁을 콕콕
+// 장난감 과녁: 부스 셋(접시·풍선·고리)에서 진짜로 과녁을 콕콕
 async function playToy(page, G, ff, shot) {
   const info = () => G(() => __USA.game.rideInfo());
   const pickT = async () => {
@@ -327,7 +327,7 @@ async function playWeb(page, G, ff, shot) {
       assert.equal(await page.evaluate(() => Object.values(__USA.save.places).filter(p => p.stamp).length), 6);
       await page.screenshot({ path: path.join(SHOTS, tag + "-31-map-done.png") });
 
-      // 놀이기구 도감은 새로고침 뒤에도 남는다 → 디즈니랜드 다시 하기: 안 탄 두 개(스타워즈·피터팬)를 고른다
+      // 놀이기구 도감은 새로고침 뒤에도 남는다 → 놀이공원 다시 하기: 안 탄 두 개(우주선 탈출·하늘 돛단배)를 고른다
       assert.deepEqual([...(await page.evaluate(() => __USA.save.memo.parkRides))].sort(), ["racers", "toy", "web"], "ride collection saved");
       await page.click('.pin[data-id="park"]');
       await page.waitForSelector("#intro:not([hidden])");

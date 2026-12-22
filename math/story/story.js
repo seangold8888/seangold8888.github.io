@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const main = S.load(storage);
   let state = E.load(storage, S.today(), main.climber), notice = "", showPreview = false;
-  const name = () => state.character === "kitty" ? "키티" : "폼폼푸린";
+  const name = () => state.character === "kitty" ? "도우" : "체다";
   const dots = n => Array.from({ length:n }, (_,i) => '<span class="story-friend" aria-hidden="true" style="--friend-hue:'+((i*43+18)%360)+'deg"></span>').join("");
   const pairScene = (n, paired) => {
     const remaining = n - paired*2;
@@ -20,7 +20,7 @@
       el.classList.toggle("active",i===active);el.classList.toggle("finished",i<active);
       if(i===active) el.setAttribute("aria-current","step"); else el.removeAttribute("aria-current");
     });
-    $("switchFriend").textContent = (state.character === "kitty" ? "폼폼푸린" : "키티") + "와 함께하기";
+    $("switchFriend").textContent = (state.character === "kitty" ? "체다" : "도우") + "와 함께하기";
     $("storyNotice").textContent = notice;
     if(phase==="pair" || phase==="paired") {
       $("sceneNumber").textContent="첫 번째 놀이";

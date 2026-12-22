@@ -81,7 +81,7 @@
       world.appendChild(climber);box.appendChild(world);
     }
     const climber=box.querySelector(".monkey-climber"),img=climber.querySelector("img");
-    if(climber.dataset.character!==character) {img.src="assets/"+character+"-hanging-v1.png";climber.dataset.character=character;}
+    if(climber.dataset.character!==character) {img.src="assets/friends/"+(character==="kitty"?"dough":"cheddar")+"-hanging-v1.webp";climber.dataset.character=character;}
     const moving=hadScene && completed>previous;
     if(!same && moving) {
       climber.style.left="calc(92px + (100% - 184px) * "+(previous/total)+")";
