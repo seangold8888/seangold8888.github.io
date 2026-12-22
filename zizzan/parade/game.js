@@ -941,7 +941,7 @@ function unlocked() { return Math.floor(unlockedL() / 5); }   // 열린 세계
 function selStage() { return Math.floor(selLevel() / 5); }
 function coins() { return Math.max(0, +lsGet(KEY("coin")) || 0); }
 /* 12-18 playtest: Korean screens showed these boss names in English */
-const PARADE_BOSS = EN ? ["River King","Moon Owl","Frost Keeper","Autumn Stag","Harvest King","Night Watcher"] : ["강물 대왕","달밤 부엉이","서리 파수꾼","가을 사슴왕","추수 대왕","밤 파수꾼"];
+const PARADE_BOSS = !window.ZDepth || window.ZDepth.paintedPack ? STAGES.map(st => st.bossName.replace(/!$/, "")) : EN ? ["River King","Moon Owl","Frost Keeper","Autumn Stag","Harvest King","Night Watcher"] : ["강물 대왕","달밤 부엉이","서리 파수꾼","가을 사슴왕","추수 대왕","밤 파수꾼"];
 const UPS = EN ? [
   { id: "start", icon: "🐾", name: "Starter Friends", max: 5, desc: l => `More friends at the start (Lv ${l})` },
   { id: "ult", icon: "💥", name: "Super Move", max: 5, desc: l => `Super move ${l * 25}% faster & stronger` },
@@ -1081,7 +1081,7 @@ function newGame(age, demo, lvl) {
 }
 
 // 강아지 배치 (해바라기 씨 배열)
-const DOG_CAP = parade ? 16 : 120;
+const DOG_CAP = parade ? parade.crowd : 120;
 function slot(i) {
   if (parade) return parade.slot(i,S.count);
   if (i === 0) return { x: 0, z: 0 };
@@ -1094,10 +1094,12 @@ function syncDogs(instant, fromX, fromZ) {
   while (S.dogs.length < n) {
     const i = S.dogs.length, sl = slot(i);
     if(!i && parade) S.captain=window.ZPack?.active()||0;
-    S.dogs.push({ i, b: (i+(S.captain||0)) % ED.cast.length, ox: instant ? sl.x : (fromX ?? 0) - S.cx + rand(-0.3, 0.3), oz: instant ? sl.z : (fromZ ?? 100) + rand(0, 200), vy: instant ? 0 : rand(2, 4), y: 0, sc: instant ? 1 : 0, ph: Math.random() * 6 });
+    S.dogs.push({ i, b: (i+(S.captain||0)+(parade ? [0,2,1,3,1,0,3,2][(i>>2)%8] : 0)) % ED.cast.length, ox: instant ? sl.x : (fromX ?? 0) - S.cx + rand(-0.3, 0.3), oz: instant ? sl.z : (fromZ ?? 100) + rand(0, 200), vy: instant ? 0 : rand(2, 4), y: 0, sc: instant ? 1 : 0, ph: Math.random() * 6 });
   }
+  const puffs = Math.max(1, Math.ceil((S.dogs.length - n) / 24));   // a big loss puffs for every few pups, not all of them
   while (S.dogs.length > n) {
     const d = S.dogs.pop(), p = proj(S.cx + d.ox, d.oz + S.crowdZ);
+    if (parade && d.i % puffs) continue;
     burst(p.x, p.y - 10, 6, ["#fff", "#d6d3d1"], 3, 0.5);
   }
 }
@@ -2166,9 +2168,11 @@ function drawSwarm(e, z) {
   const fade = clamp((SPAWN + 100 - z) / 400, 0, 1); ctx.globalAlpha = fade;
   const K = farK(z), proj = (x, zz) => projK(x, zz, K);
   const vs = e.veg.filter(v => v.alive).sort((a, b) => b.z - a.z);
-  if(!solidPack)for (const v of vs) {
+  const flat = !solidPack || window.ZDepth?.paintedPack;
+  if (flat && parade) { ctx.fillStyle = "rgba(6,24,31,.28)"; ctx.beginPath(); for (const v of vs) { const p = proj(v.x, Math.max(z + v.z, -100)), r = 26 * p.s; ctx.moveTo(p.x + r, p.y + 2 * p.s); ctx.ellipse(p.x, p.y + 2 * p.s, r, r * .3, 0, 0, 7); } ctx.fill(); }
+  if (flat) for (const v of vs) {
     const p = proj(v.x, Math.max(z + v.z, -100)), s = p.s * 1.25, hop = Math.abs(Math.sin(S.t * 8 + v.ph)) * 10 * s;
-    drawFit(foeImg(v.k), p.x, p.y + 4 * s - hop, Math.max(100 * s, 38));   // 11-29: 멀어도 적 정체가 보이게 최소 크기
+    drawFit(small(foeImg(v.k)), p.x, p.y + 4 * s - hop, Math.max(100 * s, 38));   // 11-29: 멀어도 적 정체가 보이게 최소 크기
   }
   const p = proj(0, Math.max(z, -100));
   gtext(String(e.left), p.x, p.y - Math.max(190 * p.s, 70), Math.max(84 * p.s, 40), { c1: "#f0fff0", c2: "#86efac", c3: "#16a34a", stroke: "#0b3d1e" });
@@ -2188,7 +2192,7 @@ let solidPack = false;
 // 12-16 app pack run cycle (drawing only; slots, S.cx and hit tests untouched).
 // Each pup: own cadence and phase, quick ground contact with a small squash, side-to-side weight shift,
 // followers trail a little behind a turn and settle, shadows tighten while airborne.
-const PK = { t: 0, cx: 0, v: 0 };
+const PK = { t: 0, cx: 0, v: 0, k: 1 };
 function packGait(d) {
   const lead = d.i === 0, h1 = (d.i * 0.618034) % 1, h2 = (d.i * 0.381966 + 0.3) % 1;
   const ph = lead ? d.ph : d.ph * (0.86 + 0.28 * h1) + h2 * 6.2832, q = ph / Math.PI, u = q - Math.floor(q), hg = Math.sin(Math.PI * u);
@@ -2200,6 +2204,7 @@ function drawPackRun(list, accId, accImg) {
   PK.t = S.t; PK.cx = S.cx;
   if (dtv) PK.v += (dcx / dtv - PK.v) * Math.min(1, dtv * 10);
   const lean = clamp(PK.v * 0.07, -0.11, 0.11), lead0 = S.dogs[0], items = [];
+  const size = parade.pupSize(S.count); PK.k += (size - PK.k) * Math.min(1, dtv * 5);
   let leader = null;
   for (const { d, z } of list) {
     const g = packGait(d);
@@ -2208,15 +2213,16 @@ function drawPackRun(list, accId, accImg) {
     d.lx = clamp(((d.lx || 0) - dcx * (0.35 + 0.35 * g.h1) * depth) * Math.exp(-dtv * (7 + 3 * g.h2)), -0.1, 0.1);
     if (d.sc < 0.9 && d.bornT == null) d.bornT = S.t;
     const p = proj(S.cx + d.ox + d.lx, z + Math.sin(g.ph * 0.23 + g.h1 * 6) * 5);
-    items.push({ d, g, x: p.x, y: p.y, s: p.s * 0.9 * d.sc });
+    items.push({ d, g, x: p.x, y: p.y, s: p.s * 0.9 * d.sc * PK.k });
   }
   // contact shadows in one path: tighter while the pup is off the ground
   ctx.fillStyle = "rgba(6,24,31,.26)"; ctx.beginPath();
   for (const { d, g, x, y, s } of items) { const k = 1 - 0.3 * clamp(g.air + d.y * 1.2, 0, 1), rx = 15 * s * k; ctx.moveTo(x + rx, y + s); ctx.ellipse(x, y + s, rx, 5 * s * k, 0, 0, 7); }
   ctx.fill();
+  const puff = Math.ceil(items.length / 24) || 1;
   const one = (it, lead) => {
     const { d, g, x, y, s } = it, cs = ED.cast[d.b].scale || 1;
-    if (!lead && d.bornT != null) {   // newcomer: short gold ground ring so a gain reads at a glance
+    if (!lead && d.bornT != null && d.i % puff === 0) {   // newcomer: short gold ground ring so a gain reads at a glance
       const a = (S.t - d.bornT) / 0.6;
       if (a >= 0 && a < 1) { ctx.strokeStyle = `rgba(255,210,63,${(1 - a).toFixed(2)})`; ctx.lineWidth = Math.max(1, 2.4 * s); ctx.beginPath(); ctx.ellipse(x, y + s, (12 + 22 * a) * s, (4 + 7 * a) * s, 0, 0, 7); ctx.stroke(); }
     }
@@ -2314,7 +2320,10 @@ function drawBoss() {
   if (b.dead) return;
   const y0 = p.y, wob = Math.sin(S.t * 3) * 6 * s, grow = b.intro > 0 ? Math.min(1, (2.2 - b.intro) * 1.5) : 1;
   if (S.super && !b.dead) { const ag = ctx.createRadialGradient(p.x, p.y - 150 * s, 20, p.x, p.y - 150 * s, 260 * s); ag.addColorStop(0, "rgba(253,224,71,.55)"); ag.addColorStop(1, "rgba(253,224,71,0)"); ctx.fillStyle = ag; ctx.globalAlpha = 0.75 + Math.sin(S.t * 5) * 0.25; ctx.beginPath(); ctx.arc(p.x, p.y - 150 * s, 260 * s, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
-  if(solidPack){
+  if (solidPack && window.ZDepth?.paintedPack) {   // contact shadow on the 3D deck
+    ctx.fillStyle = "rgba(6,24,31,.32)"; ctx.beginPath(); ctx.ellipse(p.x, p.y + 4 * s, 128 * s * grow, 30 * s * grow, 0, 0, 7); ctx.fill();
+  }
+  if(solidPack && !window.ZDepth?.paintedPack){
     if(b.hits>3 && b.phase===1 && S.bannerT<=.2)gtext(String(b.hits)+"×",W-96,p.y-144*s,36,{c1:"#ffe1a5"});
   }else{
   const bst = STG(), bkey = bst.id === "table" ? "boss_pot" : `boss_${bst.id}`, bimg = ART[bkey] || (FB[bst.id] && FB[bst.id].boss);
@@ -2687,7 +2696,7 @@ function render() {
   }
   if (S && S.shake > 0) { const m = S.shake * S.shake * 18; ctx.translate(rand(-m, m), rand(-m, m)); }
   if (!S) { ctx.fillStyle = "#1b0f0a"; ctx.fillRect(0, 0, W, H); ctx.restore(); return; }
-  const scene = parade?.backdrop(ctx,W,H,VHOR,STG().id);
+  const scene = parade?.backdrop(ctx,W,H,VHOR,STG().id,S);
   ctx.save(); if (S.demo) ctx.translate(0, parade && W<H ? -H*.044 : -230); // 첫 화면: 강아지 무리가 버튼 위로 보이게
   if (ZOOM !== 1 && !(parade && S.resultShown)) { ctx.translate(W / 2, ZC); ctx.scale(ZOOM, ZOOM); ctx.translate(-W / 2, -ZC); }   // 가로 화면: 세상 전체 확대(HUD 는 그대로)
   if (!scene) drawBG();
@@ -2695,7 +2704,7 @@ function render() {
   if(solidPack && S.resultShown){
     ctx.restore();ctx.restore();return;
   }
-  if(!solidPack)drawSkyBoss();
+  if(!solidPack || window.ZDepth?.paintedPack)drawSkyBoss();
   if(S.demo&&parade)document.documentElement.classList.toggle("pack-preview",solidPack);
   if (!solidPack) drawTable();
   if(parade&&!solidPack&&!S.demo&&!window.ZDepth?.bridge)parade.route(ctx,proj,W,H,STG().id,S.d,S.t,S.cx);
@@ -3013,6 +3022,7 @@ if (QA) window.__TP_API = {
   // 12-12 QA: play a given level, jump just before the next event of a type, force a wipe, throw a volley
   play(age, li) { if (unlockedL() < li) lsSet(KEY("lvl"), String(li)); lsSet(KEY("lvlsel"), String(li)); start(age); },
   skipTo(type, before = 1500) { const e = S.ev.find(x => !x.done && x.type === type); if (!e) return false; for (const x of S.ev) if (x !== e && x.p < e.p && !x.done) x.done = true; S.d = Math.max(S.d, e.p - before); return true; },
+  crowd(n) { setCount(n); },
   wipe() { setCount(0); wipe(); }, throwVolley, LEVELS: () => LEVELS.map(L => ({ i: L.i, boss: L.boss, course: L.course.map(c => c[0]).join(",") })),
   sim(sec) { const n = Math.round(sec * 60); for (let i = 0; i < n && S; i++) { if (S.hitstop > 0) { S.hitstop -= 1 / 60; continue; } update(1 / 60); } render(); },
 };

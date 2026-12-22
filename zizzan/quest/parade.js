@@ -121,7 +121,15 @@
   const ids = ["bath","bed","teeth","toys","table","neon"];
   const tones = ["#168acf","#5538b9","#128d87","#cc6c25","#be4933","#8724ce"];
   let cache, key;
-  api.backdrop = (ctx,w,h,hor,id) => {
+  // The painted place comes slowly closer as the run goes on, and leans a little against the steering.
+  api.backdrop = (ctx,w,h,hor,id,S) => {
+    if(!S||S.demo||S.resultShown||!S.end||still.matches)return paint(ctx,w,h,hor,id);
+    const k=1.03+.13*Math.min(1,Math.max(0,S.d/S.end));
+    ctx.save();ctx.translate(w/2-S.cx*w*.012,hor);ctx.scale(k,k);ctx.translate(-w/2,-hor);
+    const ok=paint(ctx,w,h,hor,id);
+    ctx.restore();return ok;
+  };
+  const paint = (ctx,w,h,hor,id) => {
     if(window.ZDepth?.landscape(ctx,w,h,Math.max(0,ids.indexOf(id))))return true;
     // naturalWidth becomes available before the PNG can be drawn. Never
     // cache an empty first frame when opening directly into the first world.
@@ -297,11 +305,17 @@
   // A smaller visual pack preserves the full arithmetic value and the boss damage formula.
   api.slot = (i,count) => {
     if (!i) return {x:0,z:-16};
-    const row = Math.floor((i-1)/5), col=(i-1)%5, n=Math.min(5,count-1-row*5);
-    const side = col-(n-1)/2;
+    // 12-22 one pup per number up to 100: a bigger crowd grows wider rows that stand closer together,
+    // so 12 and 95 no longer look the same. The outer edge stays inside the bridge at every size.
+    const total=Math.min(api.crowd,count)-1, cols=api.cols(total);
+    const row = Math.floor((i-1)/cols), col=(i-1)%cols, n=Math.min(cols,total-row*cols);
+    const side = col-(n-1)/2, gap=.84/(cols-1);
     // Stagger neighbouring rows so heads stay visible at the edge of a lane.
-    return {x:side*.21+(row%2?.05:0),z:52+row*54-Math.abs(side)*6};   // 12-15 대표님 "멍멍이들 촘촘하게": 간격 약 70%
+    return {x:side*gap+(row%2?gap*.24:-gap*.24),z:52+row*(cols===5?54:Math.max(27,54-(cols-5)*7))-Math.abs(side)*6};   // 12-15 대표님 "멍멍이들 촘촘하게": 간격 약 70%
   };
+  api.crowd = 100;
+  api.cols = total => total<=20?5:Math.min(9,Math.ceil(Math.sqrt(total*.9)));
+  api.pupSize = count => [1,.94,.87,.81,.76][api.cols(Math.min(api.crowd,count)-1)-5];
   api.sum = (c,op,apply) => {
     let v=c;
     const steps=op.steps||[op], terms=[String(c)];

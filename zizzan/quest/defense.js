@@ -1,13 +1,16 @@
 // Artwork is optional. Until both atlases decode, keep the original board intact.
 (() => {
+  // 12-22: each age plays on its own painted map with its own towers (cave and mammoths, ziggurat, Greek temple).
+  // The 3D board laid the same grass and the same five towers over all three; ?board3d brings it back.
+  const solid = /[?&]board3d\b/.test(location.search);
   const images = ["realms", "totems"].map(id => {
     const i = new Image();
-    i.src = "../quest/" + id + ".png";
+    if (solid) i.src = "../quest/" + id + ".png";
     return i;
   });
   const api = window.ZRealm = { ready: false };
   const wide = new Image();
-  wide.src="../quest/horizons.png";
+  if (solid) wide.src="../quest/horizons.png";
   const towers = {};
   const cast = new Image();
   cast.src = "../quest/visitors.png";
@@ -139,7 +142,7 @@
     bronze: ["#522d26", "#bb652a", "#ffe08a", "#a55233", "#ffb964"],
     ancient: ["#333274", "#a07749", "#ffea9e", "#6482b6", "#d7eeff"]
   };
-  Promise.all(images.map(i => i.decode())).then(() => {
+  if (solid) Promise.all(images.map(i => i.decode())).then(() => {
     // Transparent sprites, sampled once. Keep the flame and roof tips within their cells.
     ["fire","ice","bolt","wind","light","oven"].forEach((name,i) => {
       const c = document.createElement("canvas");

@@ -31,7 +31,9 @@ D.run=(ctx,S,w,h,hor,y0,F,px,id,accessory,bossZ=380)=>{
  return D.frame(ctx,"parade",0,0,w,extent,S.t,cam,g=>{
   const {add:A,group:G}=g;
   const region=["bath","bed","teeth","toys","table","neon"].indexOf(id);
-  ZRelief.valley(g,cam,D.perspective,w,extent,Math.max(region,0),d,still?0:S.cx*86,hor,y0-hor);
+  // 12-22: during the run each world keeps its own painted scenery behind the bridge (parade.js backdrop);
+  // the valley used to cover all six with nearly the same hills and river.
+  if(!D.paintedPack||podium)ZRelief.valley(g,cam,D.perspective,w,extent,Math.max(region,0),d,still?0:S.cx*86,hor,y0-hor);
   const count=Math.floor(d/span);
   // The decking wraps plank by plank. Each section retains its own weathering.
   // A plank keeps its identity (slot + steps travelled) as it scrolls, so tone,
