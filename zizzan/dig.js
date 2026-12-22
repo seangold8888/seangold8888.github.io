@@ -284,12 +284,16 @@
         sync();
       });
     }
+    /* 12-23 a new player saw a locked button for weeks: it comes when the shop is nearly done (3 things left) or a treasure is owned. */
+    function near() { var s = load(), l = shopLeft(); return s.own.length + s.picks > 0 || l[0] + l[1] + l[2] <= 3; }
+    function place(now) {
+      if (!btn || now !== true && modal && modal.open) return;
+      btn.hidden = off() || !near();
+      btn.style.display = btn.hidden ? "none" : "";  // .pill sets display:flex even when hidden
+    }
+    ["zz-bank", "pageshow", "focusin"].forEach(function (e) { window.addEventListener?.(e, place); });
     function sync() {
-      if (btn) {
-        btn.hidden = off();
-        btn.style.display = btn.hidden ? "none" : "";  // .pill sets display:flex even when hidden
-      }
-      closeDig();
+      place(true); closeDig();
       drawParent();
     }
     sync();

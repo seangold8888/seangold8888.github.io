@@ -239,7 +239,13 @@
 
   /* ---------- parent area ---------- */
   var resetBtn = $("resetBtn"), resetArmed = 0;
-  function openParent() { drawReport(); drawPractice(); showSheet(parent, $("parentBtn")); resetBtn.textContent = "Reset all progress"; resetArmed = 0;
+  $("parentNav").addEventListener("click", function (e) {
+    var b = e.target.closest("button"), to = b && $(b.dataset.to), sheet = parent.querySelector(".sheet"); if (!to) return;
+    to.tabIndex = -1; to.focus({ preventScroll: true });
+    if (to.id === "weekPreview") sheet.scrollTop = 0;
+    else { to.scrollIntoView({ block: "start" }); sheet.scrollTop += to.getBoundingClientRect().top - this.getBoundingClientRect().bottom - 8; }   // just under the bar, however tall large text makes it
+  });
+  function openParent() { drawReport(); drawPractice(); parent.querySelectorAll(".pnav button").forEach(function (b) { b.hidden = !$(b.dataset.to); }); showSheet(parent, $("parentBtn")); resetBtn.textContent = "Reset all progress"; resetArmed = 0;
     var t = $("bkText"); if (t) { bkCancel(); t.hidden = true; t.value = ""; $("bkNote").textContent = ""; $("bkRestore").textContent = "Restore from code"; } }
   resetBtn.addEventListener("click", function () {
     bkCancel();
@@ -1066,12 +1072,12 @@
     var guide = challengeGuide(band, track, !!get("zizzan:ops"));
     if (lvPct !== null) guide.push("First-try accuracy over the last " + atLv.length + " answers at this step was " + lvPct + "%.");
     if (atLv.some(function (a) { return a.similar === 1; })) guide.push("Extra questions count toward medals but do not change the step.");
-    var lvH = '<h3>Math level</h3><div class="rlv"><button type="button" data-lv="-1" aria-label="Easier"' + (LV === 1 ? " disabled" : "") + '>−</button><div>' +
+    var lvH = '<h3 id="pLevel">Math level</h3><div class="rlv"><button type="button" data-lv="-1" aria-label="Easier"' + (LV === 1 ? " disabled" : "") + '>−</button><div>' +
       (LV ? "<b>Step " + LV + " of 27</b><span>" + esc(ALLSK[LV - 1]) + "</span><small>" + (cur === "kr" ? "Korean" : "US") + " curriculum: about " + (gradeOf(LV) ? "grade " + gradeOf(LV) : "kindergarten") + "</small>"
         : "<b>Not set yet</b><span>" + (get("zizzan:ops") ? "Turn on all practice types below to start a level check." : "Choose Level check in the village to answer 6 short questions.") + "</span>") +
       '</div><button type="button" data-lv="1" aria-label="Harder"' + (LV >= LVTOP ? " disabled" : "") + ">+</button></div>" +
       (rNote.level ? '<p class="rnote rwarn" role="status">' + rNote.level + "</p>" : "") +
-      (guide.length ? '<p class="rnote"><span>' + guide.map(esc).join("</span> <span>") + "</span></p>" : "");
+      (guide.length ? '<details class="rmore"><summary>How the level moves</summary><p class="rnote"><span>' + guide.map(esc).join("</span> <span>") + "</span></p></details>" : "");
     var curH = "", chkH = "";
     if (has("choose")) {
       var gr = band ? +band.grade : 0;
@@ -1099,7 +1105,7 @@
       return a.length ? '<div class="rsn-row ' + cls + '"><b>' + name + "</b><div>" + a.slice(0, 4).map(function (s) {
         return "<span><i>" + esc(ALLSK[s.l - 1]) + "</i><small>" + (few ? s.n + (s.n === 1 ? " try" : " tries") : s.ok + "/" + s.n) + "</small></span>"; }).join("") + "</div></div>" : "";
     };
-    var snH = "<h3>Strengths and needs</h3>" + (SN.length ? '<div class="rsn">' +
+    var snH = "<h3 id=\"pNeeds\">Strengths and needs</h3>" + (SN.length ? '<div class="rsn">' +
       snRow("good", "Going well", rated.filter(function (s) { return s.p >= 0.85; }).sort(hi)) +
       snRow("mid", "Getting there", rated.filter(function (s) { return s.p >= 0.65 && s.p < 0.85; }).sort(hi)) +
       snRow("need", "Needs practice", rated.filter(function (s) { return s.p < 0.65; }).sort(function (a, b) { return a.p - b.p || b.l - a.l; })) +
@@ -1107,7 +1113,8 @@
       '</div><p class="rnote">We use the last 20 first tries at each step. After 8 tries, 85% or more counts as going well and below 65% needs practice.</p>'
       : '<p class="empty">No step answers yet. A step is rated after 8 first tries.</p>');
     /* 12-23 what the wrong picks have in common: the number the child tapped, not only that it was wrong. */
-    lvH += curH + chkH + (week.damaged ? "" : snH + (window.ZSlips?.html(steps, ko, esc) || ""));
+    /* 12-23 what the child needs comes before the controls. */
+    lvH = (week.damaged ? "" : snH + (window.ZSlips?.html(steps, ko, esc) || "")) + lvH + curH + chkH;
     var MD = medals(), MT = medalTries(steps);
     var mk = SKILLS.map(function (_, i) { return i + 1; }).filter(function (k) { return MD[k]; });
     var near = Object.keys(MT).map(Number).filter(function (k) { return !MD[k]; }).sort(function (a, b) { return MT[b].ok - MT[a].ok; }).slice(0, 2);

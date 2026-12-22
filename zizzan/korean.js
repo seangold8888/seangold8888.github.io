@@ -51,7 +51,7 @@
     "One-time purchase ·": "한 번 결제 ·",
     "Includes the weekly guide and pups three and four. Your second pup still costs 150 bones. No subscription. Restore with the same store account. Back up progress separately.": "주간 연습 가이드와 셋째·넷째 강아지가 포함돼요. 둘째는 뼈다귀 150개예요. 구독 없이 한 번만 결제해요. 같은 스토어 계정에서 구매를 복원할 수 있어요. 게임 진도는 따로 백업하세요.",
     "Parents, type BUY to continue to the store.": "부모님, 스토어로 가려면 BUY를 입력해 주세요.", "Cancel": "취소", "Continue": "계속",
-    "This week": "이번 주", "Practice": "연습", "Thinking time": "생각하는 시간",
+    "This week": "이번 주", "Sections": "바로 가기", "Week": "이번 주", "Strengths": "잘함·연습", "Level": "단계", "Settings": "설정", "How the level moves": "단계가 바뀌는 방법", "Practice": "연습", "Thinking time": "생각하는 시간",
     "Pause Pizza Defenders while a math question is open. Turn this off for a moving challenge.": "수학 문제가 나오면 피자 디펜더스를 잠깐 멈춰요. 멈추지 않는 도전을 하려면 꺼 주세요.",
     "Thinking time: on": "생각하는 시간: 켜짐", "Thinking time: off": "생각하는 시간: 꺼짐",
     "Backup": "백업", "Backup code": "백업 코드", "Copy backup code": "백업 코드 복사", "Restore from code": "코드로 복원", "Restore": "복원",
