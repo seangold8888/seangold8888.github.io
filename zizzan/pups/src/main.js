@@ -1,8 +1,8 @@
-import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=mxz69u33";
-import * as S from "./sfx.js?v=mxz69u33";
-import * as FX from "./fx.js?v=mxz69u33";
-import { EDITION } from "./edition.js?v=mxz69u33";
-import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=mxz69u33";
+import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=mxz90d0e";
+import * as S from "./sfx.js?v=mxz90d0e";
+import * as FX from "./fx.js?v=mxz90d0e";
+import { EDITION } from "./edition.js?v=mxz90d0e";
+import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=mxz90d0e";
 const $ = id => document.getElementById(id);
 const canvas = $("sky"), ctx = canvas.getContext("2d", { alpha: false });
 const flight = window.ZizzanFlight || null;
@@ -1366,8 +1366,8 @@ function drawPlane() {
   const w = W();
   if (!solidFlight && !FX.OFF.plane) FX.engineGlow(player.x, player.y);
   if (!solidFlight && !FX.OFF.plane && !(flight && gate)) FX.muzzleAura(player.x, player.y - 34, level, weaponColor());
-  const blink = !(flight && gate) && player.inv > 0 && !FX.ultActive() && FX.planeFlash <= 0 && Math.floor(player.inv * 12) % 2;
-  ctx.save(); ctx.translate(player.x, player.y); if (blink) ctx.globalAlpha = 0.35;
+  const blink = !(flight && gate) && player.inv > 0 && !FX.ultActive() && FX.planeFlash <= 0 && Math.floor(player.inv * 7) % 2;
+  ctx.save(); ctx.translate(player.x, player.y); if (blink) ctx.globalAlpha = 0.72;
   if (w.aura && !(flight && gate)) { ctx.save(); ctx.rotate(clock * 1.8); ctx.drawImage(aura, -52, -50, 104, 104); ctx.restore(); }
   if (w.helpers && !(flight && gate)) for (const k of [-1, 1]) sprite("helper", k * 48, 12 + Math.sin(clock * 4 + k) * 3, 30);
   const sq = FX.squash;

@@ -1,8 +1,8 @@
-import * as L from "./logic.js?v=mxz69u33";
+import * as L from "./logic.js?v=mxz90d0e";
 { const names = (window.ZIZZAN?.nicknames || {}); for (const p of L.PILOTS) if (names[p.kid]) p.name = names[p.kid]; }
-import * as E from "./engine.js?v=mxz69u33";
-import * as S from "./share.js?v=mxz69u33";
-import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=mxz69u33";
+import * as E from "./engine.js?v=mxz90d0e";
+import * as S from "./share.js?v=mxz90d0e";
+import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=mxz90d0e";
 const $ = id => document.getElementById(id);
 const PL_KO = { gem: n => "보석 " + n + "개", goblin: n => String(n), slice: n => "피자 " + n + "조각", wave: n => n + "번", star: n => "별 " + n + "개", win: n => n + "승" };
 const plural = (n, one, many) => window.__TD_KO && PL_KO[one] ? PL_KO[one](n) : n + " " + (n === 1 ? one : many || one + (window.__TD_KO ? "" : "s"));
@@ -1954,10 +1954,11 @@ function render() {
   if (bannerT > 0 && mode !== "over" && mode !== "cards" && !quietTxt && (!realm || (mode === "play" && !waveFx && !world.monsters.some(m=>m.kind==="boss")))) {
     const by = mode === "cards" || mode === "quiz" ? vh * 0.86 : realm && ROT ? vh * 0.885 : topRow();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const size = bannerBig ? Math.min(30, Math.max(16, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05))) : Math.min(21, Math.max(14, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05)));
+    let size = bannerBig ? Math.min(30, Math.max(16, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05))) : Math.min(21, Math.max(14, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05)));
     ctx.globalAlpha = Math.min(1, bannerT * 2); ctx.font = (bannerBig ? "900 " : "800 ") + size + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    { const wide = ctx.measureText(banner).width; if (wide > vw - 24) { size = Math.max(11, size * (vw - 24) / wide); ctx.font = "800 " + size + "px " + FONT; } }
     outlined(banner, vw / 2, by, size, bannerBig ? "#ffe27a" : "#ffffff", "center", 1, bannerBig ? 900 : 800, 6);
-    if (bannerKo) { const ks = Math.min(18, Math.max(13, Math.floor(vw * 0.9 / Math.max(1, bannerKo.length) * 0.62))); ctx.font = "800 " + ks + "px " + FONT; outlined(bannerKo, vw / 2, by + size * 0.62 + ks * 0.75, ks, "#dff3ff", "center", 1, 800, 5); }
+    if (bannerKo && !window.ZIZZAN) { const ks = Math.min(18, Math.max(13, Math.floor(vw * 0.9 / Math.max(1, bannerKo.length) * 0.62))); ctx.font = "800 " + ks + "px " + FONT; outlined(bannerKo, vw / 2, by + size * 0.62 + ks * 0.75, ks, "#dff3ff", "center", 1, 800, 5); }
     ctx.globalAlpha = 1;
   }
 }
@@ -2461,7 +2462,7 @@ function drawMonster(e, ex, ey, face) {
   if (!solidBoard && !M.fly) { ctx.fillStyle = "rgba(30,20,40,.34)"; ctx.beginPath(); ctx.ellipse(ex, ey + M.r * 0.6, M.r * 1.15 * VS, M.r * 0.4 * VS, 0, 0, TAU); ctx.fill(); }
   const alpha = hidden ? 0.16 : e.kind === "ghost" ? 0.85 : 1;
   if (!solidBoard && e.el && !hidden) { const rx = M.r * 1.2 * VS, ry = M.r * 0.46 * VS, ry0 = M.fly ? ey + 14 : ey + M.r * 0.6; ctx.lineWidth = 4 * VS; ctx.strokeStyle = "#1c1026"; ctx.beginPath(); ctx.ellipse(ex, ry0, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = 2.6 * VS; ctx.strokeStyle = L.ELEM_COLOR[e.el]; ctx.stroke(); }
-  const MW = M.w * VS * (e.kind === "boss" ? 1 : e.buddy ? 1.12 : realm ? 1.42 : 1.3) * Math.min(1, 0.45 + out * 0.55);
+  const MW = M.w * VS * (e.kind === "boss" ? 1 : e.buddy ? 1.12 : realm ? 1.42 : 1.3) * Math.min(1, 0.45 + out * 0.55) * (e.kind === "boss" ? 1 : 1 - Math.min(1, Math.max(0, world.monsters.length - 5) / 9) * 0.26);   // 12-23 a crowd is drawn smaller, so each goblin can be told apart
   if (e.fl > 0) { if (!e._flS) { e._flS = true; e._hitT = clock; if (!DEMO && !hidden && !(e._wT > clock - 0.35)) { e._wT = clock; hitWord(e.x, e.y, M.r * 1.4 + 22, false); ringAt(ex, y - M.r * 0.5 * VS, TX.cWhite, 6, (M.r + 18) * VS, 0.2, 3); } } } else e._flS = false;
   const hk = e._hitT != null ? (clock - e._hitT) / 0.22 : 9;
   if (hk < 1 && !hidden && !SKIP.squash) { const c2 = Math.cos(hk * Math.PI * 1.5) * (1 - hk); SQX = 1 + 0.3 * c2; SQY = 1 - 0.26 * c2; ex -= face * 12 * VS * Math.sin(Math.min(1, hk * 2.2) * Math.PI) * (1 - hk); }

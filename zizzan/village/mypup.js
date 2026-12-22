@@ -176,6 +176,8 @@ const api={
   stage(id){return stageOf(load(),id);},
   // lounge.js: how to draw pup id (null = its normal grown-up pictures)
   // 12-16 lounge.js keeps this object between storage checks, so img is read live (the picture may load later)
+  // Number Fetch: grown Olive, Dough and Cheddar have no plain running picture of their own (two of them already hold a ball).
+  running(id){const img=pic(id,1,"run"),sit=pic(id,1,"happy");return img&&sit?{img,h:img.height/sit.height}:null;},
   look(id){const s=load(),st=Math.max(0,stageOf(s,id));if(st>=2)return null;return {stage:st,get img(){return pic(id,st);},h:KIDH[st][id],pose:p=>pic(id,st,p)};},   // not adopted yet = still a baby
   progress(id=load().cur){
     try{retro();}catch{}

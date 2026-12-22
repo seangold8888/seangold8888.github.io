@@ -334,3 +334,46 @@ html[data-zwstep="1"] #games,html[data-zwstep="2"] #games{opacity:.6}html[data-z
 .zw-paws b{white-space:nowrap}
 @media(max-width:350px){.zw-paws{gap:2px;margin-top:3px}.zw-paws i{width:19px;height:19px}.zw-paws b{font-size:15px;margin-left:3px}}
 @media(max-width:350px) and (max-height:620px){.app.meadow:not(.first-visit){grid-template-rows:minmax(164px,1fr) auto auto auto}.meadow:not(.first-visit) .journey-row{padding-top:6px;gap:2px}}
+/* what today's six questions earn */
+.zw-paws em{margin-left:4px;padding:4px 10px;border-radius:999px;background:#ffd76a;color:#3d2a08;font:800 15px/1.2 var(--ui,sans-serif);white-space:nowrap}
+.zw-paws em:before{content:"→ "}
+@media(max-width:350px){.zw-paws em{padding:3px 7px;font-size:14px}.zw-paws:has(em) i{display:none}}
+/* 12-23 hide and find: the pup sits behind a prop in the meadow (hide.js) */
+/* --p: height of the prop, --r: the line it hides the pup below, --v: how much of the pup shows above that line */
+.field-pups.spot{--p:56%;--r:56%;--v:37%}
+.field-pups.spot.hid{--v:19%}
+.field-pups.spot.basket{--p:46%;--r:33%}
+.field-pups.spot.leaves{--p:48%;--r:47%}
+.field-pups.spot.tent{--p:72%;--r:47%}
+.field-pups.spot .hole{position:absolute;inset:0 0 4%;clip-path:inset(-20% -10% 22%);z-index:1}
+.field-pups.spot .my-pup{position:absolute;left:8%;width:84%;height:84%;max-height:none;margin:0;object-position:50% 0;top:calc(104% - var(--r) - var(--v))}
+.field-pups.hid .my-pup{animation:peek 3.6s ease-in-out infinite}
+.field-pups.spot .prop{position:absolute;bottom:0;left:5%;width:90%;height:var(--p);max-height:none;margin:0;z-index:2}
+.field-pups.spot .prop:first-child{z-index:0}
+.field-pups.tent .my-pup{transform:translateX(17%) rotate(12deg)}
+.field-pups.hid .prop{animation:rustle 3.6s ease-in-out infinite}
+.field-pups.found .my-pup{animation:popup .7s cubic-bezier(.2,1.5,.4,1)}
+@keyframes peek{0%,70%,100%{translate:0 0}80%,90%{translate:0 -5%}}
+@keyframes rustle{0%,72%,100%{rotate:0deg}78%,90%{rotate:-1.6deg}84%{rotate:1.6deg}}
+@keyframes popup{from{translate:0 45%;scale:.7}to{translate:0 0;scale:1}}
+@media(prefers-reduced-motion:reduce){.field-pups.spot img,.field-pups.found .my-pup{animation:none!important}}
+.zw-hide{margin-top:8px}
+.zw-hide p{margin:0 0 6px;font:800 clamp(15px,4vmin,19px)/1.25 var(--ui);color:#107063}
+.zw-hide div{display:flex;gap:8px;justify-content:center}
+.zw-hide button{flex:1 1 0;max-width:180px;min-height:48px;display:flex;align-items:center;justify-content:center;gap:7px;padding:5px 9px;border:2px solid #dfc797;border-radius:16px;background:#fffdf7;color:var(--pine);font:800 clamp(14px,3.7vmin,17px)/1.15 var(--ui);cursor:pointer}
+.zw-hide button img{width:auto;height:34px;max-width:52px;object-fit:contain}
+.zw-hide button[aria-pressed=true]{border-color:#137969;background:#dff3e6}
+.zw-card:has(.zw-hide) .zw-paws{display:none}
+.zw-letter{display:flex;align-items:center;gap:10px;margin:8px 0 0;padding:10px 14px;border-radius:14px;background:#fffdf7;box-shadow:0 0 0 2px #ecd7ad;font:800 clamp(17px,4.6vmin,23px)/1.3 var(--ui);color:var(--pine);text-wrap:balance}
+.zw-letter img{flex:none}
+.meadow .zw-card:has(.zw-hide){flex-direction:column;align-items:stretch;text-align:center;gap:8px}
+.meadow .zw-card:has(.zw-hide) .zw-acts{max-width:none}
+.meadow .zw-card:has(.zw-hide) .zw-go{width:100%;max-width:520px}
+@media(max-width:350px){.zw-card:has(.zw-hide) .zw-sub{display:none}}
+@media(orientation:landscape) and (max-height:480px){.zw-card:has(.zw-hide) .zw-sub{display:none}}
+#parentNote{margin:14px 0}
+#parentNote div{display:grid;gap:8px}
+#parentNote button{min-height:46px;padding:10px 14px;border:2px solid #5f9c93;border-radius:14px;background:#174d4b;color:#fff;font:700 16px/1.3 var(--ui,sans-serif);text-align:start;cursor:pointer}
+#parentNote button:disabled{opacity:.55;cursor:default}
+#parentNote button[aria-pressed=true]{opacity:1;border-color:#ffd76a;background:#0f6d60}
+#parentNote:focus{outline:none}

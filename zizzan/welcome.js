@@ -73,6 +73,7 @@
     var a = d.split("-").map(Number), date = new Date(a[0], a[1] - 1, a[2]);
     return date.getFullYear() === a[0] && date.getMonth() === a[1] - 1 && date.getDate() === a[2] ? date.getTime() : 0;
   }
+  function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function facts() {
     var raw, L = [];
     try { raw = localStorage.getItem("zizzan:log"); } catch (e) { return null; }
@@ -122,6 +123,26 @@
       set(KEY, JSON.stringify(s));
     }
     return s;
+  }
+
+  /* ---------- hide and find (hide.js) ---------- */
+  var foundNow = false, hideFailed = false;
+  function hideRow(who, chapter) {
+    var h = ZHide.now(), lang = ko() ? 1 : 0, say = h.place ? ZHide.places[h.place][2 + lang] : ko() ? "다음엔 어디 숨을까?" : "Where shall I hide next?";
+    if (hideFailed) say = ko() ? "저장하지 못했어요. 저장 공간을 확인해 주세요." : "Couldn’t save. Check storage.";
+    return '<div class="zw-hide"><p role="status">' + esc(say) + '</p><div role="group" aria-label="' + (ko() ? "숨을 곳" : "Hiding place") + '">' +
+      ZHide.pair(chapter).map(function (k) {
+        return '<button type="button" data-hide="' + k + '" aria-pressed="' + (h.place === k) + '"><img src="village/hide/' + k + '.webp" alt="" width="64" height="44"><span>' + esc(ZHide.places[k][lang]) + "</span></button>";
+      }).join("") + "</div></div>";
+  }
+  function hideCard(p, dayDone) {
+    var h = ZHide.now();
+    if (h.waiting) return card("hide", esc(p.name) + (ko() ? " · 나 어디 있게?" : " · Where am I?"), "",
+      '<button type="button" class="zw-go" data-zw="found">' + (ko() ? "찾았다!" : "Found you!") + "</button>");
+    if (h.note !== undefined && (foundNow || dayDone)) return card("note", ko() ? "집에서 쪽지가 왔어!" : "A note from home!", "",
+      '<button type="button" class="zw-go" data-zw="thanks">' + (ko() ? "고마워요" : "Thanks!") + "</button>",
+      '<p class="zw-letter"><img src="village/icon_mail.webp" alt="" width="44" height="33"><span>' + esc(ZHide.notes[h.note][ko() ? 1 : 0]) + "</span></p>");
+    return "";
   }
 
   /* ---------- drawing ---------- */
@@ -222,7 +243,7 @@
     if (reread) ep=choose("Read again · ","다시 읽기 · ")+ep;
     var mode=tr.balls<tr.goal?"bridge":done?"pages":"trail";
     var next=["parade","pups","time-defenders"][chapter%3];
-    var label=mode==="bridge"?choose("Build the way","다리 놓고 가기"):done?choose("My story","추억 보기"):[["Parade","퍼레이드"],["Fly","비행"],["Defend","디펜스"]][chapter%3][lang];
+    var label=mode==="bridge"?choose("Build a bridge","다리 놓고 가기"):done?choose("My story","추억 보기"):[["Parade","퍼레이드"],["Fly","비행"],["Defend","디펜스"]][chapter%3][lang];
     var title=(celebrate&&!done?choose("You tried 3! ","세 문제 도전 완료! "):"")+(who||p.name)+" · "+ep;
     var sub=mode==="bridge"?"":
       done?choose("Chapter ","모험 ")+(chapter+1)+(saved?choose(" done! Tomorrow: ","화 완성! 내일은 ")+tales[id][(chapter+1)%tales[id].length][lang]:
@@ -239,13 +260,14 @@
     progress(tr, mode, next, label, ep, saved, !!g.done);
     return card(done?"done":"back",esc(title),esc(sub),
       '<button type="button" class="zw-go" data-zw="'+mode+'" data-next="'+next+'">'+label+'</button>',
-      steps6(tr.balls+tr.games,2*tr.goal)+(proof?'<p class="zw-proof">✓ '+esc(proof)+'</p>':""));
+      steps6(tr.balls+tr.games,2*tr.goal,done?"":choose("Story "+(chapter+1),"이야기 "+(chapter+1)+"화"))+(proof?'<p class="zw-proof">✓ '+esc(proof)+'</p>':"")+(done&&saved&&window.ZHide?hideRow(p,chapter):""));
   }
   // The one number for today: a paw print for every question tried, wherever it was played.
-  function steps6(n,total) {
+  // 12-23 what the paws lead to stands at the end of the row (judges could not see what the six were for).
+  function steps6(n,total,prize) {
     var paws="";
     for (var i=0;i<total;i++) paws+='<i class="'+(i<n?"on":"")+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c3 0 6 3 6 6s-3 3-6 2c-3 1-6 1-6-2s3-6 6-6ZM5 13a2.3 2.8 0 1 0-.1 0ZM19 13a2.3 2.8 0 1 0-.1 0ZM9 9a2.3 3 0 1 0-.1 0ZM15 9a2.3 3 0 1 0-.1 0Z"/></svg></i>';
-    return '<span class="zw-paws" role="img" aria-label="'+(ko()?"오늘 "+total+"문제 중 "+n+"문제 도전":n+" of "+total+" questions tried today")+'">'+paws+'<b>'+n+"/"+total+"</b></span>";
+    return '<span class="zw-paws" role="img" aria-label="'+(ko()?"오늘 "+total+"문제 중 "+n+"문제 도전":n+" of "+total+" questions tried today")+(prize?(ko()?". 다 하면 ":". Next: ")+prize:"")+'">'+paws+'<b>'+n+"/"+total+"</b>"+(prize?"<em>"+prize+"</em>":"")+"</span>";
   }
   function progress(tr, mode, next, label, ep, saved, canChoose) {
     var choose = function (en, kr) { return ko() ? kr : en; };
@@ -447,6 +469,7 @@
       if (g.fresh) { justDone=true;delete g.fresh;set(KEY,JSON.stringify(g)); }
       var k = f.tricky, item = k && window.ZMathHint.display(k.q);
       var proof = k ? (k.okAgo === 0 ? (k.missAgo === 1 ? s.trickyYT(item) : s.trickyT(item)) : s.trickyY(item)) : "";
+      if (foundNow) proof = ko() ? "찾았다! 역시 넌 날 찾아!" : "Found me! You always do!";
       var back = adventure(g, f, p, proof, justDone);
       if (!g.done) {
         var dots = ""; for (var i = 0; i < GOAL; i++) dots += '<i class="' + (i < g.got ? "on" : "") + '"></i>';
@@ -454,7 +477,7 @@
           '<button type="button" class="zw-go" data-zw="bridge">' + esc(s.fetchGo) + "</button>",
           '<span class="zw-dots" role="img" aria-label="' + esc(s.goalLabel(g.got)) + '">' + dots + "</span>");
       } else {
-        html = back;
+        html = window.ZHide && hideCard(p, g.trip && g.trip.day === today() && g.trip.owner != null) || back;
       }
     }
     var step = !window.ZMyPup ? 0 : a === null ? 1 : !p ? 2 : g && !g.done ? 3 : 0;
@@ -475,10 +498,14 @@
     }
     // One landscape. The adopted pup takes centre stage as it grows.
     var group = document.querySelector(".field-pups");
-    var pose = p ? p.src : "friends";
+    // The hiding pup: ears behind the prop on the next visit, the whole face while it settles in on the day it was chosen.
+    var hid = p && g && g.done && window.ZHide ? ZHide.now() : {}, spot = hid.place ? (hid.waiting ? "hid " : "peek ") + hid.place : "";
+    var pose = p ? p.src + (spot ? " " + spot : foundNow ? " found" : "") : "friends";
     if (group && group.dataset.pose !== pose) {
       group.dataset.pose = pose;
-      group.innerHTML = p ? img(p.src, "my-pup") : [1, 0, 3, 2].map(function (id) {
+      group.className = "field-pups" + (spot ? " spot " + spot : p && foundNow ? " found" : "");
+      group.innerHTML = spot ? (hid.place === "basket" ? img("village/hide/basket.webp", "prop") : "") + '<span class="hole">' + img(p.src, "my-pup") + "</span>" +
+        img("village/hide/" + hid.place + (hid.place === "basket" ? "_front" : "") + ".webp", "prop") : p ? img(p.src, "my-pup") : [1, 0, 3, 2].map(function (id) {
         return img("village/mypup/" + FILE[id] + "_baby" + (id === 3 ? "_happy" : "") + ".webp", FILE[id]);
       }).join("");
     }
@@ -511,6 +538,12 @@
       return;
     }
     justDone = false;
+    if (mode === "found" || mode === "thanks") {
+      if (mode === "found") { foundNow = ZHide.found(); try { window.PupSounds?.bark(pup().id, { volume: .5 }); } catch (e) {} }
+      else ZHide.read();
+      render();
+      return box.querySelector(".zw-go")?.focus({preventScroll:true});
+    }
     if (mode === "pages") return pages(opener);
     if ($("pupStory")?.open) $("pupStory").close();
     if ($("club")?.open) $("club").close();
@@ -523,7 +556,18 @@
       document.dispatchEvent(new CustomEvent("pupmailplay", {detail: mode}));
     } else $("villageOpen")?.click();
   }
+  // A finger on the hiding place itself finds the pup too. The village sign keeps its own job.
+  document.addEventListener("click", function (e) {
+    if (e.detail && e.target.closest?.("#villageOpen") && !e.target.closest(".village-cta") && document.querySelector(".field-pups.hid")) {
+      e.preventDefault(); e.stopImmediatePropagation(); follow("found");
+    }
+  }, true);
   box.addEventListener("click", function (e) {
+    var place = e.target.closest("button[data-hide]");
+    if (place) {
+      hideFailed = !ZHide.hide(place.dataset.hide); render();
+      return box.querySelector('[data-hide="' + place.dataset.hide + '"]')?.focus({preventScroll:true});
+    }
     var b = e.target.closest("button[data-zw]");
     // Adoption and each new answer can replace the button that opened the village.
     if (b && ["village","fetch","review","tryout"].includes(b.dataset.zw)) $("village").addEventListener("close", function () {

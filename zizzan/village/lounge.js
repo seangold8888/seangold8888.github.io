@@ -20,8 +20,8 @@ const GOAL_BONES=2,BONUS_BONES=5,NAP_AFTER=3*3600e3;
 // Pack order 0 Olive, 1 Dough, 2 Roni, 3 Cheddar. h = height of each picture relative to the pup's standing height.
 // flip: the picture faces right (true) or left/front (false); used to turn pups toward where they run.
 const PUPS=[
-  {name:"Olive",size:.23,poses:{idle:["olive_sit",1],eat:["olive_eat",.74],pet:["olive_belly",.92],sleep:["olive_loaf",.62],sneak:["olive_sneak",.82]}},
-  {name:"Dough",size:.4,poses:{idle:["dough_wag",1],eat:["dough_eat",.82],pet:["dough_pet",1],play:["dough_play",.86],sleep:["dough_sleep",.58]}},
+  {name:"Olive",size:.23,poses:{idle:["olive_sit",1],eat:["olive_eat",.74],pet:["olive_belly",.92],sleep:["olive_loaf",.62],sneak:["olive_sneak",.82,1]}},
+  {name:"Dough",size:.4,poses:{idle:["dough_wag",1],eat:["dough_eat",.82],pet:["dough_pet",1],play:["dough_play",.86,1],sleep:["dough_sleep",.58]}},
   {name:"Roni",size:.17,poses:{idle:["roni_nip",1],eat:["roni_eat",.8],pet:["roni_jump",1.25],nip:["roni_nip",1],run:["roni_run",.8,1],sleep:["roni_sleep",.6]}},
   {name:"Cheddar",size:.18, /* 12-16: .155 made the grown pup smaller than its junior; .18 stays under the old .19 the owner found too zoomed in */poses:{idle:["cheddar_sit",1],eat:["cheddar_eat",.74],pet:["cheddar_flop",.6],flop:["cheddar_flop",.6],play:["cheddar_ball",.8,1],sleep:["cheddar_doze",1]}}
 ];
@@ -265,7 +265,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   const KIDPOSE={pet:"happy",flop:"happy",nip:"happy",sleep:"sleep",sick:"sick",run:"run",sneak:"run",play:"play"};
   const kidPose=(d,pose)=>{const p=KIDPOSE[pose];return kid&&p&&d.id===solo?kid.pose(p):null;};   // only my pup is drawn
   function set(d,pose,seconds){
-    if(!d.p.poses[pose]&&!kidPose(d,pose))pose=pose==="sick"?"sleep":"idle";
+    if(!d.p.poses[pose]&&!kidPose(d,pose)&&!(pose==="run"&&running(d)))pose=pose==="sick"?"sleep":"idle";
     if(pose!==d.pose){d.prev=d.pose;d.pose=pose;d.fade=0;}
     d.hold=seconds||0;d.quiet=0;
   }
@@ -281,6 +281,14 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   on(window,"blur",cancelOffer);
   on(document,"visibilitychange",cancelOffer);
   on(canvas,"blur",cancelOffer);
+  // The balls on the sand answer too. The canvas is inert during a question, so its parent hears the tap.
+  if(canvas.parentElement)on(canvas.parentElement,"click",e=>{
+    if(!canvas.inert||!field||trip||e.target!==canvas.parentElement&&e.target!==canvas)return;
+    const r=canvas.getBoundingClientRect(),u=1000/r.width,x=(e.clientX-r.left)*u,y=(e.clientY-r.top)*u;
+    const i=field.findIndex((v,j)=>{const q=fieldAt(j);return Math.hypot(q.x-x,q.y-y)<max(q.r*1.25,26*u);});
+    const b=i<0?null:document.querySelectorAll("#vBalls button")[i];
+    if(b&&!b.disabled)b.click();
+  });
   function say(text,seconds=2.2){
     if(!status||!free())return;
     clearToast();
@@ -295,12 +303,13 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   const front=()=>dogs[focus];
   const depth=d=>{const t=clamp((d.y-.55)/(FRONT[1]-.55),0,1);return mix(.62,1,t)*d.scale;};   // 12-15 back pups were toy-small
   function drawDog(d,t){
-    const reduced=motion.matches,k=depth(d),[fx,fy]=P(d.x,d.y);
+    let k=depth(d),[fx,fy]=P(d.x,d.y);const reduced=motion.matches;
+    if(trip&&canvas.inert&&d===front()){const q=tripAt();fx=q.x;fy=q.y;k*=q.s;}
     const kd=d.id===solo?kid:null,baseHeight=(kd?kd.h:d.p.size)*bh;
     // Size the whole pose from the standing spot so the name card never hides
     // the resting pup's eyes. Keep this scale steady while the pup is walking.
     const room=P(...FRONT)[1]-max(0,barB)-8;
-    const unit=(night?baseHeight:canvas.inert?baseHeight*1.4:min(baseHeight,max(220,room)))*k;
+    const unit=(night?baseHeight:canvas.inert?baseHeight*1.4:min(baseHeight*(d.id===solo?1.35:1),max(220,room)))*k;
     const one=(pose,alpha,cur)=>{
       if(canvas.inert&&pose==="sick")pose="idle";
       let [name,hh,right]=d.p.poses[pose]||d.p.poses.idle,img=pics[name];
@@ -308,7 +317,8 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       if(ki){img=ki;hh=1;right=false;
         // 12-16 a walking baby / junior uses its run picture instead of sliding along in the sitting one
         const pi=kidPose(d,cur&&pose==="idle"&&d.walk>0?"run":pose),base=kd.pose("happy");   // pose sheets share one scale: size by the sitting "happy" pose
-        if(pi&&base){img=pi;hh=pi.height/base.height;right=true;}}
+        if(pi&&base){img=pi;hh=pi.height/base.height;right=!(pi===kd.pose("run")&&(d.id===1||d.id===0&&!kd.stage));}}   // young Dough and baby Olive were painted running to the left
+      const own=!ki&&pose==="run"&&running(d);if(own){img=own.img;hh=own.h;right=d.id!==1;}
       const h=unit*hh,w=img.width*h/img.height;
       let y=0,r=d.tilt,sx=1,sy=1;
       if(!reduced){
@@ -344,7 +354,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       c.filter=night?"brightness(.72) saturate(.85)":"sepia(.16) saturate(1.1) brightness(.97) contrast(1.03)";
       c.drawImage(dusty&&ready(careImg.mud)?muddy(img):img,-w/2,-h,w,h);
       c.filter="none";
-      if(rk&&!ki&&d.id===solo)gear(c,d.id,rk,name,w,h);
+      if(rk&&!ki&&!own&&d.id===solo)gear(c,d.id,rk,name,w,h);
       c.restore();
       if(!canvas.inert&&alpha>.5&&!night&&care?.sick===d.id&&ready(careImg.thermo)){const th=min(90,h*.45),bob=reduced?0:sin(t*3)*5;c.drawImage(careImg.thermo,fx+w*.22,fy-h-th*.6+bob,th*careImg.thermo.naturalWidth/careImg.thermo.naturalHeight,th);}
       if(alpha>.5&&wash&&wash.id===d.id&&ready(careImg.bubbles)){const u=wash.t/1.8,s=w*1.25*(1+.08*sin(t*6));c.save();c.globalAlpha=min(1,u*4,(1-u)*3);c.drawImage(careImg.bubbles,fx-s/2,fy-h*.95-(reduced?0:u*30),s,s*careImg.bubbles.naturalHeight/careImg.bubbles.naturalWidth);c.restore();}
@@ -359,7 +369,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height,m=careImg.mud;
     mudFor=img;mudPic=document.createElement("canvas");mudPic.width=W;mudPic.height=H;
     const x=mudPic.getContext("2d");x.drawImage(img,0,0);x.globalCompositeOperation="source-atop";
-    for(const [px,py,k,turn] of [[.3,.68,.34,.4],[.66,.8,.26,2.2],[.64,.2,.2,4],[.44,.93,.22,1.2]]){
+    for(const [px,py,k,turn] of [[.31,.7,.34,.2],[.66,.8,.25,-.35],[.63,.2,.17,-.15],[.46,.95,.2,.1]]){
       const s=W*k;x.save();x.translate(W*px,H*py);x.rotate(turn);x.globalAlpha=.92;x.drawImage(m,-s/2,-s*.45,s,s*m.naturalHeight/m.naturalWidth);x.restore();}
     return mudPic;
   }
@@ -371,6 +381,45 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       c.font="400 "+rad*.963+"px PlayNunito, PlayRound, 'Lilita One',sans-serif";c.fillStyle="#472149";c.textAlign="center";c.textBaseline="middle";
       c.fillText(value,x,y+rad*.053,rad*1.151);c.restore();
     }
+  }
+  // 12-23 Number Fetch really fetches: the three answers lie on the sand, and the pup runs out for the right one and brings it back.
+  const FIELD=[["#ffd3cb","#d3244f","#890d46"],["#d3f0ff","#1f74c8","#0b3f86"],["#efd6ff","#8f3bcf","#4d167f"]],OUT=.5,GRAB=.62,HOME=1.12;
+  // where the mouth is on a running picture: share of the width ahead of the middle, share of the height above the feet
+  const MOUTH=[[.36,.56],[.34,.52],[.35,.48],[.34,.53]];
+  const running=d=>kid&&d.id===solo||d.id===2?null:window.ZMyPup?.running?.(d.id);
+  let field=null,trip=null,tallPup=0;
+  const fieldAt=i=>{const [,feet]=P(...FRONT),d=front();if(!trip&&d.box)tallPup=d.box.feet-d.box.top;
+    return i===1?{x:745,y:feet-bh*.215,r:50}:{x:i?838:162,y:feet-bh*.09,r:60};};
+  function fieldBall(i,x,y,r,alpha=1){
+    const [light,mid,dark]=FIELD[i%3];c.save();c.globalAlpha=alpha;
+    c.fillStyle="rgba(60,35,10,.3)";c.beginPath();c.ellipse(x+r*.12,y+r*.93,r*.92,r*.24,0,0,2*PI);c.fill();
+    const g=c.createRadialGradient(x-r*.4,y-r*.45,r*.05,x,y,r);g.addColorStop(0,light);g.addColorStop(.32,mid);g.addColorStop(1,dark);
+    c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,2*PI);c.fill();c.lineWidth=r*.09;c.strokeStyle="#fff8e8";c.stroke();
+    c.font="700 "+r*(String(field[i].n).length>2?.72:.95)+"px PlayNunito, PlayRound, Fredoka,sans-serif";c.fillStyle="#fff";c.textAlign="center";c.textBaseline="middle";
+    c.fillText(field[i].n,x,y+r*.06,r*1.6);c.restore();
+  }
+  function tripAt(){
+    const [hx,hy]=P(...FRONT),q=trip.spot,x=q.x-trip.dir*78,y=q.y+q.r*.9,t=trip.t;
+    const u=t<OUT?ease(t/OUT):t<GRAB?1:1-ease(min(1,(t-GRAB)/(HOME-GRAB)));
+    const s=mix(1,q.r<55?.7:.84,u);
+    return{x:mix(hx,x,u),y:max(mix(hy,y,u),min(hy,satC+165+tallPup*s)),s};   // never behind the title
+  }
+  function drawField(){
+    for(let i=0;i<field.length;i++){
+      if(trip?.i===i&&trip.t>=OUT)continue;
+      const q=trip?.i===i?trip.spot:fieldAt(i);fieldBall(i,q.x,q.y,q.r,field[i].out?.3:1);
+    }
+  }
+  function drawCarried(){
+    if(!trip||trip.t<OUT)return;
+    const d=front(),b=d.box,[ahead,up]=MOUTH[d.id];
+    if(trip.t<HOME)fieldBall(trip.i,b.x+d.face*b.w*ahead,b.feet-(b.feet-b.top)*up,30);
+    else fieldBall(trip.i,b.x+b.w*.5,b.feet-30,58);
+  }
+  function fetched(){
+    const d=front();d.mv=0;d.face=-1;
+    if(d.id===0&&rk<2)say("Olive: hmph.",1.6);else window.ZGrowth?.care?.(d.id,"fetch");
+    set(d,"pet",1.6);d.hop=.001;burst(d.box.x,d.box.top+30,"s",5);voice(d.id,"bark",{gap:.3});
   }
   function pill(x,y,text,size,fill,stroke="#fff8dd",right=false){
     c.save();c.font="400 "+size+"px PlayNunito, PlayRound, 'Lilita One',Fredoka,sans-serif";c.textBaseline="middle";
@@ -762,7 +811,9 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     // Care controls cannot be used while choosing an answer. Their state lives on.
     const play=!canvas.inert;
     if(play){drawOven(t);drawCare(t);}
+    if(beach&&field)drawField();
     drawDog(dogs[solo],t);
+    if(beach&&field)drawCarried();
     if(play)drawWaitingPizza(t);
     if(ball){
       const f=front(),u=clamp(ball.age/.7,0,1),x=mix(ball.x0,f.box.x,u),y=mix(ball.y0,f.box.feet-20,u)-H*.22*4*u*(1-u);
@@ -1079,6 +1130,10 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       else if(d.pose==="sleep"&&(d.quiet+=dt)>2.6){d.quiet=0;burst(d.box.x-d.box.w*.25,d.box.top+30,"z",1);}
     }
     if(runner)runAlong(dt);
+    if(trip&&trip.t<HOME){
+      const d=front();trip.t+=dt;d.mv=1;d.gait=(d.gait||0)+dt*13;d.face=trip.t<GRAB?trip.dir:-trip.dir;
+      if(trip.t>=HOME)fetched();
+    }
     if(ball){
       const b=ball.age;ball.age+=dt;
       if(!b)urgent=true;
@@ -1215,9 +1270,14 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       // victory trick (Champion and up): Olive and Cheddar turn on the spot, Dough and Roni jump
       if(rk>=4&&d.id===solo&&!motion.matches)setTimeout(()=>{if(stopped||night||d.trick)return;set(d,"idle",1.4);d.trick={m:VICTORY[d.id],t:0,face:d.face};d.hop=.001;},1500);
       burst(d.box.x,d.box.top+30,"h",12);setTimeout(()=>{if(!stopped){d.hop=.001;burst(d.box.x,d.box.top+30,"h",8);}},700);voice(id,"bark",{gap:.2});say(text,3.4);},
-    toss(x,y,n){lastToss=performance.now();if(ball)return;if(night||asleepNow())wakeAll();ball={age:0,x0:x,y0:H*.9,n};alertTo(front(),x);},
+    field(values){field=values?values.map(n=>({n,out:false})):null;trip=null;urgent=true;const d=front();kidPose(d,"run");kidPose(d,"pet");running(d);},   // the answers now on offer (Number Fetch)
+    missed(n){const f=field?.find(v=>String(v.n)===String(n));if(f)f.out=true;urgent=true;},
+    toss(x,y,n){lastToss=performance.now();if(ball||trip)return;if(night||asleepNow())wakeAll();
+      const i=canvas.inert&&!motion.matches&&field?field.findIndex(v=>String(v.n)===String(n)):-1;
+      if(i>=0){const d=front(),spot=fieldAt(i);trip={t:0,i,spot,dir:spot.x<500?-1:1};set(d,"run",HOME+.1);voice(d.id,"bark",{gap:.2});return;}
+      ball={age:0,x0:x,y0:H*.9,n};alertTo(front(),x);},
     stop(){clearToast();finishDash();stopped=true;visit();input.abort();observer.disconnect();barWatch.disconnect();shelf.remove();if(sheet.open)sheet.close();sheet.remove();menu.remove();cancelAnimationFrame(raf);},
-    state:()=>({focus,night,slices,cheer,pizzaOut:!!st.out,receipt,goals:{greet:st.greet.slice(),fed:st.fed,pizza:st.pizza,bonus:st.bonus},
+    state:()=>({field:field?.map((v,i)=>({n:v.n,out:v.out,...fieldAt(i)})),trip:trip&&{i:trip.i,t:trip.t},focus,night,slices,cheer,pizzaOut:!!st.out,receipt,goals:{greet:st.greet.slice(),fed:st.fed,pizza:st.pizza,bonus:st.bonus},
       dogs:dogs.map(d=>({id:d.id,pose:d.pose,x:+d.x.toFixed(3),y:+d.y.toFixed(3),box:d.box}))}),
     _debug:{bringForward,rub,eat,boxes,closeShop,incident,roam,wakeAll,tapOven,feedPizza}
   };

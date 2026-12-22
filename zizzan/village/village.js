@@ -728,6 +728,7 @@
         button.textContent=value;
         balls.append(button);
       }
+      world?.field?.(problem.values);
       if(move)balls.firstElementChild.focus({preventScroll:true});
       revealChoices();
     }
@@ -748,7 +749,7 @@
           $("vSum").textContent=ko?"다시 시도":"Try again";
           $("vSum").toggleAttribute("data-parts",false);
           $("vSum").toggleAttribute("data-compare",false);
-          balls.dataset.digits="1";balls.replaceChildren();balls.append(retry);
+          balls.dataset.digits="1";balls.replaceChildren();balls.append(retry);world?.field?.(null);
           note(ko?"설정을 읽지 못했어요. ↻를 눌러 주세요.":"Can’t read your settings. Tap ↻ to retry.");
           if(move)retry.focus({preventScroll:true});
           revealChoices(true);return;
@@ -981,7 +982,7 @@
           else if(coached)note(ko?"힌트를 보고 다시 풀어 봐요.":"Use the hint and try again.");
           else note(ko?"고른 수 "+n+" · 문제를 다시 살펴봐요.":"Check "+n+" against the question.");
         }
-        world?.think?.();
+        world?.missed?.(n);world?.think?.();
         play(335);return;
       }
       ZAdventure.clear();

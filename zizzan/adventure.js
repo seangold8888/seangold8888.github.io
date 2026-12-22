@@ -821,5 +821,5 @@ function weeklySnapshot(rows, key, ko, week=ZAdventure.reportWeek(rows,key), foc
     skills +
     '<div class="zw-goal"><b>' + t("Next small goal", "다음 작은 목표") + "</b><div>" + goal + "</div>" + (slip ? '<div class="zw-slip">' + t("Seen most: ", "자주 나온 실수: ") + slip + "</div>" : "") + "</div>" +
     (fold ? '<details class="zw-more"><summary>' + t("More about this week", "이번 주 자세히 보기") + "</summary>" + small + "</details>" : small) +
-    '<div class="zw-note">' + t("Practice feedback only, not a school assessment.", "연습 기록이며 학교 평가가 아니에요.") + "</div></section>";
+    '<div class="zw-note">' + (n && n < 20 ? t("Only " + n + (n === 1 ? " answer" : " answers") + " so far. The rate says more after about 20.", "아직 " + n + "문제예요. 20문제쯤 쌓이면 정답률을 더 믿을 수 있어요.") + "<br>" : "") + t("Practice feedback only, not a school assessment.", "연습 기록이며 학교 평가가 아니에요.") + "</div></section>";
 }
