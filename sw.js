@@ -1,7 +1,7 @@
 "use strict";
 
 // Advance this generation whenever a shared shell or optional game's immutable assets change.
-const CACHE_VERSION = "v387";
+const CACHE_VERSION = "v388";
 const CACHE_PREFIX = "adventure-box-";
 // 큰 그림과 소리(삼국지 배경 200MB+, 궁금해요 낭독 등)는 배포 번호와 따로 둔다.
 // 배포마다 이 캐시를 버리면 기기가 236MB를 다시 받는다.
@@ -1244,6 +1244,20 @@ const OPTIONAL_SHELL = [
   "./multiverse/art/cage-open.webp?v=1",
   "./multiverse/art/cage.webp?v=1",
   "./odyssey/art/dusk-sea.webp?v=1",
+  "./odyssey/art/ship/flag-owl.webp?v=1",
+  "./odyssey/art/ship/flag-red.webp?v=1",
+  "./odyssey/art/ship/flag-star.webp?v=1",
+  "./odyssey/art/ship/head-dolphin.webp?v=1",
+  "./odyssey/art/ship/head-owl.webp?v=1",
+  "./odyssey/art/ship/head-star.webp?v=1",
+  "./odyssey/art/ship/hull-gold.webp?v=1",
+  "./odyssey/art/ship/hull.webp?v=1",
+  "./odyssey/art/ship/sail-none.webp?v=1",
+  "./odyssey/art/ship/sail-rainbow.webp?v=1",
+  "./odyssey/art/ship/sail-stars.webp?v=1",
+  "./odyssey/art/ship/sail-wave.webp?v=1",
+  "./odyssey/art/ship/trail-rainbow.webp?v=1",
+  "./odyssey/art/ship/trail-sparkle.webp?v=1",
   "./odyssey/art/story/aeolus.webp?v=1",
   "./odyssey/art/story/argos.webp?v=1",
   "./odyssey/art/story/bowChallenge.webp?v=1",
