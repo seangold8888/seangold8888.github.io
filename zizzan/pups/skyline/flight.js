@@ -48,6 +48,17 @@
         c.drawImage(a, x, y, a.width/2, h, 0, 0, c.canvas.width, c.canvas.height));
     });
   });
+  // 12-22 the pilot flies at its real growth stage. Rows: baby, junior (no cape yet). Loaded only for a young pilot.
+  const cubs = {}, pups = ["olivehero","doughhero","ronihero","cheddarhero"];
+  let cubArt;
+  function young(name) {
+    const st = window.ZGrow?.stage(pups.indexOf(name)) ?? -1;
+    if (st !== 0 && st !== 1) return;
+    if (!cubArt) { cubArt = new Image(); cubArt.src = "skyline/cubs.webp"; }
+    const key = name + st, col = ["ronihero","olivehero","cheddarhero","doughhero"].indexOf(name);
+    if (!cubs[key] && ready(cubArt)) cubs[key] = sheet(320, 332, c => c.drawImage(cubArt, col*320, st*332, 320, 332, 0, 0, 320, 332));
+    return cubs[key];
+  }
   let crown;
   image("king", img => { crown = sheet(440,440,c => c.drawImage(img,0,0,440,440)); });
   const clamp = (x,l,h) => Math.max(l,Math.min(h,x));
@@ -162,7 +173,7 @@ const studio=new Image(), horizon=new Image();
     return true;
   }
   function pilot(c,name,wear,demo,focus,time,calm,flash,tilt) {
-    const a=pilots[name];
+    const cub=young(name), a=cub||pilots[name];
     if (!a) return false;
     const w=demo ? 123 : focus ? (innerHeight > innerWidth*1.65 ? 158:124) : 114, h=w*a.height/a.width;
     const left=-w/2, top=-h/2;

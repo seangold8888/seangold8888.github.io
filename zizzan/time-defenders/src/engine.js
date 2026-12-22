@@ -1,4 +1,4 @@
-import * as L from "./logic.js?v=mxy6p0vl";
+import * as L from "./logic.js?v=mxyi78f9";
 const TAU = Math.PI * 2;
 const d2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 const cap = (arr, n) => { if (arr.length > n) arr.splice(0, arr.length - n); };
@@ -180,6 +180,7 @@ function num(w, x, y, text, icon, small = false) { if (w.fx.nums.length >= 30) w
 function reachCastle(w, e) {
   e.gone = true;
   const c = e.buddy ? 0 : L.MONSTERS[e.kind].cake;
+  if (c > 0 && globalThis.ZGrow?.use(1)) { emit(w, "pupblock", { kind: e.kind, x: e.x, y: e.y }); return; }
   if (c > 0 && w.shield > 0) { w.shield--; w.shieldUsed++; emit(w, "shield", { kind: e.kind, x: e.x, y: e.y }); return; }
   w.cake = Math.max(0, w.cake - c); w.stolen += c;
   if (w.fx.steals.length >= 12) w.fx.steals.shift();
