@@ -522,6 +522,38 @@
       b.setAttribute("aria-label",ko?n+"문제 복습. 전에 틀린 문제를 다시 풀어요.":
         "Review "+n+(n===1?" question":" questions")+" you missed before.");
     }
+    // 12-22 one big button in the lounge. Learning asks come first (level check, review, wish), then the care the pup needs
+    // right now (lounge.js next()), then Number Fetch, which earns the next care. Everything else waits behind More.
+    let more=false,stepKey="",stepAt=-1e3;
+    function nextStep(){
+      const bar=$("vBar"),free=cove&&!quiz,ko=document.documentElement.lang==="ko";
+      const care=free?world?.next?.():null,ask=!$("vRevenge").hidden;
+      const step=care?.run&&(care.urgent||!ask)?care:null,big=!free?"":step?"care":ask?"ask":"fetch";
+      bar.dataset.big=big;
+      $("cNext").hidden=big!=="care";$("cMore").hidden=!free;
+      $("cPet").hidden=!cove||quiz||big!=="fetch";
+      $("cTray").hidden=!free||!more;ui.classList.toggle("more",free&&more);
+      $("cMore").textContent=more?(ko?"‹ 돌아가기":"‹ Back"):ko?"더 보기":"More";
+      $("cMore").setAttribute("aria-expanded",more);
+      const key=big+(care?care.kind+care.label+care.note:"");
+      if(!free||key===stepKey)return;
+      stepKey=key;
+      if(step){
+        const b=$("cNext"),pic=b.querySelector("img"),src="village/"+step.img+".webp";
+        if(pic.getAttribute("src")!==src)pic.src=src;
+        b.querySelector("span").textContent=step.label;b.dataset.kind=step.kind;
+      }
+      // The pup may be mid-sentence, or offering an item for bones: keep that line under the new one.
+      const kind=$("vRevenge").dataset.kind,speech=$("vNote").querySelector(".lounge-speech");
+      note(big!=="ask"?care?.note||goldNote():kind==="wish"?WISH_TEXT[wishPup()]:
+        kind==="try"?"Join the pack! 6 quick sums so the games fit you.":ko?"틀렸던 문제를 다시 풀어 봐요!":"Let's fix the ones you missed!");
+      if(speech)$("vNote").append(speech);
+    }
+    const goldNote=()=>gold?"Your golden ball is ready!":stars?(3-stars)+" more "+(stars===2?"star":"stars")+" for a golden ball!":"Earn a golden ball with 3 stars!";
+    function setMore(on){
+      more=on;nextStep();
+      if(usingKeys)(on?[...$("cTray").querySelectorAll("button")].find(b=>b.offsetWidth&&!b.disabled):$("cMore"))?.focus({preventScroll:true});
+    }
     // Record the day before adding rewards. If storage fails, keep the old amounts.
     function fetchPrize(assessment){
       const receipt=assessment?"zizzan:tryDay":"zizzan:fetchSlice",day=dayKey(new Date());
@@ -627,7 +659,7 @@
       if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
       usingKeys=true;
       if(e.repeat&&(e.key==="Enter"||e.key===" ")&&
-        (balls.contains(e.target)||$("vSimilar")?.contains(e.target)||e.target.closest("#vTrick,#cTrick,#vRevenge,#vMode")))e.preventDefault();
+        (balls.contains(e.target)||$("vSimilar")?.contains(e.target)||e.target.closest("#vTrick,#cTrick,#vRevenge,#vMode,#cNext,#cMore")))e.preventDefault();
       if(!balls.contains(e.target))return;
       if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;
       e.preventDefault();
@@ -1175,7 +1207,8 @@
       revButton();
       if(!on&&usingKeys&&balls.contains(document.activeElement))$("vMode").focus({preventScroll:true});
       $("vDecor").hidden=on||cove;$("vQuiz").hidden=!on;
-      $("cPet").hidden=$("cThrow").hidden=on||!cove;
+      $("cThrow").hidden=on||!cove;
+      if(on)more=false;
       $("cTown").hidden=!cove||on;
       $("cReturn").hidden=cove||on||!stage();
       if(stage())$("cReturn").textContent="Visit "+stage().title+" ›";
@@ -1186,8 +1219,9 @@
       if(on)next();
       else if(cove){
         $("vHint").textContent=stage().hint||"Tap "+stage().name+" or toss the ball!";
-        note(gold?"Your golden ball is ready!":stars?(3-stars)+" more "+(stars===2?"star":"stars")+" for a golden ball!":"Earn a golden ball with 3 stars!");
+        stepKey="";
       }else showTab(tab);
+      nextStep();
       if(was&&!on&&!cove&&document.activeElement===$("vMode"))$("vMode").scrollIntoView({block:"nearest"});
     }
     function tap(i,x,y){
@@ -1198,7 +1232,9 @@
     /* 12-15 My Pup (mypup.js): first visit = pizza box birth; then birthday, growth party, and one ask a day
        (a pup's wish, else my pup is hungry). Three rubs in a row = the pup asks for sums. */
     const M=window.ZMyPup;let rubs=0;
-    function myBar(){M?.bar($("myBar"));if($("storyOpen"))$("storyOpen").hidden=!M?.has();}
+    function myBar(){M?.bar($("myBar"));const s=$("storyOpen");if(!s)return;
+      s.hidden=!M?.has();
+      if(cove)$("cTown").before(s);else $("myBar").before(s);}
     window.addEventListener("pupgrowth",()=>{if(ui.open)myBar();});
     function myStart(token){
       myBar();
@@ -1207,8 +1243,8 @@
           $("vHint").textContent=document.documentElement.lang==="ko"?"피자를 눌러 다시 풀어 봐요!":"Tap the pizza to try again!";
           return;
         }
-        if(wishReady())world?.ask?.(wishPup(),WISH_TEXT[wishPup()]);
-        else if(M?.hungryToday()){const g=M.progress();const msg=g.name+": Hungry! Play Number Fetch!";
+        if(wishReady())world?.ask?.(wishPup(),cove?"":WISH_TEXT[wishPup()]);
+        else if(M?.hungryToday()&&!world?.next?.()){const g=M.progress();const msg=g.name+": Hungry! Play Number Fetch!";
           world?.ask?.(g.id,msg);
           $("vMode").classList.add("nudge");}},1200);
       if(!M)return ask();
@@ -1307,7 +1343,7 @@
         document.querySelector('#zwHero [data-zw="reload"]')?.focus();
         return;
       }
-      stop();restore();tab=0;
+      stop();restore();tab=0;more=false;
       cove=wantCove&&!!stage();
       ui.classList.toggle("cove",cove);
       $("vScene").hidden=cove;$("cScene").hidden=!cove;
@@ -1320,7 +1356,7 @@
           const Stage=stage().mod(),art=await Stage.load({solo:true});
           if(token!==generation||!ui.open)return;
           world=Stage.start($("cScene"),art,play,()=>gold,()=>!quiz&&!trick);
-          myStart(token);trickRow();
+          myStart(token);trickRow();nextStep();
           $("cScene").setAttribute("aria-busy","false");
         }catch{
           if(token===generation&&ui.open)return open(false);
@@ -1367,6 +1403,14 @@
     $("cReturn").addEventListener("click",()=>{play(756);open(true);$("vClose").focus();});
     $("cPet").addEventListener("click",()=>world?.pet?.());
     $("cThrow").addEventListener("click",()=>world?.throwToy?.());
+    $("cMore").addEventListener("click",()=>{play(640);setMore(!more);});
+    $("cScene").addEventListener("zz-next",nextStep);
+    // The button changes under the finger: a quick second tap must not start the step that just appeared.
+    // Only a tap that did something starts this wait, so the first tap in the room always counts.
+    $("cNext").addEventListener("click",()=>{if(performance.now()-stepAt<450)return;
+      stepAt=performance.now();
+      const step=world?.next?.();if(step?.run&&step.kind===$("cNext").dataset.kind){play(700);step.run();}nextStep();
+      if(usingKeys&&$("cNext").hidden)$("vMode").focus({preventScroll:true});});
     $("vClose").addEventListener("click",()=>ui.close());
     ui.addEventListener("close",()=>{if(!ui.open)stop();});
     $("vMode").addEventListener("click",()=>{play(710);mode(!quiz);});

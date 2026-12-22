@@ -62,7 +62,7 @@
   }
   let playing = null;
   function playClips(list, text) {
-    const run = playing = { at: 0, cur: null, dead: false, heard: false, audios: list.map(f => {
+    const run = playing = { at: 0, cur: null, dead: false, audios: list.map(f => {
       if (f === ",") return null;
       const a = new Audio(CLIP_BASE + f + ".mp3"); a.preload = "auto"; return a;
     }) };
@@ -73,9 +73,9 @@
       const a = run.audios[run.at++];
       if (!a) { setTimeout(next, 220); return; }   // comma between numbers
       run.cur = a;
-      a.onended = () => { run.heard = true; setTimeout(next, 30); };
-      // A blocked or missing first clip must not leave the question silent: hand it to the device voice.
-      const fail = () => { if (run.dead || playing !== run) return; end(); const v = !run.heard && pickVoice(); if (v) speakLocal(text, v); };
+      a.onended = () => setTimeout(next, 30);
+      // A blocked or missing clip must not cut the question short: the device voice reads all of it from the start.
+      const fail = () => { if (run.dead || playing !== run) return; end(); const v = pickVoice(); if (v) speakLocal(text, v); };
       a.onerror = fail;
       try { const p = a.play(); if (p && p.catch) p.catch(fail); } catch (e) { fail(); }
     })();

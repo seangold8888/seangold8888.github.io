@@ -420,3 +420,19 @@ body #wrap #menu #ageGo{min-height:var(--pt);font-size:max(30px,calc(18px/var(--
  body #wrap #menu #map .st small{font-size:calc(9.75px/var(--s,1))!important;margin-top:calc(1px/var(--s,1));line-height:1.1;white-space:nowrap}
  body #wrap #menu #map b{width:calc(5px/var(--s,1));margin-bottom:calc(9px/var(--s,1))}
 }
+/* 12-22 owner: "나이 클릭해도 아무 반응이 없어". The ages popped in from size 0 after 1-1.5 s, so opening them looked dead and
+   an early tap was lost; short screens also cut the last row off. Show them at once and keep every age on screen. */
+#wrap #menu .ages button{animation:float 2.2s ease-in-out infinite}
+#wrap #menu .agego:has(~.ages:not(.hide)) #ageGo{display:none}
+@media(max-height:700px) and (orientation:portrait){
+ #wrap #menu .bottom:has(>.ages:not(.hide)){gap:calc(4px/var(--s,1))}
+ #wrap #menu .ages{gap:calc(4px/var(--s,1)) calc(16px/var(--s,1))}
+}
+@media(max-height:600px) and (orientation:portrait){#wrap #menu:has(.ages:not(.hide)) .row2{display:none}}
+@media(max-height:500px) and (orientation:landscape){
+ #wrap #menu .ages{grid-template-columns:repeat(9,calc(48px/var(--s,1)));gap:calc(6px/var(--s,1))}
+ #wrap #menu .ages button{width:calc(48px/var(--s,1));height:calc(48px/var(--s,1))}
+ #wrap #menu .ages button b{font-size:calc(14px/var(--s,1))}
+ #wrap #menu .ages button small{display:none}
+}
+@media(prefers-reduced-motion:reduce){#wrap #menu .ages button{animation:none}}
