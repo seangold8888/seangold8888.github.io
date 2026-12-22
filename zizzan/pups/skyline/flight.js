@@ -72,10 +72,24 @@
   function rect(c,x,y,w,h,r,color) {
     c.beginPath(); c.roundRect(x,y,w,h,r); c.fillStyle=color; c.fill();
   }
+  // 12-22 answers are glossy soap bubbles (the painted one from Pizza Defenders), tinted per state; plain discs until it loads.
   const orb = color => sheet(256,256,c=>{
     disc(c,128,128,122,"#fcd48b");disc(c,128,128,117,color);
   });
-  const blue=orb("#153743"),purple=orb("#4d354d"),red=orb("#853521");
+  const BALLS={blue:["#153743","#a9e6ff"],purple:["#4d354d","#dcc2ff"],red:["#853521","#ffb3a3"]}, balls={};
+  let glass=false;
+  for(const k in BALLS)balls[k]=orb(BALLS[k][0]);
+  { const img=new Image();
+    img.onload=()=>{
+      for(const k in BALLS)balls[k]=sheet(256,256,c=>{
+        c.drawImage(img,0,0,256,256);
+        c.globalCompositeOperation="multiply";c.fillStyle=BALLS[k][1];c.fillRect(0,0,256,256);
+        c.globalCompositeOperation="destination-in";c.drawImage(img,0,0,256,256);
+      });
+      glass=true;
+    };
+    img.src="skyline/bubble.webp"; }
+  let pilotAt=null;
   function plaque(c,cx,y,w,h,green=false){
     const left=cx-w/2;
     rect(c,left,y,w,h,13,"#f4dfb8");
@@ -177,6 +191,7 @@ const studio=new Image(), horizon=new Image();
     if (!a) return false;
     const w=demo ? 123 : focus ? (innerHeight > innerWidth*1.65 ? 158:124) : 114, h=w*a.height/a.width;
     const left=-w/2, top=-h/2;
+    { const m=c.getTransform(); pilotAt={x:m.e,y:m.f,r:w*.42*Math.hypot(m.a,m.b)}; }
     c.save();
     // Gradients are painted once into small sprites, never per frame.
     glowArt||=sheet(128,128,x=>{
@@ -409,8 +424,22 @@ const studio=new Image(), horizon=new Image();
       c.save();
       const r=g.radius, y=d.y;
       if (d.dead) c.globalAlpha=.73;
-      c.drawImage(d.dead?red:g.ult?purple:blue,d.x-r,y-r,2*r,2*r);
-      label(c,String(d.v),d.x,y+1,Math.round(r*.87),r*1.52);
+      // The pup must stay visible: a bubble passing over it turns to clear glass.
+      let near=0;
+      if(glass&&pilotAt){
+        const m=c.getTransform(), R=r*Math.hypot(m.a,m.b);
+        const gap=Math.hypot(m.a*d.x+m.c*y+m.e-pilotAt.x,m.b*d.x+m.d*y+m.f-pilotAt.y);
+        near=clamp((R+pilotAt.r-gap)/(R*.7),0,1);
+      }
+      const full=c.globalAlpha, bob=calm||g.still?1:1+.018*Math.sin(performance.now()*.004+d.x);
+      c.globalAlpha=full*(1-.62*near);
+      c.drawImage(balls[d.dead?"red":g.ult?"purple":"blue"],d.x-r*bob,y-r/bob,2*r*bob,2*r/bob);
+      c.globalAlpha=full;
+      if(glass){
+        c.font="700 "+Math.round(r*.92)+"px "+type;c.textAlign="center";c.textBaseline="middle";
+        c.lineJoin="round";c.lineWidth=Math.max(5,r*.17);c.strokeStyle="#fffdf2";const ny=y+2-near*r*.42; c.strokeText(String(d.v),d.x,ny,r*1.5);
+        c.fillStyle="#0c2a4a";c.fillText(String(d.v),d.x,ny,r*1.5);
+      }else label(c,String(d.v),d.x,y+1,Math.round(r*.87),r*1.52);
       if (d.dead) {
         disc(c,d.x+r*.68,y-r*.63,14,"#7c1929");
         label(c,"×",d.x+r*.68,y-r*.63,23,20);

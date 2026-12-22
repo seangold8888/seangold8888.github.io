@@ -37,12 +37,14 @@ function pad(A,x,z,occupied,color){
   A("box",0xfff0c2,x,3.6,z,3.6,1.5,15,0,0,0,4);
  }
 }
-function beacon(g,t,time){
- const {add:A,group:G}=g,[wall,fire]=forms[t.kind]||forms.light,lv=t.lv;
+// 12-22 the roof, banners and slits wear the same element colour as the ring round the tower, so each kind reads
+// at a glance; the stone is pale so towers stand out from the grass.
+function beacon(g,t,time,hue){
+ const {add:A,group:G}=g,fire=(forms[t.kind]||forms.light)[1],wall=blend(hue,0x2a1c18,.18),lv=t.lv;
  const h=53+lv*4;
- A("keep",0xb9ac98,0,h*.5,0,28,h*.5,28,0,0,0,20);
+ A("keep",0xfff2dc,0,h*.5,0,28,h*.5,28,0,0,0,20);
  for(let i=0;i<8;i++)G(0,0,0,0,i*PI*.25,0,1,()=>{
-   A("tile",0x928676,8,h*.38,21,2.45,h*.4,4.3,-.13,0,0,20);
+   A("tile",0xe6d6bd,8,h*.38,21,2.45,h*.4,4.3,-.13,0,0,20);
    A("tile",0x272021,0,h*.55,19.88,2.6,7,.6);
    A("tile",ember,0,h*.57,20.43,1.12,5,.51,0,0,0,4);
    if(!lite){
@@ -61,7 +63,7 @@ function beacon(g,t,time){
      const a=i*PI/3;
      A("tile",0x452f22,reach*sin(a),h+11,reach*cos(a),1.7,9,1.9,0,a,0,10);
    }
-   A("cone",wind?0x7c4935:wall,0,h+34,0,26,16,26,0,0,0,24);
+   A("cone",wall,0,h+34,0,26,16,26,0,0,0,24);
    A("spire",iron,0,h+52,0,2,8,2,0,0,0,1);
    if(wind){
      G(0,h+21,26,0,0,time*.91,1,()=>{
@@ -76,7 +78,7 @@ function beacon(g,t,time){
  }else{
    for(let i=0;i<10;i++){
      const a=i*PI/5;
-     A("tile",0xb1a290,23*sin(a),h+5,23*cos(a),5,i%2?2.2:5,2.3,0,a,0,20);
+     A("tile",i%2?wall:0xf2e2c8,23*sin(a),h+5,23*cos(a),5,i%2?2.2:5,2.3,0,a,0,20);
    }
    A("bell",iron,0,h+8,0,13,6,13,PI,0,0,9);
    if(t.kind==="fire"){
@@ -147,12 +149,14 @@ const skins={slime:0x46583e,imp:0x8a4d38,shell:0x5c5042,bat:0x4a3a4c,ghost:0x7f9
 const faded={},hems={};
 for(const k in skins){faded[k]=blend(skins[k],0xb7a88c,.2);hems[k]=blend(skins[k],0x2a2521,.3);}
 // Long-legged woodland goblins, with separate hip, knee and shoulder joints.
-function visitor(g,e,t,far){
+function visitor(g,e,t,far,hue){
  const {add:A,group:G}=g,k=e.kind,king=k==="boss",wing=k==="bat";
  const armor=king||k==="shell"||k==="troll",ghost=k==="ghost";
  const plain=e.fl>0||e.freezeT>0;
- const cloth=e.fl>0?0xffdea4:e.freezeT>0?0xa5dfed:skins[k],skin=ghost?0xa9bcbb:k==="imp"?0xab8463:0x9f9a6e;
- const mantle=king?0x6c3229:plain?cloth:hems[k],worn=plain||king?cloth:faded[k],metal=king?0x97793f:0x626866;
+ // 12-22 cloak and hood in the goblin's own element colour (same as its ring), brighter skin: easy to see on the road.
+ const own=hue!=null&&!king?blend(hue,0x3a2c28,.16):skins[k];
+ const cloth=e.fl>0?0xffdea4:e.freezeT>0?0xa5dfed:own,skin=ghost?0xd3e6e4:k==="imp"?0xe0a878:0xc9d583;
+ const mantle=king?0x9c3426:plain?cloth:hue!=null?blend(own,0x2a2521,.25):hems[k],worn=plain||king?cloth:hue!=null?blend(own,0xfff2d8,.14):faded[k],metal=king?0x97793f:0x626866;
  // Gait by build: heavy kinds roll and plant, the imp scurries bent forward,
  // the bat tucks its legs and the ghost drifts.
  const heavy=king||k==="troll",quick=k==="imp";
@@ -319,7 +323,7 @@ D.defend=(ctx,w,h,state,sx,sy,defs,scale,time,face,colors,elements)=>{
   G(F.bx,0,F.bz,0,-.27,0,1,()=>bakery(A,G,time));
   for(const t of state.towers){
    const grow=1+.14*sin(PI*(t.grow||0));
-   G(sx(t.x,t.y)-cx,0,(sy(t.x,t.y)-cz)/ratio,0,0,0,grow*scale*.81,()=>beacon(g,t,time));
+   G(sx(t.x,t.y)-cx,0,(sy(t.x,t.y)-cz)/ratio,0,0,0,grow*scale*.81,()=>beacon(g,t,time,tint(colors[elements[t.kind]])));
   }
   const many=state.monsters.length>(lite?8:16);
   // Contact shadows are flat discs in the road's own tone, darkened: the
@@ -335,7 +339,7 @@ D.defend=(ctx,w,h,state,sx,sy,defs,scale,time,face,colors,elements)=>{
    const sh=m.r*scale*(m.fly?.62-.05*sin(phase+2):.92);
    A("cyl",shade,x+(m.fly?5:2),1.1,z+m.r*.7/ratio+(m.fly?4:1),sh,.4,sh*.6,0,0,0,7);
    if(e.el)A("trim",tint(colors[e.el]),x,2.2,z+m.r*.7/ratio,m.r*scale*1.2,12,m.r*scale*.82,0,0,0,4);
-   G(x,y+2,z+m.r*.7/ratio,-.18,.66*sgn,0,r*1.04,()=>visitor(g,e,phase,many));
+   G(x,y+2,z+m.r*.7/ratio,-.18,.66*sgn,0,r*1.32,()=>visitor(g,e,phase,many,e.el?tint(colors[e.el]):null));
   }
   // Goblins sent home float up inside a bubble. Draw the same 3D goblin
   // the player was fighting, on the bubble's screen path (the game draws
@@ -348,11 +352,11 @@ D.defend=(ctx,w,h,state,sx,sy,defs,scale,time,face,colors,elements)=>{
    const px=t>0?hx+sin(t*5)*8+b.vx*t:hx,py=hy-rise;
    if(py< -h)continue;
    const grow=t>0?.7:1;
-   const r=W/(b.kind==="bat"?58:47)*1.04*grow;
+   const r=W/(b.kind==="bat"?58:47)*1.32*grow;
    const tumble=t>0?.35*sin(t*4.2):0;
    const sgn=(b.face||1)>0?1:-1;
    G(px-cx,0,(py+W*.28*grow-cz)/ratio,-.18+tumble*.4,.66*sgn+t*1.6,tumble,r,()=>{
-    bubble.kind=b.kind;visitor(g,bubble,t>0?t*9:0,true);
+    bubble.kind=b.kind;visitor(g,bubble,t>0?t*9:0,true,b.el?tint(colors[b.el]):null);
    });
   }
  });

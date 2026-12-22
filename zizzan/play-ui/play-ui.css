@@ -423,12 +423,8 @@ html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #sta
   background-color: #1a524c; box-shadow: 0 0 0 2px #fff6e02e, 0 6px 14px #0b2b3380;
   transition: box-shadow .18s ease, opacity .18s ease;
 }
-/* Limit Olive's adult portrait to her two pilot art IDs. The captain and
-   age settings are independent, and the tower can change era costumes. */
-html.field-ready.olive-ready[data-play="zizzan-pups"] body #start .pilot img[src^="art/olivehero.webp"],
-html.field-ready.olive-ready[data-play="zizzan-time-defenders"] body #start .pilot img.face:is([src^="art/hero_olive.webp"],[src^="art/hero_olive_"]) {
-  background: #eac795 url("../village/olive_sit.webp") 70% top / 130% auto no-repeat;
-}
+/* 12-22 all four faces come from one sheet of our own dogs (quest/wildlife.png) on one warm backdrop. */
+html.field-ready:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start .pilot img { background-color: #eac795; }
 html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start .pilot:not([aria-pressed="true"]) img { opacity: .86; }
 html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start .pilot[aria-pressed="true"] img {
   opacity: 1; box-shadow: 0 0 0 3px #103b37, 0 0 0 6px #ffc94d, 0 8px 18px #0b2b3399;

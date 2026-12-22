@@ -1,8 +1,8 @@
-import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=mxyi78f9";
-import * as S from "./sfx.js?v=mxyi78f9";
-import * as FX from "./fx.js?v=mxyi78f9";
-import { EDITION } from "./edition.js?v=mxyi78f9";
-import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=mxyi78f9";
+import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=mxyjn2gx";
+import * as S from "./sfx.js?v=mxyjn2gx";
+import * as FX from "./fx.js?v=mxyjn2gx";
+import { EDITION } from "./edition.js?v=mxyjn2gx";
+import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=mxyjn2gx";
 const $ = id => document.getElementById(id);
 const canvas = $("sky"), ctx = canvas.getContext("2d", { alpha: false });
 const flight = window.ZizzanFlight || null;
@@ -1902,6 +1902,7 @@ function drawTut() {
     new MutationObserver(fit).observe(st, { attributes: true, attributeFilter: ["hidden"] });
     fit();
   }
+  if (!EN) { const h = document.querySelector("#start h1"); if (h) h.textContent = "피자 탑 퍼피"; }
   if (!EN && EDITION.tagKo) { const t = document.querySelector("#start .tag"); if (t) t.innerHTML = EDITION.tagKo; }
   if (!EN) return;
   const set = (sel, txt, html) => { const el = document.querySelector(sel); if (el) el[html ? "innerHTML" : "textContent"] = txt; };

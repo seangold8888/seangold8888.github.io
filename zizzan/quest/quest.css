@@ -137,9 +137,6 @@ body #hud .chip.grow b,body .hud .chip.grow b{font-family:system-ui,sans-serif;f
 body #ctrl #fastBtn,body #ctrl #pauseBtn{background:#122b2ef7;box-shadow:none;border:1px solid #e5d7b784}
 body #ctrl #fastBtn[aria-pressed=true]{background:#265f54}
 
-.field-ready body #start .pilot img[src*="roni"]{
- background:#4d4134 url(../parade/art/g/dog_roni_1.webp) 100% 0 / 123% auto no-repeat;
-}
 
 /* Trail and results share the ink, cream and brass of the bridge. */
 body #wrap #result{

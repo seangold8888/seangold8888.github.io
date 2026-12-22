@@ -6062,12 +6062,6 @@ function frame(ctx,name,x,y,w,h,time,camera,paint){
 const img=new Image(),variant=new Image(),portraits=new Image();
 const roni=new Image();
 roni.src=new URL("../parade/art/g/dog_roni_1.webp",artPath);
-// Keep Olive's atlas portrait if the village art is offline or still loading.
-if(/\/(?:pups|time-defenders)\//.test(location.pathname)){
- const olive=new Image();
- olive.onload=()=>document.documentElement.classList.add("olive-ready");
- olive.src=new URL("../village/olive_sit.webp",artPath);
-}
 // At this size each HUD portrait uses at most one 256px cell. Keep full art for high resolution.
 const smallPortraits=document.documentElement.hasAttribute("data-hud-portraits")&&
  !new URLSearchParams(location.search).has("hq")&&Math.max(innerWidth,innerHeight)*(window.devicePixelRatio||1)<=2560;
@@ -6136,12 +6130,11 @@ function portrait(c,id,x,y,r){
  if(!useRoni&&!useOlive&&(!portraits.complete||!portraits.naturalWidth))return false;
  const w=portraits.naturalWidth/3,h=portraits.naturalHeight/2,pad=3*w/512;
  c.save();c.beginPath();c.arc(x,y,r,0,2*PI);c.clip();
- c.fillStyle="#493729";c.fillRect(x-r,y-r,2*r,2*r);
+ c.fillStyle="#eac795";c.fillRect(x-r,y-r,2*r,2*r);
  if(useRoni){
     // The Roni sprite is 199 px wide.
     c.drawImage(roni,39,0,160,160,x-r,y-r,2*r,2*r);
  }else if(useOlive){
-    c.fillStyle="#eac795";c.fillRect(x-r,y-r,2*r,2*r);
     c.drawImage(olivePortrait,75,0,358,358,x-r,y-r,2*r,2*r);
  }else c.drawImage(portraits,w*(id%3)+pad,h*Math.floor(id/3)+pad,w-2*pad,h-2*pad,x-r,y-r,2*r,2*r);
  c.restore();return true;

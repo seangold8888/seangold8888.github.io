@@ -79,7 +79,7 @@ const I18N = {
     m_gate3: "새 장치: 문 3개! 제일 좋은 문을 골라요!", m_moving: "새 장치: 문이 자리를 바꿔요! 잘 봐요!", m_roll: "새 장치: 굴러오는 공! 피해요!",
     m_lock: "새 장치: 잠긴 문! 조건을 맞추면 열려요!", m_order: "새 장치: 계산 순서! 무엇을 먼저?", m_cage: "새 장치: 친구 구출! 몇 마리 내고 두 배로!",
     m_slip: "새 장치: 미끄러운 바닥! 미리 움직여요!", m_fever: "새 장치: 딱 맞추면 점수 2배!",
-    title: "토핑 대행진", docTitle: "토핑 대행진 시험판", start: "{title}!", startFr: "{title}! 친구 +{n}",
+    title: "피자 퍼레이드", docTitle: "피자 퍼레이드", start: "{title}!", startFr: "{title}! 친구 +{n}",
     storm: "점수 2배!", stormBar: "점수 2배", milestone: "와르르! {m}마리!", exact: "딱 {t}! 대단해!",
     gain: "+{g}점", oops: "{op} 앗!", shieldSave: "방패가 {n}연속을 지켰어!", missT: "아깝다!", missMine: "내 선택 {op} → {r}", missBest: "정답 {op} → {r}",
     rescue: "", charge: "돌격!", sweep: "싹쓸이!", pizza: "피자로 변신!", dodge: "피하면서 공격!", bigBall: "대왕공이 온다! 피해!",
