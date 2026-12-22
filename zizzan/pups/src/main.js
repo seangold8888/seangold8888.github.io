@@ -1,8 +1,8 @@
-import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=mxyl3txx";
-import * as S from "./sfx.js?v=mxyl3txx";
-import * as FX from "./fx.js?v=mxyl3txx";
-import { EDITION } from "./edition.js?v=mxyl3txx";
-import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=mxyl3txx";
+import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=mxynpec1";
+import * as S from "./sfx.js?v=mxynpec1";
+import * as FX from "./fx.js?v=mxynpec1";
+import { EDITION } from "./edition.js?v=mxynpec1";
+import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=mxynpec1";
 const $ = id => document.getElementById(id);
 const canvas = $("sky"), ctx = canvas.getContext("2d", { alpha: false });
 const flight = window.ZizzanFlight || null;

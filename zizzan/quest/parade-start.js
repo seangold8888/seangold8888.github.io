@@ -88,7 +88,7 @@ function portrait(c,id,x,y,r){
 
 D.portrait=portrait;
 D.landscape=(ctx,w,h,index)=>{
- if(current&&first&&performance.now()-first>280&&current.key.startsWith(w+"x"+h+":"))return true;
+ if(current&&first&&current.key.endsWith(":true")&&performance.now()-first>280&&current.key.startsWith(w+"x"+h+":"))return true;
  if(index||!view.naturalWidth||!view.complete)return false;
  const scale=Math.max(w/view.naturalWidth,h/view.naturalHeight);
  ctx.drawImage(view,(w-view.naturalWidth*scale)*.5,(h-view.naturalHeight*scale)*.5,

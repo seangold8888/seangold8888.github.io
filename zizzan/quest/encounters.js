@@ -323,6 +323,7 @@ function parade(g,S,k,ratio,px,still,focus){
    const z=e.p-S.d;
    if(z>2000&&e.type!=="roll")continue;
    const K=1+.9*min(1,max(0,(z-150)/1000));
+   if(e.type==="swarm"&&D.paintedPack)continue;   // 12-22: each world's own painted troublemakers (game.js drawSwarm), not one grey owl everywhere
    if(e.type==="swarm"&&z>=-400){
      let ix=0;
      for(const v of e.veg){
@@ -358,12 +359,12 @@ function parade(g,S,k,ratio,px,still,focus){
  if(b&&!b.dead){
    const grow=max(.015,min(1,(2.2-b.intro)*1.6));
    const flinch=(b.hitPop||0)*.19;
-   G((b.x+.15*sin(S.t*1.3))*px,3,zOf(focus),-.15-flinch,.09*sin(t),0,grow*(S.super?4.57:4.04),()=>beast(g,k,t,true,b.hitT>.08,0,true));
+   G((b.x+.15*sin(S.t*1.3))*px,3,zOf(focus),-.15-flinch,.09*sin(t),0,grow*(S.super?4.57:4.04),()=>{if(!D.paintedPack)beast(g,k,t,true,b.hitT>.08,0,true);});
    for(const ball of S.balls){
      const q=min(1,ball.t/ball.T);
      relic(g,(ball.fx+(ball.tx-ball.fx)*q)*px,260*sin(q*PI)+150*(1-q),zOf(focus*(1-q)),ball.big?88:50,t*7,k);
    }
- }else if(!S.demo&&!b&&S.mode==="run"&&!S.tutOn&&S.d>S.end*.64&&!S.battle){
+ }else if(!D.paintedPack&&!S.demo&&!b&&S.mode==="run"&&!S.tutOn&&S.d>S.end*.64&&!S.battle){
    const k0=min(1,(S.d/S.end-.64)*8);
    G(0,45+28*sin(t),-4620,0,0,0,5.1*max(k0,.001),()=>beast(g,k,t,true));
  }

@@ -438,3 +438,7 @@ body #wrap #menu #ageGo{min-height:var(--pt);font-size:max(30px,calc(18px/var(--
  #wrap #menu .ages button small{display:none}
 }
 @media(prefers-reduced-motion:reduce){#wrap #menu .ages button{animation:none}}
+
+/* 12-22: on short screens the reward notice covered the Defenders win title; that panel is open → notice goes to the corner. */
+@media(max-height:600px){html:has(#over:not([hidden])) .zz-toast:not(.zz-chase){left:calc(8px + env(safe-area-inset-left));transform:translate(0,-30px);max-width:240px;white-space:normal}
+ html:has(#over:not([hidden])) .zz-toast.in:not(.zz-chase){transform:none}}
