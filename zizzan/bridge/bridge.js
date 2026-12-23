@@ -10,6 +10,14 @@
    from one plank to the other (8 + 5 = 10 + 3). The length never changes, only the joint. */
 (function () {
   "use strict";
+  // 12-23 Safari before 16 and WebView before 99 have a dialog but no roundRect. The bridge, the yard and the pizza shop all draw with it,
+  // so the missing piece is added once here, as the same path made of arcs.
+  [window.CanvasRenderingContext2D, window.OffscreenCanvasRenderingContext2D].forEach(function (C) {
+    if (C && !C.prototype.roundRect) C.prototype.roundRect = function (x, y, w, h, r) {
+      r = Math.max(0, Math.min(typeof r === "number" ? r : 0, Math.abs(w) / 2, Math.abs(h) / 2));
+      this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+    };
+  });
   var R = window.ZBridgeRules, KEY = "zizzan:bridge:v1", LOG = "zizzan:log", N = 3;
   if (!R || !window.HTMLDialogElement) return;
   var ko = function () { return document.documentElement.lang === "ko"; };

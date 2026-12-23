@@ -104,7 +104,8 @@
     if (s.d !== d) { if (s.d) { s.pd = s.d; s.pn = s.n; } s.d = d; s.n = 0; s.r = 0; }   // yesterday stays until the adventure has counted it
     s.n++; if (ok) s.r++; keep(s);
   }
-  function served() { var s = load(); s.orders++; keep(s); }
+  var steps = function (s) { var d = Array.isArray(s.done) ? s.done : []; return d.filter(function (n, i) { return Number.isInteger(n) && n >= 1 && n <= 6 && d.indexOf(n) === i; }).sort(); };   // the steps served at least once, for the math map
+  function served(step) { var s = load(); s.orders++; s.done = steps({ done: steps(s).concat(step) }); keep(s); }
 
   var box = document.createElement("dialog");
   box.id = "pizzeria"; box.setAttribute("aria-labelledby", "pzTitle"); box.setAttribute("data-noko", "");
@@ -240,7 +241,7 @@
     }, function () {
       if (g !== mine) return;
       if (k) { g.tries++; tell(function () { return why(p, k, row); }, "no"); sound("no1", .25); g.busy = false; g.anim = null; draw(); if (g.keys) cv.focus({ preventScroll: true }); return; }
-      g.won = true; who.src = g.pup.happy; g.end = g.i === N - 1; served(); tell(function () { return cheer(p, row, n0); }, "yes"); sound("win1", .5);
+      g.won = true; who.src = g.pup.happy; g.end = g.i === N - 1; served(p.step); tell(function () { return cheer(p, row, n0); }, "yes"); sound("win1", .5);
       try { window.PupSounds && window.PupSounds.bark(g.pup.id, { volume: .5 }); } catch (e) {}
       play("win", calm.matches ? 400 : 1500, null, function () { g.busy = false; g.anim = null; draw(); if (g.keys) go.focus({ preventScroll: true }); });
     });
@@ -360,9 +361,18 @@
     }
 
     // the plate, as long as the pizzas and lined up with them
-    c.fillStyle = "#00000024"; rr(X - 9, ty - 3, all + 18, h + 12, 13); c.fill();
-    c.fillStyle = "#fffdf7"; rr(X - 10, ty - 6, all + 20, h + 12, 13); c.fill(); c.strokeStyle = "#e0cfae"; c.lineWidth = 2; c.stroke();
-    c.strokeStyle = "#efe4cd"; c.lineWidth = 1.5; rr(X - 5, ty - 2, all + 10, h + 4, 9); c.stroke();
+    c.fillStyle = "#00000024"; rr(X - 9, ty - 3, all + 18, h + 12, h / 2 + 6); c.fill();
+    c.fillStyle = "#fffdf7"; rr(X - 10, ty - 6, all + 20, h + 12, h / 2 + 6); c.fill(); c.strokeStyle = "#e0cfae"; c.lineWidth = 2; c.stroke();
+    c.strokeStyle = "#efe4cd"; c.lineWidth = 1.5; rr(X - 5, ty - 2, all + 10, h + 4, h / 2 + 2); c.stroke();
+    if (!sh && p.step > 2) {   // a fork and a knife say "plate" while it is still empty (it was taken for a blank box)
+      var kx = X + all - h * .62, ky = ty + h / 2, ks = h * .62;
+      c.save(); c.globalAlpha = .34; c.strokeStyle = c.fillStyle = "#8a7758"; c.lineWidth = Math.max(1.6, ks * .08); c.lineCap = "round"; c.beginPath();
+      c.moveTo(kx, ky - ks * .05); c.lineTo(kx, ky + ks * .5);
+      for (i = -1; i <= 1; i++) { c.moveTo(kx + i * ks * .1, ky - ks * .5); c.lineTo(kx + i * ks * .1, ky - ks * .22); }
+      c.moveTo(kx - ks * .1, ky - ks * .22); c.quadraticCurveTo(kx, ky - ks * .02, kx + ks * .1, ky - ks * .22);
+      c.moveTo(kx + ks * .4, ky + ks * .5); c.lineTo(kx + ks * .4, ky - ks * .02); c.stroke();
+      c.beginPath(); c.moveTo(kx + ks * .37, ky - ks * .02); c.quadraticCurveTo(kx + ks * .56, ky - ks * .3, kx + ks * .37, ky - ks * .5); c.closePath(); c.fill(); c.restore();
+    }
     if (p.wholes > 1) { c.strokeStyle = "#cdb88f"; c.lineWidth = 2; c.beginPath(); c.moveTo(X + U, ty - 4); c.lineTo(X + U, ty + h + 4); c.stroke(); }
     c.setLineDash([5, 4]); c.lineWidth = 2;
     if (p.step < 3) { c.strokeStyle = "#a9885c"; for (i = 0; i < p.p; i++) { rr(X + i / p.k * all + 2, ty + 1, all / p.k - 4, h - 2, 7); c.stroke(); } }   // one place for each pup that came
@@ -391,6 +401,11 @@
         c.fillStyle = "#fff6dd"; rr(-tw / 2, -th / 2, tw, th, 6); c.fill(); c.fillStyle = "#7a3210"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(word, 0, 1); c.restore();
         return;
       }
+      if (p.step > 3) {   // from nine on each pizza says how many slices it is cut into: counting twelve small slices is not the lesson there
+        var cr = Math.max(8, Math.min(11, (X - 12) / 2 + 3)), ccx = Math.max(cr + 1, X - 10 - cr * .35);
+        c.fillStyle = "#fff6dd"; c.beginPath(); c.arc(ccx, y + h / 2, cr, 0, 7); c.fill(); c.strokeStyle = "#b98a3f"; c.lineWidth = 1.5; c.stroke();
+        c.fillStyle = "#4a2a08"; c.font = "700 " + Math.round(cr * 1.25) + "px Fredoka,Pretendard,system-ui,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(row.d), ccx, y + h / 2 + .5);
+      }
       B.forEach(function (b, n) {
         if (n < taken) return;   // on the plate, or on its way
         var up = n < chosen ? lift : 0, x = X + b[0] * U, w = (b[1] - b[0]) * U;
@@ -398,6 +413,13 @@
         piece(pz, x, y - up, w, h, b[0] - Math.floor(b[0] + 1e-9), b[1] - b[0]);
       });
       if (chosen) { rr(X, y - lift - 2, B[chosen - 1][1] * U, h + 4, 8); c.strokeStyle = "#fff"; c.lineWidth = 5; c.stroke(); c.strokeStyle = "#ffb81f"; c.lineWidth = 3; c.stroke(); }
+      if (chosen && g.touched && p.step > 3) {   // from nine on, the slices in hand carry their name. An order written one way is named the other way, so there is still something to work out.
+        var over = p.step === 6 && p.label && chosen > row.d, lead = over && chosen % row.d ? 1 : 0, name = over ? [chosen % row.d || chosen / row.d, chosen % row.d ? row.d : 1] : [chosen, row.d];
+        var ts = Math.max(11, Math.min(16, h * .31)), bw = ts * (lead ? 3 : 2), bh = Math.min(h + 2, ts * 2.9), end = X + B[chosen - 1][1] * U, bx = end + 7 + bw / 2 > W - 3 ? end - 7 - bw / 2 : end + 7 + bw / 2, by = y - lift + h / 2;
+        c.fillStyle = "#00000033"; rr(bx - bw / 2 + 1, by - bh / 2 + 2, bw, bh, 8); c.fill();
+        c.fillStyle = "#ffd94a"; rr(bx - bw / 2, by - bh / 2, bw, bh, 8); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 2; c.stroke();
+        if (name[1] === 1) num(String(name[0]), bx, by + 1, ts * 1.5, "#3d2400", "#ffd94a"); else frac(bx, by, name, ts, "#3d2400", lead);
+      }
       if (demo !== null && r === first) { var fxp = X + demo * all, fy = y + h * .6; c.fillStyle = "#00000030"; c.beginPath(); c.arc(fxp + 1, fy + 3, 15, 0, 7); c.fill(); c.fillStyle = "#ffffffe6"; c.strokeStyle = "#143d38"; c.lineWidth = 3; c.beginPath(); c.arc(fxp, fy, 14, 0, 7); c.fill(); c.stroke(); }
     });
     if (g.tries > 2 && !g.busy && !g.won) {   // the third miss: a ring where the pull should end
@@ -495,7 +517,9 @@
   new MutationObserver(function () { if (g && box.open && g.line) { var mood = say.className; tell(g.line); say.className = mood; draw(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 
   window.ZPizza = {
-    open: function (kinds) { if (box.open || !window.ZBridge) return; box.showModal(); start(Array.isArray(kinds) && kinds.length === N ? kinds : null); },   // the kinds are for the browser test
+    open: function (kinds) { if (box.open || !window.ZBridge) return; box.showModal(); start(Array.isArray(kinds) && kinds.length === N ? kinds : null); },   // the kinds come from the math map, or from the browser test
+    kinds: function (step) { return { 1: ["k2", "k3", "k4"], 2: ["p1", "p23", "p1"], 3: ["half", "other", "other"], 4: ["unit", "trap", "trap"], 5: ["one", "both", "both"], 6: ["improper", "mixed", "sum"] }[step] || null; },
+    done: function () { return steps(load()); },
     spot: function (r, n) {   // where a finger takes n slices of pizza r (for the browser test)
       var b = cv.getBoundingClientRect(), L = place(cv.clientWidth, cv.clientHeight), s = bounds(g.p.rows[r], g.p.wholes)[Math.max(0, n - 1)];
       return [b.left + L.X + (n ? s[0] + (s[1] - s[0]) * .6 : -.04) * L.unit, b.top + L.shelfY + r * L.step + L.h / 2];

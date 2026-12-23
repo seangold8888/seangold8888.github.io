@@ -26,9 +26,32 @@
     };
   }
   function drawChip() {
-    var lv = level();
     chip.hidden = !window.Curriculum || !names().length;
-    chip.lastElementChild.textContent = lv ? t("Math map · " + lv + "/27", "수학 지도 · " + lv + "/27") : t("Math map", "수학 지도");
+    chip.lastElementChild.textContent = t("Math map", "수학 지도");   // 12-23 the step number stays inside the map: the home screen showed too many counters
+  }
+
+  /* 12-23 two strands beside the 27 steps of sums: shapes and measuring (the yard) and fractions (the pizza shop).
+     They are not sums, so they have no level. Each step tells what it is about and opens its activity at that step. */
+  var STRANDS = [
+    { act: "yard", api: "ZYard", h: ["Shapes and measuring · Pup yard", "도형과 측정 · 강아지 마당"], steps: [
+      ["Area: lay and count blankets", "넓이: 이불을 세어 깔기", "Pull the corner until every blanket has a place.", "모서리를 끌어 이불이 다 깔리는 마당을 만들어요."],
+      ["Area: so many in each row", "넓이: 몇 장씩 몇 줄", "So many blankets in a row, and so many rows.", "한 줄에 몇 장씩, 몇 줄인지 맞춰요."],
+      ["Area: the yard that fits", "넓이: 딱 맞는 마당 찾기", "Find a yard that fits all the blankets, with none left.", "이불이 남지도 모자라지도 않는 마당을 찾아요."],
+      ["Perimeter: use all the fences", "둘레: 울타리 다 쓰기", "The fences go all the way round the yard. That is its perimeter.", "울타리로 마당을 한 바퀴 둘러요. 이것이 둘레예요."],
+      ["Perimeter and area together", "둘레와 넓이 함께", "The fences and the blankets must both come out right.", "울타리와 이불이 둘 다 딱 맞아야 해요."],
+      ["Same fences, the widest yard", "같은 둘레로 가장 넓게", "With the same fences, which shape holds the most blankets?", "같은 울타리로 이불이 가장 많이 들어가는 모양은 무엇일까요?"]] },
+    { act: "pizzeria", api: "ZPizza", h: ["Fractions · Pizza shop", "분수 · 피자 가게"], steps: [
+      ["Sharing fairly", "똑같이 나누기", "Find the pizza whose slices are all the same size.", "조각 크기가 모두 같은 피자를 찾아 나눠요."],
+      ["Parts of a whole", "전체 가운데 몇 조각", "Give only some of the equal slices. That is a fraction.", "똑같은 조각 가운데 몇 조각만 줘요. 이것이 분수예요."],
+      ["Equal fractions", "크기가 같은 분수", "Other slices can make the very same amount.", "다른 조각으로도 똑같은 양을 만들 수 있어요."],
+      ["Comparing fractions", "분수의 크기 비교", "Which is bigger? More cuts make smaller slices.", "어느 쪽이 클까요? 많이 자를수록 한 조각은 작아져요."],
+      ["Adding unlike fractions", "분모가 다른 분수 더하기", "Join two different parts and name them in one kind of slice.", "크기가 다른 두 조각을 이어 한 가지 조각으로 나타내요."],
+      ["More than one whole", "1보다 큰 분수", "More than one pizza: five quarters are one pizza and a quarter.", "한 판이 넘는 분수예요. 4분의 5는 한 판하고 4분의 1이에요."]] }
+  ];
+  function strand(button, box) {
+    var S = STRANDS.filter(function (x) { return x.act === button.dataset.act; })[0], step = +button.dataset.step, api = window[S.api];
+    box.innerHTML = '<p class="mm-about" data-noko>' + esc(t(S.steps[step - 1][2], S.steps[step - 1][3])) + '</p><div class="mm-acts"><button type="button" data-mm="try">' + t("Try it", "해 보기") + "</button></div>";
+    box.querySelector('[data-mm="try"]').onclick = function () { modal.close(); api.open(S.act === "yard" ? step : api.kinds(step)); };
   }
 
   /* The same example every time a step opens. "Another" moves on to the next one. */
@@ -71,6 +94,16 @@
         (s.medal ? t("Medal", "메달") : here ? t("You are here", "지금 여기") : s.right ? t(s.right + " right", s.right + "개 정답") : "") +
         '</small></button><div class="mm-lesson" hidden></div></li>';
     }
+    STRANDS.forEach(function (S) {
+      var api = window[S.api], done = api && api.done ? api.done() : null;
+      if (!done) return;
+      html += "</ol><h3>" + esc(t(S.h[0], S.h[1])) + "</h3><ol>";
+      S.steps.forEach(function (n, i) {
+        var got = done.indexOf(i + 1) >= 0;
+        html += '<li class="' + (got ? "medal" : "open") + '"><button type="button" class="mm-step" data-act="' + S.act + '" data-step="' + (i + 1) + '" aria-expanded="false"><b>' + (got ? "★" : i + 1) +
+          "</b><span>" + esc(t(n[0], n[1])) + "</span><small>" + (got ? t("Done", "해 봤어요") : t("Age " + (i + 6) + " and up", (i + 6) + "살부터")) + '</small></button><div class="mm-lesson" hidden></div></li>';
+      });
+    });
     body.innerHTML = '<p class="mm-sum">' + (now
       ? t("You are on step " + now + " of 27. Medals: " + medals + ".", "27단계 가운데 " + now + "단계예요. 메달 " + medals + "개를 모았어요.")
       : t("Play a few questions to find your step.", "문제를 몇 개 풀면 내 단계를 찾아요.")) +
@@ -99,8 +132,8 @@
     if (show) body.querySelectorAll('.mm-step[aria-expanded="true"]').forEach(function (b) { toggle(b, false); });
     button.setAttribute("aria-expanded", String(show));
     box.hidden = !show; box.textContent = "";
-    open = show ? +button.dataset.step : 0;
-    if (show) lesson(open, box);
+    open = show && !button.dataset.act ? +button.dataset.step : 0;
+    if (show) { if (button.dataset.act) strand(button, box); else lesson(open, box); }
   }
   body.addEventListener("click", function (e) {
     var b = e.target.closest(".mm-step");

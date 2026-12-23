@@ -42,6 +42,7 @@
 .z-week .zw-slip{margin-top:7px;padding-top:7px;border-top:1px dashed #e3cd94;font-weight:750}
 .z-week .zw-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:3px;color:#cfe3da}
 .z-week .zw-more .zw-cmp+.zw-cmp{margin-top:10px}
+.zw-beyond{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:rgba(255,246,223,.1);color:#fff6df;font-size:16px;font-weight:700;line-height:1.35;word-break:keep-all}
 @media (orientation:landscape) and (min-width:560px){.z-week{grid-template-columns:1fr 1fr;align-items:start}.z-week .zw-h,.z-week .zw-cmp,.z-week .zw-skills,.z-week .zw-more,.z-week .zw-note{grid-column:1/-1}}
 #village.cove .v-menu{background:#143c38;border-color:#fff6dc;box-shadow:0 5px #0b2623}
 #village.cove #vLabel,

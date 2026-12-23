@@ -1037,6 +1037,9 @@
           'Go to backup</button>' : "") + '</div>';
     }
     $("weekPreview").innerHTML = notice + (week.damaged && !week.current.length ? "" : weeklySnapshot(L,keys,ko,week,focus,esc(window.ZSlips?.top(window.ZPlacement?.stepRows?.(L) || [], ko) || "")));
+    // 12-23 yards (shapes) and pizza orders (fractions) keep their own counts: the sum log never sees them.
+    var beyond = window.ZAdventure?.beyond?.(window.ZYard?.total?.() || 0, window.ZPizza?.total?.() || 0, ko);
+    if (beyond) $("weekPreview").insertAdjacentHTML("beforeend", '<p class="zw-beyond" data-noko' + (ko ? ' lang="ko"' : "") + ">" + esc(beyond) + "</p>");
     window.ZHide?.parent($("parentNote"), week.current.length > 0);
     if (window.ZMathStrip) window.ZMathStrip($("stepStrip"));
     if (recoverable) $("historyBackup").onclick = function () {

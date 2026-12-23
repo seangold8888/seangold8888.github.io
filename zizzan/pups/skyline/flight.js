@@ -313,7 +313,7 @@ const studio=new Image(), horizon=new Image();
     const font=numeric?(compact?38:44):Math.max(Math.ceil(14/scale),g.text.length>19?19:25);
     g.lines=numeric?[g.text]:linesFor(g.text,font,pw-(g.p.review&&(w-pw)/2<=84?104:28));   // room for the chick on the corner
     if(!g.tip&&!g.p.review)g.tip=window.ZPlacement?.cue(g.p.track,g.text);
-    const keyHint=matchMedia("(any-pointer:fine)").matches;
+    const keyHint=matchMedia("(pointer:fine)").matches;   // the main pointer: a touch screen with a mouse near it is still tapped
     const choose=keyHint ? (ko?"왼쪽부터 1, 2, 3 키로 골라요":"Keys 1, 2, 3 from left to right") :
       g.still?(ko?"천천히 방울을 눌러요":"Tap a bubble when ready"):
       (ko?"정답을 누르거나 날아가요":"Tap or fly to the answer");

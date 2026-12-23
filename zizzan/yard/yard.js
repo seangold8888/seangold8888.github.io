@@ -75,7 +75,8 @@
     s.n++; if (ok) s.r++;
     try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
   }
-  function built() { var s = load(); s.yards++; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  var steps = function (s) { var d = Array.isArray(s.done) ? s.done : []; return d.filter(function (n, i) { return Number.isInteger(n) && n >= 1 && n <= 6 && d.indexOf(n) === i; }).sort(); };   // the steps solved at least once, for the math map
+  function built(step) { var s = load(); s.yards++; s.done = steps({ done: steps(s).concat(step) }); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
 
   var box = document.createElement("dialog");
   box.id = "yard"; box.setAttribute("aria-labelledby", "ydTitle"); box.setAttribute("data-noko", "");
@@ -126,8 +127,10 @@
   }
 
   /* ---------- a round of three yards ---------- */
-  function start() {
-    g = { i: 0, list: round(parseInt(read("zizzan:age"), 10) || 8, Math.random), pup: window.ZBridge.pup(), fresh: !load().yards };
+  function start(step) {
+    var own = [];
+    if (step) for (var i = 0; i < N; i++) own.push(make(step, Math.random, own[i - 1]));
+    g = { i: 0, list: step ? own : round(parseInt(read("zizzan:age"), 10) || 8, Math.random), pup: window.ZBridge.pup(), fresh: !load().yards };
     next();
   }
   function next() {
@@ -169,7 +172,7 @@
         var out = function () { g.busy = false; g.anim = null; draw(); if (g.keys) cv.focus({ preventScroll: true }); };
         return k === "gap" ? play("out", calm.matches ? 0 : 1100, null, out) : out();
       }
-      g.shape = [g.w, g.h]; g.won = true; who.src = g.pup.happy; g.end = g.i === N - 1; built(); tell(function () { return cheer(p, w0, h0); }, "yes"); sound("win1", .5);
+      g.shape = [g.w, g.h]; g.won = true; who.src = g.pup.happy; g.end = g.i === N - 1; built(p.step); tell(function () { return cheer(p, w0, h0); }, "yes"); sound("win1", .5);
       try { window.PupSounds && window.PupSounds.bark(g.pup.id, { volume: .5 }); } catch (e) {}
       play("win", calm.matches ? 400 : 1300, null, function () { g.busy = false; g.anim = null; draw(); if (g.keys) go.focus({ preventScroll: true }); });
     });
@@ -223,9 +226,10 @@
     if (sack) { for (i = 2; i >= 0; i--) if (im) c.drawImage(im, x + badge + 6 + i * 7, y + h / 2 - s / 2 - 5 + i * 5, s, s); }
     else for (i = 0; i < all; i++) {
       var px = x + badge + 6 + (i % cols) * s, py = top + Math.floor(i / cols) * s;
-      if (i >= n) { c.strokeStyle = "#c9b98a"; c.lineWidth = 1.5; c.setLineDash([3, 3]); c.strokeRect(px + 3, py + 3, s - 6, s - 6); c.setLineDash([]); }
-      else if (kind === "fence") panel(px + 1, py + s * .72, 1, s - 2);
+      c.globalAlpha = i >= n ? .18 : 1;   // a piece that has gone to the yard leaves a pale print (empty dotted boxes read as broken letters)
+      if (kind === "fence") panel(px + 1, py + s * .72, 1, s - 2);
       else if (im) c.drawImage(im, px + 1, py + 1, s - 2, s - 2);
+      c.globalAlpha = 1;
     }
     num(sack ? "?" : String(n), x + badge / 2 + 3, y + h / 2 + 1, 27 * z, "#143d38", "#fff");
   }
@@ -238,7 +242,11 @@
     var im = pic("yard/lawn.webp"); c.fillStyle = "#96cc18"; c.fillRect(0, 0, W, H);
     if (im) { var r = Math.max(W / 800, H / 1200 * 1.1); if (L.wide) c.drawImage(im, 0, 150, 800, 900, 0, 0, W, Math.max(H, W * 1.125)); else c.drawImage(im, (W - 800 * r) / 2, -70 * r, 800 * r, 1200 * r); }
     c.fillStyle = "#4f8d1238"; c.beginPath(); c.roundRect(X - 9, Y - 9, s * G + 18, s * G + 18, 12); c.fill();
-    for (i = 0; i < G; i++) for (j = 0; j < G; j++) { c.fillStyle = (i + j) % 2 ? "#ffffff1f" : "#ffffff3d"; c.fillRect(X + i * s, Y + j * s, s, s); }
+    c.fillStyle = "#ffffff24"; c.fillRect(X, Y, s * G, s * G);
+    for (i = 0; i <= G; i++) {   // mown lines instead of a chequered board: still one square for one blanket, but a lawn
+      c.fillStyle = "#2c760a59"; c.fillRect(X + i * s - 1, Y, 2, s * G); c.fillRect(X, Y + i * s - 1, s * G, 2);
+      c.fillStyle = "#ffffff47"; c.fillRect(X + i * s + 1, Y, 1.5, s * G); c.fillRect(X, Y + i * s + 1, s * G, 1.5);
+    }
     var fencesNow = 0, coverNow = 0;
     if (sh) { var all = sh.fences + sh.cover, n = an.kind === "lay" ? Math.floor(an.t * all) : all; fencesNow = Math.min(n, sh.fences); coverNow = Math.max(0, n - sh.fences); }
     var quilt = pic("yard/quilt.webp"), count = g.tries > 1 || sh && g.tries > 0 && !g.busy && !g.won;
@@ -347,7 +355,8 @@
   new MutationObserver(function () { if (g && box.open && g.line) { var mood = say.className; tell(g.line); say.className = mood; draw(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 
   window.ZYard = {
-    open: function () { if (box.open || !window.ZBridge) return; box.showModal(); start(); },
+    open: function (step) { if (box.open || !window.ZBridge) return; box.showModal(); start(step >= 1 && step <= 6 ? Math.floor(step) : 0); },   // a step comes from the math map: three yards of that step
+    done: function () { return steps(load()); },
     count: function (day) { var s = load(); return s.d === day ? s.n : s.pd === day && Number.isSafeInteger(s.pn) && s.pn > 0 ? s.pn : 0; },
     total: function () { return load().yards; },
     round: function () { return g; }   // read by the browser test

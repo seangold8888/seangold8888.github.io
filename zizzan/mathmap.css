@@ -28,6 +28,8 @@ html .meadow.today-first #villageOpen .village-cta{
 #mathMap::backdrop{background:#082c3cb0}
 #mathMap header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:10px 12px 10px 18px;background:#0e5457;color:#fff}
 #mathMap h2{margin:0;font:400 25px/1.1 "Lilita One",Pretendard,sans-serif}
+#mathMap h2,#mathMap #ageChip{white-space:nowrap}
+@media(max-width:380px){#mathMap header{padding-left:12px}#mathMap h2{font-size:21px}#mathMap #ageChip{margin-inline:auto 6px;padding:4px 10px;font-size:15px}}   /* 12-23 on the narrowest phones the title and the age button broke into two lines */
 #mapClose{width:44px;height:44px;border:0;border-radius:50%;background:#ffffff26;color:#fff;font-size:26px;cursor:pointer}
 #mathMap #mapClose:focus-visible{outline-color:#ffdf73}
 #mapBody{padding:12px 16px 20px}
@@ -39,7 +41,7 @@ html .meadow.today-first #villageOpen .village-cta{
  background:#fff;color:inherit;font:inherit;box-shadow:0 2px #e3cfa4
 }
 .mm-step b{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#d6ded3;color:#143d38;font-size:18px}
-.mm-step span{flex:1;min-width:0;overflow-wrap:anywhere}
+.mm-step span{flex:1;min-width:0;overflow-wrap:anywhere;word-break:keep-all;text-wrap:balance}
 .mm-step small{font-size:14px;color:#4d6258;white-space:nowrap}
 .past .mm-step b{background:#bfe5cf}
 .medal .mm-step b{background:#ffc43c;color:#59300b;font-size:22px}
@@ -48,6 +50,7 @@ html .meadow.today-first #villageOpen .village-cta{
 .mm-lesson{margin:6px 0 4px;padding:14px;border-radius:16px;background:#e7f4ee;text-align:center}
 .mm-lesson[hidden],.mm-acts [hidden]{display:none}
 .mm-lesson .mm-q{margin:0 0 6px;font-size:clamp(20px,5.6vmin,28px);font-weight:800;line-height:1.25;word-break:keep-all}
+.mm-lesson .mm-about{margin:0;font-size:clamp(17px,4.6vmin,21px);font-weight:700;line-height:1.35;word-break:keep-all;text-wrap:balance}
 .mm-lesson .mm-a{min-height:0;margin:8px 0 0;font-weight:700;color:#0b5c48;word-break:keep-all}
 .mm-acts{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:12px}
 .mm-acts button{min-height:46px;padding:8px 18px;border:0;border-radius:14px;background:#ffc33b;color:#402608;font:inherit;font-weight:800;box-shadow:0 3px #c66a1d;cursor:pointer}
