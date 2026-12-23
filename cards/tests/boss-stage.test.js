@@ -95,9 +95,9 @@ test("boss stage is wired into the expedition battle flow and loaded before the 
   const app = read("js/app.js");
   const ui = read("js/campaign-ui.js");
   const css = read("campaign.css");
-  assert.ok(html.indexOf("js/boss-stage.js?v=1") > html.indexOf("js/campaign.js?v="));
-  assert.ok(html.indexOf("js/boss-stage.js?v=1") < html.indexOf("js/campaign-ui.js?v=72"));
-  assert.ok(html.indexOf("js/campaign-ui.js?v=72") < html.indexOf("js/app.js?v=78"));
+  assert.ok(html.indexOf("js/boss-stage.js?v=2") > html.indexOf("js/campaign.js?v="));
+  assert.ok(html.indexOf("js/boss-stage.js?v=2") < html.indexOf("js/campaign-ui.js?v=73"));
+  assert.ok(html.indexOf("js/campaign-ui.js?v=73") < html.indexOf("js/app.js?v=79"));
   assert.match(html, /campaign\.css\?v=73/);
   // 등장 장면 동안 행동을 막고, 끝나면 같은 대결일 때만 턴을 돌려준다.
   assert.match(app, /if \(expedition && expedition\.boss\) \{[\s\S]*?busy = true;[\s\S]*?bossStage\.begin\([\s\S]*?session !== battleSession[\s\S]*?busy = false;/);

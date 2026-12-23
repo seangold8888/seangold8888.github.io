@@ -218,7 +218,7 @@
         later(() => { intro.remove(); finish(); }, 260);
       };
       intro.addEventListener("click", () => { if (canSkip) close(); });
-      later(() => { slam(); sound("strongHit"); }, 380);
+      later(() => { slam(); sound("strongHit"); sound("bossEnter"); }, 380);
       later(() => { canSkip = true; }, 500);
       later(close, final ? 3400 : 3000);
     }

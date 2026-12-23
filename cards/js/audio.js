@@ -51,7 +51,7 @@
   const NAMES = Object.keys(MATERIAL_PROFILES).map(function (key) { return MATERIAL_PROFILES[key].file; }).concat([
     "throwit", "cast", "whiff", "whooshbig", "sparkle", "magnet", "hitbig", "thud", "zap", "thunder", "clang", "freeze", "ice",
     "combo", "heal", "revive", "shield", "block", "correct", "no", "unlock", "golden", "tap", "page", "star", "coinspin", "coin",
-    "winbig", "lose"
+    "winbig", "lose", "charge", "boombig", "firework", "cheer", "bossin"
   ]);
   const kit = window.GameSfx ? window.GameSfx.create({
     ctx: function () { return context; },
@@ -451,6 +451,13 @@
     quizCorrect: function () { return sound("correct", 0.6); },
     quizWrong: function () { return sound("no", 0.5); },
     ultimateUnlock: function () { sound("golden", 0.45, { at: 0.1 }); return sound("unlock", 0.6); },
+    // 큰 순간: 필살기 기 모으기·명중, 보스 등장, 결과 창 별 셋(한 음씩 올라간다)
+    ultimateCharge: function () { return sound("charge", 0.6, { dur: 0.8 }); },
+    ultimateImpact: function () { sound("firework", 0.5, { at: 0.15 }); return sound("boombig", 0.7); },
+    bossEnter: function () { return sound("bossin", 0.7); },
+    victoryStars: function () {
+      [1, 1.12, 1.26].forEach(function (rate, index) { sound("star", 0.5, { rate: rate, at: 0.15 * (index + 1) }); });
+    },
     soundPlanForTechnique: soundPlanForTechnique,
     techniqueLaunch: techniqueLaunch,
     techniqueImpact: techniqueImpact,
@@ -464,7 +471,7 @@
     coinSpin: function () { sound("coinspin", 0.55); },
     coinLand: function () { sound("coin", 0.6); },
     coin: function () { api.coinLand(); },
-    win: function () { sound("winbig", 0.75); },
+    win: function () { sound("winbig", 0.75); sound("cheer", 0.6, { at: 0.2 }); },
     lose: function () { sound("lose", 0.6); }
   };
 

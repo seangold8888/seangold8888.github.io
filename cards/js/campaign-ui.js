@@ -350,7 +350,7 @@
           if (next.phase !== "battle") return;
           progress = next; persist();
           options.onBattle({campaign: true, player: card, enemy: opponent.card, options: opponent.options,
-            boss: opponent.boss, final: opponent.boss && progress.chapter === 7,
+            boss: opponent.boss, final: opponent.boss && progress.chapter === 7, chapter: progress.chapter,
             serial: progress.battleSerial, label: progress.chapter + "장 · " + C.CHAPTERS[progress.chapter].name + " · " + (progress.stage + 1) + "/" + C.encounterIds(progress.chapter).length});
         }, resting ? " is-resting" : "");
         node.disabled = resting;

@@ -70,6 +70,9 @@
   let combatCinema = null;
   let elementTheater = null;
   let bossStage = null;
+  let bigMoments = null;
+  // 0장(첫 전투) 첫 차례에만 켜는 "노란 불" 안내
+  let firstTurnHint = false;
   let combatParticleMetrics = { width: 0, height: 0, dpr: 1 };
   let battleSession = 0;
   let pendingCoinAction = null;
@@ -742,6 +745,8 @@
     if (combatCinema) combatCinema.reset();
     if (bossStage) bossStage.reset();
     battleSession += 1;
+    if (bigMoments) bigMoments.reset();
+    firstTurnHint = false;
     clearTimeout(effectTimer);
     clearTimeout(actionTimer);
     clearTimeout(enemyTimer);
@@ -810,16 +815,24 @@
     if (storyChallenge) rememberQuizId(selectedCard.id, storyChallenge.id);
     openUltimate = !storyChallenge && Boolean(window.CardStoryGates &&
       typeof window.CardStoryGates.isOpenGate === "function" && window.CardStoryGates.isOpenGate(selectedCard));
+    // 0장(첫 전투)은 몸풀기: 상대는 이야기 조각을 쓰지 않는다. 내 조각·문제·필살기 조건·진도는 그대로다.
+    const warmUp = Boolean(expedition && expedition.chapter === 0);
     game = window.CardEngine.createGame(selectedCard, enemy, {
       ...(expedition ? expedition.options : {}),
       playerFragments: window.CardEngine.drawFragments(fragmentPool, Math.random, 3),
-      enemyFragments: window.CardEngine.drawFragments(fragmentPool, Math.random, 3)
+      enemyFragments: warmUp ? [] : window.CardEngine.drawFragments(fragmentPool, Math.random, 3)
     });
     if (openUltimate) game.sides.player.flags.ultimateUnlocked = true;
+    if (!bigMoments && window.CardBigMoments && dom.arena) bigMoments = window.CardBigMoments.createStage(dom.arena);
     prepareEnemyIntent(true);
     busy = false;
     showScreen("battle");
-    dom.battleMessage.textContent = selectedCard.name + "의 결전 무대가 열렸어요!";
+    firstTurnHint = warmUp && window.CardEngine.getAvailableActions(game).some(function (action) {
+      return action.type === "attack";
+    });
+    dom.battleMessage.textContent = firstTurnHint
+      ? "노란 불이 켜진 기술을 눌러요!"
+      : selectedCard.name + "의 결전 무대가 열렸어요!";
     setEffect("READY!");
     renderBattle();
     // 보스전은 등장 장면을 먼저 보여 준다. 끝나거나 톡 누르면 내 턴이 시작된다.
@@ -2313,7 +2326,7 @@
     enemyIntent = window.CardEngine.previewAiIntent(game, "enemy", Math.random);
   }
 
-  function renderEnemyIntent() {
+  function renderEnemyIntent(shownTurn) {
     if (!dom.enemyIntent) return;
     const intent = enemyIntent;
     dom.enemyIntent.hidden = !game || Boolean(game && game.winner);
@@ -2329,7 +2342,7 @@
       dom.enemyIntentBadge.textContent = "예고";
       return;
     }
-    const executing = game.turn === "enemy";
+    const executing = (shownTurn || game.turn) === "enemy";
     if (intent.type === "attack") {
       dom.enemyIntentIcon.textContent = intent.danger === "lethal" ? "🚨" : (intent.big ? "💥" : "⚔️");
       dom.enemyIntentName.textContent = intent.name;
@@ -2600,7 +2613,9 @@
       });
     });
 
-    dom.turnOwner.textContent = displayGame.turn === "player" ? "나의 턴" : "상대의 턴";
+    // 기술 연출이 끝날 때까지는 그 기술을 쓴 쪽의 턴으로 보여 준다(누가 때렸는지 헷갈리지 않게).
+    const shownTurn = flags.turnOf || displayGame.turn;
+    dom.turnOwner.textContent = shownTurn === "player" ? "나의 턴" : "상대의 턴";
     dom.turnNumber.textContent = String(Math.max(1, Math.ceil(displayGame.turnNumber / 2)));
     dom.battleStars.textContent = "⭐ " + player.stars;
     dom.battleStars.setAttribute("aria-label", "나의 별사탕 " + player.stars + "개");
@@ -2609,7 +2624,7 @@
     updateWeaknessHint(player.card, enemy.card);
     renderFragmentHand();
     renderActions();
-    renderEnemyIntent();
+    renderEnemyIntent(shownTurn);
     renderStoryGate();
   }
 
@@ -2753,6 +2768,7 @@
   function renderActions() {
     dom.actionList.replaceChildren();
     dom.actionList.classList.remove("is-scrollable");
+    dom.actionList.classList.toggle("is-first-hint", Boolean(game && firstTurnHint && !busy && game.turn === "player"));
     if (!game) return;
     const side = game.sides.player;
     const actions = window.CardEngine.getAvailableActions(game);
@@ -2916,7 +2932,8 @@
       };
     }
     if (damage && ultimate) return {
-      effect: damage.amount > 0 ? "🌟 -" + damage.amount : "막음!",
+      // 피해 숫자는 맞은 카드 위에 크게 한 번만 뜬다(가운데에 또 쓰지 않는다).
+      effect: damage.amount > 0 ? "🌟 명중!" : "막음!",
       message: "필살기 「슈퍼 스토리」! 기억의 빛이 폭발해요!",
       sound: damage.amount > 0 ? "strongHit" : "guard",
       hit: damage.amount > 0 ? damage.target : null
@@ -3159,6 +3176,7 @@
     dom.battleMessage.textContent = description.message;
     renderBattle({
       acting: actor,
+      turnOf: actor,
       displayState: previousGame || game
     });
     if (fragmentEvent) {
@@ -3189,13 +3207,16 @@
       : 120;
     const actionSettleMs = techniquePlan
       ? Math.max(850, techniquePlan.totalMs + 60,
-        techniquePlan.impactAtMs + contactTailMs + 40)
+        techniquePlan.impactAtMs + contactTailMs + 40) +
+        // 필살기는 금색 큰 피해 숫자를 끝까지 읽을 틈을 조금 더 준다.
+        (techniquePlan.ultimate && techniquePlan.actualImpact ? 300 : 0)
       : 850;
 
     const revealDamageState = function () {
       if (session !== battleSession || !game) return;
       setEffect(description.effect);
       renderBattle({
+        turnOf: actor,
         visuals: visuals
       });
     };
@@ -3210,6 +3231,11 @@
           impactFlags.monster,
           Boolean(techniquePlan && techniquePlan.big && techniquePlan.actualImpact)
         );
+      }
+      if (bigMoments && techniquePlan && techniquePlan.ultimate) {
+        bigMoments.impact(techniquePlan.actualImpact
+          ? (techniquePlan.target === "enemy" ? dom.enemyCardSlot : dom.playerCardSlot)
+          : null);
       }
       if (techniquePlan && window.CardAudio.techniqueImpact) {
         window.CardAudio.techniqueImpact(techniquePlan);
@@ -3257,13 +3283,26 @@
   function performPlayerAction(action) {
     if (busy || !game || game.turn !== "player" || game.winner) return;
     selectedFragmentIndex = null;
+    firstTurnHint = false;
     if (actionNeedsCoin(action)) {
       beginCoinAction("player", action);
     } else {
       const previousGame = game;
       game = window.CardEngine.performAction(game, action);
-      animateAction("player", previousGame);
+      if (action.type === "ultimate" && bigMoments) chargeUltimate(previousGame);
+      else animateAction("player", previousGame);
     }
+  }
+
+  // 필살기: 기를 모으는 장면을 먼저 보여 주고 나서 기술이 날아간다.
+  function chargeUltimate(previousGame) {
+    const session = battleSession;
+    busy = true;
+    dom.battleMessage.textContent = "슈퍼 스토리! 기억의 빛을 모아요!";
+    renderBattle({ turnOf: "player", displayState: previousGame });
+    actionTimer = setTimeout(function () {
+      if (session === battleSession && game) animateAction("player", previousGame);
+    }, bigMoments.charge(dom.playerCardSlot));
   }
 
   function runEnemyTurn() {
@@ -3310,12 +3349,17 @@
     // 보스를 이기면 결과 창 전에 "보스 격파!" 도장을 먼저 찍는다.
     const bossWait = victory && bossStage && bossStage.isActive() ? bossStage.defeat() : 0;
     if (bossWait) dom.resultKicker.textContent = campaignBattle && campaignBattle.final ? "최종 보스 격파" : "보스 격파";
+    // 이긴 순간: 내 카드가 가운데로 튀고 색종이가 떨어진 뒤에 결과 창이 뜬다. 진 판은 지금처럼 차분하게.
+    const winWait = victory && bigMoments ? bigMoments.victory(dom.playerCardSlot, { boss: bossWait > 0 }) : 0;
     victory ? window.CardAudio.win() : window.CardAudio.lose();
     resultTimer = setTimeout(function () {
       if (session === battleSession && game && !dom.resultDialog.open) {
+        if (window.CardBigMoments) {
+          window.CardBigMoments.dressResult(dom.resultDialog, victory ? { art: artUrl(selectedCard) } : null);
+        }
         dom.resultDialog.showModal();
       }
-    }, Math.max(350, bossWait));
+    }, Math.max(Math.max(350, bossWait), winWait));
   }
 
   function returnToCollection() {

@@ -1,0 +1,289 @@
+/* 큰 순간 연출(필살기·승리·결과 창) + 첫 전투 안내 + 폰 세로 무대 고정. 2026-12-23
+   그림만 얹는 효과다. 움직임은 transform·opacity 만 쓰고, 동작 줄이기 설정이면 글자만 남긴다. */
+
+/* ── 필살기 ①: 누른 순간, 기를 모은다 ── */
+.ultimate-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: radial-gradient(circle at 50% 52%, rgba(10,5,30,.62), rgba(4,2,16,.9));
+  pointer-events: none;
+  animation: bm-fade-in .18s ease-out both;
+}
+.arena .combatant.is-ultimate-side { z-index: 5; }
+/* 큰 글자와 겹치지 않게 가운데 VS·작은 문구는 잠깐 숨긴다 */
+.arena.is-ultimate-charge .battle-center { opacity: 0; }
+.arena .combatant.is-ultimate-side .battle-card-slot {
+  animation: bm-charge-card .45s cubic-bezier(.2,1.5,.4,1) both;
+}
+.arena .combatant.is-ultimate-side .story-card {
+  box-shadow: 0 0 0 4px #ffd84a, 0 0 36px 12px rgba(255,216,74,.78);
+}
+.ultimate-banner,
+.victory-banner {
+  position: absolute;
+  left: 50%;
+  z-index: 36;
+  margin: 0;
+  color: #ffe27a;
+  font-weight: 1000;
+  line-height: 1;
+  letter-spacing: -.03em;
+  white-space: nowrap;
+  text-shadow: 0 5px 0 #8a4a00, 0 0 18px #fff3bd, 0 0 44px #ffb52f;
+  pointer-events: none;
+}
+.ultimate-banner {
+  top: 46%;
+  font-size: 64px;
+  transform: translate(-50%, -50%);
+  animation: bm-ultimate-banner .85s cubic-bezier(.2,.9,.2,1) both;
+}
+@keyframes bm-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bm-charge-card {
+  from { transform: translateX(0) scale(1); }
+  to { transform: translateX(var(--charge-shift, 0px)) scale(1.12); }
+}
+@keyframes bm-ultimate-banner {
+  0% { opacity: 0; transform: translate(-135%, -50%) skewX(-14deg); }
+  29% { opacity: 1; transform: translate(-50%, -50%) skewX(-6deg) scale(1.08); }
+  72% { opacity: 1; transform: translate(-50%, -50%) skewX(-6deg) scale(1); }
+  100% { opacity: 0; transform: translate(-42%, -50%) skewX(-6deg) scale(1.12); }
+}
+
+/* ── 필살기 ②: 명중 ── */
+.ultimate-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 34;
+  background: radial-gradient(circle, #fff 0%, #fff0b0 38%, #ffd84a 100%);
+  pointer-events: none;
+  animation: bm-ultimate-flash .18s ease-out both;
+}
+@keyframes bm-ultimate-flash { from { opacity: .45; } to { opacity: 0; } }
+#arena.is-ultimate-hit {
+  animation: bm-ultimate-shake .5s linear;
+  will-change: transform;
+}
+@keyframes bm-ultimate-shake {
+  0%, 100% { transform: translate3d(0,0,0) rotate(0); }
+  8% { transform: translate3d(-14px,5px,0) rotate(-.45deg); }
+  24% { transform: translate3d(13px,-5px,0) rotate(.4deg); }
+  41% { transform: translate3d(-10px,3px,0) rotate(-.28deg); }
+  58% { transform: translate3d(7px,-2px,0) rotate(.18deg); }
+  76% { transform: translate3d(-4px,1px,0) rotate(-.08deg); }
+  90% { transform: translate3d(2px,0,0) rotate(0); }
+}
+.ultimate-shards {
+  position: absolute;
+  z-index: 33;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.ultimate-shards i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #ffe27a;
+  font-size: 30px;
+  font-style: normal;
+  text-shadow: 0 0 12px #ffb52f;
+  animation: bm-shard .72s cubic-bezier(.1,.7,.3,1) both;
+}
+@keyframes bm-shard {
+  0% { opacity: 1; transform: translate(-50%,-50%) rotate(var(--shard-angle)) translateY(0) scale(.4); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%,-50%) rotate(var(--shard-angle)) translateY(calc(var(--shard-far) * -1)) scale(1.25); }
+}
+/* 필살기 피해 숫자: 맞은 카드 위에 금색으로 크게 한 번만 */
+.arena.is-ultimate-hit .damage-pop {
+  color: #ffe27a;
+  font-size: 96px;
+  text-shadow: 0 6px 0 #8a4a00, 0 0 16px #fff, 0 0 40px #ffb52f;
+  animation: bm-ultimate-damage .68s cubic-bezier(.15,.78,.2,1) both;
+}
+@keyframes bm-ultimate-damage {
+  0% { opacity: 0; transform: translate3d(-50%,10px,0) scale(.3); }
+  14% { opacity: 1; transform: translate3d(-50%,-4px,0) scale(1.28); }
+  30% { opacity: 1; transform: translate3d(-50%,-8px,0) scale(1); }
+  86% { opacity: 1; transform: translate3d(-50%,-20px,0) scale(1); }
+  100% { opacity: 0; transform: translate3d(-50%,-34px,0) scale(.9); }
+}
+
+/* ── 이긴 순간 ── */
+.arena.is-victory .player-combatant { z-index: 8; }
+.battle-card-slot.is-victory-hero {
+  animation: bm-hero-pop .7s cubic-bezier(.2,1.35,.4,1) both;
+}
+@keyframes bm-hero-pop {
+  0% { transform: translateX(0) scale(1); }
+  55% { transform: translateX(var(--win-x, 0px)) scale(1.2); }
+  100% { transform: translateX(var(--win-x, 0px)) scale(1.15); }
+}
+.victory-banner {
+  top: 80%;
+  font-size: 84px;
+  transform: translate(-50%, -50%);
+  animation: bm-victory-banner .55s cubic-bezier(.2,1.7,.4,1) both;
+}
+@keyframes bm-victory-banner {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.3) rotate(-10deg); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-4deg); }
+}
+.victory-confetti,
+.result-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.victory-confetti { z-index: 41; --fall-height: 760px; }
+.result-confetti { z-index: 0; --fall-height: 520px; }
+.victory-confetti i,
+.result-confetti i {
+  position: absolute;
+  top: -18px;
+  width: 12px;
+  height: 17px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: bm-confetti var(--fall-time, 1800ms) cubic-bezier(.3,.15,.6,1) var(--fall-delay, 0ms) both;
+}
+.victory-confetti i.is-round,
+.result-confetti i.is-round { width: 13px; height: 13px; border-radius: 50%; }
+@keyframes bm-confetti {
+  0% { opacity: 1; transform: translate3d(0,0,0) rotate(0); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--fall-sway, 0px), var(--fall-height), 0) rotate(var(--fall-turn, 360deg)); }
+}
+
+/* ── 승리 결과 창: 이긴 카드 얼굴 + 별 셋(패배 창은 그대로) ── */
+.result-dialog.is-victory > :not(.result-confetti) { position: relative; z-index: 1; }
+.result-dialog.is-victory .result-stars {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  letter-spacing: 0;
+}
+.result-hero {
+  width: 96px;
+  height: 96px;
+  border: 4px solid #ffd84a;
+  border-radius: 50%;
+  background: #2b2140 50% 15% / 180% auto no-repeat;   /* 카드 그림에서 얼굴 쪽을 당겨 보여 준다 */
+  box-shadow: 0 0 0 5px rgba(255,216,74,.22), 0 10px 26px rgba(0,0,0,.5);
+  animation: bm-hero-in .45s cubic-bezier(.2,1.6,.4,1) both;
+}
+.result-star-row { display: flex; gap: 6px; }
+.result-star-row b {
+  display: inline-block;
+  font-size: 36px;
+  line-height: 1.1;
+  animation: bm-star-on .34s cubic-bezier(.2,1.8,.4,1) both;
+}
+.result-star-row b:nth-child(1) { animation-delay: .15s; }
+.result-star-row b:nth-child(2) { animation-delay: .3s; }
+.result-star-row b:nth-child(3) { animation-delay: .45s; }
+@keyframes bm-hero-in {
+  from { opacity: 0; transform: scale(.4) rotate(-12deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+@keyframes bm-star-on {
+  0% { opacity: .2; filter: grayscale(1); transform: scale(.5); }
+  60% { opacity: 1; filter: none; transform: scale(1.35); }
+  100% { opacity: 1; filter: none; transform: scale(1); }
+}
+
+/* ── 첫 전투 첫 차례: 켜진 공격 단추에 노란 불이 깜빡이고 손가락이 통통 뛴다(단추 자리는 그대로) ── */
+.action-list.is-first-hint .action-button:not(:disabled):not(.guard-button):not(.rest-button):not(.ultimate-button) {
+  border-color: #ffd84a;
+}
+.action-list.is-first-hint .action-button:not(:disabled):not(.guard-button):not(.rest-button):not(.ultimate-button)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 4px solid #ffd84a;
+  border-radius: inherit;
+  box-shadow: inset 0 0 18px rgba(255,216,74,.85);
+  pointer-events: none;
+  animation: bm-hint-glow .9s ease-in-out infinite;
+}
+.action-list.is-first-hint .action-button:not(:disabled):not(.guard-button):not(.rest-button):not(.ultimate-button)::after {
+  content: "\1F446";
+  position: absolute;
+  right: 8px;
+  bottom: 2px;
+  font-size: 26px;
+  line-height: 1;
+  pointer-events: none;
+  animation: bm-hint-bounce .9s ease-in-out infinite;
+}
+@keyframes bm-hint-glow {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}
+@keyframes bm-hint-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@media (max-width: 680px) {
+  /* 좁은 무대에서는 커진 카드가 가장자리에 잘리지 않게 안쪽으로 조금 당긴다 */
+  .arena .player-combatant.is-ultimate-side { --charge-shift: -10px; }
+  .arena .enemy-combatant.is-ultimate-side { --charge-shift: 10px; }
+  .ultimate-banner { font-size: 40px; }
+  .victory-banner { font-size: 52px; }
+  .arena.is-ultimate-hit .damage-pop { font-size: 64px; }
+  .ultimate-shards i { font-size: 22px; }
+}
+
+/* ── 폰 세로: 무대(카드 두 장)를 위 막대 아래에 붙여 둔다. 단추를 끝까지 내려도 맞는 장면이 보인다. ── */
+@media (max-width: 680px) and (orientation: portrait) and (min-height: 600px) {
+  .in-battle .arena {
+    position: sticky;
+    top: calc(var(--topbar-h) + env(safe-area-inset-top));
+    z-index: 25;
+    min-height: 0;
+    background-color: #17122f;
+    box-shadow: inset 0 -40px 90px rgba(0,0,0,.24), 0 14px 22px rgba(10,6,26,.85);
+    padding-bottom: 50px;
+  }
+  /* 카드 안 능력표는 접고 그림을 크게 본다(능력은 아래 기술 단추와 카드 보기에 있다). */
+  .in-battle .battle-card-slot .combat-facts { display: none; }
+  /* 전투 문구는 카드에 겹치지 않게 무대 맨 아래 띠로 내린다. */
+  .in-battle .battle-center { align-self: stretch; min-height: 0; }
+  .in-battle .battle-message {
+    top: auto;
+    bottom: -44px;
+    width: calc(100vw - 60px);
+    min-height: 0;
+    max-height: 36px;
+    padding: 1px 8px;
+    overflow: hidden;
+    color: #fff3bd;
+    font-size: 13px;
+    line-height: 17px;
+  }
+  .in-battle .action-panel { margin-top: 14px; }
+  /* 낮아진 무대에 보스 등장 장면이 다 들어오게: 초상은 왼쪽에 작게, 글은 오른쪽에. */
+  .in-battle .boss-intro { flex-direction: row; gap: 12px; padding: 12px; }
+  .in-battle .boss-intro-card { width: 104px; border-width: 4px; border-radius: 14px; }
+  .in-battle .boss-intro-copy { flex: 1 1 0; min-width: 0; max-width: none; text-align: left; }
+  .in-battle .boss-intro-name { margin: 6px 0 2px; font-size: 28px; }
+  .in-battle .boss-intro-taunt { margin: 8px 0 6px; padding: 8px 10px; font-size: 13px; line-height: 1.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ultimate-dim,
+  .arena .combatant.is-ultimate-side .battle-card-slot,
+  .ultimate-banner,
+  .victory-banner,
+  #arena.is-ultimate-hit,
+  .battle-card-slot.is-victory-hero,
+  .result-hero,
+  .result-star-row b,
+  .action-list.is-first-hint .action-button:not(:disabled):not(.guard-button):not(.rest-button):not(.ultimate-button)::before,
+  .action-list.is-first-hint .action-button:not(:disabled):not(.guard-button):not(.rest-button):not(.ultimate-button)::after { animation: none; }
+  .victory-banner { transform: translate(-50%, -50%) rotate(-4deg); }
+}
