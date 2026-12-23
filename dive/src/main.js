@@ -278,8 +278,8 @@ function makeDecor(zone) {
 // "숲으로", "골짜기로", "동굴로": 받침이 있으면 '으로'(ㄹ 받침은 '로')
 function josaRo(word) { const c = word.charCodeAt(word.length - 1) - 0xac00; if (c < 0 || c > 11171) return "로"; const jong = c % 28; return jong === 0 || jong === 8 ? "로" : "으로"; }
 // big: 노란 큰 글자, sub: 아래 작은 줄, huge: 문제 보상·이벤트처럼 아주 크게(튀어나오듯)
-let bannerSub = "", bannerHuge = false, bannerT0 = 0;
-function say(text, big, sub = "", huge = false) { banner = text; bannerT = huge ? 1.8 : big ? 1.6 : 1.4; bannerT0 = bannerT; bannerBig = !!big; bannerSub = sub; bannerHuge = huge; }
+let bannerSub = "", bannerHuge = false, bannerT0 = 0, bannerY = 0;
+function say(text, big, sub = "", huge = false) { banner = text; bannerT = huge ? 1.8 : big ? 1.6 : 1.4; bannerT0 = bannerT; bannerBig = !!big; bannerSub = sub; bannerHuge = huge; bannerY = 0; }
 
 /* ---------- HUD ---------- */
 const hudEls = { hearts: $("hearts"), xp: $("xpfill"), q: $("qcount"), clock: $("clock") };
@@ -1024,10 +1024,10 @@ function update(dt) {
 }
 /* ---------- 위기감·새 친구·끝맺음(그림과 소리만 — 체력·시간·판정·저장은 그대로) ---------- */
 const BEAT = 1.1;            // 두근 박자(초)
-let dangerK = 0, dangerT = 0, careT = 0, lastHearts = 0, cdNum = 0, cdT = 0, bossLow = false, drumT = 0, drumN = 0;
+let dangerK = 0, dangerT = 0, careT = 0, lastHearts = 0, cdNum = 0, cdT = 0, cdY = 0, bossLow = false, drumT = 0, drumN = 0;
 let metNow = [], discQ = [], disc = null, outro = null;
 function resetTension() {
-  dangerK = dangerT = careT = lastHearts = cdNum = cdT = drumT = drumN = 0; bossLow = false;
+  dangerK = dangerT = careT = lastHearts = cdNum = cdT = cdY = drumT = drumN = 0; bossLow = false;
   metNow = []; discQ = []; disc = null; outro = null; overAnim = null;
   $("newFriend").classList.remove("on"); hudEls.clock.classList.remove("last"); hudEls.hearts.classList.remove("hit"); dashBtn.classList.remove("nope", "pop");
 }
@@ -1036,6 +1036,12 @@ function tuneMusic() {
   const play = mode === "play", lv = document.hidden || mode === "finale" || mode === "outro" || mode === "over" ? 0 : play || mode === "ult" ? 1 : 0.35;
   const rate = !world || !(play || mode === "ult") ? 1 : L.RUN_TIME - world.t <= 15 ? 1.15 : world.boss ? 1.08 : world.fever > 0 ? 1.06 : 1;
   S.music(lv, rate, lv ? 0.4 : 0.5);
+}
+// 글자 자리: 대왕(체력 막대까지)이나 잠수정과 겹치면 아래쪽, 거기도 막히면 가운데로
+function freeY(y0, up, dn, hw) {
+  const hit = (o, a, b, w, y) => o && Math.abs(o.x - cam.x - view.w / 2) < hw + w && o.y - cam.y - a < y + dn && o.y - cam.y + b > y - up;
+  for (const y of [y0, view.h * 0.74, view.h * 0.5]) if (!hit(world.boss, 108, 92, 90, y) && !hit(world.p, 45, 45, 30, y)) return y;
+  return y0;
 }
 function tensionStep(rdt) {
   const h = world.hearts, b = world.boss, left = L.RUN_TIME - world.t;
@@ -1047,12 +1053,12 @@ function tensionStep(rdt) {
   if (careT > 0) careT -= rdt;
   // 대왕 북 박자(두근·터보 리듬과 겹치지 않게)
   if (b && h > 1 && world.fever <= 0) { drumT -= rdt; if (drumT <= 0) { drumT = 0.55; sfx.drum(drumN++); } }
-  if (b && !bossLow && b.hp > 0 && b.hp < b.max * 0.25) { bossLow = true; sfx.almost(); say("조금만 더!", true, "대왕이 거의 깨끗해졌어요", true); }
+  if (b && !bossLow && b.hp > 0 && b.hp < b.max * 0.25) { bossLow = true; sfx.almost(); say("조금만 더!", true, "대왕이 거의 깨끗해졌어요", true); bannerY = freeY(topSafe + 24, 24, 50, 130); }
   // 끝나기 5초: 큰 숫자
-  const c = Math.ceil(left); if (c >= 1 && c <= 5 && c !== cdNum) { cdNum = c; cdT = 0.7; sfx.count(c); }
+  const c = Math.ceil(left); if (c >= 1 && c <= 5 && c !== cdNum) { cdNum = c; cdT = 0.7; sfx.count(c); cdY = freeY(cdY || topSafe + (AREA < 1 ? 110 : 74), 48, 48, 35); }
   if (cdT > 0) cdT -= rdt;
   // 새 친구: 하나씩, 대왕 등장 중에는 미룬다
-  if (disc) { disc.t += rdt; if (disc.t > 1.6) { disc = null; $("newFriend").classList.remove("on"); } }
+  if (disc) { disc.t += rdt; if (disc.t > 1.6) disc = null; }
   else if (discQ.length && bossIntroT <= 0 && cine <= 0) showFriend(discQ.shift());
 }
 // 도감에 없는 친구를 처음 씻겼나(대왕은 끝 장면이 따로 있다)
@@ -1078,7 +1084,6 @@ function showFriend(d) {
   const E2 = L.ENEMIES[d.kind], c = $("nfPic").getContext("2d");
   c.clearRect(0, 0, 96, 96); if (!drawArt(c, E2.okArt, 48, 48, 84)) drawFriendIcon(c, d.kind);
   $("nfName").textContent = E2.ok; $("nfNo").textContent = "도감 " + d.no + "/" + L.DEX_IDS.length;
-  $("newFriend").classList.add("on");
 }
 function drawNewFriend() {
   const d = disc, t = d.t, a = t < 1.2 ? 1 : Math.max(0, 1 - (t - 1.2) / 0.3); if (a <= 0) return;
@@ -1696,7 +1701,7 @@ function render() {
   // 끝나기 5초: 위쪽 큰 숫자(잠수정보다 위)
   if (cdT > 0 && mode === "play") {
     ctx.setTransform(k, 0, 0, k, 0, 0);
-    const ct = 0.7 - cdT, pop = RM ? 1 : ct < 0.12 ? 1.5 - ct / 0.12 * 0.5 : 1, cy = topSafe + (AREA < 1 ? 110 : 74);
+    const ct = 0.7 - cdT, pop = RM ? 1 : ct < 0.12 ? 1.5 - ct / 0.12 * 0.5 : 1, cy = cdY;
     ctx.globalAlpha = Math.min(1, cdT / 0.2); ctx.font = "900 " + Math.round(84 * pop) + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
     ctx.lineWidth = 12; ctx.strokeStyle = "rgba(6,30,60,.88)"; ctx.strokeText(String(cdNum), view.w / 2, cy); ctx.fillStyle = "#ffe27a"; ctx.fillText(String(cdNum), view.w / 2, cy); ctx.globalAlpha = 1;
   }
@@ -1708,7 +1713,7 @@ function render() {
     ctx.globalAlpha = 1;
   }
   if (bannerT > 0 && mode !== "over" && !ult) {
-    const by = mode === "play" || mode === "paused" ? topSafe + 24 : view.h * 0.74;
+    const by = mode === "play" || mode === "paused" ? bannerY || topSafe + 24 : view.h * 0.74;
     ctx.setTransform(k, 0, 0, k, 0, 0);
     // 아주 큰 글자는 튀어나오듯 커졌다가 자리 잡는다
     const age = bannerT0 - bannerT, pop = bannerHuge && age < 0.25 ? 0.6 + age / 0.25 * 0.55 : bannerHuge && age < 0.4 ? 1.15 - (age - 0.25) / 0.15 * 0.15 : 1;
@@ -1838,6 +1843,7 @@ function ui(rdt) {
   if (world && (mode === "quiz" || mode === "cards" || mode === "ult" || mode === "finale" || mode === "outro")) E.stepFx(world, dt);
   dangerK += ((world && world.hearts === 1 && (mode === "play" || mode === "paused") ? 1 : 0) - dangerK) * Math.min(1, rdt * 7);
   if (world && mode === "play") tensionStep(rdt);
+  $("newFriend").classList.toggle("on", !!disc && mode === "play");   // 새 친구 카드는 헤엄칠 때만(문제·카드·끝 장면에서는 숨고, 돌아오면 남은 만큼 보인다)
   tuneMusic();
   if (mode === "over" && overAnim) overStep(rdt);
   if (world && mode === "ult" && ult) ultStep(rdt);
