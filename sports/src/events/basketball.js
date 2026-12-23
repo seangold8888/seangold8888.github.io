@@ -174,7 +174,7 @@ async function start(ctx) {
           if (view) view.cue({ type: "fire", x: kidX, y: -300 });
           break;
         case "fireout": juice.pop("불이 꺼졌어요", { y: 0.24, cls: "small" }); break;
-        case "timeup": sfx.whistle(); juice.announce("시간 끝!", { sub: "다음 판으로!", pri: 2 }); break;
+        case "timeup": sfx.whistle(); juice.announce("시간 끝!", { sub: s.round === 2 ? "" : "다음 판으로!", pri: 2 }); break;
         case "move": if (ev.rack === 1 || ev.rack === 4) juice.pop(ev.rack === 4 ? "마지막 랙!" : "다음 자리로!", { y: 0.3, cls: "small" }); break;
         case "rack": sfx.beep(); break;
       }

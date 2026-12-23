@@ -60,7 +60,7 @@ function countUp(el, to, ms, tail = "점") {
   if (juice.calm() || !(ms > 0)) { el.textContent = to + tail; return; }
   const step = now => {
     if (el._cu !== id) return;
-    const u = Math.min(1, (now - t0) / ms);
+    const u = Math.max(0, Math.min(1, (now - t0) / ms));          // 첫 프레임 시각이 t0 보다 앞설 수 있다(음수 점수가 비치지 않게)
     el.textContent = Math.round(to * (1 - Math.pow(1 - u, 2))) + tail;
     if (u < 1) requestAnimationFrame(step);
   };
