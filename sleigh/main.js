@@ -792,11 +792,20 @@ function drawBoss() {
     ctx.fillStyle = "#ff5f8a"; rr(bx, by + 18, bw * Math.max(0, b.hp / b.max), 14, 7); ctx.fill();
   }
 }
+// 12-24 광장 그림은 아래가 네모나게 잘려 있어, 아래 18%를 한 번만 흐리게 만들어 땅에 스민다
+let plazaPic = null;
+function plazaArt(im) {
+  if (plazaPic) return plazaPic;
+  const c = document.createElement("canvas"), h = im.naturalHeight, g = c.getContext("2d"); c.width = im.naturalWidth; c.height = h;
+  g.drawImage(im, 0, 0); g.globalCompositeOperation = "destination-in";
+  const f = g.createLinearGradient(0, h * 0.82, 0, h); f.addColorStop(0, "#000"); f.addColorStop(1, "transparent"); g.fillStyle = f; g.fillRect(0, 0, c.width, h);
+  return plazaPic = c;
+}
 function drawPlaza() {
   const x = plaza.x, base = GROUND + 4, im = IMG.bg_plaza;
   // 트리 광장 그림(뮤즈): 그림 가운데 트리가 선물 더미 자리에 오게
   const ph = GROUND * 1.02, pw = ok(im) ? ph * im.naturalWidth / im.naturalHeight : 0, th = ph * 0.72;
-  if (ok(im)) ctx.drawImage(im, x - pw / 2, GROUND + 30 - ph, pw, ph);
+  if (ok(im)) ctx.drawImage(plazaArt(im), x - pw / 2, GROUND + 30 - ph, pw, ph);
   for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + clock; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(clock * 6 + k); drawStar(x + Math.cos(a) * 70, GROUND - th * 0.45 + Math.sin(a) * 120, 5, "#fff6a8", 0); }
   ctx.globalAlpha = 1;
   // 선물 더미 자리
