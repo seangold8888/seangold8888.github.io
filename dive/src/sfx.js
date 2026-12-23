@@ -4,7 +4,7 @@
 const OK = typeof window !== "undefined" && !(typeof navigator !== "undefined" && navigator.webdriver);
 const VOICE_MAX = 26;
 let ac = null, master = null, on = true, pitch = 1;
-const NAMES = ["bubble", "pop", "pop2", "sparkle", "throwit", "star", "levelup", "golden", "charge", "boombig", "splashbig", "winbig", "win", "gem", "thud", "dash", "splash", "bell", "hit", "coin", "no", "hurt", "bossin", "zap", "heal", "warn", "whale", "magnet", "bigjump", "m_hollow", "unlock", "whoosh", "note_harp", "note_marimba", "note_box"];
+const NAMES = ["bubble", "pop", "pop2", "sparkle", "throwit", "star", "levelup", "golden", "charge", "boombig", "splashbig", "winbig", "win", "gem", "thud", "dash", "splash", "bell", "hit", "coin", "no", "hurt", "bossin", "zap", "heal", "warn", "whale", "magnet", "bigjump", "m_hollow", "unlock", "whoosh", "note_harp", "note_marimba", "note_box", "carddraw", "tick", "lose"];
 const last = {};
 export function setOn(v) { on = !!v; if (master) master.gain.value = on ? 0.55 : 0; }
 export function setPitch(p) { pitch = p; }           // 무지개 터보 동안 1.25
@@ -22,7 +22,8 @@ export function unlock() {
       if (kit) kit.load();
     } catch (_) { ac = null; return null; }
   }
-  if (ac.state === "suspended") ac.resume().catch(() => {});
+  if (ac.state !== "running" && ac.state !== "closed") ac.resume().catch(() => {});   // 아이패드는 전화·앱 전환 뒤 "interrupted" 가 되기도 한다
+  loadBgm();
   return ac;
 }
 const ready = () => (OK && on && ac && ac.state === "running" ? ac : null);
@@ -31,6 +32,35 @@ const kit = OK && window.GameSfx ? window.GameSfx.create({ ctx: () => ac, out: (
 // 녹음 하나 / 음 높이 있는 악기 한 음(무지개 터보 동안은 pitch 만큼 높게)
 const p = (name, vol, rate = 1, o) => { if (kit && ready()) kit.play(name, { vol, rate: rate * pitch, ...o }); };
 const n = (freq, vol, o) => { if (kit && ready()) kit.note(freq * pitch, { vol, ...o }); };
+/* 바다 음악 한 곡(bgm/sea.mp3, 120박, 32초 반복). 파일 앞뒤 0.15초는 이음매용 여분.
+   켜져 있는 곡은 늘 하나(bg). main 이 프레임마다 music(크기 0~1, 빠르기)를 부르고, 값이 바뀔 때만 움직인다. master 에 물려 소리 끄기를 따른다. */
+const BGM = { url: "bgm/sea.mp3?v=1", pad: 0.15, len: 32, vol: 0.2 };
+let bgBuf = null, bgWait = null, bg = null;
+function loadBgm() {
+  if (bgBuf || bgWait) return;
+  bgWait = fetch(BGM.url).then(r => { if (!r.ok) throw new Error("bgm " + r.status); return r.arrayBuffer(); })
+    .then(a => new Promise((ok, no) => ac.decodeAudioData(a, ok, no))).then(b => { bgBuf = b; })
+    .catch(() => { bgWait = null; });   // 다음 손가락 입력 때 다시 받아 본다
+}
+export function music(lv, rate = 1, sec = 0.4) {
+  if (!OK || !ac || !bgBuf) return;
+  if (!on) lv = 0;
+  const t = ac.currentTime;
+  if (!bg) {
+    if (!(lv > 0) || ac.state !== "running") return;
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = bgBuf; src.loop = true; src.loopStart = BGM.pad; src.loopEnd = BGM.pad + BGM.len; src.playbackRate.value = rate;
+    g.gain.value = 0.0001; g.gain.setTargetAtTime(BGM.vol * lv, t, 0.2);   // 0.6초에 걸쳐 커진다
+    src.connect(g); g.connect(master); src.onended = () => { try { g.disconnect(); } catch (_) {} };
+    src.start(0, BGM.pad); bg = { src, g, lv, rate };
+    return;
+  }
+  if (lv !== bg.lv) {
+    bg.lv = lv; bg.g.gain.cancelScheduledValues(t); bg.g.gain.setTargetAtTime(Math.max(0.0001, BGM.vol * lv), t, sec / 3);
+    if (!(lv > 0)) { bg.src.stop(t + sec + 0.15); bg = null; return; }
+  }
+  if (rate !== bg.rate) { bg.rate = rate; bg.src.playbackRate.cancelScheduledValues(t); bg.src.playbackRate.setTargetAtTime(rate, t, 0.15); }
+}
 const NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
 const near = () => 0.94 + Math.random() * 0.12;
 export const sfx = {
@@ -71,5 +101,26 @@ export const sfx = {
   gold: () => p("gem", 0.5),
   whale: () => p("whale", 0.6),
   win: () => p("winbig", 0.65),
+  // 문제·카드의 무음 순간
+  quizIn: () => p("gem", 0.45),
+  right: () => p("levelup", 0.34, 1.12),
+  draw: n => { for (let i = 0; i < n; i++) p("carddraw", 0.4, 1 + i * 0.08, { at: i * 0.08 }); },
+  // 위기: 두근(낮은 쿵 두 번) · 회복 · 대왕 북 · 끝나기 5초 · 거의 다 씻김
+  heart: () => { p("thud", 0.3, 0.62); p("thud", 0.22, 0.54, { at: 0.18 }); },
+  healed: () => p("heal", 0.5),
+  drum: i => p("thud", i % 2 ? 0.14 : 0.22, i % 2 ? 0.78 : 0.62),
+  count: left => { p("tick", 0.6, 1 + (5 - left) * 0.12); n([523, 587, 659, 784, 1047][5 - left], 0.2, { dur: 0.3 }); },
+  almost: () => { p("star", 0.4); },
+  // 슈웅!: 아직 안 될 때 · 다시 될 때
+  dashWait: () => { if (gap("dashwait", 150)) p("m_hollow", 0.34, 0.72, { dur: 0.22 }); },
+  dashReady: () => { n(1047, 0.13, { dur: 0.3 }); },
+  // 끝맺음
+  inkPuff: () => { p("bubble", 0.5, 0.5); p("whoosh", 0.4, 0.8, { at: 0.22 }); },
+  sink: () => { p("bubble", 0.35, 0.6); p("lose", 0.3); },
+  // 새 친구
+  newFriend: () => { p("unlock", 0.42); [523, 659, 784].forEach((f, i) => n(f, 0.3, { at: 0.12 + i * 0.12, dur: 0.7, kind: "harp" })); },
+  // 결과 표
+  tick: i => p("tick", 0.32, 1 + i * 0.05),
+  crew: i => p("pop2", 0.2, 0.9 + i * 0.07, { at: 0.05 + i * 0.07 }),
 };
-export const stats = () => ({ ctx: ac ? ac.state : "none", on, pitch });
+export const stats = () => ({ ctx: ac ? ac.state : "none", on, pitch, bgm: bg ? { lv: bg.lv, rate: bg.rate } : null });

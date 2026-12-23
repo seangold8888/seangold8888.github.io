@@ -3,7 +3,7 @@
 // 그림은 art/ 의 그림 파일을 쓰고, 못 읽으면 캔버스 도형으로 대신 그린다. shadowBlur 는 쓰지 않는다(아이패드에서 가장 느리다).
 import * as L from "./logic.js?v=4";
 import * as E from "./engine.js?v=5";
-import * as S from "./sfx.js?v=6";
+import * as S from "./sfx.js?v=7";
 import * as F from "./fx.js?v=4";
 
 const $ = id => document.getElementById(id);
@@ -107,6 +107,12 @@ const EDGE_FLASH = canvasOf(256, 160, (x, w, h) => {
     g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(255,255,255,0)");
     x.fillStyle = g; x.fillRect(i === 3 ? w - 30 : 0, i === 1 ? h - 30 : 0, i < 2 ? w : 30, i < 2 ? 30 : h);
   }
+});
+// 하트 하나일 때 가장자리의 분홍 빛(한 번만 만든다)
+const DANGER_EDGE = canvasOf(256, 256, (x, w) => {
+  const g = x.createRadialGradient(w / 2, w / 2, w * 0.4, w / 2, w / 2, w * 0.68);
+  g.addColorStop(0, "rgba(255,130,180,0)"); g.addColorStop(0.35, "rgba(255,110,170,.5)"); g.addColorStop(1, "rgba(255,85,155,1)");
+  x.fillStyle = g; x.fillRect(0, 0, w, w);
 });
 // 고래 친구(도형으로 한 번만 그린다 — 오른쪽을 본다)
 const WHALE = canvasOf(320, 170, (x) => {
@@ -277,16 +283,27 @@ function say(text, big, sub = "", huge = false) { banner = text; bannerT = huge 
 
 /* ---------- HUD ---------- */
 const hudEls = { hearts: $("hearts"), xp: $("xpfill"), q: $("qcount"), clock: $("clock") };
-let hudKey = "";
+let hudKey = "", heartsKey = "";
 function hud() {
   if (!world) return;
   const left = Math.max(0, Math.ceil(L.RUN_TIME - world.t)), goal = E.xpGoal(world);
   const k = world.hearts + "/" + world.maxHearts + "/" + Math.round(world.xp / goal * 50) + "/" + world.qpearls.length + "/" + left + "/" + world.bossSpawned;
   if (k === hudKey) return; hudKey = k;
-  hudEls.hearts.textContent = world.maxHearts > 5 ? "♥ " + Math.max(0, world.hearts) + "/" + world.maxHearts : "♥".repeat(Math.max(0, world.hearts)) + "♡".repeat(Math.max(0, world.maxHearts - world.hearts));
+  paintHearts();
+  hudEls.clock.classList.toggle("last", left <= 10 && !world.over);
   hudEls.xp.style.width = Math.min(100, world.xp / goal * 100).toFixed(1) + "%";
   hudEls.q.textContent = world.qpearls.length ? "? ×" + world.qpearls.length : "";
   hudEls.clock.textContent = (world.bossSpawned ? "대왕 " : "") + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+}
+// 하트가 바뀔 때만 다시 그린다. 막 잃은 자리(.lost)는 분홍으로 0.4초 깜박이고 하트 칸이 튕긴다.
+function paintHearts() {
+  const h = Math.max(0, world.hearts), m = world.maxHearts, hk = h + "/" + m;
+  if (hk === heartsKey) return;
+  const [ph, pm] = heartsKey.split("/").map(Number), hurt = pm === m && h < ph; heartsKey = hk;
+  const el = hudEls.hearts; el.classList.remove("hit");
+  if (m > 5) el.textContent = "♥ " + h + "/" + m;
+  else { el.textContent = "♥".repeat(h); for (let i = h; i < m; i++) { const s = document.createElement("i"); s.textContent = "♡"; if (hurt && i < ph) s.className = "lost"; el.appendChild(s); } }
+  if (hurt) { void el.offsetWidth; el.classList.add("hit"); }
 }
 // 슈웅! 버튼 고리·터보 게이지(바뀔 때만 스타일을 고친다)
 const dashBtn = $("dashBtn"), feverEl = $("fever"), feverFill = $("feverFill");
@@ -296,7 +313,7 @@ function hudFast() {
   const cd = world.tune.dashCd * (world.fever > 0 ? L.FEVER.dashCool : 1), ready = E.dashReady(world);
   const p = ready ? 1 : Math.max(0, Math.min(1, 1 - world.dashCd / cd));
   const dk = ready ? "R" : (p * 40 | 0);
-  if (dk !== dashKey) { dashKey = dk; dashBtn.style.setProperty("--p", p.toFixed(3)); dashBtn.classList.toggle("ready", ready); }
+  if (dk !== dashKey) { if (ready && dashKey) { sfx.dashReady(); dashBtn.classList.remove("nope"); dashBtn.classList.add("pop"); } else if (!ready) dashBtn.classList.remove("pop"); dashKey = dk; dashBtn.style.setProperty("--p", p.toFixed(3)); dashBtn.classList.toggle("ready", ready); }
   const fv = world.fever > 0, g = fv ? world.fever / L.FEVER.dur : world.gauge;
   const fk = (fv ? "F" : "G") + (g * 60 | 0);
   if (fk !== feverKey) { feverKey = fk; feverFill.style.width = (Math.min(1, g) * 100).toFixed(1) + "%"; feverEl.classList.toggle("on", fv); }
@@ -318,6 +335,7 @@ function doDash() {
   if (mode !== "play" || !world) return false;
   const mv = moveVector(), ok = E.dash(world, Math.hypot(mv.x, mv.y) > 0.1 ? mv : null);
   if (ok) handleEvents();
+  else if (world.p.dashT <= 0) { sfx.dashWait(); dashBtn.classList.remove("nope"); void dashBtn.offsetWidth; dashBtn.classList.add("nope"); }   // 아직 안 돼요: 까딱
   return ok;
 }
 // 버튼은 누르는 순간 바로(떼기를 기다리지 않는다). 버튼을 누른 손가락은 끌기 막대가 되지 않는다.
@@ -331,7 +349,7 @@ canvas.addEventListener("lostpointercapture", release);
 addEventListener("touchend", e => { if (e.touches.length === 0) stick = null; }, { passive: true });
 addEventListener("touchcancel", e => { if (e.touches.length === 0) stick = null; }, { passive: true });
 addEventListener("blur", () => { clearInput(); if (mode === "play") pause(); });
-document.addEventListener("visibilitychange", () => { if (document.hidden) { clearInput(); if (mode === "play") pause(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { clearInput(); if (mode === "play") pause(); S.music(0, 1, 0.1); } });   // 앱을 벗어나면 음악도 멈추고, 돌아오면 tuneMusic 이 다시 켠다
 let qaMove = null;   // 검증용(?qa=1): 끌기 대신 정한 움직임
 function moveVector() {
   let x = 0, y = 0;
@@ -437,12 +455,13 @@ function openQuiz() {
   mode = "quiz"; clearInput();
   if (!GameQuiz) { openCards({ firstTry: false, noQuiz: true }); return; }
   GameQuiz.ask({
+    get voice() { return soundOn; },   // 소리를 끄면 정답 목소리도 끈다(문제가 뜬 동안 바꿔도 따른다)
     kid: L.PILOTS[pilot].kid, title: "맞히면 물결 + 새 장비!", hint: "한 번에 맞히면 물결이 친구들을 씻어 주고 하트도 채워요", theme: QUIZ_THEME,
     onWrong: () => sfx.no(),
     closeDelay: 520,
     // 한 번에 맞히면: 문제 창이 닫힌 뒤 화면 가득 필살기(깨끗깨끗 대파도)를 보여 주고 카드. 고쳐 맞히면 작은 물결을 바로.
     // 보통 ? 진주: 한 번에 → 물결 파도(작은 물결 + 하트), 고쳐서 → 작은 물결. 필살기는 큰 진주(어려운 문제)에서만.
-    onCorrect: r => { E.recordQuiz(world, r.firstTry); return rewardBlast(r.firstTry ? "wave" : "near"); },
+    onCorrect: r => { sfx.right(); E.recordQuiz(world, r.firstTry); return rewardBlast(r.firstTry ? "wave" : "near"); },
     onDone: r => { if (mode !== "quiz") return; openCards({ firstTry: r.firstTry }); },
   });
 }
@@ -465,9 +484,10 @@ function openChallenge() {
   if (!GameQuiz) { E.returnBig(world); mode = "play"; return; }
   try {
     GameQuiz.ask({
+      get voice() { return soundOn; },
       kid: L.PILOTS[pilot].kid, pace: "challenge", title: "어려운 문제! 맞히면 필살기!", hint: "한 번에 맞히면 " + ULT_NAME + "! 고쳐서 맞혀도 큰 물결", theme: QUIZ_THEME_BIG,
       onWrong: () => sfx.no(),
-      onCorrect: r => { E.recordChallenge(world, r.firstTry); if (r.firstTry) return ULT_NAME + " 준비!"; return rewardBlast("mid"); },
+      onCorrect: r => { sfx.right(); E.recordChallenge(world, r.firstTry); if (r.firstTry) return ULT_NAME + " 준비!"; return rewardBlast("mid"); },
       onDone: r => { if (mode !== "quiz") return; if (r.firstTry) startUlt(resumePlay); else resumePlay(); },
     });
   } catch (_) { E.returnBig(world); mode = "play"; }
@@ -633,7 +653,7 @@ function openCards({ firstTry, noQuiz = false, gift = null, onDone = null, chest
     const tip = document.createElement("span"); tip.textContent = t.say;
     b.append(iconCanvas(c), name, tip); row.appendChild(b); return b;
   });
-  $("cards").hidden = false;
+  $("cards").hidden = false; sfx.draw(cards.length);
   armChoices($("cards"), buttons, (b, i) => {
     disarm(); buttons.forEach(x => { x.disabled = true; }); b.classList.add("ok"); sfx.up();
     const c = cards[i];
@@ -655,6 +675,7 @@ function openRescue() {
   mode = "quiz"; clearInput(); say("잠수정이 지쳤어요", true);
   if (!GameQuiz) { E.revive(world); mode = "play"; say("다시 출발!", true); return; }
   GameQuiz.ask({
+    get voice() { return soundOn; },
     kid: L.PILOTS[pilot].kid, title: "잠수정이 지쳤어요 · 맞히면 하트 " + (world.gifts.includes("rescue3") ? 3 : 2) + "개로 다시 출발!", theme: QUIZ_THEME, pace: "quick",
     onWrong: () => sfx.no(),
     onCorrect: r => { E.recordQuiz(world, r.firstTry); sfx.up(); return "다시 출발!"; },
@@ -672,7 +693,8 @@ function begin(opts = {}) {
   world = E.createWorld({ kid: pilot, zone: zoneId, view, gifts: save.gifts, bigPearl: !!GameQuiz });
   makeDecor(zone);
   ["start", "over", "cards", "pause", "dex"].forEach(id => { $(id).hidden = true; });
-  $("hud").hidden = false; hudKey = ""; hud();
+  resetTension();
+  $("hud").hidden = false; hudKey = heartsKey = ""; hud();
   firstPearlSaid = false; runSaved = false; banner = ""; bannerT = 0;
   fxList = []; floats = []; trail = []; shakeT = 0; hitStop = 0; S.setPitch(1); dashKey = feverKey = "";
   for (const q of PARTS) q.on = false; ringsM = []; muzzle = null; multiBan = null; comboPop = 0; edgeFlash = 0;
@@ -703,29 +725,46 @@ function endRun(quit) {
 function showOver() {
   mode = "over"; clearInput(); disarm(); if (GameQuiz) GameQuiz.close(); S.setPitch(1);
   $("cards").hidden = true; $("pause").hidden = true; $("dashBtn").hidden = true; $("fever").hidden = true;
-  const out = endRun(false); if (!out) return;
+  const out = outro ? outro.out : endRun(false); if (!out) return;
   const { rec, r } = out, res = rec.result;
   if (res === "boss" || res === "escape") sfx.win();
-  $("overTitle").textContent = res === "boss" ? "먹물 대왕을 씻어 줬어요!" : res === "escape" ? L.runLabel() + " 버텼어요! 대왕은 오늘은 도망갔어요" : "잠수정이 지쳤어요. 잘 다녀왔어요!";
+  $("overTitle").textContent = res === "boss" ? "먹물 대왕을 씻어 줬어요!" : res === "escape" ? L.runLabel() + " 버텼어요! 대왕이 " + (outro ? outro.pct : 0) + "% 깨끗해졌어요" : "잠수정이 지쳤어요. 잘 다녀왔어요!";
   const best = save.best[rec.kid] || { time: 0 };
   // 문제를 맞혀서 얻은 것을 따로 크게
   const quizBox = rec.solved
     ? '<div class="quizwin"><p class="qw-title">문제를 맞혀서 얻은 것</p><div class="qw-row"><span><b>' + rec.solved + '</b>문제</span><span><b>' + rec.quizGear + '</b>장비</span><span><b>' + rec.blasts + '</b>물결 파동</span><span><b>+' + rec.solved * 2 + '</b>진주</span></div>' + (rec.blastWashed ? '<p class="qw-sub">물결 파동으로 친구 ' + rec.blastWashed + "마리를 한꺼번에 씻어 줬어요</p>" : "") + "</div>"
     : '<div class="quizwin dim"><p class="qw-title">다음엔 ? 진주를 먹어 봐요</p><p class="qw-sub">문제를 맞히면 물결 파동과 새 장비를 받아요</p></div>';
+  // 잠수정과 이번 판에 씻긴 친구들이 한 줄로 통통. 새 친구에는 딱지
+  const met = L.DEX_IDS.filter(k => rec.dex[k] > 0);
+  const crew = '<div class="crew' + (met.length > 7 ? " many" : "") + '" aria-hidden="true">' + ["sub", ...met].map((k, i) => { const isNew = r.newFriends.includes(k); return '<span class="cf' + (isNew ? " isnew" : "") + (k === "sub" || k === "boss" || L.KINGS.includes(k) ? " big" : "") + '" style="--i:' + i + '"><img alt="" draggable="false" src="art/' + (k === "sub" ? L.PILOTS[world.kid].art : L.ENEMIES[k].okArt) + '.webp?v=1">' + (isNew ? "<em>새 친구</em>" : "") + "</span>"; }).join("") + "</div>";
   const lines = [
     quizBox,
-    "<p>구해 준 친구 <b>" + rec.rescued + "</b>마리" + (rec.firstTries ? " · 한 번에 맞힌 문제 " + rec.firstTries + "개" : "") + "</p>",
+    "<p>구해 준 친구 <b class=\"cnt\" id=\"overCnt\" style=\"min-width:" + String(rec.rescued).length + "ch\">" + rec.rescued + "</b>마리" + (rec.firstTries ? " · 한 번에 맞힌 문제 " + rec.firstTries + "개" : "") + "</p>",
     "<p>최고 콤보 <b>" + rec.bestCombo + "</b> · 무지개 터보 <b>" + rec.fevers + "</b>번</p>",
     "<p>버틴 시간 <b>" + Math.floor(rec.time / 60) + "분 " + (rec.time % 60) + "초</b>" + (rec.time >= best.time && rec.time > 0 ? " · " + L.PILOTS[pilot].name + " 최고 기록!" : "") + "</p>",
-    "<p>얻은 진주 <b>+" + r.pearls + "</b> · 가족 진주함 " + save.pearls + "</p>",
+    "<p>얻은 진주 <b class=\"pearlb\">+" + r.pearls + "</b> · 가족 진주함 " + save.pearls + "</p>",
   ];
   const news = [];
   for (const z of r.newZones) news.push("새 바다 ‘" + L.zoneOf(z).name + "’가 열렸어요!");
   for (const g of r.newGifts) { const G = L.GIFTS.find(x => x.id === g); if (G) news.push("출발 선물 ‘" + G.name + "’: " + G.say); }
   if (r.newFriends.length) news.push("도감에 새 친구: " + r.newFriends.map(f => L.ENEMIES[f].ok).join(" · "));
-  $("overText").innerHTML = lines.join("") + (news.length ? '<p class="news">' + news.join("<br>") + "</p>" : "");
-  $("over").hidden = false;
+  if (news.length) lines.push('<p class="news">' + news.join("<br>") + "</p>");
+  // 글줄은 0.12초 간격으로 뜨지만 자리는 처음부터 차지한다(단추가 움직이지 않게)
+  $("overText").innerHTML = crew + lines.map((h, i) => '<div class="ln" style="--i:' + i + '">' + h + "</div>").join("");
+  $("over").hidden = false; $("over").scrollTop = 0;
+  for (let i = 0; i <= Math.min(7, met.length); i++) sfx.crew(i);
+  overAnim = { t: 0, n: rec.rescued, tick: 0, coin: r.pearls > 0 }; if (rec.rescued && !RM) $("overCnt").textContent = "0";
+  outro = null; hudEls.clock.classList.remove("last");
   paintStart();
+}
+// 결과 표의 숫자 올라가기(ui 가 부른다. 다시 잠수하기를 바로 눌러도 남는 타이머가 없다)
+let overAnim = null;
+function overStep(dt) {
+  const o = overAnim; o.t += dt;
+  const k = clamp((o.t - 0.37) / 0.8, 0, 1), el = $("overCnt");
+  if (el && !RM) el.textContent = String(Math.round(o.n * (1 - (1 - k) * (1 - k))));
+  const want = Math.floor(k * Math.min(10, o.n)); if (want > o.tick) { o.tick = want; sfx.tick(want); }
+  if (o.t >= 1.25) { if (o.coin) sfx.pearl(); overAnim = null; }
 }
 function pause() {
   if (mode !== "play") return;
@@ -735,7 +774,7 @@ function unpause() { if (mode !== "paused") return; $("pause").hidden = true; mo
 function toMenu() {
   if (world && mode !== "over" && mode !== "start") endRun(true);
   disarm(); if (GameQuiz) GameQuiz.close();
-  mode = "start"; world = null; demo = null; clearInput(); S.setPitch(1); resetJuice();
+  mode = "start"; world = null; demo = null; clearInput(); S.setPitch(1); resetJuice(); resetTension();
   ["over", "cards", "pause", "dex", "dashBtn", "fever"].forEach(id => { $(id).hidden = true; });
   $("hud").hidden = true; paintStart(); $("start").hidden = false;
 }
@@ -746,6 +785,7 @@ const COMBO_SHOW = [50, 150, 300, 500, 1000];   // 10·30·60·100 은 단계 �
 function handleEvents() {
   const ev = world.events; if (!ev.length) return;
   for (const e of ev) {
+    if (e.type === "wash") noteFriend(e);
     switch (e.type) {
       case "hit": {
         // 맞는 순간 = 물보라: 무기마다 다른 효과 시트, 단계가 높을수록 크게(한 프레임에 몇 개까지만)
@@ -785,8 +825,8 @@ function handleEvents() {
       case "qpearl-up": sfx.pearl(); F.shock(e.x, e.y, 90, 0.6, 3, 12, 1); F.ringOut(e.x, e.y, 12, 20, 200, 3, 2, 0.7, 6); if (e.sure) floatText(e.x, e.y - 30, "? 진주!", "#ffe27a", 22, 1.4); if (!firstPearlSaid) { firstPearlSaid = true; say("? 진주가 떠올랐어요! 먹어 봐요", true, "문제를 맞히면 물결 파동 + 새 장비"); } break;
       case "big-up": sfx.bigPearl(); F.shock(e.x, e.y, 150, 0.8, 3, 20, 5); F.ringOut(e.x, e.y, 18, 30, 220, -1, 2, 0.9, 7); floatText(e.x, e.y - 60, "큰 진주!", "#ffe27a", 22, 1.4); if (!bigSaid) { bigSaid = true; say("큰 진주가 나왔어요!", true, "먹으면 어려운 문제 · 맞히면 필살기"); } break;
       case "bigpearl": { sfx.bigPearl(); const p = world.p; F.shock(p.x, p.y, 160, 0.5, 3, 20, 5); F.radial(p.x, p.y, 30, 380, -1, 2, 0.7, 7); punch(0.05); break; }
-      case "qpearl": { const p = world.p; F.shock(p.x, p.y, 120, 0.45, 3, 18, 1); F.radial(p.x, p.y, 20, 360, 3, 2, 0.6, 6); punch(0.05); break; }
-      case "hurt": sfx.hurt(); setFlash(0.15, "255,150,180"); shake(6, 0.22); break;
+      case "qpearl": { sfx.quizIn(); const p = world.p; F.shock(p.x, p.y, 120, 0.45, 3, 18, 1); F.radial(p.x, p.y, 20, 360, 3, 2, 0.6, 6); punch(0.05); break; }
+      case "hurt": sfx.hurt(); setFlash(0.15, "255,150,180"); shake(6, 0.22); stopFor(60); ring(world.p.x, world.p.y, 74, "#ff5f96", 0.5, 16); break;
       case "boss": bossIntro(); break;
       case "bosshit": sfx.bossHit(); if (Math.random() < 0.18) { addFx("light", e.x + (Math.random() - 0.5) * 60, e.y + (Math.random() - 0.5) * 60, 100, { dur: 0.35 }); F.radial(e.x, e.y, 8, 300, 4, 4, 0.5, 5, 200); stopFor(25); shake(2.5, 0.08); } break;
       case "warn": sfx.warn(); break;
@@ -974,13 +1014,115 @@ function update(dt) {
     E.stepWorld(world, dt / n, moveVector());
     if (!whaleBefore && world.whale) sfx.whale();
     handleEvents();
-    if (world.over) { if (world.over.result === "boss") startFinale(); else showOver(); return; }
+    if (world.over) { if (world.over.result === "boss") startFinale(); else startOutro(); return; }
     if (world.pending === "quiz") { openQuiz(); return; }
     if (world.pending === "rescue") { openRescue(); return; }
     if (world.pending === "chest") { openCards({ chest: true }); return; }
     if (world.pending === "big") { openChallenge(); return; }
   }
   hud(); hudFast();
+}
+/* ---------- 위기감·새 친구·끝맺음(그림과 소리만 — 체력·시간·판정·저장은 그대로) ---------- */
+const BEAT = 1.1;            // 두근 박자(초)
+let dangerK = 0, dangerT = 0, careT = 0, lastHearts = 0, cdNum = 0, cdT = 0, bossLow = false, drumT = 0, drumN = 0;
+let metNow = [], discQ = [], disc = null, outro = null;
+function resetTension() {
+  dangerK = dangerT = careT = lastHearts = cdNum = cdT = drumT = drumN = 0; bossLow = false;
+  metNow = []; discQ = []; disc = null; outro = null; overAnim = null;
+  $("newFriend").classList.remove("on"); hudEls.clock.classList.remove("last"); hudEls.hearts.classList.remove("hit"); dashBtn.classList.remove("nope", "pop");
+}
+// 음악: 헤엄칠 때 보통, 문제·카드·멈춤·처음 화면은 작게, 끝 장면·결과는 끔. 빠르기는 끝나기 15초 > 대왕 > 터보
+function tuneMusic() {
+  const play = mode === "play", lv = document.hidden || mode === "finale" || mode === "outro" || mode === "over" ? 0 : play || mode === "ult" ? 1 : 0.35;
+  const rate = !world || !(play || mode === "ult") ? 1 : L.RUN_TIME - world.t <= 15 ? 1.15 : world.boss ? 1.08 : world.fever > 0 ? 1.06 : 1;
+  S.music(lv, rate, lv ? 0.4 : 0.5);
+}
+function tensionStep(rdt) {
+  const h = world.hearts, b = world.boss, left = L.RUN_TIME - world.t;
+  // 하트 하나: "조심!" 한 번 + 숨 쉬는 가장자리와 같은 박자의 두근. 채우면 회복 소리
+  if (h === 1 && lastHearts > 1) { careT = 1.2; dangerT = BEAT - 0.35; }
+  if (h > 1 && lastHearts === 1) sfx.healed();
+  lastHearts = h;
+  if (h === 1) { dangerT += rdt; if (dangerT >= BEAT) { dangerT -= BEAT; sfx.heart(); } }
+  if (careT > 0) careT -= rdt;
+  // 대왕 북 박자(두근·터보 리듬과 겹치지 않게)
+  if (b && h > 1 && world.fever <= 0) { drumT -= rdt; if (drumT <= 0) { drumT = 0.55; sfx.drum(drumN++); } }
+  if (b && !bossLow && b.hp > 0 && b.hp < b.max * 0.25) { bossLow = true; sfx.almost(); say("조금만 더!", true, "대왕이 거의 깨끗해졌어요", true); }
+  // 끝나기 5초: 큰 숫자
+  const c = Math.ceil(left); if (c >= 1 && c <= 5 && c !== cdNum) { cdNum = c; cdT = 0.7; sfx.count(c); }
+  if (cdT > 0) cdT -= rdt;
+  // 새 친구: 하나씩, 대왕 등장 중에는 미룬다
+  if (disc) { disc.t += rdt; if (disc.t > 1.6) { disc = null; $("newFriend").classList.remove("on"); } }
+  else if (discQ.length && bossIntroT <= 0 && cine <= 0) showFriend(discQ.shift());
+}
+// 도감에 없는 친구를 처음 씻겼나(대왕은 끝 장면이 따로 있다)
+function noteFriend(e) {
+  const k = e.kind;
+  if (k === "boss" || !L.DEX_IDS.includes(k) || save.dex[k] > 0 || metNow.includes(k)) return;
+  metNow.push(k);
+  const seen = L.DEX_IDS.filter(q => save.dex[q] > 0 || (q === "boss" && save.bossRescued)).length + metNow.length;
+  discQ.push({ kind: k, x: e.x, y: e.y, t: 0, no: seen, held: !!(holdO || ultO) });
+}
+function showFriend(d) {
+  disc = d;
+  const p = world.p, fr = world.fx.freed, i = d.held ? -1 : fr.findIndex(f => f.kind === d.kind && f.t < 0.1 && Math.hypot(f.x - d.x, f.y - d.y) < 30);
+  if (i >= 0) fr.splice(i, 1);                                                  // 방금 씻긴 그 친구가 커진다
+  else { d.x = p.x + 150; d.y = p.y - 70; }                                     // 나중에 알릴 때는 잠수정 곁에서
+  // 잠수정과 위쪽 글자 자리를 비켜, 화면 안에서
+  const mx = Math.min(90, view.w * 0.2), dx = d.x - p.x, dy = d.y - p.y, far = Math.hypot(dx, dy) || 1;
+  if (far < 130) { d.x = p.x + dx / far * 130; d.y = p.y + dy / far * 130; }
+  d.x = clamp(d.x, cam.x + mx, cam.x + view.w - mx); d.y = clamp(d.y, cam.y + topSafe + 110, cam.y + view.h - 100);
+  if (Math.hypot(d.x - p.x, d.y - p.y) < 100) d.y = p.y + (p.y - cam.y > view.h * 0.55 ? -130 : 130);
+  sfx.newFriend();
+  F.shock(d.x, d.y, 130, 0.6, 3, 18, 1); F.shock(d.x, d.y, 90, 0.8, 3, 10, 0, 0.15); F.ringOut(d.x, d.y, 16, 30, 230, 3, 2, 0.8, 6);
+  const E2 = L.ENEMIES[d.kind], c = $("nfPic").getContext("2d");
+  c.clearRect(0, 0, 96, 96); if (!drawArt(c, E2.okArt, 48, 48, 84)) drawFriendIcon(c, d.kind);
+  $("nfName").textContent = E2.ok; $("nfNo").textContent = "도감 " + d.no + "/" + L.DEX_IDS.length;
+  $("newFriend").classList.add("on");
+}
+function drawNewFriend() {
+  const d = disc, t = d.t, a = t < 1.2 ? 1 : Math.max(0, 1 - (t - 1.2) / 0.3); if (a <= 0) return;
+  const s = t < 0.22 ? 0.9 + t / 0.22 * 1.6 : t < 0.36 ? 2.5 - (t - 0.22) / 0.14 * 0.3 : 2.2, y = d.y - (t > 1.2 ? (t - 1.2) * 90 : 0);
+  const w = Math.min(EW[d.kind], 60) * (RM ? 2 : s), g = w * 2;
+  ctx.globalAlpha = a * 0.9; ctx.drawImage(GLOW_Q, d.x - g / 2, y - g / 2, g, g);
+  ctx.globalAlpha = a; ctx.strokeStyle = "#ffd75a"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(d.x, y, w * 0.62 + (RM ? 0 : Math.sin(clock * 7) * 3), 0, TAU); ctx.stroke();
+  const wig = RM ? 0 : Math.sin(t * 12) * 0.1;
+  if (!sprite(OK_ART[d.kind], d.x, y, w, false, wig)) friendShape(ctx, SHAPE_OF[d.kind] || d.kind, d.x, y, w * 0.36, 0, false, 1, t);
+  if (t > 0.12) {
+    const px = Math.round((AREA < 1 ? 27 : 24) * Math.min(1, 0.6 + (t - 0.12) * 4)), txt = "새 친구! " + L.ENEMIES[d.kind].ok, ty = y + w * 0.62 + 24;
+    ctx.font = "900 " + px + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    const tw = ctx.measureText(txt).width / 2 + 8, tx = clamp(d.x, cam.x + tw, cam.x + view.w - tw);
+    ctx.lineWidth = 7; ctx.strokeStyle = "rgba(6,30,60,.92)"; ctx.strokeText(txt, tx, ty); ctx.fillStyle = "#ffe27a"; ctx.fillText(txt, tx, ty);
+  }
+  ctx.globalAlpha = 1;
+}
+/* 대왕을 못 씻긴 끝맺음(약 1초): 기록은 이 순간 바로 저장하고, 결과 표만 조금 늦게 띄운다 */
+const OUTRO_T = { escape: 1.4, tired: 1.1 };
+function startOutro() {
+  const res = world.over.result, b = world.boss, p = world.p;
+  hudKey = ""; hud(); hudFast();
+  mode = "outro"; clearInput(); S.setPitch(1); bossIntroT = 0; lboxTo = 0; cdT = 0; $("newFriend").classList.remove("on");
+  outro = { t: 0, res, out: endRun(false), pct: b ? clamp(Math.floor((1 - b.hp / b.max) * 100), 0, 99) : 0, x: 0, y: 0, ux: 0, uy: -1 };
+  slowmo(0.55, 0.5);
+  if (res === "escape" && b) {
+    const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy) || 1;
+    Object.assign(outro, { x: b.x, y: b.y, ux: dx / d, uy: dy / d }); world.inks.length = 0;
+    F.shock(b.x, b.y, 190, 0.6, 11, 24, 1); F.radial(b.x, b.y, 34, 420, 11, 3, 1.0, 7); F.radial(b.x, b.y, 16, 260, 4, 3, 1.1, 9);
+    sfx.inkPuff(); say("아깝다! 대왕이 " + outro.pct + "% 깨끗해졌어요", true, "", true); bannerT = bannerT0 = 2;
+  } else { trail = []; dimTo = 0.4; sfx.sink(); say("잠수정이 지쳤어요", true, "", true); bannerT = bannerT0 = 2; }
+}
+function outroStep(dt) {
+  const o = outro, p = world.p; o.t += dt;
+  if (o.res === "escape" && world.boss) { const k = Math.max(0, o.t - 0.25), b = world.boss; b.x = o.x + o.ux * 900 * k * k; b.y = o.y + o.uy * 900 * k * k; }
+  else if (Math.random() < 0.6) F.spark(p.x + (Math.random() - 0.5) * 30, p.y + sinkY() - 10, (Math.random() - 0.5) * 40, -90 - Math.random() * 70, 0.9, 4 + Math.random() * 5, 0, 3, -30, 0.5);
+  if (o.t >= OUTRO_T[o.res]) { dimTo = 0; bannerT = 0; showOver(); }
+}
+const sinkY = () => (outro && outro.res === "tired" ? 44 * Math.min(1, outro.t / 1) ** 2 : 0);
+// 대왕이 뿜고 간 먹물 구름(커지며 옅어진다)
+function drawInkCloud() {
+  const k = Math.min(1, outro.t / OUTRO_T.escape), a = Math.min(1, outro.t / 0.12) * (1 - k * 0.85);
+  for (let i = 0; i < 6; i++) { const an = i * TAU / 6, r = 20 + k * 80, s = 110 + k * 170; ctx.globalAlpha = a * 0.75; ctx.drawImage(BOSS_SHADOW, outro.x + Math.cos(an) * r - s / 2, outro.y + Math.sin(an) * r - s / 2, s, s); }
+  ctx.globalAlpha = 1;
 }
 /* ---------- 대왕을 씻긴 끝 장면(약 2.6초) ----------
    게임은 이미 끝났다(world.over). 느리게 → 세 번에 걸친 무지개 폭발 → 진주 비가 잠수정으로 쏟아짐 → 결과 화면. 결과·저장은 그대로. */
@@ -1074,7 +1216,7 @@ function drawEnemy(e) {
     ctx.globalAlpha = 1;
   } else friendShape(ctx, SHAPE_OF[e.kind] || e.kind, e.x, e.y + bob, e.r * (e.puff > 0 ? 1.35 : 1), ink, hit, e.face, e.t);
   if (sq) ctx.restore();
-  if (e.kind === "boss") hpBar(e.x, e.y - 100, 120, ink, "#8ff0ff");
+  if (e.kind === "boss") hpBar(e.x, e.y - 100, 120, ink, ink < 0.25 && (RM || Math.sin(clock * 8) > 0) ? "#ffe27a" : "#8ff0ff");
   else if (e.king) { crown(e.x, e.y - w * 0.45, 14); hpBar(e.x, e.y - w * 0.62, 80, ink, "#ffe27a"); }
 }
 const JPTS = [[0, 0], [0, 0]];
@@ -1259,6 +1401,7 @@ function render() {
   drawUnderFx(p);
   // 친구들
   for (const e of world.enemies) if (vis(e.x, e.y)) drawEnemy(e);
+  if (outro && outro.res === "escape") drawInkCloud();
   // 고래 친구: 지나가는 줄을 씻어 준다
   if (world.whale) {
     const h = world.whale, wd = 300, ht = wd * WHALE.height / WHALE.width;
@@ -1455,7 +1598,14 @@ function render() {
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
   }
   // 잠수정은 모든 공격 효과보다 위에(아이가 자기 잠수정을 놓치지 않게)
-  drawSub(p, clock);
+  if (disc && mode === "play") drawNewFriend();
+  if (outro && outro.res === "tired") drawSub(Object.assign({}, p, { y: p.y + sinkY(), face: p.face + (RM ? 0 : Math.sin(outro.t * 5) * 0.12) }), clock);
+  else drawSub(p, clock);
+  if (careT > 0 && mode === "play") {
+    const ct = 1.2 - careT, cs = Math.round((AREA < 1 ? 34 : 28) * (ct < 0.15 ? 0.6 + ct / 0.15 * 0.6 : ct < 0.25 ? 1.2 - (ct - 0.15) * 2 : 1));
+    ctx.globalAlpha = Math.min(1, careT / 0.25); ctx.font = "900 " + cs + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    ctx.lineWidth = 7; ctx.strokeStyle = "rgba(90,10,50,.9)"; ctx.strokeText("조심!", p.x, p.y - 62); ctx.fillStyle = "#ffd0e0"; ctx.fillText("조심!", p.x, p.y - 62); ctx.globalAlpha = 1;
+  }
   if (finale) drawFinaleFriend();
   // 떠오르는 글자
   ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
@@ -1486,6 +1636,8 @@ function render() {
   if (feverIntro > 0) { const fi = Math.max(0, feverIntro); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = fi * 0.5; for (let i = 0; i < 6; i++) { ctx.fillStyle = RAINBOW_COL[i]; const hgt = CH / 6, yy = i * hgt, xs = (1 - fi) * CW * 1.4 - CW * 0.4; ctx.fillRect(xs - CW * 0.25, yy, CW * 0.25, hgt); } ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
   // 어둡게(필살기·대왕 등장·끝 장면): 가장자리 그림자 + 옅은 전체
   if (dimA > 0.01) { ctx.globalAlpha = Math.min(0.85, dimA * 1.1); ctx.drawImage(F.VIGNETTE, 0, 0, CW, CH); ctx.globalAlpha = 1; }
+  // 하트 하나: 가장자리가 분홍으로 숨 쉰다(두근 소리와 같은 박자, 움직임 줄이기면 고정)
+  if (dangerK > 0.02) { ctx.globalAlpha = dangerK * (RM ? 0.46 : 0.46 + 0.16 * Math.cos(dangerT / BEAT * TAU)); ctx.drawImage(DANGER_EDGE, 0, 0, CW, CH); ctx.globalAlpha = 1; }
   if (fever) { ctx.globalAlpha = 0.55 + Math.sin(clock * 10) * 0.25; ctx.drawImage(FEVER_EDGE, 0, 0, CW, CH); ctx.globalAlpha = 1; }
   if (edgeFlash > 0) { ctx.globalAlpha = Math.min(0.75, edgeFlash * 2.5); ctx.drawImage(EDGE_FLASH, 0, 0, CW, CH); ctx.globalAlpha = 1; }
   if (flash > 0) { ctx.fillStyle = "rgba(" + flashCol + "," + Math.min(0.42, flash * 1.8).toFixed(2) + ")"; ctx.fillRect(0, 0, CW, CH); }
@@ -1540,6 +1692,13 @@ function render() {
     ctx.strokeText(c + " 콤보", cx, cy); ctx.fillStyle = !T ? "#ffe27a" : T.color === "rainbow" ? RAINBOW_COL[Math.floor(clock * 10) % 6] : T.color; ctx.fillText(c + " 콤보", cx, cy);
     if (T) { ctx.font = "900 " + Math.round(20 * (1 + comboPop)) + "px " + FONT; ctx.lineWidth = 5; ctx.strokeText(T.name, cx, cy + sz * 0.75); ctx.fillText(T.name, cx, cy + sz * 0.75); }
     ctx.globalAlpha = 1;
+  }
+  // 끝나기 5초: 위쪽 큰 숫자(잠수정보다 위)
+  if (cdT > 0 && mode === "play") {
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    const ct = 0.7 - cdT, pop = RM ? 1 : ct < 0.12 ? 1.5 - ct / 0.12 * 0.5 : 1, cy = topSafe + (AREA < 1 ? 110 : 74);
+    ctx.globalAlpha = Math.min(1, cdT / 0.2); ctx.font = "900 " + Math.round(84 * pop) + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    ctx.lineWidth = 12; ctx.strokeStyle = "rgba(6,30,60,.88)"; ctx.strokeText(String(cdNum), view.w / 2, cy); ctx.fillStyle = "#ffe27a"; ctx.fillText(String(cdNum), view.w / 2, cy); ctx.globalAlpha = 1;
   }
   // 가상 스틱(옅게)
   if (stick && mode === "play") {
@@ -1676,9 +1835,14 @@ function ui(rdt) {
     while (trail.length > maxLen) trail.shift();
   }
   // 문제·카드·필살기·끝 장면 동안에도 물결과 씻긴 친구는 움직인다(게임 시간은 멈춘 채)
-  if (world && (mode === "quiz" || mode === "cards" || mode === "ult" || mode === "finale")) E.stepFx(world, dt);
+  if (world && (mode === "quiz" || mode === "cards" || mode === "ult" || mode === "finale" || mode === "outro")) E.stepFx(world, dt);
+  dangerK += ((world && world.hearts === 1 && (mode === "play" || mode === "paused") ? 1 : 0) - dangerK) * Math.min(1, rdt * 7);
+  if (world && mode === "play") tensionStep(rdt);
+  tuneMusic();
+  if (mode === "over" && overAnim) overStep(rdt);
   if (world && mode === "ult" && ult) ultStep(rdt);
   if (world && mode === "finale" && finale) finaleStep(rdt);
+  if (world && mode === "outro" && outro) outroStep(rdt);
 }
 // 늦게 터뜨리는 꾸밈 하나
 let tingN = 0, tingAt = -9, bigSaid = false;
@@ -1926,7 +2090,7 @@ $("resumeBtn").addEventListener("click", unpause);
 $("quitBtn").addEventListener("click", toMenu);
 const soundBtn = $("sound");
 function paintSound() { soundBtn.setAttribute("aria-pressed", String(soundOn)); soundBtn.textContent = soundOn ? "♪" : "♪×"; }
-soundBtn.addEventListener("click", () => { soundOn = !soundOn; try { localStorage.setItem(L.SOUND_KEY, soundOn ? "1" : "0"); } catch (_) {} paintSound(); });
+soundBtn.addEventListener("click", () => { soundOn = !soundOn; try { localStorage.setItem(L.SOUND_KEY, soundOn ? "1" : "0"); } catch (_) {} S.setOn(soundOn); if (soundOn) audio(); paintSound(); });
 paintSound();
 paintStart();
 addEventListener("resize", resize);

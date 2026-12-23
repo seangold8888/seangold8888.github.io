@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d3b66">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Deep Dive · PLAYGROUND</title>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <script src="../assets/study/play-timer.js?v=4"></script>
 <script src="../assets/touch-guard.js?v=1"></script>
 <script src="../math/curriculum.js?v=21"></script>
@@ -30,6 +30,9 @@
 </header>
 <div class="fever" id="fever" hidden aria-label="무지개 터보 게이지"><span class="fever-label">터보</span><span class="fever-bar"><i id="feverFill"></i></span></div>
 <button class="dash ready" id="dashBtn" type="button" hidden aria-label="슈웅! 앞으로 쭉 나가요"><span>슈웅!</span></button>
+
+<!-- 도감에 새 친구: 왼쪽에 잠깐 들어왔다 나간다 -->
+<div class="newfriend" id="newFriend" aria-hidden="true"><canvas id="nfPic" width="96" height="96"></canvas><span><b id="nfName"></b><small id="nfNo"></small></span></div>
 
 <a class="play-home" href="../game/">← 놀이터</a>
 <section class="panel" id="start">
@@ -91,6 +94,6 @@
 </section>
 
 <script src="../assets/sfx/kit.js?v=1"></script>
-<script type="module" src="src/main.js?v=11"></script>
+<script type="module" src="src/main.js?v=12"></script>
 </body>
 </html>
