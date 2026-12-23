@@ -99,9 +99,14 @@
     return s;
   }
   function keep(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  function whole(n) { return Number.isSafeInteger(n) && n > 0 ? n : 0; }
   function tried(ok) {
     var s = load(), d = today();
-    if (s.d !== d) { if (s.d) { s.pd = s.d; s.pn = s.n; } s.d = d; s.n = 0; s.r = 0; }   // yesterday stays until the adventure has counted it
+    if (s.d !== d) {   // yesterday stays until the adventure and the care shelf have counted it. A clock set back a day goes on from that day's own counts.
+      var back = s.pd === d, n = back ? whole(s.pn) : 0, r = back ? whole(s.pr) : 0;
+      if (s.d) { s.pd = s.d; s.pn = s.n; s.pr = s.r; }
+      s.d = d; s.n = n; s.r = r;
+    }
     s.n++; if (ok) s.r++; keep(s);
   }
   var steps = function (s) { var d = Array.isArray(s.done) ? s.done : []; return d.filter(function (n, i) { return Number.isInteger(n) && n >= 1 && n <= 6 && d.indexOf(n) === i; }).sort(); };   // the steps served at least once, for the math map
@@ -525,6 +530,7 @@
       var b = cv.getBoundingClientRect(), L = place(cv.clientWidth, cv.clientHeight), s = bounds(g.p.rows[r], g.p.wholes)[Math.max(0, n - 1)];
       return [b.left + L.X + (n ? s[0] + (s[1] - s[0]) * .6 : -.04) * L.unit, b.top + L.shelfY + r * L.step + L.h / 2];
     },
+    right: function () { var s = load(), by = {}; if (s.pd && whole(s.pr)) by[s.pd] = whole(s.pr); if (s.d && s.r) by[s.d] = s.r; return by; },   // right at the first check, today and the day before: they earn care items like sums do (village/care.js)
     count: function (day) { var s = load(); return s.d === day ? s.n : s.pd === day && Number.isSafeInteger(s.pn) && s.pn > 0 ? s.pn : 0; },
     total: function () { return load().orders; },
     round: function () { return g; }   // read by the browser test

@@ -1077,7 +1077,8 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   // canvas.inert, so it must not be mistaken for a covering dialog.
   function isCovered(){
     return !!(document.hidden||sheet.open||(panel&&!panel.hidden)||document.getElementById("pupStory")?.open||
-      document.getElementById("zTrain")?.open||document.getElementById("adventurePages")?.open);
+      document.getElementById("zTrain")?.open||document.getElementById("adventurePages")?.open||
+      ["bridge","yard","pizzeria","ovenclock"].some(id=>document.getElementById(id)?.open));   // 12-23 today's study opens over the room: a gift won there waits to be shown
   }
   function paint(now,resized=false){
     const obscured=isCovered();

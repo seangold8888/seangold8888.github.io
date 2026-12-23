@@ -155,9 +155,34 @@
     for (var i = 0; i < 3; i++) li += '<li class="' + (i + 1 < now ? "done" : i + 1 === now ? "now" : "") + '"' + (i + 1 === now ? ' aria-current="step"' : "") + '><b>' + (i + 1 < now ? "✓" : i + 1) + "</b><span>" + esc(s.steps[i]) + "</span></li>";
     return '<ol class="zw-steps" aria-label="' + esc(s.stepsLabel) + '">' + li + "</ol>";
   }
-  function card(kind, title, sub, btns, extra) {
+  function card(kind, title, sub, btns, extra, say) {
     return '<div class="zw-card zw-' + kind + '"><div class="zw-txt"><p class="zw-title">' + title + '</p>' +
-      (sub ? '<p class="zw-sub">' + sub + '</p>' : "") + (extra || "") + '</div>' + (btns ? '<div class="zw-acts">' + btns + '</div>' : "") + '</div>';
+      (sub ? '<p class="zw-sub">' + sub + '</p>' : "") + (extra || "") + '</div>' + (btns ? '<div class="zw-acts">' + btns + '</div>' : "") + (say ? sayButton(say) : "") + '</div>';
+  }
+  /* 12-23 "listen": a recorded voice says what to press now (app/read/today, one clip per state). Recorded clips only: the
+     device voice sounded like a machine. It never speaks by itself. */
+  var voice = null, voiceKey = "", voiceBtn = null;
+  function hush() {
+    if (!voice) return;
+    voice.pause(); voice = null;
+    voiceBtn.setAttribute("aria-pressed", "false");
+  }
+  function listen(b) {
+    var again = voice && voiceBtn === b; hush(); if (again) return;   // the same speaker stops; another one starts at once
+    voiceBtn = b;
+    var mine = voice = new Audio("pups/vo/today/" + (ko() ? "ko" : "en") + "/" + (voiceKey = b.dataset.say) + ".mp3"), end = function () { if (voice === mine) hush(); };
+    mine.onended = mine.onerror = end; b.setAttribute("aria-pressed", "true");
+    var started = mine.play(); if (started && started.catch) started.catch(end);
+  }
+  function sayButton(what) {
+    return '<button type="button" class="zw-say" data-say="' + what + '" aria-pressed="false" aria-label="' + (ko() ? "듣기" : "Listen") + '">' +
+      '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9q3 3 0 6m3-9q6 6 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
+  }
+  /* 12-23 judges could not tell how the story title and the big button belong together. Today's card now reads in one order:
+     what to do (big button with its picture), the paws it fills, the book they open. The speaker comes before the button. */
+  function studyCard(o) {
+    return '<div class="zw-card zw-back zw-mission"><div class="zw-head"><p class="zw-kick' + (o.won ? " won" : "") + '">' + o.kick + "</p>" + (o.sub ? '<p class="zw-sub">' + o.sub + "</p>" : "") + "</div>" +
+      sayButton(o.mode) + '<div class="zw-acts">' + o.button + '</div><div class="zw-txt">' + o.paws + '<p class="zw-title"><em>' + o.prize + "</em> " + o.title + "</p>" + o.proof + "</div></div>";
   }
   // One chapter per local day. Days away never erase a chapter.
   var tales = [
@@ -167,6 +192,14 @@
     [["My ball rolled away!","내 공이 굴러갔어!"],["I see it in the pond","연못에 공이 둥둥!"],["Splash! I can swim!","첨벙! 나 수영해!"],["I brought it back!","공을 가져왔어!"],["Time to shake dry!","물기 털자! 탈탈탈!"],["Oops, muddy paws!","앗, 진흙 발자국!"],["Bubble bath time!","거품 목욕 하자!"]]
   ];
   var shownPages = [], readingPup = 0, readingChapter = null;
+  // 12-23 the app opens in the lounge, so the lounge asks here what today's study is (village.js nextStep). null = done, or a review waits.
+  var STUDY = ["bridge", "yard", "pizzeria", "ovenclock"], study = null;
+  var ART = { bridge: "today_bridge", yard: "today_yard", pizzeria: "today_pizza", ovenclock: "today_clock", review: "pizza_golden" };
+  window.ZToday = {
+    get: function (fresh) { if (fresh) render(); return study; },   // render() keeps it up to date; fresh = something was just answered
+    open: function () { if (!study) return null; follow(study.mode); return $(study.mode); },   // the page it opened
+    listen: listen, hush: hush   // the recorded line for data-say, from the lounge's own speaker
+  };
   function storyName(id) {
     return ZMyPup.progress(id)?.name || ZMyPup.defaultName?.(id) || ZMyPup.names[id];
   }
@@ -244,7 +277,7 @@
     var mode=tr.balls<tr.goal?"bridge":done?"pages":"trail";
     var next=["parade","pups","time-defenders"][chapter%3];
     var label=mode==="bridge"?choose("Build a bridge","다리 놓고 가기"):done?choose("My story","추억 보기"):[["Parade","퍼레이드"],["Fly","비행"],["Defend","디펜스"]][chapter%3][lang];
-    var title=(celebrate&&!done?choose("You tried 3! ","세 문제 도전 완료! "):"")+(who||p.name)+" · "+ep;
+    var title=(who||p.name)+" · "+ep;
     var sub=mode==="bridge"?"":
       done?choose("Chapter ","모험 ")+(chapter+1)+(saved?choose(" done! Tomorrow: ","화 완성! 내일은 ")+tales[id][(chapter+1)%tales[id].length][lang]:
         choose(" · Could not save. Check storage.","화 · 저장하지 못했어요. 저장 공간을 확인해 주세요.")):
@@ -261,17 +294,20 @@
     if (mode==="bridge" && g.done && chapter%4===1 && window.ZYard) { mode="yard"; label=choose("Build a yard","마당 만들기"); }
     else if (mode==="bridge" && g.done && chapter%4===2 && window.ZPizza) { mode="pizzeria"; label=choose("Open the pizza shop","피자 가게 열기"); }
     else if (mode==="bridge" && g.done && chapter%4===3 && window.ZClock) { mode="ovenclock"; label=choose("Bake by the clock","시계 보고 굽기"); }
+    study = !done && STUDY.includes(mode) ? { mode: mode, label: label, art: ART[mode], name: p.name, left: tr.goal - tr.balls } : null;
     progress(tr, mode, next, label, ep, saved, !!g.done);
-    return card(done?"done":"back",esc(title),esc(sub),
-      '<button type="button" class="zw-go" data-zw="'+mode+'" data-next="'+next+'">'+label+'</button>',
-      steps6(tr.balls+tr.games,2*tr.goal,done?"":choose("Story "+(chapter+1),"이야기 "+(chapter+1)+"화"))+(proof?'<p class="zw-proof">✓ '+esc(proof)+'</p>':"")+(done&&saved&&window.ZHide?hideRow(p,chapter):""));
+    var prize=choose("Story "+(chapter+1),"이야기 "+(chapter+1)+"화"), praise=proof?'<p class="zw-proof">✓ '+esc(proof)+'</p>':"", art=ART[mode];
+    var button='<button type="button" class="zw-go" data-zw="'+mode+'" data-next="'+next+'">'+(art?'<img src="village/'+art+'.webp" alt="" width="44" height="44">':"")+label+'</button>';
+    if (!done) return studyCard({ won: celebrate, kick: celebrate?choose("You tried 3!","세 문제 도전 완료!"):choose("Today’s study","오늘의 공부"), sub: esc(sub), mode: mode, button: button,
+      paws: steps6(tr.balls+tr.games,2*tr.goal,prize), prize: prize, title: esc(title), proof: praise });
+    return card("done",esc(title),esc(sub),button,steps6(tr.balls+tr.games,2*tr.goal,"")+praise+(saved&&window.ZHide?hideRow(p,chapter):""));
   }
   // The one number for today: a paw print for every question tried, wherever it was played.
-  // 12-23 what the paws lead to stands at the end of the row (judges could not see what the six were for).
+  // 12-23 what the paws lead to stands at the end of the row, as a picture: the story book.
   function steps6(n,total,prize) {
     var paws="";
     for (var i=0;i<total;i++) paws+='<i class="'+(i<n?"on":"")+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c3 0 6 3 6 6s-3 3-6 2c-3 1-6 1-6-2s3-6 6-6ZM5 13a2.3 2.8 0 1 0-.1 0ZM19 13a2.3 2.8 0 1 0-.1 0ZM9 9a2.3 3 0 1 0-.1 0ZM15 9a2.3 3 0 1 0-.1 0Z"/></svg></i>';
-    return '<span class="zw-paws" role="img" aria-label="'+(ko()?"오늘 "+total+"문제 중 "+n+"문제 도전":n+" of "+total+" questions tried today")+(prize?(ko()?". 다 하면 ":". Next: ")+prize:"")+'">'+paws+'<b>'+n+"/"+total+"</b>"+(prize?"<em>"+prize+"</em>":"")+"</span>";
+    return '<span class="zw-paws" role="img" aria-label="'+(ko()?"오늘 "+total+"문제 중 "+n+"문제 도전":n+" of "+total+" questions tried today")+(prize?(ko()?". 다 하면 ":". Next: ")+prize:"")+'">'+paws+'<b>'+n+"/"+total+"</b>"+(prize?'<em><img src="village/icon_book.webp" alt="" width="32" height="32"></em>':"")+"</span>";
   }
   function progress(tr, mode, next, label, ep, saved, canChoose) {
     var choose = function (en, kr) { return ko() ? kr : en; };
@@ -439,6 +475,7 @@
     document.head.append(script);
   }
   function render() {
+    study = null;
     var s = t(), a = age(), bar = document.querySelector(".agebar"), row = document.querySelector(".journey-row");
     if (!bar || !bar.parentNode) return;
     // home.js creates all seven age choices before this script runs. A
@@ -467,10 +504,10 @@
       html = card("back", ko()?"강아지를 불러오지 못했어요.":"Couldn’t load your puppy.", "",
         '<button type="button" class="zw-go" data-zw="reload">'+(ko()?"새로고침":"Reload")+'</button>');
     } else if (a === null) {
-      html = card("ask", esc(s.askHint));
+      html = card("ask", esc(s.askHint), "", "", "", "age");
     } else if (!p) {
       html = card("box", esc(s.boxTitle), esc(s.boxHint),
-        '<button type="button" class="zw-go" data-zw="village" aria-haspopup="dialog" aria-controls="village">' + esc(s.boxGo) + "</button>");
+        '<button type="button" class="zw-go" data-zw="village" aria-haspopup="dialog" aria-controls="village">' + esc(s.boxGo) + "</button>", "", "meet");
     } else if (!g) {
       html = card("back", ko()?"모험 기록을 읽지 못했어요.":"Couldn’t read your stories.", "",
         '<button type="button" class="zw-go" data-zw="retry">'+(ko()?"다시 시도":"Try again")+'</button>');
@@ -485,7 +522,7 @@
         var dots = ""; for (var i = 0; i < GOAL; i++) dots += '<i class="' + (i < g.got ? "on" : "") + '"></i>';
         html = card("bridge", esc(s.fetchTitle(p.name)), esc(s.fetchHint),
           '<button type="button" class="zw-go" data-zw="bridge">' + esc(s.fetchGo) + "</button>",
-          '<span class="zw-dots" role="img" aria-label="' + esc(s.goalLabel(g.got)) + '">' + dots + "</span>");
+          '<span class="zw-dots" role="img" aria-label="' + esc(s.goalLabel(g.got)) + '">' + dots + "</span>", "first");
       } else {
         html = window.ZHide && hideCard(p, g.trip && g.trip.day === today() && g.trip.owner != null) || back;
       }
@@ -521,12 +558,16 @@
     }
     if (html !== lastHtml) {
       // The delayed progress redraw may arrive just after Escape restored the home button.
-      var refocus = box.querySelector(".zw-go:focus");
+      var refocus = box.querySelector(".zw-go:focus"), relisten = box.querySelector(".zw-say:focus");
       box.innerHTML = lastHtml = html;
       if (refocus) box.querySelector(".zw-go")?.focus({preventScroll:true});
+      else if (relisten) (box.querySelector(".zw-say") || box.querySelector(".zw-go"))?.focus({preventScroll:true});
+      if (voice && !voiceBtn.isConnected) { var talking = box.querySelector('.zw-say[data-say="' + voiceKey + '"]'); if (talking) (voiceBtn = talking).setAttribute("aria-pressed", "true"); else hush(); }
     }
     // One golden button: the card has it, so the village entrance steps back.
     row.parentElement.classList.toggle("today-first", !!p && !!box.querySelector(".zw-go"));
+    // While today's study waits, nothing else on the page is golden: not the game tiles, not the village tag.
+    row.parentElement.classList.toggle("study-first", !!box.querySelector(".zw-mission .zw-go:not([data-zw=trail])"));
     /* focus the age picker once for a brand-new player, only when nothing else has focus and no dialog is open */
     if (a === null && !asked) {
       asked = true;
@@ -541,6 +582,7 @@
 
   box.addEventListener("error", function (e) { if (e.target && e.target.tagName === "IMG") e.target.style.visibility = "hidden"; }, true);
   function follow(mode, next, opener) {
+    hush();
     if (mode === "reload") return location.reload();
     if (mode === "retry") {
       render();
@@ -576,6 +618,8 @@
     }
   }, true);
   box.addEventListener("click", function (e) {
+    var say = e.target.closest("button.zw-say");
+    if (say) return listen(say);
     var place = e.target.closest("button[data-hide]");
     if (place) {
       hideFailed = !ZHide.hide(place.dataset.hide); render();
@@ -617,7 +661,7 @@
     window.addEventListener("storage", later);
     window.addEventListener("focus", later);
     window.addEventListener("progressreset", function () { try { localStorage.removeItem(KEY); } catch (e) {} justDone = false; asked = true; later(); });
-    document.addEventListener("visibilitychange", function () { scheduleNewDay(); if (!document.hidden) later(); });
+    document.addEventListener("visibilitychange", function () { scheduleNewDay(); if (document.hidden) hush(); else later(); });
     new MutationObserver(later).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });   // korean.js loads after this file
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

@@ -156,7 +156,7 @@
     "Plain cheer": "기본 응원", "+5 bones after the game": "게임 뒤 뼈다귀 +5", "Stronger cheer": "더 센 응원", "Cheer lasts 2 games": "응원이 2게임 동안", "Two pups cheer": "두 마리가 응원",
     "Baking next": "다음에 구워요", "Use": "쓰기",
     /* pup mail */
-    "Pup Mail": "강아지 편지", "Open!": "열어 봐!", "Letters": "편지", "Open your new puppy letter": "새 강아지 편지를 열어요",
+    "Pup Mail": "강아지 편지", "Open!": "열어 봐!", "Letters": "편지", "Mail": "편지", "Listen": "듣기", "Open your new puppy letter": "새 강아지 편지를 열어요",
     "Pup Mail. Five right answers earn a letter.": "강아지 편지. 다섯 문제를 맞히면 편지가 와요.",
     "Get 5 right on the first try": "한 번에 5문제 맞히기", "Earn a puppy letter in any game. Take a break and keep your stars.": "어느 게임에서든 강아지 편지를 받을 수 있어요. 쉬었다 와도 별은 그대로예요.",
     "Choose my age": "내 나이 고르기", "Play Number Fetch": "숫자 공놀이 하기", "Meet my pup": "내 강아지 만나기", "Older letter": "이전 편지", "Newer letter": "다음 편지",

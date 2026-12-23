@@ -1,8 +1,8 @@
-import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=mxztrdty";
-import * as S from "./sfx.js?v=mxztrdty";
-import * as FX from "./fx.js?v=mxztrdty";
-import { EDITION } from "./edition.js?v=mxztrdty";
-import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=mxztrdty";
+import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=mxzz2015";
+import * as S from "./sfx.js?v=mxzz2015";
+import * as FX from "./fx.js?v=mxzz2015";
+import { EDITION } from "./edition.js?v=mxzz2015";
+import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=mxzz2015";
 const $ = id => document.getElementById(id);
 const canvas = $("sky"), ctx = canvas.getContext("2d", { alpha: false });
 const flight = window.ZizzanFlight || null;
@@ -685,7 +685,7 @@ function resume(msg, leveled, fork) {
   if (fork && mode === "quiz") { openFork(fork.kind, () => resume(fork.levelMsg(), true)); return; }
   quizCool = 4;
   player.inv = Math.max(player.inv, 1.2);
-  if (leveled) { FX.levelUp(player.x, player.y, msg, weaponColor()); S.play("levelBlast", level); clearShots(player.x, player.y, 150); say2("levelup", 2, 0.4); }
+  if (leveled) { FX.levelUp(player.x, player.y, msg, weaponColor(), enemies.some(e => e.kind === "boss")); S.play("levelBlast", level); clearShots(player.x, player.y, 150); say2("levelup", 2, 0.4); }
   else say(msg, false);
   hud(); if (mode === "quiz") mode = "play"; if (mode === "play") S.gate(false); last = performance.now();
   if (leveled) levelUpAt = playT;

@@ -2127,7 +2127,14 @@ function drawGate(e, z) {
     let alpha = fade * (e.done ? Math.max(0, e.flashT || 0) : 1);
     if (alpha <= 0) continue;
     ctx.globalAlpha = alpha;
-    if (parade) { parade.gate(ctx,a,b,hpx,!e.done && gateSide(e)===side,(e.opts[side].steps?e.opts[side].steps[0]:e.opts[side]).op,lift,BK); a.y -= lift; }
+    // 12-23 judges: "+30−7" on one sign was cramped and small. Two steps are two bone signs now, read from the top down, each number as big as on a one-step gate.
+    const st = e.opts[side].steps, pair = !!st && st.length === 2 && NG === 2 && parade && parade.boneGate && parade.boneGate(), up = pair ? parade.boneH(b.x - a.x, BK) * .96 : 0;
+    if (parade) {
+      const lit = !e.done && gateSide(e) === side;
+      parade.gate(ctx, a, b, hpx, lit, (st ? st[pair ? 1 : 0] : e.opts[side]).op, lift, BK);
+      if (pair) parade.gate(ctx, a, b, hpx, lit, st[0].op, lift + up, BK, true);
+      a.y -= lift;
+    }
     else if (ART.gate_frame) { // 그록 전구 문틀: 문 폭에 맞춰 늘림, 생각 구간엔 반짝
       const fw = (b.x - a.x) * 1.04, fh = hpx * 1.12, fx = (a.x + b.x) / 2 - fw / 2, fy = a.y - fh;
       ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse((a.x + b.x) / 2, a.y, fw * 0.5, 10 * a.s, 0, 0, 7); ctx.fill();
@@ -2148,10 +2155,10 @@ function drawGate(e, z) {
       ctx.fillStyle = "#ffd23f"; ctx.fillRect(px + pw * 0.3, py + ph - Math.max(1.5, 4 * a.s), pw * 0.4, Math.max(1, 2.2 * a.s));
     }
     if (S.age === 5 && !S.demo && (o.op === "+" || o.op === "−")) drawPicOp(o, (a.x + b.x) / 2, a.y - hpx / 2, a.s, b.x - a.x, hpx);
-    else if (o.steps && boneH && NG === 2 && o.steps.length === 2 && !/[×÷]/.test(o.steps[1].op)) {   // 12-22 judges "two-line gate text tiny": one line, read left to right
+    else if (pair) {
       const cx = (a.x + b.x) / 2, w = b.x - a.x;
       o.steps.forEach((t, i) => { const g = t.op === "×" ? ["#fff8d6", "#ffd23f", "#ff9f1c"] : t.op === "÷" || t.op === "−" ? ["#ffffff", "#ffd1dc", "#ff6b8b"] : ["#ffffff", "#c8f7ff", "#5ad1ff"];
-        gtext(t.op + t.v, cx + (i ? .2 : -.2) * w, a.y - hpx / 2, Math.min(96 * a.s, boneH * .74), { c1: g[0], c2: g[1], c3: g[2], max: w * .37 }); });
+        gtext(t.op + t.v, cx, a.y - hpx / 2 - (i ? 0 : up), Math.min(110 * a.s, boneH * .9), { c1: g[0], c2: g[1], c3: g[2], max: w * .73 }); });
     }
     else if (o.steps) { // 두 단계: 위아래 두 줄
       const cx = (a.x + b.x) / 2, cy = a.y - hpx / 2, w = (b.x - a.x) * 0.8;

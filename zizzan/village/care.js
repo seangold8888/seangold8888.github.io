@@ -30,6 +30,14 @@ function calendar(d){
   if(t.getUTCFullYear()===y&&t.getUTCMonth()+1===m&&t.getUTCDate()===n)return +t/864e5;
 }
 function rightByDay(limit){
+  const by=sumsByDay(limit);if(!by)return by;
+  // 12-23 a yard, a pizza order or a pizza baked on time earns care like a sum: today's study may be any of them
+  for(const k of ["ZYard","ZPizza","ZClock"])for(const [day,n] of Object.entries(window[k]?.right?.()??{})){
+    const d=dayKey(day);if(calendar(d)<=limit)by[d]=(by[d]??0)+n;
+  }
+  return by;
+}
+function sumsByDay(limit){
   const raw=read(LOG);let L;
   if(raw===null)return {};
   try{L=JSON.parse(raw);}catch{return;}

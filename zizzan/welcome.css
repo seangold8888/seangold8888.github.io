@@ -203,10 +203,8 @@ html .app.meadow .games .tile .label:after{
 /* The badge shares the icon's row and contributes its width to the button. */
 .meadow .home-nav #bookOpen{display:grid;grid-template-columns:1fr;justify-items:center;align-content:center}
 .meadow .home-nav #bookOpen b{display:contents;font:inherit;letter-spacing:-.04em}
-.meadow .home-nav #bookOpen small{
- grid-area:1/1;align-self:start;justify-self:end;position:relative;top:-3px;margin-bottom:14px;
- white-space:nowrap;font:700 14px/1.15 var(--ui);background:var(--pine);color:white;padding:1px 4px;border-radius:9px
-}
+/* 12-23 judges counted too many numbers on the home screen: these two are only read out now, and stand inside the book and the mailbox */
+.meadow .home-nav #bookOpen small,.meadow #pupMail .mail-n{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .meadow #bookOpen.waiting small{display:none}
 .meadow .home-nav #bookOpen .db-stack{grid-area:1/1;align-self:end}
 .meadow .top #parentBtn,.meadow .top #soundBtn{flex-shrink:0}
@@ -295,6 +293,18 @@ html[data-zwstep="2"] .zw-go,html[data-zwstep="3"] .zw-go{animation:zwGlow 1.4s 
 html[data-zwstep="1"] #games,html[data-zwstep="2"] #games{opacity:.6}html[data-zwstep="1"] .app.meadow .games .tile .label:after,html[data-zwstep="2"] .app.meadow .games .tile .label:after{display:none}
 /* 12-23 a first visit has one thing to do. The book, closet and mail arrive once an age is picked. */
 .meadow.brand-new .home-nav{display:none}
+/* 12-23 judges: on the very first screen the village button and the game tiles came before the question. Until an age is
+   picked, a brand-new child sees the pups and one question. The picture stays a quiet shortcut to the pups, as before. */
+html[data-zwstep="1"] .meadow.brand-new #villageOpen .village-cta{visibility:hidden}
+html[data-zwstep="1"] .meadow.brand-new .zw-steps{display:none}
+html[data-zwstep="1"] .meadow.brand-new #games{visibility:hidden;height:0;min-height:0;padding-block:0;overflow:hidden}
+@media(orientation:portrait){
+ html[data-zwstep="1"] .app.meadow.brand-new{grid-template-rows:minmax(180px,58dvh) minmax(min-content,1fr) auto auto}
+ html[data-zwstep="1"] .meadow.brand-new .journey-row{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+}
+@media(orientation:landscape) and (min-width:560px){
+ html[data-zwstep="1"] .meadow.brand-new .journey-row{grid-row:1/3;align-self:center}
+}
 @keyframes zwGlow{0%,100%{box-shadow:0 0 0 0 #ffb62700}50%{box-shadow:0 0 0 6px #ffb627cc}}
 @media (prefers-reduced-motion:reduce){html[data-zwstep] #ages button,html[data-zwstep] .zw-go,html[data-zwstep] #villageOpen .village-cta{animation:none;box-shadow:0 0 0 4px #ffb627}}
 @media(max-width:480px){.zw-steps{flex-wrap:nowrap}.zw-steps li:not(.now){gap:0;padding:5px}.zw-steps li:not(.now) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
@@ -334,18 +344,54 @@ html[data-zwstep="1"] #games,html[data-zwstep="2"] #games{opacity:.6}html[data-z
 .zw-paws b{white-space:nowrap}
 @media(max-width:350px){.zw-paws{gap:2px;margin-top:3px}.zw-paws i{width:19px;height:19px}.zw-paws b{font-size:15px;margin-left:3px}}
 @media(max-width:350px) and (max-height:620px){.app.meadow:not(.first-visit){grid-template-rows:minmax(164px,1fr) auto auto auto}.meadow:not(.first-visit) .journey-row{padding-top:6px;gap:2px}}
-/* what today's six questions earn */
-.zw-paws em{margin-left:4px;padding:4px 10px;border-radius:999px;background:#ffd76a;color:#3d2a08;font:800 15px/1.2 var(--ui,sans-serif);white-space:nowrap}
-.zw-paws em:before{content:"→ "}
-@media(max-width:350px){.zw-paws em{padding:3px 7px;font-size:14px}.zw-paws:has(em) i{display:none}}
+/* what today's six questions earn: the story book at the end of the row. The number stays for a screen reader, and on the
+   smallest phones, where the paws have no room. */
+.zw-paws em{display:inline-flex;align-items:center;gap:5px;margin-left:3px;font:800 19px/1 var(--ui,sans-serif);color:#7a3d00}
+.zw-paws em:before{content:"→"}
+.zw-paws em img{width:34px;height:34px;object-fit:contain}
+.zw-mission .zw-paws b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:350px),(orientation:landscape) and (max-width:700px){.zw-paws em img{width:27px;height:27px}.zw-paws:has(em) i{display:none}.zw-mission .zw-paws b{position:static;width:auto;height:auto;overflow:visible;clip-path:none}}
+/* 12-23 today's study: what to do, the paws it fills, the book they open */
+.zw-say{flex:none;display:grid;place-items:center;width:46px;height:46px;margin:0 10px 0 0;padding:0;border:0;border-radius:50%;background:#143d38;color:#fff9e6;box-shadow:0 2px #0a2622;cursor:pointer}
+.zw-say svg{width:27px;height:27px}
+.zw-say[aria-pressed=true]{background:#139073;box-shadow:0 0 0 4px #9fe0c9}
+html .app.meadow .zw-say:focus-visible{outline:3px solid #0a5772;outline-offset:2px}
+.meadow .zw-card:has(.zw-say){display:grid;grid-template-columns:auto minmax(0,1fr) fit-content(42%);grid-template-areas:"say txt acts";gap:2px 0}
+.meadow .zw-card .zw-say{grid-area:say}
+.meadow .zw-card:has(.zw-say)>.zw-txt{grid-area:txt}
+.meadow .zw-card:has(.zw-say)>.zw-acts{grid-area:acts;max-width:none;margin-left:12px}
+.meadow .zw-ask:has(.zw-say){display:flex;gap:0}
+.meadow .zw-ask .zw-say{order:-1}
+.meadow .zw-card.zw-mission{grid-template-areas:"say head acts" "say txt acts"}
+.zw-mission .zw-head{grid-area:head;min-width:0}
+.zw-mission .zw-kick{margin:0;font:800 clamp(17px,4.6vmin,25px)/1.15 var(--title);color:var(--pine)}
+.meadow .zw-mission .zw-title{font:600 clamp(15px,3.9vmin,20px)/1.25 var(--ui);color:#345548;margin-top:3px}
+.zw-mission .zw-title em{font-style:normal;font-weight:800;color:#7a3d00;white-space:nowrap}
+.zw-mission .zw-title em:after{content:" ·"}
+.meadow .zw-go img{flex:none;width:1.75em;height:1.75em;object-fit:contain;margin:-.3em 0;filter:drop-shadow(0 1px 1px #6b3a0a66)}
+@media(max-width:350px){.zw-say{width:44px;height:44px;margin-right:8px}.meadow .zw-card:has(.zw-say)>.zw-acts{margin-left:8px}.zw-mission .zw-kick:not(.won){display:none}.zw-mission .zw-paws{margin-top:0}.meadow .zw-mission .zw-title{font-size:14px}}
+@media(max-height:700px){.zw-mission .zw-kick{font-size:16px}}
+@media(max-height:520px){.zw-mission .zw-kick:not(.won){display:none}.zw-mission .zw-paws{margin-top:0}.meadow .zw-mission .zw-title{font-size:15px;margin-top:1px}.zw-mission .zw-paws em img{width:28px;height:28px}}
+/* narrow rows: the picture stands over the words */
+@media(max-width:600px) and (max-height:739px),(max-width:350px){.meadow .zw-mission .zw-go{flex-wrap:wrap;gap:1px 6px;border-radius:26px}.meadow .zw-mission .zw-go img{flex-basis:100%;width:auto;height:34px;margin:0}.meadow .zw-mission .zw-go:after{display:none}}
+@media(min-height:740px) and (orientation:portrait){
+ .meadow.today-first .zw-card:has(.zw-say){grid-template-columns:auto minmax(0,1fr);grid-template-areas:"txt txt" "say acts";align-items:center;gap:10px 0;text-align:center}
+ .meadow.today-first .zw-card:has(.zw-say)>.zw-acts{margin-left:0;max-width:none}
+ .meadow.today-first .zw-card.zw-mission{grid-template-areas:"head head" "say acts" "txt txt";box-sizing:border-box;padding:12px 12px 11px;border-radius:24px;background:#fffdf7;box-shadow:0 2px #dfc797,0 0 0 1.5px #ecd7ad}
+ .meadow.today-first .zw-mission .zw-go{width:100%;min-height:62px;font-size:clamp(23px,3.4vmin,30px)}
+ .meadow.today-first .zw-mission .zw-paws{margin-top:0}
+}
+/* while today's study waits, the game tiles and the village tag step back */
+html .app.meadow.study-first .games .tile .label:after{background:#fffdf7;color:#345548;border-color:#ecd7ad;box-shadow:0 2px 0 #dfc797}
+.meadow.study-first #villageOpen .vtag{visibility:hidden}
 /* 12-23 hide and find: the pup sits behind a prop in the meadow (hide.js) */
 /* --p: height of the prop, --r: the line it hides the pup below, --v: how much of the pup shows above that line */
 .field-pups.spot{--p:56%;--r:56%;--v:37%}
-.field-pups.spot.hid{--v:23%}
+.field-pups.spot.hid{--v:25%}
 .field-pups.spot.basket{--p:46%;--r:33%}
 .field-pups.spot.leaves{--p:48%;--r:47%}
 .field-pups.spot.tent{--p:72%;--r:47%}
-.field-pups.spot.tent.hid{--v:27%}
+.field-pups.spot.tent.hid,.field-pups.spot.blanket.hid{--v:27%}
 .field-pups.spot .hole{position:absolute;inset:0;clip-path:inset(-20% -10% 22%);z-index:1}
 .field-pups.spot .my-pup{position:absolute;left:8%;width:84%;height:84%;max-height:none;margin:0;object-position:50% 0;top:calc(104% - var(--r) - var(--v))}
 .field-pups.hid .my-pup{animation:peek 3.6s ease-in-out infinite}

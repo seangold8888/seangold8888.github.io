@@ -1,4 +1,4 @@
-import { L } from "./i18n.js?v=mxztrdty";
+import { L } from "./i18n.js?v=mxzz2015";
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const easeOut = k => 1 - (1 - k) * (1 - k) * (1 - k);
@@ -299,13 +299,13 @@ export function engineGlow(x, y) {
   for (let i = quality < 0.6 ? 1 : 0; i < 3; i++) { const w = L[i][0] * k, h = (L[i][1] + Math.sin(clockR * 105 + i) * 8) * k * (1 + fl * (i === 0 ? 1 : 0.5)); ctx.drawImage(PLUME[i], x - w / 2, y + 20, w, h); }
 }
 let banner = null;
-export function levelUp(x, y, title, color = "#ffe45c") {
+export function levelUp(x, y, title, color = "#ffe45c", low) {
   stop(0.085); shake(0.35); zoom(0.04); flash("#fff6c8", 0.3);
   ring(x, y, 230, color, 0.6, 12); ring(x, y, 150, "#ffffff", 0.42, 6, 8, 0.06); ring(x, y, 320, "#7fe3ff", 0.75, 5, 30, 0.1);
   const g = part(T_GLOW, x, y, 0, 0, 0.35, 80, "#fff6c8"); if (g) g.grow = 400;
   sparkleBurst(x, y, 22);
   for (let i = 0; i < q(14); i++) { const a = i / 14 * TAU, p = part(T_STREAK, x, y, Math.cos(a) * 420, Math.sin(a) * 420, 0.3, 3, i % 2 ? color : "#ffffff"); if (p) p.drag = 2; }
-  banner = { kick: L("파워 업!"), title, t: 0, dur: 1.15, color, y: hudTop + 120 };
+  banner = { kick: L("파워 업!"), title, t: 0, dur: 1.15, color, y: low ? FH * 0.6 : hudTop + 120 };
   planeFlash = 0.32;
 }
 export function zoneBanner(kick, title, color) { banner = { kick, title, t: 0, dur: 2.4, color: color || "#9fe8ff", y: hudTop + 160, big: true }; sparkleBurst(FW / 2, hudTop + 160, 22); flash(color || "#9fe8ff", 0.16); }

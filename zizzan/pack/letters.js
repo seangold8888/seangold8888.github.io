@@ -12,7 +12,8 @@
  function home(){
    const s=M.view(),unread=s.opened<s.count,done=s.last===M.day();
    mail.classList.toggle("waiting",unread);
-   $("mailText").textContent=unread?"Open!":done?"Letters":"Mail "+s.progress+"/5";
+   if(unread||done)$("mailText").textContent=unread?"Open!":"Letters";
+   else $("mailText").innerHTML='Mail<span class="mail-n"> '+s.progress+"/5</span>";   // the count is read out, not drawn (welcome.css)
    mail.setAttribute("aria-labelledby",unread?"mailText mailSubject":"mailText");
    $("mailHint").textContent=unread?"Open your new puppy letter":done?
      "Your letter is here! Play again another day for more mail.":"Get 5 right on the first try";
