@@ -134,7 +134,6 @@ let reveal = null, bossWin = false, qz = null, qList = [], qStreak = 0, setsDone
 let dash = null, busy = false, prevCombo = 0, badge = { pop: 0, drop: 0, n: 0 }, aimHide = 0, todo = [], leaving = false;
 const later = (t, f) => todo.push({ t, f });
 function clearLater() { todo = []; leaving = false; ["title", "how", "result"].forEach(id => $(id).classList.remove("out")); }
-let mtMemo = null, mtAt = 0;
 const dashOn = () => !!dash && !dash.wait && !noMotion && dash.t < dash.dur;
 const FW = ["#ffd84a", "#ff4d6d", "#3ec1ff", "#7ee36a", "#c47dff", "#ffffff"];
 function firework(x, y, vol = 0.4) { ring(x, y, "#fff6a8", 130); burst(x, y, noMotion ? 14 : 40, FW, 420, 1.3, 7, true); if (!noMotion) flash = Math.max(flash, 0.18); p("firework", vol, { rate: rnd(0.92, 1.1) }); }
@@ -232,11 +231,14 @@ function throwGift() {
   if (sack <= 0) { pop(sleigh.x, sleigh.y - 80, "선물이 다 떨어졌어요", "#ffb3b3", 22, 1); return; }
   sack--; cool = 0.3; sleigh.cheer = 0.4; if (tut > 1) tut = 1;
   const spread = triple > 0 ? [-55, 0, 55] : [0];
-  const bvx = bossVx(), tg = bvx == null ? magnetAim(predict(), true) : null, avx = bvx == null && !tg ? assistVx() : null;
+  const bvx = bossVx(), pr = predict(), mg = bvx == null ? magnetAim(pr, true) : null, avx = bvx == null && !mg ? assistVx() : null;
+  // 12-23 약속 지키기: 초록 점선(정답 집)·"슝~ 휘어서 쏙!"으로 던진 선물은 날아가는 동안 썰매 빠르기가 변해도 그 굴뚝에 들어간다. off = 원래 떨어질 자리(가운데에서 비낀 만큼) 그대로 → PERFECT 는 여전히 잘 겨냥했을 때만
+  const ap = avx != null ? predict(avx) : pr, tg = mg || (bvx == null && isGood(ap.hit) ? ap.hit : null), lim = tg ? tg.cw / 2 + margin() - 4 : 0, off = tg && !mg ? clamp(ap.end[0] - tg.x - tg.cxo, -lim, lim) : 0;
+  const vy0 = mg && mg !== pr.hit ? -Math.max(-TOSS_VY, Math.sqrt(2 * GRAV * Math.max(0, sleigh.y + 100 - mg.cTop))) : TOSS_VY;   // 방울: 썰매가 굴뚝보다 낮으면 굴뚝 위로 넘어가게 높이 던진다
   if (avx != null) { pop(sleigh.x + 230, sleigh.y - 120, "슝~ 휘어서 쏙!", "#a8ffb8", 22, 0.8); }
   const th = { ok: false };   // 12-23 한 번 던진 선물 묶음(쿠키 세 개): 하나가 들어가면 나머지는 조용히 사라진다
-  for (const s of spread) gifts.push({ x: sleigh.x + 10, y: sleigh.y + 10, vx: (bvx != null ? bvx * rnd(0.9, 1.1) : avx != null ? avx : TOSS_VX) + s, vy: TOSS_VY, rot: 0, vr: rnd(-6, 6), col: gold ? "#ffd84a" : COLS[Math.floor(Math.random() * COLS.length)], t: 0, dead: false, bounce: false, th, side: s !== 0, tg: s === 0 ? tg : null });
-  sfx.throw(); if (tg) p("magnet", 0.5); hud(); bump("hSack");
+  for (const s of spread) gifts.push({ x: sleigh.x + 10, y: sleigh.y + 10, vx: (bvx != null ? bvx * rnd(0.9, 1.1) : avx != null ? avx : TOSS_VX) + s, vy: vy0, rot: 0, vr: rnd(-6, 6), col: gold ? "#ffd84a" : COLS[Math.floor(Math.random() * COLS.length)], t: 0, dead: false, bounce: false, th, side: s !== 0, tg: s === 0 ? tg : null, off, mag: !!mg && s === 0 });
+  sfx.throw(); if (mg) p("magnet", 0.5); hud(); bump("hSack");
   if (!boss && !(plaza && plaza.stop)) aimHide = 0.35;   // 던진 직후에는 겨냥선을 잠깐 숨긴다
 }
 function bossVx() {   // 대장전: 대장이 있는 높이에 닿을 때 대장 쪽에 오도록 앞으로 던짐
@@ -249,16 +251,17 @@ function margin() { return K.margin + 8 + (gold ? 16 : 0); }   // 12-10 굴뚝 �
 // 12-10 대표님 "산타 선물 던지기가 직관적이지 않아 · 조금 더 쉽게": 조금 빗나가도 정답 집 굴뚝으로 휘어 들어간다(아이마다 도움 폭)
 const ASSIST = { taeo: 300, yungeon: 240, jaei: 200, yunchan: 150 };   // 던지는 빠르기를 이만큼까지 바꿔 줌(약 ±0.7초 비행 → 착지 ±100~210칸)
 const isGood = hs => hs && hs.wait && !hs.done && (!hs.q || hs.num === hs.q.answer);
-// 12-23 황금 방울: 던지는 순간 목표 굴뚝 하나를 정한다 = 겨냥선이 닿는 불 켜진 숫자 집, 없으면 착지 예상 지점에서 260칸 안 가장 가까운 불 켜진 숫자 집.
+// 12-23 황금 방울: 던지는 순간 목표 굴뚝 하나를 정한다 = 겨냥선이 굴뚝에 닿는 불 켜진 숫자 집(점선도 금색). 안 닿으면 착지 예상 지점에서 260칸 안 가장 가까운 숫자 집이 정답일 때만 데려간다(틀린 숫자 집으로 끌고 가지 않는다 = 방울 없을 때와 같음).
 // 아이가 겨냥한 집으로만 간다(틀린 숫자를 겨냥하면 틀린 집으로 간다 → 계산은 그대로 필요). 불 꺼진 집·이미 받은 집은 대상이 아니다.
 // 방울이 없을 때의 도움 휘어짐(assistVx)이 닿는 자리에서는 방울 없을 때와 똑같이 정답 집으로 간다(던질 때만. 점선은 방울 없을 때처럼 그대로 → 새 힌트 없음, 방울 때문에 더 나빠지는 일도 없음).
 const lit = hs => !!hs && hs !== "tree" && hs.wait && !hs.done && hs.num != null;
 function magnetAim(pr, throwing) {
   if (magnet <= 0 || boss || pr.hit === "tree") return null;
   if (lit(pr.hit)) return pr.hit;
-  const avx = assistVx(); if (avx != null) { const h = throwing ? predict(avx).hit : null; return lit(h) ? h : null; }
+  if (!throwing) return null;
+  const avx = assistVx(); if (avx != null) { const h = predict(avx).hit; return lit(h) ? h : null; }
   let best = null, bd = 260; for (const hs of houses) if (lit(hs)) { const d = Math.abs(hs.x + hs.cxo - pr.end[0]); if (d < bd) { bd = d; best = hs; } }
-  return best;
+  return isGood(best) ? best : null;
 }
 function assistVx() {
   const base = predict(); if (base.hit === "tree" || isGood(base.hit)) return null;
@@ -380,15 +383,17 @@ function update(rdt) {
   // 선물
   for (const g of gifts) {
     g.t += dt; const py = g.y;
-    if (g.tg && !g.bounce) {   // 12-23 황금 방울: 던질 때 정한 굴뚝 하나만 따라간다. 굴뚝 높이까지 남은 시간에 맞춰 가로 빠르기를 매번 고친다
+    if (g.tg && !g.bounce) {   // 12-23 던질 때 정한 굴뚝 하나만 따라간다(황금 방울·초록 겨냥). 굴뚝 높이까지 남은 시간에 맞춰 가로 빠르기를 매번 고친다
       const hs = g.tg, dy = hs.cTop - g.y;
-      if (dy > 0) { const t = (-g.vy + Math.sqrt(g.vy * g.vy + 2 * GRAV * dy)) / GRAV; g.vx = clamp((hs.x + hs.cxo - v * t - g.x) / Math.max(t, 0.02), -1400, 1400); }
+      if (dy > 0 || g.vy < 0) { const t = (-g.vy + Math.sqrt(Math.max(0, g.vy * g.vy + 2 * GRAV * dy))) / GRAV; g.vx = clamp((hs.x + hs.cxo + g.off - v * Math.max(0, t - dt) - g.x) / Math.max(t, dt), -1400, 1400); }
+      else g.tg = null;
     }
     g.vy += GRAV * dt; g.vx += cfg.wind * dt; g.x += g.vx * dt; g.y += g.vy * dt; g.rot += g.vr * dt;
     if (g.bounce) { g.x -= v * dt; if (g.t > 0.7 || g.y > GROUND) g.dead = true; continue; }
-    if (Math.random() < dt * (g.tg ? 80 : 25)) trails.push({ x: g.x + (g.tg ? rnd(-6, 6) : 0), y: g.y + (g.tg ? rnd(-6, 6) : 0), t: g.tg ? 0.55 : 0.35, c: g.tg ? "#ffd84a" : g.col, r: g.tg ? 8 : 5 });
+    if (Math.random() < dt * (g.mag ? 80 : 25)) trails.push({ x: g.x + (g.mag ? rnd(-6, 6) : 0), y: g.y + (g.mag ? rnd(-6, 6) : 0), t: g.mag ? 0.55 : 0.35, c: g.mag ? "#ffd84a" : g.col, r: g.mag ? 8 : 5 });
     let done = false;
     for (const hs of houses) {
+      if (g.tg && hs !== g.tg) continue;   // 목표가 있으면 다른 집 지붕·굴뚝에 걸리지 않는다
       const cx = hs.x + hs.cxo;
       const soft = g.side || g.th.ok || !!(hs.q && hs.q.solved);   // 쿠키 옆 선물·이미 들어간 묶음·이미 맞힌 문제의 집: 지붕·틀린 굴뚝에 닿아도 혼내지 않고(콤보 유지) 흰 가루로 사라진다
       if (py < hs.cTop && g.y >= hs.cTop && Math.abs(g.x - cx) < hs.cw / 2 + margin()) {
@@ -401,7 +406,7 @@ function update(rdt) {
         else { smoke(cx, hs.cTop - 6, ["#cccccc", "#eeeeee"]); pop(cx, hs.cTop - 40, hs.done ? "벌써 받았어요" : "불 꺼진 집이에요", "#c9ccff", 19, 0.9); sfx.miss(); }
         break;
       }
-      if (g.y >= roofY(hs, g.x)) {
+      if (!g.tg && g.y >= roofY(hs, g.x)) {
         if (soft) { g.dead = true; done = true; burst(g.x, g.y, 6, ["#ffffff", "#eef3ff"], 110, 0.45, 4); break; }
         g.bounce = true; g.vy = -Math.abs(g.vy) * 0.35; g.vx = 40; g.t = 0; combo = 0; done = true;
         sfx.miss(); pop(g.x, g.y - 30, "아깝다!", "#ffd0d0", 22, 0.8); burst(g.x, g.y, 8, ["#ffffff", "#dfe8ff"], 140, 0.5, 4);
@@ -438,9 +443,10 @@ function scoreHouse(hs, perfect) {
   // 12-23 피버: 3연속이면 "다음 정답 집 2채 점수 2배"(시간이 아니라 횟수 → 실제로 받는다). 콤보가 끊기면 꺼진다
   const x2 = fever > 0; if (x2) fever--;
   const pts = (100 + (perfect ? 50 : 0)) * Math.min(5, 1 + Math.floor(combo / 2) * 0.5) * (x2 ? 2 : 1); score += pts;
-  const newGold = !!q && q.firstTry && ++qStreak === 3 && !gold, newFever = combo >= 3 && fever <= 0 && !x2; if (newGold) gold = true;
-  if (newFever) { fever = 2; banner(newGold ? "🔥 3연속! 피버 + 황금 선물" : "🔥 피버 타임!", newGold ? "다음 정답 집 2채 점수 2배 · 굴뚝도 넓어져요!" : "다음 정답 집 2채 점수 2배!"); p("golden", 0.6, { at: 0.3 }); }
-  else if (newGold) { banner("🌟 정답 3번 연속!", "황금 선물: 굴뚝이 넓어져요!"); sfx.gold(); }
+  const left = waitsLeft + qList.filter(k => !k.solved && !k.missed).length;   // 이 밤에 남은 문제 수: 없으면 "다음 집" 안내를 하지 않고, 한 채면 한 채라고 말한다
+  const newGold = !!q && q.firstTry && ++qStreak === 3 && !gold, newFever = combo >= 3 && fever <= 0 && !x2 && left > 0; if (newGold) gold = true;
+  if (newFever) { fever = Math.min(2, left); banner(newGold ? "🔥 3연속! 피버 + 황금 선물" : "🔥 피버 타임!", newGold ? "다음 정답 집 " + fever + "채 점수 2배 · 굴뚝도 넓어져요!" : "다음 정답 집 " + fever + "채 점수 2배!"); p("golden", 0.6, { at: 0.3 }); }
+  else if (newGold && left > 0) { banner("🌟 정답 3번 연속!", "황금 선물: 굴뚝이 넓어져요!"); sfx.gold(); }
   sfx.score(combo, perfect); flash = perfect ? 0.4 : 0.25; shake = perfect ? 0.2 : 0.12; if (perfect) slow = 0.25;
   if (q && q.last) { slow = 0.4; p("cheer", 0.5); }   // 마지막 정답: 조금 더 느린 화면 + 환호
   dash = { wait: true, t: 0, dur: Math.min(1.1, 0.6 + combo * 0.1), n: combo, perfect }; aimHide = 0.35;
@@ -557,21 +563,16 @@ function draw() {
   // 12-23 겨냥 표시는 한 가지 말만: 점선·굴뚝 고리가 초록 = 정답 집에 들어감, 흰색 = 겨냥은 했지만 초록 아님, 금색 = 황금 방울이 데려갈 굴뚝
   const showAim = !!pr && gifts.length < 3 && sack > 0 && sleigh.stun <= 0 && aimHide <= 0;
   const good = !!pr && (pr.hit === "tree" || isGood(pr.hit));
-  // 방울 목표 찾기는 도움 휘어짐 계산까지 해야 해서 무겁다 → 바로 겨냥한 집이 아니면 0.1초에 한 번만 다시 계산
-  const mt = !showAim || magnet <= 0 ? null : lit(pr.hit) ? pr.hit : clock - mtAt > 0.1 || clock < mtAt ? (mtAt = clock, mtMemo = magnetAim(pr)) : mtMemo;
+  const mt = showAim ? magnetAim(pr) : null;
   let tapNow = false;
   if (plaza) drawPlaza();
   if (boss) drawBoss();
-  for (const hs of houses) drawHouse(hs, mt === hs || gifts.some(g => g.tg === hs) ? "gold" : showAim && pr.hit === hs ? (good ? "good" : "aim") : "");
+  for (const hs of houses) drawHouse(hs, mt === hs || gifts.some(g => g.mag && g.tg === hs) ? "gold" : showAim && pr.hit === hs ? (good ? "good" : "aim") : "");
   for (const p of pickups) drawStar(p.x, p.y + Math.sin(p.t * 3) * 6, 18, "#ffe45c", p.t);
   for (const it of items) drawItem(it);
   for (const c of clouds) drawCloud(c);
   if (showAim) {
-    let pts = pr.pts;
-    if (mt && pr.hit !== mt) {   // 방울이 데려가는 길: 썰매에서 목표 굴뚝까지
-      const x0 = sleigh.x + 10, y0 = sleigh.y + 10, cx = mt.x + mt.cxo, T = (-TOSS_VY + Math.sqrt(TOSS_VY * TOSS_VY + 2 * GRAV * Math.max(1, mt.cTop - y0))) / GRAV, n = Math.max(3, Math.ceil(T * 15));
-      pts = []; for (let k = 1; k <= n; k++) { const t = T * k / n; pts.push([x0 + (cx - x0) * k / n, y0 + TOSS_VY * t + 0.5 * GRAV * t * t]); }
-    }
+    const pts = pr.pts;
     ctx.fillStyle = mt ? "rgba(255,216,74,.98)" : good ? "rgba(140,255,160,.98)" : "rgba(255,255,255,.75)"; ctx.strokeStyle = "rgba(20,16,60,.6)"; ctx.lineWidth = 2;
     pts.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, good || mt ? 7 : 6, 0, 7); ctx.fill(); ctx.stroke(); });
     tapNow = good && !boss;   // 12-10 언제 던질지 바로 보이게(글자는 썰매를 그린 뒤에 그린다)
