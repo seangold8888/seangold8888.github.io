@@ -213,7 +213,8 @@ const api={
       const nick=clean(name);
       s.pups[id]={name:!nick||nick===NAMES_KO[id]?NAMES[id]:nick,base:packTotal(id),extra:0,start:levelBest(),born:today(),seen:0,pp:0,ppr:1,kept:0,ok:0,fx:1};
       growth.init(s.pups[id]);
-      const first=Object.keys(s.pups).length===1&&!localStorage.getItem("zizzan:log")&&!localStorage.getItem(BANK),ok=selectPup(data,id,bank);
+      let first=false;try{first=Object.keys(s.pups).length===1&&!localStorage.getItem("zizzan:log")&&!localStorage.getItem(BANK);}catch{}
+      const ok=selectPup(data,id,bank);
       if(ok&&first)try{localStorage.setItem("zizzan:new",String(Date.now()));}catch{}   // nothing played or earned before: a new child, so the home screen opens up piece by piece (home.js newKid)
       return ok;
     }catch{return false;}

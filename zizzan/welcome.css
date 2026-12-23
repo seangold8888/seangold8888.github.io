@@ -438,3 +438,5 @@ html .app.meadow .ages .age.quiet:focus-visible{outline:none}
 .meadow.wait-stickers #stickerBtn,.meadow.wait-closet #closetBtn{display:none}
 .meadow.wait-stickers .home-nav .home-group:first-child{flex-grow:2}
 .meadow.wait-closet .home-nav .home-group:last-child{flex-grow:1}
+/* before the first bridge a new child has one thing to do: the dock and the level tag come afterwards */
+html[data-zwstep="3"] .meadow.wait-stickers.wait-closet .home-nav,html[data-zwstep="3"] .meadow.wait-stickers.wait-closet .vtag{display:none}

@@ -75,7 +75,7 @@ html .meadow.today-first #villageOpen .village-cta{
 .mm-acts{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:12px}
 .mm-acts button{min-height:46px;padding:8px 18px;border:0;border-radius:14px;background:#ffc33b;color:#402608;font:inherit;font-weight:800;box-shadow:0 3px #c66a1d;cursor:pointer}
 .mm-acts button+button{background:#fff;color:#143d38;box-shadow:0 3px #c9d8cf}
-@media(forced-colors:active){.home-chips button,.mm-step,.mm-acts button{border:1px solid ButtonText}.here .mm-step{border-width:4px}}
+@media(forced-colors:active){.mm-row button[aria-pressed=true] i{outline:4px solid Highlight}.home-chips button,.mm-step,.mm-acts button{border:1px solid ButtonText}.here .mm-step{border-width:4px}}
 .app:not(.first-visit) .agebar:not(.folded) .home-chips{margin-top:8px}
 .mm-lesson .ah-picture svg{width:calc(var(--w) * 1.9px);max-height:clamp(72px,19dvh,150px)}
 /* Tall phones: today's button takes the full width. */

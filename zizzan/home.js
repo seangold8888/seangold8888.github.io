@@ -1052,8 +1052,14 @@
     }
     $("weekPreview").innerHTML = notice + (week.damaged && !week.current.length ? "" : weeklySnapshot(L,keys,ko,week,focus,esc(window.ZSlips?.top(window.ZPlacement?.stepRows?.(L) || [], ko) || "")));
     // 12-23 yards, pizza orders, oven pizzas, machine trays and book pages keep their own counts: the sum log never sees them.
-    var beyond = window.ZAdventure?.beyond?.(window.ZYard?.total?.() || 0, window.ZPizza?.total?.() || 0, window.ZClock?.total?.() || 0, window.ZMachine?.total?.() || 0, window.ZOrders?.total?.() || 0, window.ZStreet?.total?.() || 0, ko);
-    if (beyond) $("weekPreview").insertAdjacentHTML("beforeend", '<p class="zw-beyond" data-noko' + (ko ? ' lang="ko"' : "") + "><span>" + esc(beyond).split(" · ").join("</span><i> · </i><span>") + "</span></p>");
+    var six = ["ZYard", "ZPizza", "ZClock", "ZMachine", "ZOrders", "ZStreet"], totals = six.map(function (k) { return window[k]?.total?.() || 0; });   // read once: the bars below go with these numbers
+    var beyond = window.ZAdventure?.beyond?.(...totals, ko);
+    // 12-24 a bar under each line: how many of that activity's six steps are done. Same order as beyond(), only those that have been played.
+    var played6 = six.filter(function (k, i) { return totals[i] > 0; });
+    if (beyond) $("weekPreview").insertAdjacentHTML("beforeend", '<p class="zw-beyond" data-noko' + (ko ? ' lang="ko"' : "") + ">" + esc(beyond).split(" · ").map(function (line, i) {
+      var n = i && window[played6[i - 1]]?.done?.().length;
+      return "<span>" + line + (i ? '<u data-of="' + ZAdventure.sixth(n, ko) + '" style="--of:' + Math.round(n / 6 * 100) + '%"></u>' : "") + "</span>";
+    }).join("<i> · </i>") + "</p>");
     if (window.ZMathHow) $("weekPreview").insertAdjacentHTML("beforeend", window.ZMathHow());
     window.ZHide?.parent($("parentNote"), week.current.length > 0);
     if (window.ZMathStrip) window.ZMathStrip($("stepStrip"));

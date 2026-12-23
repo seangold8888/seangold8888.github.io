@@ -777,7 +777,8 @@
     if(doors>0)parts.push(ko?"수직선 골목 문 "+doors+"곳":"Number line: "+doors+(doors===1?" door found":" doors found"));
     return parts.length?(ko?"계산 말고도(누적) · ":"Beyond sums (all time) · ")+parts.join(" · "):"";   // totals, not this week's: said so, under a report of seven days
   }
-  window.ZAdventure={coach,clear,ruler,markMean,sumKey,recentMisses,recovered,readReportLog,reportWeek,weeklyFocus,practiceType,freshStory,reviewGain,oneMoreResult,weeklyRate,beyond};
+  function sixth(n,ko){return ko?"6단계 중 "+n+"단계 해냄":n+" of 6 steps done";}   // the label beside each bar
+  window.ZAdventure={coach,clear,ruler,markMean,sumKey,recentMisses,recovered,readReportLog,reportWeek,weeklyFocus,practiceType,freshStory,reviewGain,oneMoreResult,weeklyRate,beyond,sixth};
 })();
 
 // weeklySnapshot(rows, key, ko) -> HTML string. Pure: no storage, listeners, links, names or question text.
