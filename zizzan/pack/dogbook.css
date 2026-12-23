@@ -289,3 +289,9 @@
 #dogBook .db-image.db-frame2{box-shadow:inset 0 0 0 5px #fff1a8,inset 0 0 0 11px #f2b72c,inset 0 0 0 14px #b8770f}
 #dogBook .db-image.db-frame3{box-shadow:inset 0 0 0 4px #ff5d73,inset 0 0 0 8px #ffa23a,inset 0 0 0 12px #ffe14d,inset 0 0 0 16px #5fd36b,inset 0 0 0 20px #4aa8ff,inset 0 0 0 24px #9b6bff}
 #dogBook [data-do="frame"]{display:block;margin:6px auto}
+/* 12-24 judges: bones enough for a pup, and nothing said so. The pup can come home now: gold rim, gold price, no padlock. */
+#dogBook .db-grid .missing.canbuy{--rim:#ffc531;--edge:#c98a00;background:#fff8e2}
+#dogBook .missing.canbuy .db-portrait{background:radial-gradient(ellipse at bottom,#ffe9a8,#f4bf55)}
+#dogBook .missing.canbuy .db-portrait:before,#dogBook .missing.canbuy .db-portrait:after{display:none}
+#dogBook .missing.canbuy .db-breed{filter:none;opacity:1}
+#dogBook .missing.canbuy em{padding:1px 6px;border-radius:9px;background:#ffc531;color:#3b2200;white-space:nowrap}

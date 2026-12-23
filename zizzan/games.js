@@ -31,6 +31,6 @@ window.ZZ_GAMES = [
   }
  }
 ];
-window.ZZ_BUILD = {"version":"1.0","builtAt":"2026-12-23T15:46:03.551Z"};
+window.ZZ_BUILD = {"version":"1.0","builtAt":"2026-12-23T18:38:17.772Z"};
 
 window.ZZ_HOME_ICONS = true;

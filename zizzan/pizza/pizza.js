@@ -171,7 +171,7 @@
     if (p.step === 1) return t("Share it fairly!", "똑같이 나눠 줘!");
     if (p.step === 2) return t("Only for the pups who came!", "온 강아지 것만 줘!");
     if (p.step === 3) return t("Same amount, other slices!", "똑같은 만큼, 다른 조각으로!");
-    if (p.step === 4) return t("The biggest one, please!", "가장 큰 쪽을 줘!");
+    if (p.step === 4) return t("Put the biggest one on the plate!", "가장 큰 걸 골라, 그만큼 접시에 담아 줘!");
     if (p.sample) return fx(p.sample[0]) + " + " + fx(p.sample[1]) + (p.step === 6 ? t(". More than one pizza!", ". 한\u00a0판이\u00a0넘어!") : t(" in one kind of slice!", ", 한\u00a0가지\u00a0조각으로!"));
     return t("This much! More than one pizza.", "이만큼 줘! 한\u00a0판이\u00a0넘어.");
   }

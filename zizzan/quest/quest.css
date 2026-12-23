@@ -512,3 +512,10 @@ body #over.won .sharebox .sharebtn{width:auto;margin-inline:auto!important;min-h
  .zhow-pic{height:36px}.zhow-card li b{font-size:15px;line-height:1.15}
  .zhow .zhow-go{margin-top:6px;min-height:44px;font-size:19px}
 }
+/* 12-24: the first screens show who plays. Defenders: the four heroes guard the pizza; Parade: daylight instead of a dark veil. */
+html[data-play="zizzan-time-defenders"] body:has(#start:not([hidden]))::before{
+ content:"";position:fixed;z-index:1;inset:0;pointer-events:none;
+ background:linear-gradient(180deg,#0000 0 62%,#2f6b2a80 100%),url(../time-defenders/art/key.webp) 50% 0/100% auto no-repeat,#86b32c}
+@media(orientation:landscape){html[data-play="zizzan-time-defenders"] body:has(#start:not([hidden]))::before{background-size:auto,cover;background-position:0 0,50% 14%}}
+#wrap #menu.fresh:has(#rally),#wrap #menu:has(#rally){background:linear-gradient(#17424b8c,#17424b00 26%,#17424b00 66%,#0f2f3799)}
+#wrap #menu .logo h1,#wrap #menu .logo h1 span{font-family:Nunito,Fredoka,"Noto Sans KR",system-ui,sans-serif!important;font-weight:900!important;color:#fff4d0;text-shadow:0 3px 0 #0f2f37,0 6px 14px #0f2f37b3}

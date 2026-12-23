@@ -225,19 +225,20 @@
   }
   function pile(kind, n, all, x, y, w, h, z) {   // what is still waiting, every piece countable
     c.fillStyle = "#fffbeaf2"; c.beginPath(); c.roundRect(x, y, w, h, 14); c.fill();
-    var badge = 44 * z, s, i, cols, im = pic("yard/quilt.webp"), room = w - badge - 12, sack = all === null;
+    var badge = 44 * z, s, i, cols, im = pic("yard/quilt.webp"), room = w - badge - 12, sack = all === null, under = !sack && room <= 60 && h > 100, left = badge + 6, down = 0;
+    if (under) { room = w - 16; left = 8; down = 38; }   // a tall narrow card: the number on top, the pieces under it
     cols = sack ? 1 : Math.min(all, room > 200 * z ? 10 : 7);   // rows of 7 or 10 never look like an answer: a yard is at most 6 wide
-    s = Math.min(room / cols, (h - 10) / Math.ceil((all || 1) / cols), 34 * z);
-    var top = y + (h - s * Math.ceil((all || 1) / cols)) / 2;
+    s = Math.min((sack ? room - 14 : room) / cols, (h - down - 10) / Math.ceil((all || 1) / cols), 34 * z);
+    var top = y + down + (h - down - s * Math.ceil((all || 1) / cols)) / 2;
     if (sack) { for (i = 2; i >= 0; i--) if (im) c.drawImage(im, x + badge + 6 + i * 7, y + h / 2 - s / 2 - 5 + i * 5, s, s); }
     else if (room > 60) for (i = 0; i < all; i++) {   // no room beside the number on the lowest screens
-      var px = x + badge + 6 + (i % cols) * s, py = top + Math.floor(i / cols) * s;
+      var px = x + left + (i % cols) * s, py = top + Math.floor(i / cols) * s;
       c.globalAlpha = i >= n ? .18 : 1;   // a piece that has gone to the yard leaves a pale print (empty dotted boxes read as broken letters)
       if (kind === "fence") panel(px + 1, py + s * .72, 1, s - 2);
       else if (im) c.drawImage(im, px + 1, py + 1, s - 2, s - 2);
       c.globalAlpha = 1;
     }
-    num(sack ? "?" : String(n), x + badge / 2 + 3, y + h / 2 + 1, 27 * z, "#143d38", "#fff");
+    num(sack ? "?" : String(n), x + (under ? w / 2 : badge / 2 + 3), under ? y + 23 : y + h / 2 + 1, 27 * z, "#143d38", "#fff");
   }
   function paint() {
     if (!g || !g.p || !box.open) return;

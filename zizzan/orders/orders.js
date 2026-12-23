@@ -210,7 +210,11 @@
     var S = [wide ? 8 : (W - w) / 2, 8, slim || w, sh], B = slim ? [slim + 22, 8, W - slim - 30, H - 16] : wide ? [W * .5 + 4, 8, w, H - 16] : [S[0], sh + 18, w, H - sh - 28];
     var icon = Math.min(56, B[2] * .15), tail = p.step === 1 || p.step === 3 ? 10 : p.D ? 58 : 44, gx = B[0] + 14 + icon, gw = B[2] - 24 - icon - tail, n = p.counts ? p.counts.length : 1, head = p.step === 3 ? 40 : 0, foot = p.step === 4 || p.D ? 28 : 0;
     var rh = Math.min((B[3] - 22 - head - foot) / n - 8, n > 1 ? 86 : 104), all = n * (rh + 8) - 8, y0 = B[1] + 11 + head + Math.max(0, (B[3] - 22 - head - foot - all) * (n > 1 ? .3 : .42));   // a little high on the page: the stamp comes under the rows
-    return { S: S, B: B, icon: icon, gx: gx, gw: gw, cell: gw / p.room, rh: rh, y: function (i) { return y0 + i * (rh + 8); }, foot: y0 + all, ask: p.counts ? p.ask : 0 };
+    var hundred = null;
+    if (p.D && B[3] > 290) {   // the strip goes up, and the same share stands under it as so many of a hundred squares
+      rh = Math.min(rh, 84); all = rh; y0 = B[1] + 38; var side = Math.min(B[3] - rh - 38 - 72, B[2] - 60, 300); hundred = [B[0] + (B[2] - side) / 2, y0 + rh + 34 + (B[3] - rh - 38 - 72 - side) / 2, side];
+    }
+    return { hundred: hundred, S: S, B: B, icon: icon, gx: gx, gw: gw, cell: gw / p.room, rh: rh, y: function (i) { return y0 + i * (rh + 8); }, foot: y0 + all, ask: p.counts ? p.ask : 0 };
   }
   function spot(L, n) { return [n ? L.gx + (n - .5) * L.cell : L.gx - 5, L.y(L.ask) + L.rh / 2]; }
   function font(px, weight, align) { c.font = (weight || 700) + " " + px + "px Fredoka,Pretendard,system-ui,sans-serif"; c.textAlign = align || "center"; c.textBaseline = "middle"; }
@@ -289,6 +293,13 @@
       for (i = 0; i <= p.room; i++) if (p.D ? i % per === 0 : per === 1 || i % 5 === 0 || i === 1) c.fillText(p.D ? i * 5 + "%" : String(i * p.unit), L.gx + i * L.cell, L.foot + 16);
       if (p.D && help > 1) { c.fillStyle = "#b3261a"; for (i = 0; i <= 20; i += 4) c.fillText(String(i / 20 * p.D), L.gx + i * L.cell, L.y(0) - 15); }   // the same strip counted in orders
     }
+    if (L.hundred) {   // percent means "of a hundred": ten columns of ten, one column for every 10%
+      var hx = L.hundred[0], hy = L.hundred[1], hc = L.hundred[2] / 10, full = g.v * 5;
+      for (i = 0; i < 100; i++) {
+        c.fillStyle = i < full ? BAR[p.menus[0]] : BAR[p.menus[1]] + "40"; c.beginPath(); c.roundRect(hx + Math.floor(i / 10) * hc + 1.5, hy + i % 10 * hc + 1.5, hc - 3, hc - 3, Math.min(5, hc * .2)); c.fill();
+      }
+      font(17, 700); c.fillStyle = g.touched ? g.won ? "#0f7a4a" : !g.busy && g.sent.indexOf(g.v) >= 0 ? "#b3261a" : "#0a5fa8" : "#8a5a1a"; c.fillText((g.touched ? full : "?") + " / 100", hx + L.hundred[2] / 2, hy + L.hundred[2] + 18);
+    }
     var count = p.counts ? p.counts.length : 1;
     for (i = 0; i < count; i++) {
       var ask = i === L.ask, v = ask ? g.v : p.counts[i], ry = L.y(i), cy = ry + L.rh / 2, col = BAR[p.menus ? p.menus[p.counts ? i : 0] : 1], ghost = ask && help > 2;
@@ -313,7 +324,7 @@
         if (ghost && j < p.T) { ring(x, cy, d * .5, "#fff", 5.5); ring(x, cy, d * .5, "#d8330c", 3); }
         if (help > 1 && p.unit > 1) { c.fillStyle = "#143d38e0"; c.beginPath(); c.arc(x, cy, d * .3, 0, 7); c.fill(); font(d * .34, 700); c.fillStyle = "#fff"; c.fillText(String((j + 1) * p.unit), x, cy + 1); }   // counted in pizzas: 5, 10, 15
       }
-      if (p.step === 2 || p.rows || p.D || p.step === 4) { font(Math.min(p.D ? 23 : 27, L.rh * .5), 700, "right"); c.fillStyle = ask ? g.won ? "#0f7a4a" : "#b3261a" : "#8a5a1a"; if (!ask || g.touched && (p.step !== 4 || g.won || g.shown)) c.fillText(p.D ? v * 5 + "%" : String(p.step === 4 ? v * p.unit : v), B[0] + B[2] - 12, cy + 1); else { c.fillStyle = "#c79a57"; c.fillText("?", B[0] + B[2] - 14, cy + 1); } }
+      if (p.step === 2 || p.rows || p.D || p.step === 4) { font(Math.min(p.D ? 23 : 27, L.rh * .5), 700, "right"); c.fillStyle = ask ? g.won ? "#0f7a4a" : !g.busy && g.sent.indexOf(g.v) >= 0 ? "#b3261a" : "#0a5fa8" : "#8a5a1a"; if (!ask || g.touched && (p.step !== 4 || g.won || g.shown)) c.fillText(p.D ? v * 5 + "%" : String(p.step === 4 ? v * p.unit : v), B[0] + B[2] - 12, cy + 1); else { c.fillStyle = "#c79a57"; c.fillText("?", B[0] + B[2] - 14, cy + 1); } }
     }
     if (!g.touched && !g.busy && !g.shown) {   // nothing drawn yet: a fingertip sweeps the start of the row
       var sweep = still ? .5 : now / 1500 % 1, far = p.D ? 6 : Math.min(3, p.room), a = spot(L, 1), fx = L.gx + far * L.cell * Math.min(1, sweep * 1.25), fade = sweep > .85 ? (1 - sweep) / .15 : 1; again = again || !still;
@@ -325,7 +336,7 @@
     /* the stamp: the pup's paw comes down on the page */
     var hit = an.kind === "run" ? Math.min(1, an.t / .45) : 0;
     if (an.kind === "run" && !still || g.won) {
-      var good = g.shown && !g.shown.k, room = B[1] + B[3] - L.foot - (p.step === 4 || p.D ? 26 : 4), size2 = Math.max(40, Math.min(78, room * .95)), small = room < 44, px = small ? B[0] + B[2] - 26 : B[0] + B[2] / 2, py = small ? B[1] + B[3] - 24 : Math.min(B[1] + B[3] - size2 * .5 - 2, L.foot + (p.step === 4 || p.D ? 26 : 4) + room / 2), big = size2 * (g.won ? 1 : 2.4 - 1.4 * hit), air = g.won ? .92 : hit;
+      var good = g.shown && !g.shown.k, room = B[1] + B[3] - L.foot - (p.step === 4 || p.D ? 26 : 4), size2 = L.hundred ? 40 : Math.max(40, Math.min(78, room * .95)), small = room < 44 || !!L.hundred, px = small ? B[0] + B[2] - 26 : B[0] + B[2] / 2, py = small ? B[1] + B[3] - 24 : Math.min(B[1] + B[3] - size2 * .5 - 2, L.foot + (p.step === 4 || p.D ? 26 : 4) + room / 2), big = size2 * (g.won ? 1 : 2.4 - 1.4 * hit), air = g.won ? .92 : hit;
       if (good || hit < 1) { c.save(); c.translate(px, py); c.rotate(-.22); image("village/paw.webp", 0, 0, big, air); c.restore(); }
     }
     if (g.won && an.kind === "win") for (i = 0; i < 10; i++) { var r2 = i / 10 * 6.283 + an.t * 2, out2 = 34 + an.t * 90; c.fillStyle = "rgba(255,190,60," + Math.max(0, 1 - an.t) + ")"; c.beginPath(); c.arc(B[0] + B[2] / 2 + Math.cos(r2) * out2 * 1.5, L.y(L.ask) + L.rh / 2 + Math.sin(r2) * out2, 5, 0, 7); c.fill(); }

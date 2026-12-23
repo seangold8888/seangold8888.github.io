@@ -2200,7 +2200,7 @@ const SMALL = new WeakMap();
 function small(im) {
   if (!(im instanceof HTMLImageElement) || !im.complete || !im.naturalWidth) return im;
   let c = SMALL.get(im); if (c) return c;
-  const k = Math.min(1, 128 / Math.max(im.width, im.height)); if (k >= 1) { SMALL.set(im, im); return im; }
+  const k = Math.min(1, 176 / Math.max(im.width, im.height)); if (k >= 1) { SMALL.set(im, im); return im; }
   c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
   const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(im, 0, 0, c.width, c.height); SMALL.set(im, c); return c;
 }
@@ -2224,12 +2224,12 @@ function drawPackRun(list, accId, accImg) {
   let leader = null;
   for (const { d, z } of list) {
     const g = packGait(d);
-    if (d.i === 0) { const p = proj(S.cx, d.oz + S.crowdZ); p.x = clamp(p.x, 60, W - 60); leader = { d, g, x: p.x, y: p.y, s: p.s * d.sc * 1.68, ps: p.s }; continue; }
+    if (d.i === 0) { const p = proj(S.cx, d.oz + S.crowdZ); p.x = clamp(p.x, 68, W - 68); leader = { d, g, x: p.x, y: p.y, s: p.s * d.sc * 1.95, ps: p.s }; continue; }
     const depth = clamp(Math.abs(d.oz - (lead0 ? lead0.oz : 0)) / 200, 0.3, 1);
     d.lx = clamp(((d.lx || 0) - dcx * (0.35 + 0.35 * g.h1) * depth) * Math.exp(-dtv * (7 + 3 * g.h2)), -0.1, 0.1);
     if (d.sc < 0.9 && d.bornT == null) d.bornT = S.t;
     const p = proj(S.cx + d.ox + d.lx, z + Math.sin(g.ph * 0.23 + g.h1 * 6) * 5);
-    items.push({ d, g, x: p.x, y: p.y, s: p.s * 0.9 * d.sc * PK.k });
+    items.push({ d, g, x: p.x, y: p.y, s: p.s * 1.14 * d.sc * PK.k });
   }
   // 12-22 judges "small dark pups on brown planks": a warm pool of light runs under the pack
   if (items.length) {
@@ -2777,7 +2777,7 @@ function render() {
   for (const e of S.ev) {
     if (!e.spawned) continue;
     const z = e.p - S.d;
-    if (S.demo && z > (W > 760 ? 200 : 150)) continue;   // 12-05 4th review: 첫 화면 메뉴 사이로 먼 오리·비누(무리)도 비침 → 시연은 가까운 것만
+    if (S.demo && (W < H || z > (W > 760 ? 200 : 150))) continue;   // 12-05 4th review: 첫 화면 메뉴 사이로 먼 오리·비누(무리)도 비침 → 시연은 가까운 것만
     if ((e.type === "gate" || e.type === "target") && !(S.demo && z > (W > 760 ? 200 : 150)))   /* 12-05 3rd review: 첫 화면 메뉴 사이로 먼 문이 비침 → 가까운 문만 */ objs.push({ z, f: () => drawGate(e, z) });
     if (e.type === "swarm") objs.push({ z, f: () => drawSwarm(e, z) });
     if (e.type === "lock") objs.push({ z, f: () => drawLock(e, z) });
@@ -2792,14 +2792,14 @@ function render() {
   if(!(parade && S.demo && W<H)) objs.push({ z: S.crowdZ + (parade ? 245 : 60), f: drawDogs });
   objs.sort((a, b) => b.z - a.z).forEach(o => o.f());
   drawUltBeam();
-  if(!solidPack)drawPizzaPop();
-  drawParts();
-  drawVolleys();   // 12-12
+  if(!solidPack&&!(S.demo&&W<H))drawPizzaPop();
+  if (!(S.demo && W < H)) drawParts();
+  if (!(S.demo && W < H)) drawVolleys();   // 12-12
   ctx.restore();
-  if (S.flashA > 0) { ctx.fillStyle = S.flashCol; ctx.globalAlpha = S.flashA; ctx.fillRect(-20, -20, W + 40, H + 40); ctx.globalAlpha = 1; }
+  if (S.flashA > 0 && !S.demo) { ctx.fillStyle = S.flashCol; ctx.globalAlpha = S.flashA; ctx.fillRect(-20, -20, W + 40, H + 40); ctx.globalAlpha = 1; }
   // 테두리 어둡게
   const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.75); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.35)"); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-  if (S.demo) { ctx.fillStyle = "rgba(14,8,30,.3)"; ctx.fillRect(0, 0, W, H); }   // 12-05 3rd review: 첫 화면 뒤 시연을 살짝 어둡게(메뉴가 먼저 보이게)
+  if (S.demo) { ctx.fillStyle = "rgba(14,8,30,.06)"; ctx.fillRect(0, 0, W, H); }   // 12-05 3rd review: 첫 화면 뒤 시연을 살짝 어둡게(메뉴가 먼저 보이게)
   if (!S.demo && !S.resultShown) drawHUD();
   ctx.restore();
 }

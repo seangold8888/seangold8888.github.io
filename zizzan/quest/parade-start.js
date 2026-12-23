@@ -56,8 +56,8 @@ function scene(s){
  const b=s.boss;
  const boss=b&&{dead:b.dead,intro:b.intro,hitPop:b.hitPop,x:b.x,hitT:b.hitT};
  const balls=b?s.balls.map(({fx,tx,t,T,big})=>({fx,tx,t,T,big})):[];
- return {t,d,cx,mode,demo,showcase,captain,end,tutOn,resultShown,pizzaMini,pizzaT,super:superRun,
-   ingredients,ev,boss,balls,battle:!!s.battle};
+ return {t,d,cx,mode,demo,showcase,captain,end,tutOn,resultShown,pizzaMini:pizzaMini&&!(demo&&innerWidth<innerHeight),pizzaT,super:superRun,
+   ingredients:demo&&innerWidth<innerHeight?[]:ingredients,ev,boss,balls,battle:!!s.battle};
 }
 const view=new Image(),portraits=new Image(),roni=new Image();
 const olive=new Image();
