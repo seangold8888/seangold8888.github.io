@@ -3025,6 +3025,7 @@
 
   function celebrateRound() {
     if (typeof window==='undefined' || !window.EnglishReading || !window.EnglishReading.mountCelebration) return;
+    if (quietToday()) return;   /* 조용 모드(기차·비행기)에서는 칭찬 목소리도 내지 않는다. 티켓 화면은 그대로 뜬다. */
     var box=document.getElementById('studyCelebration');if(!box)return;
     if(celebrationView)celebrationView.destroy();box.textContent='';
     celebrationView=window.EnglishReading.mountCelebration(box,window);
@@ -3270,6 +3271,11 @@
   function fxGuardEnd(now, until, max) {
     return now < until ? Math.min(max, Math.max(until, now + 300)) : until;
   }
+  /* "Pick a Game" 을 누른 바로 그 자리를 멈추지 않고 또 누르는 중인가. 그렇다면 막이가 새로 끝나는 시각, 아니면 0. */
+  function fxSpotEnd(spot, x, y, t) {
+    if (!spot || t >= spot.until || Math.abs(x - spot.x) > 60 || Math.abs(y - spot.y) > 60) return 0;
+    return Math.max(spot.until, t + 700);
+  }
   var hubFx = (function () {
     var ring = document.getElementById('questRing'), doneBox = document.getElementById('fxDone');
     var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -3420,6 +3426,14 @@
       guardUntil = Math.max(guardUntil, now + ms);
     }
     function guarded(event) { return when(event) < guardUntil; }
+    /* 화면이 멎은 뒤에도, 단추를 누른 그 자리(가로세로 60px 안)를 이어서 또 누르는 것은 게임을 고른 것이 아니다:
+       1.2초 안에 또 누르거나 0.7초 안쪽 간격으로 계속 누르면 삼킨다. 다른 자리의 타일은 바로 눌린다. */
+    var tapSpot = null;
+    function sameSpot(event) {
+      var end = fxSpotEnd(tapSpot, event.clientX, event.clientY, when(event));
+      if (end) tapSpot.until = end;
+      return end > 0;
+    }
     document.addEventListener('scroll', function (event) { guardUntil = fxGuardEnd(when(event), guardUntil, guardMax); }, true);
     function closeParty(keepHold) {
       partyTimers.forEach(clearTimeout); partyTimers = [];
@@ -3430,6 +3444,8 @@
     function pickGame() {
       closeParty(true);
       guard(700);
+      tapSpot = pressAt && pressAt.el.classList.contains('fx-go') && Date.now() - pressAt.t < 1500
+        ? { x: pressAt.x, y: pressAt.y, until: performance.now() + 1200 } : null;
       again(document.querySelector('.hud-chip.ticket'), 'fx-bump');
       var rail = document.querySelector('nav.games');
       if (rail) rail.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
@@ -3525,7 +3541,7 @@
       release();
       var t = event.target && event.target.closest ? event.target.closest('.games .card, #choices > button, .fx-go') : null;
       touched = true;
-      pressGuarded = guarded(event);
+      pressGuarded = guarded(event) || sameSpot(event);
       if (!t || pressGuarded) return;
       pressed = t; t.classList.add('fx-press');
       pressAt = { el: t, x: event.clientX, y: event.clientY, t: Date.now() };
@@ -3539,7 +3555,12 @@
     if (fxGo) fxGo.addEventListener('click', pickGame);
     if (lockGo) lockGo.addEventListener('click', function () {
       hideLockNotice();
+      guard(700);
       studyEl.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    });
+    /* 안내 밑에는 이야기 카드(늘 열려 있음)가 있다: ✕ 를 두 번 누르면 이야기로 들어가 버리지 않게 그 자리만 잠깐 막는다. */
+    if (lockNoticeClose) lockNoticeClose.addEventListener('click', function (event) {
+      if (event.detail) tapSpot = { x: event.clientX, y: event.clientY, until: performance.now() + 600 };
     });
     setTimeout(function () { new Image().src = STAMP; }, 1500);
 
@@ -3962,7 +3983,9 @@
   }
   document.getElementById('chPlay').addEventListener('click', function (e) {
     if (document.body.classList.contains('locked')) { e.preventDefault(); var st = document.getElementById('study'); if (st) st.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-    try { localStorage.setItem(LAST, this.getAttribute('href')); } catch (er) {}
+    /* 그 게임의 타일을 누른 것과 똑같이 들어간다. 주소로 바로 가면 티켓(무료인 날은 무료 표시)을 안 거쳐서, 게임 화면이 "Ticket needed" 로 돌려보냈다. */
+    e.preventDefault();
+    if (cur) cur.click();
   });
   cards().forEach(function (c) {
     c.addEventListener('mouseenter', function () { userT = Date.now(); show(c); });

@@ -99,12 +99,38 @@ test("Pick a Game 과 티켓 층 닫힘 직후의 탭은 캡처 단계에서 삼
   assert.match(code, /function pickGame\(\) \{\s*closeParty\(true\);\s*guard\(700\);/);
   assert.match(code, /if \(party\) \{ party\.remove\(\); party = null; guard\(400\); \}/);
   assert.match(code, /if \(late \|\| guarded\(event\)\) \{ event\.preventDefault\(\); event\.stopPropagation\(\); return; \}/, "티켓·놀이 횟수 처리기보다 먼저 막는다");
-  assert.match(code, /pressGuarded = guarded\(event\);\s*if \(!t \|\| pressGuarded\) return;/, "막는 동안 시작한 누름은 늦게 떼어도 삼킨다");
+  assert.match(code, /pressGuarded = guarded\(event\) \|\| sameSpot\(event\);\s*if \(!t \|\| pressGuarded\) return;/, "막는 동안 시작한 누름은 늦게 떼어도 삼킨다");
   assert.match(code, /var late = event\.detail > 0 && pressGuarded;/, "자판으로 누른 것은 손가락 누름 표시와 상관없다");
   assert.match(code, /return t > 0 && t <= now \? t : now;/, "탭이 실제로 일어난 시각으로 판단한다(처리가 늦어져도 빠져나가지 못한다)");
   assert.match(code, /document\.addEventListener\('scroll', function \(event\) \{ guardUntil = fxGuardEnd\(when\(event\), guardUntil, guardMax\); \}, true\);/);
   const first = code.indexOf("document.addEventListener('click'"), tile = code.indexOf("card.addEventListener('click'");
   assert.ok(first > 0 && tile > first);
+});
+
+test("Pick a Game 을 누른 그 자리를 이어서 또 누르면 삼키고, 다른 자리나 잠깐 멈춘 뒤의 탭은 통과한다", () => {
+  const ctx = {}; vm.createContext(ctx); vm.runInContext(fn("fxSpotEnd"), ctx);
+  const spot = { x: 245, y: 485, until: 2200 }, end = ctx.fxSpotEnd;   // 1.0초에 눌러 2.2초까지
+  assert.equal(end(spot, 245, 485, 1900), 2600, "0.9초 뒤 같은 자리(전에는 Card Deck 에 들어가 티켓을 썼다)");
+  assert.equal(end(spot, 270, 460, 1300), 2200, "손가락이 조금 어긋나도 같은 자리");
+  assert.equal(end({ ...spot, until: 2600 }, 245, 485, 2500), 3200, "멈추지 않고 이어 누르면 계속 삼킨다");
+  assert.equal(end(spot, 245, 485, 2200), 0, "1.2초를 쉬었으면 고른 것으로 본다");
+  assert.equal(end(spot, 90, 485, 1900), 0, "옆 타일은 바로 눌린다");
+  assert.equal(end(null, 245, 485, 1900), 0, "자판으로 눌렀으면 자리가 없다");
+});
+
+test("잠긴 타일 안내의 Go study·✕ 를 두 번 눌러도 밑의 이야기 카드로 새지 않는다", () => {
+  const code = html.slice(html.indexOf("/* hub-fx:start */"), html.indexOf("/* hub-fx:end */"));
+  assert.match(code, /lockGo\.addEventListener\('click', function \(\) \{\s*hideLockNotice\(\);\s*guard\(700\);/);
+  assert.match(code, /lockNoticeClose\.addEventListener\('click', function \(event\) \{\s*if \(event\.detail\) tapSpot = \{ x: event\.clientX, y: event\.clientY, until: performance\.now\(\) \+ 600 \};/);
+});
+
+test("조용 모드에서는 15번째 칭찬 목소리를 내지 않고, 아니면 그대로 한 번 낸다", () => {
+  for (const [quiet, voices] of [[true, 0], [false, 1]]) {
+    let played = 0;
+    const ctx = { window: { EnglishReading: { mountCelebration() { played++; return { destroy() {} }; } } }, document: { getElementById: () => ({}) }, celebrationView: null, quietToday: () => quiet };
+    vm.createContext(ctx); vm.runInContext(fn("celebrateRound") + "; celebrateRound();", ctx);
+    assert.equal(played, voices);
+  }
 });
 
 test("가로로 든 휴대폰처럼 낮은 화면에서는 티켓·글을 줄여 단추가 화면 안에 들어온다", () => {

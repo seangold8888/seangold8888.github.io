@@ -63,3 +63,17 @@ test("잠금 겉모습 표시는 게임 줄에 붙인다(body 의 class 를 바�
   assert.match(code, /rail\.classList\.add\('fx-hold'\)/);
   assert.match(html, /\.games\.fx-hold \.padlock, \.games\.fx-unlocking \.padlock \{ display: grid; \}/);
 });
+
+test("큰 배너의 Play ▶ 는 그 게임 타일을 누른 것과 같다(주소로 바로 가면 티켓을 안 거쳐 게임 화면이 돌려보낸다)", () => {
+  const start = html.indexOf("document.getElementById('chPlay').addEventListener('click', function (e) {");
+  const code = html.slice(start, html.indexOf("\n  });", start) + 6);
+  for (const locked of [true, false]) {
+    let press, tile = 0, stopped = 0, study = 0;
+    vm.runInNewContext(code, {
+      document: { body: { classList: { contains: () => locked } }, getElementById: id => id === "chPlay" ? { addEventListener: (_, f) => { press = f; } } : { scrollIntoView() { study++; } } },
+      cur: { click() { tile++; } },
+    });
+    press({ preventDefault() { stopped++; } });
+    assert.deepEqual([stopped, tile, study], locked ? [1, 0, 1] : [1, 1, 0]);
+  }
+});
