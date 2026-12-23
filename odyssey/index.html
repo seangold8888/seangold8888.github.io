@@ -116,8 +116,40 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     @media (orientation: portrait) and (max-width: 760px) {
       #rotate { display: flex; }
     }
+    /* 12-23 부엉이 문제 패널(공용 GameQuiz)에 이 게임만의 움직임: 통 튀며 등장 · 오답 버튼 흔들 · 정답 버튼 튐 */
+    @keyframes ody-gq-in {
+      0% { transform: translateX(-50%) scale(0.82); opacity: 0; }
+      60% { transform: translateX(-50%) scale(1.05); opacity: 1; }
+      100% { transform: translateX(-50%) scale(1); }
+    }
+    @keyframes ody-gq-no {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-9px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(4px); }
+    }
+    @keyframes ody-gq-ok {
+      0% { transform: scale(1); }
+      35% { transform: scale(var(--ody-pop, 1.25)); }
+      100% { transform: scale(1.06); }
+    }
+    html[data-play="odyssey"] .gq-layer:not([hidden]) .gq-panel { transform-origin: 50% 0; animation: ody-gq-in 0.28s ease-out both; }
+    html[data-play="odyssey"] .gq-btn.gq-no { animation: ody-gq-no 0.3s ease-out; }
+    html[data-play="odyssey"] .gq-btn.gq-ok {
+      position: relative; z-index: 1;
+      animation: ody-gq-ok 0.32s ease-out both;
+      box-shadow: 0 0 0 4px #ffd95a, 0 0 22px rgba(255, 217, 90, 0.85);
+    }
+    /* 넓은 버튼(아이 고르기)과 낮은 화면(휴대폰 가로)은 패널 밖으로 나가지 않게 덜 키운다 */
+    html[data-play="odyssey"] .gq-kids .gq-btn.gq-ok { --ody-pop: 1.1; }
+    @media (max-height: 500px) {
+      html[data-play="odyssey"] .gq-btn.gq-ok { --ody-pop: 1.14; }
+    }
     @media (prefers-reduced-motion: reduce) {
       #rotate .phone { animation: none; }
+      html[data-play="odyssey"] .gq-layer .gq-panel,
+      html[data-play="odyssey"] .gq-btn { animation: none !important; }
     }
   </style>
 <link rel="stylesheet" href="../assets/play-ui.css">
@@ -151,7 +183,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   try { muted = localStorage.getItem('ody_muted') === '1'; } catch (_) {}
   const NAMES = ['jump', 'land', 'hurt', 'thud', 'whoosh', 'whiff', 'roar', 'tap', 'press', 'combo', 'winbig', 'win', 'stamp',
     'sparkle', 'page', 'golden', 'thunder', 'splash', 'shield', 'throwit', 'poke', 'heal', 'magnet', 'pig', 'cast',
-    'warn', 'cheer', 'star', 'note_harp', 'step'];
+    'warn', 'cheer', 'star', 'note_harp', 'step',
+    'owl', 'correct', 'no', 'boom', 'drumroll'];   // 12-23 문제 풀이·막판(공용 assets/sfx 녹음)
   const kit = window.GameSfx ? window.GameSfx.create({ ctx: () => ctx, out: () => sfxBus, names: NAMES, max: 28 }) : null;
   const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
 
@@ -214,6 +247,14 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   S.scyllaWarn = () => p('warn', 0.35);
   S.crewCall = () => harp([79, 83, 86], 0.4, 0.05);
   S.campCheer = () => p('cheer', 0.4, { dur: 1.2 });
+  // 12-23 부엉이 문제: 패널이 뜰 때 · 오답(작게) · 정답을 누른 순간(한 번에 맞히면 금빛 소리가 겹친다) · 금빛 파동
+  S.owl = () => p('owl', 0.5);
+  S.quizWrong = () => p('no', 0.4);
+  S.quizRight = firstTry => { p('correct', 0.6); if (firstTry) p('golden', 0.45, { at: 0.12 }); };
+  S.waveBoom = () => p('boom', 0.5, { rate: 1.2 });
+  // 12-23 마지막 하트: 2→1 이 되는 순간 한 번, 그 뒤 낮은 "두-둥"(계속 울리는 경고음은 넣지 않는다)
+  S.lastHeart = () => p('warn', 0.35);
+  S.heartBeat = () => { p('thud', 0.25, { rate: 0.55 }); p('thud', 0.25, { rate: 0.55, at: 0.16 }); };
 
   S.unlock = function () {
     userUnlocked = true;
@@ -234,17 +275,47 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     if (ctx && !muted && ctx.state !== 'closed' && ctx.state !== 'running') ctx.resume().catch(() => {});
   };
 
-  let fileBgm = null;
-  S.startBgm = function () {
+  // 배경음악 세 곡을 공용 재생기(HubBgm) 하나로 0.6초 교차 전환한다. 음소거·첫 터치 전 무음·화면 가림은 HubBgm 이 맡는다.
+  //   기본 곡(달빛 귀향) · 동굴·저승 곡(snd/bgm-deep) · 막판·마지막 하트 곡(snd/bgm-rush)
+  const BGM_VOL = 0.62, CALM = '../assets/bgm/odyssey', DEEP = 'snd/bgm-deep', RUSH = 'snd/bgm-rush';
+  const DEEP_SCENES = { cave: true, underworld: true };
+  const RUSH_FROM = 0.57;               // 모든 장의 절정 구간은 0.58~0.70, 쉬는 구간은 0.27~0.30 으로 부른다
+  const LAST_FROM = { sirens: 0.6 };    // 세이렌은 중간 절정(0.59)이 따로 있어 마지막 구간(0.70)만 막판으로 알린다
+  let fileBgm = null, sceneName = '', baseTrack = CALM, live = false, hot = false, danger = false, hushed = false, lastCued = false;
+  function applyTrack() { if (fileBgm && live) fileBgm.setTrack(!hushed && (hot || danger) ? RUSH : baseTrack); }
+  S.startBgm = function (name) {
     if (fileBgm === null) {
-      fileBgm = window.HubBgm ? window.HubBgm.create({ basePath: '../assets/bgm/', volume: 0.62 }) : false;
+      fileBgm = window.HubBgm ? window.HubBgm.create({ basePath: './', volume: BGM_VOL }) : false;
       if (fileBgm) fileBgm.setMuted(muted);
     }
-    if (fileBgm) fileBgm.setTrack('odyssey');
+    // 장면이 바뀌면(승리·보상 카드 포함) 기본 곡으로 돌아와 긴장이 풀린다.
+    sceneName = name || ''; baseTrack = DEEP_SCENES[sceneName] ? DEEP : CALM;
+    live = true; hot = false; danger = false; hushed = false; lastCued = false;
+    if (fileBgm) { fileBgm.setVolume(BGM_VOL); applyTrack(); }
   };
-  S.setMusicIntensity = function () {};
-  S.setMusicState = function () {};
-  S.stopBgm = function () { if (fileBgm) fileBgm.stop(); };
+  // 장이 구간마다 부른다. 절정 구간이면 막판 곡으로, 쉬는 구간이면 그 장의 기본 곡으로.
+  S.setMusicIntensity = function (v) {
+    const was = hot;
+    hot = v >= RUSH_FROM;
+    applyTrack();
+    // 막판에 들어서는 순간(장마다 한 번): 북소리 + "거의 다 왔어!"
+    if (hot && !was && !lastCued && v >= (LAST_FROM[sceneName] || RUSH_FROM)) {
+      lastCued = true;
+      p('drumroll', 0.35);
+      if (ODY.Juice && ODY.Juice.finalStretch) ODY.Juice.finalStretch();
+    }
+  };
+  // 'rescue': 음악을 낮춰 부엉이(아테나 구조 카드)가 주인공이 되게 한다. 'play': 되돌린다.
+  S.setMusicState = function (state) {
+    const next = state === 'rescue';
+    if (next === hushed) return;
+    hushed = next;
+    if (fileBgm) { fileBgm.setVolume(BGM_VOL * (hushed ? 0.35 : 1)); applyTrack(); }
+    if (hushed) S.owl();
+  };
+  // 마지막 하트로 달리는 동안(Juice 가 알려 준다) 막판 곡을 튼다.
+  S.setDanger = function (on) { danger = !!on; applyTrack(); };
+  S.stopBgm = function () { live = false; if (fileBgm) fileBgm.stop(); };
   S.muted = function () { return muted; };
   S.toggleMute = function () {
     muted = !muted;
@@ -1391,6 +1462,12 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     victory.sub = opts && opts.sub || ''; victory.hold = !!(opts && opts.hold);
     const play = snd('victory');
     if (play) play();
+    // 마지막 하트 하나로 이겼다
+    if (heart.n === 1 && frameNo - heart.frame <= 2) {
+      victory.sub = ('아슬아슬! ' + victory.sub).trim();
+      const cheer = snd('campCheer');
+      if (cheer) cheer();
+    }
     const F = ODY.Feel;
     if (F) {
       F.confetti(W * 0.5, 300, 30);
@@ -1527,6 +1604,101 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     }
   };
 
+  // ---- 6. 마지막 하트 (12-23) ------------------------------------------------
+  // UI.drawHearts 가 매 프레임 하트 수를 알려 준다(하트를 그리는 7개 장 공통. 저장하지 않는다).
+  // 2→1 이 되는 순간 하트가 한 번 크게 뛰고, 1개로 달리는 동안 두근거린다. 1개로 숨을 돌리거나 이기면 "아슬아슬!".
+  // 계속 울리는 경고음·화면 전체 붉은 깜빡임은 넣지 않는다(5세도 하는 게임이고 아테나 구조가 보장된다).
+  const BEAT = 1.1, POP = 0.45;
+  const heart = { n: -1, frame: -9, x: 39, y: 40, pop: 0, clock: 0, beats: 0, spin: 0, tag: '', tagT: 0 };
+  // 놀이가 흐르는 중인가(일시정지·구조·승리·문제 풀이 중에는 멈춘다)
+  const playing = () => { const sc = ODY.E && ODY.E.scene; return !!(sc && sc.debug && sc.debug.state === 'run') && !ODY.E.quizBlocked; };
+  function heartTag(text) { heart.tag = text; heart.tagT = 1.2; }
+  // 돌려주는 값 = 마지막 하트를 그릴 배율(평소 1)
+  J.hearts = function (n) {
+    heart.frame = frameNo;
+    if (n !== heart.n) {
+      const prev = heart.n;
+      heart.n = n;
+      const danger = snd('setDanger');
+      if (n === 1 && prev > 1) {
+        heart.pop = POP; heart.clock = BEAT - 0.5; heart.beats = 0;
+        heartTag('마지막 하트!');
+        const warn = snd('lastHeart');
+        if (warn) warn();
+        if (danger) danger(true);
+      } else if (prev === 1) {
+        if (danger) danger(false);
+        // 하트 1개로 체크포인트(숨 돌리기)를 넘었다. 문제 선물로 회복한 때는 문제 쪽 연출이 있으니 뺀다.
+        if (n > 1 && playing()) { heartTag('아슬아슬!'); const cheer = snd('campCheer'); if (cheer) cheer(); }
+      }
+    }
+    if (n !== 1 || reduced) return 1;
+    // 두-둥: 박마다 두 번 솟는다(1 ↔ 1.25배). 막 1개가 됐을 때는 1.6배까지 한 번.
+    const a = heart.clock, b = a - 0.16;
+    const beat = Math.max(1 - a / 0.14, b >= 0 ? (1 - b / 0.24) * 0.8 : 0, 0);
+    return 1 + beat * 0.25 + Math.sin(Math.PI * (1 - heart.pop / POP)) * 0.6 * (heart.pop > 0 ? 1 : 0);
+  };
+  // 하트 판 위에 덧그린다: 마지막 하트 둘레 분홍 빛 고리
+  J.heartFx = function (ctx, x, y) {
+    heart.x = x; heart.y = y;
+    if (heart.n === 1) {
+      ctx.save();
+      ctx.translate(x, y - 2);
+      const glow = ctx.createRadialGradient(0, 0, 8, 0, 0, 27);
+      glow.addColorStop(0, 'rgba(255,150,185,0.55)'); glow.addColorStop(1, 'rgba(255,150,185,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(0, 0, 27, 0, TAU); ctx.fill();
+      ctx.rotate(heart.spin * 1.6);
+      ctx.strokeStyle = 'rgba(255,196,214,0.95)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.setLineDash([9, 7.5]);
+      ctx.beginPath(); ctx.arc(0, 0, 21, 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
+  };
+  // 짧은 글("마지막 하트!"·"아슬아슬!"): 장의 도움말 판에 가리지 않게 맨 위에 그린다(놀이가 흐를 때만).
+  function drawHeartTag(ctx) {
+    const age = 1.2 - heart.tagT, big = J.phone();
+    const s = reduced ? 1 : 0.6 + outBack(clamp01(age / 0.22)) * 0.4;
+    ctx.save();
+    ctx.globalAlpha = clamp01(heart.tagT / 0.3);
+    // 별·부엉이 칸 오른쪽 빈 자리(휴대폰은 칸과 목표 판이 커서 더 오른쪽·아래)
+    ctx.translate(heart.x + (big ? 189 : 131), heart.y + (big ? 77 : 59));
+    ctx.scale(s, s);
+    ctx.textAlign = 'left';
+    ctx.font = '900 ' + (big ? 30 : 23) + 'px ' + FONT;
+    outlined(ctx, heart.tag, 0, 0, heart.tag === '아슬아슬!' ? '#bff6dc' : '#ffd0dc', 'rgba(44,30,67,0.9)', big ? 7 : 5.5);
+    ctx.restore();
+  }
+
+  // ---- 7. 막판 알림 (12-23) --------------------------------------------------
+  // 장이 절정 구간에 들어서는 순간 소리 쪽(Snd.setMusicIntensity)이 장마다 한 번 부른다.
+  let finalT = 0;
+  J.finalStretch = function () {
+    finalT = 1.2;
+    const F = ODY.Feel;
+    if (F) for (let i = 0; i < 8; i++) F.speedLine(W + 20 + (i % 3) * 70, 128 + i * 44, 'rgba(255,236,160,0.55)', 640);
+  };
+  function drawFinal(ctx) {
+    const age = 1.2 - finalT, big = J.phone();
+    const s = reduced ? 1 : 0.5 + outBack(clamp01(age / 0.25)) * 0.5;
+    ctx.save();
+    ctx.globalAlpha = clamp01(finalT / 0.3);
+    ctx.translate(W * 0.5, big ? 118 : 96);    // 목표 막대 바로 아래
+    ctx.scale(s, s);
+    ctx.font = '900 ' + (big ? 30 : 24) + 'px ' + FONT;
+    const text = '거의 다 왔어!';
+    const w = ctx.measureText(text).width + 52, h = big ? 46 : 38;
+    // 리본: 양 끝이 제비꼬리인 금빛 띠
+    ctx.fillStyle = '#ffd85c'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-w / 2 - 14, -h / 2); ctx.lineTo(w / 2 + 14, -h / 2); ctx.lineTo(w / 2, 0); ctx.lineTo(w / 2 + 14, h / 2);
+    ctx.lineTo(-w / 2 - 14, h / 2); ctx.lineTo(-w / 2, 0); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.fillStyle = INK;
+    ctx.fillText(text, 0, (big ? 30 : 24) * 0.36);
+    ctx.restore();
+  }
+
   // ---- 수명주기 --------------------------------------------------------------
   let frameNo = 0;
   let lastDt = 0;
@@ -1536,6 +1708,18 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     lastDt = dt;
     frameT += dt;
     if (dt <= 0) return;
+    heart.pop = Math.max(0, heart.pop - dt);
+    heart.tagT = Math.max(0, heart.tagT - dt);
+    finalT = Math.max(0, finalT - dt);
+    // 마지막 하트로 달리는 동안만 두근거린다. 낮은 "두-둥" 소리는 처음 세 번만.
+    if (heart.n === 1 && frameNo - heart.frame <= 2 && playing()) {
+      if (!reduced) heart.spin += dt;
+      heart.clock += dt;
+      if (heart.clock >= BEAT) {
+        heart.clock -= BEAT;
+        if (heart.beats < 3) { heart.beats++; const beat = snd('heartBeat'); if (beat) beat(); }
+      }
+    }
     if (intro.on) {
       const before = intro.t;
       intro.t += dt;
@@ -1572,6 +1756,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     }
     drawFloaters(ctx);
     drawCombo(ctx);
+    if (heart.tagT > 0 && frameNo - heart.frame <= 2 && playing()) drawHeartTag(ctx);
+    if (finalT > 0) drawFinal(ctx);
     if (victory.on) drawVictory(ctx);
     if (intro.on) drawIntro(ctx);
     // 보스 막대를 그리지 않는 장면으로 넘어가면 다음 등장 때 다시 펼친다.
@@ -1584,6 +1770,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     vignette = 0; heartJiggle = 0; bump = 0;
     combo = 0; comboTimer = 0; comboPop = 0;
     boss.name = '';
+    heart.n = -1; heart.pop = 0; heart.tagT = 0; finalT = 0;
     for (let i = 0; i < FLOAT_MAX; i++) floaters[i].on = false;
   };
 
@@ -2278,13 +2465,21 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       let kid = currentQuizKid();
       if (!kid && G.pickKid) kid = await G.pickKid({ title: '누가 문제를 풀어요?' });
       if (token !== quizToken) return null;
+      // 12-23 문제 풀이 소리: 패널이 뜰 때 부엉이 울음, 오답은 작게, 정답은 누른 그 순간
+      // (onWrong·onCorrect 는 손가락 처리 안에서 불려 아이패드에서도 바로 난다).
+      const S = ODY.Snd;
+      if (S && S.owl) S.owl();
       result = await G.ask({
         kid: kid || undefined,
         voice: (function () { try { return localStorage.getItem('ody_muted') !== '1'; } catch (_) { return true; } })(),
         title: opts.title || '아테나의 부엉이 문제!',
         hint: opts.hint || '',
         theme: { bg: 'rgba(36,26,70,.96)', accent: '#ffe27a', button: '#fff7dc', buttonText: '#342442', top: 64 },
-        onCorrect: opts.onCorrect
+        onWrong: () => { if (S && S.quizWrong) S.quizWrong(); },
+        onCorrect: r => {
+          if (S && S.quizRight) S.quizRight(!!r.firstTry);
+          return opts.onCorrect ? opts.onCorrect(r) : '';
+        }
       });
     } catch (_) { result = null; }
     if (token !== quizToken) return null;
@@ -2292,6 +2487,12 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     if (opts.release) { try { opts.release(); } catch (_) {} }
     return result;
   };
+  // 보기 버튼(아이 고르기 포함)을 누르는 순간 "톡". 패널이 잠긴 0.7초 동안과 이미 고른 버튼은 내지 않는다.
+  document.addEventListener('pointerdown', e => {
+    const b = e.target && e.target.closest ? e.target.closest('.gq-btn') : null;
+    if (!b || b.disabled || b.closest('.gq-locked')) return;
+    if (ODY.Snd && ODY.Snd.click) ODY.Snd.click();
+  }, true);
   // 장을 바꾸거나 나갈 때: 열린 패널을 닫고(약속은 버린다) 멈춤을 푼다.
   Q.cancel = function () {
     if (!quizBusy) return;
@@ -2425,6 +2626,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if (firstTry && o.wave) { try { add(o.wave()); } catch (e) { setTimeout(() => { throw e; }); } }
       return order.map(s => counts[s] < 2 ? s : /\+\d+/.test(s) ? s.replace(/\+(\d+)/, (m, n) => '+' + n * counts[s]) : s + ' ×' + counts[s]);
     }
+    // 5~7세도 읽게 보상 글은 짧게: "아테나의 방패 +2" → "방패 +2", "금빛 파동: 앞 장애물 1개 사라짐" → "금빛 파동!".
+    // 단계("1단계 반")는 글로 쓰지 않는다. HUD 깃털 세 개가 보여 준다.
+    const brief = list => list.map(s => /^금빛 파동/.test(s) ? '금빛 파동!' : s.replace(/^(아테나의|자동) /, '')).join(' · ');
     function open() {
       const prev = k.tier;
       let gains = [];
@@ -2436,16 +2640,19 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         release: o.release,
         onCorrect: r => {
           gains = grant(!!r.firstTry, prev);
-          const head = r.firstTry ? '한 번에 정답! ' : '잘 고쳤어요! ';
-          return head + [k.label + ' ' + Q.words(k.tier)].concat(gains).join(' · ');
+          return ((r.firstTry ? '한 번에 정답! ' : '잘 고쳤어요! ') + brief(gains)).trim();
         }
       }).then(r => {
         if (!r) return;
         k.lastGains = gains;
-        k.banner = { title: (r.firstTry ? '아테나의 선물! ' : '아테나의 숨결! ') + k.label + ' ' + Q.words(k.tier), sub: gains.join(' · '), t0: E.time, max: k.tier >= QUIZ_MAX };
+        k.banner = { title: r.firstTry ? '아테나의 선물!' : '아테나의 숨결!', sub: brief(gains), t0: E.time, max: k.tier >= QUIZ_MAX };
         const F = ODY.Feel, S = ODY.Snd;
         if (F) { F.flash('#fff2a8', 0.2); F.sparkle(E.W * 0.5, 150, '#ffe27a', 18); }
         if (S && S.athena) S.athena();
+        // 받은 선물마다 제 소리: 방패(황금 돛)는 방패 소리, 금빛 파동은 쾅 + 살짝 흔들림
+        const isWave = s => /^금빛 파동/.test(s);
+        if (S && S.shield && gains.some(s => !isWave(s) && /방패|황금 돛/.test(s))) S.shield();
+        if (gains.some(isWave)) { if (S && S.waveBoom) S.waveBoom(); if (F) F.addShake(0.2); }
         if (ODY.UI && ODY.UI.announce) ODY.UI.announce('아테나의 선물! ' + k.label + ' ' + Q.words(k.tier) + '.');
         try { if (o.onResume) o.onResume(); } catch (_) {}
       });
@@ -2765,8 +2972,12 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.fillStyle = 'rgba(28,18,49,0.56)';
     UI.rr(ctx, x - 22, y - 25, max * 35 + 28, 47, 23);
     ctx.fill();
+    // 12-23 마지막 하트: 하트 수를 Juice 에 알리고, 하나 남았으면 그 하트가 두근거린다(그리기만, 저장 없음).
+    const J = ODY.Juice && ODY.Juice.hearts ? ODY.Juice : null;
+    const lastScale = J ? J.hearts(current) : 1;
+    if (J) J.heartFx(ctx, x, y);
     for (let i = 0; i < max; i++) {
-      UI.drawHeart(ctx, x + i * 35, y, 13.5, i < current);
+      UI.drawHeart(ctx, x + i * 35, y, i === 0 ? 13.5 * lastScale : 13.5, i < current);
     }
     ctx.restore();
   };

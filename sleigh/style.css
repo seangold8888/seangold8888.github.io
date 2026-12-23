@@ -162,3 +162,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #16163f; col
 .throwbtn:active { transform: translateY(4px); box-shadow: 0 2px 0 #8c0f25; }
 .throwbtn[hidden] { display: none; }
 @media (max-height: 520px) { .throwbtn { width: 88px; height: 88px; font-size: 36px; } .how .steps li { font-size: 15px; padding: 6px 10px; } .how .si { font-size: 24px; flex-basis: 60px; } }
+/* 12-23 누르면 반응·결승 연출: 카드·버튼 눌림, 출발 때 패널이 작아지며 사라짐, 결과 패널은 아래에서 튀어 오름, 별 0개면 "다시 하기" 맥박, 휴대폰 결과 별 한 줄 */
+.kid:active, .night:not(:disabled):active, .shopit:active, .howlink:active { scale: .94; }
+.panel.out, #result.out { pointer-events: none; animation: pout .25s ease-in forwards; }
+@keyframes pout { to { opacity: 0; scale: .7; } }
+#result:not([hidden]):not(.out) { animation: rin .3s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes rin { from { opacity: 0; translate: 0 70px; scale: .92; } }
+.rstars { font-size: clamp(44px, 17vw, 76px); white-space: nowrap; letter-spacing: clamp(0px, 1.2vw, 6px); }
+.rstars i:nth-child(1).on { animation-delay: .25s; } .rstars i:nth-child(2).on { animation-delay: .6s; } .rstars i:nth-child(3).on { animation-delay: .95s; }
+.go.pulse { animation: gopulse .8s ease-in-out infinite alternate; }
+@keyframes gopulse { to { filter: brightness(1.16); box-shadow: 0 4px 0 #dc8c17, 0 0 0 9px rgba(255,231,120,.55); } }
+@media (prefers-reduced-motion: reduce) { .panel.out, #result.out, #result:not([hidden]):not(.out), .go.pulse { animation: none; } }

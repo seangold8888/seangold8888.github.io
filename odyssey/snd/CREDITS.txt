@@ -1,0 +1,7 @@
+odyssey/snd — 오디세이 전용 배경음악 (2026-12-23)
+
+bgm-rush.mp3  막판·마지막 하트 곡. 29.36초 반복(130.8BPM 16마디), 96kbps.
+bgm-deep.mp3  동굴·저승 곡. 29.87초 반복(112.5BPM 56박), 80kbps.
+
+둘 다 ElevenLabs Music(eleven_music_v2_5)으로 우리 글만 넣어 만든 연주곡이다(가사 없음, 기존 곡 참조 없음).
+원본을 박자에 맞춰 자르고 음량을 기존 곡(assets/bgm/odyssey.mp3)에 맞춘 뒤 다시 쌌다.
