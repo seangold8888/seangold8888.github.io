@@ -110,6 +110,16 @@ test("page wiring: no speech synthesis, fresh recognizer with five alternatives,
   assert.match(html, /bgm-player\.js\?v=66/);
 });
 
+test("reward sounds and the end-screen kid art exist, and every sound goes through the one context the mic closes", () => {
+  const js = fs.readFileSync(path.join(__dirname, "../game.js"), "utf8");
+  const names = /names: \[([^\]]+)\]/.exec(js)[1].match(/[a-z_]+/g);
+  for (const n of names) assert.ok(fs.existsSync(path.join(root, "assets/sfx", n + ".mp3")), n);
+  for (const [, n] of js.matchAll(/sfx\("([a-z]+)"/g)) assert.ok(names.includes(n), n);
+  for (const k of W.kids) assert.ok(fs.existsSync(path.join(root, "multiverse/art", k.id + "-special.webp")), k.id);
+  assert.equal((js.match(/new AC\(\)/g) || []).length, 2, "only prime() and playSeq() open a context");
+  assert.doesNotMatch(js, /new Audio\(|createOscillator/);
+});
+
 test("photo cards have a small webp that the worker saves for offline play", () => {
   const sw = require("../../sw.js");
   const all = [...sw.CORE_SHELL, ...sw.OPTIONAL_SHELL];

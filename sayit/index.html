@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../icon.png">
 <link rel="icon" type="image/png" href="../icon.png">
 <link rel="manifest" href="../manifest.json">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 <title>말해 봐! 영단어</title>
 <link rel="stylesheet" href="../assets/play-ui.css">
 </head>
@@ -37,11 +37,16 @@
     <p class="ask" id="ask"></p>
     <div class="stage">
       <div class="pic" id="pic" role="img"></div>
+      <span class="last-tag" id="lastTag" hidden>마지막 그림!</span>
+      <strong class="combo" id="combo" aria-hidden="true" hidden></strong>
       <div class="burst" id="burst" aria-hidden="true"></div>
+      <span class="flystar" id="flyStar" aria-hidden="true">⭐</span>
     </div>
-    <p class="hint" id="hint" lang="en" hidden></p>
-    <p class="answer" id="answer" lang="en" hidden></p>
-    <p class="meaning" id="meaning"></p>
+    <div class="word">
+      <p class="hint" id="hint" lang="en" hidden></p>
+      <p class="answer" id="answer" lang="en" hidden></p>
+      <p class="meaning" id="meaning"></p>
+    </div>
     <p class="status" id="status" role="status"></p>
     <div class="actions">
       <button class="listen" id="listen" type="button" aria-label="원어민 소리 듣기">🔊<small>들어 보기</small></button>
@@ -53,8 +58,14 @@
   </section>
 
   <section id="end" class="end" hidden aria-live="polite">
-    <h2 id="endTitle"></h2>
-    <p class="end-score" id="endScore"></p>
+    <div class="confetti" id="confetti" aria-hidden="true"></div>
+    <div class="end-head">
+      <img class="end-kid" id="endKid" alt="">
+      <div>
+        <h2 id="endTitle"></h2>
+        <p class="end-score" id="endScore" aria-live="off"></p>
+      </div>
+    </div>
     <div class="end-cards" id="endCards"></div>
     <p class="note" id="endNext"></p>
     <div class="end-actions">
@@ -69,6 +80,6 @@
 <script src="../assets/sfx/kit.js?v=1"></script>
 <script src="../assets/study/english-reading.js?v=27"></script>
 <script src="words.js?v=3"></script>
-<script src="game.js?v=4"></script>
+<script src="game.js?v=5"></script>
 </body>
 </html>
