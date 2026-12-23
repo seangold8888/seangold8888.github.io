@@ -5,11 +5,11 @@
 import { cover, text, star, sprite, Particles, Floaters, clamp, rr } from "../engine.js";
 import { createQueue } from "./parkqueue.js?v=3";
 import { unit, emo } from "./parkkit.js";
-import * as racers from "./parkracers.js";
-import * as space from "./parkspace.js";
-import * as pan from "./parkpan.js";
+import * as racers from "./parkracers.js?v=2";
+import * as space from "./parkspace.js?v=2";
+import * as pan from "./parkpan.js?v=2";
 import * as toy from "./parktoy.js";
-import * as web from "./parkweb.js";
+import * as web from "./parkweb.js?v=2";
 
 const FIRE_COLORS = [["#ff5fa2", "#ffd1e8"], ["#ffd23f", "#fff4b8"], ["#5fd4ff", "#d8f6ff"], ["#9b7bff", "#e2d8ff"], ["#7cf06b", "#e0ffd8"]];
 const RIDES = [
@@ -108,6 +108,7 @@ export function create(env) {
         env.setProgress((order + 0.25 + 0.75 * ride.progress()) / DAY * 0.9);
         if (ride.done) {
           if (ride.release) ride.release();
+          sfx.stopLoops();
           results[rideId] = ride.result;
           if (!ever.includes(rideId)) { ever.push(rideId); saveEver(env, ever); }
           ride = null; order++; pt = 0; saidMenu = false;

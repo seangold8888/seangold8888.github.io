@@ -93,7 +93,7 @@ export function create(env) {
       });
       if (t > endT) {
         finale += dt;
-        if (Math.floor(finale / 0.22) !== Math.floor((finale - dt) / 0.22)) { const i = Math.floor(Math.random() * lanes); fire(i, 1); sfx.chime([72, 76, 79, 84][i], 0.12); }
+        if (Math.floor(finale / 0.22) !== Math.floor((finale - dt) / 0.22)) { const i = Math.floor(Math.random() * lanes); if (jets[i].age > 0.5) fire(i, 1); sfx.chime([72, 76, 79, 84][i], 0.12); }
         if (finale > 3 && !done) {
           done = true;
           const ratio = hits / notes.length;
@@ -107,7 +107,12 @@ export function create(env) {
       const g = geo();
       let best = 0, bd = 1e9;
       for (let i = 0; i < lanes; i++) { const d = Math.abs(x - g.laneX(i)); if (d < bd) { bd = d; best = i; } }
-      if (t <= endT) judge(best);
+      if (t <= endT) { judge(best); return; }
+      if (done) return;
+      // 피날레: 누른 줄의 분수가 끝까지 솟고 화음 한 음(맞춘 수·별 계산과 무관)
+      const j = jets[best]; j.power = 1; j.age = j.age < 0.5 ? 0.14 : 0;   // 연달아 눌러도 꼭대기를 유지
+      sfx.chime([72, 76, 79, 84][best], 0.24);
+      fx.burst(g.laneX(best), g.ringY, 12, { color: [COLORS[best], "#fff", "#fff36b"], speed: 340, size: 6, gravity: 600, angle: -Math.PI / 2, spread: 1.4 });
     },
     bot() {
       const g = geo();

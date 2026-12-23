@@ -1,12 +1,12 @@
 // 재이와 태오의 미국 여행: 화면 전환, 지도, 앨범, 미니게임 실행기
 import { PLACES, KIDS, byId, stampSVG } from "./places.js";
 import * as Save from "./save.js";
-import { sfx, unlock as audioUnlock, setMuted } from "./sfx.js";
-import { loadImage, text, rr } from "./engine.js";
-import * as vegas from "./games/vegas.js";
-import * as park from "./games/park.js?v=5";
+import { sfx, unlock as audioUnlock, setMuted } from "./sfx.js?v=2";
+import { loadImage, text, rr, Particles } from "./engine.js";
+import * as vegas from "./games/vegas.js?v=2";
+import * as park from "./games/park.js?v=6";
 import * as beverly from "./games/beverly.js";
-import * as santamonica from "./games/santamonica.js?v=3";
+import * as santamonica from "./games/santamonica.js?v=4";
 import * as huntington from "./games/huntington.js?v=3";
 import * as erewhon from "./games/erewhon.js";
 
@@ -19,6 +19,10 @@ const IMG = {};
 const ART = ["map", "bg-vegas", "bg-park", "bg-beverly", "bg-market", "bg-santamonica", "bg-huntington", "q-1", "q-2", "q-3", "q-4", "q-5", "q-6", "q-7", "q-8", "q-k1", "q-k2", "q-k3", "q-k4",
   "jaei-travel", "jaei-cheer", "jaei-beach", "jaei-surf", "taeo-travel", "taeo-cheer", "taeo-beach", "taeo-surf",
   "bg-undersea", "castle1", "castle2", "castle3", "castle4", "castle5", "fish-orange", "fish-blue", "fish-pink", "fish-turtle", "log", "buoy", "wave"];
+// 놀이기구·조개 그림은 첫 화면을 늦추지 않게 뒤에서 받는다(아직 없으면 예전 도형으로 그린다)
+const LATE_ART = ["shell1", "shell2", "shell3",
+  "ride-desert", "ride-hangar", "ride-night", "ride-isle", "ride-lab", "ride-car", "ride-car2", "ride-pod", "ride-ship", "ride-copier",
+  "ride-cactus", "ride-rock", "ride-cone", "ride-weed", "ride-turret", "ride-boost", "ride-rider1", "ride-rider2"];
 const ready = Promise.all(ART.map(k => loadImage("art/" + k + (k === "q-5" ? "-v2" : "") + ".webp").then(im => { IMG[k] = im; })))
   .then(() => (document.fonts && document.fonts.load ? document.fonts.load('900 20px "Pretendard"').catch(() => {}) : null));
 
@@ -33,9 +37,12 @@ function applySound() {
 $$(".sound-btn").forEach(b => b.addEventListener("click", () => { S.sound = !S.sound; Save.save(S); applySound(); }));
 document.addEventListener("pointerdown", audioUnlock, { capture: true, passive: true });
 
+const calm = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
 // ---------- 화면 ----------
 let screen = "home";
 function show(id) {
+  clearResultFx(); clearTimeout(unsealTimer);
   ["home", "map", "play", "album"].forEach(s => { $("#" + s).hidden = s !== id; });
   ["intro", "result", "pause"].forEach(s => { $("#" + s).hidden = true; });
   screen = id;
@@ -84,9 +91,10 @@ function renderMap() {
     (doneTo >= 0 && cur > 0 ? `<path class="r-done" d="${routePath(0, Math.min(cur, PLACES.length - 1))}"/>` : "");
   $("#pins").innerHTML = PLACES.map((p, i) => {
     const open = Save.isOpen(S, i), rec = S.places[p.id], stars = (rec && rec.stars) || 0;
-    const cls = !open ? "locked" : (i === cur && !Save.isDone(S, p.id) ? "next" : "");
+    const sealed = open && p.id === freshPin;   // 방금 열린 곳: 차가 도착하면 자물쇠가 튀며 풀린다(누르는 건 바로 된다)
+    const cls = !open ? "locked" : (i === cur && !Save.isDone(S, p.id) ? "next" : "") + (sealed ? " sealed" : "");
     return `<button class="pin ${cls}" type="button" data-id="${p.id}" style="left:${p.pin[0]}%;top:${p.pin[1]}%;--pc:${p.color}" ${open ? "" : 'aria-disabled="true"'} aria-label="${p.name}${open ? "" : " (잠김)"}">
-      <span class="pin-badge">${p.icon}</span>${!open ? '<span class="lock">🔒</span>' : rec && rec.stamp ? '<span class="done-stamp">🏷️</span>' : ""}
+      <span class="pin-badge">${p.icon}</span>${!open || sealed ? '<span class="lock">🔒</span>' : rec && rec.stamp ? '<span class="done-stamp">🏷️</span>' : ""}
       <span class="pin-label">${p.name}</span><span class="pin-stars">${open && stars ? "⭐".repeat(stars) : ""}</span></button>`;
   }).join("");
   $$("#pins .pin").forEach(b => b.addEventListener("click", () => {
@@ -115,6 +123,10 @@ function renderMap() {
     sfx.whoosh();
   }
   carIndex = cur;
+  if (freshPin) {
+    const id = freshPin; freshPin = "";
+    unsealTimer = setTimeout(() => unseal(id), 1400);
+  }
   if (!S.flown) {
     const pl = $("#mapPlane");
     pl.style.setProperty("--px", PLACES[0].pin[0] + "%"); pl.style.setProperty("--py", PLACES[0].pin[1] + "%");
@@ -122,6 +134,29 @@ function renderMap() {
     car.style.opacity = "0";
     setTimeout(() => { car.style.opacity = ""; }, 2300);
     S.flown = true; Save.save(S);
+  }
+}
+// 자물쇠가 튀며 풀리고 색이 돌아온다(새로 열린 때 한 번)
+let freshPin = "", unsealTimer = 0;
+function unseal(id) {
+  const b = $(`#pins .pin[data-id="${id}"]`);
+  if (!b || screen !== "map") return;
+  b.classList.remove("sealed"); b.classList.add("opening");
+  const lock = b.querySelector(".lock"); if (lock) lock.textContent = "🔓";
+  dust(b.querySelector(".pin-badge"), 10, ["#ffd23f", "#fff", byId(id).color], 70);
+  sfx.unlockPin();
+}
+// 화면 요소 가운데에서 먼지·반짝이가 퍼진다
+function dust(el, n, colors, far) {
+  if (!el || calm) return;
+  const r = el.getBoundingClientRect(), box = $("#app").getBoundingClientRect();
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement("i"), a = (i + Math.random() * 0.6) / n * Math.PI * 2, k = far * (0.7 + Math.random() * 0.6);
+    d.className = "dust"; d.style.background = colors[i % colors.length];
+    d.style.left = r.left - box.left + r.width / 2 + "px"; d.style.top = r.top - box.top + r.height / 2 + "px";
+    $("#app").appendChild(d);
+    d.animate([{ transform: "translate(-50%,-50%) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(a) * k}px,${Math.sin(a) * k}px) scale(.3)`, opacity: 0 }], { duration: 480 + Math.random() * 220, easing: "cubic-bezier(.1,.7,.4,1)" });
+    setTimeout(() => d.remove(), 760);
   }
 }
 function flashLock(b) {
@@ -156,19 +191,20 @@ function renderAlbum() {
     im.addEventListener("error", () => im.remove());
     im.src = im.dataset.src;
   });
-  if (n === PLACES.length && endingMode) confetti();
+  if (n === PLACES.length && endingMode) { confetti(); sfx.cheer(); }
   endingMode = false;
 }
-function confetti() {
+function confetti(n = 60, parent = $("#app")) {
+  if (calm) return;
   const colors = ["#ff7a6b", "#ffd166", "#4cc9a7", "#2f8fd8", "#c084fc"];
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < n; i++) {
     const c = document.createElement("i");
     c.className = "confetti";
     c.style.left = Math.random() * 100 + "vw";
     c.style.background = colors[i % colors.length];
     c.style.animationDuration = 2.5 + Math.random() * 2.5 + "s";
     c.style.animationDelay = Math.random() * 1.2 + "s";
-    document.getElementById("app").appendChild(c);
+    parent.appendChild(c);
     setTimeout(() => c.remove(), 6000);
   }
 }
@@ -190,11 +226,21 @@ function resize() {
 }
 window.addEventListener("resize", resize);
 
+// 끝난 순간 1.3초: 큰 '끝!' 글자, 누르면 그 자리에 작은 반짝이(점수와 무관)
+const END_MS = 1300;
+const endFx = new Particles();
+let sparkAt = 0;
+function endTap(x, y) {
+  if (endFx.list.length < 60) endFx.burst(x, y, 7, { color: ["#ffe14d", "#fff", "#ffb3d1"], kind: "star", speed: 190, size: 6, gravity: 160, life: 0.55 });
+  const n = performance.now();
+  if (n - sparkAt > 90) { sparkAt = n; sfx.spark(); }
+}
+
 const env = {
   get W() { return W; }, get H() { return H; },
   img: k => IMG[k],
   kid: (pose, who = "player") => IMG[(who === "player" ? S.player || "jaei" : buddyOf(S.player || "jaei")) + "-" + pose],
-  player: "jaei", buddy: "taeo", easy: false, bot: false, sfx,
+  player: "jaei", buddy: "taeo", easy: false, bot: false, sfx, calm,
   setScore(s) { $("#hudScore").textContent = s; },
   setProgress(f) { $("#hudBar").style.width = Math.round(Math.max(0, Math.min(1, f)) * 100) + "%"; },
   toast(s, ms = 1800) {
@@ -209,7 +255,8 @@ const env = {
   },
   finish(res) {
     if (state !== "play") return;
-    lastRes = res; state = "end"; endAt = performance.now() + 1300;
+    lastRes = res; state = "end"; endAt = performance.now() + END_MS;
+    endFx.list.length = 0; sfx.stopLoops(); sfx.whistle();
   },
 };
 
@@ -237,17 +284,43 @@ function makeGame() {
 }
 $("#startBtn").addEventListener("click", () => { sfx.pop(); startPlay(); });
 function startPlay() {
+  clearResultFx();
   makeGame(); // 난이도를 바꿨을 수 있으니 새로 만든다
   $("#intro").hidden = true; $("#result").hidden = true;
   state = "count"; countT = 3.2;
   music(place.bgm);
 }
-function stopGame() { if (game && game.stop) game.stop(); game = null; state = "idle"; pointers.clear(); }
+function stopGame() { sfx.stopLoops(); if (game && game.stop) game.stop(); game = null; state = "idle"; pointers.clear(); }
+
+// 결과 카드: 끝까지 누르던 손이 단추에 맞지 않게 1.1초 동안 잠그고, 그 뒤 새로 누른 것만 받는다.
+// 게임에서처럼 다다다 누르는 중이면(0.45초 안에 또 누름) 그 손은 무시한다. 답답하지 않게 4초가 지나면 다 받는다.
+const ARM_MS = 1100, QUIET_MS = 450, OPEN_MS = 4000;
+let resultAt = 0, freshPress = false, lastDown = 0, resultTimers = [];
+function clearResultFx() {
+  resultTimers.forEach(clearTimeout); resultTimers = [];
+  $$("#result .confetti").forEach(c => c.remove());
+  $("#result .result-card").classList.remove("thump");
+  $("#result .row-btns").classList.remove("wait");
+}
+const armed = () => performance.now() - resultAt >= ARM_MS;
+document.addEventListener("pointerdown", () => {
+  const n = performance.now();
+  freshPress = armed() && (n - lastDown > QUIET_MS || n - resultAt > OPEN_MS);
+  lastDown = n;
+}, true);
+$("#result").addEventListener("click", e => {
+  if (armed() && (freshPress || e.detail === 0)) return;   // detail 0 = 키보드로 누름
+  e.preventDefault(); e.stopPropagation();
+}, true);
 
 function showResult() {
   const res = lastRes || { stars: 1 };
   state = "result";
+  clearResultFx();
+  const wasOpen = PLACES.map((p, i) => Save.isOpen(S, i));
   const first = Save.record(S, place.id, res.stars);
+  const opened = PLACES.findIndex((p, i) => !wasOpen[i] && Save.isOpen(S, i));
+  if (opened >= 0) freshPin = PLACES[opened].id;
   $("#resultTitle").textContent = res.stars >= 3 ? "최고예요! 🎉" : res.stars === 2 ? "잘했어요! 👏" : "끝까지 해냈어요! 😊";
   $("#resultStars").innerHTML = [1, 2, 3].map(i => `<span class="${i <= res.stars ? "" : "off"}">⭐</span>`).join("");
   $("#resultText").textContent = res.text || "";
@@ -261,15 +334,33 @@ function showResult() {
     next.textContent = "📒 앨범 보기"; next.dataset.act = "album";
     if (allDone && !S.endingSeen) { S.endingSeen = true; Save.save(S); endingMode = true; next.textContent = "🎉 앨범 완성!"; }
   } else { next.textContent = "다음 장소로 🚙"; next.dataset.act = "map"; }
+  const cheer = $("#resultKids"), kid = S.player || "jaei";
+  cheer.hidden = res.stars < 2;
+  if (res.stars >= 2) cheer.innerHTML = [kid, buddyOf(kid)].map(k => `<img src="art/${k}-cheer.webp" alt="">`).join("");
+  $("#toast").classList.remove("show");
+  resultAt = performance.now(); freshPress = false;
+  $("#result .row-btns").classList.add("wait");
+  resultTimers.push(setTimeout(() => $("#result .row-btns").classList.remove("wait"), ARM_MS));
   $("#result").hidden = false;
-  if (res.stars >= 2) sfx.fanfare(); else sfx.level();
+  // 별 하나씩(0.1·0.4·0.7초) → 도장 쾅(0.95초). 소리는 소리 시계에 맞춰 미리 걸어 둔다.
+  if (res.stars >= 2) sfx.softFanfare(); else sfx.level();
+  for (let i = 0; i < Math.min(3, res.stars); i++) sfx.resultStar(i, 0.1 + i * 0.3);
+  if (res.stars >= 3) { sfx.applause(first ? 1.1 : 0.85); confetti(24, $("#result")); }
+  if (first) {
+    sfx.stamp(0.95);
+    resultTimers.push(setTimeout(() => {
+      if (!calm) $("#result .result-card").classList.add("thump");
+      dust(st.querySelector("svg"), 12, [place.color, place.color, "#e8c9a0"], 90);
+    }, 950));
+  }
 }
 $("#againBtn").addEventListener("click", () => { sfx.tap(); startPlay(); });
 $("#nextBtn").addEventListener("click", e => { sfx.tap(); show(e.currentTarget.dataset.act === "album" ? "album" : "map"); });
-$("#pauseBtn").addEventListener("click", () => { if (state === "play" || state === "count") { sfx.tap(); paused = true; $("#pause").hidden = false; releaseAll(); } });
+$("#pauseBtn").addEventListener("click", () => { if (state === "play" || state === "count") { sfx.tap(); paused = true; $("#pause").hidden = false; releaseAll(); sfx.stopLoops(); } });
 $("#resumeBtn").addEventListener("click", () => { sfx.tap(); paused = false; $("#pause").hidden = true; });
 $("#quitBtn").addEventListener("click", () => { sfx.tap(); show("map"); });
 document.addEventListener("visibilitychange", () => {
+  if (document.hidden) sfx.stopLoops();
   if (document.hidden && (state === "play" || state === "count") && !paused) { paused = true; $("#pause").hidden = false; releaseAll(); }
 });
 
@@ -281,6 +372,7 @@ canvas.addEventListener("pointerdown", e => {
   pointers.add(e.pointerId);
   try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
   if (state === "play" && !paused && game && game.down) { const [x, y] = pos(e); game.down(x, y, e.pointerId); }
+  else if (state === "end") { const [x, y] = pos(e); endTap(x, y); }
 });
 canvas.addEventListener("pointermove", e => { if (state === "play" && !paused && game && game.move) { const [x, y] = pos(e); game.move(x, y, e.pointerId); } });
 ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => canvas.addEventListener(t, e => {
@@ -304,6 +396,7 @@ function frame(dt) {
     } else if (state === "play" || state === "end") {
       if (env.bot && game.bot && state === "play") game.bot(dt);
       game.update(dt);
+      if (state === "end") endFx.update(dt);
     }
   }
 }
@@ -317,6 +410,16 @@ function draw() {
     const n = Math.ceil(countT - 0.2);
     const k = (countT - 0.2) % 1;
     text(cx, n > 0 ? String(n) : "출발!", W / 2, H / 2, (n > 0 ? 150 : 110) * (1 + Math.max(0, k - 0.7)), { color: "#fff", stroke: "#ff6f61", lw: 16 });
+  }
+  if (state === "end" || state === "result") {
+    // '끝!'이 0.3초 동안 톡 튀어나온다
+    const a = (performance.now() - endAt + END_MS) / 1000, p = Math.min(1, a / 0.3), s = p < 0.65 ? p / 0.65 * 1.25 : 1.25 - (p - 0.65) / 0.35 * 0.25;
+    if (state === "end") {
+      cx.save(); cx.translate(W / 2, H * 0.46); cx.rotate(-0.06); cx.scale(calm ? 1 : s, calm ? 1 : s);
+      text(cx, "끝!", 0, 0, Math.min(170, W * 0.3), { color: "#fff36b", stroke: "#ff6f61", lw: 20 });
+      cx.restore();
+      endFx.draw(cx);
+    }
   }
 }
 let last = performance.now();
@@ -364,5 +467,6 @@ ready.then(() => {
   if (S.player) show("map"); else show("home");
   requestAnimationFrame(loop);
   window.__USA.ready = true;
+  LATE_ART.forEach(k => loadImage("art/" + k + ".webp").then(im => { IMG[k] = im; }));
 });
 applySound();

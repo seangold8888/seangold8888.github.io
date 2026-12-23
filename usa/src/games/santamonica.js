@@ -1,8 +1,14 @@
 // 산타모니카 비치: 모래성 지키기. 모래성을 콕콕 쌓고, 밀려오는 파도는 콕 쳐서 막는다.
+// 12-23: 성을 다 쌓은 뒤가 본게임 — 파도가 잦아지고, 연속으로 막으면 음이 올라가고, 58초부터 노을 + 마지막 큰 파도 하나.
 import { text, emoji, sprite, Particles, Floaters, clamp, lerp, rng, rr, cover } from "../engine.js";
 import { sky, palm, sandDots, smPier } from "./beachart.js";
 
 const DURATION = 70;
+const LAST = 58, BIG_AT = 61, BIG_END = 67;      // 노을 시작, 늦어도 큰 파도가 나오는 때, 늦어도 결판나는 때(초) — 다시 쌓을 3초를 남긴다
+const DANGER = 0.75;                              // 파도가 여기를 넘으면 성이 떨리고 두근두근
+const SCALE = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84]; // 연속으로 막을 때 올라가는 음
+// 조개 장식 자리(성 가운데에서 떨어진 거리, 순수 장식 — 별 계산과 무관)
+const SHELLS = [[-62, 14], [66, 15], [-112, 2], [114, 3], [-22, 22], [26, 23], [-148, -16], [150, -15]];
 
 export function create(env) {
   const { sfx } = env;
@@ -12,6 +18,9 @@ export function create(env) {
   const r = rng(5);
   let t = 0, level = 0, build = 0, blocked = 0, crashes = 0, done = false, nextWave = 5, botT = 0, shake = 0, buildPop = 0;
   let dots = null, dotsKey = "";
+  let full = false, side = r() < 0.5, streak = 0, misses = 0, spawned = 0, heartT = 0, flash = 0, hop = 0;
+  let big = null, bigDone = 0, drum = false, dusk = false;
+  const shells = [];
   const waves = [];
 
   function geo() {
@@ -22,17 +31,69 @@ export function create(env) {
     const castle = { x: W * 0.5, y: H * (portrait ? 0.84 : 0.86) };
     return { W, H, u, horizon, shoreY, castle, portrait };
   }
+  const travelT = () => (easy ? lerp(7, 5, t / DURATION) : lerp(5.6, 3.7, t / DURATION));
+  function foam(g, w, n) {
+    const p = wavePos(w, g);
+    fx.burst(p.x, p.y + p.h * 0.4, n, { color: ["#ffffff", "#dff5ff", "#bfe9ff"], speed: 150 * g.u, size: 6, gravity: 260, angle: -Math.PI / 2, spread: 2.6, life: 0.7 });
+  }
   function spawn(g) {
     const k = t / DURATION;
-    const T = easy ? lerp(7, 5, k) : lerp(5.6, 3.7, k);
     const hp = easy ? (k > 0.55 ? 2 : 1) : (k > 0.5 && r() < 0.5 ? 3 : 2);
-    waves.push({ x0: g.W * (0.18 + r() * 0.64), p: 0, T, hp, max: hp, hitAge: 9 });
-    env.toast("파도가 와요! 콕 쳐서 막아요 🌊", 1400);
+    side = !side;
+    // 두 번 연속 맞았으면 다음 파도는 30% 느리고 넓게 눌린다
+    const kind = misses >= 2;
+    if (kind) misses = 0;
+    const w = { x0: g.W * (side ? 0.16 + r() * 0.26 : 0.58 + r() * 0.26), p: 0, T: travelT() * (kind ? 1.3 : 1), hp, max: hp, hitAge: 9, age: 0, wide: kind ? 1.3 : 1 };
+    waves.push(w);
+    sfx.waveRise(); foam(g, w, 9);
+    if (spawned++ < 2) env.toast("파도가 와요! 콕 쳐서 막아요 🌊", 1400);
+  }
+  function spawnBig(g) {
+    const hp = easy ? 4 : level >= 5 && streak >= 4 ? 8 : 5;   // 힘들어하면 조금 작은 큰 파도
+    big = { x0: g.W * 0.5, p: 0, T: BIG_END - t, hp, max: hp, hitAge: 9, age: 0, wide: 1.15, big: true };
+    waves.push(big);
+    sfx.waveRise(); sfx.splash(true); foam(g, big, 24);
+    env.toast("마지막 큰 파도! 다다다 콕콕! 🌊", 2200);
+  }
+  // 성을 다 쌓은 뒤 파도 사이(초). 성이 무너져 있으면 다시 쌓을 틈을 더 준다.
+  function gap() {
+    const k = t / DURATION;
+    if (!full) return easy ? lerp(8, 4.6, k) : lerp(6.4, 3.1, k);
+    const q = clamp((t - 10) / 45, 0, 1);
+    return (easy ? lerp(4.2, 3, q) : lerp(3, 1.7, q)) * (level < 5 ? 1.7 : streak < 4 ? 1.25 : 1);
   }
   function wavePos(w, g) {
     const x = lerp(w.x0, g.castle.x, w.p), y = lerp(g.shoreY + 6, g.castle.y - 60 * g.u, w.p);
-    const s = (0.45 + 0.55 * w.p) * (0.55 + 0.45 * w.hp / w.max);
+    const up = Math.min(1, 0.35 + w.age / 0.4);
+    if (w.big) {
+      const bw = Math.min(g.W * 0.92, Math.max(g.W * 0.6, 430 * g.u)) * (0.62 + 0.38 * w.p) * (0.5 + 0.5 * w.hp / w.max) * up;
+      return { x, y: y + 24 * g.u, w: bw, h: bw * 0.24 };
+    }
+    const s = (0.5 + 0.75 * w.p) * (0.55 + 0.45 * w.hp / w.max) * up;
     return { x, y, w: 300 * g.u * s, h: 70 * g.u * s };
+  }
+  function win(w, p, g) {
+    w.dead = true; blocked++; streak++; misses = 0; hop = 0.5;
+    const close = w.p >= DANGER;
+    sfx.chime(SCALE[Math.min(SCALE.length - 1, streak - 1)] + 12, 0.26);
+    if (shells.length < SHELLS.length) shells.push({ at: t, k: 1 + shells.length % 3 });
+    if (w.big) {
+      bigDone = t; flash = 0.35; shake = env.calm ? 0 : 0.5;
+      sfx.bigBoom(); sfx.cheer(0.5);
+      fx.burst(p.x, p.y, 40, { color: ["#ffffff", "#bfe9ff", "#7fd0f5"], speed: 560 * g.u, size: 9, gravity: 620, angle: -Math.PI / 2, spread: 3, life: 1.3 });
+      fx.burst(p.x, p.y - 60 * g.u, 14, { color: ["#ffd23f", "#fff36b"], kind: "star", speed: 420 * g.u, gravity: 260, life: 1.2 });
+      fl.add("큰 파도를 이겼다! 🎉", g.W / 2, g.H * 0.36, "#fff36b", Math.min(54, g.W * 0.085));
+    } else if (close) {
+      sfx.splash(true);
+      fx.burst(p.x, p.y, 26, { color: ["#ffffff", "#bfe9ff", "#7fd0f5"], speed: 420 * g.u, size: 8, gravity: 640, angle: -Math.PI / 2, spread: 2.8 });
+      fl.add("휴! 아슬아슬!", p.x, p.y - 60 * g.u, "#ffe14d", 40);
+    } else {
+      sfx.pop();
+      fx.burst(p.x, p.y, 10, { color: ["#ffffff", "#bfe9ff"], speed: 300 * g.u, size: 7, gravity: 600, angle: -Math.PI / 2, spread: 2.6 });
+      fl.add(streak >= 2 ? `${streak}연속!` : ["막았다!", "철썩 퐁!", "파도 안녕!"][blocked % 3], p.x, p.y - 40 * g.u, streak >= 3 ? "#ffe14d" : "#ffffff", Math.min(46, 30 + streak * 2));
+    }
+    // 화면이 비면 다음 파도를 당긴다(기다리는 시간이 없게)
+    if (full && !waves.some(v => !v.dead)) nextWave = Math.min(nextWave, t + (easy ? 1.6 : 0.9));
   }
   function tapCastle(g, x, y) {
     if (level >= 5) { fx.burst(x, y, 6, { color: ["#fff36b", "#fff"], kind: "star", speed: 160, gravity: 100 }); sfx.star(); return; }
@@ -40,7 +101,12 @@ export function create(env) {
     fx.burst(x, y, 6, { color: ["#e8c27a", "#d9a85c", "#f6dfa8"], speed: 200, size: 5, gravity: 700, angle: -Math.PI / 2, spread: 2 });
     if (build >= per) {
       build = 0; level++;
-      sfx.level();
+      if (level >= 5 && !full) {
+        // 처음 완성한 순간: 이제부터 본게임
+        full = true; flash = 0.35; hop = 1.6; nextWave = Math.min(nextWave, t + 1.6);
+        sfx.fanfare(); env.toast("이제 지켜라! 파도를 막아요 🛡️", 2200);
+        fx.burst(g.castle.x, g.castle.y - 210 * g.u, 26, { color: ["#ffd23f", "#fff", "#ff8fb0"], kind: "star", speed: 380 * g.u, gravity: 260, life: 1.2 });
+      } else sfx.level();
       fl.add(level >= 5 ? "모래성 완성! 🏰" : "뚝딱!", g.castle.x, g.castle.y - 230 * g.u, "#fff36b", level >= 5 ? 40 : 32);
       fx.burst(g.castle.x, g.castle.y - 80 * g.u, 18, { color: ["#ffd23f", "#fff"], kind: "star", speed: 260, gravity: 200 });
     } else sfx.build();
@@ -52,15 +118,20 @@ export function create(env) {
       t += dt;
       const g = geo();
       if (t > 0.3 && t - dt <= 0.3) env.toast("모래성을 콕콕! 눌러서 쌓아요 🏰", 2600);
-      if (t >= nextWave && t < DURATION - 3) {
-        spawn(g);
-        const k = t / DURATION;
-        nextWave = t + (easy ? lerp(8, 4.6, k) : lerp(6.4, 3.1, k));
-      }
+      const maxLive = full ? (easy ? 1 : streak >= 6 && level >= 5 ? 3 : 2) : 9;   // 세 개는 잘 막고 있을 때만
+      if (t >= nextWave && t < LAST && t + travelT() < BIG_AT + (easy ? 0.5 : 2) && waves.length < maxLive) { spawn(g); nextWave = t + gap(); }
+      if (t >= LAST && !dusk) { dusk = true; if (!waves.length) env.toast("해가 져요… 큰 게 온다! 👀", 2200); }
+      if (t >= LAST && !drum) { drum = true; sfx.drumroll(); }
+      if (!big && (t >= BIG_AT || (t >= LAST + 1.4 && !waves.length))) spawnBig(g);
+      let danger = false;
       for (const w of waves) {
-        w.p += dt / w.T; w.hitAge += dt;
+        // 큰 파도는 밀어내도 정해진 때에는 닿는다(끝나기 3초 전)
+        w.p += w.big ? Math.max(dt / w.T, (1 - w.p) * dt / Math.max(dt, BIG_END - t)) : dt / w.T;
+        w.hitAge += dt; w.age += dt;
+        if (w.p >= DANGER) danger = true;
         if (w.p >= 1 && !w.dead) {
-          w.dead = true; crashes++;
+          w.dead = true; crashes++; streak = 0; misses++;
+          if (w.big) bigDone = t;
           const lost = level > 0;
           level = Math.max(0, level - 1); build = 0; shake = 0.4;
           sfx.splash(true);
@@ -69,11 +140,17 @@ export function create(env) {
         }
       }
       for (let i = waves.length - 1; i >= 0; i--) if (waves[i].dead) waves.splice(i, 1);
+      // 아슬아슬: 심장 소리 두근두근(큰 파도는 오는 내내)
+      heartT -= dt;
+      if ((danger || (big && !bigDone)) && heartT <= 0) { heartT = danger ? 0.45 : 0.6; sfx.heart(danger ? 0.75 : 0.5); }
+      if (danger && !env.calm) shake = Math.max(shake, 0.12);
+      flash = Math.max(0, flash - dt); hop = Math.max(0, hop - dt);
       shake = Math.max(0, shake - dt); buildPop = Math.max(0, buildPop - dt);
       fx.update(dt); fl.update(dt);
       env.setProgress(t / DURATION);
       env.setScore(`🏰 ${level}/5 · 🌊 ${blocked}`);
-      if (t >= DURATION && !done) {
+      // 큰 파도까지 이기고 성이 온전하면 기다리지 않고 그 기분 그대로 끝낸다
+      if ((t >= DURATION || (bigDone && level >= 5 && t > bigDone + 2.2)) && !done) {
         done = true;
         const stars = level >= 5 ? 3 : level >= 3 ? 2 : 1;
         env.finish({ stars, text: `모래성 ${level}층! 파도를 ${blocked}번 막았어요 🏖️` });
@@ -85,16 +162,13 @@ export function create(env) {
       const order = waves.slice().sort((a, b) => b.p - a.p);
       for (const w of order) {
         const p = wavePos(w, g);
-        const dx = (x - p.x) / (p.w * 0.6), dy = (y - p.y) / (p.h * 1.3 + 30 * g.u);
+        const dx = (x - p.x) / (p.w * 0.6 * w.wide), dy = (y - p.y) / ((p.h * 1.3 + 30 * g.u) * w.wide);
         if (dx * dx + dy * dy <= 1) {
           w.hp--; w.hitAge = 0;
           sfx.splash(false);
           fx.burst(x, y, 12, { color: ["#ffffff", "#bfe9ff"], speed: 260, size: 6, gravity: 600, angle: -Math.PI / 2, spread: 2.4 });
-          if (w.hp <= 0) {
-            w.dead = true; blocked++;
-            fl.add(["막았다!", "철썩 퐁!", "파도 안녕!"][blocked % 3], p.x, p.y - 40, "#ffffff", 32);
-            sfx.pop();
-          } else w.p = Math.max(0, w.p - 0.06);
+          if (w.hp <= 0) win(w, p, g);
+          else w.p = Math.max(0, w.p - (w.big ? 0.05 : 0.06));
           return;
         }
       }
@@ -112,6 +186,7 @@ export function create(env) {
     },
     draw(ctx) {
       const g = geo(), { W, H, u: U, horizon, shoreY } = g;
+      const near = waves.reduce((m, w) => Math.max(m, w.p), 0);
       const sx = shake > 0 ? Math.sin(t * 60) * 6 * shake : 0;
       ctx.save(); ctx.translate(sx, 0);
       const bgi = env.img && env.img("bg-santamonica");
@@ -144,13 +219,33 @@ export function create(env) {
       }
       if (!bgi) palm(ctx, W * 0.05, shoreY + 10, H * 0.3, 0.12, t);
       if (!bgi) palm(ctx, W * 0.13, shoreY + 6, H * 0.24, -0.1, t + 1);
-      // 모래성
+      if (t > LAST - 1.5) {   // 막판 노을
+        const a = clamp((t - LAST + 1.5) / 3, 0, 1), dk = ctx.createLinearGradient(0, 0, 0, H);
+        dk.addColorStop(0, `rgba(214,70,96,${0.46 * a})`); dk.addColorStop(0.4, `rgba(255,140,60,${0.4 * a})`); dk.addColorStop(1, `rgba(255,150,70,${0.16 * a})`);
+        ctx.fillStyle = dk; ctx.fillRect(-10, 0, W + 20, H);
+      }
+      // 모래성(파도가 코앞이면 덜덜 떨린다)
+      const quake = near >= DANGER && !env.calm ? Math.sin(t * 70) * 3 * U : 0;
+      ctx.save(); ctx.translate(quake, 0);
       const cim = env.img && env.img("castle" + Math.max(1, level));
       if (cim) {   // 12-22 쌓는 단계마다 그림 한 장(맨 처음은 낮은 모래 더미를 작게)
         const k = U * (1 + buildPop * 0.4), cw = (level ? 290 : 190) * k, ch = cw * cim.height / cim.width;
         ctx.fillStyle = "rgba(120,80,30,.22)"; ctx.beginPath(); ctx.ellipse(g.castle.x, g.castle.y + 12 * U, cw * 0.52, 18 * U, 0, 0, 7); ctx.fill();
         ctx.drawImage(cim, g.castle.x - cw / 2, g.castle.y + 24 * U - ch, cw, ch);
       } else castle(ctx, g.castle.x, g.castle.y, U * (1 + buildPop * 0.4), level, t);
+      // 막을 때마다 하나씩 붙는 조개
+      shells.forEach((s, i) => {
+        const im = env.img && env.img("shell" + s.k), a = t - s.at, k = a < 0.3 ? (a < 0.18 ? a / 0.18 * 1.4 : 1.4 - (a - 0.18) / 0.12 * 0.4) : 1;
+        if (!im) return;
+        const h = 34 * U * k, w = h * im.width / im.height;
+        ctx.drawImage(im, g.castle.x + SHELLS[i][0] * U - w / 2, g.castle.y + SHELLS[i][1] * U - h * 0.6, w, h);
+      });
+      ctx.restore();
+      if (flash > 0) {   // 완성·승리 순간 깃발 쪽이 번쩍
+        const fy = g.castle.y - 180 * U, gl = ctx.createRadialGradient(g.castle.x, fy, 10, g.castle.x, fy, 260 * U);
+        gl.addColorStop(0, `rgba(255,250,200,${flash * 2.4})`); gl.addColorStop(1, "rgba(255,250,200,0)");
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(g.castle.x, fy, 260 * U, 0, 7); ctx.fill();
+      }
       // 쌓기 진행 칸
       if (level < 5) {
         const bw = 26 * U, gap = 6 * U, total = per * bw + (per - 1) * gap, bx = g.castle.x - total / 2, by = g.castle.y + 34 * U;
@@ -160,15 +255,26 @@ export function create(env) {
       // 아이들
       const kh = H * (g.portrait ? 0.2 : 0.27);
       const kx = g.portrait ? W * 0.13 : W * 0.24;
-      sprite(ctx, env.kid("beach", "player"), g.castle.x - (g.castle.x - kx), g.castle.y + 40 * U, kh);
-      sprite(ctx, env.kid("beach", "buddy"), W - kx, g.castle.y + 40 * U, kh * 0.92, true);
+      const jy = hop > 0 && !env.calm ? Math.abs(Math.sin(hop * 9)) * 26 * U : 0;   // 신나서 폴짝
+      sprite(ctx, env.kid("beach", "player"), g.castle.x - (g.castle.x - kx), g.castle.y + 40 * U - jy, kh);
+      sprite(ctx, env.kid("beach", "buddy"), W - kx, g.castle.y + 40 * U - jy * 0.8, kh * 0.92, true);
       // 파도
       for (const w of waves.slice().sort((a, b) => a.p - b.p)) drawWave(ctx, wavePos(w, g), w, t, env.img && env.img("wave"));
       fx.draw(ctx); fl.draw(ctx);
       ctx.restore();
     },
-    summary() { return { level, blocked, crashes }; },
+    summary() { return { level, blocked, crashes, streak, shells: shells.length, waves: waves.length, big: !!big, bigDone: Math.round(bigDone * 10) / 10 }; },
   };
+}
+
+// 파도 그림과 똑같은 모양의 빨간 판(한 번만 만든다)
+let redC = null;
+function redWave(im) {
+  if (redC) return redC;
+  redC = document.createElement("canvas"); redC.width = im.width; redC.height = im.height;
+  const c = redC.getContext("2d");
+  c.drawImage(im, 0, 0); c.globalCompositeOperation = "source-in"; c.fillStyle = "#ff3b30"; c.fillRect(0, 0, im.width, im.height);
+  return redC;
 }
 
 function drawWave(ctx, p, w, t, im) {
@@ -177,7 +283,14 @@ function drawWave(ctx, p, w, t, im) {
   ctx.save(); ctx.translate(x + wob, y);
   if (im) {
     const iw = p.w * 1.12, ih = iw * im.height / im.width;
-    ctx.save(); ctx.rotate(Math.sin(t * 5 + w.hp) * 0.025); ctx.drawImage(im, -iw / 2, h * 0.6 - ih, iw, ih); ctx.restore();
+    ctx.save(); ctx.rotate(Math.sin(t * 5 + w.hp) * 0.025);
+    if (w.p >= DANGER) {   // 코앞: 빨간 테두리가 깜빡
+      const k = 1.09, red = redWave(im);
+      ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 16);
+      ctx.drawImage(red, -iw * k / 2, h * 0.6 - ih * (k + 1) / 2, iw * k, ih * k);
+      ctx.globalAlpha = 1;
+    }
+    ctx.drawImage(im, -iw / 2, h * 0.6 - ih, iw, ih); ctx.restore();
     for (let i = 0; i < w.hp; i++) { const dx = (i - (w.hp - 1) / 2) * 20; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(dx, h * 0.18, 8, 0, 7); ctx.fill(); ctx.fillStyle = "#1f6fb2"; ctx.beginPath(); ctx.arc(dx, h * 0.18, 5.5, 0, 7); ctx.fill(); }
     ctx.restore(); return;
   }

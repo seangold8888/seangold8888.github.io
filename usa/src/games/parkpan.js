@@ -2,6 +2,7 @@
 // 손가락 높이로 배가 따라온다. 반짝이 별을 모은다. (책 속 이야기 느낌으로 직접 그린 그림만 쓴다)
 import { text, star, Particles, Floaters, clamp, rng, rr } from "../engine.js";
 import { unit, upper, bigTitle, hash } from "./parkkit.js";
+import { scrollBg, put } from "./parkart.js";
 
 export function create(env) {
   const { sfx } = env;
@@ -11,6 +12,7 @@ export function create(env) {
   const L = 7600 * U0, SPEED = 310 * U0;
   let stage = "intro", st = 0, t = 0, x = 0, y = env.H * 0.5, vy = 0, ty = null, got = 0, done = false, touching = false;
   let said1 = false, said2 = false, said3 = false;
+  sfx.prepLoop("wind");
   const r = rng(5);
   const stars = [];
   for (let wx = 900 * U0; wx < L - 500 * U0;) {
@@ -60,6 +62,8 @@ export function create(env) {
       const target = clamp(ty == null ? env.H * 0.5 : ty, lo(), hi());
       const ny = y + (target - y) * Math.min(1, dt * 5);
       vy = (ny - y) / Math.max(dt, 1e-3); y = ny;
+      // 바람: 배가 오르내릴 때 조금 더 세게
+      if (stage !== "intro") sfx.loop("wind", (0.1 + Math.min(0.14, Math.abs(vy) / 4000)) * (stage === "outro" ? Math.max(0, 1 - st / 2) : 1), 0.85 + Math.min(0.4, Math.abs(vy) / 1500));
       if (stage !== "intro" && Math.random() < 0.9) fx.burst(sx() - 70 * U, y - 10 * U + (Math.random() - 0.5) * 20 * U, 1, { color: ["#fff6b0", "#ffd23f", "#fff"], speed: 70, size: 3.5, gravity: 40, life: 0.9, kind: Math.random() < 0.3 ? "star" : "dot" });
       fx.update(dt); fl.update(dt);
     },
@@ -83,7 +87,15 @@ export function create(env) {
       const p = clamp(x / L, 0, 1);
       const k = clamp((p - 0.5) / 0.14, 0, 1);
       // 하늘
-      let g = ctx.createLinearGradient(0, 0, 0, H);
+      const bn = env.img("ride-night"), bi = env.img("ride-isle"), art = bn && bi;
+      if (art) {   // 12-23 그림책풍: 밤 지붕 → 노을 진 구름 섬으로 부드럽게 바뀐다
+        const iw = H * bi.width / bi.height, q = clamp((p - 0.56) / 0.44, 0, 1);
+        if (k < 1) scrollBg(ctx, bn, W, 0, H, x * 0.13);
+        if (k > 0) { ctx.globalAlpha = k; scrollBg(ctx, bi, W, 0, H, iw * 0.59 - W * (1.1 - 0.5 * q)); ctx.globalAlpha = 1; }
+      }
+      let g;
+      if (!art) {
+      g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, "#081233"); g.addColorStop(0.7, "#1f3a78"); g.addColorStop(1, "#33508f");
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       if (k > 0) {
@@ -93,9 +105,10 @@ export function create(env) {
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
         ctx.globalAlpha = 1;
       }
+      }
       // 반짝이는 하늘 별
       for (let i = 0; i < 90; i++) {
-        const sx0 = ((hash(i) * W * 1.5 - x * 0.04) % (W * 1.5) + W * 1.5) % (W * 1.5) - W * 0.25, sy0 = hash(i + 500) * H * 0.62;
+        const sx0 = ((hash(i) * W * 1.5 - x * 0.04) % (W * 1.5) + W * 1.5) % (W * 1.5) - W * 0.25, sy0 = hash(i + 500) * H * (art ? 0.4 : 0.62);
         ctx.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.5 + i));
         ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(sx0, sy0, (1 + hash(i + 900) * 1.8) * U, 0, 7); ctx.fill();
       }
@@ -110,7 +123,7 @@ export function create(env) {
       [[-20, -14, 12], [18, 10, 9], [-6, 24, 7]].forEach(([a, b, c]) => { ctx.beginPath(); ctx.arc(mx + a * U, my + b * U, c * U, 0, 7); ctx.fill(); });
       // 런던 지붕들
       const lon = 1 - clamp((p - 0.52) / 0.1, 0, 1);
-      if (lon > 0) {
+      if (lon > 0 && !art) {
         ctx.globalAlpha = lon;
         roofs(ctx, W, H, x * 0.22, 150 * U, H * 0.78, "#1a2552", U, false, 1);
         tower(ctx, W * 0.62 + (L * 0.2 - x) * 0.4, H * 0.86, U, t);
@@ -121,11 +134,11 @@ export function create(env) {
       if (p > 0.38 && p < 0.72) {
         for (let i = 0; i < 7; i++) {
           const cx0 = W * 1.1 + (L * 0.47 - x) * 1.1 + i * 210 * U, cy0 = H * (0.25 + hash(i + 40) * 0.6);
-          puff(ctx, cx0, cy0, (60 + hash(i + 7) * 40) * U, "rgba(255,255,255,.75)");
+          if (art) softCloud(ctx, cx0, cy0, (60 + hash(i + 7) * 40) * U); else puff(ctx, cx0, cy0, (60 + hash(i + 7) * 40) * U, "rgba(255,255,255,.75)");
         }
       }
       // 구름 섬
-      if (k > 0) {
+      if (k > 0 && !art) {
         ctx.globalAlpha = k;
         const sea = H * 0.8;
         ctx.fillStyle = "#1d3f6e"; ctx.fillRect(0, sea, W, H - sea);
@@ -148,7 +161,7 @@ export function create(env) {
         star(ctx, px, py, 22 * U, "#ffe14d", "#d97706", Math.sin(t * 2 + s.x) * 0.2);
       }
       fx.draw(ctx);
-      ship(ctx, sx(), y, U, clamp(vy / 900, -0.25, 0.25), t, env.kid(stage === "outro" || got % 7 === 6 ? "cheer" : "travel", "player"), env.kid("cheer", "buddy"));
+      ship(ctx, sx(), y, U, clamp(vy / 900, -0.25, 0.25), t, env.kid(stage === "outro" || got % 7 === 6 ? "cheer" : "travel", "player"), env.kid("cheer", "buddy"), env.img("ride-ship"));
       fl.draw(ctx);
       if (stage === "intro") bigTitle(ctx, env, "⛵ 하늘 돛단배 출발!", st, U, "#fff", "#3a4fa0");
       if (stage === "outro") bigTitle(ctx, env, "구름 섬 도착! 🏝️", st, U, "#fff36b", "#5a3a8f");
@@ -190,6 +203,15 @@ function tower(ctx, x, base, U, t) {
   ctx.strokeStyle = "#5a4a2a"; ctx.lineWidth = 3 * U;
   ctx.beginPath(); ctx.arc(x, cy, 27 * U, 0, 7); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(x, cy - 19 * U); ctx.moveTo(x, cy); ctx.lineTo(x + 13 * U, cy + 3 * U); ctx.stroke();
+}
+
+// 그림 배경에 어울리는 몽실한 구름(가장자리가 부드럽다)
+function softCloud(ctx, x, y, s) {
+  for (const [dx, dy, r] of [[-0.95, 0.25, 0.85], [0.95, 0.2, 0.9], [0.25, -0.45, 0.95], [0, 0.15, 1.15]]) {
+    const cx = x + dx * s, cy = y + dy * s, R = r * s * 1.25, g = ctx.createRadialGradient(cx - R * 0.2, cy - R * 0.3, R * 0.1, cx, cy, R);
+    g.addColorStop(0, "rgba(255,244,240,.85)"); g.addColorStop(0.6, "rgba(238,214,232,.5)"); g.addColorStop(1, "rgba(220,190,225,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+  }
 }
 
 function puff(ctx, x, y, s, c) {
@@ -248,13 +270,19 @@ function lagoon(ctx, x, y, U, t) {
   for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(x + (i - 1.5) * 18 * U, y - 6 * U - Math.abs(Math.sin(t * 3 + i)) * 10 * U, 3 * U, 0, 7); ctx.fill(); }
 }
 
-function ship(ctx, x, y, U, tilt, t, kidP, kidB) {
+function ship(ctx, x, y, U, tilt, t, kidP, kidB, im) {
   // 하늘을 나는 작은 나무 돛단배(아이 둘이 탄다)
   ctx.save();
   ctx.translate(x, y + Math.sin(t * 3) * 4 * U); ctx.rotate(tilt);
   const glow = ctx.createRadialGradient(0, -20 * U, 10 * U, 0, -20 * U, 150 * U);
   glow.addColorStop(0, "rgba(255,240,170,.35)"); glow.addColorStop(1, "rgba(255,240,170,0)");
   ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, -20 * U, 150 * U, 0, 7); ctx.fill();
+  if (im) {   // 그림 돛단배(뱃전 윗선 = 그림 높이의 66%)
+    upper(ctx, kidB, -66 * U, -28 * U, 150 * U, true);
+    upper(ctx, kidP, -14 * U, -26 * U, 160 * U, false);
+    put(ctx, im, 4 * U, 37 * U, 224 * U);
+    ctx.restore(); return;
+  }
   // 돛대와 돛
   ctx.strokeStyle = "#6b4a2a"; ctx.lineWidth = 6 * U;
   ctx.beginPath(); ctx.moveTo(40 * U, -24 * U); ctx.lineTo(40 * U, -190 * U); ctx.stroke();

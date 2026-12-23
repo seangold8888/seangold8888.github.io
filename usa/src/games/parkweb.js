@@ -4,6 +4,7 @@
 // 로봇·복사기·놀이기구 차는 모두 이 게임만의 그림. 거미줄은 그냥 끈끈한 그물 모양(옷·무늬·가면은 그리지 않는다).
 import { text, Particles, Floaters, clamp, rng, rr } from "../engine.js";
 import { unit, upper, bigTitle, hash, ease } from "./parkkit.js";
+import { scrollBg, put } from "./parkart.js";
 
 const ROBOT_COLORS = [["#5fe0c8", "#2fa894"], ["#ffb347", "#e07a1f"], ["#b48cff", "#7a52d8"], ["#ffe066", "#d8a91f"], ["#7fc4ff", "#3a86d8"], ["#ff8fb0", "#e0507a"]];
 
@@ -175,7 +176,14 @@ export function create(env) {
     draw(ctx) {
       const W = env.W, H = env.H, U = unit(env), fy = floorY();
       // 밤 도시 위 연구소 옥상
-      let g = ctx.createLinearGradient(0, 0, 0, fy);
+      const bg = env.img("ride-lab");
+      let g;
+      if (bg) {   // 12-23 그림책풍 옥상: 그림의 바닥 선(74%)을 게임 바닥에 맞춘다
+        const s = Math.max(W / bg.width, H / bg.height);
+        ctx.drawImage(bg, (W - bg.width * s) * 0.1, fy - bg.height * s * 0.74, bg.width * s, bg.height * s);
+        searchlights(ctx, W, fy, t);
+      } else {
+      g = ctx.createLinearGradient(0, 0, 0, fy);
       g.addColorStop(0, "#141a3f"); g.addColorStop(0.6, "#2a2a6a"); g.addColorStop(1, "#4a3a7a");
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, fy);
       for (let i = 0; i < 60; i++) { ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.5 * Math.abs(Math.sin(t + i))})`; ctx.beginPath(); ctx.arc(hash(i) * W, hash(i + 70) * fy * 0.5, (0.8 + hash(i + 9) * 1.4) * U, 0, 7); ctx.fill(); }
@@ -187,11 +195,7 @@ export function create(env) {
       ctx.fillStyle = "#fff6d0"; ctx.beginPath(); ctx.arc(mx, my, 46 * U, 0, 7); ctx.fill();
       ctx.fillStyle = "rgba(220,205,160,.5)";
       [[-14, -10, 9], [14, 8, 7], [-4, 20, 5]].forEach(([a, b, c]) => { ctx.beginPath(); ctx.arc(mx + a * U, my + b * U, c * U, 0, 7); ctx.fill(); });
-      for (const [bx0, ph] of [[0.42, 0], [0.7, 2]]) {
-        const a = -Math.PI / 2 + Math.sin(t * 0.5 + ph) * 0.5;
-        ctx.fillStyle = "rgba(160,200,255,.08)";
-        ctx.beginPath(); ctx.moveTo(W * bx0, fy); ctx.lineTo(W * bx0 + Math.cos(a - 0.08) * fy * 1.2, fy + Math.sin(a - 0.08) * fy * 1.2); ctx.lineTo(W * bx0 + Math.cos(a + 0.08) * fy * 1.2, fy + Math.sin(a + 0.08) * fy * 1.2); ctx.fill();
-      }
+      searchlights(ctx, W, fy, t);
       skyline(ctx, W, fy, U, t);
       // 바닥
       g = ctx.createLinearGradient(0, fy, 0, H);
@@ -200,7 +204,8 @@ export function create(env) {
       ctx.fillStyle = "#7f8bb0"; ctx.fillRect(0, fy, W, 6 * U);
       ctx.strokeStyle = "rgba(255,255,255,.08)"; ctx.lineWidth = 2 * U;
       for (let x = -((W / 2) % (110 * U)); x < W; x += 110 * U) { ctx.beginPath(); ctx.moveTo(x, fy); ctx.lineTo(W / 2 + (x - W / 2) * 2.2, H); ctx.stroke(); }
-      copier(ctx, machine(), U, t, stage === "play" && spawned < CAP);
+      }
+      copier(ctx, machine(), U, t, stage === "play" && spawned < CAP, env.img("ride-copier"));
       netBag(ctx, cage(), U, robots.filter(b => b.state === "bag").length, mine + theirs);
       // 끈끈이 덫
       for (const tr of traps) web(ctx, tr.x, tr.y, TRAP_R * (0.6 + 0.4 * Math.min(1, tr.age * 6)), clamp((TRAP_LIFE - tr.age) / 0.6, 0, 1) * 0.85, U, tr.age);
@@ -226,6 +231,14 @@ export function create(env) {
   return api;
 }
 
+function searchlights(ctx, W, fy, t) {
+  for (const [bx0, ph] of [[0.42, 0], [0.7, 2]]) {
+    const a = -Math.PI / 2 + Math.sin(t * 0.5 + ph) * 0.5;
+    ctx.fillStyle = "rgba(160,200,255,.08)";
+    ctx.beginPath(); ctx.moveTo(W * bx0, fy); ctx.lineTo(W * bx0 + Math.cos(a - 0.08) * fy * 1.2, fy + Math.sin(a - 0.08) * fy * 1.2); ctx.lineTo(W * bx0 + Math.cos(a + 0.08) * fy * 1.2, fy + Math.sin(a + 0.08) * fy * 1.2); ctx.fill();
+  }
+}
+
 function skyline(ctx, W, fy, U, t) {
   for (let layer = 0; layer < 2; layer++) {
     const bw = (layer ? 90 : 130) * U;
@@ -241,12 +254,24 @@ function skyline(ctx, W, fy, U, t) {
   }
 }
 
-function copier(ctx, m, U, t, busy) {
+function copier(ctx, m, U, t, busy, im) {
   // 고장 난 로봇 복사기(상자 모양 기계)
   const w = 140 * U, h = 190 * U, x = m.x - w / 2, y = m.y - h;
   const shake = busy ? Math.sin(t * 40) * 2 * U : 0;
   ctx.save(); ctx.translate(shake, 0);
   ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(m.x, m.y + 4 * U, w * 0.6, 12 * U, 0, 0, 7); ctx.fill();
+  if (im) {
+    const iw = 176 * U, ih = iw * im.height / im.width, ix = m.x - iw / 2, iy = m.y + 4 * U - ih;
+    ctx.drawImage(im, ix, iy, iw, ih);
+    text(ctx, busy ? "복사중" : "고장!", ix + iw * 0.742, iy + ih * 0.485, 19 * U, { color: "#eafff8" });
+    for (let k = 0; k < 3; k++) if (busy && (Math.floor(t * 6) + k) % 3 === 0) { ctx.fillStyle = "rgba(255,70,60,.75)"; ctx.beginPath(); ctx.arc(ix + iw * (0.607 + k * 0.134), iy + ih * 0.697, 7 * U, 0, 7); ctx.fill(); }
+    if (busy && Math.sin(t * 10) > 0) {
+      const bx = ix + iw * 0.507, by = iy + ih * 0.056, gl = ctx.createRadialGradient(bx, by, 2, bx, by, 36 * U);
+      gl.addColorStop(0, "rgba(255,245,160,.95)"); gl.addColorStop(1, "rgba(255,225,77,0)");
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(bx, by, 36 * U, 0, 7); ctx.fill();
+    }
+    ctx.restore(); return;
+  }
   ctx.fillStyle = "#c8d0e8"; rr(ctx, x, y, w, h, 18 * U); ctx.fill();
   ctx.fillStyle = "#9aa4c4"; rr(ctx, x + 10 * U, y + h - 40 * U, w - 20 * U, 26 * U, 8 * U); ctx.fill();
   ctx.fillStyle = "#2a3050"; rr(ctx, x - 14 * U, y + 50 * U, 50 * U, 72 * U, 12 * U); ctx.fill(); // 나오는 구멍

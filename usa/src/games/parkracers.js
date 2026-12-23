@@ -2,6 +2,7 @@
 // 마지막엔 옆 차와 나란히 경주! 차는 모두 이 게임만의 놀이기구 차(얼굴 없음).
 import { text, Particles, Floaters, clamp, rng, rr } from "../engine.js";
 import { unit, upper, bigTitle, hash } from "./parkkit.js";
+import { scrollBg, put } from "./parkart.js";
 
 export function create(env) {
   const { sfx } = env;
@@ -12,6 +13,8 @@ export function create(env) {
   const RACE = 0.55;
   let stage = "intro", st = 0, t = 0, x = 0, v = 0, lane = 1, laneF = 1, hold = false, hits = 0, boostT = 0, slowT = 0, shake = 0;
   let rival = null, win = null, done = false, botT = 0, hintT = 0;
+  let nose = 0, ahead = true, passT = 0;
+  sfx.prepLoop("engine");
   const r = rng(9);
   const items = [];
   for (let wx = 1300 * U0; wx < L - 700 * U0; wx += (360 + r() * 300) * U0) {
@@ -40,6 +43,10 @@ export function create(env) {
         x += v * dt;
         boostT = Math.max(0, boostT - dt); slowT = Math.max(0, slowT - dt); shake = Math.max(0, shake - dt);
         laneF += (lane - laneF) * Math.min(1, dt * 9);
+        // 엔진: 누르면 바로 커지고 속도를 따라 음이 올라간다. 떼면 내려간다.
+        const gas = hold && stage === "play", sp = clamp((v - CRUISE * 0.6) / (FAST * 1.2 - CRUISE * 0.6), 0, 1);
+        sfx.loop("engine", stage === "outro" ? 0.22 * Math.max(0, 1 - st * 0.6) : gas ? 0.42 : 0.16, 0.8 + (gas ? 0.13 : 0) + 0.42 * sp);
+        nose += ((gas ? (v < FAST * 0.95 ? 1 : 0.45) : 0) - nose) * Math.min(1, dt * 10);   // 차 앞이 번쩍 들린다
         if (stage === "play") {
           for (const it of items) {
             if (it.hit) continue;
@@ -48,8 +55,8 @@ export function create(env) {
             if (dx < -90 * U0) continue;
             if (Math.abs(dx) < 70 * U0 && Math.abs(laneF - it.lane) < 0.5) {
               it.hit = true;
-              if (it.kind === "boost") { boostT = 1.3; sfx.coin(); fl.add("슝~ 빨라졌다!", sx(), laneY(it.lane) - 140 * U, "#fff36b", 28 * U); }
-              else { hits++; slowT = 0.8; shake = 0.35; sfx.hit(); fl.add("덜컹!", sx(), laneY(it.lane) - 140 * U, "#ffb0b0", 30 * U); fx.burst(sx() + 60 * U, laneY(it.lane) - 10 * U, 14, { color: ["#c98a5a", "#e8b98a"], speed: 240, size: 5, gravity: 600 }); }
+              if (it.kind === "boost") { boostT = 1.3; sfx.dash(); fl.add("슝~ 빨라졌다!", sx(), laneY(it.lane) - 185 * U, "#fff36b", 28 * U); }
+              else { hits++; slowT = 0.8; shake = 0.35; sfx.hit(); fl.add("덜컹!", sx(), laneY(it.lane) - 185 * U, "#ffb0b0", 30 * U); fx.burst(sx() + 60 * U, laneY(it.lane) - 10 * U, 14, { color: ["#c98a5a", "#e8b98a"], speed: 240, size: 5, gravity: 600 }); }
             }
           }
           if (!rival && x > L * RACE) {
@@ -69,6 +76,17 @@ export function create(env) {
             rival.laneF += (rival.lane - rival.laneF) * Math.min(1, dt * 5);
             for (const it of items) if (it.kind !== "boost" && Math.abs(it.x - rival.x) < 50 * U0 && Math.abs(it.lane - rival.laneF) < 0.5) rival.bump = 0.3;
             rival.bump = Math.max(0, rival.bump - dt);
+            // 따라잡는 순간
+            passT = Math.max(0, passT - dt);
+            if (rival.x > x + 60 * U0) ahead = false;
+            else if (!ahead && x > rival.x + 30 * U0) {
+              ahead = true;
+              if (!passT) {
+                passT = 1.6; sfx.whooshBig();
+                fl.add("앞질렀다!", sx() + 60 * U, laneY(laneF) - 190 * U, "#fff36b", 44 * U);
+                fx.burst(sx() + 40 * U, laneY(laneF) - 60 * U, 18, { color: ["#ffe14d", "#fff"], kind: "star", speed: 320 * U, size: 6, gravity: 220, life: 0.8 });
+              }
+            }
             if (rival.x >= L && win === null) win = false;
             env.setScore(x >= rival.x ? "🥇 1등!" : "🥈 2등");
             hintT += dt;
@@ -109,7 +127,17 @@ export function create(env) {
       ctx.save();
       if (shake > 0) ctx.translate((Math.random() - 0.5) * 10 * U * shake / 0.35, (Math.random() - 0.5) * 8 * U * shake / 0.35);
       const horizon = H * (port() ? 0.5 : 0.56);
-      let g = ctx.createLinearGradient(0, 0, 0, horizon);
+      const bg = env.img("ride-desert");
+      let g;
+      if (bg) {   // 12-23 그림책풍 사막 협곡: 그림의 땅 선(86.7%)을 지평선에 맞추고 천천히 흐른다
+        const bh = Math.max(horizon / 0.867, 1);
+        scrollBg(ctx, bg, W + 20, 0, bh, x * 0.16);
+        townSigns(ctx, W * 0.9 + (L - x) * 0.7, horizon + 14 * U, U, t);
+        g = ctx.createLinearGradient(0, horizon, 0, H);
+        g.addColorStop(0, "#fbcd6e"); g.addColorStop(0.35, "#f6b85a"); g.addColorStop(1, "#d98c45");
+        ctx.fillStyle = g; ctx.fillRect(-20, horizon + 2, W + 40, H - horizon + 20);
+      } else {
+      g = ctx.createLinearGradient(0, 0, 0, horizon);
       g.addColorStop(0, "#6cc4f0"); g.addColorStop(0.7, "#bfe3f0"); g.addColorStop(1, "#ffd9a8");
       ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, horizon + 20);
       ctx.fillStyle = "#fff6c8"; ctx.beginPath(); ctx.arc(W * 0.82, H * 0.14, 44 * U, 0, 7); ctx.fill();
@@ -118,9 +146,20 @@ export function create(env) {
       waterfall(ctx, W * 0.65 + (L * 0.3 - x) * 0.25, horizon, U, t);
       town(ctx, W * 0.9 + (L - x) * 0.7, horizon + 8 * U, U, t);
       ctx.fillStyle = "#e3a26a"; ctx.fillRect(-20, horizon, W + 40, H - horizon + 20);
+      }
       // 길
       const top = laneY(0) - 46 * U, bot = laneY(1) + 40 * U;
       ctx.fillStyle = "#6b5a58"; ctx.fillRect(-20, top, W + 40, bot - top);
+      if (bg) {   // 길에도 빛과 결: 가운데가 밝고 가장자리는 그늘, 군데군데 얼룩
+        g = ctx.createLinearGradient(0, top, 0, bot);
+        g.addColorStop(0, "#5d4a4e"); g.addColorStop(0.25, "#86706c"); g.addColorStop(0.7, "#7a6562"); g.addColorStop(1, "#4f3f44");
+        ctx.fillStyle = "#a9713c"; ctx.fillRect(-20, top - 7 * U, W + 40, bot - top + 18 * U);
+        ctx.fillStyle = g; ctx.fillRect(-20, top, W + 40, bot - top);
+        for (let i = Math.floor(x / (95 * U)) - 1, n = 0; n < W / (95 * U) + 3; i++, n++) {
+          ctx.fillStyle = hash(i) < 0.5 ? "rgba(40,24,30,.14)" : "rgba(255,230,200,.09)";
+          ctx.beginPath(); ctx.ellipse(i * 95 * U - x, top + 14 * U + hash(i + 31) * (bot - top - 28 * U), (22 + hash(i + 5) * 34) * U, (4 + hash(i + 8) * 5) * U, 0, 0, 7); ctx.fill();
+        }
+      }
       ctx.fillStyle = "#fff"; ctx.fillRect(-20, top, W + 40, 4 * U); ctx.fillRect(-20, bot - 4 * U, W + 40, 4 * U);
       ctx.fillStyle = "#ffd23f";
       const mid = (laneY(0) + laneY(1)) / 2 - 14 * U, dash = 90 * U;
@@ -129,7 +168,12 @@ export function create(env) {
       for (let i = Math.floor(x * 1.15 / (170 * U)) - 1, n = 0; n < W / (170 * U) + 3; i++, n++) {
         const px = i * 170 * U - x * 1.15, py = bot + 14 * U + hash(i) * Math.max(40 * U, H - bot - 40 * U);
         if (py > H + 10) continue;
-        if (hash(i + 9) < 0.4) cactus(ctx, px, py, U * (0.7 + hash(i + 4) * 0.5));
+        const ci = env.img("ride-cactus"), ri = env.img("ride-rock"), k0 = 0.7 + hash(i + 4) * 0.5;
+        if (ci && ri) {
+          const cc = hash(i + 9) < 0.4, ww = (cc ? 84 : 46) * U * k0;
+          ctx.fillStyle = "rgba(120,60,20,.25)"; ctx.beginPath(); ctx.ellipse(px + 4 * U, py, ww * 0.5, ww * 0.12, 0, 0, 7); ctx.fill();
+          put(ctx, cc ? ci : ri, px, py + 3 * U, ww);
+        } else if (hash(i + 9) < 0.4) cactus(ctx, px, py, U * k0);
         else { ctx.fillStyle = "#b87a50"; ctx.beginPath(); ctx.ellipse(px, py, 18 * U, 10 * U, 0, 0, 7); ctx.fill(); }
       }
       // 결승선
@@ -140,11 +184,21 @@ export function create(env) {
         if (it.hit && it.kind === "boost") continue;
         const px = sx() + it.x - x;
         if (px < -60 || px > W + 60) continue;
-        drawItem(ctx, it, px, laneY(it.lane), U, t);
+        drawItem(ctx, it, px, laneY(it.lane), U, t, env.img("ride-" + it.kind));
       }
       // 차(뒷줄 먼저)
-      const cars = [{ y: laneY(laneF), f: () => car(ctx, sx(), laneY(laneF), U, "#2bb3a3", "#137a70", t, v / FAST, [env.kid(win || boostT > 0 ? "cheer" : "travel", "player"), env.kid(win || boostT > 0 ? "cheer" : "travel", "buddy")]) }];
-      if (rival) cars.push({ y: laneY(rival.laneF), f: () => car(ctx, sx() + rival.x - x, laneY(rival.laneF) - (rival.bump > 0 ? Math.sin(rival.bump * 20) * 6 * U : 0), U, "#8b5cf6", "#5b2fc0", t, rival.v / FAST, null) });
+      if (v > CRUISE * 1.12 && !env.calm) {   // 바람처럼 지나가는 속도 줄
+        const a = clamp((v / CRUISE - 1.12) * 1.1, 0, 0.55);
+        ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineCap = "round";
+        for (let i = 0; i < 9; i++) {
+          const ly = H * (0.16 + hash(i + 60) * 0.76), len = (90 + hash(i + 3) * 170) * U * (v / CRUISE), span = W + len * 2;
+          const lx = W + len - ((x * (2.2 + hash(i) * 1.2) + hash(i + 20) * span) % span);
+          ctx.lineWidth = (2 + hash(i + 7) * 3) * U; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + len, ly); ctx.stroke();
+        }
+        ctx.lineCap = "butt";
+      }
+      const cars = [{ y: laneY(laneF), f: () => car(ctx, sx(), laneY(laneF), U, "#2bb3a3", "#137a70", t, v / FAST, [env.kid(win || boostT > 0 ? "cheer" : "travel", "player"), env.kid(win || boostT > 0 ? "cheer" : "travel", "buddy")], env.img("ride-car"), nose + (boostT > 0 ? 0.35 : 0)) }];
+      if (rival) cars.push({ y: laneY(rival.laneF), f: () => car(ctx, sx() + rival.x - x, laneY(rival.laneF) - (rival.bump > 0 ? Math.sin(rival.bump * 20) * 6 * U : 0), U, "#8b5cf6", "#5b2fc0", t, rival.v / FAST, null, env.img("ride-car2"), 0, [env.img("ride-rider1"), env.img("ride-rider2")]) });
       cars.sort((a, b) => a.y - b.y).forEach(c => c.f());
       ctx.restore();
       fx.draw(ctx); fl.draw(ctx);
@@ -201,6 +255,20 @@ function town(ctx, x, base, U, t) {
   });
 }
 
+// 결승선 근처 네온 간판(나무 기둥에 매단 것)
+function townSigns(ctx, x, base, U, t) {
+  if (x < -700 * U || x > ctx.canvas.width + 100 * U) return;
+  [["주유소", "#5fd4ff"], ["카페", "#ff8fc0"], ["모텔", "#ffd23f"]].forEach(([name, c], i) => {
+    const bx = x - i * 210 * U, h = (120 + i * 22) * U, on = Math.sin(t * 4 + i) > -0.6;
+    ctx.fillStyle = "#6b3f22"; ctx.fillRect(bx - 46 * U, base - h, 10 * U, h); ctx.fillRect(bx + 36 * U, base - h, 10 * U, h);
+    ctx.fillStyle = "#a5673a"; ctx.fillRect(bx - 46 * U, base - h, 4 * U, h); ctx.fillRect(bx + 36 * U, base - h, 4 * U, h);
+    ctx.fillStyle = "#3a2230"; rr(ctx, bx - 74 * U, base - h - 34 * U, 148 * U, 58 * U, 14 * U); ctx.fill();
+    ctx.lineWidth = 5 * U; ctx.strokeStyle = "#8a5230"; ctx.stroke();
+    ctx.lineWidth = 3 * U; ctx.strokeStyle = on ? c : "#6a5560"; rr(ctx, bx - 66 * U, base - h - 26 * U, 132 * U, 42 * U, 10 * U); ctx.stroke();
+    text(ctx, name, bx, base - h - 4 * U, 25 * U, { color: on ? c : "#8a7580" });
+  });
+}
+
 function cactus(ctx, x, y, s) {
   ctx.fillStyle = "#4f9a5a";
   rr(ctx, x - 8 * s, y - 70 * s, 16 * s, 70 * s, 8 * s); ctx.fill();
@@ -217,7 +285,20 @@ function finish(ctx, x, top, bot, U) {
   text(ctx, "🏁 결승", x + 15 * U, top - 170 * U, 26 * U, { color: "#fff" });
 }
 
-function drawItem(ctx, it, x, y, U, t) {
+function drawItem(ctx, it, x, y, U, t, im) {
+  if (im) {
+    const w = { boost: 96, rock: 74, cone: 54, weed: 66 }[it.kind] * U, h = w * im.height / im.width;
+    if (it.kind === "boost") {
+      const k = 1 + Math.sin(t * 9) * 0.07;
+      ctx.fillStyle = "rgba(255,240,150,.35)"; ctx.beginPath(); ctx.ellipse(x, y - 16 * U, w * 0.66 * k, h * 0.62 * k, 0, 0, 7); ctx.fill();
+      ctx.drawImage(im, x - w * k / 2 + Math.sin(t * 9) * 4 * U, y - 16 * U - h * k / 2, w * k, h * k);
+      return;
+    }
+    ctx.fillStyle = "rgba(30,15,20,.3)"; ctx.beginPath(); ctx.ellipse(x, y, w * 0.5, w * 0.11, 0, 0, 7); ctx.fill();
+    if (it.kind === "weed") { ctx.save(); ctx.translate(x, y - h * 0.46 - Math.abs(Math.sin(t * 5 + it.x)) * 10 * U); ctx.rotate(-t * 4); ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore(); }
+    else ctx.drawImage(im, x - w / 2, y + 4 * U - h, w, h);
+    return;
+  }
   if (it.kind === "boost") {
     ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 8);
     ctx.fillStyle = "#ffd23f";
@@ -237,18 +318,51 @@ function drawItem(ctx, it, x, y, U, t) {
   }
 }
 
-function car(ctx, x, y, U, color, dark, t, speedK, kids) {
+// 뒤로 길게 끌리는 줄(가속할수록 길다)
+function exhaust(ctx, U, t, speedK, nose) {
+  if (speedK < 0.8 && nose < 0.2) return;
+  ctx.lineCap = "round";
+  for (let i = 0; i < 4; i++) {
+    const yy = (-76 + i * 19) * U, len = (30 + nose * 90 + ((t * 320 + i * 47) % 60)) * U, g = ctx.createLinearGradient(-126 * U, 0, -126 * U - len, 0);
+    g.addColorStop(0, "rgba(255,255,255,.85)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.strokeStyle = g; ctx.lineWidth = 4 * U; ctx.beginPath(); ctx.moveTo(-126 * U, yy); ctx.lineTo(-126 * U - len, yy); ctx.stroke();
+  }
+  ctx.lineCap = "butt";
+}
+
+function car(ctx, x, y, U, color, dark, t, speedK, kids, im, nose, riders) {
   // 이 게임만의 놀이기구 자동차(뚜껑 없는 2인승, 얼굴 없음)
   ctx.save(); ctx.translate(x, y);
   ctx.fillStyle = "rgba(40,20,20,.25)"; ctx.beginPath(); ctx.ellipse(0, 0, 110 * U, 12 * U, 0, 0, 7); ctx.fill();
+  if (im) {   // 뒷바퀴를 축으로 앞이 들린다
+    ctx.translate(-56 * U, 0); ctx.rotate(-nose * 0.075); ctx.translate(56 * U, 0);
+    ctx.translate(0, Math.sin(t * 26) * 1.2 * U * Math.min(1, speedK));
+  }
   if (kids) {
-    upper(ctx, kids[1], -60 * U, -54 * U, 138 * U, false);
-    upper(ctx, kids[0], -4 * U, -54 * U, 152 * U, false);
+    const dy = im ? -14 : 0;
+    upper(ctx, kids[1], (im ? -52 : -60) * U, (-54 + dy) * U, 138 * U, false);
+    upper(ctx, kids[0], 2 * U + (im ? 0 : -6 * U), (-54 + dy) * U, 152 * U, false);
   } else {
+    const r1 = im && riders && riders[0], r2 = im && riders && riders[1];
+    if (r1 && r2) { put(ctx, r1, -50 * U, -66 * U, 62 * U); put(ctx, r2, 6 * U, -66 * U, 68 * U); }
+    else {
+    if (im) ctx.translate(0, -12 * U);
     [[-58, "#ffd166"], [-8, "#4cc9a7"]].forEach(([dx, c]) => {
       ctx.fillStyle = "#f3c9a5"; ctx.beginPath(); ctx.arc(dx * U, -78 * U, 17 * U, 0, 7); ctx.fill();
       ctx.fillStyle = c; ctx.beginPath(); ctx.arc(dx * U, -82 * U, 18 * U, Math.PI, 0); ctx.fill();
     });
+    if (im) ctx.translate(0, 12 * U);
+    }
+  }
+  if (im) {
+    put(ctx, im, 0, 6 * U, 236 * U);
+    for (const wx of [-56, 60]) {   // 도는 바퀴살
+      const a = t * 14 * Math.max(0.25, speedK);
+      ctx.strokeStyle = "rgba(70,60,60,.75)"; ctx.lineWidth = 3 * U;
+      for (let k = 0; k < 3; k++) { const b = a + k * Math.PI / 3; ctx.beginPath(); ctx.moveTo(wx * U + Math.cos(b) * 11 * U, -23.5 * U + Math.sin(b) * 11 * U); ctx.lineTo(wx * U - Math.cos(b) * 11 * U, -23.5 * U - Math.sin(b) * 11 * U); ctx.stroke(); }
+    }
+    exhaust(ctx, U, t, speedK, nose);
+    ctx.restore(); return;
   }
   const g = ctx.createLinearGradient(0, -70 * U, 0, -14 * U);
   g.addColorStop(0, color); g.addColorStop(1, dark);

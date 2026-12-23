@@ -3,6 +3,7 @@
 // 우주선·격납고는 모두 이 게임만의 모양으로 직접 그린다.
 import { text, Particles, Floaters, clamp, rng, rr } from "../engine.js";
 import { unit, upper, bigTitle, hash } from "./parkkit.js";
+import { scrollBg, put } from "./parkart.js";
 
 export function create(env) {
   const { sfx } = env;
@@ -11,7 +12,7 @@ export function create(env) {
   const T_OUT = 12, T_HYPER = 22, T_END = 24;     // 격납고 탈출, 초공간 도약, 끝(초)
   const RATE = easy ? 1.25 : 0.95, BS = easy ? 380 : 460, DEF = easy ? 100 : 80;
   let stage = "intro", st = 0, t = 0, pt = 0, y = env.H * 0.5, vy = 0, ty = null, touching = false;
-  let hits = 0, deflected = 0, fireT = 1.5, shieldT = 0, done = false, botT = 0, saidOut = false;
+  let hits = 0, deflected = 0, fireT = 1.5, shieldT = 0, done = false, botT = 0, saidOut = false, saidHyper = false;
   const blasts = [];
   const r = rng(31);
   const turrets = [];
@@ -49,6 +50,7 @@ export function create(env) {
         fireT -= dt;
         if (fireT <= 0 && pt < T_HYPER - 0.8) { shoot(U); fireT = RATE * (0.75 + r() * 0.5) * (pt >= T_OUT ? 1.15 : 1); }
         if (!saidOut && pt >= T_OUT) { saidOut = true; fl.add("탈출이다! 우주로~ 🌌", env.W / 2, env.H * 0.3, "#9fe8ff", 40 * U); sfx.whoosh(); sfx.level(); }
+        if (!saidHyper && pt >= T_HYPER) { saidHyper = true; sfx.whooshBig(); }
         if (pt >= T_END) { stage = "outro"; st = 0; sfx.fanfare(); }
         env.setScore(`🛡️ ${deflected}`);
       } else if (stage === "outro") {
@@ -77,7 +79,7 @@ export function create(env) {
       for (const b of blasts) { if (b.ref) continue; const d = Math.hypot(b.x - px, b.y - py); if (d < bd) { bd = d; best = b; } }
       if (best) {
         best.ref = true; best.vx = Math.abs(best.vx) * 1.5 + 200 * U; best.vy = -best.vy * 0.6; deflected++;
-        sfx.coin();
+        sfx.shield();
         fx.burst(best.x, best.y, 14, { color: ["#9fe8ff", "#fff"], speed: 220, size: 4, gravity: 0, drag: 2, life: 0.5, kind: "star" });
         fl.add("팅!", best.x, best.y - 30 * U, "#9fe8ff", 30 * U);
         return;
@@ -105,8 +107,12 @@ export function create(env) {
       const W = env.W, H = env.H, U = unit(env), sp = SPEED(), cam = pt * sp;
       // 우주
       let g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, "#05061a"); g.addColorStop(1, "#1a1240");
+      g.addColorStop(0, "#0b0d33"); g.addColorStop(0.55, "#23195c"); g.addColorStop(1, "#4a2a78");
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      if (sx() + T_OUT * sp - cam < W) for (const [nx, ny, nr, c] of [[0.3, 0.3, 0.5, "90,120,255"], [0.75, 0.62, 0.55, "255,110,190"]]) {   // 은은한 성운
+        const cx0 = W * nx - cam * 0.02, R = Math.max(W, H) * nr, ng = ctx.createRadialGradient(cx0, H * ny, 0, cx0, H * ny, R);
+        ng.addColorStop(0, `rgba(${c},.22)`); ng.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = ng; ctx.fillRect(0, 0, W, H);
+      }
       const hyper = pt >= T_HYPER ? clamp((pt - T_HYPER) / 1.2, 0, 1) : stage === "outro" ? 1 : 0;
       for (let i = 0; i < 110; i++) {
         const par = 0.2 + hash(i + 50) * 0.8;
@@ -117,15 +123,16 @@ export function create(env) {
       }
       // 먼 행성
       const plx = W * 0.8 - cam * 0.03, ply = H * 0.26;
-      ctx.fillStyle = "#7a5ad8"; ctx.beginPath(); ctx.arc(plx, ply, 70 * U, 0, 7); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.arc(plx - 20 * U, ply - 20 * U, 40 * U, 0, 7); ctx.fill();
+      g = ctx.createRadialGradient(plx - 26 * U, ply - 28 * U, 6 * U, plx, ply, 78 * U);
+      g.addColorStop(0, "#e9c8ff"); g.addColorStop(0.45, "#9a6be8"); g.addColorStop(1, "#4a2a9a");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(plx, ply, 70 * U, 0, 7); ctx.fill();
       ctx.strokeStyle = "rgba(255,210,150,.7)"; ctx.lineWidth = 6 * U; ctx.beginPath(); ctx.ellipse(plx, ply, 120 * U, 24 * U, -0.25, 0, 7); ctx.stroke();
       // 적 우주선 겉면(우주 구간 바닥)
       const hullStart = sx() + T_OUT * sp - cam + 60 * U, hullEnd = sx() + (T_HYPER - 1) * sp - cam;
       if (hullEnd > 0 && hullStart < W) hull(ctx, Math.max(-20, hullStart), Math.min(W + 20, hullEnd), H * 0.9, H, U, t, cam);
       // 격납고 안
       const exitX = sx() + T_OUT * sp - cam;
-      if (exitX > -40) hangar(ctx, W, H, Math.min(W, exitX), U, cam, t);
+      if (exitX > -40) hangar(ctx, W, H, Math.min(W, exitX), U, cam, t, env.img("ride-hangar"));
       // 포탑
       for (const tr of turrets) {
         const px = sx() + tr.at * sp - cam;
@@ -133,7 +140,7 @@ export function create(env) {
         const inside = tr.at < T_OUT;
         if (!inside && tr.top) continue;
         if (!inside && (tr.at > T_HYPER - 1.2 || tr.at < T_OUT + 0.4)) continue;
-        turret(ctx, px, inside ? (tr.top ? H * 0.16 : H * 0.88) : H * 0.9, tr.top && inside, U);
+        turret(ctx, px, inside ? (tr.top ? H * 0.16 : H * 0.88) : H * 0.9, tr.top && inside, U, env.img("ride-turret"));
       }
       // 빨간 빛
       for (const b of blasts) {
@@ -148,7 +155,7 @@ export function create(env) {
       }
       fx.draw(ctx);
       const flyOff = stage === "outro" ? Math.pow(st, 2) * 400 * U : 0;
-      pod(ctx, sx() + flyOff, y, U, clamp(vy / 1200, -0.3, 0.3), t, shieldT, env.kid(shieldT > 0 ? "travel" : "cheer", "player"), env.kid("cheer", "buddy"));
+      pod(ctx, sx() + flyOff, y, U, clamp(vy / 1200, -0.3, 0.3), t, shieldT, env.kid(shieldT > 0 ? "travel" : "cheer", "player"), env.kid("cheer", "buddy"), env.img("ride-pod"));
       fl.draw(ctx);
       if (hyper > 0) { ctx.fillStyle = `rgba(220,240,255,${hyper * 0.25})`; ctx.fillRect(0, 0, W, H); }
       if (stage === "intro") bigTitle(ctx, env, "🚀 우주선 탈출!", st, U, "#fff", "#2a3a8a");
@@ -158,9 +165,11 @@ export function create(env) {
   return api;
 }
 
-function hangar(ctx, W, H, right, U, cam, t) {
+function hangar(ctx, W, H, right, U, cam, t, bg) {
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, right, H); ctx.clip();
+  if (bg) scrollBg(ctx, bg, right, -H * 0.02, H * 1.06, cam * 0.3);   // 12-23 그림책풍 격납고
+  else {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, "#1c2336"); g.addColorStop(0.5, "#2c3550"); g.addColorStop(1, "#1c2336");
   ctx.fillStyle = g; ctx.fillRect(0, 0, right, H);
@@ -178,9 +187,12 @@ function hangar(ctx, W, H, right, U, cam, t) {
     ctx.fillStyle = "#3a4560"; ctx.fillRect(x, H * 0.16, 30 * U, H * 0.72);
     ctx.fillStyle = "#ffb347"; ctx.fillRect(x + 11 * U, H * 0.3, 8 * U, 8 * U);
   }
+  }
   // 천장·바닥
   for (const [y0, y1] of [[0, H * 0.16], [H * 0.88, H]]) {
-    ctx.fillStyle = "#4a5570"; ctx.fillRect(0, y0, right, y1 - y0);
+    ctx.fillStyle = "#4a5570";
+    if (bg) { const mg = ctx.createLinearGradient(0, y0, 0, y1); mg.addColorStop(y0 ? 1 : 0, "#232c44"); mg.addColorStop(y0 ? 0 : 1, "#5f7291"); ctx.fillStyle = mg; }
+    ctx.fillRect(0, y0, right, y1 - y0);
     ctx.strokeStyle = "#5e6a88"; ctx.lineWidth = 2 * U;
     const pw = 120 * U;
     for (let x = -(cam % pw); x < right; x += pw) { ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); }
@@ -197,7 +209,9 @@ function hangar(ctx, W, H, right, U, cam, t) {
 }
 
 function hull(ctx, x0, x1, top, H, U, t, cam) {
-  ctx.fillStyle = "#5a6070"; ctx.fillRect(x0, top, x1 - x0, H - top);
+  const hg = ctx.createLinearGradient(0, top, 0, H);
+  hg.addColorStop(0, "#7a88a6"); hg.addColorStop(0.25, "#5b6785"); hg.addColorStop(1, "#2c3450");
+  ctx.fillStyle = hg; ctx.fillRect(x0, top, x1 - x0, H - top);
   ctx.fillStyle = "#6e7588"; ctx.fillRect(x0, top, x1 - x0, 8 * U);
   for (let x = x0 - ((cam + x0) % (90 * U)); x < x1; x += 90 * U) {
     if (x < x0) continue;
@@ -206,8 +220,9 @@ function hull(ctx, x0, x1, top, H, U, t, cam) {
   }
 }
 
-function turret(ctx, x, y, down, U) {
+function turret(ctx, x, y, down, U, im) {
   ctx.save(); ctx.translate(x, y); if (down) ctx.scale(1, -1);
+  if (im) { put(ctx, im, 0, 2 * U, 84 * U); ctx.restore(); return; }
   ctx.fillStyle = "#3a4058"; rr(ctx, -26 * U, -22 * U, 52 * U, 22 * U, 6 * U); ctx.fill();
   ctx.fillStyle = "#4e5672"; ctx.beginPath(); ctx.arc(0, -22 * U, 18 * U, Math.PI, 0); ctx.fill();
   ctx.strokeStyle = "#2a2f42"; ctx.lineWidth = 7 * U; ctx.beginPath(); ctx.moveTo(0, -30 * U); ctx.lineTo(-26 * U, -50 * U); ctx.stroke();
@@ -215,9 +230,25 @@ function turret(ctx, x, y, down, U) {
   ctx.restore();
 }
 
-function pod(ctx, x, y, U, tilt, t, shield, kidP, kidB) {
+function pod(ctx, x, y, U, tilt, t, shield, kidP, kidB, im) {
   // 둥근 탈출선(유리 지붕 안에 아이 둘)
   ctx.save(); ctx.translate(x, y + Math.sin(t * 4) * 3 * U); ctx.rotate(tilt);
+  if (im) {   // 그림 탈출선: 불꽃 → 유리 지붕 → 아이들 → 몸통 → 유리 반짝임
+    const f = 1 + Math.sin(t * 40) * 0.15, fg = ctx.createLinearGradient(-98 * U, 0, -98 * U - 62 * U * f, 0);
+    fg.addColorStop(0, "#ffffff"); fg.addColorStop(0.35, "#8fdcff"); fg.addColorStop(1, "rgba(80,150,255,0)");
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(-98 * U, -17 * U); ctx.quadraticCurveTo(-130 * U, -14 * U, -98 * U - 62 * U * f, -2 * U); ctx.quadraticCurveTo(-130 * U, 10 * U, -98 * U, 13 * U); ctx.fill();
+    const gg = ctx.createLinearGradient(0, -110 * U, 0, -24 * U);
+    gg.addColorStop(0, "rgba(210,240,255,.5)"); gg.addColorStop(1, "rgba(130,190,235,.28)");
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.ellipse(6 * U, -26 * U, 72 * U, 84 * U, 0, Math.PI, 0); ctx.fill();
+    ctx.strokeStyle = "#4a2c18"; ctx.lineWidth = 3.5 * U; ctx.stroke();
+    upper(ctx, kidB, -26 * U, -20 * U, 122 * U, true);
+    upper(ctx, kidP, 32 * U, -18 * U, 132 * U, false);
+    put(ctx, im, 0, 50 * U, 212 * U);
+    ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 5 * U; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.ellipse(6 * U, -26 * U, 61 * U, 72 * U, 0, Math.PI * 1.12, Math.PI * 1.36); ctx.stroke(); ctx.lineCap = "butt";
+    if (shield > 0) { ctx.strokeStyle = `rgba(120,220,255,${shield * 1.6})`; ctx.lineWidth = 6 * U; ctx.beginPath(); ctx.ellipse(0, -20 * U, 124 * U, 98 * U, 0, 0, 7); ctx.stroke(); }
+    ctx.restore(); return;
+  }
   ctx.fillStyle = "#ff9a3c";
   ctx.beginPath(); ctx.moveTo(-40 * U, -20 * U); ctx.lineTo(-74 * U, -64 * U); ctx.lineTo(-50 * U, -64 * U); ctx.lineTo(-6 * U, -24 * U); ctx.fill();
   ctx.beginPath(); ctx.moveTo(-40 * U, 10 * U); ctx.lineTo(-74 * U, 46 * U); ctx.lineTo(-50 * U, 46 * U); ctx.lineTo(-6 * U, 12 * U); ctx.fill();
