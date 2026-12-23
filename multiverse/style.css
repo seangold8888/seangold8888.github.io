@@ -66,7 +66,7 @@ h2 { margin: 0; font-size: clamp(22px, 4vw, 32px); }
 .world h3 { margin: 0; font-size: 24px; text-shadow: 0 2px 6px #000; }
 .world.is-locked { filter: grayscale(0.9) brightness(0.6); }
 .missions { display: flex; gap: 8px; }
-.mission-btn { flex: 1; min-height: 76px; border: 0; border-radius: 16px; background: rgba(255,255,255,0.9); color: #2a2140;
+.mission-btn { flex: 1; word-break: keep-all; min-height: 76px; border: 0; border-radius: 16px; background: rgba(255,255,255,0.9); color: #2a2140;
   font-weight: 800; font-size: 15px; display: grid; place-items: center; padding: 6px 4px; box-shadow: 0 4px 0 rgba(0,0,0,0.3); }
 .mission-btn .m-icon { font-size: 26px; line-height: 1; }
 .mission-btn .m-stars { font-size: 13px; letter-spacing: 1px; }

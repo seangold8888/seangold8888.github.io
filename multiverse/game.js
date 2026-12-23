@@ -451,13 +451,13 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (first) {
       if (p.meter >= 100) { g.quizCharge = true; lines.push("다음 필살기 +50%!"); }
       else { addMeter(p, 100); lines.push("필살기 가득!"); }
-      lines.push("체력 +" + healHero(p, 0.4) + " (40%)");
+      lines.push(healLine(p, 0.4));
       g.quizBadges = Math.min(3, g.quizBadges + 1); g.quizFirsts++;
       quizKept = { kid: state.hero, n: g.quizBadges };
       lines.push("별 배지 " + g.quizBadges + "개" + (g.quizBadges >= 3 ? " · 강화 필살기!" : ""));
     } else {
       addMeter(p, 30); lines.push("필살기 +30");
-      lines.push("체력 +" + healHero(p, 0.2) + " (20%)");
+      lines.push(healLine(p, 0.2));
     }
     g.quizReward = { lines: lines, first: first, t: 0 };
     floatText(p.x, p.y - HERO_H - 30, first ? "최고!" : "잘 고쳤어!", "#ffd84a", 38);
@@ -466,6 +466,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     updateSpecialBtn();
     return lines;
   }
+  function healLine(h, k) { var up = healHero(h, k); return up > 0 ? "체력 +" + up + " (" + Math.round(k * 100) + "%)" : "체력 가득!"; }
   function healHero(h, k) {
     var before = h.hp;
     h.hp = Math.min(h.maxHp, h.hp + Math.round(h.maxHp * k));
@@ -1796,12 +1797,15 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     g.restore(); g.globalAlpha = 1;
   }
   function drawParts(g) {
+    var left = -view.ox / view.scale, right = (view.cw - view.ox) / view.scale;   // 지금 화면에 보이는 폭
     game.parts.forEach(function (p) {
       var a = clamp(p.life / p.max, 0, 1);
       g.globalAlpha = a;
       if (p.kind === "text") {
         g.font = "900 " + p.size + "px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.lineWidth = 6; g.strokeStyle = "rgba(0,0,0,0.6)";
-        g.strokeText(p.text, p.x, p.y); g.fillStyle = p.color; g.fillText(p.text, p.x, p.y);
+        var tx = p.x, half = g.measureText(p.text).width / 2 + 10;
+        if (tx > left && tx < right && half * 2 < right - left) tx = clamp(tx, left + half, right - half);   // 벽 옆 글씨가 화면 끝에서 잘리지 않게
+        g.strokeText(p.text, tx, p.y); g.fillStyle = p.color; g.fillText(p.text, tx, p.y);
       } else if (p.kind === "star") star(g, p.x, p.y, p.size, p.color);
       else if (p.kind === "paper") { g.save(); g.translate(p.x, p.y); g.rotate(p.life * p.spin); g.fillStyle = p.color; g.fillRect(-p.size / 2, -p.size * 0.3, p.size, p.size * 0.6); g.restore(); }
       else { g.fillStyle = p.color; g.beginPath(); g.arc(p.x, p.y, p.size * 0.6, 0, Math.PI * 2); g.fill(); }
@@ -1870,7 +1874,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     // 목표
     var m = game.mission.id, goal = "";
     if (m === "rescue") goal = "🔓 " + game.freed + " / 3";
-    if (m === "treasure") goal = (lavaWorld() ? "💎 " : "⭐ ") + game.collected + " / 50";
+    if (m === "treasure") goal = (lavaWorld() ? "💎 " : "⭐ ") + Math.min(50, game.collected) + " / 50";
     if (goal) { g.font = "900 30px PlayNunito, PlayRound, system-ui"; g.lineWidth = 6; g.strokeText(goal, L.gx, L.gy); g.fillStyle = "#ffe45c"; g.fillText(goal, L.gx, L.gy); }
     if (game.boss && game.boss.st !== "enter") {
       var bx0 = L.cx - L.bw / 2;
