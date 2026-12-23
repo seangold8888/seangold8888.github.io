@@ -124,7 +124,8 @@ export function createParticles(cap) {
    getAc() 가 null 이면(소리 끔·오디오 없음) 아무것도 안 한다. 모든 소리는 압축기 하나를 거쳐 너무 커지지 않게.
    무기 소리(samples)는 종류마다 여러 개 중 무작위, 나머지는 공용 소리(assets/sfx, kit.js). */
 const KIT_NAMES = ["boombig", "thud", "combo", "levelup", "winbig", "storm", "blast", "charge", "golden", "sparkle", "carddraw", "tap", "gem",
-  "owl", "stamp", "unlock", "no", "whiff", "warn", "bossin", "win", "note_box"];
+  "owl", "stamp", "unlock", "no", "whiff", "warn", "bossin", "win", "note_box",
+  "cheer", "medal", "fanfare", "lose", "tick", "poke"];
 export function createSynth(getAc, samples = null) {
   let bus = null, busAc = null;
   const kit = typeof window !== "undefined" && window.GameSfx ? window.GameSfx.create({ ctx: () => busAc, out: () => bus, names: KIT_NAMES }) : null;
@@ -185,4 +186,32 @@ export function createSynth(getAc, samples = null) {
     tap() { play("tap", 0.25); },
   };
   return S;
+}
+
+/* ---------- 배경음악 ----------
+   songs = { 이름: { url, len, vol } }. 파일 앞뒤 0.15초는 이음매용 여분이라 0.15초부터 len 초만 되풀이한다.
+   main 이 매 프레임 set() 으로 "지금은 이 곡·이 크기·이 속도"만 알려 준다(바뀐 것이 없으면 아무 일도 안 함). 아직 못 받은 곡은 받는 대로 시작. */
+export function createMusic(songs) {
+  const buf = {}, ask = {};
+  let cur = null, key = "";
+  const load = (a, n) => { if (ask[n]) return; ask[n] = fetch(songs[n].url).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+    .then(b => new Promise((ok, no) => a.decodeAudioData(b, ok, no))).then(b => { buf[n] = b; }).catch(() => { setTimeout(() => { ask[n] = null; }, 5000); }); };
+  const to = (p, v, a, sec) => { const t = a.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, sec / 3); };
+  return {
+    set(a, name, vol = 0, rate = 1, sec = 0.4) {
+      const k = name + "/" + vol + "/" + rate; if (k === key) return;
+      if (name) for (const n in songs) load(a, n);
+      if (cur && cur.name !== name) { to(cur.g.gain, 0, a, sec); cur.src.stop(a.currentTime + sec * 2); cur = null; }
+      if (name && !cur) {
+        if (!buf[name]) return;                 // 받는 중: 다음 프레임에 다시
+        const src = a.createBufferSource(), g = a.createGain();
+        src.buffer = buf[name]; src.loop = true; src.loopStart = 0.15; src.loopEnd = 0.15 + songs[name].len; src.playbackRate.value = rate;
+        g.gain.value = 0; src.connect(g); g.connect(a.destination); src.start(0, 0.15); cur = { name, src, g };
+      }
+      if (cur) { to(cur.g.gain, vol * songs[name].vol, a, sec); to(cur.src.playbackRate, rate, a, 0.4); }
+      key = k;
+    },
+    hush(a) { if (cur) { to(cur.g.gain, 0, a, 0.1); key = ""; } },     // 화면이 가려졌을 때. 돌아오면 set() 이 되살린다
+    state: () => (cur ? { name: cur.name, gain: +cur.g.gain.value.toFixed(3), rate: +cur.src.playbackRate.value.toFixed(3), key } : null),
+  };
 }

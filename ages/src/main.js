@@ -4,7 +4,7 @@
 // 그림은 art/ 의 그림 파일을 쓰고, 못 읽으면 캔버스 도형으로 대신 그린다. shadowBlur 와 매 프레임 그라데이션은 쓰지 않는다.
 import * as L from "./logic.js?v=8";
 import * as E from "./engine.js?v=10";
-import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=4";
+import { createParticles, createSynth, createMusic, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=5";
 
 const $ = id => document.getElementById(id);
 const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");   // 영어 단수·복수: plural(3, "gem") → "3 gems"
@@ -279,6 +279,20 @@ const sfx = {
   blast: (big, hit) => synth.stinger(big, hit),
   win: () => synth.play("win", 0.5),
 };
+/* 12-23 배경음악: 보통 곡·대장 곡. Go! 뒤부터만 나고 처음 화면 시연·끝 장면에서는 멈춘다. ♪ 끔·멈춤·화면 가림을 따른다 */
+const MUSIC = createMusic({ day: { url: "bgm/day.mp3?v=1", len: 28, vol: 1 }, boss: { url: "bgm/boss.mp3?v=1", len: 29.0909, vol: 1.15 } }), MUSIC_VOL = 0.22;
+function musicTick() {
+  if (!ac) return;
+  const w = world;
+  if (!soundOn || !w || DEMO || w.over || mode === "start" || mode === "over") { MUSIC.set(ac, null, 0, 1, 0.25); return; }
+  const boss = w.phase === "wave" && L.isBossWave(w.wave), rate = boss ? (w.wave >= L.WAVES ? 1.08 : 1) : w.wave >= 7 ? 1.1 : w.wave >= 5 ? 1.05 : 1;
+  let k = w.phase === "prep" ? 0.6 : 1, sec = 0.4;
+  if (heartOn) k = Math.min(k, 0.6);                                        // 책 1권: 심장 소리가 들리게
+  if (mode !== "play" && mode !== "resume") k = Math.min(k, 0.45);         // 문제·카드·탑 고르기: 생각할 수 있게
+  if (mode === "paused") { k = 0; sec = 0.12; }
+  if (spell && spell.on && spell.big && spell.t > 0.6 && spell.t < 1.1) { k = 0; sec = 0.08; }   // 대마법이 터지는 순간 0.5초 비움
+  MUSIC.set(ac, boss ? "boss" : "day", +(MUSIC_VOL * k).toFixed(3), rate, sec);
+}
 
 /* ---------- 화면 크기 ----------
    맵(논리 960x600)에서 꼭 보여야 하는 상자(SAFE: 길·받침·성·위쪽 탑 꼭대기)만 화면에 꽉 맞추고, HUD 는 맵 위에 겹쳐 띄운다(위·아래 띠 없음).
@@ -660,7 +674,7 @@ function iconFor(c, w = 96, h = 112) {
 }
 
 /* ---------- 상태 ---------- */
-let mode = "start";      // start | play | build | buildquiz | info | quiz | reward | cards | resume | paused | over
+let mode = "start";      // start | play | build | buildquiz | info | quiz | reward | cards | resume | paused | ending | over
 let waveFx = null;   // 파도 시작 큰 리본(가운데 톡 튀어나왔다 사라짐)
 let world = null, clock = 0, banner = "", bannerKo = "", bannerT = 0, bannerBig = false, flash = 0, flashCol = "255,255,255";
 let speed = 1, resumeT = 0, runSaved = false, saidOwl = false, saidPad = false, wandT = 0, focusPad = -1;
@@ -683,7 +697,7 @@ function hud() {
   if (k === hudKey) return; hudKey = k;
   hudEls.cake.textContent = world.cake;
   // 지금 이기면 받을 별: 책을 잃으면 별이 꺼진다(판 안에서도 목표가 보이게)
-  const st = L.starsFor("win", world.cake, world.cakeMax);
+  const st = world.cake > 0 ? L.starsFor("win", world.cake, world.cakeMax) : 0;
   if (hudEls.stars && st !== hudStars) {
     hudEls.stars.innerHTML = "★".repeat(st) + '<i class="st0">' + "☆".repeat(3 - st) + "</i>";
     hudEls.stars.parentElement.setAttribute("aria-label", "History books left: " + world.cake + " · Stars if you win now: " + st);
@@ -746,6 +760,7 @@ addEventListener("keydown", e => {
 /* ---------- 입력: 탭만 ---------- */
 canvas.addEventListener("pointerdown", e => {
   audio();
+  if (mode === "ending") { if (ending && ending.t >= 0.4) showOver(); return; }   // 끝 장면도 눌러서 건너뛴다
   if (spell && spell.on && mode === "reward") { skipSpell(); return; }   // 대마법 장면은 눌러서 건너뛸 수 있다
   if (mode !== "play" || !world) return;
   const p = toMap(e.clientX, e.clientY);
@@ -764,11 +779,12 @@ function tapAt(x, y) {
   if (best >= 0) { sfx.tap(); if (world.pads[best].tower) openInfo(best); else openBuild(best); return "pad"; }
   // 3) 도깨비 → 반짝 가루
   const hit = E.sparkle(world, x, y);
-  if (hit) sfx.sparkle();
+  if (hit && hit._dng) { pokeN = clock - pokeAt < 1.5 ? Math.min(4, pokeN + 1) : 0; pokeAt = clock; synth.play("poke", 0.5, { rate: 1 + pokeN * 0.12 }); }   // 책 앞 도깨비: 누를 때마다 음이 오른다
+  else if (hit) sfx.sparkle();
   return hit ? "sparkle" : "none";
 }
 addEventListener("blur", () => { if (mode === "play") pause(); });
-document.addEventListener("visibilitychange", () => { if (document.hidden && mode === "play") pause(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && ac) MUSIC.hush(ac); if (document.hidden && mode === "play") pause(); });
 
 /* ---------- 탑 세우기·정보(아래에 붙는 창, 그동안 게임 정지) ---------- */
 function openBuild(padIdx) {
@@ -1110,22 +1126,52 @@ function endRun(quit) {
   save = r.save; save.map = mapId; writeSave();
   return { rec, r };
 }
-function showOver() {
-  mode = "over"; disarm(); dropBuildQuiz(); if (GameQuiz) GameQuiz.close();
+/* 12-23 끝 장면: 저장은 끝난 그 순간 바로, 결과판만 늦춘다(이김 2.2초·대장이 마지막이 아니면 1.4초, 짐 1.3초). 시계는 ui(dt) */
+let ending = null, overSeq = null;
+function startEnding() {
+  const win = world.over.result === "win", boss = win && clock < bossFinU;
+  mode = "ending"; disarm(); dropBuildQuiz(); if (GameQuiz) GameQuiz.close();
   closePanels(); $("pause").hidden = true; $("ctrl").hidden = true; layoutCtrl();
-  const out = endRun(false); if (!out) return;
+  ending = { t: 0, T: win ? (boss ? 2.2 : 1.4) : 1.3, at: win ? (boss ? 1 : 0.2) : 0.15, step: 0, win, boss, out: endRun(false) };
+  hudKey = ""; hud(); hideFact(); bannerT = 0;      // 안내 글·역사 카드가 끝 장면과 결과판에 겹치지 않게
+  if (!win) say("The goblins took all the history books!", true, "도깨비가 역사책을 다 가져갔어요!");
+  if (ending.out && window.ZIZZAN && window.ZIZZAN.earn) window.ZIZZAN.earn(ending.out.rec.solved || 0);   // 12-07 ZIZZAN app: bones + sticker for the shared album
+}
+function endingTick(dt) {
+  const n = ending; n.t += dt;
+  if (!n.step && n.t >= n.at) {
+    n.step = 1;
+    if (!n.win) synth.play("lose", 0.45);
+    else {
+      wandT = 1.3; synth.play("cheer", 0.5); pileParty();
+      if (!n.boss) { sfx.win(); callout("You did it!", { size: 44, T: 1.2, rise: 0, top: true }); }   // 대장이 마지막이면 bossDown 의 winbig 하나만
+    }
+  }
+  if (n.win && n.step === 1 && n.t >= n.at + 0.4) { n.step = 2; pileParty(); }
+  if (n.t >= n.T) showOver();
+}
+function pileParty() { const c = world.map.castle; if (!RM) confetti(SX(c.x, c.y), SY(c.x, c.y) - 10, QN(18), 380); ringAt(SX(c.x, c.y), SY(c.x, c.y), TX.cGold, 10, 90 * VS, 0.5, 6); }
+// 결과판이 뜬 뒤: 별 하나씩 → 새 시대 → 0.5초 뒤 단추 풀기
+function overTick(dt) {
+  const s = overSeq; s.t += dt;
+  if (!s.open && s.t >= 0.5) { s.open = true; $("over").classList.remove("locked"); }
+  if (s.n < s.stars && s.t >= 0.35 + s.n * 0.3) { const el = $("overText").querySelectorAll(".stars i")[s.n]; if (el) { el.textContent = "★"; el.classList.add("on"); } synth.play("medal", 0.5, { rate: [1, 1.12, 1.26][s.n] }); s.n++; }
+  if (s.era && s.n >= s.stars && s.t >= 0.6 + s.stars * 0.3) { s.era = false; synth.play("fanfare", 0.5); $("overText").querySelectorAll(".newera").forEach(el => { el.classList.remove("wait"); el.classList.add("on"); }); const e = $("overText").querySelector(".era.sel"); if (e) e.classList.add("fresh"); }
+  if (s.open && !s.era && s.n >= s.stars) overSeq = null;
+}
+function showOver() {
+  mode = "over";
+  const out = ending && ending.out; if (!out) return;
   const { rec, r } = out, win = rec.result === "win";
-  if (win) sfx.win();
-  if (window.ZIZZAN && window.ZIZZAN.earn) window.ZIZZAN.earn(rec.solved || 0);   // 12-07 ZIZZAN app: bones + sticker for the shared album
   $("overTitle").textContent = win ? "You saved the history books! All " + L.WAVES + " waves done" : "The goblins took all the history books. You held back " + plural(rec.wave, "wave") + "!";
   // 문제를 맞혀서 얻은 것: 맨 위에 크게
   const quizBox = rec.solved
     ? '<div class="quizwin"><p class="qw-title">What your answers won</p><div class="qw-row"><span><b>' + rec.solved + '</b>answers</span><span><b>' + (rec.quizTowers || 0) + '</b>towers</span><span><b>' + rec.blasts + '</b>' + (rec.blasts === 1 ? "big spell" : "big spells") + '</span><span><b>' + rec.cards + '</b>cards</span><span><b>' + rec.blastSent + "</b>bubbled</span></div>" + (rec.blastSent ? '<p class="qw-sub">Big spells sent ' + plural(rec.blastSent, "goblin") + " away at once</p>" : "") + "</div>"
     : '<div class="quizwin dim"><p class="qw-title">Next time, tap the ? owl</p><p class="qw-sub">Right answers make big spells and grow towers to Lv 3, 4 and 5</p></div>';
   const lines = [quizBox,
-    win ? '<p class="stars">' + "★".repeat(r.stars) + "☆".repeat(3 - r.stars) + "</p>" : ""];   // 12-08 store blind "results too wordy": books/goblins line dropped (title + stars say it)
+    win ? '<p class="stars" role="img" aria-label="' + r.stars + ' of 3 stars">' + "<i>☆</i>".repeat(3) + "</p>" : ""];   // 12-08 store blind "results too wordy": books/goblins line dropped (title + stars say it)
   const news = [];
-  for (const m of r.newMaps) { const E2 = L.ERAS.find(e => e.map === m); if (!window.ZIZZAN) news.push('<b class="newera">🎉 The ' + L.mapOf(m).name + " is open!" + (E2 ? "<small>" + E2.ko + "가 열렸어요! 다음 판은 " + E2.ko + "로 출발</small>" : "") + "</b>"); }
+  for (const m of r.newMaps) { const E2 = L.ERAS.find(e => e.map === m); if (!window.ZIZZAN) news.push('<b class="newera wait">🎉 The ' + L.mapOf(m).name + " is open!" + (E2 ? "<small>" + E2.ko + "가 열렸어요! 다음 판은 " + E2.ko + "로 출발</small>" : "") + "</b>"); }
   // 새 시대가 열리면 다음 판은 그 시대로(다음 목표로 바로 이어지게)
   if (r.newMaps.length) { mapId = r.newMaps[r.newMaps.length - 1]; save.map = mapId; L.setEra(mapId); writeSave(); bgKey = ""; }
   for (const b of r.newBadges) { const B = L.BADGES.find(x => x.id === b); if (B) news.push("Magic badge: " + B.name); }
@@ -1135,6 +1181,7 @@ function showOver() {
   $("againBtn").textContent = r.newMaps.length ? "Go to the " + L.mapOf(r.newMaps[r.newMaps.length - 1]).name + " ▶" : "Play again";   // 12-06 7th review: "Bronze Age is open!"인데 버튼은 Play again뿐 → 새 시대로 바로 가는 주 버튼
   $("overText").innerHTML = lines.join("") + (news.length ? '<p class="news">' + news.join("<br>") + "</p>" : "") + nextGoalBox(win, r.stars, rec.cakeMax);
   $("over").hidden = false; nextWaveChip(false);
+  $("over").classList.add("pop", "locked"); overSeq = { t: 0, n: 0, stars: win ? r.stars : 0, era: r.newMaps.length > 0, open: false };
   paintStart();
 }
 // 끝 화면 "다음 목표": 시대 길 + 한 줄(영어·한국어)
@@ -1657,6 +1704,34 @@ function drawCutIn() {
 function resetJuice() {
   parts.clear(); comets.length = 0; decals.length = 0; echoes.length = 0; ribbons.length = 0; bossFinU = -9; multiText = ""; spell = null; rewardNext = null; cols.length = 0; callouts.length = 0; hitWords.length = 0; sched.length = 0;
   trauma = 0; hitStop = 0; slowT = 0; zoomP = 0; combo = 0; comboAt = -9; cardTrail = null;
+  ending = null; overSeq = null; wandT = 0; pileT = 0; pokeN = 0; pokeAt = -9; tickLeft = 0; $("over").classList.remove("pop", "locked"); cakeChip.classList.remove("hit"); dangerTick(0);
+}
+/* ---------- 12-23 위기: 책을 뺏긴 순간 · 책 앞 도깨비 · 마지막 책 ----------
+   보이는 것·들리는 것만(누르기 피해·책 수·문제 규칙은 그대로). 문제·카드·대마법 중에는 끈다. */
+let pileT = 0, pokeN = 0, pokeAt = -9, heartT = 0, heartOn = false, lowOn = false, tickLeft = 0;
+const cakeChip = $("cake").parentElement, edgeEl = $("edge");
+function stolenFx(e) {
+  once("steal", 300, () => { sfx.steal(); synth.play("thud", 0.5, { at: 0.05 }); });
+  flashFx(0.12, "255,150,170"); shake(0.18); pileT = 0.35;
+  cakeChip.classList.remove("hit"); void cakeChip.offsetWidth; cakeChip.classList.add("hit");
+  say(L.MONSTERS[e.kind].name + " stole " + plural(e.n, "history book") + "!", false);
+}
+function dangerTick(dt) {
+  if (pileT > 0) { pileT -= dt; if (pileT <= 0) cakeChip.classList.remove("hit"); }
+  const w = world, on = !!w && !DEMO && mode === "play" && !w.over && !textQuiet();
+  let near = false, half = false;
+  if (w) for (const e of w.monsters) {
+    const p = on && !e.gone && !e.buddy ? E.progress(e) : 0;      // 책을 훔치지 않는 꼬마(buddy)는 경고하지 않는다
+    e._dng = p > 0.82; if (e._dng) near = true; if (p > 0.5) half = true;
+  }
+  if (near) once("danger", 2000, () => synth.play("warn", 0.14, { rate: 1.25 }));
+  const low = on && w.cake > 0 && w.cake <= 3, last = on && w.cake === 1 && w.phase === "wave";
+  if (low !== lowOn) { lowOn = low; cakeChip.classList.toggle("low", low); }
+  if (last !== heartOn) { heartOn = last; heartT = -1; edgeEl.hidden = !last; }
+  if (!last) return;
+  if (heartT < 0 || heartT >= 1) { heartT = heartT < 0 ? 0 : heartT - 1; if (half) { synth.play("thud", 0.5, { rate: 0.7 }); synth.play("thud", 0.32, { rate: 0.7, at: 0.2 }); } }   // 심장 소리는 도깨비가 길 절반을 넘었을 때만
+  heartT += dt;
+  edgeEl.style.opacity = RM ? "0.5" : (0.3 + 0.6 * Math.max(0, 1 - (heartT % 1) / 0.6)).toFixed(3);
 }
 // 화면 가운데 큰 무지개 충격파(대마법·대장)
 function megaFx(k = 1.4, dur = 0.7) {
@@ -1677,9 +1752,9 @@ function handleEvents() {
     else if (e.type === "card") { if (e.pad >= 0 && !cardFlying) padFx(e.pad); }
     else if (e.type === "shot") onShot(e);
     else if (e.type === "owl") { sfx.owl(); if (!saidOwl && !guide) { saidOwl = true; say("The ? owl is here! Tap it!", true, "? 부엉이를 눌러요!"); } }
-    else if (e.type === "steal") { sfx.steal(); flashFx(0.12, "255,150,170"); say(L.MONSTERS[e.kind].name + " stole " + plural(e.n, "history book") + "!", false); }
+    else if (e.type === "steal") { if (e.n) stolenFx(e); }      // n 0: 책을 못 훔친 꼬마
     else if (e.type === "wave") { if (e.boss) { sfx.boss(); megaFx(1.0, 0.8); shake(0.35); say("Wave " + e.n + " · The Goblin King is coming!", true, "도깨비 대왕이 와요!"); } else { sfx.wave(); if (e.n === 2 && !DEMO) say("Match colours! \ud83c\udf33 > \u26f0\ufe0f > \ud83d\udca7 > \ud83d\udd25 > \u2694\ufe0f > \ud83c\udf33 \u00b7 Bats: \ud83d\udd25 \u2694\ufe0f", true, "\uc0c9\uc744 \ub9de\ucdb0\uc694! \ubc15\uc950\ub294 \ud83d\udd25 \u2694\ufe0f \ud0d1\ub9cc"); } waveFx = { n: e.n, boss: !!e.boss, t: 0 }; hideFact(); }   /* 12-12 Five Elements intro on wave 2 (first bats) */
-    else if (e.type === "wave-clear") { if (e.n < L.WAVES) { say("Wave " + e.n + " done! +" + L.WAVE_GEMS + " gems", false, e.n + "번째 파도 끝! 보석 +" + L.WAVE_GEMS); setTimeout(() => { if (mode === "play" && world && world.phase === "prep") factBreak(); }, 1400); } }
+    else if (e.type === "wave-clear") { if (e.n < L.WAVES) { if (world.cake === 1) { callout("Phew! Last book saved!", { size: 36, T: 2.2, rise: 10, y: vh * 0.42 }); synth.play("cheer", 0.4); } say("Wave " + e.n + " done! +" + L.WAVE_GEMS + " gems", false, e.n + "번째 파도 끝! 보석 +" + L.WAVE_GEMS); setTimeout(() => { if (mode === "play" && world && world.phase === "prep") factBreak(); }, 1400); } }
     else if (e.type === "meet" && e.kind === "ghost") say("Hide-and-seek ghost! Tap it to find it with sparkle dust", false, "숨바꼭질 유령! 눌러서 찾아요");
     else if (e.type === "meet" && e.kind === "bat") { const air = L.TOWER_IDS.filter(k => L.TOWERS[k].air); say("Only " + air.slice(0, -1).map(k => L.TOWERS[k].name).join(", ") + " and " + L.TOWERS[air[air.length - 1]].name + " can hit flying bats", false, "🦇 박쥐는 " + air.map(k => L.TOWERS[k].ko || { bolt: "횃불", wind: "북", light: "창" }[k]).join("·") + " 탑만 맞혀요"); }
   }
@@ -1700,10 +1775,12 @@ function update(dt) {
   for (let i = 0; i < n && mode === "play"; i++) {
     E.stepWorld(world, total / n);
     handleEvents();
-    if (world.over) { showOver(); return; }
+    if (world.over) { startEnding(); return; }
     if (world.pending === "rescue") { openRescue(); return; }
   }
   checkBoss();
+  const left = world.phase === "prep" ? Math.ceil(world.prepT) : 0;     // 파도 앞 3·2·1
+  if (left !== tickLeft) { tickLeft = left; if (left >= 1 && left <= 3) synth.play("tick", 0.5, { rate: left === 1 ? 1.2 : 1 }); }
   if (guide) {
     if (world.towers.length) { guide = null; if (world.owl && world.owl.life - world.owl.t > 4 && !saidOwl) { saidOwl = true; say("The ? owl is here! Tap it!", true, "? 부엉이를 눌러요!"); } }
     else {
@@ -1798,11 +1875,11 @@ function render() {
   ctx.globalAlpha = 1;
   // 지킬 역사책 더미: 동굴 앞(성 자리)에 남은 책 수만큼 쌓는다(빼앗기면 한 권씩 줄어든다), 은은히 빛남
   if (!SKIP.books && ART.cake) {
-    const c = w.map.castle, bx = SX(c.x, c.y), by = SY(c.x, c.y) + 22 * VS, n = Math.max(0, Math.min(10, w.cake)), bw = 30 * VS, bh = bw * aspect("cake");
+    const c = w.map.castle, bx = SX(c.x, c.y), by = SY(c.x, c.y) + 22 * VS, n = Math.max(0, Math.min(10, w.cake)), bw = 30 * VS, bh = bw * aspect("cake"), jolt = pileT > 0 && !RM ? Math.sin(clock * 60) * 7 * VS * pileT / 0.35 : 0;   // 뺏긴 순간 더미가 덜컹
     ctx.globalAlpha = 0.35 + Math.sin(clock * 2.4) * 0.12; ctx.drawImage(GLOW.gold, bx - bw * 1.6, by - bh * 2.6, bw * 3.2, bw * 3.2); ctx.globalAlpha = 1;
     const rows = [4, 3, 2, 1]; let k = 0;
     for (let r = 0; r < rows.length && k < n; r++) for (let i = 0; i < rows[r] && k < n; i++, k++) {
-      const x0 = bx + (i - (rows[r] - 1) / 2) * bw * 0.78, y0 = by - r * bh * 0.55 + (k === n - 1 ? Math.sin(clock * 3) * 1.5 : 0);
+      const x0 = bx + jolt * (0.4 + r * 0.4) + (i - (rows[r] - 1) / 2) * bw * 0.78, y0 = by - r * bh * 0.55 + (k === n - 1 ? Math.sin(clock * 3) * 1.5 : 0);
       ctx.drawImage(ART.cake, x0 - bw / 2, y0 - bh / 2, bw, bh);
     }
   }
@@ -1846,7 +1923,11 @@ function render() {
   }
   ctx.globalAlpha = 1;
   // 역사책을 들고 가는 도깨비
-  for (const s of fx.steals) { const kk = s.t / 1.4, x = SX(s.x, s.y) + kk * 30, y = SY(s.x, s.y) - kk * 10; ctx.globalAlpha = 1 - kk; drawMon(s.kind, x, y, L.MONSTERS[s.kind].w * 0.8 * VS, true, false); cakeIconCtx(x, y - 34 * VS - kk * 20, 28 * VS); }
+  for (const s of fx.steals) { const kk = s.t / 1.4, x = SX(s.x, s.y) + kk * 30, y = SY(s.x, s.y) - kk * 10; ctx.globalAlpha = 1 - kk; drawMon(s.kind, x, y, L.MONSTERS[s.kind].w * 0.8 * VS, true, false); if (!s.n) continue;
+    // 0.35초 동안 책이 더미에서 튀어 올라 도깨비 손으로 날아간다
+    const q = Math.min(1, s.t / 0.35), cs = w.map.castle, hx = x, hy = y - 34 * VS - kk * 20, px = SX(cs.x, cs.y), py = SY(cs.x, cs.y);
+    if (q < 1) ctx.globalAlpha = 1;
+    cakeIconCtx(px + (hx - px) * q, py + (hy - py) * q - Math.sin(q * Math.PI) * 62 * VS, 28 * VS * (1.9 - 0.9 * q)); }
   ctx.globalAlpha = 1;
   // 빛기둥(강화·변신)
   for (const c of cols) {
@@ -1900,6 +1981,7 @@ function render() {
   if (!SKIP.cut) drawCutIn();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (flash > 0) { ctx.fillStyle = "rgba(" + flashCol + "," + Math.min(PHONE || ROT ? 0.2 : 0.42, flash * 1.6).toFixed(2) + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  if (ending && !ending.win) { ctx.fillStyle = "rgba(24,12,52," + Math.min(0.42, ending.t * 0.5).toFixed(3) + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); }   // 졌을 때 살짝 어둡게
   if (waveFx && !SKIP.wavefx) drawWaveFx();
   if (!SKIP.bossbar) drawBossBar();
   drawCallouts();
@@ -2187,6 +2269,8 @@ function drawCallouts() {
   bannerShown = bannerT > 0 && mode !== "over" && mode !== "cards" && mode !== "quiz" && !textQuiet();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cut = textQuiet();
+  if (world) for (const e of world.monsters) if (e._dng && e._ty != null)      // 책 앞까지 온 도깨비: "!" (이 아이를 눌러!)
+    outlined("!", mapX + e._tx * mapS, Math.max(HUD_SAFE + 22, mapY + e._ty * mapS - 16), PHONE ? 34 : 44, "#ff9a2e", "center", RM ? 1 : 1 + 0.22 * Math.abs(Math.sin(clock * 6)));
   if (!cut && mode !== "paused") for (const w of hitWords) {
     const q = w.t / w.T, sc = q < 0.18 ? 0.5 + 0.7 * easeOutBack(q / 0.18) : 1.2 - 0.2 * Math.min(1, (q - 0.18) / 0.3), a = q > 0.6 ? (1 - q) / 0.4 : 1;
     const p = toScreen(w.wx, w.wy), base = Math.round((w.big ? 30 : 21) * (PHONE ? 0.85 : 1));
@@ -2195,11 +2279,12 @@ function drawCallouts() {
   ctx.globalAlpha = 1;
   for (const c of callouts) {
     if (cut && !c.top) continue;
-    const q = c.t / c.T, sc = q < 0.12 ? 0.4 + 0.6 * easeOutBack(q / 0.12) : 1, a = q > 0.75 ? (1 - q) / 0.25 : 1;
-    let x, y;
+    const q = c.t / c.T, a = q > 0.75 ? (1 - q) / 0.25 : 1;
+    let sc = q < 0.12 ? 0.4 + 0.6 * easeOutBack(q / 0.12) : 1, x, y;
     if (c.wx != null) { const p = toScreen(c.wx, c.wy); x = p.x; y = p.y - 70 * VS * mapS - c.rise * q; }
     else { x = vw / 2; y = (c.top ? topRow() + 40 : c.y != null ? c.y : vh * (portrait ? 0.24 : 0.3)) - c.rise * q; }
     const base = Math.round(c.size * (PHONE ? 0.78 : 1)), sp = textSprite(c.text, base, c.col, 900, 7);
+    if (c.top) sc *= Math.min(1, vw * 0.92 / sp._w);      // 휴대폰에서 긴 글 양옆이 잘리지 않게
     const hw = sp._w * sc / 2; x = Math.max(hw, Math.min(vw - hw, x)); y = Math.max(HUD_SAFE + base * sc / 2, y);
     ctx.globalAlpha = Math.max(0, a); outlined(c.text, x, y, base, c.col, "center", sc);
   }
@@ -2434,6 +2519,7 @@ function drawMonster(e, ex, ey, face) {
   const alpha = hidden ? 0.16 : e.kind === "ghost" ? 0.85 : 1;
   // 12-12 Five Elements: ring under every goblin in its own element colour (towers carry theirs on the stone)
   if (e.el && !hidden) { const rx = M.r * 1.2 * VS, ry = M.r * 0.46 * VS, ry0 = M.fly ? ey + 14 : ey + M.r * 0.6; ctx.lineWidth = 4 * VS; ctx.strokeStyle = "#1c1026"; ctx.beginPath(); ctx.ellipse(ex, ry0, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = 2.6 * VS; ctx.strokeStyle = L.ELEM_COLOR[e.el]; ctx.stroke(); }
+  if (e._dng) { const q = RM ? 0.3 : (clock * 2) % 1; ctx.globalAlpha = 1 - q * 0.85; ctx.lineWidth = 5 * VS; ctx.strokeStyle = "#ff8a1f"; ctx.beginPath(); ctx.ellipse(ex, M.fly ? ey + 14 : ey + M.r * 0.6, M.r * (1.35 + q * 0.7) * VS, M.r * (0.52 + q * 0.27) * VS, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
   const MW = M.w * VS * (e.kind === "boss" ? 1 : e.buddy ? 1.12 : 1.3);   // 12-07 bigger goblins; 12-11 density: leaders 1.3, group buddies a bit smaller
   // 맞는 순간 젤리처럼 납작(1.2 × 0.82) → 0.15초에 통 돌아온다 + 흰 덮개
   if (e.fl > 0) { if (!e._flS) { e._flS = true; e._hitT = clock; if (!DEMO && !hidden && !(e._wT > clock - 0.35)) { e._wT = clock; hitWord(e.x, e.y, M.r * 1.4 + 22, false); ringAt(ex, y - M.r * 0.5 * VS, TX.cWhite, 6, (M.r + 18) * VS, 0.2, 3); } } } else e._flS = false;
@@ -2450,6 +2536,7 @@ function drawMonster(e, ex, ey, face) {
     if (e._hk && clock - e._hitT < 0.8 && rr() < rdt * 6) pa(P_GLOW, e._hk, ex + (rr() - 0.5) * MW * 0.4, y - MW * 0.4, (rr() - 0.5) * 20, -30 - rr() * 20, 0.5, 10, 3, 0, 0, 1);
   }
   const cy = foot ? y - MW * aspectOf(e.kind) * 0.5 : y, T = TINT[eraMon(e.kind)] || TINT[e.kind];
+  e._tx = ex; e._ty = cy - MW * aspectOf(e.kind) * 0.5 - 10;
   if (!hidden && !SKIP.status) {
     // 상태 색: 불꽃(주황 깜빡 + 불씨) · 꽁꽁(하늘색 + 얼음 조각) · 느림(옅은 하늘 + 눈송이) · 번개(노랑 깜빡 + 지지직) · 빛(흰빛)
     if (T && e._burnU > clock && quality >= 0.6) { drawMonSrc(T.fire, ex, y, MWd, face > 0, 0.28 + Math.sin(clock * 24 + e.id) * 0.12, foot); if (rr() < rdt * 9) pa(P_GLOW, TX.gFire, ex + (rr() - 0.5) * MW * 0.5, cy + (rr() - 0.3) * MW * 0.4, (rr() - 0.5) * 20, -50 - rr() * 40, 0.45, 14, 3, 0, 0, 1); }
@@ -2575,11 +2662,13 @@ function ui(dt) {
   }
   if (mode === "reward" && rewardNext && world && (!spell || !spell.on || spell.t >= spell.T)) { const r = rewardNext; rewardNext = null; openCards(r); }
   if (fxList.length) { for (const f of fxList) f.t += dt; fxList = fxList.filter(f => f.t < f.dur); }
-  if (world && mode !== "play" && mode !== "paused" && mode !== "over" && mode !== "start") {
-    if (!flowing()) E.stepFx(world, dt);
+  if (world && mode !== "play" && mode !== "paused" && (mode !== "over" || ending) && mode !== "start") {
+    if (!flowing()) E.stepFx(world, ending && slowT > 0 ? dt * 0.3 : dt);      // 대장 마무리 느린 화면은 끝 장면에서도 이어진다
     for (const t of world.towers) { if (t.grow > 0) t.grow -= dt * 1.6; if (t.flash > 0) t.flash -= dt; }
   }
   if (mode === "resume") { resumeT -= dt; if (resumeT <= 0) { E.resumeAfter(world); mode = "play"; last = performance.now(); } }
+  if (mode === "ending" && ending) endingTick(dt); else if (mode === "over" && overSeq) overTick(dt);
+  dangerTick(rdt); musicTick();
 }
 // 품질 자동 조절: 최근 30프레임 평균 간격이 20ms(50fps)를 넘으면 품질 ×0.7(최저 0.35, 0.5초에 한 번까지), 17.5ms 안쪽이 6초 이어지면 +0.1
 const ivBuf = new Float32Array(30); let ivN = 0, ivSum = 0, lastNow = 0, qCool = 0, fastAcc = 0;
@@ -2724,7 +2813,7 @@ function paintFast() { fastBtn.setAttribute("aria-pressed", String(speed === 2))
 fastBtn.addEventListener("click", () => { speed = speed === 2 ? 1 : 2; paintFast(); sfx.tap(); });
 const soundBtn = $("sound");
 function paintSound() { soundBtn.setAttribute("aria-pressed", String(soundOn)); soundBtn.textContent = soundOn ? "♪" : "♪×"; }
-soundBtn.addEventListener("click", () => { soundOn = !soundOn; try { localStorage.setItem(L.SOUND_KEY, soundOn ? "1" : "0"); } catch (_) {} paintSound(); });
+soundBtn.addEventListener("click", () => { soundOn = !soundOn; try { localStorage.setItem(L.SOUND_KEY, soundOn ? "1" : "0"); } catch (_) {} if (soundOn) audio(); paintSound(); });
 paintSound();
 paintStart();
 addEventListener("resize", resize);
@@ -2776,6 +2865,8 @@ if (QA) {
     skipSpell: () => skipSpell(), skip: (k, on = true) => { SKIP[k] = on; return SKIP; }, fxList: () => fxList.map(f => f.name + ":" + Math.round(f.size)),
     snap: (scale = 1) => { const c = document.createElement("canvas"); c.width = Math.round(canvas.width * scale); c.height = Math.round(canvas.height * scale); c.getContext("2d").drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.85); },
     demo: () => DEMO, startDemo,
+    music: () => MUSIC.state(), ending: () => (ending ? { t: +ending.t.toFixed(2), T: ending.T, win: ending.win, boss: ending.boss } : null),
+    danger: () => ({ low: lowOn, last: heartOn, edge: edgeEl.hidden ? 0 : +edgeEl.style.opacity, near: world ? world.monsters.filter(e => e._dng).length : 0 }),
     guide: () => (guide ? { pad: guide.pad, t: +guide.t.toFixed(2), wait: guide.wait, on: guideOn() } : null),
     buildFirst: () => $("build").classList.contains("first"),
     art: () => Object.keys(ART), view: () => ({ vw, vh, mapS, mapX, mapY, dpr, portrait }),
