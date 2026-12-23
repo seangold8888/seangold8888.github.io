@@ -153,9 +153,9 @@ test("the page has a PLAYGROUND back button, language toggle, listen button and 
   assert.match(html, /id="listen"/);
   assert.match(html, /id="answerO"/);
   assert.match(html, /id="answerX"/);
-  for (const [file, v] of [["data.js", 2], ["progress.js", 1], ["app.js", 2], ["style.css", 1]]) assert.match(html, new RegExp(file.replace(".", "\\.") + "\\?v=" + v), file);
+  for (const [file, v] of [["data.js", 2], ["progress.js", 1], ["app.js", 3], ["style.css", 2]]) assert.match(html, new RegExp(file.replace(".", "\\.") + "\\?v=" + v), file);
   const sw = require("../../sw.js");
-  for (const asset of ["./wonder/", "./wonder/index.html", "./wonder/style.css?v=1", "./wonder/data.js?v=2", "./wonder/progress.js?v=1", "./wonder/app.js?v=2"]) {
+  for (const asset of ["./wonder/", "./wonder/index.html", "./wonder/style.css?v=2", "./wonder/data.js?v=2", "./wonder/progress.js?v=1", "./wonder/app.js?v=3"]) {
     assert.ok(sw.CORE_SHELL.includes(asset), asset);
   }
   const hub = fs.readFileSync(path.join(siteRoot, "game", "index.html"), "utf8");
