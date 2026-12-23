@@ -105,7 +105,7 @@ async function shot(p,name){if(shots)await p.screenshot({path:path.join(shots,na
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w);
     const barButtons=await bar.locator("button").evaluateAll(n=>n.map(b=>b.getBoundingClientRect().height));assert.ok(barButtons.every(x=>x>=44),tag+" bar buttons "+barButtons);
     await shot(p,tag+"-7-bar");
-    await tap(bar.getByRole("button",{name:"무대로! 🎤",exact:true}));
+    await tap(bar.getByRole("button",{name:/무대로! 🎤$/}));
     const show=p.locator(".fs-show");await show.waitFor({state:"visible"});
     await p.locator(".fs-runway.is-walking").waitFor({timeout:5000});
     await fitsViewport(p,".fs-show","fashion show dialog");await fitsViewport(p,".fs-show .fs-runway","runway",true);

@@ -52,7 +52,7 @@ const runs=[{viewport:{width:1180,height:820},theme:"beach",muted:false},{viewpo
    await p.screenshot({path:path.join(shots,tag+"-1-dressing.png")});
    const wardrobe=await p.evaluate(()=>localStorage.getItem("princess:outfits"));
    const albumBefore=await p.evaluate(()=>JSON.parse(localStorage.getItem("princess:album")||"[]").length);
-   await bar.getByRole("button",{name:"무대로! 🎤",exact:true}).click();
+   await bar.getByRole("button",{name:/무대로! 🎤$/}).click();
    const show=p.locator(".fs-show");await show.waitFor({state:"visible"});
    await p.locator(".fs-runway.is-walking").waitFor({timeout:5000});
    assert.equal(await show.locator(".fs-actor svg [data-studio-background]").count(),0,"walker has no background box");
@@ -97,7 +97,7 @@ const runs=[{viewport:{width:1180,height:820},theme:"beach",muted:false},{viewpo
    await p.evaluate(()=>{localStorage.setItem("princess:fashion:v1",JSON.stringify({...PrincessFashion.readShelf(localStorage),current:"hanok"}));});
    await p.reload();await bar.waitFor({state:"visible"});
    await choose("crown",await p.evaluate(()=>PrincessFashion.suggestions("crown","starry")[0]));
-   await bar.getByRole("button",{name:"무대로! 🎤",exact:true}).click();
+   await bar.getByRole("button",{name:/무대로! 🎤$/}).click();
    await show.getByRole("button",{name:"⏩ 빨리 보기",exact:true}).click();
    await show.locator(".fs-result").waitFor({state:"visible",timeout:3000});
    const stars=await show.locator(".fs-judge").evaluateAll(n=>n.map(x=>+x.dataset.stars));

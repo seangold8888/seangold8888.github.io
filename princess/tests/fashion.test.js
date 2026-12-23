@@ -70,8 +70,23 @@ test("drawing prefers themes without a gold trophy and never repeats the current
  assert.equal(F.draw(all,null,()=>.99).id,F.THEMES[0].id);
  for(let i=0;i<20;i++)assert.notEqual(F.draw({themes:{}},"ball",()=>i/20).id,"ball");
 });
+test("next-goal button names one missing pick, and following it reaches the gold trophy",()=>{
+ const idName=(c,id)=>id;
+ for(const t of F.THEMES){
+  const full=perfectOutfit(t);assert.equal(F.nextGoal(t.id,full,idName),null,t.id+" nothing left");
+  for(const drop of ["bg","pet",ACC.find(k=>full[k])]){
+   const st=JSON.parse(JSON.stringify(full));st[drop]=null;
+   const g=F.nextGoal(t.id,st,idName);assert.equal(g.left,1,t.id+"/"+drop);assert.match(g.label,/황금 트로피/);assert.ok(!/undefined|null|‘’/.test(g.label),g.label);
+   assert.ok(drop==="bg"||drop==="pet"?g.tab===drop:ACC.includes(g.tab),t.id+"/"+drop+" tab "+g.tab);
+   const id=g.label.match(/‘([a-z]+)’/)[1];st[g.tab]=g.tab==="bg"?id:{id,color:null};
+   assert.equal(F.judge(t.id,st).total,15,t.id+"/"+drop+" → "+id);
+  }
+ }
+ const far=F.nextGoal("ball",{},idName);assert.equal(far.tab,"dress");assert.equal(far.left,6);assert.match(far.label,/고르러 가기/);
+ assert.equal(F.nextGoal("nope",{}),null);
+});
 test("page loads the fashion show module, keeps the album key and existing module versions",()=>{
- for(const f of ["fashion.js?v=2","fashion.css?v=1","studio.js?v=49","outings.js?v=1","journey.js?v=2"])assert.ok(html.includes(f),f);
+ for(const f of ["fashion.js?v=3","fashion.css?v=2","studio.js?v=49","outings.js?v=1","journey.js?v=3"])assert.ok(html.includes(f),f);
  assert.ok(html.includes("ALBUM_KEY='princess:album'"));assert.ok(html.includes("PrincessFashion.mount("));assert.ok(html.includes("princessFashionUI?.refresh()"));
  assert.equal(F.KEY,"princess:fashion:v1");
 });

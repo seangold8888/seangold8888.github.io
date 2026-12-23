@@ -91,6 +91,21 @@
     if(result.total>=13)return '반짝반짝 멋진 무대! 리본을 받았어요!';
     return '당당한 무대! 리본을 받았어요!';
   }
+  /* 다음 목표 하나: 아직 안 맞춘 것 중 첫 번째를 고르러 갈 탭과 단추 글. 다 맞췄으면 null. 점수 계산은 건드리지 않는다. */
+  function nextGoal(themeId,state,nameOf){
+    const t=theme(themeId);if(!t)return null;state=state||{};
+    const name=typeof nameOf==='function'?nameOf:(cat,id)=>id,c=checklist(themeId,state);
+    const idea=cat=>{const id=suggestions(cat,t.id).find(x=>state[cat]?.id!==x&&state[cat]!==x);return id?q(name(cat,id)):'';};
+    const left=(c.dress?0:1)+(c.color?0:1)+(2-Math.min(c.accessories,2))+(c.bg?0:1)+(c.pet?0:1);
+    if(!left)return null;
+    let tab,what;
+    if(!c.dress){tab='dress';what=idea('dress');}
+    else if(!c.color){tab='dress';what=t.colors.slice(0,2).map(x=>COLOR_NAMES[x]).join('·')+' 색';}
+    else if(c.accessories<2){tab=ACCESSORIES.find(k=>!(state[k]?.id&&tagged(k,state[k].id,t.id))&&suggestions(k,t.id).length&&!(k==='shoes'&&state.dress?.id==='tail'))||'crown';what=idea(tab);}
+    else if(!c.bg){tab='bg';what=idea('bg')+' 배경';}
+    else{tab='pet';what=idea('pet')+' 친구';}
+    return {tab,left,label:left===1?what+'만 고르면 황금 트로피! →':'💡 '+what+' 고르러 가기 →'};
+  }
   function emptyShelf(){return {version:1,themes:{},current:null,shows:0};}
   function readShelf(storage){
     try{
@@ -130,8 +145,10 @@
     const reduce=()=>{try{return root.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(_){return false;}};
 
     // ---------- 소리(녹음 파일, 말소리 합성 없음) ----------
-    const SOUNDS={clap:['applause',.6],step:['step',.35],star:['star',.45],drum:['drumroll',.45],fanfare:['fanfare',.6],trophy:['winbig',.6]};
-    function sfx(kind){const s=SOUNDS[kind];if(s&&api.sfx)try{api.sfx(s[0],s[1]);}catch(_){}}
+    const SOUNDS={clap:['applause',.6],step:['step',.35],star:['star',.45],drum:['drumroll',.45],fanfare:['fanfare',.6],trophy:['winbig',.6],
+      ooh:['ooh',.5],cheer:['cheer',.55],firework:['firework',.45],ok:['correct',.55],ready:['levelup',.55]};
+    function sfx(kind,opt){const s=SOUNDS[kind];if(s&&api.sfx)try{api.sfx(s[0],s[1],opt);}catch(_){}}
+    const STAR_RATES=[1,1.06,1.12,1.19,1.26],OK_RATES=[1,1.12,1.26,1.41,1.5];
 
     // ---------- 입구 버튼과 진행 막대 ----------
     const navHost=d.querySelector('.outing-nav')||d.querySelector('header');
@@ -139,7 +156,8 @@
     navHost.append(entry);
     const bar=el('section','fs-bar');bar.hidden=true;bar.setAttribute('aria-label','패션쇼 준비');
     const barTitle=el('strong','fs-bar-title'),chips=el('div','fs-chips');
-    const goStage=button('무대로! 🎤',startShow,'fs-button fs-primary fs-go');
+    const goStage=button('',startShow,'fs-button fs-primary fs-go'),goReady=el('span','fs-go-ready','준비 완료! ');
+    goReady.hidden=true;goStage.append(goReady,'무대로! 🎤');
     bar.append(barTitle,chips,goStage,button('🃏 주제',()=>{api.sound('click');openPick();}),button('✕',stopTheme,'fs-button fs-close'));
     bar.lastChild.setAttribute('aria-label','패션쇼 그만하기');
     (d.querySelector('.outing-quest')||navHost).after(bar);
@@ -188,15 +206,27 @@
       {key:'dress',icon:'👗',label:'옷',tab:'dress'},{key:'color',icon:'🎨',label:'색깔',tab:'dress'},
       {key:'accessories',icon:'💎',label:'장식',tab:'crown'},{key:'bg',icon:'🏰',label:'무대',tab:'bg'},{key:'pet',icon:'🐾',label:'친구',tab:'pet'}
     ];
+    // 직전에 본 칩 상태. 같은 주제에서 새로 ✓가 된 칩만 통 튀고 소리가 난다(주제를 막 골랐을 때·✓가 풀릴 때는 조용히).
+    let seen=null;
     function refresh(){
-      if(!active){bar.hidden=true;return;}
+      if(!active){bar.hidden=true;seen=null;return;}
       bar.hidden=false;const c=checklist(active.id,api.snapshot().state);
       barTitle.textContent=active.icon+' '+active.title;chips.replaceChildren();
+      const before=seen&&seen.theme===active.id?seen:null,now={theme:active.id,ok:{},acc:Math.min(c.accessories,2)};
+      let count=0,gained=false;
       for(const def of CHIP_DEFS){
         const v=c[def.key],ok=def.key==='accessories'?v>=2:!!v;
         const chip=button(def.icon+' '+def.label+(def.key==='accessories'?' '+Math.min(v,2)+'/2':ok?' ✓':''),()=>{api.sound('click');api.selectTab(def.tab);},'fs-chip'+(ok?' is-ok':''));
         chip.dataset.check=def.key;chip.setAttribute('aria-label',def.label+(ok?' 잘 어울려요':' 골라 보기'));chips.append(chip);
+        now.ok[def.key]=ok;if(ok)count++;
+        const fresh=!!before&&ok&&!before.ok[def.key];
+        if(fresh)gained=true;
+        if(fresh||(before&&def.key==='accessories'&&now.acc>before.acc))chip.classList.add('is-new');
       }
+      const all=count===CHIP_DEFS.length;now.all=all;
+      goStage.classList.toggle('is-ready',all);goReady.hidden=!all;
+      if(gained){sfx('ok',{rate:OK_RATES[count-1],at:.1});if(all&&!before.all)sfx('ready',{at:.36});}
+      seen=now;
     }
 
     // ---------- 무대 ----------
@@ -207,7 +237,11 @@
     const floor=el('div','fs-floor'),spot=el('div','fs-spot'),actor=el('div','fs-actor'),bob=el('div','fs-bob'),sparkles=el('div','fs-sparkles'),curtainL=el('div','fs-curtain fs-curtain-l'),curtainR=el('div','fs-curtain fs-curtain-r');
     const audience=el('div','fs-audience');for(const f of ['🐻','🐱','🐶','🐼','🦊','🐨','🐹','🐧','🐸'])audience.append(el('span','',f));
     const banner=el('div','fs-banner');
-    actor.append(bob);runway.append(screen,floor,spot,actor,sparkles,curtainL,curtainR,audience,banner);
+    // 상장(황금 트로피·리본 그림)은 무대 위에 크게 떴다가 위쪽 구석으로 작아진다. 그림 경로는 페이지가 준다.
+    const award=el('div','fs-award'),awardImg=el('img','fs-award-img');awardImg.alt='';award.append(el('span','fs-award-rays'),awardImg);
+    const awardSrc=kind=>{try{return api.award?api.award(kind):'';}catch(_){return '';}};
+    awardImg.addEventListener('error',()=>{awardImg.hidden=true;awardImg.removeAttribute('src');award.dataset.fallback=award.dataset.kind==='trophy'?'🏆':'🎀';});
+    actor.append(bob);runway.append(screen,floor,spot,actor,sparkles,curtainL,curtainR,audience,banner,award);
     runway.setAttribute('role','img');
     const side=el('div','fs-side'),judgesBox=el('div','fs-judges'),result=el('div','fs-result'),live=el('p','fs-live');live.setAttribute('role','status');
     result.hidden=true;
@@ -215,12 +249,18 @@
     result.append(resultIcon,resultText,resultStars);
     const actions=el('div','fs-actions');actions.hidden=true;
     const albumBtn=button('📸 앨범에 넣기',saveToAlbum,'fs-button fs-primary');
-    actions.append(albumBtn,button('🔁 한 번 더 걷기',()=>startShow(true)),button('👗 옷 바꾸기',()=>show.node.close()),button('🃏 다른 주제',()=>{show.node.close();openPick(true);}),button('🏆 진열장',()=>{show.node.close();openPick();}));
+    // 다음 목표 단추 하나: 리본이면 모자란 것 고르러 가기, 트로피면 다음 주제 뽑기.
+    let goal=null;
+    // 이 단추는 누르면 화면이 통째로 바뀐다. 빠르게 두 번 눌렀을 때 두 번째 탭이 새로 나타난 옷·카드에 맞지 않게 0.7초 동안 화면 누름을 막는다.
+    const settle=()=>{d.body.classList.add('fs-settle');setTimeout(()=>d.body.classList.remove('fs-settle'),700);};
+    const goalBtn=button('',()=>{const g=goal;settle();show.node.close();if(g){api.sound('click');api.selectTab(g.tab);}else openPick(true);},'fs-button fs-next');
+    actions.append(albumBtn,goalBtn,button('🔁 한 번 더 걷기',()=>startShow(true)),button('👗 옷 바꾸기',()=>{settle();show.node.close();}),button('🃏 다른 주제',()=>{show.node.close();openPick(true);}),button('🏆 진열장',()=>{show.node.close();openPick();}));
     side.append(judgesBox,result,live,actions);layout.append(runway,side);show.node.append(layout);
     let token=0,fast=false,run=null,waits=new Set(),saving=false;
     function flushWaits(){for(const w of [...waits]){clearTimeout(w.t);waits.delete(w);w.r();}}
-    function wait(ms,mine){return new Promise(r=>{if(fast||mine!==token)return r();const w={r,t:0};w.t=setTimeout(()=>{waits.delete(w);r();},ms);waits.add(w);});}
-    show.node.addEventListener('close',()=>{token++;flushWaits();sparkles.replaceChildren();runway.className='fs-runway';refresh();});
+    // always=true 는 '빨리 보기'를 눌렀어도 기다린다(상장 연출용). 창을 닫으면 flushWaits 로 같이 정리된다.
+    function wait(ms,mine,always){return new Promise(r=>{if((fast&&!always)||mine!==token)return r();const w={r,t:0};w.t=setTimeout(()=>{waits.delete(w);r();},ms);waits.add(w);});}
+    show.node.addEventListener('close',()=>{token++;flushWaits();sparkles.replaceChildren();runway.className='fs-runway';show.node.classList.remove('is-locked');refresh();});
     function scopeIds(svg){
       return svg.replace(/\bid="([^"]+)"/g,(_,id)=>'id="fs-'+id+'"').replace(/url\(#([^)]+)\)/g,(_,id)=>'url(#fs-'+id+')').replace(/href="#([^"]+)"/g,(_,id)=>'href="#fs-'+id+'"');
     }
@@ -234,6 +274,12 @@
       if(reduce())return;
       for(let i=0;i<n;i++){const s=el('span','fs-spark',chars[i%chars.length]);s.style.setProperty('--x',(6+((i*37)%88))+'%');s.style.setProperty('--y',(14+((i*53)%60))+'%');s.style.setProperty('--d',(i*.06)+'s');sparkles.append(s);}
       setTimeout(()=>{if(sparkles.childElementCount>40)sparkles.replaceChildren();},1600);
+    }
+    // 색종이(CSS만, 24개 이하)
+    function confetti(n){
+      if(reduce())return;
+      const colors=['#ffd93d','#ff8fc1','#ffffff','#6fc3ff','#c98bff','#7ad97a'];
+      for(let i=0;i<Math.min(n,24);i++){const c=el('i','fs-confetti');c.style.setProperty('--x',(4+((i*41)%92))+'%');c.style.setProperty('--d',((i%8)*.07)+'s');c.style.setProperty('--r',((i*67)%360)+'deg');c.style.setProperty('--h',Math.round(runway.clientHeight*1.08)+'px');c.style.background=colors[i%colors.length];sparkles.append(c);}
     }
     function starsRow(n){const row=el('span','fs-stars');row.setAttribute('aria-label','별 '+n+'개');for(let i=0;i<5;i++)row.append(el('i',i<n?'on':'','★'));return row;}
     function judgeCard(j){
@@ -253,6 +299,10 @@
       banner.textContent=active.icon+' '+active.title;
       judgesBox.replaceChildren(el('p','fs-judges-wait','심사위원 세 친구가 기다리고 있어요…'));
       result.hidden=true;actions.hidden=true;albumBtn.disabled=false;albumBtn.textContent='📸 앨범에 넣기';sparkles.replaceChildren();
+      // 상장 그림은 미리 받아 둔다(결과 때 바로 뜨게). 폰에서 한 번 더 걸을 때는 무대가 보이게 맨 위로.
+      const kind=run.result.perfect?'trophy':'ribbon';award.dataset.kind=kind;delete award.dataset.fallback;awardImg.hidden=false;
+      const src=awardSrc(kind);if(src){if(awardImg.getAttribute('src')!==src)awardImg.src=src;}else{awardImg.hidden=true;award.dataset.fallback=run.result.perfect?'🏆':'🎀';}
+      show.node.classList.remove('is-locked');show.node.scrollTop=0;
       skip.hidden=false;live.textContent=again?'한 번 더 무대로!':'곧 무대가 열려요!';
       runway.className='fs-runway is-dark';
       if(!show.node.open)show.node.showModal();
@@ -265,29 +315,63 @@
       for(let i=0;i<6&&mine===token&&!fast;i++){sfx('step');await wait(380,mine);}
       if(mine!==token)return;
       runway.classList.remove('is-walking');runway.classList.add('is-front','is-pose','is-lit');
-      live.textContent='반짝! 멋진 포즈!';sfx('clap');sfx('fanfare');burst(['✨','⭐','💖','✦']);
+      live.textContent='반짝! 멋진 포즈!';if(!fast){sfx('clap');sfx('fanfare');}burst(['✨','⭐','💖','✦']);
       await wait(1300,mine);if(mine!==token)return;
       judgesBox.replaceChildren();
-      for(const j of run.result.judges){
+      const judges=run.result.judges;
+      for(const [n,j] of judges.entries()){
         const {card,stars}=judgeCard(j);judgesBox.append(card);
         if(!fast)card.classList.add('is-enter');
+        // 폰에서는 심사위원 카드가 화면 아래에 생긴다. 별이 붙는 것이 보이게 카드까지만 내려간다(이미 보이면 그대로).
+        try{card.scrollIntoView({block:'nearest',behavior:fast?'auto':'smooth'});}catch(_){}
         await wait(350,mine);if(mine!==token)return;
-        for(let i=0;i<j.stars;i++){stars.children[i].classList.add('on');if(!fast){sfx('star');await wait(170,mine);if(mine!==token)return;}}
+        for(let i=0;i<5;i++){
+          // 마지막 심사위원만, 내 선택으로 갈리는 네 번째 별 앞에서 숨을 죽인다(빨리 보기·줄인 움직임에서는 건너뜀).
+          const tense=!fast&&n===judges.length-1&&i===3;
+          if(tense){
+            runway.classList.add('is-hush');card.classList.add('is-thinking');live.textContent=j.name+'가 고민하고 있어요… 두근두근!';sfx('drum',{dur:.6});
+            await wait(600,mine);if(mine!==token)return;
+            runway.classList.remove('is-hush');card.classList.remove('is-thinking');live.textContent='반짝! 멋진 포즈!';
+          }
+          if(i>=j.stars)break;
+          stars.children[i].classList.add('on');
+          if(!fast){
+            sfx('star',{rate:STAR_RATES[i]});
+            if(tense)sfx('cheer');
+            if(i===4){card.classList.remove('is-enter');card.classList.add('is-five');runway.classList.remove('is-wow');void runway.offsetWidth;runway.classList.add('is-wow');sfx('ooh');}
+            await wait(170,mine);if(mine!==token)return;
+          }
+        }
         await wait(650,mine);if(mine!==token)return;
       }
       finish(mine);
     }
-    function finish(mine){
+    async function finish(mine){
       if(mine!==token)return;
-      const r=run.result,rec=recordShow(safeStore,r);
-      runway.classList.add('is-front','is-pose','is-lit','is-done');
-      result.hidden=false;result.dataset.award=r.perfect?'trophy':'ribbon';result.classList.toggle('is-trophy',r.perfect);
-      resultIcon.textContent=r.perfect?'🏆':'🎀';resultText.textContent=headline(r);
+      const r=run.result,rec=recordShow(safeStore,r),kind=r.perfect?'trophy':'ribbon',emoji=r.perfect?'🏆':'🎀';
+      runway.classList.remove('is-hush','is-wow');
+      runway.classList.add('is-front','is-pose','is-lit','is-done','is-award');
+      result.hidden=false;result.dataset.award=kind;result.classList.toggle('is-trophy',r.perfect);
+      const src=awardSrc(kind);
+      if(src){const icon=el('img');icon.alt='';icon.addEventListener('error',()=>{resultIcon.textContent=emoji;});icon.src=src;resultIcon.replaceChildren(icon);}else resultIcon.textContent=emoji;
+      resultText.textContent=headline(r);
       resultStars.textContent='별 '+r.total+' / '+r.max;
+      goal=r.perfect?null:nextGoal(run.theme.id,run.state,nameOf);
+      goalBtn.textContent=goal?goal.label:'🃏 다음 주제 뽑기 →';goalBtn.classList.toggle('is-trophy',!goal);
+      // 상장이 뜨는 동안에는 무대와 단추를 누를 수 없다(움직이는 화면에서 잘못 눌림 방지). 닫기는 그대로 된다.
+      show.node.classList.add('is-locked');
       actions.hidden=false;skip.hidden=true;
       live.textContent=!rec.ok?'진열장에 저장하지 못했어요. 그래도 무대는 최고였어요!':rec.newTrophy?'진열장에 황금 트로피가 생겼어요!':rec.newRibbon?'진열장에 '+run.theme.title+' 리본이 생겼어요!':'관객들이 계속 박수를 쳐요!';
-      sfx(r.perfect?'trophy':'fanfare');sfx('clap');burst(r.perfect?['🏆','✨','⭐','👑']:['🎀','✨','💖'],r.perfect?22:14);
+      if(r.perfect){sfx('trophy');sfx('firework',{at:.15});sfx('cheer',{at:.3});}else{sfx('fanfare');sfx('clap');}
+      sparkles.replaceChildren();confetti(r.perfect?24:14);burst(['✨','⭐','✦'],r.perfect?8:5);
       api.notify(r.perfect?'황금 트로피! 🏆':'리본을 받았어요! 🎀');
+      const moving=!reduce();
+      await wait(1000,mine,moving);if(mine!==token)return;
+      // 폰처럼 결과가 화면 아래에 있으면 트로피 글과 단추가 보이는 데까지 내려간다. 이미 보이면 움직이지 않는다.
+      try{goalBtn.scrollIntoView({block:'nearest',behavior:moving?'smooth':'auto'});}catch(_){}
+      await wait(700,mine,moving);if(mine!==token)return;
+      // 상장이 구석으로 비켜나면 인형이 포즈를 한 번 더 한다.
+      runway.classList.remove('is-pose');void bob.offsetWidth;runway.classList.add('is-pose','is-award-small');show.node.classList.remove('is-locked');
     }
     function drawStar(ctx,x,y,r,fill){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}ctx.closePath();ctx.fillStyle=fill;ctx.fill();}
     function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
@@ -331,5 +415,5 @@
     if(saved.current){active=theme(saved.current);refresh();}
     return {refresh,openPick,startShow,get active(){return active;}};
   }
-  root.PrincessFashion={KEY,THEMES,ITEM_TAGS,JUDGES,COLOR_NAMES,theme,tagged,suggestions,checklist,judge,headline,readShelf,recordShow,setCurrent,draw,mount};
+  root.PrincessFashion={KEY,THEMES,ITEM_TAGS,JUDGES,COLOR_NAMES,theme,tagged,suggestions,checklist,judge,headline,nextGoal,readShelf,recordShow,setCurrent,draw,mount};
 })(globalThis);

@@ -10,9 +10,11 @@
     const head=el('header','pj-head'),title=el('h2','','공주와 숲속 소풍');title.id='pj-title';head.append(title,button('닫기',()=>dialog.close()));
     const profile=el('div','pj-profile'),layout=el('div','pj-layout'),art=el('div','pj-art'),story=el('section','pj-story'),status=el('p','pj-status');status.setAttribute('role','status');
     layout.append(art,story);dialog.append(head,profile,layout,status);d.body.append(dialog);
-    let child='jaei',snapshot=null,token=0,hint='',renderedArtKey='';
-    function apply(action,detail){const r=G.quest(storage,child,action,detail);if(!r.ok){status.textContent='저장하지 못했어요. 기존 기록은 그대로예요. 공간을 확인하고 다시 눌러 주세요.';return;}if(!r.changed){hint=action==='share'?'세 친구에게 두 개씩 나눠 주세요. 다시 담아도 괜찮아요.':action==='trail'?'갈라진 길 옆에 작은 발자국이 이어져 있어요.':action==='greet'?'같이 가자고 부르는 말은 “Come with me.”예요.':'사과는 모두 여섯 개예요. 다시 담아 볼까요?';}else{hint='';api.sound('click');}draw();}
-    function show(){try{G.read(storage);child='jaei';snapshot=api.snapshot();hint='';dialog.showModal();draw();}catch(_){api.notify('성장 기록을 읽지 못했어요. 기존 기록은 그대로예요.');}}
+    let child='jaei',snapshot=null,token=0,hint='',renderedArtKey='',missed=null;
+    // 맞았을 때·틀렸을 때 소리와 흔들림만 더한다. 문제·정답 판정·성장 기록은 그대로.
+    const ANSWERS=['share','trail','greet'];
+    function apply(action,detail){const r=G.quest(storage,child,action,detail);if(!r.ok){status.textContent='저장하지 못했어요. 기존 기록은 그대로예요. 공간을 확인하고 다시 눌러 주세요.';return;}if(!r.changed){hint=action==='share'?'세 친구에게 두 개씩 나눠 주세요. 다시 담아도 괜찮아요.':action==='trail'?'갈라진 길 옆에 작은 발자국이 이어져 있어요.':action==='greet'?'같이 가자고 부르는 말은 “Come with me.”예요.':'사과는 모두 여섯 개예요. 다시 담아 볼까요?';missed=action+':'+detail;api.sound('wrong');}else{hint='';missed=null;api.sound(action==='finish'?'friend':ANSWERS.includes(action)?'correct':'click');}draw();}
+    function show(){try{G.read(storage);child='jaei';snapshot=api.snapshot();hint='';dialog.showModal();api.sound('open');draw();}catch(_){api.notify('성장 기록을 읽지 못했어요. 기존 기록은 그대로예요.');}}
     async function finish(){
       const mine=token,owner=child;for(const b of story.querySelectorAll('button'))b.disabled=true;status.textContent='소풍 사진과 일기를 담고 있어요…';
       try{
@@ -32,7 +34,7 @@
       story.append(el('p','pj-kicker','첫 번째 모험 · '+G.CHILDREN[child]+'의 이야기'));
       const progress=el('ol','pj-progress');for(const [i,label] of ['준비','간식','길 찾기','인사','친구'].entries()){const n=el('li',q.step>i?'done':'',label);if(Math.min(q.step,4)===i)n.setAttribute('aria-current','step');progress.append(n);}story.append(progress);
       const text=(heading,copy)=>{story.append(el('h3','',heading),el('p','pj-copy',copy));};
-      const act=(label,action,detail)=>story.append(button(label,()=>apply(action,detail)));
+      const act=(label,action,detail)=>{const b=button(label,()=>apply(action,detail));if(missed===action+':'+detail){b.classList.add('pj-shake');missed=null;}story.append(b);};
       if(q.step===0){
         text('토끼에게 온 소풍 편지','“숲속 큰 나무 아래에서 만나! 간식은 우리 셋이 나눠 먹자.” 공주는 편지를 접어 가방에 넣었어요. 그런데 약속 장소에는 토끼가 보이지 않네요. 간식을 준비하고 함께 찾아볼까요?');
         story.append(el('p','pj-note',t.total?'PLAYGROUND에서 배운 '+t.total+'문제가 공주의 성장에 담겼어요. 오늘은 나누기와 영어 인사를 써 봐요.':'공부 기록이 없어도 첫 소풍은 할 수 있어요. 다음에 PLAYGROUND에서 공부하면 성장별이 쌓여요.'));

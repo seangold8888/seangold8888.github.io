@@ -21,7 +21,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 <title>드레스 업: 마음대로 꾸며요!</title>
 <link rel="stylesheet" href="outings.css?v=1">
 <link rel="stylesheet" href="journey.css?v=1">
-<link rel="stylesheet" href="fashion.css?v=1">
+<link rel="stylesheet" href="fashion.css?v=2">
 <style>
   :root{
     --rose:#ff74b8; --rose-deep:#d83e8a; --lilac:#a88cff; --cream:#fff8fc; --ink:#432449; --ink-soft:#806484;
@@ -84,6 +84,15 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     overflow:hidden;background:#fff;position:relative;
     transition:transform .25s;
   }
+  /* 옷을 입는 순간: 카드가 살짝 커졌다 돌아오고 바뀐 부위에서 반짝이가 퍼진다(.pop 이 같이 있으면 .pop 이 이긴다) */
+  #stage.wear{animation:wear .18s ease-out}
+  @keyframes wear{0%{transform:scale(1)}45%{transform:scale(1.03)}100%{transform:scale(1)}}
+  .wear-fx{position:absolute;width:0;height:0;z-index:3;pointer-events:none}
+  .wear-fx i{position:absolute;left:0;top:0;font-style:normal;font-size:22px;line-height:1;text-shadow:0 0 8px #fff;animation:wearfx .5s ease-out both}
+  @keyframes wearfx{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}65%{opacity:1}100%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1.15);opacity:0}}
+  /* 숲속 소풍: 틀린 답을 누르면 그 단추가 좌우로 살짝 흔들린다 */
+  .pj-shake{animation:pj-shake .32s ease-in-out}
+  @keyframes pj-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}}
   #stage.pop{animation:pop .45s ease}
   @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.04) rotate(-1deg)}70%{transform:scale(.99) rotate(1deg)}100%{transform:scale(1)}}
   #stage svg{display:block;width:100%;height:100%}
@@ -409,8 +418,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 <script src="outings.js?v=1"></script>
 <script src="../assets/sfx/kit.js?v=1"></script>
 <script src="../assets/study/princess-growth.js?v=2"></script>
-<script src="journey.js?v=2"></script>
-<script src="fashion.js?v=2"></script>
+<script src="journey.js?v=3"></script>
+<script src="fashion.js?v=3"></script>
 <script src="../assets/bgm/bgm-player.js?v=66"></script>
 <script>
 (function () {
@@ -1562,7 +1571,7 @@ function renderPanel(){
   if(tab==='bg'){
     sw.innerHTML='';
     items.innerHTML=cat.list.map(it=>`<button class="item ${it.id===state.bg?'on':''}" data-id="${it.id}">${PrincessStudio.thumb('bg',it)}<span class="nm">${it.name}</span></button>`).join('');
-    items.querySelectorAll('.item').forEach(b=>b.addEventListener('click',()=>{state.bg=b.dataset.id;persist();click();renderStage();renderPanel();}));
+    items.querySelectorAll('.item').forEach(b=>b.addEventListener('click',()=>{state.bg=b.dataset.id;persist();wearSound('bg');renderStage();renderPanel();wearFx('bg');}));
     return;
   }
   const curSel=state[tab];
@@ -1572,7 +1581,7 @@ function renderPanel(){
   sw.querySelectorAll('.sw').forEach(b=>b.addEventListener('click',()=>{
     const c=b.dataset.c||null;
     if(state[tab]) state[tab].color=c; else state[tab]={id:cat.list[0].id,color:c};
-    persist();click();renderStage();rerenderPanelKeepingPosition();
+    persist();wearSound('color');renderStage();rerenderPanelKeepingPosition();wearFx(tab);
   }));
   if(tab==='dress'&&PrincessStudio.fullWardrobe){
     intro.textContent='모든 공주가 입을 수 있는 맞춤 드레스 13종이에요. 옷만 색을 바꿔요.';
@@ -1587,10 +1596,37 @@ function renderPanel(){
     const id=b.dataset.id;
     if(!id){state[tab]=null;}
     else{state[tab]=cat.nocolor?{id}:{id,color:curColor};}
-    persist();click();renderStage();renderPanel();sparkleAt(b);
+    // 반짝이는 단추가 아니라 인형의 바뀐 부위에서 난다(예전에는 새로 그려져 사라진 단추 자리를 재서 화면 구석에 생겼다).
+    persist();wearSound(id?tab:'none');renderStage();renderPanel();wearFx(id?tab:'none');
   }));
 }
 function popStage(){const s=document.getElementById('stage');s.classList.remove('pop');void s.offsetWidth;s.classList.add('pop');}
+// ---------- 입는 순간 반응 ----------
+// 종류별 소리(공용 녹음 파일). 같은 소리는 0.08초 안에 다시 내지 않는다. 소리 끄기는 playSfx 가 따른다.
+const WEAR_SFX={dress:['whoosh',.4],shoes:['step',.5],crown:['gem',.4],neck:['gem',.4],hand:['sparkle',.28],back:['sparkle',.28],pet:['pop',.5],bg:['page',.45],color:['pop2',.4]};
+// 인형 그림 안에서 바뀐 부위의 자리(가로 %, 세로 %). 손 소품과 친구는 종류마다 자리가 달라 그려진 곳을 잰다.
+const WEAR_SPOT={dress:[50,50],shoes:[50,85],crown:[50,14],neck:[50,28],hand:[74,46],back:[50,36],pet:[83,82]};
+let wearSfxName='',wearSfxAt=0;
+function wearSound(kind){
+  const s=WEAR_SFX[kind]||['tap',.4],now=Date.now();
+  if(s[0]===wearSfxName&&now-wearSfxAt<80)return;
+  wearSfxName=s[0];wearSfxAt=now;playSfx(s[0],s[1]);
+}
+function stillMotion(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return true}}
+function wearFx(part){
+  // renderStage() 가 무대 안을 새로 그릴 때 앞선 반짝이는 같이 사라지므로, 다음 선택이 오면 앞 연출은 바로 끊긴다. 입력은 잠그지 않는다.
+  const s=document.getElementById('stage');let at=WEAR_SPOT[part];
+  s.classList.remove('pop','wear');void s.offsetWidth;s.classList.add('wear');
+  if(!at||stillMotion())return;
+  const drawn=(part==='pet'||part==='hand')&&s.querySelector('[data-studio-part^="'+part+'/"]');
+  if(drawn){const r=drawn.getBoundingClientRect(),R=s.getBoundingClientRect();if(r.width&&R.width)at=[(r.left+r.width/2-R.left)/R.width*100,(r.top+r.height/2-R.top)/R.height*100];}
+  const box=document.createElement('div');box.className='wear-fx';box.style.left=at[0]+'%';box.style.top=at[1]+'%';
+  ['✨','⭐','💖','✨','⭐','✨'].forEach((ch,i)=>{
+    const d=document.createElement('i'),a=(i*60-90)*Math.PI/180,r=part==='dress'||part==='back'?64:44;
+    d.textContent=ch;d.style.setProperty('--x',Math.round(Math.cos(a)*r)+'px');d.style.setProperty('--y',Math.round(Math.sin(a)*r)+'px');box.appendChild(d);
+  });
+  s.appendChild(box);setTimeout(()=>box.remove(),600);
+}
 function sparkleAt(el){
   const r=el.getBoundingClientRect();
   ['✨','💖','⭐'].forEach((ch,i)=>{const d=document.createElement('div');d.className='sparkle';d.textContent=ch;d.style.left=(r.left+r.width/2+(i-1)*22)+'px';d.style.top=(r.top+r.height/2)+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),900);});
@@ -1615,7 +1651,7 @@ function randomize(){
 // ---------- 소리 ----------
 let actx=null;
 function ac(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(actx&&actx.state==='suspended')actx.resume();return actx}
-const sfxKit=globalThis.GameSfx?GameSfx.create({ctx:()=>actx,out:()=>actx.destination,names:['tap','pop2','sparkle','shutter','applause','step','star','drumroll','fanfare','winbig']}):null;
+const sfxKit=globalThis.GameSfx?GameSfx.create({ctx:()=>actx,out:()=>actx.destination,names:['tap','pop2','sparkle','shutter','applause','step','star','drumroll','fanfare','winbig','whoosh','gem','pop','page','correct','levelup','no','ooh','cheer','firework']}):null;
 function playSfx(name,vol,o){if(muted||!sfxKit||!ac())return;sfxKit.play(name,{vol,...o})}
 function click(){playSfx('tap',.4)}
 function tada(){playSfx('sparkle',.5)}
@@ -1720,7 +1756,7 @@ globalThis.princessOutingUI=PrincessOutings.mount({
 });
 globalThis.princessJourneyUI=PrincessJourney.mount({
   snapshot:()=>({state:JSON.parse(JSON.stringify(state)),princess:princess()}),
-  exportSvg:buildExportSvg,sound:kind=>({click,tada}[kind]||click)(),notify:toast,
+  exportSvg:buildExportSvg,sound:kind=>({click,tada,open:()=>playSfx('page',.45),correct:()=>playSfx('correct',.5),wrong:()=>playSfx('no',.3),friend:()=>playSfx('levelup',.55)}[kind]||click)(),notify:toast,
   photo:async svg=>{const png=await svgToPng(svg,420,680),img=new Image();img.src=png;await img.decode();const canvas=document.createElement('canvas');canvas.width=420;canvas.height=680;canvas.getContext('2d').drawImage(img,0,0);return canvas.toDataURL('image/jpeg',.82);}
 });
 if(globalThis.PrincessFashion)globalThis.princessFashionUI=PrincessFashion.mount({
@@ -1730,8 +1766,14 @@ if(globalThis.PrincessFashion)globalThis.princessFashionUI=PrincessFashion.mount
   selectTab:key=>{tab=key;renderTabs();renderPanel();},
   itemName:(key,id)=>itemOf(key,id)?.name||'',
   sfx:playSfx,
+  award:kind=>'assets/fashion-v1/'+kind+'.webp',
   sound:kind=>({click,tada,shutter}[kind]||click)(),notify:toast,
   saveAlbum:pushAlbum
+});
+// 초대장을 고르거나 이야기책을 열 때 책장 넘기는 소리. outings.js 는 고치지 않고 누름만 여기서 듣는다.
+document.addEventListener('click',e=>{
+  const b=e.target.closest?.('.outing-invite,.outing-button');
+  if(b&&(b.classList.contains('outing-invite')||/이야기책 보기|내 이야기책/.test(b.getAttribute('aria-label')||b.textContent)))playSfx('page',.45);
 });
 // 폰에서는 놀이 버튼을 아이콘+짧은 이름 칩으로 보여 준다. 넓은 화면은 원래 글자 그대로(.nv-full),
 // 버튼의 읽는 이름(aria-label)은 화면 크기와 상관없이 원래 글자로 고정.
