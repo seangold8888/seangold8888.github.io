@@ -115,13 +115,22 @@
   /* ---------- 화면 ---------- */
   function mount(opt) {
     const doc = root.document, storage = root.localStorage, strip = opt.strip;
-    let view = null, geo = null, busy = false, ac = null, kit = null, timers = [];
+    let view = null, geo = null, busy = false, ac = null, kit = null, timers = [], roll = null, rollAsk = 0, rollWant = 0;
     const now = () => ({ day: opt.day(), solved: opt.solved() });
     const load = () => { const t = now(); return sync(storage, t.day, t.solved); };
     const el = (tag, cls, parent) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; };
     const pic = (name, cls, parent, alt) => { const e = el('img', cls, parent); e.src = BASE + name + '.webp' + V; e.alt = alt || ''; e.draggable = false; return e; };
     const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
     const play = (name, o) => { if (kit && !opt.muted()) kit.play(name, o); };
+    const again = (e, cls) => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
+    // 구르는 소리는 판이 열려 있는 동안 소리 없이 돌고, 공이 구를 때만 올린다. 조용 모드·가려진 화면에서는 올리지 않는다(돌아오면 바라던 음량으로).
+    const rollTo = v => { rollAsk = v; rollWant = opt.muted() || doc.hidden ? 0 : v; if (roll) roll.volume(rollWant, .08); };
+    // 빛살·별·색종이: 한 점에서 퍼졌다 사라지는 조각들(움직임은 CSS)
+    const burst = (stage, cls, x, y, r, n, ms, each) => {
+      const f = el('span', 'bfx ' + cls, stage); f.style.left = x + 'px'; f.style.top = y + 'px'; f.style.setProperty('--r', r + 'px');
+      for (let i = 0; i < n; i++) { const p = el('i', '', f); p.style.setProperty('--a', 360 / n * i + 'deg'); if (each) each(p, i); }
+      later(() => f.remove(), ms);
+    };
 
     let stripSeen = true;
     const float = el('button', 'ball-float', doc.body); float.type = 'button'; float.hidden = true; float.setAttribute('aria-label', 'A ball is ready! Throw it.'); pic('ball', '', float);
@@ -153,11 +162,16 @@
       try { ac = new AC(); } catch (_) { return; }
       const mine = ac;
       if (ac.resume) { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); }
-      kit = root.GameSfx.create({ ctx: () => mine, out: () => mine.destination, names: DEVICES.map(d => d[1]).concat(['tap', 'throwit', 'pop', 'correct', 'golden', 'note_bell', 'step', 'whoosh'], DOGS.map(d => 'bark_' + d)) });
+      kit = root.GameSfx.create({ ctx: () => mine, out: () => mine.destination, names: DEVICES.map(d => d[1]).concat(['tap', 'throwit', 'pop', 'correct', 'golden', 'note_bell', 'whoosh', 'count', 'tick', 'm_wood', 'dribble', 'glove', 'land', 'stamp', 'turn', 'levelup'], DOGS.map(d => 'bark_' + d)) });
       kit.load(); opt.onSound('start', ac, null);
+      if (root.GameSfx.loop && root.fetch) {
+        const h = roll = root.GameSfx.loop(mine, mine.destination, BASE + 'roll.mp3' + V, 1.97, 0.0001, .08); rollAsk = rollWant = 0;
+        h.ready.then(ok => { if (ok && roll === h) h.volume(rollWant, .08); }).catch(() => {});
+      }
     }
     function closeSound() {
       if (!ac) return;
+      if (roll) { roll.stop(); roll = null; rollAsk = 0; }
       let closing = null; const old = ac;
       try { closing = old.close(); } catch (_) {}
       opt.onSound('end', old, closing); ac = null; kit = null;
@@ -171,14 +185,17 @@
       doc.documentElement.classList.add('ball-open');
       busy = false; load().face ? paintBoard() : paintFaces();
     }
-    function close() {
+    function close(soft) {
       if (!view) return;
       timers.forEach(clearTimeout); timers = []; view.remove(); view = null; geo = null; busy = false;
       doc.documentElement.classList.remove('ball-open');
-      closeSound(); paintStrip(); strip.focus({ preventScroll: true });
+      const old = ac;
+      if (soft === true && old) { rollTo(0); root.setTimeout(() => { if (ac === old && !view) closeSound(); }, 140); } else closeSound();
+      paintStrip(); strip.focus({ preventScroll: true });
+      if (soft === true) { const d = strip.querySelector('.bs-dog'); if (d) d.classList.add('hop'); }   // 내일 던질 개가 한 번 깡충(소리 없음)
     }
     function closeButton(parent) {
-      const x = el('button', 'bv-close', parent); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', close); return x;
+      const x = el('button', 'bv-close', parent); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => close()); return x;
     }
 
     function paintFaces() {
@@ -228,7 +245,7 @@
       DOGS.forEach(d => { baskets[d] = el('span', 'basket', stage); dogs[d] = pic(d + '-wait', 'dog' + (d === kid.thrower ? '' : ' flip'), stage, DOG_NAME[d]); });
       b.sw.forEach((pair, i) => {
         const p = el('button', 'paw', stage); p.type = 'button'; pic('paw', '', p); p.setAttribute('aria-label', 'Path switch ' + (i + 1));
-        p.addEventListener('click', () => { if (busy) return; play('step', { vol: .7 }); toggle(storage, i); p.classList.remove('hit'); void p.offsetWidth; p.classList.add('hit'); layout(); });
+        p.addEventListener('click', () => { if (busy) return; const s2 = toggle(storage, i), k2 = s2.kids[s2.face]; play('count', { vol: .7, rate: k2 && k2.on && k2.on[i] ? 1 : .84 }); p.classList.remove('zap'); again(p, 'hit'); layout(); });
         paws.push({ i, pair, e: p });
       });
       const ball = pic('ball', 'ball', stage);
@@ -298,67 +315,123 @@
       else { b.textContent = opt.canStudy() ? 'Solve 1 problem → 1 ball' : 'Play first, then study for a ball'; b.addEventListener('click', () => { close(); if (opt.canStudy()) opt.goStudy(); }); }
     }
 
+    /* 던지기: 준비 동작 180ms → 가속 → 이음매 톡·스위치 딱 → 장치 앞에서 0.3초 멈춤 → 감속하며 개에게.
+       결과는 launch()가 먼저 정하고 여기서는 보여 주기만 한다. 멈춤도 화면 틀(frame) 시간으로 세어서, 화면이 가려졌다 돌아오면 멈춘 자리에서 이어 간다. */
     function throwBall() {
       if (busy || !geo) return;
       const g = geo; layout();
       const r = launch(storage); if (!r) return;
       busy = true; view.classList.add('is-rolling');
       const kid = read(storage).kids[read(storage).face], pts = g.points.concat([[g.end[0], g.end[1] + g.end[2] * .2]]);
-      const thrower = g.dogs[kid.thrower]; thrower.classList.add('toss'); play('throwit', { vol: .8 });
-      const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), total = seg.reduce((a, b) => a + b, 0);
-      const ms = 620 + 420 * g.n, t0 = root.performance.now(); let passed = 0;
-      const arrive = i => {                                           // pts[i] = path[i-1] 자리
-        const c = i - 1; if (c < 0 || c > g.n) return;
-        g.bells.forEach((x, k) => {
-          if (x.c !== c || x.l !== r.path[c]) return;
-          x.e.classList.remove('ring'); void x.e.offsetWidth; x.e.classList.add('ring');
+      const calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      g.dogs[kid.thrower].classList.add('toss'); play('tap', { vol: .5 });
+      const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), total = seg.reduce((a, b) => a + b, 0), end = seg.length - 1;
+      const cum = seg.map((_, i) => seg.slice(0, i).reduce((a, b) => a + b, 0));          // cum[i] = pts[i]까지 굴러온 길이
+      const speed = total / (270 + 420 * g.n), slow = Math.max(1, Math.min(seg[end], speed * 240)), near = Math.max(1, Math.min(seg[end] * .6, g.ballSize * 1.6));
+      // 길 위의 표시: 이음매(칸 c)와, 켜진 스위치로 꺾이는 길 한가운데의 발바닥
+      const marks = [];
+      for (let i = 1; i <= g.n + 1; i++) { marks.push({ at: cum[i], c: i - 1 }); if (i <= g.n && r.path[i] !== r.path[i - 1]) marks.push({ at: cum[i] + seg[i] / 2, paw: i - 1 }); }
+      let s = 0, m = 0, last = 0, hold = 180, go = 0, moving = false, began = false, flat = 0, beat = -1e9;
+      const beep = (name, vol, t) => { if (t - beat < 100) return; beat = t; play(name, { vol: vol }); };
+      const pass = (k, t) => {                                        // true = 장치에 닿아 잠깐 멈춘다
+        if (k.paw != null) { const p = g.paws[k.paw].e; p.classList.remove('hit'); again(p, 'zap'); beep('m_wood', .55, t); return false; }
+        const c = k.c, lane = r.path[c], joint = g.joints.find(j => j.c === c && j.l === lane); let rang = false;
+        if (joint) again(joint.e, 'tok');
+        if (c === g.n) g.dogs[r.dog].classList.add('ready');
+        g.bells.forEach((x, i) => {
+          if (x.c !== c || x.l !== lane) return;
+          rang = true; again(x.e, 'ring');
           const cloth = x.e.querySelector('.cloth');
           if (cloth && !cloth.hidden) { x.e.querySelector('.dev').style.visibility = ''; cloth.classList.add('fly'); play('whoosh', { vol: .7 }); later(() => { cloth.hidden = true; }, 700); }
-          play(k ? 'note_bell' : g.b.device[1], { vol: .9, dur: 1.8 });
+          play(i ? 'note_bell' : g.b.device[1], { vol: .9, dur: 1.8 }); beat = t;
+          burst(g.stage, 'rays', parseFloat(x.e.style.left), parseFloat(x.e.style.top), parseFloat(x.e.style.width) * .6, 8, 480);
         });
+        if (rang) return true;
+        if (c > 0) beep('tick', .35, t); else { play('dribble', { vol: .5, at: Math.max(0, .1 - (t - beat) / 1000) }); beat = t; flat = t + 90; }   // 길에 통 내려앉는다(던지는 소리와 0.1초는 띄운다)
+        return false;
       };
       const frame = t => {
         if (geo !== g) return;
-        const k = Math.min(1, (t - t0) / ms); let d = k * total, i = 0;
-        while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; }
-        while (passed < i) arrive(++passed);
-        const f = seg[i] ? Math.min(1, d / seg[i]) : 1, a = pts[i], z = pts[i + 1];
+        const dt = last ? Math.min(50, t - last) : 0; last = t;
+        if (hold > 0) hold -= dt;
+        if (hold <= 0) {
+          if (!moving) { moving = true; go = 0; rollTo(.16); if (!began) { began = true; play('throwit', { vol: .8 }); beat = t; } }
+          go += dt;
+          s = Math.min(total, s + speed * Math.min(1, .3 + .7 * go / 150) * Math.max(.45, Math.min(1, (total - s) / slow)) * dt);
+          while (m < marks.length && s >= marks[m].at) { const k = marks[m++]; if (pass(k, t)) { s = k.at; hold = 300; moving = false; flat = t + 90; rollTo(.08); break; } }
+        }
+        let i = 0; while (i < end && s > cum[i + 1]) i++;
+        const f = seg[i] ? Math.min(1, (s - cum[i]) / seg[i]) : 1, a = pts[i], z = pts[i + 1];
+        const size = calm ? 1 : Math.max(.55, Math.min(1, .55 + .45 * (total - s) / near)), sq = !calm && t < flat;
         g.ball.style.left = a[0] + (z[0] - a[0]) * f + 'px'; g.ball.style.top = a[1] + (z[1] - a[1]) * f + 'px';
-        g.ball.style.transform = 'translate(-50%,-50%) rotate(' + (k * total / (g.ballSize / 2)) + 'rad)';
-        if (k < 1) root.requestAnimationFrame(frame); else caught(g, r);
+        g.ball.style.transform = 'translate(-50%,-50%) scale(' + size * (sq ? 1.1 : 1) + ',' + size * (sq ? .85 : 1) + ') rotate(' + s / (g.ballSize / 2) + 'rad)';
+        if (s < total) root.requestAnimationFrame(frame); else { rollTo(0); caught(g, r, kid); }
       };
       root.requestAnimationFrame(frame);
     }
-    function caught(g, r) {
-      const dog = g.dogs[r.dog]; g.ball.hidden = true;
-      dog.src = BASE + r.dog + '-catch.webp' + V; dog.classList.remove('flip'); dog.classList.add('happy');
-      play('bark_' + r.dog, { vol: .9 });
-      if (r.met && r.step < 2) { later(() => play('correct', { vol: .8 }), 260); const p = pic('paw', 'stamp', g.goal); p.setAttribute('aria-hidden', 'true'); }
+    /* 받기: 받은 개는 언제나 기뻐한다. 묘기를 해냈으면 별·도장, 못 했으면 놓친 것(천·방울·목표 개)만 노랗게 두근거린다. */
+    function caught(g, r, kid) {
+      const dog = g.dogs[r.dog], b = r.board, x = parseFloat(dog.style.left), y = parseFloat(dog.style.top), size = parseFloat(dog.style.width);
+      const trick = r.step < 2, small = r.dog !== 'dough';
+      g.ball.hidden = true; play('glove', { vol: .8 });
+      dog.src = BASE + r.dog + '-catch.webp' + V; dog.classList.remove('flip', 'ready'); dog.classList.add('got');
+      later(() => play('bark_' + r.dog, { vol: .9, rate: small ? 1 : .85 }), 150);
+      if (small) later(() => play('bark_' + r.dog, { vol: .7, rate: 1.12 }), 330);
+      later(() => play('land', { vol: .5 }), 400);
       later(() => {
         if (geo !== g) return;
-        busy = false; view.classList.remove('is-rolling'); g.dogs[read(storage).kids[read(storage).face].thrower].classList.remove('toss');
-        dog.classList.remove('happy');
-        if (!r.done) { dog.src = BASE + r.dog + '-wait.webp' + V; dog.classList.add('flip'); }
+        if (r.done) play('levelup', { vol: .8 }); else if (r.met) play('correct', { vol: .8, rate: r.step === 1 ? 1.12 : 1 });   // 둘째 묘기는 조금 높게. 자유 공은 언제나 마지막 공이다
+        if (r.met) burst(g.stage, 'stars', x, y - size * .08, size * .66, 6, 480);
+        if (r.met && trick) { g.goal.classList.add('win'); pic('paw', 'stamp', g.goal).setAttribute('aria-hidden', 'true'); later(() => play('stamp', { vol: .6 }), 230); }
+        // 마지막 공: 받은 개 위로 색종이(내일 카드가 뜨기 전에 끝나고, 카드보다 아래층이다)
+        if (r.done) burst(g.stage, 'confetti', x, y - size * .05, size, 12, 680, (p, i) => {
+          const a = (-75 + 150 * i / 11) * Math.PI / 180, d = size * (.55 + .35 * (i * 7 % 5) / 4);
+          p.style.setProperty('--dx', Math.sin(a) * d + 'px'); p.style.setProperty('--dy', -Math.cos(a) * d + 'px');
+        });
+      }, 250);
+      if (!r.met) later(() => {
+        if (geo !== g) return;
+        const all = rung(b, r.path) === b.bells.length, target = kid.slots[b.target];
+        if (!(r.step === 1 && g.level === 'easy') && !all) g.bells.forEach(x => { if (r.path[x.c] !== x.l) again(x.e, 'miss'); });
+        if (r.step === 1 && r.dog !== target) { again(g.dogs[target], 'miss'); if (!r.done) play('bark_' + target, { vol: .5 }); }
+        again(g.goal, 'nod'); if (!r.done) play('turn', { vol: .4 });
+      }, 500);   // 착지 소리(400ms)와 겹치지 않게 0.1초 띄운다
+      later(() => {
+        if (geo !== g) return;
+        busy = false; view.classList.remove('is-rolling'); g.dogs[kid.thrower].classList.remove('toss');
+        g.goal.classList.remove('win', 'nod'); g.stage.querySelectorAll('.miss').forEach(e => e.classList.remove('miss'));
+        if (!r.done) { dog.classList.remove('got'); dog.src = BASE + r.dog + '-wait.webp' + V; dog.classList.add('flip'); }
         g.ball.style.transform = ''; layout(); paintFoot();
-      }, 1700);
+      }, r.done ? 1100 : 1500);
     }
 
-    // 끝: 마지막 공을 받은 개 + 내일 길에 놓일 것들의 그림자. 길은 보여 주지 않는다.
+    // 끝: 마지막 공을 받은 개 + 내일 길에 놓일 것들의 그림자. 길은 보여 주지 않는다. 그림자는 덜컹거리며 내일 장치 소리를 살짝 들려준다.
     function showTomorrow(kid) {
       const g = geo, b = tomorrow(kid, g.level), box = el('div', 'bv-tomorrow', view);
       const card = el('div', 'tm-card', box);
       el('h2', '', card).textContent = DOG_NAME[kid.last] + ' throws tomorrow!';
       const row = el('div', 'tm-row', card);
-      pic(kid.last + '-catch', 'tm-dog flip' + (kid.last === 'dough' ? ' is-big' : ''), row);
+      const dog = pic(kid.last + '-catch', 'tm-dog flip' + (kid.last === 'dough' ? ' is-big' : ''), row);
       el('span', 'goal-arrow', row).textContent = '→';
-      const w = el('span', 'tm-shadow', row); pic(b.device[0], 'tm-dev', w); el('b', '', w).textContent = '?';
-      const ok = el('button', 'bv-go', card); ok.type = 'button'; ok.textContent = 'See you tomorrow!'; ok.addEventListener('click', close);
+      const w = el('button', 'tm-shadow', row); w.type = 'button'; w.setAttribute('aria-label', 'What is it? Tap to listen.'); pic(b.device[0], 'tm-dev', w); el('b', '', w).textContent = '?';
+      const ok = el('button', 'bv-go', card); ok.type = 'button'; ok.textContent = 'See you tomorrow!';
+      let armed = false, peeked = -1e9;
+      const peek = () => { const t = root.performance.now(); if (t - peeked < 600 || box.classList.contains('out')) return; peeked = t; again(w, 'peek'); play(b.device[1], { vol: .35, dur: .45 }); };
+      w.addEventListener('click', peek);
+      // 카드가 뜨자마자 넘어온 연타는 받지 않는다. 닫을 때는 카드만 0.15초 줄어들며 사라지고, 그 껍데기가 0.4초 동안 연타를 대신 받는다.
+      ok.addEventListener('click', () => {
+        if (!armed) return;
+        armed = false; play('tap', { vol: .6 }); box.classList.add('out'); doc.body.appendChild(box); root.setTimeout(() => box.remove(), 400); close(true);
+      });
       play('golden', { vol: .6 }); ok.focus({ preventScroll: true });
+      later(() => { armed = true; again(dog, 'hop'); play('bark_' + kid.last, { vol: .8, rate: kid.last === 'dough' ? .85 : 1 }); }, 400);
+      later(peek, 900);
     }
 
     strip.addEventListener('click', open);
     root.addEventListener('resize', layout);
     doc.addEventListener('keydown', e => { if (view && e.key === 'Escape') close(); });
+    doc.addEventListener('visibilitychange', () => rollTo(rollAsk));
     paintStrip();
     return { refresh: paintStrip, open, close };
   }

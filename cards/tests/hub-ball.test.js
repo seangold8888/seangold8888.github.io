@@ -77,12 +77,16 @@ test("망가진 기록은 새로 시작하고 저장이 막혀도 멈추지 않�
 
 test("허브 연결: 화면·코드·그림·소리가 모두 있고 오프라인 목록에 같은 주소로 들어 있다", () => {
   const html = read("game/index.html"), sw = read("sw.js"), js = read("assets/ball/ball.js"), css = read("assets/ball/ball.css");
-  for (const f of ["assets/ball/ball.js?v=1", "assets/ball/ball.css?v=1"]) { assert.ok(html.includes(f), f); assert.ok(sw.includes('"./' + f + '"'), f); }
+  for (const f of ["assets/ball/ball.js?v=2", "assets/ball/ball.css?v=2"]) { assert.ok(html.includes(f), f); assert.ok(sw.includes('"./' + f + '"'), f); }
   assert.match(html, /id="ballStrip"/); assert.ok(html.indexOf('id="ballStrip"') < html.indexOf('id="study"'));
   const pics = [...B.DOGS.flatMap(d => [d + "-wait", d + "-catch"]), ...B.DEVICES.map(d => d[0]), ...Object.keys(B.FACES).map(f => "face-" + f), "jingle", "ball", "cloth", "paw", "basket", "plank", "joint", "lawn"];
   for (const p of pics) { assert.ok(fs.existsSync(path.join(root, "assets/ball", p + ".webp")), p); assert.ok(sw.includes('"./assets/ball/' + p + '.webp?v=1"'), "sw " + p); }
-  for (const n of [...B.DEVICES.map(d => d[1]), ...B.DOGS.map(d => "bark_" + d), "tap", "throwit", "correct", "golden", "note_bell", "step", "whoosh"]) {
+  for (const n of [...B.DEVICES.map(d => d[1]), ...B.DOGS.map(d => "bark_" + d), "tap", "throwit", "correct", "golden", "note_bell", "whoosh", "count", "tick", "m_wood", "dribble", "glove", "land", "stamp", "turn", "levelup"]) {
     assert.ok(fs.existsSync(path.join(root, "assets/sfx", n + ".mp3")), n); assert.ok(sw.includes('"./assets/sfx/' + n + '.mp3?v=1"'), "sw " + n);
   }
-  assert.doesNotMatch(js + css, /별빛|speechSynthesis|createOscillator|streak/);
+  // 구르는 소리(공놀이만 쓰는 녹음 파일)와, 코드가 트는 소리 이름이 모두 미리 받는 목록에 있는지
+  assert.ok(fs.existsSync(path.join(root, "assets/ball/roll.mp3")), "roll.mp3"); assert.ok(sw.includes('"./assets/ball/roll.mp3?v=1"'), "sw roll");
+  const names = js.match(/names: [^\n]*/)[0];
+  for (const m of js.matchAll(/(?:play|beep)\((?:\w+ \? )?'([a-z_]+)'(?: : '([a-z_]+)')?/g)) for (const n of m.slice(1).filter(Boolean)) if (n !== "bark_") { assert.ok(names.includes("'" + n + "'"), "미리 받기 목록에 없음: " + n); assert.ok(fs.existsSync(path.join(root, "assets/sfx", n + ".mp3")), n); }
+  assert.doesNotMatch(js + css, /별빛|speechSynthesis|createOscillator|streak|'step'/);
 });
