@@ -1,8 +1,8 @@
-import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=my03k9iz";
-import * as S from "./sfx.js?v=my03k9iz";
-import * as FX from "./fx.js?v=my03k9iz";
-import { EDITION } from "./edition.js?v=my03k9iz";
-import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=my03k9iz";
+import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=my07xn6i";
+import * as S from "./sfx.js?v=my07xn6i";
+import * as FX from "./fx.js?v=my07xn6i";
+import { EDITION } from "./edition.js?v=my07xn6i";
+import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=my07xn6i";
 const $ = id => document.getElementById(id);
 const canvas = $("sky"), ctx = canvas.getContext("2d", { alpha: false });
 const flight = window.ZizzanFlight || null;
@@ -541,6 +541,7 @@ function updGate(dt) {
   }
 }
 function chooseBubble(d) {
+  tapped = true;
   const g = gate;
   if (!demo && !g.answered) {
     g.answered = true;
@@ -1133,7 +1134,8 @@ let missionT = 0;
 function update(dt, rdt = dt) {
   const thinking = flight && gate && !demo;
   if (!thinking) dist += dt * (9 + wave * 0.6);
-  if (!demo) { updZone(); if ((missionT -= rdt) <= 0) { missionT = 0.5; checkMissions(); } if (tutT > 0) { tutT -= rdt; if (grab || level >= 2 || gate) tutT = Math.min(tutT, 0.6); } }
+  if (!demo) { updZone(); if ((missionT -= rdt) <= 0) { missionT = 0.5; checkMissions(); } if (tutT > 0) { tutT -= rdt; if (grab || level >= 2 || gate) tutT = Math.min(tutT, 0.6); }
+    if (stillT >= 0) { if (Math.hypot(player.tx - stillX, player.ty - stillY) > 12) stillT = -1; else if (!gate && (stillT += rdt) > 5) { stillT = 0; tutT = 4; say2("drag", 1); } } }
   const kx = (keys.ArrowRight || keys.d || keys.D ? 1 : 0) - (keys.ArrowLeft || keys.a || keys.A ? 1 : 0);
   const ky = (keys.ArrowDown || keys.s || keys.S ? 1 : 0) - (keys.ArrowUp || keys.w || keys.W ? 1 : 0);
   if (kx) player.tx = clamp(player.tx + kx * 300 * rdt, 30, FW - 30);
@@ -1419,7 +1421,7 @@ function render() {
     const boss = enemies.find(e => e.kind === "boss");
     flight.scene(ctx, FW, FH, gate, hudY(), !solidFlight && boss && bossArt(boss.who || "boss"), sprite);
     drawPlane();
-    drawGate();
+    drawGate(); drawTut(); ctx.globalAlpha = 1;
     ctx.restore();
     return;
   }
@@ -1652,7 +1654,7 @@ let workMs = 0;
 function begin() {
   document.body.classList.remove("at-start");
   let tut = false; try { tut = !localStorage.getItem(TUT_KEY); localStorage.setItem(TUT_KEY, "1"); } catch (_) {}
-  tutT = tut ? 6 : young() ? 3.5 : 0; if (tut) setTimeout(() => say2("drag", 1), 500);
+  tutT = tut ? 6 : young() ? 3.5 : 0; stillT = -1; tapped = false; if (tut) setTimeout(() => { say2("drag", 1); stillT = 0; stillX = player.tx; stillY = player.ty; }, 500);
   demo = false; document.body.classList.remove("attract", "ended"); disarm(); if (GameQuiz) { GameQuiz.close(); GameQuiz.setKid(PILOTS[pilot].kid); } quiz = null; $("start").hidden = true; $("over").hidden = true; $("fork").hidden = true; reset(); { const kit=window.ZGear.start("hearts"); shield=kit.shields; gauge=kit.extra*15; tune={...tune,magnet:tune.magnet*(1+(kit.level-1)*.05)}; hud(); } { const __zb = window.ZIZZAN?.takeBuff?.("pups"); if (__zb) { hearts += __zb > 1 ? 2 : 1; hud(); } } pupStart(); mode = "play"; last = performance.now(); S.gate(false); document.body.classList.toggle("turbo", !!fightOf()); if (fightOf() && FX.zoneBanner) setTimeout(() => { if (mode === "play") FX.zoneBanner("🔥 TURBO", EN ? "Faster, tougher, harder math!" : "더 빠르고 더 세고 더 어려운 문제!", "#ff9d3c"); }, 400); S.setPilot(PILOTS[pilot].kid); audio(); }
 $("startBtn").addEventListener("click", begin);
 $("againBtn").addEventListener("click", begin);
@@ -1865,12 +1867,17 @@ const missionBtn = $("missionBtn");
 paintMissions();
 if (missionBtn) missionBtn.addEventListener("click", () => { const b = $("missions"), open = b.hidden; b.hidden = !open; missionBtn.setAttribute("aria-expanded", String(open)); paintMissions(); sfx.star(); if (demo) measureDemo(); });
 const TUT_KEY = "plane_tut_v1";
-let tutT = 0;
+let tutT = 0, stillT = -1, stillX = 0, stillY = 0, tapped = false;
 function drawTut() {
+  if (gate && stillT >= 0 && !tapped && !demo && mode === "play" && gate.row.length) {
+    const b = gate.row[Math.floor(clock / 0.9) % gate.row.length], k = clock / 0.9 % 1;
+    ctx.globalAlpha = 1; ctx.fillStyle = "#fff"; ctx.font = "44px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("👆", b.x + 8, b.y + 44 + Math.abs(k - 0.5) * 24); return;
+  }
   if (tutT <= 0 || demo || mode !== "play" || gate) return;
   const a = Math.min(1, tutT), x = clamp(player.x, 86, FW - 86) + Math.sin(clock * 3) * 60;
   const y = Math.min(player.y + 70, FH - 32);
-  ctx.globalAlpha = a; ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fill();
+  ctx.globalAlpha = a; ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fill(); ctx.fillStyle = "#fff";
   ctx.font = "40px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("👆", x, y + 6);
   if (!young()) FX.label(EN ? "Drag to fly!" : "끌어서 날아요!", clamp(player.x, 66, FW - 66), player.y + 118 > FH - 16 ? player.y - 84 : player.y + 118, 16, "#ffffff");
 }

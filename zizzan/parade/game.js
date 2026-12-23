@@ -1243,7 +1243,7 @@ function passGate(e, z = 0) {
   setCount(mine, gx, 80);
   refitNext();
   if (e.spawnT != null) regenFar();
-  if (S.tut && e.gateIdx != null && e.gateIdx >= 1) { S.tut = false; lsSet("tp_tut_done", "1"); }
+  if (S.tut && S.lastMoveT > 0 && e.gateIdx != null && e.gateIdx >= 1) { S.tut = false; lsSet("tp_tut_done", "1"); }
   if (S.count <= 0) wipe();
   growCheck();
   return ok;
@@ -2546,7 +2546,7 @@ function drawParts() {
 function drawTutorial() {
   S.tutOn = false;
   if (!S.tut || S.mode !== "run") return;
-  const e = S.ev.find(x => x.spawned && !x.done && x.opts && x.gateIdx != null && x.gateIdx < 2);
+  const e = S.ev.find(x => x.spawned && !x.done && x.opts && x.gateIdx != null && (x.gateIdx < 2 || !(S.lastMoveT > 0) && x.opts.length === 2 && x.target == null));
   if (!e) return;
   const z = e.p - S.d; if (z > 1500 || z < 40) return;
   const rs = e.opts.map(o => applyOp(o, S.count)), neutral = S.age >= 9, good = neutral ? (Math.sin(S.t * 1.6) > 0 ? 0 : 1) : rs[0] >= rs[1] ? 0 : 1, gx = good === 0 ? -0.5 : 0.5;   // 9살+: 정답을 가리키지 않고 양쪽으로 밀어 보기만
@@ -2599,7 +2599,7 @@ function drawGateCard() {
   ctx.save(); ctx.globalAlpha = clamp((1750 - g.z) / 250, 0, 1);
   if (UIS !== 1) { ctx.translate(W / 2, y0); ctx.scale(UIS, UIS); ctx.translate(-W / 2, -y0); }
   /* 12-08 대표님 "문제·대화가 게임 화면을 최소한으로 가리게": 판 없이 테두리 글자만 */
-  if (e.target != null && !S.tut) vo("make");
+  if (e.target != null && (!S.tut || !S.tutOn)) vo("make");
   const side = gateSide(e), NG = e.opts.length, rowY = hasT ? y0 + 74 : cy;
   if (hasT) gtext(e.target != null ? t("cardMake", { t: e.target }) : t("cardMore", { n: S.boss.shield }), W / 2, y0 + 25, 28, { font: FONT, c1: "#fffbe0", c2: "#ffd23f", c3: "#ff8a00", stroke: "#5a1a00", max: cw - 30 });
   for (let k = 0; k < NG; k++) {
@@ -2629,7 +2629,7 @@ function drawParadeGuide() {
   const y = SAFE_T + UIS * (S.mode === "boss" ? 221 : S.stormT>0 ? 190 : 152);
   if (target && !(S.receipt?.until>S.t && g.z>850)) {
     S.cardOn = true;
-    if (!S.tut) vo("make");
+    if (!S.tut || !S.tutOn) vo("make");
     parade.message(ctx,panel,W,y,UIS,t("cardMake",{t:g.e.target}));
   } else if (S.receipt?.until>S.t && !S.battle) {
     const r=S.receipt;

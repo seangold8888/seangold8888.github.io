@@ -680,5 +680,19 @@
     document.addEventListener("visibilitychange", function () { scheduleNewDay(); if (document.hidden) hush(); else later(); });
     new MutationObserver(later).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });   // korean.js loads after this file
   }
+  /* 12-23 the judges missed "say it again" inside the activities: the same speaker, with one recorded line per activity that
+     tells the first move. It stops when the child presses anything else or leaves. */
+  function speakers() {
+    ["yard", "toppingmachine", "pizzeria", "ovenclock", "orderbook", "pizzastreet", "bridge"].forEach(function (id) {
+      var room = $(id), dots = room && room.querySelector(".br-top .br-dots"); if (!dots) return;
+      dots.insertAdjacentHTML("beforebegin", sayButton("do-" + id));
+      var b = dots.previousElementSibling, name = function () { b.setAttribute("aria-label", ko() ? "듣기" : "Listen"); };
+      new MutationObserver(name).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+      b.addEventListener("click", function (e) { e.stopPropagation(); listen(b); });   // the activity's own click code must not take it for its big button
+      ["click", "keydown", "input", "pointerdown"].forEach(function (n) { room.addEventListener(n, function (e) { if (!b.contains(e.target)) hush(); }); });
+      room.addEventListener("close", hush);
+    });
+  }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+  if (document.readyState === "complete") speakers(); else window.addEventListener("load", speakers);
 })();

@@ -1,4 +1,4 @@
-import { EDITION } from "./edition.js?v=my03k9iz";
+import { EDITION } from "./edition.js?v=my07xn6i";
 const G = typeof window !== "undefined" ? window : null;
 export const LANG = (() => {
   try { const q = new URLSearchParams(G.location.search).get("lang"); if (q === "en" || q === "ko") return q; } catch (_) {}

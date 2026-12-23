@@ -78,7 +78,7 @@
   ];
   /* 12-23 The street on top of the map: seven houses, one for each kind of maths, so all activities stand in one place.
      A house shows how far the child has come; tapping it says what comes next there, and one button goes in. */
-  var HOUSES = [["bridge", "today_bridge"], ["yard", "today_yard"], ["toppingmachine", "today_machine"], ["pizzeria", "today_pizza"], ["ovenclock", "today_clock"], ["orderbook", "today_orders"], ["pizzastreet", "today_street"]], at = 0;
+  var HOUSES = [["bridge", "today_bridge", "Sums", "셈"], ["yard", "today_yard", "Area", "넓이"], ["toppingmachine", "today_machine", "Rules", "규칙"], ["pizzeria", "today_pizza", "Parts", "분수"], ["ovenclock", "today_clock", "Time", "시계"], ["orderbook", "today_orders", "Data", "표"], ["pizzastreet", "today_street", "Line", "수직선"]], at = 0;
   function strandOf(act) { return STRANDS.filter(function (x) { return x.act === act; })[0]; }
   function comes(S) {   // the next step at this house: the first one not done yet up to the child's age, then the first one beyond it, then the age's own again
     var done = window[S.api].done(), top = Math.max(1, Math.min(6, (parseInt(get("zizzan:age"), 10) || 8) - 5)), i;
@@ -91,8 +91,8 @@
     return '<div class="mm-town"><div class="mm-row" role="group" aria-label="' + t("Seven houses, one for each kind of maths", "수학 집 일곱 채") + '">' + HOUSES.map(function (h, i) {
       var S = strandOf(h[0]), lv = level();
       if (S && !window[S.api]) return "<span></span>";   // that activity did not load: an empty house, not a broken map
-      var got = S ? window[S.api].done().length + "/6" : lv ? lv + "/27" : "";
-      return '<button type="button" data-house="' + i + '" aria-label="' + esc(S ? t(S.h[0], S.h[1]) + ". " + t(got + " steps done", "6단계 가운데 " + window[S.api].done().length + "단계 해 봤어요") : t("Sums · Bridge", "셈 · 다리 놓기") + (lv ? ". " + t("Step " + lv + " of 27", "27단계 가운데 " + lv + "단계") : "")) + '"><i><img src="village/' + h[1] + '.webp" alt="">' + (got ? "<b>" + (got === "6/6" ? "★" : got) + "</b>" : "") + "</i></button>";
+      var got = S ? window[S.api].done().length + "/6" : lv ? lv + "/27" : "", part = S ? window[S.api].done().length / 6 : lv / 27;
+      return '<button type="button" data-house="' + i + '" aria-label="' + esc(t(h[2], h[3]) + ". " + (S ? t(S.h[0], S.h[1]) + ". " + t(got + " steps done", "6단계 가운데 " + window[S.api].done().length + "단계 해 봤어요") : t("Bridge", "다리 놓기") + (lv ? ". " + t("Step " + lv + " of 27", "27단계 가운데 " + lv + "단계") : ""))) + '"><i><img src="village/' + h[1] + '.webp" alt="">' + "<b>" + (got === "6/6" ? "★" : "") + t(h[2], h[3]) + '</b><u><s style="width:' + Math.round(part * 100) + '%"></s></u>' + "</i></button>";
     }).join("") + '</div><img class="mm-me" src="' + esc(window.ZBridge.pup().sit) + '" alt=""></div><div class="mm-house"></div>';
   }
   function visit(i) {
@@ -100,9 +100,12 @@
     if (S && !window[S.api]) return visit(0);
     var n = S && comes(S);
     body.querySelectorAll("[data-house]").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.house === i)); });
+    body.querySelectorAll("[data-of]").forEach(function (s) { s.hidden = s.dataset.of !== HOUSES[i][0]; });   // only the steps of this house: sixty in one list were too many
+    var next = body.querySelector(S ? '[data-act="' + S.act + '"][data-step="' + n + '"]' : '[aria-current="step"]') || body.querySelector(".mm-step");
+    if (next.getAttribute("aria-expanded") !== "true") toggle(next, true);
     body.querySelector(".mm-me").style.left = (i + .5) / HOUSES.length * 100 + "%";
     box.innerHTML = "<p><strong>" + esc(S ? t(S.h[0], S.h[1]) : t("Sums · Bridge", "셈 · 다리 놓기")) + "</strong><span>" +
-      esc(S ? n + ". " + t(S.steps[n - 1][0], S.steps[n - 1][1]) : lv ? lv + ". " + names()[lv - 1] : t("Add, take away, times and share", "더하기, 빼기, 곱하기, 나누기")) + '</span></p><button type="button" class="mm-enter">' + t("Go in", "들어가기") + "</button>";
+      esc(S ? n + ". " + t(S.steps[n - 1][0], S.steps[n - 1][1]) : lv ? lv + ". \u0001" + names()[lv - 1] : t("Add, take away, times and share", "더하기, 빼기, 곱하기, 나누기")).replace(/\u0001(.*)/, "<i>$1</i>") + '</span></p><button type="button" class="mm-enter">' + t("Go in", "들어가기") + "</button>";
     box.querySelector("button").onclick = function () { modal.close(); if (!S) ZBridge.open(); else { var api = window[S.api]; api.open(api.kinds ? api.kinds(n) : n); } };
   }
   function strand(button, box) {
@@ -145,26 +148,29 @@
     for (var lv = 1; lv <= 27; lv++) {
       var g = grade(lv), s = of(lv), here = lv === now;
       if (s.medal) medals++;
-      if (g !== last) { html += (last === null ? "" : "</ol>") + "<h3>" + esc(g) + '</h3><ol start="' + lv + '">'; last = g; }
+      if (g !== last) { html += (last === null ? "" : "</ol>\u0002") + "<h3>" + esc(g) + '</h3><ol start="' + lv + '">'; last = g; }
       html += '<li class="' + (s.medal ? "medal" : here ? "here" : now && lv < now ? "past" : "ahead") + '"><button type="button" class="mm-step" data-step="' + lv +
         '" aria-expanded="false"' + (here ? ' aria-current="step"' : "") + "><b>" + (s.medal ? "★" : lv) + "</b><span>" + esc(names()[lv - 1]) + "</span><small>" +
         (s.medal ? t("Medal", "메달") : here ? t("You are here", "지금 여기") : s.right ? t(s.right + " right", s.right + "개 정답") : "") +
         '</small></button><div class="mm-lesson" hidden></div></li>';
     }
+    var grades = html.split("\u0002"), mine = Math.max(0, grades.findIndex(function (x) { return x.indexOf('aria-current="step"') >= 0; }));
+    grades[grades.length - 1] += "</ol>";
+    html = grades.slice(mine).concat(grades.slice(0, mine)).join("").replace(/<\/ol>$/, "");   // the child's own grade first, the easier ones at the end
     STRANDS.forEach(function (S) {
       var api = window[S.api], done = api && api.done ? api.done() : null;
       if (!done) return;
-      html += "</ol><h3>" + esc(t(S.h[0], S.h[1])) + "</h3><ol>";
+      html += '</ol></section><section data-of="' + S.act + '" hidden><h3>' + esc(t(S.h[0], S.h[1])) + "</h3><ol>";
       S.steps.forEach(function (n, i) {
         var got = done.indexOf(i + 1) >= 0;
         html += '<li class="' + (got ? "medal" : "open") + '"><button type="button" class="mm-step" data-act="' + S.act + '" data-step="' + (i + 1) + '" aria-expanded="false"><b>' + (got ? "★" : i + 1) +
           "</b><span>" + esc(t(n[0], n[1])) + "</span><small>" + (got ? t("Done", "해 봤어요") : t("Age " + (i + 6) + " and up", (i + 6) + "살부터")) + '</small></button><div class="mm-lesson" hidden></div></li>';
       });
     });
-    body.innerHTML = town() + '<h3 class="mm-all">' + t("All steps", "모든 단계") + '</h3><p class="mm-sum">' + (now
+    body.innerHTML = town() + '<section data-of="bridge" hidden><p class="mm-sum">' + (now
       ? t("You are on step " + now + " of 27. Medals: " + medals + ".", "27단계 가운데 " + now + "단계예요. 메달 " + medals + "개를 모았어요.")
       : t("Play a few questions to find your step.", "문제를 몇 개 풀면 내 단계를 찾아요.")) +
-      " " + t("Tap a step to see how it works.", "단계를 누르면 푸는 방법이 나와요.") + "</p>" + html + "</ol>";
+      " " + t("Tap a step to see how it works.", "단계를 누르면 푸는 방법이 나와요.") + "</p>" + html + "</ol></section>";
     visit(at);
     $("mapTitle").textContent = t("My math map", "내 수학 지도");
     $("mapClose").setAttribute("aria-label", t("Close", "닫기"));
@@ -201,8 +207,6 @@
   });
   chip.addEventListener("click", function () {
     draw(); modal.showModal();
-    var here = body.querySelector('[aria-current="step"]') || body.querySelector(".mm-step");
-    if (here) toggle(here, true);
     modal.scrollTop = 0; body.querySelector('[data-house="' + at + '"]').focus({ preventScroll: true });
   });
   $("mapClose").addEventListener("click", function () { modal.close(); });

@@ -1039,7 +1039,7 @@
     $("weekPreview").innerHTML = notice + (week.damaged && !week.current.length ? "" : weeklySnapshot(L,keys,ko,week,focus,esc(window.ZSlips?.top(window.ZPlacement?.stepRows?.(L) || [], ko) || "")));
     // 12-23 yards, pizza orders, oven pizzas, machine trays and book pages keep their own counts: the sum log never sees them.
     var beyond = window.ZAdventure?.beyond?.(window.ZYard?.total?.() || 0, window.ZPizza?.total?.() || 0, window.ZClock?.total?.() || 0, window.ZMachine?.total?.() || 0, window.ZOrders?.total?.() || 0, window.ZStreet?.total?.() || 0, ko);
-    if (beyond) $("weekPreview").insertAdjacentHTML("beforeend", '<p class="zw-beyond" data-noko' + (ko ? ' lang="ko"' : "") + ">" + esc(beyond) + "</p>");
+    if (beyond) $("weekPreview").insertAdjacentHTML("beforeend", '<p class="zw-beyond" data-noko' + (ko ? ' lang="ko"' : "") + "><span>" + esc(beyond).split(" · ").join("</span><i> · </i><span>") + "</span></p>");
     window.ZHide?.parent($("parentNote"), week.current.length > 0);
     if (window.ZMathStrip) window.ZMathStrip($("stepStrip"));
     if (recoverable) $("historyBackup").onclick = function () {

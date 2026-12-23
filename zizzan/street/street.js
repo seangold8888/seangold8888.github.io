@@ -319,8 +319,8 @@
     heart(0, -h * .16, w * .1, 1); font(w * .17); c.fillStyle = "#a83246"; c.fillText(t("For you", "너에게"), 0, h * .27); c.restore();
   }
   /* What the walks so far have brought: k things. */
-  function party(L, W, H, k, now) {
-    var y0 = L.base + L.pup * .5, room = H - y0, tw = Math.min(W * .5, room * 1.02, 380), mid = W / 2, foot = H - Math.max(6, room * .13), top = foot - tw * .37, i;
+  function party(L, W, H, k, now, grand) {   // grand: the evening of the last walk, the table fills the picture
+    var y0 = L.base + L.pup * .5, room = H - y0, tw = grand ? Math.min(W * .56, H * .78, 560) : Math.min(W * .5, room * 1.02, 380), mid = W / 2, foot = H - Math.max(6, room * .13), top = foot - tw * .37, i;
     if (room < 26) return;
     [[0, 1, 1.02], [.74, 5, .4], [-.74, 10, .42]].forEach(function (m) {   // chalk rings on the pavement: something is still to come here
       if (k >= m[1]) return; var cx = mid + m[0] * tw, r = m[2] * tw / 2, cy = foot - r * .3;
@@ -442,6 +442,13 @@
       var gx = x + (mx - x) * ease + (ex - mx) * a2, gy = L.base + (my - L.base) * ease + (ey - my) * a2, gw = big * (.25 + .75 * ease) * (1 - a2 * .45);
       c.globalAlpha = .9 * ease * (1 - a2); s = c.createRadialGradient(gx, gy - gw * .4, 0, gx, gy - gw * .4, gw); s.addColorStop(0, "#fff7cf"); s.addColorStop(1, "#fff7cf00"); c.fillStyle = s; c.beginPath(); c.arc(gx, gy - gw * .4, gw, 0, 7); c.fill(); c.globalAlpha = 1;
       present(g.walk, gx, gy, gw);
+    }
+    if (have >= DOORS.length && g.walk === DOORS.length - 1 && g.won && last) {   // the party itself: evening light over the street, everyone round one table
+      s = c.createLinearGradient(0, 0, 0, H); s.addColorStop(0, "#2b1d5ce0"); s.addColorStop(.55, "#8a3f63b8"); s.addColorStop(1, "#ffb45e70"); c.fillStyle = s; c.fillRect(0, 0, W, H);
+      lamps(L, have, now); s = c.createRadialGradient(W / 2, H * .72, 0, W / 2, H * .72, Math.min(W, H) * .8); s.addColorStop(0, "#ffe9a8c0"); s.addColorStop(1, "#ffe9a800"); c.fillStyle = s; c.fillRect(0, 0, W, H);
+      party(L, W, H, have, now, true);
+      var gt = Math.min(W * .56, H * .78, 560), gh = gt * .5; shade(W / 2 - gt * .62, H - 6, gh * .7); dog(g.pup.happy, W / 2 - gt * .62, H - 6 - (still ? 0 : Math.abs(Math.sin(now / 260)) * gh * .08), gh * (g.pup.big || 1));
+      card(W / 2, H * .17, Math.min(W * .4, H * .36));
     }
     if (have >= DOORS.length && g.walk === DOORS.length - 1 && g.won && last && !still) { again = true; for (i = 0; i < 40; i++) { c.fillStyle = LAMPS[i % LAMPS.length]; c.save(); c.translate((i * 97 + Math.sin(now / 500 + i) * 14) % W, (now * (.05 + i % 5 * .012) + i * 53) % (H + 20) - 10); c.rotate(now / 300 + i); c.fillRect(-4, -2.5, 8, 5); c.restore(); } }
 

@@ -216,7 +216,7 @@
       var seen = Math.floor(Math.max(0, u - .3) / .7 * count(n)); if (k && seen !== beat && seen > 0 && seen % 2) sound("tap1", .16, 1.3); beat = seen;
     }, function () {
       if (g !== mine) return;
-      if (k) { g.tries++; tell(function () { return why(p, k, n); }, "no"); sound("no1", .25); g.busy = false; g.anim = null; draw(); if (g.keys) cv.focus({ preventScroll: true }); return; }
+      if (k) { g.tries++; tell(function () { return why(p, k, n) + (/^bake/.test(p.kind) ? t(" (Bake: " + dur(p.D) + ")", " (" + dur(p.D) + " 굽기)") : /^putin/.test(p.kind) ? t(" (Bakes " + dur(p.D) + ")", " (" + dur(p.D) + " 전에 넣기)") : ""); }, "no"); sound("no1", .25); g.busy = false; g.anim = null; draw(); if (g.keys) cv.focus({ preventScroll: true }); return; }
       g.won = true; g.baked++; who.src = g.pup.happy; g.end = g.i === N - 1; tell(function () { return cheer(p); }, "yes"); sound("win1", .5);
       try { window.PupSounds && window.PupSounds.bark(g.pup.id, { volume: .5 }); } catch (e) {}
       play("win", calm.matches ? 400 : 1300, null, function () { g.busy = false; g.anim = null; draw(); if (g.keys) go.focus({ preventScroll: true }); });

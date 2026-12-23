@@ -231,6 +231,7 @@
 #village .mp-card button{font:900 18px/1.16 var(--play-font);min-height:48px;min-width:48px;border:0;border-radius:18px;cursor:pointer}
 #myPup :is(.mp-go,.mp-back,.mp-later){margin:10px 4px 0;padding:10px 22px;color:white;box-shadow:inset 0 2px #fff5,0 4px #154477;background:linear-gradient(#3980c9,#245d9e)}
 #myPup .mp-go{background:linear-gradient(#ffeb86,#ffbb34);color:#673411;box-shadow:inset 0 2px #fff9,0 4px #d37323}
+#myPup .mp-box ~ .mp-back{color:#6b4a2a;background:none;box-shadow:none;text-decoration:underline}   /* 12-23 "later" was the loudest button on the card; the box is the one to press */
 #myPup .mp-box{display:grid;place-items:center;width:min(70%,235px,52dvh);aspect-ratio:1.32;margin:10px auto 22px;
  background:repeating-linear-gradient(90deg,#d85537 0 16px,#fff2cd 16px 32px) top/100% 12px no-repeat,linear-gradient(#ffe199,#edaa53);
  box-shadow:0 5px #bc6331,0 12px #df8b40,0 15px #984e29,0 18px 9px #a25f2f44;transform:rotate(-4deg)}
