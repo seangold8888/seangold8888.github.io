@@ -156,7 +156,7 @@
     navHost.append(entry);
     const bar=el('section','fs-bar');bar.hidden=true;bar.setAttribute('aria-label','패션쇼 준비');
     const barTitle=el('strong','fs-bar-title'),chips=el('div','fs-chips');
-    const goStage=button('',startShow,'fs-button fs-primary fs-go'),goReady=el('span','fs-go-ready','준비 완료! ');
+    const goStage=button('',()=>{startShow();settle();},'fs-button fs-primary fs-go'),goReady=el('span','fs-go-ready','준비 완료! ');
     goReady.hidden=true;goStage.append(goReady,'무대로! 🎤');
     bar.append(barTitle,chips,goStage,button('🃏 주제',()=>{api.sound('click');openPick();}),button('✕',stopTheme,'fs-button fs-close'));
     bar.lastChild.setAttribute('aria-label','패션쇼 그만하기');
@@ -170,7 +170,7 @@
 
     // ---------- 주제 카드 뽑기 + 트로피 진열장 ----------
     const pick=dialog('🎤 오늘의 패션쇼 주제','fs-pick');
-    pick.head.append(button('닫기',()=>pick.node.close()));
+    pick.head.append(button('닫기',()=>{settle();pick.node.close();}));
     const card=el('div','fs-card'),cardIcon=el('span','fs-card-icon'),cardTitle=el('strong','fs-card-title'),cardLine=el('p','fs-card-line'),cardLikes=el('p','fs-card-likes');
     card.append(el('span','fs-card-kicker','THEME CARD'),cardIcon,cardTitle,cardLine,cardLikes);
     // 다시 열 때 지난 뒤집기 애니메이션이 재생되지 않도록 끝나면 지운다.
@@ -198,7 +198,7 @@
       if(!pick.node.open)pick.node.showModal();
     }
     function chooseTheme(){
-      active=drawn;setCurrent(safeStore,active.id);pick.node.close();api.sound('tada');refresh();
+      active=drawn;setCurrent(safeStore,active.id);settle();pick.node.close();api.sound('tada');refresh();
       api.selectTab('dress');
     }
     function stopTheme(){active=null;setCurrent(safeStore,null);bar.hidden=true;api.sound('click');}
@@ -231,7 +231,7 @@
 
     // ---------- 무대 ----------
     const show=dialog('🎤 패션쇼','fs-show');
-    const skip=button('⏩ 빨리 보기',()=>{fast=true;flushWaits();}),closeShow=button('닫기',()=>show.node.close());
+    const skip=button('⏩ 빨리 보기',()=>{fast=true;flushWaits();}),closeShow=button('닫기',()=>{settle();show.node.close();});
     show.head.append(skip,closeShow);
     const layout=el('div','fs-show-layout'),runway=el('div','fs-runway'),screen=el('div','fs-screen'),screenImg=el('img');screenImg.alt='';screen.append(screenImg);
     const floor=el('div','fs-floor'),spot=el('div','fs-spot'),actor=el('div','fs-actor'),bob=el('div','fs-bob'),sparkles=el('div','fs-sparkles'),curtainL=el('div','fs-curtain fs-curtain-l'),curtainR=el('div','fs-curtain fs-curtain-r');
@@ -251,8 +251,11 @@
     const albumBtn=button('📸 앨범에 넣기',saveToAlbum,'fs-button fs-primary');
     // 다음 목표 단추 하나: 리본이면 모자란 것 고르러 가기, 트로피면 다음 주제 뽑기.
     let goal=null;
-    // 이 단추는 누르면 화면이 통째로 바뀐다. 빠르게 두 번 눌렀을 때 두 번째 탭이 새로 나타난 옷·카드에 맞지 않게 0.7초 동안 화면 누름을 막는다.
-    const settle=()=>{d.body.classList.add('fs-settle');setTimeout(()=>d.body.classList.remove('fs-settle'),700);};
+    // 창이 열리고 닫히는 단추는 누르면 화면이 통째로 바뀐다. 빠르게 두 번 눌렀을 때 두 번째 탭이 새로 나타난 옷·카드에 맞지 않게 0.7초 동안 화면 누름을 막는다.
+    // 느린 기기에서는 화면을 그리는 사이 타이머가 먼저 끝나 버려서, 누른 시각으로도 한 번 더 가린다.
+    let settleTimer=0,settleAt=-1e4;
+    d.addEventListener('click',e=>{if(e.timeStamp-settleAt<700){e.preventDefault();e.stopImmediatePropagation();}},true);
+    const settle=()=>{settleAt=performance.now();d.body.classList.add('fs-settle');clearTimeout(settleTimer);settleTimer=setTimeout(()=>d.body.classList.remove('fs-settle'),700);};
     const goalBtn=button('',()=>{const g=goal;settle();show.node.close();if(g){api.sound('click');api.selectTab(g.tab);}else openPick(true);},'fs-button fs-next');
     actions.append(albumBtn,goalBtn,button('🔁 한 번 더 걷기',()=>startShow(true)),button('👗 옷 바꾸기',()=>{settle();show.node.close();}),button('🃏 다른 주제',()=>{show.node.close();openPick(true);}),button('🏆 진열장',()=>{show.node.close();openPick();}));
     side.append(judgesBox,result,live,actions);layout.append(runway,side);show.node.append(layout);

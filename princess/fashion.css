@@ -20,9 +20,10 @@
 .fs-go.is-ready{animation:fs-ready 1.1s ease-in-out infinite alternate}
 /* 단추 크기는 그대로 두고 빛만 숨 쉰다(크기가 계속 바뀌면 누르는 자리가 흔들린다) */
 @keyframes fs-ready{from{filter:brightness(1);box-shadow:0 4px 0 #9b2f6b,0 0 0 0 #ffd93d00}to{filter:brightness(1.12);box-shadow:0 4px 0 #9b2f6b,0 0 0 5px #ffd93dcc,0 0 22px 4px #ff9fd0}}
-.fs-dialog{margin:auto;width:min(980px,calc(100% - 20px));max-height:calc(100dvh - 20px);padding:16px 18px 18px;border:2px solid #fff;border-radius:26px;color:#442448;background:linear-gradient(140deg,#fff9ef,#fff2fb 60%,#f0f0ff);box-shadow:0 30px 100px #2f164c66;overflow:auto}
+.fs-dialog{margin:auto;width:min(980px,calc(100% - 20px));max-height:calc(100dvh - 20px);--fs-pt:16px;--fs-px:18px;padding:0 var(--fs-px) 18px;border:2px solid #fff;border-radius:26px;color:#442448;background:linear-gradient(140deg,#fff9ef,#fff2fb 60%,#f0f0ff);box-shadow:0 30px 100px #2f164c66;overflow:auto}
 .fs-dialog::backdrop{background:#22102fcc;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.fs-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+/* 창 안을 내려도 닫기·빨리 보기가 늘 보이게 제목 줄을 위에 붙여 둔다(폰의 심사·결과 화면) */
+.fs-head{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;margin:0 calc(-1*var(--fs-px));padding:var(--fs-pt) var(--fs-px) 12px;background:linear-gradient(90deg,#fff9ef,#fff3fa)}
 .fs-head h2{flex:1;font-size:22px;line-height:1.3;min-width:0}
 .fs-head .fs-button{flex:none}
 .fs-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 6px}
@@ -45,7 +46,7 @@
 .fs-slot.is-trophy{border-color:#f0c040;background:linear-gradient(#fffbe6,#fff2bf)}
 .fs-slot.is-ribbon .fs-slot-award,.fs-slot.is-trophy .fs-slot-award{filter:none;opacity:1}
 /* 무대 */
-.fs-show{width:min(1120px,calc(100% - 16px));padding:12px 16px 16px}
+.fs-show{width:min(1120px,calc(100% - 16px));--fs-pt:12px;--fs-px:16px;padding-bottom:16px}
 .fs-show-layout{display:grid;grid-template-columns:auto minmax(280px,1fr);gap:18px;align-items:start}
 .fs-runway{position:relative;height:min(calc(100dvh - 110px),700px);aspect-ratio:3/4;max-width:100%;border-radius:24px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 0,#6c3590,#26123a 62%,#160a22);box-shadow:0 14px 34px #3a1a4d55}
 .fs-screen{position:absolute;left:13%;right:13%;top:7%;height:40%;border-radius:16px;overflow:hidden;border:4px solid #ffd86a;box-shadow:0 0 0 3px #fff4,0 0 30px #ffd86a66;background:#3a1f4d}
@@ -157,12 +158,15 @@ body.fs-settle{pointer-events:none}
   .fs-bar{margin-inline:8px;padding:8px}
   .fs-chip{padding:6px 9px;font-size:13px}
   .fs-go-ready{display:none}
-  .fs-dialog{padding:12px}
+  .fs-dialog{--fs-pt:8px;--fs-px:12px;padding-bottom:12px}
+  .fs-head{padding-bottom:8px}
   .fs-head h2{font-size:18px}
   .fs-card-title{font-size:25px}.fs-card-icon{font-size:52px}
   .fs-shelf{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .fs-judges{grid-template-columns:minmax(0,1fr)}
-  .fs-judge{grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"face who stars" "text text text" "tip tip tip"}
+  /* 붙어 있는 제목 줄이 마지막 심사 때 인형 얼굴을 가리지 않게 세로 여백만 줄인다 */
+  .fs-show-layout{gap:12px}
+  .fs-judges{grid-template-columns:minmax(0,1fr);gap:7px}
+  .fs-judge{padding-block:7px;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"face who stars" "text text text" "tip tip tip"}
   .fs-actions{grid-template-columns:1fr 1fr}
   .fs-actions .fs-primary,.fs-actions .fs-next{grid-column:auto}
   .fs-runway{height:clamp(280px,46dvh,520px)}

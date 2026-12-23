@@ -336,8 +336,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     .outing-live{margin:8px 0;min-height:0;padding:10px;font-size:14px}
     .outing-actions{grid-template-columns:repeat(3,minmax(0,1fr))}.outing-actions button{padding:8px;font-size:14px}.outing-actions button:last-child{grid-column:auto}
     .outing-pages{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-    .fs-dialog{padding:10px 14px 12px;width:calc(100% - 16px);max-height:calc(100dvh - 16px)}
-    .fs-head{margin-bottom:6px}.fs-head h2{font-size:18px}
+    .fs-dialog{--fs-pt:10px;--fs-px:14px;padding-bottom:12px;width:calc(100% - 16px);max-height:calc(100dvh - 16px)}
+    .fs-head{padding-bottom:6px}.fs-head h2{font-size:18px}
     .fs-pick[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head head" "card stitle" "card snote" "card shelf" "row shelf";column-gap:16px;align-content:start}
     .fs-pick .fs-head{grid-area:head}.fs-pick .fs-card{grid-area:card;margin:0;max-width:none;padding:14px 16px}
     .fs-pick .fs-row{grid-area:row;margin:12px 0 4px}.fs-pick .fs-shelf-title{grid-area:stitle;margin:0 0 2px}.fs-pick .fs-shelf-note{grid-area:snote}.fs-pick .fs-shelf{grid-area:shelf;align-self:start;grid-template-columns:repeat(2,minmax(0,1fr))}
