@@ -777,7 +777,8 @@
     if(doors>0)parts.push(ko?"수직선 골목 문 "+doors+"곳":"Number line: "+doors+(doors===1?" door found":" doors found"));
     return parts.length?(ko?"계산 말고도(누적) · ":"Beyond sums (all time) · ")+parts.join(" · "):"";   // totals, not this week's: said so, under a report of seven days
   }
-  window.ZAdventure={coach,clear,ruler,markMean,sumKey,recentMisses,recovered,readReportLog,reportWeek,weeklyFocus,practiceType,freshStory,reviewGain,oneMoreResult,weeklyRate,beyond};
+  function sixth(n,ko){return ko?"6단계 중 "+n+"단계 해냄":n+" of 6 steps done";}   // the label beside each bar
+  window.ZAdventure={coach,clear,ruler,markMean,sumKey,recentMisses,recovered,readReportLog,reportWeek,weeklyFocus,practiceType,freshStory,reviewGain,oneMoreResult,weeklyRate,beyond,sixth};
 })();
 
 // weeklySnapshot(rows, key, ko) -> HTML string. Pure: no storage, listeners, links, names or question text.
@@ -791,7 +792,9 @@ function weeklySnapshot(rows, key, ko, week=ZAdventure.reportWeek(rows,key), foc
   var n=C.length, ok=right(C), pn=P.length, pok=right(P), nd=new Set(C.map(x=>x.d)).size;
   var goal=focus.goal;
   var extra=ZAdventure.oneMoreResult(week,ko);
-  var cmp = !n ? t("No sums answered in the last 7 days.", "최근 7일 동안 푼 계산 문제가 없어요.")
+  var cmp = !n ? ["ZYard", "ZPizza", "ZClock", "ZMachine", "ZOrders", "ZStreet"].some(function (k) { return window[k]?.total?.() > 0; })
+      ? t("No quick sums in the last 7 days. Hands-on maths, like area and fractions, is counted below.", "최근 7일 동안 빠른 셈 문제는 안 풀었어요. 넓이·분수처럼 손으로 하는 수학은 바로 아래에 있어요.")
+      : t("No sums answered in the last 7 days.", "최근 7일 동안 푼 계산 문제가 없어요.")
     : week.damaged ? t("We don't compare weeks when some answers are unreadable.", "일부 답을 읽을 수 없어 두 주의 결과를 비교하지 않았어요.")
     : week.partial ? t("These figures cover the latest 800 saved answers. Some days may be missing, so the two periods aren’t compared.",
         "저장된 최근 800개 응답 기준이에요. 빠진 날이 있을 수 있어 그 전 7일과 비교하지 않아요.")

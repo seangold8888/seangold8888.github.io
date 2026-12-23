@@ -92,3 +92,14 @@
 #bridge .br-row.move{gap:clamp(4px,1.4vw,12px)}
 #bridge .br-row.move .br-slot{min-width:clamp(46px,14vmin,88px);padding-inline:4px}
 @media(orientation:landscape){#bridge .br-row.move{gap:5px}#bridge .br-row.move .br-slot{min-width:50px}}
+/* 12-24 judges: "the pup is only a tiny face in the corner". On a tall phone the pup who asks sits big on the edge of the
+   table, leans in while you work and hops when it is right. Shared by the five hands-on activities (the alley has its own big pup). */
+@media(orientation:portrait) and (min-height:740px){
+ dialog[open] :is(.yd-pup,.mc-pup,.ob-pup,.pz-pup,.ck-pup){width:clamp(100px,27vmin,170px);height:clamp(100px,27vmin,170px);margin-top:-30px;position:relative;z-index:1;pointer-events:none;transform-origin:50% 100%;filter:drop-shadow(0 4px 3px #3b220030)}
+}
+@media(prefers-reduced-motion:no-preference){
+ dialog[open] :is(.yd-pup,.mc-pup,.ob-pup,.pz-pup,.ck-pup){animation:pup-breathe 2.6s ease-in-out infinite}
+ dialog[open] :has(>:is(.yd-say,.mc-say,.ob-say,.pz-say,.ck-say).yes)>:is(.yd-pup,.mc-pup,.ob-pup,.pz-pup,.ck-pup){animation:pup-hop .5s cubic-bezier(.3,0,.4,1) 3}
+}
+@keyframes pup-breathe{50%{transform:scale(1.02,.975)}}
+@keyframes pup-hop{0%,100%{transform:scale(1.05,.93)}45%{transform:translateY(-8%) scale(.97,1.04)}}

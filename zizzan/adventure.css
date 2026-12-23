@@ -187,3 +187,7 @@ html[lang=ko] #village.cove:not(.solving) .v-bar #cPet svg{width:20px}
 .ft-n{width:14px;height:3px;background:#8aa79d;border-radius:2px}
 #familyCard[data-active=true] .familyTable{display:none}
 .zw-how{margin-top:12px}.zw-how .zw-howh{color:#ffd45c}.zw-how .zw-goal div+div{margin-top:4px;font-weight:400}.zw-none{margin:0;padding:10px 12px;border-radius:12px;background:rgba(255,246,223,.1);font-weight:700;word-break:keep-all}
+/* 12-24 parents: a bar for the six steps of each activity */
+.zw-beyond u{display:flex;align-items:center;gap:10px;margin:5px 0 2px;text-decoration:none}
+.zw-beyond u::before{content:"";flex:1;height:10px;border-radius:5px;background:linear-gradient(#5fd08a,#5fd08a) 0/var(--of) 100% no-repeat #fff6df38}
+.zw-beyond u::after{content:attr(data-of);flex:none;font-size:14px;font-weight:600}

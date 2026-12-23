@@ -352,6 +352,7 @@
       Object.keys(next).forEach(function (k) { if (next[k] !== old[k]) replace(k); });
       Object.keys(old).forEach(function (k) { if (!(k in next)) replace(k); });
       if (!sameProgress(next, storedProgress(reset))) throw new Error("changed");
+      try { localStorage.removeItem("zizzan:new"); } catch (e) {}   // the note belongs to the progress that has just been replaced (ZNewKid)
       return "ok";
     } catch (e) {
       var restored = true;
@@ -798,6 +799,19 @@
     }).join("");
   }
   $("albumTabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (!b) return; tab = +b.dataset.tab; drawAlbum(); this.children[tab].focus(); blip(700); });
+  /* 12-24 every judge: eleven things to tap on the first home screen. A child who has just met the first pup sees the stickers
+     and the closet when there is something in them, or after three days. (The math map stays: the age is changed there.) Earlier players have no "zizzan:new" note
+     and keep the whole screen. The note is "start|what has appeared", so nothing that has appeared goes away again. */
+  window.ZNewKid = function () {
+    var home = document.querySelector(".meadow"), note = String(get("zizzan:new") || "").split("|"), since = Date.now() - Number(note[0]), seen = (note[1] || "").split(",").filter(Boolean);
+    var early = Number(note[0]) > 0 && since >= 0 && since < 3 * 864e5, can = !early ? {} : {
+      stickers: PAGES.some(function (pg) { return owned(pg) > 0; }),
+      closet: bones() >= ACCS[0][2] || jget(ACC_OWN).length > 0
+    };
+    var fresh = Object.keys(can).filter(function (k) { return can[k] && seen.indexOf(k) < 0; });
+    if (fresh.length) { seen = seen.concat(fresh); set("zizzan:new", note[0] + "|" + seen.join(",")); }
+    ["stickers", "closet"].forEach(function (k) { home.classList.toggle("wait-" + k, early && seen.indexOf(k) < 0); });
+  };
   $("stickerBtn").addEventListener("click", function () { drawAlbum(); showSheet(album, this); blip(780); });
 
   /* closet: 12-14 token loop stage C = each pup has its own outfit (zizzan:wear {0..3: id}, same as zizzan-bridge.js).
@@ -1038,8 +1052,14 @@
     }
     $("weekPreview").innerHTML = notice + (week.damaged && !week.current.length ? "" : weeklySnapshot(L,keys,ko,week,focus,esc(window.ZSlips?.top(window.ZPlacement?.stepRows?.(L) || [], ko) || "")));
     // 12-23 yards, pizza orders, oven pizzas, machine trays and book pages keep their own counts: the sum log never sees them.
-    var beyond = window.ZAdventure?.beyond?.(window.ZYard?.total?.() || 0, window.ZPizza?.total?.() || 0, window.ZClock?.total?.() || 0, window.ZMachine?.total?.() || 0, window.ZOrders?.total?.() || 0, window.ZStreet?.total?.() || 0, ko);
-    if (beyond) $("weekPreview").insertAdjacentHTML("beforeend", '<p class="zw-beyond" data-noko' + (ko ? ' lang="ko"' : "") + "><span>" + esc(beyond).split(" · ").join("</span><i> · </i><span>") + "</span></p>");
+    var six = ["ZYard", "ZPizza", "ZClock", "ZMachine", "ZOrders", "ZStreet"], totals = six.map(function (k) { return window[k]?.total?.() || 0; });   // read once: the bars below go with these numbers
+    var beyond = window.ZAdventure?.beyond?.(...totals, ko);
+    // 12-24 a bar under each line: how many of that activity's six steps are done. Same order as beyond(), only those that have been played.
+    var played6 = six.filter(function (k, i) { return totals[i] > 0; });
+    if (beyond) $("weekPreview").insertAdjacentHTML("beforeend", '<p class="zw-beyond" data-noko' + (ko ? ' lang="ko"' : "") + ">" + esc(beyond).split(" · ").map(function (line, i) {
+      var n = i && window[played6[i - 1]]?.done?.().length;
+      return "<span>" + line + (i ? '<u data-of="' + ZAdventure.sixth(n, ko) + '" style="--of:' + Math.round(n / 6 * 100) + '%"></u>' : "") + "</span>";
+    }).join("<i> · </i>") + "</p>");
     if (window.ZMathHow) $("weekPreview").insertAdjacentHTML("beforeend", window.ZMathHow());
     window.ZHide?.parent($("parentNote"), week.current.length > 0);
     if (window.ZMathStrip) window.ZMathStrip($("stepStrip"));

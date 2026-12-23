@@ -553,6 +553,7 @@
     // Keep the age radios in place. Before adoption, Tab after the age goes straight to Meet.
     row.parentElement.classList.toggle("first-visit", !p);
     row.parentElement.classList.toggle("brand-new", !p && !get("zizzan:log") && !get("tp_coin_app"));
+    window.ZNewKid?.();
     var label = bar.querySelector(".agelabel"), ageTitle = a === null ? s.askTitle : s.myAge;
     if (label.textContent !== ageTitle) label.textContent = ageTitle;
     if (!p) {

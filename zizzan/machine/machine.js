@@ -267,8 +267,11 @@
         if (numbers && shown > .5) { font(Math.min(26, L.rh * .52), 700); c.fillStyle = "#b3261a"; c.fillText(String(T), rx + lead * .5, y + L.rh / 2 + 1); }
         chips(rx + lead + 2, y + 3, rw - lead - 2, L.rh - 6, T, function (cx, cy, r, i) { var m = maker(p, x, i); topping(cx, cy, r * shown, colours ? m < 0 ? GOLD : TINT[m % TINT.length] : null); if (colours) mark(cx, cy, r * shown, m); });
       } else {
-        font(Math.min(34, L.rh * .66), 700); c.fillStyle = g.won ? "#0f7a4a" : g.v ? "#b3261a" : "#c79a57";
-        c.fillText(g.v || g.touched ? String(g.v) : "?", rx + rw * .5, y + L.rh / 2 + 1);
+        // still choosing is blue in a dashed box, right is green, and red is kept for an answer the machine turned down
+        var ink = g.won ? "#0f7a4a" : !g.busy && g.sent.indexOf(g.v) >= 0 ? "#b3261a" : g.touched ? "#0a5fa8" : "#c79a57", num = g.v || g.touched ? String(g.v) : "?"; font(Math.min(34, L.rh * .66), 700); var bw = Math.max(Math.min(rw * .5, L.rh * 1.9), c.measureText(num).width + 14), bh = L.rh * .78;
+        if (!g.won) { c.strokeStyle = ink; c.lineWidth = 2.5; c.setLineDash([6, 5]); c.beginPath(); c.roundRect(rx + rw * .5 - bw / 2, y + (L.rh - bh) / 2, bw, bh, 10); c.stroke(); c.setLineDash([]); }
+        c.fillStyle = ink;
+        c.fillText(num, rx + rw * .5, y + L.rh / 2 + 1);
       }
       if (flew > 0 && flew < 1.35) balls.forEach(function (b, i) {   // the balls hop into the funnel, one after another
         var u = Math.max(0, Math.min(1, flew * 1.35 - i * .35 / balls.length)); if (u <= 0 || u >= 1) return;
