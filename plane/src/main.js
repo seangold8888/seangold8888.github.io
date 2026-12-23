@@ -919,7 +919,7 @@ function hurt(from) {
   hearts--; bumps = 0; player.inv = 1.8; shake = 0.35; FX.shake(0.45); sfx.hit(); hud();
   FX.breakCombo(); FX.stop(0.08); FX.flash("#ff3355", 0.28);   // 12-23 하트·보호막을 잃으면 콤보가 끊긴다(안 맞고 계속 잡기가 실력) + 다칠 때마다 0.08초 멈칫·붉은 번쩍 한 번
   if (hearts === 1) { say2("lowHeart", 2, 0.3); lowT = 0; FX.slow(0.4, 0.35); S.play("lowHeart"); }   // 12-23 하트 1개가 되는 순간 한 번만: 느린 화면 0.35초 + 비행기 위 큰 하트 쿵-쿵(drawLowHeart)
-  if (hearts <= 0) { mode = "dying"; dieT = 0; lowT = -1; grab = null; }   // 12-23 결과판을 바로 띄우지 않는다 → advance() 가 0.9초 뒤 gameOver()
+  if (hearts <= 0) { mode = "dying"; dieT = 0; lowT = -1; grab = null; saveRun(); }   // 12-23 결과판을 바로 띄우지 않는다 → advance() 가 0.9초 뒤 gameOver()
 }
 // 12-23 하트가 1개가 되는 순간 한 번(1.4초): 비행기 바로 위에서 큰 하트가 쿵-쿵 두 번 뛰고 글자 한 줄. 계속 울리는 소리·붉은 화면은 없다
 function drawLowHeart() {
@@ -938,14 +938,21 @@ function comboSfx() {
   if (c >= 10 && c % 10 === 0) S.play("comboUp", c);
   if (m === 3 || m === 5 || m === 8) S.play("multiKill", m);
 }
-function gameOver() {
-  mode = "over"; grab = null; disarm(); S.gate(false); document.body.classList.add("ended"); if (GameQuiz) GameQuiz.close(); $("fork").hidden = true;
-  let best = 0; try { best = parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0; } catch (_) {}
-  const d = Math.floor(dist), record = d > best;
-  if (record) { try { localStorage.setItem(BEST_KEY, String(d)); } catch (_) {} }
-  checkMissions(); say2(record && best > 0 ? "record" : "over", 1, 0.6);
-  if (window.ZIZZAN && window.ZIZZAN.earn) window.ZIZZAN.earn(solved);   // 12-07 ZIZZAN app: bones + sticker for the shared album (family hub has no ZIZZAN)
+// 12-24 기록은 죽는 순간 바로 저장한다(끝 장면 0.9초 사이에 나가도 새 기록이 남게). bestBefore = 이번 판 전의 최고 기록
+let bestBefore = 0;
+function saveRun() {
+  bestBefore = 0; try { bestBefore = parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0; } catch (_) {}
+  const d = Math.floor(dist);
+  if (d > bestBefore) { try { localStorage.setItem(BEST_KEY, String(d)); } catch (_) {} }
   try { if (level > (parseInt(localStorage.getItem(BEST_LV_KEY) || "0", 10) || 0)) localStorage.setItem(BEST_LV_KEY, String(level)); } catch (_) {}   // 시작 화면 목표 칸: 가장 높이 올린 무기 단계
+  checkMissions();
+}
+function gameOver() {
+  if (mode !== "dying") saveRun();
+  mode = "over"; grab = null; disarm(); S.gate(false); document.body.classList.add("ended"); if (GameQuiz) GameQuiz.close(); $("fork").hidden = true;
+  const best = bestBefore, d = Math.floor(dist), record = d > best;
+  say2(record && best > 0 ? "record" : "over", 1, 0.6);
+  if (window.ZIZZAN && window.ZIZZAN.earn) window.ZIZZAN.earn(solved);   // 12-07 ZIZZAN app: bones + sticker for the shared album (family hub has no ZIZZAN)
   FX.clearText(); bannerT = 0;   // 끝난 뒤 콤보·칭찬·짧은 알림 글자 지우기(14차: 끝 화면 뒤 Shield +1 잔상)
   { const R = EN ? { dist: "Distance", stars: "Total", solved: "Solved", rec: "New record!", best: "Best ", trail: "New trail: " }
       : { dist: "날아간 거리", stars: "모은 별", solved: "푼 문제", rec: "새 기록!", best: "최고 ", trail: "새 꼬리: " };
