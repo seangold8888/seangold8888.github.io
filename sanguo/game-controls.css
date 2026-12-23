@@ -101,3 +101,18 @@ html.battle-viewport #stage,html.battle-viewport #hud{touch-action:none}
 @media(max-width:560px){#hud .big-title{top:33%}#hud .ko-wrap strong{font-size:19px}#hud .ko-wrap span{font-size:9px}#hud .objective-head{gap:6px}#hud .objective-head .eyebrow{letter-spacing:0;white-space:nowrap}#hud .combo-wrap[data-tier] .combo-t{font-size:16px}.result-screen .result-layout.gap-24{gap:14px}.result-hero{width:170px;height:154px}}
 @media(max-height:560px){#hud .big-title{top:42%}#hud .big-title b{font-size:min(56px,calc(60vw / var(--n,6)))}#hud .ko-wrap strong{font-size:18px}.result-hero{width:130px;height:118px}}
 @media(prefers-reduced-motion:reduce){#hud .big-title,#hud .big-title.is-win{animation-name:big-title-calm}#hud .crisis .crisis-edge,#hud .crisis .player-panel .bar.hp>i,.result-hero>i{animation:none}@keyframes big-title-calm{0%{opacity:0}15%,100%{opacity:1}}}
+
+/* ---- 다듬기 (12-24): 폰에서 연속 칭찬 글자가 적장 옷 위에서도 읽히게, 가로 폰에서는 연속 숫자가 체력 칸을 가리지 않게, 결과표는 장수 그림을 왼쪽에 두고 단추를 화면 안에 ---- */
+@media(max-width:560px),(max-height:560px){#hud .combo-wrap[data-tier] .combo-t{font-size:20px;text-shadow:0 0 2px #2a0803,0 0 2px #2a0803,0 0 3px #2a0803,0 0 4px #2a0803,0 0 5px #2a0803,0 2px 0 #2a0803}#hud .combo-wrap[data-tier="4"] .combo-t{color:#fff1c4}}
+@media(max-width:900px) and (max-height:560px){#hud .cr{top:62px;right:calc(min(320px,44vw) + 22px)}}
+@media(max-height:560px) and (orientation:landscape){
+.result-screen.screen{padding-top:10px;padding-bottom:0}
+.result-screen .result-layout{display:grid;grid-template-columns:130px minmax(0,1fr);justify-items:center;align-content:start;min-height:0;padding-top:12px;padding-bottom:0}
+.result-screen .result-layout.gap-24{gap:8px 16px}
+.result-screen .result-layout>*{grid-column:1/-1}
+.result-screen .result-layout .result-hero{grid-column:1;grid-row:1/span 4;align-self:center;width:130px;height:118px}
+.result-screen .result-layout>:is(.result-eyebrow,.h1,.result-copy,.result-combo){grid-column:2;margin:0;text-align:center}
+.result-screen .result-layout>.h1{font-size:clamp(28px,4.8vw,40px)}
+.result-screen .result-actions{position:sticky;bottom:0;z-index:2;justify-content:center;width:100%;padding:8px 0 max(8px,env(safe-area-inset-bottom));background:#130e0c}
+.result-screen .result-actions .btn{min-height:46px;padding-top:6px;padding-bottom:6px}
+}
