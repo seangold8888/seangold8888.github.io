@@ -85,3 +85,15 @@ html .meadow.today-first #villageOpen .village-cta{
  .meadow.today-first .zw-dots{justify-content:center}
  .meadow.today-first .zw-go{width:100%;min-height:58px;font-size:23px}
 }
+/* 12-24 every judge: seven name plates in one row were too small on a phone. Two rows there, four houses and three, and the pup sits in the free place. */
+@media(max-width:600px) and (min-height:700px) and (orientation:portrait){
+ .mm-town{padding:0 0 10px;background-position:50% 100%}
+ .mm-row{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:12px;aspect-ratio:auto;max-height:none;background:none}
+ .mm-row>:nth-child(n){aspect-ratio:1/1.9;background:url(street/houses.webp) calc(var(--n,0)*100%/6) 100%/700% auto no-repeat}
+ .mm-row>:nth-child(2){--n:1}.mm-row>:nth-child(3){--n:2}.mm-row>:nth-child(4){--n:3}.mm-row>:nth-child(5){--n:4}.mm-row>:nth-child(6){--n:5}.mm-row>:nth-child(7){--n:6}
+ .mm-row i{margin-bottom:72%;padding:5px 0 4px}
+ .mm-row i img{width:min(78%,68px)}
+ .mm-row b{font-size:clamp(15px,4.4vw,20px)}
+ .mm-row u{height:6px}
+ .mm-me{left:87.5%!important;bottom:12px;width:23%;height:auto;aspect-ratio:1}
+}
