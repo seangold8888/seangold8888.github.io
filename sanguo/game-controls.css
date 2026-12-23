@@ -22,7 +22,7 @@ html.battle-viewport #stage,html.battle-viewport #hud{touch-action:none}
 #hud .touch-actions .unavailable{filter:grayscale(.9);opacity:.58}
 #hud .touch-actions .unavailable .key-icon{display:none}
 #hud .dash-readout{position:fixed;right:18px;bottom:191px;max-width:270px;color:#cce7ee;text-shadow:0 2px 4px #000;font:600 11px/1.5 var(--sans);text-align:right;pointer-events:none}
-@media(pointer:fine) and (min-width:901px){#hud:not(.touch-capable) .touch-stick{visibility:hidden}#hud .controls{bottom:18px;max-width:calc(100vw - 350px);left:16px;transform:none;text-align:left}#hud .ko-wrap{bottom:206px}}
+@media(pointer:fine) and (min-width:901px){#hud:not(.touch-capable) .touch-stick{visibility:hidden}#hud .controls{bottom:18px;max-width:calc(100vw - 350px);left:16px;transform:none;text-align:left}}
 @media(max-width:560px){#hud .touch-actions{grid-template-columns:repeat(3,61px);gap:6px}#hud .touch-actions button{height:61px;font-size:12px;border-radius:8px;padding:5px 3px}#hud .touch-actions [data-touch-action=dash],#hud .touch-actions [data-touch-action=attack]{height:69px;font-size:14px}#hud .touch-actions .key-sub{font-size:9px}#hud .touch-stick{width:106px;height:106px}#hud .touch-stick-nub{width:48px;height:48px;margin:-24px 0 0 -24px}#hud .dash-readout{bottom:158px;max-width:205px;font-size:10px}}
 @media(max-height:560px){#hud .touch-actions{grid-template-columns:repeat(3,66px);gap:6px}#hud .touch-actions button{height:53px;font-size:12px}#hud .touch-actions [data-touch-action=dash],#hud .touch-actions [data-touch-action=attack]{height:61px;font-size:14px}#hud .touch-actions .key-icon{font-size:13px}#hud .dash-readout{bottom:139px;font-size:10px}#hud .touch-stick{width:106px;height:106px}#hud .touch-stick-nub{width:48px;height:48px;margin:-24px 0 0 -24px}}
 /* Mounted moveset: the same keys read as the riding techniques while mounted. */
@@ -40,3 +40,64 @@ html.battle-viewport #stage,html.battle-viewport #hud{touch-action:none}
 .result-story p{font-size:14px;line-height:1.8;margin:12px 0}
 .result-story h3{font-size:13px;color:#a4d5dd;margin:18px 0 4px}
 .result-screen .result-layout{flex:0 0 auto;overflow:visible}
+
+/* ---- 전투의 절정 (12-23): 적장 등장·격파, 위기, 연속 공격, 결과표 ---- */
+#hud .big-title{position:absolute;left:50%;top:31%;z-index:24;width:max-content;max-width:94vw;transform:translate(-50%,-50%);text-align:center;word-break:keep-all;pointer-events:none;filter:drop-shadow(0 3px 0 #3a1204) drop-shadow(0 0 3px #1c0a04) drop-shadow(0 4px 18px #000c);animation:big-title 1.25s ease-out both}
+#hud .big-title b{display:block;font-weight:950;font-size:min(96px,calc(88vw / var(--n,6)));line-height:1.12;letter-spacing:-.02em;color:#ffd257;background:linear-gradient(#fffbe0 12%,#ffd44d 52%,#ef8f17 88%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+#hud .big-title.is-boss b{color:#ff8a5c;background-image:linear-gradient(#fff0dc 12%,#ff9a5a 50%,#e0301a 90%)}
+#hud .big-title.is-chance b{font-size:min(60px,calc(74vw / var(--n,6)))}
+#hud .big-title.is-chance{animation-duration:1.9s}
+#hud .big-title.is-win{animation:big-title-in .3s cubic-bezier(.2,1.5,.4,1) both}
+#hud .big-title small{display:block;margin-top:4px;color:#fff3cf;font-size:min(20px,4.4vw);font-weight:800}
+@keyframes big-title{0%{opacity:0;transform:translate(-50%,-50%) scale(1.9)}14%{opacity:1;transform:translate(-50%,-50%) scale(.95)}20%,80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.04)}}
+@keyframes big-title-in{0%{opacity:0;transform:translate(-50%,-50%) scale(2.1)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+#hud:has(.big-title) .banner{visibility:hidden}
+#hud.outro .touch-controls,#hud.outro .dash-readout,#hud.outro .controls{opacity:.22;transition:opacity .25s}
+#hud.outro .combo-wrap{opacity:0}
+#hud.outro .touch-controls *{pointer-events:none}
+
+#hud .objective-head{gap:10px}
+#hud .objective-head .stage-count{flex:none}
+#hud .objective-head .ko-wrap{margin-left:auto;align-items:baseline;gap:4px;line-height:1}
+#hud .ko-wrap strong{display:inline-block;min-width:1ch;color:#ffe08a;font-size:24px;text-align:right}
+#hud .ko-wrap span{color:#e8d3a4;font-size:11px;font-weight:800;letter-spacing:.04em}
+#hud .combo-wrap{transition:opacity .2s,transform .2s}
+#hud .combo-n{color:#fff;transform-origin:100% 60%;transition:color .15s;text-shadow:0 2px 0 #1b0b06,0 0 4px #1b0b06,0 3px 16px #000}
+#hud .combo-wrap[data-tier] .combo-t{color:currentColor;font-size:20px;font-weight:950;letter-spacing:0;text-shadow:0 2px 0 #1b0b06,0 0 4px #1b0b06,0 3px 12px #000}
+#hud .combo-wrap[data-tier="1"] :is(.combo-n,.combo-t){color:#ffe65c}
+#hud .combo-wrap[data-tier="2"] :is(.combo-n,.combo-t){color:#ffb52e}
+#hud .combo-wrap[data-tier="3"] :is(.combo-n,.combo-t){color:#ff8130}
+#hud .combo-wrap[data-tier="4"] :is(.combo-n,.combo-t){color:#ff5040}
+
+#hud .crisis-edge{position:absolute;inset:0;z-index:5;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,#d0190e8c 100%);transition:opacity .4s}
+#hud .crisis .crisis-edge{opacity:.42;animation:crisis-edge 2s ease-out}
+@keyframes crisis-edge{0%,34%,68%{opacity:1}17%,51%,85%{opacity:.5}100%{opacity:.42}}
+#hud .player-panel .bar.hp{transition:height .2s}
+#hud .crisis .player-panel .bar.hp{height:22px;border-color:#ff8a66;box-shadow:inset 0 0 0 1px #080505,0 0 14px #ff3a1ecc}
+#hud .crisis .player-panel .bar.hp>i{background:#ff3b22;animation:crisis-hp .5s ease-in-out infinite alternate}
+@keyframes crisis-hp{to{background:#ffc3a6}}
+@media (pointer:coarse),(max-width:900px){#hud .crisis .player-panel .bar.hp{height:11px}}
+
+.result-screen.screen{background:radial-gradient(ellipse at center,#07060566,#050404d9);animation-duration:.3s}
+.result-screen .result-layout{padding-top:18px;padding-bottom:26px;background:radial-gradient(circle at 50% 14%,#b0702a4d,transparent 42%),linear-gradient(145deg,#0f100fdb,#1a110ee3)}
+.result-screen .result-layout.gap-24{gap:15px}
+.result-screen .result-copy{margin-top:-8px;color:#d6c8ac;font-size:14px}
+.result-hero{position:relative;width:min(250px,25.4vh);height:min(226px,23vh);flex:none}
+.result-layout:has(.result-story) .result-hero{width:18.8vh;height:17vh}
+.result-hero>i{position:absolute;inset:0;background-size:200% auto;background-position:left top;background-repeat:no-repeat;filter:drop-shadow(0 6px 12px #000a);-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent);animation:result-hero .45s cubic-bezier(.2,1.4,.4,1) both}
+.is-win .result-hero::before{content:"";position:absolute;inset:-14% -10% 0;border-radius:50%;background:radial-gradient(circle,#ffcf5a66,transparent 66%)}
+.is-loss .result-hero>i{filter:grayscale(.75) brightness(.72)}
+.result-hero .result-seal{position:absolute;right:-6px;bottom:0;width:54px;height:54px;background:#200f0bed;font-size:28px}
+@keyframes result-hero{0%{opacity:0;transform:translateY(18px) scale(.9)}100%{opacity:1;transform:none}}
+.result-combo{margin:-8px 0 0;color:#ffe9b8;font-size:16px;font-weight:800}
+.result-combo b{color:#ffc84a;font-size:24px}
+.result-screen .growth-meter{height:10px}
+.result-screen .growth-meter i{transition:transform .6s cubic-bezier(.2,.7,.3,1)}
+.growth-levelup{opacity:.35}
+.growth-levelup.on{opacity:1}
+.result-actions .btn[disabled]{pointer-events:none}
+.result-actions .btn.gold{min-height:62px;border:1px solid #ffe778;border-radius:14px;background:var(--play-sun,linear-gradient(#fff398,#ffcd48));color:var(--play-ink,#162c50);box-shadow:0 4px 0 #dc8c17,0 8px 18px #0007;font-size:20px;font-weight:950}
+.result-actions .btn.gold .btn-k{color:#7a5a1c}
+@media(max-width:560px){#hud .big-title{top:33%}#hud .ko-wrap strong{font-size:19px}#hud .ko-wrap span{font-size:9px}#hud .objective-head{gap:6px}#hud .objective-head .eyebrow{letter-spacing:0;white-space:nowrap}#hud .combo-wrap[data-tier] .combo-t{font-size:16px}.result-screen .result-layout.gap-24{gap:14px}.result-hero{width:170px;height:154px}}
+@media(max-height:560px){#hud .big-title{top:42%}#hud .big-title b{font-size:min(56px,calc(60vw / var(--n,6)))}#hud .ko-wrap strong{font-size:18px}.result-hero{width:130px;height:118px}}
+@media(prefers-reduced-motion:reduce){#hud .big-title,#hud .big-title.is-win{animation-name:big-title-calm}#hud .crisis .crisis-edge,#hud .crisis .player-panel .bar.hp>i,.result-hero>i{animation:none}@keyframes big-title-calm{0%{opacity:0}15%,100%{opacity:1}}}

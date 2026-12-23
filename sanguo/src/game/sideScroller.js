@@ -3,7 +3,7 @@ import { workPerson, workStats, workStage, workWeapon } from '../data/works.js';
 import { createScenery, SCENES } from './scenery.js';
 import { tintSheet, TROOP_TINT, BOSS_TINT } from './tint.js';
 import { getDifficulty, attackerBudget } from './difficulty.js';
-import { createHudRoot, createEnemyHud, createPlayerHud, showBanner, showToast } from './hud.js';
+import { createHudRoot, createEnemyHud, createPlayerHud, showBanner, showBigTitle, showToast } from './hud.js';
 import { showResult } from '../ui/result.js';
 import { awardBattleProgress, getCombatGrowth, weaponEnhanceText } from './progression.js';
 import { dashSkill, startDashState, collectDashHits } from './dashSkills.js';
@@ -491,7 +491,7 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
   }
   const battleCry = battleCryProfile(heroId);
   const elevenVoices = elevenVoiceFiles(heroId);
-  const FX_NAMES = ['whiff', 'whirl', 'whoosh', 'whooshbig', 'hit', 'hit2', 'hitbig', 'clang', 'fire', 'thunder', 'zap', 'wind', 'ice', 'm_earth', 'boom', 'boombig', 'golden', 'shield', 'charge', 'cast', 'throwit', 'jump', 'unlock', 'thud', 'win', 'splash', 'roar'];
+  const FX_NAMES = ['whiff', 'whirl', 'whoosh', 'whooshbig', 'hit', 'hit2', 'hitbig', 'clang', 'fire', 'thunder', 'zap', 'wind', 'ice', 'm_earth', 'boom', 'boombig', 'golden', 'shield', 'charge', 'cast', 'throwit', 'jump', 'unlock', 'thud', 'win', 'splash', 'roar', 'winbig', 'cheer', 'lose', 'levelup', 'drumroll', 'warn', 'combo'];
   const sampleManifest = {
     elevenDash: elevenVoices.dash,
     elevenSpecial: elevenVoices.special,
@@ -535,7 +535,10 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
   };
   const voiceProfile = voiceProfiles[heroId] || { rate: .98, gain: .62, lowpass: 5100, wet: .09 };
   const BGM_VOLUME = .30;
-  let ctx, master, sfxBus, musicBus, voiceBus, reverb, bgm, bgmSource, muted = false, loading = false;
+  // 적장전 음악(40초 반복). 원래 곡보다 녹음이 작아 1.5배로 맞춘다.
+  const BOSS_MUSIC = '../assets/bgm/sanguo-battle.mp3', BOSS_MUSIC_GAIN = 1.5;
+  let ctx, master, sfxBus, musicBus, voiceBus, reverb, bgm, bgmSource, bgmGain, muted = false, loading = false;
+  let bossTrack = null, bossRate = 1, musicHushed = false, stopped = false;
   let lastVoiceAt = -Infinity, lastSpecialVoiceAt = -Infinity, lastEnemyVoiceAt = 0, lastMountSfxAt = -Infinity, lastMountVocalAt = -Infinity, musicDuckTimer = 0;
   let activeCallout = null;
   let duckRequests = [];
@@ -549,12 +552,12 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
     return source;
   };
 
+  const fetchDecoded = (urls) => Promise.all(urls.map((url) => fetch(url)
+    .then((response) => { if (!response.ok) throw new Error('HTTP ' + response.status + ': ' + url); return response.arrayBuffer(); })
+    .then((data) => ctx.decodeAudioData(data))));
   const loadSamples = () => {
     if (loading) return;
     loading = true;
-    const fetchDecoded = (urls) => Promise.all(urls.map((url) => fetch(url)
-      .then((response) => { if (!response.ok) throw new Error('HTTP ' + response.status + ': ' + url); return response.arrayBuffer(); })
-      .then((data) => ctx.decodeAudioData(data))));
     for (const [group, urls] of Object.entries(sampleManifest)) {
       if (!urls.length) { buffers[group] = []; sampleReady[group] = Promise.resolve([]); continue; }
       sampleReady[group] = fetchDecoded(urls)
@@ -711,7 +714,7 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
   };
 
   // 녹음 효과음 하나. delay 로 접촉 순간에 맞추고 rate 로 무게를 준다(낮을수록 무겁다).
-  const fx = (name, gain = .5, { rate = 1, delay = 0, pan = 0, wet = .06 } = {}) => playSample('fx_' + name, gain, rate, pan, wet, { delay, gainCeiling: .80 });
+  const fx = (name, gain = .5, { rate = 1, delay = 0, pan = 0, wet = .06, fixedRate = false } = {}) => playSample('fx_' + name, gain, rate, pan, wet, { delay, gainCeiling: .80, fixedRate });
 
   const normalizeTechniqueTheme = (theme = 'steel') => ({
     inferno: 'flame', thunder: 'storm', lightning: 'storm', cloud: 'wind',
@@ -764,10 +767,15 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
       bgm.volume = 1;
       bgm.preload = 'auto';
       bgmSource = ctx.createMediaElementSource(bgm);
-      bgmSource.connect(musicBus);
+      bgmGain = ctx.createGain();
+      bgmSource.connect(bgmGain).connect(musicBus);
     }
-    if (!muted && bgm.paused) bgm.play().catch(() => {});
+    if (!muted && !bossTrack && !musicHushed && bgm.paused) bgm.play().catch(() => {});
   };
+
+  const loadBossMusic = () => (sampleReady.bossMusic ??= fetchDecoded([BOSS_MUSIC])
+    .then((decoded) => (buffers.bossMusic = decoded))
+    .catch((error) => { console.warn('[audio] boss music load failed:', error); return (buffers.bossMusic = []); }));
 
   const holdMusicLevel = (target, release = false) => {
     if (!musicBus || !ctx) return;
@@ -781,8 +789,8 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
   const refreshMusicDuck = () => {
     const now = performance.now();
     duckRequests = duckRequests.filter((request) => request.until > now);
-    const target = duckRequests.length ? Math.min(...duckRequests.map((request) => request.level)) : BGM_VOLUME;
-    holdMusicLevel(target, duckRequests.length === 0);
+    const target = musicHushed ? .0001 : duckRequests.length ? Math.min(...duckRequests.map((request) => request.level)) : BGM_VOLUME;
+    holdMusicLevel(target, !musicHushed && duckRequests.length === 0);
     clearTimeout(musicDuckTimer);
     if (duckRequests.length) {
       const nextExpiry = Math.min(...duckRequests.map((request) => request.until));
@@ -1045,6 +1053,29 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
       playSample('playerShout', voiceProfile.gain * .62, Math.max(.94, voiceProfile.rate), 0, .10, voiceProfile, true);
     },
 
+    // 전투 연출용 녹음 효과음 한 개. 음소거·소리 길은 다른 효과음과 같다.
+    cue(name, gain = .5, options = {}) { ensure(); fx(name, gain, options); },
+
+    // 적장전 음악: 미리 받아 두었다가 0.4초 동안 원래 곡과 바꿔치기한다. 못 받으면 원래 곡이 그대로 흐른다.
+    loadBossMusic() { ensure(); return loadBossMusic(); },
+    startBossMusic() {
+      ensure();
+      loadBossMusic().then((decoded) => {
+        if (!decoded.length || bossTrack || musicHushed || stopped) return;
+        const at = ctx.currentTime, source = trackAudioSource(ctx.createBufferSource()), gain = ctx.createGain();
+        source.buffer = decoded[0]; source.loop = true; source.playbackRate.value = bossRate;
+        gain.gain.setValueAtTime(.0001, at); gain.gain.linearRampToValueAtTime(BOSS_MUSIC_GAIN, at + .4);
+        source.connect(gain).connect(musicBus); source.start(at);
+        bossTrack = source;
+        if (!bgm) return;
+        bgmGain.gain.setValueAtTime(1, at); bgmGain.gain.linearRampToValueAtTime(.0001, at + .4);
+        setTimeout(() => bgm.pause(), 480);
+      });
+    },
+    bossRage(on) { bossRate = on ? 1.1 : 1; if (bossTrack) bossTrack.playbackRate.setTargetAtTime(bossRate, ctx.currentTime, .12); },
+    // 마지막 한 방·쓰러지는 순간: 음악을 거의 0으로 내린다.
+    hushMusic() { ensure(); musicHushed = true; refreshMusicDuck(); },
+
     isMuted() { return muted; },
 
     toggleMute() {
@@ -1054,7 +1085,7 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
       voiceBus.gain.setTargetAtTime(muted ? .0001 : .80, ctx.currentTime, .018);
       if (bgm) {
         bgm.muted = muted;
-        if (!muted) bgm.play().catch(() => {});
+        if (!muted && !bossTrack && !musicHushed) bgm.play().catch(() => {});
       }
       return muted;
     },
@@ -1067,19 +1098,22 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
     resume() {
       if (muted) return;
       ctx?.resume?.();
-      if (bgm?.paused) bgm.play().catch(() => {});
+      if (bgm?.paused && !bossTrack && !musicHushed) bgm.play().catch(() => {});
     },
 
-    stop() {
+    // keepTail: 승리·패배 소리가 결과표까지 이어지도록 음악만 멈춘다.
+    stop(keepTail = false) {
+      stopped = true;
       clearTimeout(musicDuckTimer);
       duckRequests = [];
-      if (ctx) {
+      if (bossTrack) { try { bossTrack.stop(); } catch {} bossTrack = null; }
+      if (ctx && !keepTail) {
         for (const source of activeAudioSources) {
           try { source.stop(ctx.currentTime); } catch {}
         }
         activeAudioSources.clear();
       }
-      activeCallout = null;
+      if (!keepTail) activeCallout = null;
       if (bgm) {
         bgm.pause();
         bgm.currentTime = 0;
@@ -1449,6 +1483,16 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
   const lightAttackMs = weaponStyle === 'staff' ? 235 : weaponStyle === 'dual' || weaponStyle === 'sword' ? 265 : weaponStyle === 'fan' ? 315 : weaponStyle === 'spear' ? 320 : weaponStyle === 'halberd' ? 350 : weaponStyle === 'maul' ? 405 : weaponStyle === 'rake' ? 395 : weaponStyle === 'crescent' ? 340 : weaponStyle === 'monkstaff' ? 375 : 360;
   const player = { x: 330, lane: 0, y: 0, vy: 0, facing: 1, hp: maxHp, maxHp, rage: growth.startingRage, combo: 0, comboUntil: 0, comboStep: 0, attackStep: 1, ko: 0, action: 'idle', actionUntil: 0, hitDone: false, invulnerableUntil: 0, mounted: false, grab: null, grabHits: 0, weaponBoost: 0, actionStarted: 0, actionDuration: 0, afterimageAt: 0, footstepAt: 0, dashReady: 0, whirlwindReady: 0, counterReady: 0, counterUntil: 0 };
   let enemies = [], effects = [], impacts = [], afterimages = [], arrows = [], enemyArrows = [], shockwaves = [], dust = [], floatingTexts = [], cameraX = 0, cameraZoom = 1, cameraKick = 0, shake = 0, colorFlash = 0, hitstopUntil = 0, slowUntil = 0, bossIntroUntil = 0, ambientAt = 0, wave = 0, waveDelay = 0, combatLocked = true, waveGate = 1320, ended = false, lastTime = performance.now(), raf = 0;
+  // 전투의 절정. intro = 적장 등장(0.9초), outro = 적장 격파 또는 장수 쓰러짐. 시각은 전부 update 의 now 로 재고, 멈추면 shiftTimers 가 민다.
+  let intro = null, outro = null;
+  // 위기: 체력 25% 아래에서 켜지고 35%를 넘으면 풀린다. comeback: 0 아직 · 1 역전 기회 진행 중 · 2 이번 전투에서 이미 씀.
+  let crisis = false, crisisWarned = false, comeback = 0, heartbeat = null;
+  // 연속 공격 단계는 '맞힌' 순간의 연속 수로만 오른다(허공에 휘둘러서는 칭찬이 뜨지 않는다).
+  const COMBO_STEPS = [5, 10, 20, 30];
+  let comboHit = 0, comboTier = 0, bestCombo = 0;
+  const calmMotion = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  // 큰 글자에는 이름만 쓴다: '동탁군 선봉 화웅' → '화웅'. 이름 없이 직책만 있으면(거란 선봉장) 전체를 쓴다.
+  const bossShort = ((word) => (/[장군관]$/.test(word) ? bossLabel : word))(bossLabel.split(' ').pop());
   // 멈춤 사유가 둘이다: 탭이 숨겨짐(tabPaused, "일시정지" 문구) · 문제 패널(quizPaused, 문구 없이 조용히).
   // 둘 중 하나라도 있으면 멈추고, 둘 다 풀려야 재개한다. 재개할 때는 멈춰 있던 시간만큼
   // 절대 시각 타이머를 전부 밀어 준다(안 밀면 강화가 즉시 풀리고 적이 한꺼번에 덤빈다).
@@ -1459,6 +1503,9 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
     if (hitstopUntil > 0) { hitstopUntil += delta; n += 1; }
     if (slowUntil > 0) { slowUntil += delta; n += 1; }
     if (bossIntroUntil > 0) { bossIntroUntil += delta; n += 1; }
+    if (intro) { intro.at += delta; n += 1; }
+    if (outro) { outro.at += delta; n += 1; }
+    if (heartbeat) { heartbeat.at += delta; n += 1; }
     if (ambientAt > 0) { ambientAt += delta; n += 1; }
     if (rescaleAfter > 0) { rescaleAfter += delta; n += 1; }
     return n;
@@ -1474,7 +1521,7 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
     if (paused) { pauseStartedAt = t; pauseFrameAvg = frameAvg; audio.pause(); }
     else {
       shiftTimers(t - pauseStartedAt); frameAvg = pauseFrameAvg; lastTime = t; audio.resume();
-      if (fromTab) showBanner(hudRoot, '전투 재개', '준비되면 공격을 이어가세요', 900);
+      if (fromTab && !outro) showBanner(hudRoot, '전투 재개', '준비되면 공격을 이어가세요', 900);
     }
   };
   const setPaused = (value) => { if (ended) return; tabPaused = !!value; applyPause(true); };
@@ -1566,7 +1613,7 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
   function applyQuizAnswer(firstTry, now) {
     const result = addQuizAnswer(quizSteps, firstTry), reward = quizReward(firstTry);
     quizSteps = result.steps; quizSolved += 1; if (firstTry) quizFirstTries += 1;
-    gainRage(reward.rage);
+    gainRage(reward.rage, false);
     const heal = Math.round(player.maxHp * reward.heal);
     player.hp = Math.min(player.maxHp, player.hp + heal);
     refreshQuizHud();
@@ -1723,8 +1770,13 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
     const bossWave = !!plan.boss, miniBoss = !!plan.miniBoss;
     const difficulty = 1 + Math.max(0, wave - 1) * .075;
     const count = Math.max(2, Math.round((bossWave ? 6 : miniBoss ? 5 : 3 + Math.min(wave, 4)) * diff.enemyCount));
-    if (bossWave || miniBoss) { bossIntroUntil = performance.now() + (bossWave ? 1350 : 900); cameraKick = bossWave ? .115 : .075; shake = bossWave ? 11 : 7; colorFlash = bossWave ? .16 : .10; }
-    showBanner(hudRoot, waveLabel, plan.hint);
+    if (bossWave || miniBoss) { bossIntroUntil = performance.now() + 900; cameraKick = bossWave ? .115 : .075; shake = bossWave ? 11 : 7; colorFlash = bossWave ? .16 : .10; }
+    if (wave >= TOTAL_WAVES - 2) audio.loadBossMusic();
+    if (bossWave) {
+      intro = { at: performance.now(), boss: null, guards: [], roared: false, pan: false };
+      hudRoot.querySelector('.banner')?.remove(); showBigTitle(hudRoot, bossShort + ' 등장!', 'is-boss');
+      audio.cue('drumroll', .62); audio.startBossMusic();
+    } else showBanner(hudRoot, waveLabel, plan.hint);
     playerHud.setObjective(bossWave ? bossLabel + '을 격파하라' : waveLabel + ' 돌파 · ' + wave + '/' + TOTAL_WAVES);
     bossHud.show(bossWave || miniBoss);
     bossHud.setName(bossWave ? bossLabel : miniBoss ? '적 부장' : ''); bossHud.setPhase(bossWave ? '결전 시작' : miniBoss ? '중간 지휘관' : '');
@@ -1732,7 +1784,14 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
       const isLead = i === count - 1 && (bossWave || miniBoss);
       const fromLeft = wave > 1 && i % 3 === 0 && player.x > 620;
       const side = fromLeft ? -1 : 1;
-      const spawnX = waveSpawnX(player.x, side, i, count, Math.random(), combatBounds(worldWidth, waveGate));
+      let spawnX = waveSpawnX(player.x, side, i, count, Math.random(), combatBounds(worldWidth, waveGate));
+      let facing = -side;
+      if (bossWave && isLead) {
+        // 적장은 병사보다 먼저, 화면 안에 선다. 폰은 화면이 좁아 등장하는 동안 카메라가 다녀온다.
+        const bossSide = waveGate - 24 - player.x >= 430 ? 1 : -1, distance = clamp(width * .62 - 190, 430, 560);
+        spawnX = clampCombatX(player.x + bossSide * distance, combatBounds(worldWidth, waveGate), 24); facing = -bossSide;
+        intro.pan = width < 700 || bossSide < 0;
+      }
       // 역할을 분리해야 ‘궁수 지원대’가 실제 플레이에서도 읽힌다.
       const role = isLead ? 'captain' : plan.archer && i % 3 !== 0 ? 'archer' : wave >= 3 && i % 3 === 0 ? 'heavy' : 'soldier';
       const roleScale = { soldier: [1, 1], archer: [.82, .92], heavy: [1.42, .68], captain: [1, 1] }[role];
@@ -1741,9 +1800,33 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
       const baseSpeed = isLead ? (bossWave ? 126 : 118) : 80 + wave * 3 + Math.random() * 24;
       const speed = baseSpeed * roleScale[1];
       const unitName = enemyRoster.names[role] || enemyRoster.names.soldier, weapon = enemyRoster.weapons[role] || 'blade';
-      enemies.push({ x: spawnX, lane: -82 + Math.random() * 150, hp, maxHp: hp, speed, role, unitName, weapon, faction: enemyRoster.faction, accent: isLead ? bossProfile.glow : enemyRoster.accent, facing: -side, action: 'run', actionStarted: 0, actionDuration: 430, actionUntil: 0, attackAt: performance.now() + 500 + Math.random() * 650, hitUntil: 0, deadAt: 0, grabbed: false, boss: isLead, trueBoss: bossWave && isLead, bossId: isLead ? bossId : '', enraged: false });
+      const unit = { x: spawnX, lane: -82 + Math.random() * 150, hp, maxHp: hp, speed, role, unitName, weapon, faction: enemyRoster.faction, accent: isLead ? bossProfile.glow : enemyRoster.accent, facing, action: 'run', actionStarted: 0, actionDuration: 430, actionUntil: 0, attackAt: performance.now() + 500 + Math.random() * 650, hitUntil: 0, deadAt: 0, grabbed: false, boss: isLead, trueBoss: bossWave && isLead, bossId: isLead ? bossId : '', enraged: false };
+      if (bossWave && !isLead) { intro.guards.push(unit); continue; }
+      if (bossWave) { intro.boss = unit; unit.attackAt = intro.at + 1500; }
+      enemies.push(unit);
     }
   };
+  // 적장 등장 0.9초: 북 → 0.45초 포효와 쿵 → 0.6초 병사들이 화면 밖에서 뒤따라 나온다.
+  function advanceIntro(now, bounds) {
+    const t = now - intro.at, boss = intro.boss;
+    if (!intro.roared && t >= 450) {
+      intro.roared = true;
+      boss.action = 'attack'; boss.actionStarted = now; boss.actionDuration = 450; boss.actionUntil = now + 450;
+      audio.cue('roar', .66, { rate: .9, fixedRate: true, wet: .14 }); audio.cue('thud', .6, { rate: .86 });
+      shake = Math.max(shake, 15); colorFlash = Math.max(colorFlash, .12);
+      impacts.push({ x: boss.x, y: ground() + boss.lane, heavy: true, defeated: true, color: bossProfile.glow, style: 'crack', life: .8, max: .8 });
+      for (let i = 0; i < Math.round(26 * q()); i++) dust.push({ x: boss.x + (Math.random() - .5) * 150, y: ground() + boss.lane - Math.random() * 18, vx: (Math.random() - .5) * 420, vy: -50 - Math.random() * 190, life: .3 + Math.random() * .45, max: .75, color: i % 3 ? '#c99a63' : bossProfile.glow, element: 'mist', size: 4 + Math.random() * 7 });
+    }
+    if (intro.guards.length && t >= 600) {
+      const home = player.x - width * .34;
+      for (const guard of intro.guards) {
+        guard.x = guard.facing < 0 ? Math.max(guard.x, home + width + 90 + Math.random() * 160) : Math.min(guard.x, home - 90);
+        guard.attackAt = now + 700 + Math.random() * 650; constrainEnemy(guard, bounds);
+      }
+      enemies.push(...intro.guards); intro.guards = [];
+    }
+    if (t >= 900 && !intro.guards.length) intro = null;
+  }
   spawnWave();
 
   function addSlash(type, attackStep = 1) {
@@ -2003,7 +2086,38 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
   }
   // 난이도의 rage 배수가 정의만 되고 여태 안 붙어 있었다 — 수련은 무쌍이
   // 빨리 차야 이야기 진행이 편하고, 사지는 천천히 차야 아껴 쓰게 된다.
-  function gainRage(amount) { player.rage = Math.min(100, player.rage + amount * diff.rage); }
+  // byHit: 적(상자)을 맞혀서 얻은 기운. 역전 기회의 1.5배는 여기에만 붙는다. 한 번 찰 때까지 덤은 많아야 33이라
+  // 두루마리 정답 보상(+50)보다 늘 작다.
+  function gainRage(amount, byHit = true) {
+    const before = player.rage;
+    player.rage = Math.min(100, before + amount * diff.rage * (byHit && crisis && comeback === 1 ? 1.5 : 1));
+    if (byHit) comboHit = player.combo;
+    if (before < 100 && player.rage >= 100) { if (comeback === 1) comeback = 2; audio.cue('charge', .40); }
+  }
+  // 5·10·20·30 연속에서만 크게 반응한다.
+  function refreshCombo() {
+    if (player.combo < comboHit) { comboHit = 0; comboTier = 0; }
+    bestCombo = Math.max(bestCombo, comboHit);
+    const tier = COMBO_STEPS.filter((step) => comboHit >= step).length;
+    if (tier <= comboTier) return;
+    comboTier = tier; playerHud.comboUp(tier);
+    audio.cue('combo', .46, { rate: [1, 1.06, 1.12, 1.18][tier - 1], fixedRate: true });
+  }
+  function refreshCrisis(now) {
+    if (heartbeat && now >= heartbeat.at) {
+      for (const offset of [0, .2]) audio.cue('thud', offset ? .5 : .66, { delay: offset, rate: .84, fixedRate: true });
+      heartbeat = heartbeat.left > 1 ? { at: now + 850, left: heartbeat.left - 1 } : null;
+    }
+    const ratio = player.hp / player.maxHp;
+    if (!crisis && ratio < .25 && !outro) {
+      crisis = true; playerHud.setCrisis(true);
+      if (!crisisWarned) {
+        // 경고 한 번, 심장처럼 쿵쿵 세 번. 전투당 한 번만 울린다.
+        crisisWarned = true; comeback = 1; heartbeat = { at: now + 450, left: 3 }; audio.cue('warn', .5);
+        showBigTitle(hudRoot, '역전 기회!', 'is-chance', '적을 맞힐수록 무쌍이 빨리 차요');
+      }
+    } else if (crisis && ratio > .35) { crisis = false; if (comeback === 1) comeback = 2; playerHud.setCrisis(false); }
+  }
   function rewardKoHeal() {
     if (!growth.koHeal) return;
     const amount = Math.max(1, Math.round(player.maxHp * growth.koHeal));
@@ -2233,13 +2347,60 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
     }
     if (hits) { const powerful = action === 'attack' ? player.attackStep === 3 : action !== 'grab'; audio.hit(powerful, action); shake = ['musou', 'special', 'whirlwind'].includes(action) ? 18 : ['heavy', 'throw', 'dash', 'mountedThrust'].includes(action) || powerful ? 12 : 6; hitstopUntil = now + (powerful ? 64 : 42); if (powerful) slowUntil = Math.max(slowUntil, now + (['musou', 'special'].includes(action) ? 310 : 190)); gainRage(hits * (action === 'whirlwind' ? 3 : 7)); }
   }
+  // 절정 연출을 시작한다. 이 동안 장수는 무적이고 조작·줍기·다른 글은 멈춘다. boss 는 쓰러진 적장(승리일 때).
+  function beginOutro(win, now, boss = null) {
+    if (outro || ended) return;
+    if (intro?.guards.length) { enemies.push(...intro.guards); }
+    intro = null; outro = { win, at: now, boss, felled: 0, titled: false };
+    input.clear(); arrows = []; enemyArrows = []; shockwaves = [];
+    releaseGrab(player.grab);
+    player.familyTechnique = null; player.hitDone = true; player.counterUntil = 0; player.actionUntil = Math.min(player.actionUntil, now + (win ? 420 : 0));
+    hudRoot.classList.add('outro'); hudRoot.querySelectorAll('.banner, .big-title').forEach((el) => el.remove()); playerHud.setCrisis(false);
+    audio.hushMusic();
+    if (win) {
+      hitstopUntil = now + 90; slowUntil = now + 390;
+      audio.cue('hitbig', .78, { rate: .84, fixedRate: true }); audio.cue('boombig', .66, { wet: .12 });
+      shake = 20; colorFlash = Math.max(colorFlash, .30);
+      bossHud.setHp(0); bossHud.setPhase('격파');
+    } else {
+      hitstopUntil = now + 60; slowUntil = now + 660;
+      audio.cue('lose', .62); audio.cue('thud', .55, { delay: .56, rate: .86 });
+      playerHud.setHp(0);
+      if (player.mounted) { player.mounted = false; horse.mounted = false; horse.active = true; horse.x = player.x - player.facing * 150; horse.lane = player.lane; horse.facing = player.facing; }
+    }
+  }
+  function updateOutro(dt, now) {
+    const t = now - outro.at;
+    if (input.consume('mute')) audio.toggleMute();
+    if (now >= player.actionUntil) player.action = 'idle';
+    player.vy -= 1750 * dt; player.y = Math.max(0, player.y + player.vy * dt); if (player.y === 0) player.vy = Math.max(0, player.vy);
+    const standing = enemies.filter((enemy) => !enemy.deadAt);
+    for (const enemy of standing) if (now > enemy.actionUntil) enemy.action = 'idle';
+    if (outro.win) {
+      if (standing.length && t >= 420 + outro.felled * 80) {
+        // 적장이 무너지면 남은 병사도 가까운 순서로 무너진다. 물리친 수는 직접 쓰러뜨린 것과 똑같이 센다.
+        const enemy = standing.sort((a, b) => Math.abs(a.x - outro.boss.x) - Math.abs(b.x - outro.boss.x))[0];
+        enemy.hp = 0; enemy.deadAt = now; player.ko += 1; outro.felled += 1;
+        addImpact(enemy.x, enemy.lane, false, true); audio.cue('thud', .42);
+      }
+      if (!outro.titled && t >= 1000) {
+        outro.titled = true;
+        showBigTitle(hudRoot, bossShort + ' 격파!', 'is-win');
+        audio.cue('winbig', .72, { fixedRate: true, wet: .08 }); audio.cue('cheer', .52, { delay: .3 });
+        for (let i = 0; i < (calmMotion ? 0 : Math.round(40 * q())); i++) dust.push({ x: cameraX + width * (.1 + Math.random() * .8), y: ground() - Math.random() * height * .25, vx: (Math.random() - .5) * 160, vy: -260 - Math.random() * 360, life: .8 + Math.random() * .7, max: 1.5, color: i % 4 ? '#ffc93c' : '#fff3bd', glow: true, element: 'ember', rotation: Math.random() * 6.28, spin: (Math.random() - .5) * 7, size: 4 + Math.random() * 6 });
+      }
+      if (t >= 2100) finish(true);
+    } else if (t >= 850) finish(false);
+  }
   function finish(win) {
-    if (ended) return; ended = true; if (quizOpen || globalThis.GameQuiz?.isOpen?.()) { try { globalThis.GameQuiz.close(); } catch {} } quizOpen = false; cancelAnimationFrame(raf); if (resizeFrame) cancelAnimationFrame(resizeFrame); input.destroy(); removeEventListener('pointerdown', unlockAudio, { capture: true }); removeEventListener('resize', onViewportChange); removeEventListener('orientationchange', onViewportChange); document.removeEventListener('visibilitychange', onVisibility); document.removeEventListener('fullscreenchange', onViewportChange); removeEventListener('blur', onBlur); removeEventListener('focus', onFocus); globalThis.visualViewport?.removeEventListener('resize', onViewportChange); globalThis.visualViewport?.removeEventListener('scroll', onViewportChange); for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'touchstart', 'touchmove']) document.removeEventListener(type, preventBrowserGesture); document.documentElement.classList.remove('battle-viewport'); bossHud.remove(); audio.stop(); if (win) audio.win(); assets.releaseStageBackground?.(); paintedBackground = null; if (paintedGroundLayer) { paintedGroundLayer.width = paintedGroundLayer.height = 1; paintedGroundLayer = null; }
+    if (ended) return; ended = true; if (quizOpen || globalThis.GameQuiz?.isOpen?.()) { try { globalThis.GameQuiz.close(); } catch {} } quizOpen = false; cancelAnimationFrame(raf); if (resizeFrame) cancelAnimationFrame(resizeFrame); input.destroy(); removeEventListener('pointerdown', unlockAudio, { capture: true }); removeEventListener('resize', onViewportChange); removeEventListener('orientationchange', onViewportChange); document.removeEventListener('visibilitychange', onVisibility); document.removeEventListener('fullscreenchange', onViewportChange); removeEventListener('blur', onBlur); removeEventListener('focus', onFocus); globalThis.visualViewport?.removeEventListener('resize', onViewportChange); globalThis.visualViewport?.removeEventListener('scroll', onViewportChange); for (const type of ['gesturestart', 'gesturechange', 'gestureend', 'touchstart', 'touchmove']) document.removeEventListener(type, preventBrowserGesture); document.documentElement.classList.remove('battle-viewport'); bossHud.remove(); audio.stop(!!outro); if (win && !outro) audio.win(); assets.releaseStageBackground?.(); paintedBackground = null; if (paintedGroundLayer) { paintedGroundLayer.width = paintedGroundLayer.height = 1; paintedGroundLayer = null; }
+    // 결과표 뒤에 마지막 전장이 비친다. 화면을 돌려도 빈 곳이 없게 늘려 둔다(다음 전투가 크기를 다시 잡는다).
+    canvas.style.width = canvas.style.height = '100%'; canvas.style.objectFit = 'cover';
     if (win) {
       try { localStorage.setItem('sanguo_clear_' + stageKey, '1'); } catch {}
     }
     const rewards = awardBattleProgress(heroId, { win, ko: player.ko, stageKey, difficultyId: diff.id, quizFirstTries });
-    setTimeout(() => { document.getElementById('ui').innerHTML = ''; showResult(document.getElementById('ui'), { win, heroName, enemyName: bossLabel, weaponName, rewards, story: stageInfo?.work === 'xiyou' || stageInfo?.work === 'korea' ? stageInfo : null, onRetry: () => startSideBattle(heroId, stageKey, { onExit }), onMenu: () => onExit?.() }); }, 450);
+    setTimeout(() => { document.getElementById('ui').innerHTML = ''; showResult(document.getElementById('ui'), { win, heroName, heroArt: heroPortraitArt(heroId), bestCombo, onLevelUp: () => audio.cue('levelup', .6), enemyName: bossLabel, weaponName, rewards, story: stageInfo?.work === 'xiyou' || stageInfo?.work === 'korea' ? stageInfo : null, onRetry: () => { document.getElementById('ui').innerHTML = ''; startSideBattle(heroId, stageKey, { onExit }).catch((error) => { console.error(error); onExit?.(); }); }, onMenu: () => onExit?.() }); }, outro ? 60 : 450);
   }
 
   // 맞아서 떨어지면 말은 뒤에 남고, 말 위 기술은 그 자리에서 끊긴다.
@@ -2251,7 +2412,13 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
     mountTransition('forced', horse.x, horse.lane, horse.facing); showBanner(hudRoot, title, sub);
   }
   function update(dt, now) {
+    if (outro) {
+      for (const label of floatingTexts) { label.life -= dt; label.y += label.vy * dt; }
+      floatingTexts = floatingTexts.filter((label) => label.life > 0);
+      updateOutro(dt, now); advanceEffects(dt, now); return;
+    }
     const bounds = combatBounds(worldWidth, waveGate, combatLocked);
+    if (intro) advanceIntro(now, bounds);
     // Also recover live units displaced by asynchronous counters/boss attacks.
     for (const enemy of enemies) if (!enemy.deadAt) constrainEnemy(enemy, bounds);
     // Drain scheduled family strikes before an expired animation returns to idle.
@@ -2392,7 +2559,7 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
           const damage = Math.round(arrow.damage * (1 + Math.max(0, wave - 2) * .06) * diff.enemyDamage * growth.enemyDamage);
           player.hp = Math.max(0, player.hp - damage); player.invulnerableUntil = now + 440; playerHud.hurt(); floatText(`-${damage}`, player.x, player.lane, '#ff9b80', 1.08); audio.hit(false); shake = 7; colorFlash = Math.max(colorFlash, .10); addImpact(player.x, player.lane, false, false);
           if (player.mounted && Math.random() < .15) knockOffMount(now, mountLabel + '에서 이탈', '다시 가까이 가서 F로 탑승');
-          if (player.hp <= 0) finish(false);
+          if (player.hp <= 0) beginOutro(false, now);
         }
       }
       if (!arrow.hit && arrow.height < 8) { arrow.hit = true; arrow.life = 0; }
@@ -2412,7 +2579,7 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
           const damage = Math.round(16 * diff.enemyDamage * growth.enemyDamage);
           player.hp = Math.max(0, player.hp - damage); player.invulnerableUntil = now + 560; playerHud.hurt();
           floatText(`-${damage}`, player.x, player.lane, sw.color, 1.12); audio.hit(true); shake = Math.max(shake, 11); addImpact(player.x, player.lane, true, false);
-          if (player.hp <= 0) finish(false);
+          if (player.hp <= 0) beginOutro(false, now);
         }
       }
     }
@@ -2463,22 +2630,27 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
       Object.assign(enemy, { deadAt: 0, hp: enemy.maxHp, enraged: false, action: 'hit', actionStarted: now, actionUntil: now + 700, attackAt: now + 1600, x: enemy.x + side * 360, facing: -side });
       const left = bossCaptures - enemy.released;
       showBanner(hudRoot, bossLabel + ' 사로잡음 ' + enemy.released + '/' + bossCaptures, left > 1 ? '놓아준다 — 마음으로 따를 때까지 다시 싸운다' : '마지막 한 번 — 이번에 잡으면 마음으로 따른다');
+      audio.bossRage(false);
       bossHud.setPhase('칠종칠금 ' + enemy.released + '/' + bossCaptures, left <= 1);
       colorFlash = Math.max(colorFlash, .10); slowUntil = Math.max(slowUntil, now + 320);
     }
+    const fallenBoss = enemies.find((enemy) => enemy.trueBoss && enemy.deadAt);
+    if (fallenBoss && !outro) { beginOutro(true, now, fallenBoss); advanceEffects(dt, now); return; }
     let living = 0, boss = null;
     for (const enemy of enemies) {
       if (enemy.deadAt) continue; living += 1; if (enemy.boss) boss = enemy;
+      // 등장하는 동안 적장은 제자리에서 위세를 보인다.
+      if (intro && enemy === intro.boss) { if (now > enemy.actionUntil) enemy.action = 'idle'; enemy.facing = player.x >= enemy.x ? 1 : -1; constrainEnemy(enemy, bounds); continue; }
       if (now < (enemy.familyBindUntil || 0)) { enemy.action = 'hit'; constrainEnemy(enemy, bounds); continue; }
       // 격노: 속도만 올리면 '조금 빨라졌네'로 끝난다. 새 패턴(충격파)이
       // 나와야 2페이즈가 다른 싸움으로 읽힌다. 충격파는 점프로만 피한다.
-      if (enemy.boss && !enemy.enraged && enemy.hp <= enemy.maxHp * .5) { enemy.enraged = true; enemy.speed *= 1.16; enemy.attackAt = now + 260; enemy.shockwaveAt = now + 1900; bossHud.setPhase('폭주 · 결전 2단계', true); showBanner(hudRoot, bossLabel + ' 폭주', touchMode ? '땅을 가르는 충격파 — 스틱을 위로 튕겨 점프' : '땅을 가르는 충격파 — W 두 번 눌러 점프'); shake = Math.max(shake, 12); colorFlash = Math.max(colorFlash, .12); slowUntil = Math.max(slowUntil, now + 420); }
+      if (enemy.boss && !enemy.enraged && enemy.hp <= enemy.maxHp * .5) { enemy.enraged = true; enemy.speed *= 1.16; enemy.attackAt = now + 260; enemy.shockwaveAt = now + 1900; bossHud.setPhase('폭주 · 결전 2단계', true); audio.cue('roar', .58, { wet: .12 }); if (enemy.trueBoss) audio.bossRage(true); showBanner(hudRoot, bossLabel + ' 폭주', touchMode ? '땅을 가르는 충격파 — 스틱을 위로 튕겨 점프' : '땅을 가르는 충격파 — W 두 번 눌러 점프'); shake = Math.max(shake, 12); colorFlash = Math.max(colorFlash, .12); slowUntil = Math.max(slowUntil, now + 420); }
       if (enemy.trueBoss && enemy.enraged && now > (enemy.shockwaveAt || 0) && Math.abs(player.x - enemy.x) < 900 && now > enemy.actionUntil) {
         enemy.shockwaveAt = now + 4200 + Math.random() * 1800;
         enemy.action = 'attack'; enemy.actionStarted = now; enemy.actionDuration = 640; enemy.actionUntil = now + 640;
         const waveDir = Math.sign(player.x - enemy.x) || 1;
         setTimeout(() => {
-          if (ended || paused || enemy.deadAt) return;
+          if (ended || paused || outro || enemy.deadAt) return;
           const t0 = performance.now();
           shockwaves.push({ x: enemy.x + waveDir * 70, lane: enemy.lane, dir: waveDir, speed: 640, life: 1.5, max: 1.5, color: bossProfile.glow, hit: false });
           audio.hit(true); shake = Math.max(shake, 13); colorFlash = Math.max(colorFlash, .10);
@@ -2500,7 +2672,7 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
         setTimeout(() => {
           const strikeNow = performance.now();
           const hitRange = enemy.role === 'archer' ? 520 : enemy.boss ? bossProfile.hitRange : 185;
-          if (ended || paused || enemy.deadAt || enemy.grabbed || strikeNow < (enemy.familyBindUntil || 0) || Math.abs(player.x - enemy.x) > hitRange || Math.abs(player.lane - enemy.lane) > 62) return;
+          if (ended || paused || outro || enemy.deadAt || enemy.grabbed || strikeNow < (enemy.familyBindUntil || 0) || Math.abs(player.x - enemy.x) > hitRange || Math.abs(player.lane - enemy.lane) > 62) return;
           if (enemy.role === 'archer' || (enemy.boss && bossProfile.kind === 'celestial')) {
             const drawH = Math.min(300, height * .47), distance = Math.max(180, Math.abs(player.x - enemy.x)), travel = distance / (enemy.boss ? 1120 : 980);
             enemyArrows.push({ x: enemy.x + enemy.facing * 56, lane: enemy.lane, height: drawH * (enemy.boss ? .68 : .62), vx: enemy.facing * (enemy.boss ? 1120 : 980), laneV: (player.lane - enemy.lane) / travel, vz: ((drawH * .56) - drawH * (enemy.boss ? .68 : .62) + 260 * travel * travel) / travel, life: 1.45, max: 1.45, hit: false, trailAt: strikeNow, phase: Math.random() * Math.PI * 2, color: enemy.boss ? bossProfile.glow : '#ff6e63', damage: enemy.boss ? 12 : 8 });
@@ -2518,7 +2690,7 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
           const enemyDamage = Math.round((enemy.boss ? bossProfile.damage : enemy.role === 'heavy' ? 16 : 11) * (1 + Math.max(0, wave - 2) * .09) * diff.enemyDamage * growth.enemyDamage * (enemy.rallied ? 1.12 : 1));
           player.hp = Math.max(0, player.hp - enemyDamage); player.invulnerableUntil = strikeNow + 520; floatText(`-${enemyDamage}`, player.x, player.lane, enemy.boss ? bossProfile.glow : '#ff9b80', enemy.boss ? 1.18 : 1.04); shake = enemy.boss ? 14 : 8; audio.hit(enemy.boss); playerHud.hurt();
           if (player.mounted && Math.random() < (enemy.boss ? .38 : .25)) knockOffMount(strikeNow, '충격으로 ' + mountLabel + ' 이탈', mountLabel + ' 가까이에서 F로 다시 탑승');
-          if (player.hp <= 0) finish(false);
+          if (player.hp <= 0) beginOutro(false, strikeNow);
         }, enemy.role === 'archer' ? 360 : 250);
       } else if (now > enemy.actionUntil) {
         enemy.action = 'idle';
@@ -2534,7 +2706,7 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
       }
       constrainEnemy(enemy, bounds);
     }
-    if (boss) bossHud.setHp(boss.hp / boss.maxHp);
+    bossHud.setHp(boss ? boss.hp / boss.maxHp : 0);
     if (!living && !ended) {
       combatLocked = false; waveDelay += dt; maybeDropQuizScroll();
       // 앞에 두루마리가 놓여 있으면 다음 파를 최대 6초까지 기다려 준다(지나치거나 먹으면 바로 진행).
@@ -2542,8 +2714,18 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
       if (wave < TOTAL_WAVES && !quizOpen && waveDelay > (scrollAhead ? 6.0 : 1.0)) { expireQuizScrolls(); spawnWave(); }
       else if (wave >= TOTAL_WAVES && waveDelay > 1.1) finish(true);
     }
+    refreshCombo(); refreshCrisis(now);
+    advanceEffects(dt, now);
+  }
+  // 카메라·입자·번쩍임·HUD. 평소 전투와 절정 연출이 같이 쓴다.
+  function advanceEffects(dt, now) {
     const cameraLead = player.facing * (player.mounted ? 88 : 42);
-    cameraX += (Math.max(0, Math.min(worldWidth - width, player.x + cameraLead - width * 0.34)) - cameraX) * (1 - Math.exp(-dt * 6));
+    const showBoss = !!intro?.pan && now - intro.at < 640;
+    const cameraGoal = showBoss ? intro.boss.x - width * .56
+      // 폰은 좁아서 쓰러지는 몸이 화면 밖으로 나간다: 적장(글자가 뜨기 전까지)이나 쓰러지는 장수 쪽으로 카메라를 옮긴다.
+      : outro && width < 700 && !outro.titled ? (outro.win ? outro.boss.x - width * .32 : player.x - player.facing * 150 - width * .5)
+      : player.x + cameraLead - width * 0.34;
+    cameraX += (Math.max(0, Math.min(worldWidth - width, cameraGoal)) - cameraX) * (1 - Math.exp(-dt * (intro?.pan || (outro && width < 700) ? 13 : 6)));
     if (now > ambientAt) {
       ambientAt = now + 220 + Math.random() * 260;
       dust.push({ x: cameraX + Math.random() * width, y: ground() - 40 - Math.random() * height * .55, vx: -12 + Math.random() * 28, vy: -18 - Math.random() * 34, life: 1.2 + Math.random() * 1.8, max: 3, color: Math.random() > .32 ? '#df7b32' : '#f4c45e', ambient: true, glow: true });
@@ -2565,7 +2747,10 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
     if (dust.length > dustCap) dust.splice(0, dust.length - dustCap);
     cameraKick *= Math.exp(-dt * 5.2);
     const zoomTarget = now < bossIntroUntil ? (touchCapable ? 1 : 1.085) : 1 + cameraKick * (touchCapable ? .35 : 1);
-    cameraZoom += (zoomTarget - cameraZoom) * (1 - Math.exp(-dt * 9));
+    if (outro?.win && width >= 700 && !calmMotion) {
+      // 마지막 한 방: 0.09초 뒤 빠르게 1.06배로 다가갔다가 글자가 뜰 때 물러난다.
+      const t = now - outro.at; cameraZoom = 1 + .06 * (t < 1000 ? clamp((t - 90) / 120, 0, 1) : clamp(1 - (t - 1000) / 400, 0, 1));
+    } else cameraZoom += (zoomTarget - cameraZoom) * (1 - Math.exp(-dt * 9));
     colorFlash *= Math.exp(-dt * 15); shake *= Math.exp(-dt * 11);
     playerHud.setDashCooldown(player.dashReady - now, player.dashCooldownTotal || dashTechnique.cooldown * growth.cooldown);
     playerHud.setHp(player.hp / player.maxHp); playerHud.setRage(player.rage / 100); playerHud.setCombo(player.combo); playerHud.setKo(player.ko); playerHud.setStage(wave, TOTAL_WAVES); playerHud.setMount(player.mounted, mountLabel, supportsMount);
@@ -3158,6 +3343,8 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
           heroFrame = player.action === 'mountedCharge' ? 2 : beatProgress < .28 ? 0 : beatProgress < .58 ? 2 : 3;
           if (heroFrame >= 2 && attackFramesSwapped) heroFrame = 5 - heroFrame;
         }
+        // 적장을 쓰러뜨리고 이름이 뜨면 무기를 치켜든다.
+        if (outro?.titled && !player.mounted) heroFrame = attackFramesSwapped ? 3 : 2;
         const strideBob = player.action === 'run' ? Math.abs(Math.sin(now * (player.mounted ? .018 : .023))) * (player.mounted ? 5 : 4) : 0;
         const attackLunge = attacking && !['counter', 'ranged', 'mountedCharge', 'mountedStomp'].includes(player.action) ? Math.sin(Math.PI * actionProgress) * (player.mounted ? 22 : player.action === 'dash' ? 34 : 13) * player.facing : 0;
         // 활 모션 — 스프라이트 프레임만으론 밋밋하다. 시위를 당기는 동안
@@ -3167,7 +3354,7 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
           if (actionProgress < .47) { const drawPull = actionProgress / .47; bowShift = -player.facing * (3 + 12 * drawPull); bowDip = 4 * drawPull; }
           else { const recoil = 1 - (actionProgress - .47) / .53; bowShift = player.facing * 14 * recoil; bowDip = 4 * recoil * .4; }
         }
-        const flicker = now < player.invulnerableUntil && player.action !== 'mountedCharge' && Math.floor(now / 55) % 2 ? 0.38 : 1;
+        const flicker = !outro && now < player.invulnerableUntil && player.action !== 'mountedCharge' && Math.floor(now / 55) % 2 ? 0.38 : 1;
         if (player.mounted) {
           // 전용 합성 시트에서는 활 반동으로 말 전체가 미끄러지지 않게 한다.
           const mountedBowShift = usesSeatedMountSheet || usesConsistentMount ? 0 : bowShift;
@@ -3186,6 +3373,7 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
           // 한 칸 보폭에 발끝 기준 앞기울기를 걸음마다 살짝 흔들어 걷는 박자를 만든다.
           const runLean = player.action === 'run' && !player.y ? player.facing * (.03 + Math.sin(now * .023) * .02) : 0;
           ctx.save(); ctx.translate(player.x + attackLunge + bowShift - cameraX, baseY - player.y - strideBob + bowDip); if (runLean) ctx.rotate(runLean);
+          if (outro && !outro.win) { const fall = Math.pow(clamp((now - outro.at - 60) / 560, 0, 1), 2); ctx.rotate(-player.facing * fall * 1.34); ctx.translate(0, fall * 34); }
           drawAtlasFrame(ctx, player.action === 'ranged' && !rangedUsesBase ? heroAssets.heroBow : heroAssets.hero, heroFrame, 0, 0, standingHeroHeight(1 + player.lane * .0014), player.facing, flicker);
           ctx.restore();
         }
@@ -3294,7 +3482,7 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
       } else if (actor.kind === 'horse') {
         drawShadow(horse.x, floorY + horse.lane + 5, isCloudMount ? 1.18 : isFireWheelMount ? 1.22 : isBoarMount ? 1.42 : isWaterMount ? 1.48 : 1.55, isCloudMount ? .18 : isFireWheelMount ? .22 : isBoarMount ? .38 : isWaterMount ? .42 : .46); drawHorse(horse.x, floorY + horse.lane, horse.facing || 1, false, Math.floor(now / (isCloudMount ? 360 : isFireWheelMount ? 145 : isBoarMount ? 280 : isWaterMount ? 330 : 420)) % 2, 1);
       } else {
-        const enemy = actor.enemy, sinceDeath = enemy.deadAt ? (now - enemy.deadAt) / 700 : 0; if (sinceDeath >= 1) continue;
+        const enemy = actor.enemy, sinceDeath = enemy.deadAt ? (now - enemy.deadAt) / (enemy === outro?.boss ? 1600 : 700) : 0; if (sinceDeath >= 1) continue;
         const baseY = floorY + enemy.lane; drawShadow(enemy.x, baseY + 5, enemy.boss ? 1.48 : enemy.role === 'heavy' ? 1.05 : .9, 0.40 * (1 - sinceDeath));
         if (!enemy.deadAt) drawFamilyBind(ctx, enemy, cameraX, floorY, now);
         // 부장 지휘권: 부장 발밑 넓은 군기 원 + 지휘받는 병사 발밑 작은 고리.
@@ -3348,7 +3536,7 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
         }
         // 전용 그림 병종(코끼리 부대)은 사람보다 크게 그린다.
         const enemyHeight = (enemy.boss ? Math.min(448, height * .67) : enemy.role === 'heavy' ? Math.min(328, height * .51) : Math.min(300, height * .47)) * (!enemy.boss && assets.roleSheets?.[enemy.role] ? 1.34 : 1);
-        drawAtlasFrame(ctx, enemy.boss ? bossSheet : (enemySheets[enemy.role] || enemySheet), frame, enemyX, baseY - enemyBob, enemyHeight * depthScale, enemy.facing, 1 - sinceDeath);
+        drawAtlasFrame(ctx, enemy.boss ? bossSheet : (enemySheets[enemy.role] || enemySheet), frame, enemyX, baseY - enemyBob, enemyHeight * depthScale, enemy.facing, enemy === outro?.boss ? Math.min(1, (1 - sinceDeath) * 3) : 1 - sinceDeath);
         // 맞은 직후 흰 섬광 — 어느 적을 때렸는지 난전에서 즉시 읽힌다.
         if (!enemy.deadAt && enemy.hitUntil > now) {
           const flash = Math.min(1, (enemy.hitUntil - now) / 200);
@@ -3798,6 +3986,7 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
     if (quality <= .46 && frameAvg > 26 && renderScale > .6 && now > rescaleAfter) { renderScale = Math.max(.6, renderScale - .2); rescaleAfter = now + 2500; frameAvg = 20; applyCanvasSize(); }
     lastTime = now;
     if (now >= hitstopUntil) update(dt, now);
+    if (ended) return; // 마지막 전장 그림을 그대로 남긴다(finish 가 배경 그림을 이미 놓아줬다)
     render(now);
     raf = requestAnimationFrame(loop);
   }
@@ -3809,6 +3998,7 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
       get paused() { return paused; }, get quizOpen() { return quizOpen; }, get quizSteps() { return quizSteps; }, set quizSteps(v) { quizSteps = v; refreshQuizHud(); },
       get quizFirstTries() { return quizFirstTries; }, get quizKid() { return quizKid; }, get quality() { return quality; }, get renderScale() { return renderScale; }, get frameAvg() { return frameAvg; },
       get effects() { return effects; }, get heroTuning() { return heroTuning; }, get rage() { return player.rage; }, get cameraX() { return cameraX; },
+      get outro() { return outro; }, get intro() { return intro; }, get crisis() { return crisis; }, get comeback() { return comeback; }, get comboTier() { return comboTier; }, get bestCombo() { return bestCombo; },
       stopLoop() { cancelAnimationFrame(raf); },
     };
   } catch {}

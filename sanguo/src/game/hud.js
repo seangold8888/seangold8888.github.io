@@ -26,10 +26,9 @@ export function createPlayerHud(hudRoot, name, progress = null) {
   const el = document.createElement('div'); el.className = 'battle-ui';
   const progressText = progress ? `<div class="progress-readout" id="progress-readout"><b>LV.${progress.level}</b><span>${progress.weapon}</span></div>` : '';
   el.innerHTML = `
-    <div class="corner tl objective"><div class="objective-head"><div class="eyebrow">전투 목표</div><span class="stage-count" id="stage-count">1 / 7</span></div><div id="objective-text">적장을 격파하라</div><div class="stage-meter"><i id="stage-meter-fill"></i></div></div>
+    <div class="corner tl objective"><div class="objective-head"><div class="eyebrow">전투 목표</div><div class="ko-wrap" aria-label="물리친 수"><strong id="ko-n">0</strong><span>K.O.</span></div><span class="stage-count" id="stage-count">1 / 7</span></div><div id="objective-text">적장을 격파하라</div><div class="stage-meter"><i id="stage-meter-fill"></i></div></div>
     <div class="corner bl player-panel"><div class="hud-name">${name}</div>${progressText}<div class="bar hp"><i></i></div><div class="rage-row"><span>무쌍</span><div class="bar rage"><i></i></div></div><div class="quiz-weapon-row" hidden aria-label="무기 단계"><span>무기</span><b class="qw-pips"><i></i><i></i><i></i><i></i></b><em class="qw-label"></em></div><div class="mount-readout" id="mount-readout">하마 상태</div></div>
     <div class="corner cr combo-wrap"><div class="combo-n" id="combo-n">0</div><div class="combo-t">CHAIN</div></div>
-    <div class="corner br ko-wrap"><strong id="ko-n">0</strong><span>K.O.</span></div>
     <div class="corner bc controls"><span>WASD 이동 · W 두 번 점프</span><span>J 공격 · 꾹 강공</span><span>K 활 · 꾹 차지</span><span>L 필살기</span><span>I 돌진기</span><span>F 승마</span></div>
     <div class="touch-controls" aria-label="모바일 전투 조작">
       <div class="touch-stick" id="touch-stick" aria-label="이동 스틱"><div class="touch-stick-nub"></div></div>
@@ -42,7 +41,7 @@ export function createPlayerHud(hudRoot, name, progress = null) {
       </div>
     </div>
     <div class="dash-readout"></div>
-    <div class="damage-vignette"></div>`;
+    <div class="damage-vignette"></div><div class="crisis-edge"></div>`;
   hudRoot.appendChild(el);
   const hp = el.querySelector('.bar.hp > i'), rage = el.querySelector('.bar.rage > i');
   const combo = el.querySelector('#combo-n'), ko = el.querySelector('#ko-n'), objective = el.querySelector('#objective-text'), stageCount = el.querySelector('#stage-count'), stageFill = el.querySelector('#stage-meter-fill'), mountReadout = el.querySelector('#mount-readout');
@@ -50,6 +49,10 @@ export function createPlayerHud(hudRoot, name, progress = null) {
   const vignette = el.querySelector('.damage-vignette'), skillButton = el.querySelector('[data-touch-action=skill]');
   const dashButton = el.querySelector('[data-touch-action=dash]');
   const attackButton = el.querySelector('[data-touch-action=attack]'), mountButton = el.querySelector('[data-touch-action=mount]');
+  const comboWrap = el.querySelector('.combo-wrap'), comboText = el.querySelector('.combo-t');
+  let comboShown = 0, comboTier = 0, koShown = 0;
+  const calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const pop = (node, scale, duration) => { if (!calm) node.animate?.([{ transform: `scale(${scale})` }, { transform: 'scale(1)' }], { duration, easing: 'ease-out' }); };
   let dashText = '', dashSkillInfo = null, footMountLabel = '승마', mountedMode = false, mountedLabels = null;
   const setText = (node, text) => { if (node && node.textContent !== text) node.textContent = text; };
   // 도보/기마에 따라 같은 버튼의 글자를 바꾼다. 아이가 '지금 누르면 무엇이 나가는지'를 버튼에서 읽는다.
@@ -111,8 +114,22 @@ export function createPlayerHud(hudRoot, name, progress = null) {
     // 필살 버튼 하나가 무쌍까지 겸한다 — 게이지가 차면 버튼 자체가 빛나야
     // "지금 누르면 무쌍"이 손끝에서 읽힌다.
     setRage(r) { const ready = r >= 0.999; rage.style.transform = `scaleX(${Math.max(0, Math.min(1, r))})`; rage.classList.toggle('ready', ready); if (skillButton) { skillButton.classList.toggle('ready', ready); skillButton.querySelector('.key-label').textContent = ready ? '무쌍' : '필살기'; } },
-    setCombo(n) { combo.textContent = n; el.querySelector('.combo-wrap').classList.toggle('active', n > 1); },
-    setKo(n) { ko.textContent = n; },
+    // 끊기면 마지막 숫자를 남긴 채 0.2초에 사라진다(0 이 번쩍 보이지 않게).
+    setCombo(n) {
+      if (n === comboShown) return;
+      comboShown = n; comboWrap.classList.toggle('active', n > 1);
+      if (n > 1) { combo.textContent = n; pop(combo, 1.07, 80); }
+      else if (n === 1) { comboTier = 0; delete comboWrap.dataset.tier; comboText.textContent = 'CHAIN'; combo.textContent = n; }
+    },
+    // 5·10·20·30 연속: 크게 튕기고 색과 칭찬이 바뀐다.
+    comboUp(tier) {
+      if (tier <= comboTier) return;
+      comboTier = tier; comboWrap.dataset.tier = tier; comboText.textContent = ['좋아!', '대단해!', '무쌍!', '전설!'][tier - 1];
+      requestAnimationFrame(() => pop(combo, 1.35, 150));
+    },
+    setKo(n) { if (n === koShown) return; if (n > koShown) pop(ko, 1.2, 180); koShown = n; ko.textContent = n; },
+    // 체력 바닥: 체력줄이 두꺼워지고 가장자리가 붉어진다. 붉은 빛은 2초 뒤 옅게 남는다(CSS).
+    setCrisis(on) { el.classList.toggle('crisis', on); },
     setObjective(text) { objective.textContent = text; },
     setStage(wave, total) { const safeTotal = Math.max(1, total || 1); stageCount.textContent = `${Math.min(safeTotal, Math.max(1, wave || 1))} / ${safeTotal}`; stageFill.style.transform = `scaleX(${Math.max(0, Math.min(1, (wave || 0) / safeTotal))})`; },
     // labels: mountedButtonLabels() 결과. 같은 값이면 DOM을 건드리지 않는다.
@@ -133,6 +150,22 @@ export function createPlayerHud(hudRoot, name, progress = null) {
     setMount(mounted, label, supported = true) { mountReadout.textContent = !supported ? '도보 전투' : mounted ? `탑승 · ${label || '군마'}` : `하마 · ${label || '군마'} 대기`; mountReadout.classList.toggle('mounted', !!mounted); },
     hurt() { vignette.classList.remove('on'); void vignette.offsetWidth; vignette.classList.add('on'); },
   };
+}
+
+// 적장 등장·격파처럼 전투에서 몇 번 없는 순간에만 쓰는 큰 글자. 격파 글자는 결과표가 뜰 때까지 남는다.
+export function showBigTitle(hudRoot, text, kind, sub = '') {
+  hudRoot.querySelector('.big-title')?.remove();
+  const el = document.createElement('div');
+  el.className = 'big-title ' + kind; el.setAttribute('role', 'status');
+  el.style.setProperty('--n', Math.max(6, Math.min(9, text.length)));
+  const main = document.createElement('b'); main.textContent = text; el.appendChild(main);
+  if (sub) { const small = document.createElement('small'); small.textContent = sub; el.appendChild(small); }
+  // 움직임 줄이기 설정에서는 애니메이션이 곧바로 끝나 버려 시간으로 지운다.
+  if (kind !== 'is-win') {
+    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) setTimeout(() => el.remove(), 1500);
+    else el.addEventListener('animationend', (event) => { if (event.target === el) el.remove(); });
+  }
+  hudRoot.appendChild(el);
 }
 
 const bannerState = new WeakMap();
