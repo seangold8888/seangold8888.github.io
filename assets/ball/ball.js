@@ -402,7 +402,7 @@
         g.goal.classList.remove('win', 'nod'); g.stage.querySelectorAll('.miss').forEach(e => e.classList.remove('miss'));
         if (!r.done) { dog.classList.remove('got'); dog.src = BASE + r.dog + '-wait.webp' + V; dog.classList.add('flip'); }
         g.ball.style.transform = ''; layout(); paintFoot();
-      }, r.done ? 1100 : 1500);
+      }, r.done && r.met ? 1100 : r.done ? 1400 : 1500);   // 마지막 공이 빗나가면 노란 표시(500~1300ms)를 다 본 뒤 카드가 뜬다
     }
 
     // 끝: 마지막 공을 받은 개 + 내일 길에 놓일 것들의 그림자. 길은 보여 주지 않는다. 그림자는 덜컹거리며 내일 장치 소리를 살짝 들려준다.

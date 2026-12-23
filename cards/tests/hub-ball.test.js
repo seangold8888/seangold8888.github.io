@@ -75,6 +75,13 @@ test("망가진 기록은 새로 시작하고 저장이 막혀도 멈추지 않�
   assert.doesNotThrow(() => { B.sync(full, "d1", 1); B.launch(full); });
 });
 
+test("마지막 공이 빗나가도 노란 표시가 끝난 뒤에 내일 카드가 뜬다", () => {
+  const js = read("assets/ball/ball.js"), css = read("assets/ball/ball.css");
+  const miss = Number(js.match(/again\(g\.goal, 'nod'\);[\s\S]*?\}, (\d+)\);/)[1]), glow = Number(css.match(/\.bell\.miss[^\n]*miss-glow ([.\d]+)s/)[1]) * 1000;
+  const card = js.match(/\}, r\.done && r\.met \? (\d+) : r\.done \? (\d+) : \d+\);/);
+  assert.ok(card, "카드 시간"); assert.ok(Number(card[2]) >= miss + glow, card[2] + " < " + (miss + glow));
+});
+
 test("허브 연결: 화면·코드·그림·소리가 모두 있고 오프라인 목록에 같은 주소로 들어 있다", () => {
   const html = read("game/index.html"), sw = read("sw.js"), js = read("assets/ball/ball.js"), css = read("assets/ball/ball.css");
   for (const f of ["assets/ball/ball.js?v=2", "assets/ball/ball.css?v=2"]) { assert.ok(html.includes(f), f); assert.ok(sw.includes('"./' + f + '"'), f); }
