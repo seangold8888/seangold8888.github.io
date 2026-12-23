@@ -193,13 +193,36 @@ body[data-heat="5"] .pic.win { box-shadow: 0 8px 0 #cf5a12, 0 0 0 12px #ff9636, 
   .stage { grid-column: 1; grid-row: 2 / span 7; width: min(60vh, 230px); }
   .play > :not(.stage):not(.play-top):not(.privacy) { grid-column: 2; }
   .actions, .choices { justify-content: flex-start; }
-  .play:has(.choices:not([hidden])) .stage { width: min(60vh, 230px); }
+  /* 글자 고르기가 나오면: 글자 단추는 마이크 위에. 마이크는 있던 자리에 그대로 두어야 이어서 누를 때 글자가 대신 눌리지 않는다 */
+  .play:has(.choices:not([hidden])) .stage { width: min(46vh, 180px); }
+  .play:has(.choices:not([hidden])) .play-top { grid-row: 1; }
+  .play:has(.choices:not([hidden])) .ask { grid-column: 1 / -1; grid-row: 1; margin: 0 0 0 96px; font-size: clamp(16px, 3vw, 22px); pointer-events: none; }
+  .play:has(.choices:not([hidden])) .word { grid-row: 2; height: 40px; display: flex; align-items: baseline; gap: 12px; }
+  .play:has(.choices:not([hidden])) .answer { line-height: 40px; }
+  .play:has(.choices:not([hidden])) .meaning { margin: 0; }
+  .play:has(.choices:not([hidden])) .status { grid-row: 3; margin: 0; min-height: 54px; display: flex; align-items: center; }
+  .play:has(.choices:not([hidden])) .choices { grid-row: 4; margin-top: 2px; gap: 8px; flex-wrap: nowrap; }
+  .play:has(.choices:not([hidden])) .choices button { min-width: 84px; min-height: 48px; padding: 4px 12px; font-size: clamp(17px, 3vw, 22px); white-space: nowrap; }
+  .play:has(.choices:not([hidden])) .actions { grid-row: 5; margin-top: 14px; }
+  .play:has(.choices:not([hidden])) .mic { display: flex; align-items: center; justify-content: center; min-height: 72px; padding: 4px 18px; border-radius: 24px; font-size: 20px; }
+  .play:has(.choices:not([hidden])) .mic-icon { font-size: 28px; }
+  .play:has(.choices:not([hidden])) .listen, .play:has(.choices:not([hidden])) .skip { min-height: 72px; padding: 4px 8px; }
+  .won:has(.choices:not([hidden])) .mic::after { content: "⭐ 맞혔어요!"; }
   .word { height: 64px; margin-top: 0; }
   .answer { font-size: 36px; }
   .hint { font-size: 32px; line-height: 38px; }
   .meaning { margin-top: 2px; }
   .kids { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .kid img { height: 90px; }
+  /* 끝 화면: 사진 열 장을 한 줄로 놓아 "한 판 더!"가 바로 보이게 */
+  .end-head { margin-bottom: 10px; }
+  .end-kid { height: 72px; }
+  .end-cards { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+  .end-cards figure { padding: 5px 3px 4px; border-radius: 14px; }
+  .end-cards figcaption { margin: 0 -3px; font-size: 11px; letter-spacing: -.02em; }
+  .end .note { margin-top: 8px; }
+  .end-actions { margin-top: 10px; }
+  .end-actions .big, .end-actions .soft { min-height: 52px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pic.pop, .pic.win, .pic.in, .pic.out, .mic.listening, .burst span, .combo, .dots i[data-land], .dots i[data-last] { animation: none; }
