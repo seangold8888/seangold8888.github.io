@@ -447,12 +447,18 @@ function buildBg() {
 }
 
 /* ---------- 역사 카드: 시대마다 탑을 처음 세우면 한 줄 사실(영어 + 한국어) ---------- */
-let factT = 0;
+let factT = 0, factTop = 0;
+// 12-24 역사 글은 "Next:" 칩·대장 체력줄·안내 글 아래 줄에. 떠 있는 동안 안내 글이 새로 나오면 내려가기만 한다(오르내리지 않게)
+function placeFact() {
+  const y = Math.round(bannerT > 0 && !textQuiet() ? bannerY(bannerBig ? 26 : 21) + (bannerKo ? 34 : 12) : bossShown > 0 ? bannerY(21) - 14 : topRow() - 8);
+  if (y > factTop) { factTop = y; $("fact").style.setProperty("--ft", y + "px"); }
+}
 function showFact(f, kind) {
   if (!f || !$("fact")) return;
   if (wandT > 0) { factQ.push([f, kind]); return; }   // 12-06 9th review: 역사 카드가 대마법 컷인 위에 겹침 → 끝난 뒤로 미룸
   $("factEn").textContent = f.en; $("factKo").textContent = f.ko;
   const im = $("factImg"); if (kind && towerArt(kind, false)) { im.src = towerArt(kind, false).src; im.hidden = false; } else im.hidden = true;
+  factTop = 0; placeFact();
   $("fact").hidden = false; $("fact").classList.remove("in", "low"); void $("fact").offsetWidth; $("fact").classList.add("in");
   clearTimeout(factT); factT = setTimeout(() => { $("fact").hidden = true; }, 3500);   // 12-05 4th review "설명 상자가 기지를 오래 가림": 4.5 → 3.5초
 }
@@ -1984,13 +1990,15 @@ function render() {
   if (ending && !ending.win) { ctx.fillStyle = "rgba(24,12,52," + Math.min(0.42, ending.t * 0.5).toFixed(3) + ")"; ctx.fillRect(0, 0, canvas.width, canvas.height); }   // 졌을 때 살짝 어둡게
   if (waveFx && !SKIP.wavefx) drawWaveFx();
   if (!SKIP.bossbar) drawBossBar();
+  if (!$("fact").hidden) placeFact();
   drawCallouts();
   drawGuide();
   if (bannerT > 0 && mode !== "over" && mode !== "cards" && !quietTxt) {   // 12-06 9th review: 카드판과 아래 알림이 동시에 → 카드판 동안 숨김   // 대마법·대장 마무리 중에는 숨김
     // 안내 글은 싸움터 한가운데가 아니라 HUD 바로 아래 한 줄(카드·문제 화면에서는 아래쪽)
-    const by = mode === "cards" || mode === "quiz" ? vh * 0.86 : topRow();
+    const low = mode === "cards" || mode === "quiz";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const size = bannerBig ? Math.min(30, Math.max(16, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05))) : Math.min(21, Math.max(14, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05)));
+    const by = low ? vh * 0.86 : bannerY(size);
     ctx.globalAlpha = Math.min(1, bannerT * 2); ctx.font = (bannerBig ? "900 " : "800 ") + size + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     outlined(banner, vw / 2, by, size, bannerBig ? "#ffe27a" : "#ffffff", "center", 1, bannerBig ? 900 : 800, 6);
     if (bannerKo) { const ks = Math.min(18, Math.max(13, Math.floor(vw * 0.9 / Math.max(1, bannerKo.length) * 0.62))); ctx.font = "800 " + ks + "px " + FONT; outlined(bannerKo, vw / 2, by + size * 0.62 + ks * 0.75, ks, "#dff3ff", "center", 1, 800, 5); }
@@ -2168,7 +2176,8 @@ function drawGusts(fx) {
 }
 // 큰 글자(화면 CSS px): 튀어나오며 커졌다 제자리(ease-out-back), 끝에 흐려짐. 콤보는 HUD 아래 왼쪽
 // 글자 줄: HUD 바로 아래 한 줄. 대마법·대장 마무리 중에는 안내 글·숫자·작은 글자를 숨긴다
-const topRow = () => HUD_SAFE + (PHONE ? 16 : 22);
+const topRow = () => HUD_SAFE + (PHONE ? 16 : 22) + (hudEls.next && !hudEls.next.hidden ? 50 : 0);   // 12-24 "Next:" 칩이 떠 있으면 그 아래 줄부터(칩이 글·대장 체력줄을 덮던 것)
+const bannerY = size => topRow() + (bossShown > 0 ? (PHONE ? 36 : 46) + size * 0.6 : 0);   // 12-24 대장 체력줄이 있으면 안내 글은 그 아래
 const textQuiet = () => !!(spell && spell.on && spell.t < spell.T) || clock < bossFinU;
 let bannerShown = false;
 // 테두리 글자는 한 번 그려 둔 그림을 붙인다(매 프레임 strokeText 는 비싸다). 튀어나오는 크기 변화는 그림을 늘려서.
@@ -2282,7 +2291,7 @@ function drawCallouts() {
     const q = c.t / c.T, a = q > 0.75 ? (1 - q) / 0.25 : 1;
     let sc = q < 0.12 ? 0.4 + 0.6 * easeOutBack(q / 0.12) : 1, x, y;
     if (c.wx != null) { const p = toScreen(c.wx, c.wy); x = p.x; y = p.y - 70 * VS * mapS - c.rise * q; }
-    else { x = vw / 2; y = (c.top ? topRow() + 40 : c.y != null ? c.y : vh * (portrait ? 0.24 : 0.3)) - c.rise * q; }
+    else { x = vw / 2; y = (c.top ? Math.max(topRow() + 40, $("fact").hidden ? 0 : $("fact").getBoundingClientRect().bottom + 34) : c.y != null ? c.y : vh * (portrait ? 0.24 : 0.3)) - c.rise * q; }
     const base = Math.round(c.size * (PHONE ? 0.78 : 1)), sp = textSprite(c.text, base, c.col, 900, 7);
     if (c.top) sc *= Math.min(1, vw * 0.92 / sp._w);      // 휴대폰에서 긴 글 양옆이 잘리지 않게
     const hw = sp._w * sc / 2; x = Math.max(hw, Math.min(vw - hw, x)); y = Math.max(HUD_SAFE + base * sc / 2, y);
@@ -2290,7 +2299,7 @@ function drawCallouts() {
   }
   if (combo >= 3 && clock - comboAt < 1.8 && mode !== "over" && mode !== "quiz" && mode !== "buildquiz" && mode !== "cards" && world) {   // 12-11 review: combo text sat on the owl quiz title
     const a = Math.min(1, (1.8 - (clock - comboAt)) / 0.4), sc = 1 + comboPop * 0.45, base = PHONE ? 22 : 28;
-    const tx = "x" + combo + " combo!", x = 14, y = topRow() + (bannerShown ? (PHONE ? 30 : 36) : 0);
+    const tx = "x" + combo + " combo!", x = 14, y = topRow() + (bannerShown && bossShown <= 0 ? (PHONE ? 30 : 36) : 0);
     ctx.globalAlpha = a;
     const tw = outlined(tx, x, y, base, combo >= 20 ? "#ff9ee0" : combo >= 10 ? "#ffd24a" : "#ffffff", "left", sc);
     // 한꺼번에 N마리: 콤보 바로 옆 같은 줄(고정 자리)
