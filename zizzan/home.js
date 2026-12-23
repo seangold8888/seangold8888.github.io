@@ -352,6 +352,7 @@
       Object.keys(next).forEach(function (k) { if (next[k] !== old[k]) replace(k); });
       Object.keys(old).forEach(function (k) { if (!(k in next)) replace(k); });
       if (!sameProgress(next, storedProgress(reset))) throw new Error("changed");
+      try { localStorage.removeItem("zizzan:new"); } catch (e) {}   // the note belongs to the progress that has just been replaced (ZNewKid)
       return "ok";
     } catch (e) {
       var restored = true;
@@ -798,6 +799,19 @@
     }).join("");
   }
   $("albumTabs").addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (!b) return; tab = +b.dataset.tab; drawAlbum(); this.children[tab].focus(); blip(700); });
+  /* 12-24 every judge: eleven things to tap on the first home screen. A child who has just met the first pup sees the stickers
+     and the closet when there is something in them, or after three days. (The math map stays: the age is changed there.) Earlier players have no "zizzan:new" note
+     and keep the whole screen. The note is "start|what has appeared", so nothing that has appeared goes away again. */
+  window.ZNewKid = function () {
+    var home = document.querySelector(".meadow"), note = String(get("zizzan:new") || "").split("|"), since = Date.now() - Number(note[0]), seen = (note[1] || "").split(",").filter(Boolean);
+    var early = Number(note[0]) > 0 && since >= 0 && since < 3 * 864e5, can = !early ? {} : {
+      stickers: PAGES.some(function (pg) { return owned(pg) > 0; }),
+      closet: bones() >= ACCS[0][2] || jget(ACC_OWN).length > 0
+    };
+    var fresh = Object.keys(can).filter(function (k) { return can[k] && seen.indexOf(k) < 0; });
+    if (fresh.length) { seen = seen.concat(fresh); set("zizzan:new", note[0] + "|" + seen.join(",")); }
+    ["stickers", "closet"].forEach(function (k) { home.classList.toggle("wait-" + k, early && seen.indexOf(k) < 0); });
+  };
   $("stickerBtn").addEventListener("click", function () { drawAlbum(); showSheet(album, this); blip(780); });
 
   /* closet: 12-14 token loop stage C = each pup has its own outfit (zizzan:wear {0..3: id}, same as zizzan-bridge.js).

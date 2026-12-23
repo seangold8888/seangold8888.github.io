@@ -434,3 +434,7 @@ html .app.meadow.study-first .games .tile .label:after{background:#fffdf7;color:
 @media(max-width:400px){.br-top:has(.zw-say){gap:8px}html .br-top:has(.zw-say) h2{font-size:21px;white-space:nowrap}}
 @media(max-width:350px){html body .br-top:has(.zw-say) h2{font-size:16px!important}.br-top:has(.zw-say){gap:6px;padding-inline:8px}.br-top:has(.zw-say) .br-dots{gap:4px}.br-top:has(.zw-say) .br-dots i{width:12px!important;height:12px}}
 html .app.meadow .ages .age.quiet:focus-visible{outline:none}
+/* 12-24 a new child: what is still empty waits (home.js ZNewKid) */
+.meadow.wait-stickers #stickerBtn,.meadow.wait-closet #closetBtn{display:none}
+.meadow.wait-stickers .home-nav .home-group:first-child{flex-grow:2}
+.meadow.wait-closet .home-nav .home-group:last-child{flex-grow:1}
