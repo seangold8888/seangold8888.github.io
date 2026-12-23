@@ -1,4 +1,4 @@
-import { L, T } from "./i18n.js?v=mxzdaesh";
+import { L, T } from "./i18n.js?v=mxzhndm9";
 const TWIN = [[0, -8], [0, 8]];
 const SHELL = [
   null,

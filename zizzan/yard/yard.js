@@ -63,8 +63,10 @@
     var s; try { s = JSON.parse(read(KEY)); } catch (e) {}
     if (!s || typeof s !== "object" || Array.isArray(s)) s = {};
     ["n", "r", "yards"].forEach(function (k) { if (!Number.isSafeInteger(s[k]) || s[k] < 0) s[k] = 0; });
-    var m = /^(\d{4})-0?(\d{1,2})-0?(\d{1,2})$/.exec(typeof s.d === "string" ? s.d : "");   // a restored "2026-01-02" is the same day
-    if (m) s.d = m[1] + "-" + m[2] + "-" + m[3]; else delete s.d;
+    ["d", "pd"].forEach(function (k) {   // a restored "2026-01-02" is the same day
+      var m = /^(\d{4})-0?(\d{1,2})-0?(\d{1,2})$/.exec(typeof s[k] === "string" ? s[k] : "");
+      if (m) s[k] = m[1] + "-" + m[2] + "-" + m[3]; else delete s[k];
+    });
     return s;
   }
   function tried(ok) {
@@ -312,7 +314,7 @@
   var hand = null, wide = 0;
   function drop() { if (hand !== null) { try { cv.releasePointerCapture(hand); } catch (e) {} } hand = null; }
   box.addEventListener("input", function (e) { var r = e.target; if (!g || !r.dataset.ax) return; var v = parseInt(r.value, 10) || 1; resize(r.dataset.ax === "w" ? v : g.w, r.dataset.ax === "h" ? v : g.h); words(); });
-  addEventListener("storage", function (e) { if (box.open && (e.key === null || e.key === KEY)) box.close(); });   // erased or restored in another tab: this round is over
+  addEventListener("storage", function (e) { if (box.open && (e.key === null || e.key === KEY || e.newValue === null && /^zizzan:(?:welcome:v1|age)$/.test(e.key))) box.close(); });   // erased or restored in another tab: this round is over
   function pull(e) {
     var r = cv.getBoundingClientRect(), L = place(cv.clientWidth, cv.clientHeight);
     resize(Math.round((e.clientX - r.left - L.x) / L.cell), Math.round((e.clientY - r.top - L.y) / L.cell));
