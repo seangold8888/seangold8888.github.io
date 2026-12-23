@@ -78,6 +78,12 @@ h2 { margin: 0; font-size: clamp(22px, 4vw, 32px); }
 .intro-icon { font-size: 64px; }
 .intro-card p { font-size: 20px; margin: 10px 0 0; }
 .intro-count { font-size: 64px; font-weight: 900; color: var(--gold); min-height: 76px; margin-top: 10px; }
+.intro-count { width: fit-content; margin-left: auto; margin-right: auto; }   /* 숫자가 튈 때 옆으로 넘치지 않게 */
+.intro-count.pop { animation: count-pop .32s cubic-bezier(.2,1.6,.4,1); }
+@keyframes count-pop { from { transform: scale(2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+#result .result-card { animation: card-up .25s ease-out both; }
+@keyframes card-up { from { transform: translateY(45vh); opacity: 0; } to { transform: none; opacity: 1; } }
+#map.is-fresh, #result.is-fresh { pointer-events: none; }   /* 막 뜬 0.35초는 단추를 잠근다(game.js guardTaps) */
 .result-stars { font-size: 58px; letter-spacing: 6px; margin: 12px 0; }
 .result-stars .off { filter: grayscale(1) opacity(0.3); }
 .result-stars span { display: inline-block; animation: pop .45s cubic-bezier(.2,1.6,.4,1) both; }
@@ -137,6 +143,32 @@ h2 { margin: 0; font-size: clamp(22px, 4vw, 32px); }
 #specialBtn:not(:disabled) { background: #ff7ec8; color: #fff; animation: glow 0.9s ease-in-out infinite alternate; }
 #attackBtn.is-down, #specialBtn.is-down { transform: translateY(4px) scale(0.96); }
 @keyframes glow { from { box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 0 0 0 rgba(255,126,200,.7); } to { box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 0 0 18px rgba(255,126,200,0); } }
+/* 누르는 순간 금색 고리가 퍼진다 */
+#attackBtn::after, #specialBtn::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 6px solid #ffe45c; opacity: 0; pointer-events: none; }
+#attackBtn.ring::after, #specialBtn.ring::after { animation: btn-ring .24s ease-out; }
+@keyframes btn-ring { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.38); opacity: 0; } }
+/* 이어 맞힌 수 */
+#chainText { position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  font-size: clamp(24px, 4.6vmin, 38px); line-height: 1; font-weight: 900; color: #fff; -webkit-text-stroke: 7px #2a1408; paint-order: stroke fill; }
+#chainText.warm { color: #ffe45c; }
+#chainText.hot { color: #ff9a2e; }
+#chainText.pop { animation: chain-pop .18s ease-out; }
+@keyframes chain-pop { from { transform: translateX(-50%) scale(1.55); } to { transform: translateX(-50%) scale(1); } }
+/* 마지막 10초 가장자리 빛: 1초에 한 번 숨쉬기 */
+#heat { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(255,120,30,0) 62%, rgba(255,110,20,.5) 100%); }
+#heat.beat { animation: heat-beat .95s ease-in-out; }
+@keyframes heat-beat { 0%, 100% { opacity: 0; } 30% { opacity: 1; } }
+/* 세계 입장: 단추 자리(--x, --y)에서 세계 색 원이 화면을 덮는다 */
+#warp { position: fixed; inset: 0; z-index: 60; background-image: radial-gradient(circle at var(--x) var(--y), rgba(255,255,255,.75), rgba(255,255,255,0) 60%); display: grid; place-items: center; font-size: clamp(90px, 22vmin, 170px);
+  animation: warp-in .34s ease-in both; }
+#warp.is-out { animation: warp-out .22s ease-out both; }
+@keyframes warp-in { from { clip-path: circle(0 at var(--x) var(--y)); } to { clip-path: circle(145% at var(--x) var(--y)); } }
+@keyframes warp-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #result .result-card, .intro-count.pop, #chainText.pop, #attackBtn.ring::after, #specialBtn.ring::after { animation: none; }
+  #heat.beat { animation: none; opacity: .5; }
+}
 #pauseBtn { position: absolute; pointer-events: auto; right: 14px; top: max(12px, env(safe-area-inset-top)); width: 52px; height: 52px;
   border: 0; border-radius: 14px; background: rgba(0,0,0,0.35); font-size: 22px; }
 
@@ -144,7 +176,7 @@ h2 { margin: 0; font-size: clamp(22px, 4vw, 32px); }
 .intro-tip { display: block; margin-top: 10px; font-size: 17px; color: #ffcf8a; }
 .result-prize { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 4px auto 14px; padding: 10px 16px;
   width: fit-content; max-width: 100%; border-radius: 18px; background: linear-gradient(135deg, rgba(255,122,47,0.35), rgba(255,216,74,0.25));
-  border: 2px solid #ffb347; font-size: 19px; animation: prize-pop 0.5s ease-out both 0.4s; }
+  border: 2px solid #ffb347; font-size: 19px; animation: prize-pop 0.5s ease-out both 1.25s; }
 .result-prize .i-icon { font-size: 34px; }
 .result-prize .swatch { display: inline-block; width: 34px; height: 34px; border-radius: 10px; }
 @keyframes prize-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }

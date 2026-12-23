@@ -16,6 +16,11 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rand(a, b) { return a + Math.random() * (b - a); }
   function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+  function ease(k) { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }
+  function popIn(k) { k = Math.min(1, k) - 1; return 1 + 2.7 * k * k * k + 1.7 * k * k; }   // 살짝 넘쳤다 돌아오는 등장
+  function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }   // CSS 애니메이션 다시 틀기
+  var calmMQ = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  function calm() { return !!(calmMQ && calmMQ.matches); }
   function depthScale(y) { return 0.82 + 0.28 * (y - GROUND_TOP) / (GROUND_BOTTOM - GROUND_TOP); }
   function itemById(id) { return D.ITEMS.filter(function (it) { return it.id === id; })[0] || null; }
   function wearing(kid, slot) { var o = state.outfit[kid]; return o && o[slot] ? itemById(o[slot]) : null; }
@@ -80,7 +85,8 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       return ac;
     }
     var kit = window.GameSfx ? window.GameSfx.create({ ctx: function () { return ac; }, out: function () { return ac.destination; },
-      names: ["hit", "hitbig", "block", "coin", "hurt", "charge", "unlock", "winbig", "lose", "warn"] }) : null;
+      names: ["hit", "hitbig", "block", "coin", "hurt", "charge", "unlock", "winbig", "lose", "warn",
+        "whiff", "hit2", "boom", "boombig", "thud", "cheer", "note_harp", "combo", "gem", "bossin", "tick", "press", "count", "go", "whooshbig"] }) : null;
     // 소리 하나(녹음 파일). 한꺼번에 너무 크게 겹치지 않게 같은 소리는 45ms 간격
     var last = {};
     function p(name, vol, rate) {
@@ -99,7 +105,22 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       free: function () { p("unlock", 0.5); },
       win: function () { p("winbig", 0.6); },
       lose: function () { p("lose", 0.5); },
-      warn: function () { p("warn", 0.3); }
+      warn: function () { p("warn", 0.3); },
+      swing: function (step) { p("whiff", 0.2, [1, 1.1, 0.85][step]); },
+      strike: function (step) { if (step === 2) p("hitbig", 0.5); else if (step) p("hit2", 0.35, 1.12); else p("hit", 0.35); },
+      blast: function () { p("boombig", 0.45); },
+      note: function (semi) { p("note_harp", 0.45, Math.pow(2, semi / 12)); },
+      thud: function (vol) { p("thud", vol || 0.5); },
+      boom: function () { p("boom", 0.3); },
+      cheer: function () { p("cheer", 0.4); },
+      combo: function () { p("combo", 0.4); },
+      gem: function () { p("gem", 0.45); },
+      bossIn: function () { p("bossin", 0.5); },
+      tick: function (fast) { p("tick", 0.35, fast ? 1.15 : 1); },
+      press: function () { p("press", 0.4); },
+      count: function () { p("count", 0.4); },
+      go: function () { p("go", 0.45); },
+      whoosh: function () { p("whooshbig", 0.4); }
     };
   })();
 
@@ -218,7 +239,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     el.addEventListener("pointerdown", function (e) {
       Sfx.unlock(); e.preventDefault();
       if (el.disabled || (game && game.quizOpen)) return;
-      el.classList.add("is-down"); onPress();
+      el.classList.add("is-down"); replay(el, "ring"); onPress();
     });
     ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) { el.addEventListener(t, function () { el.classList.remove("is-down"); }); });
   }
@@ -264,9 +285,9 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
 
   function makeBoss(id) {
     var def = D.BOSSES[id];
-    return { kind: "boss", id: id, def: def, x: W + 200, y: (GROUND_TOP + GROUND_BOTTOM) / 2, z: def.fly || 0, facing: -1,
+    return { kind: "boss", id: id, def: def, x: W - 280, y: (GROUND_TOP + GROUND_BOTTOM) / 2, z: def.fly || 0, facing: -1,
       hp: def.hp, maxHp: def.hp, st: "enter", t: 0, flash: 0, move: null, moveIdx: 0, vx: 0, tx: 0, ty: 0, hitSet: [],
-      phase: 0, used: {} };
+      phase: 0, used: {}, landed: false };
   }
 
   function startMission(worldIndex, missionIndex) {
@@ -280,7 +301,10 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       hitstop: 0, shake: 0, banner: null, clock: 0, won: false, ventT: 2.5, callout: null, prize: null,
       // ? 별(수학 문제): 미션당 2개. 배지는 한 번에 맞힌 수(최대 3), 3개면 이 판 필살기가 강화판.
       quizStars: [], quizMade: 0, quizOpen: false, quizBadges: 0, quizBossHalf: null, quizBonus: 0,
-      quizCharge: false, quizReward: null, quizWave: null, quizFirsts: 0 };
+      quizCharge: false, quizReward: null, quizWave: null, quizFirsts: 0,
+      // 누름 예약(초, 게임 시간)·연속 타격 수·가운데 큰 글씨·똑딱 박자·승리 장면의 구한 동물
+      bufAttack: 0, bufSpecial: 0, chain: 0, chainAt: 0, title: null, beat: 99, ended: false, pals: [] };
+    input.attack = false; input.special = false; showChain();
     var player = makeHero(state.hero, true, 360, 660);
     var buddy = makeHero(buddyKid, false, 240, 600);
     player.maxHp = player.hp; buddy.maxHp = buddy.hp;
@@ -291,7 +315,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (mission.id === "rescue") {
       var animals = world.animals || ["🐶", "🐱", "🐰", "🐼", "🦊", "🐹"];
       [[540, 610], [800, 690], [1070, 620]].forEach(function (p, i) {
-        game.cages.push({ kind: "cage", x: p[0], y: p[1], hp: 280 + worldIndex * 40, maxHp: 280 + worldIndex * 40, animal: animals[(i + worldIndex * 2) % animals.length], freed: false, flash: 0, t: 0 });
+        game.cages.push({ kind: "cage", x: p[0], y: p[1], hp: 310 + worldIndex * 40, maxHp: 310 + worldIndex * 40, animal: animals[(i + worldIndex * 2) % animals.length], freed: false, flash: 0, t: 0 });
       });
       game.maxEnemies = 3;
     } else if (mission.id === "treasure") {
@@ -300,10 +324,31 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       game.boss = makeBoss(world.boss);
       game.maxEnemies = 0;
     }
+    if (bgm) bgm.setTrack(missionTrack(missionIndex));
     $("controls").hidden = false;
     updateSpecialBtn();
     showScreen(null);
     runIntro();
+  }
+
+  function missionTrack(mi) { return D.MISSIONS[mi].id === "boss" ? "cards-boss" : "avengers"; }
+
+  // 세계 입장: 누른 단추 자리에서 세계 색 원이 화면을 덮었다가 걷히면 인트로가 떠 있다. 덮개가 두 번째 탭도 막는다.
+  var warping = false;
+  function enterMission(wi, mi, btn) {
+    if (warping) return;
+    if (bgm) bgm.setTrack(missionTrack(mi));   // 아이패드는 손가락 입력 안에서 틀어야 새 곡이 막히지 않는다
+    if (calm()) { startMission(wi, mi); return; }
+    warping = true; Sfx.whoosh();
+    var el = $("warp"), b = btn.getBoundingClientRect(), w = D.WORLDS[wi];
+    el.style.setProperty("--x", (b.left + b.width / 2) + "px"); el.style.setProperty("--y", (b.top + b.height / 2) + "px");
+    el.style.backgroundColor = w.tint; el.textContent = w.icon;
+    el.className = ""; el.hidden = false;
+    setTimeout(function () {
+      startMission(wi, mi);
+      el.className = "is-out";
+      setTimeout(function () { el.hidden = true; warping = false; }, 240);
+    }, 360);
   }
 
   function runIntro() {
@@ -320,7 +365,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     var steps = ["3", "2", "1", "출동!"], i = 0;
     var timer = setInterval(function () {
       if (!game) { clearInterval(timer); return; }
-      if (i < steps.length) { $("introCount").textContent = steps[i]; Sfx.warn(); i++; return; }
+      if (i < steps.length) { $("introCount").textContent = steps[i]; replay($("introCount"), "pop"); if (i < 3) Sfx.count(); else Sfx.go(); i++; return; }
       clearInterval(timer);
       showScreen(null);
       game.running = true;
@@ -371,7 +416,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   }
   // 문제 패널 윗자리: 폰 가로는 키가 낮아 맨 위부터(글자 판은 멈춘 동안 가려도 된다).
   function quizTop() { return view.phone && !view.portrait ? Math.round(view.safe.t + 6) : 70; }
-  function quizInputReset() { resetStick(); keys = {}; input.attack = false; input.special = false; }
+  function quizInputReset() { resetStick(); keys = {}; input.attack = false; input.special = false; if (game) game.bufAttack = game.bufSpecial = 0; }
   function openQuiz(q) {
     if (!game || game.over || !game.running || game.quizOpen || game.resultShown || !quizReady()) return;
     var g = game, p = g.player, kid = state.hero;
@@ -468,7 +513,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   function floatText(x, y, text, color, size) {
     game.parts.push({ x: x, y: y, vx: rand(-30, 30), vy: -170, life: 0.9, max: 0.9, color: color || "#fff", size: size || 30, kind: "text", text: text });
   }
-  function shake(power) { game.shake = Math.max(game.shake, power); }
+  function shake(power) { if (calm()) return; game.shake = Math.max(game.shake, power); }
 
   // ---------- 피해 ----------
   function hurtTarget(t, dmg, from, opt) {
@@ -479,8 +524,10 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       dmg = Math.round(dmg * 0.25);
       floatText(t.x, t.y - t.def.size, "막았다!", "#9fd8ff", 26);
       Sfx.block();
-    } else {
+    } else if (opt.step === undefined) {
       Sfx.hit();
+    } else {
+      Sfx.strike(opt.step);   // 주인공의 1·2·3타는 소리가 다르다
     }
     if (t.kind === "boss" && t.st === "dizzy") dmg = Math.round(dmg * 1.5);
     t.hp -= dmg;
@@ -536,7 +583,9 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       h.hp = 0; h.st = h.isPlayer ? "down" : "rest"; h.t = 0;
       h.restT = h.isPlayer ? 2.2 : 4;
       floatText(h.x, h.y - HERO_H - 30, h.isPlayer ? "으악!" : "잠깐 쉴게 💤", "#fff", 30);
+      if (h.isPlayer) game.bufAttack = game.bufSpecial = 0;
     } else if (h.st !== "attack" && h.st !== "special") {
+      if (h.isPlayer) game.bufAttack = game.bufSpecial = 0;
       h.st = "hurt"; h.t = 0;
       h.vx = (from ? Math.sign(h.x - from.x) || 1 : 1) * 260;
     }
@@ -551,6 +600,26 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   }
 
   // ---------- 영웅 행동 ----------
+  // 공격 중이나 멈칫 중에 누른 것은 0.2초 동안 한 번만 기억했다가(update) 몸이 풀리는 프레임에 쓴다. 필살기가 먼저.
+  function useBuffer(h) {
+    if (h.st === "special") return;
+    if (game.bufSpecial > 0) { game.bufSpecial = game.bufAttack = 0; doSpecial(h); }
+    else if (game.bufAttack > 0 && h.st !== "attack") { game.bufAttack = 0; startAttack(h); }
+  }
+  // 1.5초 안에 이어 맞힌 휘두름 수(맞은 대상 수가 아니라 휘두름 1번 = 1). 보여 주기만 하고 보상은 없다.
+  function addChain() {
+    game.chain = game.clock - game.chainAt < 1.5 ? game.chain + 1 : 1;
+    game.chainAt = game.clock;
+    showChain();
+    var step = [5, 10, 20].indexOf(game.chain);
+    if (step >= 0) Sfx.note([0, 4, 7][step]);
+  }
+  function showChain() {
+    var el = $("chainText"), n = game && !game.over ? game.chain : 0;
+    el.textContent = n > 1 ? n + "연타!" : "";
+    el.className = n >= 10 ? "hot" : n >= 5 ? "warm" : "";
+    if (n > 1) replay(el, "pop");
+  }
   function startAttack(h) {
     if (h.st === "attack" || h.st === "special" || h.st === "down" || h.st === "rest") return;
     var prof = attackProfile(h.kid);
@@ -570,16 +639,17 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     }
     h.combo = h.comboT > 0 ? (h.combo + 1) % 3 : 0;
     h.st = "attack"; h.t = 0; h.hitDone = false; h.prof = prof; h.comboT = 0.7;
+    if (h.isPlayer) Sfx.swing(h.combo);
     if (h.isPlayer) skillVoices.play(h.kid, h.combo === 2 ? 'finisher' : h.combo === 1 ? 'combo' : 'attack', 1);
   }
   function doHit(h) {
     var prof = h.prof, third = h.combo === 2;
     var power = D.HEROES[h.kid].power * prof.dmg * (h.isPlayer ? 1 : 0.6) * (third ? 1.8 : 1);
-    var fx = wearing(h.kid, "fx");
+    var fx = wearing(h.kid, "fx"), step = h.isPlayer ? h.combo : undefined;
     if (prof.ranged) {
       var ball = prof.shot === "ball";
       game.shots.push({ owner: "hero", from: h, x: h.x + h.facing * 60, y: h.y, z: ball ? 40 : 120, vx: h.facing * (ball ? 1100 : 950), vy: 0,
-        dmg: Math.round(power), life: 0.8, r: 40, kind: "shot", type: ball ? "ball" : "web", big: third, slow: ball ? 0 : 1.5 });
+        dmg: Math.round(power), life: 0.8, r: 40, kind: "shot", type: ball ? "ball" : "web", big: third, slow: ball ? 0 : 1.5, step: step });
       return;
     }
     var hits = 0;
@@ -589,9 +659,10 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       if (dx > -30 && dx < prof.reach + bw && dy < yr) {
         hits++;
         hurtTarget(t, Math.round(power), h, { big: third, kb: prof.kb * (third ? 1.8 : 1), breakGuard: third || prof.kind === "hammer",
-          slow: prof.slow || 0, color: fx ? fx.color : null });
+          slow: prof.slow || 0, color: fx ? fx.color : null, step: step });
       }
     });
+    if (hits && h.isPlayer) addChain();
     if (prof.kind === "hammer" && third) {
       game.hazards.push({ kind: "ring", owner: "hero", x: h.x + h.facing * 70, y: h.y, r: 10, maxR: 230, t: 0, dur: 0.35, color: "#ffe45c", hit: [] , dmg: Math.round(power * 0.6) });
       shake(8);
@@ -623,7 +694,8 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     var fx = wearing(h.kid, "fx");
     var power = specialPower(h);
     var lv = h.badgeLv || 0;
-    game.hazards.push({ kind: "ring", owner: "hero", x: h.x, y: h.y, r: 20, maxR: BADGE_RING[lv], t: 0, dur: 0.6, color: lv ? BADGE_COLOR[lv] : fx ? fx.color : "#fff", hit: [], dmg: 0, wide: lv > 0 });
+    game.hazards.push({ kind: "ring", owner: "hero", x: h.x, y: h.y, r: 20, maxR: BADGE_RING[lv], t: 0, dur: 0.6, color: lv ? BADGE_COLOR[lv] : fx ? fx.color : "#fff", hit: [], dmg: 0, wide: lv > 0, thick: 24 });
+    if (h.isPlayer) Sfx.blast();
     if (h.charged) game.hazards.push({ kind: "ring", owner: "hero", x: h.x, y: h.y, r: 10, maxR: 520, t: 0, dur: 0.5, color: "#7dffb0", hit: [], dmg: 0, wide: true });
     if (h.powered) game.hazards.push({ kind: "ring", owner: "hero", x: h.x, y: h.y, r: 10, maxR: 700, t: 0, dur: 0.75, color: "#ff7ec8", hit: [], dmg: 0, wide: true });
     targetsFor().forEach(function (t) {
@@ -651,18 +723,18 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (h.isPlayer) {
       var k = keyAxis();
       mx = clamp(stick.x + k.x, -1, 1); my = clamp(stick.y + k.y, -1, 1);
-      if (input.attack) startAttack(h);
-      if (input.special) doSpecial(h);
+      useBuffer(h);
+      game.bufAttack -= dt; game.bufSpecial -= dt;
     } else {
       var move = buddyBrain(h, dt); mx = move.x; my = move.y;
     }
     if (h.st === "attack") {
       if (!h.hitDone && h.t >= h.prof.hitAt) { h.hitDone = true; doHit(h); }
-      if (h.t >= h.prof.dur) h.st = "idle";
+      if (h.t >= h.prof.dur) { h.st = "idle"; if (h.isPlayer) useBuffer(h); }
       mx *= 0.2; my *= 0.2;
     } else if (h.st === "special") {
       if (!h.hitDone && h.t >= 0.35) { h.hitDone = true; specialBlast(h); }
-      if (h.t >= 0.9) h.st = "idle";
+      if (h.t >= 0.9) { h.st = "idle"; if (h.isPlayer) useBuffer(h); }
       mx = 0; my = 0;
     } else if (h.st === "hurt") {
       if (h.t >= 0.3) h.st = "idle";
@@ -778,14 +850,29 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   }
 
   // ---------- 보스 ----------
+  var BOSS_LAND = 0.5, BOSS_ENTER = 1.6;
+  function entering() { return !!(game.boss && game.boss.st === "enter"); }
+  // 등장할 때 땅(나는 보스는 떠 있는 자리)에서 얼마나 위에 있는지. 나는 보스도 한 번 땅을 찍고 떠오른다.
+  function bossDrop(b) {
+    if (b.st !== "enter") return 0;
+    var fly = b.def.fly || 0, k = clamp((b.t - 0.1) / (BOSS_LAND - 0.1), 0, 1);
+    return k < 1 ? 760 * (1 - k * k) - fly * k : -fly * (1 - ease((b.t - 0.8) / 0.4));
+  }
   function updateBoss(b, dt) {
     b.t += dt; b.flash -= dt;
     var target = nearestHero(b.x, b.y) || game.player;
     var def = b.def;
     if (b.st === "dead") return;
     if (b.st === "enter") {
-      b.x += (W - 280 - b.x) * Math.min(1, dt * 2.2);
-      if (b.t > 1.4) { b.st = "idle"; b.t = 0; floatText(b.x, b.y - def.size - 20, def.name + " 등장!", "#ffd84a", 40); shake(10); Sfx.big(); }
+      // 등장 장면 1.6초: 90초 시계는 멈춰 있고(updateMission), 하늘에서 쿵 내려앉는다(높이는 bossDrop).
+      if (b.t - dt <= 0) Sfx.bossIn();
+      if (!b.landed && b.t >= BOSS_LAND) {
+        b.landed = true; Sfx.thud(0.6); shake(12);
+        burst(b.x - 90, b.y - 10, "#e8d3b0", 12, 300); burst(b.x + 90, b.y - 10, "#e8d3b0", 12, 300);
+        game.hazards.push({ kind: "ring", owner: "fx", x: b.x, y: b.y, r: 20, maxR: 330, t: 0, dur: 0.5, dmg: 0, hit: [], color: "#ffe9c4" });
+        game.title = { text: def.name + " 등장!", t: 0, life: 1.5 };
+      }
+      if (b.t > BOSS_ENTER) { b.st = "idle"; b.t = 0; }
       return;
     }
     // 단계 보스: 체력이 줄을 넘으면 크게 울부짖고(잠깐 멈춤) 기술이 바뀐다.
@@ -957,13 +1044,119 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     game.quizStars = [];
     game.over = true; game.endT = 0;
     game.stars = starsFor();
-    game.banner = { text: game.stars > 0 ? "미션 성공!" : "시간 끝!", t: 0 };
-    if (game.stars > 0) Sfx.win(); else Sfx.lose();
+    stopHeat(); showChain();
+    if (game.boss && bgm) bgm.setTrack("avengers");
+    if (game.stars > 0) {   // 이긴 장면은 updateEnding 이 이어서 보여 준다
+      var at = game.boss || game.player;
+      game.hazards.push({ kind: "ring", owner: "fx", x: at.x, y: at.y, r: 20, maxR: 420, t: 0, dur: 0.55, dmg: 0, hit: [], color: "#ffd84a", wide: true });
+      Sfx.big();
+    } else { game.banner = { text: "시간 끝!", t: 0 }; Sfx.lose(); }
   }
+  // 끝난 뒤: 판정(피해·시간·생성)은 꺼 두고 그림 시간만 흐른다. 이겼으면 2.4초짜리 승리 장면, 아니면 "시간 끝!".
+  function updateEnding(dt) {
+    var was = game.endT, now = game.endT = was + dt, win = game.stars > 0, p = game.player, b = game.boss;
+    function at(sec) { return was < sec && now >= sec; }
+    if (game.banner) game.banner.t += dt;
+    game.hazards.forEach(function (z) {
+      z.t += dt;
+      if (z.kind === "ring") z.r = z.maxR * Math.min(1, z.t / z.dur);
+      if (z.kind === "drop" && z.t >= z.dur) z.done = true;
+    });
+    game.hazards = game.hazards.filter(function (z) { return z.kind === "ring" ? z.t < z.dur + 0.15 : !win && z.t < z.dur + 0.3; });
+    if (win && now < 0.12) return;                       // 마지막 한 방의 멈칫
+    if (!game.ended) { game.ended = true; setupEnding(win); }
+    game.enemies.forEach(function (e) { if (e.st === "dead") e.dead -= dt; });
+    game.enemies = game.enemies.filter(function (e) { return e.st !== "dead" || e.dead > 0; });
+    game.cages.forEach(function (c) { c.t -= dt; });
+    for (var i = game.sparks.length - 1; i >= 0; i--) {
+      var s = game.sparks[i];
+      if (win) {                                         // 남은 반짝이는 주인공에게 빨려 든다(모은 수는 그대로)
+        var k = Math.min(1, dt * (4 + now * 8));
+        s.x += (p.x - s.x) * k; s.y += (p.y - s.y) * k; s.z += (HERO_H * 0.45 - s.z) * k;
+        if (Math.abs(s.x - p.x) < 30) { game.sparks.splice(i, 1); burst(s.x, s.y - s.z, "#fff3b0", 3, 200); Sfx.coin(); }
+      } else if (s.z > 0) { s.vz -= 1100 * dt; s.z = Math.max(0, s.z + s.vz * dt); }
+    }
+    if (win) {
+      if (b) {
+        if (at(0.2) || at(0.45) || at(0.7)) burst(b.x + rand(-60, 60) + koPose(b).dx, b.y - b.def.size * rand(0.25, 0.6), "#ffd84a", 14, 420);
+        if (at(0.5)) { Sfx.thud(); shake(8); }
+        if (at(0.74)) Sfx.boom();
+      }
+      game.heroes.forEach(function (h) { cheerHero(h, now); });
+      if (at(0.7)) Sfx.cheer();
+      if (at(0.8)) { game.banner = { text: "미션 성공!", t: 0 }; Sfx.win(); confetti(); }
+    }
+    if (now > (win ? 2.45 : 2.2) && !game.resultShown) { game.resultShown = true; showResult(); }
+  }
+  // 멈칫이 풀리는 순간 한 번: 번쩍임·공격 자세를 풀고, 이겼으면 누가 어디로 갈지 정한다.
+  function setupEnding(win) {
+    var p = game.player, b = game.boss;
+    game.shots = [];
+    game.heroes.forEach(function (h) {
+      h.flash = 0; h.invul = 0; h.x0 = h.x1 = h.x; h.y0 = h.y1 = h.y;
+      if (win || (h.st !== "down" && h.st !== "rest")) h.st = "idle";
+    });
+    game.enemies.forEach(function (e) {
+      e.flash = 0;
+      if (win && e.st !== "dead") { e.st = "dead"; e.dead = 0.5; burst(e.x, e.y - e.def.size * 0.4 - e.z, "#ffd84a", 6, 300); }
+      else if (!win) e.st = "walk";
+    });
+    game.cages.forEach(function (c) { c.flash = 0; });
+    if (b) b.flash = 0;
+    if (!win) { if (b) b.st = "idle"; return; }
+    var side = b ? (b.x >= p.x ? 1 : -1) : p.facing;     // 보스·철창이 있는 쪽
+    function inside(off) { var x = p.x1 + off; return x > 70 && x < W - 70 ? x : clamp(p.x1 - off, 70, W - 70); }
+    if (b) { b.koDir = side; if (Math.abs(b.x - p.x) < 260) p.x1 = clamp(p.x - side * 90, 60, W - 60); }   // 보스와 겹치지 않게 비켜 선다
+    p.facing = side;
+    var q = game.buddy, gap = Math.abs(q.x - p.x1);
+    if (gap < 110 || gap > 220 || (b && (q.x - p.x1) * side > 0)) { q.x1 = inside(-side * 140); q.y1 = clamp(p.y - 24, GROUND_TOP, GROUND_BOTTOM); }
+    if (game.mission.id === "rescue") game.cages.filter(function (c) { return c.freed; }).reverse().forEach(function (c, i) {
+      game.pals.push({ kind: "pal", icon: c.animal, x0: c.x, y0: c.y, x1: inside(side * [130, -265, 235][i]), y1: clamp(p.y + 16, GROUND_TOP, GROUND_BOTTOM + 6), y: c.y, i: i });
+    });
+  }
+  function cheerHero(h, now) {
+    var k = ease((now - 0.12) / 0.55), late = h.isPlayer ? 0 : 0.1, t = now - 0.7 - late;
+    h.x = h.x0 + (h.x1 - h.x0) * k; h.y = h.y0 + (h.y1 - h.y0) * k;
+    if (t < 0) {
+      if (!h.isPlayer && Math.abs(h.x1 - h.x0) > 20) { h.st = "run"; h.facing = h.x1 > h.x0 ? 1 : -1; }
+      h.z = h.isPlayer && h.x1 !== h.x0 ? Math.sin(k * Math.PI) * 26 : 0;
+      return;
+    }
+    h.st = "cheer"; h.facing = game.player.facing;
+    h.z = t < 0.9 ? Math.abs(Math.sin(t / 0.45 * Math.PI)) * 62 : Math.abs(Math.sin(t * 5)) * 8;   // 크게 두 번, 그 뒤엔 살짝
+  }
+  // 쓰러지는 보스의 모양: 밀려나며 기우뚱 → 통통 두 번 → 납작해지며 옅어짐(0.12~0.9초)
+  function koPose(b) {
+    var k = clamp((game.endT - 0.12) / 0.78, 0, 1), d = b.koDir || 0, q = clamp((k - 0.64) / 0.36, 0, 1);
+    var hop = k < 0.49 ? Math.sin(k / 0.49 * Math.PI) * 64 : k < 0.8 ? Math.sin((k - 0.49) / 0.31 * Math.PI) * 24 : 0;
+    return { dx: d * 72 * (1 - (1 - k) * (1 - k)), up: hop - b.z * ease(k / 0.45), tilt: d * 0.42 * ease(k / 0.35), sx: 1 + 0.28 * q, sy: 1 - 0.6 * q, a: 1 - q };
+  }
+  function confetti() {
+    if (calm()) return;
+    var w = view.portrait ? view.visW : W, x0 = view.portrait ? view.camX : 0, colors = ["#ff5e7a", "#ffd84a", "#5ee07a", "#58b8ff", "#ff7ec8"];
+    for (var i = 0; i < (view.phone ? 28 : 40); i++) {
+      var life = rand(1.3, 2);
+      game.parts.push({ x: x0 + rand(0, w), y: rand(-160, 160), vx: rand(-60, 60), vy: rand(60, 200), life: life, max: life, color: colors[i % 5], size: rand(14, 24), kind: "paper", spin: rand(4, 10) });
+    }
+  }
+  // 마지막 10초: 똑딱 소리(5초부터 두 배 빠르게), 가장자리 주황빛 숨쉬기, 큰 글씨 한 번. 게임 시간으로 세니 멈춤·문제·앱 전환 때는 저절로 멎는다.
+  function finalSeconds() {
+    var left = game.time, beat = left > 5 ? Math.ceil(left) : Math.ceil(left * 2) / 2;
+    if (left > 10 || left <= 0 || beat === game.beat) return;
+    if (game.beat === 99) {
+      var b = game.boss, one = game.mission.id === "rescue" && game.freed === 2;
+      game.title = { text: b && b.hp <= b.maxHp * 0.25 ? "거의 다 이겼다!" : one ? "하나 남았다!" : "조금만 더!", t: 0, life: 1.4 };
+    }
+    game.beat = beat;
+    Sfx.tick(left <= 5);
+    if (beat === Math.ceil(beat)) replay($("heat"), "beat");
+  }
+  function stopHeat() { $("heat").classList.remove("beat"); }
   function updateMission(dt) {
     if (!game.over) {
-      game.time -= dt;
+      if (!entering()) game.time -= dt;   // 보스가 등장하는 동안 시계는 기다린다
       if (game.time <= 0) { game.time = 0; endMission(); }
+      else finalSeconds();
     }
     var m = game.mission.id;
     if (m !== "boss") {
@@ -975,7 +1168,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
         game.spawnT = rand(1.2, 2.4);
       }
     }
-    if (lavaWorld() && !game.over) {
+    if (lavaWorld() && !game.over && !entering()) {
       game.ventT -= dt;
       if (game.ventT <= 0) {
         var near = Math.random() < 0.5 ? pick(heroesAlive()) : null;
@@ -996,18 +1189,17 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (game.flash) { game.flash.t -= dt; if (game.flash.t <= 0) game.flash = null; }
     if (game.callout) { game.callout.t += dt; if (game.callout.t > 2.2) game.callout = null; }
     if (game.quizReward) { game.quizReward.t += dt; if (game.quizReward.t > 1.5) game.quizReward = null; }
+    if (game.title) { game.title.t += dt; if (game.title.t > game.title.life) game.title = null; }
+    if (game.chain && game.clock - game.chainAt > 1.5) { game.chain = 0; showChain(); }
     updateParts(dt);
-    if (game.over) {
-      game.endT += dt;
-      if (game.banner) game.banner.t += dt;
-      if (game.endT > 2.2 && !game.resultShown) { game.resultShown = true; showResult(); }
-      return;
-    }
-    if (game.hitstop > 0) { game.hitstop -= dt; input.attack = false; input.special = false; return; }
-    game.heroes.forEach(function (h) { if (!game.paused) updateHero(h, dt); });
+    if (input.attack) game.bufAttack = 0.2;              // 누름 예약: 멈칫 중에는 줄지 않는다
+    if (input.special && game.player.meter >= 100) game.bufSpecial = 0.2;
     input.attack = false; input.special = false;
+    if (game.over) { updateEnding(dt); return; }
+    if (game.hitstop > 0) { game.hitstop -= dt; return; }
+    game.heroes.forEach(function (h) { if (!game.paused) updateHero(h, dt); });
     if (game.paused) return;   // ? 별을 먹어 문제가 떴다: 이 프레임의 나머지도 멈춘다
-    if (game.boss && game.quizMade === 0 && game.clock > 0.3) spawnQuizStar(640, (GROUND_TOP + GROUND_BOTTOM) / 2 + 20);
+    if (game.boss && game.quizMade === 0 && !entering()) spawnQuizStar(640, (GROUND_TOP + GROUND_BOTTOM) / 2 + 20);
     game.enemies.forEach(function (e) { updateEnemy(e, dt); });
     game.enemies = game.enemies.filter(function (e) { return e.st !== "dead" || e.dead > 0; });
     if (game.boss) updateBoss(game.boss, dt);
@@ -1036,7 +1228,8 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       } else {
         targetsFor().forEach(function (t) {
           if (s.life > 0 && t.kind !== "shot" && Math.abs(t.x - s.x) < bodyWidth(t) + 30 && Math.abs(t.y - s.y) < (t.kind === "boss" ? 110 : 70)) {
-            s.life = 0; hurtTarget(t, s.dmg, s.from, { big: s.big, kb: s.type === "ball" ? 320 : 120, slow: s.slow, color: s.type === "ball" ? "#ff9a3c" : "#ffffff" });
+            s.life = 0; hurtTarget(t, s.dmg, s.from, { big: s.big, kb: s.type === "ball" ? 320 : 120, slow: s.slow, color: s.type === "ball" ? "#ff9a3c" : "#ffffff", step: s.step });
+            if (s.from.isPlayer) addChain();
           }
         });
       }
@@ -1068,7 +1261,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     game.hazards = game.hazards.filter(function (z) { return z.kind === "ring" ? z.t < z.dur + 0.15 : z.t < z.dur + 0.3; });
   }
   function updateParts(dt) {
-    game.parts.forEach(function (p) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.kind !== "text") p.vy += 700 * dt; else p.vy *= Math.pow(0.1, dt); });
+    game.parts.forEach(function (p) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.kind === "paper") p.vx += Math.sin(p.life * p.spin) * 260 * dt; else if (p.kind !== "text") p.vy += 700 * dt; else p.vy *= Math.pow(0.1, dt); });
     game.parts = game.parts.filter(function (p) { return p.life > 0; });
   }
 
@@ -1331,9 +1524,15 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   // 폰 세로 카메라: 주인공을 화면 가운데쯤에 두고 부드럽게 따라간다.
   function updateCamera() {
     if (!view.portrait || !game) return;
-    var target = clamp(game.player.x - view.visW / 2, 0, W - view.visW);
+    var focus = game.player.x;
+    if (game.ended && game.stars > 0 && game.boss) focus += game.player.facing * (game.endT < 0.9 ? 120 : -50);   // 쓰러지는 보스까지 보이게, 그 뒤엔 만세하는 둘을 가운데로
+    var target = clamp(focus - view.visW / 2, 0, W - view.visW);
     if (view.camGame !== game) { view.camGame = game; view.camX = target; }
     else view.camX += (target - view.camX) * 0.12;
+    if (entering() && game.running && !calm()) {   // 보스 등장: 0.5초에 보스로 미끄러졌다가 0.4초에 돌아온다
+      var bt = game.boss.t, w = bt < 1.2 ? ease(bt / 0.5) : 1 - ease((bt - 1.2) / 0.4);
+      view.camX = target + (clamp(game.boss.x - view.visW / 2, 0, W - view.visW) - target) * w;
+    }
     view.ox = -view.camX * view.scale;
   }
 
@@ -1387,6 +1586,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     game.cages.forEach(function (c) { list.push(c); });
     game.sparks.forEach(function (s) { list.push(s); });
     game.quizStars.forEach(function (q) { list.push(q); });
+    game.pals.forEach(function (o) { list.push(o); });
     game.shots.forEach(function (s) { list.push(s); });
     game.hazards.forEach(function (z) { if (z.kind === "vent" && z.t >= z.warn && z.t < z.dur) list.push(z); });
     list.sort(function (a, b) { return a.y - b.y; });
@@ -1394,7 +1594,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     game.hazards.forEach(function (z) {
       if (z.kind !== "ring") return;
       var a = 1 - z.t / (z.dur + 0.15);
-      g.strokeStyle = z.color; g.globalAlpha = Math.max(0, a); g.lineWidth = z.owner === "boss" ? 14 : z.wide ? 30 : 18;
+      g.strokeStyle = z.color; g.globalAlpha = Math.max(0, a); g.lineWidth = z.owner === "boss" ? 14 : z.wide ? 30 : z.thick || 18;
       g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * 0.32, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
     });
     if (game.boss && game.boss.st === "tele" && game.boss.move === "tail") {
@@ -1444,18 +1644,19 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     var s = depthScale(o.y);
     if (o.kind === "hero") {
       shadow(g, o.x, o.y, 58 * s);
-      var pose = o.st === "down" || o.st === "rest" || o.st === "hurt" ? "hurt" : o.st === "attack" ? "attack" : o.st === "special" ? "special" : o.st === "run" ? "run" : "idle";
+      var pose = o.st === "down" || o.st === "rest" || o.st === "hurt" ? "hurt" : o.st === "attack" ? "attack" : o.st === "special" || o.st === "cheer" ? "special" : o.st === "run" ? "run" : "idle";
       var bob = o.st === "idle" ? Math.sin(t * 4 + o.bob) * 3 : o.st === "run" ? Math.abs(Math.sin(t * 12 + o.bob)) * -8 : 0;
+      bob -= o.z;                                          // 승리 장면에서 뛰는 높이
       var alpha = o.st === "rest" ? 0.55 : o.invul > 0 && Math.floor(t * 20) % 2 ? 0.55 : 1;
       var fx = wearing(o.kid, "fx");
       drawHero(g, o.kid, pose, o.x, o.y + bob, heroHeight(o.kid) * s, o.facing, state.outfit[o.kid], t,
-        { flash: o.flash, alpha: alpha, aura: o.st === "special" ? (fx ? fx.color : "#ffffff") : o.meter >= 100 && o.isPlayer ? "#ffd84a" : null });
+        { flash: o.flash, alpha: alpha, aura: o.st === "special" ? (fx ? fx.color : "#ffffff") : o.st === "cheer" ? "#ffd84a" : o.meter >= 100 && o.isPlayer ? "#ffd84a" : null });
       if (o.st === "attack") drawSwing(g, o, s);
       // 이름표
       g.font = "800 " + Math.round(20 * s) + "px PlayNunito, PlayRound, system-ui"; g.textAlign = "center";
       g.fillStyle = o.isPlayer ? "#ffd84a" : "#ffffff"; g.strokeStyle = "rgba(0,0,0,0.6)"; g.lineWidth = 5;
       var label = o.isPlayer ? "▼ " + D.HEROES[o.kid].name : D.HEROES[o.kid].name + (o.st === "rest" ? " 💤" : "");
-      var ly = o.y - heroHeight(o.kid) * s - 14;
+      var ly = o.y - o.z - heroHeight(o.kid) * s - 14;
       g.strokeText(label, o.x, ly); g.fillText(label, o.x, ly);
     } else if (o.kind === "enemy") {
       var hgt = o.def.size * s;
@@ -1469,21 +1670,32 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       if (o.slow > 0) { g.strokeStyle = "rgba(255,255,255,0.7)"; g.lineWidth = 2; for (var i = 0; i < 4; i++) { g.beginPath(); g.moveTo(o.x - 40, o.y - o.z - hgt * (0.2 + i * 0.2)); g.lineTo(o.x + 40, o.y - o.z - hgt * (0.3 + i * 0.15)); g.stroke(); } }
     } else if (o.kind === "boss") {
       var bh = o.def.size * s;
-      shadow(g, o.x, o.y, bh * 0.36);
+      if (o.st === "dead") {                               // 쓰러지는 장면
+        var ko = koPose(o); if (ko.a <= 0) return;
+        g.globalAlpha = ko.a; shadow(g, o.x + ko.dx, o.y, bh * 0.36); g.globalAlpha = 1;
+        g.save(); g.translate(o.x + ko.dx, o.y - o.z - ko.up); g.scale(ko.sx, ko.sy);
+        drawSprite(g, o.def.src, 0, 0, bh, o.facing, o.flash, ko.a, o.facing > 0 ? -ko.tilt : ko.tilt);
+        g.restore();
+        return;
+      }
+      var drop = bossDrop(o), land = o.st === "enter" ? clamp((o.t - BOSS_LAND) / 0.25, 0, 1) : 1;
+      shadow(g, o.x, o.y, bh * 0.36 * (drop > 0 ? 1 - 0.6 * drop / 760 : 1));
       var bw = o.st === "tele" ? Math.sin(t * 36) * 0.05 : o.st === "dizzy" ? Math.sin(t * 6) * 0.1 : 0;
       if (o.st === "roar") bw = Math.sin(t * 50) * 0.04;
       if (o.st === "act" && o.move === "tail") bw = Math.sin(o.t * 24) * 0.14;
-      var enterAlpha = o.st === "dead" ? Math.max(0, 1 - o.t) : 1;
       // 화난 단계일수록 몸이 붉게 달아올라 깜빡인다(배경이 주황이라 빛무리 대신 몸 색을 바꾼다).
-      var heat = o.phase > 0 && o.st !== "dead" ? { color: o.phase > 1 ? "#ff1e00" : "#ff6a00", a: (o.phase > 1 ? 0.3 : 0.16) + 0.12 * Math.sin(t * (o.phase > 1 ? 9 : 5)) } : null;
-      drawSprite(g, o.def.src, o.x, o.y - o.z, bh, o.facing, o.flash, enterAlpha, bw, heat);
+      var heat = o.phase > 0 ? { color: o.phase > 1 ? "#ff1e00" : "#ff6a00", a: (o.phase > 1 ? 0.3 : 0.16) + 0.12 * Math.sin(t * (o.phase > 1 ? 9 : 5)) } : null;
+      var sq = o.st === "enter" && o.landed ? Math.sin(land * Math.PI) * 0.2 : 0;   // 착지 순간 납작했다 펴짐
+      g.save(); g.translate(o.x, o.y - o.z - drop); g.scale(1 + sq * 0.6, 1 - sq);
+      drawSprite(g, o.def.src, 0, 0, bh, o.facing, o.flash, 1, bw, heat);
+      g.restore();
       if (o.st === "dizzy") { for (var j = 0; j < 3; j++) star(g, o.x + Math.cos(t * 5 + j * 2.1) * 60, o.y - o.z - bh - 10 + Math.sin(t * 5 + j * 2.1) * 12, 14, "#ffe45c"); }
     } else if (o.kind === "cage") {
       shadow(g, o.x, o.y, 70);
       if (o.freed) {
         var openIm = image("art/cage-open.webp?v=1");
         if (o.t > 0 && ready(openIm)) { var oh = 128 * openIm.naturalHeight / openIm.naturalWidth; g.globalAlpha = Math.min(1, o.t); g.drawImage(openIm, o.x - 64, o.y + 8 - oh, 128, oh); g.globalAlpha = 1; }
-        if (o.t > 0) { var up = (1.4 - o.t) * 160; g.font = "64px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.globalAlpha = Math.min(1, o.t); g.fillText(o.animal, o.x + (1.4 - o.t) * 140, o.y - 40 - up); g.globalAlpha = 1; }
+        if (o.t > 0 && !game.pals.length) { var up = (1.4 - o.t) * 160; g.font = "64px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.globalAlpha = Math.min(1, o.t); g.fillText(o.animal, o.x + (1.4 - o.t) * 140, o.y - 40 - up); g.globalAlpha = 1; }
         return;
       }
       var shakeX = o.t > 0 ? Math.sin(t * 60) * 5 : 0;
@@ -1515,6 +1727,12 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       if (lavaWorld()) { g.globalAlpha = glow; gem(g, 0, 0, 24, Math.sin(t * 3 + o.x)); }
       else { g.rotate(t * 2); g.globalAlpha = glow; star(g, 0, 0, 24, "#ffe45c"); }
       g.restore(); g.globalAlpha = 1;
+    } else if (o.kind === "pal") {
+      // 구한 동물: 철창에서 튀어나와 주인공 옆으로 달려와 통통 뛴다.
+      var pk = ease((game.endT - 0.12) / 0.7), px = o.x0 + (o.x1 - o.x0) * pk; o.y = o.y0 + (o.y1 - o.y0) * pk;
+      var hopUp = Math.sin(pk * Math.PI) * 90 + Math.abs(Math.sin(game.endT * 6.5 + o.i)) * 44;
+      shadow(g, px, o.y, 30);
+      g.font = "68px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText(o.icon, px, o.y - 8 - hopUp);
     } else if (o.kind === "quiz") {
       drawQuizStar(g, o, t);
     } else if (o.kind === "vent") {
@@ -1585,6 +1803,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
         g.font = "900 " + p.size + "px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.lineWidth = 6; g.strokeStyle = "rgba(0,0,0,0.6)";
         g.strokeText(p.text, p.x, p.y); g.fillStyle = p.color; g.fillText(p.text, p.x, p.y);
       } else if (p.kind === "star") star(g, p.x, p.y, p.size, p.color);
+      else if (p.kind === "paper") { g.save(); g.translate(p.x, p.y); g.rotate(p.life * p.spin); g.fillStyle = p.color; g.fillRect(-p.size / 2, -p.size * 0.3, p.size, p.size * 0.6); g.restore(); }
       else { g.fillStyle = p.color; g.beginPath(); g.arc(p.x, p.y, p.size * 0.6, 0, Math.PI * 2); g.fill(); }
     });
     g.globalAlpha = 1;
@@ -1684,8 +1903,16 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       if (rest) { g.font = "900 38px PlayNunito, PlayRound, system-ui"; g.lineWidth = 8; g.strokeText(rest, 0, 56); g.fillStyle = "#ffffff"; g.fillText(rest, 0, 56); }
       g.restore();
     }
+    if (game.title && !game.over) {   // 보스 등장·막판 큰 글씨
+      var tt = game.title, tl = tt.life - tt.t;
+      g.save(); g.globalAlpha = clamp(tl / 0.3, 0, 1); g.translate(L.cx, L.cy - 90); g.font = "900 84px PlayNunito, PlayRound, system-ui";
+      var tf = fitScale(g, tt.text, L, L.hw - 40) * popIn(tt.t / 0.28); g.scale(tf, tf);
+      g.textAlign = "center"; g.lineWidth = 13; g.strokeStyle = "#2a1408";
+      g.strokeText(tt.text, 0, 0); g.fillStyle = "#ffd84a"; g.fillText(tt.text, 0, 0);
+      g.restore();
+    }
     if (game.banner) {
-      var k = Math.min(1, game.banner.t * 4);
+      var k = Math.min(1, game.banner.t * 4); if (game.stars > 0) k = popIn(game.banner.t / 0.35) * 2 - 1;
       g.save(); g.translate(L.cx, L.cy - 60); g.font = "900 96px PlayNunito, PlayRound, system-ui";
       var bf = fitScale(g, game.banner.text, L, L.hw - 30) * (0.5 + 0.5 * k); g.scale(bf, bf);
       g.lineWidth = 12; g.strokeStyle = "#2a2140";
@@ -1707,14 +1934,23 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
 
   // ---------- 화면 ----------
   var screens = ["home", "map", "intro", "result", "pause", "wardrobe", "capsule"];
+  // 화면이 막 바뀐 0.35초 동안은 단추를 잠근다. 연타하던 손가락이 새로 뜬 단추(다음·미션)를 누르지 않게.
+  var freshTimer = 0;
+  function guardTaps(id) {
+    clearTimeout(freshTimer);
+    ["map", "result"].forEach(function (s) { $(s).classList.toggle("is-fresh", s === id); });
+    freshTimer = setTimeout(function () { ["map", "result"].forEach(function (s) { $(s).classList.remove("is-fresh"); }); }, 350);
+  }
   function showScreen(id, keepGame) {
     if (id) skillVoices.stop();
+    guardTaps(id); stopResultSounds();
     screens.forEach(function (s) { $(s).hidden = s !== id; });
     // 화면이 바뀌면(멈춤·결과·지도) 끌던 막대기와 눌린 키를 놓는다.
     resetStick(); keys = {};
     if (!keepGame && id && id !== "pause" && id !== "result" && id !== "intro") {
       cancelQuiz();
       game = null; $("controls").hidden = true;
+      stopHeat(); if (bgm) bgm.setTrack("avengers");
     }
     if (id === "home") paintHome();
     if (id === "map") paintMap();
@@ -1760,6 +1996,9 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     $("buddyNote").textContent = "같이 갈 동료: " + D.HEROES[other(state.hero)].name + " (컴퓨터가 조종해요)";
     $("muteBtn").textContent = muted ? "🔇" : "🔊";
   }
+  document.querySelectorAll("[data-go], #goMap, #goWardrobe, #goCapsule, #againBtn, #nextBtn, #resumeBtn, #quitBtn").forEach(function (b) {
+    b.addEventListener("click", function () { Sfx.press(); });
+  });
   $("goMap").addEventListener("click", function () { showScreen("map"); });
   $("goWardrobe").addEventListener("click", function () { wardrobeKid = state.hero; showScreen("wardrobe"); });
   $("goCapsule").addEventListener("click", function () { showScreen("capsule"); });
@@ -1797,7 +2036,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
         var st = document.createElement("span"); st.className = "m-stars"; st.textContent = "★★★".slice(0, best) + "☆☆☆".slice(0, 3 - best);
         b.append(ic, nm, st);
         b.setAttribute("aria-label", w.name + " " + missionInfo(w, m).name + (open ? "" : " 잠김"));
-        b.addEventListener("click", function () { startMission(wi, mi); });
+        b.addEventListener("click", function () { enterMission(wi, mi, b); });
         row.appendChild(b);
       });
       card.append(title, row);
@@ -1844,7 +2083,17 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     $("nextBtn").hidden = !(game.stars > 0 && next);
     $("resultCapsule").hidden = state.stars < D.CAPSULE_COST || Save.capsuleDone(state, D);
     showScreen("result", true);
+    if (game.stars > 0) resultSounds(game.stars, !!game.prize);
   }
+  // 결과 카드: 별이 튀어나올 때마다 도·미·솔, 세 개면 마무리 소리, 보스 선물은 보석 소리.
+  var resultTimers = [];
+  function resultSounds(stars, prize) {
+    function later(sec, f) { resultTimers.push(setTimeout(f, sec * 1000)); }
+    for (var i = 0; i < stars; i++) (function (n) { later(0.25 + n * 0.25, function () { Sfx.note([0, 4, 7][n]); }); })(i);
+    if (stars >= 3) later(1.02, Sfx.combo);
+    if (prize) later(1.35, Sfx.gem);
+  }
+  function stopResultSounds() { resultTimers.forEach(clearTimeout); resultTimers = []; }
   function resultHint() {
     if (game.boss && game.boss.def.phases) return "빨간 띠가 번쩍이면 위아래로 피해요! 티라노를 용암 분수 위로 꾀어도 좋아요.";
     if (game.world.tip && game.mission.id !== "boss") return game.world.tip;
@@ -1858,8 +2107,8 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (wi >= D.WORLDS.length) return null;
     return Save.missionOpen(state, D, wi, mi) ? [wi, mi] : null;
   }
-  $("againBtn").addEventListener("click", function () { startMission(game.worldIndex, game.missionIndex); });
-  $("nextBtn").addEventListener("click", function () { var n = nextMission(); if (n) startMission(n[0], n[1]); });
+  $("againBtn").addEventListener("click", function () { enterMission(game.worldIndex, game.missionIndex, this); });
+  $("nextBtn").addEventListener("click", function () { var n = nextMission(); if (n) enterMission(n[0], n[1], this); });
   $("resultCapsule").addEventListener("click", function () { showScreen("capsule"); });
   $("resultWear").addEventListener("click", function () {
     var it = game && game.prize; if (!it) return;
@@ -1874,7 +2123,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   }
   $("resumeBtn").addEventListener("click", function () { if (game) { game.paused = false; showScreen(null, true); last = performance.now(); } });
   $("quitBtn").addEventListener("click", function () { showScreen("map"); });
-  document.addEventListener("visibilitychange", function () { if (document.hidden) pauseGame(); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { stopResultSounds(); pauseGame(); } });
 
   // ---------- 옷장 ----------
   var wardrobeKid = "jaei", wardrobeSlot = "cape";

@@ -87,7 +87,7 @@
   var BOSSES = {
     spider: { name: "거미 로봇", src: "art/boss-spider.webp", hp: 2000, size: 330, speed: 110, damage: 14,
       moves: ["stomp", "charge", "summon"], minion: "tin" },
-    jaewing: { name: "재윙", src: "art/boss-jaewing.webp", hp: 2300, size: 300, speed: 160, damage: 13, fly: 150,
+    jaewing: { name: "재윙", src: "art/boss-jaewing.webp", hp: 2550, size: 300, speed: 160, damage: 13, fly: 150,
       moves: ["dive", "rain", "summon"], minion: "drone" },
     golem: { name: "번개 골렘", src: "art/boss-golem.webp", hp: 2700, size: 360, speed: 90, damage: 16,
       moves: ["stomp", "rain", "charge"], minion: "shield" },
