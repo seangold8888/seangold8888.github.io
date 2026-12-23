@@ -146,7 +146,7 @@
     if (read("zizzan:sound") === "0") return;
     try { var a = (clips[file] = clips[file] || new Audio("time-defenders/sfx/" + file + ".mp3")).cloneNode(); a.volume = vol || .5; a.playbackRate = rate || 1; a.play().catch(function () {}); } catch (e) {}
   }
-  function tell(text, mood) { g.line = text; say.textContent = text(); say.className = "st-say " + (mood || ""); }
+  function tell(text, mood) { who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"]; g.line = text; say.textContent = text(); say.className = "st-say " + (mood || ""); }
 
   /* ---------- words ---------- */
   function amount(p) { return plate({ from: 0, unit: p.unit, den: p.den }, Math.abs(p.n)).s; }
@@ -240,7 +240,7 @@
   function check() {
     var p = g.p, A = g.v, k = judge(p, A), mine = g, last = !k && g.story && g.i === N - 1;
     drop();
-    if (!g.tries) tried(!k);
+    if (!g.tries) { tried(!k); window.ZBridge.mark("pizzastreet", p.step, !k); }
     if (!k) served(p.step, last);   // saved now: closing while the door still opens must not lose a clue that was right
     g.sent.push(A); g.busy = true; g.shown = { k: k }; draw(); say.className = "st-say"; sound("tap1", .4, .6);
     play("knock", calm.matches ? 0 : 620, function () {
@@ -340,7 +340,7 @@
     if (k >= 14) { var im = pic("village/pizza_pepperoni.webp"), pw = tw * .4; if (im) c.drawImage(im, mid - pw / 2, top - tw * .125, pw, pw * .56); }
     else if (k >= 4) put("dough", mid, top + tw * .08, tw * .3);
     if (k >= 6 && k < 8) put("letters", mid - tw * .33, top + tw * .07, tw * .19);
-    if (k >= 13) card(mid + tw * .34, top - tw * .01, tw * .22);
+    if (k >= 13 && !grand) card(mid + tw * .34, top - tw * .01, tw * .22);
   }
   function lamps(L, k, now) {   // across the street: dark on the second day, warm on the seventh, in colours on the twelfth
     if (k < 2) return;
@@ -365,7 +365,7 @@
     if (cv.width !== Math.round(W * D) || cv.height !== Math.round(H * D)) { cv.width = Math.round(W * D); cv.height = Math.round(H * D); }
     c.setTransform(D, 0, 0, D, 0, 0);
     var p = g.p, L = place(W, H), an = g.anim || { kind: "", t: 1 }, now = performance.now(), still = calm.matches, again = false, i, x, d, s;
-    var last = g.story && g.i === N - 1, fly = last && an.kind === "win" ? an.t : last && g.won ? 1 : 0, wrong = g.shown && g.shown.k && an.kind !== "knock", have = g.have;
+    var last = g.story && g.i === N - 1, fly = last && an.kind === "win" ? an.t : last && g.won ? 1 : 0, grand = last && g.won && g.walk === DOORS.length - 1 && g.have >= DOORS.length, wrong = g.shown && g.shown.k && an.kind !== "knock", have = g.have;
     // the sky with the sea behind the houses, and the square before them
     var air = pic("street/square.webp"), cut = ART.ground; c.fillStyle = "#5cb8f0"; c.fillRect(0, 0, W, L.base); c.fillStyle = "#efc78a"; c.fillRect(0, L.base, W, H - L.base);
     if (air) {
@@ -421,7 +421,7 @@
     else if (p.ask === "jump") { number({ s: clue(p) }, cx - dir * ph2 * .42, cy, cw * .55, ph2 * .86, INK); point(cx + dir * cw * .3, ph2 * .24, dir); }
     else number(plate(p, p.T), cx, cy, cw * .8, ph2 * .92, INK);
 
-    party(L, W, H, have, now);
+    if (!grand) party(L, W, H, have, now);
     if (p.step === 1 && !g.i && !g.won) for (i = 0; i < n; i++) paw(L.x + (p.a + .5 + dir * (i + .62)) * L.cell, L.foot + L.pup * .22 + (i % 2 ? 6 : -5), L.cell * .46, dir * 1.4, .9);   // the first time the prints lie on the street itself
 
     if (p.ask === "jump" && !g.won && Math.round(g.x) !== p.a) {   // where the count began
@@ -430,8 +430,8 @@
 
     // the pup
     if (g.move) { var mv = g.move, u2 = Math.min(1, (now - mv.t) / mv.ms); g.x = mv.from + (mv.to - mv.from) * u2; again = true; if (u2 === 1) g.move = null; }
-    var px = L.x + (g.x + .5) * L.cell, run = g.move, side = run ? Math.sign(g.move.to - g.move.from) : 1, hopUp = run ? Math.abs(Math.sin((g.x % 1) * Math.PI)) * L.pup * .22 : g.won && an.kind === "win" && !still ? Math.abs(Math.sin(an.t * 9)) * L.pup * .16 * (1 - an.t * .7) : 0, src = run ? g.pup.run : g.won ? g.pup.happy : g.pup.sit;
-    shade(px, L.foot, L.pup * .7); dog(src, px, L.foot + 2 - hopUp, L.pup * (g.pup.big || 1), run && (/(olive_baby|dough_baby|dough_junior)_run/.test(src) ? side > 0 : side < 0));
+    var px = L.x + (g.x + .5) * L.cell, run = g.move, side = run ? Math.sign(g.move.to - g.move.from) : 1, hopUp = run ? Math.abs(Math.sin((g.x % 1) * Math.PI)) * L.pup * .22 : g.won && an.kind === "win" && !still ? Math.abs(Math.sin(an.t * 9)) * L.pup * .16 * (1 - an.t * .7) : 0, src = run ? g.pup.run : g.won ? g.pup.happy : wrong ? g.pup.hm : g.pup.sit;
+    if (!grand) shade(px, L.foot, L.pup * .7), dog(src, px, L.foot + 2 - hopUp, L.pup * (g.pup.big || 1), run && (/(olive_baby|dough_baby|dough_junior)_run/.test(src) ? side > 0 : side < 0));
     if (an.kind === "knock" && !still) { d = doorway(L, g.v); c.strokeStyle = "#fff"; c.lineWidth = 3; c.lineCap = "round"; for (i = 0; i < 3; i++) { var an1 = -2.2 + i * .55, r0 = d[2] * (.62 + (an.t * 3 % 1) * .3); c.beginPath(); c.moveTo(d[0] + d[2] / 2 + Math.cos(an1) * r0, d[1] + d[3] * .5 + Math.sin(an1) * r0); c.lineTo(d[0] + d[2] / 2 + Math.cos(an1) * (r0 + 9), d[1] + d[3] * .5 + Math.sin(an1) * (r0 + 9)); c.stroke(); } }
 
     // what comes out: hearts, or today's thing for the party, first big and then to its place
@@ -443,14 +443,14 @@
       c.globalAlpha = .9 * ease * (1 - a2); s = c.createRadialGradient(gx, gy - gw * .4, 0, gx, gy - gw * .4, gw); s.addColorStop(0, "#fff7cf"); s.addColorStop(1, "#fff7cf00"); c.fillStyle = s; c.beginPath(); c.arc(gx, gy - gw * .4, gw, 0, 7); c.fill(); c.globalAlpha = 1;
       present(g.walk, gx, gy, gw);
     }
-    if (have >= DOORS.length && g.walk === DOORS.length - 1 && g.won && last) {   // the party itself: evening light over the street, everyone round one table
+    if (grand) {   // the party itself: evening light over the street, everyone round one table
       s = c.createLinearGradient(0, 0, 0, H); s.addColorStop(0, "#2b1d5ce0"); s.addColorStop(.55, "#8a3f63b8"); s.addColorStop(1, "#ffb45e70"); c.fillStyle = s; c.fillRect(0, 0, W, H);
       lamps(L, have, now); s = c.createRadialGradient(W / 2, H * .72, 0, W / 2, H * .72, Math.min(W, H) * .8); s.addColorStop(0, "#ffe9a8c0"); s.addColorStop(1, "#ffe9a800"); c.fillStyle = s; c.fillRect(0, 0, W, H);
       party(L, W, H, have, now, true);
       var gt = Math.min(W * .56, H * .78, 560), gh = gt * .5; shade(W / 2 - gt * .62, H - 6, gh * .7); dog(g.pup.happy, W / 2 - gt * .62, H - 6 - (still ? 0 : Math.abs(Math.sin(now / 260)) * gh * .08), gh * (g.pup.big || 1));
       card(W / 2, H * .17, Math.min(W * .4, H * .36));
     }
-    if (have >= DOORS.length && g.walk === DOORS.length - 1 && g.won && last && !still) { again = true; for (i = 0; i < 40; i++) { c.fillStyle = LAMPS[i % LAMPS.length]; c.save(); c.translate((i * 97 + Math.sin(now / 500 + i) * 14) % W, (now * (.05 + i % 5 * .012) + i * 53) % (H + 20) - 10); c.rotate(now / 300 + i); c.fillRect(-4, -2.5, 8, 5); c.restore(); } }
+    if (grand && !still) { again = true; for (i = 0; i < 40; i++) { c.fillStyle = LAMPS[i % LAMPS.length]; c.save(); c.translate((i * 97 + Math.sin(now / 500 + i) * 14) % W, (now * (.05 + i % 5 * .012) + i * 53) % (H + 20) - 10); c.rotate(now / 300 + i); c.fillRect(-4, -2.5, 8, 5); c.restore(); } }
 
     if (!g.touched && !g.busy && !g.won && !g.shown) {   // not moved yet: a fingertip shows that the pup follows, to both sides
       var sway = still ? .5 : Math.sin(now / 620), fx = L.x + (p.a + .5 + Math.max(-p.a, Math.min(HOUSES - 1 - p.a, sway))) * L.cell, fy = L.foot + L.pup * .14; again = again || !still;

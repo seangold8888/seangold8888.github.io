@@ -99,7 +99,7 @@
     if (read("zizzan:sound") === "0") return;
     try { var a = (clips[file] = clips[file] || new Audio("time-defenders/sfx/" + file + ".mp3")).cloneNode(); a.volume = vol || .5; a.playbackRate = rate || 1; a.play().catch(function () {}); } catch (e) {}
   }
-  function tell(line, mood) { g.line = line; say.textContent = line().replace(/ ([×+=]) /g, "\u00a0$1\u00a0"); say.className = "yd-say " + (mood || ""); }
+  function tell(line, mood) { who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"]; g.line = line; say.textContent = line().replace(/ ([×+=]) /g, "\u00a0$1\u00a0"); say.className = "yd-say " + (mood || ""); }
 
   function wish(p) {
     if (p.step === 2) return t(p.b + " rows of " + p.a + " blankets!", "이불을 " + p.a + "장씩 " + p.b + "줄로 깔아 줘!");
@@ -165,7 +165,7 @@
   function check() {
     var p = g.p, w0 = g.w, h0 = g.h, k = judge(p, g.w, g.h), A = g.w * g.h, P = 2 * (g.w + g.h), round = g; drop();
     var fences = p.long ? Math.min(P, p.long) : 0, cover = p.area ? Math.min(A, p.area) : p.long && (k === "gap" || k === "fences") ? 0 : A;
-    if (!g.tries) tried(!k);
+    if (!g.tries) { tried(!k); window.ZBridge.mark("yard", p.step, !k); }
     if (!k) built(p.step);   // saved now: closing while the fences still go up must not lose a yard that was right
     g.busy = true; g.shown = { k: k, fences: fences, cover: cover, P: P, A: A }; draw(); say.className = "yd-say";
     var total = fences + cover, ms = calm.matches ? 0 : Math.min(2300, total * 130), beat = -1;

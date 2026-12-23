@@ -303,6 +303,12 @@
     study = walk ? { mode: "pizzastreet", label: road, art: ART.pizzastreet, name: p.name, left: 0, walk: 1 } : !done && STUDY.includes(mode) ? { mode: mode, label: label, art: ART[mode], name: p.name, left: tr.goal - tr.balls } : null;
     progress(tr, mode, next, label, ep, saved, !!g.done);
     var kick=celebrate?choose("You tried 3!","세 문제 도전 완료!"):choose("Today’s study","오늘의 공부");
+    // Before the first question the pup remembers what the two did together on an earlier day.
+    var last=window.ZBridge?.how?.().last, was=Array.isArray(last) && last[0]!==new Date().toDateString() ? STUDY.indexOf(last[1]) : -1;
+    if (!done && !walk && !celebrate && STUDY.includes(mode) && !tr.balls && was>=0) kick=[
+      choose("I love the bridge we built!","같이 놓은 다리, 최고였어!"),choose("I slept so well in your yard!","네가 만든 마당에서 푹 잤어!"),
+      choose("I still dream of your pizza!","네가 준 피자, 또 먹고 싶어!"),choose("Your pizza was baked just right!","네가 구운 피자, 딱 맞게 익었어!"),
+      choose("The topping machine was fun!","토핑 기계, 정말 재미있었어!"),choose("Your order book looks great!","주문 장부, 아주 멋졌어!")][was];
     var prize=choose("Story "+(chapter+1),"이야기 "+(chapter+1)+"화"), praise=proof?'<p class="zw-proof">✓ '+esc(proof)+'</p>':"", art=ART[walk?"pizzastreet":mode];
     if (walk) { kick=choose("Good morning!","좋은 아침!"); sub=choose("Paw prints on Pizza Street!","밤사이 골목에 발자국이 생겼어!"); mode="pizzastreet"; label=road; }
     else if (done && !praise && window.ZStreet) praise='<p class="zw-proof">'+choose("Tomorrow: new paw prints on Pizza Street!","내일 아침, 피자 골목에 새 발자국!")+"</p>";
@@ -586,6 +592,8 @@
       asked = true;
       var ae = document.activeElement, first = $("ages") && $("ages").querySelector("button");
       if (first && (!ae || ae === document.body) && !document.querySelector("dialog[open],.modal:not([hidden])")) {
+        first.classList.add("quiet");   // six is where the keyboard starts, not a choice already made: no ring until a key is pressed
+        document.addEventListener("keydown", function () { first.classList.remove("quiet"); }, { once: true, capture: true });
         try { first.focus({ preventScroll: true }); } catch (e) {}
       }
     }

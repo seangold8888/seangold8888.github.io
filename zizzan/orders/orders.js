@@ -106,7 +106,7 @@
     if (read("zizzan:sound") === "0") return;
     try { var a = (clips[file] = clips[file] || new Audio("time-defenders/sfx/" + file + ".mp3")).cloneNode(); a.volume = vol || .5; a.playbackRate = rate || 1; a.play().catch(function () {}); } catch (e) {}
   }
-  function tell(line, mood) { g.line = line; say.textContent = line(); say.className = "ob-say " + (mood || ""); }
+  function tell(line, mood) { who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"]; g.line = line; say.textContent = line(); say.className = "ob-say " + (mood || ""); }
 
   /* ---------- words ---------- */
   function menu(k) { return [["pepperoni", "페퍼로니"], ["mushroom", "버섯"], ["pineapple", "파인애플"]][k][ko() ? 1 : 0]; }
@@ -183,7 +183,7 @@
   function check() {
     var p = g.p, A = g.v, k = judge(p, A), mine = g;
     drop();
-    if (!g.tries) tried(!k);
+    if (!g.tries) { tried(!k); window.ZBridge.mark("orderbook", p.step, !k); }
     if (!k) served(p.step);   // saved now: closing while the page is still being stamped must not lose one that was right
     g.sent.push(A); g.busy = true; g.shown = { k: k }; draw(); say.className = "ob-say";
     play("run", calm.matches ? 0 : k ? 1000 : 950, function () {
@@ -286,13 +286,13 @@
       var per = p.D ? 10 : L.cell < 27 ? 2 : 1;
       for (i = 0; i <= p.room; i += p.D ? 2 : 1) { x = L.gx + i * L.cell; c.strokeStyle = i % (p.D ? 10 : 5) ? "#d9c7a3" : "#a98a55"; c.lineWidth = i % (p.D ? 10 : 5) ? 1 : 2; c.beginPath(); c.moveTo(x, L.y(0) - 5); c.lineTo(x, L.foot + 4); c.stroke(); }
       font(Math.min(17, Math.max(12, L.cell * .5)), 700); c.fillStyle = "#6b4a1f";
-      for (i = 0; i <= p.room; i += per) c.fillText(p.D ? i * 5 + "%" : String(i * p.unit), L.gx + i * L.cell, L.foot + 16);
+      for (i = 0; i <= p.room; i++) if (p.D ? i % per === 0 : per === 1 || i % 5 === 0 || i === 1) c.fillText(p.D ? i * 5 + "%" : String(i * p.unit), L.gx + i * L.cell, L.foot + 16);
       if (p.D && help > 1) { c.fillStyle = "#b3261a"; for (i = 0; i <= 20; i += 4) c.fillText(String(i / 20 * p.D), L.gx + i * L.cell, L.y(0) - 15); }   // the same strip counted in orders
     }
     var count = p.counts ? p.counts.length : 1;
     for (i = 0; i < count; i++) {
       var ask = i === L.ask, v = ask ? g.v : p.counts[i], ry = L.y(i), cy = ry + L.rh / 2, col = BAR[p.menus ? p.menus[p.counts ? i : 0] : 1], ghost = ask && help > 2;
-      if (ask) { c.fillStyle = "#fff3c4"; c.beginPath(); c.roundRect(B[0] + 6, ry - 2, B[2] - 12, L.rh + 4, 13); c.fill(); c.strokeStyle = g.won ? "#3fae6a" : GOLD; c.lineWidth = 3.5; c.stroke(); c.fillStyle = "#f3d98f"; c.beginPath(); c.roundRect(B[0] + 8, ry, L.icon + 8, L.rh, [11, 0, 0, 11]); c.fill(); }
+      if (ask) { c.fillStyle = p.step === 4 || p.D ? "#ffe07a55" : "#fff3c4"; c.beginPath(); c.roundRect(B[0] + 6, ry - 2, B[2] - 12, L.rh + 4, 13); c.fill(); c.strokeStyle = g.won ? "#3fae6a" : GOLD; c.lineWidth = 3.5; c.stroke(); c.fillStyle = "#f3d98f"; c.beginPath(); c.roundRect(B[0] + 8, ry, L.icon + 8, L.rh, [11, 0, 0, 11]); c.fill(); }
       if (p.menus) pizza(p.menus[p.counts ? i : 0], B[0] + 12 + L.icon / 2, cy, Math.min(L.icon, L.rh) * .92); else { c.fillStyle = INK; for (j = 0; j < 3; j++) { c.beginPath(); c.roundRect(B[0] + 16, cy - 15 + j * 12, L.icon * .62, 7, 3); c.fill(); } }   // three equal lines: the same for everyone
       if (p.step === 4 || p.D) {
         var bh = L.rh * (p.D ? .62 : .58), by = cy - bh / 2;

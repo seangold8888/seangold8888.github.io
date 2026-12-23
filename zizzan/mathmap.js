@@ -168,13 +168,29 @@
       });
     });
     body.innerHTML = town() + '<section data-of="bridge" hidden><p class="mm-sum">' + (now
-      ? t("You are on step " + now + " of 27. Medals: " + medals + ".", "27단계 가운데 " + now + "단계예요. 메달 " + medals + "개를 모았어요.")
+      ? t("You are on step " + now + " of 27." + (medals ? " Medals: " + medals + "." : ""), "27단계 가운데 " + now + "단계예요." + (medals ? " 메달 " + medals + "개를 모았어요." : ""))
       : t("Play a few questions to find your step.", "문제를 몇 개 풀면 내 단계를 찾아요.")) +
       " " + t("Tap a step to see how it works.", "단계를 누르면 푸는 방법이 나와요.") + "</p>" + html + "</ol></section>";
     visit(at);
     $("mapTitle").textContent = t("My math map", "내 수학 지도");
     $("mapClose").setAttribute("aria-label", t("Close", "닫기"));
   }
+  /* For parents: how often the first try was right in the six other kinds of maths, and the one step to do together. */
+  window.ZMathHow = function () {
+    var all = window.ZBridge && ZBridge.how ? ZBridge.how() : {}, rows = "", low = null;
+    STRANDS.forEach(function (S) {
+      var list = (Array.isArray(all[S.act]) ? all[S.act] : []).filter(function (x) { return Array.isArray(x) && S.steps[x[0] - 1]; });
+      if (list.length < 3) return;
+      var ok = list.filter(function (x) { return x[1]; }).length, name = t(S.h[0], S.h[1]).split(" · ")[0];
+      rows += '<div role="listitem"' + (ok / list.length < .8 ? ' class="low"' : "") + "><span>" + esc(name) + '</span><i aria-hidden="true"><i style="width:' + Math.round(100 * ok / list.length) + '%"></i></i><b>' + ok + "/" + list.length + "</b></div>";
+      S.steps.forEach(function (n, i) {
+        var at = list.filter(function (x) { return x[0] === i + 1; }), good = at.filter(function (x) { return x[1]; }).length;
+        if (at.length >= 3 && good / at.length < .7 && (!low || good / at.length < low.r)) low = { r: good / at.length, good: good, n: at.length, name: name, step: t(n[0], n[1]), tip: t(n[2], n[3]) };
+      });
+    });
+    return rows && '<section class="z-week zw-how" data-noko' + (ko() ? ' lang="ko"' : "") + '><b class="zw-howh">' + t("Right at the first try, last 20 of each", "첫 시도에 맞힌 수, 최근 20번까지") + '</b><div class="zw-skills" role="list">' + rows + "</div>" +
+      (low ? '<div class="zw-goal"><b>' + t("Try this one together", "이걸 같이 해 보세요") + "</b><div>" + esc(low.name + " · " + low.step + " (" + low.good + "/" + low.n + ")") + "</div><div>" + esc(low.tip) + "</div></div>" : "") + "</section>";
+  };
   // For parents: where the child stands among the 27 steps, by school grade.
   window.ZMathStrip = function (box) {
     var now = level(), of = progress(), groups = [], lv;

@@ -50,11 +50,12 @@
   function pup(friend) {
     var M = window.ZMyPup, id = 3, st = 0, name = "";
     if (friend !== undefined) id = friend; else try { if (M && M.has()) { id = M.current(); var p = M.progress(id); st = Math.max(0, Math.min(2, p.stage | 0)); name = p.name || ""; } } catch (e) {}
-    var kid = "village/mypup/" + FILES[id] + "_" + (st ? "junior" : "baby");
+    var kid = "village/mypup/" + FILES[id] + "_" + ["baby", "junior", "grown"][st];
+    ["_hm", "_happy"].forEach(function (f) { new Image().src = kid + f + ".webp"; });   // the puzzled and the laughing face are there when an answer needs them
     return { id: id, name: name || t(["Olive", "Dough", "Roni", "Cheddar"][id], ["올리브", "도우", "로니", "체다"][id]), big: id === 1 ? 1.25 : 1,
       sit: st < 2 ? kid + ".webp" : "village/" + GROWN[id][0] + ".webp",
       run: st < 2 ? kid + "_run.webp" : "village/" + GROWN[id][1] + ".webp",
-      happy: st < 2 ? kid + "_happy.webp" : "village/" + GROWN[id][0] + ".webp" };
+      happy: kid + "_happy.webp", hm: kid + "_hm.webp" };
   }
   var clips = {};
   function sound(file, vol, rate) {
@@ -285,7 +286,7 @@
       return tell(g.p.rows.map(function (r, i) { return one[i] === two[i] ? "" : side(r, g.way[i]) + " = " + side(r, g.put[i]); }).filter(Boolean).join("   "), "yes");
     }
     var good = g.tries === 1, id = g.pup.id, s = load();
-    s.n++; store(s); g.s = s;
+    s.n++; store(s); g.s = s; mark("bridge");
     try { if (window.ZBook) ZBook.answer(good); } catch (e) {}
     try { if (window.ZMyPup) ZMyPup.solved(good); } catch (e) {}
     sound("time-defenders/sfx/win1.mp3", .5);
@@ -530,7 +531,7 @@
       if (!live) { if (g.river + 1 && pan < 1) return; }
       if (k === "ask") { x = far; src = P.happy; }
       else if (k === "run") { x = home + (far - home) * ease(u); src = P.run; hop = Math.abs(Math.sin(u * 15)) * 7; }
-      else if (k === "stop" || k === "held") { var edge = v < r.t.v ? Math.max(home, Math.min(E, L + v * unit) - h * .3) : home; x = k === "held" ? edge : home + (edge - home) * ease(Math.min(1, u * 1.3)); src = k === "stop" && u < .75 && edge > home ? P.run : P.sit; }
+      else if (k === "stop" || k === "held") { var edge = v < r.t.v ? Math.max(home, Math.min(E, L + v * unit) - h * .3) : home; x = k === "held" ? edge : home + (edge - home) * ease(Math.min(1, u * 1.3)); src = k === "stop" && u < .75 && edge > home ? P.run : v === r.t.v ? P.sit : P.hm; }
       else if (k === "walk") { x = far; src = P.run; }
       else if (k === "win") { x = far; src = P.happy; hop = Math.abs(Math.sin(u * 13)) * 12 * (1 - u); }
       else if (k === "party") { var z = u < .5 ? u * 2 : 2 - u * 2; x = home + (far - home) * ease(z); src = P.run; hop = Math.abs(Math.sin(u * 34)) * 7; }
@@ -613,7 +614,17 @@
   new ResizeObserver(paint).observe(cv);
   new MutationObserver(function () { if (g && box.open && !g.busy) { draw(); say.textContent = ""; } }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 
-  window.ZBridge = {
+  /* How the six other kinds of maths go, for the parents' page: { activity: [[step, right at the first try], …] }, the last 20 of each.
+     last = [day, activity]: what the pup remembers the next day. The morning walk does not count as that. */
+  var HOW = "zizzan:strands:v1";
+  function how() { try { var o = JSON.parse(read(HOW) || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+  function mark(act, step, ok) {
+    var o = how(), list = Array.isArray(o[act]) ? o[act] : [];
+    if (act !== "bridge") o[act] = list.concat([[step, ok ? 1 : 0]]).slice(-20);
+    if (act !== "pizzastreet") o.last = [new Date().toDateString(), act];
+    try { localStorage.setItem(HOW, JSON.stringify(o)); } catch (e) {}
+  }
+  window.ZBridge = { mark: mark, how: how,
     open: function () { if (box.open) return; box.showModal(); start(); },
     count: function () { return load().n; },
     pup: function () { return pup(); },   // teach.js shows the same pup

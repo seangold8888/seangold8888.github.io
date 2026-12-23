@@ -116,7 +116,7 @@
     if (read("zizzan:sound") === "0") return;
     try { var a = (clips[file] = clips[file] || new Audio("time-defenders/sfx/" + file + ".mp3")).cloneNode(); a.volume = vol || .5; a.playbackRate = rate || 1; a.play().catch(function () {}); } catch (e) {}
   }
-  function tell(line, mood) { g.line = line; say.textContent = line(); say.className = "ck-say " + (mood || ""); }
+  function tell(line, mood) { who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"]; g.line = line; say.textContent = line(); say.className = "ck-say " + (mood || ""); }
 
   /* ---------- words ---------- */
   function two(n) { return (n < 10 ? "0" : "") + n; }
@@ -126,6 +126,7 @@
     var h = Math.floor(n / 60), m = n % 60;
     return ko() ? (h ? h + "시간" : "") + (h && m ? " " : "") + (m ? m + "분" : "") : (h ? h + (h === 1 ? " hour" : " hours") : "") + (h && m ? " " : "") + (m ? m + (m === 1 ? " minute" : " minutes") : "");
   }
+  function brief(n) { var h = Math.floor(n / 60), m = n % 60; return ko() ? dur(n) : (h ? h + "h" : "") + (h && m ? " " : "") + (m ? m + "m" : ""); }   // for the small display
   function wish(p) {
     if (p.step === 1) return t("Take it out at " + p.show[0] + " o'clock!", p.show[0] + "시에 꺼내 줘!");
     if (p.kind === "halfw") return t("Take it out at half past " + p.H + "!", p.H + "시 반에 꺼내 줘!");
@@ -209,14 +210,14 @@
   function check() {
     var p = g.p, A = g.v, k = judge(p, A, g.moved), d = gap(p, A, g.moved), n = Math.abs(d), mine = g, beat = -1;
     drop(); g.spin = null;
-    if (!g.tries) tried(!k);
+    if (!g.tries) { tried(!k); window.ZBridge.mark("ovenclock", p.step, !k); }
     if (!k) served(p.step);   // saved now: closing while the oven still opens must not lose a pizza that was right
     g.sent.push(A); g.busy = true; g.shown = { k: k, A: A, d: d, n: n }; draw(); say.className = "ck-say";
     play("open", calm.matches ? 0 : k ? 700 + Math.min(1500, 250 + n * 45) : 800, function (u) {
       var seen = Math.floor(Math.max(0, u - .3) / .7 * count(n)); if (k && seen !== beat && seen > 0 && seen % 2) sound("tap1", .16, 1.3); beat = seen;
     }, function () {
       if (g !== mine) return;
-      if (k) { g.tries++; tell(function () { return why(p, k, n) + (/^bake/.test(p.kind) ? t(" (Bake: " + dur(p.D) + ")", " (" + dur(p.D) + " 굽기)") : /^putin/.test(p.kind) ? t(" (Bakes " + dur(p.D) + ")", " (" + dur(p.D) + " 전에 넣기)") : ""); }, "no"); sound("no1", .25); g.busy = false; g.anim = null; draw(); if (g.keys) cv.focus({ preventScroll: true }); return; }
+      if (k) { g.tries++; tell(function () { return why(p, k, n); }, "no"); sound("no1", .25); g.busy = false; g.anim = null; draw(); if (g.keys) cv.focus({ preventScroll: true }); return; }
       g.won = true; g.baked++; who.src = g.pup.happy; g.end = g.i === N - 1; tell(function () { return cheer(p); }, "yes"); sound("win1", .5);
       try { window.PupSounds && window.PupSounds.bark(g.pup.id, { volume: .5 }); } catch (e) {}
       play("win", calm.matches ? 400 : 1300, null, function () { g.busy = false; g.anim = null; draw(); if (g.keys) go.focus({ preventScroll: true }); });
@@ -283,12 +284,12 @@
       if (landed) pizza("village/pizza_" + g.pies[i % g.pies.length] + ".webp", px, py, slot - 10, 2, 0);
     }
     var dx = L.wide ? bx + bw / 2 : bx + (bw - shelfW - 6) / 2 + 3, dy = L.wide ? by + (bh - slot - 14) / 2 : by + bh / 2, dw = Math.min(L.wide ? bw - 20 : bw - shelfW - 22, 190), dh = Math.min(L.wide ? 76 : bh - 12, 64);
-    var label = p.from !== undefined ? (/^bake/.test(p.kind) ? t("In", "넣음") : t("Out", "꺼냄")) : "", text = p.show ? (p.step === 6 ? day(p.show[0] * 60 + p.show[1]) : face(p.T)) : p.from !== undefined ? (p.step === 6 ? day(p.from) : face(p.from)) : g.won ? face(p.T) : "?:??";   // a time asked in words shows its digits once it is found
+    var label = p.from !== undefined ? (/^bake/.test(p.kind) ? t("In · bake " + brief(p.D), "넣음 · " + dur(p.D) + " 굽기") : /^putin/.test(p.kind) ? t("Out · bake " + brief(p.D), "꺼냄 · " + dur(p.D) + " 굽기") : t("Out", "꺼냄")) : "", text = p.show ? (p.step === 6 ? day(p.show[0] * 60 + p.show[1]) : face(p.T)) : p.from !== undefined ? (p.step === 6 ? day(p.from) : face(p.from)) : g.won ? face(p.T) : "?:??";   // a time asked in words shows its digits once it is found
     if (text) {   // a digital display: the hour in the short hand's colour, the minutes in the long hand's
       c.fillStyle = "#10302c"; c.beginPath(); c.roundRect(dx - dw / 2, dy - dh / 2, dw, dh, 12); c.fill();
       var size = Math.min(dh * .62, dw * .26), parts = text.split(":"), small = Math.max(11, size * .46), lw = 0, over = false;
       font(size, 700); var w1 = c.measureText(parts[0]).width, w2 = c.measureText(parts[1]).width, wc = size * .32;
-      if (label) { font(small, 700); lw = c.measureText(label).width + size * .24; if (lw + w1 + wc + w2 > dw - 12) { over = true; lw = 0; } }   // a narrow band: the label goes above, and the digits keep their size
+      if (label) { font(small, 700); lw = c.measureText(label).width + size * .24; if (lw + w1 + wc + w2 > dw - 12) { over = true; lw = 0; while (c.measureText(label).width > dw - 10 && small > 10) font(--small, 700); if (c.measureText(label).width > dw - 10) label = (/^putin/.test(p.kind) ? t("Out ", "꺼냄 ") : t("In ", "넣음 ")) + brief(p.D).replace(" ", ""); while (c.measureText(label).width > dw - 6 && small > 7) font(--small, 700); } }   // a narrow band: the label goes above, and the digits keep their size
       var left = dx - (lw + w1 + wc + w2) / 2, ty = dy + (over ? small * .55 : 0);
       if (label) { font(small, 700); c.fillStyle = "#e9f6f1"; if (over) c.fillText(label, dx, ty - size * .5 - small * .45); else { c.textAlign = "left"; c.fillText(label, left, dy + 1); } }
       font(size, 700); c.textAlign = "left"; c.fillStyle = "#ffb357"; c.fillText(parts[0], left + lw, ty + 2); c.fillStyle = "#fff"; c.fillText(":", left + lw + w1 + wc * .18, ty - size * .04); c.fillStyle = "#5eead4"; c.fillText(parts[1], left + lw + w1 + wc, ty + 2);

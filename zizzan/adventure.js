@@ -791,7 +791,7 @@ function weeklySnapshot(rows, key, ko, week=ZAdventure.reportWeek(rows,key), foc
   var n=C.length, ok=right(C), pn=P.length, pok=right(P), nd=new Set(C.map(x=>x.d)).size;
   var goal=focus.goal;
   var extra=ZAdventure.oneMoreResult(week,ko);
-  var cmp = !n ? t("No practice recorded in the last 7 days.", "최근 7일 동안 연습 기록이 없어요.")
+  var cmp = !n ? t("No sums answered in the last 7 days.", "최근 7일 동안 푼 계산 문제가 없어요.")
     : week.damaged ? t("We don't compare weeks when some answers are unreadable.", "일부 답을 읽을 수 없어 두 주의 결과를 비교하지 않았어요.")
     : week.partial ? t("These figures cover the latest 800 saved answers. Some days may be missing, so the two periods aren’t compared.",
         "저장된 최근 800개 응답 기준이에요. 빠진 날이 있을 수 있어 그 전 7일과 비교하지 않아요.")
@@ -823,14 +823,14 @@ function weeklySnapshot(rows, key, ko, week=ZAdventure.reportWeek(rows,key), foc
   var fold = !week.damaged && !week.partial, small =
     (extra ? '<div class="zw-cmp">' + extra + "</div>" : "") +
     (n && !week.limited ? '<div class="zw-cmp"><b>' + t("Missed questions retried on another day", "다른 날 다시 푼 오답") + '</b><br>' + retry + "</div>" : "") +
-    '<div class="zw-cmp">' + cmp + "</div>";
+    (n ? '<div class="zw-cmp">' + cmp + "</div>" : "");
   return '<section class="z-week"' + (ko ? ' lang="ko"' : "") + ' aria-label="' + t("Last 7 days", "최근 7일") + '">' +
     '<div class="zw-h" role="heading" aria-level="3">' + t("Last 7 days at a glance", "최근 7일 한눈에 보기") + "</div>" +
-    '<div class="zw-tiles">' + tile(n, week.partial?t("saved answers","저장된 응답"):t("answers", "응답 수")) +
+    (n ? '<div class="zw-tiles">' + tile(n, week.partial?t("saved answers","저장된 응답"):t("answers", "응답 수")) +
     tile(n >= MIN ? pct(ok, n) + "%" : n ? ok + "/" + n : "–", t("right first try", "첫 시도 정답")) +
-    tile((week.partial && nd<7 ? "≥" : "") + nd + "/7", t("practice days", "연습한 날")) + "</div>" +
+    tile((week.partial && nd<7 ? "≥" : "") + nd + "/7", t("practice days", "연습한 날")) + "</div>" : '<p class="zw-none">' + cmp + "</p>") +
     skills +
-    '<div class="zw-goal"><b>' + t("Next small goal", "다음 작은 목표") + "</b><div>" + goal + "</div>" + (slip ? '<div class="zw-slip">' + t("Seen most: ", "자주 나온 실수: ") + slip + "</div>" : "") + "</div>" +
-    (fold ? '<details class="zw-more"><summary>' + t("More about this week", "이번 주 자세히 보기") + "</summary>" + small + "</details>" : small) +
+    '<div class="zw-goal"><b>' + t("Next small goal", "다음 작은 목표") + "</b><div>" + goal + "</div>" + (slip && n ? '<div class="zw-slip">' + t("Seen most: ", "자주 나온 실수: ") + slip + "</div>" : "") + "</div>" +
+    (fold && small ? '<details class="zw-more"><summary>' + t("More about this week", "이번 주 자세히 보기") + "</summary>" + small + "</details>" : small) +
     '<div class="zw-note">' + (n && n < 20 ? t("Only " + n + (n === 1 ? " answer" : " answers") + " so far. The rate says more after about 20.", "아직 " + n + "문제예요. 20문제쯤 쌓이면 정답률을 더 믿을 수 있어요.") + "<br>" : "") + t("Practice feedback only, not a school assessment.", "연습 기록이며 학교 평가가 아니에요.") + "</div></section>";
 }

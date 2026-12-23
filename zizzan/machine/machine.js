@@ -99,7 +99,7 @@
     if (read("zizzan:sound") === "0") return;
     try { var a = (clips[file] = clips[file] || new Audio("time-defenders/sfx/" + file + ".mp3")).cloneNode(); a.volume = vol || .5; a.playbackRate = rate || 1; a.play().catch(function () {}); } catch (e) {}
   }
-  function tell(line, mood) { g.line = line; say.textContent = line(); say.className = "mc-say " + (mood || ""); }
+  function tell(line, mood) { who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"]; g.line = line; say.textContent = line(); say.className = "mc-say " + (mood || ""); }
 
   /* ---------- words ---------- */
   function rule(p) { return p.a ? p.a + " : " + p.b : p.m > 1 ? "×" + p.m + (p.c ? " +" + p.c : "") : p.c ? "+" + p.c : "="; }
@@ -167,7 +167,7 @@
   function check() {
     var p = g.p, A = g.v, k = judge(p, A), mine = g;
     drop(); g.demo = 0;
-    if (!g.tries) tried(!k);
+    if (!g.tries) { tried(!k); window.ZBridge.mark("toppingmachine", p.step, !k); }
     if (!k) served(p.step);   // saved now: closing while the machine still runs must not lose a tray that was right
     g.sent.push(A); g.busy = true; g.shown = { k: k }; draw(); say.className = "mc-say";
     play("run", calm.matches ? 0 : k ? 1000 : 950, function () {

@@ -131,7 +131,7 @@
   /* The words may hold fractions as {2/3} or {1 1/4}. They are written the way school writes them, one number over the other. */
   function tell(line, mood) {
     var s = line(), row = document.createElement("span");
-    g.line = line;
+    g.line = line; who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"];
     s.split(/((?:= )?\{[^}]+\}(?: \+ \{[^}]+\})*)/).forEach(function (chunk, at) {   // a sum, with the "=" before it, never breaks in the middle
       if (!(at % 2)) { if (chunk) row.appendChild(document.createTextNode(chunk)); return; }
       var sum = row.appendChild(document.createElement("span")); sum.className = "pz-eq";
@@ -239,7 +239,7 @@
   function check() {
     var p = g.p, r0 = g.r, n0 = g.n, row = p.rows[r0], k = judge(p, r0, n0), mine = g, gap = Math.min(170, 1100 / n0), ms = calm.matches ? 0 : Math.round(300 + (n0 - 1) * gap + 260 + 160), beat = -1;
     drop();
-    if (!g.tries) tried(!k);
+    if (!g.tries) { tried(!k); window.ZBridge.mark("pizzeria", p.step, !k); }
     if (!k) served(p.step);   // saved now: closing while the slices still fly must not lose an order that was right
     g.busy = true; g.shown = { k: k, r: r0, n: n0, ms: ms, gap: gap }; draw(); say.className = "pz-say";
     play("lay", ms, function (u) {
@@ -421,7 +421,7 @@
       if (chosen) { rr(X, y - lift - 2, B[chosen - 1][1] * U, h + 4, 8); c.strokeStyle = "#fff"; c.lineWidth = 5; c.stroke(); c.strokeStyle = "#ffb81f"; c.lineWidth = 3; c.stroke(); }
       if (chosen && g.touched && p.step > 3) {   // from nine on, the slices in hand carry their name. An order written one way is named the other way, so there is still something to work out.
         var over = p.step === 6 && p.label && chosen > row.d, lead = over && chosen % row.d ? 1 : 0, name = over ? [chosen % row.d || chosen / row.d, chosen % row.d ? row.d : 1] : [chosen, row.d];
-        var ts = Math.max(11, Math.min(16, h * .31)), bw = ts * (lead ? 3 : 2), bh = Math.min(h + 2, ts * 2.9), end = X + B[chosen - 1][1] * U, bx = end + 7 + bw / 2 > W - 3 ? end - 7 - bw / 2 : end + 7 + bw / 2, by = y - lift + h / 2;
+        var ts = Math.max(11, Math.min(16, h * .31)), bw = ts * (lead ? 3 : 2), bh = Math.min(h + 2, ts * 2.9), end = X + B[chosen - 1][1] * U, bx = end + 7 + bw > W - 3 ? end - 7 - bw / 2 : end + 7 + bw / 2, by = y - lift + h / 2;
         c.fillStyle = "#00000033"; rr(bx - bw / 2 + 1, by - bh / 2 + 2, bw, bh, 8); c.fill();
         c.fillStyle = "#ffd94a"; rr(bx - bw / 2, by - bh / 2, bw, bh, 8); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 2; c.stroke();
         if (name[1] === 1) num(String(name[0]), bx, by + 1, ts * 1.5, "#3d2400", "#ffd94a"); else frac(bx, by, name, ts, "#3d2400", lead);
