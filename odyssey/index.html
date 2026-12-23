@@ -283,10 +283,45 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   const LAST_FROM = { sirens: 0.6 };    // 세이렌은 중간 절정(0.59)이 따로 있어 마지막 구간(0.70)만 막판으로 알린다
   let fileBgm = null, sceneName = '', baseTrack = CALM, live = false, hot = false, danger = false, hushed = false, lastCued = false;
   function applyTrack() { if (fileBgm && live) fileBgm.setTrack(!hushed && (hot || danger) ? RUSH : baseTrack); }
+  // 아이패드 사파리는 <audio> 의 volume 이 늘 1 이라, 공용 재생기의 "음량 0 이 되면 멈춤"이 끝나지 않는다
+  // (앞 곡이 계속 겹쳐 울리고 소리 끄기도 안 듣는다). 음량 값을 여기서 기억하고, 거의 다 줄면 muted 로 끈다.
+  function tameVolume(a) {
+    const real = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume');
+    let v = 0;
+    Object.defineProperty(a, 'volume', {
+      configurable: true,
+      get: () => v,
+      set(x) { a.muted = x < v && x < 0.2; v = x; real.set.call(a, x); }
+    });
+    // 만든 지(또는 멈춘 지) 1분쯤 지난 요소는 서비스워커가 켜진 크롬·엣지에서 play() 가 끝나지 않고 소리가 안 난다.
+    // 그래서 멈춰 있던 곡은 틀기 직전에 늘 다시 연다. 시작하다 곡이 바뀐 것(AbortError)은 "재생 막힘"으로 알리지 않는다.
+    a.play = function () {
+      if (a.paused) { const at = a.currentTime; a.load(); if (at) a.currentTime = at; }
+      return HTMLMediaElement.prototype.play.call(a).catch(e => { if (e.name !== 'AbortError') throw e; });
+    };
+  }
+  // 세 곡의 재생 요소를 미리 만들어 두고, 첫 손가락에 모두 열어 둔다. 그래야 놀이 도중(손을 안 댄 때) 곡이 바뀌어도 끊기지 않는다.
+  function readyTracks() {
+    const els = [], RealAudio = window.Audio;
+    window.Audio = function (src) { const a = new RealAudio(src); tameVolume(a); els.push(a); return a; };
+    try { [CALM, DEEP, RUSH].forEach(name => fileBgm.setTrack(name)); } finally { window.Audio = RealAudio; }
+    els.forEach(a => { a.preload = 'none'; });
+    const kinds = ['touchend', 'click', 'keydown'];
+    const open = () => {
+      kinds.forEach(k => document.removeEventListener(k, open, true));
+      // 허락만 열고 내려받지는 않는다(none). 내려받기는 틀 때 한다.
+      els.forEach(a => { if (a.paused) { a.preload = 'none'; a.load(); } });
+      fileBgm.unlock();
+    };
+    kinds.forEach(k => document.addEventListener(k, open, true));
+  }
+  // 세로로 들어 "폰을 옆으로 돌려 주세요"가 떠 있는 동안에는 음악도 쉰다.
+  let held = false;
+  S.holdBgm = function (on) { held = !!on; if (fileBgm) fileBgm.setHeld(held); };
   S.startBgm = function (name) {
     if (fileBgm === null) {
       fileBgm = window.HubBgm ? window.HubBgm.create({ basePath: './', volume: BGM_VOL }) : false;
-      if (fileBgm) fileBgm.setMuted(muted);
+      if (fileBgm) { fileBgm.setMuted(muted); fileBgm.setHeld(held); readyTracks(); }
     }
     // 장면이 바뀌면(승리·보상 카드 포함) 기본 곡으로 돌아와 긴장이 풀린다.
     sceneName = name || ''; baseTrack = DEEP_SCENES[sceneName] ? DEEP : CALM;
@@ -1661,12 +1696,24 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const s = reduced ? 1 : 0.6 + outBack(clamp01(age / 0.22)) * 0.4;
     ctx.save();
     ctx.globalAlpha = clamp01(heart.tagT / 0.3);
+    if (heart.n === 1) {
+      // "마지막 하트!"는 하트 판 안, 빈 하트 네 칸 자리에 쓴다(도움말 판·배를 가리지 않게).
+      ctx.fillStyle = '#33254a';
+      ODY.UI.rr(ctx, heart.x + 27, heart.y - 23, 152, 43, 21); ctx.fill();
+      ctx.translate(heart.x + 103, heart.y + 7);
+      ctx.scale(s, s);
+      ctx.textAlign = 'center';
+      ctx.font = '900 25px ' + FONT;
+      outlined(ctx, heart.tag, 0, 0, '#ffd0dc', 'rgba(44,30,67,0.9)', 5.5);
+      ctx.restore();
+      return;
+    }
     // 별·부엉이 칸 오른쪽 빈 자리(휴대폰은 칸과 목표 판이 커서 더 오른쪽·아래)
     ctx.translate(heart.x + (big ? 189 : 131), heart.y + (big ? 77 : 59));
     ctx.scale(s, s);
     ctx.textAlign = 'left';
     ctx.font = '900 ' + (big ? 30 : 23) + 'px ' + FONT;
-    outlined(ctx, heart.tag, 0, 0, heart.tag === '아슬아슬!' ? '#bff6dc' : '#ffd0dc', 'rgba(44,30,67,0.9)', big ? 7 : 5.5);
+    outlined(ctx, heart.tag, 0, 0, '#bff6dc', 'rgba(44,30,67,0.9)', big ? 7 : 5.5);
     ctx.restore();
   }
 
@@ -2045,6 +2092,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const blocked = !!(portraitQuery && window.matchMedia(portraitQuery.media).matches);
     if (blocked === E.viewportBlocked) return;
     E.viewportBlocked = blocked;
+    if (ODY.Snd.holdBgm) ODY.Snd.holdBgm(blocked);
     E.input.clearAll();
     if (blocked) {
       const pausedNow = !!(ODY.Snd.pause && ODY.Snd.pause());
@@ -18876,13 +18924,14 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 
         const pop = ODY.Feel.ease.outBack(ODY.Feel.clamp01(time / 0.5));
         ctx.save(); ctx.translate(W * 0.5, 92); ctx.scale(pop, pop);
-        ODY.UI.panel(ctx, -300, -66, 600, 132, 25, '#fff8e8');
+        // 아래쪽을 조금 줄여 짝수 섬의 "다음!"·"오늘의 섬" 말풍선 자리를 비운다.
+        ODY.UI.panel(ctx, -300, -66, 600, 118, 25, '#fff8e8');
         ctx.textAlign = 'center'; ctx.fillStyle = '#a45850'; ctx.font = '900 19px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
-        ctx.fillText('지난 섬 ' + mapProgress.wisdom + '/8', 0, -25);
+        ctx.fillText('지난 섬 ' + mapProgress.wisdom + '/8', 0, -33);
         ctx.fillStyle = '#342442'; ctx.font = '900 30px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
-        ctx.fillText(route ? route.nextTitle : '별길을 다시 살펴봐요!', 0, 15);
+        ctx.fillText(route ? route.nextTitle : '별길을 다시 살펴봐요!', 0, 5);
         ctx.font = '700 18px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.fillStyle = '#796476';
-        ctx.fillText(route ? route.sub : '섬을 눌러 다시 놀고, 보물 셋을 모두 찾아요!', 0, 47);
+        ctx.fillText(route ? route.sub : '섬을 눌러 다시 놀고, 보물 셋을 모두 찾아요!', 0, 35);
         ctx.restore();
         // 보물·조개 칩과 섬 누르기 안내
         ctx.save();
@@ -18992,8 +19041,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.fillText(nm, 0, 59);
     if (isNext) {
       // 통통 뛰는 "다음!" 화살표
-      const hop = Math.abs(Math.sin(time * 4.5)) * 10;
-      ctx.save(); ctx.translate(0, -86 - hop);
+      const hop = Math.abs(Math.sin(time * 4.5)) * 6;
+      // 높은 섬(4·6번)에서는 위쪽 안내판(아래 끝 y≈150)에 가리지 않게 조금 내린다.
+      ctx.save(); ctx.translate(0, -Math.min(86, node.y - 180) - hop);
       ctx.fillStyle = '#ff8a5c'; ctx.strokeStyle = '#342442'; ctx.lineWidth = 2.5;
       ODY.UI.rr(ctx, -32, -26, 64, 24, 12); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#fff'; ctx.font = '900 15px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'center';
@@ -19010,7 +19060,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       for (let i = 0; i < 3; i++) drawGem(ctx, (i - 1) * 19, 33, 8, i, !!(bits & (1 << i)), time);
     }
     if (daily) {
-      ctx.save(); ctx.translate(0, (tagUp ? -112 : -46) + (daily === 'today' ? Math.sin(time * 5) * 3 : 0));
+      ctx.save(); ctx.translate(0, (tagUp ? -Math.min(112, node.y - 166) : -46) + (daily === 'today' ? Math.sin(time * 5) * 3 : 0));
       ctx.fillStyle = daily === 'today' ? '#ff8a5c' : '#8fd6b0';
       ODY.UI.rr(ctx, -46, -12, 92, 23, 11); ctx.fill();
       ctx.strokeStyle = '#342442'; ctx.lineWidth = 2; ODY.UI.rr(ctx, -46, -12, 92, 23, 11); ctx.stroke();
