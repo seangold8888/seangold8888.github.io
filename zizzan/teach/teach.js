@@ -91,21 +91,23 @@
     const { p, fixed, step } = g, done = fixed || p.good, shown = done ? p.ans : p.wrong, up = crosses(p), add = p.op === "+";
     const cell = (cls, s) => `<span class="${cls}">${s}</span>`;
     const mark = up && add ? (done ? 1 : "") : up && done ? tens(p.a) - 1 : "";
-    const open = step === "fix" ? p.cell : "";
-    board.innerHTML = `<div class="te-sum${step === "find" ? " find" : ""}" aria-hidden="true">` +
+    const open = step === "fix" ? p.cell : "", slip = !done && step === "fix";
+    // Once the slip is found, the pup's wrong digits are crossed out: a wrong sum never stands there looking true.
+    const off = place => slip && open !== place && (place === "ones" ? ones(p.wrong) !== ones(p.ans) : tens(p.wrong) !== tens(p.ans)) ? " off" : "";
+    board.innerHTML = `<p class="te-whose">${step === "done" ? p.good ? t("Right!", "맞았어요!") : t("Fixed!", "고쳤어요!") : t(g.pup.name + "'s try", g.pup.name + "의 풀이")}</p><div class="te-sum${step === "find" ? " find" : ""}" aria-hidden="true">` +
       cell("te-m t" + (open === "mark" ? " open" : ""), open === "mark" ? "?" : mark) + cell("te-m o", up && !add ? ones(p.a) + 10 : "") +
-      cell("t" + (up && !add && done ? " cut" : ""), tens(p.a)) + cell("o" + (up && !add ? " cut" : ""), ones(p.a)) +
+      cell("t" + (up && !add && (done || open === "mark") ? " cut" : ""), tens(p.a)) + cell("o" + (up && !add ? " cut" : ""), ones(p.a)) +
       cell("te-op", p.op) + cell("t", tens(p.b) || "") + cell("o", ones(p.b)) + '<i></i>' +
-      cell("te-a t" + (open === "tens" ? " open" : done && step !== "ask" ? " yes" : ""), open === "tens" ? "?" : tens(shown)) +
-      cell("te-a o" + (open === "ones" ? " open" : done && step !== "ask" ? " yes" : ""), open === "ones" ? "?" : ones(shown)) + "</div>";
+      cell("te-a t" + (open === "tens" ? " open" : done && step !== "ask" ? " yes" : off("tens")), open === "tens" ? "?" : tens(shown)) +
+      cell("te-a o" + (open === "ones" ? " open" : done && step !== "ask" ? " yes" : off("ones")), open === "ones" ? "?" : ones(shown)) + "</div>";
     board.setAttribute("aria-label", step === "ask" || step === "find" ? t(g.pup.name + "'s work: ", g.pup.name + "의 풀이: ") + p.a + " " + p.op + " " + p.b + " = " + shown : p.a + " " + p.op + " " + p.b);
     if (step === "find") for (const place of ["tens", "ones"]) {
       const b = document.createElement("button"); b.type = "button"; b.className = "te-zone " + place; b.dataset.place = place;
       b.setAttribute("aria-label", t(place === "tens" ? "The tens place" : "The ones place", place === "tens" ? "십의 자리" : "일의 자리"));
-      board.firstChild.append(b);
+      board.lastChild.append(b);
     }
-    board.firstChild.toggleAttribute("aria-hidden", step !== "find");
-    if (step !== "find") board.firstChild.setAttribute("aria-hidden", "true");
+    board.lastChild.toggleAttribute("aria-hidden", step !== "find");
+    if (step !== "find") board.lastChild.setAttribute("aria-hidden", "true");
   }
   function buttons(list, cls = "") {
     desk.className = "te-desk " + cls;

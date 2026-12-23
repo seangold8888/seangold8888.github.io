@@ -3,27 +3,27 @@
 <head>
 <script src="zz-storage.js"></script>
 <meta charset="utf-8">
-<script src="language.js?v=mxz9ztkx"></script>
+<script src="language.js?v=mxzdaesh"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f6f77">
 <meta name="format-detection" content="telephone=no">
 <title>ZIZZAN</title>
-<link rel="stylesheet" href="pack/club.css?v=mxz9ztkx">
-<link rel="stylesheet" href="pack/story.css?v=mxz9ztkx">
-<link rel="stylesheet" href="village/training.css?v=mxz9ztkx">
-<link rel="stylesheet" href="village/village.css?v=mxz9ztkx">
-<link rel="stylesheet" href="village/cove.css?v=mxz9ztkx">
-<link rel="stylesheet" href="home.css?v=mxz9ztkx" media="all">
-<link rel="stylesheet" href="family.css?v=mxz9ztkx">
-<link rel="stylesheet" href="pack/dogbook.css?v=mxz9ztkx">
-<link rel="stylesheet" href="play-ui/play-ui.css?v=mxz9ztkx">
-<link rel="stylesheet" href="pack/letters.css?v=mxz9ztkx">
-<link rel="stylesheet" href="language.css?v=mxz9ztkx">
-<link rel="stylesheet" href="welcome.css?v=mxz9ztkx">
-<link rel="stylesheet" href="mathmap.css?v=mxz9ztkx">
-<link rel="stylesheet" href="bridge/bridge.css?v=mxz9ztkx"><link rel="stylesheet" href="teach/teach.css?v=mxz9ztkx">
-<link rel="stylesheet" href="korean.css?v=mxz9ztkx">
-<link rel="stylesheet" href="adventure.css?v=mxz9ztkx">
+<link rel="stylesheet" href="pack/club.css?v=mxzdaesh">
+<link rel="stylesheet" href="pack/story.css?v=mxzdaesh">
+<link rel="stylesheet" href="village/training.css?v=mxzdaesh">
+<link rel="stylesheet" href="village/village.css?v=mxzdaesh">
+<link rel="stylesheet" href="village/cove.css?v=mxzdaesh">
+<link rel="stylesheet" href="home.css?v=mxzdaesh" media="all">
+<link rel="stylesheet" href="family.css?v=mxzdaesh">
+<link rel="stylesheet" href="pack/dogbook.css?v=mxzdaesh">
+<link rel="stylesheet" href="play-ui/play-ui.css?v=mxzdaesh">
+<link rel="stylesheet" href="pack/letters.css?v=mxzdaesh">
+<link rel="stylesheet" href="language.css?v=mxzdaesh">
+<link rel="stylesheet" href="welcome.css?v=mxzdaesh">
+<link rel="stylesheet" href="mathmap.css?v=mxzdaesh">
+<link rel="stylesheet" href="bridge/bridge.css?v=mxzdaesh"><link rel="stylesheet" href="teach/teach.css?v=mxzdaesh"><link rel="stylesheet" href="yard/yard.css?v=mxzdaesh">
+<link rel="stylesheet" href="korean.css?v=mxzdaesh">
+<link rel="stylesheet" href="adventure.css?v=mxzdaesh">
 <link rel="icon" href="icon.png">
 </head>
 <body>
@@ -51,7 +51,7 @@
     <span class="agelabel">My age</span>
     <div class="ages" id="ages" role="radiogroup" aria-label="My age"></div>
     <p id="ageStatus" role="alert" hidden></p>
-    <div class="home-chips"><button type="button" id="ageChip" aria-expanded="false" aria-controls="ages" data-noko><span></span></button><button type="button" id="mapOpen" aria-haspopup="dialog" aria-controls="mathMap" data-noko hidden><img src="village/icon_map.webp" alt=""><span></span></button></div>
+    <div class="home-chips"><button type="button" id="mapOpen" aria-haspopup="dialog" aria-controls="mathMap" data-noko hidden><img src="village/icon_map.webp" alt=""><span></span></button></div>
   </section>
   </div>
   <main class="games" id="games"></main>
@@ -168,7 +168,7 @@
   </div>
 </div>
 
-<script src="games.js?v=mxz9ztkx"></script>
+<script src="games.js?v=mxzdaesh"></script>
 <dialog id="club" aria-labelledby="clubTitle">
   <header><h2 id="clubTitle">My Pup Club</h2><button type="button" id="clubClose" aria-label="Close pup club" autofocus>×</button></header>
   <div class="club-body">
@@ -189,12 +189,12 @@
   <div class="familyButtons"><button type="button" id="familyCancel">Cancel</button>
   <button type="button" id="familyContinue" disabled>Continue</button></div>
 </dialog>
-<script src="family.js?v=mxz9ztkx"></script>
-<script src="pack/book.js?v=mxz9ztkx"></script>
-<script src="pack/pack.js?v=mxz9ztkx"></script>
-<script src="placement.js?v=mxz9ztkx"></script>
-<script src="pack/growth.js?v=mxz9ztkx"></script>
-<script src="pack/club.js?v=mxz9ztkx"></script>
+<script src="family.js?v=mxzdaesh"></script>
+<script src="pack/book.js?v=mxzdaesh"></script>
+<script src="pack/pack.js?v=mxzdaesh"></script>
+<script src="placement.js?v=mxzdaesh"></script>
+<script src="pack/growth.js?v=mxzdaesh"></script>
+<script src="pack/club.js?v=mxzdaesh"></script>
 <dialog id="village" aria-labelledby="vTitle">
   <div class="v-layout">
     <div class="v-view">
@@ -243,48 +243,48 @@
   </div>
 </dialog>
 <dialog id="mathMap" aria-labelledby="mapTitle">
-  <header><h2 id="mapTitle"></h2><button type="button" id="mapClose">×</button></header>
+  <header><h2 id="mapTitle"></h2><button type="button" id="ageChip" aria-expanded="false" aria-controls="ages" data-noko><span></span></button><button type="button" id="mapClose">×</button></header>
   <div id="mapBody"></div>
 </dialog>
-<script src="village/gl.js?v=mxz9ztkx"></script>
-<script src="village/models.js?v=mxz9ztkx"></script>
-<script src="village/world.js?v=mxz9ztkx"></script>
-<script src="village/scene.js?v=mxz9ztkx"></script>
-<script src="village/pupsounds.js?v=mxz9ztkx"></script>
-<script src="village/cove.js?v=mxz9ztkx"></script>
-<script src="village/yard.js?v=mxz9ztkx"></script>
-<script src="village/care.js?v=mxz9ztkx"></script>
-<script src="village/lounge.js?v=mxz9ztkx"></script>
-<script src="village/mypup.js?v=mxz9ztkx"></script>
-<script src="pups/vendor/curriculum.js?v=mxz9ztkx"></script><script src="pups/vendor/quiz-en.js?v=mxz9ztkx"></script>
-<script src="readaloud.js?v=mxz9ztkx"></script>
-<script src="math-hints.js?v=mxz9ztkx"></script>
-<script src="slips.js?v=mxz9ztkx"></script>
-<script src="adventure.js?v=mxz9ztkx"></script>
-<script src="village/village.js?v=mxz9ztkx"></script>
-<script src="score.js?v=mxz9ztkx"></script>
-<script src="village/training.js?v=mxz9ztkx"></script>
-<script src="pack/story.js?v=mxz9ztkx"></script>
-<script src="home.js?v=mxz9ztkx"></script>
-<script src="dig.js?v=mxz9ztkx"></script>
-<script src="mathmap.js?v=mxz9ztkx"></script>
-<script src="bridge/rules.js?v=mxz9ztkx"></script><script src="bridge/bridge.js?v=mxz9ztkx"></script><script src="teach/teach.js?v=mxz9ztkx"></script>
+<script src="village/gl.js?v=mxzdaesh"></script>
+<script src="village/models.js?v=mxzdaesh"></script>
+<script src="village/world.js?v=mxzdaesh"></script>
+<script src="village/scene.js?v=mxzdaesh"></script>
+<script src="village/pupsounds.js?v=mxzdaesh"></script>
+<script src="village/cove.js?v=mxzdaesh"></script>
+<script src="village/yard.js?v=mxzdaesh"></script>
+<script src="village/care.js?v=mxzdaesh"></script>
+<script src="village/lounge.js?v=mxzdaesh"></script>
+<script src="village/mypup.js?v=mxzdaesh"></script>
+<script src="pups/vendor/curriculum.js?v=mxzdaesh"></script><script src="pups/vendor/quiz-en.js?v=mxzdaesh"></script>
+<script src="readaloud.js?v=mxzdaesh"></script>
+<script src="math-hints.js?v=mxzdaesh"></script>
+<script src="slips.js?v=mxzdaesh"></script>
+<script src="adventure.js?v=mxzdaesh"></script>
+<script src="village/village.js?v=mxzdaesh"></script>
+<script src="score.js?v=mxzdaesh"></script>
+<script src="village/training.js?v=mxzdaesh"></script>
+<script src="pack/story.js?v=mxzdaesh"></script>
+<script src="home.js?v=mxzdaesh"></script>
+<script src="dig.js?v=mxzdaesh"></script>
+<script src="mathmap.js?v=mxzdaesh"></script>
+<script src="bridge/rules.js?v=mxzdaesh"></script><script src="bridge/bridge.js?v=mxzdaesh"></script><script src="teach/teach.js?v=mxzdaesh"></script><script src="yard/yard.js?v=mxzdaesh"></script>
 <template id="galleryScripts">
-<script src="quest/relief.js?v=mxz9ztkx"></script>
-<script src="quest/pantry.js?v=mxz9ztkx"></script><script src="quest/depth.js?v=mxz9ztkx"></script>
-<script src="quest/encounters.js?v=mxz9ztkx"></script>
-<script src="quest/coast.js?v=mxz9ztkx"></script>
-<script src="quest/citadel.js?v=mxz9ztkx"></script>
-<script src="quest/runway.js?v=mxz9ztkx"></script>
-<script src="quest/gallery.js?v=mxz9ztkx"></script>
+<script src="quest/relief.js?v=mxzdaesh"></script>
+<script src="quest/pantry.js?v=mxzdaesh"></script><script src="quest/depth.js?v=mxzdaesh"></script>
+<script src="quest/encounters.js?v=mxzdaesh"></script>
+<script src="quest/coast.js?v=mxzdaesh"></script>
+<script src="quest/citadel.js?v=mxzdaesh"></script>
+<script src="quest/runway.js?v=mxzdaesh"></script>
+<script src="quest/gallery.js?v=mxzdaesh"></script>
 </template>
-<script src="play-ui/gallery-loader.js?v=mxz9ztkx"></script>
-<script src="pack/breeds.js?v=mxz9ztkx"></script>
-<script src="pack/compare.js?v=mxz9ztkx"></script>
-<script src="pack/dogbook.js?v=mxz9ztkx"></script>
+<script src="play-ui/gallery-loader.js?v=mxzdaesh"></script>
+<script src="pack/breeds.js?v=mxzdaesh"></script>
+<script src="pack/compare.js?v=mxzdaesh"></script>
+<script src="pack/dogbook.js?v=mxzdaesh"></script>
 <dialog id="kidDialog" aria-labelledby="kidTitle"><header><h2 id="kidTitle"></h2><button type="button" id="kidClose" aria-label="Close">×</button></header><div id="kidContent"></div></dialog>
-<script src="pack/letters.js?v=mxz9ztkx"></script>
-<script src="hide.js?v=mxz9ztkx"></script><script src="welcome.js?v=mxz9ztkx"></script>
-<script src="korean.js?v=mxz9ztkx"></script>
+<script src="pack/letters.js?v=mxzdaesh"></script>
+<script src="hide.js?v=mxzdaesh"></script><script src="welcome.js?v=mxzdaesh"></script>
+<script src="korean.js?v=mxzdaesh"></script>
 </body>
 </html>

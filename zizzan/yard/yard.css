@@ -1,0 +1,29 @@
+/* 12-23 Pup yard. The top bar is the bridge's. */
+#yard{
+ width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#143d38;background:#fff6df;
+ font:700 18px/1.25 Fredoka,Pretendard,system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none
+}
+#yard[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+#yard::backdrop{background:#fff6df}
+#yard button{font:inherit;color:inherit;cursor:pointer;border:0}
+#yard .br-x{width:48px;height:48px;border-radius:50%;background:#ffffff26;display:grid;place-items:center;color:#fff9e6}
+#yard :focus-visible{outline:4px solid #0a5772;outline-offset:2px}
+#yard .br-x:focus-visible{outline-color:#ffdf73}
+.yd-view{position:relative;min-height:0}
+.yd-sr{position:absolute;left:0;top:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+.yd-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#yard .yd-view canvas:focus-visible{outline-offset:-5px}
+.yd-desk{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px;padding:12px max(14px,env(safe-area-inset-right),calc(50% - 280px)) calc(env(safe-area-inset-bottom) + 14px) max(14px,env(safe-area-inset-left),calc(50% - 280px))}
+.yd-pup{width:clamp(58px,17vmin,110px);height:clamp(58px,17vmin,110px);object-fit:contain;object-position:bottom}
+.yd-say{display:grid;place-items:center;min-height:2.9em;margin:0;padding:6px 14px;border-radius:18px;background:#fff;box-shadow:0 0 0 2px #ecd7ad;text-align:center;font-size:clamp(18px,5vmin,27px);word-break:keep-all;text-wrap:balance}
+.yd-say.no{background:#ffe9c7;color:#5b2a08}.yd-say.yes{background:#dff7e4;color:#0f5432}
+#yard .yd-go{grid-column:1/-1;min-height:60px;border-radius:20px;background:linear-gradient(#ffd766,#ffad1f);color:#4a2500;font-size:clamp(22px,6vmin,30px);box-shadow:0 4px #c97a08}
+#yard .yd-go:disabled{background:#eadfc4;color:#6b5f49;box-shadow:0 4px #cfc1a0;cursor:default}
+@media(max-height:620px) and (orientation:portrait){.yd-desk{padding-block:6px 10px;gap:6px}#yard .yd-go{min-height:50px}.yd-say{min-height:2.5em;padding-block:2px}}
+@media(orientation:landscape) and (max-height:600px){
+ #yard[open]{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(210px,30%)}
+ #yard .br-top{grid-column:1/-1}
+ .yd-desk{grid-template-columns:1fr;align-content:center;padding:8px max(14px,env(safe-area-inset-right)) 12px 14px}
+ .yd-pup{justify-self:center;width:88px;height:88px}
+}
+@media(orientation:landscape) and (max-height:300px){.yd-pup{display:none}#yard .yd-go{min-height:48px}.yd-say{min-height:2.4em}}

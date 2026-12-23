@@ -22,6 +22,9 @@
 .te-sum .cut:after{content:"";position:absolute;left:12%;right:12%;top:50%;height:4px;border-radius:2px;background:#ffdf73;transform:rotate(-24deg)}
 .te-sum .open{border-radius:.2em;color:#143d38;background:#ffdf73;box-shadow:0 0 0 3px #fff,0 0 18px #ffdf73}
 .te-sum .yes{color:#a9f5b9}
+.te-whose{margin:0 0 .1em;padding:2px 12px;width:max-content;margin-inline:auto;border-radius:12px;background:#ffdf73;color:#143d38;font-size:16px;line-height:1.35;font-weight:700}
+.te-sum .off{position:relative;color:#ffc9b5;opacity:.8}
+.te-sum .off:after{content:"";position:absolute;left:-4%;right:-4%;top:50%;height:4px;border-radius:2px;background:#ff9d7a;transform:rotate(-24deg)}
 #teach .te-zone{position:absolute;top:-.05em;bottom:-.05em;width:1.12em;border-radius:.24em;background:#ffffff14;box-shadow:inset 0 0 0 3px #ffffff80}
 #teach .te-zone.tens{left:.88em}#teach .te-zone.ones{right:-.03em}
 #teach .te-zone:hover{background:#ffffff30}

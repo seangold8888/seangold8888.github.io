@@ -4,6 +4,10 @@
  display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 14px;border:0;border-radius:99px;cursor:pointer;
  background:#fffdf7;color:#143d38;box-shadow:0 2px #dfc797,0 0 0 1.4px #ecd7ad;font:700 clamp(15px,4vmin,20px)/1.1 Fredoka,Pretendard,system-ui,sans-serif
 }
+#mathMap #ageChip{
+ display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-inline:auto 10px;padding:4px 14px;border:0;border-radius:99px;cursor:pointer;
+ background:#fffdf7;color:#143d38;font:700 17px/1.1 Fredoka,Pretendard,system-ui,sans-serif
+}
 .home-chips button[hidden]{display:none}
 .home-chips img{width:28px;height:28px;object-fit:contain;flex:none}
 #ageChip::after{content:"";border:solid transparent;border-width:6px 5px 0;border-top-color:currentColor}

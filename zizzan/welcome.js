@@ -204,7 +204,7 @@
         var seen=Number.isInteger(n)&&n>=0&&n<=3?n:0;
         return receipt?goal:Math.min(goal, Math.max(seen,logged||0));
       }
-      tr.balls=credit(tr.balls,counts.balls);
+      tr.balls=credit(tr.balls,(counts.balls||0)+(window.ZYard?ZYard.count(tr.day):0));   // yards are not sums, so they keep their own count
       tr.games=credit(tr.games,counts.games);
       if (tr.balls+tr.games!==2*goal) return false;
       if (receipt) tr.owner=receipt[0];
@@ -257,6 +257,8 @@
       sub=old?choose("Remember "+old+"? Let’s solve it together!","어려웠던 "+old+", 오늘 같이 풀자!"):
         choose("Bake a golden pizza · ","황금 피자 굽기 · ")+due+choose(due===1?" sum":" sums","문제");
     }
+    // 12-23 every other chapter opens with shapes instead of a bridge.
+    if (mode==="bridge" && g.done && chapter%2 && window.ZYard) { mode="yard"; label=choose("Build a yard","마당 만들기"); }
     progress(tr, mode, next, label, ep, saved, !!g.done);
     return card(done?"done":"back",esc(title),esc(sub),
       '<button type="button" class="zw-go" data-zw="'+mode+'" data-next="'+next+'">'+label+'</button>',
@@ -287,12 +289,14 @@
     if (mode === "review") {
       label = choose("Review with my pup", "강아지와 다시 풀기");
       detail = choose("Try an old puzzle again. It counts here too!", "어려웠던 문제를 다시 풀어도 모험이 이어져요.");
-    } else if (mode === "bridge" && window.ZPlacement?.next()) {
+    } else if ((mode === "bridge" || mode === "yard") && window.ZPlacement?.next()) {
       mode = "tryout";
       label = choose("Find my level", "내 단계 찾기");
       var left=tr.goal-tr.balls;
       detail=choose("The level check has 6 questions. "+left+" left for today’s village goal.",
         "단계 찾기는 6문제예요. 오늘 마을 목표까지 "+left+"문제 남았어요.");
+    } else if (mode === "yard") {
+      detail = choose("Today is a yard day! Each yard counts as a bridge.", "오늘은 마당 만드는 날! 마당도 다리로 세요.");
     } else if (mode === "bridge") {
       label = choose("Build a bridge", "다리 놓기 시작");
       if (tr.balls) detail = tr.goal - tr.balls === 1 ?
@@ -551,6 +555,7 @@
       var tile = $("tile-" + next);
       if (tile) return tile.click();
     }
+    if (mode === "yard") return ZYard.open();
     if (mode === "bridge") return window.ZBridge ? ZBridge.open() : $("villageOpen")?.click();
     if (["fetch","review","tryout"].includes(mode) && age() !== null) {
       document.dispatchEvent(new CustomEvent("pupmailplay", {detail: mode}));
@@ -575,7 +580,7 @@
           !document.querySelector('dialog[open],.modal:not([hidden])'))
         (box.querySelector(".zw-go") || $("villageOpen")).focus({ preventScroll: true });
     }, { once: true });
-    if (b && b.dataset.zw === "bridge") $("bridge")?.addEventListener("close", function () {   // each bridge redraws this card
+    if (b && ["bridge","yard"].includes(b.dataset.zw)) $(b.dataset.zw)?.addEventListener("close", function () {   // each bridge redraws this card
       render(); box.querySelector(".zw-go")?.focus({ preventScroll: true });
     }, { once: true });
     if (b) follow(b.dataset.zw, b.dataset.next, b);

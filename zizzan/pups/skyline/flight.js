@@ -533,7 +533,7 @@ const studio=new Image(), horizon=new Image();
     const shown=op && (op==="+" ? a+b : op==="−" ? a-b : a*b)===v;
     const msg=complete ? g.text.replace("?",String(d.v)) : shown ? a+" "+op+" "+b+" = "+v : (ko ? "정답  " : "Answer  ") + d.v;
     if(g.p.review&&freed.length<4){const now=performance.now()/1000;freed.push({x:d.x,y:d.y,born:now,seen:now});}
-    prize={msg, age:0, x:d.x,y:d.y, first:g.first,bonus,chick:!!g.p.review};
+    prize={msg, age:0, boss:!!g.panel?.boss, x:d.x,y:d.y, first:g.first,bonus,chick:!!g.p.review};
   }
   function celebrate(c,w,h,hud,p,calm) {
     flock(c,p,w,calm);
@@ -551,7 +551,7 @@ const studio=new Image(), horizon=new Image();
         rect(c,-3,-7,6,14,3,["#ffe452","#75ffed","#fff9ed"][i%3]); c.restore();
       }
     }
-    const top=hud+Math.min(70,h*.105), pw=Math.min(w-30,Math.max(206,Math.min(370,msg.length*18+36)));
+    const top=prize.boss?hud+196:hud+Math.min(70,h*.105), pw=Math.min(w-30,Math.max(206,Math.min(370,msg.length*18+36)));
     plaque(c,w/2,top,pw,72,true);
     const title=prize.chick ? (ko?"새를 구했어요!":"You freed the chick!") : ko ? (prize.bonus ? chain+"연속! 슈퍼 +"+prize.bonus+"%" : first ? (chain>1 ? chain+"연속 정답!" : "정확해요!") : "해냈어요!")
       : prize.bonus ? chain+" in a row!  Super +"+prize.bonus+"%" : first ? (chain>1?chain+" in a row!":"Spot on!") : "You got it!";

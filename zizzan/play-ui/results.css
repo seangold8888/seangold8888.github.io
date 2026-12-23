@@ -1760,3 +1760,10 @@ html[data-play="zizzan-parade"].painted-pack body #wrap #result.podium {
       linear-gradient(180deg, #17424bb8, #17424bf0 34%, #0f2f37) !important;
   }
 }
+
+/* 12-23 judges: the bones just won and the sticker count were the smallest words on the card. */
+@media (orientation: portrait) {
+  html[data-play="zizzan-parade"] body #wrap #result #coinGain { font-size: max(32px, 23px / var(--s, 1)) !important; }
+  html[data-play="zizzan-parade"] body #wrap #result #coinGain > img.ico { width: 1.05em !important; height: 1.05em !important; }
+  html[data-play="zizzan-parade"] body #wrap #result #newStk .bookprog { font-size: max(15px, 15px / var(--s, 1)) !important; }
+}

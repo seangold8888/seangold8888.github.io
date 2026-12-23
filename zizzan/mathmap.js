@@ -115,28 +115,31 @@
   modal.addEventListener("click", function (e) { if (e.target === modal) modal.close(); });
   modal.addEventListener("close", function () { body.textContent = ""; open = 0; chip.focus({ preventScroll: true }); });
 
-  /* After the first pup the seven ages fold into one small button. */
+  /* After the first pup the seven ages fold away. The button to bring them back waits in the map, or on the home screen when there is no map. */
   var ageChip = $("ageChip"), bar = document.querySelector(".agebar");
   function fold(shut) {
     if (bar.classList.contains("folded") !== shut) bar.classList.toggle("folded", shut);
     ageChip.setAttribute("aria-expanded", String(!shut));
   }
   function drawAge() {
+    var home = chip.hidden ? chip.parentNode : $("mapClose").parentNode;
+    if (ageChip.parentNode !== home) home.insertBefore(ageChip, chip.hidden ? chip : $("mapClose"));
     var a = parseInt(get("zizzan:age"), 10), text = t("Age " + a, a + "살");
     if (ageChip.firstElementChild.textContent !== text) ageChip.firstElementChild.textContent = text;
     ageChip.setAttribute("aria-label", t("Age " + a + ". Change age", a + "살. 나이 바꾸기"));
   }
   ageChip.addEventListener("click", function () {
     var shut = !bar.classList.contains("folded"); fold(shut);
-    if (!shut) { var on = $("ages").querySelector('[tabindex="0"]'); if (on) on.focus({ preventScroll: true }); }
+    if (modal.open) { shut = false; fold(false); modal.close(); }
+    if (!shut) setTimeout(function () { var on = $("ages").querySelector('[tabindex="0"]'); if (on) on.focus({ preventScroll: true }); });
   });
   $("ages").addEventListener("click", function (e) {
     drawAge();   // home.js saved the age before this listener ran
     // A keyboard arrow also clicks. Keep the row open while arrows move through it.
     if (!e.detail || !document.querySelector(".app:not(.first-visit)") || !$("ageStatus").hidden) return;
-    fold(true); ageChip.focus({ preventScroll: true });
+    fold(true); (chip.hidden ? ageChip : chip).focus({ preventScroll: true });
   });
-  function refresh() { drawAge(); drawChip(); }
+  function refresh() { drawChip(); drawAge(); }
   fold(true); refresh();
   ["pageshow", "focus", "storage", "progressreset"].forEach(function (n) { window.addEventListener(n, refresh); });
   document.addEventListener("click", function () { setTimeout(refresh, 80); });

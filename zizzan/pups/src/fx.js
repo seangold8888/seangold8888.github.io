@@ -1,4 +1,4 @@
-import { L } from "./i18n.js?v=mxz9ztkx";
+import { L } from "./i18n.js?v=mxzdaesh";
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const easeOut = k => 1 - (1 - k) * (1 - k) * (1 - k);
@@ -456,7 +456,7 @@ export function update(dt, rdt) {
   if (comboT > 0) { comboT -= rdt; if (comboT <= 0) { combo = 0; bestShown = 0; } }
   if (comboPop > 0) comboPop = Math.max(0, comboPop - rdt * 5);
   if (multiT > 0) { multiT -= dt; if (multiT <= 0) multi = 0; }
-  if (CO.on && !hushed()) { CO.t += rdt; if (CO.t >= CO.dur) CO.on = false; }
+  if (CO.on && !banner && !hushed()) { CO.t += rdt; if (CO.t >= CO.dur) CO.on = false; }
   updUlt(rdt); updChain(rdt);
   dt = ult ? rdt : Math.max(dt, rdt * 0.35);
   for (let i = 0; i < P.length; i++) {
@@ -473,7 +473,7 @@ export function update(dt, rdt) {
   for (let i = 0; i < RG.length; i++) { const r = RG[i]; if (!r.on) continue; if (r.delay > 0) { r.delay -= rdt; continue; } r.t += rdt; if (r.t >= r.dur) r.on = false; }
   for (let i = stomps.length - 1; i >= 0; i--) { stomps[i].t += rdt; if (stomps[i].t > 1.4) stomps.splice(i, 1); }
   if (banner && !hushed()) { banner.t += rdt; if (banner.t >= banner.dur) banner = null; }
-  if (boss) { boss.t += rdt; if (boss.t >= boss.dur) boss = null; }
+  if (boss && !hushed()) { boss.t += rdt; if (boss.t >= boss.dur) boss = null; }
   if (speedK > 0.02) for (let i = 0; i < LN.length; i++) { const l = LN[i]; l.y += l.v * rdt * (0.4 + speedK); if (l.y - l.len > FH) { l.y = -rnd(0, 80); l.x = Math.random() * FW; } }
   for (let i = 0; i < WIND.length; i++) { const w = WIND[i]; w.y += w.v * rdt; if (w.y - w.len > FH) { w.y = -rnd(0, 200); w.x = Math.random() * FW; } }
 }
@@ -692,7 +692,7 @@ export function drawTop() {
     ctx.globalAlpha = a; ctx.drawImage(e, 0, 0, w, FH);
     ctx.save(); ctx.translate(FW, 0); ctx.scale(-1, 1); ctx.drawImage(e, 0, 0, w, FH); ctx.restore(); ctx.globalAlpha = 1;
   }
-  if (boss) {
+  if (boss && !hushed()) {
     const k = boss.t / boss.dur, inK = Math.min(1, boss.t / 0.25), out = k > 0.95 ? (1 - k) / 0.05 : 1, h = 30 * inK * out;
     ctx.fillStyle = "rgba(255,200,40,.92)"; ctx.fillRect(0, hudTop, FW, h); ctx.fillRect(0, FH - h, FW, h);
     ctx.save(); ctx.beginPath(); ctx.rect(0, hudTop, FW, h); ctx.rect(0, FH - h, FW, h); ctx.clip();
@@ -724,14 +724,14 @@ export function drawTop() {
     outlined(b.title, 0, 12, size, "#ffffff", 900); }
     ctx.restore(); ctx.globalAlpha = 1;
   }
-  if (combo >= 3 && !OFF.text && !hideCombo && !hushed() && !(ult && ult.t <= 1.1)) {
+  if (combo >= 3 && !OFF.text && !hideCombo && !banner && !CO.on && !hushed() && !(ult && ult.t <= 1.1)) {
     const sc = 1 + comboPop * 0.45, a = Math.min(1, comboT * 7), size = combo >= 30 ? 28 : combo >= 20 ? 24 : combo >= 10 ? 21 : 18;
     const col = combo >= 30 ? "#ff9ec4" : combo >= 15 ? "#ffb347" : "#ffe45c";
     ctx.save(); ctx.globalAlpha = a; ctx.translate(FW - 12, hudTop + 70); ctx.scale(sc, sc);
     outlined(combo + L(" 콤보"), 0, 0, size, col, 900, "right");
     ctx.restore(); ctx.globalAlpha = 1;
   }
-  if (CO.on && !hushed() && !OFF.text) {
+  if (CO.on && !banner && !hushed() && !OFF.text) {
     const k = CO.t / CO.dur, pop = 1 + 0.4 * (1 - easeBack(Math.min(1, CO.t / 0.15))), a = k > 0.88 ? (1 - k) / 0.12 : 1;
     ctx.save(); ctx.globalAlpha = a; ctx.translate(CO.mid ? FW / 2 : FW - 12, CO.mid ? FH * 0.42 : hudTop + 100); ctx.scale(pop, pop);
     outlined(CO.text, 0, 0, CO.size, CO.color, 900, CO.mid ? "center" : "right"); ctx.restore(); ctx.globalAlpha = 1;

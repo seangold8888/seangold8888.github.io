@@ -355,7 +355,7 @@
        kind this week (or the current level if there is not enough data). Done = +15 bones and that pup's big cheer. */
     let wish=null;
     const PUPW=["Olive","Dough","Roni","Cheddar"],WISH_N=5,
-      WISH_TEXT=["Olive wants 5 yummy answers for a treat!","Dough needs 5 strong answers to guard the shop!","Roni is too fast! Catch 5 answers with me!","Cheddar lost 5 balls! Solve 5 sums to find them?"],
+      WISH_TEXT=["Olive wants 5 yummy answers for a treat!","Dough needs 5 strong answers to guard the shop!","Roni is too fast! Catch 5 answers with me!","Cheddar lost 5 balls! Solve 5 sums to find them!"],
       OP_LV={add:[3,6,7,9,11,15],sub:[3,10,12,15],mul:[13,14,17],div:[16,18]},OP_NAME={add:"adding",sub:"taking away",mul:"times",div:"sharing"};
     // 12-21 대표님: the wish belongs to the child's own pup. Rotate daily only when none is adopted.
     // 12-21 대표님 "휴대폰에서 강아지 바꿔가며": test APKs (build-app --test) keep one wish per pup per day,
