@@ -318,3 +318,31 @@ body.young #over .orank, body.young #over .ostory, body.young #over .ocol2, body
 }
 @media (orientation: portrait) and (min-width: 1000px) and (min-height: 1300px) { #start, #over { scale: 1.5; } }
 @media (orientation: landscape) and (min-width: 1200px) and (min-height: 900px) { #over { scale: 1.25; } }
+
+/* ---- 12-23 콤보·위기·끝 ---- */
+/* 잠긴 꼬리: disabled 대신 aria-disabled(눌러도 "톡" 소리는 나게) */
+.trail[aria-disabled="true"] { opacity: .45; }
+.trail[aria-disabled="true"]:active { transform: translateX(3px); }
+/* 하트 1개: 하트 칩만 천천히 숨 쉰다(계속 울리는 소리·붉은 화면은 넣지 않는다) */
+#hearts.low { border-color: rgba(255,122,156,.9); animation: heartLow 1.6s ease-in-out infinite; }
+@keyframes heartLow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+body.calm #hearts.low { animation: none; }
+/* 결과판: 아래에서 0.25초 올라온다. 막 올라온 동안(.fresh, main.js 가 0.55초 뒤 뗀다)은 눌리지 않는다 */
+#over:not([hidden]) { animation: overUp .25s ease-out both; }
+@keyframes overUp { from { translate: 0 40vh; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+#over.fresh { pointer-events: none; }
+#over .orec.hit { animation: recPop .6s .3s both; }
+@keyframes recPop { 0% { transform: scale(.4); opacity: 0; } 55% { transform: scale(1.3); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+/* 새 기록 색종이 24조각: 판 위쪽 가장자리 위로만 튀었다가 사라진다(제목·단추를 가리지 않는다). 판이 화면에 다 들어올 때만(.fits) */
+#over.fits { overflow: visible; }
+#confetti { position: absolute; left: 0; right: 0; top: 0; height: 0; pointer-events: none; }
+#confetti i { position: absolute; top: -8px; width: 9px; height: 13px; border-radius: 2px; opacity: 0; animation: confUp 1.2s cubic-bezier(.2,.7,.4,1) both; }
+@keyframes confUp { 0% { transform: translate(0, 0) rotate(0deg); opacity: 0; } 12% { opacity: 1; } 45% { transform: translate(calc(var(--dx) * .6), var(--up)) rotate(calc(var(--r) * .5)); opacity: 1; } 100% { transform: translate(var(--dx), -6px) rotate(var(--r)); opacity: 0; } }
+/* 패드 가로: 오른쪽 칸(미션)이 비면 숫자 셋이 왼쪽 절반에 몰렸다 → 한 줄 가운데, 단추는 위아래로 */
+@media (orientation: landscape) and (min-height: 700px) and (min-width: 900px) {
+  #over.solo:not([hidden]) { width: min(calc(92vw / 1.15), 560px); }
+  #over.solo #overText { column-count: 1; }
+  #over.solo #againBtn { display: block; width: 100%; margin: 14px 0 0; }
+  #over.solo #changeBtn { display: block; width: 100%; margin: 8px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { #hearts.low, #over:not([hidden]), #over .orec.hit { animation: none; } #confetti { display: none; } }

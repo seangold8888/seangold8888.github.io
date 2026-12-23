@@ -311,13 +311,18 @@ function countKill() {
   if (multi === 8) callout(L("싹쓸이!"), 4, "#ff9ec4");
   else if (multi === 5) callout(L("와르르! 5개!"), 3, "#ffb347");
   else if (multi === 3) callout(L("3개 한꺼번에!"), 2, "#7fe3ff");
-  if (combo >= 10 && combo % 10 === 0 && combo > bestShown) { bestShown = combo; callout(combo >= 40 ? L("굉장해요!") : combo >= 30 ? L("대단해요!") : combo >= 20 ? L("최고예요!") : L("멋져요!"), 1, "#ffe45c"); }
+  if (combo >= 10 && combo % 10 === 0 && combo > bestShown) { bestShown = combo; comboBig = { n: combo, t: 0 }; callout(combo >= 40 ? L("굉장해요!") : combo >= 30 ? L("대단해요!") : combo >= 20 ? L("최고예요!") : L("멋져요!"), 1, "#ffe45c"); }
 }
 export const comboNow = () => combo;
+// 12-23 콤보가 기다리다 끊기던 것: main.js 가 매 프레임 "지금은 쏠 것이 없다(문제 문·필살기·대장 등장·빈 하늘)"를 알려 주면 콤보 시계가 멈춘다
+let comboHold = false, comboBig = null;   // comboBig: 10·20·30… 고비에 화면 위 가운데로 0.9초 튀는 큰 글자
+export const holdCombo = v => { v = !!v; if (comboHold && !v && comboT > 0) comboT = Math.max(comboT, 1.5); comboHold = v; };   // 멈춤이 풀리면(쏠 것이 다시 생기면) 적어도 1.5초는 준다
+export const multiNow = () => multi;
+const comboScale = () => (FW > 560 ? 1.5 : 1);   // 넓은 판(아이패드)에서는 콤보 글자를 1.5배
 let hideCombo = false;
 export const setHideCombo = v => { hideCombo = !!v; };   // 12-01 15차 정답 문 문제 칸 위로 "8 combo" 가 겹치던 것: 문이 열린 동안 숨김
-export const breakCombo = () => { combo = 0; comboT = 0; };   // 12-01 15차 "틀린 문 대가가 안 보임" → 콤보가 끊긴다
-export function clearText() { combo = 0; comboT = 0; multi = 0; bestShown = 0; CO.on = false; banner = null; }   // 강화 띠도(끝 화면 뒤로 비치던 것)
+export const breakCombo = () => { combo = 0; comboT = 0; bestShown = 0; comboBig = null; };   // 12-01 15차 "틀린 문 대가가 안 보임" → 콤보가 끊긴다
+export function clearText() { combo = 0; comboT = 0; multi = 0; bestShown = 0; CO.on = false; banner = null; comboBig = null; }   // 강화 띠도(끝 화면 뒤로 비치던 것)
 // 큰 폭탄·미사일 폭발
 export function blast(x, y, r, color = "#ffb24a", sh = 0.32) {
   sheet("boom", x, y, r * 2.6, 0.55, 0, 1, 0, 1.1);
@@ -527,7 +532,8 @@ export function update(dt, rdt) {
   speedK += (speedTarget - speedK) * Math.min(1, rdt * 4);
   if (planeFlash > 0) planeFlash -= rdt;
   updRecoil(rdt);
-  if (comboT > 0) { comboT -= rdt; if (comboT <= 0) { combo = 0; bestShown = 0; } }
+  if (comboT > 0 && !comboHold) { comboT -= rdt; if (comboT <= 0) { combo = 0; bestShown = 0; } }
+  if (comboBig && (comboBig.t += rdt) >= 0.9) comboBig = null;
   if (comboPop > 0) comboPop = Math.max(0, comboPop - rdt * 5);
   if (multiT > 0) { multiT -= dt; if (multiT <= 0) multi = 0; }
   if (CO.on) { CO.t += rdt; if (CO.t >= CO.dur) CO.on = false; }
@@ -776,7 +782,7 @@ export function drawTop() {
   }
   if (combo >= 3 && !OFF.text && !hideCombo && !(ult && ult.t <= 1.1)) {   // 12-05 4th review "7 combo 가 필살기 띠 글자와 겹침"
     // 글자 크기는 4단계로만(같은 콤보 글자 그림을 다시 쓴다 — 매 프레임 새로 그리지 않게)
-    const sc = 1 + comboPop * 0.45, a = Math.min(1, comboT * 2), size = combo >= 30 ? 28 : combo >= 20 ? 24 : combo >= 10 ? 21 : 18;
+    const sc = 1 + comboPop * 0.45, a = Math.min(1, comboT * 2), size = Math.round((combo >= 30 ? 28 : combo >= 20 ? 24 : combo >= 10 ? 21 : 18) * comboScale());
     const col = combo >= 30 ? "#ff9ec4" : combo >= 15 ? "#ffb347" : "#ffe45c";
     ctx.save(); ctx.globalAlpha = a; ctx.translate(FW - 12, hudTop + 70); ctx.scale(sc, sc);
     outlined(combo + L(" 콤보"), 0, 0, size, col, 900, "right");
@@ -784,8 +790,13 @@ export function drawTop() {
   }
   if (CO.on && !OFF.text) {              // 칭찬 한 칸: 콤보 바로 아래 오른쪽(적 위가 아닌 고정 자리)
     const k = CO.t / CO.dur, pop = 1 + 0.4 * (1 - easeBack(Math.min(1, CO.t / 0.15))), a = k > 0.88 ? (1 - k) / 0.12 : 1;   // 15차 "Mission complete 반투명": 끝 12%만 흐려짐
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(CO.mid ? FW / 2 : FW - 12, CO.mid ? FH * 0.42 : hudTop + 100); ctx.scale(pop, pop);
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(CO.mid ? FW / 2 : FW - 12, CO.mid ? FH * 0.42 : hudTop + (FW > 560 ? 124 : 100)); ctx.scale(pop, pop);
     outlined(CO.text, 0, 0, CO.size, CO.color, 900, CO.mid ? "center" : "right"); ctx.restore(); ctx.globalAlpha = 1;
+  }
+  if (comboBig && !OFF.text && !hideCombo && !banner && !boss && !ult) {   // 12-23 콤보 고비: HUD 아래 가운데에 "10 콤보!" 가 통 튄다(문제 문·강화 띠·대장 이름판이 떠 있으면 쉰다)
+    const k = comboBig.t / 0.9, pop = easeBack(Math.min(1, comboBig.t / 0.18)), wide = FW > 560;
+    ctx.save(); ctx.globalAlpha = k > 0.8 ? (1 - k) / 0.2 : 1; ctx.translate(FW / 2, hudTop + (wide ? 100 : 86)); ctx.scale(pop, pop);
+    outlined(comboBig.n + L(" 콤보") + "!", 0, 0, wide ? 40 : 30, comboBig.n >= 30 ? "#ff9ec4" : "#ffe45c", 900); ctx.restore(); ctx.globalAlpha = 1;
   }
   if (flashA > 0.005) { ctx.globalAlpha = flashA; ctx.fillStyle = flashColor; ctx.fillRect(-20, -20, FW + 40, FH + 40); ctx.globalAlpha = 1; }
 }
@@ -836,7 +847,7 @@ export function prewarm(colors, bullets) {
   for (const c of colors) jobs.push(() => glow(c));
   for (const [c, tl] of bullets) jobs.push(() => { bullet(c, tl); capsule(c); });
   for (const c of ["#ffe45c", "#ff9ec4", "#7fe3ff", "#9dffb8", "#ffd23a"]) jobs.push(() => gemTex(c));
-  for (const [size, col] of [[18, "#ffe45c"], [21, "#ffe45c"], [21, "#ffb347"], [24, "#ffb347"], [28, "#ff9ec4"]]) jobs.push(() => { txtSprite(L(" 콤보"), size, col, 900); for (let d = 0; d < 10; d++) glyph(String(d), size, col); });
+  for (const [size, col] of [[18, "#ffe45c"], [21, "#ffe45c"], [21, "#ffb347"], [24, "#ffb347"], [28, "#ff9ec4"]]) jobs.push(() => { const z = Math.round(size * comboScale()); txtSprite(L(" 콤보"), z, col, 900); for (let d = 0; d < 10; d++) glyph(String(d), z, col); });
   const step = () => { const t = performance.now(); while (jobs.length && performance.now() - t < 6) jobs.shift()(); if (jobs.length) setTimeout(step, 30); };
   setTimeout(step, 200);
 }
@@ -844,7 +855,7 @@ export function prewarm(colors, bullets) {
 export function reset() {
   for (const p of P) p.on = false; pCount = 0;
   for (const s of SH) s.on = false; for (const r of RG) r.on = false; CO.on = false;
-  combo = 0; comboT = 0; multi = 0; bestShown = 0; ult = null; mini = null; chain = null; banner = null; boss = null; stomps = [];
+  combo = 0; comboT = 0; multi = 0; bestShown = 0; comboBig = null; ult = null; mini = null; chain = null; banner = null; boss = null; stomps = [];
   slowFrames = 0; fastFrames = 0; avgMs = 16;          // 품질 판단은 새 판부터 다시(품질 단계 자체는 그대로 둔다)
   dimA = dimTarget = 0; slowT = slowDur = 0; hitStop = 0; flashA = 0; shakeA = 0; punch = 0; planeFlash = 0; speedTarget = speedK = 0;
 }

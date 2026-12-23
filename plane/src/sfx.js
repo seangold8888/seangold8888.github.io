@@ -39,13 +39,24 @@ const R = {
   warn: p => p("warn", 0.35),
   wrong: p => p("no", 0.45),
   tap: p => p("tap", 0.35),
+  // 12-23 콤보·위기·끝 화면·출발(전부 공용 녹음 assets/sfx)
+  // 콤보 3부터 처치마다 마림바 한 음이 5음 음계(도 레 미 솔 라)로 올라가 10·20·30… 고비에서 두 옥타브 위 도에 닿고, 다음 고비까지 다시 올라간다. n = 지금 콤보 수
+  comboNote: (p, n) => { n |= 0; const i = n % 10 === 0 ? 10 : n < 10 ? Math.max(0, n - 3) : n % 10; p("note_marimba", 0.5, { rate: Math.pow(2, (12 * Math.floor(i / 5) + [0, 2, 4, 7, 9][i % 5]) / 12) }); },
+  comboUp: p => p("combo", 0.55),                                                    // 콤보 10·20·30… 고비
+  multiKill: (p, n) => p("coin", 0.45, { rate: n >= 8 ? 1.26 : n >= 5 ? 1.12 : 1 }),   // 3·5·8마리 한꺼번에
+  lowHeart: p => { p("thud", 0.7, { rate: 0.8, at: 0.1 }); p("thud", 0.7, { rate: 0.8, at: 0.32 }); },   // 하트 1개: 쿵-쿵 한 번만(다친 소리 0.1초 뒤)
+  planeBoom: p => p("boombig", 0.7, { rate: 0.9 }),
+  lose: p => p("lose", 0.5),
+  fanfare: p => p("fanfare", 0.55),
+  medal: p => p("medal", 0.5),
+  go: p => { p("go", 0.5); p("whoosh", 0.35, { at: 0.04 }); },
 };
-const KIT_NAMES = ["whiff", "boom", "boombig", "pop", "whoosh", "whooshbig", "golden", "charge", "unlock", "zap", "gem", "fire", "hitbig", "coin", "storm", "warn", "sparkle", "winbig", "hurt", "star", "levelup", "correct", "shield", "turn", "siren", "no", "tap"];
+const KIT_NAMES = ["whiff", "boom", "boombig", "pop", "whoosh", "whooshbig", "golden", "charge", "unlock", "zap", "gem", "fire", "hitbig", "coin", "storm", "warn", "sparkle", "winbig", "hurt", "star", "levelup", "correct", "shield", "turn", "siren", "no", "tap", "note_marimba", "combo", "thud", "lose", "fanfare", "medal", "go"];
 const kit = W && W.GameSfx ? W.GameSfx.create({ ctx: () => ac, out: () => sfxBus, names: KIT_NAMES, max: 40 }) : null;
 // 소리마다 최소 간격(ms). 바탕 탄은 1초에 8번까지.
-const GAP = { shot: 120, laser: 180, missile: 200, missileHit: 90, bolt: 120, orb: 140, bombDrop: 300, bomb: 150, boom: 250, hit: 70, pop: 45, bossHit: 200, bossDown: 0, playerHit: 200, shieldOn: 300, shieldBreak: 200, star: 80, levelup: 300, correct: 300, fork: 200, bossWarn: 1000, warn: 400, wrong: 300, tap: 80, bigPop: 90, levelBlast: 300, ultStart: 800, ultHit: 70, bossRumble: 1200, bossPhase: 300, chainBoom: 1000, ultStar: 800, ultStarGet: 500 };
+const GAP = { shot: 120, laser: 180, missile: 200, missileHit: 90, bolt: 120, orb: 140, bombDrop: 300, bomb: 150, boom: 250, hit: 70, pop: 45, bossHit: 200, bossDown: 0, playerHit: 200, shieldOn: 300, shieldBreak: 200, star: 80, levelup: 300, correct: 300, fork: 200, bossWarn: 1000, warn: 400, wrong: 300, tap: 80, bigPop: 90, levelBlast: 300, ultStart: 800, ultHit: 70, bossRumble: 1200, bossPhase: 300, chainBoom: 1000, ultStar: 800, ultStarGet: 500, comboNote: 80, comboUp: 400, multiKill: 150, lowHeart: 600, planeBoom: 500, lose: 1000, fanfare: 1000, medal: 1000, go: 300 };
 // 꽉 찼을 때 오래된 소리를 밀어내고라도 꼭 나는 소리
-const PRIO = new Set(["levelup", "correct", "fork", "bossDown", "playerHit", "shieldBreak", "shieldOn", "bossWarn", "bomb", "star", "levelBlast", "ultStart", "bossPhase", "chainBoom", "bossRumble", "ultStar", "ultStarGet"]);
+const PRIO = new Set(["levelup", "correct", "fork", "bossDown", "playerHit", "shieldBreak", "shieldOn", "bossWarn", "bomb", "star", "levelBlast", "ultStart", "bossPhase", "chainBoom", "bossRumble", "ultStar", "ultStarGet", "comboUp", "lowHeart", "planeBoom", "lose", "fanfare", "medal", "go"]);
 // 문제 화면이 떠 있을 때도 나는 소리(정답 축하)
 const GATE_OK = new Set(["levelup", "correct", "fork", "levelBlast", "ultStarGet"]);
 
@@ -155,7 +166,7 @@ export function play(name, lv = 1) {
   record(e);
   return true;
 }
-const DUR = { shot: 0.1, laser: 0.17, missile: 0.42, missileHit: 0.32, bolt: 0.42, orb: 0.28, bombDrop: 0.2, bomb: 0.85, boom: 0.72, hit: 0.04, pop: 0.08, bossHit: 0.1, bossDown: 1.65, playerHit: 0.38, shieldOn: 0.46, shieldBreak: 0.32, star: 0.38, levelup: 0.98, correct: 0.6, fork: 0.42, bossWarn: 1.0, warn: 0.36, wrong: 0.22, tap: 0.07, bigPop: 0.28, levelBlast: 0.62, ultStart: 1.15, ultHit: 0.3, bossRumble: 1.5, bossPhase: 0.5, chainBoom: 2.3, ultStar: 0.9, ultStarGet: 0.45 };
+const DUR = { shot: 0.1, laser: 0.17, missile: 0.42, missileHit: 0.32, bolt: 0.42, orb: 0.28, bombDrop: 0.2, bomb: 0.85, boom: 0.72, hit: 0.04, pop: 0.08, bossHit: 0.1, bossDown: 1.65, playerHit: 0.38, shieldOn: 0.46, shieldBreak: 0.32, star: 0.38, levelup: 0.98, correct: 0.6, fork: 0.42, bossWarn: 1.0, warn: 0.36, wrong: 0.22, tap: 0.07, bigPop: 0.28, levelBlast: 0.62, ultStart: 1.15, ultHit: 0.3, bossRumble: 1.5, bossPhase: 0.5, chainBoom: 2.3, ultStar: 0.9, ultStarGet: 0.45, comboNote: 0.25, comboUp: 0.6, multiKill: 0.3, lowHeart: 0.6, planeBoom: 0.8, lose: 1.2, fanfare: 1.4, medal: 0.9, go: 0.7 };
 
 /* ---------- 녹음 효과음(12-08 대표님 "무기 사운드가 1차원적") ----------
    sfx/ 의 CC0 녹음 소리. 이름마다 여러 개 중 무작위 한 개, 높낮이 ±6%, 단계가 오르면 조금 낮고 크게. */
