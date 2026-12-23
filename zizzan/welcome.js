@@ -204,7 +204,7 @@
         var seen=Number.isInteger(n)&&n>=0&&n<=3?n:0;
         return receipt?goal:Math.min(goal, Math.max(seen,logged||0));
       }
-      tr.balls=credit(tr.balls,(counts.balls||0)+(window.ZYard?ZYard.count(tr.day):0)+(window.ZPizza?ZPizza.count(tr.day):0));   // yards and pizza orders are not sums, so they keep their own counts
+      tr.balls=credit(tr.balls,(counts.balls||0)+(window.ZYard?ZYard.count(tr.day):0)+(window.ZPizza?ZPizza.count(tr.day):0)+(window.ZClock?ZClock.count(tr.day):0));   // yards, pizza orders and oven pizzas are not sums, so they keep their own counts
       tr.games=credit(tr.games,counts.games);
       if (tr.balls+tr.games!==2*goal) return false;
       if (receipt) tr.owner=receipt[0];
@@ -257,9 +257,10 @@
       sub=old?choose("Remember "+old+"? Let’s solve it together!","어려웠던 "+old+", 오늘 같이 풀자!"):
         choose("Bake a golden pizza · ","황금 피자 굽기 · ")+due+choose(due===1?" sum":" sums","문제");
     }
-    // 12-23 the day opens with a bridge (numbers), a yard (shapes) or the pizza shop (fractions) in turn.
-    if (mode==="bridge" && g.done && chapter%3===1 && window.ZYard) { mode="yard"; label=choose("Build a yard","마당 만들기"); }
-    else if (mode==="bridge" && g.done && chapter%3===2 && window.ZPizza) { mode="pizzeria"; label=choose("Open the pizza shop","피자 가게 열기"); }
+    // 12-23 the day opens with a bridge (numbers), a yard (shapes), the pizza shop (fractions) or the oven clock (time) in turn.
+    if (mode==="bridge" && g.done && chapter%4===1 && window.ZYard) { mode="yard"; label=choose("Build a yard","마당 만들기"); }
+    else if (mode==="bridge" && g.done && chapter%4===2 && window.ZPizza) { mode="pizzeria"; label=choose("Open the pizza shop","피자 가게 열기"); }
+    else if (mode==="bridge" && g.done && chapter%4===3 && window.ZClock) { mode="ovenclock"; label=choose("Bake by the clock","시계 보고 굽기"); }
     progress(tr, mode, next, label, ep, saved, !!g.done);
     return card(done?"done":"back",esc(title),esc(sub),
       '<button type="button" class="zw-go" data-zw="'+mode+'" data-next="'+next+'">'+label+'</button>',
@@ -290,7 +291,7 @@
     if (mode === "review") {
       label = choose("Review with my pup", "강아지와 다시 풀기");
       detail = choose("Try an old puzzle again. It counts here too!", "어려웠던 문제를 다시 풀어도 모험이 이어져요.");
-    } else if (["bridge", "yard", "pizzeria"].includes(mode) && window.ZPlacement?.next()) {
+    } else if (["bridge", "yard", "pizzeria", "ovenclock"].includes(mode) && window.ZPlacement?.next()) {
       mode = "tryout";
       label = choose("Find my level", "내 단계 찾기");
       var left=tr.goal-tr.balls;
@@ -300,6 +301,8 @@
       detail = choose("Today is a yard day! Each yard counts as a bridge.", "오늘은 마당 만드는 날! 마당도 다리로 세요.");
     } else if (mode === "pizzeria") {
       detail = choose("Today is a pizza shop day! Each order counts as a bridge.", "오늘은 피자 가게 날! 주문도 다리로 세요.");
+    } else if (mode === "ovenclock") {
+      detail = choose("Today is an oven clock day! Each pizza counts as a bridge.", "오늘은 오븐 시계 날! 구운 피자도 다리로 세요.");
     } else if (mode === "bridge") {
       label = choose("Build a bridge", "다리 놓기 시작");
       if (tr.balls) detail = tr.goal - tr.balls === 1 ?
@@ -560,6 +563,7 @@
     }
     if (mode === "yard") return ZYard.open();
     if (mode === "pizzeria") return ZPizza.open();
+    if (mode === "ovenclock") return ZClock.open();
     if (mode === "bridge") return window.ZBridge ? ZBridge.open() : $("villageOpen")?.click();
     if (["fetch","review","tryout"].includes(mode) && age() !== null) {
       document.dispatchEvent(new CustomEvent("pupmailplay", {detail: mode}));
@@ -584,7 +588,7 @@
           !document.querySelector('dialog[open],.modal:not([hidden])'))
         (box.querySelector(".zw-go") || $("villageOpen")).focus({ preventScroll: true });
     }, { once: true });
-    if (b && ["bridge","yard","pizzeria"].includes(b.dataset.zw)) $(b.dataset.zw)?.addEventListener("close", function () {   // each bridge redraws this card
+    if (b && ["bridge","yard","pizzeria","ovenclock"].includes(b.dataset.zw)) $(b.dataset.zw)?.addEventListener("close", function () {   // each bridge redraws this card
       render(); box.querySelector(".zw-go")?.focus({ preventScroll: true });
     }, { once: true });
     if (b) follow(b.dataset.zw, b.dataset.next, b);

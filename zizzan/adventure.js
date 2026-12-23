@@ -767,11 +767,12 @@
       r.later+" of the "+missed+" missed on that review "+(r.later===1?"was":"were")+" solved on a later day.";
   }
   // 12-23 shapes and fractions are not sums, so the answer log cannot show them. One line for parents, from the activities' own totals.
-  function beyond(yards,orders,ko){
+  function beyond(yards,orders,bakes,ko){
     const parts=[];
     if(yards>0)parts.push(ko?"도형(넓이·둘레) 마당 "+yards+"개":"Shapes (area and perimeter): "+yards+(yards===1?" yard built":" yards built"));
     if(orders>0)parts.push(ko?"분수 피자 주문 "+orders+"개":"Fractions: "+orders+(orders===1?" pizza order served":" pizza orders served"));
-    return parts.length?(ko?"계산 말고도 · ":"Beyond sums · ")+parts.join(" · "):"";
+    if(bakes>0)parts.push(ko?"시계 오븐 피자 "+bakes+"판":"Telling the time: "+bakes+(bakes===1?" pizza baked on time":" pizzas baked on time"));
+    return parts.length?(ko?"계산 말고도(누적) · ":"Beyond sums (all time) · ")+parts.join(" · "):"";   // totals, not this week's: said so, under a report of seven days
   }
   window.ZAdventure={coach,clear,ruler,markMean,sumKey,recentMisses,recovered,readReportLog,reportWeek,weeklyFocus,practiceType,freshStory,reviewGain,oneMoreResult,weeklyRate,beyond};
 })();

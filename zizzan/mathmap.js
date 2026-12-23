@@ -46,12 +46,19 @@
       ["Equal fractions", "크기가 같은 분수", "Other slices can make the very same amount.", "다른 조각으로도 똑같은 양을 만들 수 있어요."],
       ["Comparing fractions", "분수의 크기 비교", "Which is bigger? More cuts make smaller slices.", "어느 쪽이 클까요? 많이 자를수록 한 조각은 작아져요."],
       ["Adding unlike fractions", "분모가 다른 분수 더하기", "Join two different parts and name them in one kind of slice.", "크기가 다른 두 조각을 이어 한 가지 조각으로 나타내요."],
-      ["More than one whole", "1보다 큰 분수", "More than one pizza: five quarters are one pizza and a quarter.", "한 판이 넘는 분수예요. 4분의 5는 한 판하고 4분의 1이에요."]] }
+      ["More than one whole", "1보다 큰 분수", "More than one pizza: five quarters are one pizza and a quarter.", "한 판이 넘는 분수예요. 4분의 5는 한 판하고 4분의 1이에요."]] },
+    { act: "ovenclock", api: "ZClock", h: ["Telling the time · Oven clock", "시계와 시간 · 오븐 시계"], steps: [
+      ["O'clock", "몇 시", "The short hand shows the hour. At o'clock the long hand is on 12.", "짧은바늘이 시를 가리켜요. 정각에는 긴바늘이 12에 있어요."],
+      ["Half past", "몇 시 반", "At half past the long hand is on 6, and the short hand is half way to the next number.", "30분에는 긴바늘이 6에 있고, 짧은바늘은 다음 숫자까지 반쯤 가 있어요."],
+      ["Five minutes, and minutes to", "5분 단위와 몇 분 전", "Each number is five minutes for the long hand. Ten to three is ten minutes before 3.", "긴바늘에게 숫자 하나는 5분이에요. 3시 10분 전은 3시가 되기 10분 전이에요."],
+      ["Single minutes", "1분 단위", "Each small mark is one minute.", "작은 눈금 한 칸이 1분이에요."],
+      ["So many minutes later", "몇 분 뒤", "Sixty minutes make an hour: past 12 the hour moves on.", "60분이 모이면 한 시간이에요. 12를 지나면 시가 넘어가요."],
+      ["The 24-hour clock, and counting back", "24시간제와 거꾸로 세기", "16:20 is 4:20 in the afternoon. Count back across the hour.", "16:20은 오후 4시 20분이에요. 시를 넘어 거꾸로 세어 봐요."]] }
   ];
   function strand(button, box) {
     var S = STRANDS.filter(function (x) { return x.act === button.dataset.act; })[0], step = +button.dataset.step, api = window[S.api];
     box.innerHTML = '<p class="mm-about" data-noko>' + esc(t(S.steps[step - 1][2], S.steps[step - 1][3])) + '</p><div class="mm-acts"><button type="button" data-mm="try">' + t("Try it", "해 보기") + "</button></div>";
-    box.querySelector('[data-mm="try"]').onclick = function () { modal.close(); api.open(S.act === "yard" ? step : api.kinds(step)); };
+    box.querySelector('[data-mm="try"]').onclick = function () { modal.close(); api.open(api.kinds ? api.kinds(step) : step); };   // the yard takes the step itself
   }
 
   /* The same example every time a step opens. "Another" moves on to the next one. */

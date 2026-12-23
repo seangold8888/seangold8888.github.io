@@ -235,13 +235,14 @@
     var p = g.p, r0 = g.r, n0 = g.n, row = p.rows[r0], k = judge(p, r0, n0), mine = g, gap = Math.min(170, 1100 / n0), ms = calm.matches ? 0 : Math.round(300 + (n0 - 1) * gap + 260 + 160), beat = -1;
     drop();
     if (!g.tries) tried(!k);
+    if (!k) served(p.step);   // saved now: closing while the slices still fly must not lose an order that was right
     g.busy = true; g.shown = { k: k, r: r0, n: n0, ms: ms, gap: gap }; draw(); say.className = "pz-say";
     play("lay", ms, function (u) {
       var landed = Math.min(n0, Math.floor((u * ms - 300 - 200) / gap) + 1); if (landed !== beat && landed > 0) sound("tap1", .22, 1 + landed * .04); beat = landed;
     }, function () {
       if (g !== mine) return;
       if (k) { g.tries++; tell(function () { return why(p, k, row); }, "no"); sound("no1", .25); g.busy = false; g.anim = null; draw(); if (g.keys) cv.focus({ preventScroll: true }); return; }
-      g.won = true; who.src = g.pup.happy; g.end = g.i === N - 1; served(p.step); tell(function () { return cheer(p, row, n0); }, "yes"); sound("win1", .5);
+      g.won = true; who.src = g.pup.happy; g.end = g.i === N - 1; tell(function () { return cheer(p, row, n0); }, "yes"); sound("win1", .5);
       try { window.PupSounds && window.PupSounds.bark(g.pup.id, { volume: .5 }); } catch (e) {}
       play("win", calm.matches ? 400 : 1500, null, function () { g.busy = false; g.anim = null; draw(); if (g.keys) go.focus({ preventScroll: true }); });
     });
@@ -512,7 +513,7 @@
     check();
   });
   box.addEventListener("close", function () { if (box.open) return; cancelAnimationFrame(raf); g = null; hand = null; });
-  addEventListener("storage", function (e) { if (box.open && (e.key === null || e.key === KEY || e.newValue === null && /^zizzan:(?:welcome:v1|age)$/.test(e.key))) box.close(); });   // erased or restored in another tab: this round is over
+  addEventListener("storage", function (e) { if (box.open && (e.key === null || e.newValue === null && (e.key === KEY || /^zizzan:(?:welcome:v1|age)$/.test(e.key)))) box.close(); });   // erased in another tab: this round is over. Another tab that is only playing leaves it alone.
   new ResizeObserver(function () { if (cv.clientWidth !== wide) { wide = cv.clientWidth; drop(); } paint(); }).observe(cv);   // a turned screen ends the pull; the words growing a line does not
   new MutationObserver(function () { if (g && box.open && g.line) { var mood = say.className; tell(g.line); say.className = mood; draw(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 

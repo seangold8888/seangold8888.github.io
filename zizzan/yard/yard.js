@@ -161,6 +161,7 @@
     var p = g.p, w0 = g.w, h0 = g.h, k = judge(p, g.w, g.h), A = g.w * g.h, P = 2 * (g.w + g.h), round = g; drop();
     var fences = p.long ? Math.min(P, p.long) : 0, cover = p.area ? Math.min(A, p.area) : p.long && (k === "gap" || k === "fences") ? 0 : A;
     if (!g.tries) tried(!k);
+    if (!k) built(p.step);   // saved now: closing while the fences still go up must not lose a yard that was right
     g.busy = true; g.shown = { k: k, fences: fences, cover: cover, P: P, A: A }; draw(); say.className = "yd-say";
     var total = fences + cover, ms = calm.matches ? 0 : Math.min(2300, total * 130), beat = -1;
     play("lay", ms, function (u) {
@@ -172,7 +173,7 @@
         var out = function () { g.busy = false; g.anim = null; draw(); if (g.keys) cv.focus({ preventScroll: true }); };
         return k === "gap" ? play("out", calm.matches ? 0 : 1100, null, out) : out();
       }
-      g.shape = [g.w, g.h]; g.won = true; who.src = g.pup.happy; g.end = g.i === N - 1; built(p.step); tell(function () { return cheer(p, w0, h0); }, "yes"); sound("win1", .5);
+      g.shape = [g.w, g.h]; g.won = true; who.src = g.pup.happy; g.end = g.i === N - 1; tell(function () { return cheer(p, w0, h0); }, "yes"); sound("win1", .5);
       try { window.PupSounds && window.PupSounds.bark(g.pup.id, { volume: .5 }); } catch (e) {}
       play("win", calm.matches ? 400 : 1300, null, function () { g.busy = false; g.anim = null; draw(); if (g.keys) go.focus({ preventScroll: true }); });
     });
@@ -322,7 +323,7 @@
   var hand = null, wide = 0;
   function drop() { if (hand !== null) { try { cv.releasePointerCapture(hand); } catch (e) {} } hand = null; }
   box.addEventListener("input", function (e) { var r = e.target; if (!g || !r.dataset.ax) return; var v = parseInt(r.value, 10) || 1; resize(r.dataset.ax === "w" ? v : g.w, r.dataset.ax === "h" ? v : g.h); words(); });
-  addEventListener("storage", function (e) { if (box.open && (e.key === null || e.key === KEY || e.newValue === null && /^zizzan:(?:welcome:v1|age)$/.test(e.key))) box.close(); });   // erased or restored in another tab: this round is over
+  addEventListener("storage", function (e) { if (box.open && (e.key === null || e.newValue === null && (e.key === KEY || /^zizzan:(?:welcome:v1|age)$/.test(e.key)))) box.close(); });   // erased in another tab: this round is over. Another tab that is only playing leaves it alone.
   function pull(e) {
     var r = cv.getBoundingClientRect(), L = place(cv.clientWidth, cv.clientHeight);
     resize(Math.round((e.clientX - r.left - L.x) / L.cell), Math.round((e.clientY - r.top - L.y) / L.cell));
