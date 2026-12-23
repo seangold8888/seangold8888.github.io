@@ -74,7 +74,8 @@
  }
  document.addEventListener("DOMContentLoaded",()=>{
    const button=document.getElementById("languageChoice");
-   button.textContent=lang==="ko"?"EN":"한국어";
+   // 12-23 both languages stand on the button and the one in use is marked. The other one alone ("한국어" on an English screen) was read as the language in use.
+   button.innerHTML=[["en","EN"],["ko","한"]].map(([code,label])=>"<span"+(code===lang?' class="on"':"")+">"+label+"</span>").join("");
    button.setAttribute("aria-label",lang==="ko"?"Switch to English":"한국어로 보기");
    button.onclick=()=>{
      store(next);

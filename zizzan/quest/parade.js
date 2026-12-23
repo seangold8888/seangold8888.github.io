@@ -253,20 +253,22 @@
   // k: sign width / lane width; 3-door gates pass k<1 so bones never overlap; they get taller instead (12-17 대표님 "3개 문 숫자 크게")
   const TALL=k=>k<1?1.65:1.25;   // 3-door: no wider than its lane (대표님 "너무겹치는데"), taller instead
   api.boneH=(w,k=1.1)=>w*k*(TH*BONE/TW)*TALL(k);   // sign height for a lane w wide (sign drawn taller than the art)
-  function boneGate(ctx,a,b,h,selected,op,lift,k){
+  // upper: the first of two steps hangs on the sign below it, so it has no posts, shadow or pointer of its own
+  function boneGate(ctx,a,b,h,selected,op,lift,k,upper){
     const w=b.x-a.x, bw=w*k, sx=bw/TW, sy=sx*TALL(k), bh=TH*BONE*sy, x0=a.x+(w-bw)/2;
     const top=a.y-h-lift+h/2-bh/2, ground=a.y, ballB=top+TH*sy, pw=77*sx, fh=41*sx;
     ctx.fillStyle="#00000030";
-    for(const f of [.209,.787]){ctx.beginPath();ctx.ellipse(x0+bw*f,ground,pw*.9,pw*.3,0,0,7);ctx.fill();}
-    if(ground-fh>ballB-4*sy) for(const f of [.209,.787]){const px=x0+bw*f-pw/2;
+    if(!upper)for(const f of [.209,.787]){ctx.beginPath();ctx.ellipse(x0+bw*f,ground,pw*.9,pw*.3,0,0,7);ctx.fill();}
+    if(!upper&&ground-fh>ballB-4*sy) for(const f of [.209,.787]){const px=x0+bw*f-pw/2;
       ctx.drawImage(bones,584,0,77,220,px,ballB-4*sy,pw,ground-fh-ballB+4*sy);
       ctx.drawImage(bones,584,224,81,41,px-2*sx,ground-fh,81*sx,fh);}
     if(selected){ctx.save();ctx.shadowColor="#ffe14a";ctx.shadowBlur=Math.max(8,w*.12);}
     ctx.drawImage(bones,0,(ROW[op]??0)*TH,TW,TH,x0,top,bw,TH*sy);
-    if(selected){ctx.restore();ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(a.x+w*.42,top+bh+2);ctx.lineTo(a.x+w*.58,top+bh+2);ctx.lineTo(a.x+w*.5,top+bh-w*.07);ctx.fill();}
+    if(selected)ctx.restore();
+    if(selected&&!upper){ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(a.x+w*.42,top+bh+2);ctx.lineTo(a.x+w*.58,top+bh+2);ctx.lineTo(a.x+w*.5,top+bh-w*.07);ctx.fill();}
   }
-  api.gate = (ctx,a,b,h,selected,op,lift=0,k=1.1) => {
-    if(api.boneGate())return boneGate(ctx,a,b,h,selected,op,lift,k);
+  api.gate = (ctx,a,b,h,selected,op,lift=0,k=1.1,upper=false) => {
+    if(api.boneGate())return boneGate(ctx,a,b,h,selected,op,lift,k,upper);
     const col=BOARD[op]||BOARD["+"];
     const w=b.x-a.x, x=a.x, y=a.y-h-lift, r=Math.min(h*.36,w*.36);
     ctx.save();ctx.translate(x,y);

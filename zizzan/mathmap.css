@@ -4,6 +4,10 @@
  display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 14px;border:0;border-radius:99px;cursor:pointer;
  background:#fffdf7;color:#143d38;box-shadow:0 2px #dfc797,0 0 0 1.4px #ecd7ad;font:700 clamp(15px,4vmin,20px)/1.1 Fredoka,Pretendard,system-ui,sans-serif
 }
+#mathMap #ageChip{
+ display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-inline:auto 10px;padding:4px 14px;border:0;border-radius:99px;cursor:pointer;
+ background:#fffdf7;color:#143d38;font:700 17px/1.1 Fredoka,Pretendard,system-ui,sans-serif
+}
 .home-chips button[hidden]{display:none}
 .home-chips img{width:28px;height:28px;object-fit:contain;flex:none}
 #ageChip::after{content:"";border:solid transparent;border-width:6px 5px 0;border-top-color:currentColor}
@@ -24,9 +28,31 @@ html .meadow.today-first #villageOpen .village-cta{
 #mathMap::backdrop{background:#082c3cb0}
 #mathMap header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:10px 12px 10px 18px;background:#0e5457;color:#fff}
 #mathMap h2{margin:0;font:400 25px/1.1 "Lilita One",Pretendard,sans-serif}
+#mathMap h2,#mathMap #ageChip{white-space:nowrap}
+@media(max-width:380px){#mathMap header{padding-left:12px}#mathMap h2{font-size:21px}#mathMap #ageChip{margin-inline:auto 6px;padding:4px 10px;font-size:15px}}   /* 12-23 on the narrowest phones the title and the age button broke into two lines */
 #mapClose{width:44px;height:44px;border:0;border-radius:50%;background:#ffffff26;color:#fff;font-size:26px;cursor:pointer}
 #mathMap #mapClose:focus-visible{outline-color:#ffdf73}
 #mapBody{padding:12px 16px 20px}
+/* the street */
+.mm-town{position:relative;margin:-12px -16px 0;padding:clamp(18px,5vh,44px) 0 clamp(52px,11vh,84px);overflow:hidden;background:url(street/square.webp) 50% 55%/cover}
+.mm-row{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:100%;aspect-ratio:1536/906;max-height:max(150px,46vh);max-height:max(150px,46dvh);background:url(street/houses.webp) 0 100%/100% auto no-repeat}
+/* the street on a low screen: only the ground floors, so the signs hang from the pavement up */
+.mm-row button{position:relative;padding:0;border:0;background:none;color:#143d38;font:inherit;cursor:pointer}
+.mm-row i{position:absolute;left:4%;right:4%;bottom:0;margin-bottom:117%;display:grid;justify-items:center;padding:3px 0 2px;border-radius:10px;background:#fffaf0;box-shadow:0 0 0 1.5px #9a6a35,0 2px 4px #3a1c0660;font-style:normal}
+.mm-row i img{width:min(82%,54px);aspect-ratio:1;object-fit:contain;display:block}
+.mm-row b{font-size:clamp(12px,3.1vmin,18px);line-height:1.2;white-space:nowrap}
+.mm-row u{display:block;width:80%;height:5px;margin:1px 0 2px;border-radius:3px;background:#e6d6b4;overflow:hidden}
+.mm-row s{display:block;height:100%;background:#2f9e6e}
+.mm-row button[aria-pressed=true] i{background:#fff1b8;box-shadow:0 0 0 3.5px #ffb627,0 3px 6px #3a1c0680}
+.mm-me{position:absolute;bottom:4px;width:clamp(54px,13vmin,92px);height:clamp(54px,13vmin,92px);object-fit:contain;object-position:bottom;transform:translateX(-50%);transition:left .35s ease;pointer-events:none}
+.mm-house{display:flex;align-items:center;gap:12px;margin:0 -16px;padding:12px 16px;background:#fff1c7}
+.mm-house p{flex:1;min-width:0;margin:0;word-break:keep-all;text-wrap:balance}
+.mm-house strong,.mm-house span{display:block}
+.mm-house strong{font-size:18px;line-height:1.2}
+.mm-house span{margin-top:2px;color:#4a5a4e}.mm-house i{font-style:normal}
+.mm-enter{flex:none;min-height:52px;padding:8px 20px;border:0;border-radius:18px;background:linear-gradient(#ffd766,#ffad1f);color:#4a2500;font:inherit;font-size:20px;font-weight:800;box-shadow:0 4px #c97a08;cursor:pointer}
+@media(max-height:500px){.mm-town{padding:8px 0 34px}.mm-row{max-height:112px}.mm-row i{margin-bottom:40px}.mm-row i img{width:min(82%,38px)}.mm-me{width:46px;height:46px}.mm-house{padding-block:8px}}
+@media(prefers-reduced-motion:reduce){.mm-me{transition:none}}
 #mapBody .mm-sum{margin:2px 0 8px;color:#3d574f;word-break:keep-all;text-wrap:pretty}
 #mapBody h3{margin:16px 0 8px;font:400 20px/1.1 "Lilita One",Pretendard,sans-serif;color:#7a3d00}
 #mapBody ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -35,7 +61,7 @@ html .meadow.today-first #villageOpen .village-cta{
  background:#fff;color:inherit;font:inherit;box-shadow:0 2px #e3cfa4
 }
 .mm-step b{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#d6ded3;color:#143d38;font-size:18px}
-.mm-step span{flex:1;min-width:0;overflow-wrap:anywhere}
+.mm-step span{flex:1;min-width:0;overflow-wrap:anywhere;word-break:keep-all;text-wrap:balance}
 .mm-step small{font-size:14px;color:#4d6258;white-space:nowrap}
 .past .mm-step b{background:#bfe5cf}
 .medal .mm-step b{background:#ffc43c;color:#59300b;font-size:22px}
@@ -44,6 +70,7 @@ html .meadow.today-first #villageOpen .village-cta{
 .mm-lesson{margin:6px 0 4px;padding:14px;border-radius:16px;background:#e7f4ee;text-align:center}
 .mm-lesson[hidden],.mm-acts [hidden]{display:none}
 .mm-lesson .mm-q{margin:0 0 6px;font-size:clamp(20px,5.6vmin,28px);font-weight:800;line-height:1.25;word-break:keep-all}
+.mm-lesson .mm-about{margin:0;font-size:clamp(17px,4.6vmin,21px);font-weight:700;line-height:1.35;word-break:keep-all;text-wrap:balance}
 .mm-lesson .mm-a{min-height:0;margin:8px 0 0;font-weight:700;color:#0b5c48;word-break:keep-all}
 .mm-acts{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:12px}
 .mm-acts button{min-height:46px;padding:8px 18px;border:0;border-radius:14px;background:#ffc33b;color:#402608;font:inherit;font-weight:800;box-shadow:0 3px #c66a1d;cursor:pointer}

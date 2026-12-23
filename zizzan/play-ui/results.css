@@ -1150,7 +1150,7 @@ html[data-play="zizzan-parade"] body #wrap #result #toMenu {
     gap: 3px 12px !important;
     padding: max(59px, 50px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
              max(9px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) !important;
-    background: linear-gradient(180deg, #10143066, #161a42db 45%, #0f1332f5) !important;
+    background: linear-gradient(180deg, #17424bd9, #17424bf2 40%, #0f2f37) !important;   /* the words sit here, so the painted pups behind stay a hint */
   }
   html[data-play="zizzan-parade"] body #wrap #result #rtitle { grid-area: title; margin: 0 !important; font-size: 21px !important; }
   /* The pup grew up in this run: its card takes the title's place, so nothing else moves. */
@@ -1750,4 +1750,20 @@ html[data-play="zizzan-parade"].painted-pack body #wrap #result.podium {
   background:
     linear-gradient(180deg, rgba(16, 20, 48, 0) 40%, rgba(22, 26, 66, 0.86) 52%, #14183c 100%),
     url(../quest/rally.png) 50% 15% / min(92%, 560px) auto no-repeat !important;
+}
+
+/* 12-23 sideways phones: the pups cheer above the buttons, clear of the words on the left. */
+@media (orientation: landscape) and (max-height: 520px) {
+  html[data-play="zizzan-parade"].painted-pack body #wrap #result.podium:not(.hide) {
+    background:
+      url(../quest/rally.png) 90% 6px / auto 44% no-repeat,
+      linear-gradient(180deg, #17424bb8, #17424bf0 34%, #0f2f37) !important;
+  }
+}
+
+/* 12-23 judges: the bones just won and the sticker count were the smallest words on the card. */
+@media (orientation: portrait) {
+  html[data-play="zizzan-parade"] body #wrap #result #coinGain { font-size: max(32px, 23px / var(--s, 1)) !important; }
+  html[data-play="zizzan-parade"] body #wrap #result #coinGain > img.ico { width: 1.05em !important; height: 1.05em !important; }
+  html[data-play="zizzan-parade"] body #wrap #result #newStk .bookprog { font-size: max(15px, 15px / var(--s, 1)) !important; }
 }

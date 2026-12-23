@@ -305,6 +305,12 @@ body.noage .agelabel { animation: nudge 1.6s ease-in-out infinite; }
 .rsn-row { display: grid; grid-template-columns: 118px 1fr; gap: 8px; align-items: start; padding: 8px 10px; border-radius: 14px; background: rgba(255,255,255,.07); border-left: 5px solid #a78bfa; }
 .rsn-row.good { border-left-color: #4ade80; } .rsn-row.mid { border-left-color: #facc15; } .rsn-row.need { border-left-color: #fb7185; }
 .rsn-row > b { font-size: 14px; font-weight: 900; line-height: 26px; }
+.rslip { display: grid; gap: 8px; }
+.rslip > div { padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.07); border-left: 5px solid #fb923c; }
+.rslip b { display: flex; justify-content: space-between; gap: 10px; font-size: 16px; font-weight: 900; }
+.rslip small { flex: none; font-size: 14px; color: #fff0aa; }
+.rslip p { margin: 5px 0 0; font-size: 15px; line-height: 1.4; }
+.rslip em { font-style: normal; font-weight: 900; white-space: nowrap; }
 .rsn-row > div { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .rsn-row span { display: inline-flex; align-items: baseline; gap: 6px; max-width: 100%; padding: 3px 9px; border-radius: 10px; background: rgba(255,255,255,.1); font-size: 14px; font-weight: 800; }
 .rsn-row i { font-style: normal; overflow-wrap: anywhere; }
@@ -699,3 +705,9 @@ body{background:linear-gradient(180deg,#0f6f77 0%,#1fa38f 26%,#bfe9d6 58%,#fff3d
 @media(prefers-reduced-motion:reduce){
   .sheet.shake,.pill.bank.pop{animation:none}
 }
+/* 12-23 the report is long: jump buttons and the close button stay in reach */
+.parent-sheet>.x{position:sticky;top:-18px;right:auto;float:right;margin:-12px -10px -46px 0;z-index:4;background:#2c5a69}
+.pnav{position:sticky;top:-26px;z-index:3;display:flex;flex-wrap:wrap;gap:6px;margin:0 -10px 14px;padding:8px 48px 8px 4px;background:#123f4f}
+.pnav button{flex:1 1 auto;min-width:0;min-height:44px;padding:4px 6px;border:0;border-radius:14px;background:#d8efe9;color:#103e3d;font:600 15px/1.15 Fredoka,Pretendard,sans-serif;cursor:pointer}
+.rmore summary{min-height:44px;display:list-item;padding:12px 0;font-size:15px;color:#d2e8f2;cursor:pointer}
+.pnav button[hidden]{display:none}

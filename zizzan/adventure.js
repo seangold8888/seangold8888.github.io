@@ -23,7 +23,9 @@
       box.append(picture);
     }
     const body=document.createElement("div");
-    window.ZMathHint.show(body,hint);
+    // The child does the moving. A picture with nothing to move is shown as before.
+    const ready=held=>{if(held)document.querySelector("#vBalls button:enabled")?.focus({preventScroll:true});};
+    if(preview||!window.ZMathHint.hands?.(body,hint,ready))window.ZMathHint.show(body,hint);
     box.append(body);
     document.getElementById("vHint").before(box);
     return true;
@@ -128,7 +130,7 @@
     const days=new Set(range.slice(-7)),prior=new Set(range.slice(0,-7)),minimum=8;
     // Older backups only required day and score. Keep those even if a broken
     // optional field cannot be used as text in the report or parent activity.
-    const log=raw.filter(valid).map(x=>({...x,d:dayKey(x.d),
+    const log=raw.filter(x=>valid(x)&&x.helped!==1).map(x=>({...x,d:dayKey(x.d),
       q:typeof x.q==="string"?x.q:undefined,k:typeof x.k==="string"?x.k:undefined}));
     const current=log.filter(x=>days.has(x.d)),previous=log.filter(x=>prior.has(x.d));
     const check=window.ZPlacement?.validLogRow;
@@ -764,12 +766,24 @@
     return ko?"그때 놓친 "+missed+"개 중 "+r.later+"개를 그 뒤 다른 날에 맞혔어요.":
       r.later+" of the "+missed+" missed on that review "+(r.later===1?"was":"were")+" solved on a later day.";
   }
-  window.ZAdventure={coach,clear,ruler,markMean,sumKey,recentMisses,recovered,readReportLog,reportWeek,weeklyFocus,practiceType,freshStory,reviewGain,oneMoreResult,weeklyRate};
+  // 12-23 shapes and fractions are not sums, so the answer log cannot show them. One line for parents, from the activities' own totals.
+  function beyond(yards,orders,bakes,trays,books,doors,ko){
+    const parts=[];
+    if(yards>0)parts.push(ko?"도형(넓이·둘레) 마당 "+yards+"개":"Shapes (area and perimeter): "+yards+(yards===1?" yard built":" yards built"));
+    if(orders>0)parts.push(ko?"분수 피자 주문 "+orders+"개":"Fractions: "+orders+(orders===1?" pizza order served":" pizza orders served"));
+    if(bakes>0)parts.push(ko?"시계 오븐 피자 "+bakes+"판":"Telling the time: "+bakes+(bakes===1?" pizza baked on time":" pizzas baked on time"));
+    if(trays>0)parts.push(ko?"규칙 찾기 토핑 "+trays+"판":"Patterns and rules: "+trays+(trays===1?" tray filled":" trays filled"));
+    if(books>0)parts.push(ko?"그래프·평균·백분율 장부 "+books+"장":"Graphs, mean and percent: "+books+(books===1?" page finished":" pages finished"));
+    if(doors>0)parts.push(ko?"수직선 골목 문 "+doors+"곳":"Number line: "+doors+(doors===1?" door found":" doors found"));
+    return parts.length?(ko?"계산 말고도(누적) · ":"Beyond sums (all time) · ")+parts.join(" · "):"";   // totals, not this week's: said so, under a report of seven days
+  }
+  window.ZAdventure={coach,clear,ruler,markMean,sumKey,recentMisses,recovered,readReportLog,reportWeek,weeklyFocus,practiceType,freshStory,reviewGain,oneMoreResult,weeklyRate,beyond};
 })();
 
 // weeklySnapshot(rows, key, ko) -> HTML string. Pure: no storage, listeners, links, names or question text.
+// slip = optional, already escaped name of the commonest slip (slips.js).
 // rows = parsed zizzan:log, oldest first ({d:"Y-M-D", ok:0|1, k:"add|sub|mul|div|other"}). key = 14 local day keys, oldest first.
-function weeklySnapshot(rows, key, ko, week=ZAdventure.reportWeek(rows,key), focus=ZAdventure.weeklyFocus(week,ko)) {
+function weeklySnapshot(rows, key, ko, week=ZAdventure.reportWeek(rows,key), focus=ZAdventure.weeklyFocus(week,ko), slip="") {
   var t = function (en, kr) { return ko ? kr : en; };
   var C=week.current, P=week.previous, again=week.retry, MIN=week.minimum;
   var right = function (a) { return a.reduce(function (s, x) { return s + x.ok; }, 0); };
@@ -777,7 +791,7 @@ function weeklySnapshot(rows, key, ko, week=ZAdventure.reportWeek(rows,key), foc
   var n=C.length, ok=right(C), pn=P.length, pok=right(P), nd=new Set(C.map(x=>x.d)).size;
   var goal=focus.goal;
   var extra=ZAdventure.oneMoreResult(week,ko);
-  var cmp = !n ? t("No practice recorded in the last 7 days.", "최근 7일 동안 연습 기록이 없어요.")
+  var cmp = !n ? t("No sums answered in the last 7 days.", "최근 7일 동안 푼 계산 문제가 없어요.")
     : week.damaged ? t("We don't compare weeks when some answers are unreadable.", "일부 답을 읽을 수 없어 두 주의 결과를 비교하지 않았어요.")
     : week.partial ? t("These figures cover the latest 800 saved answers. Some days may be missing, so the two periods aren’t compared.",
         "저장된 최근 800개 응답 기준이에요. 빠진 날이 있을 수 있어 그 전 7일과 비교하지 않아요.")
@@ -809,14 +823,14 @@ function weeklySnapshot(rows, key, ko, week=ZAdventure.reportWeek(rows,key), foc
   var fold = !week.damaged && !week.partial, small =
     (extra ? '<div class="zw-cmp">' + extra + "</div>" : "") +
     (n && !week.limited ? '<div class="zw-cmp"><b>' + t("Missed questions retried on another day", "다른 날 다시 푼 오답") + '</b><br>' + retry + "</div>" : "") +
-    '<div class="zw-cmp">' + cmp + "</div>";
+    (n ? '<div class="zw-cmp">' + cmp + "</div>" : "");
   return '<section class="z-week"' + (ko ? ' lang="ko"' : "") + ' aria-label="' + t("Last 7 days", "최근 7일") + '">' +
     '<div class="zw-h" role="heading" aria-level="3">' + t("Last 7 days at a glance", "최근 7일 한눈에 보기") + "</div>" +
-    '<div class="zw-tiles">' + tile(n, week.partial?t("saved answers","저장된 응답"):t("answers", "응답 수")) +
+    (n ? '<div class="zw-tiles">' + tile(n, week.partial?t("saved answers","저장된 응답"):t("answers", "응답 수")) +
     tile(n >= MIN ? pct(ok, n) + "%" : n ? ok + "/" + n : "–", t("right first try", "첫 시도 정답")) +
-    tile((week.partial && nd<7 ? "≥" : "") + nd + "/7", t("practice days", "연습한 날")) + "</div>" +
+    tile((week.partial && nd<7 ? "≥" : "") + nd + "/7", t("practice days", "연습한 날")) + "</div>" : '<p class="zw-none">' + cmp + "</p>") +
     skills +
-    '<div class="zw-goal"><b>' + t("Next small goal", "다음 작은 목표") + "</b><div>" + goal + "</div></div>" +
-    (fold ? '<details class="zw-more"><summary>' + t("More about this week", "이번 주 자세히 보기") + "</summary>" + small + "</details>" : small) +
-    '<div class="zw-note">' + t("Practice feedback only, not a school assessment.", "연습 기록이며 학교 평가가 아니에요.") + "</div></section>";
+    '<div class="zw-goal"><b>' + t("Next small goal", "다음 작은 목표") + "</b><div>" + goal + "</div>" + (slip && n ? '<div class="zw-slip">' + t("Seen most: ", "자주 나온 실수: ") + slip + "</div>" : "") + "</div>" +
+    (fold && small ? '<details class="zw-more"><summary>' + t("More about this week", "이번 주 자세히 보기") + "</summary>" + small + "</details>" : small) +
+    '<div class="zw-note">' + (n && n < 20 ? t("Only " + n + (n === 1 ? " answer" : " answers") + " so far. The rate says more after about 20.", "아직 " + n + "문제예요. 20문제쯤 쌓이면 정답률을 더 믿을 수 있어요.") + "<br>" : "") + t("Practice feedback only, not a school assessment.", "연습 기록이며 학교 평가가 아니에요.") + "</div></section>";
 }

@@ -345,10 +345,12 @@
         try {
           var s = state, warm = root.ZPlacement?.next(band.cap), track = warm ? null : root.ZPlacement?.plan(), p = null;
           var pl = warm ? {slot:"at",lv:warm.lv} : track || plan(s,pace);
-          if (pl.slot !== "builder" && pl.slot !== "up" && !s.placing && rng() < TUNE.reviewShare) {
+          if (pl.slot !== "builder" && pl.slot !== "up" && !s.placing && (askOpts?.recall || rng() < TUNE.reviewShare)) {
             var due = m.S.dueReviews(s, opts.now).filter(function (e) { return e.problem.level <= s.level && e.key !== lastKey && !(s.last && e.key === s.last.k); });
             if (due.length && (pace !== "quick" || String(due[0].problem.text).length <= TUNE.shortText)) {
-              var v = m.L.variant(due[0].problem, rng, []) || due[0].problem;
+              var old = due[0].problem, v = null;
+              for (var n = 0; n < 12 && !(v && opOf(v) === opOf(old)); n++) v = m.L.variant(old, rng, []);
+              if (!v || opOf(v) !== opOf(old)) v = old;
               p = Object.assign({}, v, { review: true, reviewKey: due[0].key });
               pl = { slot: "review", lv: p.level };
             }
@@ -440,7 +442,7 @@
         state = load();
         var s = state, before = s.level, bestBefore = s.best || s.level, ok = !!firstTry, ms = info && typeof info.ms === "number" && isFinite(info.ms) ? info.ms : null;
         s.solved++; if (ok) s.firstTries++;
-        if (typeof window !== "undefined" && window.ZIZZAN && window.ZIZZAN.logAnswer) window.ZIZZAN.logAnswer({ q: problem.text, k: opOf(problem), ok: ok, lv: problem.level, filtered: problem.filtered || !!opsAllowed(), en: (root.QuizEN || root.ZIZZAN.reviewEnglish)?.text(problem) || "", a: problem.answer, c: problem.choices, model: root.ZMathHint?.model?.(problem) });
+        if (typeof window !== "undefined" && window.ZIZZAN && window.ZIZZAN.logAnswer) window.ZIZZAN.logAnswer({ q: problem.text, k: opOf(problem), ok: ok, lv: problem.level, filtered: problem.filtered || !!opsAllowed(), en: (root.QuizEN || root.ZIZZAN.reviewEnglish)?.text(problem) || "", a: problem.answer, c: problem.choices, model: root.ZMathHint?.model?.(problem), pick: info?.pick });
         s.last = { k: problem.key, t: problem.type, l: problem.level };
         var tap = !ok && ((ms !== null && ms < TUNE.tapMs) || (s.lastTap != null && s.solved - s.lastTap <= 5));
         if (!ok && ms !== null && ms < TUNE.tapMs) { s.taps++; s.lastTap = s.solved; s.placing = false; }
@@ -712,7 +714,6 @@
     els.formula.textContent = (uiText.textFor && (function () { try { return uiText.textFor(problem); } catch (_) { return null; } })()) || problem.text; els.formula.textContent = els.formula.textContent.replace(/([a-z])-([a-z])/g, "$1\u2011$2");
     if (root.ZMathHint?.display) els.formula.textContent = root.ZMathHint.display(els.formula.textContent);
     picAid(els.formula.textContent, kidById(kidId));
-    if (root.ZZRead) { var zzS = session; setTimeout(function () { if (session === zzS && !zzS.done) root.ZZRead.say(els.formula.textContent); }, 500); }
     els.hint.textContent = opts.hint || "";
     if (problem.track && !problem.review) { var cue = root.ZPlacement.cue(problem.track, problem.text); if (cue) els.hint.textContent = cue; }
     els.say.textContent = "";
@@ -740,7 +741,7 @@
       if (s.firstMs == null && guard) s.firstMs = Math.max(0, performance.now() - guard.armAt);
       if (Number(values[i]) !== Number(problem.answer)) {
         var hadFocus = document.activeElement === b;
-        if (s.firstTry) s.growth = q.record(problem, false, { ms: s.firstMs });
+        if (s.firstTry) s.growth = q.record(problem, false, { ms: s.firstMs, pick: Number(values[i]) });
         if (opts.retryTitle) els.kicker.textContent = opts.retryTitle;
         s.firstTry = false; b.disabled = true; b.classList.add("gq-no");
         clearShortcut(b);

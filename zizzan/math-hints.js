@@ -415,6 +415,7 @@
           return t("The product "+pick+" is ten times too big. Divide it by 10.", "구하려는 값의 10배를 골랐어요. "+pick+" ÷ 10을 해 봐요.");
     }
   }
+  const chosen=new WeakSet();   // hints that already explain the wrong ball
   window.ZMathHint = function (p,pick) {
     const help=hint(p);
     if (!help || /NaN|undefined|Infinity/.test(help.line)) return null;
@@ -423,7 +424,8 @@
       const shown=hint({...p,ko:undefined,text:p.q});
       if (!shown || shown.line!==help.line) return null;
     }
-    help.tip=choiceTip(p,pick,help)||help.tip;
+    const own=choiceTip(p,pick,help);
+    if (own) {help.tip=own; chosen.add(help);}
     return help;
   };
   window.ZMathHint.model = model;
@@ -531,23 +533,27 @@
     box.innerHTML='<svg viewBox="0 0 '+width+' '+height+'" style="--w:'+width+'" aria-hidden="true">'+body+"</svg>";
     return box;
   }
-  function baseTen({a,b,op}, label) {
+  // step: undefined = the finished picture. 0 = untouched, 1 = ten ones tied into a stick or a stick opened.
+  function baseTen({a,b,op}, label, step) {
     const at=Math.floor(a/10), ao=a%10, bt=Math.floor(b/10), bo=b%10;
     let x=2, s="";
     if (op==="+") {
       for (let i=0;i<at;i++,x+=9) s+=rod(x,BLUE);
       if (at && bt) x+=5;
       for (let i=0;i<bt;i++,x+=9) s+=rod(x,SUN);
+      const tied=step===1 && ao+bo>=10;
+      if (tied) {x+=5; s+=rod(x,"#2b8a3e"); x+=9;}
       x+=8;
-      for (let i=0;i<ao+bo;i++) s+=one(i,x,i<ao?BLUE:SUN);
+      for (let i=tied?10:0;i<ao+bo;i++) s+=one(tied?i-10:i,x,i<ao?BLUE:SUN);
+      if (tied) return picture(x+22,52,s,label);
       if (ao+bo>=10) s+='<rect x="'+(x-3)+'" y="0" width="24" height="52" rx="4" fill="none" stroke="#7a3d00" stroke-width="1.6" stroke-dasharray="4 3"/>';
       return picture(x+Math.max(1,Math.ceil((ao+bo)/5))*10+8,52,s,label);
     }
     // Open one ten only when there are too few ones to take away.
-    const open=ao<bo?1:0, tens=at-open, ones=ao+open*10;
-    for (let i=0;i<tens;i++,x+=9) s+=rod(x,i<tens-bt?BLUE:OFF,i>=tens-bt);
+    const open=ao<bo && step!==0?1:0, tens=at-open, ones=ao+open*10, cut=step===undefined || step===2;
+    for (let i=0;i<tens;i++,x+=9) s+=rod(x,!cut || i<tens-bt?BLUE:OFF,cut && i>=tens-bt);
     x+=8;
-    for (let i=0;i<ones;i++) s+=one(i,x,i<ones-bo?BLUE:OFF,i>=ones-bo);
+    for (let i=0;i<ones;i++) s+=one(i,x,!cut || i<ones-bo?BLUE:OFF,cut && i>=ones-bo);
     if (open) s+='<rect x="'+(x-3)+'" y="0" width="24" height="52" rx="4" fill="none" stroke="#7a3d00" stroke-width="1.6" stroke-dasharray="4 3"/>';
     return picture(x+Math.max(1,Math.ceil(ones/5))*10+8,52,s,label);
   }
@@ -594,4 +600,101 @@
       body.append(line);
     }
   };
+
+  /* 12-23 Number Fetch only: the child moves the balls. One big button does one move at a time, so it
+     works with a finger, a key or a switch. The picture stops where the thinking starts: it never
+     says the answer. Returns false when this hint has nothing to move. */
+  window.ZMathHint.hands = function (body, hint, onDone) {
+    const steps=moves(hint);
+    if (!steps) return false;
+    const pile=document.createElement("button");
+    pile.type="button"; pile.className="ah-pile";
+    const say=text=>{ body.firstChild.nodeType===3 ? body.firstChild.data=text : body.prepend(text); };
+    let n=0;
+    const show=()=>{
+      const old=body.querySelector(".ah-move"), at=steps.draw(n);
+      old ? old.replaceWith(at) : body.append(at);
+      at.classList.add("ah-move");
+      if (n) say(steps.say(n));
+      if (n<steps.count) { pile.innerHTML=steps.button(n); return; }
+      const held=document.activeElement===pile;
+      pile.remove(); body.classList.add("ah-ready"); onDone?.(held);
+    };
+    window.ZMathHint.show(body,hint);
+    body.querySelector(".ah-dots,.ah-units,.ah-picture")?.remove();
+    if (hint.base) body.querySelector("strong")?.remove();
+    if (steps.first && !chosen.has(hint)) say(steps.first);
+    show(); body.append(pile);
+    pile.onclick=()=>{ if (n<steps.count) { n++; show(); } };
+    return true;
+  };
+  const balls=(style,n)=>('<i class="'+style+'"></i>').repeat(Math.max(0,n));
+  function row(html, label) {
+    const el=document.createElement("strong");
+    el.className="ah-dots"; el.setAttribute("role","img"); el.setAttribute("aria-label",label);
+    el.innerHTML=html; return el;
+  }
+  const pileOf=(html,text)=>(html?'<span aria-hidden="true">'+html+"</span>":"")+"<b>"+text+"</b>";
+  function moves(hint) {
+    if (hint.frame) {
+      const {a,b,mode}=hint.frame, all=a+b;
+      if (!a || !b) return null;
+      if (mode==="add") {
+        // Make the ten first and leave the rest in the pile: that is the whole idea of the strategy.
+        const room=a<10 && all>10 ? 10-a : b, size=a<10 ? 10 : 20;
+        return {count:room,
+          draw:n=>row(balls("sky",a)+balls("sun",n)+balls("empty",size-a-n)+(n===room && room<b ? '<em></em>'+balls("sun",b-n) : ""),
+            t(a+" and "+n+" more in the ten-frame.","열 칸에 "+a+"개와 "+n+"개를 넣었어요.")),
+          say:n=>n<room ? (a<10 && all>10 ? t(10-a-n+" more to make 10.","10까지 "+(10-a-n)+"개 더!") : t("Keep going!","좋아요, 계속!"))
+            : room<b ? t("That makes 10! How many are left over?","10이 됐어요! 남은 공은 몇 개일까요?") : t("Now count them all.","이제 모두 세어 봐요."),
+          button:n=>pileOf(balls("sun",b-n),t("Move one","하나 옮기기"))};
+      }
+      if (mode==="sub") return {count:b,
+        draw:n=>row(balls("sky",all-n)+balls("empty",(all>10?20:10)-all+n),t(n+" taken away.",n+"개를 뺐어요.")),
+        say:n=>n===b ? t("How many are still in the frame?","몇 개가 남았을까요?")
+          : all>10 && all-n===10 ? t("10 left! Take away "+(b-n)+" more.","10개 남았어요! "+(b-n)+"개 더 빼요.")
+          : t("Take away "+(b-n)+" more.",b-n+"개 더 빼요."),
+        button:n=>pileOf(balls("away",n),t("Take one away","하나 빼기"))};
+      return {count:b,
+        draw:n=>row(balls("sky",a)+balls("sun",n)+balls("empty",b-n),t(a+" balls and some empty spots.","공 "+a+"개와 빈칸이 있어요.")),
+        say:n=>n===b ? t("Full! How many did you put in?","다 찼어요! 몇 개를 넣었을까요?") : t("Fill every empty spot.","빈칸을 다 채워 봐요."),
+        button:()=>pileOf(balls("sun",1),t("Put one in","하나 넣기"))};
+    }
+    const g=hint.groups;
+    if (g?.mode==="share" || g?.mode==="pack") {
+      const share=g.mode==="share", rounds=share ? g.size : g.count, each=share ? g.count : g.size, total=g.size*g.count;
+      if (rounds<2 || rounds>10) return null;
+      return {count:rounds,
+        draw:n=>{
+          const el=equalGroups({size:share?n:g.size,count:share?g.count:Math.max(1,n)});
+          if (!share && !n) el.replaceChildren();
+          el.className+=" ah-units"+(share?" ah-share":"");
+          el.setAttribute("role","img");
+          el.setAttribute("aria-label",t(total-n*each+" dots left.","점 "+(total-n*each)+"개가 남았어요."));
+          if (n<rounds) {
+            const loose=document.createElement("span");
+            loose.className="ah-loose"; loose.innerHTML="<i></i>".repeat(total-n*each);
+            share ? el.prepend(loose) : el.append(loose);
+          }
+          return el;
+        },
+        say:n=>n<rounds ? t(total-n*each+" left. Keep going!",total-n*each+"개 남았어요. 계속!")
+          : share ? (g.friends ? t("All shared! How many does one friend have?","다 나눴어요! 한 명이 몇 개 받았나요?") : t("All shared! How many in one bowl?","다 나눴어요! 한 그릇에 몇 개일까요?"))
+          : t("All packed! How many groups?","다 묶었어요! 모두 몇 묶음일까요?"),
+        button:()=>pileOf("",share ? t("Give one to each","하나씩 나눠 주기") : t("Pack "+each,each+"개 묶기"))};
+    }
+    if (hint.base) {
+      const {a,b,op}=hint.base, plus=op==="+", regroup=plus ? a%10+b%10>=10 : a%10<b%10, label=t("Blocks: sticks of ten and single ones.","수 모형: 막대는 10, 네모는 1이에요.");
+      if (plus && !regroup) return null;
+      const count=plus ? 1 : regroup ? 2 : 1;
+      return {count,
+        first:plus ? t("Tie ten ones into one stick.","낱개 10개를 막대 하나로 묶어 봐요.")
+          : regroup ? t("Not enough ones. Open a stick of ten.","낱개가 모자라요. 막대 하나를 풀어 봐요.") : "",
+        draw:n=>baseTen(hint.base,label,plus ? n : regroup ? n : n ? 2 : 0),
+        say:n=>plus ? t("Ten ones became a stick. Count the sticks, then the squares.","낱개 10개가 막대 하나! 막대를 세고 낱개를 세어요.")
+          : n<count ? t("Now there are enough ones.","이제 낱개가 넉넉해요.") : t("Count what is not crossed out.","줄을 긋지 않은 것만 세어 봐요."),
+        button:n=>pileOf("",plus ? t("Tie up 10 ones","낱개 10개 묶기") : regroup && !n ? t("Open a stick of ten","막대 하나 풀기") : t("Take away "+b,b+" 빼기"))};
+    }
+    return null;
+  }
 })();

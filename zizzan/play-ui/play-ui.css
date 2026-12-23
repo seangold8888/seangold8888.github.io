@@ -98,7 +98,7 @@ body>#zzRead{position:fixed;right:8px;top:calc(118px + env(safe-area-inset-top))
   content:attr(data-keys);display:none;grid-column:1/-1;font:700 14px/1.3 PlayNunito,system-ui,sans-serif;
   color:inherit;letter-spacing:.01em;text-align:center
 }
-@media (any-pointer:fine){
+@media (pointer:fine){   /* 12-23 the main pointer, not any pointer: a phone with a mouse somewhere near it showed "keys 1, 2, 3" */
   .gq-choices[data-keys]:not(.gq-kids)::before{display:block}
 }
 .gq-panel:is(:focus-visible,:has(:focus-visible)) .gq-choices[data-keys]:not(.gq-kids)::before{display:block}
@@ -466,6 +466,9 @@ html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #sta
   background: #ffc94d24; border-color: #ffc94d8c; color: #ffe6a3;
 }
 html:is([data-play="zizzan-pups"],[data-play="zizzan-time-defenders"]) body #start :is(.goal,.mchip,.ghost):active { background: #fff6e024; }
+/* 12-23 first visit to the parade: no locked worlds, stages or shop yet, just the pups and a big start button */
+html[data-play="zizzan-parade"] #wrap #menu.fresh :is(#map,#lvls,.row2) { display: none; }
+html[data-play="zizzan-parade"] #wrap #menu.fresh :is(#ageGo,#goBtn) { min-width: 330px; padding-block: 16px !important; font-size: 40px !important; }
 /* parade: scrim over the art, ivory title, checkpoint trail */
 html[data-play="zizzan-parade"] #wrap #menu {
   background: linear-gradient(180deg,#103b37d1 0,#103b3700 30%,#0b2b3300 60%,#0b2b33d9 82%);
@@ -599,3 +602,12 @@ html[data-play^="zizzan-"] body #start #startBtn.go:active,html[data-play="zizza
     html[data-play^="zizzan"] :where(button, .tile, [role="button"], summary) { transition-duration: .01s; }
   }
 }
+/* 12-23 the balls a child moves in a Number Fetch hint */
+.ah-pile{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;max-width:100%;margin:7px auto 0;padding:5px 14px;border:0;border-radius:23px;background:#ffd23f;color:#3a2600;font:inherit;font-weight:700;box-shadow:0 3px 0 #b77a00;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+.ah-pile:active{transform:translateY(2px);box-shadow:0 1px 0 #b77a00}
+.ah-pile span{display:flex;flex-wrap:wrap;gap:2px;max-width:85px}
+.ah-pile i{box-sizing:border-box;width:15px;height:15px;border-radius:50%}
+.ah-pile .sun{background:radial-gradient(circle at 35% 28%,#fff0ac,#fa9723 56%,#ae5317)}
+.ah-pile .away{background:radial-gradient(circle at 35% 28%,#ace7ff,#1183b9 56%,#175a81)}
+.ah-dots em{flex-basis:100%;height:0}
+.ah-ready .ah-dots:has(em) i:not(em ~ i){box-shadow:0 0 0 2px #2b8a3e}

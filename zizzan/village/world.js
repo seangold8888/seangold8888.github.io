@@ -7,10 +7,10 @@ const seats=[[-.53,3.27],[-2.08,.49],[.68,.14],[2.63,2.62]];
 // 12-16 village pups are the Pizza Lounge paintings on depth-tested camera-facing quads (pack order Olive, Dough, Roni, Cheddar).
 // h standing height in world units, walk/chase top speeds, acc acceleration, gap seconds between strolls, bob step height, br breath rate.
 const BREED=[
- {h:1.91,walk:1.25,chase:5.4,acc:9,gap:11,bob:.03,br:1.9},
- {h:2.36,walk:1.2,chase:4.5,acc:6,gap:15,bob:.04,br:1.3},
- {h:1.41,walk:2.5,chase:6.4,acc:14,gap:6,bob:.06,br:2.9},
- {h:1.69,walk:1.5,chase:4.1,acc:8,gap:0,bob:.05,br:2.3}
+ {h:2.35,walk:1.25,chase:5.4,acc:9,gap:11,bob:.03,br:1.9},
+ {h:2.9,walk:1.2,chase:4.5,acc:6,gap:15,bob:.04,br:1.3},
+ {h:1.8,walk:2.5,chase:6.4,acc:14,gap:6,bob:.06,br:2.9},
+ {h:2.1,walk:1.5,chase:4.1,acc:8,gap:0,bob:.05,br:2.3}
 ];
 // [picture, height relative to standing, 1 if the picture faces right / -1 if left]
 const POSE=[

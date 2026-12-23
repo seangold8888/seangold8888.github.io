@@ -15,7 +15,7 @@
   var T = {
     en: {
       region: "Welcome",
-      askTitle: "How old are you?", askHint: "Pick your age to play math games with a pup.", myAge: "My age",
+      askTitle: "How old are you?", askHint: "Math games with your own puppy!", myAge: "My age",
       boxTitle: "Pizza delivery!", boxHint: "Pick and name your pup.", boxGo: "Meet my pup",
       fetchTitle: function (n) { return "Build bridges for " + n + "!"; }, fetchHint: "3 rivers to cross. Take your time.", fetchGo: "Let’s build",
       goalLabel: function (g) { return g + " of " + GOAL + " questions tried"; },
@@ -35,7 +35,7 @@
     },
     ko: {
       region: "환영",
-      askTitle: "몇 살이에요?", askHint: "나이를 고르고 강아지와 수학 놀이를 해요.", myAge: "내 나이",
+      askTitle: "몇 살이에요?", askHint: "내 강아지와 함께하는 수학 놀이!", myAge: "내 나이",
       boxTitle: "피자 상자 도착!", boxHint: "강아지를 골라 이름을 지어요.", boxGo: "강아지 만나기",
       fetchTitle: function (n) { return n + ": 강을 건너고 싶어요!"; }, fetchHint: "딱 맞는 다리 3개를 놓아 줘요.", fetchGo: "다리 놓기",
       goalLabel: function (g) { return GOAL + "문제 중 " + g + "문제 도전"; },
@@ -73,6 +73,7 @@
     var a = d.split("-").map(Number), date = new Date(a[0], a[1] - 1, a[2]);
     return date.getFullYear() === a[0] && date.getMonth() === a[1] - 1 && date.getDate() === a[2] ? date.getTime() : 0;
   }
+  function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function facts() {
     var raw, L = [];
     try { raw = localStorage.getItem("zizzan:log"); } catch (e) { return null; }
@@ -124,6 +125,26 @@
     return s;
   }
 
+  /* ---------- hide and find (hide.js) ---------- */
+  var foundNow = false, hideFailed = false;
+  function hideRow(who, chapter) {
+    var h = ZHide.now(), lang = ko() ? 1 : 0, say = h.place ? ZHide.places[h.place][2 + lang] : ko() ? "다음엔 어디 숨을까?" : "Where shall I hide next?";
+    if (hideFailed) say = ko() ? "저장하지 못했어요. 저장 공간을 확인해 주세요." : "Couldn’t save. Check storage.";
+    return '<div class="zw-hide"><p role="status">' + esc(say) + '</p><div role="group" aria-label="' + (ko() ? "숨을 곳" : "Hiding place") + '">' +
+      ZHide.pair(chapter).map(function (k) {
+        return '<button type="button" data-hide="' + k + '" aria-pressed="' + (h.place === k) + '"><img src="village/hide/' + k + '.webp" alt="" width="64" height="44"><span>' + esc(ZHide.places[k][lang]) + "</span></button>";
+      }).join("") + "</div></div>";
+  }
+  function hideCard(p, dayDone) {
+    var h = ZHide.now();
+    if (h.waiting) return card("hide", esc(p.name) + (ko() ? " · 나 어디 있게?" : " · Where am I?"), "",
+      '<button type="button" class="zw-go" data-zw="found">' + (ko() ? "찾았다!" : "Found you!") + "</button>");
+    if (h.note !== undefined && (foundNow || dayDone)) return card("note", ko() ? "집에서 쪽지가 왔어!" : "A note from home!", "",
+      '<button type="button" class="zw-go" data-zw="thanks">' + (ko() ? "고마워요" : "Thanks!") + "</button>",
+      '<p class="zw-letter"><img src="village/icon_mail.webp" alt="" width="44" height="33"><span>' + esc(ZHide.notes[h.note][ko() ? 1 : 0]) + "</span></p>");
+    return "";
+  }
+
   /* ---------- drawing ---------- */
   var box = document.createElement("section"); box.id = "zwHero"; box.className = "zw";
   var lastHtml = "", justDone = false, asked = false;
@@ -134,9 +155,34 @@
     for (var i = 0; i < 3; i++) li += '<li class="' + (i + 1 < now ? "done" : i + 1 === now ? "now" : "") + '"' + (i + 1 === now ? ' aria-current="step"' : "") + '><b>' + (i + 1 < now ? "✓" : i + 1) + "</b><span>" + esc(s.steps[i]) + "</span></li>";
     return '<ol class="zw-steps" aria-label="' + esc(s.stepsLabel) + '">' + li + "</ol>";
   }
-  function card(kind, title, sub, btns, extra) {
+  function card(kind, title, sub, btns, extra, say) {
     return '<div class="zw-card zw-' + kind + '"><div class="zw-txt"><p class="zw-title">' + title + '</p>' +
-      (sub ? '<p class="zw-sub">' + sub + '</p>' : "") + (extra || "") + '</div>' + (btns ? '<div class="zw-acts">' + btns + '</div>' : "") + '</div>';
+      (sub ? '<p class="zw-sub">' + sub + '</p>' : "") + (extra || "") + '</div>' + (btns ? '<div class="zw-acts">' + btns + '</div>' : "") + (say ? sayButton(say) : "") + '</div>';
+  }
+  /* 12-23 "listen": a recorded voice says what to press now (app/read/today, one clip per state). Recorded clips only: the
+     device voice sounded like a machine. It never speaks by itself. */
+  var voice = null, voiceKey = "", voiceBtn = null;
+  function hush() {
+    if (!voice) return;
+    voice.pause(); voice = null;
+    voiceBtn.setAttribute("aria-pressed", "false");
+  }
+  function listen(b) {
+    var again = voice && voiceBtn === b; hush(); if (again) return;   // the same speaker stops; another one starts at once
+    voiceBtn = b;
+    var mine = voice = new Audio("pups/vo/today/" + (ko() ? "ko" : "en") + "/" + (voiceKey = b.dataset.say) + ".mp3"), end = function () { if (voice === mine) hush(); };
+    mine.onended = mine.onerror = end; b.setAttribute("aria-pressed", "true");
+    var started = mine.play(); if (started && started.catch) started.catch(end);
+  }
+  function sayButton(what) {
+    return '<button type="button" class="zw-say" data-say="' + what + '" aria-pressed="false" aria-label="' + (ko() ? "듣기" : "Listen") + '">' +
+      '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9q3 3 0 6m3-9q6 6 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
+  }
+  /* 12-23 judges could not tell how the story title and the big button belong together. Today's card now reads in one order:
+     what to do (big button with its picture), the paws it fills, the book they open. The speaker comes before the button. */
+  function studyCard(o) {
+    return '<div class="zw-card zw-back zw-mission"><div class="zw-head"><p class="zw-kick' + (o.won ? " won" : "") + '">' + o.kick + "</p>" + (o.sub ? '<p class="zw-sub">' + o.sub + "</p>" : "") + "</div>" +
+      sayButton(o.mode) + '<div class="zw-acts">' + o.button + '</div><div class="zw-txt">' + o.paws + '<p class="zw-title"><em>' + o.prize + "</em> " + o.title + "</p>" + o.proof + "</div></div>";
   }
   // One chapter per local day. Days away never erase a chapter.
   var tales = [
@@ -146,6 +192,15 @@
     [["My ball rolled away!","내 공이 굴러갔어!"],["I see it in the pond","연못에 공이 둥둥!"],["Splash! I can swim!","첨벙! 나 수영해!"],["I brought it back!","공을 가져왔어!"],["Time to shake dry!","물기 털자! 탈탈탈!"],["Oops, muddy paws!","앗, 진흙 발자국!"],["Bubble bath time!","거품 목욕 하자!"]]
   ];
   var shownPages = [], readingPup = 0, readingChapter = null;
+  // 12-23 the app opens in the lounge, so the lounge asks here what today's study is (village.js nextStep). null = done, or a review waits.
+  var passed = "";   // the day a walk was opened: closed half way, it steps back so that today's study can go on
+  var STUDY = ["bridge", "yard", "pizzeria", "ovenclock", "toppingmachine", "orderbook"], study = null;
+  var ART = { bridge: "today_bridge", yard: "today_yard", pizzeria: "today_pizza", ovenclock: "today_clock", toppingmachine: "today_machine", orderbook: "today_orders", pizzastreet: "today_street", review: "pizza_golden" };
+  window.ZToday = {
+    get: function (fresh) { if (fresh) render(); return study; },   // render() keeps it up to date; fresh = something was just answered
+    open: function () { if (!study) return null; follow(study.mode); return $(study.mode); },   // the page it opened
+    listen: listen, hush: hush   // the recorded line for data-say, from the lounge's own speaker
+  };
   function storyName(id) {
     return ZMyPup.progress(id)?.name || ZMyPup.defaultName?.(id) || ZMyPup.names[id];
   }
@@ -183,7 +238,7 @@
         var seen=Number.isInteger(n)&&n>=0&&n<=3?n:0;
         return receipt?goal:Math.min(goal, Math.max(seen,logged||0));
       }
-      tr.balls=credit(tr.balls,counts.balls);
+      tr.balls=credit(tr.balls,["ZYard","ZPizza","ZClock","ZMachine","ZOrders"].reduce(function(n,k){return n+(window[k]?window[k].count(tr.day):0);},counts.balls||0));   // yards, orders, oven pizzas, trays and book pages are not sums, so they keep their own counts
       tr.games=credit(tr.games,counts.games);
       if (tr.balls+tr.games!==2*goal) return false;
       if (receipt) tr.owner=receipt[0];
@@ -222,8 +277,8 @@
     if (reread) ep=choose("Read again · ","다시 읽기 · ")+ep;
     var mode=tr.balls<tr.goal?"bridge":done?"pages":"trail";
     var next=["parade","pups","time-defenders"][chapter%3];
-    var label=mode==="bridge"?choose("Build","다리 놓기"):done?choose("My story","추억 보기"):[["Parade","퍼레이드"],["Fly","비행"],["Defend","디펜스"]][chapter%3][lang];
-    var title=(celebrate&&!done?choose("You tried 3! ","세 문제 도전 완료! "):"")+(who||p.name)+" · "+ep;
+    var label=mode==="bridge"?choose("Build a bridge","다리 놓고 가기"):done?choose("My story","추억 보기"):[["Parade","퍼레이드"],["Fly","비행"],["Defend","디펜스"]][chapter%3][lang];
+    var title=(who||p.name)+" · "+ep;
     var sub=mode==="bridge"?"":
       done?choose("Chapter ","모험 ")+(chapter+1)+(saved?choose(" done! Tomorrow: ","화 완성! 내일은 ")+tales[id][(chapter+1)%tales[id].length][lang]:
         choose(" · Could not save. Check storage.","화 · 저장하지 못했어요. 저장 공간을 확인해 주세요.")):
@@ -236,16 +291,38 @@
       sub=old?choose("Remember "+old+"? Let’s solve it together!","어려웠던 "+old+", 오늘 같이 풀자!"):
         choose("Bake a golden pizza · ","황금 피자 굽기 · ")+due+choose(due===1?" sum":" sums","문제");
     }
+    // 12-23 the day opens with a bridge (numbers), a yard (shapes), the pizza shop (fractions),
+    // the oven clock (time), the topping machine (patterns) or the order book (graphs) in turn.
+    if (mode==="bridge" && g.done && chapter%6===1 && window.ZYard) { mode="yard"; label=choose("Build a yard","마당 만들기"); }
+    else if (mode==="bridge" && g.done && chapter%6===2 && window.ZPizza) { mode="pizzeria"; label=choose("Open the pizza shop","피자 가게 열기"); }
+    else if (mode==="bridge" && g.done && chapter%6===3 && window.ZClock) { mode="ovenclock"; label=choose("Bake by the clock","시계 보고 굽기"); }
+    else if (mode==="bridge" && g.done && chapter%6===4 && window.ZMachine) { mode="toppingmachine"; label=choose("Run the topping machine","토핑 기계 돌리기"); }
+    else if (mode==="bridge" && g.done && chapter%6===5 && window.ZOrders) { mode="orderbook"; label=choose("Fill the order book","주문 장부 채우기"); }
+    // 12-23 the morning after a finished adventure there are paw prints on Pizza Street: a short walk before today's study (street/street.js).
+    var walk = !done && STUDY.includes(mode) && passed !== day && !!window.ZStreet && ZStreet.ready(awards), road = choose("Follow the paws","발자국 따라가기");
+    study = walk ? { mode: "pizzastreet", label: road, art: ART.pizzastreet, name: p.name, left: 0, walk: 1 } : !done && STUDY.includes(mode) ? { mode: mode, label: label, art: ART[mode], name: p.name, left: tr.goal - tr.balls } : null;
     progress(tr, mode, next, label, ep, saved, !!g.done);
-    return card(done?"done":"back",esc(title),esc(sub),
-      '<button type="button" class="zw-go" data-zw="'+mode+'" data-next="'+next+'">'+label+'</button>',
-      steps6(tr.balls+tr.games,2*tr.goal)+(proof?'<p class="zw-proof">✓ '+esc(proof)+'</p>':""));
+    var kick=celebrate?choose("You tried 3!","세 문제 도전 완료!"):choose("Today’s study","오늘의 공부");
+    // Before the first question the pup remembers what the two did together on an earlier day.
+    var last=window.ZBridge?.how?.().last, was=Array.isArray(last) && last[0]!==new Date().toDateString() ? STUDY.indexOf(last[1]) : -1;
+    if (!done && !walk && !celebrate && STUDY.includes(mode) && !tr.balls && was>=0) kick=[
+      choose("I love the bridge we built!","같이 놓은 다리, 최고였어!"),choose("I slept so well in your yard!","네가 만든 마당에서 푹 잤어!"),
+      choose("I still dream of your pizza!","네가 준 피자, 또 먹고 싶어!"),choose("Your pizza was baked just right!","네가 구운 피자, 딱 맞게 익었어!"),
+      choose("The topping machine was fun!","토핑 기계, 정말 재미있었어!"),choose("Your order book looks great!","주문 장부, 아주 멋졌어!")][was];
+    var prize=choose("Story "+(chapter+1),"이야기 "+(chapter+1)+"화"), praise=proof?'<p class="zw-proof">✓ '+esc(proof)+'</p>':"", art=ART[walk?"pizzastreet":mode];
+    if (walk) { kick=choose("Good morning!","좋은 아침!"); sub=choose("Paw prints on Pizza Street!","밤사이 골목에 발자국이 생겼어!"); mode="pizzastreet"; label=road; }
+    else if (done && !praise && window.ZStreet) praise='<p class="zw-proof">'+choose("Tomorrow: new paw prints on Pizza Street!","내일 아침, 피자 골목에 새 발자국!")+"</p>";
+    var button='<button type="button" class="zw-go" data-zw="'+mode+'" data-next="'+next+'">'+(art?'<img src="village/'+art+'.webp" alt="" width="44" height="44">':"")+label+'</button>';
+    if (!done) return studyCard({ won: celebrate, kick: kick, sub: esc(sub), mode: mode, button: button,
+      paws: steps6(tr.balls+tr.games,2*tr.goal,prize), prize: prize, title: esc(title), proof: praise });
+    return card("done",esc(title),esc(sub),button,steps6(tr.balls+tr.games,2*tr.goal,"")+praise+(saved&&window.ZHide?hideRow(p,chapter):""));
   }
   // The one number for today: a paw print for every question tried, wherever it was played.
-  function steps6(n,total) {
+  // 12-23 what the paws lead to stands at the end of the row, as a picture: the story book.
+  function steps6(n,total,prize) {
     var paws="";
     for (var i=0;i<total;i++) paws+='<i class="'+(i<n?"on":"")+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c3 0 6 3 6 6s-3 3-6 2c-3 1-6 1-6-2s3-6 6-6ZM5 13a2.3 2.8 0 1 0-.1 0ZM19 13a2.3 2.8 0 1 0-.1 0ZM9 9a2.3 3 0 1 0-.1 0ZM15 9a2.3 3 0 1 0-.1 0Z"/></svg></i>';
-    return '<span class="zw-paws" role="img" aria-label="'+(ko()?"오늘 "+total+"문제 중 "+n+"문제 도전":n+" of "+total+" questions tried today")+'">'+paws+'<b>'+n+"/"+total+"</b></span>";
+    return '<span class="zw-paws" role="img" aria-label="'+(ko()?"오늘 "+total+"문제 중 "+n+"문제 도전":n+" of "+total+" questions tried today")+(prize?(ko()?". 다 하면 ":". Next: ")+prize:"")+'">'+paws+'<b>'+n+"/"+total+"</b>"+(prize?'<em><img src="village/icon_book.webp" alt="" width="32" height="32"></em>':"")+"</span>";
   }
   function progress(tr, mode, next, label, ep, saved, canChoose) {
     var choose = function (en, kr) { return ko() ? kr : en; };
@@ -265,12 +342,22 @@
     if (mode === "review") {
       label = choose("Review with my pup", "강아지와 다시 풀기");
       detail = choose("Try an old puzzle again. It counts here too!", "어려웠던 문제를 다시 풀어도 모험이 이어져요.");
-    } else if (mode === "bridge" && window.ZPlacement?.next()) {
+    } else if (STUDY.includes(mode) && window.ZPlacement?.next()) {
       mode = "tryout";
       label = choose("Find my level", "내 단계 찾기");
       var left=tr.goal-tr.balls;
       detail=choose("The level check has 6 questions. "+left+" left for today’s village goal.",
         "단계 찾기는 6문제예요. 오늘 마을 목표까지 "+left+"문제 남았어요.");
+    } else if (mode === "yard") {
+      detail = choose("Today is a yard day! Each yard counts as a bridge.", "오늘은 마당 만드는 날! 마당도 다리로 세요.");
+    } else if (mode === "pizzeria") {
+      detail = choose("Today is a pizza shop day! Each order counts as a bridge.", "오늘은 피자 가게 날! 주문도 다리로 세요.");
+    } else if (mode === "ovenclock") {
+      detail = choose("Today is an oven clock day! Each pizza counts as a bridge.", "오늘은 오븐 시계 날! 구운 피자도 다리로 세요.");
+    } else if (mode === "toppingmachine") {
+      detail = choose("Today is a topping machine day! Each tray counts as a bridge.", "오늘은 토핑 기계 날! 채운 판도 다리로 세요.");
+    } else if (mode === "orderbook") {
+      detail = choose("Today is an order book day! Each page counts as a bridge.", "오늘은 주문 장부 날! 장부 한 장도 다리로 세요.");
     } else if (mode === "bridge") {
       label = choose("Build a bridge", "다리 놓기 시작");
       if (tr.balls) detail = tr.goal - tr.balls === 1 ?
@@ -407,6 +494,7 @@
     document.head.append(script);
   }
   function render() {
+    study = null;
     var s = t(), a = age(), bar = document.querySelector(".agebar"), row = document.querySelector(".journey-row");
     if (!bar || !bar.parentNode) return;
     // home.js creates all seven age choices before this script runs. A
@@ -435,10 +523,10 @@
       html = card("back", ko()?"강아지를 불러오지 못했어요.":"Couldn’t load your puppy.", "",
         '<button type="button" class="zw-go" data-zw="reload">'+(ko()?"새로고침":"Reload")+'</button>');
     } else if (a === null) {
-      html = card("ask", esc(s.askHint));
+      html = card("ask", esc(s.askHint), "", "", "", "age");
     } else if (!p) {
       html = card("box", esc(s.boxTitle), esc(s.boxHint),
-        '<button type="button" class="zw-go" data-zw="village" aria-haspopup="dialog" aria-controls="village">' + esc(s.boxGo) + "</button>");
+        '<button type="button" class="zw-go" data-zw="village" aria-haspopup="dialog" aria-controls="village">' + esc(s.boxGo) + "</button>", "", "meet");
     } else if (!g) {
       html = card("back", ko()?"모험 기록을 읽지 못했어요.":"Couldn’t read your stories.", "",
         '<button type="button" class="zw-go" data-zw="retry">'+(ko()?"다시 시도":"Try again")+'</button>');
@@ -447,14 +535,15 @@
       if (g.fresh) { justDone=true;delete g.fresh;set(KEY,JSON.stringify(g)); }
       var k = f.tricky, item = k && window.ZMathHint.display(k.q);
       var proof = k ? (k.okAgo === 0 ? (k.missAgo === 1 ? s.trickyYT(item) : s.trickyT(item)) : s.trickyY(item)) : "";
+      if (foundNow) proof = ko() ? "찾았다! 역시 넌 날 찾아!" : "Found me! You always do!";
       var back = adventure(g, f, p, proof, justDone);
       if (!g.done) {
         var dots = ""; for (var i = 0; i < GOAL; i++) dots += '<i class="' + (i < g.got ? "on" : "") + '"></i>';
         html = card("bridge", esc(s.fetchTitle(p.name)), esc(s.fetchHint),
           '<button type="button" class="zw-go" data-zw="bridge">' + esc(s.fetchGo) + "</button>",
-          '<span class="zw-dots" role="img" aria-label="' + esc(s.goalLabel(g.got)) + '">' + dots + "</span>");
+          '<span class="zw-dots" role="img" aria-label="' + esc(s.goalLabel(g.got)) + '">' + dots + "</span>", "first");
       } else {
-        html = back;
+        html = window.ZHide && hideCard(p, g.trip && g.trip.day === today() && g.trip.owner != null) || back;
       }
     }
     var step = !window.ZMyPup ? 0 : a === null ? 1 : !p ? 2 : g && !g.done ? 3 : 0;
@@ -463,7 +552,7 @@
     box.setAttribute("aria-label", s.region);
     // Keep the age radios in place. Before adoption, Tab after the age goes straight to Meet.
     row.parentElement.classList.toggle("first-visit", !p);
-    row.parentElement.classList.toggle("brand-new", a === null && !get("zizzan:log") && !get("tp_coin_app"));
+    row.parentElement.classList.toggle("brand-new", !p && !get("zizzan:log") && !get("tp_coin_app"));
     var label = bar.querySelector(".agelabel"), ageTitle = a === null ? s.askTitle : s.myAge;
     if (label.textContent !== ageTitle) label.textContent = ageTitle;
     if (!p) {
@@ -475,26 +564,36 @@
     }
     // One landscape. The adopted pup takes centre stage as it grows.
     var group = document.querySelector(".field-pups");
-    var pose = p ? p.src : "friends";
+    // The hiding pup: ears behind the prop on the next visit, the whole face while it settles in on the day it was chosen.
+    var hid = p && g && g.done && window.ZHide ? ZHide.now() : {}, spot = hid.place ? (hid.waiting ? "hid " : "peek ") + hid.place : "";
+    var pose = p ? p.src + (spot ? " " + spot : foundNow ? " found" : "") : "friends";
     if (group && group.dataset.pose !== pose) {
       group.dataset.pose = pose;
-      group.innerHTML = p ? img(p.src, "my-pup") : [1, 0, 3, 2].map(function (id) {
+      group.className = "field-pups" + (spot ? " spot " + spot : p && foundNow ? " found" : "");
+      group.innerHTML = spot ? (hid.place === "basket" ? img("village/hide/basket.webp", "prop") : "") + '<div class="hole">' + img(p.src, "my-pup") + "</div>" +
+        img("village/hide/" + hid.place + (hid.place === "basket" ? "_front" : "") + ".webp", "prop") : p ? img(p.src, "my-pup") : [1, 0, 3, 2].map(function (id) {
         return img("village/mypup/" + FILE[id] + "_baby" + (id === 3 ? "_happy" : "") + ".webp", FILE[id]);
       }).join("");
     }
     if (html !== lastHtml) {
       // The delayed progress redraw may arrive just after Escape restored the home button.
-      var refocus = box.querySelector(".zw-go:focus");
+      var refocus = box.querySelector(".zw-go:focus"), relisten = box.querySelector(".zw-say:focus");
       box.innerHTML = lastHtml = html;
       if (refocus) box.querySelector(".zw-go")?.focus({preventScroll:true});
+      else if (relisten) (box.querySelector(".zw-say") || box.querySelector(".zw-go"))?.focus({preventScroll:true});
+      if (voice && !voiceBtn.isConnected) { var talking = box.querySelector('.zw-say[data-say="' + voiceKey + '"]'); if (talking) (voiceBtn = talking).setAttribute("aria-pressed", "true"); else hush(); }
     }
     // One golden button: the card has it, so the village entrance steps back.
     row.parentElement.classList.toggle("today-first", !!p && !!box.querySelector(".zw-go"));
+    // While today's study waits, nothing else on the page is golden: not the game tiles, not the village tag.
+    row.parentElement.classList.toggle("study-first", !!box.querySelector(".zw-mission .zw-go:not([data-zw=trail])"));
     /* focus the age picker once for a brand-new player, only when nothing else has focus and no dialog is open */
     if (a === null && !asked) {
       asked = true;
       var ae = document.activeElement, first = $("ages") && $("ages").querySelector("button");
       if (first && (!ae || ae === document.body) && !document.querySelector("dialog[open],.modal:not([hidden])")) {
+        first.classList.add("quiet");   // six is where the keyboard starts, not a choice already made: no ring until a key is pressed
+        document.addEventListener("keydown", function () { first.classList.remove("quiet"); }, { once: true, capture: true });
         try { first.focus({ preventScroll: true }); } catch (e) {}
       }
     }
@@ -504,6 +603,7 @@
 
   box.addEventListener("error", function (e) { if (e.target && e.target.tagName === "IMG") e.target.style.visibility = "hidden"; }, true);
   function follow(mode, next, opener) {
+    hush();
     if (mode === "reload") return location.reload();
     if (mode === "retry") {
       render();
@@ -511,6 +611,12 @@
       return;
     }
     justDone = false;
+    if (mode === "found" || mode === "thanks") {
+      if (mode === "found") { foundNow = ZHide.found(); try { window.PupSounds?.bark(pup().id, { volume: .5 }); } catch (e) {} }
+      else ZHide.read();
+      render();
+      return box.querySelector(".zw-go")?.focus({preventScroll:true});
+    }
     if (mode === "pages") return pages(opener);
     if ($("pupStory")?.open) $("pupStory").close();
     if ($("club")?.open) $("club").close();
@@ -518,12 +624,31 @@
       var tile = $("tile-" + next);
       if (tile) return tile.click();
     }
+    if (mode === "yard") return ZYard.open();
+    if (mode === "pizzeria") return ZPizza.open();
+    if (mode === "ovenclock") return ZClock.open();
+    if (mode === "toppingmachine") return ZMachine.open();
+    if (mode === "orderbook") return ZOrders.open();
+    if (mode === "pizzastreet") { passed = today(); return ZStreet.open(); }
     if (mode === "bridge") return window.ZBridge ? ZBridge.open() : $("villageOpen")?.click();
     if (["fetch","review","tryout"].includes(mode) && age() !== null) {
       document.dispatchEvent(new CustomEvent("pupmailplay", {detail: mode}));
     } else $("villageOpen")?.click();
   }
+  // A finger on the hiding place itself finds the pup too. The village sign keeps its own job.
+  document.addEventListener("click", function (e) {
+    if (e.detail && e.target.closest?.("#villageOpen") && !e.target.closest(".village-cta") && document.querySelector(".field-pups.hid")) {
+      e.preventDefault(); e.stopImmediatePropagation(); follow("found");
+    }
+  }, true);
   box.addEventListener("click", function (e) {
+    var say = e.target.closest("button.zw-say");
+    if (say) return listen(say);
+    var place = e.target.closest("button[data-hide]");
+    if (place) {
+      hideFailed = !ZHide.hide(place.dataset.hide); render();
+      return box.querySelector('[data-hide="' + place.dataset.hide + '"]')?.focus({preventScroll:true});
+    }
     var b = e.target.closest("button[data-zw]");
     // Adoption and each new answer can replace the button that opened the village.
     if (b && ["village","fetch","review","tryout"].includes(b.dataset.zw)) $("village").addEventListener("close", function () {
@@ -531,7 +656,7 @@
           !document.querySelector('dialog[open],.modal:not([hidden])'))
         (box.querySelector(".zw-go") || $("villageOpen")).focus({ preventScroll: true });
     }, { once: true });
-    if (b && b.dataset.zw === "bridge") $("bridge")?.addEventListener("close", function () {   // each bridge redraws this card
+    if (b && (b.dataset.zw === "pizzastreet" || STUDY.includes(b.dataset.zw))) $(b.dataset.zw)?.addEventListener("close", function () {   // each bridge redraws this card
       render(); box.querySelector(".zw-go")?.focus({ preventScroll: true });
     }, { once: true });
     if (b) follow(b.dataset.zw, b.dataset.next, b);
@@ -560,8 +685,22 @@
     window.addEventListener("storage", later);
     window.addEventListener("focus", later);
     window.addEventListener("progressreset", function () { try { localStorage.removeItem(KEY); } catch (e) {} justDone = false; asked = true; later(); });
-    document.addEventListener("visibilitychange", function () { scheduleNewDay(); if (!document.hidden) later(); });
+    document.addEventListener("visibilitychange", function () { scheduleNewDay(); if (document.hidden) hush(); else later(); });
     new MutationObserver(later).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });   // korean.js loads after this file
   }
+  /* 12-23 the judges missed "say it again" inside the activities: the same speaker, with one recorded line per activity that
+     tells the first move. It stops when the child presses anything else or leaves. */
+  function speakers() {
+    ["yard", "toppingmachine", "pizzeria", "ovenclock", "orderbook", "pizzastreet", "bridge"].forEach(function (id) {
+      var room = $(id), dots = room && room.querySelector(".br-top .br-dots"); if (!dots) return;
+      dots.insertAdjacentHTML("beforebegin", sayButton("do-" + id));
+      var b = dots.previousElementSibling, name = function () { b.setAttribute("aria-label", ko() ? "듣기" : "Listen"); };
+      new MutationObserver(name).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+      b.addEventListener("click", function (e) { e.stopPropagation(); listen(b); });   // the activity's own click code must not take it for its big button
+      ["click", "keydown", "input", "pointerdown"].forEach(function (n) { room.addEventListener(n, function (e) { if (!b.contains(e.target)) hush(); }); });
+      room.addEventListener("close", hush);
+    });
+  }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+  if (document.readyState === "complete") speakers(); else window.addEventListener("load", speakers);
 })();

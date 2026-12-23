@@ -195,7 +195,7 @@
   function stepRows(rows){
     if(!Array.isArray(rows))return [];
     const day=today();
-    return rows.slice(-800).filter(r=>r && (r.ok===0||r.ok===1) && r.moved!==false &&
+    return rows.slice(-800).filter(r=>r && (r.ok===0||r.ok===1) && r.moved!==false && r.helped!==1 &&
       Number.isInteger(r.l)&&r.l>=1&&r.l<=27&&logDay(r.d)<=day&&
       ["village","tryout","wish","pups","time-defenders"].includes(r.g));
   }

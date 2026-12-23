@@ -1237,10 +1237,13 @@ function passGate(e, z = 0) {
         savedChain ? pupName() + (EN ? ": streak safe! " : ": 기록 지켰어! ") + comparison : comparison
     };
   }
+  // 12-23 Both futures: the pack the other gate would have made runs beside ours for a moment.
+  if (parade && !S.demo && !S.battle && !e.shieldGate && !e.finGate && other > 0 && other !== mine)
+    S.ghost = { n: other, mine, x: N === 3 ? GX3[alt] : alt === 0 ? -0.5 : 0.5, t0: S.t };
   setCount(mine, gx, 80);
   refitNext();
   if (e.spawnT != null) regenFar();
-  if (S.tut && e.gateIdx != null && e.gateIdx >= 1) { S.tut = false; lsSet("tp_tut_done", "1"); }
+  if (S.tut && S.lastMoveT > 0 && e.gateIdx != null && e.gateIdx >= 1) { S.tut = false; lsSet("tp_tut_done", "1"); }
   if (S.count <= 0) wipe();
   growCheck();
   return ok;
@@ -2124,7 +2127,14 @@ function drawGate(e, z) {
     let alpha = fade * (e.done ? Math.max(0, e.flashT || 0) : 1);
     if (alpha <= 0) continue;
     ctx.globalAlpha = alpha;
-    if (parade) { parade.gate(ctx,a,b,hpx,!e.done && gateSide(e)===side,(e.opts[side].steps?e.opts[side].steps[0]:e.opts[side]).op,lift,BK); a.y -= lift; }
+    // 12-23 judges: "+30−7" on one sign was cramped and small. Two steps are two bone signs now, read from the top down, each number as big as on a one-step gate.
+    const st = e.opts[side].steps, pair = !!st && st.length === 2 && NG === 2 && parade && parade.boneGate && parade.boneGate(), up = pair ? parade.boneH(b.x - a.x, BK) * .96 : 0;
+    if (parade) {
+      const lit = !e.done && gateSide(e) === side;
+      parade.gate(ctx, a, b, hpx, lit, (st ? st[pair ? 1 : 0] : e.opts[side]).op, lift, BK);
+      if (pair) parade.gate(ctx, a, b, hpx, lit, st[0].op, lift + up, BK, true);
+      a.y -= lift;
+    }
     else if (ART.gate_frame) { // 그록 전구 문틀: 문 폭에 맞춰 늘림, 생각 구간엔 반짝
       const fw = (b.x - a.x) * 1.04, fh = hpx * 1.12, fx = (a.x + b.x) / 2 - fw / 2, fy = a.y - fh;
       ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse((a.x + b.x) / 2, a.y, fw * 0.5, 10 * a.s, 0, 0, 7); ctx.fill();
@@ -2145,10 +2155,10 @@ function drawGate(e, z) {
       ctx.fillStyle = "#ffd23f"; ctx.fillRect(px + pw * 0.3, py + ph - Math.max(1.5, 4 * a.s), pw * 0.4, Math.max(1, 2.2 * a.s));
     }
     if (S.age === 5 && !S.demo && (o.op === "+" || o.op === "−")) drawPicOp(o, (a.x + b.x) / 2, a.y - hpx / 2, a.s, b.x - a.x, hpx);
-    else if (o.steps && boneH && NG === 2 && o.steps.length === 2 && !/[×÷]/.test(o.steps[1].op)) {   // 12-22 judges "two-line gate text tiny": one line, read left to right
+    else if (pair) {
       const cx = (a.x + b.x) / 2, w = b.x - a.x;
       o.steps.forEach((t, i) => { const g = t.op === "×" ? ["#fff8d6", "#ffd23f", "#ff9f1c"] : t.op === "÷" || t.op === "−" ? ["#ffffff", "#ffd1dc", "#ff6b8b"] : ["#ffffff", "#c8f7ff", "#5ad1ff"];
-        gtext(t.op + t.v, cx + (i ? .2 : -.2) * w, a.y - hpx / 2, Math.min(96 * a.s, boneH * .74), { c1: g[0], c2: g[1], c3: g[2], max: w * .37 }); });
+        gtext(t.op + t.v, cx, a.y - hpx / 2 - (i ? 0 : up), Math.min(110 * a.s, boneH * .9), { c1: g[0], c2: g[1], c3: g[2], max: w * .73 }); });
     }
     else if (o.steps) { // 두 단계: 위아래 두 줄
       const cx = (a.x + b.x) / 2, cy = a.y - hpx / 2, w = (b.x - a.x) * 0.8;
@@ -2263,7 +2273,46 @@ function drawPackRun(list, accId, accImg) {
   for (const it of items) one(it, false);
   if (leader) { one(leader, true); if (!S.demo) parade.ribbon(ctx, leader.x, leader.y - 14 * leader.ps, leader.ps, S.t, 0, 0); }
 }
+const GHOST_T = 1.9, PALE = new WeakMap();
+function pale(im) {   // one colour for every ghost, so no one mistakes it for the real pack
+  im = small(im); if (!im || !im.width) return im;
+  let c = PALE.get(im); if (c) return c;
+  c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+  const x = c.getContext("2d"); x.drawImage(im, 0, 0, c.width, c.height);
+  x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(196,232,255,.72)"; x.fillRect(0, 0, c.width, c.height);
+  PALE.set(im, c); return c;
+}
+function drawGhost() {
+  const g = S.ghost; if (!g) return;
+  const t = S.t - g.t0;
+  if (t > GHOST_T || S.battle || S.mode === "end") { S.ghost = null; return; }
+  // Ghosts keep to the free side of the road, and their number on screen matches the real pack's scale.
+  const right = S.cx < g.x, x = right ? clamp(S.cx + .66, g.x, .74) : clamp(S.cx - .66, -.74, g.x);
+  const show = clamp(Math.round(g.n * Math.max(1, S.dogs.length) / Math.max(1, g.mine)), 1, 48), sq = Math.sqrt(show), pups = [];
+  const fade = Math.min(1, t * 6, (GHOST_T - t) * 2.2);
+  for (let i = 0; i < show; i++) {
+    const q = Math.sqrt((i + .5) / show), a = i * 2.39996;
+    pups.push({ x: x + Math.cos(a) * q * Math.min(.24, .05 * sq), z: 150 + Math.sin(a) * q * Math.min(170, 28 * sq), i });
+  }
+  pups.sort((a, b) => b.z - a.z);
+  ctx.save(); ctx.globalAlpha = .6 * fade;
+  for (const u of pups) {
+    const p = proj(u.x, u.z), h = Math.abs(Math.sin(S.t * 9 + u.i * 1.7)), b = u.i % ED.cast.length;
+    drawFit(pale(DOG[b][(S.t * 6 + u.i) & 1]), p.x, p.y + 4 * p.s - h * 5 * p.s, 80 * p.s * (ED.cast[b].scale || 1));
+  }
+  ctx.restore();
+}
+function drawGhostNumbers() {   // over both packs: ours in gold, the other future in ice blue
+  const g = S.ghost; if (!g || g.n === g.mine) return;
+  const t = S.t - g.t0, fade = clamp(Math.min(t * 6, (GHOST_T - t) * 2.2), 0, 1), right = S.cx < g.x;
+  const x = right ? clamp(S.cx + .66, g.x, .74) : clamp(S.cx - .66, -.74, g.x), a = proj(x, 330), b = proj(S.cx, 330);
+  ctx.save(); ctx.globalAlpha = fade;
+  gtext(String(g.n), a.x, a.y - 50 * a.s, 70 * a.s, { c1: "#ffffff", c2: "#cfeaff", c3: "#8fc4e8", stroke: "#1d4560" });
+  gtext(String(g.mine), b.x, a.y - 50 * a.s, 96 * a.s, { c1: "#fffbe0", c2: "#ffd23f", c3: "#ff9f1c", stroke: "#5a2a00" });
+  ctx.restore();
+}
 function drawDogs() {
+  if (S.ghost) drawGhost();
   const accId = accOn(), accImg0 = accId ? ART["acc_" + accId] : null, accImg = accImg0 && small(accImg0);
   if (solidPack && !(window.ZDepth?.paintedPack && !S.resultShown)) {
     const leader=S.dogs[0];
@@ -2497,7 +2546,7 @@ function drawParts() {
 function drawTutorial() {
   S.tutOn = false;
   if (!S.tut || S.mode !== "run") return;
-  const e = S.ev.find(x => x.spawned && !x.done && x.opts && x.gateIdx != null && x.gateIdx < 2);
+  const e = S.ev.find(x => x.spawned && !x.done && x.opts && x.gateIdx != null && (x.gateIdx < 2 || !(S.lastMoveT > 0) && x.opts.length === 2 && x.target == null));
   if (!e) return;
   const z = e.p - S.d; if (z > 1500 || z < 40) return;
   const rs = e.opts.map(o => applyOp(o, S.count)), neutral = S.age >= 9, good = neutral ? (Math.sin(S.t * 1.6) > 0 ? 0 : 1) : rs[0] >= rs[1] ? 0 : 1, gx = good === 0 ? -0.5 : 0.5;   // 9살+: 정답을 가리키지 않고 양쪽으로 밀어 보기만
@@ -2550,7 +2599,7 @@ function drawGateCard() {
   ctx.save(); ctx.globalAlpha = clamp((1750 - g.z) / 250, 0, 1);
   if (UIS !== 1) { ctx.translate(W / 2, y0); ctx.scale(UIS, UIS); ctx.translate(-W / 2, -y0); }
   /* 12-08 대표님 "문제·대화가 게임 화면을 최소한으로 가리게": 판 없이 테두리 글자만 */
-  if (e.target != null && !S.tut) vo("make");
+  if (e.target != null && (!S.tut || !S.tutOn)) vo("make");
   const side = gateSide(e), NG = e.opts.length, rowY = hasT ? y0 + 74 : cy;
   if (hasT) gtext(e.target != null ? t("cardMake", { t: e.target }) : t("cardMore", { n: S.boss.shield }), W / 2, y0 + 25, 28, { font: FONT, c1: "#fffbe0", c2: "#ffd23f", c3: "#ff8a00", stroke: "#5a1a00", max: cw - 30 });
   for (let k = 0; k < NG; k++) {
@@ -2580,7 +2629,7 @@ function drawParadeGuide() {
   const y = SAFE_T + UIS * (S.mode === "boss" ? 221 : S.stormT>0 ? 190 : 152);
   if (target && !(S.receipt?.until>S.t && g.z>850)) {
     S.cardOn = true;
-    if (!S.tut) vo("make");
+    if (!S.tut || !S.tutOn) vo("make");
     parade.message(ctx,panel,W,y,UIS,t("cardMake",{t:g.e.target}));
   } else if (S.receipt?.until>S.t && !S.battle) {
     const r=S.receipt;
@@ -2632,7 +2681,7 @@ function drawParadeGuide() {
 function drawHUD() {
   drawRescue();
   S.cardOn = false;
-  if (parade) drawParadeGuide();
+  if (parade) { drawGhostNumbers(); drawParadeGuide(); }
   else { drawGateCard(); drawMiss(); }
   ctx.save(); ctx.translate(0, SAFE_T);   // 위쪽 줄(점수·연속·진행·체력·폭풍·안내)은 노치 아래로
   drawTutorial();
@@ -2891,7 +2940,7 @@ if (ED.picker === "kid") { // 허브판: 아이 얼굴 4개 + 큰 출발. 고른
   const box = document.querySelector(".ages"), saved = +lsGet(KEY("age"));
   if (saved && AGE[saved]) {
     const go = document.createElement("div"); go.className = "agego";
-    go.innerHTML = `<button class="gobtn2" id="ageGo">${t("goAge", { n: saved })}</button><button class="agechg" id="ageChg">${t("ageChg")}</button>`;
+    go.innerHTML = `<button class="gobtn2" id="ageGo">${window.ZIZZAN ? t("go") : t("goAge", { n: saved })}</button><button class="agechg" id="ageChg">${t("ageChg")}</button>`;
     box.before(go); box.classList.add("hide"); document.querySelector(".ask").classList.add("hide");
     $("ageGo").addEventListener("click", () => start(saved));
     $("ageChg").addEventListener("click", () => { box.classList.toggle("hide"); document.querySelector(".ask").classList.toggle("hide"); });
@@ -2948,6 +2997,8 @@ function renderMap() {
   const keepLevel = document.activeElement?.matches("#lvls .lv");
   clearTimeout(mapHintTimer);
   const ul = unlockedL(), sl = selLevel(), sw = Math.floor(sl / 5), uw = Math.floor(ul / 5), bl = bestL(), ds = dailyDone() ? -1 : dailyStage();
+  // Before the first star there is nothing to choose: the title shows the pups and one button.
+  $("menu").classList.toggle("fresh", ED.id === "app" && ul === 0 && !starsAt(bl, 0));
   const title = $("stTitle"), stageName = `${STAGES[sw].title} · ${lvLabel(sl)}`;
   const hint = t("unlockHint", { lv: lvLabel(ul), next: lvLabel(ul + 1) });
   function showLocked(btn) {

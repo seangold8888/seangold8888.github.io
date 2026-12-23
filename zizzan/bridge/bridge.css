@@ -1,6 +1,6 @@
 /* 12-22 Build a bridge */
 #bridge{
- width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#143d38;background:#fff6df;
+ width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#143d38;background:#fff6df;
  font:700 18px/1.25 Fredoka,Pretendard,system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none
 }
 #bridge[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
@@ -20,7 +20,7 @@
 .br-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .br-say{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);margin:0;padding:8px 16px;border-radius:18px;background:#143d38ee;color:#fffbea;text-align:center;font-size:clamp(16px,4.4vmin,22px);word-break:keep-all;text-wrap:balance;white-space:pre-wrap}
 .br-say:empty{display:none}
-.br-say.no{background:#9c2f12f2}.br-say.yes{background:#1a7a4bf2}
+.br-say.no{background:#ffe9c7;color:#5b2a08;box-shadow:0 0 0 2px #e09a3c}.br-say.yes{background:#1a7a4bf2}
 .br-desk{display:grid;gap:10px;padding:12px max(12px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(12px,env(safe-area-inset-left));background:linear-gradient(#fff6df,#fdeac0);box-shadow:0 -3px #e4c88e}
 .br-desk[hidden],.br-done[hidden]{display:none}
 .br-rows{display:grid;gap:8px;justify-items:center}
@@ -85,3 +85,10 @@
 }
 @media(prefers-reduced-motion:reduce){#bridge *{transition:none!important}}
 @media(forced-colors:active){#bridge button{border:1px solid ButtonText}}
+/* 12-23 the words about a miss sit in the sky: the fish needs the water */
+@media(orientation:portrait){.br-say.no{top:10px;bottom:auto}}
+/* 12-23 move a piece: four planks in one line */
+.br-act[hidden]{display:none}
+#bridge .br-row.move{gap:clamp(4px,1.4vw,12px)}
+#bridge .br-row.move .br-slot{min-width:clamp(46px,14vmin,88px);padding-inline:4px}
+@media(orientation:landscape){#bridge .br-row.move{gap:5px}#bridge .br-row.move .br-slot{min-width:50px}}

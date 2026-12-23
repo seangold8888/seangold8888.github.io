@@ -239,7 +239,13 @@
 
   /* ---------- parent area ---------- */
   var resetBtn = $("resetBtn"), resetArmed = 0;
-  function openParent() { drawReport(); drawPractice(); showSheet(parent, $("parentBtn")); resetBtn.textContent = "Reset all progress"; resetArmed = 0;
+  $("parentNav").addEventListener("click", function (e) {
+    var b = e.target.closest("button"), to = b && $(b.dataset.to), sheet = parent.querySelector(".sheet"); if (!to) return;
+    to.tabIndex = -1; to.focus({ preventScroll: true });
+    if (to.id === "weekPreview") sheet.scrollTop = 0;
+    else { to.scrollIntoView({ block: "start" }); sheet.scrollTop += to.getBoundingClientRect().top - this.getBoundingClientRect().bottom - 8; }   // just under the bar, however tall large text makes it
+  });
+  function openParent() { drawReport(); drawPractice(); parent.querySelectorAll(".pnav button").forEach(function (b) { b.hidden = !$(b.dataset.to); }); showSheet(parent, $("parentBtn")); resetBtn.textContent = "Reset all progress"; resetArmed = 0;
     var t = $("bkText"); if (t) { bkCancel(); t.hidden = true; t.value = ""; $("bkNote").textContent = ""; $("bkRestore").textContent = "Restore from code"; } }
   resetBtn.addEventListener("click", function () {
     bkCancel();
@@ -296,7 +302,7 @@
   function appKey(k) {
     return deviceSettings.has(k) ||
       /^zizzan:(?:age|ageAt|badges|buff|curriculum|dig|fetchSlice|level|levelBest|log|misses|ops|recipe|recipes|revenge|runs|shared|slices|streak|tryDay|wear|week|wishDay|wishOp|village:1|yard:dough)$/.test(k) ||
-      /^zizzan:(?:book|bridge|care|lounge|mypup|placement|practice|welcome):v1$/.test(k) ||
+      /^zizzan:(?:book|bridge|care|clock|lounge|machine|hide|mypup|orders|placement|pizza|practice|strands|street|teach|welcome|yard):v1$/.test(k) ||
       /^zizzan:(?:(?:book|daily):(?:parade|pups|time-defenders)|bridged:(?:parade|pups|time-defenders):(?:age|level|sound)|pack:v1:(?:active|seen:[0-3]|[0-3]:(?:parade|pups|time-defenders)))$/.test(k) ||
       /^tp_(?:(?:age|stage|lvl|lvlsel|coin|ups|lbest|daily|accs|acc|book)_app|tier_(?:[5-9]|1[0-3])|tut_done|stars)$/.test(k) ||
       /^(?:plane_(?:adopt|age|best|bestlv|missions|pilot|stars|tier|totals|trail|tut)|ages_(?:save|wizard|streak|shield)|td_age|gq_kid(?:_(?:rookie|ace|turbo|player|age(?:[5-9]|1[0-3])))?)_v1$/.test(k);
@@ -460,7 +466,7 @@
         }) || !Number.isInteger(s.cur) || (Object.keys(s.pups).length ? !s.pups[s.cur] : s.cur !== -1)) throw new Error("bad");
       }
       if (/^(?:zizzan:(?:recipes|book:(?:pups|time-defenders))|tp_(?:accs|book)_app|plane_missions_v1)$/.test(k) && !Array.isArray(JSON.parse(v))) throw new Error("bad");
-      if (/^(?:zizzan:(?:badges|dig|wear|book:v1|village:1|bridge:v1|care:v1|lounge:v1)|ages_(?:save|streak|shield)_v1|tp_(?:ups|lbest)_app|plane_totals_v1|gq_kid_.+_v1)$/.test(k) && !object(JSON.parse(v))) throw new Error("bad");
+      if (/^(?:zizzan:(?:badges|dig|wear|book:v1|village:1|bridge:v1|care:v1|lounge:v1|hide:v1|teach:v1|yard:v1|pizza:v1|clock:v1|machine:v1|orders:v1|street:v1|strands:v1)|ages_(?:save|streak|shield)_v1|tp_(?:ups|lbest)_app|plane_totals_v1|gq_kid_.+_v1)$/.test(k) && !object(JSON.parse(v))) throw new Error("bad");
       if (!deviceSettings.has(k) && !/^(?:zizzan:(?:curriculum|ops|bridged:.*)|gq_kid_v1)$/.test(k)) progress = true;
       data[k] = v;
     });
@@ -1030,7 +1036,12 @@
         (recoverable ? '<button type="button" id="historyBackup" class="pbtn" aria-describedby="historyWarning">' +
           'Go to backup</button>' : "") + '</div>';
     }
-    $("weekPreview").innerHTML = notice + (week.damaged && !week.current.length ? "" : weeklySnapshot(L,keys,ko,week,focus));
+    $("weekPreview").innerHTML = notice + (week.damaged && !week.current.length ? "" : weeklySnapshot(L,keys,ko,week,focus,esc(window.ZSlips?.top(window.ZPlacement?.stepRows?.(L) || [], ko) || "")));
+    // 12-23 yards, pizza orders, oven pizzas, machine trays and book pages keep their own counts: the sum log never sees them.
+    var beyond = window.ZAdventure?.beyond?.(window.ZYard?.total?.() || 0, window.ZPizza?.total?.() || 0, window.ZClock?.total?.() || 0, window.ZMachine?.total?.() || 0, window.ZOrders?.total?.() || 0, window.ZStreet?.total?.() || 0, ko);
+    if (beyond) $("weekPreview").insertAdjacentHTML("beforeend", '<p class="zw-beyond" data-noko' + (ko ? ' lang="ko"' : "") + "><span>" + esc(beyond).split(" · ").join("</span><i> · </i><span>") + "</span></p>");
+    if (window.ZMathHow) $("weekPreview").insertAdjacentHTML("beforeend", window.ZMathHow());
+    window.ZHide?.parent($("parentNote"), week.current.length > 0);
     if (window.ZMathStrip) window.ZMathStrip($("stepStrip"));
     if (recoverable) $("historyBackup").onclick = function () {
       $("bkCopy").focus({preventScroll:true});
@@ -1066,12 +1077,12 @@
     var guide = challengeGuide(band, track, !!get("zizzan:ops"));
     if (lvPct !== null) guide.push("First-try accuracy over the last " + atLv.length + " answers at this step was " + lvPct + "%.");
     if (atLv.some(function (a) { return a.similar === 1; })) guide.push("Extra questions count toward medals but do not change the step.");
-    var lvH = '<h3>Math level</h3><div class="rlv"><button type="button" data-lv="-1" aria-label="Easier"' + (LV === 1 ? " disabled" : "") + '>−</button><div>' +
+    var lvH = '<h3 id="pLevel">Math level</h3><div class="rlv"><button type="button" data-lv="-1" aria-label="Easier"' + (LV === 1 ? " disabled" : "") + '>−</button><div>' +
       (LV ? "<b>Step " + LV + " of 27</b><span>" + esc(ALLSK[LV - 1]) + "</span><small>" + (cur === "kr" ? "Korean" : "US") + " curriculum: about " + (gradeOf(LV) ? "grade " + gradeOf(LV) : "kindergarten") + "</small>"
         : "<b>Not set yet</b><span>" + (get("zizzan:ops") ? "Turn on all practice types below to start a level check." : "Choose Level check in the village to answer 6 short questions.") + "</span>") +
       '</div><button type="button" data-lv="1" aria-label="Harder"' + (LV >= LVTOP ? " disabled" : "") + ">+</button></div>" +
       (rNote.level ? '<p class="rnote rwarn" role="status">' + rNote.level + "</p>" : "") +
-      (guide.length ? '<p class="rnote"><span>' + guide.map(esc).join("</span> <span>") + "</span></p>" : "");
+      (guide.length ? '<details class="rmore"><summary>How the level moves</summary><p class="rnote"><span>' + guide.map(esc).join("</span> <span>") + "</span></p></details>" : "");
     var curH = "", chkH = "";
     if (has("choose")) {
       var gr = band ? +band.grade : 0;
@@ -1099,14 +1110,16 @@
       return a.length ? '<div class="rsn-row ' + cls + '"><b>' + name + "</b><div>" + a.slice(0, 4).map(function (s) {
         return "<span><i>" + esc(ALLSK[s.l - 1]) + "</i><small>" + (few ? s.n + (s.n === 1 ? " try" : " tries") : s.ok + "/" + s.n) + "</small></span>"; }).join("") + "</div></div>" : "";
     };
-    var snH = "<h3>Strengths and needs</h3>" + (SN.length ? '<div class="rsn">' +
+    var snH = "<h3 id=\"pNeeds\">Strengths and needs</h3>" + (SN.length ? '<div class="rsn">' +
       snRow("good", "Going well", rated.filter(function (s) { return s.p >= 0.85; }).sort(hi)) +
       snRow("mid", "Getting there", rated.filter(function (s) { return s.p >= 0.65 && s.p < 0.85; }).sort(hi)) +
       snRow("need", "Needs practice", rated.filter(function (s) { return s.p < 0.65; }).sort(function (a, b) { return a.p - b.p || b.l - a.l; })) +
       snRow("few", "Too early to say", SN.filter(function (s) { return s.n < 8; }).sort(function (a, b) { return b.n - a.n || b.l - a.l; }), 1) +
       '</div><p class="rnote">We use the last 20 first tries at each step. After 8 tries, 85% or more counts as going well and below 65% needs practice.</p>'
       : '<p class="empty">No step answers yet. A step is rated after 8 first tries.</p>');
-    lvH += curH + chkH + (week.damaged ? "" : snH);
+    /* 12-23 what the wrong picks have in common: the number the child tapped, not only that it was wrong. */
+    /* 12-23 what the child needs comes before the controls. */
+    lvH = (week.damaged ? "" : snH + (window.ZSlips?.html(steps, ko, esc) || "")) + lvH + curH + chkH;
     var MD = medals(), MT = medalTries(steps);
     var mk = SKILLS.map(function (_, i) { return i + 1; }).filter(function (k) { return MD[k]; });
     var near = Object.keys(MT).map(Number).filter(function (k) { return !MD[k]; }).sort(function (a, b) { return MT[b].ok - MT[a].ok; }).slice(0, 2);

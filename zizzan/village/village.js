@@ -355,7 +355,7 @@
        kind this week (or the current level if there is not enough data). Done = +15 bones and that pup's big cheer. */
     let wish=null;
     const PUPW=["Olive","Dough","Roni","Cheddar"],WISH_N=5,
-      WISH_TEXT=["Olive wants 5 yummy answers for a treat!","Dough needs 5 strong answers to guard the shop!","Roni is too fast! Catch 5 answers with me!","Cheddar got stuck! Help with 5 puzzles?"],
+      WISH_TEXT=["Olive wants 5 yummy answers for a treat!","Dough needs 5 strong answers to guard the shop!","Roni is too fast! Catch 5 answers with me!","Cheddar lost 5 balls! Solve 5 sums to find them!"],
       OP_LV={add:[3,6,7,9,11,15],sub:[3,10,12,15],mul:[13,14,17],div:[16,18]},OP_NAME={add:"adding",sub:"taking away",mul:"times",div:"sharing"};
     // 12-21 대표님: the wish belongs to the child's own pup. Rotate daily only when none is adopted.
     // 12-21 대표님 "휴대폰에서 강아지 바꿔가며": test APKs (build-app --test) keep one wish per pup per day,
@@ -513,6 +513,13 @@
         return;
       }
       const n=revQueue().length;
+      // 12-23 once a day the pup asks the child to check its work (teach.js), before the wish
+      if(!n&&window.ZTeach?.due()){
+        b.hidden=!!quiz;b.dataset.kind="teach";
+        b.textContent=ko?"선생님 되기":"Be the teacher";
+        b.setAttribute("aria-label",ko?"선생님 되기. 강아지가 푼 문제가 맞는지 봐 줘요.":"Be the teacher. Check the sum your pup worked out.");
+        return;
+      }
       // Burnt pizzas (3 quick sums) come before the wish (5 sums), so a short revenge is never stuck behind the wish
       if(!n&&wishReady()){
         const name=PUPW[wishPup()];
@@ -527,20 +534,29 @@
       b.setAttribute("aria-label",ko?n+"문제 복습. 전에 틀린 문제를 다시 풀어요.":
         "Review "+n+(n===1?" question":" questions")+" you missed before.");
     }
-    // 12-22 one big button in the lounge. Learning asks come first (level check, review, wish), then the care the pup needs
-    // right now (lounge.js next()), then Number Fetch, which earns the next care. Everything else waits behind More.
-    let more=false,stepKey="",stepAt=-1e3;
+    // 12-22 one big button in the lounge. Learning comes first: the level check or a review, then today's study (12-23: the
+    // app opens here, and the yard, the pizza shop and the oven clock were only on the home card), then the other asks (be the
+    // teacher, a wish). Then the care the pup needs right now (lounge.js next()), then Number Fetch, which earns the next care.
+    // Everything else waits behind More.
+    let more=false,stepKey="",stepAt=-1e3,barDay="";
     function nextStep(){
       const bar=$("vBar"),free=cove&&!quiz,ko=document.documentElement.lang==="ko";
-      const care=free?world?.next?.():null,ask=!$("vRevenge").hidden;
-      const step=care?.run&&(care.urgent||!ask)?care:null,big=!free?"":step?"care":ask?"ask":"fetch";
+      const now=dayKey(new Date());if(free&&barDay&&barDay!==now){stepKey="";revButton();}   // midnight with the room open: a review or a wish may be due now
+      barDay=now;
+      const care=free?world?.next?.():null,ask=!$("vRevenge").hidden,first=ask&&/^(?:try|rev)$/.test($("vRevenge").dataset.kind);
+      const today=free&&!first?window.ZToday?.get(!stepKey):null;
+      const step=care?.run&&(care.urgent||!ask&&!today)?care:null,big=!free?"":step?"care":today?"today":ask?"ask":"fetch";
       bar.dataset.big=big;
+      $("cToday").hidden=big!=="today";
+      const line=big==="today"?today.mode:big==="ask"?{rev:"review"}[$("vRevenge").dataset.kind]||$("vRevenge").dataset.kind:big==="fetch"?"fetch":"";
+      if($("cSay").dataset.say!==line)window.ZToday?.hush();
+      $("cSay").dataset.say=line;$("cSay").hidden=!line||!window.ZToday;
       $("cNext").hidden=big!=="care";$("cMore").hidden=!free;
       $("cPet").hidden=!cove||quiz||big!=="fetch";
       $("cTray").hidden=!free||!more;ui.classList.toggle("more",free&&more);
       $("cMore").textContent=more?(ko?"‹ 돌아가기":"‹ Back"):ko?"더 보기":"More";
       $("cMore").setAttribute("aria-expanded",more);
-      const key=big+(care?care.kind+care.label+care.note:"");
+      const key=big+(care?care.kind+care.label+care.note:"")+(big==="today"?today.mode+today.left+today.label+today.name:"");
       if(!free||key===stepKey)return;
       stepKey=key;
       if(step){
@@ -548,14 +564,21 @@
         if(pic.getAttribute("src")!==src)pic.src=src;
         b.querySelector("span").textContent=step.label;b.dataset.kind=step.kind;
       }
+      if(big==="today"){
+        const b=$("cToday"),pic=b.querySelector("img"),src="village/"+today.art+".webp";
+        if(pic.getAttribute("src")!==src)pic.src=src;
+        b.querySelector("span").textContent=today.label;b.dataset.kind=today.mode;
+      }
       // The pup may be mid-sentence, or offering an item for bones: keep that line under the new one.
       const kind=$("vRevenge").dataset.kind,speech=$("vNote").querySelector(".lounge-speech");
-      note(big!=="ask"?care?.note||goldNote():kind==="wish"?WISH_TEXT[wishPup()]:
+      note(big==="today"&&today.walk?(ko?(window.ZKo?.(today.name)??today.name)+": 밤사이 피자 골목에 발자국이 생겼어!":today.name+": There are paw prints on Pizza Street!"):big==="today"?(ko?(window.ZKo?.(today.name)??today.name)+": 오늘의 공부 하자! "+(today.left===1?"마지막 한 문제!":today.left+"문제면 돼."):
+        today.name+": Let’s do today’s study! "+(today.left===1?"Last one!":today.left+" to solve.")):big!=="ask"?care?.note||goldNote():kind==="wish"?WISH_TEXT[wishPup()]:kind==="teach"?(ko?"선생님, 제가 푼 문제 좀 봐 주세요!":"Teacher, can you check my work?"):
         kind==="try"?"Join the pack! 6 quick sums so the games fit you.":ko?"틀렸던 문제를 다시 풀어 봐요!":"Let's fix the ones you missed!");
       if(speech)$("vNote").append(speech);
     }
     const goldNote=()=>gold?"Your golden ball is ready!":stars?(3-stars)+" more "+(stars===2?"star":"stars")+" for a golden ball!":"Earn a golden ball with 3 stars!";
     function setMore(on){
+      window.ZToday?.hush();
       more=on;nextStep();
       if(usingKeys)(on?[...$("cTray").querySelectorAll("button")].find(b=>b.offsetWidth&&!b.disabled):$("cMore"))?.focus({preventScroll:true});
     }
@@ -664,7 +687,7 @@
       if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
       usingKeys=true;
       if(e.repeat&&(e.key==="Enter"||e.key===" ")&&
-        (balls.contains(e.target)||$("vSimilar")?.contains(e.target)||e.target.closest("#vTrick,#cTrick,#vRevenge,#vMode,#cNext,#cMore")))e.preventDefault();
+        (balls.contains(e.target)||$("vSimilar")?.contains(e.target)||e.target.closest("#vTrick,#cTrick,#vRevenge,#vMode,#cNext,#cToday,#cMore")))e.preventDefault();
       if(!balls.contains(e.target))return;
       if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;
       e.preventDefault();
@@ -721,6 +744,7 @@
         button.textContent=value;
         balls.append(button);
       }
+      world?.field?.(problem.values);
       if(move)balls.firstElementChild.focus({preventScroll:true});
       revealChoices();
     }
@@ -741,7 +765,7 @@
           $("vSum").textContent=ko?"다시 시도":"Try again";
           $("vSum").toggleAttribute("data-parts",false);
           $("vSum").toggleAttribute("data-compare",false);
-          balls.dataset.digits="1";balls.replaceChildren();balls.append(retry);
+          balls.dataset.digits="1";balls.replaceChildren();balls.append(retry);world?.field?.(null);
           note(ko?"설정을 읽지 못했어요. ↻를 눌러 주세요.":"Can’t read your settings. Tap ↻ to retry.");
           if(move)retry.focus({preventScroll:true});
           revealChoices(true);return;
@@ -889,7 +913,7 @@
       }catch{return false;}
     }
     // Save the first attempt even if the child leaves before solving. Retries still finish the round.
-    function recordFirst(ok){
+    function recordFirst(ok,pick){
       if(rev)return recordReview(ok);
       if(problem.similar)return recordExtra(ok);
       const step=tryo||problem.step;
@@ -917,7 +941,7 @@
       if(problem.lv===15&&problem.type==="story3"&&problem.q===problem.en&&problem.q.length>40&&
         q.match(/\d+/g)?.length===1&&problem.ko?.length<=40&&problem.ko.match(/\d+/g)?.length===2)q=problem.ko;
       problem.logged=saveAnswer({d:dayKey(new Date()),g:tryo?"tryout":wish?"wish":"village",q,
-        h:window.ZGrowth?.keyOf?.(problem.en||problem.q),k:problem.op,ok:ok?1:0,l:problem.lv,...(ok&&problem.helped?{helped:1}:{})});
+        h:window.ZGrowth?.keyOf?.(problem.en||problem.q),k:problem.op,ok:ok?1:0,l:problem.lv,...(ok&&problem.helped?{helped:1}:{}),...(!ok&&Number.isSafeInteger(pick)?{w:pick}:{})});
       if(problem.logged)refresh();
     }
     function answer(e){
@@ -928,7 +952,7 @@
       const n=Number(b.textContent),ok=n===problem.answer;
       if(problem.similar&&problem.first&&!sameVisit(problem.similar)){mode(false);return;}
       revealChoices(true);
-      const recorded=problem.first?recordFirst(ok):rev&&ok&&rev.i+1===rev.list.length?recordReview(true):true;
+      const recorded=problem.first?recordFirst(ok,n):rev&&ok&&rev.i+1===rev.list.length?recordReview(true):true;
       if(recorded===false){
         // Retrying a failed write must not turn the first miss into a correct answer.
         problem.retryButtons??=[...balls.children].filter(x=>!x.disabled);
@@ -974,7 +998,7 @@
           else if(coached)note(ko?"힌트를 보고 다시 풀어 봐요.":"Use the hint and try again.");
           else note(ko?"고른 수 "+n+" · 문제를 다시 살펴봐요.":"Check "+n+" against the question.");
         }
-        world?.think?.();
+        world?.missed?.(n);world?.think?.();
         play(335);return;
       }
       ZAdventure.clear();
@@ -1230,7 +1254,7 @@
       $("vDecor").hidden=on||cove;$("vQuiz").hidden=!on;
       $("cThrow").hidden=on||!cove;
       if(on)more=false;
-      $("cTown").hidden=!cove||on;
+      $("cTown").hidden=!cove||on;$("cStreet").hidden=!cove||on||!window.ZStreet;
       $("cReturn").hidden=cove||on||!stage();
       if(stage())$("cReturn").textContent="Visit "+stage().title+" ›";
       myBar();trickRow();if(was&&!on&&cove&&$("myPup").hidden)M?.grow(play);   // a sum round just ended: celebrate a new stage
@@ -1255,7 +1279,7 @@
     const M=window.ZMyPup;let rubs=0;
     function myBar(){M?.bar($("myBar"));const s=$("storyOpen");if(!s)return;
       s.hidden=!M?.has();
-      if(cove)$("cTown").before(s);else $("myBar").before(s);}
+      if(cove)$("cStreet").before(s);else $("myBar").before(s);}
     window.addEventListener("pupgrowth",()=>{if(ui.open)myBar();});
     function myStart(token){
       myBar();
@@ -1356,7 +1380,7 @@
       clearExtra();
       tkEnd();generation++;clearTimeout(timer);world?.stop();world=null;
       usingKeys=false;
-      window.ZZRead?.hush();
+      window.ZZRead?.hush();window.ZToday?.hush();
       ZAdventure.clear();
     }
     async function open(wantCove=true){
@@ -1432,10 +1456,23 @@
       stepAt=performance.now();
       const step=world?.next?.();if(step?.run&&step.kind===$("cNext").dataset.kind){play(700);step.run();}nextStep();
       if(usingKeys&&$("cNext").hidden)$("vMode").focus({preventScroll:true});});
+    $("cSay").addEventListener("click",e=>window.ZToday?.listen(e.currentTarget));
+    // Today's study opens over the room. Closing it brings the pup back with the care those answers earned.
+    const back=page=>page.addEventListener("close",()=>{if(!ui.open||quiz)return;
+        stepAt=performance.now();stepKey="";world?.refresh?.();mode(false);
+        if(usingKeys||!document.activeElement||document.activeElement===document.body)
+          $({today:"cToday",care:"cNext",ask:"vRevenge",fetch:"vMode"}[$("vBar").dataset.big]||"vMode").focus({preventScroll:true});
+      },{once:true});
+    $("cToday").addEventListener("click",()=>{if(performance.now()-stepAt<450)return;
+      stepAt=performance.now();play(710);
+      const page=window.ZToday?.open();if(!page?.open){stepKey="";nextStep();return;}
+      back(page);});
+    $("cStreet").addEventListener("click",()=>{play(660);window.ZToday?.hush();ZStreet.open();const page=$("pizzastreet");if(page?.open)back(page);});
     $("vClose").addEventListener("click",()=>ui.close());
     ui.addEventListener("close",()=>{if(!ui.open)stop();});
     $("vMode").addEventListener("click",()=>{play(710);mode(!quiz);});
-    $("vRevenge")?.addEventListener("click",e=>{play(760);const k=e.currentTarget.dataset.kind;if(k==="try")startTryout();else if(k==="wish")startWish();else startRevenge();});
+    $("vRevenge")?.addEventListener("click",e=>{play(760);const k=e.currentTarget.dataset.kind;if(k==="try")startTryout();else if(k==="wish")startWish();else if(k==="teach")ZTeach.open()||nextStep();else startRevenge();});
+    document.addEventListener("teachdone",()=>{if(!ui.open)return;revButton();stepKey="";nextStep();if(usingKeys)$("vRevenge").focus({preventScroll:true});});
     $("vChoices").addEventListener("click",choose);
     $("vBalls").addEventListener("click",answer);
     [...$("vTabs").children].forEach((b,i)=>b.addEventListener("click",()=>tap(i)));

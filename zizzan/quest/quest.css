@@ -442,3 +442,73 @@ body #wrap #menu #ageGo{min-height:var(--pt);font-size:max(30px,calc(18px/var(--
 /* 12-22: on short screens the reward notice covered the Defenders win title; that panel is open → notice goes to the corner. */
 @media(max-height:600px){html:has(#over:not([hidden])) .zz-toast:not(.zz-chase){left:calc(8px + env(safe-area-inset-left));transform:translate(0,-30px);max-width:240px;white-space:normal}
  html:has(#over:not([hidden])) .zz-toast.in:not(.zz-chase){transform:none}}
+/* 12-23 Pizza Defenders win card: hero first, big stars, one thing per line. */
+body #over.won.panel:not([hidden]){box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;text-align:center;background:radial-gradient(120% 62% at 50% 0,#5b8f5c,#1d4a3f 58%,#0f2b2d)!important;border:2px solid #ffe1a0!important}
+body #over.won>*{flex:none}
+#over .wonHero{position:relative;height:clamp(84px,19vh,150px);margin:0 auto;aspect-ratio:1.25}
+#over .wonHero::before{content:"";position:absolute;inset:-18%;border-radius:50%;background:radial-gradient(#fff3b8cc,#ffd45c44 45%,#ffd45c00 70%)}
+#over .wonHero img{position:absolute;bottom:0;height:100%;left:50%;translate:-62% 0;object-fit:contain;filter:drop-shadow(0 5px 6px #0006)}
+#over .wonHero img+img{height:46%;translate:22% 6%}
+body #over.won #overTitle{margin:4px 0 0!important;font-size:clamp(25px,7.2vmin,40px)!important;color:#fff3cd!important}
+body #over.won #overText{display:flex;flex-direction:column;gap:6px;margin:0 0 8px;flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+body #over.won #overText>*{flex:none}
+body #over.won #overText>*{margin:0;order:4}
+body #over.won #overText .stars{order:1;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;height:auto;font-size:clamp(42px,8vh,62px)!important;line-height:1.08;letter-spacing:0;color:#ffd84a}
+body #over.won .stars span{display:inline-block;-webkit-text-stroke:2px #7a4600;paint-order:stroke fill;filter:drop-shadow(0 3px 0 #7a460088)}
+body #over.won .stars .off{color:#ffffff30;-webkit-text-stroke-color:#ffffff40;filter:none}
+body #over.won .stars span:nth-child(2){font-size:1.22em}
+body #over.won #overText .quizwin{order:2;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
+body #over.won .quizwin .qw-title{display:none}
+body #over.won #overText .quizwin .qw-row{display:flex!important;justify-content:center;gap:6px}
+html[data-play] body #over.won .quizwin .qw-row>span{flex:0 1 96px!important;min-width:0!important;max-width:110px!important}
+body #over.won #overText .news{order:3;padding:0;background:none;font-size:15px!important;line-height:1.35!important;color:#ffe9b0}
+body #over.won .nextgoal{order:4;margin:0;padding:4px 0;background:none;border:0}
+html[data-play] body #over.won #overText .sharebox{order:5;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;display:flex!important;justify-content:center!important}
+body #over.won .sharebox .sb-line{display:none}
+body #over.won .sharebox .sharebtn{width:auto;margin-inline:auto!important;min-height:44px;margin:0;padding:4px 18px;font-size:15px}
+@media (prefers-reduced-motion:no-preference){
+ body #over.won .stars span:not(.off){animation:wonStar .5s cubic-bezier(.2,1.7,.4,1) calc(.25s + var(--i)*.22s) both}
+ #over .wonHero img:first-child{animation:wonHop .7s cubic-bezier(.3,1.5,.5,1) both,wonBob 1.5s ease-in-out .8s infinite}
+}
+@keyframes wonStar{from{scale:0;rotate:-60deg;opacity:0}}
+@keyframes wonHop{from{transform:translateY(46%) scale(.6)}}
+@keyframes wonBob{50%{transform:translateY(-5%) rotate(-3deg)}}
+@media (orientation:landscape) and (max-height:520px){
+ body #over.won.panel:not([hidden]){display:grid;grid-template:minmax(0,1fr) auto auto/38% minmax(0,1fr);gap:6px 16px;align-items:center}
+ #over .wonHero{grid-area:1/1;height:min(38vh,170px)}
+ body #over.won #overTitle{grid-area:1/2;align-self:start;font-size:24px!important}
+ body #over.won #overText{grid-area:1/2/4/3;align-self:end;max-height:calc(100% - 38px)}
+ body #over.won #againBtn{grid-area:2/1;margin:0;font-size:19px}
+ body #over.won #menuBtn{grid-area:3/1;margin:0}
+}
+/* The smallest phones: the gold button already names the next age, so the map row does not peek out half cut. */
+@media (orientation:portrait) and (max-height:600px){body #over.won .nextgoal{display:none}#over .wonHero{height:76px}body #over.won #overText .stars{font-size:36px!important}}
+
+/* 12-23 Pizza Defenders: how to play, shown once before the first run (app/quest/td-coach.js). Pictures first, one short line each. */
+.zhow{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;box-sizing:border-box;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#0b1230d9}
+.zhow-card{width:min(100%,540px);max-height:100%;overflow:auto;box-sizing:border-box;padding:16px 16px 14px;border-radius:24px;background:linear-gradient(165deg,#224a8a,#101e50 75%);border:1.5px solid #ffdc87;color:#fff9ec;font-family:Fredoka,Pretendard,system-ui,sans-serif;text-align:center}
+.zhow-card h2{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 10px;font:700 clamp(23px,5.6vmin,32px)/1.1 Fredoka,Pretendard,system-ui,sans-serif;color:#fff9ec;text-shadow:none}
+.zhow-card h2 img{height:1.5em;width:auto}
+.zhow-card ol{list-style:none;counter-reset:zhow;margin:0;padding:0;display:grid;gap:8px}
+.zhow-card li{counter-increment:zhow;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;padding:8px 12px 8px 14px;border-radius:16px;background:#ffffff1c;text-align:left}
+.zhow-card li:before{content:counter(zhow);position:absolute;left:-6px;top:-6px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#f2ce8a;color:#192c2b;font:700 17px/1 Fredoka,system-ui,sans-serif}
+.zhow-pic{position:relative;flex:none;width:clamp(104px,27vmin,128px);height:clamp(62px,17vmin,88px);display:flex;align-items:center;justify-content:center;gap:5px}
+.zhow-pic img{flex:0 1 auto;min-width:30px;max-width:62%;max-height:100%;object-fit:contain}
+.zhow-pic i{position:absolute;right:4%;bottom:-6%;font-style:normal;font-size:clamp(26px,7.4vmin,36px);line-height:1;animation:zhowTap 1s ease-in-out infinite}
+.zhow-pic em{flex:none;font:700 clamp(12px,3.5vmin,17px)/1 Fredoka,system-ui,sans-serif;font-style:normal;padding:5px 6px;border-radius:9px;background:#fff9ec;color:#16264f;white-space:nowrap}
+.zhow-card li b{font:650 clamp(17px,4.5vmin,22px)/1.25 Fredoka,Pretendard,system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.zhow .zhow-go{margin-top:12px;width:100%;min-height:56px;border:0;border-radius:18px;background:#f2ce8a;color:#192c2b;font:700 clamp(20px,5.2vmin,26px)/1 Fredoka,Pretendard,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px #b98f43}
+.zhow .zhow-go:focus-visible{outline:4px solid #fff;outline-offset:3px}
+@keyframes zhowTap{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@media(prefers-reduced-motion:reduce){.zhow-pic i{animation:none}}
+@media(orientation:landscape) and (max-height:520px){
+ .zhow-card{width:min(100%,880px);padding:10px 14px 12px}.zhow-card h2{margin-bottom:8px}
+ .zhow-card ol{grid-template-columns:repeat(3,minmax(0,1fr))}.zhow-card li{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:4px;padding:8px}
+ .zhow-pic{height:clamp(48px,20vmin,84px)}.zhow .zhow-go{margin-top:8px;min-height:48px}
+}
+@media(orientation:landscape) and (max-height:300px){
+ .zhow{padding:6px}.zhow-card{padding:6px 10px 8px}.zhow-card h2{margin-bottom:4px;font-size:18px}
+ .zhow-card li{padding:6px;gap:2px}.zhow-card li:before{width:22px;height:22px;font-size:14px;left:-4px;top:-4px}
+ .zhow-pic{height:36px}.zhow-card li b{font-size:15px;line-height:1.15}
+ .zhow .zhow-go{margin-top:6px;min-height:44px;font-size:19px}
+}

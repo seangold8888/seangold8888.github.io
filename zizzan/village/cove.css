@@ -9,6 +9,10 @@
 #village #myBar .mp-meter{flex-basis:100%;height:8px;background:#ffffff26}
 #village #myBar .mp-meter i{background:linear-gradient(90deg,#ffc93c,#ffe27a)}
 #village #myBar em{display:grid;flex-basis:100%;gap:3px;min-width:0;margin-top:2px;color:#bff3e2}
+/* the pup it will be next waits at the end of the bar (12-23) */
+#village #myBar .mp-goal{position:relative;display:flex;flex-basis:100%;align-items:center;gap:6px}
+#village #myBar .mp-goal .mp-meter{flex:1;flex-basis:0}
+#village #myBar .mp-goal img{flex:none;width:34px;height:34px;margin:-2px 0 -16px;object-fit:contain;object-position:bottom;filter:drop-shadow(0 0 2px #fff6df)}
 #village #myBar em b{font-size:13px;font-weight:700;color:#fff6df;white-space:nowrap}
 #village #myBar .mp-or{display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;font-size:11px;color:#bff3e2}
 #village #myBar .mp-or u{text-decoration:none;white-space:nowrap;padding:2px 6px;border-radius:9px;background:#ffffff1f;border:1px solid #bff3e266;color:#fff6df;font-weight:700}
@@ -372,19 +376,34 @@ body #village #vMode.nudge{animation:mpNudgeGlow 1s ease-in-out 4;transform:none
  }
 }
 /* 12-22 one big thing to do, three quiet helpers, the rest behind More.
-   data-big (village.js nextStep) names the big one: care, ask (level check, review, wish) or fetch. */
+   data-big (village.js nextStep) names the big one: care, today (today's study), ask (level check, review, wish) or fetch. */
 #village.cove:not(.solving) .v-bar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:9px;justify-content:stretch}
-#village.cove:not(.solving) .v-bar[data-big] :is(#cPet,#cThrow,#vMode,#vRevenge,#cMore,#cNext):not([hidden]){display:flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;
+#village.cove:not(.solving) .v-bar[data-big] :is(#cPet,#cThrow,#vMode,#vRevenge,#cMore,#cNext,#cToday):not([hidden]){display:flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;
  width:100%;min-width:0;max-width:none;height:auto;min-height:48px;padding:4px 6px;border:2px solid #3f857a;border-radius:18px;
  background:#1d5049;color:#fff6dc;box-shadow:none;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;
  font:650 16px/1.1 Fredoka,sans-serif!important}
 #village.cove:not(.solving) .v-bar[data-big=care] #cNext:not([hidden]),
+#village.cove:not(.solving) .v-bar[data-big=today] #cToday:not([hidden]),
 #village.cove:not(.solving) .v-bar[data-big=ask] #vRevenge:not([hidden]),
 #village.cove:not(.solving) .v-bar[data-big=fetch] #vMode:not([hidden]){grid-column:1/-1;grid-row:1;min-height:clamp(58px,8.6dvh,84px);
  border:0;border-radius:24px;background:#ffb938;color:#3a2206;box-shadow:0 5px #c47a10;gap:10px;
  font:750 clamp(21px,6vw,28px)/1.08 Fredoka,sans-serif!important}
 #village.cove:not(.solving) .v-bar[data-big=care] #vRevenge:not([hidden]){display:none}
-#village.cove #cNext img{width:clamp(38px,6dvh,56px);height:clamp(38px,6dvh,56px);object-fit:contain}
+/* today's study is the big one and the pup asks something too: the ask takes the ball's place, so there are still three helpers */
+#village.cove:not(.solving) .v-bar[data-big=today]:has(#vRevenge:not([hidden])) #cThrow:not([hidden]){display:none}
+/* the speaker stands before today's study, as on the home card (welcome.css) */
+#village.cove:not(.solving) .v-bar #cSay:not([hidden]){grid-column:1;grid-row:1;z-index:1;justify-self:start;align-self:center;display:grid;place-items:center;width:50px;height:50px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:#fff6dc;color:#143d38;box-shadow:none}
+#village.cove:not(.solving) .v-bar #cSay svg{width:29px;height:29px}
+#village.cove:not(.solving) .v-bar #cSay[aria-pressed=true]{background:#9fe0c9;box-shadow:0 0 0 4px #ffffff55}
+#village.cove:not(.solving) .v-bar[data-big=today] #cToday:not([hidden]),
+#village.cove:not(.solving) .v-bar[data-big=ask] #vRevenge:not([hidden]),
+#village.cove:not(.solving) .v-bar[data-big=fetch] #vMode:not([hidden]){margin-left:60px;width:calc(100% - 60px)}
+#village.cove.more #cSay{display:none!important}
+@media(max-height:300px){   /* a split screen: the words alone, so the room and its way out keep their place */
+ #village.cove:not(.solving) .v-bar #cSay:not([hidden]),#village.cove :is(#cNext,#cToday) img{display:none}
+ #village.cove:not(.solving) .v-bar[data-big] :is(#cToday,#vRevenge,#vMode):not([hidden]){margin-left:0;width:100%}
+}
+#village.cove :is(#cNext,#cToday) img{width:clamp(38px,6dvh,56px);height:clamp(38px,6dvh,56px);object-fit:contain}
 #village.cove:not(.solving) .v-bar svg{width:24px;height:24px;flex:none}
 #village.cove:not(.solving) .v-bar #cThrow i{width:28px;height:28px;margin:0;flex:none}
 #village.cove:not(.solving) #vHint{display:none}
@@ -396,19 +415,24 @@ body #village #vMode.nudge{animation:mpNudgeGlow 1s ease-in-out 4;transform:none
 #village #cTray #careShelf button{padding:4px 2px}
 #village #cTray #careShelf img{width:30px;height:30px}
 #village.cove:not(.solving):not(.tricking):has(#myPup[hidden]) #cTray #snackMenu:not([hidden]),
-#village.cove #cTray :is(#storyOpen,#cTown):not([hidden]){grid-area:auto;width:100%;max-width:none;height:auto;min-height:64px;margin:0;border-radius:16px;font-size:15px;
+#village.cove #cTray :is(#storyOpen,#cTown,#cStreet):not([hidden]){grid-area:auto;width:100%;max-width:none;height:auto;min-height:64px;margin:0;border-radius:16px;font-size:15px;
  white-space:normal;overflow-wrap:anywhere}
 #village.cove:not(.solving):not(.tricking):has(#myPup[hidden]) #cTray #snackMenu:not([hidden]){justify-self:stretch;align-content:center;padding-left:10px}
 #village.cove #cTray #storyOpen:not([hidden]){justify-content:center}
-#village.cove #cTray #cTown{padding:4px}
+#village.cove #cTray :is(#cTown,#cStreet){padding:4px}
+#village.cove #cTray #cStreet:not([hidden]){background:#143c38;color:#fff6dc;border:2px solid #fff6dc;font-weight:700}
+#village.cove #cTray:has(#cStreet:not([hidden])) #cTown:not([hidden]){grid-column:1/-1;min-height:48px}
+/* no room for a third row on the lowest screens: the street is on the home screen and the math map as well */
+@media(max-height:350px){#village.cove #cTray #cStreet:not([hidden]){display:none}#village.cove #cTray:has(#cStreet:not([hidden])) #cTown:not([hidden]){grid-column:auto;min-height:58px}}
 @media(max-width:350px),(max-height:600px){
  #village.cove:not(.solving) .v-bar{gap:7px}
- #village.cove:not(.solving) .v-bar[data-big] :is(#cPet,#cThrow,#vMode,#vRevenge,#cMore,#cNext):not([hidden]){min-height:44px;font-size:14px!important;padding:2px 4px;border-radius:15px}
+ #village.cove:not(.solving) .v-bar[data-big] :is(#cPet,#cThrow,#vMode,#vRevenge,#cMore,#cNext,#cToday):not([hidden]){min-height:44px;font-size:14px!important;padding:2px 4px;border-radius:15px}
  #village.cove:not(.solving) .v-bar[data-big=care] #cNext:not([hidden]),
+#village.cove:not(.solving) .v-bar[data-big=today] #cToday:not([hidden]),
  #village.cove:not(.solving) .v-bar[data-big=ask] #vRevenge:not([hidden]),
  #village.cove:not(.solving) .v-bar[data-big=fetch] #vMode:not([hidden]){min-height:54px;font-size:20px!important}
  #cTray:not([hidden]){gap:6px}
- #village.cove #cTray :is(#storyOpen,#cTown,#snackMenu):not([hidden]){min-height:58px;font-size:14px}
+ #village.cove #cTray :is(#storyOpen,#cTown,#cStreet,#snackMenu):not([hidden]){min-height:58px;font-size:14px}
  #village.cove:not(.solving):not(.tricking) #cTray #careShelf:not([hidden]){font-size:13px;gap:5px}
 }
 @media(orientation:landscape) and (max-width:700px){
@@ -428,11 +452,12 @@ body #village #vMode.nudge{animation:mpNudgeGlow 1s ease-in-out 4;transform:none
 }
 @media(min-width:768px) and (min-height:900px){
  #village.cove:not(.solving) .v-bar{gap:14px}
- #village.cove:not(.solving) .v-bar[data-big] :is(#cPet,#cThrow,#vMode,#vRevenge,#cMore,#cNext):not([hidden]){min-height:62px;font-size:21px!important}
+ #village.cove:not(.solving) .v-bar[data-big] :is(#cPet,#cThrow,#vMode,#vRevenge,#cMore,#cNext,#cToday):not([hidden]){min-height:62px;font-size:21px!important}
  #village.cove:not(.solving) .v-bar[data-big=care] #cNext:not([hidden]),
+#village.cove:not(.solving) .v-bar[data-big=today] #cToday:not([hidden]),
  #village.cove:not(.solving) .v-bar[data-big=ask] #vRevenge:not([hidden]),
  #village.cove:not(.solving) .v-bar[data-big=fetch] #vMode:not([hidden]){font-size:34px!important}
- #village.cove #cTray :is(#storyOpen,#cTown,#snackMenu):not([hidden]),
+ #village.cove #cTray :is(#storyOpen,#cTown,#cStreet,#snackMenu):not([hidden]),
  #village.cove:not(.solving):not(.tricking) #cTray #careShelf:not([hidden]){font-size:19px}
 }
 /* Doubled type on a small phone: the first helper gets its own row, the other two share one. */
@@ -441,6 +466,8 @@ body #village #vMode.nudge{animation:mpNudgeGlow 1s ease-in-out 4;transform:none
  #village.cove:not(.solving):not(.more) .v-bar{grid-template-columns:repeat(2,minmax(0,1fr))}
  #village.cove:not(.solving):not(.more) .v-bar:not([data-big=fetch]) #vMode,
  #village.cove:not(.solving):not(.more) .v-bar[data-big=fetch] #cPet{grid-column:1/-1}
+ #village.cove:not(.solving):not(.more) .v-bar[data-big=today]:has(#vRevenge:not([hidden])) #vRevenge{grid-column:1/-1}
+ #village.cove:not(.solving):not(.more) .v-bar[data-big=today]:has(#vRevenge:not([hidden])) #vMode{grid-column:auto}
  #cTray:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
  #village.cove:not(.solving):not(.tricking):has(#myPup[hidden]) #cTray #snackMenu:not([hidden]){grid-column:1/-1}
 }

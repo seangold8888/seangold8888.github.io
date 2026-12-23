@@ -1,8 +1,8 @@
-import * as L from "./logic.js?v=mxywsx8j";
+import * as L from "./logic.js?v=my0b0kd3";
 { const names = (window.ZIZZAN?.nicknames || {}); for (const p of L.PILOTS) if (names[p.kid]) p.name = names[p.kid]; }
-import * as E from "./engine.js?v=mxywsx8j";
-import * as S from "./share.js?v=mxywsx8j";
-import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=mxywsx8j";
+import * as E from "./engine.js?v=my0b0kd3";
+import * as S from "./share.js?v=my0b0kd3";
+import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=my0b0kd3";
 const $ = id => document.getElementById(id);
 const PL_KO = { gem: n => "보석 " + n + "개", goblin: n => String(n), slice: n => "피자 " + n + "조각", wave: n => n + "번", star: n => "별 " + n + "개", win: n => n + "승" };
 const plural = (n, one, many) => window.__TD_KO && PL_KO[one] ? PL_KO[one](n) : n + " " + (n === 1 ? one : many || one + (window.__TD_KO ? "" : "s"));
@@ -217,6 +217,7 @@ function flashFx(a, col) {
 const callouts = [];
 const hitWords = [], HIT_WORDS = [__k("POP!"), __k("BOP!"), __k("PING!")];
 function hitWord(wx, wy, h, big) {
+  if (!big) return;
   if (realm && (hitWords.length >= 2 || hitWords.some(a => Math.hypot(wx-a.wx, wy-a.wy)<145))) return;
   if (hitWords.length >= 8) hitWords.shift(); hitWords.push({ text: big ? __k("POP!") : HIT_WORDS[(Math.random() * 3) | 0], wx, wy, h, big, dx: (Math.random() - 0.5) * 24, t: 0, T: big ? 0.6 : 0.45 }); }
 function callout(text, { size = 34, col = "#ffe27a", x = null, y = null, wx = null, wy = null, T = 1.3, rise = 30, top = false } = {}) {
@@ -602,7 +603,7 @@ let waveFx = null;
 let world = null, clock = 0, banner = "", bannerKo = "", bannerT = 0, bannerBig = false, flash = 0, flashCol = "255,255,255";
 let speed = 1, resumeT = 0, runSaved = false, saidOwl = false, saidPad = false, wandT = 0, focusPad = -1;
 const PILOT_COLOR = L.PILOTS.map(p => p.color);
-let DEMO = false, guide = null;
+let DEMO = false, guide = null, coach = null;
 function say(text, big, ko) { banner = text; bannerKo = ko || ""; bannerT = big ? 3.2 : 2.6; bannerBig = !!big; }
 const hudEls = { cake: $("cake"), gems: $("gems"), wave: $("wave"), go: $("goBtn"), stars: $("lstars"), next: $("nextWave") };
 let hudStars = -1;
@@ -882,7 +883,7 @@ function openQuiz() {
     kid: L.PILOTS[pilot].kid, voice: soundOn, title: __k("Answer for a big spell + tower power-up!"), retryTitle: PG?.has(0) ? PG.line(window.__TD_KO ? "한 번 더 기회! 맞히면 큰 마법!" : "Second chance! Big spell!") : window.__TD_KO ? "다시 맞히면 작은 마법!" : "Try again for a little spell!", pace: "challenge",
     hint: __k("First try: every goblin on the path floats away in a bubble · +") + L.BLAST_GEMS + __k(" gems · Pick 1 of ") + n + __k(" cards"), theme: QUIZ_THEME,
     onWrong: () => sfx.no(),
-    onCorrect: r => { E.recordQuiz(world, r.firstTry); return rewardBlast(r.firstTry || !!PG?.use(0), true); },
+    onCorrect: r => { E.recordQuiz(world, r.firstTry); solvedSum = window.ZSumSpell?.of(r.problem); return rewardBlast(r.firstTry || !!PG?.use(0), true); },
     onDone: r => { if (mode !== "quiz") return; startSpell(); afterReward(r.firstTry, false); },
   });
 }
@@ -995,7 +996,8 @@ function begin(opts = {}) {
   audio(); last = performance.now(); mode = "play"; layoutCtrl(); measureHud();
   $("tip").textContent = "";
   const b = save.best[L.PILOTS[pilot].kid], veteran = !!(b && b.runs);
-  guide = { pad: guidePad(), t: 0, wait: veteran ? 4 : 0 };
+  guide = { pad: guidePad(), t: 0, wait: veteran ? 4 : 0, n: 0 };
+  coach = { on: +(lsGet("zizzan:td:grad") || 0) < 2, idle: 0, nudges: 0 };
   if (guide.pad < 0) guide = null;
   if (!guide || veteran) say(__k("Save the ") + world.map.name + __k("! Tap an empty stone to build a tower"), true, "");
   if (world.map.intro) setTimeout(() => { if (mode === "play") showFact(world.map.intro, null); }, 900);
@@ -1083,7 +1085,9 @@ function showOver() {
   if (r.newMonsters.length) news.push(__k("New in your collection: ") + r.newMonsters.map(k => L.MONSTERS[k].name).join(" · "));
   $("againBtn").textContent = r.newMaps.length ? __k("Go to the ") + L.mapOf(r.newMaps[r.newMaps.length - 1]).name + " ▶" : __k("Play again");
   $("overText").innerHTML = lines.join("") + (news.length ? '<p class="news">' + news.join("<br>") + "</p>" : "") + nextGoalBox(win, r.stars, rec.cakeMax);
+  window.ZVictory?.({ win, solved: rec.solved || 0, hero: kidArtName(world.kid), finale: r.firstAllAges, next: r.newMaps.length ? L.mapOf(r.newMaps[r.newMaps.length - 1]).name : "" });
   PG?.card($("overText")); factQ = []; hideFact();   // a late history card covered the end buttons
+  if (coach && coach.on && world.towers.length >= 4) lsSet("zizzan:td:grad", String(+(lsGet("zizzan:td:grad") || 0) + 1));
   $("over").hidden = false; nextWaveChip(false);
   const sb = $("shareBtn"); if (sb) sb.addEventListener("click", () => { sfx.tap(); openShareGate(); });
   paintStart();
@@ -1504,7 +1508,7 @@ function flyCard(b, c, t, done) {
   if (anim) anim.onfinish = end;
   setTimeout(end, RM ? 450 : 800);
 }
-const SPELL_NAMES = [__k("Blue Comet Shower"),__k("Pink Heart Rain"),__k("Orange Fire Star Party"),__k("Yellow Honey Star Shower")];
+const SPELL_NAMES = [__k("Rocket Rush"),__k("Heart Swing Breeze"),__k("Lightning Shower"),__k("Dino Stomp")];
 const KID_GLOW = () => [TX.gSky, TX.gPink, TX.gFire, TX.gGold];
 const KID_COL = () => [TX.cSky, TX.cPink, TX.cOrange, TX.cGold];
 let spell = null, comets = [];
@@ -1512,7 +1516,9 @@ const PT2 = { x: 0, y: 0, dx: 0, dy: 0 };
 function prepSpell() {
   return world.monsters.filter(e => !e.gone).sort((a, b) => E.progress(b) - E.progress(a)).map(e => ({ x: e.x, y: e.y, kind: e.kind, boss: e.kind === "boss" }));
 }
+let solvedSum = null;
 function armSpell(snap, big, name) {
+  window.ZSuper?.reset();
   world.fx.storm = null;
   const fresh = world.fx.homes.filter(h => h.t === 0 && !h._sp), targets = [];
   for (const s of snap) {
@@ -1528,12 +1534,17 @@ function armSpell(snap, big, name) {
     deco.push({ x: PT2.x, y: PT2.y, at: 0.62 + rr() * 0.8, done: false, comet: false, deco: true });
   }
   const kid = world.kid;
-  spell = { t: 0, on: false, big, name: name || SPELL_NAMES[kid] + "!", who: L.PILOTS[kid].name, kid, art: kidArtName(kid), targets, deco, T: big ? 2.15 : 1.15, boom: false, glow: false, pops: 0 };
+  spell = { t: 0, on: false, big, name: name || SPELL_NAMES[kid] + "!", who: L.PILOTS[kid].name, kid, art: kidArtName(kid), targets, deco, T: big ? 2.15 : 1.15, sum: solvedSum, painted: !!window.ZSuper?.ready, boom: false, glow: false, pops: 0 };
+  solvedSum = null;
   gemBudget = big ? 22 : 10;
 }
 function startSpell() {
   if (!spell || spell.on) return;
-  spell.on = true; spell.t = 0;
+  spell.on = true; spell.t = spell.sum ? -ZSumSpell.T : 0;
+  if (spell.sum) sfx.sparkle(); else castSpell();
+}
+function castSpell() {
+  spell.cast = true;
   if (bannerT > 0) bannerT = Math.max(bannerT, spell.T + 1.6);
   sfx.blast(spell.big, spell.big ? 0.82 : 0.3);
   shake(spell.big ? 0.15 : 0.1); zoomP = Math.max(zoomP, 0.02);
@@ -1542,11 +1553,13 @@ function startSpell() {
 }
 function skipSpell() {
   const s = spell; if (!s || !s.on || s.t >= s.T - 0.4) return;
+  if (!s.cast) castSpell();
   for (const g of s.targets) if (!g.done) { g.done = true; g.comet = true; if (g.h) g.h.delay = g.h.t; }
   for (const g of s.deco) { g.done = true; g.comet = true; }
   s.boom = true; s.glow = true; s.t = s.T - 0.4; comets.length = 0;
 }
 function launchComet(g, travel) {
+  if (spell && spell.painted) return;
   const x1 = SX(g.x, g.y), y1 = SY(g.x, g.y) - 14 * VS;
   if (comets.length >= 40) comets.shift();
   comets.push({ x0: x1 + 240 + rr() * 140, y0: y1 - 560 - rr() * 140, x1, y1, t: 0, T: travel, big: !g.deco });
@@ -1559,9 +1572,10 @@ function spellImpact(g, i) {
     return;
   }
   if (g.h) g.h.delay = g.h.t;
-  addFx("burst", g.x, g.y, (g.boss ? 240 : 115) * VS * AS, { oy: -14 * VS, dur: 0.45, f0: 3 });
+  if (s.painted) { const at = toScreen(g.x, g.y); ZSuper.pop(s.kid, at.x, at.y - 14 * VS * mapS, g.boss); }
+  else addFx("burst", g.x, g.y, (g.boss ? 240 : 115) * VS * AS, { oy: -14 * VS, dur: 0.45, f0: 3 });
   glowAt(sx, sy, kg, 24, (g.boss ? 200 : 96) * VS * AS, 0.3, 1, 0.8);
-  ringAt(sx, sy, TX.cWhite, 10, (g.boss ? 140 : 66) * VS * AS, 0.35, 6);
+  if (!s.painted) ringAt(sx, sy, TX.cWhite, 10, (g.boss ? 140 : 66) * VS * AS, 0.35, 6);
   sparks(sx, sy, QN(5), TX.cGold, 300, 3, 0.045, 260, null, TAU, 1);
   confetti(sx, sy, QN(3), 260);
   if (gemBudget > 0) { gemBudget--; gemsToHud(sx, sy, 1); }
@@ -1569,10 +1583,13 @@ function spellImpact(g, i) {
   if (g.boss) shake(0.4);
 }
 function updateSpell(dt) {
+  window.ZSuper?.step(dt);
   for (const c of comets) c.t += dt;
   if (comets.length) comets = comets.filter(c => c.t < c.T);
   const s = spell; if (!s || !s.on) return;
   s.t += dt;
+  if (s.t < 0) return;
+  if (!s.cast) castSpell();
   const travel = s.big ? 0.26 : 0.18;
   for (let i = 0; i < s.targets.length; i++) { const g = s.targets[i]; if (!g.comet && s.t >= g.at - travel) { g.comet = true; launchComet(g, travel); } if (!g.done && s.t >= g.at) { g.done = true; spellImpact(g, i); } }
   for (const g of s.deco) { if (!g.comet && s.t >= g.at - travel) { g.comet = true; launchComet(g, travel); } if (!g.done && s.t >= g.at) { g.done = true; spellImpact(g, 0); } }
@@ -1581,7 +1598,7 @@ function updateSpell(dt) {
     shake(s.big ? 0.7 : 0.3); zoomP = Math.max(zoomP, s.big ? 0.06 : 0.025);
     flashFx(s.big ? 0.24 : 0.12, ["210,235,255", "255,220,240", "255,225,190", "255,245,190"][s.kid]);
     const c0 = world.map.castle, wx = s.big ? SCR_W() / 2 : SX(c0.x, c0.y), wy = s.big ? SCR_H() / 2 : SY(c0.x, c0.y), R = (s.big ? Math.max(SCR_W(), SCR_H()) * 0.62 : 260) * AS;
-    for (let i = 0; i < TX.pastel.length; i++) pa(P_RING, TX.pastel[i], wx, wy, 0, 0, 0.6 + i * 0.09, 20 + i * 10, R * (0.45 + i * 0.14), 0, 0, 1, 0, s.big ? 7 - i * 0.8 : 5, 0.36);
+    if (!s.painted) for (let i = 0; i < TX.pastel.length; i++) pa(P_RING, TX.pastel[i], wx, wy, 0, 0, 0.6 + i * 0.09, 20 + i * 10, R * (0.45 + i * 0.14), 0, 0, 1, 0, s.big ? 7 - i * 0.8 : 5, 0.36);
     glowAt(wx, wy, TX.gWhite, 60, R * 0.5, 0.3, 1, 0.35);
   }
   if (!s.glow && s.t >= (s.big ? 1.35 : 0.75)) {
@@ -1593,7 +1610,7 @@ function updateSpell(dt) {
   if (s.t >= s.T + 0.45) spell = null;
 }
 function drawSpellUnder(k, ox, oy) {
-  const s = spell; if (!s || !s.on) return;
+  const s = spell; if (!s || !s.on || s.t < 0) return;
   const t = s.t, T = s.T, big = s.big;
   const dimA = (big ? 0.5 : 0.25) * (t < 0.15 ? t / 0.15 : t > T - 0.5 ? Math.max(0, (T - t) / 0.5) : 1);
   if (dimA > 0 && !SKIP.dim) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = dimA; ctx.fillStyle = "#180a3c"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalAlpha = 1; }
@@ -1638,7 +1655,20 @@ function drawComets() {
   }
 }
 function drawCutIn() {
-  const s = spell; if (!s || !s.on || !s.big || s.t > 0.9) return;
+  if (spell && spell.on && spell.t < 0) {
+    const c = world.map.castle, p = toScreen(c.x, c.y);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ZSumSpell.draw(ctx, spell.sum, spell.t + ZSumSpell.T, vw, vh, p.x, p.y - 60 * mapS);
+    return;
+  }
+  const s = spell; if (!s || !s.on) return;
+  if (s.painted) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ZSuper.move(ctx, { t: s.t, W: vw, H: vh, kid: s.kid, big: s.big, calm: RM, rich: quality >= 0.6, shake });
+    if (s.big) ZSuper.cutIn(ctx, { t: s.t, W: vw, H: vh, kid: s.kid, name: s.name, label: __k("SUPER!"), calm: RM, font: FONT });
+    return;
+  }
+  if (!s.big || s.t > 0.9) return;
   const t = s.t, W = vw, H = vh, bandH = Math.min(H * 0.34, 210), cy = H * (portrait ? 0.36 : 0.44);
   const easeBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
   const inK = Math.min(1, t / 0.22), inK2 = Math.min(1, Math.max(0, (t - 0.05) / 0.24)), outK = t > 0.72 ? Math.min(1, (t - 0.72) / 0.16) : 0;
@@ -1737,12 +1767,32 @@ function update(dt) {
     if (world.pending === "rescue") { hud(); openRescue(); return; }
   }
   checkBoss();
+  const canPay = pad => pad >= 0 && L.TOWER_IDS.some(kind => E.canBuild(world, pad, kind));
   if (guide) {
-    if (world.towers.length) { guide = null; if (world.owl && world.owl.life - world.owl.t > 4 && !saidOwl) { saidOwl = true; say(__k("The ? owl is here! Tap it!"), true, ""); } }
-    else {
+    if (world.towers.length > guide.n) {
+      guide.n = world.towers.length;
+      const more = coach && coach.on && !guide.nudge && guide.n < 3 ? guidePad() : -1;
+      if (canPay(more)) { guide.pad = more; guide.t = 0; guide.wait = 0.5; guide.dir = null; guide.more = 1; guide.hold = 12; }
+      else {
+        const told = guide.more === 1; guide = null; if (coach) coach.idle = 0;
+        if (told) coach.tip = 0.001;
+        else if (world.owl && world.owl.life - world.owl.t > 4 && !saidOwl) { saidOwl = true; say(__k("The ? owl is here! Tap it!"), true, ""); }
+      }
+    } else {
       guide.t += dt;
-      if (world.phase === "prep" && world.wave === 1) world.prepT = Math.max(world.prepT, L.PREP_TIME);
+      if (world.phase === "prep" && world.wave === 1 && (!guide.more || (guide.hold -= dt) > 0)) world.prepT = Math.max(world.prepT, L.PREP_TIME);
+      if (guide.more && (guide.t > 20 || !canPay(guide.pad))) { guide = null; if (coach) coach.idle = 0; }   // never nags for long, never points at what cannot be paid
     }
+  } else if (coach && coach.on && !DEMO && coach.nudges < 3 && world.towers.length && world.towers.length < 6) {
+    const pad = guidePad();
+    coach.idle = canPay(pad) ? coach.idle + dt : 0;
+    if (coach.idle > 7) { coach.idle = 0; coach.nudges++; guide = { pad, t: 0, wait: 0, n: world.towers.length, more: 2, nudge: true, hold: 0 }; }
+  }
+  if (coach && coach.tip) {   // what gems are for, said once the words about the new tower have been read; the first wave waits for it
+    coach.tip += dt;
+    if (world.phase === "prep" && world.wave === 1) world.prepT = Math.max(world.prepT, 1);
+    if (coach.tip > 1.8 && !coach.said) { coach.said = true; say(__k("Great! Gems build more towers!"), true, ""); }
+    if (coach.tip > 5) coach.tip = 0;
   }
   if (!saidPad && !guide && world.t > 9 && !world.towers.length) { saidPad = true; say(__k("Tap an empty round stone to build a tower!"), true, ""); }
   hud();
@@ -1866,9 +1916,9 @@ function render() {
       if (!solidBoard) drawMon(h.kind, hx, hy, W0, hf > 0, true, 0.35 + Math.sin(clock * 14 + h.x) * 0.2);
       continue;
     }
-    const W = L.MONSTERS[h.kind].w * VS, rise = t * t * 60 + t * 50, x = hx + Math.sin(t * 5) * 8 + h.vx * t, y = hy - rise, a = t < 1.4 ? 1 : Math.max(0, 1 - (t - 1.4) / 0.4);
-    if (y < -SCR_H()) continue;
-    const bs = W * 1.12 * Math.min(1, 0.5 + t * 2.5), see = a * (t < 0.5 ? 0.8 : 0.6);
+    const W = L.MONSTERS[h.kind].w * VS, rise = t * t * 60 + t * 50, x = hx + Math.sin(t * 5) * 8 + h.vx * t, y = hy - rise, a = t < 0.55 ? 1 : Math.max(0, 1 - (t - 0.55) / 0.4);
+    if (y < -SCR_H() || a <= 0) continue;
+    const bs = W * 0.86 * Math.min(1, 0.5 + t * 2.5) * (1 - Math.min(0.45, t * 0.45)), see = a * (t < 0.5 ? 0.8 : 0.6);
     ctx.globalAlpha = see;
     if (solidBoard) ctx.globalAlpha = a * 0.32; if (ART.bubble) { const bh = bs * aspect("bubble"); ctx.drawImage(ART.bubble, x - bs / 2, y - bh / 2 - 4, bs, bh); } else ctx.drawImage(BUBBLE, x - bs / 2, y - bs / 2 - 4, bs, bs);
     if (!solidBoard) drawMon(h.kind, x, y, W * 0.7, hf > 0, false, see);
@@ -1937,10 +1987,11 @@ function render() {
   if (bannerT > 0 && mode !== "over" && mode !== "cards" && !quietTxt && (!realm || (mode === "play" && !waveFx && !world.monsters.some(m=>m.kind==="boss")))) {
     const by = mode === "cards" || mode === "quiz" ? vh * 0.86 : realm && ROT ? vh * 0.885 : topRow();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const size = bannerBig ? Math.min(30, Math.max(16, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05))) : Math.min(21, Math.max(14, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05)));
+    let size = bannerBig ? Math.min(30, Math.max(16, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05))) : Math.min(21, Math.max(14, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05)));
     ctx.globalAlpha = Math.min(1, bannerT * 2); ctx.font = (bannerBig ? "900 " : "800 ") + size + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    { const wide = ctx.measureText(banner).width; if (wide > vw - 24) { size = Math.max(11, size * (vw - 24) / wide); ctx.font = "800 " + size + "px " + FONT; } }
     outlined(banner, vw / 2, by, size, bannerBig ? "#ffe27a" : "#ffffff", "center", 1, bannerBig ? 900 : 800, 6);
-    if (bannerKo) { const ks = Math.min(18, Math.max(13, Math.floor(vw * 0.9 / Math.max(1, bannerKo.length) * 0.62))); ctx.font = "800 " + ks + "px " + FONT; outlined(bannerKo, vw / 2, by + size * 0.62 + ks * 0.75, ks, "#dff3ff", "center", 1, 800, 5); }
+    if (bannerKo && !window.ZIZZAN) { const ks = Math.min(18, Math.max(13, Math.floor(vw * 0.9 / Math.max(1, bannerKo.length) * 0.62))); ctx.font = "800 " + ks + "px " + FONT; outlined(bannerKo, vw / 2, by + size * 0.62 + ks * 0.75, ks, "#dff3ff", "center", 1, 800, 5); }
     ctx.globalAlpha = 1;
   }
 }
@@ -2154,9 +2205,10 @@ function drawArrow(x, y, dir, k) {
   ctx.beginPath(); ctx.moveTo(x - hw * 0.7, y - dir * hl * 0.9); ctx.lineTo(x - 2 * k, y - dir * 6 * k); ctx.stroke();
 }
 const GUIDE_TEXT = __k("Tap here to build a tower!");
-function guideOn() { return !!(guide && mode === "play" && world && !world.towers.length && guide.t >= guide.wait && world.pads[guide.pad] && !world.pads[guide.pad].tower); }
+const GUIDE_MORE = __k("One more tower here!"), GUIDE_GEMS = __k("Gems ready! Build here!");
+function guideOn() { return !!(guide && mode === "play" && world && world.towers.length === guide.n && guide.t >= guide.wait && world.pads[guide.pad] && !world.pads[guide.pad].tower); }
 function drawGuide() {
-  if (!guideOn()) return;
+  if (!guideOn() || (spell && spell.on)) return;
   const p = world.pads[guide.pad], c = toScreen(p.x, p.y), k = PHONE ? 0.78 : 1, a = Math.min(1, (guide.t - guide.wait) / 0.35);
   const r = Math.max(36, (PAD_R + 10) * mapS), pul = 1 + Math.sin(clock * 6) * 0.08, q = (clock * 0.9) % 1;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2169,7 +2221,7 @@ function drawGuide() {
   ctx.globalAlpha = a * (1 - q); ctx.lineWidth = 3; ctx.strokeStyle = "#ffffff";
   ctx.beginPath(); ctx.ellipse(c.x, c.y, r * (1 + q), r * 0.62 * (1 + q), 0, 0, TAU); ctx.stroke();
   ctx.globalAlpha = a;
-  const yg = !!(window.TDAge && window.TDAge.get() <= 6), GT = yg ? "👆" : GUIDE_TEXT;
+  const yg = !!(window.TDAge && window.TDAge.get() <= 6), GT = yg ? "👆" : guide.more === 2 ? GUIDE_GEMS : guide.more ? GUIDE_MORE : GUIDE_TEXT;
   const fs = Math.round((yg ? 34 : 22) * k); ctx.font = "900 " + fs + "px " + FONT;
   const tw = ctx.measureText(GT).width + 30 * k, th = fs + 20 * k, gap = r * 0.7 + 4, len = 80 * k, bob = Math.abs(Math.sin(clock * 5)) * 16 * k;
   const reach = gap + len + 16 * k + 10 + th;
@@ -2444,7 +2496,7 @@ function drawMonster(e, ex, ey, face) {
   if (!solidBoard && !M.fly) { ctx.fillStyle = "rgba(30,20,40,.34)"; ctx.beginPath(); ctx.ellipse(ex, ey + M.r * 0.6, M.r * 1.15 * VS, M.r * 0.4 * VS, 0, 0, TAU); ctx.fill(); }
   const alpha = hidden ? 0.16 : e.kind === "ghost" ? 0.85 : 1;
   if (!solidBoard && e.el && !hidden) { const rx = M.r * 1.2 * VS, ry = M.r * 0.46 * VS, ry0 = M.fly ? ey + 14 : ey + M.r * 0.6; ctx.lineWidth = 4 * VS; ctx.strokeStyle = "#1c1026"; ctx.beginPath(); ctx.ellipse(ex, ry0, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = 2.6 * VS; ctx.strokeStyle = L.ELEM_COLOR[e.el]; ctx.stroke(); }
-  const MW = M.w * VS * (e.kind === "boss" ? 1 : e.buddy ? 1.12 : realm ? 1.42 : 1.3) * Math.min(1, 0.45 + out * 0.55);
+  const MW = M.w * VS * (e.kind === "boss" ? 1 : e.buddy ? 1.12 : realm ? 1.42 : 1.3) * Math.min(1, 0.45 + out * 0.55) * (e.kind === "boss" ? 1 : 1 - Math.min(1, Math.max(0, world.monsters.length - 5) / 9) * 0.26);   // 12-23 a crowd is drawn smaller, so each goblin can be told apart
   if (e.fl > 0) { if (!e._flS) { e._flS = true; e._hitT = clock; if (!DEMO && !hidden && !(e._wT > clock - 0.35)) { e._wT = clock; hitWord(e.x, e.y, M.r * 1.4 + 22, false); ringAt(ex, y - M.r * 0.5 * VS, TX.cWhite, 6, (M.r + 18) * VS, 0.2, 3); } } } else e._flS = false;
   const hk = e._hitT != null ? (clock - e._hitT) / 0.22 : 9;
   if (hk < 1 && !hidden && !SKIP.squash) { const c2 = Math.cos(hk * Math.PI * 1.5) * (1 - hk); SQX = 1 + 0.3 * c2; SQY = 1 - 0.26 * c2; ex -= face * 12 * VS * Math.sin(Math.min(1, hk * 2.2) * Math.PI) * (1 - hk); }
@@ -2726,7 +2778,7 @@ function paintDex() {
 }
 $("dexBtn").addEventListener("click", () => { paintDex(); $("start").hidden = true; $("dex").hidden = false; });
 $("dexClose").addEventListener("click", () => { $("dex").hidden = true; $("start").hidden = false; });
-$("startBtn").addEventListener("click", () => begin());
+$("startBtn").addEventListener("click", () => { if (!window.ZTDCoach?.intro(() => begin())) begin(); });
 $("againBtn").addEventListener("click", () => begin());
 $("menuBtn").addEventListener("click", toMenu);
 $("pauseBtn").addEventListener("click", () => { if (mode === "play") pause(); else if (mode === "paused") unpause(); });

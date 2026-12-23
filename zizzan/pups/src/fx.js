@@ -1,4 +1,4 @@
-import { L } from "./i18n.js?v=mxywsx8j";
+import { L } from "./i18n.js?v=my0b0kd3";
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const easeOut = k => 1 - (1 - k) * (1 - k) * (1 - k);
@@ -270,8 +270,8 @@ function countKill() {
   if (combo >= 10 && combo % 10 === 0 && combo > bestShown) { bestShown = combo; callout(combo >= 40 ? L("굉장해요!") : combo >= 30 ? L("대단해요!") : combo >= 20 ? L("최고예요!") : L("멋져요!"), 1, "#ffe45c"); }
 }
 export const comboNow = () => combo;
-let hideCombo = false, hush = false;
-export const setHush = v => { hush = !!v; };
+let hideCombo = false;
+const hushed = () => !!window.ZizzanFlight?.rewarding();
 export const setHideCombo = v => { hideCombo = !!v; };
 export const breakCombo = () => { combo = 0; comboT = 0; };
 export function clearText() { combo = 0; comboT = 0; multi = 0; bestShown = 0; CO.on = false; banner = null; }
@@ -299,13 +299,13 @@ export function engineGlow(x, y) {
   for (let i = quality < 0.6 ? 1 : 0; i < 3; i++) { const w = L[i][0] * k, h = (L[i][1] + Math.sin(clockR * 105 + i) * 8) * k * (1 + fl * (i === 0 ? 1 : 0.5)); ctx.drawImage(PLUME[i], x - w / 2, y + 20, w, h); }
 }
 let banner = null;
-export function levelUp(x, y, title, color = "#ffe45c") {
+export function levelUp(x, y, title, color = "#ffe45c", low) {
   stop(0.085); shake(0.35); zoom(0.04); flash("#fff6c8", 0.3);
   ring(x, y, 230, color, 0.6, 12); ring(x, y, 150, "#ffffff", 0.42, 6, 8, 0.06); ring(x, y, 320, "#7fe3ff", 0.75, 5, 30, 0.1);
   const g = part(T_GLOW, x, y, 0, 0, 0.35, 80, "#fff6c8"); if (g) g.grow = 400;
   sparkleBurst(x, y, 22);
   for (let i = 0; i < q(14); i++) { const a = i / 14 * TAU, p = part(T_STREAK, x, y, Math.cos(a) * 420, Math.sin(a) * 420, 0.3, 3, i % 2 ? color : "#ffffff"); if (p) p.drag = 2; }
-  banner = { kick: L("파워 업!"), title, t: 0, dur: 1.15, color, y: hudTop + 120 };
+  banner = { kick: L("파워 업!"), title, t: 0, dur: 1.15, color, y: low ? FH * 0.6 : hudTop + 120 };
   planeFlash = 0.32;
 }
 export function zoneBanner(kick, title, color) { banner = { kick, title, t: 0, dur: 2.4, color: color || "#9fe8ff", y: hudTop + 160, big: true }; sparkleBurst(FW / 2, hudTop + 160, 22); flash(color || "#9fe8ff", 0.16); }
@@ -456,7 +456,7 @@ export function update(dt, rdt) {
   if (comboT > 0) { comboT -= rdt; if (comboT <= 0) { combo = 0; bestShown = 0; } }
   if (comboPop > 0) comboPop = Math.max(0, comboPop - rdt * 5);
   if (multiT > 0) { multiT -= dt; if (multiT <= 0) multi = 0; }
-  if (CO.on && !hush) { CO.t += rdt; if (CO.t >= CO.dur) CO.on = false; }
+  if (CO.on && !banner && !hushed()) { CO.t += rdt; if (CO.t >= CO.dur) CO.on = false; }
   updUlt(rdt); updChain(rdt);
   dt = ult ? rdt : Math.max(dt, rdt * 0.35);
   for (let i = 0; i < P.length; i++) {
@@ -472,8 +472,8 @@ export function update(dt, rdt) {
   for (let i = 0; i < SH.length; i++) { const s = SH[i]; if (!s.on) continue; s.t += dt; if (s.t >= s.dur) s.on = false; }
   for (let i = 0; i < RG.length; i++) { const r = RG[i]; if (!r.on) continue; if (r.delay > 0) { r.delay -= rdt; continue; } r.t += rdt; if (r.t >= r.dur) r.on = false; }
   for (let i = stomps.length - 1; i >= 0; i--) { stomps[i].t += rdt; if (stomps[i].t > 1.4) stomps.splice(i, 1); }
-  if (banner && !hush) { banner.t += rdt; if (banner.t >= banner.dur) banner = null; }
-  if (boss) { boss.t += rdt; if (boss.t >= boss.dur) boss = null; }
+  if (banner && !hushed()) { banner.t += rdt; if (banner.t >= banner.dur) banner = null; }
+  if (boss && !hushed()) { boss.t += rdt; if (boss.t >= boss.dur) boss = null; }
   if (speedK > 0.02) for (let i = 0; i < LN.length; i++) { const l = LN[i]; l.y += l.v * rdt * (0.4 + speedK); if (l.y - l.len > FH) { l.y = -rnd(0, 80); l.x = Math.random() * FW; } }
   for (let i = 0; i < WIND.length; i++) { const w = WIND[i]; w.y += w.v * rdt; if (w.y - w.len > FH) { w.y = -rnd(0, 200); w.x = Math.random() * FW; } }
 }
@@ -692,8 +692,8 @@ export function drawTop() {
     ctx.globalAlpha = a; ctx.drawImage(e, 0, 0, w, FH);
     ctx.save(); ctx.translate(FW, 0); ctx.scale(-1, 1); ctx.drawImage(e, 0, 0, w, FH); ctx.restore(); ctx.globalAlpha = 1;
   }
-  if (boss) {
-    const k = boss.t / boss.dur, inK = Math.min(1, boss.t / 0.25), out = k > 0.82 ? (1 - k) / 0.18 : 1, h = 30 * inK * out;
+  if (boss && !hushed()) {
+    const k = boss.t / boss.dur, inK = Math.min(1, boss.t / 0.25), out = k > 0.95 ? (1 - k) / 0.05 : 1, h = 30 * inK * out;
     ctx.fillStyle = "rgba(255,200,40,.92)"; ctx.fillRect(0, hudTop, FW, h); ctx.fillRect(0, FH - h, FW, h);
     ctx.save(); ctx.beginPath(); ctx.rect(0, hudTop, FW, h); ctx.rect(0, FH - h, FW, h); ctx.clip();
     ctx.fillStyle = "rgba(40,30,90,.85)"; const off = (clockR * 60) % 40;
@@ -712,7 +712,7 @@ export function drawTop() {
     ctx.save(); ctx.globalAlpha = (1 - k) * 0.85; ctx.translate(chain.x, chain.y); ctx.rotate(chain.ft * 1.6); ctx.drawImage(burstTex, -s / 2, -s / 2, s, s); ctx.restore(); ctx.globalAlpha = 1;
   }
   if (ult) drawCutIn();
-  if (banner && !hush) {
+  if (banner && !hushed()) {
     const b = banner, k = b.t / b.dur, pop = easeBack(Math.min(1, b.t / 0.25)), out = k > 0.86 ? (1 - k) / 0.14 : 1, y = b.y, H = b.big ? 84 : 56;
     ctx.save(); ctx.globalAlpha = out * 0.92;
     const bandW = Math.min(FW * 0.94, 350) * Math.min(1, b.t / 0.14);
@@ -724,14 +724,14 @@ export function drawTop() {
     outlined(b.title, 0, 12, size, "#ffffff", 900); }
     ctx.restore(); ctx.globalAlpha = 1;
   }
-  if (combo >= 3 && !OFF.text && !hideCombo && !hush && !(ult && ult.t <= 1.1)) {
-    const sc = 1 + comboPop * 0.45, a = Math.min(1, comboT * 2), size = combo >= 30 ? 28 : combo >= 20 ? 24 : combo >= 10 ? 21 : 18;
+  if (combo >= 3 && !OFF.text && !hideCombo && !banner && !CO.on && !hushed() && !(ult && ult.t <= 1.1)) {
+    const sc = 1 + comboPop * 0.45, a = Math.min(1, comboT * 7), size = combo >= 30 ? 28 : combo >= 20 ? 24 : combo >= 10 ? 21 : 18;
     const col = combo >= 30 ? "#ff9ec4" : combo >= 15 ? "#ffb347" : "#ffe45c";
     ctx.save(); ctx.globalAlpha = a; ctx.translate(FW - 12, hudTop + 70); ctx.scale(sc, sc);
     outlined(combo + L(" 콤보"), 0, 0, size, col, 900, "right");
     ctx.restore(); ctx.globalAlpha = 1;
   }
-  if (CO.on && !hush && !OFF.text) {
+  if (CO.on && !banner && !hushed() && !OFF.text) {
     const k = CO.t / CO.dur, pop = 1 + 0.4 * (1 - easeBack(Math.min(1, CO.t / 0.15))), a = k > 0.88 ? (1 - k) / 0.12 : 1;
     ctx.save(); ctx.globalAlpha = a; ctx.translate(CO.mid ? FW / 2 : FW - 12, CO.mid ? FH * 0.42 : hudTop + 100); ctx.scale(pop, pop);
     outlined(CO.text, 0, 0, CO.size, CO.color, 900, CO.mid ? "center" : "right"); ctx.restore(); ctx.globalAlpha = 1;

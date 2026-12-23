@@ -59,6 +59,27 @@
     if (!cubs[key] && ready(cubArt)) cubs[key] = sheet(320, 332, c => c.drawImage(cubArt, col*320, st*332, 320, 332, 0, 0, 320, 332));
     return cubs[key];
   }
+  // 12-23 a sum the child missed on an earlier day comes back as a chick stuck in a cloud. Solving it frees the chick,
+  // which then flies along until the end of this flight. Frames: stuck, free, wings up, wings down (176 px each).
+  let chickArt, askedBack=false, freed=[];
+  function chick(c,frame,x,y,size,flip) {
+    if(!ready(chickArt))return;
+    c.save();c.translate(x,y);if(flip)c.scale(-1,1);
+    c.drawImage(chickArt,frame*176,0,176,176,-size/2,-size/2,size,size);c.restore();
+  }
+  function flock(c,p,w,calm) {
+    const now=performance.now()/1000;
+    freed.forEach((b,i)=>{
+      const side=i%2?-1:1, dt=clamp(now-b.seen,0,.05), age=now-b.born;b.seen=now;
+      // Beside the plane, a little behind; swaps sides near the edge so it is never cut off.
+      const reach=66+Math.floor(i/2)*34, out=p.x+side*reach, tx=out<24||out>w-24?p.x-side*reach:out, ty=p.y+26+Math.floor(i/2)*26;
+      if(calm){b.x=tx;b.y=ty;}
+      else if(age>.7){const k=1-Math.exp(-dt*4);b.x+=(tx-b.x)*k;b.y+=(ty-b.y)*k;}
+      const size=age<.7?44+40*Math.sin(Math.PI*clamp(age/.7,0,1)):44;
+      const frame=age<.7?1:calm?2:2+(Math.floor(now*9+i)&1);
+      chick(c,frame,b.x,b.y+(calm?0:Math.sin(now*4+i*2)*3),size,b.x>p.x);
+    });
+  }
   let crown;
   image("king", img => { crown = sheet(440,440,c => c.drawImage(img,0,0,440,440)); });
   const clamp = (x,l,h) => Math.max(l,Math.min(h,x));
@@ -290,13 +311,14 @@ const studio=new Image(), horizon=new Image();
     const compact=h<600, scale=innerHeight/h, numeric=/^[0-9 ?=+×÷−.,()*/-]+$/.test(g.text);
     const pw=Math.min(w-26,Math.max(490,Math.ceil(340/scale)));
     const font=numeric?(compact?38:44):Math.max(Math.ceil(14/scale),g.text.length>19?19:25);
-    g.lines=numeric?[g.text]:linesFor(g.text,font,pw-28);
+    g.lines=numeric?[g.text]:linesFor(g.text,font,pw-(g.p.review&&(w-pw)/2<=84?104:28));   // room for the chick on the corner
     if(!g.tip&&!g.p.review)g.tip=window.ZPlacement?.cue(g.p.track,g.text);
-    const keyHint=matchMedia("(any-pointer:fine)").matches;
+    const keyHint=matchMedia("(pointer:fine)").matches;   // the main pointer: a touch screen with a mouse near it is still tapped
     const choose=keyHint ? (ko?"왼쪽부터 1, 2, 3 키로 골라요":"Keys 1, 2, 3 from left to right") :
       g.still?(ko?"천천히 방울을 눌러요":"Tap a bubble when ready"):
       (ko?"정답을 누르거나 날아가요":"Tap or fly to the answer");
-    const tip=g.tip || (g.ult ? (ko?"슈퍼 도전":"Super challenge") :
+    if(g.p.review&&!chickArt){chickArt=new Image();chickArt.src="skyline/chick.webp";}
+    const tip=g.tip || (g.p.review && g.first ? (ko?"지난번에 어려웠던 문제! 맞히면 새를 구해요":"A tricky one from last time! Solve it to free the chick") : g.ult ? (ko?"슈퍼 도전":"Super challenge") :
       g.first ? choose : (ko?"다른 방울을 골라요":"Try another bubble"));
     const small=Math.max(w<400?16:18,Math.ceil(13/scale)), tips=linesFor(tip,small,pw-26);
     const art=g.art?Math.min(compact?56:104,h*.14):0;   // a wrong pick opens the same picture as the other games
@@ -418,6 +440,10 @@ const studio=new Image(), horizon=new Image();
     const {top,pw,ph,font,line,header,small,tips,art}=g.panel,mid=w/2;
     c.save();
     plaque(c,mid,top,pw,ph);
+    if(g.p.review){   // beside the panel where there is room, otherwise on its lower corner above the bubbles
+      const side=(w-pw)/2>84, size=side?84:62, sway=calm?0:Math.sin(performance.now()*.003)*2;
+      chick(c,0,side?mid-pw/2-size*.46:mid-pw/2+size*.42,side?top+ph/2+sway:top+ph-size*.12+sway,size);
+    }
     tips.forEach((ln,i)=>label(c,ln,mid,top+9+(small+2)*(i+.5),small,pw-26,"#ffe68a"));
     g.lines.forEach((ln,i)=>label(c,ln,mid,top+header+line*(i+.5),font,pw-28));
     if (g.pic) picture(g.pic,mid,top+ph-28,pw-22);
@@ -501,10 +527,16 @@ const studio=new Image(), horizon=new Image();
     chain=g.first ? chain+1 : 0;
     const bonus=chain>0 && chain%3===0 && !g.ult ? charge() : 0;
     const complete=/^[0-9 +×÷−*/()=?-]+$/.test(g.text) && /^[^?]*\?[^?]*$/.test(g.text) && /^[^=]*=[^=]*$/.test(g.text);   // "5 × ? = 150" too: the sign shows the whole sum
-    const msg=complete ? g.text.replace("?",String(d.v)) : (ko ? "정답  " : "Answer  ") + d.v;
-    prize={msg, age:0, x:d.x,y:d.y, first:g.first,bonus};
+    // A word problem shows the sum behind it. Only a hint that really makes this answer is used.
+    const h=!complete && window.ZMathHint?.(g.p) || {}, v=Number(d.v), f=h.frame;
+    const [a,op,b]=h.base ? [h.base.a,h.base.op,h.base.b] : h.array ? [h.array.a,"×",h.array.b] : f?.mode==="add" ? [f.a,"+",f.b] : f?.mode==="sub" ? [f.a+f.b,"−",f.b] : [];
+    const shown=op && (op==="+" ? a+b : op==="−" ? a-b : a*b)===v;
+    const msg=complete ? g.text.replace("?",String(d.v)) : shown ? a+" "+op+" "+b+" = "+v : (ko ? "정답  " : "Answer  ") + d.v;
+    if(g.p.review&&freed.length<4){const now=performance.now()/1000;freed.push({x:d.x,y:d.y,born:now,seen:now});}
+    prize={msg, age:0, boss:!!g.panel?.boss, x:d.x,y:d.y, first:g.first,bonus,chick:!!g.p.review};
   }
   function celebrate(c,w,h,hud,p,calm) {
+    flock(c,p,w,calm);
     if (!prize) return;
     const {age:t,x,y,msg,first}=prize, a=Math.min(1,(1.5-t)*4);
     c.save(); c.globalAlpha=a;
@@ -519,9 +551,9 @@ const studio=new Image(), horizon=new Image();
         rect(c,-3,-7,6,14,3,["#ffe452","#75ffed","#fff9ed"][i%3]); c.restore();
       }
     }
-    const top=hud+Math.min(70,h*.105), pw=Math.min(w-30,Math.max(206,Math.min(370,msg.length*18+36)));
+    const top=prize.boss?hud+196:hud+Math.min(70,h*.105), pw=Math.min(w-30,Math.max(206,Math.min(370,msg.length*18+36)));
     plaque(c,w/2,top,pw,72,true);
-    const title=ko ? (prize.bonus ? chain+"연속! 슈퍼 +"+prize.bonus+"%" : first ? (chain>1 ? chain+"연속 정답!" : "정확해요!") : "해냈어요!")
+    const title=prize.chick ? (ko?"새를 구했어요!":"You freed the chick!") : ko ? (prize.bonus ? chain+"연속! 슈퍼 +"+prize.bonus+"%" : first ? (chain>1 ? chain+"연속 정답!" : "정확해요!") : "해냈어요!")
       : prize.bonus ? chain+" in a row!  Super +"+prize.bonus+"%" : first ? (chain>1?chain+" in a row!":"Spot on!") : "You got it!";
     label(c,title,w/2,top+18,17,pw-20,"#ffe58a");
     label(c,msg,w/2,top+46,31,pw-22);
@@ -531,7 +563,10 @@ const studio=new Image(), horizon=new Image();
     thinking(on){if(studying!==on){studying=on;document.body.classList.toggle("flight-thinking",on);if(!on)clearQuestion();}},
     rewarding(){return !!prize;},
     miss(){chain=0;},
-    reset(){prize=null;chain=0;},
+    // Once per flight a due sum is asked for first, if there is one.
+    recall(){const first=!askedBack;askedBack=true;return first;},
+    chicks(){return freed.length;},
+    reset(){prize=null;chain=0;askedBack=false;freed=[];},
     tick(dt){if (prize && (prize.age+=dt)>=1.5) prize=null;}
   };
 })();
