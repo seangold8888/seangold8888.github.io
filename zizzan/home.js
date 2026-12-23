@@ -302,7 +302,7 @@
   function appKey(k) {
     return deviceSettings.has(k) ||
       /^zizzan:(?:age|ageAt|badges|buff|curriculum|dig|fetchSlice|level|levelBest|log|misses|ops|recipe|recipes|revenge|runs|shared|slices|streak|tryDay|wear|week|wishDay|wishOp|village:1|yard:dough)$/.test(k) ||
-      /^zizzan:(?:book|bridge|care|clock|lounge|hide|mypup|placement|pizza|practice|teach|welcome|yard):v1$/.test(k) ||
+      /^zizzan:(?:book|bridge|care|clock|lounge|machine|hide|mypup|orders|placement|pizza|practice|teach|welcome|yard):v1$/.test(k) ||
       /^zizzan:(?:(?:book|daily):(?:parade|pups|time-defenders)|bridged:(?:parade|pups|time-defenders):(?:age|level|sound)|pack:v1:(?:active|seen:[0-3]|[0-3]:(?:parade|pups|time-defenders)))$/.test(k) ||
       /^tp_(?:(?:age|stage|lvl|lvlsel|coin|ups|lbest|daily|accs|acc|book)_app|tier_(?:[5-9]|1[0-3])|tut_done|stars)$/.test(k) ||
       /^(?:plane_(?:adopt|age|best|bestlv|missions|pilot|stars|tier|totals|trail|tut)|ages_(?:save|wizard|streak|shield)|td_age|gq_kid(?:_(?:rookie|ace|turbo|player|age(?:[5-9]|1[0-3])))?)_v1$/.test(k);
@@ -466,7 +466,7 @@
         }) || !Number.isInteger(s.cur) || (Object.keys(s.pups).length ? !s.pups[s.cur] : s.cur !== -1)) throw new Error("bad");
       }
       if (/^(?:zizzan:(?:recipes|book:(?:pups|time-defenders))|tp_(?:accs|book)_app|plane_missions_v1)$/.test(k) && !Array.isArray(JSON.parse(v))) throw new Error("bad");
-      if (/^(?:zizzan:(?:badges|dig|wear|book:v1|village:1|bridge:v1|care:v1|lounge:v1|hide:v1|teach:v1|yard:v1|pizza:v1|clock:v1)|ages_(?:save|streak|shield)_v1|tp_(?:ups|lbest)_app|plane_totals_v1|gq_kid_.+_v1)$/.test(k) && !object(JSON.parse(v))) throw new Error("bad");
+      if (/^(?:zizzan:(?:badges|dig|wear|book:v1|village:1|bridge:v1|care:v1|lounge:v1|hide:v1|teach:v1|yard:v1|pizza:v1|clock:v1|machine:v1|orders:v1)|ages_(?:save|streak|shield)_v1|tp_(?:ups|lbest)_app|plane_totals_v1|gq_kid_.+_v1)$/.test(k) && !object(JSON.parse(v))) throw new Error("bad");
       if (!deviceSettings.has(k) && !/^(?:zizzan:(?:curriculum|ops|bridged:.*)|gq_kid_v1)$/.test(k)) progress = true;
       data[k] = v;
     });
@@ -1037,8 +1037,8 @@
           'Go to backup</button>' : "") + '</div>';
     }
     $("weekPreview").innerHTML = notice + (week.damaged && !week.current.length ? "" : weeklySnapshot(L,keys,ko,week,focus,esc(window.ZSlips?.top(window.ZPlacement?.stepRows?.(L) || [], ko) || "")));
-    // 12-23 yards (shapes), pizza orders (fractions) and oven pizzas (the clock) keep their own counts: the sum log never sees them.
-    var beyond = window.ZAdventure?.beyond?.(window.ZYard?.total?.() || 0, window.ZPizza?.total?.() || 0, window.ZClock?.total?.() || 0, ko);
+    // 12-23 yards, pizza orders, oven pizzas, machine trays and book pages keep their own counts: the sum log never sees them.
+    var beyond = window.ZAdventure?.beyond?.(window.ZYard?.total?.() || 0, window.ZPizza?.total?.() || 0, window.ZClock?.total?.() || 0, window.ZMachine?.total?.() || 0, window.ZOrders?.total?.() || 0, ko);
     if (beyond) $("weekPreview").insertAdjacentHTML("beforeend", '<p class="zw-beyond" data-noko' + (ko ? ' lang="ko"' : "") + ">" + esc(beyond) + "</p>");
     window.ZHide?.parent($("parentNote"), week.current.length > 0);
     if (window.ZMathStrip) window.ZMathStrip($("stepStrip"));

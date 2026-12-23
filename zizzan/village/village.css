@@ -42,6 +42,7 @@
  width:100%;height:100%;max-width:none;max-height:none;margin:0;
  --wide:calc(100vw - var(--sal) - var(--sar) - 20px);
  --high:calc(100dvh - var(--sat) - var(--sab) - 20px)}
+@supports not (height:100dvh){#village{--high:calc(100vh - var(--sat) - var(--sab) - 20px)}}
 #village::backdrop{background:radial-gradient(ellipse at 50% 20%,#216bbe,#25166b 74%,#1b1048)}
 #village [hidden]{display:none}
 #village button{font:inherit;cursor:pointer;touch-action:manipulation;letter-spacing:0}

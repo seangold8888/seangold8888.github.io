@@ -193,8 +193,8 @@
   ];
   var shownPages = [], readingPup = 0, readingChapter = null;
   // 12-23 the app opens in the lounge, so the lounge asks here what today's study is (village.js nextStep). null = done, or a review waits.
-  var STUDY = ["bridge", "yard", "pizzeria", "ovenclock"], study = null;
-  var ART = { bridge: "today_bridge", yard: "today_yard", pizzeria: "today_pizza", ovenclock: "today_clock", review: "pizza_golden" };
+  var STUDY = ["bridge", "yard", "pizzeria", "ovenclock", "toppingmachine", "orderbook"], study = null;
+  var ART = { bridge: "today_bridge", yard: "today_yard", pizzeria: "today_pizza", ovenclock: "today_clock", toppingmachine: "today_machine", orderbook: "today_orders", review: "pizza_golden" };
   window.ZToday = {
     get: function (fresh) { if (fresh) render(); return study; },   // render() keeps it up to date; fresh = something was just answered
     open: function () { if (!study) return null; follow(study.mode); return $(study.mode); },   // the page it opened
@@ -237,7 +237,7 @@
         var seen=Number.isInteger(n)&&n>=0&&n<=3?n:0;
         return receipt?goal:Math.min(goal, Math.max(seen,logged||0));
       }
-      tr.balls=credit(tr.balls,(counts.balls||0)+(window.ZYard?ZYard.count(tr.day):0)+(window.ZPizza?ZPizza.count(tr.day):0)+(window.ZClock?ZClock.count(tr.day):0));   // yards, pizza orders and oven pizzas are not sums, so they keep their own counts
+      tr.balls=credit(tr.balls,["ZYard","ZPizza","ZClock","ZMachine","ZOrders"].reduce(function(n,k){return n+(window[k]?window[k].count(tr.day):0);},counts.balls||0));   // yards, orders, oven pizzas, trays and book pages are not sums, so they keep their own counts
       tr.games=credit(tr.games,counts.games);
       if (tr.balls+tr.games!==2*goal) return false;
       if (receipt) tr.owner=receipt[0];
@@ -290,10 +290,13 @@
       sub=old?choose("Remember "+old+"? Let’s solve it together!","어려웠던 "+old+", 오늘 같이 풀자!"):
         choose("Bake a golden pizza · ","황금 피자 굽기 · ")+due+choose(due===1?" sum":" sums","문제");
     }
-    // 12-23 the day opens with a bridge (numbers), a yard (shapes), the pizza shop (fractions) or the oven clock (time) in turn.
-    if (mode==="bridge" && g.done && chapter%4===1 && window.ZYard) { mode="yard"; label=choose("Build a yard","마당 만들기"); }
-    else if (mode==="bridge" && g.done && chapter%4===2 && window.ZPizza) { mode="pizzeria"; label=choose("Open the pizza shop","피자 가게 열기"); }
-    else if (mode==="bridge" && g.done && chapter%4===3 && window.ZClock) { mode="ovenclock"; label=choose("Bake by the clock","시계 보고 굽기"); }
+    // 12-23 the day opens with a bridge (numbers), a yard (shapes), the pizza shop (fractions),
+    // the oven clock (time), the topping machine (patterns) or the order book (graphs) in turn.
+    if (mode==="bridge" && g.done && chapter%6===1 && window.ZYard) { mode="yard"; label=choose("Build a yard","마당 만들기"); }
+    else if (mode==="bridge" && g.done && chapter%6===2 && window.ZPizza) { mode="pizzeria"; label=choose("Open the pizza shop","피자 가게 열기"); }
+    else if (mode==="bridge" && g.done && chapter%6===3 && window.ZClock) { mode="ovenclock"; label=choose("Bake by the clock","시계 보고 굽기"); }
+    else if (mode==="bridge" && g.done && chapter%6===4 && window.ZMachine) { mode="toppingmachine"; label=choose("Run the topping machine","토핑 기계 돌리기"); }
+    else if (mode==="bridge" && g.done && chapter%6===5 && window.ZOrders) { mode="orderbook"; label=choose("Fill the order book","주문 장부 채우기"); }
     study = !done && STUDY.includes(mode) ? { mode: mode, label: label, art: ART[mode], name: p.name, left: tr.goal - tr.balls } : null;
     progress(tr, mode, next, label, ep, saved, !!g.done);
     var prize=choose("Story "+(chapter+1),"이야기 "+(chapter+1)+"화"), praise=proof?'<p class="zw-proof">✓ '+esc(proof)+'</p>':"", art=ART[mode];
@@ -327,7 +330,7 @@
     if (mode === "review") {
       label = choose("Review with my pup", "강아지와 다시 풀기");
       detail = choose("Try an old puzzle again. It counts here too!", "어려웠던 문제를 다시 풀어도 모험이 이어져요.");
-    } else if (["bridge", "yard", "pizzeria", "ovenclock"].includes(mode) && window.ZPlacement?.next()) {
+    } else if (STUDY.includes(mode) && window.ZPlacement?.next()) {
       mode = "tryout";
       label = choose("Find my level", "내 단계 찾기");
       var left=tr.goal-tr.balls;
@@ -339,6 +342,10 @@
       detail = choose("Today is a pizza shop day! Each order counts as a bridge.", "오늘은 피자 가게 날! 주문도 다리로 세요.");
     } else if (mode === "ovenclock") {
       detail = choose("Today is an oven clock day! Each pizza counts as a bridge.", "오늘은 오븐 시계 날! 구운 피자도 다리로 세요.");
+    } else if (mode === "toppingmachine") {
+      detail = choose("Today is a topping machine day! Each tray counts as a bridge.", "오늘은 토핑 기계 날! 채운 판도 다리로 세요.");
+    } else if (mode === "orderbook") {
+      detail = choose("Today is an order book day! Each page counts as a bridge.", "오늘은 주문 장부 날! 장부 한 장도 다리로 세요.");
     } else if (mode === "bridge") {
       label = choose("Build a bridge", "다리 놓기 시작");
       if (tr.balls) detail = tr.goal - tr.balls === 1 ?
@@ -606,6 +613,8 @@
     if (mode === "yard") return ZYard.open();
     if (mode === "pizzeria") return ZPizza.open();
     if (mode === "ovenclock") return ZClock.open();
+    if (mode === "toppingmachine") return ZMachine.open();
+    if (mode === "orderbook") return ZOrders.open();
     if (mode === "bridge") return window.ZBridge ? ZBridge.open() : $("villageOpen")?.click();
     if (["fetch","review","tryout"].includes(mode) && age() !== null) {
       document.dispatchEvent(new CustomEvent("pupmailplay", {detail: mode}));
@@ -632,7 +641,7 @@
           !document.querySelector('dialog[open],.modal:not([hidden])'))
         (box.querySelector(".zw-go") || $("villageOpen")).focus({ preventScroll: true });
     }, { once: true });
-    if (b && ["bridge","yard","pizzeria","ovenclock"].includes(b.dataset.zw)) $(b.dataset.zw)?.addEventListener("close", function () {   // each bridge redraws this card
+    if (b && STUDY.includes(b.dataset.zw)) $(b.dataset.zw)?.addEventListener("close", function () {   // each bridge redraws this card
       render(); box.querySelector(".zw-go")?.focus({ preventScroll: true });
     }, { once: true });
     if (b) follow(b.dataset.zw, b.dataset.next, b);

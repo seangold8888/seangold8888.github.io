@@ -1,5 +1,5 @@
 /* 12-23 I'm the teacher */
-#teach{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#143d38;background:#7c4a26 url(../village/lounge_bg.webp) center 30%/cover;
+#teach{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#143d38;background:#7c4a26 url(../village/lounge_bg.webp) center 30%/cover;
  font:700 18px/1.3 Fredoka,Pretendard,system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #teach[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
 #teach button{font:inherit;color:inherit;cursor:pointer;border:0}

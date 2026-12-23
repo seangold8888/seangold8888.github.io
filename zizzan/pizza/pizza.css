@@ -1,6 +1,6 @@
 /* 12-23 Pizza shop. The top bar is the bridge's, the desk is the yard's. */
 #pizzeria{
- width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#143d38;background:#fff6df;
+ width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#143d38;background:#fff6df;
  font:700 18px/1.25 Fredoka,Pretendard,system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none
 }
 #pizzeria[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}

@@ -32,7 +32,7 @@ function calendar(d){
 function rightByDay(limit){
   const by=sumsByDay(limit);if(!by)return by;
   // 12-23 a yard, a pizza order or a pizza baked on time earns care like a sum: today's study may be any of them
-  for(const k of ["ZYard","ZPizza","ZClock"])for(const [day,n] of Object.entries(window[k]?.right?.()??{})){
+  for(const k of ["ZYard","ZPizza","ZClock","ZMachine","ZOrders"])for(const [day,n] of Object.entries(window[k]?.right?.()??{})){
     const d=dayKey(day);if(calendar(d)<=limit)by[d]=(by[d]??0)+n;
   }
   return by;

@@ -30,7 +30,7 @@
     chip.lastElementChild.textContent = t("Math map", "수학 지도");   // 12-23 the step number stays inside the map: the home screen showed too many counters
   }
 
-  /* 12-23 two strands beside the 27 steps of sums: shapes and measuring (the yard) and fractions (the pizza shop).
+  /* 12-23 strands beside the 27 steps of sums: shapes, fractions, the clock, patterns and data.
      They are not sums, so they have no level. Each step tells what it is about and opens its activity at that step. */
   var STRANDS = [
     { act: "yard", api: "ZYard", h: ["Shapes and measuring · Pup yard", "도형과 측정 · 강아지 마당"], steps: [
@@ -53,7 +53,21 @@
       ["Five minutes, and minutes to", "5분 단위와 몇 분 전", "Each number is five minutes for the long hand. Ten to three is ten minutes before 3.", "긴바늘에게 숫자 하나는 5분이에요. 3시 10분 전은 3시가 되기 10분 전이에요."],
       ["Single minutes", "1분 단위", "Each small mark is one minute.", "작은 눈금 한 칸이 1분이에요."],
       ["So many minutes later", "몇 분 뒤", "Sixty minutes make an hour: past 12 the hour moves on.", "60분이 모이면 한 시간이에요. 12를 지나면 시가 넘어가요."],
-      ["The 24-hour clock, and counting back", "24시간제와 거꾸로 세기", "16:20 is 4:20 in the afternoon. Count back across the hour.", "16:20은 오후 4시 20분이에요. 시를 넘어 거꾸로 세어 봐요."]] }
+      ["The 24-hour clock, and counting back", "24시간제와 거꾸로 세기", "16:20 is 4:20 in the afternoon. Count back across the hour.", "16:20은 오후 4시 20분이에요. 시를 넘어 거꾸로 세어 봐요."]] },
+    { act: "toppingmachine", api: "ZMachine", h: ["Patterns and rules · Topping machine", "규칙과 대응 · 토핑 기계"], steps: [
+      ["The same, one more, two more", "같게, 하나 더, 둘 더", "Look at two trays, then lay the toppings that must come out next.", "두 판을 보고, 다음 판에 나올 토핑을 놓아요."],
+      ["Always so many more", "언제나 몇 개 더", "The machine always adds the same number.", "기계는 언제나 같은 수를 더해요."],
+      ["So many times", "몇 배", "Each ball of dough makes the same number of toppings.", "반죽 하나마다 토핑이 똑같은 수만큼 나와요."],
+      ["Times, and then more", "몇 배 하고 더", "First so many for each ball, then a few more.", "반죽마다 몇 개씩, 그다음에 몇 개 더예요."],
+      ["A tray further on", "멀리 있는 판 맞히기", "Find the rule, then use it for a bigger number.", "규칙을 찾아 더 큰 수에 써 봐요."],
+      ["Ratio", "비와 비율", "For every 2 balls, 3 toppings. Keep the ratio.", "반죽 2개마다 토핑 3개예요. 비를 그대로 지켜요."]] },
+    { act: "orderbook", api: "ZOrders", h: ["Data and graphs · Order book", "자료와 그래프 · 주문 장부"], steps: [
+      ["Sort and count", "나누어 세기", "Sort the pizzas by kind and fill the row.", "피자를 종류대로 나누어 세고 줄을 채워요."],
+      ["Sticker graph", "스티커 그래프", "One sticker for one order.", "주문 하나에 스티커 하나예요."],
+      ["Picture graph", "그림그래프", "One picture can stand for 2, 5 or 10 orders.", "그림 하나가 주문 2판, 5판, 10판을 나타내요."],
+      ["Bar graph", "막대그래프", "Read the scale, then pull the bar to the right length.", "눈금을 읽고 막대를 알맞은 길이로 당겨요."],
+      ["The mean", "평균", "Share the slices so that every pup has the same. That is the mean.", "모두 똑같이 갖도록 나누면 그 수가 평균이에요."],
+      ["Percent", "백분율", "Think of all the orders as 100 parts.", "전체 주문을 100으로 보고 얼마인지 나타내요."]] }
   ];
   function strand(button, box) {
     var S = STRANDS.filter(function (x) { return x.act === button.dataset.act; })[0], step = +button.dataset.step, api = window[S.api];

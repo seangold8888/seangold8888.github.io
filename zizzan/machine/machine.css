@@ -1,0 +1,32 @@
+/* 12-23 topping machine. The top bar is the bridge's, the desk is the yard's. */
+#toppingmachine{
+ width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#143d38;background:#fff6df;
+ font:700 18px/1.25 Fredoka,Pretendard,system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none
+}
+#toppingmachine[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+#toppingmachine::backdrop{background:#fff6df}
+#toppingmachine button{font:inherit;color:inherit;cursor:pointer;border:0}
+#toppingmachine .br-x{width:48px;height:48px;border-radius:50%;background:#ffffff26;display:grid;place-items:center;color:#fff9e6}
+#toppingmachine :focus-visible{outline:4px solid #0a5772;outline-offset:2px}
+#toppingmachine .br-x:focus-visible{outline-color:#ffdf73}
+.mc-view{position:relative;min-height:0}
+.mc-sr,.mc-hid{position:absolute;left:0;top:0;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+.mc-hid{overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mc-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#toppingmachine .mc-view canvas:focus-visible{outline-offset:-5px}
+.mc-desk{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px;padding:12px max(14px,env(safe-area-inset-right),calc(50% - 280px)) calc(env(safe-area-inset-bottom) + 14px) max(14px,env(safe-area-inset-left),calc(50% - 280px))}
+.mc-pup{width:clamp(58px,17vmin,110px);height:clamp(58px,17vmin,110px);object-fit:contain;object-position:bottom}
+.mc-say{display:grid;place-items:center;min-height:2.9em;margin:0;padding:6px 14px;border-radius:18px;background:#fff;box-shadow:0 0 0 2px #ecd7ad;text-align:center;font-size:clamp(18px,5vmin,27px);word-break:keep-all;text-wrap:balance}
+.mc-say.no{background:#ffe9c7;color:#5b2a08}.mc-say.yes{background:#dff7e4;color:#0f5432}
+#toppingmachine .mc-go{grid-column:1/-1;min-height:60px;border-radius:20px;background:linear-gradient(#ffd766,#ffad1f);color:#4a2500;font-size:clamp(22px,6vmin,30px);box-shadow:0 4px #c97a08}
+#toppingmachine .mc-go:disabled{background:#eadfc4;color:#6b5f49;box-shadow:0 4px #cfc1a0;cursor:default}
+@media(max-height:620px) and (orientation:portrait){.mc-desk{padding-block:6px 10px;gap:6px}#toppingmachine .mc-go{min-height:50px}.mc-say{min-height:2.5em;padding-block:2px}}
+@media(orientation:landscape) and (max-height:600px){
+ #toppingmachine[open]{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(210px,30%)}
+ #toppingmachine .br-top{grid-column:1/-1}
+ .mc-desk{grid-template-columns:1fr;align-content:center;padding:8px max(14px,env(safe-area-inset-right)) 12px 14px}
+ .mc-pup{justify-self:center;width:88px;height:88px}
+}
+@media(orientation:landscape) and (max-height:300px){#toppingmachine[open]{grid-template-columns:minmax(0,1fr) 172px}.mc-say{font-size:16px;padding-inline:8px}#toppingmachine .mc-go{font-size:20px}.mc-desk{padding-left:10px}.mc-pup{display:none}#toppingmachine .mc-go{min-height:48px}.mc-say{min-height:2.4em}}
+#toppingmachine .br-top h2{white-space:nowrap}
+@media(max-width:350px){#toppingmachine .br-top h2{font-size:19px}#toppingmachine .br-dots i{width:24px}}
