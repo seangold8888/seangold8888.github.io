@@ -2089,7 +2089,7 @@ const OPTIONAL_SHELL = [
   "./sports/art/taeo/cheer.webp?v=1",
   "./ages/index.html",
   "./ages/style.css?v=19",
-  "./ages/cover.webp",
+  "./ages/cover.webp?v=2",
   "./ages/src/main.js?v=29",
   "./ages/src/logic.js?v=8",
   "./ages/src/engine.js?v=10",
