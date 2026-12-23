@@ -1,0 +1,61 @@
+/* 재이의 수학놀이터 — 보상 연출(정답 순간 · 캡슐 · 결과). 화면 효과만 담는다. 공부 규칙·기록·난이도와는 무관하다.
+   움직임 줄이기 설정에서는 playground.css 의 전체 끄기 규칙으로 모두 멈춘다(멈춘 모습이 그대로 읽히게 기본 상태를 잡았다). */
+
+/* 1) 정답 뒤 0.85초: 숫자판·힌트 단추를 잠그되(hidden) 자리는 그대로 둔다. 화면이 튀지 않고 '확인' 자리로 다른 단추가 올라오지 않는다. */
+#quiz.solved-wait .keypad[hidden] { display: grid !important; opacity: .35; pointer-events: none; }
+#quiz.solved-wait .help-btn[hidden] { display: inline-block !important; opacity: .35; pointer-events: none; }
+
+/* 2) 보상을 눈이 있는 답 칸으로: 톡 튀는 답 칸 + 떠오르는 코인 칩 */
+#quiz.solved-wait .problem .box.ok { position: relative; color: #12643f; border-color: #17804f; background: #c9f2da; animation: boxPop .25s ease-out; }
+@keyframes boxPop { 50% { transform: scale(1.18); } }
+.coin-pop { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 5px; border: 1px solid #e9c765; border-radius: 99px; background: #fff7d6; color: #7a5a00; font-size: 18px; font-weight: 900; line-height: 1.2; white-space: nowrap; pointer-events: none; animation: coinPop .6s ease-out forwards; }
+.coin-pop .coin { width: 16px; height: 16px; box-shadow: 0 1px 0 #a8730f; }
+@keyframes coinPop { 0% { opacity: 0; transform: translate(-50%, 12px) scale(.7); } 25% { opacity: 1; transform: translate(-50%, -4px) scale(1.08); } 70% { opacity: 1; transform: translate(-50%, -12px); } 100% { opacity: 0; transform: translate(-50%, -24px); } }
+
+/* 3) 연속 정답: 3연속부터 피드백 글 옆 작은 칩, 5·10연속엔 강아지 옆 말풍선 0.8초 */
+.streak-chip { display: inline-block; margin-left: 8px; padding: 2px 10px; border: 1px solid #e9c765; border-radius: 99px; background: #fff3cc; color: #7a5a00; font-size: 14px; font-weight: 900; vertical-align: 1px; }
+.streak-chip.hot { background: #ffd98a; border-color: #e0a13a; color: #6b3d00; }
+.streak-bark { position: absolute; top: 89px; left: 83%; padding: 6px 9px; border: 1px solid #e4d7a8; border-radius: 12px; background: #fffdf1; color: #5d4619; font-size: 13px; white-space: nowrap; animation: barkPop .8s ease-out both; }
+@keyframes barkPop { 0% { opacity: 0; transform: translateY(6px) scale(.8); } 15%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (min-width: 900px) and (orientation: landscape) { #quiz .streak-bark { top: 67px; } }
+@media (max-width: 600px) { .streak-bark { left: 70%; font-size: 12px; } }
+
+/* 4) 캡슐 화면: 통통 떨어져 들어오고, 고른 캡슐이 덜컹 → 열리며 상품이 솟는다 */
+.capsules { margin-top: 30px; }
+.capsules .cap { animation: capDrop .35s cubic-bezier(.3, 1.4, .5, 1) both; }
+.capsules .cap.c1 { animation-delay: .08s; }
+.capsules .cap.c2 { animation-delay: .16s; }
+@keyframes capDrop { 0% { opacity: 0; transform: translateY(-70px) scale(.9); } 60% { opacity: 1; transform: translateY(6px); } 100% { opacity: 1; transform: none; } }
+.capsules .cap.open { animation: none; }
+.capsules .cap.open.shake { animation: capShake .3s ease-in-out; }
+@keyframes capShake { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-9deg); } 45% { transform: rotate(8deg); } 70% { transform: rotate(-5deg); } 88% { transform: rotate(3deg); } }
+.cap-prize { position: absolute; left: 50%; top: -20px; width: 96px; height: 96px; margin-left: -48px; z-index: 2; pointer-events: none; transform-origin: 50% 100%; animation: prizeRise .4s cubic-bezier(.2, 1.4, .4, 1) both; }
+.cap-prize::before { content: ""; position: absolute; inset: -24px; z-index: -1; border-radius: 50%; background: radial-gradient(circle, #fffbe0 0, #ffe98acc 42%, #ffe98a00 70%); }
+@keyframes prizeRise { 0% { opacity: 0; transform: translateY(64px) scale(.3); } 100% { opacity: 1; transform: none; } }
+.cap-prize .b3d { display: block; box-shadow: 0 5px 0 var(--line); }
+.cap-prize .r1 .b3d { box-shadow: 0 0 0 4px #9ed0ff, 0 0 16px #9ed0ff; }
+.cap-prize .r2 .b3d { box-shadow: 0 0 0 4px var(--gold), 0 0 22px #ffd85c; }
+.cap-prize .prize-coins, .cap-prize .prize-item { width: 96px; height: 96px; }
+.cap-prize .prize-item svg { width: 86px; height: 92px; }
+/* 연출 중에는 캡슐 화면의 다른 단추(모험상자에서 들어온 경우)를 잠근다 */
+.capsules.opened ~ #hubCapsuleActions { pointer-events: none; opacity: .5; }
+#capsule.leaving { opacity: 0; transition: opacity .25s; }
+/* 세로로 넉넉한 화면에서는 카드를 가운데로(아래 절반이 비어 보이지 않게), 넓은 화면에서는 캡슐을 크게 */
+@media (min-height: 700px) {
+  #capsule:not([hidden]) { display: flex; flex-direction: column; justify-content: center; min-height: calc(100vh - 210px); }
+}
+@media (min-width: 760px) and (min-height: 700px) {
+  #capsule .card { padding: 34px 24px 42px; }
+  .capsules { gap: 24px; margin-top: 26px; }
+  .cap { width: 150px; height: 200px; }
+  .cap img { width: 150px; height: 196px; }
+  .cap .q { bottom: 46px; font-size: 40px; }
+  .cap-prize { top: 6px; scale: 1.25; }
+}
+
+/* 5) 결과 화면: 부드럽게 들어오고, 번 코인은 큰 칩에서 올라간다 */
+#result:not([hidden]) { animation: screenIn .25s ease-out; }
+@keyframes screenIn { 0% { opacity: 0; } }
+.coin-chip { display: inline-flex; align-items: center; gap: 8px; margin: 10px auto 6px; padding: 7px 18px 7px 11px; border: 1px solid #e9c765; border-radius: 99px; background: linear-gradient(180deg, #fff7d6, #ffe9a3); box-shadow: 0 3px 0 #e0b84a; color: #7a5a00; font-size: 18px; }
+.coin-chip .coin { width: 28px; height: 28px; }
+.coin-chip b { min-width: 2.4ch; font-size: 28px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; text-align: left; }

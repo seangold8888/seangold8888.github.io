@@ -67,23 +67,39 @@
     if (state.buddy && state.buddy.date === today) return F.byId(state.buddy.id);
     return null;
   }
-  function ding(ok) {
+  // 효과음은 부모 설정 '소리'가 켜져 있을 때만 난다(기본 꺼짐). 소리 장치는 손가락 입력(숫자판 누름) 안에서
+  // 처음 만들고 그때 파일을 미리 풀어 두어 첫 정답 소리가 늦지 않게 한다. 오답 소리는 없다.
+  const SFX = ["correct", "no", "tap", "pop", "star", "golden", "stamp", "coin", "fanfare", "levelup", "bark_cheddar", "bark_dough"];
+  function sfx(name, o) {
     if (!state.sound || !window.GameSfx) return;
     try {
       const ctx = ding.ctx || (ding.ctx = new (window.AudioContext || window.webkitAudioContext)());
-      if (!ding.kit) ding.kit = window.GameSfx.create({ ctx: () => ctx, out: () => ctx.destination, names: ["correct", "no"] });
+      if (!ding.kit) { ding.kit = window.GameSfx.create({ ctx: () => ctx, out: () => ctx.destination, names: SFX }); ding.kit.load(); }
       if (ctx.state === "suspended") ctx.resume();
-      ding.kit.play(ok ? "correct" : "no", { vol: ok ? 0.5 : 0.4 });
+      ding.kit.play(name, o);
     } catch (_) {}
   }
-  // 정답 순간 작은 색종이 (CSS만, 0.7초)
-  function burst() {
+  function ding(ok, rate) { sfx(ok ? "correct" : "no", { vol: ok ? 0.5 : 0.4, rate: rate || 1 }); }
+  function calm() { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+  // 이번 탐험에서 처음 시도에 맞힌 문제가 끝에서부터 몇 개 이어졌는지(새 저장 없이 results 로 센다)
+  function streakRun() { let n = 0; for (let i = results.length - 1; i >= 0 && results[i].firstTry; i--) n++; return n; }
+  // 5·10연속 때만 매달린 강아지 옆에 짧은 말풍선(0.8초)
+  function bark(run) {
+    const climber = $("questRungs").querySelector(".monkey-climber"); if (!climber) return;
+    const b = document.createElement("span"); b.className = "streak-bark"; b.textContent = run + "연속! 멍!";
+    climber.appendChild(b); setTimeout(function () { b.remove(); }, 800);
+    sfx(state.climber === "kitty" ? "bark_dough" : "bark_cheddar", { vol: 0.45, at: 0.2 });
+  }
+  // 정답 순간 작은 색종이 (CSS만, 0.7초). from 을 주면 그 자리(답 칸)에서 나온다.
+  function burst(from) {
     const box = $("burst"); if (!box) return;
-    const colors = ["#ff6f9c", "#4aa8ff", "#35c8a5", "#ffcf4a", "#8c6cf5"];
+    const colors = ["#ff4f86", "#2f8fff", "#12b88f", "#ffb800", "#7a55f0"];
+    const r = from && from.getBoundingClientRect();
     for (let i = 0; i < 14; i++) {
       const b = document.createElement("b");
       const ang = (Math.PI * 2 * i) / 14 + Math.random() * 0.4, dist = 90 + Math.random() * 90;
       b.style.background = colors[i % colors.length];
+      if (r && r.width) { b.style.left = Math.round(r.left + r.width / 2 - 6) + "px"; b.style.top = Math.round(r.top + r.height / 2 - 6) + "px"; }
       b.style.setProperty("--dx", Math.round(Math.cos(ang) * dist) + "px");
       b.style.setProperty("--dy", Math.round(Math.sin(ang) * dist - 40) + "px");
       box.appendChild(b);
@@ -115,7 +131,7 @@
   }
   function show(id) {
     if (id !== "quiz") hideFriendPrompt();
-    document.body.dataset.screen=id;
+    document.body.dataset.screen=id; $("quiz").classList.remove("solved-wait");
     ["hubChoices", "setup", "placed", "home", "quiz", "capsule", "result", "showcard", "pick", "wardrobe"].forEach(function (v) { $(v).hidden = v !== id; });
     Music.setScene(id === "quiz" ? "quiz" : id === "home" ? "home" : "rest");
     window.scrollTo(0, 0);
@@ -367,6 +383,7 @@
     if(!placement && ["add","join"].includes(p.type)) $("skillLabel").textContent="블록 "+v.a+"개와 "+(v.total-v.a)+"개를 모아 놀아요";
     if(!placement && ["sub","from10"].includes(p.type)) $("skillLabel").textContent="공 "+v.total+"개 중 "+v.cross+"개를 친구에게 건네줘요";
     if(!placement && p.type === "carry") $("skillLabel").textContent="블록 "+v.a+"개와 "+v.b+"개를 10칸 상자에 나눠 담아요";
+    $("quiz").classList.remove("solved-wait");
     $("mathPlay").hidden = true; $("mathPlay").textContent = "";
     $("hintBtn").hidden = !!placement; $("togetherBtn").hidden = !!placement;
     $("hintBtn").textContent = "✧ 힌트 보기";
@@ -399,6 +416,7 @@
     if (k === "back") typed = typed.slice(0, -1);
     else if (k === "go") { submit(); return; }
     else if (typed.length < Math.max(2, String(current.answer).length)) typed = (typed === "0" ? "" : typed) + k;
+    sfx("tap", { vol: 0.25 });
     paint(); scheduleFriendPrompt();
   }
   function praiseLine() {
@@ -481,7 +499,15 @@
       const rewardKey = S.today()+":"+Learn.skillKey(current);
       const growthBonus = growth && !state.growthRewards[rewardKey];
       $("feedback").textContent = growthBonus ? "어려웠던 걸 혼자 해결했어요! ✓" : firstTry ? Play.byId(sessionSpot || state.playgroundSpot).move+" ✓" : "끝까지 생각했어요. 한 칸 더 나아갔어요 ✓";
-      $("feedback").className="feedback ok"; ding(true); Music.celebrate(); burst();
+      // 연속 정답: 틀리거나 힌트를 쓴 문제는 0으로 돌아간다(끊김 표시·벌 없음). 3연속부터 작은 칩, 소리는 반음씩 높아진다.
+      const run = firstTry ? streakRun() + 1 : 0, gain = A.COIN.correct + (growthBonus ? 2 : 0);
+      $("feedback").className="feedback ok";
+      if (run >= 3) { const chip = document.createElement("span"); chip.className = "streak-chip" + (run >= 5 ? " hot" : ""); chip.textContent = run + "연속"; $("feedback").appendChild(chip); }
+      ding(true, Math.min(1.5, Math.pow(2, Math.max(0, run - 1) / 12))); Music.celebrate(); burst(box);
+      // 보상을 눈이 있는 답 칸으로: 답 칸 위로 코인 칩이 떠오르고, 그림이 보이는 중이면 빈칸을 채워 보여 준다
+      const coinPop = document.createElement("span"); coinPop.className = "coin-pop"; coinPop.setAttribute("aria-hidden", "true");
+      coinPop.appendChild(document.createElement("i")).className = "coin"; coinPop.appendChild(document.createTextNode("+" + gain)); box.appendChild(coinPop);
+      if ($("visual").firstChild) $("visual").innerHTML = V.render(current, true);
       results.push({key:current.key,type:current.type,level:current.level,review:!!current.review,firstTry:firstTry,ms:firstTry?ms:0});
       S.addCoins(state,A.COIN.correct,"문제 끝까지 해결"); earned+=A.COIN.correct;
       if(growthBonus) { S.addCoins(state,2,"다시 만나 혼자 해결"); earned+=2; recovered++; state.growthRewards[rewardKey]=true; }
@@ -497,9 +523,11 @@
         const follow=Learn.variant(current,Math.random,session.map(function(p) { return p.key; }));
         if(follow) { follow.transfer=true; session.splice(Math.min(session.length,index+3),0,follow); }
       }
-      $("keypad").hidden=true; $("hintBtn").hidden=true; $("togetherBtn").hidden=true;
+      // 숫자판·힌트 단추는 잠그되(hidden) 자리는 그대로 둔다: 화면이 튀지 않고, '확인' 자리로 다른 단추가 올라오지 않는다
+      $("keypad").hidden=true; $("hintBtn").hidden=true; $("togetherBtn").hidden=true; $("quiz").classList.add("solved-wait");
       index++; renderQuest(); firstTry=true; hintStep=0; checkpoint();
-      if(index >= session.length) { finish(true); return; }
+      if(index >= session.length) { sfx("levelup", { vol: 0.45, at: 0.45 }); finish(true); return; }
+      if (run === 5 || run === 10) bark(run);
       nextTimer=setTimeout(next,850);
       return;
     }
@@ -551,13 +579,21 @@
       if (firstToday) openCapsules("day:" + today, 0);
       else renderResult(null);
     };
-    if(animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if(animate && !calm()) {
       $("quitBtn").disabled=true;nextTimer=setTimeout(reveal,850);
     } else reveal();
   }
+  // 열린 캡슐 위로 솟는 상품 그림(결과 화면의 큰 도장과 같은 재료: 스티커 배지 · 코인 · 옷장 그림)
+  function prizeArt(prize, size) {
+    if (prize.type === "sticker" || prize.type === "shiny") return '<div class="r' + prize.r + '">' + F.badge(prize.c, size) + "</div>";
+    if (prize.type === "coins") return '<div class="prize-coins"><span class="coin"></span><b>+' + prize.coins + '</b></div>';
+    return '<div class="prize-item">' + A.renderThumb(prize.item.cat, prize.item.id, prize.item.color) + "</div>";
+  }
+  let capTimer = null;
   function openCapsules(key, minRarity) {
     const picks = F.pickCapsules(collectedIds(), Math.random);
     const box = $("capsules"); box.textContent = ""; box.classList.remove("opened");
+    clearTimeout(capTimer); $("capsule").classList.remove("leaving");
     const tints = ["pink", "sky", "lemon"];
     picks.forEach(function (c, i) {
       const cap = document.createElement("button"); cap.type = "button"; cap.className = "cap c" + i;
@@ -567,7 +603,6 @@
       cap.addEventListener("click", function () {
         if (box.classList.contains("opened")) return;
         box.classList.add("opened"); cap.classList.add("open");
-        img.src = "assets/3d/capsule_open_" + tints[i] + ".png";
         const weekly = key.indexOf("week:") === 0;
         if (weekly) state.chests[key.slice(5)] = true;
         // 캡슐 속은 열 때마다 다름: 스티커 · 옷장 아이템 · 코인 주머니 · 반짝 스티커 · 대박
@@ -580,7 +615,21 @@
         if (prize.item) state.owned[prize.item.key] = true;
         if (prize.coins) { S.addCoins(state, prize.coins, weekly ? "보물상자" : "캡슐"); earned += prize.coins; }
         S.save(storage, state);
-        setTimeout(function () { renderResult(prize); }, 450);
+        // 상품은 위에서 이미 정하고 저장했다. 아래는 보여 주는 순서만: 덜컹(0.3초) → 열림 + 상품이 솟음(1.1초) → 결과 화면(모두 약 1.65초)
+        const openSrc = "assets/3d/capsule_open_" + tints[i] + ".png";
+        if (calm()) { img.src = openSrc; capTimer = setTimeout(function () { renderResult(prize); }, 450); return; }
+        new Image().src = openSrc;
+        sfx("pop", { vol: 0.5 }); cap.classList.add("shake");
+        capTimer = setTimeout(function () {
+          cap.classList.remove("shake"); img.src = openSrc;
+          const lift = document.createElement("span"); lift.className = "cap-prize"; lift.setAttribute("aria-hidden", "true");
+          lift.innerHTML = '<div class="prize-art">' + prizeArt(prize, 96) + "</div>"; cap.appendChild(lift);
+          sfx(prize.r === 2 || prize.type === "jackpot" ? "golden" : "star", { vol: 0.5 });
+          capTimer = setTimeout(function () {
+            $("capsule").classList.add("leaving");
+            capTimer = setTimeout(function () { $("capsule").classList.remove("leaving"); renderResult(prize); }, 250);
+          }, 1100);
+        }, 300);
       });
       box.appendChild(cap);
     });
@@ -610,7 +659,7 @@
       $("resultBig").textContent = "";
       $("resultBig").appendChild(document.createTextNode(results.length + "개의 탐험 도장, "));
       const small = document.createElement("small"); small.textContent = "오늘도 해냈어요!"; $("resultBig").appendChild(small);
-      $("resultText").textContent = (recovered ? "어려웠던 것을 혼자 해결한 순간 "+recovered+"번. " : "오늘도 끝까지 생각했어요. ") + "코인 +"+earned+" · 모은 탐험 도장 "+state.garden+"개";
+      $("resultText").textContent = (recovered ? "어려웠던 것을 혼자 해결한 순간 "+recovered+"번. " : "오늘도 끝까지 생각했어요. ") + "모은 탐험 도장 "+state.garden+"개";
       const after = planStatus();
       $("resultLevel").textContent = lastEntry.change > 0 ? "다음 단계로 올라가요: " + levelInfo().name
         : lastEntry.change < 0 ? "조금 더 쉬운 문제로 연습해요: " + levelInfo().name
@@ -628,7 +677,24 @@
       $("resultBig").textContent = ""; $("resultText").textContent = ""; $("resultLevel").textContent = ""; $("story").hidden = true;
     }
     show("result");
+    // 도장이 찍히는 순간 소리, 번 코인은 큰 칩에서 0부터 올라간다. 단계가 올랐을 때만 팡파르와 색종이. 움직임 줄이기에서는 바로 다 보여 준다.
+    const quiet = calm(), up = !!(lastEntry && lastEntry.change > 0), total = earned;
+    clearTimeout(coinTimer); cancelAnimationFrame(coinFrame);
+    $("resultCoins").hidden = !total; $("resultCoinNum").textContent = "+" + (quiet ? total : 0);
+    sfx("stamp", { vol: 0.5, at: quiet ? 0 : 0.4 });
+    if (total) coinTimer = setTimeout(function () {
+      if (quiet || $("result").hidden) { $("resultCoinNum").textContent = "+" + total; if (quiet) sfx("coin", { vol: 0.45 }); return; }
+      sfx("coin", { vol: 0.45 });
+      const from = performance.now();
+      (function step(now) {
+        const t = Math.min(1, (now - from) / 600);
+        $("resultCoinNum").textContent = "+" + Math.round(total * t);
+        if (t < 1) coinFrame = requestAnimationFrame(step);
+      })(from);
+    }, quiet ? 150 : 600);
+    if (up) { sfx("fanfare", { vol: 0.5, at: quiet ? 0.3 : 1.2 }); if (!quiet) setTimeout(function () { if (!$("result").hidden) burst($("stickerBig")); }, 450); }
   }
+  let coinTimer = null, coinFrame = 0;
 
   /* ---------- 보여주기 카드 (엄마·아빠 칭찬 도장) ---------- */
   function showCard() {
@@ -815,7 +881,7 @@
     state.name=$("setupName").value.trim().slice(0,12); state.grade=parseInt($("setupGrade").value,10)||1;
     state.placed=true; S.save(storage,state); start("quick");
   });
-  $("hubMoreBtn").addEventListener("click", showHubChoices);
+  $("hubMoreBtn").addEventListener("click", function () { if (!$("capsules").classList.contains("opened")) showHubChoices(); });
   $("hubStudyBtn").addEventListener("click", function () { startHubChoice("study"); });
   $("hubQuickBtn").addEventListener("click", function () { startHubChoice("quick"); });
   $("hubAdventureBtn").addEventListener("click", function () { startHubChoice("adventure"); });
