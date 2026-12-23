@@ -3,3 +3,7 @@ taeo-voice/
 
 # 웹툰 업로드용으로 뽑은 이미지 (다시 만들 수 있다)
 webtoon-export/
+
+# 파이썬이 자동으로 만드는 캐시
+__pycache__/
+*.pyc
