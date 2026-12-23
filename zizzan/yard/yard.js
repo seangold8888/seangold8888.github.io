@@ -230,7 +230,7 @@
     s = Math.min(room / cols, (h - 10) / Math.ceil((all || 1) / cols), 34 * z);
     var top = y + (h - s * Math.ceil((all || 1) / cols)) / 2;
     if (sack) { for (i = 2; i >= 0; i--) if (im) c.drawImage(im, x + badge + 6 + i * 7, y + h / 2 - s / 2 - 5 + i * 5, s, s); }
-    else for (i = 0; i < all; i++) {
+    else if (room > 60) for (i = 0; i < all; i++) {   // no room beside the number on the lowest screens
       var px = x + badge + 6 + (i % cols) * s, py = top + Math.floor(i / cols) * s;
       c.globalAlpha = i >= n ? .18 : 1;   // a piece that has gone to the yard leaves a pale print (empty dotted boxes read as broken letters)
       if (kind === "fence") panel(px + 1, py + s * .72, 1, s - 2);
@@ -245,8 +245,11 @@
     if (cv.width !== Math.round(W * D) || cv.height !== Math.round(H * D)) { cv.width = Math.round(W * D); cv.height = Math.round(H * D); }
     c.setTransform(D, 0, 0, D, 0, 0);
     var p = g.p, L = place(W, H), s = L.cell, X = L.x, Y = L.y, w = g.w, h = g.h, sh = g.shown, an = g.anim || { kind: "", t: 1 }, i, j;
-    var im = pic("yard/lawn.webp"); c.fillStyle = "#96cc18"; c.fillRect(0, 0, W, H);
-    if (im) { var r = Math.max(W / 800, H / 1200 * 1.1); if (L.wide) c.drawImage(im, 0, 150, 800, 900, 0, 0, W, Math.max(H, W * 1.125)); else c.drawImage(im, (W - 800 * r) / 2, -70 * r, 800 * r, 1200 * r); }
+    var im = pic("yard/lawn.webp"); c.fillStyle = "#6fa548"; c.fillRect(0, 0, W, H);
+    if (im) {   // a garden seen from above (12-23): the flower beds keep their size at the edges, only the lawn between them stretches
+      var bed = Math.min(W, H) / 1024 * (L.wide ? 1.5 : 1), ax = [0, 200, 824, 1024], ay = [0, 200, 1336, 1536], bx = [0, 200 * bed, W - 200 * bed, W], by = [0, 200 * bed, H - 200 * bed, H];
+      for (j = 0; j < 3; j++) for (i = 0; i < 3; i++) c.drawImage(im, ax[i], ay[j], ax[i + 1] - ax[i], ay[j + 1] - ay[j], bx[i], by[j], bx[i + 1] - bx[i] + .6, by[j + 1] - by[j] + .6);
+    }
     c.fillStyle = "#4f8d1238"; c.beginPath(); c.roundRect(X - 9, Y - 9, s * G + 18, s * G + 18, 12); c.fill();
     c.fillStyle = "#ffffff24"; c.fillRect(X, Y, s * G, s * G);
     for (i = 0; i <= G; i++) {   // mown lines instead of a chequered board: still one square for one blanket, but a lawn

@@ -216,7 +216,7 @@
     /* village */
     "Tap a pup to pet it or tap the grass to throw a ball. Press enter to play fetch.": "강아지를 눌러 쓰다듬거나 잔디를 눌러 공을 던져요. 엔터를 누르면 공놀이를 해요.",
     "Pet Olive or throw the ball on the lawn. Press Enter to throw.": "Olive를 쓰다듬거나 잔디밭에 공을 던져요. 엔터를 누르면 던져요.",
-    "3D Village": "3D 마을", "More to do": "더 할 일", "More": "더 보기", "Games: go to the game list": "게임: 게임 목록으로 가기", "Games": "게임", "3D view": "3D 보기", "Reset camera": "카메라 처음으로", "Zoom in or out": "확대 또는 축소",
+    "3D Village": "3D 마을", "Pizza Street": "피자 골목", "More to do": "더 할 일", "More": "더 보기", "Games: go to the game list": "게임: 게임 목록으로 가기", "Games": "게임", "3D view": "3D 보기", "Reset camera": "카메라 처음으로", "Zoom in or out": "확대 또는 축소",
     "Tap a pup or toss a ball!": "강아지를 누르거나 공을 던져요!", "My pup": "내 강아지", "My village": "내 마을", "Pet": "쓰다듬기", "Revenge Pizza": "다시 도전 피자", "Number Fetch": "숫자 공놀이",
     "Throw": "던지기", "Pup tricks": "강아지 재주", "Trick moves": "재주 동작", "Jump": "점프", "Spin": "빙글", "Happy": "신나", "Nap": "낮잠", "Bow": "인사", "Wag": "꼬리 흔들기", "Weave": "지그재그", "Sit": "앉아",
     "Almost! Watch again. The glowing button will help.": "한 번 더 봐요. 밝아진 버튼이 힌트예요.",
@@ -505,13 +505,15 @@
     [/^You have (\d+)$/, function (m) { return "내 뼈다귀: " + m[1]; }],
     [/^(.+) is your friend\. Friends visit and play in the village!$/, function (m) { return m[1] + ": 내 친구예요. 친구들은 마을에 놀러 와서 같이 놀아요!"; }],
     [/^You need (\d+) more bones\. Play games to earn bones!$/, function (m) { return "뼈다귀가 " + m[1] + "개 더 필요해요. 게임을 하면 뼈다귀를 받아요!"; }],
-    [/^Next: (\d+) \/ (\d+) sums$/, function (m) { return "다음: " + m[1] + " / " + m[2] + "문제"; }],
-    [/^Next rank: (\d+) \/ (\d+) sums$/, function (m) { return "다음 등급: " + m[1] + " / " + m[2] + "문제"; }],
+    [/^(\d+) more and I grow!$/, function (m) { return m[1] + "문제만 더 풀면 쑥쑥!"; }],
+    [/^(\d+) more sums to go!$/, function (m) { return "앞으로 " + m[1] + "문제!"; }],
+    [/^Almost grown!$/, function () { return "이제 거의 다 컸어!"; }],
+    [/^(\d+) more to the next rank!$/, function (m) { return "다음 등급까지 " + m[1] + "문제!"; }],
     [/^Steps (\d+)\/(\d+)$/, function (m) { return "단계 " + m[1] + "/" + m[2]; }],
     [/^Parade badges (\d+)\/(\d+)$/, function (m) { return "퍼레이드 배지 " + m[1] + "/" + m[2]; }],
     [/^· (\d+) more right$/, function (m) { return "· 정답 " + m[1] + "개 더"; }],
     [/^(.+), (.+)\. Choose pup$/, function (m) { return m[1] + ", " + m[2].split(", ").map(T).join(", ") + ". 강아지 고르기"; }],
-    [new RegExp("^(.+), (" + STAGES + "), .*$"), function (m) { return m[1] + ", " + E[m[2]]; }],
+    [new RegExp("^(.+), (" + STAGES + "), (\\d+ / \\d+ sums)?.*$"), function (m) { return m[1] + ", " + E[m[2]] + (m[3] ? ", " + T(m[3]) : ""); }],
     /* story + training */
     [/^(.+)’s story$/, function (m) { return m[1] + "의 이야기"; }],
     /* 12-18 playtest: story card stats and training steps stayed English */

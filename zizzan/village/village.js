@@ -571,7 +571,7 @@
       }
       // The pup may be mid-sentence, or offering an item for bones: keep that line under the new one.
       const kind=$("vRevenge").dataset.kind,speech=$("vNote").querySelector(".lounge-speech");
-      note(big==="today"?(ko?(window.ZKo?.(today.name)??today.name)+": 오늘의 공부 하자! "+(today.left===1?"마지막 한 문제!":today.left+"문제면 돼."):
+      note(big==="today"&&today.walk?(ko?(window.ZKo?.(today.name)??today.name)+": 밤사이 피자 골목에 발자국이 생겼어!":today.name+": There are paw prints on Pizza Street!"):big==="today"?(ko?(window.ZKo?.(today.name)??today.name)+": 오늘의 공부 하자! "+(today.left===1?"마지막 한 문제!":today.left+"문제면 돼."):
         today.name+": Let’s do today’s study! "+(today.left===1?"Last one!":today.left+" to solve.")):big!=="ask"?care?.note||goldNote():kind==="wish"?WISH_TEXT[wishPup()]:kind==="teach"?(ko?"선생님, 제가 푼 문제 좀 봐 주세요!":"Teacher, can you check my work?"):
         kind==="try"?"Join the pack! 6 quick sums so the games fit you.":ko?"틀렸던 문제를 다시 풀어 봐요!":"Let's fix the ones you missed!");
       if(speech)$("vNote").append(speech);
@@ -1254,7 +1254,7 @@
       $("vDecor").hidden=on||cove;$("vQuiz").hidden=!on;
       $("cThrow").hidden=on||!cove;
       if(on)more=false;
-      $("cTown").hidden=!cove||on;
+      $("cTown").hidden=!cove||on;$("cStreet").hidden=!cove||on||!window.ZStreet;
       $("cReturn").hidden=cove||on||!stage();
       if(stage())$("cReturn").textContent="Visit "+stage().title+" ›";
       myBar();trickRow();if(was&&!on&&cove&&$("myPup").hidden)M?.grow(play);   // a sum round just ended: celebrate a new stage
@@ -1279,7 +1279,7 @@
     const M=window.ZMyPup;let rubs=0;
     function myBar(){M?.bar($("myBar"));const s=$("storyOpen");if(!s)return;
       s.hidden=!M?.has();
-      if(cove)$("cTown").before(s);else $("myBar").before(s);}
+      if(cove)$("cStreet").before(s);else $("myBar").before(s);}
     window.addEventListener("pupgrowth",()=>{if(ui.open)myBar();});
     function myStart(token){
       myBar();
@@ -1458,14 +1458,16 @@
       if(usingKeys&&$("cNext").hidden)$("vMode").focus({preventScroll:true});});
     $("cSay").addEventListener("click",e=>window.ZToday?.listen(e.currentTarget));
     // Today's study opens over the room. Closing it brings the pup back with the care those answers earned.
-    $("cToday").addEventListener("click",()=>{if(performance.now()-stepAt<450)return;
-      stepAt=performance.now();play(710);
-      const page=window.ZToday?.open();if(!page?.open){stepKey="";nextStep();return;}
-      page.addEventListener("close",()=>{if(!ui.open||quiz)return;
+    const back=page=>page.addEventListener("close",()=>{if(!ui.open||quiz)return;
         stepAt=performance.now();stepKey="";world?.refresh?.();mode(false);
         if(usingKeys||!document.activeElement||document.activeElement===document.body)
           $({today:"cToday",care:"cNext",ask:"vRevenge",fetch:"vMode"}[$("vBar").dataset.big]||"vMode").focus({preventScroll:true});
-      },{once:true});});
+      },{once:true});
+    $("cToday").addEventListener("click",()=>{if(performance.now()-stepAt<450)return;
+      stepAt=performance.now();play(710);
+      const page=window.ZToday?.open();if(!page?.open){stepKey="";nextStep();return;}
+      back(page);});
+    $("cStreet").addEventListener("click",()=>{play(660);window.ZToday?.hush();ZStreet.open();const page=$("pizzastreet");if(page?.open)back(page);});
     $("vClose").addEventListener("click",()=>ui.close());
     ui.addEventListener("close",()=>{if(!ui.open)stop();});
     $("vMode").addEventListener("click",()=>{play(710);mode(!quiz);});

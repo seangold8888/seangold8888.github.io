@@ -1078,7 +1078,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   function isCovered(){
     return !!(document.hidden||sheet.open||(panel&&!panel.hidden)||document.getElementById("pupStory")?.open||
       document.getElementById("zTrain")?.open||document.getElementById("adventurePages")?.open||
-      ["bridge","yard","pizzeria","ovenclock","toppingmachine","orderbook"].some(id=>document.getElementById(id)?.open));   // 12-23 today's study opens over the room: a gift won there waits to be shown
+      ["bridge","yard","pizzeria","ovenclock","toppingmachine","orderbook","pizzastreet"].some(id=>document.getElementById(id)?.open));   // 12-23 today's study opens over the room: a gift won there waits to be shown
   }
   function paint(now,resized=false){
     const obscured=isCovered();

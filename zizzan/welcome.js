@@ -193,8 +193,9 @@
   ];
   var shownPages = [], readingPup = 0, readingChapter = null;
   // 12-23 the app opens in the lounge, so the lounge asks here what today's study is (village.js nextStep). null = done, or a review waits.
+  var passed = "";   // the day a walk was opened: closed half way, it steps back so that today's study can go on
   var STUDY = ["bridge", "yard", "pizzeria", "ovenclock", "toppingmachine", "orderbook"], study = null;
-  var ART = { bridge: "today_bridge", yard: "today_yard", pizzeria: "today_pizza", ovenclock: "today_clock", toppingmachine: "today_machine", orderbook: "today_orders", review: "pizza_golden" };
+  var ART = { bridge: "today_bridge", yard: "today_yard", pizzeria: "today_pizza", ovenclock: "today_clock", toppingmachine: "today_machine", orderbook: "today_orders", pizzastreet: "today_street", review: "pizza_golden" };
   window.ZToday = {
     get: function (fresh) { if (fresh) render(); return study; },   // render() keeps it up to date; fresh = something was just answered
     open: function () { if (!study) return null; follow(study.mode); return $(study.mode); },   // the page it opened
@@ -297,11 +298,16 @@
     else if (mode==="bridge" && g.done && chapter%6===3 && window.ZClock) { mode="ovenclock"; label=choose("Bake by the clock","시계 보고 굽기"); }
     else if (mode==="bridge" && g.done && chapter%6===4 && window.ZMachine) { mode="toppingmachine"; label=choose("Run the topping machine","토핑 기계 돌리기"); }
     else if (mode==="bridge" && g.done && chapter%6===5 && window.ZOrders) { mode="orderbook"; label=choose("Fill the order book","주문 장부 채우기"); }
-    study = !done && STUDY.includes(mode) ? { mode: mode, label: label, art: ART[mode], name: p.name, left: tr.goal - tr.balls } : null;
+    // 12-23 the morning after a finished adventure there are paw prints on Pizza Street: a short walk before today's study (street/street.js).
+    var walk = !done && STUDY.includes(mode) && passed !== day && !!window.ZStreet && ZStreet.ready(awards), road = choose("Follow the paws","발자국 따라가기");
+    study = walk ? { mode: "pizzastreet", label: road, art: ART.pizzastreet, name: p.name, left: 0, walk: 1 } : !done && STUDY.includes(mode) ? { mode: mode, label: label, art: ART[mode], name: p.name, left: tr.goal - tr.balls } : null;
     progress(tr, mode, next, label, ep, saved, !!g.done);
-    var prize=choose("Story "+(chapter+1),"이야기 "+(chapter+1)+"화"), praise=proof?'<p class="zw-proof">✓ '+esc(proof)+'</p>':"", art=ART[mode];
+    var kick=celebrate?choose("You tried 3!","세 문제 도전 완료!"):choose("Today’s study","오늘의 공부");
+    var prize=choose("Story "+(chapter+1),"이야기 "+(chapter+1)+"화"), praise=proof?'<p class="zw-proof">✓ '+esc(proof)+'</p>':"", art=ART[walk?"pizzastreet":mode];
+    if (walk) { kick=choose("Good morning!","좋은 아침!"); sub=choose("Paw prints on Pizza Street!","밤사이 골목에 발자국이 생겼어!"); mode="pizzastreet"; label=road; }
+    else if (done && !praise && window.ZStreet) praise='<p class="zw-proof">'+choose("Tomorrow: new paw prints on Pizza Street!","내일 아침, 피자 골목에 새 발자국!")+"</p>";
     var button='<button type="button" class="zw-go" data-zw="'+mode+'" data-next="'+next+'">'+(art?'<img src="village/'+art+'.webp" alt="" width="44" height="44">':"")+label+'</button>';
-    if (!done) return studyCard({ won: celebrate, kick: celebrate?choose("You tried 3!","세 문제 도전 완료!"):choose("Today’s study","오늘의 공부"), sub: esc(sub), mode: mode, button: button,
+    if (!done) return studyCard({ won: celebrate, kick: kick, sub: esc(sub), mode: mode, button: button,
       paws: steps6(tr.balls+tr.games,2*tr.goal,prize), prize: prize, title: esc(title), proof: praise });
     return card("done",esc(title),esc(sub),button,steps6(tr.balls+tr.games,2*tr.goal,"")+praise+(saved&&window.ZHide?hideRow(p,chapter):""));
   }
@@ -615,6 +621,7 @@
     if (mode === "ovenclock") return ZClock.open();
     if (mode === "toppingmachine") return ZMachine.open();
     if (mode === "orderbook") return ZOrders.open();
+    if (mode === "pizzastreet") { passed = today(); return ZStreet.open(); }
     if (mode === "bridge") return window.ZBridge ? ZBridge.open() : $("villageOpen")?.click();
     if (["fetch","review","tryout"].includes(mode) && age() !== null) {
       document.dispatchEvent(new CustomEvent("pupmailplay", {detail: mode}));
@@ -641,7 +648,7 @@
           !document.querySelector('dialog[open],.modal:not([hidden])'))
         (box.querySelector(".zw-go") || $("villageOpen")).focus({ preventScroll: true });
     }, { once: true });
-    if (b && STUDY.includes(b.dataset.zw)) $(b.dataset.zw)?.addEventListener("close", function () {   // each bridge redraws this card
+    if (b && (b.dataset.zw === "pizzastreet" || STUDY.includes(b.dataset.zw))) $(b.dataset.zw)?.addEventListener("close", function () {   // each bridge redraws this card
       render(); box.querySelector(".zw-go")?.focus({ preventScroll: true });
     }, { once: true });
     if (b) follow(b.dataset.zw, b.dataset.next, b);

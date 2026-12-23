@@ -404,9 +404,10 @@ api.bar=function(el){
     el.setAttribute("aria-label",g.name+", "+path.title+", "+path.hint+". Choose pup");
     return;
   }
-  const pct=g.goal?Math.min(100,Math.round(100*g.sums/g.goal)):g.rankGoal?Math.round(100*g.rankSums/g.rankGoal):100;
+  const pct=g.goal?Math.min(100,Math.floor(100*g.sums/g.goal)):g.rankGoal?Math.round(100*g.rankSums/g.rankGoal):100;
   const need=g.stage===0?g.sums+" / "+g.goal+" sums":g.stage===1?Math.min(g.sums,g.goal)+" / "+g.goal+" sums"+(g.stepsGoal?" · steps "+Math.min(g.steps,g.stepsGoal)+" / "+g.stepsGoal+" or Parade badges "+g.badges+" / "+g.badgesGoal+(g.badgeLeft?" ("+g.badgeLeft+" more right)":""):""):"rank "+g.rank+(g.rankName?" "+g.rankName:"")+", next rank "+g.rankSums+" / "+g.rankGoal+" sums";
-  el.innerHTML='<b>'+g.name+'</b><small>'+(g.rankName||g.label)+' '+CLASS[g.id][0]+'</small><span class="mp-meter"><i style="width:'+pct+'%"></i></span><em>'+(g.stage>1?'<b>Next rank: '+g.rankSums+' / '+g.rankGoal+' sums</b>':'<b>Next: '+Math.min(g.sums,g.goal)+' / '+g.goal+' sums</b>'+(g.stage===1&&g.stepsGoal?'<span class="mp-or"><u>Steps '+Math.min(g.steps,g.stepsGoal)+'/'+g.stepsGoal+'</u> or <u>Parade badges '+g.badges+'/'+g.badgesGoal+(g.badgeLeft?'<s> · '+g.badgeLeft+' more right</s>':'')+'</u></span>':''))+'</em>';
+  const left=Math.max(0,g.stage>1?g.rankGoal-g.rankSums:g.goal-g.sums);   // 12-23 what is left, as a promise: the old "0 / 30 sums" read like homework
+  el.innerHTML='<b>'+g.name+'</b><small>'+(g.rankName||g.label)+' '+CLASS[g.id][0]+'</small><span class="mp-goal"><span class="mp-meter"><i style="width:'+pct+'%"></i></span>'+(g.stage<2?face(g.id,g.stage+1):'')+'</span><em>'+(g.stage>1?'<b>'+left+' more to the next rank!</b>':'<b>'+(!left?'Almost grown!':g.stage===1&&g.steps<g.stepsGoal&&g.badges<g.badgesGoal?left+' more sums to go!':left+' more and I grow!')+'</b>'+(g.stage===1&&g.stepsGoal?'<span class="mp-or"><u>Steps '+Math.min(g.steps,g.stepsGoal)+'/'+g.stepsGoal+'</u> or <u>Parade badges '+g.badges+'/'+g.badgesGoal+(g.badgeLeft?'<s> · '+g.badgeLeft+' more right</s>':'')+'</u></span>':''))+'</em>';
   el.setAttribute("aria-label",g.name+", "+g.label+", "+need);
 };
 window.ZMyPup=api;
