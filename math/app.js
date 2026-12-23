@@ -383,7 +383,7 @@
     if(!placement && ["add","join"].includes(p.type)) $("skillLabel").textContent="블록 "+v.a+"개와 "+(v.total-v.a)+"개를 모아 놀아요";
     if(!placement && ["sub","from10"].includes(p.type)) $("skillLabel").textContent="공 "+v.total+"개 중 "+v.cross+"개를 친구에게 건네줘요";
     if(!placement && p.type === "carry") $("skillLabel").textContent="블록 "+v.a+"개와 "+v.b+"개를 10칸 상자에 나눠 담아요";
-    $("quiz").classList.remove("solved-wait");
+    $("quiz").classList.remove("solved-wait", "check-wait");
     $("mathPlay").hidden = true; $("mathPlay").textContent = "";
     $("hintBtn").hidden = !!placement; $("togetherBtn").hidden = !!placement;
     $("hintBtn").textContent = "✧ 힌트 보기";
@@ -462,8 +462,9 @@
     $("feedback").textContent = r.ok ? "좋아요 ✓" : "다음 문제로 가요";
     $("feedback").className = "feedback " + (r.ok ? "ok" : "");
     if (r.ok) ding(true);
-    $("keypad").hidden = true;
-    setTimeout(placementNext, r.ok ? 550 : 750);
+    // 숫자판은 잠그되 자리는 지킨다(화면 튐 없음, 두 번 눌러도 '나중에 하기'에 안 맞음). 나가면 이 타이머도 함께 멈춘다.
+    $("keypad").hidden = true; $("quiz").classList.add("check-wait");
+    nextTimer = setTimeout(placementNext, r.ok ? 550 : 750);
   }
   function finishPlacement() {
     const res = placement.result();

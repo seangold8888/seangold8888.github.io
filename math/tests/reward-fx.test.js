@@ -36,3 +36,12 @@ test("party reactions only decorate: rules stay in the engine and motion can be 
   assert.doesNotMatch(party.slice(party.indexOf("function react("), party.indexOf("function dispatch(")), /state\.[a-zA-Z.]+\s*(=[^=]|\+\+|--|\.push)/, "react() never changes party state");
   assert.match(partyCss, /@media\(prefers-reduced-motion:reduce\)\{\.balloon\.fly:before\{display:none\}\}/);
 });
+
+test("placement check keeps the keypad place too, and leaving stops the pending next question", () => {
+  const fn = app.slice(app.indexOf("function placementAnswer("), app.indexOf("function finishPlacement("));
+  assert.match(fn, /\$\("keypad"\)\.hidden = true; \$\("quiz"\)\.classList\.add\("check-wait"\);/, "input lock is unchanged");
+  assert.match(fn, /nextTimer = setTimeout\(placementNext, r\.ok \? 550 : 750\);/, "quitBtn clears nextTimer");
+  assert.match(app, /classList\.remove\("solved-wait", "check-wait"\)/);
+  assert.match(css, /#quiz\.check-wait \.keypad\[hidden\] \{[^}]*pointer-events: none/);
+  assert.doesNotMatch(css, /check-wait \.help-btn/, "hint buttons stay hidden during the check");
+});

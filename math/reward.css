@@ -3,6 +3,7 @@
 
 /* 1) 정답 뒤 0.85초: 숫자판·힌트 단추를 잠그되(hidden) 자리는 그대로 둔다. 화면이 튀지 않고 '확인' 자리로 다른 단추가 올라오지 않는다. */
 #quiz.solved-wait .keypad[hidden] { display: grid !important; opacity: .35; pointer-events: none; }
+#quiz.check-wait .keypad[hidden] { display: grid !important; opacity: .35; pointer-events: none; } /* 실력 확인: 답을 낸 뒤 다음 문제까지 */
 #quiz.solved-wait .help-btn[hidden] { display: inline-block !important; opacity: .35; pointer-events: none; }
 
 /* 2) 보상을 눈이 있는 답 칸으로: 톡 튀는 답 칸 + 떠오르는 코인 칩 */
@@ -32,6 +33,7 @@
 .cap-prize { position: absolute; left: 50%; top: -20px; width: 96px; height: 96px; margin-left: -48px; z-index: 2; pointer-events: none; transform-origin: 50% 100%; animation: prizeRise .4s cubic-bezier(.2, 1.4, .4, 1) both; }
 .cap-prize::before { content: ""; position: absolute; inset: -24px; z-index: -1; border-radius: 50%; background: radial-gradient(circle, #fffbe0 0, #ffe98acc 42%, #ffe98a00 70%); }
 @keyframes prizeRise { 0% { opacity: 0; transform: translateY(64px) scale(.3); } 100% { opacity: 1; transform: none; } }
+#capsule .small { position: relative; z-index: 3; } /* 상품 빛이 안내 글을 덮지 않게 */
 .cap-prize .b3d { display: block; box-shadow: 0 5px 0 var(--line); }
 .cap-prize .r1 .b3d { box-shadow: 0 0 0 4px #9ed0ff, 0 0 16px #9ed0ff; }
 .cap-prize .r2 .b3d { box-shadow: 0 0 0 4px var(--gold), 0 0 22px #ffd85c; }
