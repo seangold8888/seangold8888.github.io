@@ -210,7 +210,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   function fileBgmPlayer(){
     if(fileBgm!==null)return fileBgm;
     fileBgm=window.HubBgm?window.HubBgm.create({basePath:'../assets/bgm/',volume:0.66}):false;
-    if(fileBgm){fileBgm.setMuted(S.muted);readyTracks()}
+    if(fileBgm){fileBgm.setMuted(S.muted||!!customAudio);readyTracks()}
     return fileBgm;
   }
   /* 곡은 셋: 대장전(boss) · 성공 화면과 축하 무대(clear) · 그 밖 전부. 바꿀 때는 HubBgm 이 0.6초 교차한다. '내 영화 음악'을 고른 아이는 그 곡 그대로. */
@@ -232,8 +232,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     kinds.forEach(k=>document.addEventListener(k,open,true));
   }
   S.music=name=>{if(name)scene=name;const file=fileBgmPlayer();if(!customAudio){if(file)file.setTrack(TRACK[scene]||'magic-school');return}if(S.muted)return;customAudio.volume=.34;customAudio.loop=true;customAudio.play().catch(()=>{})};
-  S.setCustomMusic=file=>{const valid=file&&(String(file.type).startsWith('audio/')||/\.(mp3|wav|m4a|ogg|flac)$/i.test(file.name||''));if(!valid)return false;customAudio?.pause();if(customUrl)URL.revokeObjectURL(customUrl);customUrl=URL.createObjectURL(file);customAudio=new Audio(customUrl);customAudio.loop=true;customAudio.preload='auto';customAudio.volume=.34;if(unlocked&&!S.muted)customAudio.play().catch(()=>{});return true};
-  S.toggle=()=>{S.muted=!S.muted;if(fileBgm)fileBgm.setMuted(S.muted);if(master)master.gain.value=S.muted?0:.42;if(S.muted)customAudio?.pause();else S.music();return S.muted};
+  S.setCustomMusic=file=>{const valid=file&&(String(file.type).startsWith('audio/')||/\.(mp3|wav|m4a|ogg|flac)$/i.test(file.name||''));if(!valid)return false;customAudio?.pause();if(customUrl)URL.revokeObjectURL(customUrl);customUrl=URL.createObjectURL(file);customAudio=new Audio(customUrl);customAudio.loop=true;customAudio.preload='auto';customAudio.volume=.34;if(fileBgm)fileBgm.setMuted(true);if(!S.muted)customAudio.play().catch(()=>{});return true};
+  S.toggle=()=>{S.muted=!S.muted;if(fileBgm)fileBgm.setMuted(S.muted||!!customAudio);if(master)master.gain.value=S.muted?0:.42;if(S.muted)customAudio?.pause();else S.music();return S.muted};
   document.getElementById('mute').onclick=()=>{const off=S.toggle(),b=document.getElementById('mute');b.textContent=off?'🔇':'🔊';b.setAttribute('aria-label',off?'소리 켜기':'소리 끄기')};
   /* ---- personal movie music, remembered between visits ----
      The chosen file itself is never copied into the game; the browser keeps
