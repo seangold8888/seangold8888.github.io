@@ -123,6 +123,7 @@
 }
 .victory-banner {
   top: 80%;
+  z-index: 42;   /* 색종이(41)가 글자를 가리지 않게 */
   font-size: 84px;
   transform: translate(-50%, -50%);
   animation: bm-victory-banner .55s cubic-bezier(.2,1.7,.4,1) both;
@@ -197,6 +198,7 @@
 
 /* ── 첫 전투 첫 차례: 켜진 공격 단추에 노란 불이 깜빡이고 손가락이 통통 뛴다(단추 자리는 그대로) ── */
 .action-list.is-first-hint .action-button:not(:disabled):not(.guard-button):not(.rest-button):not(.ultimate-button) {
+  scroll-margin-bottom: calc(20px + env(safe-area-inset-bottom));
   border-color: #ffd84a;
 }
 .action-list.is-first-hint .action-button:not(:disabled):not(.guard-button):not(.rest-button):not(.ultimate-button)::before {
@@ -286,4 +288,6 @@
   .action-list.is-first-hint .action-button:not(:disabled):not(.guard-button):not(.rest-button):not(.ultimate-button)::before,
   .action-list.is-first-hint .action-button:not(:disabled):not(.guard-button):not(.rest-button):not(.ultimate-button)::after { animation: none; }
   .victory-banner { transform: translate(-50%, -50%) rotate(-4deg); }
+  /* 움직임 없이 다음 화면까지 그대로 둔다(styles.css 의 0.12초 규칙이면 읽을 수 없다). */
+  .arena.is-ultimate-hit .damage-pop { animation: none; opacity: 1; transform: translate3d(-50%,-8px,0); }
 }

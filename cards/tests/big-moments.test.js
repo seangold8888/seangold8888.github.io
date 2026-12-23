@@ -246,3 +246,18 @@ test("폰 세로: 무대를 위 막대 아래에 붙여 두고, 아이패드 배
   assert.equal((css.match(/position: sticky/g) || []).length, 1);
   assert.doesNotMatch(css, /별빛/);
 });
+
+test("다듬기: 앱을 나갔다 와도 턴 표시가 맞고, 승리 글자·금색 숫자·노란 불 단추가 보인다", () => {
+  const app = read("js/app.js");
+  const css = read("big-moments.css");
+  // 늦게 온 피해 표시(hitStopTimer)가 다음 턴 표시를 덮지 않는다.
+  assert.match(app, /actionTimer = setTimeout\(function \(\) \{\s*if \(session !== battleSession \|\| !game\) return;[^;]*?clearTimeout\(hitStopTimer\);\s*renderBattle\(\);/);
+  const banner = Number(css.match(/\.victory-banner \{\s*top: 80%;\s*z-index: (\d+);/)[1]);
+  const confetti = Number(css.match(/\.victory-confetti \{ z-index: (\d+);/)[1]);
+  assert.ok(banner > confetti, "승리 글자가 색종이 위");
+  assert.match(css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)")), /\.arena\.is-ultimate-hit \.damage-pop \{ animation: none; opacity: 1;/);
+  assert.match(app, /if \(firstTurnHint\) \{[\s\S]*?lit\.scrollIntoView\(\{ block: "nearest"/);
+  // 화면이 내려가는 동안 단추 칸을 잠그고, 전투를 떠나면 바로 푼다.
+  assert.match(app, /lit\.scrollIntoView[\s\S]*?panel\.style\.pointerEvents = "none";[\s\S]*?if \(session !== battleSession\) return;[\s\S]*?if \(shown < 700\) requestAnimationFrame\(settle\);\s*else panel\.style\.pointerEvents = "";/);
+  assert.match(app, /function resetBattleFlow\(\) \{[\s\S]*?firstTurnHint = false;\s*dom\.actionList\.closest\("\.action-panel"\)\.style\.pointerEvents = "";/);
+});

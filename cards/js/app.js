@@ -747,6 +747,7 @@
     battleSession += 1;
     if (bigMoments) bigMoments.reset();
     firstTurnHint = false;
+    dom.actionList.closest(".action-panel").style.pointerEvents = "";
     clearTimeout(effectTimer);
     clearTimeout(actionTimer);
     clearTimeout(enemyTimer);
@@ -835,6 +836,25 @@
       : selectedCard.name + "의 결전 무대가 열렸어요!";
     setEffect("READY!");
     renderBattle();
+    if (firstTurnHint) {
+      // 폰에서는 노란 불 단추가 화면 아래에 있다. 다 보일 만큼만 내린다(이미 보이면 그대로).
+      const lit = dom.actionList.querySelector(".action-button:not(:disabled):not(.guard-button):not(.rest-button)");
+      if (lit) lit.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      // 출전 카드를 두 번 톡 치면 둘째 탭이 올라온 단추에 맞는다. 화면이 멈출 때까지 단추 칸을 잠근다.
+      const panel = dom.actionList.closest(".action-panel");
+      const session = battleSession;
+      panel.style.pointerEvents = "none";
+      // 첫 화면을 그리느라 멈칫한 시간은 0.1초까지만 센다(느린 기기에서 먼저 풀리지 않게).
+      let shown = 0;
+      let last = null;
+      requestAnimationFrame(function settle(now) {
+        if (session !== battleSession) return;
+        if (last !== null) shown += Math.min(100, now - last);
+        last = now;
+        if (shown < 700) requestAnimationFrame(settle);
+        else panel.style.pointerEvents = "";
+      });
+    }
     // 보스전은 등장 장면을 먼저 보여 준다. 끝나거나 톡 누르면 내 턴이 시작된다.
     if (expedition && expedition.boss) {
       if (!bossStage && window.CardBossStage && dom.arena) bossStage = window.CardBossStage.createStage(dom.arena);
@@ -3262,6 +3282,8 @@
 
     actionTimer = setTimeout(function () {
       if (session !== battleSession || !game) return;
+      // 앱을 나갔다 오면 타이머가 한꺼번에 밀려와, 늦은 피해 표시가 다음 턴 표시를 덮는다.
+      clearTimeout(hitStopTimer);
       renderBattle();
       if (game.winner) {
         finishBattle();
