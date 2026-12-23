@@ -1493,6 +1493,7 @@ body.striphand .hand .pc { touch-action: none; }
 @keyframes tagHop { 0%, 100% { transform: translate(-50%, -48%); } 50% { transform: translate(-50%, -26%); } } /* 아래로 콩콩: 카드를 톡톡 가리키고, 위쪽 안내 글(♥ 또는 4)은 안 가린다 */
 @media (orientation: landscape) and (max-height: 500px) { .hand-wrap.win .me-tag { transform: translate(-50%, -60%); animation: none; } } /* 낮은 가로 화면: 카드 숫자를 덮지 않게 전 자리 그대로, 콩콩 없음 */
 .hand-wrap.win::before { background: radial-gradient(ellipse at 50% 100%, rgba(255, 205, 80, .3), rgba(255, 205, 80, 0) 70%); }
+.hand-wrap.hush .me-tag { visibility: hidden; } /* "원카드!"·"잡았다!" 큰 글자와 겹치지 않게 */
 /* (누름 모양은 금빛 테보다 뒤에 적어 이긴다) */
 .hand .pc.press { transform: translateY(-24%) scale(1.06); transition: transform .08s ease-out; z-index: 99 !important; animation: none; box-shadow: 0 0 0 7px #fff, 0 0 0 10px #ffe066, 0 0 28px 10px rgba(255, 236, 140, 1), 0 16px 22px rgba(20, 0, 60, .45); }
 /* 마지막 한 장 착지: 0.12초 멈춘 자세 → 금빛 고리 두 개 + 금빛 별 */

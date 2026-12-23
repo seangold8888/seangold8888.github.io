@@ -70,7 +70,9 @@ function cancel(id) { if (id) { clearTimeout(id); timers.delete(id); } }
 function stopAll() { gen++; timers.forEach(clearTimeout); timers.clear(); }
 
 // ---------- 화면 ----------
+let homeAt = -1e9; // 게임에서 첫 화면으로 돌아온 때
 function show(id) {
+  if (id === "home" && !$("#game").hidden) homeAt = performance.now();
   ["home", "game"].forEach(s => { $("#" + s).hidden = s !== id; });
   ["suitPick", "result", "oneCard", "themePick"].forEach(s => { $("#" + s).hidden = true; });
   const ce = $("#cele"); if (ce) ce.hidden = true;
@@ -538,6 +540,7 @@ function bindCardTap(e, id) {
   const far = ev => Math.abs(ev.clientX - down.x) + Math.abs(ev.clientY - down.y) + Math.abs($("#hand").scrollLeft - down.sl) >= 14;
   e.addEventListener("pointerdown", ev => {
     down = { x: ev.clientX, y: ev.clientY, sl: $("#hand").scrollLeft };
+    try { e.setPointerCapture(ev.pointerId); } catch (err) { /* 옛 브라우저 */ } // 마우스도 카드 밖에서 떼면 들린 카드가 내려오게
     ev.preventDefault();
     // 손가락이 닿는 순간 바로 반응(내 차례만): 낼 카드는 더 들리며 톡, 못 내는 카드는 살짝 눌리기만
     if (!G || G.busy || G.dealt || G.phase !== "play" || G.st.turn !== 0 || G.st.winner >= 0) return;
@@ -1194,7 +1197,8 @@ function burst(text, kind) {
     b.appendChild(s);
   }
   b.hidden = false;
-  setTimeout(() => { b.hidden = true; }, 1200 / SPEED);
+  $("#handWrap").classList.add("hush"); // 큰 글자가 떠 있는 동안 같은 자리의 "1장 남았어요!" 딱지는 잠깐 숨긴다
+  setTimeout(() => { b.hidden = true; $("#handWrap").classList.remove("hush"); }, 1200 / SPEED);
 }
 
 // ---------- 끝 ----------
@@ -1348,6 +1352,13 @@ function flyStar(from, to, host = $("#result"), ms = 450) {
 onTap($("#againBtn"), () => { sfx.pop(); startGame(G ? G.kid : S.last || "jaei"); });
 onTap($("#homeBtn"), () => { sfx.tap(); stopAll(); G = null; show("home"); });
 onTap($("#quitBtn"), () => { sfx.tap(); stopAll(); G = null; show("home"); });
+// ← 로 첫 화면에 온 손가락의 뒤늦은 click(유령 클릭)이나 연달아 누른 두 번째 탭이 같은 자리의 "← PLAYGROUND" 링크로 게임을 나가지 않게:
+// 그 링크에서 누르기 시작했고, 첫 화면이 뜬 지 0.5초가 지났을 때만 나간다(키보드는 그대로).
+let downEl = null, homeDown = false;
+document.addEventListener("pointerdown", e => { downEl = e.target; homeDown = performance.now() - homeAt > 500; }, true);
+$(".back-hub").addEventListener("click", e => { if (e.detail && !(homeDown && e.currentTarget.contains(downEl))) e.preventDefault(); });
+// 게임 시간이 끝나 안내 창(play-timer.js)이 덮이면 소리를 모두 끈다(저장된 🔊 설정과 판은 그대로)
+new MutationObserver((_, ob) => { if (document.querySelector(".hub-play-over")) { ob.disconnect(); setMuted(true); } }).observe(document.body, { childList: true });
 
 // 점검용 손잡이(게임에는 영향 없음)
 window.__ONECARD = {
