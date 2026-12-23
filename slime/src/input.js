@@ -44,7 +44,7 @@ export function jellyInput({canvas,solver,mesh,group,scene,camera,touch,bump,par
   if(!h){const p=ray.ray.intersectPlane(floor,new THREE.Vector3());if(p)floorTap={id:e.pointerId,x:e.clientX,y:e.clientY,start:now,p:{x:clamp(p.x,-solver.bounds.x,solver.bounds.x),z:clamp(p.z,solver.bounds.zMin,solver.bounds.zMax)}};return;}
   if(petMode()){petStroke={id:e.pointerId,x:e.clientX,y:e.clientY,poke:time()};happy(.7);return;}
   const vertex=nearest(h);plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()),h.point);
-  const p=physical(h.point);solver.grab(vertex,p);grab={id:e.pointerId,touch:e.pointerType==='touch',vertex,x:e.clientX,y:e.clientY,start:now,distance:0,peak:0,pull:0,samples:[{...p,t:now}]};happy(1);canvas.style.cursor='grabbing';
+  const p=physical(h.point);solver.grab(vertex,p);grab={id:e.pointerId,touch:e.pointerType==='touch',vertex,x:e.clientX,y:e.clientY,start:now,distance:0,reach:0,peak:0,pull:0,samples:[{...p,t:now}]};happy(1);canvas.style.cursor='grabbing';
  });
  canvas.addEventListener('pointermove',e=>{
   if(fingers.has(e.pointerId))fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -61,7 +61,7 @@ export function jellyInput({canvas,solver,mesh,group,scene,camera,touch,bump,par
   }
   if(grab&&grab.id===e.pointerId){
    aim(e.clientX,e.clientY);const p=ray.ray.intersectPlane(plane,point);
-   if(p){const v=physical(p);solver.move(v);grab.distance=Math.max(grab.distance,Math.hypot(e.clientX-grab.x,e.clientY-grab.y));grab.samples.push({...v,t:performance.now()/1000});if(grab.samples.length>20)grab.samples.shift();}touch();return;
+   if(p){const v=physical(p);solver.move(v);grab.reach=Math.hypot(e.clientX-grab.x,e.clientY-grab.y);grab.distance=Math.max(grab.distance,grab.reach);grab.samples.push({...v,t:performance.now()/1000});if(grab.samples.length>20)grab.samples.shift();}touch();return;
   }
   if(floorTap&&Math.hypot(e.clientX-floorTap.x,e.clientY-floorTap.y)>12)floorTap=null;
   const h=hit(e.clientX,e.clientY);canvas.style.cursor=h?'grab':'';
@@ -96,7 +96,8 @@ export function jellyInput({canvas,solver,mesh,group,scene,camera,touch,bump,par
   // Include still-held frames in fling sampling: pausing before release is not a throw.
   if(grab){const last=grab.samples.at(-1);grab.samples.push({...last,t:performance.now()/1000});if(grab.samples.length>30)grab.samples.shift();
    // 잡아 끄는 동안의 변형은 탱글탱글 흔들리므로, 빨리 오르고 천천히 내리는 값(pull)으로 칸을 센다: 같은 칸에서 소리가 되풀이되지 않게.
-   const d=Math.min(.8,solver.state().maxDeformation);grab.peak=Math.max(grab.peak,d);grab.pull=Math.max(d,grab.pull-.005);stretchStep(grab.pull);}
+   // 천천히 끌면 몸이 따라와 거의 늘어나지 않으므로, 손가락이 처음 잡은 자리에서 멀어진 만큼(짧은 화면 변의 1/10에 한 칸)도 센다.
+   const d=Math.min(.8,solver.state().maxDeformation),far=Math.min(.8,grab.reach/Math.min(innerWidth,innerHeight)*1.2);grab.pull=Math.max(d,grab.pull-.005);grab.peak=Math.max(grab.peak,d,far);stretchStep(Math.max(grab.pull,far));}
   if(wheelUntil&&time()>wheelUntil){wheelUntil=0;solver.stretch(0);}
  }
  // iPad edge gestures can swallow pointerup. When no finger is left on the glass,

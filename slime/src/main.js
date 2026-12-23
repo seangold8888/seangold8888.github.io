@@ -99,7 +99,7 @@ function bump(){count++;$('count').textContent=count;$('count').classList.remove
  const unlocked=friend.reward(moodClock());if(unlocked.length)gift(unlocked[unlocked.length-1]);paintFriend();}
 // 선물: 받는 순간 바로 씌워 주고(저장은 기존 dress 그대로), 큰 글·팡파르는 앞선 축하가 끝난 뒤 차례로.
 function gift(item){friend.dress(item.id);
- party(1800,()=>{audio.play('gift');cheer(item.name+' 선물!');if(!reduced())solver.jump(4.2);happyUntil=moodClock()+1.8;const p=screen();
+ party(2100,()=>{audio.play('gift');cheer(item.name+' 선물!',{ms:1650,wait:450});if(!reduced())solver.jump(4.2);happyUntil=moodClock()+1.8;const p=screen();
   sparkle(p.x,p.y-20,{glyphs:['✦','♥','★'],colors:['#ffd23f','#ea70a0','#f582b1'],n:16,spread:170,big:true});
   setTimeout(()=>mood(item.name+' 선물을 받았어요! 놀이 · 꾸미기에서 바꿀 수 있어요.'),0);});}
 function touch(){const now=moodClock();if(sleeping){solver.jump(3.6);surpriseUntil=now+.8;audio.play('wake');}lastTouch=now;autoAt=now+6+Math.random()*2;sleeping=false;audio.unlock();audio.wake();}
@@ -117,8 +117,9 @@ function sparkle(x,y,{glyphs=['✦','♥'],colors=['#ffd23f','#ea70a0'],n=10,spr
 }
 // 완성 순간의 큰 글(별 5개·선물·새 슬라임). 누를 수 없고 단추를 가리지 않는 자리에 뜬다.
 let cheerTimer=0,partyUntil=0,birth=null;const partyTimers=new Set(),copy=document.querySelector('.copy');
-function cheer(title,{sub='',gold=false,ms=1800}={}){const el=$('cheer');clearTimeout(cheerTimer);el.children[0].textContent=title;el.children[1].textContent=sub;el.style.setProperty('--ms',ms+'ms');
- el.className=gold?'gold':'';void el.offsetWidth;el.classList.add('show');copy.classList.add('dim');cheerTimer=setTimeout(()=>{el.classList.remove('show');copy.classList.remove('dim');},ms);}
+// wait: 뛰어오른 머리가 큰 글에 가리지 않게, 내려앉을 때까지 글만 늦춘다(움직임 줄이기는 안 뛰니 바로).
+function cheer(title,{sub='',gold=false,ms=1800,wait=0}={}){const el=$('cheer');if(reduced())wait=0;clearTimeout(cheerTimer);el.children[0].textContent=title;el.children[1].textContent=sub;el.style.setProperty('--ms',ms+'ms');el.style.setProperty('--wait',wait+'ms');
+ el.className=gold?'gold':'';void el.offsetWidth;el.classList.add('show');copy.classList.add('dim');cheerTimer=setTimeout(()=>{el.classList.remove('show');copy.classList.remove('dim');},ms+wait);}
 // 축하가 겹치면 앞의 것이 끝난 뒤로 미룬다. 타이머는 처음으로·장난감 바꾸기·화면 숨김 때 clearParty 로 정리한다.
 function party(ms,run){const now=performance.now(),wait=Math.max(0,partyUntil-now);partyUntil=now+wait+ms;if(!wait){run();return;}const t=setTimeout(()=>{partyTimers.delete(t);run();},wait);partyTimers.add(t);}
 function clearParty(){for(const t of partyTimers)clearTimeout(t);partyTimers.clear();partyUntil=0;birth=null;clearTimeout(cheerTimer);$('cheer').classList.remove('show');copy.classList.remove('dim');}
@@ -152,7 +153,7 @@ const toys=jellyToys(scene,camera,solver,(kind,hits,note)=>{
  if(kind==='round'){paintToys();audio.play('wake');if(performance.now()>partyUntil)mood(hits+'판! 별 다섯 개가 다시 나타났어요.');return;}   // 선물 알림 글은 덮지 않는다
  // 별 다섯 개째: 선물 알림보다 먼저 축하하도록 bump() 앞에서 줄을 선다.
  const done=kind==='star'&&hits===5;
- if(done)party(1800,()=>{audio.play('stars');cheer('별 5개 다 찾았다!');if(!reduced())solver.jump(6.5);const p=screen();sparkle(p.x,p.y-30,{glyphs:['★','✦'],colors:['#ffd23f','#ffb42a','#ea70a0'],n:20,spread:210,rise:60,big:true});});
+ if(done)party(1950,()=>{audio.play('stars');cheer('별 5개 다 찾았다!',{ms:1400,wait:550});if(!reduced())solver.jump(6.5);const p=screen();sparkle(p.x,p.y-30,{glyphs:['★','✦'],colors:['#ffd23f','#ffb42a','#ea70a0'],n:20,spread:210,rise:60,big:true});});
  bump();happyUntil=moodClock()+(done?2.2:1.3);audio.play(kind,kind==='star'?hits:note??1);const p=screen();particles(p.x,p.y);paintToys();
  mood(kind==='star'?(hits===5?'별 다섯 개를 모두 찾았어요! '+(reduced()?'다시 눌러 한 번 더 해 봐요.':'곧 새 별이 나타나요.'):'반짝! 별 '+hits+'개를 찾았어요.'):kind==='note'?'딩동! 색깔 벨로 나만의 노래를 만들어요.':kind==='bubble'?'퐁! 비눗방울이 터졌어요.':kind==='ball'?'데굴데굴! 말랑이랑 공을 주고받아요.':'통통! 트램펄린 위에서 높이 뛰어요.');});
 function jump(){touch();if(solver.jump()){happyUntil=moodClock()+1;bump();mood('통통! 두 번 콕 누르면 높이 뛰어요.');}}
