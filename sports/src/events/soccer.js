@@ -142,7 +142,12 @@ async function start(ctx) {
       hud.dots(g.dots, run.total || R.SHOTS);
       const n = run.shot + 1;
       hud.set({ round: run.sudden ? `서든 데스 ${n - R.SHOTS}` : `승부차기 ${n}/${R.SHOTS}`, time: run.sudden ? 1 : 1 - run.shot / R.SHOTS, combo: run.streak, mult: run.fire ? R.POINTS.fireMult : 1, shield: 0 });
-      if (run.fire) juice.announce("불꽃 슛 준비!", { sub: "어디로 차도 골키퍼가 못 막아요 🔥", cls: "gold", voice: "fire" });
+      if (!run.sudden && run.shot === R.SHOTS - 1) {          // 마지막 슛: 두구두구 + 한 골이면 닿는 메달
+        const nd = hud.need();
+        sfx.drumroll(0.8);
+        juice.announce("마지막 슛!", { sub: nd && nd.need <= R.POINTS.goal * (run.fire ? R.POINTS.fireMult : 1) ? `넣으면 ${nd.label}!` : run.fire ? "불꽃 슛! 골키퍼가 못 막아요 🔥" : run.slow ? "골키퍼가 졸려요 🐌" : "힘껏 뻥!", cls: "gold", voice: run.fire ? "fire" : run.slow ? "slow" : undefined });
+      }
+      else if (run.fire) juice.announce("불꽃 슛 준비!", { sub: "어디로 차도 골키퍼가 못 막아요 🔥", cls: "gold", voice: "fire" });
       else if (run.slow) juice.announce("느림보 골키퍼!", { sub: "골키퍼가 졸려요 🐌", voice: "slow" });
       else if (run.keeper.reads && run.shot > 0) juice.pop("골키퍼가 지난번 쪽을 노려요!", { y: 0.26, cls: "small", ms: 1300, hint: true });
     }
@@ -304,12 +309,17 @@ async function start(ctx) {
     };
   }
 
-  // 시작: 휘슬 → 첫 슛
+  // 시작: 준비…(하는 법 한 줄) → 휘슬 + "승부차기!" → 첫 슛
   (async () => {
-    if (!ctx.demo) { sfx.whistle(); juice.announce(run.P.miss ? "승부차기!" : "승부차기!", { sub: camera ? "몸을 기울여 조준, 발로 뻥!" : level === 0 ? "반짝이는 빈 곳으로 쓱!" : "골키퍼가 없는 구석으로 쓱!", voice: "go" }); }
-    await ctx.wait(1000);
+    const how = camera ? "몸을 기울여 조준, 발로 뻥!" : level === 0 ? "반짝이는 빈 곳으로 쓱!" : "골키퍼가 없는 구석으로 쓱!";
+    if (!ctx.demo) juice.ready(0, [0], how, 1);
+    await ctx.wait(500);
+    if (stopped) return;
+    if (!ctx.demo) juice.ready(0.5, [0, 0.5], how, 1);
+    await ctx.wait(500);
     if (stopped) return;
     newShot();
+    if (!ctx.demo) { sfx.whistle(); juice.go(how, "승부차기!"); }
   })();
 
   const stopLoop = ctx.loop(dt => {

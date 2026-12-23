@@ -9,7 +9,7 @@ const H = 250;
 
 export function createLobby(root) {
   const st = createStage(root, { eventId: "lobby" });
-  let kids = [], focusId = null, cheerTeam = null, cheerT = 0, empty = false;
+  let kids = [], focusId = null, cheerTeam = null, cheerT = 0, empty = false, topPx = 0, headY = null;
   const actors = new Map();
   function actorFor(id) {
     // 체육복 그림(운동회 아틀라스): 가만히 = 응원 첫 프레임 + 숨쉬기, 응원 = 축구 응원 되풀이(공·방망이 없는 동작)
@@ -34,6 +34,9 @@ export function createLobby(root) {
     focus(id) { focusId = id; empty = false; },
     empty() { focusId = null; empty = true; },          // 아이 없이 관중만(시상식: 아이는 시상대 위에)
     cheer(team = "all", sec = 2.5) { cheerTeam = team; cheerT = sec; st.cheerUp(1.2); },
+    // 위쪽 카드(결과·사촌 차례) 아래 끝(화면 px, 여유 포함). 앞에 나온 아이는 폴짝 뛴 꼭대기도 이 아래에 있게 키를 맞춘다. 0 = 제한 없음
+    setTop(px) { topPx = px || 0; },
+    headPx: () => headY,          // 앞에 나온 아이 그림 칸의 위 끝(화면 px, 검증용)
     frame(dt) {
       cheerT = Math.max(0, cheerT - dt);
       const v = st.view();
@@ -46,7 +49,13 @@ export function createLobby(root) {
       const place = (list, side) => list.forEach((k, i) => {
         const a = actors.get(k.id); if (!a) return;
         const focused = focusId === k.id;
-        const x = focused ? 0 : side * (edge - i * 150), h = (focused ? H * 1.5 : H) * ((kidById(k.id) || {}).scale || 1);
+        const x = focused ? 0 : side * (edge - i * 150);
+        let h = (focused ? H * 1.5 : H) * ((kidById(k.id) || {}).scale || 1);
+        if (focused && topPx > 0) {          // 그림 한 칸의 위 끝(가장 높이 뛴 자세 포함)이 카드 아래로
+          const at = a.atlas("cheer") || a.atlas("calm"), tall = at ? (at.anchor ? at.anchor.y : at.frames[0].h) / (at.height || at.frames[0].h) : 1.1;
+          h = Math.min(h, Math.max(120, (st.toPx(0, 0).y - topPx) / (v.s * tall)));
+          headY = st.toPx(0, -h * tall).y;
+        }
         const cheering = (cheerT > 0 && (cheerTeam === "all" || cheerTeam === k.team)) || focused;
         let sq = null;
         if (cheering && a.hasAtlas("cheer")) a.play("cheer");

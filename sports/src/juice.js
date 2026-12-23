@@ -96,6 +96,8 @@ export function createJuice(layer) {
     });
   }
   const COLORS = ["#ff4d6d", "#ffd23f", "#3ec1ff", "#7cff6b", "#b98bff", "#ffffff", "#2f6bff"];
+  const calm = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (_) { return false; } };   // 움직임 줄이기 설정
+  let readyN = -1;          // 출발 신호: 지금까지 낸 count 수(-1 = 준비 구간 아님)
 
   return {
     layer,
@@ -121,9 +123,27 @@ export function createJuice(layer) {
       kickBanner();
       return r;
     },
+    // 출발 신호. 준비 구간 동안 매 프레임 부른다: t = 준비 구간에서 흐른 초, beats = count 소리를 낼 때(초) 목록,
+    //  sub = 하는 법 한 줄(이때 먼저 읽힌다), len = 준비 구간 길이(초). 끝나는 순간 종목이 go() 를 부른다.
+    ready(t, beats, sub, len = 1.6) {
+      if (readyN < 0) { readyN = 0; this.announce("준비…", { sub, cls: "ready", ms: Math.max(500, (len - t) * 1000 + 600) }); }
+      while (readyN < beats.length && t >= beats[readyN]) {
+        readyN++; sfx.beep();
+        const b = layer.querySelector(".fx-banner.ready b");
+        if (b) { b.classList.remove("beat"); void b.offsetWidth; b.classList.add("beat"); }
+      }
+    },
+    // "시작!"(금색 큰 띠) + go 소리 + 흰 번쩍. 호루라기는 종목이 그대로 분다.
+    go(sub = "", text = "시작!") {
+      readyN = -1;
+      this.announce(text, { sub, cls: "gold start", pri: 2, ms: 950 });
+      if (!calm()) this.flash("#fff", 160);
+      sfx.beep(true);
+    },
     // 글자(배너·판정·안내)만 모두 지우기 — 새 차례·새 슛을 시작할 때
     clearText() { bq.clear(); layer.querySelectorAll(".fx-pop,.fx-banner").forEach(e => e.remove()); },
     banner: () => bq.current,
+    calm,
     setSafe(fn) { getSafe = fn; },
     setActor(fn) { getActor = fn; },
     flash(color = "#fff", ms = 220) {
@@ -137,11 +157,11 @@ export function createJuice(layer) {
       k.push({ transform: "translate(0,0)" });
       try { el.animate(k, { duration: 320, easing: "ease-out" }); } catch (_) {}
     },
-    // 꽃가루: confetti(n, { x, y 화면 비율, spread })
+    // 꽃가루: confetti(n, { x, y 화면 비율, spread, power })
     confetti(n = 120, o = {}) {
       const x0 = (o.x != null ? o.x : 0.5) * W, y0 = (o.y != null ? o.y : 0.35) * H;
       for (let i = 0; i < n; i++) {
-        const a = -Math.PI / 2 + (Math.random() * 2 - 1) * (o.spread || 1.2), v = 380 + Math.random() * 520;
+        const a = -Math.PI / 2 + (Math.random() * 2 - 1) * (o.spread || 1.2), v = (380 + Math.random() * 520) * (o.power || 1);   // power < 1 = 낮게(카드 아래에서만)
         parts.push({ kind: Math.random() < 0.2 ? "dot" : "rect", x: x0, y: y0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 620, s: 4 + Math.random() * 6,
           rot: Math.random() * 6, vr: (Math.random() * 2 - 1) * 12, c: (o.colors || COLORS)[i % (o.colors || COLORS).length], life: 1.6 + Math.random() * 1.4 });
       }
@@ -156,7 +176,7 @@ export function createJuice(layer) {
       }
       kick();
     },
-    clear() { parts = []; bq.clear(); layer.querySelectorAll(".fx-pop,.fx-banner,.fx-flash").forEach(e => e.remove()); },
+    clear() { parts = []; readyN = -1; bq.clear(); layer.querySelectorAll(".fx-pop,.fx-banner,.fx-flash").forEach(e => e.remove()); },
     destroy() { removeEventListener("resize", onResize); cancelAnimationFrame(raf); cv.remove(); clearTimeout(bTimer); },
   };
 }

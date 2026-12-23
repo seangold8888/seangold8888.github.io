@@ -4,19 +4,19 @@
 
 export const SLOTS = [
   { id: "jumprope", name: "줄넘기", icon: "🪢",
-    load: () => import("./jumprope.js?v=2") },
+    load: () => import("./jumprope.js?v=3") },
 
   { id: "baseball", name: "야구", icon: "⚾",
-    load: () => import("./baseball.js?v=3") },
+    load: () => import("./baseball.js?v=4") },
 
   { id: "hula", name: "훌라후프", icon: "⭕",
-    load: () => import("./hula.js?v=3") },
+    load: () => import("./hula.js?v=4") },
 
   { id: "soccer", name: "축구", icon: "⚽",
-    load: () => import("./soccer.js?v=2") },
+    load: () => import("./soccer.js?v=3") },
 
   { id: "basketball", name: "농구", icon: "🏀",
-    load: () => import("./basketball.js?v=2") },
+    load: () => import("./basketball.js?v=3") },
 
 ];
 

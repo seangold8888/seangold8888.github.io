@@ -197,7 +197,7 @@ async function start(ctx) {
         case "pickup": hs.pickup(); juice.pop("다시 빙글!", { y: 0.24, cls: "small", ms: 800 }); break;
         case "tempo": juice.pop(ev.fast ? "빠르게!" : "천천히~", { y: 0.24, cls: ev.fast ? "gold" : "", ms: 1100 }); sfx.beep(ev.fast); break;
         case "magicEnd": juice.pop("요술 끝! 이제 내 힘으로", { y: 0.26, cls: "small", ms: 1100 }); break;
-        case "go": sfx.whistle(); juice.announce(R.roundDef(s, ev.round).name, { sub: lineOf(ev.round), voice: "go" }); if (s.magic > 0) juice.pop(`✨ 요술 후프 ${Math.ceil(s.magic)}초!`, { y: 0.24, cls: "rainbow small", ms: 1300 }); break;
+        case "go": sfx.whistle(); juice.go(R.roundDef(s, ev.round).name); if (s.magic > 0) juice.pop(`✨ 요술 후프 ${Math.ceil(s.magic)}초!`, { y: 0.24, cls: "rainbow small", ms: 1300 }); break;
       }
     }
     if (!ctx.demo) {
@@ -249,6 +249,7 @@ async function start(ctx) {
     busy = true;
     const th = R.medalTable(level, quizOn);
     const medal = s.score >= th.gold ? "gold" : s.score >= th.silver ? "silver" : s.score >= th.bronze ? "bronze" : null;
+    hud.set({ left: 0 });
     sfx.whistle(); juice.announce("끝!", { sub: `${s.score}점`, voice: "finish", pri: 2 });
     if (view && view.cue) view.cue({ type: "done" });
     await ctx.wait(900);
@@ -270,7 +271,8 @@ async function start(ctx) {
       R.step(s, dt);
       drain();
       if (!ctx.demo) replay.push(s.t, snap(s));
-      if (!ctx.demo && (s.phase === "play" || s.phase === "drop")) hud.set({ time: R.timeLeft(s) / R.ROUND_LEN });
+      if (!ctx.demo && s.phase === "ready") juice.ready(s.phaseT, s.round === 0 ? [0, 0.8] : [0.8], lineOf(s.round), R.READY_LEN);   // 출발 신호(2·3판은 count 한 번)
+      if (!ctx.demo && (s.phase === "play" || s.phase === "drop")) hud.set({ time: R.timeLeft(s) / R.ROUND_LEN, left: s.round === s.rounds.length - 1 ? R.timeLeft(s) : 0, last: true });
       if (s.phase === "break") {
         if (ctx.demo) s = R.createRun({ level, camera: false });   // 시연은 1판만 계속 돈다
         else breakTime();

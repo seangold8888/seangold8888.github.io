@@ -146,7 +146,7 @@ async function start(ctx) {
       if (ctx.demo) continue;
       switch (ev.type) {
         case "go":
-          sfx.whistle(); juice.announce(R.roundDef(s, ev.round).name, { sub: camera ? "팔을 머리 위로 올렸다 휙!" : R.roundDef(s, ev.round).line, voice: "go" });
+          sfx.whistle(); juice.go(R.roundDef(s, ev.round).name);
           break;
         case "made": {
           const at = hoopScreen();
@@ -185,7 +185,7 @@ async function start(ctx) {
 
   // 판 사이: 보너스 문제(자석 골대). 문제를 못 내면 보너스 없이 바로 다음 판.
   async function breakTime() {
-    busy = true; onCancel(); pending = null;
+    busy = true; onCancel(); pending = null; hud.set({ left: 0 });
     const nextName = R.roundDef(s, s.round + 1).name;
     if (quizOn) {
       await ctx.wait(500);
@@ -225,7 +225,7 @@ async function start(ctx) {
   }
 
   async function finishRun() {
-    busy = true; onCancel();
+    busy = true; onCancel(); hud.set({ left: 0 });
     const th = R.medalTable(level, quizOn);
     const medal = s.score >= th.gold ? "gold" : s.score >= th.silver ? "silver" : s.score >= th.bronze ? "bronze" : null;
     await ctx.wait(400);
@@ -269,7 +269,9 @@ async function start(ctx) {
       R.step(s, dt);
       if (pending && R.canShoot(s)) { const a = pending; pending = null; fire(a); }
       drain();
-      if (!ctx.demo) hud.set({ time: R.timeLeft(s) == null ? 1 : R.timeLeft(s) });
+      if (!ctx.demo && s.phase === "ready") juice.ready(s.phaseT, s.round === 0 ? [0, 0.7] : [0.7], camera ? "팔을 머리 위로 올렸다 휙!" : R.roundDef(s).line, R.READY_LEN);   // 출발 신호(2·3판은 count 한 번)
+      // 시계 마지막 5초: 막대 빨강 + 3·2·1초 tick(마지막 판은 "마지막 5초!")
+      if (!ctx.demo) hud.set({ time: R.timeLeft(s) == null ? 1 : R.timeLeft(s), left: s.clock != null && s.phase !== "ready" && s.ballsLeft > 0 ? s.clock : 0, last: s.round === 2, tick: true });
     }
     // 손을 떠나는 공
     for (let i = launches.length - 1; i >= 0; i--) if (T >= launches[i].at) { launch(launches[i]); launches.splice(i, 1); }

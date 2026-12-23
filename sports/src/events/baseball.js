@@ -85,9 +85,13 @@ async function start(ctx) {
       if (view && view.cue) view.cue(ev);
       if (ctx.demo) continue;
       switch (ev.type) {
-        case "go": sfx.whistle(); juice.announce("플레이 볼!", { sub: line, voice: "go" }); break;
+        case "go": sfx.whistle(); juice.go(line, "플레이 볼!"); break;
         case "windup":
           hud.set({ round: roundText(), time: R.pitchesLeft(s) / R.PITCHES });
+          if (s.pitch === R.PITCHES - 1) {          // 마지막 공: 두구두구 + 홈런 한 방이면 닿는 메달
+            const nd = hud.need();
+            sfx.drumroll(0.8); juice.announce("마지막 공!", { sub: nd && nd.need <= R.POINTS.great ? `홈런이면 ${nd.label}!` : "힘껏 휘둘러요!", cls: "gold", ms: 1200 });
+          }
           if (ev.golden) juice.pop("황금 방망이!", { y: 0.3, cls: "gold small", ms: 1100 });
           else if (ev.curve) juice.pop("느린 커브! 기다렸다 톡", { y: 0.3, cls: "small", ms: 1300 });
           break;
@@ -187,6 +191,7 @@ async function start(ctx) {
     if (stopped) return;
     if (!busy) {
       if (auto) autoStep();
+      if (!ctx.demo && s.phase === "ready") juice.ready(s.phaseT, [0, 0.7], line, R.READY_LEN);   // 출발 신호
       R.step(s, dt);
       drain();
       // 멋진 순간(홈런): 친 뒤 1.5초에 표시 → 친 순간부터 날아가는 공까지 느린 다시 보기

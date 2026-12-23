@@ -131,7 +131,8 @@ export function createView({ root, kid, cast = [], demo = false, frame = null, s
       if (takeoffT > 0) sq = { x: 1.12, y: 0.86 };
       else if (landT > 0) { const q = landT / 0.16; sq = { x: 1 + 0.14 * q, y: 1 - 0.16 * q }; }
       else if (air) sq = { x: 0.94, y: 1.07 };
-      if (realRope) actor.scrubFrame("jump", ropeFrame(actor.atlas("jump"), s.phase === "ready" ? s.theta + s.phaseT * TAU / s.period : s.theta));
+      // 준비 구간: 줄이 시작 박자에 이어지게 미리 돈다(시작 순간 = 지금 각도, 출발 신호 count 가 줄이 발에 오는 때와 맞는다)
+      if (realRope) actor.scrubFrame("jump", ropeFrame(actor.atlas("jump"), s.phase === "ready" ? s.theta - (s.readyLeft || 0) * TAU / s.period : s.theta));
       else if (s.phase === "trip" || sadT > 0) actor.play("sad");
       else if (train && !s.inRope) actor.play("run");
       else if (air) actor.scrub(s.big || cheerT > 0 ? "cheer" : "jump", Math.min(1, s.h));
@@ -167,8 +168,10 @@ export function createView({ root, kid, cast = [], demo = false, frame = null, s
       }
     }
     // 알려 주는 고리(줄이 발에 올 때까지 줄어드는 고리 — 겹칠 때 톡)
-    if (s.helper && s.phase === "play" && (!train || s.inRope) && isFinite(s.nextIn)) {
-      const k = Math.max(0, Math.min(1, (s.nextIn - s.lead) / 0.9));
+    // 준비 구간에도 같은 박자로 줄어든다(출발 신호 "하나, 둘"과 같이 깜빡)
+    const ringIn = s.phase === "ready" && !train ? ((s.readyLeft || 0) + s.period / 2) % s.period : s.nextIn;
+    if (s.helper && (s.phase === "play" || (s.phase === "ready" && !train)) && (!train || s.inRope) && isFinite(ringIn)) {
+      const k = Math.max(0, Math.min(1, (ringIn - s.lead) / 0.9));
       st.add({ z: -5, draw: g => {
         g.lineWidth = 8; g.strokeStyle = "rgba(255,235,90,.85)"; g.beginPath(); g.ellipse(train ? 0 : kidX, 0, 120, 30, 0, 0, Math.PI * 2); g.stroke();
         g.lineWidth = 7; g.strokeStyle = k < 0.07 ? "#fff36b" : "rgba(255,255,255,.95)";

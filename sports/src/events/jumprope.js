@@ -5,7 +5,7 @@ import * as R from "./jumprope-rules.js?v=2";
 
 // 겉모습(view) 목록. 그림 방식을 바꾸면 여기에 새 view 를 넣고 main.js 의 VIEW_KIND 를 바꾼다.
 const VIEWS = {
-  stage: () => import("../views/jumprope-stage.js?v=2"),
+  stage: () => import("../views/jumprope-stage.js?v=3"),
 };
 
 export default {
@@ -28,7 +28,7 @@ function snap(s, extra) {
     t: s.t, round: s.round, phase: s.phase, phaseT: s.phaseT, theta: s.theta, h: R.height(s), big: s.big,
     combo: s.combo, rainbow: s.rainbow, shield: s.shield, dbl: s.dbl, inRope: s.inRope, jumpers: s.jumpers,
     period: s.period, nextIn: R.nextCrossIn(s), lead: s.P.air / 2, lo: s.P.lo, hi: s.P.hi, sinceCross: s.t - s.lastCross,
-    entry: s.P.entry, train: s.rounds[s.round] === "train", ...extra,
+    entry: s.P.entry, train: s.rounds[s.round] === "train", readyLeft: s.phase === "ready" ? Math.max(0, R.READY_LEN - s.phaseT) : 0, ...extra,
   };
 }
 
@@ -85,6 +85,12 @@ async function start(ctx) {
 
   const replay = ctx.replay;
   let lastShownScore = 0;
+  // 출발 신호: count 를 줄 박자에 맞춘다(첫 줄이 발에 오는 때에서 한 바퀴·두 바퀴 앞 → "하나, 둘, 폴짝"). 2·3판은 한 번만.
+  function readyCue() {
+    const first = R.READY_LEN + s.period / 2;
+    const beats = s.round === 0 ? [Math.max(0, first - 2 * s.period), first - s.period] : [first - s.period];
+    juice.ready(s.phaseT, beats, camera ? "몸으로 뛰어요!" : R.roundDef(s).line, R.READY_LEN);
+  }
 
   // 엔진 이벤트 → 소리·효과·점수판·그림
   function drain() {
@@ -112,7 +118,7 @@ async function start(ctx) {
         case "enter": sfx.enter(); juice.pop("쏙!", { y: 0.44 }); juice.announce("기차 출발!", { sub: "이제 줄을 넘어요", voice: "enter" }); break;
         case "bonk": sfx.bonk(); juice.pop("아직! 줄이 올라갈 때", { y: 0.36, cls: "small" }); break;
         case "join": sfx.join(); sfx.crowd(0.8); juice.announce("칙칙폭폭!", { sub: `${ev.n}칸 기차 · 점수 ×${R.trainMult(ev.n)}` }); replay.mark(s.t, 40 + ev.n * 10, "꼬마 기차"); break;
-        case "go": sfx.whistle(); juice.announce(R.roundDef(s, ev.round).name, { sub: camera ? "몸으로 뛰어요!" : R.roundDef(s, ev.round).line, voice: "go" }); break;
+        case "go": sfx.whistle(); juice.go(R.roundDef(s, ev.round).name); break;
       }
     }
     if (!ctx.demo) {
@@ -162,6 +168,7 @@ async function start(ctx) {
   async function finishRun() {
     busy = true;
     const medal = (() => { const th = R.medalTable(level, quizOn); return s.score >= th.gold ? "gold" : s.score >= th.silver ? "silver" : s.score >= th.bronze ? "bronze" : null; })();
+    hud.set({ left: 0 });
     sfx.whistle(); juice.announce("끝!", { sub: `${s.score}점`, voice: "finish", pri: 2 });
     await ctx.wait(900);
     if (stopped) return;
@@ -181,7 +188,8 @@ async function start(ctx) {
       R.step(s, dt);
       drain();
       if (!ctx.demo) replay.push(s.t, snap(s));
-      if (!ctx.demo && s.phase === "play") hud.set({ time: R.timeLeft(s) / R.ROUND_LEN });
+      if (!ctx.demo && s.phase === "ready") readyCue();
+      if (!ctx.demo && s.phase === "play") hud.set({ time: R.timeLeft(s) / R.ROUND_LEN, left: s.round === s.rounds.length - 1 ? R.timeLeft(s) : 0, last: true });
       if (s.phase === "break") {
         if (ctx.demo) s = R.createRun({ level, camera: false });   // 시연은 1판만 계속 돈다
         else breakTime();

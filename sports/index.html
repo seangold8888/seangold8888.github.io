@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2f6bff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>재이의 운동회 · PLAYGROUND</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <script src="../assets/study/play-timer.js?v=4"></script>
 <script src="../assets/touch-guard.js?v=1"></script>
 <script src="../math/curriculum.js?v=21"></script>
@@ -100,8 +100,8 @@
   <button class="round-btn" id="pauseBtn" type="button" aria-label="잠깐 멈춤">⏸</button>
   <div class="chip who" id="hudWho"><img id="hudFace" alt=""><b id="hudName"></b></div>
   <div class="chip round"><b id="hudRound"></b><span class="tbar"><i id="hudTime"></i></span><span class="hdots" id="hudDots"></span></div>
-  <div class="chip score"><b id="hudScore">0</b></div>
-  <div class="hud-sub"><span class="combo" id="hudCombo"></span><span class="badges" id="hudBadges"></span><span class="buffs" id="hudBuffs"></span></div>
+  <div class="chip score"><b id="hudScore">0</b><small id="hudGoal"></small></div>
+  <div class="hud-sub"><span class="combo" id="hudCombo"></span><span class="badges" id="hudBadges"></span><span class="buffs" id="hudBuffs"></span><span class="rival" id="hudRival" hidden></span></div>
 </div>
 <button class="tap-btn" id="tapBtn" type="button" hidden aria-label="톡! 뛰기">톡!</button>
 <div class="cam-pip" id="camPip" hidden></div>
@@ -111,16 +111,20 @@
     <p class="kicker" id="cpuTeam"></p>
     <img class="turn-face" id="cpuFace" alt="">
     <h2 id="cpuText"></h2>
+    <p class="vs-me" id="cpuMine" hidden></p>
     <p class="big-score" id="cpuScore">…</p>
+    <p class="verdict" id="cpuVerdict" hidden></p>
   </div>
 </section>
 
 <section class="screen" id="result" hidden>
   <div class="card result-card">
     <div class="medal-big" id="resMedal"></div>
-    <h2 id="resText"></h2>
-    <p class="big-score" id="resScore"></p>
-    <p class="small" id="resSub"></p>
+    <div class="res-main">
+      <h2 id="resText"></h2>
+      <p class="big-score" id="resScore"></p>
+    </div>
+    <p class="res-tags" id="resTags"></p>
     <button class="go" id="resNext" type="button">다음</button>
   </div>
 </section>
@@ -157,6 +161,6 @@
 <div class="toast" id="toast" hidden></div>
 
 <script src="../assets/sfx/kit.js?v=1"></script>
-<script type="module" src="src/main.js?v=4"></script>
+<script type="module" src="src/main.js?v=5"></script>
 </body>
 </html>
