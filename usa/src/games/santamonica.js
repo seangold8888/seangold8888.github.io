@@ -20,6 +20,7 @@ export function create(env) {
   let dots = null, dotsKey = "";
   let full = false, side = r() < 0.5, streak = 0, misses = 0, spawned = 0, heartT = 0, flash = 0, hop = 0;
   let big = null, bigDone = 0, drum = false, dusk = false;
+  let slow = true;   // 성을 늦게 다 쌓은(또는 아직 못 쌓은) 느린 손: 파도를 덜 몰아치고 큰 파도도 작게
   const shells = [];
   const waves = [];
 
@@ -49,7 +50,7 @@ export function create(env) {
     if (spawned++ < 2) env.toast("파도가 와요! 콕 쳐서 막아요 🌊", 1400);
   }
   function spawnBig(g) {
-    const hp = easy ? 4 : level >= 5 && streak >= 4 ? 8 : 5;   // 힘들어하면 조금 작은 큰 파도
+    const hp = slow ? (easy ? 2 : 3) : easy ? 4 : level >= 5 && streak >= 4 ? 8 : 5;   // 힘들어하면 조금 작은 큰 파도
     big = { x0: g.W * 0.5, p: 0, T: BIG_END - t, hp, max: hp, hitAge: 9, age: 0, wide: 1.15, big: true };
     waves.push(big);
     sfx.waveRise(); sfx.splash(true); foam(g, big, 24);
@@ -58,7 +59,7 @@ export function create(env) {
   // 성을 다 쌓은 뒤 파도 사이(초). 성이 무너져 있으면 다시 쌓을 틈을 더 준다.
   function gap() {
     const k = t / DURATION;
-    if (!full) return easy ? lerp(8, 4.6, k) : lerp(6.4, 3.1, k);
+    if (slow) return easy ? lerp(8, 4.6, k) : lerp(6.4, 3.1, k);
     const q = clamp((t - 10) / 45, 0, 1);
     return (easy ? lerp(4.2, 3, q) : lerp(3, 1.7, q)) * (level < 5 ? 1.7 : streak < 4 ? 1.25 : 1);
   }
@@ -93,7 +94,7 @@ export function create(env) {
       fl.add(streak >= 2 ? `${streak}연속!` : ["막았다!", "철썩 퐁!", "파도 안녕!"][blocked % 3], p.x, p.y - 40 * g.u, streak >= 3 ? "#ffe14d" : "#ffffff", Math.min(46, 30 + streak * 2));
     }
     // 화면이 비면 다음 파도를 당긴다(기다리는 시간이 없게)
-    if (full && !waves.some(v => !v.dead)) nextWave = Math.min(nextWave, t + (easy ? 1.6 : 0.9));
+    if (!slow && !waves.some(v => !v.dead)) nextWave = Math.min(nextWave, t + (easy ? 1.6 : 0.9));
   }
   function tapCastle(g, x, y) {
     if (level >= 5) { fx.burst(x, y, 6, { color: ["#fff36b", "#fff"], kind: "star", speed: 160, gravity: 100 }); sfx.star(); return; }
@@ -103,7 +104,8 @@ export function create(env) {
       build = 0; level++;
       if (level >= 5 && !full) {
         // 처음 완성한 순간: 이제부터 본게임
-        full = true; flash = 0.35; hop = 1.6; nextWave = Math.min(nextWave, t + 1.6);
+        full = true; slow = t > (easy ? 24 : 28); flash = 0.35; hop = 1.6;
+        if (!slow) nextWave = Math.min(nextWave, t + 1.6);
         sfx.fanfare(); env.toast("이제 지켜라! 파도를 막아요 🛡️", 2200);
         fx.burst(g.castle.x, g.castle.y - 210 * g.u, 26, { color: ["#ffd23f", "#fff", "#ff8fb0"], kind: "star", speed: 380 * g.u, gravity: 260, life: 1.2 });
       } else sfx.level();

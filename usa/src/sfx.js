@@ -31,9 +31,9 @@ function note(midi, vol = 0.4, o = {}) { if (!muted && kit && ctx()) kit.note(N(
 const LOOPS = { engine: { url: "sfx/engine.mp3?v=1", len: 2.5 }, wind: { url: "sfx/windloop.mp3?v=1", len: 3 } };
 function prepLoop(name) {
   const L = LOOPS[name], a = ctx();
-  if (!a || L.buf || L.wait) return;
+  if (!a || L.buf || L.wait || performance.now() < (L.retry || 0)) return;
   L.wait = fetch(L.url).then(r => { if (!r.ok) throw new Error(L.url); return r.arrayBuffer(); })
-    .then(b => new Promise((ok, no) => a.decodeAudioData(b, ok, no))).then(b => { L.buf = b; }).catch(() => { L.wait = null; });
+    .then(b => new Promise((ok, no) => a.decodeAudioData(b, ok, no))).then(b => { L.buf = b; }).catch(() => { L.wait = null; L.retry = performance.now() + 5000; }); // 못 받으면 5초 쉬었다가 다시
 }
 
 function stopLoop(name) {
