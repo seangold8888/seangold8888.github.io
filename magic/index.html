@@ -116,6 +116,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale}}
   /* 터치 조작판(방향키·[주문])은 장 안(startChapter 가 stage 표시를 붙인 장면)에서만 보인다. 메뉴에서는 캔버스 단추를 가리고 [주문]=확인이 되어 잘못 눌렸다. */
   E.setScene=s=>{scene?.exit?.();input.clear();WQ.Feel.reset();scene=s;const pad=document.getElementById('touch');if(pad){pad.hidden=!(s&&s.stage);pad.querySelector('.gold')?.classList.remove('gold')}scene?.enter?.()};
+  /* 안내 글: 터치 조작판이 나오는 기기(마우스가 없는 기기)에서는 키보드 대신 손가락 글을 보인다. #touch 를 숨기는 @media(pointer:fine) 와 같은 기준. */
+  const mouse=matchMedia('(pointer:fine)');E.tip=(keys,touch)=>mouse.matches?keys:touch;
   E.announce=t=>{document.getElementById('live').textContent=t};
   E.init=c=>{canvas=c;ctx=c.getContext('2d',{alpha:false});resize();addEventListener('resize',resize,{passive:true});
     addEventListener('keydown',e=>{const a=map[e.code];if(!a||E.frozen)return;e.preventDefault();WQ.Snd.unlock();input.press(a)},{passive:false});
@@ -1132,7 +1134,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if(room===4&&boss){ctx.fillStyle='rgba(25,20,52,.75)';rounded(ctx,350,82,260,42,15);ctx.fill();ctx.fillStyle='#ffe36d';ctx.font='950 19px PlayNunito, PlayRound, Malgun Gothic';ctx.textAlign='center';ctx.fillText('열쇠의 장난  '+('✦'.repeat(boss.hp)+'·'.repeat(3-boss.hp)),480,110);ctx.textAlign='left'}
     }
     function drawPrompt(ctx){
-      let text='';if(room===0&&roomTime<10)text=roomTime<5?'빛나는 계단을 따라가요':'스페이스바로 계단을 멈춰요';
+      let text='';if(room===0&&roomTime<10)text=roomTime<5?'빛나는 계단을 따라가요':E.tip('스페이스바로 계단을 멈춰요','[주문]으로 계단을 멈춰요');
       else if(room===3&&roomTime<6)text='괜찮아. 별을 모으며 쉬어 가요.';else if(room===4&&boss?.state==='vulnerable'&&!done)text='지금! 금빛 열쇠에 주문!';
       else if(room<4&&objectiveDone()&&roomTime>=minTimes[room])text='비밀문이 열렸어요!';else if(room<4&&objectiveDone())text='계단의 박자를 한 번 더 살펴봐요';if(!text)return;
       ctx.fillStyle='rgba(255,248,223,.94)';rounded(ctx,270,448,420,57,19);ctx.fill();ctx.fillStyle='#3c3156';ctx.font='950 19px PlayNunito, PlayRound, Malgun Gothic';ctx.textAlign='center';ctx.fillText(text,480,483);ctx.textAlign='left';
@@ -1463,7 +1465,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     }
     function drawPrompt(ctx){
       let text='';if(room===0&&roomTime<9)text=roomTime<4.5?'좌우로 움직여 재료를 받아요':'국자로 반짝 재료를 받아요';
-      else if(room===1&&roomTime<7)text='초록 연기가 오면 스페이스바!';
+      else if(room===1&&roomTime<7)text=E.tip('초록 연기가 오면 스페이스바!','초록 연기가 오면 [주문]!');
       else if(room===2&&roomTime<7)text='레시피의 빛나는 색만 받아요';
       else if(room===3&&roomTime<6)text='괜찮아. 별을 모으며 쉬어 가요.';
       else if(room===4&&boss?.state==='vulnerable'&&!done)text='지금! 금빛 솥에 주문!';
@@ -1745,7 +1747,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     }
     function drawPrompt(ctx){
       let text='';if(room===0&&roomTime<9)text=roomTime<4.5?'방향키로 하늘을 날아요':'반짝이는 링을 통과해요';
-      else if(room===1&&roomTime<7)text='쿵쿵공이 오면 스페이스바!';
+      else if(room===1&&roomTime<7)text=E.tip('쿵쿵공이 오면 스페이스바!','쿵쿵공이 오면 [주문]!');
       else if(room===2&&roomTime<7)text='링이 위아래로 움직여요';
       else if(room===3&&roomTime<6)text='괜찮아. 구름 위에서 쉬어 가요.';
       else if(room===4&&boss?.state==='vulnerable'&&!done)text='지금! 금빛 별새에 주문!';
@@ -2075,8 +2077,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if(room===4&&boss){ctx.fillStyle='rgba(25,20,52,.75)';rounded(ctx,350,82,260,42,15);ctx.fill();ctx.fillStyle='#ffe36d';ctx.font='950 19px PlayNunito, PlayRound, Malgun Gothic';ctx.textAlign='center';ctx.fillText('숨바꼭질  '+('✦'.repeat(boss.hp)+'·'.repeat(3-boss.hp)),480,110);ctx.textAlign='left'}
     }
     function drawPrompt(ctx){
-      let text='';if(room===0&&roomTime<9)text=roomTime<4.5?'랜턴 불빛으로 방을 살펴봐요':'반짝임 가까이에서 스페이스바!';
-      else if(room===1&&roomTime<7)text='먼지 유령이 오면 스페이스바!';
+      let text='';if(room===0&&roomTime<9)text=roomTime<4.5?'랜턴 불빛으로 방을 살펴봐요':E.tip('반짝임 가까이에서 스페이스바!','반짝임 가까이에서 [주문]!');
+      else if(room===1&&roomTime<7)text=E.tip('먼지 유령이 오면 스페이스바!','먼지 유령이 오면 [주문]!');
       else if(room===2&&roomTime<7)text='깊이 숨은 보물은 천천히 비춰요';
       else if(room===3&&roomTime<6)text='괜찮아. 환한 방에서 쉬어 가요.';
       else if(room===4&&boss?.state==='dive')text='장롱이 어디로 숨는지 잘 봐요!';
@@ -2254,7 +2256,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     function beginNext(){if(transition)return;transition={t:0,next:room+1,switched:false};S.door?.();F.slow(.55,.08,.22)}
 
     function update(dt,raw=dt){
-      if(done){F.updateSquash(p.sq,dt);updateFireworks(dt);clearDelay-=dt;if(clearDelay<=0&&!delivered){delivered=true;const rating=p.hits<=1&&p.wisdom>=18?3:p.hits<=4&&p.wisdom>=12?2:1;onClear({stars:H.rating(rating),wisdom:p.wisdom,hits:p.hits,time:Math.round(totalTime*10)/10,card:'빛 방패',reward:'마법학교 수호 훈장'})}return}
+      if(done){F.updateSquash(p.sq,dt);updateFireworks(dt);clearDelay-=dt;if(clearDelay<=0&&!delivered){delivered=true;const rating=p.hits<=1&&p.wisdom>=18?3:p.hits<=4&&p.wisdom>=12?2:1;onClear({stars:H.rating(rating),wisdom:p.wisdom,hits:p.hits,time:Math.round(totalTime*10)/10,card:'빛의 왕관',reward:'마법학교 수호 훈장'})}return}
       if(transition){transition.t+=dt;if(!transition.switched&&transition.t>=.42){transition.switched=true;setupRoom(transition.next)}if(transition.t>=.84)transition=null;F.updateSquash(p.sq,dt);return}
       totalTime+=dt;roomTime+=dt;p.inv=Math.max(0,p.inv-dt);p.castCd=Math.max(0,p.castCd-dt);castBuffer=Math.max(0,castBuffer-dt);F.updateSquash(p.sq,dt);
       if(rescue>0){rescue=Math.max(0,rescue-(raw||dt));if(rescue===0){clouds=clouds.filter(c=>Math.hypot(c.x-p.x,c.y-p.y)>190);p.inv=Math.max(p.inv,1.4);F.ring(p.x,p.y,'#d8caff');F.kick(p.sq,.82,1.18)}return}
@@ -2360,7 +2362,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if(room===4&&boss){ctx.fillStyle='rgba(25,20,52,.75)';rounded(ctx,350,82,260,42,15);ctx.fill();ctx.fillStyle='#ffe36d';ctx.font='950 19px PlayNunito, PlayRound, Malgun Gothic';ctx.textAlign='center';ctx.fillText('맑은 하늘  '+('✦'.repeat(boss.hp)+'·'.repeat(3-boss.hp)),480,110);ctx.textAlign='left'}
     }
     function drawPrompt(ctx){
-      let text='';if(room===0&&roomTime<9)text=roomTime<4.5?'성벽 위를 달려 봐요':'구름 가까이에서 스페이스바!';
+      let text='';if(room===0&&roomTime<9)text=roomTime<4.5?'성벽 위를 달려 봐요':E.tip('구름 가까이에서 스페이스바!','구름 가까이에서 [주문]!');
       else if(room===1&&roomTime<7)text='구름이 성벽에 닿아도 괜찮아요';
       else if(room===2&&roomTime<7)text='빠른 구름은 미리 마중 나가요';
       else if(room===3&&roomTime<6)text='괜찮아. 친구들과 쉬어 가요.';
@@ -2398,7 +2400,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ['마법학교에 입학한 첫해예요.','부엉이가 입학 편지를 물어다 준 날부터','매일매일이 신기한 마법이었죠.'],
       ['그런데 밤하늘 별이 어두워졌어요.','반딧불 숲의 요정들이 별을 숨긴 거예요.',hero.name+'는 첫 빗자루 수업을 막 마쳤어요.'],
       [helper.name+'가 반짝이는 별길을 켜 주었어요.','“일학년도 용감할 수 있어!”','생애 첫 모험이 시작돼요.']
-    ],epilogue:'일학년의 첫 모험 성공! 숲의 별이 돌아오고 학교 전체가 박수를 쳤어요.',card:{title:'장난꾸러기 요정',lines:['작고 파란 장난꾸러기예요.','침착하게 주문하면 금방 조용해져요.']},reward:'빗자루 꼬리 리본'},
+    ],epilogue:'일학년의 첫 모험 성공! 숲의 별이 돌아오고 학교 전체가 박수를 쳤어요.',card:{title:'장난꾸러기 요정',lines:['작은 보라색 장난꾸러기예요.','침착하게 주문하면 금방 조용해져요.']},reward:'빗자루 꼬리 리본'},
     {id:'stairs',number:2,year:'2학년 · 비밀의 해',title:'움직이는 계단과 비밀 열쇠',short:'계단을 맞추고 열쇠를 찾아요',theme:'stairs',accent:'#58b7ca',icon:'◆',nextId:'potion',stage:onClear=>WQ.MovingStairs(onClear),story:(hero,helper)=>[
       ['이학년이 되어 학교로 돌아왔어요.','올해 마법학교에는 이상한 소문이 돌아요.','성 어딘가에 숨은 방이 있대요.'],
       ['숨은 방으로 가는 계단이 제멋대로 움직여요.','문을 여는 날개 달린 열쇠도 도망쳤대요.',hero.name+'는 높은 탑으로 달려갔어요.'],
@@ -2423,7 +2425,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ['드디어 마지막 해예요.','그동안 배운 모든 마법을 써야 할 밤이 왔어요.','심술 구름 떼가 마법학교로 몰려와요.'],
       ['빛을 가리려고 성을 뒤덮으려는 거예요.','선생님도, 친구들도, 유령들까지 모두 나섰어요.',hero.name+'는 성벽 위로 힘차게 올라갔어요.'],
       [helper.name+'가 손을 꼭 잡아 주었어요.','“우리가 함께라면 무섭지 않아!”','빛 주문으로 마법학교를 지켜요.']
-    ],epilogue:'구름이 걷히고 아침 해가 떠올랐어요. 마법학교는 안전해요. 그리고 '+'모두가 서로를 지켜 냈어요.',card:{title:'빛 방패',lines:['친구들의 마음이 모여 만든 방패예요.','함께라면 어떤 구름도 걷어 낼 수 있어요.']},reward:'마법학교 수호 훈장'}
+    ],epilogue:'구름이 걷히고 아침 해가 떠올랐어요. 마법학교는 안전해요. 그리고 '+'모두가 서로를 지켜 냈어요.',card:{title:'빛의 왕관',lines:['친구들의 마음이 모여 만든 왕관이에요.','함께라면 어떤 구름도 걷어 낼 수 있어요.']},reward:'마법학교 수호 훈장'}
   ];
   const chapterById=id=>chapters.find(ch=>ch.id===id);
   const cleanNumber=(value,fallback=0)=>Number.isFinite(Number(value))?Math.max(0,Math.floor(Number(value))):fallback;
@@ -2494,7 +2496,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       WQ.Characters.drawHero(ctx,c,{t:age+i*.9,tool:'wand',aimA:[-.9,-.65,-.45,-.25][i]});ctx.restore();
       ctx.fillStyle='rgba(25,20,52,.72)';rr(ctx,x-44,368,88,27,12);ctx.fill();
       ctx.fillStyle='#baffef';ctx.font='900 17px PlayNunito, PlayRound, Malgun Gothic';ctx.fillText(c.name,x,388)});
-    if(save.sawPrologue)button(ctx,640,420,170,48,'친구 바꾸기',false);button(ctx,350,412+Math.sin(age*3)*3,260,60,save.sawPrologue?'이어하기':'모험 시작');ctx.fillStyle='rgba(255,255,255,.7)';ctx.font='800 14px PlayNunito, PlayRound, Malgun Gothic';ctx.fillText(allCleared()?`✦ 모든 이야기 완성! 마법학교 수호 마법사 ✦ · 모은 별 ${totalStars()}개`:`열린 이야기 ${chapters.filter(ch=>save.chapters[ch.id].unlocked).length}개 · 모은 별 ${totalStars()}개 · 방향키로 선택, 스페이스바로 확인`,480,502);ctx.textAlign='left'},pointer(type,x,y){if(type!=='down'||y<400||y>480)return;if(save.sawPrologue&&x>=640&&x<=810){S.click();E.setScene(CharacterSelect())}else if(x>350&&x<610)start()}}}
+    if(save.sawPrologue)button(ctx,640,420,170,48,'친구 바꾸기',false);button(ctx,350,412+Math.sin(age*3)*3,260,60,save.sawPrologue?'이어하기':'모험 시작');ctx.fillStyle='rgba(255,255,255,.7)';ctx.font='800 14px PlayNunito, PlayRound, Malgun Gothic';ctx.fillText(allCleared()?`✦ 모든 이야기 완성! 마법학교 수호 마법사 ✦ · 모은 별 ${totalStars()}개`:`열린 이야기 ${chapters.filter(ch=>save.chapters[ch.id].unlocked).length}개 · 모은 별 ${totalStars()}개${E.tip(' · 방향키로 선택, 스페이스바로 확인','')}`,480,502);ctx.textAlign='left'},pointer(type,x,y){if(type!=='down'||y<400||y>480)return;if(save.sawPrologue&&x>=640&&x<=810){S.click();E.setScene(CharacterSelect())}else if(x>350&&x<610)start()}}}
+  /* 앞 화면의 단추를 빠르게 두 번 누르면 두 번째 탭이 새 화면의 단추(어려운 학년·친구 선택)에 맞았다. 뜬 뒤 AFTER 초 동안 아래쪽 단추 자리의 탭은 받지 않는다. */
+  const AFTER=.45;
   /* 친구 고르기: 우리 아이들 넷(한 줄) */
   function CharacterSelect(){let age=0;const list=WQ.Characters.list;let index=Math.max(0,list.findIndex(c=>c.id===save.character));
     const rows=[list.filter(c=>!c.kid),list.filter(c=>c.kid)],W=164,G=14,H=146,tops=[104,150];
@@ -2511,7 +2515,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         if(on){ctx.strokeStyle='#ffd05e';ctx.lineWidth=5;rr(ctx,b.x,b.y,b.w,b.h,22);ctx.stroke()}
         ctx.fillStyle='#3d3158';ctx.font='950 19px PlayNunito, PlayRound, Malgun Gothic';ctx.fillText(c.name,b.x+b.w/2,b.y+123);ctx.fillStyle='#76628e';ctx.font='800 12px PlayNunito, PlayRound, Malgun Gothic';ctx.fillText(c.line,b.x+b.w/2,b.y+142);ctx.restore()});
       button(ctx,350,442,260,50,list[index].name+' 선택');ctx.textAlign='left'},
-    pointer(type,x,y){if(type!=='down')return;if(y>=436){confirm();return}for(let i=0;i<list.length;i++){const b=cardAt(i);if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){if(i===index)confirm();else{index=i;S.click()}return}}}}}
+    pointer(type,x,y){if(type!=='down')return;if(y>=436){if(age>=AFTER)confirm();return}for(let i=0;i<list.length;i++){const b=cardAt(i);if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){if(i===index)confirm();else{index=i;S.click()}return}}}}}
   function ChapterSelect(preferredId=save.lastChapter){let age=0,index=Math.max(0,chapters.findIndex(ch=>ch.id===preferredId));if(!save.chapters[chapters[index].id].unlocked)index=0;function move(dir){let next=index;do{next=(next+dir+chapters.length)%chapters.length}while(!save.chapters[chapters[next].id].unlocked&&next!==index);index=next;S.click()}function open(){const chapter=chapters[index],state=save.chapters[chapter.id];if(!state.unlocked){S.no();E.announce('앞 이야기를 먼저 끝내면 열려요.');return}save.lastChapter=chapter.id;store();S.star();E.setScene(Story(chapter))}function openHard(){const chapter=chapters[index],state=save.chapters[chapter.id];if(!state.cleared)return;save.lastChapter=chapter.id;store();S.star();startChapter(chapter,true)}return{enter(){S.music('menu');E.announce('모험할 이야기를 골라요. 열린 이야기는 '+chapters.filter(ch=>save.chapters[ch.id].unlocked).length+'개예요.')},update(dt){age+=dt;if(E.input.buffered('shield')){E.input.consume('shield');openHard()}if(E.input.buffered('left')||E.input.buffered('up')){E.input.consume('left');E.input.consume('up');move(-1)}if(E.input.buffered('right')||E.input.buffered('down')){E.input.consume('right');E.input.consume('down');move(1)}if(E.input.buffered('ok')||E.input.buffered('cast')){consumeConfirm();open()}},draw(ctx){bg(ctx,age*.25);ctx.fillStyle='rgba(255,248,223,.96)';rr(ctx,75,52,810,430,34);ctx.fill();ctx.fillStyle='#34254b';ctx.textAlign='center';ctx.font='950 27px PlayNunito, PlayRound, Malgun Gothic';ctx.fillText('모험할 이야기를 골라요',480,100);
       {const h=WQ.House.get();if(h){ctx.fillStyle=h.a;rr(ctx,92,60,224,40,20);ctx.fill();ctx.fillStyle='#fff';ctx.font='950 16px PlayNunito, PlayRound, Malgun Gothic';ctx.fillText(h.animal+' '+h.name+' '+save.housePoints+'점 ›',204,86)}
        ctx.fillStyle='#7b5cc4';rr(ctx,644,60,224,40,20);ctx.fill();ctx.fillStyle='#fff';ctx.font='950 16px PlayNunito, PlayRound, Malgun Gothic';ctx.fillText('🪄 주문 연습실 ›',756,86);ctx.fillStyle='#34254b'}const rows=chapters.length>3?2:1,cols=Math.ceil(chapters.length/rows),cardGap=14,
@@ -2529,7 +2533,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.fillStyle='#3d3158';ctx.font='950 19px PlayNunito, PlayRound, Malgun Gothic';ctx.fillText(state.unlocked?chapter.title:'앞 이야기를 먼저 끝내요',x+w/2,y+72);
         ctx.fillStyle='#e8a82f';ctx.font='950 20px PlayNunito, PlayRound, serif';ctx.fillText(state.cleared?starsText(state.bestStars)+(state.hardCleared?' 🔥':''):(state.unlocked?'새로운 모험':' '),x+w/2,y+107);
       }
-      if(on){ctx.strokeStyle='#ffd05e';ctx.lineWidth=6;rr(ctx,x,y,w,h,26);ctx.stroke()}ctx.restore()});const sel=save.chapters[chapters[index].id];if(sel.cleared){button(ctx,190,393,220,58,'이야기 시작',true);hardButton(ctx,420,393,210,58,sel.hardCleared);button(ctx,640,393,150,58,'카드 보관함',false)}else{button(ctx,300,393,240,58,sel.unlocked?'이야기 시작':'아직 잠겨 있어요',sel.unlocked);button(ctx,560,393,190,58,'카드 보관함',false)}ctx.fillStyle='#806d9a';ctx.font='800 14px PlayNunito, PlayRound, Malgun Gothic';ctx.fillText(sel.cleared?'← → 로 고르고 스페이스바로 시작 · Shift는 어려운 학년':'← → 로 고르고 스페이스바로 시작',480,470);ctx.textAlign='left'},pointer(type,x,y){if(type!=='down')return;if(y>=56&&y<=104){if(x>=92&&x<=316&&save.house){S.click();E.setScene(HouseCup(()=>E.setScene(ChapterSelect(chapters[index].id))));return}if(x>=644&&x<=868){S.click();E.setScene(SpellRoom(()=>E.setScene(ChapterSelect(chapters[index].id))));return}}const rows=chapters.length>3?2:1,cols=Math.ceil(chapters.length/rows),gap=14,w=Math.min(330,Math.floor((790-(cols-1)*gap)/cols)),h=rows===1?220:128,start=(960-(cols*w+(cols-1)*gap))/2,top=rows===1?138:122,bottom=top+rows*h+(rows-1)*12;if(y>=top&&y<=bottom){const col=Math.floor((x-start)/(w+gap)),row=Math.min(rows-1,Math.floor((y-top)/(h+12))),i=row*cols+col;if(col>=0&&col<cols&&i<chapters.length&&x<=start+col*(w+gap)+w){if(i===index)open();else{index=i;S.click()}}}else if(y>380){if(save.chapters[chapters[index].id].cleared){if(x>=420&&x<=630)openHard();else if(x>=640&&x<=790){S.click();E.setScene(Album(chapters[index].id))}else if(x>=190&&x<410)open()}else if(x>=555&&x<=755){S.click();E.setScene(Album(chapters[index].id))}else open()}}}}
+      if(on){ctx.strokeStyle='#ffd05e';ctx.lineWidth=6;rr(ctx,x,y,w,h,26);ctx.stroke()}ctx.restore()});const sel=save.chapters[chapters[index].id];if(sel.cleared){button(ctx,190,393,220,58,'이야기 시작',true);hardButton(ctx,420,393,210,58,sel.hardCleared);button(ctx,640,393,150,58,'카드 보관함',false)}else{button(ctx,300,393,240,58,sel.unlocked?'이야기 시작':'아직 잠겨 있어요',sel.unlocked);button(ctx,560,393,190,58,'카드 보관함',false)}ctx.fillStyle='#806d9a';ctx.font='800 14px PlayNunito, PlayRound, Malgun Gothic';ctx.fillText(E.tip(sel.cleared?'← → 로 고르고 스페이스바로 시작 · Shift는 어려운 학년':'← → 로 고르고 스페이스바로 시작','이야기 카드를 눌러서 골라요'),480,470);ctx.textAlign='left'},pointer(type,x,y){if(type!=='down'||(y>380&&age<AFTER))return;if(y>=56&&y<=104){if(x>=92&&x<=316&&save.house){S.click();E.setScene(HouseCup(()=>E.setScene(ChapterSelect(chapters[index].id))));return}if(x>=644&&x<=868){S.click();E.setScene(SpellRoom(()=>E.setScene(ChapterSelect(chapters[index].id))));return}}const rows=chapters.length>3?2:1,cols=Math.ceil(chapters.length/rows),gap=14,w=Math.min(330,Math.floor((790-(cols-1)*gap)/cols)),h=rows===1?220:128,start=(960-(cols*w+(cols-1)*gap))/2,top=rows===1?138:122,bottom=top+rows*h+(rows-1)*12;if(y>=top&&y<=bottom){const col=Math.floor((x-start)/(w+gap)),row=Math.min(rows-1,Math.floor((y-top)/(h+12))),i=row*cols+col;if(col>=0&&col<cols&&i<chapters.length&&x<=start+col*(w+gap)+w){if(i===index)open();else{index=i;S.click()}}}else if(y>380){if(save.chapters[chapters[index].id].cleared){if(x>=420&&x<=630)openHard();else if(x>=640&&x<=790){S.click();E.setScene(Album(chapters[index].id))}else if(x>=190&&x<410)open()}else if(x>=555&&x<=755){S.click();E.setScene(Album(chapters[index].id))}else open()}}}}
 
   /* the acceptance letter — shown once, when a wizard first enrols */
   function Prologue(){let page=0,age=0;const hero=WQ.Characters.current();
@@ -2555,10 +2559,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   function normalizeCard(value,fallback){if(typeof value==='string')return{title:value,lines:fallback.lines};if(value&&typeof value==='object')return{title:String(value.title||fallback.title),lines:Array.isArray(value.lines)?value.lines.slice(0,2).map(String):fallback.lines};return fallback}
   /* 성공 화면·축하 무대 입력 잠금: 뜬 뒤 LOCK 초가 지나고 두드림이 QUIET 초 멎은 뒤의 새 입력만 받는다.
      대장전에서 [주문]을 두드리던 아이가 성공 화면을 0.1초 만에 넘기던 것을 막는다. 누르고만 있는 키는 새 입력이 아니다
-     (엔진은 누르고 있는 동안 새 눌림을 만들지 않는다 → 떼고 다시 눌러야 넘어간다). 시간은 장면 시간(age)으로 세어 앱 전환 뒤에도 꼬이지 않는다. */
-  const LOCK=1.2,QUIET=.35,LOCK_KEYS=['ok','cast','left','right','up','down'],calm=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return false}};
+     (엔진은 누르고 있는 동안 새 눌림을 만들지 않는다 → 떼고 다시 눌러야 넘어간다). 쉬지 않고 두드려도 MOST 초에는 풀린다(별·보상은 1.2초면 다 나온다). 시간은 장면 시간(age)으로 세어 앱 전환 뒤에도 꼬이지 않는다. */
+  const LOCK=1.2,QUIET=.35,MOST=4,LOCK_KEYS=['ok','cast','left','right','up','down'],calm=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return false}};
   function inputGate(){let at=-1,last=-9;return{get open(){return at>=0},since:age=>at<0?-1:age-at,poke(age){if(at<0)last=age},
-    update(age){if(at>=0)return;if(LOCK_KEYS.some(k=>E.input.buffered(k,9)))last=age;LOCK_KEYS.forEach(k=>E.input.consume(k));if(age>=LOCK&&age-last>=QUIET){at=age;S.pop()}}}}
+    update(age){if(at>=0)return;if(LOCK_KEYS.some(k=>E.input.buffered(k,9)))last=age;LOCK_KEYS.forEach(k=>E.input.consume(k));if(age>=LOCK&&(age-last>=QUIET||age>=MOST)){at=age;S.pop()}}}}
   /* 성공 화면 '마법 카드' 칸에 그릴 소품 그림(art/sp, 장 안에서 쓰는 것 그대로) */
   const CARD_ART={forest:'pixie',stairs:'key',potion:'pot',quidditch:'bird',require:'wardrobe',defense:'crown'};
   function Clear(chapter,result,hard=false){let age=0,awarded=false,index=0,firstClear=false,housePts=0,stamped=0,rewardAt=-1,opened=false;const gate=inputGate(),still=calm(),hero=WQ.Characters.current(),art=CARD_ART[chapter.id],next=chapterById(chapter.nextId),card=normalizeCard(result.card,chapter.card),reward=String(result.reward||chapter.reward),actions=[];function award(){if(awarded)return;awarded=true;const state=save.chapters[chapter.id];housePts=houseAward(hard?30+result.stars*5:result.stars*10+(state.cleared?0:20),1);if(hard){firstClear=!state.hardCleared;state.hardCleared=true;state.hardBestStars=Math.max(state.hardBestStars||0,result.stars);save.lastChapter=chapter.id;store();return}firstClear=!state.cleared;state.cleared=true;state.bestStars=Math.max(state.bestStars,result.stars);previewLocked.delete(chapter.id);if(firstClear&&next){save.chapters[next.id].unlocked=true;previewLocked.delete(next.id)}save.lastChapter=next&&save.chapters[next.id].unlocked?next.id:chapter.id;store()}function rebuildActions(){actions.length=0;if(allCleared())actions.push({label:'축하 무대 ✦',go:()=>E.setScene(Finale())});if(next&&save.chapters[next.id].unlocked)actions.push({label:'다음 장',go:()=>E.setScene(Story(next))});actions.push({label:'다시 하기',go:()=>hard?startChapter(chapter,true):E.setScene(Story(chapter))});actions.push({label:'장 선택',go:()=>E.setScene(ChapterSelect(chapter.id))})}function choose(dir){index=(index+dir+actions.length)%actions.length;S.click()}function go(){S.click();actions[index].go()}return{enter(){award();rebuildActions();opened=!hard&&firstClear&&!!next;S.music('clear');S.fanfare();F.blink('#fff6c8',.5);E.announce((hard?'어려운 학년 ':'')+chapter.title+' 성공! 지혜의 별 '+result.stars+'개와 '+reward+'을 받았어요.')},
@@ -2585,7 +2589,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if(rewardAt>=0){const text='보상 · '+reward+(opened?'   ✦ 다음 장이 열렸어요!':''),k=still?1:F.ease.back(clamp((age-rewardAt)/.22,0,1));ctx.save();ctx.translate(480,352);ctx.scale(k,k);ctx.font='950 17px PlayNunito, PlayRound, Malgun Gothic';const tw=ctx.measureText(text).width+36;ctx.fillStyle='rgba(255,214,110,.5)';rr(ctx,-tw/2,-17,tw,32,16);ctx.fill();ctx.fillStyle='#4a3566';ctx.fillText(text,0,5);ctx.restore()}
       /* 단추: 잠금 동안 반투명, 풀리는 순간 0.15초 통 튄다 */
       const gap=12,w=actions.length>=4?166:actions.length===3?198:235,total=actions.length*w+(actions.length-1)*gap,start=(960-total)/2,since=gate.since(age),pulse=gate.open&&!still&&since<.15?1+.1*Math.sin(since/.15*Math.PI):1;
-      ctx.save();ctx.globalAlpha=gate.open?1:.32;ctx.translate(480,426);ctx.scale(pulse,pulse);ctx.translate(-480,-426);actions.forEach((action,i)=>button(ctx,start+i*(w+gap),397,w,58,action.label,i===index));ctx.textAlign='center';ctx.fillStyle='#806d9a';ctx.font='800 13px PlayNunito, PlayRound, Malgun Gothic';ctx.fillText('방향키로 고르고 스페이스바로 선택',480,486);ctx.restore();ctx.textAlign='left'},
+      ctx.save();ctx.globalAlpha=gate.open?1:.32;ctx.translate(480,426);ctx.scale(pulse,pulse);ctx.translate(-480,-426);actions.forEach((action,i)=>button(ctx,start+i*(w+gap),397,w,58,action.label,i===index));ctx.textAlign='center';ctx.fillStyle='#806d9a';ctx.font='800 13px PlayNunito, PlayRound, Malgun Gothic';ctx.fillText(E.tip('방향키로 고르고 스페이스바로 선택','하고 싶은 단추를 눌러요'),480,486);ctx.restore();ctx.textAlign='left'},
     pointer(type,x,y){if(type!=='down')return;gate.poke(age);if(y<385||!gate.open)return;const gap=12,w=actions.length>=4?166:actions.length===3?198:235,total=actions.length*w+(actions.length-1)*gap,start=(960-total)/2,i=Math.floor((x-start)/(w+gap));if(i>=0&&i<actions.length&&x<=start+i*(w+gap)+w){index=i;go()}}}}
   const allCleared=()=>chapters.every(ch=>save.chapters[ch.id].cleared);
 
