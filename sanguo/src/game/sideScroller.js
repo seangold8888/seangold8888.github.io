@@ -1101,6 +1101,13 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao') {
       if (bgm?.paused && !bossTrack && !musicHushed) bgm.play().catch(() => {});
     },
 
+    // 12-24 다음 전투가 시작될 때 앞 전투의 소리 장치와 풀어 둔 소리(약 24MB)를 놓아 준다. 결과표 소리가 끝난 뒤라 안전하다.
+    dispose() {
+      this.stop(); muted = true;
+      for (const group of Object.keys(buffers)) { buffers[group] = []; delete sampleReady[group]; }
+      ctx?.close?.().catch?.(() => {});
+    },
+
     // keepTail: 승리·패배 소리가 결과표까지 이어지도록 음악만 멈춘다.
     stop(keepTail = false) {
       stopped = true;
@@ -1302,6 +1309,7 @@ function createInput(canvas) {
   };
 }
 
+let previousAudio = null;   // 앞 전투의 소리(다음 전투가 시작될 때 놓아 준다)
 export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { onExit } = {}) {
   const assets = await preloadSideScroller(heroId, stageKey), canvas = document.getElementById('stage'), ctx = canvas.getContext('2d', { alpha: false });
   const heroAssets = assets.heroes[heroId] || assets.heroes.guanyu;
@@ -1435,6 +1443,7 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
   playerHud.setCapabilities(supportsRanged, supportsMount, familyRanged?.label || { fan: heroId === 'diaochan' ? '비단 부채' : ['zhugeliang','luxun'].includes(heroId) ? '우선' : '파초선', ring: heroId === 'nezha' ? '건곤권' : '쌍환', lasso: '투삭', fire: heroId === 'zhurong' ? '화염 비도' : '화염탄', bow: heroId === 'erlangshen' ? '탄궁' : '활' }[rangedStyle], isFireWheelMount ? '풍화륜' : '승마');
   bossHud.show(false); bossHud.setWeapon(bossProfile.weapon); bossHud.setPhase('결전 대기'); playerHud.setObjective(stageInfo?.mission || '호로관의 적군을 돌파하라'); playerHud.setMount(false, mountLabel, supportsMount);
   const input = createInput(canvas), audio = makeAudio(heroId, stageKey), worldWidth = 7800;
+  previousAudio?.dispose(); previousAudio = audio;
   const touchCapable = (navigator.maxTouchPoints || 0) > 0 || !!globalThis.matchMedia?.('(any-pointer: coarse)')?.matches;
   document.documentElement.classList.add('battle-viewport');
   const preventBrowserGesture = (event) => {
