@@ -58,7 +58,9 @@
   .ages.kids .kidbtn b{font-size:22px}
   .ages.kids .kidbtn.sel{box-shadow:0 0 0 5px #fff,0 0 26px #fde047,0 7px 0 #a8a29e}
   .ages.kids .gobtn{grid-column:1/-1;width:auto;height:auto;border-radius:28px;padding:16px 0;font-size:40px;background:linear-gradient(#4ade80,#16a34a);box-shadow:0 8px 0 #14532d;animation:pop .5s 1.3s cubic-bezier(.2,1.8,.4,1) both,float 2.2s ease-in-out infinite}
-  .ages button:active{animation:squash .28s ease-out;box-shadow:0 2px 0 #a8a29e,0 4px 8px rgba(0,0,0,.4)}
+  .ages button:active{box-shadow:0 2px 0 #a8a29e,0 4px 8px rgba(0,0,0,.4)}
+  /* 12-23: 아이 단추(.kids)는 :active 로 애니메이션을 바꾸지 않는다 — 손을 떼면 pop 이 처음부터 다시 돌아 단추가 0.3초쯤 사라졌다. 눌림 튀기는 game.js 가 따로 얹는다 */
+  .ages:not(.kids) button:active{animation:squash .28s ease-out}
   /* 손가락 안내 (글 못 읽는 아이용) */
   .hint{font-size:18px;opacity:.9}
   .swipe{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:400;color:#fde68a}
@@ -287,6 +289,6 @@
 </div>
 <script src="edition-hub.js?v=9"></script>
 <script src="../assets/sfx/kit.js?v=1"></script>
-<script src="game.js?v=10"></script>
+<script src="game.js?v=11"></script>
 </body>
 </html>

@@ -181,17 +181,29 @@ function starIcon(x, y, r) {
 
 // ---------- 오디오 (녹음 파일만) ----------
 let AC = null, master = null, musicBus = null;
+const LIM_TRIM = 0.88;   // 누름 장치 뒤 되돌림 값(작은 소리가 전과 같은 크기로 나오게 잰 값)
+const RM = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);   // 움직임 줄이기: 12-23에 넣은 속도선·먼지·카드 튀기는 뺀다(소리·속도는 그대로)
 function audioInit() {
   if (AC) return;
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
-    master = AC.createGain(); master.gain.value = 0.8; master.connect(AC.destination);
+    master = AC.createGain(); master.gain.value = 0.8;
+    // 12-23: 대장 쓰러질 때 큰 소리가 겹쳐 출력이 1.0 을 넘었다(찢어짐) → 마지막에 누름 장치 하나. 뒤의 gain 은 브라우저가 자동으로 키우는 만큼 되돌림
+    if (AC.createDynamicsCompressor) {
+      const lim = AC.createDynamicsCompressor(), trim = AC.createGain();
+      lim.threshold.value = -3; lim.knee.value = 3; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.15; trim.gain.value = LIM_TRIM;
+      master.connect(lim); lim.connect(trim); trim.connect(AC.destination);
+    } else master.connect(AC.destination);
     musicBus = AC.createGain(); musicBus.gain.value = 0.35; musicBus.connect(master);
     loadTracks(); loadVO(); if (KIT) KIT.load();
   } catch (e) { AC = null; }
 }
-const KIT = window.GameSfx ? window.GameSfx.create({ ctx: () => AC, out: () => master, names: ["correct", "golden", "no", "note_bell", "whoosh", "stamp", "thud"] }) : null;
+const KIT = window.GameSfx ? window.GameSfx.create({ ctx: () => AC, out: () => master, names: ["tap", "go", "press",   // 단추 소리를 맨 먼저 받고 푼다(첫 탭에 바로 나게)
+  "correct", "golden", "no", "note_bell", "whoosh", "stamp", "thud",
+  "tick", "combo", "levelup", "star", "sparkle", "dash", "drumroll", "winbig", "cheer", "applause", "hitbig"] }) : null;
 const kp = (n, vol, o) => { if (KIT && AC && !(S && S.demo)) KIT.play(n, { vol, ...o }); };   // 첫 화면 시연 중엔 효과음 없음
+// 단추 소리: 첫 화면은 시연 중이라 kp() 가 막는다 → 손가락 입력 안에서 바로 낸다
+function ui(n, vol = 0.5) { touched = true; audioInit(); if (AC && AC.state === "suspended") AC.resume(); if (KIT && AC) KIT.play(n, { vol }); }
 const SMP = {};
 function smp(n, vol = 0.6, rate = 1, delay = 0) {
   if (!AC || !SMP[n]) return false;
@@ -202,7 +214,7 @@ function smp(n, vol = 0.6, rate = 1, delay = 0) {
 const SFX = {
   pop(i) { smp("pop", 0.5, 0.9 + Math.min(i, 24) * 0.04); },
   shatter() { smp("shatter", 0.7, rand(0.95, 1.08)); },
-  plus() { kp("correct", 0.5); },
+  plus() { kp("correct", 0.5, { rate: 1 + Math.min(0.42, Math.max(0, S.streak - 1) * 0.06) }); },   // 연속으로 맞힐수록 높은 소리
   mult() { kp("golden", 0.6); },
   soft() { kp("no", 0.4); },
   bark(d = 0) { smp("bark", 0.45, rand(0.85, 1.25), d); },
@@ -637,6 +649,7 @@ function genTarget(c, age) {
 
 // ---------- 상태 ----------
 let S = null;
+let pickKid = null;   // 허브판 첫 화면에서 고른 아이(시연 무리의 맨 앞 그림용)
 const COURSE = [
   ["gate", 1400], ["gate", 3200], ["gate", 5000], ["swarm", 6600],
   ["gate", 8000], ["gate", 9800], ["swarm", 11400],
@@ -780,11 +793,17 @@ function newGame(age, demo, lvl) {
 // 강아지 배치 (해바라기 씨 배열)
 const DOG_CAP = 120;
 function slot(i) { const r = 0.05 * Math.sqrt(i + 0.5), a = i * 2.39996; return { x: Math.cos(a) * r, z: Math.sin(a) * r * 260 + r * 120 }; }
+// 12-23 허브판: 고른 아이가 맨 앞 주인공(0번 자리). 0번 그림과 고른 아이 그림을 맞바꾼다 — 무리 수·배치는 그대로, 구조로 다시 생겨도 유지
+function castB(i) {
+  const b = i % ED.cast.length; if (ED.id !== "hub") return b;
+  const kb = Math.max(0, ED.cast.findIndex(c => c.id === ((S && S.kid) || pickKid)));
+  return b === 0 ? kb : b === kb ? 0 : b;
+}
 function syncDogs(instant, fromX, fromZ) {
   const n = Math.min(DOG_CAP, S.count);
   while (S.dogs.length < n) {
     const i = S.dogs.length, sl = slot(i);
-    S.dogs.push({ i, b: i % ED.cast.length, ox: instant ? sl.x : (fromX ?? 0) - S.cx + rand(-0.3, 0.3), oz: instant ? sl.z : (fromZ ?? 100) + rand(0, 200), vy: instant ? 0 : rand(2, 4), y: 0, sc: instant ? 1 : 0, ph: Math.random() * 6 });
+    S.dogs.push({ i, b: castB(i), ox: instant ? sl.x : (fromX ?? 0) - S.cx + rand(-0.3, 0.3), oz: instant ? sl.z : (fromZ ?? 100) + rand(0, 200), vy: instant ? 0 : rand(2, 4), y: 0, sc: instant ? 1 : 0, ph: Math.random() * 6 });
   }
   while (S.dogs.length > n) {
     const d = S.dogs.pop(), p = proj(S.cx + d.ox, d.oz + S.crowdZ);
@@ -832,7 +851,7 @@ function setCount(n, fromX, fromZ) {
   for (const m of AGE[S.age].ms) if (prev < m && S.count >= m && !S.msHit[m]) {
     S.msHit[m] = true; const p = proj(S.cx, 0);
     ring(p.x, p.y - 30, "#facc15", 340, 0.8, 20); burst(p.x, p.y - 30, 50, ["#fde047", "#facc15", "#fff"], 9, 1.1, "star");
-    banner(t("milestone", { m, unit: CROWD_UNIT }), "#facc15"); SFX.fanfare(); shake(0.3); S.score += m;
+    banner(t("milestone", { m, unit: CROWD_UNIT }), "#facc15"); kp("levelup", 0.6); shake(0.3); S.score += m;   // 12-23: 팡파르는 폭풍·도착·대장 승리에만
   }
 }
 function updateMusicLayers() { const k = S.streak; music.layers = 1 + (k >= 3) + (k >= 5) + (k >= 10); if (S.mode === "boss") music.layers = Math.max(3, music.layers); }
@@ -875,8 +894,10 @@ function passGate(e, z = 0) {
     if (opHead(o) === "×") { S.hitstop = 0.15; SFX.mult(); ring(p.x, p.y - 60, "rainbow", 420, 0.8, 26); shake(0.45); flash("#a855f7", 0.18); }
     else { SFX.plus(); ring(p.x, p.y - 60, "#93c5fd", 260, 0.5, 14); shake(0.2); }
     if (exact && S.mech.fever && S.stormT <= 0) startStorm();   // 딱 맞추면 토핑 폭풍(fever 판)
-    if (exact) { banner(t("exact", { t: e.target }), "#facc15"); vo("exact"); burst(p.x, p.y - 60, 80, ["#fde047", "#fff", "#facc15"], 11, 1.2, "star"); SFX.fanfare(); flash("#facc15", 0.2); }
-    text(opLabel(o), p.x + (gx < 0 ? -60 : 60), p.y - 260, o.steps ? 44 : 56, "#fff", 0.8, -90);
+    if (exact) { banner(t("exact", { t: e.target }), "#facc15"); vo("exact"); burst(p.x, p.y - 60, 80, ["#fde047", "#fff", "#facc15"], 11, 1.2, "star"); kp("star", 0.6); flash("#facc15", 0.2); }
+    if (S.streak >= 3 && S.streak % 5) kp("combo", 0.4, { rate: 1 + Math.min(0.3, (S.streak - 3) * 0.05) });   // 3연속부터 한 겹 더(5연속은 폭풍 소리가 대신)
+    S.goldT = 0.3;   // 수 풍선 금색 번쩍
+    text(opLabel(o), clamp(p.x + (gx < 0 ? 160 : -160), 110, W - 110), p.y - 230, o.steps ? 52 : 72, "#fde047", 0.9, -90);   // 12-23: 연한 바닥에 묻히지 않게 노랑·크게. 수 풍선·주인공을 가리지 않게 길 안쪽 옆에
     text(t("gain", { g: gain }), 120, 92 + SAFE_T, 28, "#fde047", 0.6, -30);
 
   } else {
@@ -935,13 +956,15 @@ function update(dt) {
     d.ox += (sl.x - d.ox) * Math.min(1, dt * 5); d.oz += (sl.z - d.oz) * Math.min(1, dt * 5);
     d.sc += (1 - d.sc) * Math.min(1, dt * 8);
     if (d.vy || d.y) { d.y += d.vy * dt * 60; d.vy -= dt * 14; if (d.y < 0) { d.y = 0; d.vy = 0; } }
-    d.ph += dt * 16;
+    d.ph += dt * 16 * Math.max(1, S.speed / V);   // 빨리 달리면 발도 빨리
   }
+  if (S.goldT > 0) S.goldT -= dt;
+  pickTick();
   S.shown += (S.count - S.shown) * Math.min(1, dt * 10);
 
   if (S.mode === "run") updateRun(dt);
   else if (S.mode === "boss") updateBoss(dt);
-  else if (S.mode === "end") { S.resultT += dt; if (S.resultT > 3.6 && !S.resultShown) showResult(); }
+  else if (S.mode === "end") { S.resultT += dt; music.duck = 0.3; if (S.finT != null && !S.resultShown) finishTick(dt); if (S.resultT > 3.6 && !S.resultShown) showResult(); }   // 도착~결과: 음악을 줄여 축하 소리가 들리게
 
   // 입자
   for (const p of S.parts) {
@@ -958,13 +981,20 @@ function update(dt) {
 
 function updateRun(dt) {
   if (S.demo && S.d > S.end - 2600) { newGame(7, true, S.lvl); return; } // 첫 화면: 대장 앞에서 처음부터 다시
-  let f = 1, think = false; S.slip = false;
+  let f = 1, think = false, rest = 0, fin = null, hold = false; S.slip = false;
   for (const e of S.ev) {
     if (e.done) continue;
     const z = e.p - S.d;
+    if (e.type === "finish") fin = e; else rest++;
     if (!e.spawned && z < SPAWN) spawnEv(e);
     if (!e.spawned) continue;
-    if ((e.type === "gate" || e.type === "target") && z < 900 && z > 120) { think = true; }
+    if (e.type === "roll" || ((e.type === "gate" || e.type === "target") && z <= 120)) hold = true;   // 굴러오는 공이 있거나 문 바로 앞(120 안)이면 대시 없음
+    // 12-23: 대시로 빨라진 채 문에 다가오면 100 앞(1000)부터 미리 늦춘다 — 생각 시간이 줄지 않게
+    // 2차: 식 카드가 보이는 시간(카드 뜸 → 통과)도 덜 줄게, 빨라진 동안 나온 문은 카드를 문이 생길 때(1900)부터 보여 주고(e.cardZ), 빠를수록 더 일찍(1000~1200) 늦춘다
+    const ez = clamp(900 + (S.speed / V - 1) * 850, 1000, 1200);
+    if ((e.type === "gate" || e.type === "target") && !e.early && z >= 900 && z < ez && S.speed > V * 1.05) e.early = ez;
+    if ((e.type === "gate" || e.type === "target") && !e.cardZ && z > CARD_Z && S.speed > V * 1.05) e.cardZ = SPAWN;
+    if ((e.type === "gate" || e.type === "target") && z < (e.early || 900) && z > 120) { think = true; }
     if ((e.type === "gate" || e.type === "target") && z <= 0) passGate(e);
     if (e.type === "swarm" && z <= 70 && !S.battle) { S.battle = { e, tick: 0 }; banner(t("charge"), "#fb7185"); vo("charge"); SFX.whoosh(); }
     if (e.type === "boss" && z <= BOSS_Z) { startBoss(e); return; }
@@ -978,10 +1008,46 @@ function updateRun(dt) {
   if (think) f = S.demo ? 0.7 : Math.min(0.8, AGE[S.age].slow + 0.15); // 생각 시간: 5살 약 4초, 6살 3.5초, 7살+ 3초
   music.duck = think ? 0.55 : 1;
   if (S.battle) { f = 0.3; battleTick(dt); }
-  if (S.stormT > 0 && !think && !S.battle) f *= 1.35; // 폭풍: 생각 구간 밖에서만 빨라짐
-  S.speed += (V * f - S.speed) * Math.min(1, dt * 2.2);
+  // 12-23 속도 변화(연출만, 점수·별과 무관): 연속 정답 대시 1.1/1.2/1.3배, 폭풍 1.35배(합쳐도 1.5배까지), 마지막 문 뒤 도착선까지 1.5배.
+  // 생각 구간·떼싸움·문 바로 앞·굴러오는 공이 있는 동안은 적용하지 않는다.
+  const last = !S.demo && fin && !rest;
+  if (!think && !S.battle) {
+    const dash = S.demo || hold ? 1 : [1, 1.1, 1.2, 1.3][Math.min(3, S.streak)];
+    f = last ? 1.5 : Math.min(1.5, dash * (S.stormT > 0 ? 1.35 : 1)); // 폭풍: 생각 구간 밖에서만 빨라짐
+  }
+  if (last) {
+    music.layers = 4;   // 음악 필터 다 열기
+    if (!S.drum && fin.p - S.d <= V * 1.5 * 1.6) { S.drum = true; kp("drumroll", 0.5); }   // 북 소리가 도착선에서 끝나게
+  }
+  const tgt = V * f;
+  // 대시에서 줄일 때는 빨리(문 앞에서 평소 속도로), 평소 속도 가까이 올라온 뒤 대시로 넘어갈 때도 빨리(휙 튀어나가는 느낌). 그 밖은 전과 같은 2.2
+  const quick = (S.speed > V * 1.02 && tgt < S.speed) || (tgt > V * 1.02 && S.speed >= V * 0.93 && tgt > S.speed);
+  S.speed += (tgt - S.speed) * Math.min(1, dt * (quick ? 6 : 2.2));
   S.d += S.speed * dt;
+  // 빨라지는 순간 휙 소리 + 달리는 동안 발밑 먼지
+  const fast = !think && !S.battle && S.speed > V * 1.05;
+  if (fast && !S.dashOn) { S.dashOn = true; kp("dash", 0.4, { rate: last ? 1.12 : 1 }); }
+  else if (S.dashOn && S.speed < V * 1.02) S.dashOn = false;
+  if (S.dashOn && !RM && !S.demo && (S.dustT = (S.dustT || 0) - dt) <= 0 && S.parts.length < 400) {
+    S.dustT = 0.06; const p = proj(S.cx + rand(-0.14, 0.14), rand(-30, 20));
+    S.parts.push({ kind: "spark", x: p.x, y: p.y, vx: rand(-80, 80), vy: rand(140, 280), g: -260, life: 0.34, max: 0.34, col: "rgba(255,255,255,.8)", r: rand(4, 8), rot: 0, vr: 0 });
+  }
 }
+// 12-23 고르는 쪽이 바뀌는 순간: 틱 소리 + 위 식 카드가 튄다(판정은 그대로 gateSide).
+// 손 떨림으로 연달아 나지 않게 경계에서 0.06 넘게 들어왔을 때만, 0.12초에 한 번 — 이 여유(S.pickSide)는 소리와 튀기에만 쓴다.
+// 길 위 문·식 카드의 노란 표시는 여유 없이 늘 실제 판정 쪽(gateSide)이다(표시와 판정이 어긋나면 안 됨).
+const CARD_Z = 1750;   // 식 카드가 뜨는 거리(대시 중에 생긴 문은 e.cardZ = 1900)
+function pickTick() {
+  const g = S.demo || S.mode === "end" ? null : nextGate();
+  if (!g || g.z > (g.e.cardZ || CARD_Z)) { S.pickE = null; return; }
+  const e = g.e, side = gateSide(e);
+  if (S.pickE !== e) { S.pickE = e; S.pickSide = side; return; }
+  if (side === S.pickSide) return;
+  const edge = e.opts.length === 3 ? Math.min(Math.abs(S.cx + 0.32), Math.abs(S.cx - 0.32)) : Math.abs(S.cx);
+  if (edge < 0.06 || S.t - (S.pickT ?? -9) < 0.12) return;
+  S.pickSide = side; S.pickT = S.t; kp("tick", 0.3);
+}
+const pickPop = (e, side) => (S.pickE === e && side === S.pickSide && S.pickT != null ? clamp(1 - (S.t - S.pickT) / 0.15, 0, 1) : 0);
 // 문은 '다 맞힌다'고 예측한 수로 미리 만든다. 틀려서 실제 수가 달라지면, 아직 먼(생각 구간 전) 문을 실제 수로 다시 만든다.
 function regenFar() {
   const far = S.ev.filter(x => x.spawned && !x.done && x.opts && (x.type === "gate" || x.type === "target") && x.p - S.d > 950).sort((a, b) => a.p - b.p);
@@ -1029,7 +1095,7 @@ function pizzaPop() {
   SFX.mult(); shake(0.35);
 }
 function drawPizzaPop() {
-  if (!(S.pizzaT > 0) || !ART.boss_pizza) return;
+  if (!(S.pizzaT > 0) || S.pizzaTop || !ART.boss_pizza) return;
   const age = 1.5 - S.pizzaT, k = age < 0.25 ? age / 0.25 * 1.2 : age < 0.4 ? 1.2 - (age - 0.25) / 0.15 * 0.2 : 1, out = S.pizzaT < 0.35 ? S.pizzaT / 0.35 : 1;
   const p = proj(S.cx, S.crowdZ + 200), cx = p.x, cy = p.y - 200 - age * 40, r = 150 * k;
   ctx.save(); ctx.globalAlpha = out;
@@ -1152,8 +1218,37 @@ function drawSlip(e, z) {
   ctx.restore();
 }
 function finishRun(e) {
-  e.done = true; S.mode = "end"; S.resultT = 1.4; S.speed = 0;
-  banner(t("clear", { lv: lvLabel(S.lvl) }), "#facc15"); pizzaPop(); SFX.fanfare(); confetti(120); vo("win", 0.3);
+  e.done = true; S.mode = "end"; S.resultT = 1.4; S.speed = 0; S.finT = 0; S.dashOn = false;
+  banner(t("clear", { lv: lvLabel(S.lvl) }), "#facc15"); confetti(120); vo("win", 0.3); vib(60);
+  if (!S.total || S.correct / S.total >= 0.5) { kp("winbig", 0.6); kp("cheer", 0.5); } else kp("levelup", 0.6);   // 2차: 큰 축하 소리(환호)는 절반 넘게 맞힌 판(별 2개부터)에만. 그 밖은 작은 도착 소리
+  const p = proj(S.cx, 60); ring(p.x, p.y - 40, "#fde047", 420, 0.7, 22); burst(p.x, p.y - 60, 50, ["#fde047", "#fb923c", "#fff"], 9, 1.0, "star");
+}
+// 12-23 도착 연출(게임 시간 S.finT 로, 타이머 없음): 무리가 0.6초마다 앞줄부터 물결처럼 폴짝, 0.5초 뒤 위쪽에 작은 피자
+function finishTick(dt) {
+  const a = S.finT; S.finT += dt;
+  if (a < 0.5 && S.finT >= 0.5) {
+    S.pizzaT = 1.5; S.pizzaTop = true; SFX.mult();
+    const sl = [ART.dish_eggplant_pizza, ART.boss_pizza].filter(Boolean); if (sl.length) rain(20, sl, -40);
+  }
+  for (const d of S.dogs) { const w = x => Math.floor((x - 0.08 - (d.i % 10) * 0.035) / 0.6); if (w(S.finT) > w(a) && d.y === 0) d.vy = d.i ? 2.6 : 1.3; }   // 맨 앞(크게 그리는 주인공)은 낮게: 도착 문 위로 머리가 튀어나오지 않게
+}
+// 도착: 고른 아이가 돌아서서 환호(1.2초). 도착 문보다 앞에 그리고, '도착' 글자를 가리지 않는 크기로
+function drawFinishCheer() {
+  if (S.finT == null || S.finT >= 1.3 || !S.kid || !S.leadP) return;
+  const fim = ART[`${S.kid}_cheer`]; if (!fim) return;
+  const p = S.leadP, fo = S.finT > 1.1 ? (1.3 - S.finT) / 0.2 : 1, k = Math.min(1, S.finT / 0.16), pop = k < 1 ? k * 1.08 : 1 + 0.08 * Math.max(0, 1 - (S.finT - 0.16) / 0.12), hop = Math.abs(Math.sin(S.finT * 9)) * 12;
+  const by = p.y + 30, sz = clamp(by - (CROWD_Y - 277) - 14, 110, 200) * pop, gy = by - sz * 0.55;
+  ctx.save(); ctx.globalAlpha = fo;
+  const g = ctx.createRadialGradient(p.x, gy, 10, p.x, gy, sz * 0.85); g.addColorStop(0, "rgba(253,224,71,.55)"); g.addColorStop(1, "rgba(253,224,71,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, gy, sz * 0.85, 0, 7); ctx.fill();
+  drawFit(fim, p.x, by - hop, sz); ctx.restore();
+}
+function drawTopPizza(by) {   // by = 통과 띠 윗변. 띠·'도착' 글자·아이들을 가리지 않는 자리
+  if (!(S.pizzaT > 0) || !S.pizzaTop || !ART.boss_pizza) return;
+  const age = 1.5 - S.pizzaT, k = age < 0.25 ? age / 0.25 * 1.2 : age < 0.4 ? 1.2 - (age - 0.25) / 0.15 * 0.2 : 1, out = S.pizzaT < 0.35 ? S.pizzaT / 0.35 : 1;
+  const r = 78 * k, cx = W / 2, cy = by - 92;
+  ctx.save(); ctx.globalAlpha = out;
+  const g = ctx.createRadialGradient(cx, cy, 6, cx, cy, r * 1.6); g.addColorStop(0, "rgba(253,224,71,.6)"); g.addColorStop(1, "rgba(253,224,71,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r * 1.6, 0, 7); ctx.fill();
+  ctx.translate(cx, cy); ctx.rotate(age * 2.2); drawFit(ART.boss_pizza, 0, r, r * 2); ctx.restore();
 }
 function drawFinish(e, z) {
   if (z < -200 || z > SPAWN + 200) return;
@@ -1163,7 +1258,7 @@ function drawFinish(e, z) {
   const bh = 46 * a.s, cells = 14, cw = (b.x - a.x) / cells;
   for (let i = 0; i < cells; i++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (i + j) % 2 ? "#111827" : "#f9fafb"; ctx.fillRect(a.x + i * cw, a.y - ph + j * bh / 2, cw + 1, bh / 2 + 1); }
   gtext(t("goal"), (a.x + b.x) / 2, a.y - ph - 40 * a.s, 90 * a.s, { c1: "#fff", c2: "#fde047", c3: "#f59e0b" });
-  if (ART.boss_pizza) { ctx.translate((a.x + b.x) / 2, a.y - ph - 120 * a.s); ctx.rotate(S.t * 0.8); drawFit(ART.boss_pizza, 0, 50 * a.s, 100 * a.s); }
+  if (ART.boss_pizza && !S.pizzaTop) { ctx.translate((a.x + b.x) / 2, a.y - ph - 120 * a.s); ctx.rotate(S.t * 0.8); drawFit(ART.boss_pizza, 0, 50 * a.s, 100 * a.s); }
   ctx.restore();
 }
 function battleTick(dt) {
@@ -1189,7 +1284,7 @@ function battleTick(dt) {
   shake(0.06);
   if (e.left <= 0 || S.count <= 0) {
     e.done = true; S.battle = null;
-    if (S.count > 0) { banner(t("pizza"), "#fbbf24"); confetti(80); SFX.fanfare(); S.score += 20; vib(40); pizzaPop(); }
+    if (S.count > 0) { banner(t("pizza"), "#fbbf24"); confetti(80); kp("sparkle", 0.6); S.score += 20; vib(40); pizzaPop(); }
     else rescue();
   }
 }
@@ -1331,7 +1426,7 @@ function ultTick(dt) {
   }
   if (prev < 1.5 && b.ultT >= 1.5) {
     b.hp = 0; b.dead = true; S.slow = 0.25; S.slowT = 0.9; S.hitstop = 0.12;
-    SFX.boom(); SFX.boom(); shake(1); vib(150);
+    SFX.boom(); kp("hitbig", 0.7); shake(1); vib(150);   // 12-23: 같은 큰 소리 2개가 겹쳐 찢어짐 → 하나 + 타격음
     for (let i = 0; i < 5; i++) ring(bp.x, bp.y - 120, i % 2 ? "#fde047" : "rainbow", 300 + i * 120, 1 + i * 0.15, 24);
     burst(bp.x, bp.y - 120, 160, ["#fde047", "#fb923c", "#f43f5e", "#22c55e", "#fff"], 14, 1.6, "star");
     flash("#fb923c", 0.3); S.score += 100;
@@ -1410,6 +1505,7 @@ function showResult() {
   const els = [...document.querySelectorAll(".star")];
   els.forEach(e => e.className = "star");
   els.forEach((e, i) => setTimeout(() => { e.classList.add("slam"); if (i < stars) { e.classList.add("on"); SFX.slam(i); shake(0.4); confetti(30); } else SFX.soft(); }, 400 + i * 450));
+  if (stars === 3) { const S0 = S; setTimeout(() => { if (S === S0) kp("applause", 0.5); }, 400 + 2 * 450 + 250); }   // 별 3개가 다 찍히면 박수(그새 새 판을 시작했으면 안 냄)
   const sc = $("score"); let shown = 0; const target = S.score, t0 = performance.now();
   (function up() { const k = Math.min(1, (performance.now() - t0) / 1400); shown = Math.round(target * (1 - Math.pow(1 - k, 3))); sc.textContent = t("pts", { n: shown }); if (k < 1) requestAnimationFrame(up); else SFX.ding(5); })();
   window.__TP_RESULT = { stars, score: S.score, correct: S.correct, total: S.total, count: S.count };
@@ -1525,6 +1621,13 @@ function drawGate(e, z) {
       ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse((a.x + b.x) / 2, a.y, fw * 0.5, 10 * a.s, 0, 0, 7); ctx.fill();
       ctx.drawImage(ART.gate_frame, fx, fy, fw, fh);
       if (pulse > 1) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = alpha * (0.18 + Math.sin(S.t * 10) * 0.12); ctx.drawImage(ART.gate_frame, fx, fy, fw, fh); ctx.restore(); }
+      if (!e.done && S.pickE === e && side === gateSide(e)) {   // 12-23: 지금 고른 쪽 문 = 바닥 노란 빛 + 문틀 밝게(바뀐 순간 더 밝게). 밝히는 쪽은 늘 실제 판정(gateSide)과 같다
+        const pk = pickPop(e, side);
+        ctx.save(); ctx.globalAlpha = alpha * (0.45 + 0.4 * pk); ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.ellipse((a.x + b.x) / 2, a.y + 4 * a.s, fw * 0.56, 20 * a.s, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = "#fde047"; ctx.lineJoin = "round"; ctx.globalAlpha = alpha * (0.3 + 0.3 * pk); ctx.lineWidth = Math.max(3, 20 * a.s); ctx.beginPath(); ctx.roundRect(fx, fy, fw, fh, fw * 0.16); ctx.stroke();
+        ctx.globalAlpha = alpha * (0.85 + 0.15 * pk); ctx.lineWidth = Math.max(1.5, 7 * a.s); ctx.strokeStyle = "#fff7ad"; ctx.stroke();
+        ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = alpha * (0.15 + 0.5 * pk); ctx.drawImage(ART.gate_frame, fx, fy, fw, fh); ctx.restore();
+      }
     } else {
       const g = ctx.createLinearGradient(0, a.y - hpx, 0, a.y);
       g.addColorStop(0, "rgba(96,165,250,.75)"); g.addColorStop(1, "rgba(129,140,248,.55)");
@@ -1592,14 +1695,39 @@ function drawDogs() {
     if (d.i === 0) { leader = d; continue; }
     const p = proj(S.cx + d.ox, z); drawOne(d, p.x, p.y, p.s * 0.9 * d.sc);
   }
-  if (leader) { const front = list.length ? list[0].z : S.crowdZ; const p = proj(S.cx, front + 50); drawOne(leader, p.x, p.y, p.s * 0.9 * leader.sc * 1.9, true); }   // 무리 맨 앞(위쪽)에서 이끄는 리더   // 리더: 무리 맨 앞 가운데, 크게(꾸미기가 보이게)
-  // 수 표시 (첫 화면 시연·필살기 중엔 숨김: 제목 화면 '14', 필살기 주인공과 겹침)
-  if (S.demo || (S.boss && S.boss.ultT >= 0)) return;
+  let headY = null, head0 = null;
+  if (leader) {   // 리더: 무리 맨 앞(위쪽) 가운데, 크게(꾸미기가 보이게)
+    const front = list.length ? list[0].z : S.crowdZ, p = proj(S.cx, front + 50), s = p.s * 0.9 * leader.sc * 1.9;
+    // 12-23 도착: 1.2초 동안은 맨 앞 자리에 고른 아이의 환호 그림이 선다(drawFinishCheer, 도착 문 앞에 그림)
+    const cheer = S.finT != null && S.finT < 1.3 && !!S.kid && !!ART[`${S.kid}_cheer`]; S.leadP = p;
+    if (!cheer || S.finT > 1.1) drawOne(leader, p.x, p.y, s, true);
+    headY = p.y + 4 * s - leader.y * 6 * s - 76 * s * (ED.cast[leader.b].scale || 1);
+    // 자리 잡았을 때(폴짝·새 친구 합류로 앞으로 밀리기 전)의 머리 높이. 풍선을 머리 위에 둘지 발 아래에 둘지는 이것으로 정한다(뛰는 동안 자리가 뒤집히지 않게)
+    let fz = 0; for (let i = 0; i < S.dogs.length; i++) fz = Math.max(fz, slot(i).z);
+    const p0 = proj(S.cx, fz + 50), s0 = p0.s * 0.9 * 1.9; head0 = p0.y + 4 * s0 - 76 * s0 * (ED.cast[leader.b].scale || 1);
+  }
+  // 수 표시 (첫 화면 시연·필살기·도착 뒤엔 숨김: 제목 화면 '14', 필살기 주인공과 겹침, 도착 문·환호와 겹침)
+  if (S.demo || (S.boss && S.boss.ultT >= 0) || S.finT != null) return;
   const p = proj(S.cx, S.crowdZ + 40);
-  const n = Math.round(S.shown), big = 1 + Math.min(0.5, Math.abs(S.count - S.shown) * 0.05);
-  ctx.save(); ctx.translate(p.x, p.y - 150 * p.s); ctx.scale(big, big);
+  const n = Math.round(S.shown), big = 1 + Math.min(0.5, Math.abs(S.count - S.shown) * 0.05), gold = S.goldT > 0;
+  // 12-23: 풍선이 주인공을 가리지 않게(전에는 무리 가운데 위 150 고정이라 작은 무리에서 주인공 머리·몸을 가렸다).
+  //  작은 무리(주인공이 가까이 있음) = 머리 바로 위. 큰 무리(주인공이 멀리 앞에 있음) = 머리 위는 다가오는 문 글자·안내 띠와 겹치므로 주인공 발 아래(예전 자리보다 위로는 안 감).
+  //  12-23 2차: 출발 폴짝·새 친구 합류 때 풍선이 머리 위 ↔ 발 아래로 뒤집히며 주인공 머리를 덮고 지나갔다.
+  //  → 어느 쪽에 둘지는 자리 잡았을 때의 머리(head0)로 정하고, 주인공에게서 멀어지는 쪽은 바로 따라가고(뛰는 머리에 닿지 않게) 돌아올 때만 부드럽게.
+  //    머리 위 ↔ 발 아래를 바꿀 때는 주인공 위를 지나가지 않게 한 번에 옮기고 0.15초에 다시 나타난다.
+  const oldY = p.y - 150 * p.s, minY = ZC + (VHOR + 70 + 44 * UIS + 16 - ZC) / ZOOM + 34, upY = headY != null ? headY - 54 : oldY;
+  const near = head0 != null && head0 - 54 >= oldY - 0.2 * (CROWD_Y - HOR) && head0 - 54 >= minY - 24;
+  // 머리 위일 때: 안내 띠 자리(minY)보다 24 안쪽까지는 띠 아래에 멈추고, 새 친구가 와서 주인공이 잠깐 더 앞으로 나가면 머리를 그대로 따라간다(머리를 덮는 것보다 띠에 잠깐 걸치는 쪽이 낫다)
+  const tgtY = near ? Math.min(oldY, upY >= minY - 24 ? Math.max(minY, upY) : upY) : headY != null ? Math.max(oldY, S.leadP.y + 44) : oldY;
+  const bdt = clamp(S.t - (S.bubT ?? S.t), 0, 0.1); S.bubT = S.t;
+  if (S.bubY == null || near !== S.bubNear) { S.bubA = S.bubY == null ? 1 : 0; S.bubY = tgtY; S.bubNear = near; }
+  else if (near ? tgtY < S.bubY : tgtY > S.bubY) S.bubY = tgtY;
+  else S.bubY += (tgtY - S.bubY) * (1 - Math.exp(-bdt * 14));
+  S.bubA = Math.min(1, S.bubA + bdt / 0.15);
+  ctx.save(); ctx.globalAlpha = S.bubA; ctx.translate(p.x, S.bubY + 46); ctx.scale(big, big); ctx.translate(0, -46);   // 수가 바뀔 때 커지는 것은 꼬리 끝을 축으로 위쪽으로(머리를 덮지 않게)
   ctx.font = `52px ${FONT}`; const bw = Math.max(124, ctx.measureText(n).width + 70);
-  panel(-bw / 2, -34, bw, 66, 33); ctx.fillStyle = "#f6c544"; ctx.beginPath(); ctx.moveTo(-12, 31); ctx.lineTo(12, 31); ctx.lineTo(0, 46); ctx.fill();
+  if (gold) { const gg = ctx.createRadialGradient(0, 0, 10, 0, 0, bw * 0.9); gg.addColorStop(0, `rgba(253,224,71,${S.goldT / 0.3 * 0.7})`); gg.addColorStop(1, "rgba(253,224,71,0)"); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, bw * 0.9, 0, 7); ctx.fill(); }
+  panel(-bw / 2, -34, bw, 66, 33, gold ? { top: "#ffe066", bot: "#f59e0b", rim: "#ffffff" } : {}); ctx.fillStyle = "#f6c544"; ctx.beginPath(); ctx.moveTo(-12, 31); ctx.lineTo(12, 31); ctx.lineTo(0, 46); ctx.fill();
   ctx.font = `30px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; if (ED.countIcon) ctx.fillText(ED.countIcon, -bw / 2 + 26, 0); else drawIco("dog", -bw / 2 + 28, -2, 44);
   gtext(String(n), 14, 1, 50, { font: FONT, c1: "#ffffff", c2: "#ffffff", c3: "#cfe8ff" });
   ctx.restore();
@@ -1760,7 +1888,7 @@ function drawTutorial() {
   ctx.save(); ctx.translate(0, -SAFE_T);   // 손·화살표는 땅 위(노치 보정 빼기)
   // 미는 방향 화살표(무리 → 맞는 문 쪽): 갈매기 3개가 흐름
   ctx.lineWidth = 10; ctx.lineCap = "round"; ctx.lineJoin = "round";
-  for (let i = 0; i < 3; i++) { const u = ((S.t * 1.6) + i / 3) % 1, x = a0.x + (a1.x - a0.x) * (0.15 + u * 0.8), y = a0.y - 150, d = Math.sign(a1.x - a0.x) || 1;
+  for (let i = 0; i < 3; i++) { const u = ((S.t * 1.6) + i / 3) % 1, x = a0.x + (a1.x - a0.x) * (0.15 + u * 0.8), y = Math.min(a0.y - 150, S.bubY != null ? ZC + (S.bubY - ZC) * ZOOM - 34 * ZOOM - 30 : 1e9), d = Math.sign(a1.x - a0.x) || 1;   // 12-23: 머리 위로 올라간 수 풍선 위에
     ctx.globalAlpha = Math.sin(u * Math.PI) * 0.95; ctx.strokeStyle = "#fde047"; ctx.beginPath(); ctx.moveTo(x - 16 * d, y - 22); ctx.lineTo(x + 6 * d, y); ctx.lineTo(x - 16 * d, y + 22); ctx.stroke(); }
   ctx.globalAlpha = k < 0.85 ? 0.95 : (1 - k) * 6;
   ctx.font = `90px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -1793,9 +1921,9 @@ function nextGate() {
 }
 function drawGateCard() {
   if (S.mode === "end" || (S.miss && S.miss.t > 0) || (S.mode === "boss" && S.bannerT > 0)) return;
-  const g = nextGate(); if (!g || g.z > 1750) return;
+  const g = nextGate(); if (!g || g.z > (g.e.cardZ || CARD_Z)) return;
   const e = g.e, cw = Math.min(W - 40, 500), hasT = e.target != null || e.shieldGate, ch = hasT ? 114 : 84, cy = Math.max(VHOR - 108, 132 + SAFE_T + ch / 2), x0 = W / 2 - cw / 2, y0 = cy - ch / 2;
-  ctx.save(); ctx.globalAlpha = clamp((1750 - g.z) / 250, 0, 1);
+  ctx.save(); ctx.globalAlpha = clamp(((e.cardZ || CARD_Z) - g.z) / 250, 0, 1);
   if (UIS !== 1) { ctx.translate(W / 2, y0); ctx.scale(UIS, UIS); ctx.translate(-W / 2, -y0); }
   panel(x0, y0, cw, ch, 22, { top: "#2b1f6e", bot: "#120a33" });
   if (e.target != null && !S.tut) vo("make");
@@ -1803,8 +1931,11 @@ function drawGateCard() {
   if (hasT) gtext(e.target != null ? t("cardMake", { t: e.target }) : t("cardMore", { n: S.boss.shield }), W / 2, y0 + 25, 28, { font: FONT, c1: "#fffbe0", c2: "#ffd23f", c3: "#ff8a00", stroke: "#5a1a00", max: cw - 30 });
   for (let k = 0; k < NG; k++) {
     const o = e.opts[k], cx = W / 2 + (k - (NG - 1) / 2) * (cw / NG), bw = cw / NG - (NG === 3 ? 14 : 44), bh = 60, c = OPC(o.steps ? o.steps[0].op : o.op);
-    if (k === side) { ctx.fillStyle = "rgba(253,224,71,.2)"; ctx.strokeStyle = "#fde047"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(cx - bw / 2, rowY - bh / 2, bw, bh, 16); ctx.fill(); ctx.stroke(); }
+    const pk = k === side && !RM ? pickPop(e, k) : 0;   // 12-23: 고르는 쪽이 바뀐 순간 0.15초 112%
+    if (pk > 0) { ctx.save(); ctx.translate(cx, rowY); ctx.scale(1 + 0.12 * pk, 1 + 0.12 * pk); ctx.translate(-cx, -rowY); }
+    if (k === side) { ctx.fillStyle = `rgba(253,224,71,${0.2 + 0.25 * pk})`; ctx.strokeStyle = "#fde047"; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(cx - bw / 2, rowY - bh / 2, bw, bh, 16); ctx.fill(); ctx.stroke(); }
     gtext(o.steps ? o.steps.map(x => x.op + x.v).join(" ") : o.op + o.v, cx, rowY + 1, o.steps ? 36 : 48, { c1: c[0], c2: c[1], c3: c[2], max: bw - 14 });
+    if (pk > 0) ctx.restore();
   }
   if (NG === 2) gtext(t("or"), W / 2, rowY, 24, { font: FONT, c1: "#e7e5e4", c2: "#e7e5e4", c3: "#d6d3d1" });
   ctx.restore();
@@ -1820,7 +1951,25 @@ function drawMiss() {
   gtext(S.miss.line, 0, 38, 28, { font: FONT, c1: "#fff", c2: "#fde68a", c3: "#facc15", max: 400 });
   ctx.restore();
 }
+// 12-23 속도선: 대시·폭풍·막판 질주로 평소보다 빠를 때 화면 양옆 가장자리에만 흰 줄(14개). 움직임 줄이기 설정이면 없음
+function drawSpeedLines() {
+  if (RM || S.demo || S.mode !== "run") return;
+  const k = clamp((S.speed / V - 1.04) / 0.26, 0, 1); if (k <= 0) return;
+  const vx = W / 2, vy = ZC - (ZC - HOR) * ZOOM;   // 길이 모이는 점
+  ctx.save(); ctx.lineCap = "round";
+  for (let i = 0; i < 14; i++) {
+    const ex = i & 1 ? W : 0, ey = vy + (H - vy) * (0.1 + 0.85 * ((i * 0.618) % 1)), u = (S.t * (1.5 + (i % 3) * 0.35) + i * 0.37) % 1;
+    const t0 = 0.7 + 0.24 * u, t1 = t0 + 0.07 + 0.05 * k, a = Math.sin(u * Math.PI) * k, w = 3 + (i % 3) * 2;
+    ctx.beginPath(); ctx.moveTo(vx + (ex - vx) * t0, vy + (ey - vy) * t0); ctx.lineTo(vx + (ex - vx) * t1, vy + (ey - vy) * t1);
+    ctx.globalAlpha = a * 0.3; ctx.strokeStyle = "#1e3a8a"; ctx.lineWidth = w + 4; ctx.stroke();   // 밝은 바닥에서도 보이게 어두운 밑줄
+    ctx.globalAlpha = a * 0.8; ctx.strokeStyle = "#fff"; ctx.lineWidth = w; ctx.stroke();
+  }
+  ctx.restore();
+}
+// 통과 띠 높이. 가로 화면(확대)에서는 도착 때 띠가 '도착' 글자를 덮어서 그때만 60 올린다
+const bannerY = () => VHOR + 70 - (S.finT != null && ZOOM > 1 ? 60 : 0);
 function drawHUD() {
+  drawSpeedLines();
   drawRescue();
   drawGateCard();
   drawMiss();
@@ -1864,10 +2013,11 @@ function drawHUD() {
     gtext(t("stormBar"), 0, 1, 27, { font: FONT, c1: "#fff", c2: "#fff", c3: "#ffe4f1" }); ctx.restore();
   }
   W = W0; ctx.restore();
+  if (S.finT != null) drawTopPizza(bannerY() - 44 * UIS);
   // 배너
   if (S.bannerT > 0) {
     const k = S.bannerT, sc = k > 1.4 ? 1 + (k - 1.4) * 1.2 : 1;
-    ctx.save(); ctx.globalAlpha = clamp(k * 4 - 0.1, 0, 1); ctx.translate(W / 2, S.mode === "boss" ? Math.max(VHOR - 108, 150 * UIS + 56 + SAFE_T) : VHOR + 70); ctx.scale(sc * UIS, sc * UIS); ctx.rotate(-0.04);   // 대장전: 대장 얼굴을 가리지 않게 위쪽 카드 자리
+    ctx.save(); ctx.globalAlpha = clamp(k * 4 - 0.1, 0, 1); ctx.translate(W / 2, S.mode === "boss" ? Math.max(VHOR - 108, 150 * UIS + 56 + SAFE_T) : bannerY()); ctx.scale(sc * UIS, sc * UIS); ctx.rotate(-0.04);   // 대장전: 대장 얼굴을 가리지 않게 위쪽 카드 자리
     const rw = Math.min((W - 40) / UIS, 600); ctx.fillStyle = "rgba(12,6,34,.72)"; ctx.beginPath(); ctx.roundRect(-rw / 2, -44, rw, 88, 44); ctx.fill();   // 11-29: 어두운 띠 — 밝은 배경에서도 글자 대비
     gtext(S.banner, 0, 0, 62, { c1: "#ffffff", c2: S.bannerCol, c3: S.bannerCol, max: rw - 30 });
     ctx.restore();
@@ -1916,6 +2066,7 @@ function render() {
   else if (S.boss && S.boss.gate && S.boss.gate.done && S.boss.gate.flashT > 0) { const g = S.boss.gate; objs.push({ z: 0, f: () => drawGate(g, 0) }); }
   objs.push({ z: S.crowdZ + 60, f: drawDogs });
   objs.sort((a, b) => b.z - a.z).forEach(o => o.f());
+  drawFinishCheer();
   drawUltBeam();
   drawPizzaPop();
   drawParts();
@@ -1963,6 +2114,9 @@ function start(age, kid) {
   if (age >= 11 && ED.id === "app") { if (unlockedL() < LEVELS.length - 1) lsSet(KEY("lvl"), String(LEVELS.length - 1)); if (lsGet(KEY("lvlsel")) == null) lsSet(KEY("lvlsel"), "25"); }
   $("menu").classList.add("hide"); $("result").classList.add("hide"); document.body.classList.remove("title");
   newGame(age); S.kid = kid || null; window.__TP = S;
+  // 12-23 출발 반응: 무리가 한 번 폴짝(0.3초) + 발밑 고리. 맨 앞은 고른 아이
+  for (const d of S.dogs) { d.b = castB(d.i); d.vy = 1.9; }
+  const p = proj(0, 30); ring(p.x, p.y - 10, "#fde047", 230, 0.45, 14); ring(p.x, p.y - 10, "#ffffff", 150, 0.35, 8);
 }
 // ---------- 화면 글자(언어) · 언어 버튼 · 부모 확인 ----------
 (function applyTexts() {
@@ -2018,10 +2172,16 @@ iconify(document.body);
 if (ED.id === "app") { $("parentBtn").classList.remove("hide"); $("parentBtn").addEventListener("click", openParent); }
 if (ED.picker === "kid") { // 허브판: 아이 얼굴 4개 + 큰 출발. 고른 아이 = 나이(난이도)
   const box = document.querySelector(".ages"), last = lsGet("tp_kid") || ED.cast[1].id;
+  pickKid = last;
   document.querySelector(".ask").textContent = t("who");
   box.classList.add("kids");
   box.innerHTML = ED.cast.map(c => `<button class="kidbtn${c.id === last ? " sel" : ""}" data-kid="${c.id}"><img src="${c.sticker}" alt=""><b>${c.name}</b></button>`).join("") + `<button class="gobtn" id="goBtn">${t("go")}</button>`;
-  box.querySelectorAll(".kidbtn").forEach(b => b.addEventListener("click", () => { box.querySelectorAll(".kidbtn").forEach(x => x.classList.toggle("sel", x === b)); lsSet("tp_kid", b.dataset.kid); }));
+  box.querySelectorAll(".kidbtn").forEach(b => b.addEventListener("click", () => {
+    box.querySelectorAll(".kidbtn").forEach(x => x.classList.toggle("sel", x === b)); lsSet("tp_kid", b.dataset.kid); pickKid = b.dataset.kid;
+    if (S && S.demo) for (const d of S.dogs) d.b = castB(d.i);   // 뒤에서 달리는 시연 무리의 맨 앞도 바로 그 아이로
+    // 12-23: 고른 카드가 0.28초 눌렸다 튄다(떠 있는 애니메이션은 건드리지 않게 따로 얹음)
+    if (!RM && b.animate) b.animate([{ scale: "1" }, { scale: "1.16 .82", offset: 0.35 }, { scale: ".93 1.1", offset: 0.65 }, { scale: "1" }], { duration: 280, easing: "ease-out" });
+  }));
   $("goBtn").addEventListener("click", () => { const id = lsGet("tp_kid") || last, c = castOf(id); start(c.age, c.id); });
 } else {
   document.querySelectorAll("[data-age]").forEach(b => b.addEventListener("click", () => { lsSet(KEY("age"), b.dataset.age); start(+b.dataset.age); }));
@@ -2077,6 +2237,10 @@ if (ED.picker === "kid") { // 허브판: 아이 얼굴 4개 + 큰 출발. 고른
   addEventListener("resize", () => { last = ""; upd(); });
   setInterval(upd, 700); setTimeout(upd, 50);
 })();
+// 12-23 단추 소리: 아이 단추 tap, 출발 go, 나머지(결과·상점·스티커북·판 고르기) press. 꺼진 단추는 click 이 오지 않는다
+// 2차: 첫 탭 소리가 늦었다(손을 뗀 뒤에야 오디오를 켜고 파일을 풀어서). 단추에 손가락이 닿는 순간(pointerdown) 미리 켜 둔다 — 소리는 그대로 손을 뗄 때(click) 난다
+wrap.addEventListener("pointerdown", ev => { if (AC || !ev.target.closest("button")) return; touched = true; audioInit(); if (AC && AC.state === "suspended") AC.resume(); }, true);
+wrap.addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; if (b.matches(".kidbtn")) ui("tap", 0.6); else if (b.matches("#goBtn,#ageGo,[data-age]")) ui("go", 0.55); else ui("press", 0.6); });
 $("again").addEventListener("click", () => start(S.age, S.kid));
 $("next").addEventListener("click", () => { lsSet(KEY("lvlsel"), $("next").dataset.to || String(S.lvl + 1)); start(S.age, S.kid); });
 // 판마다 제목(허브판 = 탱탱볼 대작전): 로고 글자를 한 자씩 다시 만든다
