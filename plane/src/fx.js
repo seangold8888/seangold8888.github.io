@@ -205,7 +205,7 @@ const WIND = []; for (let i = 0; i < CAPS.wind; i++) WIND.push({ x: Math.random(
 const CO = { on: false, text: "", t: 0, dur: 1, pri: 0, color: "#ffe45c", size: 18 };
 export function callout(text, pri = 1, color = "#ffe45c", dur = 1.1, mid = false) {   // 12-04 mid: 화면 가운데(정답 문 띠 아래)에 — 틀린 문 문구가 문제 글자를 덮던 것
   if (CO.on && CO.t < CO.dur && pri < CO.pri && CO.t < 0.6) return;          // 더 낮은 문구는 막 뜬 높은 문구를 덮지 않는다
-  CO.on = true; CO.text = text; CO.t = 0; CO.dur = dur; CO.pri = pri; CO.color = color; CO.mid = !!mid; CO.size = pri >= 4 ? 21 : pri >= 3 ? 19 : 17;
+  CO.on = true; CO.text = text; CO.t = 0; CO.dur = dur; CO.pri = pri; CO.color = color; CO.mid = !!mid; CO.low = false; CO.size = pri >= 4 ? 21 : pri >= 3 ? 19 : 17;
 }
 // 예전 이름(text)으로 부르는 곳도 같은 한 칸으로 보낸다
 export function text(str, x, y, size = 20, color = "#ffe45c", dur = 0.9) { callout(str, 2, color, dur); }
@@ -733,6 +733,7 @@ function outlined(str, x, y, size, fill, weight = 900, align = "center") {
   ctx.drawImage(c, align === "right" ? x - c.width : x - c.width / 2, y - c.height / 2);
 }
 export const label = (str, x, y, size, fill) => outlined(str, x, y, size, fill);
+export const labelIn = (str, x, y, size, fill) => { const w = txtSprite(String(str), size, fill, 900).width / 2 + 2; outlined(str, Math.max(w, Math.min(FW - w, x)), y, size, fill); };   // 12-23 글자 폭만큼 안으로 들여 화면 끝에서 안 잘리게
 export function drawTop() {
   if (!OFF.hud) ctx.drawImage(hudFade, -20, -20, FW + 40, hudTop + 46);
   if (!REDUCED && !OFF.wind && quality >= 0.6) {                // 앞쪽 바람선(1단계부터 속도감). 비행기 가까이는 흐리게
@@ -780,7 +781,8 @@ export function drawTop() {
     outlined(b.title, 0, 12, size, "#ffffff", 900); }
     ctx.restore(); ctx.globalAlpha = 1;
   }
-  if (combo >= 3 && !OFF.text && !hideCombo && !(ult && ult.t <= 1.1)) {   // 12-05 4th review "7 combo 가 필살기 띠 글자와 겹침"
+  const bigOn = !!comboBig && !OFF.text && !hideCombo && !banner && !boss && !ult, bigAlone = bigOn && (FW <= 560 || comboBig.n >= 100);   // 12-23 좁은 폰(또는 세 자리 수)에서는 큰 "30 콤보!" 가 떠 있는 0.9초 동안 같은 숫자의 작은 글자를 쉬게 하고 칭찬은 조금 아래로 → 글자끼리 안 겹친다
+  if (combo >= 3 && !OFF.text && !hideCombo && !bigAlone && !(ult && ult.t <= 1.1)) {   // 12-05 4th review "7 combo 가 필살기 띠 글자와 겹침"
     // 글자 크기는 4단계로만(같은 콤보 글자 그림을 다시 쓴다 — 매 프레임 새로 그리지 않게)
     const sc = 1 + comboPop * 0.45, a = Math.min(1, comboT * 2), size = Math.round((combo >= 30 ? 28 : combo >= 20 ? 24 : combo >= 10 ? 21 : 18) * comboScale());
     const col = combo >= 30 ? "#ff9ec4" : combo >= 15 ? "#ffb347" : "#ffe45c";
@@ -790,10 +792,11 @@ export function drawTop() {
   }
   if (CO.on && !OFF.text) {              // 칭찬 한 칸: 콤보 바로 아래 오른쪽(적 위가 아닌 고정 자리)
     const k = CO.t / CO.dur, pop = 1 + 0.4 * (1 - easeBack(Math.min(1, CO.t / 0.15))), a = k > 0.88 ? (1 - k) / 0.12 : 1;   // 15차 "Mission complete 반투명": 끝 12%만 흐려짐
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(CO.mid ? FW / 2 : FW - 12, CO.mid ? FH * 0.42 : hudTop + (FW > 560 ? 124 : 100)); ctx.scale(pop, pop);
+    if (bigAlone && FW <= 560) CO.low = true;   // 한 번 내려가면 사라질 때까지 그 자리(도로 튀어 오르지 않게)
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(CO.mid ? FW / 2 : FW - 12, CO.mid ? FH * 0.42 : hudTop + (FW > 560 ? 124 : CO.low ? 124 : 100)); ctx.scale(pop, pop);
     outlined(CO.text, 0, 0, CO.size, CO.color, 900, CO.mid ? "center" : "right"); ctx.restore(); ctx.globalAlpha = 1;
   }
-  if (comboBig && !OFF.text && !hideCombo && !banner && !boss && !ult) {   // 12-23 콤보 고비: HUD 아래 가운데에 "10 콤보!" 가 통 튄다(문제 문·강화 띠·대장 이름판이 떠 있으면 쉰다)
+  if (bigOn) {   // 12-23 콤보 고비: HUD 아래 가운데에 "10 콤보!" 가 통 튄다(문제 문·강화 띠·대장 이름판이 떠 있으면 쉰다)
     const k = comboBig.t / 0.9, pop = easeBack(Math.min(1, comboBig.t / 0.18)), wide = FW > 560;
     ctx.save(); ctx.globalAlpha = k > 0.8 ? (1 - k) / 0.2 : 1; ctx.translate(FW / 2, hudTop + (wide ? 100 : 86)); ctx.scale(pop, pop);
     outlined(comboBig.n + L(" 콤보") + "!", 0, 0, wide ? 40 : 30, comboBig.n >= 30 ? "#ff9ec4" : "#ffe45c", 900); ctx.restore(); ctx.globalAlpha = 1;

@@ -926,8 +926,9 @@ function drawLowHeart() {
   const t = lowT, beat = u => (u > 0 && u < 0.2 ? Math.sin(u / 0.2 * Math.PI) : 0), s = 1 + 0.45 * (beat(t - 0.1) + beat(t - 0.32));
   const hy = Math.max(hudBottom + 96, player.y - 82);
   ctx.globalAlpha = t < 0.1 ? t / 0.1 : t > 1.1 ? Math.max(0, (1.4 - t) / 0.3) : 1;
-  if (!sprite("heart", player.x, hy, 46 * s)) FX.label("♥", player.x, hy, 40, "#ff7a9c");
-  FX.label(EN ? "1 heart left! Careful!" : "하트 1개! 조심!", clamp(player.x, 84, FW - 84), hy - 46, 19, "#ffd0dc"); ctx.globalAlpha = 1;
+  const hx = clamp(player.x, 36, FW - 36);   // 12-23 화면 끝에서도 하트·글자가 안 잘리게
+  if (!sprite("heart", hx, hy, 46 * s)) FX.label("♥", hx, hy, 40, "#ff7a9c");
+  FX.labelIn(EN ? "1 heart left! Careful!" : "하트 1개! 조심!", player.x, hy - 46, 19, "#ffd0dc"); ctx.globalAlpha = 1;
 }
 // 12-23 콤보가 귀로 들리게: 3부터 처치마다 마림바 음이 올라가고, 10·20·30… 고비와 여러 마리 한꺼번에는 따로 한 번. 필살기 중에는 필살기 소리만
 function comboSfx() {
