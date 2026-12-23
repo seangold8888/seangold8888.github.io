@@ -1480,6 +1480,7 @@
     <div class="choices" id="choices"></div>
     <div class="cheer" id="cheer"></div>
     <div id="studyCelebration"></div>
+    <div class="fx-done" id="fxDone" hidden><img src="assets/hub/ticket-gold.webp" alt="Game ticket" width="96" height="47"><button class="fx-go" id="fxGo" type="button">Pick a Game ▶</button></div>
     <details class="learning-more"><summary>View Princess Growth</summary><div id="princessGrowthHub" aria-label="Princess growth record"></div></details>
   </section>
   <a class="math-launch" id="mathPlaygroundLaunch" href="math/?from=hub">
@@ -1720,7 +1721,7 @@
 
 <div class="lock-notice" id="lockNotice" hidden role="status" aria-live="polite">
   <span class="lock-notice-icon" aria-hidden="true">🎫</span>
-  <div><strong id="lockNoticeTitle">Ticket Needed</strong><br><span id="lockNoticeText">Solve today's quests to start!</span></div>
+  <div><strong id="lockNoticeTitle">Ticket Needed</strong><br><span id="lockNoticeText">Solve today's quests to start!</span><br><button class="lock-go" id="lockNoticeGo" type="button">Go study ▲</button></div>
   <button id="lockNoticeClose" type="button" aria-label="Close">✕</button>
 </div>
 
@@ -2420,6 +2421,7 @@
       questRingLabel.textContent = state.parentMode ? 'Parent' : isFree() ? 'Done' : (hasTicket() ? 'Ticket' : setCorrect + '/' + SET);
     }
     studyEl.style.setProperty('--quest-progress', String(progress));
+    if (typeof hubFx !== 'undefined' && hubFx) hubFx.hud();
   }
 
   /* ---- 부모용 오답노트 목록 ---- */
@@ -2731,6 +2733,7 @@
     if (typeof celebrationView !== 'undefined' && celebrationView) { celebrationView.destroy(); celebrationView=null; }
     var celebrationBox=document.getElementById('studyCelebration');if(celebrationBox)celebrationBox.textContent='';
     stopReading();
+    if (typeof hubFx !== 'undefined' && hubFx) hubFx.next();
     var seed = nextStudySeed();
     current = makeProblem(seed);
     if (!current.mathProblem) current.review = state.wrong.some(function (entry) { return bookKey(entry) === bookKey(current.seed); });
@@ -2952,15 +2955,18 @@
       cheerEl.textContent = msg;
       drawSetStars();
       drawDaily();
+      if (typeof hubFx !== 'undefined' && hubFx) hubFx.right(btn, firstTry);
       if (state.solved >= DAILY) {
         celebrateRound();
         saveState();
+        if (typeof hubFx !== 'undefined' && hubFx) hubFx.ticket(btn, true);
         answerTimer = setTimeout(applyState, current.reading ? 0 : 650);
       } else if (setCorrect >= SET) {
         celebrateRound();
         state.credit = 1;
         setCorrect = 0;
         saveState();
+        if (typeof hubFx !== 'undefined' && hubFx) hubFx.ticket(btn, false);
         answerTimer = setTimeout(applyState, current.reading ? 0 : 650);
       } else {
         saveState();
@@ -2999,6 +3005,7 @@
       cheerEl.textContent = oops;
       btn.disabled = true;
       btn.style.opacity = '0.4';
+      if (typeof hubFx !== 'undefined' && hubFx) hubFx.wrong(btn);
     }
   }
 
@@ -3223,6 +3230,7 @@
       if (consumeGameTicket()) return; // 이동은 그대로 진행
       event.preventDefault();
       showLockNotice(card);
+      if (typeof hubFx !== 'undefined' && hubFx) hubFx.locked(card);
     });
   });
 
@@ -3235,6 +3243,380 @@
   window.addEventListener('storage', function (e) {
     if (window.HubMathCredits && e.key === window.HubMathCredits.KEY) restoreStudyProgress();
   });
+
+  /* hub-fx:start */
+  /* ---- 12-23 손맛 연출: 정답·오답 단추, 티켓 얻는 순간, 게임 타일 ----
+     화면과 소리만 얹는다. 문제 수·티켓·놀이 횟수는 읽기만 하고 쓰지 않는다.
+     난수(Math.random)는 쓰지 않는다(문제 순서를 바꾸지 않으려고 조각 위치는 번호로 정한다). */
+  function fxRowText(row) {
+    return row === 3 || (row >= 5 && row % 5 === 0) ? row + ' in a row! 🔥' : '';
+  }
+  function fxNearText(left) {
+    return left <= 1 ? 'Last one! Get your ticket!' : left + ' more to your ticket!';
+  }
+  /* 새 효과음을 내도 되는가. study = 공부 중(다음 문제에서 마이크를 또 쓴다).
+     아이패드·아이폰은 소리를 낸 뒤 음성 인식이 죽어서, 공부 중에는 화면 연출만 한다. */
+  function fxSoundOk(study, quiet, ios, tapped) {
+    if (quiet || !tapped) return false;
+    return !(study && ios);
+  }
+  /* 게임 타일 탭: 이동 중이면 무시, 기존 처리기가 막았으면 잠긴 타일, 아니면 입장(티켓을 썼으면 도장). */
+  function fxEnterKind(prevented, busy, spent) {
+    if (busy) return 'ignore';
+    if (prevented) return 'locked';
+    return spent ? 'ticket' : 'open';
+  }
+  /* 탭 막이가 끝나는 시각. 막는 동안 화면이 아직 움직이면(스크롤) 멎고 0.3초 뒤까지 늘리되 max 를 넘지 않는다. */
+  function fxGuardEnd(now, until, max) {
+    return now < until ? Math.min(max, Math.max(until, now + 300)) : until;
+  }
+  var hubFx = (function () {
+    var ring = document.getElementById('questRing'), doneBox = document.getElementById('fxDone');
+    var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var row = 0, slide = false, party = null, partyTimers = [], entering = false, enterTimers = [], spent = false, pressed = null, pressAt = null, pillTimer = 0;
+    var TICKET = 'assets/hub/ticket-gold.webp', STAMP = 'assets/hub/stamp-paw.webp';
+
+    /* 소리: 손가락 입력 안에서 AudioContext 하나를 열어 공용 효과음(assets/sfx)을 틀고, 끝나면 닫는다.
+       영어 읽기 쪽에 시작·끝을 알려 다음 🎤 가 소리 장치가 풀린 뒤에 켜지게 한다(공놀이와 같은 방식).
+       매번 새로 열면 여는 데만 0.1~0.3초가 걸려 소리가 늦는다. 그래서 아이패드·아이폰이 아니면
+       수학 문제가 떠 있는 동안은 미리 열어 두고(warm) 소리 뒤에도 닫지 않는다(linger, 30초 동안 조용하면 닫음).
+       🎤 가 있는 문제가 뜨면 전과 같은 시각에 닫는다(settle). 화면이 가려지면 바로 닫는다. */
+    var ac = null, acTimer = 0, quietAt = 0, touched = false, LINGER = 30000;
+    var kit = window.GameSfx ? window.GameSfx.create({
+      ctx: function () { return ac; }, out: function () { return ac ? ac.destination : null; },
+      names: ['correct', 'combo', 'no', 'sparkle', 'fanfare', 'unlock', 'stamp', 'whoosh', 'poke']
+    }) : null;
+    function tellReading(phase, ctx, closing) {
+      if (window.EnglishReading && window.EnglishReading.noteListen) window.EnglishReading.noteListen(window, { phase: phase, ctx: ctx, closing: closing });
+    }
+    function hush() {
+      clearTimeout(acTimer);
+      if (!ac) return;
+      var old = ac, closing = null;
+      ac = null;
+      /* 🎤 쪽이 먼저 닫았을 수도 있다(소리 직후에 🎤 를 누른 경우). 닫힌 것을 또 닫으면 오류가 나고, 끝을 또 알리면 다음 🎤 가 괜히 기다린다. */
+      if (old.state === 'closed') return;
+      try { closing = old.close(); } catch (_) {}
+      if (closing && closing.catch) closing.catch(function () {});
+      tellReading('end', old, closing);
+    }
+    function openAudio() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!kit || !AC) return false;
+      if (!ac || ac.state === 'closed') {
+        try { ac = new AC(); } catch (_) { ac = null; return false; }
+        tellReading('start', ac, null);
+      }
+      if (ac.state !== 'running' && ac.resume) { var p = ac.resume(); if (p && p.catch) p.catch(function () {}); }
+      return true;
+    }
+    function sound(list, hold, linger) {
+      if (!openAudio()) return;
+      list.forEach(function (s) { kit.play(s[0], s[1]); });
+      quietAt = Date.now() + hold * 1000;
+      clearTimeout(acTimer);
+      acTimer = setTimeout(hush, linger ? LINGER : hold * 1000);
+    }
+    function lingering() { return !ios && !(current && current.reading); }
+    function settle() {
+      if (!ac) return;
+      clearTimeout(acTimer);
+      acTimer = setTimeout(hush, Math.max(0, quietAt - Date.now()));
+    }
+    function warm() {
+      var act = navigator.userActivation;
+      if (!lingering() || !touched || (act && !act.hasBeenActive) || document.hidden || quietToday() || (ac && ac.state !== 'closed') || !openAudio()) return;
+      kit.load();
+      quietAt = Date.now();
+      clearTimeout(acTimer);
+      acTimer = setTimeout(hush, LINGER);
+    }
+    document.addEventListener('visibilitychange', function () { if (document.hidden) hush(); });
+
+    function make(tag, cls, parent, text) {
+      var e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text) e.textContent = text;
+      if (parent) parent.appendChild(e);
+      return e;
+    }
+    /* 한 번 도는 연출을 다시 튼다. 화면 계산을 억지로 시키는 것(offsetWidth)은 아직 도는 중일 때만: 느린 기기에서 그 한 번이 수십 ms 다. */
+    function again(el, cls) {
+      if (!el || !el.classList) return;
+      if (el.classList.contains(cls)) { el.classList.remove(cls); void el.offsetWidth; }
+      el.classList.add(cls);
+    }
+    document.addEventListener('animationend', function (event) {
+      var n = event.animationName, list = event.target && event.target.classList;
+      if (list && (n === 'fx-bump' || n === 'fx-chip')) list.remove('fx-bump');
+      if (list && n === 'fx-slide') list.remove('fx-slide');
+    });
+    function tileFx(card, cls) {
+      var had = card.classList.contains(cls);
+      card.classList.remove('fx-hop', 'fx-locked', 'fx-open', 'fx-enter');
+      if (had) void card.offsetWidth;
+      card.classList.add(cls);
+    }
+    /* 누른 단추에서 별 다섯 개가 위로 솟는다. */
+    /* 별은 손가락이 닿은 자리에서 솟는다(단추 위치를 재느라 화면 계산을 억지로 시키지 않는다). 자판으로 눌렀을 때만 다음 화면 계산 때 단추 가운데를 읽는다. */
+    function burst(btn) {
+      if (calm || !btn.getBoundingClientRect) return;
+      if (pressAt && pressAt.el === btn && Date.now() - pressAt.t < 1500) { stars(pressAt.x, pressAt.y); return; }
+      requestAnimationFrame(function () { var r = btn.getBoundingClientRect(); stars(r.left + r.width / 2, r.top + r.height / 2); });
+    }
+    function stars(x, y) {
+      var layer = make('div', 'fx-layer', document.body);
+      layer.setAttribute('aria-hidden', 'true');
+      [[-150, 58, -60], [-120, 74, 40], [-90, 64, -20], [-60, 76, 70], [-30, 56, -45]].forEach(function (v) {
+        var s = make('i', 'fx-star', layer), a = v[0] * Math.PI / 180;
+        s.style.left = x + 'px'; s.style.top = y + 'px';
+        s.style.setProperty('--x', Math.round(Math.cos(a) * v[1]) + 'px');
+        s.style.setProperty('--y', Math.round(Math.sin(a) * v[1]) + 'px');
+        s.style.setProperty('--r', v[2] + 'deg');
+      });
+      setTimeout(function () { layer.remove(); }, 650);
+    }
+    /* 칭찬·격려 글을 알약 모양으로. 다른 코드가 글을 바꾸면 알약은 저절로 사라진다. */
+    function pill(ok, extra) {
+      var text = cheerEl.textContent;
+      clearTimeout(pillTimer);
+      if (!text) return;
+      cheerEl.classList.remove('fx-calm');
+      cheerEl.textContent = '';
+      make('span', 'fx-pill' + (ok ? '' : ' bad'), cheerEl, text);
+      if (extra) make('span', 'fx-pill row', cheerEl, extra);
+    }
+
+    /* 게임 줄: 잠금 겉모습을 풀고(자물쇠가 날아감), hop 이면 타일이 왼쪽부터 한 번씩 튄다. */
+    function unlockTiles(hop) {
+      var rail = document.querySelector('nav.games'), held = !!rail && rail.classList.contains('fx-hold');
+      if (!rail || (!held && !hop)) return;
+      var n = 0, cards = Array.prototype.filter.call(document.querySelectorAll('.games .card'), function (c) { return !c.hidden; });
+      cards.forEach(function (c) {
+        c.style.setProperty('--fx-d', (Math.min(n++, 8) * 50) + 'ms');
+        if (hop) c.classList.remove('fx-hop', 'fx-locked', 'fx-open', 'fx-enter');
+      });
+      if (hop) {
+        void rail.offsetWidth;
+        cards.forEach(function (c) { c.classList.add('fx-hop'); });
+      }
+      if (held) {
+        rail.classList.remove('fx-hold'); rail.classList.add('fx-unlocking');
+        setTimeout(function () { rail.classList.remove('fx-unlocking'); }, 1000);
+      }
+    }
+    /* 티켓 층이 닫히거나 "Pick a Game ▶" 로 게임 줄이 올라오는 동안에는, 방금 누른 자리 밑에 다른 것(게임 타일)이 와 있다.
+       그때의 탭(더블탭)이 고르지 않은 게임으로 들어가 티켓을 쓰지 않게, 화면이 멎을 때까지 탭을 삼킨다. */
+    var guardUntil = 0, guardMax = 0, pressGuarded = false;
+    /* 탭·스크롤이 실제로 일어난 시각(화면이 잠깐 멈춰 처리가 늦어져도 막이를 빠져나가지 못하게). */
+    function when(event) {
+      var now = performance.now(), t = event && event.timeStamp;
+      return t > 0 && t <= now ? t : now;
+    }
+    function guard(ms) {
+      var now = performance.now();
+      guardMax = now + 2500;
+      guardUntil = Math.max(guardUntil, now + ms);
+    }
+    function guarded(event) { return when(event) < guardUntil; }
+    document.addEventListener('scroll', function (event) { guardUntil = fxGuardEnd(when(event), guardUntil, guardMax); }, true);
+    function closeParty(keepHold) {
+      partyTimers.forEach(clearTimeout); partyTimers = [];
+      if (party) { party.remove(); party = null; guard(400); }
+      if (!keepHold) unlockTiles(false);
+    }
+    /* "Pick a Game ▶": 게임 줄로 데려가고, 도착하면 타일이 튀며 열린다. */
+    function pickGame() {
+      closeParty(true);
+      guard(700);
+      again(document.querySelector('.hud-chip.ticket'), 'fx-bump');
+      var rail = document.querySelector('nav.games');
+      if (rail) rail.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+      if (fxSoundOk(false, quietToday(), ios, true)) sound([['unlock', { vol: 0.6, at: 0.45 }]], 1.5, lingering());
+      setTimeout(function () { unlockTiles(true); }, 450);
+    }
+    /* lite = 느린 기기(0.3초 뒤에 뜰 층이 0.45초가 지나서야 뜬다 = 그동안 화면이 멈춰 있었다): 색종이를 빼고 햇살을 돌리지 않는다. */
+    function openParty(free, lite) {
+      var minutes = window.HubPlayTimer ? window.HubPlayTimer.minutesPerTicket : 60, ready = false;
+      party = make('div', lite ? 'fx-party fx-lite' : 'fx-party', document.body);
+      party.setAttribute('role', 'dialog'); party.setAttribute('aria-modal', 'true');
+      party.setAttribute('aria-label', free ? 'Free play unlocked' : 'You got a game ticket');
+      var box = make('div', 'fx-party-box', party), wrap = make('div', 'fx-ticket-wrap', box);
+      make('div', 'fx-rays', wrap);
+      var img = make('img', 'fx-ticket', wrap);
+      img.src = TICKET; img.alt = ''; img.width = 640; img.height = 316;
+      if (!calm && !lite) {
+        var bits = make('div', 'fx-confetti', wrap), colors = ['#ffd34d', '#5bc8ff', '#7be08a', '#ff8f7a', '#ffffff'];
+        for (var i = 0; i < 20; i++) {
+          var c = make('i', '', bits), a = i * 137.5 * Math.PI / 180, d = 130 + (i * 53) % 150;
+          c.style.setProperty('--c', colors[i % 5]);
+          c.style.setProperty('--x', Math.round(Math.cos(a) * d) + 'px');
+          c.style.setProperty('--y', Math.round(Math.sin(a) * d * 0.8 + 70) + 'px');
+          c.style.setProperty('--r', ((i * 97) % 360 - 180) + 'deg');
+          c.style.animationDelay = ((i % 4) * 40) + 'ms';
+        }
+      }
+      make('h2', '', box, free ? 'FREE PLAY!' : 'GAME TICKET!');
+      make('p', '', box, free ? DAILY + ' problems done · every game is open today' : SET + ' problems done · ' + minutes + ' minutes of play');
+      var go = make('button', 'fx-go', box, 'Pick a Game ▶');
+      go.type = 'button'; go.hidden = true;
+      go.addEventListener('click', function (event) { event.stopPropagation(); pickGame(); });
+      party.addEventListener('click', function () { if (ready) closeParty(); });
+      party.addEventListener('keydown', function (event) { if (event.key === 'Escape') closeParty(); });
+      partyTimers.push(setTimeout(function () {
+        ready = true; go.hidden = false;
+        try { go.focus({ preventScroll: true }); } catch (_) {}
+      }, 1600));
+      partyTimers.push(setTimeout(function () { closeParty(); }, 5700));
+    }
+
+    function clearEnter() {
+      entering = false;
+      enterTimers.forEach(clearTimeout); enterTimers = [];
+      Array.prototype.forEach.call(document.querySelectorAll('.fx-flash, .fx-stampbox'), function (e) { e.remove(); });
+      Array.prototype.forEach.call(document.querySelectorAll('.card.fx-enter, .card.fx-open'), function (c) { c.classList.remove('fx-enter', 'fx-open'); });
+    }
+    /* 이동 중 두 번째 탭은 다른 처리기(놀이 횟수·티켓)에 닿기 전에 막는다. 첫 탭이면 티켓을 쓰게 될지 적어 둔다. */
+    document.addEventListener('click', function (event) {
+      /* 막는 동안 시작한 누름은 손을 늦게 떼어도 삼킨다. */
+      var late = event.detail > 0 && pressGuarded;   /* detail 0 = 자판으로 누름: 손가락 누름 표시와 상관없다 */
+      if (event.detail > 0) pressGuarded = false;
+      if (late || guarded(event)) { event.preventDefault(); event.stopPropagation(); return; }
+      var card = event.target && event.target.closest ? event.target.closest('.games .card') : null;
+      if (!card) return;
+      if (entering) { event.preventDefault(); event.stopPropagation(); return; }
+      spent = !isFree() && !playTimeLeft() && hasTicket();
+    }, true);
+    /* 티켓 처리기(위 consumeGameTicket) 다음에 돈다. 입장이면 짧은 연출 뒤에 같은 주소로 옮긴다. */
+    Array.prototype.forEach.call(document.querySelectorAll('.games .card'), function (card) {
+      card.addEventListener('click', function (event) {
+        var kind = fxEnterKind(event.defaultPrevented, entering, spent);
+        if (kind === 'ignore' || kind === 'locked') return;
+        if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        closeParty();
+        entering = true;
+        var href = card.href, ticket = kind === 'ticket';
+        tileFx(card, ticket ? 'fx-enter' : 'fx-open');
+        if (ticket) {
+          var box = make('span', 'fx-stampbox', card);
+          box.setAttribute('aria-hidden', 'true');
+          make('img', 't', box).src = TICKET;
+          make('img', 's', box).src = STAMP;
+        }
+        make('div', 'fx-flash', document.body);
+        /* 놀이 시간이 남은 채 들어가면 공부가 이어지는 중이다: 아이패드·아이폰은 돌아와서 누를 🎤 가 바로 켜지게 소리를 내지 않는다. */
+        if (fxSoundOk(!ticket && !isFree(), quietToday(), ios, true)) {
+          sound(ticket ? [['stamp', { vol: 0.8 }], ['whoosh', { vol: 0.5, at: 0.12 }]] : [['whoosh', { vol: 0.5 }]], 2);
+        }
+        enterTimers = [setTimeout(function () { window.location.href = href; }, ticket ? 350 : 250), setTimeout(clearEnter, 4000)];
+      });
+    });
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted) { clearEnter(); closeParty(); hush(); }
+    });
+
+    /* 누르는 순간 눌림(아이패드는 :active 가 안 먹을 때가 있어 클래스로도 준다). */
+    function release() {
+      if (pressed) { pressed.classList.remove('fx-press'); pressed = null; }
+    }
+    document.addEventListener('pointerdown', function (event) {
+      release();
+      var t = event.target && event.target.closest ? event.target.closest('.games .card, #choices > button, .fx-go') : null;
+      touched = true;
+      pressGuarded = guarded(event);
+      if (!t || pressGuarded) return;
+      pressed = t; t.classList.add('fx-press');
+      pressAt = { el: t, x: event.clientX, y: event.clientY, t: Date.now() };
+      /* 눌림이 먼저 그려진 다음에 소리 장치를 연다(여는 동안 화면이 멈추기 때문). */
+      requestAnimationFrame(function () { setTimeout(warm, 0); });
+    }, true);
+    document.addEventListener('pointerup', release, true);
+    document.addEventListener('pointercancel', function () { release(); pressGuarded = false; }, true);
+
+    var fxGo = document.getElementById('fxGo'), lockGo = document.getElementById('lockNoticeGo');
+    if (fxGo) fxGo.addEventListener('click', pickGame);
+    if (lockGo) lockGo.addEventListener('click', function () {
+      hideLockNotice();
+      studyEl.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    });
+    setTimeout(function () { new Image().src = STAMP; }, 1500);
+
+    return {
+      right: function (btn, firstTry) {
+        row = firstTry ? row + 1 : 0;
+        slide = true;
+        var rowText = fxRowText(row);
+        if (btn && btn.classList) {
+          btn.classList.add('fx-right');
+          Array.prototype.forEach.call(choicesEl.children, function (b) { if (b !== btn && b.tagName === 'BUTTON') b.classList.add('fx-dim'); });
+          burst(btn);
+        }
+        pill(true, rowText);
+        /* 다음 문제가 뜰 때쯤 초록 알약을 원래의 작은 글로 되돌린다(새 문제의 정답 표시처럼 보이지 않게). */
+        pillTimer = setTimeout(function () { cheerEl.classList.add('fx-calm'); }, btn ? 750 : 1200);
+        setTimeout(function () {
+          if (!ring) return;
+          again(ring, 'fx-bump');
+          var plus = make('b', 'fx-plus', ring, '+1');
+          plus.setAttribute('aria-hidden', 'true');
+          setTimeout(function () { plus.remove(); }, 750);
+        }, 350);
+        if (fxSoundOk(true, quietToday(), ios, !!btn)) {
+          sound([['correct', { vol: 0.3, rate: 1 + 0.05 * Math.min(6, Math.max(0, row - 1)) }]]
+            .concat(rowText ? [['combo', { vol: 0.4, at: 0.1 }]] : []), 1, lingering());
+        }
+      },
+      wrong: function (btn) {
+        row = 0;
+        again(btn, 'fx-wrong');
+        pill(false);
+        if (fxSoundOk(true, quietToday(), ios, true)) sound([['no', { vol: 0.2 }]], 0.7, lingering());
+      },
+      /* 다음 문제가 오른쪽에서 밀려 들어온다(방금 정답을 맞힌 뒤에만). */
+      next: function () {
+        var go = slide;
+        slide = false;
+        Promise.resolve().then(function () {
+          if (current && current.reading) settle(); else setTimeout(warm, 250);
+          if (go) [document.getElementById('formula'), itemsEl, questionEl, choicesEl].forEach(function (e) { again(e, 'fx-slide'); });
+        });
+      },
+      /* 고리·안내가 바뀔 때마다: 막판(3문제 이하) 표시와 티켓을 가진 동안의 "Pick a Game" 줄. */
+      hud: function () {
+        var open = !state.parentMode && (isFree() || hasTicket()), left = SET - setCorrect;
+        var near = !state.parentMode && !open && left >= 1 && left <= 3;
+        var pitch = document.getElementById('studyPitch');
+        if (ring) ring.classList.toggle('fx-near', near);
+        if (pitch) {
+          pitch.classList.toggle('fx-near-text', near);
+          if (near) pitch.textContent = fxNearText(left);
+        }
+        if (doneBox) { doneBox.hidden = !open; doneBox.classList.toggle('is-free', isFree()); }
+      },
+      /* 15번째 정답(free = 하루 100문제째). 0.3초 뒤 별도 층에 티켓이 착지한다. */
+      ticket: function (btn, free) {
+        slide = false;
+        closeParty();
+        if (fxSoundOk(false, quietToday(), ios, !!btn)) sound([['sparkle', { vol: 0.5, at: 0.3 }], ['fanfare', { vol: 0.7, at: 1.9 }]], 3.6, lingering());
+        var asked = Date.now();
+        partyTimers.push(setTimeout(function () {
+          /* 잠금 겉모습은 게임 줄에 도착할 때까지 남긴다(원래 코드는 0.65초에 잠금을 푼다. 이 타이머가 먼저 돈다). */
+          var rail = document.querySelector('nav.games');
+          if (rail && document.body.classList.contains('locked')) rail.classList.add('fx-hold');
+          openParty(free, Date.now() - asked > 450);
+        }, 300));
+      },
+      locked: function (card) {
+        tileFx(card, 'fx-locked');
+        clearTimeout(lockNoticeTimer);
+        lockNoticeTimer = setTimeout(hideLockNotice, 5000);
+        if (fxSoundOk(true, quietToday(), ios, true)) sound([['poke', { vol: 0.5 }]], 0.4, lingering());
+      }
+    };
+  })();
+  /* hub-fx:end */
 
   /* 〈내일 또 던져 줘!〉 시험판: 오늘 푼 문제 수만 읽어 공을 준다. 티켓·공부 기록은 건드리지 않는다. */
   var ballPlay = null;
@@ -3440,6 +3822,107 @@
     .ch-play{font-size:18px;padding:12px 18px}
     .ch-dots{bottom:12px}
   }
+</style>
+<!-- 12-23 손맛 연출: 누름·정답·티켓 얻는 순간·게임 타일. 움직임은 transform·opacity 로만(움직임 줄이기 설정은 dashboard-v3 의 전역 규칙이 멈춘다) -->
+<style id="hub-fx">
+  @keyframes fx-pop { 0% { transform: scale(.94); } 55% { transform: scale(1.1); } 100% { transform: scale(1); } }
+  @keyframes fx-pop-in { 0% { transform: scale(.5); opacity: 0; } 60% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes fx-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fx-shake { 0% { transform: translateX(0); opacity: 1; } 12% { transform: translateX(-5px); } 24% { transform: translateX(5px); } 36% { transform: translateX(-4px); } 45% { transform: translateX(0); opacity: 1; } 100% { opacity: .4; } }
+  @keyframes fx-star { 0% { transform: translate(0, 0) scale(.3) rotate(0deg); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) scale(1) rotate(var(--r)); opacity: 0; } }
+  @keyframes fx-bump { 40% { transform: scale(1.25); } }
+  @keyframes fx-plus { 0% { transform: translateY(6px) scale(.6); opacity: 0; } 25% { transform: translateY(-8px) scale(1.15); opacity: 1; } 100% { transform: translateY(-32px) scale(1); opacity: 0; } }
+  @keyframes fx-breathe { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+  @keyframes fx-slide { from { transform: translateX(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes fx-spin { to { transform: rotate(360deg); } }
+  @keyframes fx-land { 0% { transform: scale(.7) rotate(-12deg); opacity: 0; } 60% { transform: scale(1.08) rotate(-3deg); opacity: 1; } 100% { transform: scale(1) rotate(-4deg); opacity: 1; } }
+  @keyframes fx-confetti { 0% { transform: translate(0, 0) rotate(0deg) scale(.4); opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1); opacity: 0; } }
+  @keyframes fx-chip { 30% { transform: scale(1.18); box-shadow: 0 0 0 3px #ffd34d, 0 0 18px 4px rgba(255,200,60,.8); } }
+  @keyframes fx-hop { 40% { transform: translateY(-12px) scale(1.05); } }
+  @keyframes fx-lock-away { 0% { transform: none; opacity: 1; } 35% { transform: scale(1.35) rotate(-14deg); opacity: 1; } 100% { transform: translateY(-28px) scale(.5) rotate(20deg); opacity: 0; } }
+  @keyframes fx-lock-shake { 0% { transform: scale(1); } 20% { transform: scale(1.3) rotate(-16deg); } 40% { transform: scale(1.3) rotate(14deg); } 60% { transform: scale(1.3) rotate(-12deg); } 80% { transform: scale(1.2) rotate(8deg); } 100% { transform: scale(1); } }
+  @keyframes fx-tile-shake { 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+  @keyframes fx-stamp { 0% { transform: scale(2.4) rotate(-24deg); opacity: 0; } 100% { transform: scale(1) rotate(-12deg); opacity: .95; } }
+  @keyframes fx-flash { from { opacity: 0; } to { opacity: .8; } }
+
+  /* 정답·오답 단추 */
+  #study .choices > button { transition: transform .07s ease-out, box-shadow .07s ease-out; }
+  #study .choices > button:active:not(:disabled), #study .choices > button.fx-press:not(:disabled) { transform: scale(.94); }
+  #study .choices > button.fx-right { position: relative; border-color: #2a9d45; background: linear-gradient(180deg, #8fe39b, #3fbf5a); color: #fff; box-shadow: 0 3px 0 #23843a; animation: fx-pop .25s ease-out; }
+  #study .choices > button.fx-right::after { content: "✓"; position: absolute; top: -10px; right: -10px; width: 28px; height: 28px; border-radius: 50%; background: #fff; color: #23843a; font-size: 18px; line-height: 28px; font-weight: 1000; box-shadow: 0 2px 5px rgba(20,80,40,.3); }
+  #study .choices > button.fx-dim { opacity: .45; }
+  #study .choices > button.fx-wrong { animation: fx-shake .4s ease-out; }
+  .fx-layer { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 85; overflow: hidden; pointer-events: none; }
+  .fx-star { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; background: linear-gradient(180deg, #fff3a6, #ffb81f); clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); animation: fx-star .5s ease-out both; }
+  /* 알약의 위아래 두께는 그림자(box-shadow)로 낸다: 줄 높이가 원래 글과 같아서 알약이 뜨고 사라질 때 아래 화면이 밀리지 않는다 */
+  #study .cheer .fx-pill { --pill: #e2f6e5; display: inline-block; vertical-align: top; margin: 0 12px 0 4px; padding: 0 14px; border-radius: 99px; background: var(--pill); box-shadow: 0 0 0 4px var(--pill); color: var(--ok-text); font-size: clamp(18px, 2vw, 22px); font-weight: 900; line-height: 1.3; animation: fx-pop .25s ease-out; }
+  #study .cheer .fx-pill.bad { --pill: #ffe5e1; color: var(--bad-text); }
+  #study .cheer .fx-pill.row { --pill: #ffd95a; color: #5a3200; }
+  #study .cheer.fx-calm .fx-pill:not(.row):not(.bad) { margin: 0 8px 0 0; padding: 0; background: none; box-shadow: none; font-size: inherit; font-weight: inherit; line-height: inherit; }
+  #study .fx-slide { animation: fx-slide .2s ease-out; }
+
+  /* 고리: 맞히면 한 번 커지고 +1, 3문제 이하 남으면 숨 쉬듯 빛난다 */
+  .quest-ring { position: relative; }
+  .quest-ring.fx-bump { animation: fx-bump .35s ease-out; }
+  .quest-ring .fx-plus { position: absolute; left: 50%; top: -6px; width: 44px; margin-left: -22px; text-align: center; font-size: 21px; font-weight: 1000; color: #23843a; text-shadow: 0 1px 0 #fff, 0 0 6px #fff; pointer-events: none; animation: fx-plus .7s ease-out both; }
+  .quest-ring::before { content: ""; position: absolute; top: -5px; right: -5px; bottom: -5px; left: -5px; border-radius: 50%; box-shadow: 0 0 0 3px rgba(255,190,40,.75), 0 0 16px 5px rgba(255,190,40,.6); opacity: 0; pointer-events: none; }
+  .quest-ring.fx-near::before { opacity: .65; animation: fx-breathe 1.6s ease-in-out infinite; }
+  #study .study-welcome p.fx-near-text { color: var(--accent-text); font-weight: 900; }
+
+  /* 티켓을 가진 동안: 작은 티켓 + Pick a Game. 공용 축하 줄(한글)은 화면에서만 가린다 */
+  #studyCelebration { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .fx-done { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; margin: 8px 0 6px; }
+  .fx-done[hidden] { display: none; }
+  .fx-done img { width: 96px; height: auto; transform: rotate(-6deg); filter: drop-shadow(0 4px 6px rgba(150,100,0,.3)); }
+  .fx-done.is-free img { display: none; }
+  .fx-go { border: 0; border-radius: 16px; padding: 14px 28px; font: 900 20px/1.2 var(--display); color: #1d1a3a; background: linear-gradient(180deg, #fff27a, #ffc93c); box-shadow: 0 6px 0 #c48a12, 0 10px 20px rgba(120,80,0,.22); cursor: pointer; transition: transform .07s ease-out, box-shadow .07s ease-out; }
+  .fx-go:active, .fx-go.fx-press { transform: translateY(3px) scale(.97); box-shadow: 0 3px 0 #c48a12; }
+  .fx-go:focus-visible { outline: 3px solid var(--electric); outline-offset: 3px; }
+
+  /* 티켓 얻는 순간: 공부 카드와 따로 뜨는 층 */
+  .fx-party { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 110; display: grid; place-items: center; padding: 20px; overflow: hidden; background: rgba(18,32,74,.7); animation: fx-fade .25s ease-out both; }
+  .fx-party-box { position: relative; display: grid; justify-items: center; gap: 10px; text-align: center; }
+  .fx-ticket-wrap { position: relative; display: grid; place-items: center; }
+  .fx-rays { --d: min(760px, 190vw); position: absolute; left: 50%; top: 50%; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(255,236,150,.5) 0 10deg, rgba(255,236,150,0) 10deg 20deg); -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 66%); mask-image: radial-gradient(circle, #000 18%, transparent 66%); animation: fx-spin 16s linear infinite; }
+  .fx-ticket { position: relative; width: min(64vw, 400px); height: auto; filter: drop-shadow(0 14px 18px rgba(0,0,0,.35)); animation: fx-land .45s cubic-bezier(.2,.9,.3,1.2) both; }
+  .fx-confetti { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+  .fx-confetti i { position: absolute; width: 12px; height: 18px; margin: -9px 0 0 -6px; border-radius: 3px; background: var(--c); animation: fx-confetti 1.2s cubic-bezier(.15,.7,.3,1) both; }
+  .fx-party h2 { position: relative; margin: 8px 0 0; font: 1000 clamp(38px, 8vw, 66px)/1.05 var(--display); letter-spacing: .01em; color: #fff; text-shadow: 0 3px 0 #c48a12, 0 8px 22px rgba(0,0,0,.45); animation: fx-pop-in .3s .25s ease-out both; }
+  .fx-party p { position: relative; margin: 0; font: 800 clamp(17px, 2.6vw, 23px)/1.4 var(--display); color: #fff7d6; animation: fx-fade .3s .4s ease-out both; }
+  .fx-party .fx-go { position: relative; margin-top: 14px; padding: 18px 40px; font-size: clamp(22px, 3.4vw, 28px); }
+  .fx-party .fx-go:not([hidden]) { animation: fx-pop-in .3s ease-out both; }
+  .fx-party .fx-go[hidden] { display: block; visibility: hidden; }
+  .fx-party.fx-lite .fx-rays { animation: none; }
+  /* 가로로 든 휴대폰처럼 낮은 화면: 티켓·글을 줄여 단추까지 한 화면에 */
+  @media (max-height: 520px) {
+    .fx-party { padding: 8px; }
+    .fx-party-box { gap: 4px; }
+    .fx-ticket { width: auto; height: min(36vh, 190px); }
+    .fx-rays { --d: min(520px, 150vh); }
+    .fx-party h2 { margin-top: 2px; font-size: clamp(26px, 10vh, 40px); }
+    .fx-party p { font-size: 16px; }
+    .fx-party .fx-go { margin-top: 6px; padding: 12px 32px; font-size: 21px; }
+  }
+
+  /* 게임 타일: 누름, 잠김 겉모습, 잠긴 타일 탭, 줄 도착, 입장 */
+  .lobby-shell .world-deck .games.rail .card:active, .lobby-shell .world-deck .games.rail .card.fx-press { transform: scale(.96); transition-duration: .08s; }
+  .lobby-shell .games .padlock { width: 40px; height: 40px; border-radius: 12px; font-size: 20px; }
+  .card::before { transition: transform .45s ease, filter .6s ease; }
+  body.locked .card::before { filter: saturate(.7) brightness(.97); }
+  .games.fx-hold .card::before { filter: saturate(.7) brightness(.97); }
+  .games.fx-hold .padlock, .games.fx-unlocking .padlock { display: grid; }
+  .games.fx-unlocking .padlock { animation: fx-lock-away .5s var(--fx-d, 0ms) ease-in both; }
+  .lobby-shell .world-deck .games.rail .card.fx-hop { animation: fx-hop .4s var(--fx-d, 0ms) ease-out; }
+  .lobby-shell .world-deck .games.rail .card.fx-locked { animation: fx-tile-shake .3s ease-out; }
+  .card.fx-locked .padlock { animation: fx-lock-shake .45s ease-out; }
+  .lobby-shell .world-deck .games.rail .card.fx-open { animation: fx-hop .25s ease-out; }
+  .lobby-shell .world-deck .games.rail .card.fx-enter { border-color: #f5b320; box-shadow: 0 0 0 4px #ffd34d, 0 0 26px 6px rgba(255,200,60,.75); }
+  .fx-stampbox { position: absolute; z-index: 5; left: 50%; top: calc(var(--cw, 220px) * .333); width: 64%; margin-left: -32%; transform: translateY(-50%); pointer-events: none; }
+  .fx-stampbox .t { display: block; width: 100%; height: auto; filter: drop-shadow(0 5px 8px rgba(0,0,0,.35)); animation: fx-pop-in .14s ease-out both; }
+  .fx-stampbox .s { position: absolute; left: 50%; top: 50%; width: 46%; margin: -23% 0 0 -23%; animation: fx-stamp .16s .06s cubic-bezier(.3,1.4,.5,1) both; }
+  .fx-flash { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 130; background: #fffbe8; pointer-events: none; animation: fx-flash .2s .15s ease-in both; }
+  .hud-chip.ticket.fx-bump { animation: fx-chip .6s ease-out; }
+  .lock-notice .lock-go { width: auto; height: auto; min-height: 44px; margin-top: 8px; padding: 8px 18px; border: 0; border-radius: 12px; background: linear-gradient(180deg, #fff27a, #ffc93c); color: #1d1a3a; font-size: 17px; font-weight: 900; box-shadow: 0 3px 0 #c48a12; }
 </style>
 <script>
 (function () {
