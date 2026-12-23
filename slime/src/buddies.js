@@ -56,6 +56,10 @@ export function jellyBuddies(scene,camera,{onLand=()=>{}}={}){
   b.solver.reset();b.solver.setSize(size);Object.assign(b.solver.body,{x,y,z});paint(b,p);
   b.next=1.5+Math.random()*3;b.happyUntil=0;scene.add(b.group,b.shadow);active.push(b);return b;
  }
+ // A pooled room-mate that is not in the room: used to build its shaders ahead of the first split.
+ // It is never in `list`, so taps, the room roster and saved data do not see it.
+ function spare(low){const b=pool.find(x=>!active.includes(x))||build();b.material.side=low?THREE.FrontSide:THREE.DoubleSide;b.material.dispersion=low?0:.35;
+  b.mixins.setLook({mix:{beads:true,foam:true,stars:true}});b.mixins.setLook(null);return b;}
  function remove(b){const i=active.indexOf(b);if(i<0)return;active.splice(i,1);scene.remove(b.group,b.shadow);b.entry=null;}
  const backRow=(main,bounds)=>Math.max(bounds.zMin+.2,Math.min(-.7,main.body.z-1.1));
  function hop(b,tx,tz,bounds){
@@ -75,6 +79,10 @@ export function jellyBuddies(scene,camera,{onLand=()=>{}}={}){
    // A room-mate overlapping the main friend on screen drifts behind it, never in front.
    if(grounded&&Math.abs(body.x-main.body.x)<1.3*(b.size+(main.size||1))&&body.z>main.body.z-.9)body.vz=Math.min(body.vz,-1.6);
    if(avoid>0&&grounded){const d=Math.hypot(body.x,body.z);if(d<avoid){if(d<1e-3){body.x=avoid;body.z=0;}else{body.x*=avoid/d;body.z*=avoid/d;}}}
+   // Low quality: single-sided room-mates skip the extra back-face transmission draw.
+   // Set before the governor below can skip a frame, so a new room-mate never draws once with the full-quality shader.
+   const side=low?THREE.FrontSide:THREE.DoubleSide;if(b.material.side!==side){b.material.side=side;b.material.needsUpdate=true;}
+   b.material.dispersion=low?0:.35;
    // Quality governor: on low, room-mates step physics at half rate (same fixed-step result).
    b.acc+=dt;if(low&&b.acc<1/45)continue;const step=b.acc;b.acc=0;
    b.size+=(b.target-b.size)*Math.min(1,step*6);if(Math.abs(b.target-b.size)<1e-4)b.size=b.target;s.setSize(b.size);
@@ -90,9 +98,7 @@ export function jellyBuddies(scene,camera,{onLand=()=>{}}={}){
    b.expression.look.value.set(clamp((main.body.x-body.x)*.012,-.036,.036),0);
    b.expression.time.value=time;b.expression.rippleStrength.value=0;
    if(b.paint?.rainbow&&!reduced)b.expression.filmPhase.value+=step*(Math.PI*2/5);
-   // Low quality: single-sided room-mates skip the extra back-face transmission draw.
-   const side=low?THREE.FrontSide:THREE.DoubleSide;if(b.material.side!==side){b.material.side=side;b.material.needsUpdate=true;}
-   b.material.dispersion=low?0:.35;b.expression.auroraSamples.value=low?4:6;
+   b.expression.auroraSamples.value=low?4:6;
    b.mixins.update(b.center,b.size,time,reduced);
    const spread=1/Math.sqrt(1+s.squash);b.shadow.position.set(body.x,-.011,body.z+.05);b.shadow.scale.set(b.size*spread*(1+body.y*.15),b.size*spread,1);b.shadow.material.opacity=.3/(1+body.y*.8);
   }
@@ -102,5 +108,5 @@ export function jellyBuddies(scene,camera,{onLand=()=>{}}={}){
   b.expression.localCamera.value.copy(camera.position);b.mesh.worldToLocal(b.expression.localCamera.value);}}
  function hit(x,y){if(!active.length)return null;ndc.set(x/innerWidth*2-1,1-y/innerHeight*2);ray.setFromCamera(ndc,camera);for(const b of active)b.group.updateMatrixWorld(true);
   const h=ray.intersectObjects(active.map(b=>b.mesh),false)[0];return h?{buddy:h.object.userData.buddy,distance:h.distance}:null;}
- return{add,remove,paint,update,prepare,hit,hop,get list(){return active;},pool};
+ return{add,remove,spare,paint,update,prepare,hit,hop,get list(){return active;},pool};
 }

@@ -44,6 +44,8 @@ export function jellyFood(scene){
   }
   return eaten;
  }
+ // One hidden model of each snack, for building shaders ahead of the first feed.
+ function spare(){return FOODS.map(f=>get(f.id));}
  function clear(){for(const it of items)it.g.visible=false;items.length=0;}
- return{drop,update,clear,get inFlight(){return items.length;}};
+ return{drop,update,clear,spare,get inFlight(){return items.length;}};
 }

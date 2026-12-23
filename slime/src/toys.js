@@ -2,7 +2,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {jellyBubbleMaterial} from './bubble-material.js?v=bubbles-11';
 // Fixed pools and shared geometry: no per-frame allocations or extra render pass.
 export function jellyToys(scene,camera,solver,onPlay){
- const root=new THREE.Group();scene.add(root);const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();let mode='none',hits=0,cooldown=0;
+ const root=new THREE.Group();scene.add(root);const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();let mode='none',hits=0,cooldown=0,round=1,roundIn=0;
  const bubbleGeo=new THREE.SphereGeometry(.28,24,16),bubbleMat=jellyBubbleMaterial();
  const bubbles=Array.from({length:6},(_,i)=>{const m=new THREE.Mesh(bubbleGeo,bubbleMat);m.userData.index=i;root.add(m);return m;});
  const ball=new THREE.Mesh(new THREE.SphereGeometry(.27,20,12),new THREE.MeshStandardMaterial({color:'#ffa0ca',roughness:.3}));root.add(ball);
@@ -24,26 +24,29 @@ export function jellyToys(scene,camera,solver,onPlay){
  const springs=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.025,.04),springMat,16);
  for(let i=0;i<16;i++){const a=i*Math.PI/8;transform.position.set(Math.cos(a)*1.60,.326,Math.sin(a)*1.60);transform.rotation.y=-a;transform.updateMatrix();springs.setMatrixAt(i,transform.matrix);}trampoline.add(springs);root.add(trampoline);
  let bx=0,bz=0,bvx=0,bvz=0,by=.27,bvy=0;
- function choose(id){mode=['none','bubbles','ball','trampoline','stars','music'].includes(id)?id:'none';hits=0;cooldown=0;bx=solver.bounds.x*.65;bz=.75;bvx=bvz=bvy=0;by=.27;
+ function choose(id){mode=['none','bubbles','ball','trampoline','stars','music'].includes(id)?id:'none';hits=0;cooldown=0;round=1;roundIn=0;bx=solver.bounds.x*.65;bz=.75;bvx=bvz=bvy=0;by=.27;
   bubbles.forEach(m=>{m.visible=mode==='bubbles';m.userData.cooldown=0;});ball.visible=mode==='ball';trampoline.visible=mode==='trampoline';
-  stars.forEach(m=>{m.visible=mode==='stars';m.userData.collected=false;});bells.forEach(m=>{m.visible=mode==='music';m.userData.pulse=0;m.scale.setScalar(1);});
+  stars.forEach(m=>{m.visible=mode==='stars';m.userData.collected=false;m.userData.wait=0;m.userData.pulse=0;});bells.forEach(m=>{m.visible=mode==='music';m.userData.pulse=0;m.scale.setScalar(1);});
   if(mode==='trampoline'){solver.body.x=solver.body.z=0;solver.setGround(.32);}else solver.setGround(0);}
  function reward(kind,note){hits++;onPlay(kind,hits,note);}
  function tap(x,y){if(mode==='none')return false;pointer.set(x/innerWidth*2-1,1-y/innerHeight*2);ray.setFromCamera(pointer,camera);root.updateMatrixWorld(true);
   const objects=mode==='bubbles'?bubbles.filter(m=>m.visible):mode==='ball'?[ball]:mode==='stars'?stars.filter(m=>m.visible):mode==='music'?bells:[bed,rim],hit=ray.intersectObjects(objects,false)[0];if(!hit)return false;
   if(mode==='bubbles'){hit.object.visible=false;hit.object.userData.cooldown=2.2;reward('bubble');}
-  else if(mode==='stars'){hit.object.userData.collected=true;hit.object.visible=false;solver.poke(0,.12);reward('star');}
+  else if(mode==='stars'){hit.object.userData.collected=true;hit.object.visible=false;solver.poke(0,.12);reward('star');if(hits>=5)roundIn=2;}
   else if(mode==='music'){hit.object.userData.pulse=.35;solver.poke(0,.1);reward('note',hit.object.userData.index);}
   else if(mode==='ball'){const dx=solver.body.x-bx,dz=solver.body.z-bz,len=Math.hypot(dx,dz)||1;bvx=dx/len*3.6;bvz=dz/len*3.6;bvy=3;reward('ball');}
   else{solver.body.x=0;solver.body.z=0;solver.setGround(.32);if(solver.jump(8.2))reward('trampoline');}return true;
  }
  function update(dt,time,held,sleeping,reduced){cooldown=Math.max(0,cooldown-dt);
+  // 별 다섯 개를 다 찾고 2초 뒤 다음 판: 별이 하나씩 다시 나타난다. '그만'·'다시'(choose)면 취소. 움직임 줄이기에서는 저절로 돌아오지 않는다.
+  if(mode==='stars'&&roundIn>0&&!reduced){roundIn-=dt;if(roundIn<=0){roundIn=0;round++;hits=0;stars.forEach((m,i)=>{m.userData.collected=false;m.userData.wait=.02+i*.14;});onPlay('round',round);}}
   if(mode==='stars'||mode==='music'){const spread=Math.min(solver.bounds.x+.50,1.65),pool=mode==='stars'?stars:bells;
    const short=innerHeight<500&&innerWidth>=700;
    pool.forEach((m,i)=>{const x=i===4?0:(i%2?1:-1)*spread,y=i===4?2.7:(short?1.05:.45)+Math.floor(i/2)*(short?.9:1.1);
     m.position.set(x,y+(reduced||sleeping?0:Math.sin(time*.8+i)*.035),.9);m.userData.pulse=Math.max(0,(m.userData.pulse||0)-dt);
+    if(m.userData.wait>0){m.userData.wait-=dt;if(m.userData.wait<=0){m.visible=true;m.userData.pulse=.3;}}
     m.rotation.z=reduced?0:mode==='music'?Math.sin(m.userData.pulse*45)*m.userData.pulse*.3:Math.sin(time*.5+i)*.09;
-    m.scale.setScalar(reduced?1:1+m.userData.pulse*.12);});}
+    m.scale.setScalar(reduced?1:1+m.userData.pulse*(mode==='stars'?1.3:.12));});}
   if(mode==='bubbles')bubbles.forEach((m,i)=>{m.userData.cooldown=Math.max(0,m.userData.cooldown-dt);m.visible=m.userData.cooldown===0;const side=i%2?1:-1,spread=Math.min(solver.bounds.x+.50,1.65),short=innerHeight<500&&innerWidth>=700;
    m.position.set(side*spread,(short?1.08:.45)+(i%3)*(short?.98:.78)+(reduced?0:Math.sin(time*.65+i)*.05),.95+Math.sin(i*2)*.12);
    const pixelsPerUnit=innerHeight/(2*Math.tan(camera.fov*Math.PI/360)*camera.position.distanceTo(m.position));
@@ -59,5 +62,5 @@ export function jellyToys(scene,camera,solver,onPlay){
    solver.setGround(onBed?.32:0);
    if(!held&&!sleeping&&!reduced&&cooldown===0&&onBed&&solver.body.y<solver.groundHeight+.035&&solver.body.vy<=0){cooldown=.9;if(solver.jump(8.2))reward('trampoline');}}
  }
- choose('none');return{choose,tap,update,state:()=>({mode,hits,pool:mode==='stars'||mode==='music'?5:6}),root,ball,bubbles,trampoline,stars,bells};
+ choose('none');return{choose,tap,update,state:()=>({mode,hits,round,pool:mode==='stars'||mode==='music'?5:6}),root,ball,bubbles,trampoline,stars,bells};
 }

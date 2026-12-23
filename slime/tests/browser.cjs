@@ -31,7 +31,7 @@ const server=http.createServer((q,r)=>{const u=decodeURIComponent(new URL(q.url,
     console.log('PASS real drag: stretched surface, fling, input release');
     await p.evaluate(()=>__slime.reset());await p.getByRole('button',{name:'오로라 색 선택'}).click();await p.waitForTimeout(400);
     assert.equal(await p.evaluate(()=>__slime.state().flavor),'aurora');await p.screenshot({path:path.join(output,'aurora.png')});
-    assert.equal(await p.locator('#sound').getAttribute('aria-pressed'),'false');await p.locator('#sound').click();assert.equal(await p.locator('#sound').getAttribute('aria-pressed'),'true');await p.locator('#sound').click();
+    assert.equal(await p.locator('#sound').getAttribute('aria-pressed'),'true');await p.locator('#sound').click();assert.equal(await p.locator('#sound').getAttribute('aria-pressed'),'false');await p.locator('#sound').click();assert.equal(await p.locator('#sound').getAttribute('aria-pressed'),'true');
     const beforeJump=await p.evaluate(()=>__slime.state());
     await p.evaluate(()=>__slime.reset());await p.locator('#jelly').focus();await p.keyboard.press('Space');await p.waitForFunction(()=>__slime.solver.body.y>.05,{},{timeout:15000});
     const afterJump=await p.evaluate(()=>__slime.state());
@@ -54,7 +54,7 @@ const server=http.createServer((q,r)=>{const u=decodeURIComponent(new URL(q.url,
     await p.evaluate(()=>__slime.reset());xy=await p.evaluate(()=>__slime.screen());
     for(let i=0;i<8;i++)await p.mouse.move(xy.x+(i%2?-45:45),xy.y,{steps:4});
     assert.ok(await p.evaluate(()=>__slime.state().count>0));console.log('PASS actual hover petting earns affection');
-    await p.locator('#sound').click();await p.waitForFunction(()=>__slime.audio.state().context==='running');
+    assert.equal(await p.evaluate(()=>__slime.audio.enabled),true);await p.waitForFunction(()=>__slime.audio.state().context==='running');
     await p.evaluate(()=>__slime.audio.play('release',1));assert.ok(await p.evaluate(()=>__slime.audio.state().voices>0));
     await p.waitForFunction(()=>__slime.audio.state().voices===0,{},{timeout:5000});await p.locator('#sound').click();
     assert.equal(await p.evaluate(()=>__slime.audio.enabled),false);console.log('PASS gesture-unlocked sound and oscillator cleanup');

@@ -28,7 +28,7 @@ export function workshopUI({dex,audio,onMake,onSummon,onRest,room}){
  MIXINS.forEach(m=>{const b=document.createElement('button');b.type='button';b.className='mixin';b.dataset.mixin=m.id;b.setAttribute('aria-pressed','false');
   b.innerHTML='<span class="mixin-icon mixin-'+m.id+'">'+m.icon+'</span><span>'+m.name+'</span>';
   b.addEventListener('click',()=>{mix[m.id]=!mix[m.id];audio.play('mixin');wobble();paint();});$('mixins').append(b);});
- let sayTimer=0;
+ let sayTimer=0,special=false;
  function say(text){$('shop-say').textContent=text;clearTimeout(sayTimer);}
  function wobble(){const b=$('bowl');b.classList.remove('wobble');void b.offsetWidth;b.classList.add('wobble');}
  function fall(css){const d=document.createElement('i');d.className='drop-fall';d.style.setProperty('--p',css);$('bowl').append(d);
@@ -41,6 +41,8 @@ export function workshopUI({dex,audio,onMake,onSummon,onRest,room}){
   for(const b of $('paints').children){const c=drops[b.dataset.paint];b.querySelector('.paint-n').textContent=c?'×'+c:'';b.classList.toggle('used',c>0);}
   for(const b of $('mixins').children)b.setAttribute('aria-pressed',String(mix[b.dataset.mixin]));
   $('slime-name').placeholder=look?look.suggest:'이름을 지어 줘요';$('make-go').disabled=!look;
+  // 아직 못 찾은 비밀 레시피가 되면 그릇이 정말로 금빛으로 반짝인다(소리는 그 순간 한 번).
+  const found=!!look&&!dex.has(look.key)&&!!look.secret&&!dex.secrets.has(look.secret);$('bowl').classList.toggle('secret',found);if(found&&!special)audio.play('bowl');special=found;
   if(!look)say('색 방울을 콕! 두 색을 섞으면 새 색이 돼요.');
   else if(dex.has(look.key))say('도감에 있는 슬라임이에요. 또 만들어도 좋아요!');
   else if(look.secret&&!dex.secrets.has(look.secret))say('어? 그릇이 반짝반짝… 뭔가 특별해요!');

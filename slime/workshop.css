@@ -68,3 +68,7 @@
 .spark{position:absolute;left:var(--x);top:var(--y);font-size:var(--s);color:var(--color);text-shadow:0 2px 0 #fff;animation:spark .95s ease-out forwards;pointer-events:none}
 @keyframes spark{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}15%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r)) scale(.75)}}
 @media(prefers-reduced-motion:reduce){.spark{display:none}.bowl.wobble .bowl-slime,.drop-fall{animation:none}.blob.glitter::before,.grow.full .grow-bar i{animation:none}}
+/* 12-23 아직 못 찾은 비밀 레시피가 되면 그릇 테두리가 금빛으로 깜빡인다 */
+.bowl.secret{border-color:#f1c75b;animation:bowl-gold .8s ease-in-out infinite alternate}
+@keyframes bowl-gold{from{box-shadow:inset 0 -10px 20px #f1c75b33,0 0 0 2px #f1c75b77,0 0 8px #ffd23f55}to{box-shadow:inset 0 -10px 26px #ffd23f88,0 0 0 4px #ffd23f,0 0 28px #ffd23fdd}}
+@media(prefers-reduced-motion:reduce){.bowl.secret{animation:none;box-shadow:inset 0 -10px 24px #ffd23f55,0 0 0 3px #ffd23f,0 0 16px #ffd23f99}}

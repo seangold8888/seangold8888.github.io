@@ -4,16 +4,17 @@
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <meta name="theme-color" content="#eeefeb"><meta name="apple-mobile-web-app-capable" content="yes">
  <title>젤리 랩 · PLAYGROUND</title>
- <link rel="stylesheet" href="style.css?v=game-1"><link rel="stylesheet" href="workshop.css?v=workshop-18">
+ <link rel="stylesheet" href="style.css?v=feel-1"><link rel="stylesheet" href="workshop.css?v=feel-1">
  <script src="../assets/study/play-timer.js?v=4"></script><script src="../assets/touch-guard.js?v=1"></script>
 <link rel="stylesheet" href="../assets/play-ui.css">
 </head>
 <body>
  <canvas id="jelly" aria-label="젤리 랩. 콕 누르기, 잡아 늘리기, 두 번 누르면 점프. 바닥을 누르면 따라와요. 스페이스 점프, R 초기화." tabindex="0"></canvas>
  <div id="particles" aria-hidden="true"></div>
+ <div id="cheer" aria-hidden="true"><b></b><small></small></div>
  <header>
   <a class="brand" href="../game/" aria-label="PLAYGROUND로 돌아가기"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#8de4ff" d="M4 27C4 11 11 4 20 4s16 8 16 23c0 7-5 9-16 9S4 34 4 27"/><ellipse cx="14" cy="23" rx="2" ry="4" fill="#263943"/><ellipse cx="26" cy="23" rx="2" ry="4" fill="#263943"/><ellipse cx="14" cy="12" rx="5" ry="2" fill="white" opacity=".7"/></svg><span>jelly lab</span><small class="brand-sub">젤리 랩</small></a>
-  <div class="top-actions"><div class="glass count">친해진 횟수 <b id="count">0</b></div><button id="sound" class="glass" type="button" aria-pressed="false">♪ 소리 꺼짐</button></div>
+  <div class="top-actions"><div class="glass count">친해진 횟수 <b id="count">0</b></div><button id="sound" class="glass" type="button" aria-pressed="true">♫ 소리 켜짐</button></div>
  </header>
  <div class="hints" id="hints"><span><b>잡기</b> 이동 · 던지기</span><span><b>탭</b> 콕 누르기</span><span><b>2손가락</b> 누르기 · 늘리기</span></div>
  <section class="copy"><p class="eyebrow">— Tiny jelly friend · No.01</p><h1>만지고,<br><span>탱글.</span></h1><p class="lead" id="mood" aria-live="polite">잡고, 던지고, 콕 누르고.<br>말랑이는 손끝을 따라 움직이는<br>반짝이는 작은 젤리 친구예요.</p><details class="tools"><summary aria-label="놀이 도움말">놀이 도움말 ···</summary><div class="play-actions"><button class="glass" id="jump" type="button">통통 점프 ↑</button><button class="glass" id="reset" type="button">처음으로 ↻</button><button class="glass" id="quality" type="button" aria-pressed="false">가볍게 보기</button></div><small>두 손가락으로 늘리기 · 두 번 누르면 점프<br>바닥을 누르면 따라와요 · 느려지면 효과만 자동으로 줄여요</small></details></section>
@@ -49,6 +50,6 @@
  <nav class="flavors" aria-label="슬라임 색 고르기"><p class="flavor-label">Flavor —</p><div class="glass palette" id="palette"></div></nav>
  <div id="fallback" hidden>이 기기에서 3D 화면을 열지 못했어요.<br>Safari나 Chrome에서 다시 열어 주세요.<br><a href="../game/">PLAYGROUND로 돌아가기</a></div>
  <script src="../assets/sfx/kit.js?v=1"></script>
- <script type="module" src="src/main.js?v=workshop-18"></script>
+ <script type="module" src="src/main.js?v=feel-1"></script>
 </body>
 </html>
