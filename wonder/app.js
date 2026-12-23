@@ -99,6 +99,7 @@
   var rightIndex = 0;
   var won = { star: false, gate: false, topic: false };   // 이번에 펼친 카드에서 방금 받은 것
   var lockedUntil = 0, turning = false;
+  var tapped = null;   // 방금 답을 누른 자리 { x, y, until }
   var calm = root.matchMedia ? root.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
   var params = new URLSearchParams(location.search);
   var fromCards = params.get("from") === "cards";
@@ -417,7 +418,7 @@
     if (by > 0) root.scrollTo({ top: root.scrollY + by, behavior: calm.matches ? "auto" : "smooth" });
   }
 
-  function answer(saidTrue, button) {
+  function answer(saidTrue, button, e) {
     var card = view.card, list = setCards(card.set);
     var right = answerIsRight(card, saidTrue), had = Progress.isDone(card.id);
     stopAudio();
@@ -454,6 +455,7 @@
     renderGameNote();
     renderTopicDone(list);
     showResult();
+    tapped = e.detail ? { x: e.clientX, y: e.clientY, until: performance.now() + 1600 } : null;   // 글자판으로 누르면 자리가 없다
   }
 
   function goHome() { stopAudio(); renderHome(); show("home"); }
@@ -504,7 +506,9 @@
   });
   document.querySelector("main").addEventListener("click", function (e) {
     var now = performance.now();
-    if (!turning && now >= lockedUntil) return;
+    // 답을 누른 바로 그 자리를 조금 뒤 또 누른 것도 버린다(화면이 내려가 이전/다음 단추가 손가락 밑에 와 있다).
+    var again = tapped && now < tapped.until && !e.target.closest(".ox") && Math.hypot(e.clientX - tapped.x, e.clientY - tapped.y) < 40;
+    if (!turning && now >= lockedUntil && !again) return;
     lockedUntil = Math.max(lockedUntil, now + 300);   // 연달아 두드리는 동안에는 계속 막는다
     e.preventDefault();
     e.stopPropagation();
@@ -513,8 +517,8 @@
   $("cardBack").addEventListener("click", function () { stopAudio(); renderSet(); show("set"); });
   $("moreToggle").addEventListener("click", toggleMore);
   $("listen").addEventListener("click", toggleListen);
-  $("answerO").addEventListener("click", function () { answer(true, $("answerO")); });
-  $("answerX").addEventListener("click", function () { answer(false, $("answerX")); });
+  $("answerO").addEventListener("click", function (e) { answer(true, $("answerO"), e); });
+  $("answerX").addEventListener("click", function (e) { answer(false, $("answerX"), e); });
   $("prevCard").addEventListener("click", function () { step(-1); });
   $("nextCard").addEventListener("click", function () { step(1); });
   document.addEventListener("visibilitychange", function () { if (document.hidden) { stopAudio(); quiet(); } });
