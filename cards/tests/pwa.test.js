@@ -120,7 +120,7 @@ test("Wonder Card voices are warmed in the background and the retired Story Thea
     assert.ok(fs.existsSync(path.join(siteRoot, localPath(entry))), entry);
     assert.equal(sw.backgroundCacheName(entry), sw.AUDIO_CACHE, entry);
   }
-  for (const asset of ["./wonder/index.html", "./wonder/style.css?v=1", "./wonder/data.js?v=2", "./wonder/progress.js?v=1", "./wonder/app.js?v=2"]) {
+  for (const asset of ["./wonder/index.html", "./wonder/style.css?v=2", "./wonder/data.js?v=2", "./wonder/progress.js?v=1", "./wonder/app.js?v=3"]) {
     assert.equal(sw.CORE_SHELL.filter(entry => entry === asset).length, 1, asset);
     assert.ok(fs.existsSync(path.join(siteRoot, localPath(asset))), asset);
   }
@@ -157,7 +157,7 @@ test("cache generation v390 preserves versioned card assets and canonical naviga
     assert.ok(sw.OPTIONAL_SHELL.includes("./princess/assets/bodies-v4/body-" + id + ".webp"));
   }
   for (const asset of ["styles.css", "campaign.css", "engine.js", "audio.js", "card-view.js", "vfx-recipes.js", "story-gates.js", "campaign.js", "campaign-ui.js", "combat-cinema.js", "app.js"]) {
-    const version = asset === "campaign.js" ? 71 : asset === "card-view.js" || asset === "story-gates.js" ? 72 : asset === "styles.css" ? 73 : asset === "app.js" ? 78 : asset === "campaign.css" ? 73 : asset === "campaign-ui.js" ? 72 : ["audio.js"].includes(asset) ? 72 : 70;
+    const version = asset === "campaign.js" ? 71 : asset === "card-view.js" || asset === "story-gates.js" ? 72 : asset === "styles.css" ? 73 : asset === "app.js" ? 79 : asset === "campaign.css" ? 73 : asset === "campaign-ui.js" ? 73 : ["audio.js"].includes(asset) ? 73 : 70;
     assert.ok(sw.CORE_SHELL.some(entry => entry.endsWith(asset + "?v=" + version)), asset);
   }
   assert.doesNotMatch(swSource, /\.\/cards\/[^"\n]+\?v=(?:19|2\d|30|31)|adventure-box-v(?:19|2\d|3\d|4\d|5\d|6[0-5])-/);
