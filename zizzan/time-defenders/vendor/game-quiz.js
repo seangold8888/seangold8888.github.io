@@ -714,7 +714,6 @@
     els.formula.textContent = (uiText.textFor && (function () { try { return uiText.textFor(problem); } catch (_) { return null; } })()) || problem.text; els.formula.textContent = els.formula.textContent.replace(/([a-z])-([a-z])/g, "$1\u2011$2");
     if (root.ZMathHint?.display) els.formula.textContent = root.ZMathHint.display(els.formula.textContent);
     picAid(els.formula.textContent, kidById(kidId));
-    if (root.ZZRead) { var zzS = session; setTimeout(function () { if (session === zzS && !zzS.done) root.ZZRead.say(els.formula.textContent); }, 500); }
     els.hint.textContent = opts.hint || "";
     if (problem.track && !problem.review) { var cue = root.ZPlacement.cue(problem.track, problem.text); if (cue) els.hint.textContent = cue; }
     els.say.textContent = "";

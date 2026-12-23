@@ -1,8 +1,8 @@
-import * as L from "./logic.js?v=mxzq8ugd";
+import * as L from "./logic.js?v=mxztrdty";
 { const names = (window.ZIZZAN?.nicknames || {}); for (const p of L.PILOTS) if (names[p.kid]) p.name = names[p.kid]; }
-import * as E from "./engine.js?v=mxzq8ugd";
-import * as S from "./share.js?v=mxzq8ugd";
-import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=mxzq8ugd";
+import * as E from "./engine.js?v=mxztrdty";
+import * as S from "./share.js?v=mxztrdty";
+import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=mxztrdty";
 const $ = id => document.getElementById(id);
 const PL_KO = { gem: n => "보석 " + n + "개", goblin: n => String(n), slice: n => "피자 " + n + "조각", wave: n => n + "번", star: n => "별 " + n + "개", win: n => n + "승" };
 const plural = (n, one, many) => window.__TD_KO && PL_KO[one] ? PL_KO[one](n) : n + " " + (n === 1 ? one : many || one + (window.__TD_KO ? "" : "s"));
@@ -603,7 +603,7 @@ let waveFx = null;
 let world = null, clock = 0, banner = "", bannerKo = "", bannerT = 0, bannerBig = false, flash = 0, flashCol = "255,255,255";
 let speed = 1, resumeT = 0, runSaved = false, saidOwl = false, saidPad = false, wandT = 0, focusPad = -1;
 const PILOT_COLOR = L.PILOTS.map(p => p.color);
-let DEMO = false, guide = null;
+let DEMO = false, guide = null, coach = null;
 function say(text, big, ko) { banner = text; bannerKo = ko || ""; bannerT = big ? 3.2 : 2.6; bannerBig = !!big; }
 const hudEls = { cake: $("cake"), gems: $("gems"), wave: $("wave"), go: $("goBtn"), stars: $("lstars"), next: $("nextWave") };
 let hudStars = -1;
@@ -996,7 +996,8 @@ function begin(opts = {}) {
   audio(); last = performance.now(); mode = "play"; layoutCtrl(); measureHud();
   $("tip").textContent = "";
   const b = save.best[L.PILOTS[pilot].kid], veteran = !!(b && b.runs);
-  guide = { pad: guidePad(), t: 0, wait: veteran ? 4 : 0 };
+  guide = { pad: guidePad(), t: 0, wait: veteran ? 4 : 0, n: 0 };
+  coach = { on: +(lsGet("zizzan:td:grad") || 0) < 2, idle: 0, nudges: 0 };
   if (guide.pad < 0) guide = null;
   if (!guide || veteran) say(__k("Save the ") + world.map.name + __k("! Tap an empty stone to build a tower"), true, "");
   if (world.map.intro) setTimeout(() => { if (mode === "play") showFact(world.map.intro, null); }, 900);
@@ -1086,6 +1087,7 @@ function showOver() {
   $("overText").innerHTML = lines.join("") + (news.length ? '<p class="news">' + news.join("<br>") + "</p>" : "") + nextGoalBox(win, r.stars, rec.cakeMax);
   window.ZVictory?.({ win, solved: rec.solved || 0, hero: kidArtName(world.kid), finale: r.firstAllAges, next: r.newMaps.length ? L.mapOf(r.newMaps[r.newMaps.length - 1]).name : "" });
   PG?.card($("overText")); factQ = []; hideFact();   // a late history card covered the end buttons
+  if (coach && coach.on && world.towers.length >= 4) lsSet("zizzan:td:grad", String(+(lsGet("zizzan:td:grad") || 0) + 1));
   $("over").hidden = false; nextWaveChip(false);
   const sb = $("shareBtn"); if (sb) sb.addEventListener("click", () => { sfx.tap(); openShareGate(); });
   paintStart();
@@ -1506,7 +1508,7 @@ function flyCard(b, c, t, done) {
   if (anim) anim.onfinish = end;
   setTimeout(end, RM ? 450 : 800);
 }
-const SPELL_NAMES = [__k("Blue Comet Shower"),__k("Pink Heart Rain"),__k("Orange Fire Star Party"),__k("Yellow Honey Star Shower")];
+const SPELL_NAMES = [__k("Rocket Rush"),__k("Heart Swing Breeze"),__k("Lightning Shower"),__k("Dino Stomp")];
 const KID_GLOW = () => [TX.gSky, TX.gPink, TX.gFire, TX.gGold];
 const KID_COL = () => [TX.cSky, TX.cPink, TX.cOrange, TX.cGold];
 let spell = null, comets = [];
@@ -1516,6 +1518,7 @@ function prepSpell() {
 }
 let solvedSum = null;
 function armSpell(snap, big, name) {
+  window.ZSuper?.reset();
   world.fx.storm = null;
   const fresh = world.fx.homes.filter(h => h.t === 0 && !h._sp), targets = [];
   for (const s of snap) {
@@ -1531,7 +1534,7 @@ function armSpell(snap, big, name) {
     deco.push({ x: PT2.x, y: PT2.y, at: 0.62 + rr() * 0.8, done: false, comet: false, deco: true });
   }
   const kid = world.kid;
-  spell = { t: 0, on: false, big, name: name || SPELL_NAMES[kid] + "!", who: L.PILOTS[kid].name, kid, art: kidArtName(kid), targets, deco, T: big ? 2.15 : 1.15, sum: solvedSum, boom: false, glow: false, pops: 0 };
+  spell = { t: 0, on: false, big, name: name || SPELL_NAMES[kid] + "!", who: L.PILOTS[kid].name, kid, art: kidArtName(kid), targets, deco, T: big ? 2.15 : 1.15, sum: solvedSum, painted: !!window.ZSuper?.ready, boom: false, glow: false, pops: 0 };
   solvedSum = null;
   gemBudget = big ? 22 : 10;
 }
@@ -1556,6 +1559,7 @@ function skipSpell() {
   s.boom = true; s.glow = true; s.t = s.T - 0.4; comets.length = 0;
 }
 function launchComet(g, travel) {
+  if (spell && spell.painted) return;
   const x1 = SX(g.x, g.y), y1 = SY(g.x, g.y) - 14 * VS;
   if (comets.length >= 40) comets.shift();
   comets.push({ x0: x1 + 240 + rr() * 140, y0: y1 - 560 - rr() * 140, x1, y1, t: 0, T: travel, big: !g.deco });
@@ -1568,9 +1572,10 @@ function spellImpact(g, i) {
     return;
   }
   if (g.h) g.h.delay = g.h.t;
-  addFx("burst", g.x, g.y, (g.boss ? 240 : 115) * VS * AS, { oy: -14 * VS, dur: 0.45, f0: 3 });
+  if (s.painted) { const at = toScreen(g.x, g.y); ZSuper.pop(s.kid, at.x, at.y - 14 * VS * mapS, g.boss); }
+  else addFx("burst", g.x, g.y, (g.boss ? 240 : 115) * VS * AS, { oy: -14 * VS, dur: 0.45, f0: 3 });
   glowAt(sx, sy, kg, 24, (g.boss ? 200 : 96) * VS * AS, 0.3, 1, 0.8);
-  ringAt(sx, sy, TX.cWhite, 10, (g.boss ? 140 : 66) * VS * AS, 0.35, 6);
+  if (!s.painted) ringAt(sx, sy, TX.cWhite, 10, (g.boss ? 140 : 66) * VS * AS, 0.35, 6);
   sparks(sx, sy, QN(5), TX.cGold, 300, 3, 0.045, 260, null, TAU, 1);
   confetti(sx, sy, QN(3), 260);
   if (gemBudget > 0) { gemBudget--; gemsToHud(sx, sy, 1); }
@@ -1578,6 +1583,7 @@ function spellImpact(g, i) {
   if (g.boss) shake(0.4);
 }
 function updateSpell(dt) {
+  window.ZSuper?.step(dt);
   for (const c of comets) c.t += dt;
   if (comets.length) comets = comets.filter(c => c.t < c.T);
   const s = spell; if (!s || !s.on) return;
@@ -1592,7 +1598,7 @@ function updateSpell(dt) {
     shake(s.big ? 0.7 : 0.3); zoomP = Math.max(zoomP, s.big ? 0.06 : 0.025);
     flashFx(s.big ? 0.24 : 0.12, ["210,235,255", "255,220,240", "255,225,190", "255,245,190"][s.kid]);
     const c0 = world.map.castle, wx = s.big ? SCR_W() / 2 : SX(c0.x, c0.y), wy = s.big ? SCR_H() / 2 : SY(c0.x, c0.y), R = (s.big ? Math.max(SCR_W(), SCR_H()) * 0.62 : 260) * AS;
-    for (let i = 0; i < TX.pastel.length; i++) pa(P_RING, TX.pastel[i], wx, wy, 0, 0, 0.6 + i * 0.09, 20 + i * 10, R * (0.45 + i * 0.14), 0, 0, 1, 0, s.big ? 7 - i * 0.8 : 5, 0.36);
+    if (!s.painted) for (let i = 0; i < TX.pastel.length; i++) pa(P_RING, TX.pastel[i], wx, wy, 0, 0, 0.6 + i * 0.09, 20 + i * 10, R * (0.45 + i * 0.14), 0, 0, 1, 0, s.big ? 7 - i * 0.8 : 5, 0.36);
     glowAt(wx, wy, TX.gWhite, 60, R * 0.5, 0.3, 1, 0.35);
   }
   if (!s.glow && s.t >= (s.big ? 1.35 : 0.75)) {
@@ -1655,7 +1661,14 @@ function drawCutIn() {
     ZSumSpell.draw(ctx, spell.sum, spell.t + ZSumSpell.T, vw, vh, p.x, p.y - 60 * mapS);
     return;
   }
-  const s = spell; if (!s || !s.on || !s.big || s.t > 0.9) return;
+  const s = spell; if (!s || !s.on) return;
+  if (s.painted) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ZSuper.move(ctx, { t: s.t, W: vw, H: vh, kid: s.kid, big: s.big, calm: RM, rich: quality >= 0.6, shake });
+    if (s.big) ZSuper.cutIn(ctx, { t: s.t, W: vw, H: vh, kid: s.kid, name: s.name, label: __k("SUPER!"), calm: RM, font: FONT });
+    return;
+  }
+  if (!s.big || s.t > 0.9) return;
   const t = s.t, W = vw, H = vh, bandH = Math.min(H * 0.34, 210), cy = H * (portrait ? 0.36 : 0.44);
   const easeBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
   const inK = Math.min(1, t / 0.22), inK2 = Math.min(1, Math.max(0, (t - 0.05) / 0.24)), outK = t > 0.72 ? Math.min(1, (t - 0.72) / 0.16) : 0;
@@ -1754,12 +1767,32 @@ function update(dt) {
     if (world.pending === "rescue") { hud(); openRescue(); return; }
   }
   checkBoss();
+  const canPay = pad => pad >= 0 && L.TOWER_IDS.some(kind => E.canBuild(world, pad, kind));
   if (guide) {
-    if (world.towers.length) { guide = null; if (world.owl && world.owl.life - world.owl.t > 4 && !saidOwl) { saidOwl = true; say(__k("The ? owl is here! Tap it!"), true, ""); } }
-    else {
+    if (world.towers.length > guide.n) {
+      guide.n = world.towers.length;
+      const more = coach && coach.on && !guide.nudge && guide.n < 3 ? guidePad() : -1;
+      if (canPay(more)) { guide.pad = more; guide.t = 0; guide.wait = 0.5; guide.dir = null; guide.more = 1; guide.hold = 12; }
+      else {
+        const told = guide.more === 1; guide = null; if (coach) coach.idle = 0;
+        if (told) coach.tip = 0.001;
+        else if (world.owl && world.owl.life - world.owl.t > 4 && !saidOwl) { saidOwl = true; say(__k("The ? owl is here! Tap it!"), true, ""); }
+      }
+    } else {
       guide.t += dt;
-      if (world.phase === "prep" && world.wave === 1) world.prepT = Math.max(world.prepT, L.PREP_TIME);
+      if (world.phase === "prep" && world.wave === 1 && (!guide.more || (guide.hold -= dt) > 0)) world.prepT = Math.max(world.prepT, L.PREP_TIME);
+      if (guide.more && (guide.t > 20 || !canPay(guide.pad))) { guide = null; if (coach) coach.idle = 0; }   // never nags for long, never points at what cannot be paid
     }
+  } else if (coach && coach.on && !DEMO && coach.nudges < 3 && world.towers.length && world.towers.length < 6) {
+    const pad = guidePad();
+    coach.idle = canPay(pad) ? coach.idle + dt : 0;
+    if (coach.idle > 7) { coach.idle = 0; coach.nudges++; guide = { pad, t: 0, wait: 0, n: world.towers.length, more: 2, nudge: true, hold: 0 }; }
+  }
+  if (coach && coach.tip) {   // what gems are for, said once the words about the new tower have been read; the first wave waits for it
+    coach.tip += dt;
+    if (world.phase === "prep" && world.wave === 1) world.prepT = Math.max(world.prepT, 1);
+    if (coach.tip > 1.8 && !coach.said) { coach.said = true; say(__k("Great! Gems build more towers!"), true, ""); }
+    if (coach.tip > 5) coach.tip = 0;
   }
   if (!saidPad && !guide && world.t > 9 && !world.towers.length) { saidPad = true; say(__k("Tap an empty round stone to build a tower!"), true, ""); }
   hud();
@@ -2172,9 +2205,10 @@ function drawArrow(x, y, dir, k) {
   ctx.beginPath(); ctx.moveTo(x - hw * 0.7, y - dir * hl * 0.9); ctx.lineTo(x - 2 * k, y - dir * 6 * k); ctx.stroke();
 }
 const GUIDE_TEXT = __k("Tap here to build a tower!");
-function guideOn() { return !!(guide && mode === "play" && world && !world.towers.length && guide.t >= guide.wait && world.pads[guide.pad] && !world.pads[guide.pad].tower); }
+const GUIDE_MORE = __k("One more tower here!"), GUIDE_GEMS = __k("Gems ready! Build here!");
+function guideOn() { return !!(guide && mode === "play" && world && world.towers.length === guide.n && guide.t >= guide.wait && world.pads[guide.pad] && !world.pads[guide.pad].tower); }
 function drawGuide() {
-  if (!guideOn()) return;
+  if (!guideOn() || (spell && spell.on)) return;
   const p = world.pads[guide.pad], c = toScreen(p.x, p.y), k = PHONE ? 0.78 : 1, a = Math.min(1, (guide.t - guide.wait) / 0.35);
   const r = Math.max(36, (PAD_R + 10) * mapS), pul = 1 + Math.sin(clock * 6) * 0.08, q = (clock * 0.9) % 1;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2187,7 +2221,7 @@ function drawGuide() {
   ctx.globalAlpha = a * (1 - q); ctx.lineWidth = 3; ctx.strokeStyle = "#ffffff";
   ctx.beginPath(); ctx.ellipse(c.x, c.y, r * (1 + q), r * 0.62 * (1 + q), 0, 0, TAU); ctx.stroke();
   ctx.globalAlpha = a;
-  const yg = !!(window.TDAge && window.TDAge.get() <= 6), GT = yg ? "👆" : GUIDE_TEXT;
+  const yg = !!(window.TDAge && window.TDAge.get() <= 6), GT = yg ? "👆" : guide.more === 2 ? GUIDE_GEMS : guide.more ? GUIDE_MORE : GUIDE_TEXT;
   const fs = Math.round((yg ? 34 : 22) * k); ctx.font = "900 " + fs + "px " + FONT;
   const tw = ctx.measureText(GT).width + 30 * k, th = fs + 20 * k, gap = r * 0.7 + 4, len = 80 * k, bob = Math.abs(Math.sin(clock * 5)) * 16 * k;
   const reach = gap + len + 16 * k + 10 + th;
@@ -2744,7 +2778,7 @@ function paintDex() {
 }
 $("dexBtn").addEventListener("click", () => { paintDex(); $("start").hidden = true; $("dex").hidden = false; });
 $("dexClose").addEventListener("click", () => { $("dex").hidden = true; $("start").hidden = false; });
-$("startBtn").addEventListener("click", () => begin());
+$("startBtn").addEventListener("click", () => { if (!window.ZTDCoach?.intro(() => begin())) begin(); });
 $("againBtn").addEventListener("click", () => begin());
 $("menuBtn").addEventListener("click", toMenu);
 $("pauseBtn").addEventListener("click", () => { if (mode === "play") pause(); else if (mode === "paused") unpause(); });
