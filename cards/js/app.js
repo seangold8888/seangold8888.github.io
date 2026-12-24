@@ -2233,6 +2233,8 @@
         ? "has-impact"
         : "has-pass"
     );
+    const palette = window.CardElementTheater && window.CardElementTheater.PALETTES[plan.element];
+    if (effect._targetSlot) effect._targetSlot.style.setProperty("--hit-color", palette ? palette[0] : "");
     triggerTechniqueContact(effect, plan);
     if (combatCinema) combatCinema.impact(plan);
     if (elementTheater) elementTheater.impact(plan);
@@ -2282,7 +2284,15 @@
     const hpValue = Math.max(0, Number(side.hp) || 0);
     const hpText = cardEl.querySelector(".hp-gem strong");
     const hpFill = cardEl.querySelector(".hp-fill");
-    if (hpText) hpText.textContent = String(hpValue);
+    if (hpText) {
+      const hpGem = hpText.parentElement;
+      if (hpValue < Number(hpText.textContent) && hpGem) {
+        hpGem.classList.remove("is-hp-drop");
+        void hpGem.offsetWidth;
+        hpGem.classList.add("is-hp-drop");
+      }
+      hpText.textContent = String(hpValue);
+    }
     if (hpFill) {
       hpFill.style.width = Math.max(
         0,

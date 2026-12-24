@@ -143,10 +143,10 @@ test("S2 module and styles are cached exactly once and load before the app",()=>
   const sw=require("../../sw.js");
   for(const name of ["campaign.css","js/campaign.js","js/boss-stage.js","js/campaign-ui.js"]){
     // sw.js 는 지휘자가 따로 올린다. 여기서는 한 번만 들어 있는지와, html 이 부르는 번호·순서를 본다.
-    const version=name==="js/campaign.js"?71:name==="js/boss-stage.js"?2:name==="campaign.css"?73:73;
+    const version=name==="js/campaign.js"?71:name==="js/boss-stage.js"?2:name==="campaign.css"?74:73;
     assert.equal(sw.CORE_SHELL.filter(item=>item.startsWith("./cards/"+name+"?v=")).length,1);
     assert.ok(html.includes(name+"?v="+version));
-    assert.ok(html.indexOf(name+"?v="+version)<html.indexOf("js/app.js?v=80"));
+    assert.ok(html.indexOf(name+"?v="+version)<html.indexOf("js/app.js?v=81"));
   }
 });
 

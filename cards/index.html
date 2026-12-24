@@ -17,8 +17,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   <link rel="icon" href="../icon.png">
   <link rel="apple-touch-icon" href="../icon.png">
   <link rel="manifest" href="../manifest.json">
-<link rel="stylesheet" href="styles.css?v=73">
-<link rel="stylesheet" href="campaign.css?v=73"><link rel="stylesheet" href="tactics.css?v=3">
+<link rel="stylesheet" href="styles.css?v=74">
+<link rel="stylesheet" href="campaign.css?v=74"><link rel="stylesheet" href="tactics.css?v=3">
 <link rel="stylesheet" href="element-theater.css?v=1">
 <link rel="stylesheet" href="big-moments.css?v=1">
 <link rel="stylesheet" href="doodle-tower.css?v=1">
@@ -121,8 +121,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 
     <section class="screen battle-screen" id="battleScreen" hidden>
       <div class="battle-header">
-        <span id="campaignBattleLabel" class="expedition-battle-label" hidden></span>
-        <button class="ghost-button" id="leaveBattleButton" type="button">← 카드 바꾸기</button>
+        <div class="battle-header-lead">
+          <button class="ghost-button" id="leaveBattleButton" type="button">← 카드 바꾸기</button>
+          <span id="campaignBattleLabel" class="expedition-battle-label" hidden></span>
+        </div>
         <div class="round-pill"><span id="turnOwner">나의 턴</span><b id="turnNumber">1</b></div>
         <div class="battle-stars" id="battleStars" aria-live="polite">⭐ 0</div>
       </div>
@@ -254,7 +256,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 <script src="js/campaign-ui.js?v=73" defer></script>
 <script src="js/combat-cinema.js?v=70" defer></script>
 <script src="js/tactics.js?v=1" defer></script>
-<script src="js/element-theater.js?v=2" defer></script>
+<script src="js/element-theater.js?v=3" defer></script>
 <script src="js/big-moments.js?v=1" defer></script>
 <script src="../math/curriculum.js?v=21" defer></script>
 <script src="../math/learning.js?v=30" defer></script>
@@ -263,7 +265,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 <script src="../assets/study/kid-voices.js?v=2" defer></script>
 <script src="../assets/study/game-quiz.js?v=6" defer></script>
 <script src="js/doodle-tower.js?v=2" defer></script>
-<script src="js/app.js?v=80" defer></script>
+<script src="js/app.js?v=81" defer></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () {

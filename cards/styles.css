@@ -824,14 +824,14 @@ main {
     radial-gradient(ellipse at 50% 95%, rgba(255,216,91,.2), transparent 36%),
     radial-gradient(ellipse at 50% 38%, rgba(129,95,196,.24), transparent 54%),
     linear-gradient(180deg, rgba(23,18,47,.35), rgba(17,13,37,.6)),
-    var(--arena-bg, url("art/bg/arena-castle.webp")) center / cover no-repeat;
+    var(--arena-bg, url("art/bg/arena-castle.webp?v=2")) center / cover no-repeat;
   border: 1px solid rgba(255,255,255,.08);
   border-radius: 38px;
   box-shadow: inset 0 -40px 90px rgba(0,0,0,.24);
   overflow: hidden;
 }
 
-.arena.bg-forest { --arena-bg: url("art/bg/arena-forest.webp"); }
+.arena.bg-forest { --arena-bg: url("art/bg/arena-forest.webp?v=2"); }
 
 .arena::before {
   content: "";
@@ -2394,11 +2394,11 @@ dialog p:not(.kicker) {
   width: 82px;
   height: 82px;
   margin: -41px 0 0 -41px;
-  border: 3px solid var(--vfx-hot);
+  border: 6px solid var(--vfx-hot);
   border-radius: 50%;
   box-shadow:
-    0 0 8px var(--vfx-hot),
-    0 0 20px color-mix(in srgb, var(--vfx-color) 76%, transparent);
+    0 0 12px var(--vfx-hot),
+    0 0 28px color-mix(in srgb, var(--vfx-color) 76%, transparent);
   animation: none;
 }
 
@@ -2406,7 +2406,7 @@ dialog p:not(.kicker) {
   width: 54px;
   height: 54px;
   margin: -27px 0 0 -27px;
-  border-width: 2px;
+  border-width: 4px;
   border-color: var(--vfx-color);
 }
 
@@ -2571,17 +2571,16 @@ dialog p:not(.kicker) {
   animation: premium-card-strike .42s cubic-bezier(.12,.8,.2,1);
 }
 
+/* 맞은 카드 전체를 공격 속성색(--hit-color, app.js playTechniqueImpactFx)으로 번쩍인다. */
 .fx-hit-flash {
-  inset: 18% 12%;
-  border-radius: 50%;
+  inset: 0;
   background:
-    radial-gradient(circle, rgba(255,255,255,.98), rgba(255,241,190,.5) 20%, transparent 62%);
-  mix-blend-mode: screen;
-  animation: premium-local-hit .24s ease-out both;
+    radial-gradient(ellipse at 50% 58%, color-mix(in srgb, var(--hit-color, #ffd76a) 28%, transparent) 0 18%, var(--hit-color, #ffd76a) 78%, #fff 108%);
+  animation: premium-local-hit .32s ease-out both;
 }
 
 .damage-pop {
-  top: 40%;
+  top: max(25%, 44px);
   color: #fff8eb;
   font-size: clamp(34px, 4vw, 50px);
   letter-spacing: -.045em;
@@ -2844,10 +2843,10 @@ dialog p:not(.kicker) {
 }
 
 @keyframes premium-local-hit {
-  0% { opacity: 0; transform: scale(.35); }
-  4% { opacity: .96; transform: scale(.72); }
-  17% { opacity: .68; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.32); }
+  0% { opacity: 0; transform: scale(1); }
+  6% { opacity: .92; transform: scale(1); }
+  40% { opacity: .62; transform: scale(1.08); }
+  100% { opacity: 0; transform: scale(1.2); }
 }
 
 @keyframes premium-damage-pop {
@@ -3333,7 +3332,7 @@ dialog p:not(.kicker) {
   width: 108px;
   height: 108px;
   margin: -54px 0 0 -54px;
-  border: 5px solid rgba(255,235,142,.88);
+  border: 6px solid rgba(255,235,142,.88);
   border-radius: 50%;
   box-shadow: 0 0 18px rgba(184,113,255,.76), inset 0 0 18px rgba(255,255,255,.28);
 }
@@ -3681,10 +3680,10 @@ dialog p:not(.kicker) {
 
 .technique-fx.has-premium-art .technique-ring {
   border-radius: 46% 54% 51% 49% / 53% 44% 56% 47%;
-  border-width: 2px;
+  border-width: 6px;
   box-shadow:
-    0 0 5px color-mix(in srgb, var(--vfx-hot) 74%, transparent),
-    0 0 14px color-mix(in srgb, var(--vfx-color) 42%, transparent);
+    0 0 12px color-mix(in srgb, var(--vfx-hot) 74%, transparent),
+    0 0 28px color-mix(in srgb, var(--vfx-color) 60%, transparent);
 }
 
 .technique-fx.has-premium-art .technique-flare {
@@ -4806,7 +4805,7 @@ dialog p:not(.kicker) {
   .in-battle .battle-header { width: 100%; max-width: none; margin: 0; }
   .in-battle .arena {
     width: 100%; max-width: none; min-height: 0; height: 100%;
-    padding: 6px 10px; gap: 8px;
+    padding: 6px 10px 52px; gap: 8px;
     grid-template-columns: minmax(0,1fr) 70px minmax(0,1fr);
     border-radius: 24px;
   }
@@ -4825,13 +4824,22 @@ dialog p:not(.kicker) {
   .in-battle .battle-card-slot .combat-facts { order: 2; margin: 3px 0 0; padding: 5px; gap: 3px; flex: 0 0 auto; }
   .in-battle .combat-fact { grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 4px; }
   .in-battle .combat-fact strong { text-align: right; font-size: 14px; }
-  .in-battle .battle-card-slot .hp-track { order: 3; flex-shrink: 0; height: 5px; margin: 4px 0 0; }
+  .in-battle .battle-card-slot .hp-track { order: 3; flex-shrink: 0; margin: 4px 0 0; }
   .in-battle .battle-card-slot .card-meta,
   .in-battle .battle-card-slot .card-details,
   .in-battle .battle-card-slot .rarity { display: none; }
-  .in-battle .battle-center { min-height: 0; }
+  .in-battle .battle-center { min-height: 0; align-self: stretch; }
   .in-battle .versus { width: 48px; height: 48px; font-size: 20px; border-width: 3px; }
-  .in-battle .battle-message { font-size: 14px; padding: 6px; max-width: 100%; }
+  /* 안내글은 70px 칸이 아니라 무대 아래 빈 바닥(padding-bottom 52px)에 가로로 놓는다. */
+  .in-battle .battle-message {
+    position: absolute; bottom: -48px; left: 50%; transform: translateX(-50%);
+    display: grid; place-content: center;
+    width: min(620px, calc(100vw - 60px)); height: 44px; min-height: 0; margin: 0;
+    color: #fff3d6; font-size: 16px; line-height: 21px; word-break: keep-all;
+    text-shadow: 0 1px 3px #0b0820, 0 0 10px #0b0820;
+  }
+  /* 보스 막대(아래 끝 68px)가 카드 위를 덮지 않게 카드를 막대 아래에서 시작한다. */
+  .in-battle .arena.is-boss-battle .combatant { gap: 44px; }
   .in-battle .action-panel { position: static; width: 100%; max-width: none; margin: 0; padding: 8px; gap: 6px; }
   .in-battle .enemy-intent, .in-battle .story-gate { min-height: 60px; padding: 5px 7px; gap: 6px; grid-template-columns: 28px minmax(0,1fr) auto; }
   .in-battle .enemy-intent-icon, .in-battle .story-gate-orb { width: 28px; height: 28px; font-size: 20px; }
@@ -4906,7 +4914,8 @@ dialog p:not(.kicker) {
   }
   .in-battle .battle-header { grid-column: 1 / -1; }
   .in-battle .arena { grid-column: 1; grid-row: 2; }
-  .in-battle .action-panel { grid-column: 2; grid-row: 2; grid-template-columns: minmax(0,1fr); align-content: center; }
+  .in-battle .action-panel { grid-column: 2; grid-row: 2; grid-template-columns: minmax(0,1fr); align-content: start; }
+  .in-battle .battle-message { width: min(620px, calc(100vw - 430px)); }
   .in-battle .enemy-intent, .in-battle .story-gate { grid-column: 1; }
   .in-battle .action-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .in-battle .battle-card-slot { max-height: 490px; align-self: center; }
@@ -4920,9 +4929,20 @@ dialog p:not(.kicker) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 5px;
-  padding: 0;
+  padding: 0 0 0 8px;
   min-width: 0;
 }
+/* 속성은 그림 위 속성 이름표에 있다. 체력 딱지 뒤에 반쯤 가리던 구슬은 대결 카드에서만 뺀다. */
+.in-battle .battle-card-slot .frame-crest { display: none; }
+.in-battle .battle-card-slot .story-card .hp-track { height: 10px; }
+/* 체력이 줄어든 순간 딱지가 튀고 붉게 번쩍인다(app.js syncBattleCard). */
+.hp-gem.is-hp-drop { animation: hp-gem-drop .3s ease-out; transform-origin: 80% 30%; }
+@keyframes hp-gem-drop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.25); background-color: #ff1f3d; box-shadow: 0 0 0 4px #fff, 0 0 26px 8px #ff2b48; }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .hp-gem.is-hp-drop { animation: none; } }
 .in-battle .battle-card-slot .card-identity { min-width: 0; }
 .in-battle .battle-card-slot .card-name {
   margin: 0;
@@ -4946,6 +4966,8 @@ dialog p:not(.kicker) {
 .in-battle .battle-card-slot .frame-corner-se { bottom: 4px; right: 4px; }
 @media (min-width: 681px) and (min-height: 600px) {
   .in-battle .battle-card-slot .combat-fact { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+  /* 아치 모양 틀은 왼쪽 위가 둥글어 이름을 조금 더 안으로 넣는다. */
+  .in-battle .battle-card-slot .story-card.type-magic .card-crown { padding-left: 16px; }
 }
 
 /* v38 — 오행 프리미엄 프레임
