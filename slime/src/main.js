@@ -13,7 +13,7 @@ import {jellyMixins} from './mixins.js?v=workshop-18';
 import {jellyBuddies,separate} from './buddies.js?v=feel-1';
 import {jellyFood,FOODS} from './food.js?v=feel-1';
 import {cook,createDex,createRoom,sizeFor,twinName,cleanName,FEED_FULL,BABY_FED,ROOM_MAX,ROOM_MAX_LOW,SECRETS} from './workshop.js?v=workshop-18';
-import {workshopUI} from './workshop-ui.js?v=feel-1';
+import {workshopUI,shut,art} from './workshop-ui.js?v=vq-1';
 const $=id=>document.getElementById(id),canvas=$('jelly'),coarse=matchMedia('(pointer:coarse)').matches;
 const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 let friendStorage;try{friendStorage=localStorage;}catch{}
@@ -61,8 +61,8 @@ function paintFriend(){
  for(const [i,b] of [...$('accessory-colors').children].entries())b.setAttribute('aria-pressed',String(friend.data.accessoryColor===i));
  for(const b of $('ornaments').children){const item=ORNAMENTS.find(x=>x.id===b.dataset.ornament);b.disabled=friend.data.affection<item.need;b.setAttribute('aria-pressed',String(friend.data.ornament===item.id));b.textContent=item.name+(b.disabled?' · 마음 '+item.need:'');}
 }
-ORNAMENTS.forEach(item=>{const b=document.createElement('button');b.type='button';b.dataset.ornament=item.id;b.addEventListener('click',()=>{if(friend.dress(item.id)){paintFriend();$('playroom').close();touch();if(!reduced())solver.jump(4.2);happyUntil=moodClock()+1.4;audio.play('dress');
-  mood(item.id==='none'?'장식을 벗었어요. 그대로도 귀여워요!':'잘 어울려! '+friend.data.name+'의 '+josa(item.name,'이에요.','예요.'));}});$('ornaments').append(b);});
+ORNAMENTS.forEach(item=>{const b=document.createElement('button');b.type='button';b.dataset.ornament=item.id;b.addEventListener('click',()=>{if(friend.dress(item.id)){paintFriend();shut($('playroom'));touch();if(!reduced())solver.jump(4.2);happyUntil=moodClock()+1.4;audio.play('dress');
+  mood(item.id==='none'?'장식을 벗었어요. 그대로도 귀여워요!':'잘 어울려! '+friend.data.name+'의 '+josa(item.name,'이에요.','예요.'));}});$('ornaments').append(b);art(b,'orn-'+item.id);});
 ACCESSORY_COLORS.forEach((item,i)=>{const b=document.createElement('button');b.type='button';b.className='accessory-color';b.setAttribute('aria-label','장식 '+item.name);b.dataset.color=i;
  const swatch=document.createElement('span');swatch.style.background=item.color||'linear-gradient(135deg,#f8cb7e,#bba6ed)';swatch.setAttribute('aria-hidden','true');b.append(swatch,document.createTextNode(item.name));
  b.addEventListener('click',()=>{friend.tint(i);paintFriend();});$('accessory-colors').append(b);});
@@ -164,12 +164,15 @@ function reset(){clearParty();input.cancel();food.clear();splitAt=0;solver.reset
 $('reset').addEventListener('click',reset);
 function paintPetMode(){$('pet-button').setAttribute('aria-pressed',String(petMode));$('pet-button').innerHTML=petMode?'쓰다듬기 ✓<span class="wide"> · 잡기로</span>':'<span class="wide">살살 </span>쓰다듬기';}
 $('pet-button').addEventListener('click',()=>{input.cancel();petMode=!petMode;paintPetMode();touch();mood(petMode?'손가락으로 몸을 살살 문질러 주세요.':'이제 잡아 늘리고 던질 수 있어요.');});
-$('play-menu').addEventListener('click',()=>{input.cancel();paintFriend();$('playroom').showModal();});$('room-close').addEventListener('click',()=>$('playroom').close());
+// 넓은 화면에서 창이 오른쪽에 뜰 때 무대 그림을 얼마나 밀지(CSS --peek): 지금 슬라임 자리가 왼쪽 3분의 1쯤에 오게.
+function peek(){const w=innerWidth;canvas.style.setProperty('--peek',Math.round(clamp(w*.36-(w/2+(screen().x-w/2)*1.2),-w*.1,w*.1))+'px');}
+$('play-menu').addEventListener('click',()=>{input.cancel();paintFriend();peek();$('playroom').showModal();});$('room-close').addEventListener('click',()=>shut($('playroom')));
+for(const b of document.querySelectorAll('[data-toy]'))art(b,'toy-'+b.dataset.toy);
 $('name-form').addEventListener('submit',e=>{e.preventDefault();friend.rename($('friend-name').value);room.active.name=cleanName(friend.data.name,room.active.name);room.save();paintFriend();mood('안녕, '+friend.data.name+'! 내 이름을 기억할게요.');});
 function paintToys(){const s=toys.state();for(const b of document.querySelectorAll('[data-toy]'))b.setAttribute('aria-pressed',String(b.dataset.toy===s.mode));$('trampoline-button').setAttribute('aria-pressed',String(s.mode==='trampoline'));
  $('toy-hud').hidden=s.mode==='none';$('toy-title').textContent=({bubbles:'비눗방울',ball:'공 굴리기',trampoline:'트램펄린',stars:'별 찾기',music:'색깔 벨'})[s.mode]||'';
  $('toy-score').textContent=s.mode==='stars'?s.hits+' / 5'+(s.round>1?' · '+s.round+'판':''):s.mode==='music'?'자유 연주':s.hits+'번';}
-function selectToy(id){clearParty();input.cancel();if(id!=='none'&&foodOpen){foodOpen=false;paintFood();}toys.choose(id);paintToys();touch();if($('playroom').open)$('playroom').close();if(id==='music'&&!audio.enabled){audio.toggle();paintSound();}
+function selectToy(id){clearParty();input.cancel();if(id!=='none'&&foodOpen){foodOpen=false;paintFood();}toys.choose(id);paintToys();touch();shut($('playroom'));if(id==='music'&&!audio.enabled){audio.toggle();paintSound();}
  mood(id==='none'?'자유롭게 만지고 놀아요.':id==='stars'?'몸 주변에 있는 반짝이는 별 다섯 개를 찾아요.':id==='music'?'색깔 벨을 콕! 다른 높이의 소리가 나요.':id==='trampoline'?'분홍 테두리 트램펄린을 콕! 높은 점프를 해 봐요.':'장난감을 콕 눌러서 함께 놀아요!');}
 $('playroom').addEventListener('click',e=>{const b=e.target.closest('[data-toy]');if(b)selectToy(b.dataset.toy);});
 $('trampoline-button').addEventListener('click',()=>selectToy(toys.state().mode==='trampoline'?'none':'trampoline'));
@@ -301,7 +304,7 @@ function summon(e){touch();const entry={kind:'recipe',drops:{...e.drops},mix:{..
  mood(josa(entry.name,'이','가')+' 놀러 왔어요!'+note);}
 function restBuddies(){for(const b of [...buddies.list])buddies.remove(b);room.slimes.length=1;room.save();paintFood();mood('작은 친구들은 도감에서 쉬어요. 또 만들어도 돼요!');}
 const shop=workshopUI({dex,audio,room,onMake:makeSlime,onSummon:summon,onRest:restBuddies});
-$('shop-button').addEventListener('click',()=>{input.cancel();touch();shop.open('make');});
+$('shop-button').addEventListener('click',()=>{input.cancel();touch();peek();shop.open('make');});
 paintFood();
 let last=performance.now();const eyeTarget=new THREE.Vector4(),lookTarget=new THREE.Vector2();
 function simulate(dt){

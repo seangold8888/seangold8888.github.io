@@ -1,10 +1,19 @@
 import {PAINTS,MIXINS,MAX_DROPS,SECRETS,ROOM_MAX,cook,dropCount} from './workshop.js?v=workshop-18';
 // DOM for the 슬라임 공방 dialog: paint bowl, mix-ins, naming and the 도감 grid.
 const $=id=>document.getElementById(id);
+// 창 닫기(놀이방·공방 공용): 0.15초 줄어들며 사라진 뒤 close(). 닫히는 동안은 CSS 가 누름을 막는다.
+export function shut(d){
+ if(!d.open||d.classList.contains('closing'))return;
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){d.close();return;}
+ const done=()=>{clearTimeout(timer);d.removeEventListener('animationend',end);d.classList.remove('closing');d.close();},end=e=>{if(e.target===d&&!e.pseudoElement)done();},timer=setTimeout(done,320);
+ d.classList.add('closing');d.addEventListener('animationend',end);
+}
+// 그림은 다 받은 뒤에만 배경으로 건다. 못 받으면 글자 아이콘·CSS 그릇이 그대로 보인다(다시 요청하지 않음).
+export function art(el,name){const url=new URL('../art/'+name+'.webp?v=1',import.meta.url).href,img=new Image();img.onload=()=>{el.style.setProperty('--art','url("'+url+'")');el.classList.add('has-art');};img.src=url;}
 function hash(s){let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;}
 // A CSS jelly for tiles and the bowl. Mix-ins are drawn as the same kinds of pieces.
 export function blob(look,{locked=false}={}){
- const el=document.createElement('span');el.className='blob'+(locked?' locked':'')+(!locked&&look.rainbow?' rainbow':'')+(!locked&&look.mix?.glitter?' glitter':'');
+ const el=document.createElement('span');el.className='blob'+(locked?' locked':'')+(!locked&&look.rainbow?' rainbow':'');
  el.setAttribute('aria-hidden','true');
  if(!locked){el.style.setProperty('--c',look.color);el.style.setProperty('--deep',look.deep);}
  let h=hash(look?.key||'locked');const r=()=>((h=Math.imul(h^h>>>15,2246822507)>>>0)%1000)/1000;
@@ -14,6 +23,7 @@ export function blob(look,{locked=false}={}){
   if(look.mix?.beads)for(let i=0;i<5;i++)piece('dot',14+r()*64,36+r()*44,13,beads[i%beads.length]);
   if(look.mix?.foam)for(let i=0;i<7;i++)piece('dot foam',10+r()*74,28+r()*54,6+r()*6,'#fff');
   if(look.mix?.stars)for(let i=0;i<3;i++)piece('star',12+r()*66,32+r()*44,22,look.starColor||'#ffd95e','★');
+  if(look.mix?.glitter)for(let i=0;i<11;i++)piece('glit',12+r()*72,14+r()*68,4+r()*6,i%3?'#fff':look.glitterColor||'#fff3b8');
  }
  for(const side of ['l','r'])piece('eye '+side,0,0,0);
  if(locked)piece('q',0,0,0,'','?');
@@ -27,7 +37,8 @@ export function workshopUI({dex,audio,onMake,onSummon,onRest,room}){
   b.addEventListener('click',()=>{if(dropCount(drops)>=MAX_DROPS){say('그릇이 가득! 비우기를 누르거나 만들기!');wobble();return;}drops[p.id]++;audio.play('drip',i);fall(p.css);paint();});$('paints').append(b);});
  MIXINS.forEach(m=>{const b=document.createElement('button');b.type='button';b.className='mixin';b.dataset.mixin=m.id;b.setAttribute('aria-pressed','false');
   b.innerHTML='<span class="mixin-icon mixin-'+m.id+'">'+m.icon+'</span><span>'+m.name+'</span>';
-  b.addEventListener('click',()=>{mix[m.id]=!mix[m.id];audio.play('mixin');wobble();paint();});$('mixins').append(b);});
+  b.addEventListener('click',()=>{mix[m.id]=!mix[m.id];audio.play('mixin');wobble();paint();});$('mixins').append(b);art(b.querySelector('.mixin-icon'),'mix-'+m.id);});
+ art($('bowl'),'bowl');
  let sayTimer=0,special=false;
  function say(text){$('shop-say').textContent=text;clearTimeout(sayTimer);}
  function wobble(){const b=$('bowl');b.classList.remove('wobble');void b.offsetWidth;b.classList.add('wobble');}
@@ -66,15 +77,15 @@ export function workshopUI({dex,audio,onMake,onSummon,onRest,room}){
   $('made-count').textContent=dex.entries.length+'마리';$('dex-count').textContent=dex.entries.length;$('dex-empty').hidden=dex.entries.length>0;
   const n=room.slimes.length;$('room-count').textContent='놀이방 친구 '+n+' / '+ROOM_MAX;$('room-rest').disabled=n<2;
  }
- function summon(e){dialog.close();onSummon(e);}
+ function summon(e){if(dialog.classList.contains('closing'))return;shut(dialog);onSummon(e);}
  function tab(name){for(const [t,s] of [['tab-make','shop-make'],['tab-dex','shop-dex']]){const on=t==='tab-'+name;$(t).setAttribute('aria-selected',String(on));$(s).hidden=!on;}if(name==='dex')paintDex();}
  $('tab-make').addEventListener('click',()=>tab('make'));$('tab-dex').addEventListener('click',()=>tab('dex'));
  $('bowl-clear').addEventListener('click',()=>{clear();audio.play('pet');wobble();paint();});
- $('shop-close').addEventListener('click',()=>dialog.close());
+ $('shop-close').addEventListener('click',()=>shut(dialog));
  $('room-rest').addEventListener('click',()=>{onRest();paintDex();});
  $('make-form').addEventListener('submit',e=>{e.preventDefault();const look=current();if(!look)return;const name=$('slime-name').value;
-  $('slime-name').value='';clear();paint();dialog.close();onMake(look,name);});
+  $('slime-name').value='';clear();paint();shut(dialog);onMake(look,name);});
  paint();
- return{open(name='make'){paintDex();tab(name);paint();if(!dialog.open)dialog.showModal();},close:()=>dialog.close(),paintDex,
+ return{open(name='make'){paintDex();tab(name);paint();if(!dialog.open)dialog.showModal();},close:()=>shut(dialog),paintDex,
   setDrops(d,m={}){clear();Object.assign(drops,d);for(const k of Object.keys(m))mix[k]=!!m[k];paint();},state:()=>({drops:{...drops},mix:{...mix},look:current()})};
 }

@@ -10,7 +10,7 @@ const pass=()=>{const d=new Date();return JSON.stringify({free:true,day:d.getFul
   const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',e=>{if(e.type()==='error')errors.push(e.text());});
   await p.goto('http://127.0.0.1:8765/slime/?v=workshop-18',{timeout:90000});await p.waitForFunction(()=>!!window.__slime,{},{polling:100,timeout:90000});
   await p.evaluate(()=>{__slime.reset();__slime.advance(.5);});
-  const tap=async sel=>{const r=await p.locator(sel).boundingBox();assert.ok(r,sel);await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);};
+  const tap=async sel=>{await p.waitForFunction(()=>!document.querySelector('dialog.closing'));const r=await p.locator(sel).boundingBox();assert.ok(r,sel);await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);};
   const inView=sel=>p.locator(sel).evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+.5&&r.top>=0&&r.bottom<=innerHeight+.5;});
   // 1. Mix blue + white, add foam: the 바닷물 secret, made with real taps.
   await tap('#shop-button');assert.ok(await p.locator('#workshop').evaluate(d=>d.open));assert.ok(await inView('#workshop'));
@@ -20,7 +20,7 @@ const pass=()=>{const d=new Date();return JSON.stringify({free:true,day:d.getFul
   assert.equal(await p.locator('#bowl .blob .foam').count(),7,'foam is visible in the bowl preview');
   await p.waitForTimeout(500);await p.screenshot({path:path.join(out,'01-workshop-ipad-landscape.png')});
   await p.locator('#slime-name').fill('파도');await tap('#make-go');
-  assert.equal(await p.locator('#workshop').evaluate(d=>d.open),false);await p.evaluate(()=>__slime.advance(2.5));
+  await p.waitForFunction(()=>!document.getElementById('workshop').open);await p.evaluate(()=>__slime.advance(2.5));
   let s=await p.evaluate(()=>({st:__slime.state(),room:__slime.room.slimes,dex:__slime.dex.entries.length,secrets:[...__slime.dex.secrets],foam:__slime.mainMixins.round.count,color:'#'+__slime.mesh.material.color.getHexString()}));
   assert.equal(s.room[0].name,'파도');assert.equal(s.room[0].kind,'recipe');assert.equal(s.dex,1);assert.deepEqual(s.secrets,['sea']);assert.equal(s.foam,16);assert.equal(s.st.slimes,2,'old friend stays in the room');
   assert.equal(s.st.size,.86);assert.equal(await p.locator('.eyebrow').textContent(),'파도 · 나의 젤리 친구');
@@ -43,7 +43,7 @@ const pass=()=>{const d=new Date();return JSON.stringify({free:true,day:d.getFul
   assert.equal(await p.locator('#secret-grid .dex-tile.locked .dex-name').first().textContent(),'???');assert.ok((await p.locator('#secret-grid .dex-tile.locked small').first().textContent()).length>4);
   assert.equal(await p.locator('#dex-grid .dex-tile').count(),3);assert.equal(await p.locator('#secret-count').textContent(),'2 / 6');assert.equal(await p.locator('#room-count').textContent(),'놀이방 친구 4 / 4');
   assert.ok(await inView('#workshop'));await p.screenshot({path:path.join(out,'03-collection-ipad-landscape.png')});
-  await tap('#dex-grid .dex-tile >> nth=0');assert.equal(await p.locator('#workshop').evaluate(d=>d.open),false);
+  await tap('#dex-grid .dex-tile >> nth=0');await p.waitForFunction(()=>!document.getElementById('workshop').open);
   s=await p.evaluate(()=>({active:__slime.room.active.name,n:__slime.room.slimes.length}));assert.equal(s.active,'파도');assert.equal(s.n,4,'full room: previous friend rests in the collection');
   console.log('PASS collection grid, 4 locked secret silhouettes with hints, summon from 도감');
   // 4. Room full: feeding grows to full size but cannot split; resting room-mates frees space.

@@ -3,8 +3,8 @@
 .friend-actions .shop-open{background:linear-gradient(135deg,#ffffffd9,#ffe9f3d9)}
 @media(max-width:699px){.friend-actions .wide{display:none}.friend-actions{gap:6px}.friend-actions button{padding:9px 11px}}
 @media(max-height:500px) and (min-width:700px){.friend-actions .wide{display:none}}
-#workshop{border:1px solid white;border-radius:28px;background:#f5faf9f7;color:#30383d;padding:22px 22px 24px;width:min(480px,calc(100vw - 28px));max-height:calc(100dvh - 48px);overflow:auto;box-shadow:0 20px 80px #18374d33;overscroll-behavior:contain}
-#workshop::backdrop{background:#25485445;backdrop-filter:blur(5px)}
+#workshop{border:1px solid white;border-radius:28px;background:#f5faf9;color:#30383d;padding:22px 22px 24px;width:min(480px,calc(100vw - 28px));max-height:calc(100dvh - 48px);overflow:auto;box-shadow:0 20px 80px #18374d33;overscroll-behavior:contain}
+#workshop::backdrop{background:#25485426}
 #workshop h3{font-size:15px;margin:18px 0 9px}#workshop h3 small{font-weight:500;color:#6f8a93;font-size:11px;margin-left:6px}
 #workshop .room-heading h2{margin:6px 0 14px}
 .shop-tabs{display:flex;gap:6px;background:#e5eff0;border-radius:16px;padding:4px}
@@ -50,7 +50,8 @@
 .blob .dot{left:var(--x);top:var(--y);width:var(--s);aspect-ratio:1;border-radius:50%;background:var(--dc);box-shadow:inset 0 -1px 2px #0003,inset 0 1px 1px #fffa;opacity:.92}
 .blob .foam{opacity:.8}
 .blob .star{left:var(--x);top:var(--y);font-size:calc(var(--w,64px)*.17);color:var(--dc);line-height:1;text-shadow:0 0 2px #fff}
-.blob.glitter::before{content:'';position:absolute;inset:0;background-image:radial-gradient(circle,#fff 0 .8px,transparent 1.4px),radial-gradient(circle,#fff3b8 0 .8px,transparent 1.4px);background-size:8px 7px,11px 13px;background-position:1px 2px,5px 6px;animation:twinkle 1.4s ease-in-out infinite alternate;z-index:1}
+.blob .glit{left:var(--x);top:var(--y);width:var(--s);aspect-ratio:1;background:var(--dc);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}.blob .glit:nth-of-type(3n){clip-path:polygon(50% 8%,92% 50%,50% 92%,8% 50%);scale:.62}
+.bowl .blob .glit{animation:twinkle 1.1s ease-in-out infinite alternate}.bowl .blob .glit:nth-of-type(odd){animation-delay:-.7s;animation-duration:1.5s}
 @keyframes twinkle{from{opacity:.3}to{opacity:1}}
 .blob.rainbow::after{content:'';position:absolute;inset:0;background:conic-gradient(from 40deg,#ff9fc8,#ffe59a,#a8f0c6,#9fd7ff,#c9b2ff,#ff9fc8);mix-blend-mode:multiply;opacity:.5}
 .blob.locked{background:#cfd8db;box-shadow:inset 0 -5px 10px #0000000f}.blob.locked .eye{display:none}
@@ -67,8 +68,33 @@
 @media(max-height:500px) and (min-width:700px){#food-hud:not([hidden]){top:calc(146px + env(safe-area-inset-top));left:28px;transform:none}}
 .spark{position:absolute;left:var(--x);top:var(--y);font-size:var(--s);color:var(--color);text-shadow:0 2px 0 #fff;animation:spark .95s ease-out forwards;pointer-events:none}
 @keyframes spark{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}15%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r)) scale(.75)}}
-@media(prefers-reduced-motion:reduce){.spark{display:none}.bowl.wobble .bowl-slime,.drop-fall{animation:none}.blob.glitter::before,.grow.full .grow-bar i{animation:none}}
+@media(prefers-reduced-motion:reduce){.spark{display:none}.bowl.wobble .bowl-slime,.drop-fall{animation:none}.bowl .blob .glit,.grow.full .grow-bar i{animation:none}}
 /* 12-23 아직 못 찾은 비밀 레시피가 되면 그릇 테두리가 금빛으로 깜빡인다 */
 .bowl.secret{border-color:#f1c75b;animation:bowl-gold .8s ease-in-out infinite alternate}
 @keyframes bowl-gold{from{box-shadow:inset 0 -10px 20px #f1c75b33,0 0 0 2px #f1c75b77,0 0 8px #ffd23f55}to{box-shadow:inset 0 -10px 26px #ffd23f88,0 0 0 4px #ffd23f,0 0 28px #ffd23fdd}}
 @media(prefers-reduced-motion:reduce){.bowl.secret{animation:none;box-shadow:inset 0 -10px 24px #ffd23f55,0 0 0 3px #ffd23f,0 0 16px #ffd23f99}}
+/* ===== 12-25 화면 품질: 그릇 속 슬라임을 무대의 젤리처럼 ===== */
+/* 창문 반사 2개(::before 와 그 그림자), 아래 속빛, 진한 테, 색 비친 바닥 그림자 */
+.blob:not(.locked){--u:calc(var(--w,64px)/100);background:radial-gradient(ellipse 46% 26% at 50% 94%,#ffffffb0,#fff0 100%),radial-gradient(ellipse 60% 34% at 50% 6%,#ffffff70,#fff0 100%),radial-gradient(circle at 52% 74%,var(--c) 18%,var(--deep) 118%);
+ box-shadow:inset 0 0 calc(var(--u)*9) calc(var(--u)*1) var(--deep),inset 0 calc(var(--u)*-3) calc(var(--u)*7) #ffffff80,inset 0 0 0 calc(var(--u)*.8) #ffffff4d,0 calc(var(--u)*9) calc(var(--u)*11) calc(var(--u)*-7) var(--deep)}
+.blob:not(.locked)::before{content:'';position:absolute;z-index:3;left:20%;top:13%;width:8%;height:25%;border-radius:50%;background:linear-gradient(#fff,#ffffffb0);rotate:32deg;box-shadow:calc(var(--u)*41) calc(var(--u)*-27) 0 calc(var(--u)*-.6) #ffffffb8;filter:blur(calc(var(--u)*.5))}
+.blob:not(.locked) .eye{top:47%;width:7.5%;height:17%;background:radial-gradient(ellipse 34% 24% at 40% 26%,#fff 92%,#fff0),radial-gradient(circle at 64% 66%,#fff 0 11%,#fff0 13%),#18232a}
+.blob .dot:not(.foam){box-shadow:inset 0 -2px 3px #0003,inset 1px 2px 2px #fffc}
+/* 그릇은 창 가운데 크게, 방울 칸과 비우기는 그 아래 한 줄 */
+.bowl-row{flex-direction:column;gap:8px;margin-top:10px}.bowl{flex:none;width:220px;height:158px}.bowl-slime .blob{--w:150px}
+.bowl-side{flex-direction:row;align-items:center;gap:14px}.drops{gap:8px}.drop-slot{width:24px;height:29px}
+.bowl.has-art{border:0;background:none;box-shadow:none;border-radius:0;padding-bottom:24px;isolation:isolate}
+.bowl.has-art::before,.bowl.has-art::after{content:'';position:absolute;inset:0;background:var(--art) center bottom/contain no-repeat;pointer-events:none}
+.bowl.has-art::before{z-index:-1}.bowl.has-art::after{-webkit-mask:linear-gradient(transparent 50%,#000 74%);mask:linear-gradient(transparent 50%,#000 74%);opacity:.42}
+.bowl.has-art.secret{animation:none;box-shadow:none}.bowl.has-art.secret::before{animation:bowl-gold-art .8s ease-in-out infinite alternate}
+@keyframes bowl-gold-art{from{filter:drop-shadow(0 0 2px #f1c75b) drop-shadow(0 0 5px #ffd23f88)}to{filter:drop-shadow(0 0 4px #ffc21f) drop-shadow(0 0 16px #ffd23f)}}
+.bowl.has-art .bowl-empty{margin-bottom:34px;font-weight:700;color:#5b7480}
+.mixin-icon.has-art{font-size:0;width:46px;height:46px;background:var(--art) center/contain no-repeat}
+@media(max-width:699px){.bowl{width:180px;height:132px}.bowl-slime .blob{--w:122px}.bowl.has-art{padding-bottom:20px}}
+/* 간식 줄: 글을 키우고 큰 단추와 같은 높이로 */
+#food-hud:not([hidden]){top:calc(204px + env(safe-area-inset-top));padding:3px 4px}
+.food{flex-direction:row;width:auto;min-height:46px;padding:2px 12px 2px 8px;gap:5px;font-size:13px;font-weight:800;white-space:nowrap}
+.grow small{font-size:13px;font-weight:900}#food-close{font-size:14px;font-weight:800}
+@media(max-width:699px){#food-hud:not([hidden]){top:calc(190px + env(safe-area-inset-top))}.food{flex-direction:column;width:48px;min-height:46px;padding:1px;gap:0}.food b{font-size:20px;line-height:1.15}#food-close{padding:8px 9px}}
+@media(max-height:500px) and (min-width:700px){#food-hud:not([hidden]){top:122px;gap:4px}.food{padding:2px 9px 2px 6px}}
+@media(prefers-reduced-motion:reduce){.bowl.has-art.secret::before{animation:none;filter:drop-shadow(0 0 4px #ffc21f) drop-shadow(0 0 12px #ffd23f)}}
