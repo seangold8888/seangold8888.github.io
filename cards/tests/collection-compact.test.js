@@ -268,10 +268,10 @@ test("양쪽 전투 카드가 같은 전투 정보 렌더러를 사용하고 카
   assert.match(html, /js\/audio\.js\?v=73/);
   assert.match(html, /js\/story-gates\.js\?v=72/);
   assert.match(html, /\.\.\/wonder\/data\.js\?v=2/);
-  assert.match(html, /js\/app\.js\?v=79/);
+  assert.match(html, /js\/app\.js\?v=80/);
   assert.match(html, /js\/tactics\.js\?v=1/);
   assert.match(html, /bgm-player\.js\?v=66/);
-  assert.doesNotMatch(html, /\?v=(?:25|26|27|28|29|30|31)/);
+  assert.doesNotMatch(html.replace(/\.\.\/math\/[^"]+/g, ""), /\?v=(?:25|26|27|28|29|30|31)/);
   assert.equal((sw.match(/\.\/cards\/[^"\n]+\?v=70/g) || []).length, 3);
   assert.equal((sw.match(/\.\/cards\/js\/story-gates\.js\?v=72/g) || []).length, 1);
   assert.equal((sw.match(/\.\/wonder\/data\.js\?v=2"/g) || []).length, 1);

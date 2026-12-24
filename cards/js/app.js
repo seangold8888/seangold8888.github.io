@@ -724,8 +724,25 @@
       storageKey: "cards_bgm_muted",
       volume: 0.66
     });
+    // 아이패드 사파리는 <audio> 의 volume 이 늘 1 로 읽혀 앞 곡이 멈추지 않고 새 곡과 겹친다.
+    // 음량 값을 여기서 기억하고, 거의 다 줄면 muted 로 끈다(오디세이와 같은 방식).
+    const setTrack = window.CardBgm.setTrack;
+    window.CardBgm.setTrack = function (name) {
+      const RealAudio = window.Audio;
+      window.Audio = function (src) { return tameVolume(new RealAudio(src)); };
+      try { return setTrack(name); } finally { window.Audio = RealAudio; }
+    };
     window.CardBgm.setMuted(window.CardAudio.isBgmMuted());
     window.CardBgm.setTrack("cards-menu");
+  }
+
+  function tameVolume(audio) {
+    const real = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "volume");
+    if (!real) return audio;
+    let volume = 0;
+    Object.defineProperty(audio, "volume", { configurable: true, get: function () { return volume; },
+      set: function (next) { audio.muted = next < volume && next < 0.2; volume = next; real.set.call(audio, next); } });
+    return audio;
   }
 
   function pickEnemy() {
@@ -3644,6 +3661,11 @@
         },
         // 새 원정으로 영입 목록이 비기 전에, 합류했던 카드를 영구 장부에 올려 둔다.
         keepRecruits: function () { cards.forEach(isUnlocked); }});
+      // 낙서 탑: 가진 카드 + 원정처럼 늘 함께하는 재이·태오
+      if (window.CardDoodleTower) window.CardDoodleTower.mount({showScreen: showScreen, artUrl: artUrl,
+        ownedCards: function () {
+          return battleCards.filter(function (card) { return ["jaei", "taeo"].includes(card.id) || isUnlocked(card); });
+        }});
       const requested = new URLSearchParams(location.search).get("card");
       selectedCard = cards.find(function (card) {
         return card.id === requested && isUnlocked(card) && isPlayableCard(card);

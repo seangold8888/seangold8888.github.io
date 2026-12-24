@@ -146,7 +146,7 @@ test("S2 module and styles are cached exactly once and load before the app",()=>
     const version=name==="js/campaign.js"?71:name==="js/boss-stage.js"?2:name==="campaign.css"?73:73;
     assert.equal(sw.CORE_SHELL.filter(item=>item.startsWith("./cards/"+name+"?v=")).length,1);
     assert.ok(html.includes(name+"?v="+version));
-    assert.ok(html.indexOf(name+"?v="+version)<html.indexOf("js/app.js?v=79"));
+    assert.ok(html.indexOf(name+"?v="+version)<html.indexOf("js/app.js?v=80"));
   }
 });
 

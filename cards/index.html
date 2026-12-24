@@ -21,6 +21,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 <link rel="stylesheet" href="campaign.css?v=73"><link rel="stylesheet" href="tactics.css?v=3">
 <link rel="stylesheet" href="element-theater.css?v=1">
 <link rel="stylesheet" href="big-moments.css?v=1">
+<link rel="stylesheet" href="doodle-tower.css?v=1">
 <script src="../assets/study/play-timer.js?v=4"></script>
 <link rel="stylesheet" href="../assets/play-ui.css">
 </head>
@@ -60,6 +61,13 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
           <span class="adventure-star">✦</span>
         </div>
       </section>
+      <button id="doodleEntry" class="dt-entry" type="button" hidden>
+        <em>새로 생겼어요!</em>
+        <strong>낙서 탑</strong>
+        <span class="dt-entry-floor"></span>
+        <b>탑 오르기 →</b>
+        <img src="art/doodle/squiggle.webp" alt="" width="491" height="640">
+      </button>
       <details id="cardBrowse" class="card-browse">
         <summary><span>카드 보기</span><small>모은 영웅과 기술 살펴보기</small></summary>
       <div class="collection-toolbar">
@@ -108,6 +116,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     </section>
 
     <section class="screen expedition-screen" id="campaignScreen" aria-label="이야기 원정" hidden></section>
+
+    <section class="screen doodle-screen" id="doodleScreen" aria-label="낙서 탑" hidden></section>
 
     <section class="screen battle-screen" id="battleScreen" hidden>
       <div class="battle-header">
@@ -246,7 +256,14 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 <script src="js/tactics.js?v=1" defer></script>
 <script src="js/element-theater.js?v=2" defer></script>
 <script src="js/big-moments.js?v=1" defer></script>
-<script src="js/app.js?v=79" defer></script>
+<script src="../math/curriculum.js?v=21" defer></script>
+<script src="../math/learning.js?v=30" defer></script>
+<script src="../math/store.js?v=34" defer></script>
+<script src="../assets/study/math-bridge.js?v=3" defer></script>
+<script src="../assets/study/kid-voices.js?v=2" defer></script>
+<script src="../assets/study/game-quiz.js?v=6" defer></script>
+<script src="js/doodle-tower.js?v=1" defer></script>
+<script src="js/app.js?v=80" defer></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () {
