@@ -7,7 +7,7 @@ if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D
   r = Math.max(0, Math.min(Array.isArray(r) ? +r[0] || 0 : +r || 0, Math.abs(w) / 2, Math.abs(h) / 2));
   this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
 };
-import { TREE_KEY, ORN, POWERS, dayOf, readTree, kidTree, canGet, nextOrn, award, hasPower } from "./tree.js?v=1";
+import { TREE_KEY, ORN, POWERS, dayOf, readTree, kidTree, canGet, nextOrn, award, hasPower, canGift, giftsOf, awardGift } from "./tree.js?v=1";
 const $ = id => document.getElementById(id);
 const GQ = window.GameQuiz || null;
 const cv = $("cv"), ctx = cv.getContext("2d");
@@ -648,7 +648,7 @@ function draw() {
   if (cq) {   // 지금 문제: 넓은 화면은 위 가운데, 숫자 집에 정답을 던져요
     const fs = 34; ctx.font = "900 " + fs + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif";
     let size = fs; const tw = () => ctx.measureText(cq.text).width; while (tw() > Math.min(620, W - 120) && size > 18) { size -= 2; ctx.font = "900 " + size + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif"; }
-    const w = Math.min(Math.max(tw() + 120, 260), W - 40), cx2 = mode === "duel" && W >= 1000 ? clamp(W * 0.62, w / 2 + 20, W - w / 2 - 20) : W / 2, cy2 = Math.max(124, 66 / S + 40);
+    const w = Math.min(Math.max(tw() + 120, 260), W - 40), cx2 = mode === "duel" && W >= 1000 ? clamp(W * 0.62, w / 2 + 20, W - w / 2 - 20) : W / 2, cy2 = mode === "duel" && W >= 1000 ? 108 : Math.max(124, 66 / S + 40);   // 결투 넓은 화면은 위쪽 단추를 비켜 있으니 올려서 사과 세기 줄이 맨 위 방패를 안 가리게
     ctx.fillStyle = cq.rv ? (cq.rv.ok ? "rgba(225,255,225,.97)" : "rgba(255,240,215,.97)") : "rgba(255,255,255,.96)"; rr(cx2 - w / 2, cy2 - 34, w, 68, 22); ctx.fill(); ctx.strokeStyle = cq.rv ? (cq.rv.ok ? "#3fbf5f" : "#ff9a3c") : "#ffd84a"; ctx.lineWidth = 5; ctx.stroke();
     ctx.font = "34px 'Apple Color Emoji','Segoe UI Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🎁", cx2 - w / 2 + 36, cy2 + 2);
     ctx.font = "900 " + size + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif"; ctx.fillStyle = "#2a1a6a"; ctx.fillText(cq.text, cx2 + 18, cy2 + 2);
@@ -1039,10 +1039,10 @@ function duelHitKing() {
 }
 const josa = w => (w.charCodeAt(w.length - 1) - 44032) % 28 ? "을" : "를";
 function duelEnd(win) {   // 끝나는 순간 먼저 저장하고, 보여 주기는 그 뒤에
-  const g = duelGeo(); D.won = win; D.earn = D.right * 3 + D.bonus + (win ? 10 : 0); save.coins[K.id] = (save.coins[K.id] || 0) + D.earn; store(); D.orn = win ? award(myTree(), dayOf()) : -1; if (D.orn >= 0) storeTree();
+  const g = duelGeo(); D.won = win; D.earn = D.right * 3 + D.bonus + (win ? 10 : 0); save.coins[K.id] = (save.coins[K.id] || 0) + D.earn; store(); D.gift = win && awardGift(myTree(), dayOf()); D.orn = win ? award(myTree(), dayOf(), save.equip[K.id] || {}) : -1; if (D.orn >= 0 || D.gift) storeTree();
   duelPhase(win ? "win" : "lose"); duelTouch = null; reveal = null; D.shot = D.ball = null; $("throwBtn").hidden = true;
   if (win) {
-    D.sh = []; banner("🎉 대왕을 이겼어요!", D.orn >= 0 ? ORN[D.orn].name + josa(ORN[D.orn].name) + " 되찾았다!" : "빼앗긴 선물을 되찾았다!"); p("hitbig", 0.5); sfx.gold(); p("cheer", 0.55, { at: 0.2 }); sleigh.cheer = 3;
+    D.sh = []; banner("🎉 대왕을 이겼어요!", D.orn >= 0 ? ORN[D.orn].name + josa(ORN[D.orn].name) + " 되찾았다!" : D.gift ? "오늘의 선물 상자를 되찾았다!" : "빼앗긴 선물을 되찾았다!"); p("hitbig", 0.5); sfx.gold(); p("cheer", 0.55, { at: 0.2 }); sleigh.cheer = 3;
     for (let i = 0; i < (noMotion ? 6 : 16); i++) spill.push({ x: g.kx, y: g.ky, vx: rnd(-420, 160), vy: rnd(-680, -300), rot: rnd(0, 6), vr: rnd(-8, 8), col: COLS[i % COLS.length], t: 2.8 });
     [0.5, 1, 1.5].forEach((t, i) => later(t, () => { if (mode === "duel") firework(W * [0.3, 0.72, 0.5][i], GROUND * [0.3, 0.36, 0.26][i]); }));
   } else { banner("☃️ 대왕이 도망갔어요!", "체력이 " + D.hp + "칸 남았어요. 한 번 더!"); p("ooh", 0.5); }
@@ -1128,31 +1128,35 @@ function drawDuel() {
   if (d.phase === "fix" && !d.shot && d.pt > 0.5) { const s = d.sh.find(o => o.num === d.q.answer); if (s) { ctx.font = "60px 'Apple Color Emoji','Segoe UI Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff"; ctx.fillText("👆", g.hx + s.dx + w * 0.3, s.y + g.h * 0.42 + (noMotion ? 0 : Math.abs(Math.sin(d.t * 5)) * 12)); } }
 }
 // 트리 그림 한 벌: 첫 화면 작은 트리·큰 트리, 트리 보기, 결과 화면이 같이 쓴다. fly = 방금 받은 장식(크게 나타나 자리로 날아가 걸린다)
-const treeHtml = (t, fly = -1) => '<span class="tree' + (t.orn.length >= ORN.length ? " full" : "") + '"><img class="tbase" src="art/tree.webp?v=8" alt="">' + t.orn.map(i => '<img class="torn' + (i === fly ? " fly" : "") + '" style="left:' + ORN[i].x + "%;top:" + ORN[i].y + "%;width:" + ORN[i].w + "%;--dx:" + (50 - ORN[i].x) + ";--dy:" + (45 - ORN[i].y) + '" src="art/orn' + i + '.webp?v=8" alt="">').join("") + "</span>";
+// 완성 뒤 쌓이는 선물 상자 자리(%): 아랫줄 6개 → 윗줄 5개. 그 뒤로는 글자의 수만 늘어난다
+const GIFT_AT = [[25, 92], [75, 92], [8, 92], [92, 92], [42, 92], [58, 92], [17, 81], [83, 81], [33, 81], [67, 81], [50, 81]], GIFT_COL = ["red", "blue", "gold", "green", "purple"];
+const giftImg = '<img class="oimg" src="art/gift_red.webp?v=8" alt="선물 상자">';
+const giftsHtml = (n, fly) => GIFT_AT.slice(0, n).map(([x, y], i) => ({ y, h: '<img class="torn' + (fly && i === Math.min(n, GIFT_AT.length) - 1 ? " fly" : "") + '" style="left:' + x + "%;top:" + y + "%;width:18%;--dx:" + (50 - x) + ";--dy:" + (45 - y) + '" src="art/gift_' + GIFT_COL[i % 5] + '.webp?v=8" alt="">' })).sort((a, b) => a.y - b.y).map(o => o.h).join("");   // 윗줄이 뒤에 오게
+const treeHtml = (t, fly = -1, flyGift = false) => '<span class="tree' + (t.orn.length >= ORN.length ? " full" : "") + '"><img class="tbase" src="art/tree.webp?v=8" alt="">' + t.orn.map(i => '<img class="torn' + (i === fly ? " fly" : "") + '" style="left:' + ORN[i].x + "%;top:" + ORN[i].y + "%;width:" + ORN[i].w + "%;--dx:" + (50 - ORN[i].x) + ";--dy:" + (45 - ORN[i].y) + '" src="art/orn' + i + '.webp?v=8" alt="">').join("") + giftsHtml(giftsOf(t), flyGift) + "</span>";
 const ornImg = (i, cls = "") => '<img class="oimg ' + cls + '" src="art/orn' + i + '.webp?v=8" alt="' + (cls ? "" : ORN[i].name) + '">';
 const nextPower = n => { const k = Object.keys(POWERS).map(Number).find(x => x > n); return k ? { n: k, ...POWERS[k] } : null; };
 function paintTree() {
-  const t = myTree(), n = t.orn.length, can = canGet(t, dayOf()), nx = nextOrn(t), html = treeHtml(t);
-  $("treeBtn").innerHTML = html + "<b>" + n + "/7</b>"; $("bigTree").innerHTML = html + "<b>" + KIDS[kid].name + "의 트리 " + n + "/7</b>";
-  $("duelNew").hidden = !can; $("duelNew").textContent = n ? "오늘!" : "NEW";
-  $("duelSay").innerHTML = can ? "오늘의 장식을 되찾자!" : nx < 0 ? "🌟 트리 완성! 또 겨루기" : "내일 장식 " + ornImg(nx, "shade");
+  const t = myTree(), n = t.orn.length, can = canGet(t, dayOf()), nx = nextOrn(t), html = treeHtml(t), gn = giftsOf(t), more = canGift(t, dayOf()), cnt = gn ? "🎁 " + gn : n + "/7";
+  $("treeBtn").innerHTML = html + "<b>" + cnt + "</b>"; $("bigTree").innerHTML = html + "<b>" + KIDS[kid].name + "의 트리 " + cnt + "</b>";
+  $("duelNew").hidden = !can && !more; $("duelNew").textContent = n ? "오늘!" : "NEW";
+  $("duelSay").innerHTML = can ? "오늘의 장식을 되찾자!" : more ? "오늘의 선물을 되찾자!" : nx < 0 ? "내일 선물 상자 " + giftImg : "내일 장식 " + ornImg(nx, "shade");
 }
 function paintTreeView() {
-  const t = myTree(), n = t.orn.length, can = canGet(t, dayOf()), nx = nextOrn(t), pw = nextPower(n);
+  const t = myTree(), n = t.orn.length, can = canGet(t, dayOf()), nx = nextOrn(t), pw = nextPower(n), gn = giftsOf(t), more = canGift(t, dayOf());
   $("tvTitle").textContent = "🎄 " + KIDS[kid].name + "의 트리 " + n + "/7"; $("tvTree").innerHTML = treeHtml(t);
   $("tvList").innerHTML = ORN.map((o, i) => { const own = t.orn.includes(i), P = POWERS[i + 1]; return '<span class="tvit' + (own ? " on" : i === nx ? " next" : "") + '">' + ornImg(i, own ? "" : "shade") + "<small>" + (P ? P.ic + " " + P.name : own ? o.name : "?") + "</small></span>"; }).join("");
-  $("tvSay").textContent = nx < 0 ? "장식 7개를 모두 되찾았어요!" : can ? "눈사람 대왕을 이기면 장식 하나를 되찾아요. 하루에 하나씩!" : "오늘 장식은 받았어요. 내일 또 하나!" + (pw ? " " + pw.n + "개가 되면 " + pw.ic + " " + pw.name : "");
-  $("tvGo").textContent = can ? "☃️ 겨루기!" : "☃️ 또 겨루기";
+  $("tvSay").textContent = nx < 0 ? (gn ? "트리 아래 선물 상자 " + gn + "개! " : "트리 완성! ") + (more ? "대왕을 이기면 오늘의 선물 상자가 하나 쌓여요." : "내일 또 하나 쌓아요!") : can ? "눈사람 대왕을 이기면 장식 하나를 되찾아요. 하루에 하나씩!" : "오늘 장식은 받았어요. 내일 또 하나!" + (pw ? " " + pw.n + "개가 되면 " + pw.ic + " " + pw.name : "");
+  $("tvGo").textContent = can || more ? "☃️ 겨루기!" : "☃️ 또 겨루기";
 }
 function duelResult(d) {
-  const t = myTree(), n = t.orn.length, nx = nextOrn(t), can = canGet(t, dayOf()), got = d.orn >= 0, P = got && POWERS[n], pw = nextPower(n);
-  $("rTitle").textContent = got ? (n >= ORN.length ? "트리 완성! 🌟" : ORN[d.orn].name + josa(ORN[d.orn].name) + " 되찾았다!") : d.won ? "대왕을 이겼다! 🎉" : "아까워요! ⛄";
-  $("rStars").innerHTML = d.won ? '<span class="rtree">' + treeHtml(t, d.orn) + "</span>" : '<span class="rkeep"><img class="rking" src="art/king.webp?v=8" alt="">' + (can ? ornImg(nx) : "") + "</span>";
-  const tomorrow = nx < 0 ? "" : '<br><span class="rtom">내일의 장식 ' + ornImg(nx, "shade") + "</span>";
+  const t = myTree(), n = t.orn.length, nx = nextOrn(t), can = canGet(t, dayOf()), got = d.orn >= 0, P = got && POWERS[n], pw = nextPower(n), more = canGift(t, dayOf());
+  $("rTitle").textContent = got ? (n >= ORN.length ? "트리 완성! 🌟" : ORN[d.orn].name + josa(ORN[d.orn].name) + " 되찾았다!") : d.gift ? "선물 상자를 되찾았다! 🎁" : d.won ? "대왕을 이겼다! 🎉" : "아까워요! ⛄";
+  $("rStars").innerHTML = d.won ? '<span class="rtree">' + treeHtml(t, d.orn, d.gift) + "</span>" : '<span class="rkeep"><img class="rking" src="art/king.webp?v=8" alt="">' + (can ? ornImg(nx) : more ? giftImg : "") + "</span>";
+  const tomorrow = nx < 0 ? '<br><span class="rtom">내일은 선물 상자 ' + giftImg + "</span>" : '<br><span class="rtom">내일의 장식 ' + ornImg(nx, "shade") + "</span>";
   $("rLine").innerHTML = '<span class="rduel">정답 ' + d.right + " / " + d.asked + '</span> <span class="rcoin">⭐ +' + d.earn + "</span>" +
-    (P && n < ORN.length ? '<br><b class="rchap">' + P.ic + " " + P.name + (n === 3 ? ": 2번 연속 맞히면 눈덩이를 받아쳐요!" : josa(P.name) + " 얻었어요!") + "</b>" : got && n >= ORN.length ? '<br><b class="rchap">장식 7개를 모두 되찾았어요!</b>' : got && pw ? '<br><small class="rnext">트리 ' + n + "/7 · " + pw.n + "개가 되면 " + pw.ic + " " + pw.name + "</small>" : "") +
-    (d.won ? tomorrow : '<br><small class="rnext">대왕 체력이 ' + d.hp + "칸 남았어요!" + (can ? " 오늘의 장식을 되찾아 오자!" : "") + "</small>");
-  if (got) { p("unlock", 0.55, { at: 0.5 }); p("sparkle", 0.5, { at: noMotion ? 0.6 : 1.7 }); if (n >= ORN.length) { p("fanfare", 0.5, { at: 1.9 }); [0.2, 0.8, 0.14, 0.86, 0.5].forEach((k, i) => later(0.6 + i * 0.45, () => { if (mode === "result") firework(W * k, rnd(110, 260), 0.3); })); } }
+    (P && n < ORN.length ? '<br><b class="rchap">' + P.ic + " " + P.name + (n === 3 ? ": 2번 연속 맞히면 눈덩이를 받아쳐요!" : josa(P.name) + " 얻었어요!") + "</b>" + ((n === 1 && !iceOn("trail")) || (n === 5 && !iceOn("sleigh")) ? '<br><small class="rnext">썰매 꾸미기에서 낄 수 있어요</small>' : "") : got && n >= ORN.length ? '<br><b class="rchap">장식 7개를 모두 되찾았어요!</b>' : got && pw ? '<br><small class="rnext">트리 ' + n + "/7 · " + pw.n + "개가 되면 " + pw.ic + " " + pw.name + "</small>" : d.gift ? '<br><b class="rchap">트리 아래 선물 상자 ' + giftsOf(t) + "개!</b>" : "") +
+    (d.won ? tomorrow : '<br><small class="rnext">대왕 체력이 ' + d.hp + "칸 남았어요!" + (can ? " 오늘의 장식을 되찾아 오자!" : more ? " 오늘의 선물을 되찾아 오자!" : "") + "</small>");
+  if (got || d.gift) { p("unlock", 0.55, { at: 0.5 }); p("sparkle", 0.5, { at: noMotion ? 0.6 : 1.7 }); if (got && n >= ORN.length) { p("fanfare", 0.5, { at: 1.9 }); [0.2, 0.8, 0.14, 0.86, 0.5].forEach((k, i) => later(0.6 + i * 0.45, () => { if (mode === "result") firework(W * k, rnd(110, 260), 0.3); })); } }
 }
 function finishDuel() {
   const d = D; mode = "result"; duelMusic(); touch = duelTouch = null; pops = []; combo = 0; sfx.end(d.won ? 3 : 0, null);

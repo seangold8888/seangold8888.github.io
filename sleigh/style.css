@@ -219,6 +219,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #16163f; col
   .duelbtn { min-height: 62px; padding: 2px 8px; gap: 4px; } .duelbtn > img { width: 66px; height: 66px; margin: -10px 0 -6px; } .duelbtn b { font-size: 18px; } .duelbtn small { font-size: 13px; min-height: 22px; } .duelbtn .oimg { width: 22px; height: 22px; }
   .treebtn { flex-basis: 62px; } .treebtn .tree { width: 38px; }
   .tvlist { grid-template-columns: repeat(4, 1fr); }
+  /* 꾸미기 13칸이 '다 했어요!' 단추 뒤에 가리지 않게: 이름·끼는 중을 한 줄로 */
+  .shopit { padding: 7px 1px; } .shopit .sic { font-size: 32px; } .shopit b, .shopit small { font-size: 14px; letter-spacing: -.04em; white-space: nowrap; }
+  #tvGo { font-size: 20px; white-space: nowrap; padding: 0 8px; }
 }
 @media (max-height: 520px) {
   .duelrow { margin: 0 0 4px; gap: 6px; } .duelbtn { min-height: 40px; padding: 0 10px; } .duelbtn > img { width: 44px; height: 44px; margin: -6px 0 -2px; } .duelbtn > span { display: flex; align-items: center; gap: 8px; } .duelbtn b { font-size: 16px; } .duelbtn small { font-size: 12px; min-height: 0; } .duelbtn .oimg { width: 20px; height: 20px; } .duelbtn i { top: -8px; font-size: 12px; }

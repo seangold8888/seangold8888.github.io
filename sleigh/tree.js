@@ -28,13 +28,21 @@ export function kidTree(s, id) {
   return k;
 }
 export const canGet = (k, day) => k.orn.length < ORN.length && !k.days.includes(day);
+// 7개를 다 모은 뒤: 하루 첫 격파에 트리 아래 선물 상자 하나
+export const canGift = (k, day) => k.orn.length >= ORN.length && !k.days.includes(day);
+export const giftsOf = k => Number.isInteger(k.gifts) && k.gifts > 0 ? k.gifts : 0;
+export function awardGift(k, day) {
+  if (!canGift(k, day)) return false;
+  k.gifts = giftsOf(k) + 1; k.days.push(day); return true;
+}
 export const nextOrn = k => { for (let i = 0; i < ORN.length; i++) if (!k.orn.includes(i)) return i; return -1; };
 // 이긴 순간: 오늘 아직 안 받았으면 장식 하나. 받은 번호(못 받으면 -1). 날짜를 걸러도 받은 날 수로 이어진다
-export function award(k, day) {
+// chosen = 아이가 꾸미기에서 직접 고른 것(sleigh_v2 의 equip). 고른 것이 있으면 얼음 꼬리·썰매를 저절로 끼우지 않는다
+export function award(k, day, chosen = {}) {
   if (!canGet(k, day)) return -1;
   const i = nextOrn(k); k.orn.push(i); k.days.push(day);
-  if (k.orn.length === 1) k.wear.trail = "ice";   // 1일째 얼음 꼬리는 바로 달아 준다
-  if (k.orn.length === 5) k.wear.sleigh = "ice";
+  if (k.orn.length === 1 && !chosen.trail) k.wear.trail = "ice";   // 1일째 얼음 꼬리는 바로 달아 준다
+  if (k.orn.length === 5 && !chosen.sleigh) k.wear.sleigh = "ice";
   return i;
 }
 export const hasPower = (k, n) => k.orn.length >= n;

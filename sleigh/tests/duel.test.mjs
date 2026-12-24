@@ -55,6 +55,18 @@ test("사흘 동안 하루 한 개, 같은 날 두 번 이겨도 하나. 기존 
   const s = JSON.parse(g.store.sleigh_v2); assert.equal(s.coins.jaei, stars); for (const k of ["best", "score", "own", "equip", "stars", "how"]) assert.deepEqual(s[k], old[k]);
   assert.deepEqual(JSON.parse(g.store.sleigh_tree_v1).kids.jaei.days, ["2026-12-25", "2026-12-26", "2026-12-28"]);
 });
+test("아이가 고른 꾸미기가 있으면 얼음 꼬리·썰매를 저절로 끼우지 않는다(없으면 끼워 준다)", () => {
+  for (const [equip, days, want] of [[{ trail: "heart" }, 0, undefined], [{ sleigh: "gold" }, 0, "ice"], [{ sleigh: "gold" }, 4, undefined], [{}, 4, "ice"]]) {
+    const kind = days ? "sleigh" : "trail", ds = ["a", "b", "c", "d"].slice(0, days), g = load({ sleigh_v2: JSON.stringify({ kid: 2, how: 1, own: { jaei: ["gold", "heart"] }, equip: { jaei: equip } }), sleigh_tree_v1: JSON.stringify({ v: 1, kids: { jaei: { days: ds, orn: ds.map((_, i) => i), wear: {} } } }) });
+    assert.ok(play(g, 2, 1).won); assert.equal(JSON.parse(g.store.sleigh_tree_v1).kids.jaei.wear[kind], want); assert.deepEqual(JSON.parse(g.store.sleigh_v2).equip.jaei, equip);
+  }
+});
+test("트리 완성 뒤에는 하루 첫 격파에 선물 상자 하나(완성한 날·같은 날 둘째 판·진 판은 없음)", () => {
+  const ds = ["a", "b", "c", "d", "e", "f"], g = load({ sleigh_tree_v1: JSON.stringify({ v: 1, kids: { jaei: { days: ds, orn: [0, 1, 2, 3, 4, 5], wear: {} } } }) }), k = () => JSON.parse(g.store.sleigh_tree_v1).kids.jaei;
+  assert.ok(play(g, 2, 1).won); assert.equal(k().orn.length, 7); assert.equal(k().gifts, undefined); play(g, 2, 1); assert.equal(k().gifts, undefined);
+  g.clock.day = [2026, 11, 26, 9]; assert.ok(!play(g, 2, 0).won); assert.equal(k().gifts, undefined); play(g, 2, 1); play(g, 2, 1); assert.equal(k().gifts, 1);
+  g.clock.day = [2026, 11, 29, 9]; play(g, 2, 1); assert.equal(k().gifts, 2); assert.equal(k().orn.length, 7);
+});
 test("지면 장식이 없고 별은 정답 수만큼", () => { const g = load(), x = play(g, 2, 0); assert.ok(x.done && !x.won); assert.equal(x.d.earn, 0); assert.ok(!g.store.sleigh_tree_v1 || JSON.parse(g.store.sleigh_tree_v1).kids.jaei.orn.length === 0); assert.ok(x.fixes === 3, "틀린 문제마다 정답 방패를 다시 톡"); });
 test("던지기 단추 연타만으로는 5살 칸도 200판에 10판 넘게 못 이긴다", () => { const g = load(); let w = 0; for (let i = 0; i < 200; i++) w += play(g, 0, 0, { how: "mash", max: 25 }).won; assert.ok(w <= 10, "이긴 판 " + w); });
 test("겨냥한 방패에만 맞는다(20·60fps, 방패가 움직일 때 포함). 되받아치기를 가져도 필요한 정답 수는 같다", () => {
