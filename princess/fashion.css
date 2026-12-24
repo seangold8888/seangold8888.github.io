@@ -82,6 +82,20 @@
 .fs-sparkles{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
 .fs-spark{position:absolute;left:var(--x);top:var(--y);font-size:clamp(20px,3vw,30px);color:#fff4b0;text-shadow:0 0 10px #fff;animation:fs-spark 1.4s var(--d) ease-out both}
 @keyframes fs-spark{0%{transform:scale(.2) translateY(20px);opacity:0}25%{opacity:1}100%{transform:scale(1.2) translateY(-60px);opacity:0}}
+/* 무대 그림(AI 그림). 그림을 다 받았을 때만 has-* 가 붙고, 못 받으면 위의 도형 무대가 그대로 나온다. */
+.has-stage .fs-runway{background:#1c0c2a url(assets/fashion-v1/stage.webp) 50% 100%/100% 100% no-repeat}
+.has-stage .fs-floor{display:none}
+.has-stage .fs-spot{background:radial-gradient(ellipse 36% 11% at 50% 84%,#fff6d6a6,transparent 72%)}
+.has-stage .fs-spot::before{left:0;top:0;width:100%;height:88%;transform:none;clip-path:none;background:conic-gradient(from 162deg at 50% -8%,#fffbe000,#fffbe066 12deg 24deg,#fffbe000 36deg);-webkit-mask:linear-gradient(#000,#0006 60%,#0000);mask:linear-gradient(#000,#0006 60%,#0000)}
+.fs-actor::before{content:"";position:absolute;left:13%;right:13%;bottom:8.5%;height:8.5%;border-radius:50%;background:radial-gradient(closest-side,#2a0620c4,#2a062066 55%,#2a062000)}
+.has-curtain .fs-curtain{width:50.5%;border:0;box-shadow:none;background:url(assets/fashion-v1/curtain.webp) 0 0/100% 100%;filter:drop-shadow(0 0 12px #0008)}
+.has-curtain .fs-curtain-r{transform:scaleX(-1)}
+.has-curtain .fs-runway.is-open .fs-curtain-r{transform:translateX(87%) scaleX(-1)}
+.has-audience .fs-audience{filter:none;bottom:-2.5%;padding:0 1%}
+.has-audience .fs-audience span{flex:1;aspect-ratio:160/231;font-size:0;background:url(assets/fashion-v1/audience.webp) 0 100%/600% 100% no-repeat}
+.has-audience .fs-audience span:nth-child(2){background-position-x:20%}.has-audience .fs-audience span:nth-child(3){background-position-x:40%}.has-audience .fs-audience span:nth-child(4){background-position-x:60%}.has-audience .fs-audience span:nth-child(5){background-position-x:80%}.has-audience .fs-audience span:nth-child(6){background-position-x:100%}.has-audience .fs-audience span:nth-child(n+7){display:none}
+.has-audience .fs-runway.is-lit .fs-audience span{animation-name:fs-cheer-art}
+@keyframes fs-cheer-art{from{transform:translateY(5%)}to{transform:translateY(-7%) rotate(2deg)}}
 /* 심사: 마지막 심사위원의 네 번째 별 앞에서 숨죽임, 별 다섯 개면 카드가 금빛으로 번쩍 + 관객이 높이 뜀 */
 .fs-runway.is-hush .fs-audience span,.fs-runway.is-hush .fs-spot{animation-play-state:paused}
 .fs-judge.is-thinking .fs-stars i:nth-child(4){animation:fs-think .3s ease-in-out infinite alternate}
@@ -90,8 +104,8 @@
 @keyframes fs-five{0%,100%{background:#fff;box-shadow:0 5px 0 #f1dce9}40%{background:#fff3b8;box-shadow:0 5px 0 #f0c040,0 0 0 4px #ffd93d,0 0 26px #ffd93d}}
 .fs-runway.is-wow .fs-audience{animation:fs-wow .45s ease-out}
 @keyframes fs-wow{0%,100%{transform:translateY(0)}40%{transform:translateY(-34%)}}
-/* 상장: 무대 위에 크게 튀어나왔다가(0→1.15→1배) 1.7초 뒤 오른쪽 위로 작아져 인형을 가리지 않는다 */
-.fs-award{position:absolute;left:50%;top:27%;width:50%;aspect-ratio:1;z-index:6;pointer-events:none;display:grid;place-items:center;opacity:0;transform:translate(-50%,-50%) scale(0);transition:left .5s cubic-bezier(.4,0,.2,1),top .5s cubic-bezier(.4,0,.2,1),width .5s cubic-bezier(.4,0,.2,1)}
+/* 상장: 인형 머리 위쪽 가운데에서 크게 튀어나왔다가(0→1.15→1배) 1.7초 뒤 오른쪽 위로 비켜난다. 얼굴은 한 번도 가리지 않는다 */
+.fs-award{position:absolute;left:50%;top:11.5%;width:27%;aspect-ratio:1;z-index:6;pointer-events:none;display:grid;place-items:center;opacity:0;transform:translate(-50%,-50%) scale(0);transition:left .5s cubic-bezier(.4,0,.2,1),top .5s cubic-bezier(.4,0,.2,1),width .5s cubic-bezier(.4,0,.2,1)}
 .fs-runway.is-award .fs-award{opacity:1;transform:translate(-50%,-50%);animation:fs-award-in .4s ease-out both}
 @keyframes fs-award-in{0%{transform:translate(-50%,-50%) scale(0)}70%{transform:translate(-50%,-50%) scale(1.15)}100%{transform:translate(-50%,-50%) scale(1)}}
 .fs-award-rays{position:absolute;inset:-30%;border-radius:50%;background:repeating-conic-gradient(#fff3b0d0 0 9deg,#fff3b000 9deg 22.5deg);-webkit-mask:radial-gradient(circle,#000 0 28%,#0000 68%);mask:radial-gradient(circle,#000 0 28%,#0000 68%);animation:fs-rays 7s linear infinite}
@@ -100,7 +114,8 @@
 .fs-award-img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 14px #1a062799)}
 .fs-award-img[hidden]{display:none}
 .fs-award[data-fallback]::after{content:attr(data-fallback);position:relative;font-size:clamp(64px,15vw,130px);line-height:1}
-.fs-runway.is-award-small .fs-award{left:84%;top:14%;width:25%}
+.fs-banner{transition:opacity .25s}.fs-runway.is-award:not(.is-award-small) .fs-banner{opacity:0}
+.fs-runway.is-award-small .fs-award{left:85%;top:14%;width:21%}
 .fs-runway.is-award-small .fs-award[data-fallback]::after{font-size:clamp(28px,6vw,52px)}
 .fs-confetti{position:absolute;left:var(--x);top:-4%;width:9px;height:14px;border-radius:2px;opacity:0;animation:fs-confetti 1.9s var(--d) cubic-bezier(.3,.5,.6,1) both}
 @keyframes fs-confetti{0%{transform:translateY(0) rotate(var(--r));opacity:1}85%{opacity:1}100%{transform:translateY(var(--h)) rotate(calc(var(--r) + 540deg));opacity:0}}
@@ -111,11 +126,15 @@ body.fs-settle{pointer-events:none}
 .fs-missing{position:absolute;inset:40% 10% auto;color:#fff;text-align:center;font-weight:900}
 .fs-side{min-width:0;display:flex;flex-direction:column;gap:12px}
 .fs-judges{display:flex;flex-direction:column;gap:10px}
-.fs-judges-wait{padding:18px;border-radius:16px;background:#fff;color:#8a6b8b;font-weight:800;line-height:1.6}
 .fs-judge{display:grid;grid-template-columns:54px minmax(0,1fr) auto;grid-template-areas:"face who stars" "text text text" "tip tip tip";align-items:center;gap:4px 10px;padding:11px 13px;border-radius:18px;background:#fff;border:1px solid #f0d7e7;box-shadow:0 5px 0 #f1dce9}
 .fs-judge.is-enter{animation:fs-judge .45s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes fs-judge{from{transform:translateY(18px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+/* 미리 깔린 카드가 제 차례에 앞으로 톡 나온다 */
+.fs-judge.is-waiting{background:#ffffffa6;box-shadow:0 3px 0 #f1dce9}.fs-judge.is-waiting .fs-judge-text{color:#8a6b8b}
+.fs-judge.is-enter{animation-name:fs-judge-turn}
+@keyframes fs-judge-turn{0%{transform:scale(.97)}50%{transform:scale(1.035)}100%{transform:none}}
 .fs-judge-face{grid-area:face;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;font-size:32px;background:radial-gradient(circle at 35% 30%,#fff,#ffe1f0);box-shadow:inset 0 -3px 0 #f4bfd9,0 3px 8px #8e4a7a26}
+.fs-judge-face img{display:block;width:112%;height:112%;margin:-6%;object-fit:contain}
 .fs-judge[data-judge="banjjak"] .fs-judge-face{background:radial-gradient(circle at 35% 30%,#fff,#e6e0ff);box-shadow:inset 0 -3px 0 #c8bdf5,0 3px 8px #5a4a9a26}
 .fs-judge[data-judge="kong"] .fs-judge-face{background:radial-gradient(circle at 35% 30%,#fff,#ffefc9);box-shadow:inset 0 -3px 0 #f0d08a,0 3px 8px #8a6a2a26}
 .fs-judge-who{grid-area:who;min-width:0}.fs-judge-who strong{display:block;font-size:17px}.fs-judge-who small{font-size:13px;color:#8a6b8b;font-weight:800}

@@ -210,7 +210,7 @@
     let seen=null;
     function refresh(){
       if(!active){bar.hidden=true;seen=null;return;}
-      bar.hidden=false;const c=checklist(active.id,api.snapshot().state);
+      loadArt();bar.hidden=false;const c=checklist(active.id,api.snapshot().state);
       barTitle.textContent=active.icon+' '+active.title;chips.replaceChildren();
       const before=seen&&seen.theme===active.id?seen:null,now={theme:active.id,ok:{},acc:Math.min(c.accessories,2)};
       let count=0,gained=false;
@@ -239,6 +239,17 @@
     const banner=el('div','fs-banner');
     // 상장(황금 트로피·리본 그림)은 무대 위에 크게 떴다가 위쪽 구석으로 작아진다. 그림 경로는 페이지가 준다.
     const award=el('div','fs-award'),awardImg=el('img','fs-award-img');awardImg.alt='';award.append(el('span','fs-award-rays'),awardImg);
+    // 무대·커튼·관객·심사위원 그림도 페이지가 경로를 준다. 못 받으면 CSS 도형과 이모지로 남고 다시 받지 않는다.
+    const artSrc=name=>{try{return api.art?api.art(name):'';}catch(_){return '';}},badFace=new Set();let artAsked=false;
+    function loadArt(){
+      if(artAsked)return;artAsked=true;
+      for(const n of ['stage','curtain','audience']){const src=artSrc('fashion-v1/'+n);if(!src)continue;const i=new Image();i.onload=()=>show.node.classList.add('has-'+n);i.src=src;}
+      for(const j of JUDGES){const src=artSrc('tour-v1/judge-'+j.id);if(src)new Image().src=src;}
+    }
+    function faceOf(j){
+      const face=el('span','fs-judge-face'),src=badFace.has(j.id)?'':artSrc('tour-v1/judge-'+j.id);if(!src){face.textContent=j.face;return face;}
+      const i=el('img');i.alt='';i.addEventListener('error',()=>{badFace.add(j.id);face.textContent=j.face;});i.src=src;face.append(i);return face;
+    }
     const awardSrc=kind=>{try{return api.award?api.award(kind):'';}catch(_){return '';}};
     awardImg.addEventListener('error',()=>{awardImg.hidden=true;awardImg.removeAttribute('src');award.dataset.fallback=award.dataset.kind==='trophy'?'🏆':'🎀';});
     actor.append(bob);runway.append(screen,floor,spot,actor,sparkles,curtainL,curtainR,audience,banner,award);
@@ -287,12 +298,14 @@
     function starsRow(n){const row=el('span','fs-stars');row.setAttribute('aria-label','별 '+n+'개');for(let i=0;i<5;i++)row.append(el('i',i<n?'on':'','★'));return row;}
     function judgeCard(j){
       const card=el('article','fs-judge');card.dataset.judge=j.id;card.dataset.stars=String(j.stars);
-      const face=el('span','fs-judge-face',j.face),who=el('div','fs-judge-who');who.append(el('strong','',j.name),el('small','',j.role));
+      const face=faceOf(j),who=el('div','fs-judge-who');who.append(el('strong','',j.name),el('small','',j.role));
       const stars=starsRow(0),text=el('p','fs-judge-text',j.text),tip=el('p','fs-judge-tip',j.tip||'');if(!j.tip)tip.hidden=true;
       card.append(face,who,stars,text,tip);return {card,stars};
     }
+    // 걷는 동안 미리 깔아 두는 빈 별 카드. 차례가 오면 judgeCard 로 바뀐다.
+    function waitingCard(j){const {card}=judgeCard({...j,stars:0,text:'👀 '+j.looks+' 보는 중…',tip:''});card.classList.add('is-waiting');return card;}
     async function startShow(again){
-      if(!active)return;
+      if(!active)return;loadArt();
       const snap=api.snapshot(),mine=++token;flushWaits();fast=reduce();saving=false;
       run={theme:active,state:JSON.parse(JSON.stringify(snap.state)),princess:snap.princess,result:judge(active.id,snap.state,nameOf),saved:false};
       show.title.textContent='🎤 패션쇼 · '+active.title;
@@ -300,7 +313,7 @@
       try{screenImg.src=api.background(run.state.bg);}catch(_){screenImg.removeAttribute('src');}
       try{bob.innerHTML=actorSvg(api.render(run.state,run.princess));}catch(_){bob.replaceChildren(el('p','fs-missing','공주 그림을 불러오지 못했어요.'));}
       banner.textContent=active.icon+' '+active.title;
-      judgesBox.replaceChildren(el('p','fs-judges-wait','심사위원 세 친구가 기다리고 있어요…'));
+      judgesBox.replaceChildren(...JUDGES.map(waitingCard));
       result.hidden=true;actions.hidden=true;albumBtn.disabled=false;albumBtn.textContent='📸 앨범에 넣기';sparkles.replaceChildren();
       // 상장 그림은 미리 받아 둔다(결과 때 바로 뜨게). 폰에서 한 번 더 걸을 때는 무대가 보이게 맨 위로.
       const kind=run.result.perfect?'trophy':'ribbon';award.dataset.kind=kind;delete award.dataset.fallback;awardImg.hidden=false;
@@ -320,10 +333,9 @@
       runway.classList.remove('is-walking');runway.classList.add('is-front','is-pose','is-lit');
       live.textContent='반짝! 멋진 포즈!';if(!fast){sfx('clap');sfx('fanfare');}burst(['✨','⭐','💖','✦']);
       await wait(1300,mine);if(mine!==token)return;
-      judgesBox.replaceChildren();
       const judges=run.result.judges;
       for(const [n,j] of judges.entries()){
-        const {card,stars}=judgeCard(j);judgesBox.append(card);
+        const {card,stars}=judgeCard(j);judgesBox.children[n].replaceWith(card);
         if(!fast)card.classList.add('is-enter');
         // 폰에서는 심사위원 카드가 화면 아래에 생긴다. 별이 붙는 것이 보이게 카드까지만 내려간다(이미 보이면 그대로).
         try{card.scrollIntoView({block:'nearest',behavior:fast?'auto':'smooth'});}catch(_){}
@@ -369,6 +381,8 @@
       sparkles.replaceChildren();confetti(r.perfect?24:14);burst(['✨','⭐','✦'],r.perfect?8:5);
       api.notify(r.perfect?'황금 트로피! 🏆':'리본을 받았어요! 🎀');
       const moving=!reduce();
+      // 폰에서 심사 카드까지 내려가 있었으면 상장이 뜨는 무대로 먼저 올라간다
+      if(moving)try{show.node.scrollTo({top:0,behavior:'smooth'});}catch(_){}
       await wait(1000,mine,moving);if(mine!==token)return;
       // 폰처럼 결과가 화면 아래에 있으면 트로피 글과 단추가 보이는 데까지 내려간다. 이미 보이면 움직이지 않는다.
       try{goalBtn.scrollIntoView({block:'nearest',behavior:moving?'smooth':'auto'});}catch(_){}

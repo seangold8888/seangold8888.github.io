@@ -373,7 +373,7 @@
         const done=answered(t,i),card=el(done?'div':'button','tour-letter'+(done?' is-open':'')+(fresh===i?' is-fresh':''));
         if(!done){card.type='button';card.addEventListener('click',()=>ask(i,card));}
         card.dataset.letter=String(i);
-        const who=el('div','tour-letter-who');who.append(el('span','tour-face',j.face),el('strong','',j.name),el('small','',LOOKS[i]));
+        const who=el('div','tour-letter-who');who.append(pic('judge-'+j.id,'tour-face',j.face),el('strong','',j.name),el('small','',LOOKS[i]));
         card.append(who,pic(done?'letter-open':'letter-shut','tour-env',done?'📨':'✉️'));
         if(done){const box=el('div','tour-secrets');box.append(secretRow(c,SECRETS[i*2],true),secretRow(c,SECRETS[i*2+1],t.open[i*2+1]));card.append(box);}
         else card.append(el('span','tour-letter-go','문제 풀고 열기'));
@@ -461,7 +461,7 @@
       const spot=el('div','tour-spot'),mid=el('div','tour-mid');let dodo=pic('dodo-dare','tour-mid-pic','🦚');mid.append(dodo,el('b','','VS'));
       const fx=el('div','tour-fx');arena.append(me.s,fo.s,mid,spot,fx);
       const judges=el('div','tour-judges'),live=el('p','tour-live');live.setAttribute('role','status');
-      const rows=[];for(const j of c.order){const J=F.JUDGES[j],r=el('div','tour-judge'),a=stars('tour-stars'),b=stars('tour-stars'),f=el('div','tour-judge-who');f.append(el('span','tour-face',J.face),el('small','',J.name));r.append(a,f,b);judges.append(r);rows[j]={r,me:a,foe:b};}
+      const rows=[];for(const j of c.order){const J=F.JUDGES[j],r=el('div','tour-judge'),a=stars('tour-stars'),b=stars('tour-stars'),f=el('div','tour-judge-who');f.append(pic('judge-'+J.id,'tour-face',J.face),el('small','',J.name));r.append(a,f,b);judges.append(r);rows[j]={r,me:a,foe:b};}
       const panel=el('div','tour-panel');panel.append(live,judges);
       open('tour-duel',head,arena,panel);
       const mine=token;fast=reduce();songStart();
@@ -479,7 +479,7 @@
       if(c.style!=='both'){live.textContent=c.style==='chase'?'도도 모델이 먼저 별을 받아요!':'내가 먼저 별을 받아요!';await wait(800,mine);if(mine!==token)return;}
       for(let n=0;n<plan.length;n++){
         const {j,sides}=plan[n],row=rows[j],J=F.JUDGES[j],last=n===plan.length-1,two=sides.length===2,quick=!two&&n<3;
-        row.r.classList.add('is-on');spot.replaceChildren(el('span','tour-face',J.face),el('small','',J.name));spot.classList.add('is-on');
+        row.r.classList.add('is-on');spot.replaceChildren(pic('judge-'+J.id,'tour-face',J.face),el('small','',J.name));spot.classList.add('is-on');
         for(const k of ['me','foe'])box[k].big.classList.toggle('is-on',sides.includes(k));
         for(const k of sides)[...box[k].big.children].forEach(x=>x.classList.remove('on'));
         if(last){
@@ -516,7 +516,7 @@
       const res=el('div','tour-result'+(won?' is-win':''));
       if(won){
         live.textContent=a===b?'동점이면 도전자 승리! '+a+' 대 '+b:'이겼다! '+a+' 대 '+b;
-        sfx('winbig',.6);sfx('cheer',.5,{at:.3});if(!wasDrill)sfx('stamp',.6,{at:.75});confetti(fx);
+        sfx('winbig',.6);sfx('cheer',.5,{at:.3});confetti(fx,40);
         const acts=el('div','tour-row');
         if(crowned)acts.append(button('👑 왕관 받으러 가기!',()=>openCrown(),'tour-btn is-main'));
         else acts.append(button(wasDrill?'🎯 한 판 더! (문제 1개)':'🎯 연습 한 판 더!',()=>practiceFrom(),'tour-btn'),button('내일 또 만나! 👋',()=>{sfx('tap',.4);closeView();},'tour-btn is-main'));
@@ -527,7 +527,29 @@
         res.append(speech(hidden?'호호! 비밀을 다 알아도 이길 수 있을까?':'호호! 옷을 바꾸고 다시 와 봐!'));
         res.append(hidden?button('💌 한 문제 더 풀고 비밀 다 보기',()=>extra(t),'tour-btn is-main'):button('👗 바꿔 입고 다시 겨루기',()=>{sfx('tap',.4);startPrep();},'tour-btn is-main'));
       }
+      // 판정 뒤 1.2초는 무대를 그대로 두고 큰 글자와 빛살로 축하한 다음, 무대가 줄면서 결과 판이 올라온다(움직임 줄이기면 바로).
+      const calm=reduce();fast=calm;
+      if(!calm){
+        if(won)me.act.before(el('div','tour-glory'));
+        me.s.append(el('b','tour-shout',won?'이겼다!':'아깝다!'));
+        await wait(1200,mine);if(mine!==token)return;
+        lock(900,3000);
+      }
+      const from=arena.getBoundingClientRect();
+      if(won&&!wasDrill)sfx('stamp',.6,{at:.75});   // 도장이 찍히는 그림과 같은 때
       panel.append(res);view.classList.add('is-end');view.scrollTop=0;
+      if(!calm)settleStage(arena,panel,from,mine);
+    }
+    // 무대 높이를 옛 크기에서 새 크기로 0.35초 동안 줄이고, 결과 판은 무대 아래 끝에 붙어 같이 올라온다.
+    function settleStage(arena,panel,from,mine){
+      const to=arena.getBoundingClientRect(),gap=from.height-to.height;
+      if(Math.abs(gap)<8||Math.abs(from.width-to.width)>2)return;   // 가로 휴대폰은 결과 판이 옆에 생긴다
+      view.classList.add('is-settling');arena.style.height=from.height+'px';panel.style.transform='translateY('+gap+'px)';
+      // 새 그림이 한 번 그려진 다음에 움직여야 처음이 끊기지 않는다
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      arena.style.transition='height .35s ease-in-out';panel.style.transition='transform .35s ease-in-out';
+      arena.style.height=to.height+'px';panel.style.transform='translateY(0)';
+      setTimeout(()=>{for(const n of [arena,panel])n.style.height=n.style.transform=n.style.transition='';if(mine===token)view.classList.remove('is-settling');},400);}));
     }
     function practiceFrom(){songStop();bar.remove();d.body.classList.remove('tour-prep');practice();}
     async function extra(t){
@@ -536,10 +558,10 @@
       if(mine!==token)return;
       t.open=t.open.map(()=>true);t.extra=true;keep();busy=false;sfx('unlock',.55);sfx('gem',.4,{at:.18});openLetters();
     }
-    function confetti(host){
+    function confetti(host,n=24){
       if(reduce())return;const colors=['#ffd93d','#ff8fc1','#fff','#6fc3ff','#7ad97a'];
-      for(let i=0;i<24;i++){const c=el('i','tour-conf');c.style.setProperty('--x',(3+(i*41)%94)+'%');c.style.setProperty('--d',((i%8)*.07)+'s');c.style.setProperty('--r',((i*67)%360)+'deg');c.style.background=colors[i%5];host.append(c);}
-      setTimeout(()=>host.replaceChildren(),2600);
+      for(let i=0;i<n;i++){const c=el('i','tour-conf');c.style.setProperty('--x',(3+(i*41)%94)+'%');c.style.setProperty('--d',(n>24?(i*7%n)*.02:(i%8)*.07)+'s');c.style.setProperty('--r',((i*67)%360)+'deg');c.style.background=colors[i%5];host.append(c);}
+      setTimeout(()=>host.replaceChildren(),2900);
     }
 
     refreshEntry();
