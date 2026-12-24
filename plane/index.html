@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#16245c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>스카이 샷 · PLAYGROUND</title>
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="style.css?v=48">
 <script src="../assets/study/play-timer.js?v=4"></script>
 <script src="../assets/touch-guard.js?v=1"></script>
 <script src="../math/curriculum.js?v=21"></script>
@@ -23,7 +23,7 @@
 
 <header class="hud">
   <a class="back" href="../game/" aria-label="PLAYGROUND로 돌아가기">←</a>
-  <div class="chip" id="hearts" aria-label="남은 하트">♥♥♥</div>
+  <div class="chip" id="hearts" aria-label="남은 하트"><img class="ic" src="art/heart.webp?v=1" alt="" draggable="false"><img class="ic" src="art/heart.webp?v=1" alt="" draggable="false"><img class="ic" src="art/heart.webp?v=1" alt="" draggable="false"></div>
   <div class="chip grow"><b id="weaponName">1단계 콩알탄</b><span class="pips" id="pips" aria-hidden="true"></span></div>
   <div class="chip" id="dist">0m</div>
   <button class="chip" id="pauseBtn" type="button" aria-label="멈춤">⏸</button>
@@ -33,7 +33,7 @@
 
 <section class="panel" id="start">
   <h1>스카이 샷</h1>
-  <p class="tag"><b>⭐ 별</b> 먹고 문제 맞히면 무기가 세져요!</p>
+  <p class="tag"><b><img class="ic" src="art/star.webp?v=1" alt="" draggable="false"> 별</b> 먹고 문제 맞히면 무기가 세져요!</p>
   <div class="pilots" id="pilots" role="group" aria-label="누가 조종할까요?"></div>
   <div class="ages" id="ages" role="group" hidden></div>
   <button class="go" id="startBtn" type="button">출발!</button>
@@ -41,11 +41,11 @@
   <div class="goals" id="goals">
     <span class="goal" id="goalBest" hidden></span>
     <span class="goal" id="goalLv" hidden></span>
-    <button class="goal deco" id="decoBtn" type="button" aria-expanded="false" aria-controls="trails">✨ 꾸미기 <span id="starCount">⭐ 0</span><i class="meter" aria-hidden="true"><i id="decoFill"></i></i></button>
+    <button class="goal deco" id="decoBtn" type="button" aria-expanded="false" aria-controls="trails"><img class="ic" src="art/ic_spark.webp?v=1" alt="" draggable="false"> 꾸미기 <span id="starCount"><img class="ic" src="art/star.webp?v=1" alt="" draggable="false"> 0</span><i class="meter" aria-hidden="true"><i id="decoFill"></i></i></button>
   </div>
   <div class="trails" id="trails" hidden></div>
   <div class="missions" id="missions" hidden></div>
-  <div class="goals"><button class="goal" id="missionBtn" type="button" aria-expanded="false" aria-controls="missions">🎯</button><button class="goal" id="langBtn" type="button">🌐</button><button class="goal" id="parentBtn" type="button" hidden>👪</button></div>
+  <div class="goals"><button class="goal" id="missionBtn" type="button" aria-expanded="false" aria-controls="missions"><img class="ic" src="art/ic_target.webp?v=1" alt="" draggable="false"></button><button class="goal" id="langBtn" type="button"><img class="ic" src="art/ic_globe.webp?v=1" alt="" draggable="false"></button><button class="goal" id="parentBtn" type="button" hidden>👪</button></div>
 </section>
 
 <section class="panel" id="rmap" hidden></section>
@@ -72,6 +72,6 @@
 <section class="panel" id="parent" hidden></section>
 
 <script src="../assets/sfx/kit.js?v=1"></script>
-<script type="module" src="src/main.js?v=71"></script>
+<script type="module" src="src/main.js?v=72"></script>
 </body>
 </html>

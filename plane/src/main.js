@@ -2,14 +2,14 @@
 // 그림은 art/ 의 그림책풍 그림 파일을 쓴다(못 읽으면 캔버스 도형으로 대신 그린다). shadowBlur 는 쓰지 않는다 — 아이패드에서 가장 느리다.
 import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=9";
 import * as S from "./sfx.js?v=18";
-import * as FX from "./fx.js?v=20";
+import * as FX from "./fx.js?v=21";
 import { EDITION } from "./edition.js?v=3";
 import * as RQ from "./rescue.js?v=1";   // 12-25 별 구조 작전 규칙
 import { EN, LANG, L, T, nm, setLang, QUIZ_UI } from "./i18n.js?v=5";   // 화면 글자(11-29 영어판)   // 판마다 다른 값(조종사·제목·돌아가기 링크·수학 아이 목록·외침)
 
 const $ = id => document.getElementById(id);
 const canvas = $("sky"), ctx = canvas.getContext("2d", { alpha: false });
-FX.init(ctx); FX.loadSheets("art/", 1);
+FX.init(ctx); FX.loadSheets("art/", 1); FX.loadMist("art/", 1);
 // 글꼴이 다 읽힌 뒤에 미리 만든다(먼저 만들면 다른 글꼴로 굳는다)
 (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => FX.prewarm(["#ffb627", "#ff5aa8", "#2fbfff", "#ff9ec4", "#ff7a9c", "#ffd95a", "#7dffb0", "#6fd3ff", "#fff6c8", "#fff2c0", "#ffb24a", "#ffcf5a", "#9fe8ff", "#8fe8ff", "#7fe8ff", "#ff9b3d", "#ffd23a", "#ff60aa", "#46d7ff", "#ffc83c", "#6fdcff", "#4fd0ff", "#ff7ab8", "#ffcc00", "#ff6a00", "#ffffff", "#ffe45c"], Object.values(SHOT_LOOK).map(l => [l.c, l.tl]).concat(RAINBOW4.map(c => [c, 92])))).catch(() => {});
 let FW = 360;                         // 놀이판 논리 너비. 세로 화면 360 고정, 가로(패드) 화면은 넓어진다(11-29). 높이는 화면 비율에 맞춘다.
@@ -86,7 +86,7 @@ try { stars = Math.max(0, parseInt(localStorage.getItem(STAR_KEY) || "0", 10) ||
 
 /* ---------- 그림 ---------- */
 const ART = {}, WHITE = {};           // WHITE: 맞았을 때 번쩍이는 흰 실루엣
-let skyTile = null, skyY = 0;
+let skyTile = null, skySide = 0, skyY = 0;
 function whiten(im) {
   const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
   const x = c.getContext("2d"); x.drawImage(im, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
@@ -189,8 +189,13 @@ function sky(tint) {
   if (!skyTile) {
     for (const k in skyTinted) delete skyTinted[k];
     const w = Math.max(1, Math.round(FW * scale * dpr)), h = Math.round(w * im.height / im.width);
-    skyTile = document.createElement("canvas"); skyTile.width = w; skyTile.height = h * 2;
-    const x = skyTile.getContext("2d"); x.drawImage(im, 0, 0, w, h); x.translate(0, h * 2); x.scale(1, -1); x.drawImage(im, 0, 0, w, h);
+    // 가로 화면 옆 띠(12-25): 놀이판 하늘을 거울처럼 이어 붙이고, 놀이판 쪽 30px 에서 스르르 풀리는 어둠까지 한 장에 구워 둔다(매 프레임 비용을 늘리지 않게)
+    const p = w / (FW + 24), s = skySide = offX > 4 ? Math.round((offX / scale + 18) * p) : 0;
+    skyTile = document.createElement("canvas"); skyTile.width = w + s * 2; skyTile.height = h * 2;
+    const x = skyTile.getContext("2d"), e = 24 * p;   // e: 그림 바깥 12칸을 두 번 접어 놀이판 끝(x=0)에서 거울이 되게
+    const row = () => { x.drawImage(im, s, 0, w, h); if (s) for (const k of [0, 1]) { x.save(); if (k) { x.translate(w + s * 2, 0); x.scale(-1, 1); } x.beginPath(); x.rect(0, 0, s + e / 2, h); x.clip(); if (k) { x.translate(w + s * 2, 0); x.scale(-1, 1); x.translate(2 * (s + w - e / 2), 0); } else x.translate(2 * (s + e / 2), 0); x.scale(-1, 1); x.drawImage(im, s, 0, w, h); x.restore(); } };
+    x.save(); row(); x.translate(0, h * 2); x.scale(1, -1); row(); x.restore();
+    if (s) for (const k of [0, 1]) { const x0 = k ? s + w - e / 2 : s + e / 2, f = 30 * dpr * (k ? 1 : -1), g = x.createLinearGradient(x0, 0, x0 + f, 0); g.addColorStop(0, "rgba(8,12,40,0)"); g.addColorStop(1, "rgba(8,12,40,.42)"); x.fillStyle = g; x.fillRect(k ? x0 : 0, 0, s + e / 2, h * 2); }
   }
   if (!tint) return skyTile;
   let t = skyTinted[tint];
@@ -258,8 +263,12 @@ function reset() {
   if (!demo && !resc) drops.push({ x: FW / 2, y: yr.home - 300, vy: 70, t: 0, first: true });
   hud();
 }
+// 12-25 기본 그림글자(기기마다 모양이 다름) 대신 게임 그림체 스티커. 글 속에 끼운다
+function ic(n) { return '<img class="ic" src="art/' + n + '.webp?v=1" alt="" draggable="false">'; }
+var heartsShown = "";   // var: hud() 가 이 줄보다 먼저 불려도 안전
 function hud() {
-  $("hearts").textContent = "♥".repeat(Math.max(0, hearts)) + "♡".repeat(Math.max(0, tune.hearts - hearts));
+  const hk = Math.max(0, hearts) + "/" + Math.max(0, tune.hearts - hearts);
+  if (hk !== heartsShown) { heartsShown = hk; $("hearts").innerHTML = ic("heart").repeat(Math.max(0, hearts)) + ic("heart").replace('"ic"', '"ic off"').repeat(Math.max(0, tune.hearts - hearts)); }
   $("hearts").classList.toggle("low", hearts === 1);   // 12-23 하트 1개: 하트 칩이 천천히 숨 쉰다(CSS)
   // 좁은 화면(폰 세로)에서는 "8단계 미사일"처럼 짧게(말줄임표로 잘리지 않게). 긴 이름은 접근성 이름으로 남긴다.
   const full = weaponLabel(level, path), w = W();
@@ -971,14 +980,14 @@ function gameOver() {
   { const R = EN ? { dist: "Distance", stars: "Total", solved: "Solved", rec: "New record!", best: "Best ", trail: "New trail: " }
       : { dist: "날아간 거리", stars: "모은 별", solved: "푼 문제", rec: "새 기록!", best: "최고 ", trail: "새 꼬리: " };
     const tr = unlockedTrails(stars) > unlockedTrails(starsAtStart) ? TRAILS[unlockedTrails(stars) - 1].name : "";
-    $("overText").innerHTML = '<div class="ostats"><div><b>' + d + 'm</b><span>' + R.dist + '</span></div><div><b>⭐+' + runStars + '</b><span>' + R.stars + ' ' + stars + '</span></div><div><b>' + solved + '</b><span>' + R.solved + '</span></div></div>' +
-      '<p class="orec' + (record ? " hit" : "") + '">' + [record ? "🏆 " + R.rec : R.best + best + "m", tr ? "✨ " + R.trail + tr : "", newPilotRun ? "🐶 " + (EN ? "New pilot: " : "새 조종사: ") + newPilotRun + "!" : ""].filter(Boolean).join(" · ") + '</p>'; }   // 12-08 store blind "results too wordy": record · trail · pilot on one line
+    $("overText").innerHTML = '<div class="ostats"><div><b>' + d + 'm</b><span>' + R.dist + '</span></div><div><b>' + ic("star") + '+' + runStars + '</b><span>' + R.stars + ' ' + stars + '</span></div><div><b>' + solved + '</b><span>' + R.solved + '</span></div></div>' +
+      '<p class="orec' + (record ? " hit" : "") + '">' + [record ? ic("ic_trophy") + " " + R.rec : R.best + best + "m", tr ? ic("ic_spark") + " " + R.trail + tr : "", newPilotRun ? "🐶 " + (EN ? "New pilot: " : "새 조종사: ") + newPilotRun + "!" : ""].filter(Boolean).join(" · ") + '</p>'; }   // 12-08 store blind "results too wordy": record · trail · pilot on one line
   paintTrails(); paintGoals(); paintMissions();
   { const nz = ZONES[zone + 1]; const compact = !!EDITION.ranks;   // 14차 "끝 화면 글 과다": 이룬 미션은 한 줄, 구역은 지도 막대
-    const doneHtml = !runDone.length ? "" : compact ? '<p class="omiss1">✅ ' + (EN ? runDone.length + (runDone.length > 1 ? " missions" : " mission") + " done! ⭐+" + runDone.length * 3 : "미션 " + runDone.length + "개 성공! ⭐+" + runDone.length * 3) + "</p>" : '<div class="omiss">' + runDone.map(x => "<div>✅ " + x + "</div>").join("") + "</div>";
+    const doneHtml = !runDone.length ? "" : compact ? '<p class="omiss1">' + ic("ic_check") + " " + (EN ? runDone.length + (runDone.length > 1 ? " missions" : " mission") + " done! " + ic("star") + "+" + runDone.length * 3 : "미션 " + runDone.length + "개 성공! " + ic("star") + "+" + runDone.length * 3) + "</p>" : '<div class="omiss">' + runDone.map(x => "<div>" + ic("ic_check") + " " + x + "</div>").join("") + "</div>";
     const zmap = compact ? '<div class="ozmap" aria-hidden="true">' + ZONES.map((z, i) => '<i class="' + (i < zone ? "on" : i === zone ? "on cur" : "") + '"></i>').join("") + "<b>🐿️</b></div>" : "";
     $("overText").innerHTML += '<div class="ocol2">' + doneHtml + zmap + (nz ? '<p class="onext">' + (EN ? "Next zone: " + zoneName(nz) + " · " + nz.at + "m" : "다음 구역: " + zoneName(nz) + " · " + nz.at + "m") + "</p>" : "") +
-    (missions.length ? '<p class="onext">🎯 ' + MPOOL[missions[0].id].txt(target(missions[0])) + "</p>" : "") + "</div>"; }   // 12-08: next goal as one line (was a titled box)   // 11-30 다음 목표가 끝 화면에서 사라지던 것
+    (missions.length ? '<p class="onext">' + ic("ic_target") + " " + MPOOL[missions[0].id].txt(target(missions[0])) + "</p>" : "") + "</div>"; }   // 12-08: next goal as one line (was a titled box)   // 11-30 다음 목표가 끝 화면에서 사라지던 것
   $("overTitle").textContent = storyTxt("overTitle", { name: nm(PILOTS[pilot]) }) || T.overTitle(nm(PILOTS[pilot]));
   if (STORY) {   // 11-30 이야기 한 줄: 두목을 잡았나 → 소굴에 닿았나 → 소굴까지 남은 거리
     const hide = ZONES[ZONES.length - 1].at, d = Math.floor(dist);
@@ -1442,21 +1451,18 @@ function render() {
   // 카메라: 흔들림(cam.x/y) + 살짝 당겨 보기(cam.z, 놀이판 가운데 기준)
   const k = scale * dpr, cz = FX.cam.z, cx = FW / 2, cy = FH / 2;
   ctx.setTransform(k * cz, 0, 0, k * cz, offX * dpr + k * (cx * (1 - cz) + FX.cam.x), k * (cy * (1 - cz) + FX.cam.y));
-  // 가로 화면 양옆: 같은 하늘이 이어져 흐르고 살짝 어둡게(빈 남색 띠 대신)
-  if (offX > 4) {
-    const side = offX / scale + 30, st = sky(0.4);
-    if (st) { const tw = FW + 24, th = tw * st.height / st.width; for (let y = (skyY % th) - th; y < FH + 12; y += th) for (let x = -tw; x > -side - tw; x -= tw) { ctx.drawImage(st, x, y, tw, th + 0.5); ctx.drawImage(st, FW - x - tw, y, tw, th + 0.5); } }
-    ctx.fillStyle = "rgba(8,12,40,.42)"; ctx.fillRect(-side, 0, side, FH); ctx.fillRect(FW, 0, side, FH);
-    if (resc) { ctx.fillStyle = "rgba(8,8,42,.72)"; ctx.fillRect(-side, 0, side, FH); ctx.fillRect(FW, 0, side, FH); }
-    ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.fillRect(-2, 0, 2, FH); ctx.fillRect(FW, 0, 2, FH);
-  }
-  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, FW, FH); ctx.clip();
+  // 12-25 화면 품질: 하늘·구역 색·밤·폭풍을 화면 끝까지 한 번에 칠한다(옆 띠 어둠은 sky() 가 구워 둠, 흰 이음선 없음)
+  const side = offX > 4 ? offX / scale + 30 : 0; FX.setSide(offX > 4 ? offX / scale : 0);
+  ctx.save(); ctx.beginPath(); ctx.rect(-side, 0, FW + side * 2, FH); ctx.clip();
   // 하늘(남색 덧칠을 미리 구운 그림): 보통 0.24 · 7~8단계 0.32 · 대장전 0.36
   const tile = sky(FX.OFF.tint ? 0 : isBossWave(wave) && enemies.length ? 0.36 : level >= 7 ? 0.32 : 0.24);
-  if (tile) { const th = FW * tile.height / tile.width; for (let y = (skyY % th) - th; y < FH + 12; y += th) ctx.drawImage(tile, -12, y, FW + 24, th + 0.5); }
-  else { ctx.fillStyle = "#2a4f8f"; ctx.fillRect(-12, 0, FW + 24, FH); ctx.globalAlpha = 0.16; for (const c of clouds) puff(c.x, c.y, c.r, "#ffffff"); ctx.globalAlpha = 1; }
-  drawZoneTint();                                       // 구역 하늘 색(11-29)
-  FX.drawBack(42 + Math.min(60, (wave || 0) * 2), lastRdt);     // 흐르는 구름 두 층 + 빠를 때 속도선
+  if (tile) {
+    const mid = tile.width - skySide * 2, th = FW * tile.height / mid, ex = 12 + skySide * (FW + 24) / mid;
+    for (let y = (skyY % th) - th; y < FH + 12; y += th) ctx.drawImage(tile, -ex, y, FW + ex * 2, th + 0.5);
+  }
+  else { ctx.fillStyle = "#2a4f8f"; ctx.fillRect(-side - 12, 0, FW + side * 2 + 24, FH); ctx.globalAlpha = 0.16; for (const c of clouds) puff(c.x, c.y, c.r, "#ffffff"); ctx.globalAlpha = 1; }
+  drawZoneTint(side);                                   // 구역 하늘 색(11-29)
+  FX.drawBack(42 + Math.min(60, (wave || 0) * 2), lastRdt, resc ? 0.35 : 1 - 0.6 * bossMood);     // 흐르는 구름 두 층 + 빠를 때 속도선
   for (const s of snacks) { ctx.globalAlpha = 0.8; ctx.fillStyle = "rgba(255,170,40,.4)"; ctx.beginPath(); ctx.arc(s.x, s.y, 16, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(120,50,10,.6)"; ctx.lineWidth = 2; ctx.stroke();   // 12-04 대표님 "피자 때문에 잘 안 보여": 작게·드물게·살짝 투명   // 14차: 흰 구름 위 대비
     ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.sin(s.t * 2) * 0.25); sprite(s.art, 0, 0, 24); ctx.restore(); ctx.globalAlpha = 1; }
   for (const d of drops) { ctx.fillStyle = "rgba(255,240,150,.38)"; ctx.beginPath(); ctx.arc(d.x, d.y, 24 + Math.sin(d.t * 6) * 3, 0, 7); ctx.fill(); if (!sprite("star", d.x, d.y, 38)) star(d.x, d.y, 15, "#ffd95a"); }
@@ -1516,7 +1522,8 @@ function render() {
     }
   }
   for (const b of bullets) {
-    ctx.globalAlpha = b.y < hudBottom + 8 || (gate && resc) ? 0.25 : 1;   // 12-07 10th review: shots drew over the top progress bar
+    const ba = ctx.globalAlpha = b.y < hudBottom + 8 || (gate && resc) ? 0.25 : gate ? 0.45 : 1;   // 12-25 문제 방울이 떠 있는 동안은 탄도 흐리게(숫자가 먼저 읽히게)
+    // 12-07 10th review: shots drew over the top progress bar
     if (b.kind === "missile") {
       ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
       ctx.drawImage(FX.glow("#ff9b3d"), -12, 6, 24, 24);
@@ -1525,15 +1532,15 @@ function render() {
     }
     else if (b.home) {
       // 리본 꼬리: 지난 자리 8개를 이어 점점 가늘게
-      if (b.hist) { ctx.lineCap = "round"; let px = b.x, py = b.y; for (let i = 1; i < 8; i++) { const j = ((b.hi - i) & 7) * 2, qx = b.hist[j], qy = b.hist[j + 1]; if (qx !== qx) break; ctx.globalAlpha = 0.75 * (1 - i / 8); ctx.strokeStyle = i & 1 ? "#ffe45c" : "#ff9ec4"; ctx.lineWidth = 7 * (1 - i / 9); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(qx, qy); ctx.stroke(); px = qx; py = qy; } ctx.globalAlpha = 1; }
+      if (b.hist) { ctx.lineCap = "round"; let px = b.x, py = b.y; for (let i = 1; i < 8; i++) { const j = ((b.hi - i) & 7) * 2, qx = b.hist[j], qy = b.hist[j + 1]; if (qx !== qx) break; ctx.globalAlpha = 0.75 * ba * (1 - i / 8); ctx.strokeStyle = i & 1 ? "#ffe45c" : "#ff9ec4"; ctx.lineWidth = 7 * (1 - i / 9); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(qx, qy); ctx.stroke(); px = qx; py = qy; } ctx.globalAlpha = ba; }
       const hs = EDITION.calmFx || calmUser ? 15 : 20; ctx.drawImage(FX.glow("#ffe45c"), b.x - hs * 0.8, b.y - hs * 0.8, hs * 1.6, hs * 1.6);
       if (!sprite("star", b.x, b.y, hs)) star(b.x, b.y, hs * 0.4, "#fff3a8");
     }
     else {
       // 늘어난 캡슐 탄(흰 심 + 색 몸통 + 바깥 번짐) + 끝이 가늘어지는 리본 꼬리. 사탕·혜성·무지개 탄은 그 위에 그림을 얹는다.
       const look = SHOT_LOOK[b.art] || SHOT_LOOK.pellet, c = b.art === "rainbow" ? RAINBOW4[Math.floor((b.y + b.x) / 24) & 3] : look.c, s = look.s;
-      const bs = b.wing ? 0.85 : 1.18;   // 12-11 density: center shots ~18% bigger (reads as a bright stream), wing streams a bit smaller
-      if (!FX.OFF.bglow) { if (hiQ) { const im = FX.bullet(c, look.tl); ctx.drawImage(im, b.x - 16 * bs, b.y - 32 * bs, 32 * bs, im.height * bs); } else ctx.drawImage(FX.capsule(c), b.x - 9 * bs, b.y - 20 * bs, 18 * bs, 32 * bs); }   // 꼬리+캡슐 한 장(느린 기기는 꼬리 없이)
+      const bs = b.wing ? 0.85 : 1;   // 12-11 density: wing streams a bit smaller. 12-25: center 1.18 -> 1 (shots merged into one light pillar)
+      if (!FX.OFF.bglow) { if (hiQ) { const im = FX.bullet(c, look.tl); ctx.drawImage(im, b.x - 16 * bs, b.y - 32 * bs, 32 * bs, im.height / 2 * bs); } else ctx.drawImage(FX.capsule(c), b.x - 9 * bs, b.y - 20 * bs, 18 * bs, 32 * bs); }   // 꼬리+캡슐 한 장(느린 기기는 꼬리 없이)
       if (b.art !== "pellet" && b.art && topQ && !b.wing) sprite(b.art, b.x, b.y - 6, s * 0.8);   // 12-11 density: no sprite on wing shots (draw cost)
     }
   }
@@ -1711,14 +1718,14 @@ function paintTrails() {
   const box = $("trails"), open = unlockedTrails(stars);
   // 꾸미기 칩: 모은 별 / 다음 꼬리까지(막대). 다 열었으면 별 수만.
   const next = TRAILS[open], prevNeed = TRAILS[open - 1] ? TRAILS[open - 1].need : 0;
-  $("starCount").textContent = "⭐ " + stars + (next ? "/" + next.need : "");
+  $("starCount").innerHTML = ic("star") + " " + stars + (next ? "/" + next.need : "");
   $("decoFill").style.width = (next ? Math.round(100 * (stars - prevNeed) / Math.max(1, next.need - prevNeed)) : 100) + "%";
   $("decoBtn").setAttribute("aria-label", T.decoAria(stars, next));
   box.innerHTML = "";
   TRAILS.forEach((t, i) => {
     const b = document.createElement("button"); b.type = "button"; b.className = "trail"; if (i >= open) b.setAttribute("aria-disabled", "true"); b.setAttribute("aria-pressed", String(i === trail));   // 12-23 잠긴 꼬리도 누르면 톡 소리(disabled 는 눌림이 안 온다)
     b.setAttribute("aria-label", T.trailAria(t.name, t.need, i >= open));
-    b.innerHTML = "<i>" + t.icon + "</i><span>" + (i >= open ? "⭐" + t.need : t.name) + "</span>";
+    b.innerHTML = "<i>" + (t.icon === "✨" ? ic("ic_spark") : t.icon) + "</i><span>" + (i >= open ? ic("star") + t.need : t.name) + "</span>";
     b.addEventListener("click", () => { if (i >= open) { S.play("tap"); return; } trail = i; try { localStorage.setItem(TRAIL_KEY, String(i)); } catch (_) {} paintTrails(); sfx.star(); });
     box.appendChild(b);
   });
@@ -1734,7 +1741,7 @@ function paintGoals() {
   let best = 0, lv = 0;
   try { best = parseInt(localStorage.getItem(BEST_KEY) || "0", 10) || 0; lv = parseInt(localStorage.getItem(BEST_LV_KEY) || "0", 10) || 0; } catch (_) {}
   const b = $("goalBest"), l = $("goalLv");
-  b.hidden = !best; b.textContent = "🏆 " + best + "m"; b.setAttribute("aria-label", T.bestAria(best));
+  b.hidden = !best; b.innerHTML = ic("ic_trophy") + " " + best + "m"; b.setAttribute("aria-label", T.bestAria(best));
   l.hidden = !lv; l.textContent = "⚡ " + T.lvShort(Math.min(lv, MAX_WEAPON)); l.setAttribute("aria-label", T.lvAria(Math.min(lv, MAX_WEAPON)));
 }
 paintGoals(); paintGo();
@@ -1793,7 +1800,7 @@ function updZone() {
   const z = zoneAt(dist); if (z <= zone) return;
   zone = z; FX.clearCallout(); /* 12-23 구역이 바뀌어도 콤보는 그대로(전엔 clearText 로 콤보까지 지웠다) */ if (FX.zoneBanner) FX.zoneBanner((EN ? "Zone " : "구역 ") + (z + 1), zoneName(ZONES[z])); else FX.callout((EN ? "Zone " : "구역 ") + (z + 1) + " · " + zoneName(ZONES[z]), 6, "#9fe8ff", 2.2); S.play("star"); say2("zone", 9);
 }
-function drawZoneTint() { if (resc) return drawNight(); const z = ZONES[demo ? 0 : zone]; if (z && z.tint) { ctx.fillStyle = z.tint; ctx.fillRect(0, 0, FW, FH); } if (bossMood > 0.01) drawBossSky(); }
+function drawZoneTint(side) { if (resc) return drawNight(side); const z = ZONES[demo ? 0 : zone]; if (z && z.tint) { ctx.fillStyle = z.tint; ctx.fillRect(-side, 0, FW + side * 2, FH); } if (bossMood > 0.01) drawBossSky(side); }
 // 12-09 대표님 "대장이 나오면 분위기가 바뀌어야 돼 · 배경도 바뀌고": 대장전엔 하늘이 보랏빛 폭풍으로 어두워지고, 비가 비스듬히 오고, 가끔 먼 번개가 번쩍, 가장자리가 붉게
 let bossMood = 0, bossMusicOn = false, thunderT = 3, thunder = null;
 const RAIN = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), v: 0.9 + Math.random() * 0.6, l: 14 + Math.random() * 16 }));
@@ -1807,21 +1814,23 @@ function updBossMood(rdt) {
   if (thunder && (thunder.t += rdt) > 0.5) thunder = null;
   for (const r of RAIN) { r.y += r.v * rdt * 1.4; r.x -= rdt * 0.18; if (r.y > 1.05) { r.y = -0.05; r.x = Math.random() * 1.2; } if (r.x < -0.05) r.x += 1.1; }
 }
-function drawBossSky() {
+function drawBossSky(side) {
   const m = bossMood, g = ctx.createLinearGradient(0, 0, 0, FH);
   g.addColorStop(0, "rgba(34,8,58," + (0.62 * m).toFixed(3) + ")"); g.addColorStop(0.55, "rgba(70,14,60," + (0.42 * m).toFixed(3) + ")"); g.addColorStop(1, "rgba(120,24,40," + (0.34 * m).toFixed(3) + ")");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, FW, FH);
+  ctx.fillStyle = g; ctx.fillRect(-side, 0, FW + side * 2, FH);
   if (thunder) {   // 먼 번개: 하늘 전체가 잠깐 하얗게 + 지그재그 빛줄기(구름 뒤)
     const k = thunder.t / 0.5, a = (k < 0.12 ? 1 : k < 0.2 ? 0.3 : k < 0.3 ? 0.8 : 1 - k) * m;
-    ctx.fillStyle = "rgba(220,200,255," + (0.22 * a).toFixed(3) + ")"; ctx.fillRect(0, 0, FW, FH);
+    ctx.fillStyle = "rgba(220,200,255," + (0.22 * a).toFixed(3) + ")"; ctx.fillRect(-side, 0, FW + side * 2, FH);
     ctx.strokeStyle = "rgba(240,230,255," + (0.85 * a).toFixed(3) + ")"; ctx.lineWidth = 3; ctx.beginPath();
     let x = thunder.x, y = 0; ctx.moveTo(x, y); for (let i = 1; i <= 9; i++) { y = FH * 0.5 * i / 9; x += Math.sin(thunder.seed + i * 2.7) * 22; ctx.lineTo(x, y); } ctx.stroke();
   }
   ctx.strokeStyle = "rgba(200,190,255," + (0.28 * m).toFixed(3) + ")"; ctx.lineWidth = 1.5; ctx.beginPath();   // 비스듬한 비
-  for (const r of RAIN) { const x = r.x * FW, y = r.y * FH; ctx.moveTo(x, y); ctx.lineTo(x - r.l * 0.3, y + r.l); } ctx.stroke();
+  for (const r of RAIN) { const x = r.x * (FW + side * 2) - side, y = r.y * FH; ctx.moveTo(x, y); ctx.lineTo(x - r.l * 0.3, y + r.l); } ctx.stroke();
 }
 // 다음 대장까지 막대(6파도마다 대장): HUD 아래 가운데, 끝에 다음 대장 그림
+const forkOpen = () => mode === "quiz" && !$("fork").hidden;
 function drawBossBar() {
+  if (forkOpen()) return;   // 12-25 무기 고르는 동안: 안내 글과 한 줄에 겹쳐서 숨김
   if (resc) return drawRescueHud();
   if (demo || mode === "over") return;
   if (enemies.some(e => e.kind === "boss") || (FX.bossIntroOn && FX.bossIntroOn())) return;   // 12-06 9th review: 대장 체력바·경고 줄무늬와 진행바가 한 줄에 겹침 → 대장전엔 진행바 숨김
@@ -1881,11 +1890,11 @@ function bossBeaten(who) {
 function paintMissions() {
   const box = $("missions"); if (!box) return;
   const list = BOSS_LIST || [{ id: "boss" }, { id: "snowking" }, { id: "typhoon" }];
-  box.innerHTML = '<p class="mtitle">' + (storyTxt("missionTitle") || (EN ? "🎯 Missions · ⭐+3 each" : "🎯 미션 · 하나에 ⭐+3")) + "</p>" +
+  box.innerHTML = '<p class="mtitle">' + (storyTxt("missionTitle") || ic("ic_target") + (EN ? " Missions · " + ic("star") + "+3 each" : " 미션 · 하나에 " + ic("star") + "+3")) + "</p>" +
     missions.map(m => { const v = Math.min(mValue(m), target(m)), k = Math.round(100 * v / target(m)); return '<div class="mrow"><span>' + MPOOL[m.id].txt(target(m)) + '</span><i class="meter"><i style="width:' + k + '%"></i></i></div>'; }).join("") +
-    '<p class="mtitle">' + (storyTxt("book") || (EN ? "👑 Boss Book " : "👑 대장 도감 ")) + totals.beaten.filter(b => list.some(x => x.id === b)).length + "/" + list.length + '</p><div class="bossbook">' +
+    '<p class="mtitle">' + (storyTxt("book") || ic("ic_crown") + (EN ? " Boss Book " : " 대장 도감 ")) + totals.beaten.filter(b => list.some(x => x.id === b)).length + "/" + list.length + '</p><div class="bossbook">' +
     list.map(b => '<img src="art/' + bossArt(b.id) + '.webp" alt="" class="' + (totals.beaten.includes(b.id) ? "" : "unseen") + '">').join("") + "</div>";
-  const chip = $("missionBtn"); if (chip) chip.textContent = EN ? "🎯 Missions" : "🎯 미션";
+  const chip = $("missionBtn"); if (chip) chip.innerHTML = ic("ic_target") + (EN ? " Missions" : " 미션");
 }
 const missionBtn = $("missionBtn");
 paintMissions();
@@ -1936,8 +1945,8 @@ function drawTut() {
   if (!EN && EDITION.tagKo) { const t = document.querySelector("#start .tag"); if (t) t.innerHTML = EDITION.tagKo; }
   if (!EN) return;
   const set = (sel, txt, html) => { const el = document.querySelector(sel); if (el) el[html ? "innerHTML" : "textContent"] = txt; };
-  set("#start .tag", EDITION.tagEn || "Grab <b>⭐ stars</b> and answer to power up!", true);
-  const deco = $("decoBtn"); if (deco && deco.firstChild && deco.firstChild.nodeType === 3) deco.firstChild.textContent = "✨ Trails ";
+  set("#start .tag", EDITION.tagEn || "Grab <b>" + ic("star") + " stars</b> and answer to power up!", true);
+  const deco = $("decoBtn"); if (deco && deco.childNodes[1] && deco.childNodes[1].nodeType === 3) deco.childNodes[1].textContent = " Trails ";
   set("#forkKicker", "Pick a new weapon!"); set("#forkTitle", "Which weapon do you want?");
   set("#overTitle", "Great flight!"); set("#againBtn", "Fly again");
   set("#ultText", "Super");
@@ -1978,7 +1987,7 @@ if (agesEl) {
   } else agesEl.remove();
 }
 const langBtn = $("langBtn");
-if (langBtn) { langBtn.textContent = EN ? "🌐 English" : "🌐 한국어"; langBtn.addEventListener("click", () => setLang(EN ? "ko" : "en")); }
+if (langBtn) { langBtn.innerHTML = ic("ic_globe") + (EN ? " English" : " 한국어"); langBtn.addEventListener("click", () => setLang(EN ? "ko" : "en")); }
 // 부모 확인(공개판만, edition.parentGate): 숫자를 글자로 읽고 순서대로 눌러야 열린다 → 개인정보 요약·언어·기록 지우기
 const DIGW = EN ? ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"] : ["영", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"];
 const PTXT = EN ? { title: "For Parents", ask: "Grown-ups: tap these numbers", wrong: "Not quite — try again",
@@ -2194,10 +2203,10 @@ function drawRescueFlyers() {
 }
 // 무대: 깜깜 밤하늘(하늘 그림 + 남색 덧칠 + 깜빡이는 작은 별)
 const NIGHT = Array.from({ length: 34 }, (_, i) => ((h, k) => [h(k, 1), h(k, 2), 0.8 + h(k, 3) * 1.5, h(k, 4) * 6])((k, s) => { const v = Math.sin(k * 127.1 + s * 311.7) * 43758.5; return v - Math.floor(v); }, i));
-function drawNight() {
+function drawNight(side) {
   const g = ctx.createLinearGradient(0, 0, 0, FH); g.addColorStop(0, "rgba(8,8,42,.86)"); g.addColorStop(0.6, "rgba(22,20,84,.74)"); g.addColorStop(1, "rgba(58,40,120,.6)");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, FW, FH); ctx.fillStyle = "#fff6c8";
-  for (const [x, y, r, p] of NIGHT) { ctx.globalAlpha = 0.35 + 0.35 * Math.sin(clock * 2 + p); ctx.beginPath(); ctx.arc(x * FW, (y * FH + skyY * 0.35) % FH, r, 0, 7); ctx.fill(); }
+  ctx.fillStyle = g; ctx.fillRect(-side, 0, FW + side * 2, FH); ctx.fillStyle = "#fff6c8";
+  for (const [x, y, r, p] of NIGHT) { ctx.globalAlpha = 0.35 + 0.35 * Math.sin(clock * 2 + p); ctx.beginPath(); ctx.arc(x * (FW + side * 2) - side, (y * FH + skyY * 0.35) % FH, r, 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1;
 }
 const orbShot = prerender(48, (x, r) => { x.fillStyle = "#ffffff"; x.beginPath(); x.arc(r, r, 19, 0, 7); x.fill(); const g = x.createRadialGradient(r - 4, r - 5, 2, r, r, 15); g.addColorStop(0, "#ffd08a"); g.addColorStop(1, "#ff7a1a"); x.fillStyle = g; x.beginPath(); x.arc(r, r, 14.5, 0, 7); x.fill(); });

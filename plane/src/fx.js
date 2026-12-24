@@ -55,22 +55,33 @@ export function tail(color) {
   return t;
 }
 const capCache = {};
-// 캡슐 탄: 바깥 번짐(색, 0.45) → 몸통(색, 0.9) → 흰 심. 위를 보는 모양 32x56.
+// 캡슐 탄(12-25 화면 품질): 스티커 그림과 같은 짙은 남색 테 → 색 몸통 → 흰 심. 바깥 번짐은 예전의 절반. 위를 보는 모양 32x56.
+// 2배로 구워 둔다(테가 아이패드에서 뭉개지지 않게). 그릴 때는 늘 32x56(꼬리 있으면 + bulletTail) 칸으로 그린다.
+const SHOT_EDGE = "#1a1f4d";
+const pill = (x, cy, w, h) => { x.beginPath(); x.moveTo(16 - w / 2, cy - h / 2 + w / 2); x.arc(16, cy - h / 2 + w / 2, w / 2, Math.PI, 0); x.lineTo(16 + w / 2, cy + h / 2 - w / 2); x.arc(16, cy + h / 2 - w / 2, w / 2, 0, Math.PI); x.closePath(); x.fill(); };
 export function capsule(color) {
   let c = capCache[color]; if (c) return c;
-  c = capCache[color] = cv(32, 56, (x) => {
-    const rr = (cx, cy, w, h) => { x.beginPath(); x.moveTo(cx - w / 2, cy - h / 2 + w / 2); x.arc(cx, cy - h / 2 + w / 2, w / 2, Math.PI, 0); x.lineTo(cx + w / 2, cy + h / 2 - w / 2); x.arc(cx, cy + h / 2 - w / 2, w / 2, 0, Math.PI); x.closePath(); x.fill(); };
-    x.fillStyle = hexA(color, 0.42); rr(16, 28, 26, 52);
-    x.fillStyle = hexA(color, 0.92); rr(16, 26, 15, 36);
-    x.fillStyle = "#ffffff"; rr(16, 23, 8, 24);
+  c = capCache[color] = cv(64, 112, (x) => {
+    x.scale(2, 2);
+    x.fillStyle = hexA(color, 0.21); pill(x, 26, 19, 44);
+    x.fillStyle = SHOT_EDGE; pill(x, 26, 14, 38);
+    x.fillStyle = color; pill(x, 26, 10, 34);
+    x.fillStyle = "#ffffff"; pill(x, 22, 4.4, 20);
   });
   return c;
 }
-// 탄 한 발 = 그림 한 장: 리본 꼬리 + 캡슐을 미리 합쳐 둔다(그리기 횟수를 줄인다)
+// 탄 한 발 = 그림 한 장: 짧은 꼬리(예전 길이의 60%, 끝은 투명) + 캡슐을 미리 합쳐 둔다(그리기 횟수를 줄인다)
 const bulCache = {};
+export const bulletTail = tl => Math.round(tl * 0.6);
 export function bullet(color, tl) {
   const key = color + tl; let b = bulCache[key]; if (b) return b;
-  b = bulCache[key] = cv(32, 56 + tl, (x) => { x.globalAlpha = 0.9; x.drawImage(tail(color), 8, 36, 16, tl); x.globalAlpha = 1; x.drawImage(capsule(color), 0, 0, 32, 56); });
+  const h = bulletTail(tl);
+  b = bulCache[key] = cv(64, 112 + h * 2 - 40, (x) => {
+    x.scale(2, 2); const g = x.createLinearGradient(0, 34, 0, 36 + h);
+    g.addColorStop(0, hexA(color, 0.7)); g.addColorStop(0.5, hexA(color, 0.28)); g.addColorStop(1, hexA(color, 0));
+    x.fillStyle = g; x.beginPath(); x.moveTo(11, 34); x.lineTo(21, 34); x.lineTo(17, 36 + h); x.lineTo(15, 36 + h); x.closePath(); x.fill();
+    x.drawImage(capsule(color), 0, 0, 32, 56);
+  });
   return b;
 }
 // 별 보석 = 빛 + 별을 한 장으로
@@ -129,6 +140,14 @@ const PLUME = [cone("#ff5500", 0.55), cone("#ffcc00", 0.9), cone("#ffffff", 1)];
 const cloudTex = cv(220, 110, (x) => {
   x.fillStyle = "rgba(255,255,255,1)";
   for (const [cx, cy, r] of [[60, 70, 36], [105, 52, 46], [152, 66, 38], [185, 78, 24], [32, 82, 22], [110, 84, 34]]) { x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); }
+});
+// 유화풍 엷은 구름 2장(art/mist1·2.webp). 못 읽으면 위 도형 구름으로.
+const MIST = [];
+export function loadMist(base, v) { for (const n of ["mist1", "mist2"]) { const im = new Image(); im.onload = () => MIST.push(cv(264, 132, x => x.drawImage(im, 0, 0, 264, 132))); im.src = base + n + ".webp?v=" + v; } }
+// 바람줄 한 가닥: 위는 투명, 아래로 갈수록 진해지고 양옆은 부드럽다(화면 흠집 같은 실선 대신)
+const streakTex = cv(8, 64, (x) => {
+  const g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.85, "rgba(255,255,255,1)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 8, 64);
+  x.globalCompositeOperation = "destination-in"; const s = x.createLinearGradient(0, 0, 8, 0); s.addColorStop(0, "rgba(0,0,0,0)"); s.addColorStop(0.5, "#000"); s.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = s; x.fillRect(0, 0, 8, 64);
 });
 // 적 탄 둘레: 빨강 테 ↔ 짙은 테가 번갈아 깜빡이는 고리(어떤 아군 효과도 이 모양·색을 쓰지 않는다)
 function dRing(stroke) { return cv(48, 48, (x) => { const g = x.createRadialGradient(24, 24, 9, 24, 24, 23); g.addColorStop(0, "rgba(255,0,51,0)"); g.addColorStop(0.6, "rgba(255,0,51,.32)"); g.addColorStop(1, "rgba(255,0,51,0)"); x.fillStyle = g; x.fillRect(0, 0, 48, 48); x.strokeStyle = stroke; x.lineWidth = 4; x.beginPath(); x.arc(24, 24, 14, 0, TAU); x.stroke(); }); }
@@ -227,6 +246,8 @@ export function frameTime(ms) {
 }
 export const qualityNow = () => quality;
 let shakeA = 0, punch = 0, hitStop = 0, slowT = 0, slowDur = 0, slowScale = 1, flashA = 0, flashColor = "#ffffff", lastFlashAt = -9, clockR = 0;
+let SIDE = 0;   // 가로 화면 양옆 띠 폭(놀이판 칸). 어둡게·번쩍임·가장자리 빛이 띠 끝까지 이어지게
+export function setSide(s) { SIDE = s; }
 let dimA = 0, dimTarget = 0, dimColor = "rgba(14,10,48,1)";
 export function shake(a) { shakeA = Math.min(1, Math.max(shakeA, a * (REDUCED ? 0.3 : 1))); }
 export function zoom(a) { if (!REDUCED) punch = Math.max(punch, a); }
@@ -563,23 +584,23 @@ export function update(dt, rdt) {
 export const OFF = {};       // 점검용: 층별로 끄고 빠르기를 잰다(?qa=1)
 // 먼 구름(느리게) 네 덩이 — 하늘 그림 위, 적 아래
 const BACK = []; for (let i = 0; i < 4; i++) BACK.push({ x: Math.random() * 360, y: Math.random() * 900, s: rnd(0.45, 0.7) });
-export function drawBack(scrollV, rdt) {
+export function drawBack(scrollV, rdt, light = 1) {   // light: 밤·대장전 하늘에서는 구름을 흐리게
   if (OFF.back || quality < 0.6) return;                 // 느린 기기: 흐르는 구름·속도선 없이(하늘 그림만)
-  ctx.globalAlpha = 0.28;
-  for (const c of BACK) {
+  const mist = MIST.length === 2; ctx.globalAlpha = (mist ? 0.6 : 0.28) * light;
+  for (let i = 0; i < BACK.length; i++) { const c = BACK[i];
     c.y += scrollV * rdt * 0.55;
     const w = 220 * c.s, h = 110 * c.s;
     if (c.y - h > FH) { c.y = -h - rnd(0, 200); c.x = rnd(-40, FW - w + 40); }
-    ctx.drawImage(cloudTex, c.x, c.y, w, h);
+    ctx.drawImage(mist ? MIST[i & 1] : cloudTex, c.x, c.y, w, h);
   }
   ctx.globalAlpha = 1;
   if (speedK > 0.02) {
-    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6; ctx.lineCap = "round"; ctx.globalAlpha = speedK * 0.32;
-    ctx.beginPath(); for (let i = 0; i < LN.length; i++) { const l = LN[i]; ctx.moveTo(l.x, l.y - l.len * (0.6 + speedK)); ctx.lineTo(l.x, l.y); } ctx.stroke();
+    ctx.globalAlpha = speedK * 0.32;
+    for (let i = 0; i < LN.length; i++) { const l = LN[i], h = l.len * (0.6 + speedK); ctx.drawImage(streakTex, l.x - 1.5, l.y - h, 3, h); }
     ctx.globalAlpha = 1;
   }
 }
-export function drawDim() { if (dimA > 0.01) { ctx.globalAlpha = dimA; ctx.fillStyle = dimColor; ctx.fillRect(-20, -20, FW + 40, FH + 40); ctx.globalAlpha = 1; } }
+export function drawDim() { if (dimA > 0.01) { ctx.globalAlpha = dimA; ctx.fillStyle = dimColor; ctx.fillRect(-20 - SIDE, -20, FW + 40 + SIDE * 2, FH + 40); ctx.globalAlpha = 1; } }
 function drawSheet(s) {
   const S = SHEET[s.name]; if (!S) return;
   const fr = Math.min(7, Math.floor(s.t / s.dur * 8)), cell = S.cell, sx = (fr & 3) * cell, sy = (fr >> 2) * cell;
@@ -735,19 +756,16 @@ function outlined(str, x, y, size, fill, weight = 900, align = "center") {
 export const label = (str, x, y, size, fill) => outlined(str, x, y, size, fill);
 export const labelIn = (str, x, y, size, fill) => { const w = txtSprite(String(str), size, fill, 900).width / 2 + 2; outlined(str, Math.max(w, Math.min(FW - w, x)), y, size, fill); };   // 12-23 글자 폭만큼 안으로 들여 화면 끝에서 안 잘리게
 export function drawTop() {
-  if (!OFF.hud) ctx.drawImage(hudFade, -20, -20, FW + 40, hudTop + 46);
+  if (!OFF.hud) ctx.drawImage(hudFade, -20 - SIDE, -20, FW + 40 + SIDE * 2, hudTop + 46);
   if (!REDUCED && !OFF.wind && quality >= 0.6) {                // 앞쪽 바람선(1단계부터 속도감). 비행기 가까이는 흐리게
-    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.lineCap = "round";
-    ctx.globalAlpha = 0.2; ctx.beginPath();
-    for (const w of WIND) { if (Math.abs(w.x - player.x) < 34 && w.y > player.y - 160) continue; ctx.moveTo(w.x, w.y - w.len); ctx.lineTo(w.x, w.y); } ctx.stroke();
-    ctx.globalAlpha = 0.07; ctx.beginPath();
-    for (const w of WIND) { if (!(Math.abs(w.x - player.x) < 34 && w.y > player.y - 160)) continue; ctx.moveTo(w.x, w.y - w.len); ctx.lineTo(w.x, w.y); } ctx.stroke();
+    const n = speedTarget >= 0.3 || ult ? WIND.length : Math.min(5, WIND.length);   // 평소 5가닥, 5단계 이상·필살기에서만 전부
+    for (let i = 0; i < n; i++) { const w = WIND[i], h = w.len * 0.5; ctx.globalAlpha = Math.abs(w.x - player.x) < 34 && w.y > player.y - 160 ? 0.07 : 0.19; ctx.drawImage(streakTex, w.x - 2, w.y - h, 4, h); }
     ctx.globalAlpha = 1;
   }
   if (edgeColor && edgeK > 0 && !OFF.edge && quality >= 0.6) {
     const e = edgeOf(edgeColor), a = edgeK * (0.55 + Math.sin(clockR * 5) * 0.2), w = 26 + edgeK * 18;
-    ctx.globalAlpha = a; ctx.drawImage(e, 0, 0, w, FH);
-    ctx.save(); ctx.translate(FW, 0); ctx.scale(-1, 1); ctx.drawImage(e, 0, 0, w, FH); ctx.restore(); ctx.globalAlpha = 1;
+    ctx.globalAlpha = a; ctx.drawImage(e, -SIDE, 0, w + SIDE, FH);
+    ctx.save(); ctx.translate(FW, 0); ctx.scale(-1, 1); ctx.drawImage(e, -SIDE, 0, w + SIDE, FH); ctx.restore(); ctx.globalAlpha = 1;
   }
   if (boss) {                          // 대장 등장: 노란 줄무늬 띠가 위아래에서 밀려 들어온다(무섭지 않게 밝은 색)
     const k = boss.t / boss.dur, inK = Math.min(1, boss.t / 0.25), out = k > 0.82 ? (1 - k) / 0.18 : 1, h = 30 * inK * out;
@@ -801,7 +819,7 @@ export function drawTop() {
     ctx.save(); ctx.globalAlpha = k > 0.8 ? (1 - k) / 0.2 : 1; ctx.translate(FW / 2, hudTop + (wide ? 100 : 86)); ctx.scale(pop, pop);
     outlined(comboBig.n + L(" 콤보") + "!", 0, 0, wide ? 40 : 30, comboBig.n >= 30 ? "#ff9ec4" : "#ffe45c", 900); ctx.restore(); ctx.globalAlpha = 1;
   }
-  if (flashA > 0.005) { ctx.globalAlpha = flashA; ctx.fillStyle = flashColor; ctx.fillRect(-20, -20, FW + 40, FH + 40); ctx.globalAlpha = 1; }
+  if (flashA > 0.005) { ctx.globalAlpha = flashA; ctx.fillStyle = flashColor; ctx.fillRect(-20 - SIDE, -20, FW + 40 + SIDE * 2, FH + 40); ctx.globalAlpha = 1; }
 }
 // 12-09 대표님 "필살기가 너무 피피티 같아": 옆에서 미끄러져 들어오는 색 띠(슬라이드) 대신 —
 // 조종사가 화면 가운데로 크게 튀어나오고(집중선·도는 빛·흔들림), 이름이 쾅 박히고, 마지막에 비행기 자리로 휙 빨려 들어간다.
