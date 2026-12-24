@@ -31,8 +31,8 @@ export function showResult(root, { win, heroName, enemyName, weaponName = '전�
         ${growthNotice}
         ${storyNotice}
         <div class="row gap-12 result-actions">
-          <button class="btn${win ? '' : ' gold'}" id="btn-retry" style="max-width:220px;" disabled><span class="btn-t">다시 도전</span><span class="btn-k">RETRY</span></button>
-          <button class="btn${win ? ' primary' : ''}" id="btn-menu" style="max-width:220px;" disabled><span class="btn-t">전장 선택</span><span class="btn-k">CONTINUE</span></button>
+          <button class="btn${win ? '' : ' gold'}" id="btn-retry" style="max-width:220px;" disabled><span class="btn-t">다시 도전</span></button>
+          <button class="btn${win ? ' primary' : ''}" id="btn-menu" style="max-width:220px;" disabled><span class="btn-t">전장 선택</span></button>
         </div>
       </div>
     </div>

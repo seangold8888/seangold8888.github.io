@@ -77,7 +77,7 @@ export function showWorkSelect(root,{onConfirm,onBack,onDuel}) {
 
         ${hero?`<section class="cm-quick" aria-label="바로 출전"><span class="cm-quick-portrait" style="background-image:url('${portraitFor(heroId)}')" role="img" aria-label="${hero.p.name}"></span>
           <div class="cm-quick-text"><small>${moreOpen?'고른 전장·장수':'지난번 그대로'}</small><b>${hero.p.name}</b><span>${shortTitle(selected.title)} · ${difficulty.name} 난이도</span></div>
-          <button type="button" class="cm-quick-go" id="menu-quick">⚔️ 바로 출전!</button></section>`:''}
+          <button type="button" class="cm-quick-go" id="menu-quick">바로 출전!</button></section>`:''}
         <div id="duel-slot"></div>
         <button type="button" class="cm-more-toggle" id="menu-more" aria-expanded="${moreOpen}">${moreOpen?'▲ 접기':'전장 · 장수 · 난이도 바꾸기 ▾'}</button>
         <div class="cm-columns">

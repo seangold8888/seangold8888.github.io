@@ -41,7 +41,7 @@ test('reward text tells everything gained', async () => {
   assert.match(b.sub, /공격력 \+40% · 사거리 \+5% · 무쌍 \+50 · 체력 \+15%/);
   const h = quizRewardBanner('청룡언월도', addQuizAnswer(2, false), false);
   assert.match(h.title, /1\.5단계/); assert.match(h.sub, /공격력 \+30%.*무쌍 \+25 · 체력 \+8%/);
-  assert.match(quizPreviewHint('청룡언월도', 0), /한 번에: 청룡언월도 공격력 \+20%.*고쳐서: \+10%/);
+  assert.match(quizPreviewHint('청룡언월도', 0), /한 번에 맞히면 공격 \+20%.*고쳐 맞히면 \+10%/);
   assert.deepEqual([quizReward(true).heal, quizReward(false).heal], [.15, .08]);
 });
 

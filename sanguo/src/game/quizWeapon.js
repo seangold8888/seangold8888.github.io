@@ -117,10 +117,9 @@ export function quizRewardBanner(weaponName, result, firstTry) {
   return { title, sub: info.glow + ' · ' + parts.join(' · ') };
 }
 
-/** 문제 패널에 미리 보여 줄 보상 안내. */
+/** 문제 패널에 미리 보여 줄 보상 안내(한 줄). 무쌍·체력은 정답 뒤 배너가 전부 적는다. */
 export function quizPreviewHint(weaponName, steps) {
   const now = clampSteps(steps), first = clampSteps(now + 2), retry = clampSteps(now + 1);
-  const name = weaponName || '무기';
-  if (now >= QUIZ_MAX_STEPS) return name + ' 최고 단계 · 맞히면 무쌍 +50 · 체력 +15%';
-  return '한 번에: ' + name + ' 공격력 +' + quizPowerPercent(first) + '% · 무쌍 +50 · 체력 +15%  /  고쳐서: +' + quizPowerPercent(retry) + '% · 무쌍 +25 · 체력 +8%';
+  if (now >= QUIZ_MAX_STEPS) return (weaponName || '무기') + ' 최고 단계 · 맞히면 무쌍 +50 · 체력 +15%';
+  return '한 번에 맞히면 공격 +' + quizPowerPercent(first) + '% · 고쳐 맞히면 +' + quizPowerPercent(retry) + '%';
 }

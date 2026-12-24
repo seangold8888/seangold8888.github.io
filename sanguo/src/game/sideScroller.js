@@ -1198,6 +1198,30 @@ function drawAtlasFrame(ctx, image, frame, x, groundY, height, facing = 1, alpha
   ctx.drawImage(image, col * cellW, row * cellH, cellW, cellH, -width / 2, -height, width, height); ctx.restore();
 }
 
+// 그림 칸마다 발밑 빈자리가 달라(높이의 0~29%) 기준선에 찍은 그림자는 발에서 떨어져 보인다.
+// 칸을 작게 한 번만 그려 실제 발 위치(높이 대비 비율)를 재고 기억해 둔다.
+const footCache = new WeakMap();
+let footProbe = null;
+function footOf(image, frame) {
+  if (!image) return { up: 0, left: -.2, right: .2 };
+  const known = footCache.get(image) || []; footCache.set(image, known);
+  if (known[frame]) return known[frame];
+  let foot = { up: 0, left: -.2, right: .2 };
+  try {
+    if (!footProbe) { const probe = document.createElement('canvas'); probe.width = probe.height = 128; footProbe = probe.getContext('2d', { willReadFrequently: true }); }
+    footProbe.clearRect(0, 0, 128, 128); drawAtlasFrame(footProbe, image, frame, 64, 120, 110);
+    const data = footProbe.getImageData(0, 0, 128, 128).data, solid = (x, y) => data[(y * 128 + x) * 4 + 3] > 128;
+    for (let y = 127; y > 70; y--) {
+      let count = 0; for (let x = 16; x <= 112; x++) if (solid(x, y)) count++;
+      if (count < 3) continue;
+      // 한 발로 뛰는 칸도 몸 가운데는 덮는다(±.1).
+      let left = 53, right = 74; for (let row = y - 6; row <= y; row++) for (let x = 16; x <= 112; x++) if (solid(x, row)) { left = Math.min(left, x); right = Math.max(right, x); }
+      foot = { up: (119 - y) / 110, left: (left - 64) / 110, right: (right - 63) / 110 }; known[frame] = foot; break;
+    }
+  } catch { /* 재지 못하면 예전처럼 기준선에 찍는다 */ }
+  return foot;
+}
+
 function createInput(canvas) {
   const down = new Set(), pressed = new Map(), activeSources = new Map(), tapQueue = [], holdQueue = [];
   const BUFFER_MS = 240, HOLD_MS = 260, DOUBLE_TAP_MS = 220;
@@ -3049,9 +3073,15 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
     ctx.restore();
   }
 
-  function drawShadow(x, y, scale = 1, alpha = 0.4) {
+  function drawShadow(x, y, scale = 1, alpha = 0.4, foot = null) {
     const gradient = cachedRadial('shadow', 2, 90, [[0, 'rgba(0,0,0,.72)'], [1, 'rgba(0,0,0,0)']]);
+    if (foot) y -= foot.up * foot.height;
     ctx.save(); ctx.translate(x - cameraX, y); ctx.scale(scale, 1); ctx.globalAlpha = alpha; ctx.fillStyle = gradient; ctx.beginPath(); ctx.ellipse(0, 0, 92, 20, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    if (!foot) return;
+    // 발 닿는 곳: 발 너비만큼 납작하고 진한 타원 한 겹.
+    const contact = cachedRadial('contact', 0, 100, [[0, 'rgba(14,8,4,.95)'], [.55, 'rgba(14,8,4,.78)'], [1, 'rgba(14,8,4,0)']]);
+    const half = clamp((foot.right - foot.left) * .5 * foot.height + 20, 46, 170) * (foot.air ? .7 : 1);
+    ctx.save(); ctx.translate(x - cameraX + (foot.left + foot.right) * .5 * foot.height * foot.facing, y - 5); ctx.scale(half / 100, .13); ctx.globalAlpha = Math.min(.8, alpha * 1.6); ctx.fillStyle = contact; ctx.beginPath(); ctx.arc(0, 0, 100, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
 
   // 아이템 종류별 정체성. 어두운 전장 배경에서 작은 도형만으로는 뭔지
@@ -3486,8 +3516,6 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
     for (const actor of actors) {
       if (actor.kind === 'player') {
         const baseY = floorY + player.lane;
-        drawShadow(player.x, baseY + 4, player.mounted ? (isCloudMount ? .98 : isFireWheelMount ? 1.18 : isBoarMount ? 1.45 : 1.5) : 1.15 * heroVisualScale, player.y ? 0.22 : (player.mounted ? (isCloudMount ? .24 : isFireWheelMount ? .28 : isBoarMount ? .40 : .48) : .48));
-        drawWeaponAura(player.x - cameraX, baseY + 4, now);
         const attacking = ['attack', 'heavy', 'musou', 'special', 'throw', 'grab', 'dash', 'whirlwind', 'counter', 'ranged', 'mountedThrust', 'mountedSweep', 'mountedStomp', 'mountedCharge'].includes(player.action);
         const actionProgress = attacking ? Math.max(0, Math.min(1, (now - player.actionStarted) / Math.max(1, player.actionDuration))) : 0;
         let heroFrame = 0;
@@ -3514,6 +3542,12 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
           else { const recoil = 1 - (actionProgress - .47) / .53; bowShift = player.facing * 14 * recoil; bowDip = 4 * recoil * .4; }
         }
         const flicker = !outro && now < player.invulnerableUntil && player.action !== 'mountedCharge' && Math.floor(now / 55) % 2 ? 0.38 : 1;
+        const depthScale = 1 + player.lane * .0014, floats = isCloudMount || isFireWheelMount;
+        const footing = player.mounted ? (floats ? null : usesSeatedMountSheet ? { ...footOf(heroAssets.mounted, 0), height: Math.min(430, height * .66) * depthScale } : { ...footOf(mountAsset, 0), height: mountLayout(depthScale).mountHeight })
+          : { ...footOf(player.action === 'ranged' && !rangedUsesBase ? heroAssets.heroBow : heroAssets.hero, heroFrame), height: standingHeroHeight(depthScale) };
+        if (footing) { footing.facing = player.facing; footing.air = player.y > 0; }
+        drawShadow(player.x + (player.mounted ? 0 : attackLunge + bowShift), baseY + 4, player.mounted ? (isCloudMount ? .98 : isFireWheelMount ? 1.18 : isBoarMount ? 1.45 : 1.5) : 1.15 * heroVisualScale, player.y ? 0.22 : (player.mounted ? (isCloudMount ? .24 : isFireWheelMount ? .28 : isBoarMount ? .40 : .48) : .48), footing);
+        drawWeaponAura(player.x - cameraX, baseY + 4, now);
         if (player.mounted) {
           // 전용 합성 시트에서는 활 반동으로 말 전체가 미끄러지지 않게 한다.
           const mountedBowShift = usesSeatedMountSheet || usesConsistentMount ? 0 : bowShift;
@@ -3639,10 +3673,17 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
           ctx.restore();
         }
       } else if (actor.kind === 'horse') {
-        drawShadow(horse.x, floorY + horse.lane + 5, isCloudMount ? 1.18 : isFireWheelMount ? 1.22 : isBoarMount ? 1.42 : isWaterMount ? 1.48 : 1.55, isCloudMount ? .18 : isFireWheelMount ? .22 : isBoarMount ? .38 : isWaterMount ? .42 : .46); drawHorse(horse.x, floorY + horse.lane, horse.facing || 1, false, Math.floor(now / (isCloudMount ? 360 : isFireWheelMount ? 145 : isBoarMount ? 280 : isWaterMount ? 330 : 420)) % 2, 1);
+        drawShadow(horse.x, floorY + horse.lane + 5, isCloudMount ? 1.18 : isFireWheelMount ? 1.22 : isBoarMount ? 1.42 : isWaterMount ? 1.48 : 1.55, isCloudMount ? .18 : isFireWheelMount ? .22 : isBoarMount ? .38 : isWaterMount ? .42 : .46, isCloudMount || isFireWheelMount ? null : { ...footOf(mountAsset, 0), height: mountLayout(1 + horse.lane * .0014).mountHeight, facing: horse.facing || 1 }); drawHorse(horse.x, floorY + horse.lane, horse.facing || 1, false, Math.floor(now / (isCloudMount ? 360 : isFireWheelMount ? 145 : isBoarMount ? 280 : isWaterMount ? 330 : 420)) % 2, 1);
       } else {
         const enemy = actor.enemy, sinceDeath = enemy.deadAt ? (now - enemy.deadAt) / (enemy === outro?.boss ? 1600 : 700) : 0; if (sinceDeath >= 1) continue;
-        const baseY = floorY + enemy.lane; drawShadow(enemy.x, baseY + 5, enemy.boss ? 1.48 : enemy.role === 'heavy' ? 1.05 : .9, 0.40 * (1 - sinceDeath));
+        const baseY = floorY + enemy.lane;
+        const enemyAttackProgress = enemy.action === 'attack' ? Math.max(0, Math.min(1, 1 - (enemy.actionUntil - now) / Math.max(1, enemy.actionDuration || 430))) : 0;
+        let frame = enemy.hitUntil > now || enemy.deadAt || enemy.grabbed ? 3 : enemy.action === 'run' ? Math.floor((now + enemy.x * 2.7) / 150) % 2 : enemy.strikeAt ? 2 : enemy.stunUntil > now ? 3 : enemy.action === 'attack' ? (enemyAttackProgress < .5 ? 2 : 3) : 0;
+        if (duel && bossProfile.swap && frame > 1) frame = 5 - frame;
+        // 전용 그림 병종(코끼리 부대)은 사람보다 크게 그린다.
+        const enemyHeight = (enemy.boss ? Math.min(448, height * .67) : enemy.role === 'heavy' ? Math.min(328, height * .51) : Math.min(300, height * .47)) * (!enemy.boss && assets.roleSheets?.[enemy.role] ? 1.34 : 1);
+        const enemyLunge = enemy.action === 'attack' ? Math.sin(Math.PI * enemyAttackProgress) * (enemy.boss ? 18 : 8) * enemy.facing : 0;
+        drawShadow(enemy.x + enemyLunge, baseY + 5, enemy.boss ? 1.48 : enemy.role === 'heavy' ? 1.05 : .9, 0.40 * (1 - sinceDeath), { ...footOf(enemy.boss ? bossSheet : (enemySheets[enemy.role] || enemySheet), frame), height: enemyHeight * (1 + enemy.lane * .0014), facing: enemy.facing });
         if (!enemy.deadAt) drawFamilyBind(ctx, enemy, cameraX, floorY, now);
         // 부장 지휘권: 부장 발밑 넓은 군기 원 + 지휘받는 병사 발밑 작은 고리.
         // '부장 먼저'가 눈으로 읽혀야 우선순위 선택이 게임플레이가 된다.
@@ -3655,13 +3696,10 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
           ctx.strokeStyle = enemyRoster.accent; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.ellipse(enemy.x - cameraX, baseY + 5, 52, 13, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
         }
-        const enemyAttackProgress = enemy.action === 'attack' ? Math.max(0, Math.min(1, 1 - (enemy.actionUntil - now) / Math.max(1, enemy.actionDuration || 430))) : 0;
-        let frame = enemy.hitUntil > now || enemy.deadAt || enemy.grabbed ? 3 : enemy.action === 'run' ? Math.floor((now + enemy.x * 2.7) / 150) % 2 : enemy.strikeAt ? 2 : enemy.stunUntil > now ? 3 : enemy.action === 'attack' ? (enemyAttackProgress < .5 ? 2 : 3) : 0;
-        if (duel && bossProfile.swap && frame > 1) frame = 5 - frame;
         if (duel && !enemy.deadAt) drawDuelZone(enemy, baseY, now);
         const enemyBob = enemy.action === 'run' ? Math.abs(Math.sin((now + enemy.x) * .019)) * 3 : 0;
         const hitRecoil = enemy.hitUntil > now ? Math.sin(Math.min(1, (enemy.hitUntil - now) / 290) * Math.PI) * 22 : 0;
-        const enemyX = enemy.x - cameraX + (enemy.action === 'attack' ? Math.sin(Math.PI * enemyAttackProgress) * (enemy.boss ? 18 : 8) * enemy.facing : 0) - hitRecoil * enemy.facing, depthScale = 1 + enemy.lane * .0014;
+        const enemyX = enemy.x - cameraX + enemyLunge - hitRecoil * enemy.facing, depthScale = 1 + enemy.lane * .0014;
         // 발밑의 커다란 삼각 공격 범위 표시는 캐릭터 그림을 가려 제거했다.
         // 궁수의 활시위 충전 표시는 몸 위에만 작게 남겨 원거리 공격은 읽히게 한다.
         if (enemy.action === 'attack' && enemy.actionUntil > now && enemy.role === 'archer') {
@@ -3695,8 +3733,6 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
           ctx.scale(1 + fall * .06, 1 - fall * .12);
           ctx.translate(-enemyX, -baseY + fall * 42);
         }
-        // 전용 그림 병종(코끼리 부대)은 사람보다 크게 그린다.
-        const enemyHeight = (enemy.boss ? Math.min(448, height * .67) : enemy.role === 'heavy' ? Math.min(328, height * .51) : Math.min(300, height * .47)) * (!enemy.boss && assets.roleSheets?.[enemy.role] ? 1.34 : 1);
         drawAtlasFrame(ctx, enemy.boss ? bossSheet : (enemySheets[enemy.role] || enemySheet), frame, enemyX, baseY - enemyBob, enemyHeight * depthScale, enemy.facing, enemy === outro?.boss ? Math.min(1, (1 - sinceDeath) * 3) : 1 - sinceDeath);
         // 맞은 직후 흰 섬광 — 어느 적을 때렸는지 난전에서 즉시 읽힌다.
         if (!enemy.deadAt && enemy.hitUntil > now) {
