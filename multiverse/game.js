@@ -486,7 +486,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     }
     dragonQuizReward(g, first, lines);
     g.quizReward = { lines: lines, first: first, t: 0 };
-    floatText(p.x, p.y - HERO_H - 30, first ? "최고!" : "잘 고쳤어!", "#ffd84a", 38);
+    floatText(p.x, p.y - HERO_H * (view.portrait ? 0.45 : 1) - (view.portrait ? 0 : 30), first ? "최고!" : "잘 고쳤어!", "#ffd84a", 38);
     burst(p.x, p.y - HERO_H * 0.6, "#ffd84a", first ? 30 : 16, 340);
     Sfx.free();
     updateSpecialBtn();
@@ -1563,7 +1563,11 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (!view.portrait || !game) return;
     var focus = game.player.x;
     if (game.ended && game.stars > 0 && game.boss) focus += game.player.facing * (game.endT < 0.9 ? 120 : -50);   // 쓰러지는 보스까지 보이게, 그 뒤엔 만세하는 둘을 가운데로
-    var target = clamp(focus - view.visW / 2, 0, W - view.visW);
+    var target = clamp(focus - view.visW / 2, 0, W - view.visW), crow = game.nest && game.boss;
+    if (crow && (crow.st === "tele" || crow.st === "charge")) {   // 까악이 반대쪽에서 돌진할 때: 주인공은 가장자리에 남기고 빨간 길과 까악 쪽을 보여 준다
+      target = crow.side > 0 ? Math.max(target, Math.min(crow.x + 130 - view.visW, focus - 90)) : Math.min(target, Math.max(crow.x - 130, focus + 90 - view.visW));
+      target = clamp(target, 0, W - view.visW);
+    }
     if (view.camGame !== game) { view.camGame = game; view.camX = target; }
     else view.camX += (target - view.camX) * 0.12;
     if (entering() && game.running && !calm()) {   // 보스 등장: 0.5초에 보스로 미끄러졌다가 0.4초에 돌아온다
@@ -2338,8 +2342,8 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   var freshTimer = 0;
   function guardTaps(id) {
     clearTimeout(freshTimer);
-    ["map", "result"].forEach(function (s) { $(s).classList.toggle("is-fresh", s === id); });
-    freshTimer = setTimeout(function () { ["map", "result"].forEach(function (s) { $(s).classList.remove("is-fresh"); }); }, 350);
+    ["home", "map", "result"].forEach(function (s) { $(s).classList.toggle("is-fresh", s === id); });
+    freshTimer = setTimeout(function () { ["home", "map", "result"].forEach(function (s) { $(s).classList.remove("is-fresh"); }); }, 350);
   }
   function showScreen(id, keepGame) {
     if (id) skillVoices.stop();
@@ -2522,10 +2526,10 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
 
   function pauseGame() {
     if (!game || !game.running || game.over || game.quizOpen) return;   // 문제 중엔 이미 멈춰 있다
-    game.paused = true; showScreen("pause", true);
+    game.paused = true; $("quitBtn").textContent = game.nest ? "🥚 그만하기" : "🗺️ 그만하기"; showScreen("pause", true);
   }
   $("resumeBtn").addEventListener("click", function () { if (game) { game.paused = false; showScreen(null, true); last = performance.now(); } });
-  $("quitBtn").addEventListener("click", function () { showScreen("map"); });
+  $("quitBtn").addEventListener("click", function () { showScreen(nestMode() ? "home" : "map"); });   // 둥지는 첫 화면에서 들어오니 첫 화면으로
   document.addEventListener("visibilitychange", function () { if (document.hidden) { stopResultSounds(); pauseGame(); } });
 
   // ---------- 옷장 ----------
