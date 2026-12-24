@@ -82,6 +82,7 @@ button.tile.pick:active { transform: translateY(3px); box-shadow: 0 1px 0 #c5d0f
 .bak-flags .fl.none.next { border: 2px solid #e2283a; background: #fff; position: relative; animation: newpop 1.6s ease-in-out infinite; }
 .bak-flags .fl.none.next::after { content: "?"; position: absolute; inset: -3px 0 0; text-align: center; font-size: 14px; font-weight: 920; font-style: normal; color: #e2283a; line-height: 19px; }
 .bak-stars { display: inline-flex; align-items: center; font-style: normal; font-weight: 900; font-size: 14px; color: #7a3b00; } .bak-stars .st { width: 20px; }
+@media (min-height: 501px) { #board .bak-info:not(.two) .wstars .fl { width: 19px; } }          /* 별이 붙으면 깃발을 조금 좁게: 별 수가 개 뒤로 숨지 않게 */
 /* 경기장 화면의 깃발 줄 */
 .bak-strip { display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 8px; border-radius: 20px; background: linear-gradient(180deg, #fff6c8, #ffdf73); box-shadow: 0 4px 0 #c98400; color: #5a2b00; }
 .bak-strip .bak-dog { width: 54px; height: 54px; object-fit: contain; } .bak-strip b { font-size: 16px; font-weight: 900; } .bak-strip .bak-row b { font-size: 13px; }
@@ -297,7 +298,7 @@ body:has(.letterbox) .hud-sub { visibility: hidden; }          /* 다시 보기 
 /* 낮은 가로 화면(폰 가로) */
 @media (orientation: landscape) and (max-height: 500px) {
   .title-card { padding: 10px 12px; gap: 6px; border-radius: 20px; }
-  .logo { font-size: 30px; }
+  .logo { font-size: 30px; padding-right: 76px; }          /* 오른쪽 위 놀이 시간 표시를 피해서 */
   .title-card .lead { font-size: 14px; }
   .kid img { height: 42px; }
   .kids { margin-top: 7px; }
@@ -325,7 +326,7 @@ body:has(.letterbox) .hud-sub { visibility: hidden; }          /* 다시 보기 
 }
 /* 좁은 세로 폰 */
 @media (max-width: 420px) {
-  .bak-how small { font-size: 11.5px; letter-spacing: -.5px; } .bak-how b { font-size: 14.5px; } .bak-row b + .bak-flags { gap: 1px; } .ev-extra .bak-row b + .bak-flags .fl { width: 27px; height: 32px; } .ev-extra .bak-row b + .bak-flags .fl.none { width: 23px; height: 20px; } .ev-extra .bak-row b + .bak-flags .fl.none.next::after { font-size: 15px; line-height: 23px; } #board .tile.newest .ic { font-size: 50px; } .bak-strip { display: none; } #board .bak-flags { gap: 2px; } #board .bak-info:not(.two) .fl { width: 19px; height: 23px; } #board .bak-info:not(.two) .fl.none { width: 16px; height: 16px; margin: 0; } #board .bak-info:not(.two) .fl.none.next::after { font-size: 13px; line-height: 18px; } .tile.newest .bak-dog { width: 56px; height: 56px; } #board .tile.newest { gap: 7px; padding: 6px; }
+  .bak-how small { font-size: 11.5px; letter-spacing: -.5px; } .bak-how b { font-size: 14.5px; } .bak-row b + .bak-flags { gap: 1px; } .ev-extra .bak-row b + .bak-flags .fl { width: 27px; height: 32px; } .ev-extra .bak-row b + .bak-flags.wstars .fl { width: 23px; } .ev-extra .bak-row b + .bak-flags .fl.none { width: 23px; height: 20px; } .ev-extra .bak-row b + .bak-flags .fl.none.next::after { font-size: 15px; line-height: 23px; } #board .tile.newest .ic { font-size: 50px; } .bak-strip { display: none; } #board .bak-flags { gap: 2px; } #board .tile.newest .nm { font-size: 18.5px; } #board .bak-info .wstars { gap: 1px; } #board .bak-info .wstars .bak-stars { font-size: 12px; } #board .bak-info .wstars .st { width: 16px; } #board .bak-info.two .wstars .fl { width: 12px; } #board .bak-info:not(.two) .fl { width: 19px; height: 23px; } #board .bak-info:not(.two) .wstars .fl { width: 16px; } #board .bak-info:not(.two) .fl.none { width: 16px; height: 16px; margin: 0; } #board .bak-info:not(.two) .fl.none.next::after { font-size: 13px; line-height: 18px; } .tile.newest .bak-dog { width: 56px; height: 56px; } #board .tile.newest { gap: 7px; padding: 6px; }
   .events { gap: 8px; }
   .ev-tile { min-height: 116px; } .ev-tile .ic { font-size: 40px; } .ev-tile b { font-size: 17px; }
   .chip { padding: 0 8px; } .chip.round { min-width: 90px; } .chip.round b { font-size: 14px; }

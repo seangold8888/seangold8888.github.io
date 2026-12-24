@@ -16,7 +16,7 @@ const ART = new URL("../../art/bak/", import.meta.url).href;
 export const pic = (name, cls, alt = "") => `<img class="${cls}" src="${ART}${name}.webp?v=1" alt="${alt}" draggable="false" onerror="this.style.visibility='hidden'">`;
 // 깃발 8칸(받은 것은 그림, 다음 것은 ? 반짝, 나머지는 점선)
 export function flagRow(k) {
-  return `<span class="bak-flags" role="img" aria-label="응원 깃발 ${k.flags.length}장 / 8장">${FLAGS.map((f, i) => (i < k.flags.length ? pic("flag-" + f, "fl") : `<i class="fl none${i === k.flags.length ? " next" : ""}"></i>`)).join("")}${k.stars ? `<em class="bak-stars">${pic("star", "st")}×${k.stars}</em>` : ""}</span>`;
+  return `<span class="bak-flags${k.stars ? " wstars" : ""}" role="img" aria-label="응원 깃발 ${k.flags.length}장 / 8장">${FLAGS.map((f, i) => (i < k.flags.length ? pic("flag-" + f, "fl") : `<i class="fl none${i === k.flags.length ? " next" : ""}"></i>`)).join("")}${k.stars ? `<em class="bak-stars">${pic("star", "st")}×${k.stars}</em>` : ""}</span>`;
 }
 
 export default {
@@ -44,10 +44,11 @@ function card(box, ids, names) {
   const how = `<ol class="bak-how"><li>${pic("bak0", "hw")}<b>톡!</b><small>박이 고리에 오면</small></li><li>${pic(p.dog, "hw")}<b>개를 봐요</b><small>비킨 틈에 던져요</small></li><li>${pic("bag-rainbow", "hw")}<b>문제를 맞혀요</b><small>그래야 박이 터져요</small></li></ol>`;
   const head = one ? `<div class="bak-today">${pic(p.dog, "bak-face")}<span><b>오늘의 수비수 ${D.name}</b><small>${D.intro}</small></span></div>` : "";
   const left = ids.filter((_, i) => !plans[i].done), all = !left.length, golds = plans.filter(q => q.gold).length, got = golds === ids.length ? "별" : golds ? "깃발과 별" : "깃발";          // left = 오늘 것을 아직 못 받은 아이
+  const nextGolds = plans.filter(q => q.next.gold).length, none = nextGolds === ids.length ? "별" : nextGolds ? "깃발·별" : "깃발";          // 연습 판에서 안 주는 것(내일 상대 기준)
   const goal = all ? `오늘 ${got}은 ${one ? "" : "모두 "}받았어요! 점수에 도전해요` : (left.length < ids.length ? `${left.map(id => names[id]).join("·")}만 남았어요! ` : "")
     + (plans.every(q => q.done || q.gold) ? "황금 박을 터뜨리면 황금 별 1개" : golds ? "박을 터뜨리면 깃발 1장이나 황금 별 1개" : "박을 터뜨리면 응원 깃발 1장 (하루 1장)");
   box.innerHTML = head + ids.map(id => `<div class="bak-row">${one ? "" : `<b>${names[id]} · ${DOGS[planFor(kidBak(id)).dog].name}</b>`}${flagRow(kidBak(id))}</div>`).join("") + `<p class="bak-goal">${goal}</p>` + how
-    + (all ? `<button class="small-btn bak-prac" type="button" aria-pressed="false">내일의 수비수${one ? ` ${DOGS[p.next.dog].name}${josa(DOGS[p.next.dog].name, "과", "와")}` : "와"} 연습하기 (깃발 없음)</button>` : "");
+    + (all ? `<button class="small-btn bak-prac" type="button" aria-pressed="false">내일의 수비수${one ? ` ${DOGS[p.next.dog].name}${josa(DOGS[p.next.dog].name, "과", "와")}` : "와"} 연습하기 (${none} 없음)</button>` : "");
   const b = box.querySelector(".bak-prac");
   if (b) b.addEventListener("click", () => { practice = !practice; b.setAttribute("aria-pressed", String(practice)); play("tap", 0.35); });
 }
@@ -131,7 +132,8 @@ async function start(ctx) {
           const p = at(R.GX - 130, -440);          // 개 얼굴을 가리지 않게 왼쪽 아래
           play("gulp", 0.6); play(D.bark, 0.55, { at: 0.12 });
           juice.pop("냠!", { x: p.x, y: p.y, cls: "oops" });
-          if (tipped < 2) { tipped++; juice.pop(D.tip, { y: 0.3, cls: "small", hint: true, ms: 1900 }); }
+          if (tipped < 2) {          // 가로 화면은 왼쪽 하늘에(뛰어오른 도우 얼굴을 가리지 않게)
+            tipped++; juice.pop(D.tip, { ...(innerWidth > innerHeight ? { x: 0.22 } : {}), y: 0.3, cls: "small", hint: true, ms: 1900 }); }
           break;
         }
         case "miss": sadT = 0.5; play("whiff", 0.45); { const p = at(R.AIM.x + 60, R.AIM.y - 60); juice.pop(ev.near ? "아깝다!" : "휙~", { x: p.x, y: p.y, cls: "small oops", ms: 650 }); } break;
