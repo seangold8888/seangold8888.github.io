@@ -200,7 +200,7 @@ function audioInit() {
 }
 const KIT = window.GameSfx ? window.GameSfx.create({ ctx: () => AC, out: () => master, names: ["tap", "go", "press",   // 단추 소리를 맨 먼저 받고 푼다(첫 탭에 바로 나게)
   "correct", "golden", "no", "note_bell", "whoosh", "stamp", "thud",
-  "tick", "combo", "levelup", "star", "sparkle", "dash", "drumroll", "winbig", "cheer", "applause", "hitbig"] }) : null;
+  "tick", "combo", "levelup", "star", "sparkle", "dash", "drumroll", "winbig", "cheer", "applause", "hitbig", "whistle", "bat", "kickball", "block", "ooh", "charge", "dribble", "whooshbig", "medal"] }) : null;
 const kp = (n, vol, o) => { if (KIT && AC && !(S && S.demo)) KIT.play(n, { vol, ...o }); };   // 첫 화면 시연 중엔 효과음 없음
 // 단추 소리: 첫 화면은 시연 중이라 kp() 가 막는다 → 손가락 입력 안에서 바로 낸다
 function ui(n, vol = 0.5) { touched = true; audioInit(); if (AC && AC.state === "suspended") AC.resume(); if (KIT && AC) KIT.play(n, { vol }); }
@@ -253,20 +253,21 @@ function vo(k, delay = 0) {
 }
 const voDuck = () => (AC && AC.currentTime < voEnd ? 0.4 : 1);   // 말하는 동안 음악 줄이기
 // music_v1 곡은 끝 1~3초가 페이드아웃·무음 → 소리가 끝나는 지점에서 되감음 (audio/RECORD.md)
-const LOOP_END = { run: 28.8, boss: 30.2 };
+const LOOP_END = { run: 28.8, boss: 30.2, volley: 39.822 }, LOOP_START = { volley: 3.669 };   // volley: 80박(이음새가 비슷한 두 박)
 function playTrack(n) {
   if (!AC || trackName === n) return;
   if (trackSrc) { try { trackSrc.stop(); } catch (e) {} trackSrc = null; }
   trackName = n; if (!TRACK[n]) return;
   if (!LP.f) { LP.f = AC.createBiquadFilter(); LP.f.type = "lowpass"; LP.f.frequency.value = 1200; LP.f.connect(musicBus); }
-  trackSrc = AC.createBufferSource(); trackSrc.buffer = TRACK[n]; trackSrc.loop = true; if (LOOP_END[n]) trackSrc.loopEnd = LOOP_END[n]; trackSrc.connect(LP.f); trackSrc.start();
+  trackSrc = AC.createBufferSource(); trackSrc.buffer = TRACK[n]; trackSrc.loop = true; if (LOOP_END[n]) trackSrc.loopEnd = LOOP_END[n]; if (LOOP_START[n]) trackSrc.loopStart = LOOP_START[n]; trackSrc.connect(LP.f); trackSrc.start();
 }
 function stopTrack() { if (trackSrc) { try { trackSrc.stop(); } catch (e) {} } trackSrc = null; trackName = ""; }
 function musicTick() {
-  if (!AC || !music.on) return;
-  const want = S && S.mode === "boss" && TRACK.boss ? "boss" : TRACK.run ? "run" : "";
+  if (!AC || !music.on || (S && S.vb && vbTrk === "wait")) return;   // 배구 곡을 받는 동안은 틀던 곡 그대로(다른 곡이 잠깐 났다 바뀌지 않게)
+  const want = S && S.vb && vbTrack() || (S && S.mode === "boss" && TRACK.boss ? "boss" : TRACK.run ? "run" : "");
   if (want) {
     if (trackName !== want) playTrack(want);
+    if (want === "volley" && trackSrc) trackSrc.playbackRate.value = S.vb.gauge >= S.vb.max - 2 ? 1.07 : 1;   // 끝이 가까우면 곡이 빨라진다
     const f = [0, 700, 1600, 4000, 20000][Math.min(4, music.layers)];
     LP.f.frequency.setTargetAtTime(f, AC.currentTime, 0.25);
     musicBus.gain.setTargetAtTime(0.5 * music.duck * voDuck(), AC.currentTime, 0.1);
@@ -391,7 +392,7 @@ const STAGES = [
     props: [["prop_neon_1", 110], ["prop_neon_2", 84]], emo: ["😪", "📺", "🐌", "🌟", "☁️"],
     course: C_(["gate", 1400], ["gate", 3200], ["swarm", 4800], ["target", 6200], ["gate", 8000], ["swarm", 9600], ["gate", 11000], ["gate", 12800], ["swarm", 14400], ["target", 15800], ["gate", 17600], ["swarm", 19200], ["gate", 20600], ["boss", 22600]) },
 ];
-const STG = () => STAGES[(S && S.stage) || 0];
+const STG = () => S && S.vb ? VB_STG : STAGES[(S && S.stage) || 0];
 const STAGE_EN = { // [짧은 이름, 제목, 대장, 이겼을 때]
   bath: ["Bath", "Bubble Bath Adventure", "Bubble King!", "Squeaky clean!"],
   bed: ["Bed", "Midnight Bed Adventure", "Nightmare Cloud!", "Sweet dreams party!"],
@@ -856,7 +857,7 @@ function setCount(n, fromX, fromZ) {
     banner(t("milestone", { m, unit: CROWD_UNIT }), "#facc15"); kp("levelup", 0.6); shake(0.3); S.score += m;   // 12-23: 팡파르는 폭풍·도착·대장 승리에만
   }
 }
-function updateMusicLayers() { const k = S.streak; music.layers = 1 + (k >= 3) + (k >= 5) + (k >= 10); if (S.mode === "boss") music.layers = Math.max(3, music.layers); }
+function updateMusicLayers() { const k = S.streak; music.layers = 1 + (k >= 3) + (k >= 5) + (k >= 10); if (S.mode === "boss" || S.vb) music.layers = Math.max(3, music.layers); }
 
 // 남은 일들을 최선으로 풀었을 때의 수 (문 생성용)
 function projected() {
@@ -966,6 +967,7 @@ function update(dt) {
 
   if (S.mode === "run") updateRun(dt);
   else if (S.mode === "boss") updateBoss(dt);
+  else if (S.mode === "volley") updateVolley(dt);
   else if (S.mode === "end") { S.resultT += dt; music.duck = 0.3; if (S.finT != null && !S.resultShown) finishTick(dt); if (S.resultT > 3.6 && !S.resultShown) showResult(); }   // 도착~결과: 음악을 줄여 축하 소리가 들리게
 
   // 입자
@@ -1710,7 +1712,7 @@ function drawDogs() {
     const p0 = proj(S.cx, fz + 50), s0 = p0.s * 0.9 * 1.9; head0 = p0.y + 4 * s0 - 76 * s0 * (ED.cast[leader.b].scale || 1);
   }
   // 수 표시 (첫 화면 시연·필살기·도착 뒤엔 숨김: 제목 화면 '14', 필살기 주인공과 겹침, 도착 문·환호와 겹침)
-  if (S.demo || (S.boss && S.boss.ultT >= 0) || S.finT != null) return;
+  if (S.demo || (S.boss && S.boss.ultT >= 0) || S.finT != null || (S.vb && !S.vb.bub)) return;   // 배구: 문을 고르는 동안에만(초록 고리를 가리지 않게)
   const p = proj(S.cx, S.crowdZ + 40);
   const n = Math.round(S.shown), big = 1 + Math.min(0.5, Math.abs(S.count - S.shown) * 0.05), gold = S.goldT > 0;
   // 12-23: 풍선이 주인공을 가리지 않게(전에는 무리 가운데 위 150 고정이라 작은 무리에서 주인공 머리·몸을 가렸다).
@@ -1719,7 +1721,7 @@ function drawDogs() {
   //  → 어느 쪽에 둘지는 자리 잡았을 때의 머리(head0)로 정하고, 주인공에게서 멀어지는 쪽은 바로 따라가고(뛰는 머리에 닿지 않게) 돌아올 때만 부드럽게.
   //    머리 위 ↔ 발 아래를 바꿀 때는 주인공 위를 지나가지 않게 한 번에 옮기고 0.15초에 다시 나타난다.
   const oldY = p.y - 150 * p.s, minY = ZC + (VHOR + 70 + 44 * UIS + 16 - ZC) / ZOOM + 34, upY = headY != null ? headY - 54 : oldY;
-  const near = head0 != null && head0 - 54 >= oldY - 0.2 * (CROWD_Y - HOR) && head0 - 54 >= minY - 24;
+  const near = !S.vb && head0 != null && head0 - 54 >= oldY - 0.2 * (CROWD_Y - HOR) && head0 - 54 >= minY - 24;
   // 머리 위일 때: 안내 띠 자리(minY)보다 24 안쪽까지는 띠 아래에 멈추고, 새 친구가 와서 주인공이 잠깐 더 앞으로 나가면 머리를 그대로 따라간다(머리를 덮는 것보다 띠에 잠깐 걸치는 쪽이 낫다)
   const tgtY = near ? Math.min(oldY, upY >= minY - 24 ? Math.max(minY, upY) : upY) : headY != null ? Math.max(oldY, S.leadP.y + 44) : oldY;
   const bdt = clamp(S.t - (S.bubT ?? S.t), 0, 0.1); S.bubT = S.t;
@@ -1929,7 +1931,7 @@ function nextGate() {
   return best;
 }
 function drawGateCard() {
-  if (S.mode === "end" || (S.miss && S.miss.t > 0) || (S.mode === "boss" && S.bannerT > 0)) return;
+  if (S.mode === "end" || (S.miss && S.miss.t > 0) || ((S.mode === "boss" || S.vb) && S.bannerT > 0)) return;
   const g = nextGate(); if (!g || g.z > (g.e.cardZ || CARD_Z)) return;
   const e = g.e, cw = Math.min(W - 40, 500), hasT = e.target != null || e.shieldGate, ch = hasT ? 114 : 84, cy = Math.max(VHOR - 108, 132 + SAFE_T + ch / 2), x0 = W / 2 - cw / 2, y0 = cy - ch / 2;
   ctx.save(); ctx.globalAlpha = clamp(((e.cardZ || CARD_Z) - g.z) / 250, 0, 1);
@@ -1987,10 +1989,9 @@ function drawHUD() {
   const W0 = W; ctx.scale(UIS, UIS); W = W / UIS;   // 가로 화면: 위쪽 줄을 크게(좌표계 폭을 줄여 오른쪽 정렬 유지)
   ctx.textBaseline = "middle";
   // 점수
-  panel(14, 14, 176, 54, 27); starIcon(42, 41, 17);
-  gtext(String(S.score), 66, 42, 34, { font: FONT, align: "left", c1: "#ffffff", c2: "#ffe066", c3: "#ffb703" });
+  if (!S.vb) { panel(14, 14, 176, 54, 27); starIcon(42, 41, 17); gtext(String(S.score), 66, 42, 34, { font: FONT, align: "left", c1: "#ffffff", c2: "#ffe066", c3: "#ffb703" }); }
   // 연속
-  if (S.streak > 0 && S.mode !== "boss") {
+  if (S.streak > 0 && S.mode !== "boss" && !S.vb) {
     const f = 1 + Math.sin(S.t * 12) * 0.06 * Math.min(1, S.streak / 3);
     const sw = EN ? 176 : 136; ctx.save(); ctx.translate(W - 14 - sw / 2, 42); ctx.scale(f, f);
     if (S.streak >= 5) panel(-sw / 2, -27, sw, 54, 27, { top: "#ff8a3d", bot: "#c2410c", rim: "#fff1a8" }); else panel(-sw / 2, -27, sw, 54, 27);
@@ -2011,6 +2012,7 @@ function drawHUD() {
     ctx.fillStyle = pg; ctx.beginPath(); ctx.roundRect(px + 4, 34, Math.max(12, 124 * k), 14, 7); ctx.fill();
     ctx.font = `22px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; { const sa = ART[STAGE_ART[STG().icon.replace("\uFE0F", "")]]; if (sa) drawFit(sa, px + 4 + Math.max(12, 124 * k), 54, 30); else ctx.fillText(STG().icon, px + 4 + Math.max(12, 124 * k), 40); }
   }
+  if (S.vb) drawVbHUD();
   // 콤보
   if (S.combo > 3 && S.battle) gtext(t("combo", { n: S.combo }), W / 2, (VHOR + 150) / UIS, Math.min(48, 30 + Math.sqrt(S.combo) * 2), { c1: "#fffbe0", c2: "#ffd23f", c3: "#ff7b00", stroke: "#4a1500" });
   if (S.stormT > 0 && S.mode === "run") {
@@ -2022,11 +2024,12 @@ function drawHUD() {
     gtext(t("stormBar"), 0, 1, 27, { font: FONT, c1: "#fff", c2: "#fff", c3: "#ffe4f1" }); ctx.restore();
   }
   W = W0; ctx.restore();
+  if (S.vb) drawVbHint();
   if (S.finT != null) drawTopPizza(bannerY() - 44 * UIS);
   // 배너
   if (S.bannerT > 0) {
     const k = S.bannerT, sc = k > 1.4 ? 1 + (k - 1.4) * 1.2 : 1;
-    ctx.save(); ctx.globalAlpha = clamp(k * 4 - 0.1, 0, 1); ctx.translate(W / 2, S.mode === "boss" ? Math.max(VHOR - 108, 150 * UIS + 56 + SAFE_T) : bannerY()); ctx.scale(sc * UIS, sc * UIS); ctx.rotate(-0.04);   // 대장전: 대장 얼굴을 가리지 않게 위쪽 카드 자리
+    ctx.save(); ctx.globalAlpha = clamp(k * 4 - 0.1, 0, 1); ctx.translate(W / 2, S.mode === "boss" || S.vb ? Math.max(VHOR - 108, 150 * UIS + 56 + SAFE_T) : bannerY()); ctx.scale(sc * UIS, sc * UIS); ctx.rotate(-0.04);   // 대장전: 대장 얼굴을 가리지 않게 위쪽 카드 자리
     const rw = Math.min((W - 40) / UIS, 600); ctx.fillStyle = "rgba(12,6,34,.72)"; ctx.beginPath(); ctx.roundRect(-rw / 2, -44, rw, 88, 44); ctx.fill();   // 11-29: 어두운 띠 — 밝은 배경에서도 글자 대비
     gtext(S.banner, 0, 0, 62, { c1: "#ffffff", c2: S.bannerCol, c3: S.bannerCol, max: rw - 30 });
     ctx.restore();
@@ -2070,6 +2073,7 @@ function render() {
     if (e.type === "slip" && !e.done) objs.push({ z: 1e6, f: () => drawSlip(e, z) });
     if (e.type === "finish") objs.push({ z, f: () => drawFinish(e, z) });
   }
+  if (S.vb) objs.push({ z: 1e6, f: drawVbFloor }, { z: S.vb.bz, f: drawVbBoss }, { z: S.vb.bz - 170, f: drawVbNet }, { z: 1, f: drawVbRing });
   if (S.boss) objs.push({ z: BOSS_Z, f: drawBoss });
   if (S.boss && S.boss.gate && !S.boss.gate.done) { const g = S.boss.gate; objs.push({ z: g.z, f: () => drawGate(g, g.z) }); }
   else if (S.boss && S.boss.gate && S.boss.gate.done && S.boss.gate.flashT > 0) { const g = S.boss.gate; objs.push({ z: 0, f: () => drawGate(g, 0) }); }
@@ -2078,6 +2082,7 @@ function render() {
   drawFinishCheer();
   drawUltBeam();
   drawPizzaPop();
+  if (S.vb) drawVbBalls();
   drawParts();
   ctx.restore();
   if (S.flashA > 0) { ctx.fillStyle = S.flashCol; ctx.globalAlpha = S.flashA; ctx.fillRect(-20, -20, W + 40, H + 40); ctx.globalAlpha = 1; }
@@ -2096,6 +2101,7 @@ function autoplay() {
   if (gs.length && gs[0].z < 700) {
     const e = gs[0].e, bi = bestIdx(e, S.count);
     best = e.opts.length === 3 ? GX3[bi] : bi === 0 ? -0.5 : 0.5;
+  } else if (S.vb) { if (S.vb.ball) best = S.vb.ball.tx;
   } else if (S.balls.length) {
     const ball = S.balls[0]; best = ball.tx > 0 ? ball.tx - 0.6 : ball.tx + 0.6;
   } else { const r = S.ev.find(x => x.type === "roll" && x.spawned && !x.done && x.p - S.d - (x.adv || 0) < 700); if (r) best = r.lane < 0 ? 0.55 : -0.55; }
@@ -2298,12 +2304,285 @@ function renderShop() {
 }
 $("shopBtn").addEventListener("click", () => { renderShop(); $("shop").classList.remove("hide"); });
 $("shopClose").addEventListener("click", () => $("shop").classList.add("hide"));
-function toTitle() { $("result").classList.add("hide"); $("menu").classList.remove("hide"); document.body.classList.add("title"); renderMap(); newGame(7, true); setTimeout(() => vo("ask"), 700); }
+function toTitle() { $("result").classList.add("hide"); $("menu").classList.remove("hide"); document.body.classList.add("title"); renderMap(); newGame(7, true); vbStrip(); setTimeout(() => vo("ask"), 700); }
 $("menu").addEventListener("pointerdown", ev => { if (ev.target.closest("button")) return; touched = true; audioInit(); if (AC && AC.state === "suspended") AC.resume(); setTimeout(() => vo("ask"), 400); });
 $("toMenu").addEventListener("click", toTitle);
 $("bookBtn").addEventListener("click", () => { renderBook(); $("book").classList.remove("hide"); });
 $("bookClose").addEventListener("click", () => $("book").classList.add("hide"));
 renderBook();
+
+// ---------- 탱탱 배구 대회(12-24, 허브판만) ----------
+// 대장전의 "피해라"를 뒤집은 "받아쳐라". 문(기존 생성기 spawnEv·판정 passGate 그대로)을 맞힌 뒤의 공만 힘 공 → 게이지가 차면 황금 스파이크 문 → 맞혀야 승리·컵.
+// 코인·별·스티커·판 열림은 주지 않는다(showResult 를 거치지 않음). 저장은 새 키 tp_volley_v1 하나.
+/* vb-rules:start — topping/tests/volley.test.js 가 이 구간만 떼어 검사한다 */
+const VB_KEY = "tp_volley_v1";
+// 컵마다 공이 다르다. plan: G = 문, 숫자 = 공 개수 / T 공 시간 배율 / w 받는 폭 배율 / side 떨어지는 자리(좌우 폭) / alt 좌우를 바꿀 확률 / mid 가운데 공 확률 / dbl 구간 마지막 2구 연달아
+const VB_CUPS = [
+  { max: 7, plan: ["G", 2, "G", 3, "G", 2, "G", 3], T: 1, w: 1, side: [0.42, 0.74], alt: 0.7, mid: 0.2 },
+  { max: 7, plan: ["G", 2, "G", 3, "G", 2, "G", 3], T: 0.94, w: 1, side: [0.6, 0.82], alt: 0.6, mid: 0.1 },
+  { max: 10, plan: ["G", 2, "G", 3, "G", 2, "G", 3], T: 0.94, w: 1, side: [0.5, 0.76], alt: 1, mid: 0 },
+  { max: 10, plan: ["G", 2, "G", 3, "G", 2, "G", 3], T: 0.82, w: 0.96, side: [0.45, 0.78], alt: 0.75, mid: 0.12 },
+  { max: 14, plan: ["G", 3, "G", 4, "G", 3, "G", 4], T: 0.84, w: 0.92, side: [0.45, 0.8], alt: 0.75, mid: 0.12, dbl: true },
+];
+const vbTune = a => a <= 5 ? { T: 1.7, w: 0.34, g: 3.4 } : a === 6 ? { T: 1.6, w: 0.32, g: 3.2 } : a <= 8 ? { T: 1.5, w: 0.3, g: 3.1 } : { T: 1.35, w: 0.27, g: 3.2 };   // 공 나는 시간·받는 폭·문이 오는 시간
+const vbDay = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");   // 기기 날짜
+function vbAll(raw) { try { const o = JSON.parse(raw); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+function vbRec(raw, kid) {   // 값이 없거나 깨져 있으면 빈 선반
+  const r = vbAll(raw)[kid] || {}, n = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+  return { cups: (Array.isArray(r.cups) ? r.cups : []).filter(x => /^\d{4}-\d\d-\d\d$/.test(x)).slice(0, 5), streak: n(r.streak), perf: n(r.perf), balls: n(r.balls) };
+}
+// 오늘 할 경기: 새 컵(fresh)은 앞 컵을 딴 날이 오늘이 아니어야. 아니면 마지막으로 딴 컵의 재경기
+function vbToday(r, day) { const n = r.cups.length, fresh = n < 5 && r.cups[n - 1] !== day; return { cup: fresh ? n + 1 : n, fresh }; }
+function vbSave(raw, kid, day, m) {   // 이긴 순간 한 번. m = { fresh, cup, streak, perf, balls }
+  const all = vbAll(raw), r = vbRec(raw, kid), best = m.streak > r.streak || (m.streak === r.streak && m.perf > r.perf);
+  if (m.fresh && r.cups.length === m.cup - 1) r.cups.push(day);
+  r.perf = m.streak > r.streak ? m.perf : m.streak === r.streak ? Math.max(r.perf, m.perf) : r.perf;   // 완벽 수는 최고 연속 기록과 한 짝
+  r.streak = Math.max(r.streak, m.streak); r.balls += m.balls;
+  all[kid] = r; return { json: JSON.stringify(all), best, rec: r };
+}
+const vbAim = (c, side, rnd) => { const s = rnd() < c.alt ? -side : side; return { side: s, tx: s * (rnd() < c.mid ? 0.1 + rnd() * 0.15 : c.side[0] + rnd() * (c.side[1] - c.side[0])) }; };
+const vbHelp = (v, d) => { v.help = Math.max(0, Math.min(3, v.help + d)); };   // 연달아 놓치면 고리를 넓히고 공을 느리게(최대 3단계), 다시 잘 받으면 한 단계씩 되돌림
+const vbW = v => Math.min(0.6, v.w * (1 + 0.25 * v.help));
+/* vb-rules:end */
+Object.assign(I18N.ko, { vbTitle: "탱탱 배구 대회", vbNew: "NEW", vbGo: "도전!", vbHi: "배구왕 점보 볼!", vbHiCup: "{cup} 도전!", vbHiRe: "점점 빨라지는 재경기!", vbDemo: "공을 받아쳐요!", vbNice: "좋아, 그렇게!", vbTry: "연습 공! 초록 고리로 끌어요!", vbGate: "맞는 문 = 힘 공!", vbPow: "힘 충전!", vbHintPow: "초록 고리로! 힘 공을 받아쳐요!", vbHintNo: "힘이 없어요… 다음 문을 맞혀요!",
+  vbHit: "퍽!", vbBlock: "막혔다!", vbMiss: "아깝다!", vbPerf: "완벽!", vbHelp: "고리가 커졌어요!", vbSpikeHint: "맞히면 황금 스파이크!", vbRetry: "다른 숫자로 다시!", vbSpike: "황금 스파이크!", vbWin: "이겼다!", vbRow: "힘 공 {n}연속",
+  vbCups: ["동컵", "은컵", "금컵", "무지개컵", "왕관컵"], vbGot: "{cup}을 땄어요!", vbFlaw: "퍼펙트 경기!", vbEnd: "힘 공 {b}번 연속 · 완벽 {p}번", vbBest: "내 최고 기록!", vbTmr: "내일은 {cup}에 도전!", vbAllDone: "컵 5개를 다 모았어요!", vbSubToday: "오늘은 {cup}에 도전!", vbQuit: "그만할까요?", vbStay: "계속하기" });
+Object.assign(I18N.en, { vbTitle: "Volley Cup", vbNew: "NEW", vbGo: "Go!", vbHi: "Jumbo Ball!", vbHiCup: "{cup} match!", vbHiRe: "Rematch: faster and faster!", vbDemo: "Bump it back!", vbNice: "Nice bump!", vbTry: "Practice! Drag to the green ring!", vbGate: "Right gate = power ball!", vbPow: "Power up!", vbHintPow: "To the green ring! Bump the power ball!", vbHintNo: "No power… get the next gate right!",
+  vbHit: "POW!", vbBlock: "Blocked!", vbMiss: "So close!", vbPerf: "Perfect!", vbHelp: "Bigger ring!", vbSpikeHint: "Get it right for a golden spike!", vbRetry: "Try new numbers!", vbSpike: "Golden spike!", vbWin: "You win!", vbRow: "{n} power in a row",
+  vbCups: ["Bronze Cup", "Silver Cup", "Gold Cup", "Rainbow Cup", "Crown Cup"], vbGot: "You won the {cup}!", vbFlaw: "Flawless game!", vbEnd: "{b} power balls in a row · {p} perfect", vbBest: "New best!", vbTmr: "Tomorrow: {cup}!", vbAllDone: "All 5 cups collected!", vbSubToday: "Today: {cup}!", vbQuit: "Stop playing?", vbStay: "Keep going" });
+const vbCupName = k => I18N[LANG].vbCups[k - 1];
+const VB_FAR = 1150, VB_GZ = 950, VB_LZ = 60;   // 상대가 물러나는 거리·문이 나오는 거리·공이 떨어지는 자리(무리 한가운데)
+const VB_STG = { id: "volley", ground: "#ecca9c", floor: ["#a9e4df", "#93d8d3", "#80ccc8"], side: "#d9b184", edge: "rgba(20,100,110,.45)", fog: [252, 224, 188], light: [255, 255, 255], sky: ["#6bcaff", "#a9e0ff"], props: [["volley_bird", 84], ["volley_ball", 46]] };
+const vbShake = a => { if (!RM) shake(a); }, vbRe = {};   // vbRe: 오늘 이긴 뒤 재경기 횟수(창을 닫으면 처음부터)
+let vbTrk = "";   // 전용 곡: "" 안 받음 / wait / ok / fail
+function vbMusicLoad() { if (vbTrk || !AC) return; vbTrk = "wait"; fetch("audio/volley.mp3").then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => AC.decodeAudioData(b)).then(buf => { TRACK.volley = buf; vbTrk = "ok"; }).catch(() => { vbTrk = "fail"; }); }
+function vbTrack() { return TRACK.volley ? "volley" : TRACK.boss ? "boss" : ""; }
+function startVolley(age, kid) {
+  const rec = vbRec(lsGet(VB_KEY), kid), td = vbToday(rec, vbDay(new Date())), C = VB_CUPS[td.cup - 1], re = td.fresh ? 0 : Math.min(4, vbRe[kid] || 0), tn = vbTune(age);
+  start(age, kid); vbMusicLoad();
+  Object.assign(S, { mode: "volley", stage: 3, ev: [], mech: {}, tut: false, super: false, daily: false, shields: 0, note: null, noteT: 0, speed: 0 });
+  S.vb = { ph: "intro", t: 0, C, ...td, max: C.max, first: !rec.cups.length, step: 0, left: 0, serveT: 0, gauge: 0, power: false, bz: 1500, tz: BOSS_Z, bx: 0, pose: "", poseT: 0, pop: 0, ball: null, out: null,
+    streak: 0, best: 0, perf: 0, caught: 0, thrown: 0, wrong: 0, missed: 0, missRow: 0, okRow: 0, help: 0, tries: 0, side: Math.random() < 0.5 ? 1 : -1, hint: "", gaugeFx: 0, dribT: 0, g: tn.g, w: tn.w * C.w, T: tn.T * C.T * Math.pow(0.94, re) };
+  banner(t(td.fresh ? "vbHiCup" : "vbHiRe", { cup: vbCupName(td.cup) }), "#fb923c"); updateMusicLayers(); vbUI("exit");
+}
+const vbPos = () => proj(S.vb.bx, S.vb.bz);
+function vbNext() {
+  const v = S.vb, P = v.C.plan; v.t = 0;
+  if (v.gauge >= v.max) return vbGate(true);
+  const extra = v.step >= P.length, k = extra ? (v.step - P.length) % 2 ? "S" : "G" : P[v.step]; v.step++;   // 모자라면 [문 1 + 느린 공 1] 보충
+  if (k === "G") return vbGate(false, extra);
+  v.ph = "rally"; v.slow = k === "S"; v.left = v.slow || !v.power ? 1 : k; v.serveT = 0.5; v.hint = t(v.power ? "vbHintPow" : "vbHintNo");   // 틀린 뒤의 힘 없는 공은 1개만
+}
+function vbGate(spike, near) {
+  const v = S.vb, z = near ? VB_GZ * 0.6 : VB_GZ, e = { type: "gate", p: S.d + z, done: false, spike, cardZ: SPAWN };
+  v.ph = "gate"; v.bub = true; v.t = 0; v.tz = VB_FAR; v.power = false; v.dribT = 0.9; S.ev = [e]; spawnEv(e);
+  const two = e.opts.some(o => o.steps); S.speed = z / (v.g * (near ? 0.85 : 1) + (two ? 2 : 0)); v.hint = t(spike ? "vbSpikeHint" : "vbGate"); kp(spike ? "sparkle" : "whoosh", 0.45);   // 두 단계 계산 문은 2초 더(암산할 시간)
+}
+function vbServe() {
+  const v = S.vb, demo = v.ph === "demo", prac = v.ph === "prac"; let tx = S.cx; S.miss = null; v.bub = false;   // 오답 카드는 공을 던질 때 지운다
+  if (prac) { v.side = S.cx > 0 ? -1 : 1; tx = v.side * 0.5; }
+  else if (!demo) { ({ side: v.side, tx } = vbAim(v.C, v.side, Math.random)); v.thrown++; v.left--; }
+  v.ball = { tx, fx: v.bx, fz: v.bz, t: 0, T: demo ? 1.4 : v.T * (1 + 0.12 * v.help) * (v.slow || prac ? 1.15 : 1), st: "in", demo, prac, power: !prac && v.power, w: Math.min(0.6, vbW(v) * (prac ? 1.15 : 1)), pts: v.slow ? 2 : 1 };
+  v.pose = ""; v.pop = 1; kp("bat", 0.45); SFX.whoosh();
+}
+function vbLand(b) {
+  const v = S.vb; if (b.demo) b.tx = S.cx;
+  const p = proj(b.tx, VB_LZ), dx = Math.abs(S.cx - b.tx);
+  if (b.demo || dx < b.w) {
+    b.st = "ret"; b.t = 0; b.perf = b.power && dx < v.w * 0.36;
+    if (!b.demo && !b.prac) { v.caught++; v.missRow = 0; if (++v.okRow >= 3 && v.help) { v.okRow = 0; vbHelp(v, -1); } if (b.power) { v.streak++; v.best = Math.max(v.best, v.streak); if (b.perf) v.perf++; } }
+    for (const d of S.dogs) if (!d.y) d.vy = rand(1.4, 2.2) * (b.power ? 1.35 : 1);
+    kp("kickball", 0.7, { rate: 1 + Math.min(0.4, v.streak * 0.05) }); if (KIT && AC) KIT.note(660 * Math.pow(2, Math.min(12, v.streak * 1.5) / 12), { vol: 0.35, kind: "bell" });
+    ring(p.x, p.y - 50, b.power ? "#fde047" : "#ffffff", b.power ? 240 : 170, 0.4, 14); burst(p.x, p.y - 60, b.power ? 26 : 12, b.power ? ["#fde047", "#fff", "#fb923c"] : ["#fff", "#bbf7d0"], 6, 0.5, "star"); vbShake(0.15); vib(25);
+    if (b.perf) { text(t("vbPerf"), clamp(p.x, W * 0.28, W * 0.72), p.y - 230, 66, "#fde047", 0.8, -50); kp("star", 0.5, { rate: 1.1 }); ring(p.x, p.y - 50, "rainbow", 330, 0.55, 20); burst(p.x, p.y - 60, 24, ["#fde047", "#fff", "#f472b6"], 9, 0.7, "star"); }
+  } else {
+    b.st = "miss"; b.t = 0; b.dir = b.tx < S.cx ? -1 : 1; kp("thud", 0.6); kp("ooh", 0.35);
+    if (!b.prac) { v.streak = 0; v.okRow = 0; v.missed++; if (++v.missRow >= 2) { v.missRow = 0; if (v.help < 3) { vbHelp(v, 1); v.helpMsg = true; } } }
+    text(t("vbMiss"), clamp(p.x, W * 0.2, W * 0.8), p.y - 90, 42, "#cbd5e1", 0.9); burst(p.x, p.y, 10, ["#e7e5e4", "#a8a29e"], 3, 0.5);
+  }
+}
+function vbArrive(b) {
+  const v = S.vb, p = vbPos(), y = p.y - 200 * p.s;
+  if (b.power || b.demo) {
+    v.pose = "hit"; v.poseT = 0.75; v.pop = 1; S.hitstop = b.perf ? 0.13 : 0.09; kp("hitbig", 0.75); vbShake(b.perf ? 0.6 : 0.45); vib(50);
+    ring(p.x, y, b.demo ? "#ffffff" : "rainbow", b.perf ? 420 : 330, 0.55, 22); burst(p.x, y, b.perf ? 60 : 40, ["#fde047", "#fff", "#fb923c", "#f43f5e"], b.perf ? 12 : 9, 0.8, "star");
+    if (b.demo) banner(t("vbDemo"), "#86efac");
+    else { v.gauge = Math.min(v.max, v.gauge + b.pts); v.gaugeFx = 0.5; text(t("vbHit"), p.x, y - 40, 76, "#fde047", 0.8); SFX.ding(Math.min(14, v.gauge * 2)); if (v.gauge >= v.max) { kp("levelup", 0.6); v.left = 0; } }
+  } else {
+    v.pop = 0.6; kp("block", 0.7); v.out = { x: p.x, y, vx: (p.x > W / 2 ? 1 : -1) * 330, vy: -420, t: 0.9 };
+    ring(p.x, y, "#94a3b8", 120, 0.3, 8); if (b.prac) text(t("vbNice"), W / 2, p.y + 40, 60, "#86efac", 0.9); else text(t("vbBlock"), p.x, y - 40, 44, "#cbd5e1", 0.8);
+  }
+}
+function updateVolley(dt) {
+  const v = S.vb, b = v.ball; if (v.pause) return; v.t += dt; music.duck = v.ph === "gate" ? 0.75 : 1;
+  v.poseT -= dt; if (v.poseT <= 0 && v.pose === "hit") v.pose = "";
+  v.pop = Math.max(0, v.pop - dt * 4); v.gaugeFx = Math.max(0, v.gaugeFx - dt);
+  v.bz += (v.tz - v.bz) * Math.min(1, dt * 5); v.bx += (Math.sin(S.t * 1.1) * 0.22 - v.bx) * Math.min(1, dt * 3);
+  if (v.out) { const o = v.out; o.t -= dt; o.vy += 1300 * dt; o.x += o.vx * dt; o.y += o.vy * dt; if (o.t <= 0) v.out = null; }
+  S.d += S.speed * dt;
+  if (b) {
+    b.t += dt; if (b.demo && b.st === "in") b.tx = S.cx;
+    if (b.st === "in" && b.t >= b.T) vbLand(b);
+    else if (b.st === "ret" && b.t >= 0.42) { v.ball = null; vbArrive(b); }
+    else if (b.st === "miss" && b.t >= 0.6) v.ball = null;
+  }
+  if (v.helpMsg && !v.ball) { v.helpMsg = false; banner(t("vbHelp"), "#86efac"); kp("sparkle", 0.4); }
+  if (v.power && v.ph === "rally" && !RM && (v.dustT = (v.dustT || 0) - dt) <= 0) { v.dustT = 0.12; const p = proj(S.cx + rand(-0.3, 0.3), rand(0, 90)); S.parts.push({ kind: "star", x: p.x, y: p.y - 20, vx: 0, vy: -90, g: -120, life: 0.6, max: 0.6, col: "#fde047", r: rand(5, 9), rot: 0, vr: 3 }); }
+  if (v.ph === "intro") { if (v.t > 0.6 && !v.wh) { v.wh = true; kp("whistle", 0.5); }   // 첫 탭 직후엔 소리 파일이 아직 안 풀려 조금 뒤에
+    if (v.t > 1) { v.t = 0; v.hint = t("vbTry"); if (v.first) { v.ph = "demo"; v.hint = ""; vbServe(); } else v.ph = "prac"; } }   // 시연은 첫 컵을 딸 때까지만
+  else if (v.ph === "demo") { if (!v.ball && v.t > 0.9) { v.ph = "prac"; v.t = v.first ? -0.15 : 0; v.hint = t("vbTry"); } }
+  else if (v.ph === "prac") {   // 연습 공 1개(게이지와 무관). 놓치면 한 번만 더
+    if (!v.ball && v.t > 0.3) { if (!v.tries || (v.tries === 1 && !v.pracOk)) { v.tries++; vbServe(); } else { v.hint = ""; vbWait(0.25); } }
+    else if (v.ball && v.ball.st === "ret") v.pracOk = true;
+    if (v.ball) v.t = 0;
+  }
+  else if (v.ph === "wait") { if (v.t >= v.waitT) v.then ? v.then() : vbNext(); }
+  else if (v.ph === "rally") {
+    if (!v.ball) {
+      if (v.left <= 0) return vbWait(v.gauge >= v.max ? 0.7 : 0.2);
+      v.serveT -= dt; if (v.serveT < 0.35 && v.pose !== "hit") v.pose = "wind";
+      if (v.serveT <= 0) { vbServe(); v.serveT = v.C.dbl && v.left === 1 ? 0.12 : 0.5; }   // 왕관컵: 구간 마지막 2구는 연달아
+    }
+  } else if (v.ph === "gate") {
+    const e = S.ev[0]; v.dribT -= dt; if (v.dribT <= 0) { v.dribT = 0.9; kp("dribble", 0.3); }
+    if (e.p - S.d <= 0) {
+      if (S.streak % 5 === 4) S.streak++;   // 5연속 토핑 폭풍은 달리기 판 전용
+      const ok = passGate(e); S.texts = S.texts.filter(x => x.size !== 28);   // '+점' 글자는 이 놀이에 없음
+      S.speed = 0; if (!ok) { v.wrong++; v.streak = 0; }
+      if (e.spike) { if (ok) vbSpike(); else { v.hint = t("vbRetry"); vbWait(1.4, () => vbGate(true)); } return; }
+      v.tz = BOSS_Z; v.power = ok; v.hint = t(ok ? "vbHintPow" : "vbHintNo");
+      if (ok) { banner(t("vbPow"), "#fde047"); kp("charge", 0.5); const p = proj(S.cx, 40); ring(p.x, p.y - 40, "#fde047", 300, 0.6, 20); }
+      vbWait(ok ? 0.35 : 1.1);   // 틀렸을 때는 정답 카드를 읽을 시간
+    }
+  } else if (v.ph === "spike") {
+    const T = v.t, pr = v.pt; v.pt = T;
+    if (pr < 1.05 && T >= 1.05) {
+      const p = vbPos(), y = p.y - 190 * p.s; v.pose = "dizzy"; v.poseT = 99; v.pop = 1; v.gauge = v.max;
+      S.hitstop = 0.14; S.slow = 0.3; S.slowT = 0.8; SFX.boom(); kp("hitbig", 0.7); vbShake(1); vib(150); if (!RM) flash("#fb923c", 0.3);
+      for (let i = 0; i < (RM ? 1 : 2 + Math.min(4, v.best >> 1)); i++) ring(p.x, y, i % 2 ? "#fde047" : "rainbow", 260 + i * 110, 0.9 + i * 0.12, 22);   // 힘 공을 이어 칠수록 큰 스파이크(판정과 무관)
+      burst(p.x, y, RM ? 30 : 70 + v.best * 8, ["#fde047", "#fb923c", "#f43f5e", "#22c55e", "#fff"], 13, 1.5, "star");
+    }
+    if (pr < 1.75 && T >= 1.75) { banner(t("vbWin"), "#facc15"); kp("winbig", 0.7); kp("cheer", 0.5); confetti(RM ? 30 : 150); for (const d of S.dogs) d.vy = rand(2, 4); }
+    if (T >= 3.1) { v.ph = "done"; v.t = 0; S.bannerT = 0; if (!RM) confetti(60); vbUI("end"); }
+  }
+}
+function vbWait(sec, then) { const v = S.vb; v.ph = "wait"; v.t = 0; v.waitT = sec; v.then = then || null; }
+function vbSpike() {
+  const v = S.vb;
+  const r = vbSave(lsGet(VB_KEY), S.kid, vbDay(new Date()), { fresh: v.fresh, cup: v.cup, streak: v.best, perf: v.perf, balls: v.caught }); lsSet(VB_KEY, r.json);   // 이긴 순간 먼저 저장하고 연출
+  v.res = r; vbRe[S.kid] = v.fresh ? 1 : (vbRe[S.kid] || 0) + 1; vbUI("");
+  v.ph = "spike"; v.bub = false; v.t = v.pt = 0; v.tz = BOSS_Z; v.hint = ""; v.power = false; banner(t("vbSpike"), "#fde047"); SFX.mult(); kp("whooshbig", 0.5); music.layers = 4;
+  for (const d of S.dogs) d.vy = rand(4, 6);
+  try { const n = castOf(S.kid).voice; if (n && window.KidVoices) KidVoices.shout(n, AC ? { ctx: AC, out: master, force: true, reason: "ult" } : { force: true, reason: "ult" }); } catch (e) {}
+}
+const vbShelf = (r, now, slam) => VB_CUPS.map((_, i) => `<i class="${i < r.cups.length ? "own" : i === now ? "now" : ""}${i === slam ? " slam" : ""}"><img src="art/g/volley_cup_${i + 1}.webp" alt="" onerror="this.style.visibility='hidden'"></i>`).join("");
+// 단추 층: exit = 경기 중 ✕ / ask = 그만할까요 / end = 끝 화면 / "" = 없음
+function vbUI(k) {
+  for (const id of ["vbExit", "vbAsk", "vbEnd"]) $(id).classList.toggle("hide", id !== { exit: "vbExit", ask: "vbAsk", end: "vbEnd" }[k]);
+  if (k === "ask" || k === "end") vbGuard($(k === "ask" ? "vbAsk" : "vbEnd"));
+  if (k !== "end") return;
+  const v = S.vb, r = v.res.rec, n = r.cups.length, nx = n < 5 ? t("vbTmr", { cup: vbCupName(n + 1) }) : t("vbAllDone"), flaw = !v.wrong && !v.missed;
+  $("vbEndH").textContent = v.fresh ? t("vbGot", { cup: vbCupName(v.cup) }) : t(flaw ? "vbFlaw" : "vbWin");
+  $("vbEndT").innerHTML = t("vbEnd", { b: v.best, p: v.perf }) + (v.fresh && flaw || v.res.best ? `<br><b>${v.fresh && flaw ? t("vbFlaw") + " " : ""}${v.res.best ? t("vbBest") : ""}</b>` : "");
+  $("vbEndS").innerHTML = vbShelf(r, n, v.fresh ? v.cup - 1 : -1); $("vbEndN").textContent = nx; if (v.fresh) kp("medal", 0.6);
+}
+function vbGuard(el) { el.style.pointerEvents = "none"; setTimeout(() => { el.style.pointerEvents = ""; }, 550); }   // 같은 자리를 두 번 눌러 새로 뜬 단추까지 눌리지 않게
+function vbHome() { vbUI(""); toTitle(); vbGuard($("menu")); }
+function vbStrip() {   // 첫 화면 띠: 고른 아이의 컵 선반
+  const b = $("vbBtn"); if (!b) return;
+  const r = vbRec(lsGet(VB_KEY), lsGet("tp_kid") || pickKid), td = vbToday(r, vbDay(new Date())), n = r.cups.length;
+  b.querySelector("small").textContent = n >= 5 ? t("vbAllDone") : td.fresh ? t("vbSubToday", { cup: vbCupName(td.cup) }) : t("vbTmr", { cup: vbCupName(n + 1) });
+  b.querySelector(".shelf").innerHTML = vbShelf(r, td.fresh ? n : -1, -1);
+  const em = b.querySelector("em"); em.textContent = t(n ? "vbGo" : "vbNew"); em.classList.toggle("hide", !!n && !td.fresh);
+}
+// 그리기: 코트 → 네트·상대 → 고리 → 무리 → 공
+function vbQuad(x0, x1, z0, z1) { const a = proj(x0, z1), b = proj(x1, z1), c = proj(x1, z0), d = proj(x0, z0); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.fill(); }
+function drawVbFloor() {
+  const v = S.vb, far = v.bz + 260;
+  ctx.fillStyle = "rgba(247,166,92,.86)"; vbQuad(-1.02, 1.02, -150, far);
+  ctx.fillStyle = "rgba(255,255,255,.92)"; vbQuad(-1.05, -1.0, -150, far); vbQuad(1.0, 1.05, -150, far); vbQuad(-1.05, 1.05, far - 14, far + 8);
+  if (v.power && v.ph !== "gate") { const p = proj(S.cx, 50), r = 190 + Math.sin(S.t * 9) * 14, g = ctx.createRadialGradient(p.x, p.y, 10, p.x, p.y, r); g.addColorStop(0, "rgba(253,224,71,.95)"); g.addColorStop(1, "rgba(253,224,71,0)"); ctx.save(); ctx.translate(0, p.y * 0.55); ctx.scale(1, 0.45); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fill(); ctx.restore(); }
+  const b = v.ball; if (!b || b.st !== "in") return;
+  const p = proj(b.tx, VB_LZ), rx = b.w * ROADPX * p.s, on = b.demo || Math.abs(S.cx - b.tx) < b.w;
+  ctx.fillStyle = on ? "rgba(34,197,94,.85)" : "rgba(34,197,94,.5)"; ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, rx * 0.4, 0, 0, 7); ctx.fill();
+  if (b.power) { ctx.fillStyle = "rgba(253,224,71,.9)"; ctx.beginPath(); ctx.ellipse(p.x, p.y, v.w * 0.36 * ROADPX * p.s, v.w * 0.145 * ROADPX * p.s, 0, 0, 7); ctx.fill(); }   // 한가운데 = 완벽
+}
+function drawVbRing() {   // 무리 위에도 보이는 고리 테두리 + 줄어드는 시간 고리
+  const v = S.vb, b = v.ball; if (!b || b.st !== "in") return;
+  const p = proj(b.tx, VB_LZ), k = Math.min(1, b.t / b.T), rx = b.w * ROADPX * p.s, q = 1 + (1 - k) * 1.1;
+  ctx.lineWidth = 11; ctx.strokeStyle = "#14532d"; ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, rx * 0.4, 0, 0, 7); ctx.stroke();
+  ctx.lineWidth = 6; ctx.strokeStyle = "#4ade80"; ctx.stroke();
+  ctx.lineWidth = 5; ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.beginPath(); ctx.ellipse(p.x, p.y, rx * q, rx * 0.4 * q, 0, 0, 7); ctx.stroke();
+  if (!b.demo && (b.prac || (v.first && v.thrown <= 4)) && Math.abs(S.cx - b.tx) >= b.w) drawIco("hand", p.x + 8, p.y - 30 + Math.sin(S.t * 10) * 8, 70);
+}
+function vbBall(x, y, d, gold, rot) {
+  if (gold) { const g = ctx.createRadialGradient(x, y, d * 0.2, x, y, d); g.addColorStop(0, "rgba(253,224,71,.95)"); g.addColorStop(1, "rgba(251,146,60,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, d, 0, 7); ctx.fill(); }
+  const im = ART.volley_ball; if (!im) return drawBall(x, y, d / 2, 180, rot, 0, 3);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(im, -d / 2, -d / 2 * im.height / im.width, d, d * im.height / im.width); ctx.restore();
+}
+function drawVbBoss() {
+  const v = S.vb, p = vbPos(), s = p.s * 1.25, sq = v.pop * 0.12, wind = v.pose === "wind", im = ART[v.pose === "hit" ? "volley_boss_hit" : v.pose === "dizzy" ? "volley_boss_dizzy" : "volley_boss"] || ART.ball_big;
+  ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(p.x, p.y, 120 * s, 26 * s, 0, 0, 7); ctx.fill();
+  const hop = v.ph === "gate" ? Math.abs(Math.sin(S.t * 7)) * 26 * s : v.pose === "dizzy" ? 0 : wind ? 24 * s : Math.abs(Math.sin(S.t * 3)) * 10 * s;
+  ctx.save(); ctx.translate(p.x + (v.pose === "hit" && !RM ? rand(-5, 5) : 0), p.y - hop); if (v.pose === "dizzy") ctx.rotate(Math.sin(S.t * 5) * 0.09); ctx.scale(1 + sq - (wind ? 0.05 : 0), 1 - sq + (wind ? 0.07 : 0)); drawFit(im, 0, 8 * s, 360 * s); ctx.restore();
+  if (v.ph === "gate") { const h = Math.abs(Math.sin((0.9 - v.dribT) / 0.9 * Math.PI)); vbBall(p.x + 190 * s, p.y - 40 * s - h * 150 * s, 90 * s, false, S.t * 3); }
+  else if (v.ph === "rally" && !v.ball && v.left > 0 && v.pose !== "hit") vbBall(p.x - 60 * s, p.y - hop - 385 * s, 95 * s, false, S.t * 4);
+}
+function drawVbNet() {
+  const v = S.vb, z = v.bz - 170, a = proj(-1.12, z), b = proj(1.12, z), im = ART.volley_net; if (!im) return;
+  const w = b.x - a.x, h = w * im.height / im.width; ctx.drawImage(im, a.x, a.y - h, w, h);
+}
+function drawVbBalls() {
+  const v = S.vb, b = v.ball;
+  if (v.out) vbBall(v.out.x, v.out.y, 58, false, S.t * 14);
+  if (b) {
+    const bp = vbPos();
+    if (b.st === "in") { const k = Math.min(1, b.t / b.T), p = proj(b.fx + (b.tx - b.fx) * k, b.fz + (VB_LZ - b.fz) * k), y = p.y - Math.sin(k * Math.PI) * 230 * p.s - (200 * (1 - k) + 60 * k) * p.s;
+      ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(p.x, p.y, 40 * p.s, 13 * p.s, 0, 0, 7); ctx.fill(); vbBall(p.x, y, 112 * p.s, b.power, S.t * 8); }
+    else if (b.st === "ret") { const k = Math.min(1, b.t / 0.42), a = proj(b.tx, VB_LZ), ey = bp.y - 200 * bp.s, ay = a.y - 90;
+      for (let i = b.power ? 4 : 0; i >= 0; i--) { const q = Math.max(0, k - i * 0.07), d = (112 * (1 - q) + 62 * q) * (b.perf ? 1.5 : b.power ? 1.25 : 1); ctx.globalAlpha = i ? 0.35 - i * 0.06 : 1; vbBall(a.x + (bp.x - a.x) * q, ay + (ey - ay) * q - Math.sin(q * Math.PI) * 130, d, b.power, S.t * 16); } ctx.globalAlpha = 1; }
+    else { const k = b.t / 0.6, a = proj(b.tx, VB_LZ); ctx.globalAlpha = 1 - k * 0.6; vbBall(a.x + b.dir * k * 190, a.y - 40 - Math.abs(Math.sin(k * Math.PI * 1.5)) * 130 * (1 - k * 0.5) + k * 90, 112, false, b.dir * k * 9); ctx.globalAlpha = 1; }
+  }
+  if (v.ph === "spike" && v.t < 1.05) {
+    const T = v.t, a = proj(S.cx, 60), bp = vbPos(), up = Math.min(1, T / 0.65), k = clamp((T - 0.72) / 0.33, 0, 1), top = HOR + 40, x = a.x + (bp.x - a.x) * k, y = T < 0.72 ? a.y - 150 + (top - a.y + 150) * (1 - (1 - up) * (1 - up)) : top + (bp.y - 170 * bp.s - top) * k;
+    for (let i = 3; i > 0; i--) { const q = Math.max(0, k - i * 0.12); if (k > 0) { ctx.globalAlpha = 0.22; vbBall(a.x + (bp.x - a.x) * q, top + (bp.y - 170 * bp.s - top) * q, 190, true, 0); } } ctx.globalAlpha = 1;
+    vbBall(x, y, 190 + 30 * Math.sin(T * 30), true, T * 14);
+  }
+  if (v.ph === "intro" && v.fresh && ART[`volley_cup_${v.cup}`]) drawFit(ART[`volley_cup_${v.cup}`], W / 2, HOR + 380, 180 * Math.min(1, v.t * 5));   // 오늘 노리는 컵
+  if (v.ph !== "spike" && v.ph !== "done") return;
+  // 이긴 아이. 끝 화면에서는 왼쪽 위로 옮기고 오른쪽에 딴 컵
+  const done = v.ph === "done", m = done ? Math.min(1, v.t * 3) : 0, cup = done && v.fresh && ART[`volley_cup_${v.cup}`], im = ART[`${S.kid}_cheer`], k = done ? 1 : Math.min(1, v.t * 5), y0 = CROWD_Y + 6 + (H * 0.57 - CROWD_Y) * m, x0 = W / 2 - (cup ? 130 * m : 0);
+  if (im) { const hop = Math.abs(Math.sin(S.t * 6)) * 22; ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(x0, y0, 80, 18, 0, 0, 7); ctx.fill(); drawFit(im, x0, y0 + 4 - hop, 270 * (0.5 + 0.5 * k)); }
+  if (cup) { const x = W / 2 + 130, y = y0 - 110, z = 210 * m * (1 + Math.sin(S.t * 4) * 0.03), g = ctx.createRadialGradient(x, y, 20, x, y, 190); g.addColorStop(0, "rgba(255,247,173,.95)"); g.addColorStop(1, "rgba(253,224,71,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 190, 0, 7); ctx.fill(); drawFit(cup, x, y + z / 2, z); }
+}
+function drawVbHUD() {   // drawHUD 안, 위쪽 줄 좌표(UIS 배율)
+  const v = S.vb, n = v.max, st = Math.min(34, (W - 140) / n, W > 700 ? 300 / n : 99), bw = n * st + 74, x0 = (W - bw) / 2, y0 = W > 700 ? 20 : 78, yc = y0 + 21;   // 가로 화면: 식 카드와 겹치지 않게 맨 위 가운데
+  panel(x0, y0, bw, 42, 21, { top: "#5b2a12", bot: "#2a1005" });
+  if (ART.volley_boss) drawFit(ART.volley_boss, x0 + 30, y0 + 46, 56);
+  for (let i = 0; i < n; i++) { const x = x0 + 60 + st / 2 + i * st, on = i < v.gauge, fx = on && i === v.gauge - 1 ? 1 + v.gaugeFx * 1.4 : 1;
+    if (on) vbBall(x, yc, Math.min(27, st * 0.85) * fx, fx > 1 || v.gauge >= n, 0); else { ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, yc, Math.min(11, st * 0.34), 0, 7); ctx.fill(); ctx.stroke(); } }
+  if (v.streak >= 2 && v.ph !== "gate" && v.ph !== "done") { panel(W - 14 - 170, 15, 170, 54, 27); gtext(t("vbRow", { n: v.streak }), W - 99, 43, 25, { font: FONT, c1: "#fff", c2: "#dcfce7", c3: "#86efac", max: 150 }); }
+}
+function drawVbHint() { const v = S.vb; if (!v.hint || v.ph === "spike" || v.ph === "done") return; const w = Math.min(W - 40, 480) * UIS, y = H - 34 * UIS; if (w > W - 30) return; ctx.save(); ctx.translate(W / 2, y); ctx.scale(UIS, UIS); const pw = w / UIS; panel(-pw / 2, -23, pw, 46, 23); gtext(v.hint, 0, 1, 25, { font: FONT, c1: "#fffbe0", c2: "#ffe066", c3: "#ffb703", max: pw - 30 }); ctx.restore(); }
+if (ED.id === "hub") {
+  ["bg_volley", "volley_boss", "volley_boss_hit", "volley_boss_dizzy", "volley_ball", "volley_net", "volley_bird", ...VB_CUPS.map((_, i) => `volley_cup_${i + 1}`)].forEach(n => loadArt(n));
+  const b = document.createElement("button"); b.id = "vbBtn"; b.className = "vbbtn";
+  b.innerHTML = `<img class="jb" src="art/g/volley_boss.webp" alt=""><span class="vt"><b>${t("vbTitle")}</b><small></small></span><span class="shelf"></span><em></em>`;
+  b.querySelector(".jb").onerror = e => { e.target.style.visibility = "hidden"; };
+  document.querySelector("#menu .bottom").prepend(b);
+  b.addEventListener("click", () => { const c = castOf(lsGet("tp_kid") || pickKid); startVolley(c.age, c.id); });
+  document.querySelector(".ages").addEventListener("click", vbStrip);   // 아이를 바꾸면 그 아이 선반
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) vbStrip(); });   // 켜 둔 채 날이 바뀌었을 때
+  const box = document.createElement("div");
+  box.innerHTML = `<button id="vbExit" class="vbexit hide" aria-label="${t("home")}">✕</button>
+    <div id="vbAsk" class="ov hide"><h2>${t("vbQuit")}</h2><div class="row"><button id="vbStay">${t("vbStay")}</button><button id="vbQuit" class="vbhome">${t("home")}</button></div></div>
+    <div id="vbEnd" class="ov hide"><h2 id="vbEndH"></h2><div id="vbEndS" class="shelf"></div><div id="vbEndT"></div><div id="vbEndN"></div><div class="row"><button id="vbAgain">${t("again")}</button><button id="vbHome" class="vbhome">${t("home")}</button></div></div>`;
+  wrap.append(...box.children);
+  $("vbExit").addEventListener("click", () => { S.vb.pause = true; vbUI("ask"); });
+  $("vbStay").addEventListener("click", () => { S.vb.pause = false; vbUI("exit"); });
+  $("vbQuit").addEventListener("click", vbHome); $("vbHome").addEventListener("click", vbHome);
+  $("vbAgain").addEventListener("click", () => startVolley(S.age, S.kid));
+}
 
 // ---------- 루프 ----------
 let last = performance.now();
@@ -2329,7 +2608,8 @@ if (QA) { window.__PROF = {}; const W_ = (n, f) => function (...a) { const t = p
 if (QA) window.__TP_API = {
   get music() { return { ac: AC ? AC.state : "none", name: trackName, loopEnd: trackSrc ? trackSrc.loopEnd : null, tracks: Object.keys(TRACK) }; },
   vo: () => ({ loaded: Object.keys(VOB).length, count: Object.assign({}, voCount), ac: AC && AC.state }),
-  start, get S() { return S; }, fireUlt, STAGES, ups, coins, unlocked, renderMap, genPair, genTarget, applyOp, rescue,
+  start, startVolley, get S() { return S; }, fireUlt, STAGES, ups, coins, unlocked, renderMap, genPair, genTarget, applyOp, rescue,
+  step(dt) { if (S.hitstop > 0) S.hitstop -= dt; else update(dt); },   // 그리지 않고 한 칸(자동 플레이 통계용)
   sim(sec) { const n = Math.round(sec * 60); for (let i = 0; i < n && S; i++) { if (S.hitstop > 0) { S.hitstop -= 1 / 60; continue; } update(1 / 60); } render(); },
 };
 })();
