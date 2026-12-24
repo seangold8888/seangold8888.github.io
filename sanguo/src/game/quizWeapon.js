@@ -76,7 +76,7 @@ export const PLAYER_TIMER_FIELDS = Object.freeze([
   'dashReady', 'dashEffectAt', 'whirlwindReady', 'counterReady', 'counterUntil', 'mountedChainUntil',
 ]);
 export const ENEMY_TIMER_FIELDS = Object.freeze([
-  'actionStarted', 'actionUntil', 'attackAt', 'hitUntil', 'deadAt', 'knockdownStarted', 'knockdownUntil', 'shockwaveAt', 'familyBindUntil',
+  'actionStarted', 'actionUntil', 'attackAt', 'hitUntil', 'deadAt', 'knockdownStarted', 'knockdownUntil', 'shockwaveAt', 'familyBindUntil', 'strikeAt', 'stunUntil', 'rushUntil',
 ]);
 export const PROJECTILE_TIMER_FIELDS = Object.freeze(['trailAt']);
 

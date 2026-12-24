@@ -1,0 +1,96 @@
+/* 오늘의 도전장: 첫 화면 족자 카드 · 봉인 족자 · VS · 인장 결과 */
+.duel-face{display:block;background-color:transparent;background-size:200% auto;background-position:left top;background-repeat:no-repeat;filter:drop-shadow(0 4px 5px #3a1c0a66)}
+.duel-face.shadow{filter:brightness(0) opacity(.72)}
+.duel-card,.duel-sheet{border-style:solid;border-color:transparent;border-image:url('art/duel/scroll.webp') 155 100 fill stretch;color:#3a2114;font-family:var(--sans)}
+.duel-card{position:relative;border-width:70px 62px 66px;border-image-width:74px 52px;padding:0;margin:-10px 0;max-width:100%}
+.duel-card.sealed{animation:duelCall 3.2s ease-in-out infinite}
+@keyframes duelCall{0%,78%,100%{transform:none}82%{transform:rotate(-.7deg)}86%{transform:rotate(.7deg)}90%{transform:rotate(-.5deg)}94%{transform:rotate(.3deg)}}
+.duel-open{display:flex;align-items:center;gap:18px;width:100%;border:0;background:none;padding:0;color:inherit;text-align:left}
+.duel-open:active{transform:translateY(2px)}
+.duel-card .duel-face{flex:0 0 150px;height:150px}
+.duel-card-text{flex:1;min-width:0}.duel-card-text small{display:block;font-size:18px;font-weight:900;color:#b01f16}
+.duel-card-text b{display:block;font-size:34px;line-height:1.2}.duel-card em,.duel-sheet em{font-style:normal;font-size:.5em;margin-left:10px;color:#7c4a26;font-weight:800}
+.duel-card q,.duel-sheet q{display:block;margin-top:5px;font-size:18px;font-weight:700;color:#5b3420;quotes:'“' '”';word-break:keep-all}
+.duel-card-go{flex:0 0 auto;padding:18px 24px;border-radius:16px;background:linear-gradient(#e2452f,#a81a12);border-bottom:5px solid #6f0f0a;color:#fff6dc;font-size:22px;font-weight:900}
+.duel-card-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
+.duel-kid{border:0;border-radius:999px;background:#5b34201c;color:#5b3420;font-size:15px;font-weight:800;padding:0 16px;min-height:44px;white-space:nowrap}
+.duel-medals{display:flex;gap:6px}
+.duel-medals i,.duel-stamp i{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:url('art/duel/stamps.webp') calc(var(--i)*100%/8) 0/900% 100%;font:900 16px var(--sans);color:#d9c9a4}
+.duel-medals i.fresh{animation:duelSlam .5s .45s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes duelSlam{from{transform:scale(3.2);opacity:0}to{transform:none;opacity:1}}
+
+.duel-layer{position:fixed;inset:0;z-index:60;display:grid;place-items:center;overflow:auto;padding:12px;background:rgba(10,8,14,.72);font-family:var(--sans);touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.duel-layer button{font-family:inherit;cursor:pointer}
+.duel-sheet{position:relative;width:min(860px,100%);border-width:100px 86px 92px;border-image-width:106px 70px;animation:duelUnroll .32s ease-out;text-align:center;box-sizing:border-box}
+@keyframes duelUnroll{from{transform:scaleX(.25);opacity:.3}to{transform:none;opacity:1}}
+.duel-close{position:absolute;right:0;top:0;width:48px;height:48px;border:0;border-radius:50%;background:#5b3420;color:#fff6dc;font-size:20px;font-weight:900}
+.duel-who{display:flex;align-items:center;gap:22px;text-align:left}
+.duel-who .duel-face{flex:0 0 250px;height:250px}
+.duel-sheet small{font-size:18px;font-weight:900;color:#b01f16}.duel-sheet h2{margin:2px 0 6px;font:900 44px/1.15 var(--sans);color:#3a2114}
+.duel-sheet q{font-size:22px}.duel-who p{margin:12px 0 0;font-size:18px;font-weight:700;color:#7c4a26}.duel-who p b{color:#b01f16;font-size:22px;margin-left:6px}
+.duel-secret{position:relative;height:132px;margin:8px -14px 12px;border-radius:14px;background:#7c4a2618}
+.duel-secret>p,.duel-tip{margin:0;font-size:22px;font-weight:800;line-height:1.45;word-break:keep-all}
+.duel-secret>p{position:absolute;inset:0;display:grid;place-content:center;opacity:0;padding:0 16px}.duel-secret.open>p{opacity:1;transition:opacity .25s}
+.duel-secret p b,.duel-tip b{display:block;font-size:17px;color:#b01f16}
+.duel-cord{position:absolute;left:0;right:0;height:92px;top:-8px}.duel-cord+.duel-cord{top:50px}
+.duel-cord.gone{visibility:hidden}
+.duel-cord i{position:absolute;left:0;top:0;bottom:0;width:50%;background:url('art/duel/cord.webp') left center/200% 100%;filter:drop-shadow(0 5px 4px #2a100866)}
+.duel-cord i+i{left:50%;background-position:right center}
+.duel-cord.snap i{transition:transform .5s cubic-bezier(.3,0,.8,.5),opacity .5s;transform:translate(-46%,80px) rotate(24deg);opacity:0}
+.duel-cord.snap i+i{transform:translate(46%,80px) rotate(-24deg)}
+.duel-main{display:block;width:min(440px,100%);min-height:72px;margin:0 auto;border:0;border-bottom:6px solid #6f0f0a;border-radius:18px;background:linear-gradient(#e2452f,#a81a12);color:#fff6dc;font-size:26px;font-weight:900}
+.duel-main.go{background:linear-gradient(#ffe08a,#e9a93a);border-bottom-color:#8a5a1c;color:#3a2114}
+.duel-main:active:not(:disabled){transform:translateY(3px);border-bottom-width:3px;margin-bottom:3px}
+.duel-main:disabled{opacity:.75}.duel-sub{margin-top:10px;min-height:46px;padding:0 20px;border:0;background:none;color:#7c4a26;font-size:17px;font-weight:800;text-decoration:underline}
+.duel-note{font-size:18px;font-weight:800}
+
+.duel-vs{display:block;overflow:hidden;padding:0;background:linear-gradient(105deg,#173e6e 0 49.6%,#ffd86b 49.6% 50.4%,#7d1712 50.4%);transition:opacity .25s}
+.duel-vs.off{opacity:0;pointer-events:none}
+.duel-side{position:absolute;top:0;bottom:0;width:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff6dc}
+.duel-side .duel-face{width:min(44vw,70vh);height:min(44vw,70vh)}
+.duel-side b{font-size:clamp(34px,6vw,68px);line-height:1;text-shadow:0 4px 0 #0007}.duel-side q{margin-top:8px;font-size:clamp(18px,2.6vw,28px);font-weight:900;color:#ffd86b;quotes:'“' '”'}
+.duel-side.hero{left:0;animation:duelL .42s cubic-bezier(.2,1.3,.5,1) both}.duel-side.foe{right:0;animation:duelR .42s cubic-bezier(.2,1.3,.5,1) both}.duel-side.foe .duel-face{transform:scaleX(-1)}
+@keyframes duelL{from{transform:translateX(-100%)}}@keyframes duelR{from{transform:translateX(100%)}}
+.duel-vs>strong{position:absolute;left:50%;top:44%;font:900 clamp(80px,14vw,170px)/1 var(--sans);color:#fff;-webkit-text-stroke:3px #3a0a04;text-shadow:0 8px 0 #3a0a04;transform:translate(-50%,-50%);animation:duelVs .3s .42s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes duelVs{from{transform:translate(-50%,-50%) scale(4);opacity:0}}
+.duel-vs>p{position:absolute;left:0;right:0;bottom:4%;margin:0;padding:0 16px;text-align:center;color:#fff;font-size:clamp(19px,2.6vw,28px);font-weight:900;text-shadow:0 2px 6px #000,0 0 2px #000;word-break:keep-all}
+
+.duel-stamp{position:relative;width:230px;height:200px;margin:0 auto}.duel-stamp .duel-face{width:200px;height:200px;margin:0 auto}
+.duel-stamp i{position:absolute;right:-52px;bottom:4px;width:124px;height:124px;filter:drop-shadow(0 6px 5px #3a1c0a88);animation:duelSlam .32s .45s cubic-bezier(.3,1.5,.5,1) both}
+.duel-end .duel-medals{justify-content:center;margin:12px 0 16px}.duel-end .duel-medals i{width:54px;height:54px}.duel-end h2{font-size:36px;word-break:keep-all}
+.duel-growth{margin:6px 0;font-size:18px;font-weight:800;color:#7c4a26}.duel-tip{margin:6px 0 16px}
+.duel-tomorrow{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px;text-align:left}.duel-tomorrow .duel-face{width:100px;height:100px}.duel-tomorrow p{margin:0;word-break:keep-all;font-size:20px;font-weight:800}.duel-tomorrow b{display:block;color:#b01f16}
+
+.duel-new{position:absolute;left:-44px;top:-52px;z-index:2;padding:7px 16px;border-radius:12px;background:#ffd83d;border:3px solid #b01f16;color:#8c130c;font-size:21px;font-weight:900;line-height:1;transform:rotate(-8deg);box-shadow:0 5px 0 #0003;animation:duelNew 1.6s ease-in-out infinite}
+@keyframes duelNew{50%{transform:rotate(-8deg) scale(1.12)}}
+.duel-medals button{border:0;padding:0;background:none;border-radius:50%;cursor:pointer}.duel-medals button:active{transform:scale(.92)}
+.duel-flag{display:block;flex:0 0 150px;width:150px;height:150px;background:url('art/duel/stamps.webp') 100% 0/900% 100%;filter:drop-shadow(0 6px 5px #3a1c0a66);transform-origin:20% 100%;animation:duelFlag 2.6s ease-in-out infinite}
+@keyframes duelFlag{50%{transform:rotate(3deg) skewY(-2deg)}}
+.duel-stamp.champion .duel-flag{width:200px;height:200px;margin:0 auto}
+.duel-vs.boss{background:linear-gradient(105deg,#173e6e 0 49.6%,#ffd86b 49.6% 50.4%,#2a0508 50.4%)}.duel-vs.boss .foe .duel-face{filter:drop-shadow(0 0 26px #ff2a18)}
+.duel-how ol{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:12px 0 18px;padding:0;list-style:none}
+.duel-how li b{display:block;margin-top:8px;font-size:19px;line-height:1.35;word-break:keep-all}
+.duel-how-art{position:relative;display:block;height:130px;border-radius:14px;overflow:hidden;background:#7c4a26 url('art/duel/arena.webp') 50% 100%/auto 210%}
+.duel-how-art em{position:absolute;left:0;right:0;top:20px;font-size:27px;color:#ffe27a;-webkit-text-stroke:6px #3a0a04;paint-order:stroke fill;font-weight:900;margin:0}
+.duel-how-art i{position:absolute;left:14%;right:14%;bottom:10px;height:44px;border-radius:50%;border:3px solid #ffe2c8;background:#ff3a1ea8}
+.duel-how-art.open i{border-color:#ffe27a;background:#ffe27a55}.duel-how-art.clash i{display:none}.duel-how-art.clash em{top:14px;font-size:86px;line-height:1}
+
+/* 비무대 HUD: 무리 수와 탈것 칸은 일기토에 필요 없다 */
+#hud.is-duel .objective-head .ko-wrap,#hud.is-duel .stage-count,#hud.is-duel .stage-meter,#hud.is-duel .mount-readout{display:none}
+
+@media(max-width:680px){
+  .duel-card{border-width:48px 34px 44px;border-image-width:52px 30px;margin:-6px 0}
+  .duel-open{flex-wrap:wrap;gap:8px 12px}.duel-card .duel-face{flex-basis:92px;height:92px}.duel-card-text b{font-size:27px}.duel-card-text small{font-size:16px}.duel-card q{display:none}
+  .duel-card-go{width:100%;text-align:center;padding:11px}.duel-card-foot{margin-top:4px}
+  .duel-card-foot{flex-wrap:wrap;justify-content:center;gap:4px}.duel-medals{gap:4px}.duel-medals i{width:38px;height:38px}
+  .duel-sheet{border-width:74px 46px 70px;border-image-width:78px 40px}
+  .duel-who{flex-direction:column;gap:0;text-align:center}.duel-who .duel-face{flex-basis:auto;width:210px;height:210px}
+  .duel-sheet h2{font-size:34px}.duel-end h2{font-size:27px}.duel-sheet q{font-size:18px}.duel-secret{margin:10px -6px 12px}.duel-secret>p,.duel-tip{font-size:19px}
+  .duel-cord{height:66px;top:4px}.duel-cord+.duel-cord{top:60px}.duel-main{font-size:21px;min-height:64px}.duel-new{left:-22px;top:-40px;font-size:17px}.duel-flag{flex-basis:92px;width:92px;height:92px}.duel-medals button{padding:3px 0}
+  .duel-how ol{grid-template-columns:1fr;gap:8px}.duel-how li{display:flex;align-items:center;gap:10px;text-align:left}.duel-how li b{margin:0;font-size:16px}.duel-how-art{flex:0 0 118px;height:84px}.duel-how-art em{font-size:18px;top:12px;text-align:center}.duel-how-art i{height:28px}.duel-how-art.clash em{font-size:56px;top:10px}.duel-end .duel-medals i{width:38px;height:38px}
+  .duel-vs{background:linear-gradient(170deg,#173e6e 0 49.6%,#ffd86b 49.6% 50.4%,#7d1712 50.4%)}
+  .duel-side{width:100%;height:50%;bottom:auto;justify-content:flex-end}.duel-side.foe{top:auto;bottom:0;justify-content:center;padding-bottom:70px;box-sizing:border-box}.duel-side .duel-face{width:min(62vw,30vh);height:min(62vw,30vh)}.duel-side.hero{padding-bottom:40px;box-sizing:border-box}
+  .duel-vs>strong{top:50%}
+}
+@media(max-height:480px){.duel-how-art{height:78px}.duel-how-art em{font-size:20px;top:8px}.duel-how-art.clash em{font-size:52px}.duel-how li b{font-size:15px}.duel-how ol{margin:4px 0 8px}.duel-sheet{border-width:44px 70px 40px;border-image-width:48px 54px}.duel-who .duel-face{flex-basis:130px;height:130px}.duel-sheet h2{font-size:28px}.duel-sheet q{font-size:16px}.duel-secret{height:84px}.duel-cord{height:58px;top:-4px}.duel-cord+.duel-cord{top:32px}.duel-secret>p{font-size:17px}.duel-main{min-height:54px;font-size:20px}.duel-stamp{height:128px}.duel-stamp .duel-face{width:132px;height:132px;margin:-8px auto 0}.duel-end h2{font-size:26px}.duel-stamp i{width:92px;height:92px}}
+@media(prefers-reduced-motion:reduce){.duel-card.sealed,.duel-sheet,.duel-side,.duel-vs>strong,.duel-stamp i,.duel-medals i.fresh,.duel-new,.duel-flag{animation:none!important}}

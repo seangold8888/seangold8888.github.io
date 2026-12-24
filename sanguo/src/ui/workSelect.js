@@ -4,6 +4,7 @@ import { SANGUO_DRILL_STAGE_KEY } from '../data/sanguoRoster.js';
 import { difficultyLevels, getDifficulty, setDifficulty } from '../game/difficulty.js';
 import { getCombatGrowth, getHeroProgress, nextPerk, weaponEnhanceText } from '../game/progression.js';
 import { heroHasArt, heroPortraitArt } from '../game/sideScroller.js';
+import { mountDuelCard } from './duelScroll.js';
 import { dashSkill } from '../game/dashSkills.js';
 import { canRide, mountFlavor, mountKindOf } from '../game/mountedMoves.js';
 import { FAMILY_HERO_IDS, FAMILY_FICTION_NOTE, FAMILY_TECHNIQUES, FAMILY_CALLOUTS, isFamilyHero } from '../data/familyHeroes.js';
@@ -34,7 +35,7 @@ const QUICK_CSS=`.cm-quick{display:flex;align-items:center;gap:22px;padding:18px
 @media(max-width:680px){.cm-quick{flex-wrap:wrap;gap:12px;padding:14px}.cm-quick-portrait{flex-basis:84px;height:84px}.cm-quick-text b{font-size:20px}.cm-quick-go{width:100%;font-size:22px;padding:16px}}`;
 
 
-export function showWorkSelect(root,{onConfirm,onBack}) {
+export function showWorkSelect(root,{onConfirm,onBack,onDuel}) {
   let {work,stageKey,heroId,faction='all',party='story'} = remembered;
   let pickerOpen = false;
   const list = () => work === 'sanguo'
@@ -74,6 +75,7 @@ export function showWorkSelect(root,{onConfirm,onBack}) {
         ${hero?`<section class="cm-quick" aria-label="바로 출전"><span class="cm-quick-portrait" style="background-image:url('${portraitFor(heroId)}')" role="img" aria-label="${hero.p.name}"></span>
           <div class="cm-quick-text"><small>${moreOpen?'고른 전장·장수':'지난번 그대로'}</small><b>${hero.p.name}</b><span>${shortTitle(selected.title)} · ${difficulty.name} 난이도</span></div>
           <button type="button" class="cm-quick-go" id="menu-quick">⚔️ 바로 출전!</button></section>`:''}
+        <div id="duel-slot"></div>
         <button type="button" class="cm-more-toggle" id="menu-more" aria-expanded="${moreOpen}">${moreOpen?'▲ 접기':'전장 · 장수 · 난이도 바꾸기 ▾'}</button>
         <div class="cm-columns">
           <section class="cm-panel cm-battlefields" aria-labelledby="cm-stage-heading">
@@ -113,6 +115,7 @@ export function showWorkSelect(root,{onConfirm,onBack}) {
       </main></div>`;
     const screen=root.querySelector('.command-menu');screen.scrollTop=priorScroll;
     if(focus)root.querySelector(focus)?.focus({preventScroll:true});
+    if(onDuel&&hero)mountDuelCard(root.querySelector('#duel-slot'),{heroId,onDuel});
     root.querySelectorAll('[data-work]').forEach(b=>b.addEventListener('click',()=>{
       work=b.dataset.work;stageKey=work==='sanguo'?'hulao':stagesOfWork(work)[0];if(!isFamilyHero(heroId))heroId='';faction='all';pickerOpen=false;render('[data-work="'+work+'"]');
     }));

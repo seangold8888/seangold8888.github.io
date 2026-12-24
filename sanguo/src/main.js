@@ -41,6 +41,8 @@ async function main() {
   const openBrowse = () => showWorkSelect(uiRoot, {
     onConfirm: (heroId, stageKey) => openStory(heroId, stageKey, openBrowse),
     onBack: null,
+    // 일기토는 이야기 화면 없이 곧바로 비무대로 간다.
+    onDuel: (heroId, duel) => { uiRoot.innerHTML = ''; return startSideBattle(heroId, 'duel', { onExit: openBrowse, duel: { ...duel, onMenu: openBrowse } }).catch((error) => { console.error(error); openBrowse(); }); },
   });
 
   const openStory = (heroId, stageKey, back) => showStoryIntro(uiRoot, {
