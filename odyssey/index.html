@@ -141,6 +141,37 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       animation: ody-gq-ok 0.32s ease-out both;
       box-shadow: 0 0 0 4px #ffd95a, 0 0 22px rgba(255, 217, 90, 0.85);
     }
+    /* 12-25 문제 창을 캔버스 카드와 같은 그림체로: 크림 바탕 + 보라 외곽선 3px + 노란 단추 + 위에 앉은 부엉이 */
+    html[data-play="odyssey"] .gq-layer .gq-panel {
+      --gq-bg: #fff8e8; --gq-text: #342442; --gq-sub: #8e5c68; --gq-accent: #a8563f;
+      --gq-button: #ffd86a; --gq-button-text: #342442; --gq-no: #d9cfe6; --gq-ok: #8ee4a6;
+      padding-inline: clamp(12px, calc(3vmin - 2px), 20px);   /* 테두리가 2px 굵어진 만큼 줄여 글 폭은 그대로 */
+      border: 3px solid #342442; border-radius: 26px; box-shadow: 0 6px 0 rgba(52, 36, 66, 0.35);
+      font-family: PlayNunito, PlayRound, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    }
+    html[data-play="odyssey"] .gq-layer .gq-panel .gq-btn { border: 3px solid #342442; }
+    html[data-play="odyssey"] .gq-layer .gq-panel .gq-btn:not(.gq-ok):not(.gq-no) {
+      background: var(--gq-button); color: var(--gq-button-text); box-shadow: 0 5px 0 #342442;
+    }
+    html[data-play="odyssey"] .gq-layer .gq-panel .gq-btn:not(.gq-ok):not(.gq-no):not(:disabled):active {
+      transform: translateY(4px); box-shadow: 0 1px 0 #342442;
+    }
+    html[data-play="odyssey"] .gq-layer .gq-panel .gq-btn.gq-no { color: #857799; border-color: #9a8db0; }
+    html[data-play="odyssey"] .gq-pic .g { background: rgba(52, 36, 66, 0.08); }
+    html[data-play="odyssey"] .gq-pic .d { box-shadow: 0 0 0 2px #8d5b35; }
+    /* 부엉이: 큰 화면은 창 위 가운데 테두리에 걸터앉고, 낮은 화면과 결투(폭을 따로 주는 창 — 바로 위에 힘 막대)는 창 안 왼쪽 위 */
+    html[data-play="odyssey"] .gq-layer .gq-panel::before {
+      content: ""; position: absolute; left: 12px; top: 6px; width: 36px; height: 36px;
+      background: url("art/spr/owl.webp") center / contain no-repeat; pointer-events: none;
+    }
+    @media (min-height: 501px) {
+      html[data-play="odyssey"] .gq-layer .gq-panel { overflow: visible; }
+      html[data-play="odyssey"] .gq-layer .gq-panel::before { left: 14px; top: 8px; width: 48px; height: 48px; }
+      html[data-play="odyssey"] .gq-layer .gq-panel:not([style*="--gq-width"]) { padding-top: 34px; }
+      html[data-play="odyssey"] .gq-layer .gq-panel:not([style*="--gq-width"])::before {
+        left: calc(50% - 28px); top: -30px; width: 56px; height: 56px;
+      }
+    }
     /* 넓은 버튼(아이 고르기)과 낮은 화면(휴대폰 가로)은 패널 밖으로 나가지 않게 덜 키운다 */
     html[data-play="odyssey"] .gq-kids .gq-btn.gq-ok { --ody-pop: 1.1; }
     @media (max-height: 500px) {
@@ -1235,6 +1266,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   J.miniIcon = miniIcon;
 
   J.drawGoalPanel = function (ctx, o) {
+    if (ODY.Quiz && ODY.Quiz.isOpen()) return;   // 문제 창이 바로 위에 얹히므로 그동안만 비운다
     const big = J.phone();
     // 이긴 뒤에는 대장 막대를 비운다(승리! 인데 막대가 반쯤 남아 보이지 않게).
     const frac = o.drain && victory.on ? 0 : clamp01(o.frac);
@@ -2431,6 +2463,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   // 게임 화면 맨 위·맨 아래 줄을 띠 쪽으로 늘려 하늘은 위로, 바다·땅은 아래로 이어 보이게 채운다.
   // 게임 좌표·조작 위치는 그대로다(2026-09-26 아이패드 전체 화면).
   let barBuf = null, barCtx = null;
+  const strips = [];
   // 화면이 게임(16:9)보다 넓거나 높으면 남는 띠에, 게임 가장자리 경치를 작게 줄였다 키운(부드럽게 흐린)
   // 거울상으로 깔고 살짝 어둡게 한다. 늘어난 줄무늬 없이 경치가 화면 끝까지 이어져 보인다.
   function fillBars() {
@@ -2462,20 +2495,28 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       gr.addColorStop(0, 'rgba(21,17,38,0.28)'); gr.addColorStop(1, 'rgba(21,17,38,0.62)');
       ctx.fillStyle = gr; ctx.fillRect(gx + gw, 0, rightW, ch);
     } else {
-      // 위·아래 띠(아이패드): HUD·조작 버튼이 거울로 비치지 않게, 그 사이 경치 줄의 평균색으로만 칠한다.
+      // 위·아래 띠(아이패드): 게임 맨 가장자리 줄(하늘 끝·바다 끝)을 가로 32칸으로 줄여 띠 쪽으로 늘린다.
+      // 가장자리에는 HUD·조작 버튼이 없어 비치지 않는다. 맨 끝 2px(반만 칠해진 어두운 줄)은 띠로 덮는다.
       const botH = ch - gy - gh;
-      const band = Math.max(4, Math.round(60 * scale * dpr));
-      if (barBuf.width !== 2 || barBuf.height !== 1) { barBuf.width = 2; barBuf.height = 1; }
-      barCtx.clearRect(0, 0, 2, 1);
-      barCtx.drawImage(canvas, gx, gy + Math.round(110 * scale * dpr), gw, band, 0, 0, 1, 1);
-      barCtx.drawImage(canvas, gx, gy + gh - Math.round(150 * scale * dpr) - band, gw, band, 1, 0, 1, 1);
-      ctx.drawImage(barBuf, 0, 0, 1, 1, 0, 0, cw, gy);
-      ctx.drawImage(barBuf, 1, 0, 1, 1, 0, gy + gh, cw, botH);
+      const band = Math.max(2, Math.round(4 * scale * dpr)), lap = Math.max(1, Math.round(2 * scale * dpr));
+      // 줄만 따로 옮긴 뒤 줄인다: 큰 캔버스에서 바로 줄이면 바깥의 어두운 바탕이 섞여 띠가 탁해진다.
+      // 두 줄을 먼저 다 읽고 나서 그린다(읽고 그리기를 번갈아 하면 캔버스 전체가 두 번 복사돼 느리다).
+      const pick = (k, srcY) => {
+        const s = strips[k] || (strips[k] = [document.createElement('canvas'), document.createElement('canvas')]);
+        if (s[0].width !== gw || s[0].height !== band) { s[0].width = gw; s[0].height = band; s[1].width = 32; s[1].height = 1; }
+        s[0].getContext('2d').drawImage(canvas, gx, srcY, gw, band, 0, 0, gw, band);
+        const c = s[1].getContext('2d'); c.imageSmoothingQuality = 'high';
+        c.drawImage(s[0], 0, 0, gw, band, 0, 0, 32, 1);
+      };
+      // 색은 세 프레임에 한 번만 다시 뽑는다(1초 20번이면 눈에 안 띄고, 매번 뽑으면 프레임이 밀린다).
+      if (E.frame % 3 === 0 || !strips[1]) { pick(0, gy + lap); pick(1, gy + gh - lap - band); }
+      ctx.drawImage(strips[0][1], 0, 0, 32, 1, 0, 0, cw, gy + lap);
+      ctx.drawImage(strips[1][1], 0, 0, 32, 1, 0, gy + gh - lap, cw, botH + lap);
       const top = ctx.createLinearGradient(0, 0, 0, gy);
-      top.addColorStop(0, 'rgba(21,17,38,0.62)'); top.addColorStop(1, 'rgba(21,17,38,0.3)');
+      top.addColorStop(0, 'rgba(21,17,38,0.45)'); top.addColorStop(1, 'rgba(21,17,38,0)');
       ctx.fillStyle = top; ctx.fillRect(0, 0, cw, gy);
       const bottom = ctx.createLinearGradient(0, gy + gh, 0, ch);
-      bottom.addColorStop(0, 'rgba(21,17,38,0.3)'); bottom.addColorStop(1, 'rgba(21,17,38,0.62)');
+      bottom.addColorStop(0, 'rgba(21,17,38,0)'); bottom.addColorStop(1, 'rgba(21,17,38,0.45)');
       ctx.fillStyle = bottom; ctx.fillRect(0, gy + gh, cw, botH);
     }
     ctx.restore();
@@ -2509,6 +2550,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   function currentQuizKid() {
     try { return window.GameQuiz.currentKid ? window.GameQuiz.currentKid() : null; } catch (_) { return null; }
   }
+  // 아이 고르기 창은 첫 화면 제목 카드(논리 y 262까지) 아래에. 낮은 화면은 창이 다 보이는 만큼만 내린다.
+  function kidTheme() {
+    const v = E.viewport;
+    return { top: Math.round(Math.max(12, Math.min(v.offY + 278 * v.scale, window.innerHeight - 312))) };
+  }
   Q.needKid = function () { return Q.ready() && !currentQuizKid(); };
   // 모험 시작 때 한 번: 누가 문제를 푸는지 모르면 묻는다(이미 골랐으면 그 아이).
   Q.ensureKid = async function () {
@@ -2518,7 +2564,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const token = ++quizToken;
     quizBusy = true; quizBlock(true);
     let kid = null;
-    try { kid = await window.GameQuiz.pickKid({ title: '누가 문제를 풀어요?' }); } catch (_) { kid = null; }
+    try { kid = await window.GameQuiz.pickKid({ title: '누가 문제를 풀어요?', theme: kidTheme() }); } catch (_) { kid = null; }
     if (token === quizToken) { quizBusy = false; quizBlock(false); }
     return kid;
   };
@@ -2532,7 +2578,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     let result = null;
     try {
       let kid = currentQuizKid();
-      if (!kid && G.pickKid) kid = await G.pickKid({ title: '누가 문제를 풀어요?' });
+      if (!kid && G.pickKid) kid = await G.pickKid({ title: '누가 문제를 풀어요?', theme: kidTheme() });
       if (token !== quizToken) return null;
       // 12-23 문제 풀이 소리: 패널이 뜰 때 부엉이 울음, 오답은 작게, 정답은 누른 그 순간
       // (onWrong·onCorrect 는 손가락 처리 안에서 불려 아이패드에서도 바로 난다).
@@ -2544,7 +2590,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         title: opts.title || '아테나의 부엉이 문제!',
         hint: opts.hint || '',
         closeDelay: opts.closeDelay,
-        theme: Object.assign({ bg: 'rgba(36,26,70,.96)', accent: '#ffe27a', button: '#fff7dc', buttonText: '#342442', top: 64 }, opts.theme),
+        theme: Object.assign({ top: 64 }, opts.theme),   // 색은 위쪽 <style> 의 .gq-panel 에서
         onWrong: () => { if (S && S.quizWrong) S.quizWrong(); },
         onCorrect: r => {
           if (S && S.quizRight) S.quizRight(!!r.firstTry);
@@ -2980,7 +3026,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.font = '900 ' + this.size + 'px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(this.label, 0, 1);
+      if (this.card) this.card(ctx, this); else ctx.fillText(this.label, 0, 1);
       ctx.restore();
       ctx.textBaseline = 'alphabetic';
     }
@@ -19446,6 +19492,45 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     });
   }
 
+  // 장 고르기 단추 속: 왼쪽 크림 동그라미에 그 장의 그림(지도 섬과 같은 그림), 오른쪽에 이름. 잠긴 장은 회색 그림자.
+  const shadeCache = Object.create(null);
+  function shade(img, key) {
+    if (!shadeCache[key]) {
+      const c = shadeCache[key] = document.createElement('canvas');
+      c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const x = c.getContext('2d');
+      x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-in';
+      x.fillStyle = '#7c7394'; x.fillRect(0, 0, c.width, c.height);
+    }
+    return shadeCache[key];
+  }
+  function stageCard(key, getImg, mark, title) {
+    return (ctx, b) => {
+      const cx = -b.w * 0.5 + 46, tag = mark === 'NEW' || mark === '새 길';
+      ctx.fillStyle = b.locked ? '#c3bbd3' : '#fff8e8'; ctx.strokeStyle = '#342442'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, 0, 33, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const img = getImg();
+      if (img) {
+        const k = 56 / Math.max(img.naturalWidth, img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+        ctx.drawImage(b.locked ? shade(img, key) : img, cx - w * 0.5, -h * 0.5, w, h);
+      }
+      const x = cx + 42;
+      ctx.textAlign = 'left'; ctx.fillStyle = '#342442';
+      ctx.font = '900 19px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
+      ctx.fillText((tag ? '' : mark + ' ') + title, x, tag ? 11 : 1);
+      if (tag) {
+        ctx.font = '900 14px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
+        const w = ctx.measureText(mark).width + 18;
+        ctx.fillStyle = '#ff8a5c'; ctx.lineWidth = 2; ODY.UI.rr(ctx, x - 2, -26, w, 23, 11); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.fillText(mark, x + 7, -14);
+      }
+    };
+  }
+  // 장 고르기·여정 지도 바탕: 첫 화면과 같은 그린 바다 + 단추가 읽히게 어두운 막 한 겹. 그림을 못 받으면 false.
+  function paintSea(ctx, time) {
+    return !!(ODY.BG && ODY.BG.draw(ctx, 'windVoyage', { scroll: time * 4, veil: 'rgba(52,36,66,0.35)' }));
+  }
+
   function showAdventureSelect(returnStage) {
     let time = 0;
     let choice = 0;
@@ -19495,11 +19580,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       sirens: { desc: '보라 뾰족 노래는 방패 말고 피해요.', run: () => startSirens({ hard: true }) }
     };
     const hardIds = HARD_STAGES.filter(id => progress.stages[id]?.cleared);
-    const hardUnlocked = hardIds.length > 0;
     const slots = [
-      [176, 190], [480, 190], [784, 190],
-      [176, 286], [480, 286], [784, 286],
-      [176, 382], [480, 382], [784, 382]
+      [176, 208], [480, 208], [784, 208],
+      [176, 322], [480, 322], [784, 322],
+      [176, 436], [480, 436], [784, 436]
     ];
     const stageButtons = STAGE_IDS.map((id, index) => {
       const definition = definitions[id];
@@ -19507,11 +19591,12 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       const cleared = !!(stage && stage.cleared);
       const open = unlocked.includes(id);
       return new ODY.UI.Button({
-        x: slots[index][0], y: slots[index][1], w: 282, h: 70,
+        x: slots[index][0], y: slots[index][1], w: 286, h: 84,
         label: open ? (cleared ? '✓ ' : '새 길 · ') + definition.label
                     : '🔒 ' + definition.label,
         size: 18, color: open ? definition.color : '#8d84a6',
         locked: !open,
+        card: stageCard(id, () => ODY.SPR && ODY.SPR.img(MAP_ICONS[id]), open ? (cleared ? '✓' : '새 길') : '🔒', definition.label),
         onTap() {
           if (done) return;
           if (!open) {
@@ -19526,22 +19611,22 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     // 9. 포세이돈의 도전: 2장을 지나면 열린다. 별·보물·저장된 진도와는 따로다.
     const bossReady = bossOpen();
     const bossButton = ODY.Quiz && ODY.Quiz.available() ? new ODY.UI.Button({
-      x: slots[8][0], y: slots[8][1], w: 282, h: 70, label: (!bossReady ? '🔒 ' : ODY.Poseidon.met() ? '✓ ' : 'NEW · ') + '9. 포세이돈의 도전', size: 18,
+      x: slots[8][0], y: slots[8][1], w: 286, h: 84, label: (!bossReady ? '🔒 ' : ODY.Poseidon.met() ? '✓ ' : 'NEW · ') + '9. 포세이돈의 도전', size: 18,
       color: bossReady ? '#7fd4ff' : '#8d84a6', locked: !bossReady,
+      card: stageCard('poseidon', () => ODY.Poseidon.img('idle'), !bossReady ? '🔒' : ODY.Poseidon.met() ? '✓' : 'NEW', '9. 포세이돈의 도전'),
       onTap() {
         if (done) return;
         if (!bossReady) { announce('포세이돈의 도전은 2장을 지나면 열려요.'); return; }
         done = true; startPoseidon(() => { done = false; });
       }
     }) : null;
-    if (bossButton) { bossButton.description = bossReady ? '문제를 맞혀 번개로 이기고 구슬을 모아요.' : '2장 바람 주머니를 지나면 열려요.'; bossButton.breathe = bossReady; if (hardUnlocked) bossButton.y = 432; }
-    if (hardUnlocked) stageButtons.forEach((button,i)=>{button.y=i<3?184:i<6?310:432;});
+    if (bossButton) { bossButton.description = bossReady ? '문제를 맞혀 번개로 이기고 구슬을 모아요.' : '2장 바람 주머니를 지나면 열려요.'; bossButton.breathe = bossReady; }
     stageButtons.forEach((button,i)=>{button.description=unlocked.includes(STAGE_IDS[i])?definitions[STAGE_IDS[i]].description:'앞의 장을 먼저 끝내면 열려요.';});
     const hardButtons = {};
     hardIds.forEach(id => {
       const index = STAGE_IDS.indexOf(id);
       const button = new ODY.UI.Button({
-        x: slots[index][0], y: index < 3 ? 249 : 375, w: 150, h: 42, size: 13, color: '#ff9a6b',
+        x: slots[index][0] + 78, y: slots[index][1] + 44, w: 132, h: 40, size: 15, color: '#ff9a6b',   // 카드 오른쪽 아래 모서리에 걸친 딱지
         label: '🔥 어려운 길' + (progress.stages[id].hardCleared ? ' ✓' : ''),
         onTap() { if (done) return; done = true; HARD_INFO[id].run(); }
       });
@@ -19550,8 +19635,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     });
     const fromTitle = !returnStage;
     const backButton = new ODY.UI.Button({
-      x: W * 0.5, y: hardUnlocked ? 500 : 484, w: 245, h: hardUnlocked ? 52 : 58,
-      label: fromTitle ? '처음으로' : '지도로 돌아가기', size: 22, color: '#ffad61',
+      x: 92, y: 42, w: 150, h: 50,
+      label: fromTitle ? '처음으로' : '지도로 돌아가기', size: fromTitle ? 19 : 17, color: '#ffad61',
       onTap() {
         if (done) return;
         done = true;
@@ -19603,7 +19688,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       },
       pointer(type, x, y) {
         if (mute.pointer(type, x, y)) return;
+        // 딱지와 카드가 겹친 자리는 위에 있는 딱지만 눌린다.
+        const badge = type === 'down' && hardIds.map(id => hardButtons[id]).find(button => button.contains(x, y));
         buttons.forEach((button, index) => {
+          if (badge && button !== badge) return;
           if (button.pointer(type, x, y) && type === 'down' && choice !== index) {
             choice = index;
             announceChoice();
@@ -19611,12 +19699,14 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         });
       },
       draw(ctx) {
+        if (!paintSea(ctx, time)) {
         const sky = ctx.createLinearGradient(0, 0, 0, H);
         sky.addColorStop(0, '#6f659f'); sky.addColorStop(0.58, '#e8a8a5'); sky.addColorStop(1, '#ffd8a5');
         ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
         ctx.fillStyle = '#5598bd'; ctx.beginPath(); ctx.moveTo(0, 410);
         for (let x = 0; x <= W; x += 24) ctx.lineTo(x, 414 + Math.sin(x * 0.02 + time * 1.2) * 7);
         ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+        }
 
         const pop = ODY.Feel.ease.outBack(ODY.Feel.clamp01(time / 0.5));
         ctx.save(); ctx.translate(W * 0.5, 88); ctx.scale(pop, pop);
@@ -19776,6 +19866,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         } else if (type === 'cancel') pressedNode = -1;
       },
       draw(ctx) {
+        if (!paintSea(ctx, time)) {
         const sky = ctx.createLinearGradient(0, 0, 0, H);
         sky.addColorStop(0, '#8575b6'); sky.addColorStop(0.52, '#f1aaa7'); sky.addColorStop(1, '#ffd7a5');
         ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
@@ -19785,6 +19876,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.fillStyle = '#4b8fb7'; ctx.beginPath(); ctx.moveTo(0, 336);
         for (let x = 0; x <= W + 22; x += 22) ctx.lineTo(x, 342 + Math.sin(x * 0.022 + time * 1.5 + 2) * 7);
         ctx.lineTo(W + 22, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+        }
 
         const mapNodes = MAP_NODES;
         ctx.strokeStyle = 'rgba(255,244,190,0.78)'; ctx.lineWidth = 4; ctx.setLineDash([9, 12]);
