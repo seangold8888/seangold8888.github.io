@@ -24,7 +24,7 @@
 @media(orientation:landscape) and (max-height:600px){
  #ovenclock[open]{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(210px,30%)}
  #ovenclock .br-top{grid-column:1/-1}
- .ck-desk{grid-template-columns:1fr;align-content:center;padding:8px max(14px,env(safe-area-inset-right)) 12px 14px}
+ .ck-desk{grid-template-columns:minmax(0,1fr);align-content:center;padding:8px max(14px,env(safe-area-inset-right)) 12px 14px}
  .ck-pup{justify-self:center;width:88px;height:88px}
 }
 @media(orientation:landscape) and (max-height:300px){.ck-pup{display:none}#ovenclock .ck-go{min-height:48px}.ck-say{min-height:2.4em}}

@@ -213,7 +213,6 @@
 #myBar small{font-size:12px;color:#8a5a22;justify-self:end}
 #myBar .mp-meter{grid-column:1/-1;height:10px;border-radius:6px;background:#f3dfb8;overflow:hidden}
 #myBar .mp-meter i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#ffb52e,#ff6a3d)}
-#myBar em{grid-column:1/-1;font-style:normal;font-size:12px;color:#7a4a18}
 /* A full-height shop above the village, including when the lounge is beside the controls. */
 #myPup{position:fixed;inset:0;z-index:6;display:flex;overflow:auto;overscroll-behavior:contain;
  padding:max(12px,var(--sat)) max(10px,var(--sar)) max(18px,var(--sab)) max(10px,var(--sal));background:#101e46c7}
@@ -386,14 +385,6 @@
 /* 12-15 inline bone picture (Flow art) used in text */
 .zb{height:1em;width:auto;vertical-align:-.15em}
 
-/* Keep the cottage roof visible behind the taller Junior progress panel. */
-#village:not(.cove):has(#myBar:not([hidden]) .mp-or) #vTitle{
-  position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden
-}
-#village:not(.cove):has(#myBar:not([hidden]) .mp-or) .v-banner{justify-content:flex-end}
-#village:not(.cove) #myBar:has(.mp-or){margin-top:8px}
-#village:not(.cove) #myBar:has(.mp-or) em{gap:1px}
-
 /* Enlarged village type needs dedicated space outside the 3D playfield. */
 #village:not(.cove):not(.solving){container:town / inline-size}
 @container town (max-width:calc(100vw - 128px + 10ch)){
@@ -410,7 +401,6 @@
  #village:not(.cove) .v-view #vCamera button{min-height:52px}
  #village:not(.cove) .v-view :is(#cReturn,#vHint,#myBar,#storyOpen){position:static;transform:none;grid-area:auto;grid-column:1/-1;margin:0;width:100%;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
  #village:not(.cove) .v-view #storyOpen[data-today]{flex-flow:row wrap;justify-content:space-evenly;width:100%;max-width:100%;padding-inline:4px;min-height:52px}
- #village:not(.cove) .v-view #myBar em b{white-space:normal}
  #village:not(.cove) .v-menu{width:min(100%,490px);gap:10px;padding:10px}
  #village:not(.cove) .v-menu .v-bar{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;text-align:center}
  #village:not(.cove) .v-menu .v-bar :is(#vRevenge,#vMode){grid-column:1/-1;scroll-margin-block:12px;height:auto;min-height:50px;white-space:normal;overflow-wrap:anywhere;padding:6px}
@@ -448,4 +438,4 @@
  #village:not(.cove):not(.solving) .v-view{flex:1 1 auto;aspect-ratio:auto;height:auto;min-height:0}
 }
 #village:not(.cove) #myBar{min-height:44px}
-#village:not(.cove) #myBar :is(em,.mp-meter),#village:not(.cove) #storyOpen::after{display:none}
+#village:not(.cove) #myBar .mp-meter,#village:not(.cove) #storyOpen::after{display:none}

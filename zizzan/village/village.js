@@ -323,7 +323,7 @@
     function tryAnswer(b,n){
       const first=problem.first,level=problem.placed;
       const prize=tryo.prize;
-      window.ZZRead?.hush();b.classList.add("correct");$("vSum").classList.remove("long");$("vSum").textContent=problem.answer+"!";
+      b.classList.add("correct");$("vSum").classList.remove("long");$("vSum").textContent=problem.answer+"!";
       note(level ? (document.documentElement.lang==="ko"?"잘했어요!":"Well done!") :
         window.ZPlacement?.next?.()?.lv===tryo.lv?"Got it! Keep practicing.":
         first?pupName()+" wags! Next one is a bit harder.":"Got it! Next one is a bit easier.");
@@ -454,7 +454,7 @@
     }
     function wishAnswer(b,n){
       const first=problem.first;
-      window.ZZRead?.hush();b.classList.add("correct");$("vSum").classList.remove("long");$("vSum").textContent=problem.answer+"!";
+      b.classList.add("correct");$("vSum").classList.remove("long");$("vSum").textContent=problem.answer+"!";
       note(first?"Yes! "+(WISH_N-wish.i-1)+" more for "+PUPW[wish.pup]+".":"Got it! "+(WISH_N-wish.i-1)+" more.");
       world?.toss([334,560,719][problem.values.indexOf(n)],1000,n,gold);
       if(wish.i+1<WISH_N){
@@ -535,7 +535,8 @@
         "Review "+n+(n===1?" question":" questions")+" you missed before.");
     }
     // 12-22 one big button in the lounge. Learning comes first: the level check or a review, then today's study (12-23: the
-    // app opens here, and the yard, the pizza shop and the oven clock were only on the home card), then the other asks (be the
+    // app opens here, and the yard, the pizza shop and the oven clock were only on the home card) and the rest of today's
+    // adventure (12-24: the game, the story, the hiding place), then the other asks (be the
     // teacher, a wish). Then the care the pup needs right now (lounge.js next()), then Number Fetch, which earns the next care.
     // Everything else waits behind More.
     let more=false,stepKey="",stepAt=-1e3,barDay="";
@@ -548,7 +549,7 @@
       const step=care?.run&&(care.urgent||!ask&&!today)?care:null,big=!free?"":step?"care":today?"today":ask?"ask":"fetch";
       bar.dataset.big=big;
       $("cToday").hidden=big!=="today";
-      const line=big==="today"?today.mode:big==="ask"?{rev:"review"}[$("vRevenge").dataset.kind]||$("vRevenge").dataset.kind:big==="fetch"?"fetch":"";
+      const line=big==="today"?today.say??today.mode:big==="ask"?{rev:"review"}[$("vRevenge").dataset.kind]||$("vRevenge").dataset.kind:big==="fetch"?"fetch":"";
       if($("cSay").dataset.say!==line)window.ZToday?.hush();
       $("cSay").dataset.say=line;$("cSay").hidden=!line||!window.ZToday;
       $("cNext").hidden=big!=="care";$("cMore").hidden=!free;
@@ -571,7 +572,7 @@
       }
       // The pup may be mid-sentence, or offering an item for bones: keep that line under the new one.
       const kind=$("vRevenge").dataset.kind,speech=$("vNote").querySelector(".lounge-speech");
-      note(big==="today"&&today.walk?(ko?(window.ZKo?.(today.name)??today.name)+": 밤사이 피자 골목에 발자국이 생겼어!":today.name+": There are paw prints on Pizza Street!"):big==="today"?(ko?(window.ZKo?.(today.name)??today.name)+": 오늘의 공부 하자! "+(today.left===1?"마지막 한 문제!":today.left+"문제면 돼."):
+      note(big==="today"&&today.note?(ko?(window.ZKo?.(today.name)??today.name):today.name)+": "+today.note:big==="today"&&today.walk?(ko?(window.ZKo?.(today.name)??today.name)+": 밤사이 피자 골목에 발자국이 생겼어!":today.name+": There are paw prints on Pizza Street!"):big==="today"?(ko?(window.ZKo?.(today.name)??today.name)+": 오늘의 공부 하자! "+(today.left===1?"마지막 한 문제!":today.left+"문제면 돼."):
         today.name+": Let’s do today’s study! "+(today.left===1?"Last one!":today.left+" to solve.")):big!=="ask"?care?.note||goldNote():kind==="wish"?WISH_TEXT[wishPup()]:kind==="teach"?(ko?"선생님, 제가 푼 문제 좀 봐 주세요!":"Teacher, can you check my work?"):
         kind==="try"?"Join the pack! 6 quick sums so the games fit you.":ko?"틀렸던 문제를 다시 풀어 봐요!":"Let's fix the ones you missed!");
       if(speech)$("vNote").append(speech);
@@ -732,7 +733,6 @@
       $("vSum").toggleAttribute("data-parts",text!==prompt);
       $("vSum").toggleAttribute("data-compare",problem.type==="bigger"||problem.type==="smaller");
       $("vSum").classList.toggle("long",text!==prompt||text.length>18);
-      window.ZZRead?.say(problem.q);
       // The first number steps use a picture as part of the question.
       if(problem.cur && problem.lv<=10)ZAdventure.coach(problem,M?.current?.(),true);
       const move=followBalls();
@@ -968,7 +968,6 @@
         problem.first&&problem.logged===false&&(document.documentElement.lang==="ko"?"답이 저장되지 않았을 수 있어요.":"Answer may not be saved.");
       if(ok){
         problem.done=true;
-        window.ZZRead?.hush();
         if(!problem.similar){
           window.ZBook?.answer(problem.first);
           window.ZMyPup?.solved(problem.first);
@@ -1241,7 +1240,7 @@
     function mode(on){
       if(!on)clearExtra();
       ZAdventure.clear();
-      tkEnd();const was=quiz;clearTimeout(timer);quiz=on;if(on)$("vMode").classList.remove("nudge");if(!on){rev=null;tryo=null;wish=null;window.ZZRead?.hush();}
+      tkEnd();const was=quiz;clearTimeout(timer);quiz=on;if(on)$("vMode").classList.remove("nudge");if(!on){rev=null;tryo=null;wish=null;}
       world?.settle?.();
       ui.classList.toggle("solving",on);
       $("cScene").inert=on;
@@ -1380,7 +1379,7 @@
       clearExtra();
       tkEnd();generation++;clearTimeout(timer);world?.stop();world=null;
       usingKeys=false;
-      window.ZZRead?.hush();window.ZToday?.hush();
+      window.ZToday?.hush();
       ZAdventure.clear();
     }
     async function open(wantCove=true){
@@ -1465,7 +1464,7 @@
       },{once:true});
     $("cToday").addEventListener("click",()=>{if(performance.now()-stepAt<450)return;
       stepAt=performance.now();play(710);
-      const page=window.ZToday?.open();if(!page?.open){stepKey="";nextStep();return;}
+      const page=window.ZToday?.open($("cToday"));if(!page?.open){stepKey="";nextStep();return;}
       back(page);});
     $("cStreet").addEventListener("click",()=>{play(660);window.ZToday?.hush();ZStreet.open();const page=$("pizzastreet");if(page?.open)back(page);});
     $("vClose").addEventListener("click",()=>ui.close());

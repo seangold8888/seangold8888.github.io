@@ -4,6 +4,8 @@
    Idea: Neon (ten wide) -> Astra (a walk along a number line) -> Fable (cut to one gesture on a wall of real slices) -> this one.
    Steps by age: 1 share fairly, 2 part of a whole, 3 the same amount in other slices, 4 the biggest of three,
    5 two unlike parts joined, 6 more than one whole. Equal amounts are always right, whatever the slices.
+   12-24 steps 7 to 12 for nine and older: 7 take away in the same slices, 8 take away in unlike slices, 9 how much more, 10 a fraction so many times,
+   11 a part of a part, 12 decimals, percent and ratio. These orders are written in numbers only; the picture of the sum comes after a miss.
    It never writes to zizzan:log: these are not sums, and the parents' numbers must not move.
    Own key zizzan:pizza:v1 = { d: day, n: orders tried that day, r: right at the first try, orders: served in all, pd/pn: the day before }. */
 (function () {
@@ -18,10 +20,12 @@
   // Step 1 needs two wrong pizzas: one cut into as many slices as pups but not fairly (in eighths), one whose equal slices cannot go round.
   var UNEVEN = { 2: [[3, 5], [5, 3]], 3: [[2, 2, 4], [4, 2, 2], [2, 4, 2]], 4: [[1, 3, 2, 2], [3, 1, 2, 2], [2, 2, 1, 3], [2, 2, 3, 1]] };
   var OTHER = { 2: [3], 3: [2, 4], 4: [3] };
-  var PLAN = { 6: ["k2", "k3", "k4"], 7: ["k4", "p1", "p23"], 8: ["p23", "half", "other"], 9: ["other", "unit", "trap"], 10: ["trap", "one", "both"], 11: ["both", "improper", "mixed"], 12: ["both", "mixed", "sum"] };
+  var PLAN = { 6: ["k2", "k3", "k4"], 7: ["k4", "p1", "p23"], 8: ["p23", "half", "other"], 9: ["other|unit", "trap", "take|fromone"],
+    10: ["trap|one|both", "less|lessx|lessm", "gap|gapx"], 11: ["both|improper|mixed|sum", "each|lots|many", "part|share"], 12: ["lessm|gapm|lots", "partx|share", "dec|pct|ratio"] };   // "a|b": one of these
   var POOL = { k2: [{ step: 1, k: 2 }], k3: [{ step: 1, k: 3 }], k4: [{ step: 1, k: 4 }],
     p1: [{ step: 2, k: 2, p: 1 }, { step: 2, k: 3, p: 1 }, { step: 2, k: 4, p: 1 }], p23: [{ step: 2, k: 3, p: 2 }, { step: 2, k: 4, p: 3 }],
-    half: [], other: [], unit: [], trap: [], one: [], both: [], improper: [], mixed: [], sum: [] };
+    half: [], other: [], unit: [], trap: [], one: [], both: [], improper: [], mixed: [], sum: [],
+    take: [], fromone: [], less: [], lessx: [], lessm: [], gap: [], gapx: [], gapm: [], each: [], lots: [], many: [], part: [], partx: [], share: [], dec: [], pct: [], ratio: [] };
   (function () {
     var proper = [], i, j, k;
     ROWS.forEach(function (d) { for (var n = 1; n < d; n++) if (gcd(n, d) === 1) proper.push([n, d]); });
@@ -45,14 +49,63 @@
     proper.forEach(function (f) { if (f[1] < 8 && f[0] * 2 > f[1]) POOL.sum.push({ step: 6, sample: [f, f] }); });   // 2/3 + 2/3 and the like
     [2, 3, 4, 6].forEach(function (q) { for (var p = q + 1; p < 2 * q; p++) if (gcd(p, q) === 1) { POOL.improper.push({ step: 6, label: [p, q] }); POOL.mixed.push({ step: 6, mixed: [1, p - q, q] }); } });
   })();
+  /* Steps 7 to 12. a and b are the numbers of the order, k how many times or shares. "pair" keeps the same numbers from coming twice in one round. */
+  (function () {
+    var TWO = [2, 3, 4, 6], TWELVE = [2, 3, 4, 6, 12], small = [], all = [];
+    ROWS.forEach(function (d) { for (var n = 1; n < d; n++) if (gcd(n, d) === 1) { all.push([n, d]); if (d < 8) small.push([n, d]); } });
+    function put(kind, step, op, a, b, k, target, rows, wholes) { POOL[kind].push({ step: step, op: op, a: a, b: b, k: k, target: target, rows: rows, wholes: wholes || 1, pair: a.join("/") + " " + (b ? b.join("/") : k) }); }
+    [4, 6, 8].forEach(function (d) {
+      for (var a = 3; a < d; a++) for (var b = 1; b < a; b++) put("take", 7, "take", [a, d], [b, d], 0, fr(a - b, d), ROWS);
+      for (b = 1; b < d; b++) put("fromone", 7, "take", [d, d], [b, d], 0, fr(d - b, d), ROWS);
+    });
+    all.forEach(function (a) {
+      all.forEach(function (b) {   // 8 and 9: unlike slices. "x": neither pizza fits both parts, a third kind of slice is needed.
+        var lo = Math.min(a[1], b[1]), hi = Math.max(a[1], b[1]), L = lo * hi / gcd(lo, hi), x = hi % lo ? "x" : "";
+        if (a[1] === b[1] || cmp(a, b) <= 0 || L > 12) return;
+        put("less" + x, 8, "take", a, b, 0, add(a, [-b[0], b[1]]), L === 12 ? TWELVE : ROWS); put("gap" + x, 9, "gap", a, b, 0, add(a, [-b[0], b[1]]), L === 12 ? TWELVE : ROWS);
+      });
+    });
+    small.forEach(function (f) {
+      small.forEach(function (b) {   // from a mixed number
+        var a = [f[0] + f[1], f[1]], L = f[1] * b[1] / gcd(f[1], b[1]);
+        if (f[1] === b[1] || L > 6) return;
+        put("lessm", 8, "take", a, b, 0, add(a, [-b[0], b[1]]), TWO, 2); put("gapm", 9, "gap", a, b, 0, add(a, [-b[0], b[1]]), TWO, 2);
+      });
+      for (var k = 2; k < 6; k++) { var v = fr(f[0] * k, f[1]); if (v[0] > v[1] && v[0] < 2 * v[1] && v[1] > 1) put("lots", 10, "times", f, null, k, v, TWO, 2); }
+      if (f[1] > 2) put("many", 10, "many", f, null, 2, fr(f[0] * 2, f[1]), TWO, 2);
+    });
+    all.forEach(function (f) {
+      for (var k = 2; k < 5; k++) if (f[0] * k < f[1]) put("each", 10, "times", f, null, k, fr(f[0] * k, f[1]), ROWS);
+      // 11: the slices that fit both cuts must lie on the shelf
+      [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4]].forEach(function (b) {
+        var m = b[1] / gcd(f[0], b[1]), L = f[1] * m, rows = L === 12 ? TWELVE : ROWS; if (rows.indexOf(L) < 0) return;
+        put(m > 1 ? "partx" : "part", 11, "part", f, b, 0, fr(f[0] * b[0], f[1] * b[1]), rows);
+        if (b[0] === 1) put("share", 11, "share", f, null, b[1], fr(f[0], f[1] * b[1]), rows);
+      });
+    });
+    [[1, 4], [3, 4], [1, 8], [3, 8], [5, 8], [7, 8], [5, 4], [3, 2], [7, 4]].forEach(function (f) {   // 12
+      var two = f[0] > f[1]; put("dec", 12, "dec", f, null, 0, f, two ? TWO : ROWS, two ? 2 : 1); put("pct", 12, "pct", f, null, 0, f, two ? TWO : ROWS, two ? 2 : 1);
+    });
+    [[1, 2], [1, 3], [1, 5], [3, 5], [1, 7], [2, 4], [2, 6], [5, 7]].forEach(function (r) {   // the first number is the one asked for; the other way round is there too
+      [r, [r[1], r[0]]].forEach(function (x) { var L = x[0] + x[1]; put("ratio", 12, "ratio", x, null, 0, fr(x[0], L), L === 12 ? TWELVE : ROWS); });
+    });
+  })();
+  /* The amounts a child lays when one thought is missing: each has its own reason. */
+  function near(p) {
+    var a = p.a, b = p.b;
+    return p.op === "take" ? [[a, "start"], [b, "gone"], [add(a, b), "added"]] : p.op === "gap" ? [[a, "bigger"], [b, "lesser"], [add(a, b), "added"]]
+      : p.op === "times" ? [[a, "one"]] : p.op === "many" ? [[a, "onepie"]] : p.op === "part" ? [[a, "all"], [b, "ofone"]] : p.op === "share" ? [[a, "all"], [[1, p.k], "ofone"]]
+      : p.op === "ratio" ? [[[a[1], a[0] + a[1]], "other"], [a, "against"]] : [];
+  }
   function shuffle(a, rng) { for (var m = a.length - 1; m > 0; m--) { var s = Math.floor(rng() * (m + 1)), x = a[m]; a[m] = a[s]; a[s] = x; } return a; }
   function make(kind, rng, used) {
-    var pick = function (a) { return a[Math.floor(rng() * a.length)]; }, pool = POOL[kind];
-    var fresh = pool.filter(function (b) { return !used || used.indexOf(b) < 0; }), b = pick(fresh.length ? fresh : pool);
+    var pick = function (a) { return a[Math.floor(rng() * a.length)]; }; kind = pick(kind.split("|")); var pool = POOL[kind];
+    var fresh = pool.filter(function (b) { return !used || !used.some(function (u) { return u === b || b.pair && u.pair === b.pair; }); }), b = pick(fresh.length ? fresh : pool);
     if (used) used.push(b);
-    var p = { step: b.step, kind: kind, wholes: b.step === 6 ? 2 : 1 };
+    var p = { step: b.step, kind: kind, wholes: b.wholes || (b.step === 6 ? 2 : 1) };
     p.rows = (b.rows || (b.step === 2 ? [2, 3, 4] : b.step === 6 ? [2, 3, 4, 6] : ROWS)).map(function (d) { return { d: d }; });
     if (b.step === 1) { p.k = p.p = b.k; p.target = [1, 1]; p.rows = shuffle([{ d: b.k }, { d: b.k, parts: pick(UNEVEN[b.k]) }, { d: pick(OTHER[b.k]) }], rng); }
+    else if (b.op) { p.op = b.op; p.a = b.a; p.b = b.b; p.k = b.k; p.target = b.target; p.flip = rng() < .5; }   // flip: which of the two orders, or of ham and cheese, stands first
     else if (b.step === 2) { p.k = b.k; p.p = b.p; p.target = fr(b.p, b.k); }
     else if (b.sample) {
       p.sample = rng() < .5 ? b.sample.slice() : b.sample.slice().reverse();
@@ -70,6 +123,7 @@
     var row = p.rows[r], a = amount(row, n), c = cmp(a, p.target);
     if (p.step === 6 && c < 0 && cmp(a, [1, 1]) <= 0) return "whole";
     if (p.opts && c < 0 && p.opts.some(function (o) { return !cmp(o, a); })) return "smaller";
+    if (c && p.op) { var slip = near(p).filter(function (x) { return !cmp(x[0], a); })[0]; if (slip) return slip[1]; }
     if (c) return c < 0 ? "short" : "over";
     return p.step > 1 ? "" : row.parts ? "sizes" : row.d !== p.k ? "stuck" : "";
   }
@@ -109,7 +163,7 @@
     }
     s.n++; if (ok) s.r++; keep(s);
   }
-  var steps = function (s) { var d = Array.isArray(s.done) ? s.done : []; return d.filter(function (n, i) { return Number.isInteger(n) && n >= 1 && n <= 6 && d.indexOf(n) === i; }).sort(); };   // the steps served at least once, for the math map
+  var steps = function (s) { var d = Array.isArray(s.done) ? s.done : []; return d.filter(function (n, i) { return Number.isInteger(n) && n >= 1 && n <= 12 && d.indexOf(n) === i; }).sort(function (a, b) { return a - b; }); };   // the steps served at least once, for the math map
   function served(step) { var s = load(); s.orders++; s.done = steps({ done: steps(s).concat(step) }); keep(s); }
 
   var box = document.createElement("dialog");
@@ -132,7 +186,7 @@
   function tell(line, mood) {
     var s = line(), row = document.createElement("span");
     g.line = line; who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"];
-    s.split(/((?:= )?\{[^}]+\}(?: \+ \{[^}]+\})*)/).forEach(function (chunk, at) {   // a sum, with the "=" before it, never breaks in the middle
+    s.split(/((?:= )?(?:\d+ × )?\{[^}]+\}(?: [+−×÷] (?:\{[^}]+\}|\d+))*(?:(?:판|만큼)[^\s{]*)?)/).forEach(function (chunk, at) {   // a sum, with the "=" before it, never breaks in the middle
       if (!(at % 2)) { if (chunk) row.appendChild(document.createTextNode(chunk)); return; }
       var sum = row.appendChild(document.createElement("span")); sum.className = "pz-eq";
       chunk.split(/(\{[^}]+\})/).forEach(function (part) {
@@ -151,6 +205,17 @@
   function fx(f) { return "{" + f[0] + "/" + f[1] + "}"; }
   function mixed(f) { var w = Math.floor(f[0] / f[1]), r = f[0] - w * f[1]; return r ? "{" + w + " " + r + "/" + f[1] + "}" : String(w); }
 
+  function val(f) { return f[0] < f[1] ? fx(f) : mixed(f); }
+  function tenths(p) { return p.op === "pct" ? p.a[0] * 100 / p.a[1] + "%" : String(p.a[0] / p.a[1]); }   // quarters and eighths come out exact
+  function names(p) { var h = [t("ham", "햄"), t("cheese", "치즈")]; return p.flip ? h.reverse() : h; }   // the one asked for, and the other
+  function lcm(p) { return p.a[1] * p.b[1] / gcd(p.a[1], p.b[1]); }
+  function alike(f, d) { return "{" + f[0] * d / f[1] + "/" + d + "}"; }
+  /* An order of steps 7 to 12 as it stands on the slip: numbers, signs and fractions. */
+  function slip(p) {
+    var h = names(p), r = p.op === "ratio" && [h[0] + " " + p.a[0], h[1] + " " + p.a[1]];
+    return p.op === "take" ? [p.a, "−", p.b] : p.op === "times" ? [p.a, "×", String(p.k)] : p.op === "many" ? [String(p.k), "×", p.a]
+      : p.op === "part" ? ko() ? [p.a, "의", p.b] : [p.b, "of", p.a] : p.op === "share" ? [p.a, "÷", String(p.k)] : r ? [(p.flip ? r.reverse() : r).join(" : ")] : p.op === "gap" ? p.flip ? [p.b, "↔", p.a] : [p.a, "↔", p.b] : [tenths(p)];
+  }
   function aloud(f) { return t(f[0] + " over " + f[1], f[1] + "분의 " + f[0]); }
   /* What the picture shows, for a screen reader: who ordered what, and how each pizza is cut. */
   function describe(p) {
@@ -159,7 +224,11 @@
       return r.out ? t("pizza " + n + " is sold out", n + "번째 피자는 다 팔렸어요") : r.parts ? t("pizza " + n + " has " + r.d + " slices of different sizes", n + "번째 피자는 크기가 다른 " + r.d + "조각")
         : two ? t("row " + n + " has " + r.d + " equal slices in each pizza", n + "번째 줄은 한 판이 똑같은 " + r.d + "조각") : t("pizza " + n + " has " + r.d + " equal slices", n + "번째 피자는 똑같은 " + r.d + "조각");
     }).join(", ");
-    var order = p.step === 1 ? t(p.k + " pups share one pizza.", "강아지 " + p.k + "마리가 피자 한 판을 나눠 먹어요.")
+    var order = p.op ? t("The order: ", "주문: ") + slip(p).map(function (x) {
+      return typeof x === "string" ? { "−": t("minus", "빼기"), "×": t("times", "곱하기"), "÷": t("divided by", "나누기"), "↔": t("compared with", "비교") }[x] || x
+        : x[0] < x[1] ? aloud(x) : Math.floor(x[0] / x[1]) + (x[0] % x[1] ? t(" and ", "과 ") + aloud([x[0] % x[1], x[1]]) : "");
+    }).join(" ") + "."
+      : p.step === 1 ? t(p.k + " pups share one pizza.", "강아지 " + p.k + "마리가 피자 한 판을 나눠 먹어요.")
       : p.step === 2 ? t("A table for " + p.k + ", but only " + p.p + " came. Each place holds one of " + p.k + " equal slices.", p.k + "자리 식탁에 " + p.p + "마리만 왔어요. 한 자리에는 똑같이 " + p.k + "조각 낸 피자 한 조각이 들어가요.")
       : p.step === 3 ? t("The order shows " + p.sample[0][0] + " of " + p.sample[0][1] + " equal slices.", "주문은 똑같은 " + p.sample[0][1] + "조각 중 " + p.sample[0][0] + "조각이에요.")
       : p.opts ? t("Three amounts: ", "세 가지 양: ") + p.opts.map(aloud).join(", ") + "."
@@ -171,11 +240,50 @@
     if (p.step === 1) return t("Share it fairly!", "똑같이 나눠 줘!");
     if (p.step === 2) return t("Only for the pups who came!", "온 강아지 것만 줘!");
     if (p.step === 3) return t("Same amount, other slices!", "똑같은 만큼, 다른 조각으로!");
+    if (p.step === 7) return t("Some was eaten. Lay what is left!", "먹고 남은 만큼 담아 줘!");
+    if (p.step === 8) return t("Take that much away. Lay what is left!", "그만큼 덜어 내고, 남은 양을 담아 줘!");
+    if (p.step === 9) return t("How much more is the bigger order? Lay only the difference!", "많은 쪽이 얼마나 더 많을까? 그 차이만 담아 줘!");
+    if (p.kind === "each") return t(p.k + " pups, " + fx(p.a) + " of a pizza each. How much in all?", "강아지 " + p.k + "마리, 한 마리에 " + fx(p.a) + "판씩. 모두 얼마일까?");
+    if (p.op === "times") return t(p.k + " orders of " + fx(p.a) + ". How much in all?", fx(p.a) + "판씩 주문이 " + p.k + "개. 모두 얼마일까?");
+    if (p.op === "many") return t("Lay " + fx(p.a) + " of 2 pizzas!", "피자 2판의 " + fx(p.a) + "만큼 담아 줘!");
+    if (p.op === "part") return t("There is " + fx(p.a) + " of a pizza. Lay " + fx(p.b) + " of that!", fx(p.a) + "판이 있어. 그중 " + fx(p.b) + "만큼만 담아 줘!");
+    if (p.op === "share") return t(p.k + " pups share " + fx(p.a) + " of a pizza. Lay one share!", fx(p.a) + "판을 " + p.k + "마리가 똑같이 나눠. 한 마리 몫만 담아 줘!");
+    if (p.op === "dec") return t(tenths(p) + " of a pizza, please!", "피자 " + tenths(p) + "판만큼 담아 줘!");
+    if (p.op === "pct") return t(tenths(p) + " of one pizza, please!", "피자 한 판의 " + tenths(p) + "\u2060만큼 담아 줘!");
+    if (p.op === "ratio") return t("One pizza, ham and cheese in this ratio. Lay the " + names(p)[0] + " part!", "한 판을 햄과 치즈가 이 비로 나눠. " + names(p)[0] + "\u00a0자리만큼 담아 줘!");
     if (p.step === 4) return t("Put the biggest one on the plate!", "가장 큰 걸 골라, 그만큼 접시에 담아 줘!");
     if (p.sample) return fx(p.sample[0]) + " + " + fx(p.sample[1]) + (p.step === 6 ? t(". More than one pizza!", ". 한\u00a0판이\u00a0넘어!") : t(" in one kind of slice!", ", 한\u00a0가지\u00a0조각으로!"));
     return t("This much! More than one pizza.", "이만큼 줘! 한\u00a0판이\u00a0넘어.");
   }
-  function why(p, k, row) {
+  /* The second miss at steps 7 to 12: the way there, without the last line. */
+  function tip(p) {
+    var a = p.a, b = p.b, L, m, i, sum = [];
+    if (p.step === 7) return a[0] === a[1] ? t("One pizza is " + fx(a) + ". Take " + b[0] + (b[0] > 1 ? " slices" : " slice") + " away!", "한 판 = " + fx(a) + ". 거기서 " + b[0] + "조각을 빼!")
+      : t(fx(a) + " is " + a[0] + " slices. Take " + b[0] + " away!", fx(a) + "판은 " + a[0] + "조각. 거기서 " + b[0] + "조각을 빼!");
+    if (b && p.op !== "part") { L = lcm(p); return t("Same slices first: ", "먼저 같은 조각으로! ") + (p.op === "take" ? val(a) + " − " + val(b) + " = " + alike(a, L) + " − " + alike(b, L) : [a, b].filter(function (f) { return f[1] !== L || f[0] > f[1]; }).map(function (f) { return val(f) + " = " + alike(f, L); }).join(", ")); }
+    if (p.step === 10) { for (i = 0; i < p.k; i++) sum.push(fx(a)); return (p.op === "many" ? t("Take it from each pizza: ", "한 판마다 덜어 봐! ") : t("Join them: ", "이어 붙여 봐! ")) + sum.join(" + "); }
+    if (p.step === 11) {
+      if (!b) b = [1, p.k]; m = b[1] / gcd(a[0], b[1]); L = a[0] * m;
+      return (m > 1 ? fx(a) + " = " + alike(a, a[1] * m) + t(". Split those " + L + " slices into ", ". 그 " + L + "조각을 ") : t(fx(a) + " is " + L + " slices. Split them into ", fx(a) + "판은 " + L + "조각. "))
+        + t(b[1] + " equal groups and take " + b[0] + "!", b[1] + "묶음으로 똑같이 나눠 " + b[0] + "묶음만!");
+    }
+    if (p.op === "ratio") return t(a[0] + " + " + a[1] + " = " + (a[0] + a[1]) + " equal parts in all. The " + names(p)[0] + " takes " + a[0] + "!", "모두 " + a[0] + " + " + a[1] + " = " + (a[0] + a[1]) + "칸. " + names(p)[0] + "은 그중 " + a[0] + "칸!").replace("치즈은", "치즈는");
+    L = a[0] * 100 / a[1]; i = L % 1 ? 1000 : 100;
+    return tenths(p) + " = {" + L * i / 100 + "/" + i + "}" + t(". Now make it simpler!", ". 이제 약분해 봐!");
+  }
+  function why(p, k, row, tries) {
+    if (p.op && tries > 1) return tip(p);
+    if (k === "start") return t("That is what was there at first. Take " + val(p.b) + " away!", "그건 처음에 있던 양이야. 거기서 " + val(p.b) + "판을 빼야 해!");
+    if (k === "gone") return t("That is the part that goes away. Lay what is left!", "그건 덜어 낸 양이야. 남은 쪽을 담아 줘!");
+    if (k === "added") return p.op === "gap" ? t("You put them together. Find the difference!", "둘을 더했어! 둘의 차이를 찾아봐.") : t("You put them together. This one takes away!", "둘을 더했어! 이번에는 빼는 거야.");
+    if (k === "bigger") return t("That is the whole bigger order. Lay only the difference!", "그건 많은 쪽 전부야. 더 많은 만큼만 담아 줘!");
+    if (k === "lesser") return t("That is the smaller order. How far is it to the bigger one?", "그건 적은 쪽이야. 많은 쪽까지 얼마나 더 필요할까?");
+    if (k === "one") return t("That is only one of them. There are " + p.k + "!", "그건 한 몫뿐이야. 모두 " + p.k + "몫이 필요해!");
+    if (k === "onepie") return t("That comes from one pizza. There are 2!", "그건 한 판에서 덜어 낸 양이야. 피자는 2판이야!");
+    if (k === "all") return t("That is all of it. Only a part goes on the plate!", "그건 있는 걸 다 담은 거야. 그중 일부만 담아 줘!");
+    if (k === "ofone") return t("That is a part of a whole pizza. Only " + fx(p.a) + " is here!", "그건 한 판을 통째로 나눈 양이야. 여기는 " + fx(p.a) + "판뿐이야!");
+    if (k === "other") return t("That is the " + names(p)[1] + " part. Lay the " + names(p)[0] + " part!", "그건 " + names(p)[1] + " 자리야. " + names(p)[0] + " 자리를 담아 줘!");
+    if (k === "against") return t("That compares " + names(p).join(" with ") + ". How many parts in all?", "그건 햄과 치즈끼리만 비교한 거야. 모두 몇 칸일까?");
     if (k === "whole") return row.d % p.target[1] ? t("One pizza is not enough! Go past one with other slices.", "한 판으로는 모자라! 다른 조각으로 한 판을 넘겨 봐.")   // these slices can never make the order
       : t("One pizza is not enough! Take more from the second.", "한 판으로는 모자라! 둘째 판에서 더 가져와.");
     if (k === "smaller") return p.kind === "unit" ? t("That is a smaller one. More cuts make smaller slices!", "그건 작은 쪽이야. 많이 자를수록 한 조각은 작아져!") : t("That is a smaller one. Look for a longer one!", "그건 작은 쪽이야. 더 긴 쪽을 찾아봐!");
@@ -186,6 +294,18 @@
   }
   function cheer(p, row, n) {
     var d = row.d, mine = "{" + n + "/" + d + "}", s = p.sample;
+    if (p.op) {
+      var same = p.b && d % p.a[1] === 0 && d % p.b[1] === 0 && (p.a[1] !== d || p.b[1] !== d) ? " = " + alike(p.a, d) + " − " + alike(p.b, d) : "";
+      // other slices than the sum itself gives: the simplest name goes with them, so that 1/2 − 1/4 = 2/8 can be followed
+      var end = fr(n, d)[1] < d && !same && d !== p.a[1] ? " = " + val(fr(n, d)) : n > d && n % d ? " = " + mixed([n, d]) : "";
+      if (p.op === "take") return val(p.a) + " − " + val(p.b) + same + " = " + mine + end;
+      if (p.op === "gap") return val(p.a) + " − " + val(p.b) + same + " = " + mine + end + t(" more!", " 더 많아!");
+      if (p.step === 10) return (p.op === "many" ? p.k + " × " + fx(p.a) : fx(p.a) + " × " + p.k) + " = " + mine + end;
+      if (p.op === "part") return fx(p.a) + " × " + fx(p.b) + " = " + mine + end;
+      if (p.op === "share") return fx(p.a) + " ÷ " + p.k + " = " + mine + end;
+      if (p.op === "ratio") return t(p.a[0] + " of " + (p.a[0] + p.a[1]) + " parts are " + names(p)[0] + ": ", (p.a[0] + p.a[1]) + "칸 중 " + names(p)[0] + " " + p.a[0] + "칸: ") + mine + end;
+      return tenths(p) + " = " + mine + end;
+    }
     if (p.step === 1) return t("A fair share! Every slice is the same size.", "똑같이 나눴어! 모두 같은 크기야.");
     if (p.step === 2) return t(n + " of " + d + " equal slices: " + mine + "!", d + "조각 중 " + n + "조각, " + mine + "!");
     if (p.step === 3) return fx(s[0]) + " = " + mine + t(". The same amount!", ". 같은 만큼이야!");
@@ -246,7 +366,7 @@
       var landed = Math.min(n0, Math.floor((u * ms - 300 - 200) / gap) + 1); if (landed !== beat && landed > 0) sound("tap1", .22, 1 + landed * .04); beat = landed;
     }, function () {
       if (g !== mine) return;
-      if (k) { g.tries++; tell(function () { return why(p, k, row); }, "no"); sound("no1", .25); g.busy = false; g.anim = null; draw(); if (g.keys) cv.focus({ preventScroll: true }); return; }
+      if (k) { var tries = ++g.tries; tell(function () { return why(p, k, row, tries); }, "no"); sound("no1", .25); g.busy = false; g.anim = null; draw(); if (g.keys) cv.focus({ preventScroll: true }); return; }
       g.won = true; who.src = g.pup.happy; g.end = g.i === N - 1; tell(function () { return cheer(p, row, n0); }, "yes"); sound("win1", .5);
       try { window.PupSounds && window.PupSounds.bark(g.pup.id, { volume: .5 }); } catch (e) {}
       play("win", calm.matches ? 400 : 1500, null, function () { g.busy = false; g.anim = null; draw(); if (g.keys) go.focus({ preventScroll: true }); });
@@ -265,7 +385,7 @@
   function place(W, H) {
     var p = g.p, R = p.rows.length, whole = Math.min(W - 56, 760), h = Math.min(104, Math.round(whole / 4.6)), s;
     var size = function (h, tight) {   // the pups get a tall seat, a written order a little less, real slices just their own height
-      var hs = p.step < 3 ? Math.max(tight ? 34 : 56, Math.round(h * 1.55)) : p.sample ? h + (tight ? 6 : 12) : Math.max(tight ? 30 : 46, Math.round(h * 1.22)), pad = tight ? [4, 6, 12, 5] : [8, 12, 24, 10], gap = tight ? 3 : 8;
+      var hs = p.op ? Math.max(tight ? 34 : 62, Math.round(h * 1.6)) : p.step < 3 ? Math.max(tight ? 34 : 56, Math.round(h * 1.55)) : p.sample ? h + (tight ? 6 : 12) : Math.max(tight ? 30 : 46, Math.round(h * 1.22)), pad = tight ? [4, 6, 12, 5] : [8, 12, 24, 10], gap = tight ? 3 : 8;
       return { h: h, hs: hs, pad: pad, gap: gap, need: pad[0] + hs + pad[1] + h + pad[2] + R * h + (R - 1) * gap + pad[3] };
     };
     for (s = size(h, 0); s.need > H && h > 20; s = size(--h, 0));
@@ -315,6 +435,50 @@
     var mid = x + lead / 2;
     c.fillText(String(f[0]), mid, y - size * .58); c.fillText(String(f[1]), mid, y + size * .64); c.fillRect(mid - w / 2, y - Math.max(1, size * .06), w, Math.max(2, size * .12));
   }
+  function font(s) { c.font = "700 " + s + "px Fredoka,Pretendard,system-ui,sans-serif"; }
+  function room(x, size) {   // how wide a number, a sign or a fraction will be
+    if (typeof x === "string") { font(size * 1.45); return c.measureText(x).width; }
+    var r = x[0] % x[1], w = Math.floor(x[0] / x[1]), out = 0; font(size * 1.55); if (w) out = c.measureText(String(w)).width;
+    if (r) { font(size); out += Math.max(c.measureText(String(r)).width, c.measureText(String(x[1])).width) + size * (w ? .65 : .4); } return out;
+  }
+  function written(list, x, y, size, most) {   // an order in numbers, centred on x, y
+    var gap = size * .5, len = function () { return list.reduce(function (n, one) { return n + room(one, size); }, gap * (list.length - 1)); };
+    while (size > 9 && len() > most) { size--; gap = size * .5; }
+    var at = x - len() / 2;
+    list.forEach(function (one) {
+      var w = room(one, size), r = typeof one !== "string" && one[0] % one[1];
+      if (r) frac(at + w / 2, y, [r, one[1]], size, "#143d38", Math.floor(one[0] / one[1]));
+      else { c.fillStyle = "#143d38"; c.textAlign = "center"; c.textBaseline = "middle"; font(size * (typeof one === "string" ? 1.45 : 1.55)); c.fillText(typeof one === "string" ? one : String(one[0] / one[1]), at + w / 2, y + size * .06); }
+      at += w + gap;
+    });
+  }
+  /* The order of steps 7 to 12 as a picture under its numbers, drawn to the size of the pizzas below. It comes with a miss, and with the right answer. */
+  function sketch(p, X, U, y, h) {
+    var a = p.a, b = p.b, i, d;
+    function bar(from, to, cut, fill, y0, h0, gone) {   // one length, cut into slices of 1/cut
+      var x = X + from * U, w = (to - from) * U, j; c.save(); rr(x + .5, y0, w - 1, h0, 4); c.fillStyle = fill; c.fill(); c.clip();
+      if (gone) { c.strokeStyle = "#b9a27a"; c.lineWidth = 1.5; for (j = x - h0; j < x + w; j += 7) { c.beginPath(); c.moveTo(j, y0 + h0); c.lineTo(j + h0, y0); c.stroke(); } }
+      c.strokeStyle = "#7a3c08aa"; c.lineWidth = 1.2; for (j = 1; j < (to - from) * cut - .01; j++) { c.beginPath(); c.moveTo(x + j / cut * U, y0); c.lineTo(x + j / cut * U, y0 + h0); c.stroke(); }
+      c.restore(); c.strokeStyle = gone ? "#a98d5e" : "#7a3c08"; c.lineWidth = 1.5; if (gone) c.setLineDash([4, 3]); rr(x + .5, y0, w - 1, h0, 4); c.stroke(); c.setLineDash([]);
+    }
+    var A = a[0] / a[1], B = b ? b[0] / b[1] : 0, full = "#f5b843", pale = "#fbe3ae";
+    if (p.op === "take") { d = lcm(p); bar(0, A - B, d, full, y, h); bar(A - B, A, d, "#f4ead2", y, h, 1); }
+    else if (p.op === "gap") { d = lcm(p); var half = (h - 3) / 2; bar(0, B, d, pale, y, half); bar(B, A, d, "#ff9d3c", y, half); bar(0, B, d, pale, y + half + 3, half); }
+    else if (p.op === "times") for (i = 0; i < p.k; i++) bar(i * A, (i + 1) * A, a[1], i % 2 ? "#ffd98a" : full, y, h);
+    else if (p.op === "many") for (i = 0; i < p.k; i++) { bar(i, i + A, a[1], full, y, h); bar(i + A, i + 1, a[1], "#f4ead2", y, h, 1); }
+    else if (p.step === 11) {   // what is there, in equal groups; the groups asked for are darker
+      if (!b) b = [1, p.k]; d = a[1] * b[1] / gcd(a[0], b[1]);
+      for (i = 0; i < b[1]; i++) bar(i * A / b[1], (i + 1) * A / b[1], d, i < b[0] ? full : pale, y, h);
+    } else if (p.op === "ratio") {
+      d = a[0] + a[1]; var ham = "#f4a3a0", cheese = "#ffd95e"; bar(0, a[0] / d, d, p.flip ? cheese : ham, y, h); bar(a[0] / d, 1, d, p.flip ? ham : cheese, y, h);
+      names(p).forEach(function (s, n) { var mid = n ? (a[0] / d + 1) / 2 : a[0] / d / 2, wide = (n ? a[1] : a[0]) / d * U; font(Math.min(13, h * .7)); c.textAlign = "center"; c.textBaseline = "middle"; c.lineWidth = 3; c.lineJoin = "round"; if (c.measureText(s).width + 4 > wide) return; c.strokeStyle = "#fffbea"; c.strokeText(s, X + mid * U, y + h / 2 + .5); c.fillStyle = "#4a2a08"; c.fillText(s, X + mid * U, y + h / 2 + .5); });
+    } else {   // a scale of ten steps for each pizza
+      var low = Math.max(6, h - 11); bar(0, A, 10, full, y, low); bar(A, p.wholes, 1, "#fffdf7", y, low);
+      for (i = 0; i <= p.wholes * 10; i++) { c.fillStyle = "#7a3c08"; c.fillRect(X + i / 10 * U - (i % 5 ? .5 : 1), y + (i % 5 ? low * .5 : 0), i % 5 ? 1 : 2, i % 5 ? low * .5 : low + 1); }
+      font(10); c.textBaseline = "top"; c.fillStyle = "#4a2a08";
+      for (i = 0; i <= p.wholes * 2; i++) { c.textAlign = i ? i === p.wholes * 2 ? "right" : "center" : "left"; c.fillText(p.op === "pct" ? i * 50 + "%" : String(i / 2), X + i / 2 * U, y + low + 2); }
+    }
+  }
   function heart(x, y, k, al) {
     c.save(); c.globalAlpha = al; c.translate(x, y); c.scale(k / 10, k / 10); c.fillStyle = "#ff5d7d"; c.strokeStyle = "#fff"; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 9);
     c.bezierCurveTo(-16, -3, -9, -14, 0, -6); c.bezierCurveTo(9, -14, 16, -3, 0, 9); c.stroke(); c.fill(); c.restore();
@@ -354,7 +518,19 @@
       c.setLineDash([4, 4]); c.strokeStyle = "#e7c57a"; rr(X - 5, sy + 4, all + 10, hs - 8, 7); c.stroke(); c.setLineDash([]);   // a yellow order slip; the plate under it stays white
       c.fillStyle = "#e2483d"; c.beginPath(); c.arc(X - 1, sy + 6, 4.5, 0, 7); c.fill(); c.fillStyle = "#ffffffb5"; c.beginPath(); c.arc(X - 2.3, sy + 4.6, 1.5, 0, 7); c.fill();
       var cy = sy + hs / 2, size = Math.min(22, hs * .3), at = 0;
-      if (p.sample) p.sample.forEach(function (f, n) {   // the order as real slices. The second kind comes from the middle of a pizza, so it has no end crust.
+      if (p.op) {
+        var told = (g.tries || g.won) && hs > 52, mark = told ? Math.max(12, Math.min(24, hs * .3)) : 0, mid = told ? sy + (hs - mark) / 2 - 1 : cy, big = Math.min(told ? 20 : 28, (told ? hs - mark - 12 : hs - 8) / 2.5);   // a very low screen has no room for the picture
+        if (p.op === "gap" || p.kind === "each") {   // who ordered what
+          var list = p.op === "gap" ? p.flip ? [p.b, p.a] : [p.a, p.b] : Array(p.k).fill(p.a), wide1 = all / list.length;
+          list.forEach(function (f, n) {
+            var who1 = g.table[n], m = pic(who1.sit), ih = Math.min((told ? hs - mark : hs) - 8, wide1 * .5), iw = m ? Math.min(wide1 * .46, ih * m.naturalWidth / m.naturalHeight) : 0, fw = room(f, big), x0 = X + (n + .5) * wide1 - (iw + 5 + fw) / 2;
+            if (m) { ih = iw * m.naturalHeight / m.naturalWidth; c.drawImage(m, x0, mid - ih / 2, iw, ih); }
+            written([f], x0 + iw + 5 + fw / 2, mid, big, fw + 1);
+          });
+        } else written(slip(p), X + all / 2, mid, big, all - 16);
+        if (told) sketch(p, X, U, sy + hs - mark - 5, mark);
+      }
+      else if (p.sample) p.sample.forEach(function (f, n) {   // the order as real slices. The second kind comes from the middle of a pizza, so it has no end crust.
         for (var j = 0; j < f[0]; j++) piece(pz, X + (at + j / f[1]) * U, cy - h / 2, U / f[1], h, n ? .2 + (j / f[1]) % (.75 - 1 / f[1]) : j / f[1], 1 / f[1]);
         at += f[0] / f[1];
       });
@@ -524,7 +700,9 @@
 
   window.ZPizza = {
     open: function (kinds) { if (box.open || !window.ZBridge) return; box.showModal(); start(Array.isArray(kinds) && kinds.length === N ? kinds : null); },   // the kinds come from the math map, or from the browser test
-    kinds: function (step) { return { 1: ["k2", "k3", "k4"], 2: ["p1", "p23", "p1"], 3: ["half", "other", "other"], 4: ["unit", "trap", "trap"], 5: ["one", "both", "both"], 6: ["improper", "mixed", "sum"] }[step] || null; },
+    kinds: function (step) { return { 1: ["k2", "k3", "k4"], 2: ["p1", "p23", "p1"], 3: ["half", "other", "other"], 4: ["unit", "trap", "trap"], 5: ["one", "both", "both"], 6: ["improper", "mixed", "sum"],
+      7: ["take", "fromone", "take"], 8: ["less", "lessx", "lessm"], 9: ["gap", "gapx", "gapm"], 10: ["each", "lots", "many"], 11: ["part", "share", "partx"], 12: ["dec", "pct", "ratio"] }[step] || null; },
+    stepCount: 12,
     done: function () { return steps(load()); },
     spot: function (r, n) {   // where a finger takes n slices of pizza r (for the browser test)
       var b = cv.getBoundingClientRect(), L = place(cv.clientWidth, cv.clientHeight), s = bounds(g.p.rows[r], g.p.wholes)[Math.max(0, n - 1)];

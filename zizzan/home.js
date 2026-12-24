@@ -1057,8 +1057,8 @@
     // 12-24 a bar under each line: how many of that activity's six steps are done. Same order as beyond(), only those that have been played.
     var played6 = six.filter(function (k, i) { return totals[i] > 0; });
     if (beyond) $("weekPreview").insertAdjacentHTML("beforeend", '<p class="zw-beyond" data-noko' + (ko ? ' lang="ko"' : "") + ">" + esc(beyond).split(" · ").map(function (line, i) {
-      var n = i && window[played6[i - 1]]?.done?.().length;
-      return "<span>" + line + (i ? '<u data-of="' + ZAdventure.sixth(n, ko) + '" style="--of:' + Math.round(n / 6 * 100) + '%"></u>' : "") + "</span>";
+      var n = i && window[played6[i - 1]]?.done?.().length, of = i && window[played6[i - 1]]?.stepCount || 6;   // an activity with more than six steps says so
+      return "<span>" + line + (i ? '<u data-of="' + ZAdventure.sixth(n, ko, of) + '" style="--of:' + Math.round(n / of * 100) + '%"></u>' : "") + "</span>";
     }).join("<i> · </i>") + "</p>");
     if (window.ZMathHow) $("weekPreview").insertAdjacentHTML("beforeend", window.ZMathHow());
     window.ZHide?.parent($("parentNote"), week.current.length > 0);

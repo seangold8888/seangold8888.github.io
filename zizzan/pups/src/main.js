@@ -1,8 +1,8 @@
-import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=my0koteg";
-import * as S from "./sfx.js?v=my0koteg";
-import * as FX from "./fx.js?v=my0koteg";
-import { EDITION } from "./edition.js?v=my0koteg";
-import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=my0koteg";
+import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=my1a23e9";
+import * as S from "./sfx.js?v=my1a23e9";
+import * as FX from "./fx.js?v=my1a23e9";
+import { EDITION } from "./edition.js?v=my1a23e9";
+import { EN, LANG, L, T, nm as baseName, setLang, QUIZ_UI } from "./i18n.js?v=my1a23e9";
 const $ = id => document.getElementById(id);
 const canvas = $("sky"), ctx = canvas.getContext("2d", { alpha: false });
 const flight = window.ZizzanFlight || null;
@@ -500,10 +500,6 @@ function openGate(pace, ult) {
     const g = gate;
     g.resetSteering = () => resetSteering(g);
     g.activate = d => { if (gate === g && mode === "play" && !demo && g.row.includes(d) && !d.dead) chooseBubble(d); };
-    g.readTimer = setTimeout(() => {
-      if (gate !== g || mode !== "play" || g.readTimer == null) return;
-      g.readTimer = null; window.ZZRead?.say(text);
-    }, 900);
   }
    gateWait = 0; trickleT = GATE_TRICKLE.first;
   spawnGateRow();
@@ -536,7 +532,7 @@ function updGate(dt) {
     }
   }
   if (!alive || g.row.every(d => d.dead || d.y > FH + 50)) {
-    if (g.rows >= 2) { window.ZZRead?.hush(); flight?.miss(); gate = null; quizCool = 3; FX.callout(g.ult ? (EN ? "Super star comes back!" : "필살기 별이 다시 와요!") : EN ? "Next star, next try!" : "다음 별에서 또!", 5, "#cfd8ff", 1.4); return; }
+    if (g.rows >= 2) { flight?.miss(); gate = null; quizCool = 3; FX.callout(g.ult ? (EN ? "Super star comes back!" : "필살기 별이 다시 와요!") : EN ? "Next star, next try!" : "다음 별에서 또!", 5, "#cfd8ff", 1.4); return; }
     g.first = false; spawnGateRow();
   }
 }
@@ -553,7 +549,7 @@ function chooseBubble(d) {
   if (flight) { resetSteering(g); flight.retry(g, window.QuizEN, d.v); }
 }
 function passGate(d) {
-  const g = gate; gate = null; window.ZZRead?.hush();
+  const g = gate; gate = null;
   if (FX.clearCallout) FX.clearCallout();
   const growth = g.growth;
   if (flight && !demo) {
@@ -1926,13 +1922,10 @@ const pauseBtn = $("pauseBtn"), pausePanel = $("pause");
 function pauseGame() {
   if (mode !== "play" || demo) return;
   mode = "pause"; grab = null; S.gate(true); pausePanel.hidden = false;
-  if (gate) { clearTimeout(gate.readTimer); gate.readTimer = null; window.ZZRead?.hush(); }
 }
 function resumeGame() {
   if (mode !== "pause") return;
-  pausePanel.hidden = true; mode = "play"; S.gate(false);
-  if (gate) window.ZZRead?.replayOnly?.(gate.text);
-   last = performance.now(); player.inv = Math.max(player.inv, 0.8);
+  pausePanel.hidden = true; mode = "play"; S.gate(false); last = performance.now(); player.inv = Math.max(player.inv, 0.8);
 }
 if (pauseBtn) {
   pauseBtn.setAttribute("aria-label", L("멈춤"));

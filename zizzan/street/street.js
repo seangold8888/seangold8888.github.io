@@ -7,7 +7,9 @@
   var KEY = "zizzan:street:v1", N = 3, HOUSES = 7, HOME = 3;   // HOME = the pizzeria, house four: a walk starts there
 
   /* ---------- the sums, without a page (tests/street_rules.test.cjs) ----------
-     House i (0 to 6) has the number (from + i × unit) ÷ den. "jump" = so many houses from here, "find" = the house with this number. */
+     House i (0 to 6) has the number (from + i × unit) ÷ den. "jump" = so many houses from here, "find" = the house with this number.
+     12-24 Steps 7 to 12, for ages 9 to 12: over = a door on the other side of a multiple of this is asked first, look = how far away the
+     second known house of a jump is, mix = fractions and decimals by turns and the clue in the other way of writing, far = known houses 4 to 6 apart. */
   var SPEC = {
     paws: { step: 1, ask: "jump", unit: [1], from: function () { return 1; } },
     cross: { step: 2, ask: "jump", unit: [1], from: function (u, rng) { return 10 * int(rng, 2, 9) - int(rng, 2, 4); } },
@@ -27,31 +29,66 @@
     sixths: { step: 5, ask: "find", unit: [1], den: 6, one: 6, frac: 1, from: function () { return 0; } },
     neg1: { step: 6, ask: "jump", unit: [1], zero: 1, from: function (u) { return -3 * u; } },
     neg5: { step: 6, ask: "jump", unit: [5], zero: 1, from: function (u) { return -3 * u; } },
-    neg10: { step: 6, ask: "jump", unit: [10], zero: 1, from: function (u) { return -3 * u; } }
+    neg10: { step: 6, ask: "jump", unit: [10], zero: 1, from: function (u) { return -3 * u; } },
+    dec1: { step: 7, ask: "jump", unit: [1, 2], den: 10, over: 10, look: 1, from: function (u, rng) { return 10 * int(rng, 1, 9) - u * int(rng, 2, 4) + int(rng, 0, u - 1); } },
+    dec2: { step: 7, ask: "jump", unit: [1], den: 100, over: 10, look: 1, from: function (u, rng) { return 10 * int(rng, 11, 99) - int(rng, 2, 4); } },
+    dec2find: { step: 7, ask: "find", unit: [1, 5], den: 100, gap: 2, from: function (u, rng) { return 100 * int(rng, 1, 9) - u * int(rng, 2, 4); } },
+    big: { step: 8, ask: "jump", unit: [250, 500, 1000, 2500], over: 10000, look: 1, from: thousands },
+    bigfind: { step: 8, ask: "find", unit: [250, 500, 1000, 2500], gap: 3, from: thousands },
+    mixed2: { step: 9, ask: "jump", unit: [1, 3], den: 2, frac: 1, over: 2, look: 1, from: function (u, rng) { return int(rng, 1, 5); } },
+    mixed3: { step: 9, ask: "jump", unit: [1, 2], den: 3, frac: 1, over: 3, look: 1, from: function (u, rng) { return int(rng, 1, 6); } },
+    mixed4: { step: 9, ask: "jump", unit: [3], den: 4, frac: 1, over: 4, look: 1, from: function (u, rng) { return int(rng, 1, 8); } },
+    mixed5: { step: 9, ask: "find", unit: [2, 3], den: 5, frac: 1, gap: 2, from: function (u, rng) { return int(rng, 1, 9); } },
+    both4: { step: 10, ask: "find", unit: [1], den: 4, frac: 1, mix: 1, gap: 3, from: function (u, rng) { return int(rng, 0, 7); } },
+    both5: { step: 10, ask: "find", unit: [1], den: 5, frac: 1, mix: 1, gap: 3, from: function (u, rng) { return int(rng, 0, 8); } },
+    both8: { step: 10, ask: "find", unit: [1], den: 8, frac: 1, mix: 1, gap: 3, from: function (u, rng) { return int(rng, 0, 7); } },
+    across: { step: 11, ask: "jump", unit: [3, 4, 6], over: 1e6, look: 2, from: function (u, rng) { return int(rng, 1, u - 1) - u * int(rng, 2, 4); } },
+    across5: { step: 11, ask: "jump", unit: [5], over: 1e6, look: 2, from: function (u, rng) { return int(rng, 1, u - 1) - u * int(rng, 2, 4); } },
+    below: { step: 11, ask: "find", unit: [3, 4, 6], gap: 3, from: function (u, rng) { return int(rng, 0, u - 1) - u * int(rng, 4, 6); } },
+    far10: { step: 12, ask: "find", unit: [3, 4, 6, 7, 8], den: 10, far: 1, from: function (u, rng) { return -u * int(rng, 2, 4) + int(rng, 0, 1) * int(rng, 1, 2); } },
+    far4: { step: 12, ask: "find", unit: [1, 3], den: 4, frac: 1, far: 1, from: function (u, rng) { return -int(rng, 2, 4) * u - int(rng, 0, 1); } },
+    farboth: { step: 12, ask: "find", unit: [1], den: 4, frac: 1, mix: 1, far: 1, from: function (u, rng) { return -int(rng, 3, 7); } }
   };
-  var PLAN = { 6: ["paws"], 7: ["cross"], 8: ["hundred", "twos", "fives", "tens"], 9: ["hundreds", "gap2", "gap3"], 10: ["gap4", "half", "tenths", "quarter"], 11: ["thirds", "fourths", "sixths"], 12: ["sixths", "neg1", "neg5", "neg10"] };
+  function thousands(u, rng) { return 10000 * int(rng, 1, 4) - u * int(rng, 2, 4) + (u > 250 ? int(rng, 0, 1) * u / 2 : 0); }
+  var PLAN = { 6: ["paws"], 7: ["cross"], 8: ["hundred", "twos", "fives", "tens"], 9: ["hundreds", "gap2", "gap3", "dec1", "dec2", "dec2find"],
+    10: ["gap4", "tenths", "quarter", "dec2", "dec2find", "big", "bigfind", "mixed2", "mixed3"], 11: ["sixths", "neg5", "bigfind", "mixed3", "mixed4", "mixed5", "both4", "both5", "both8", "across", "across5"],
+    12: ["mixed4", "mixed5", "both5", "both8", "across", "across5", "below", "far10", "far4", "farboth"] };
   var HOPS = [[1, 2], [2, 4], [2, 6]];   // the hops grow through a round
   function int(rng, a, b) { return a + Math.floor(rng() * (b - a + 1)); }
   function pick(list, rng) { return list[Math.floor(rng() * list.length)]; }
   function byStep(step) { return Object.keys(SPEC).filter(function (k) { return SPEC[k].step === step; }); }
   function gcd(a, b) { return b ? gcd(b, a % b) : a; }
-  /* The number on house i: { w, n, d } for a fraction, otherwise only text. */
-  function plate(p, i) {
-    var v = p.from + i * p.unit;
-    if (!p.frac) return { s: (v < 0 ? "−" : "") + String(Math.round(Math.abs(v) / p.den * 100) / 100) };
+  /* The number on house i: { w, n, d } for a fraction, otherwise only text. other: on a street with fractions and decimals, the other way to write it. */
+  function plate(p, i, other) {
+    var v = p.from + i * p.unit, minus = v < 0 ? "−" : ""; v = Math.abs(v);
+    if (!p.frac || p.mix && (i + p.mix + (other ? 1 : 0)) % 2) return { s: minus + String(Math.round(v / p.den * 1000) / 1000).replace(/^(\d+)(\d{3})$/, "$1,$2") };
     var w = Math.floor(v / p.den), r = v - w * p.den, k = gcd(r, p.den);
-    return r ? { w: w, n: r / k, d: p.den / k, s: (w ? w + " " : "") + r / k + "/" + p.den / k } : { s: String(w) };
+    return r ? { w: minus + (w || ""), n: r / k, d: p.den / k, s: minus + (w ? w + " " : "") + r / k + "/" + p.den / k } : { s: minus + w };
   }
-  function line(kind, rng) { var s = SPEC[kind], u = pick(s.unit, rng); return { kind: kind, step: s.step, ask: s.ask, unit: u, from: s.from(u, rng), den: s.den || 1, frac: s.frac || 0 }; }
+  function line(kind, rng) { var s = SPEC[kind], u = pick(s.unit, rng); return { kind: kind, step: s.step, ask: s.ask, unit: u, from: s.from(u, rng), den: s.den || 1, frac: s.frac || 0, mix: s.mix ? int(rng, 1, 2) : 0 }; }
+  function isWhole(p, k) { return (p.from + k * p.unit) % p.den === 0; }
+  function same(p, k) { return isWhole(p, k) || isWhole(p, k - 2) && isWhole(p, k + 2); }   // on a mixed street: a door whose clue needs no other way of writing
   /* One clue. a = where the pup stands, i = first, second or third, end = the door the walk must reach (or -1). */
   function make(kind, rng, a, i, prev, end) {
-    var s = SPEC[kind], p = prev && prev.kind === kind ? { kind: kind, step: s.step, ask: s.ask, unit: prev.unit, from: prev.from, den: prev.den, frac: prev.frac } : line(kind, rng), hop = HOPS[i], all = [], k, near = end >= 0 && i === 1 && s.ask === "jump" ? 1 : 0;   // near: leave more than one hop for the last clue, where the street allows it
+    var s = SPEC[kind], p = prev && prev.kind === kind ? { kind: kind, step: s.step, ask: s.ask, unit: prev.unit, from: prev.from, den: prev.den, frac: prev.frac, mix: prev.mix } : line(kind, rng), hop = s.step > 6 && !i ? [2, 3] : HOPS[i], all = [], k, near = end >= 0 && i === 1 && s.ask === "jump" ? 1 : 0;   // near: leave more than one hop for the last clue, where the street allows it
+    while (s.mix && end >= 0 && same(p, end)) p = line(kind, rng);   // the last door of a walk is given, so the street is chosen for it
     for (; !all.length; near--) for (k = 0; k < HOUSES; k++) {
       var far = Math.abs(k - a), left = Math.abs(k - end);
       if (k !== a && k !== end && (s.ask === "find" || far >= hop[0] && far <= hop[1]) && left > near) all.push(k);
     }
+    if (s.step > 6) {   // the doors that ask for the idea of the step, where there are any
+      var best = all.filter(function (h) { return s.mix && same(p, h) ? false : s.far ? h > 0 && h < 6 : !s.over || Math.floor((p.from + a * p.unit) / s.over) !== Math.floor((p.from + h * p.unit) / s.over); });
+      if (best.length) all = best;
+    }
     p.a = a; p.T = end >= 0 && i === N - 1 ? end : pick(all, rng);
     if (s.step === 1) p.known = [0, 1, 2, 3, 4, 5, 6];
+    else if (s.look) { var to = p.T > a ? 1 : -1; p.known = [a, [-s.look, s.look, s.look + 1].map(function (n) { return a + n * to; }).filter(function (h) { return h >= 0 && h < HOUSES && h !== p.T; })[0]]; }
+    else if (s.far || s.mix) {   // on a mixed street the clue and the two houses are never all written the same way
+      var two = [], way = function (h, other) { return isWhole(p, h) ? "" : plate(p, h, other).d ? "f" : "d"; }, ask = way(p.T, 1);
+      (s.far ? [[0, 6], [0, 5], [1, 6], [0, 4], [1, 5], [2, 6]] : [[0, 3], [1, 4], [2, 5], [3, 6]]).forEach(function (h) { if (h[0] !== p.T && h[1] !== p.T) two.push(h); });
+      [function (h) { return !s.far || p.T > h[0] && p.T < h[1] || p.T % 6 === 0; }, function (h) { var x = ask + way(h[0]) + way(h[1]); return !s.mix || /f/.test(x) && /d/.test(x); }].forEach(function (ok) { var some = two.filter(ok); if (some.length) two = some; });
+      p.known = pick(two, rng);
+    }
     else if (s.ask === "jump") p.known = [a, s.zero ? HOME : a, a !== 0 && p.T !== 0 ? 0 : a !== 6 && p.T !== 6 ? 6 : HOME].filter(function (h) { return h !== p.T; });   // a second house shows how much one hop is worth
     else {   // two houses to read the step from, never the one that is asked
       var pairs = [], g1 = s.one || s.gap; for (k = 0; k + g1 < HOUSES; k++) if (k !== p.T && k + g1 !== p.T && (!s.one || k === 0)) pairs.push([k, k + g1]);
@@ -97,11 +134,11 @@
   var calm = matchMedia("(prefers-reduced-motion: reduce)");
   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function whole(n) { return Number.isSafeInteger(n) && n > 0 ? n : 0; }
-  var steps = function (s) { var d = Array.isArray(s.done) ? s.done : []; return d.filter(function (n, i) { return Number.isInteger(n) && n >= 1 && n <= 6 && d.indexOf(n) === i; }).sort(); };
+  var steps = function (s) { var d = Array.isArray(s.done) ? s.done : []; return d.filter(function (n, i) { return Number.isInteger(n) && n >= 1 && n <= 12 && d.indexOf(n) === i; }).sort(function (a, b) { return a - b; }); };
   function load() {
     var s; try { s = JSON.parse(read(KEY)); } catch (e) {}
     if (!s || typeof s !== "object" || Array.isArray(s)) s = {};
-    ["n", "r", "doors", "walk", "shown"].forEach(function (k) { if (!Number.isSafeInteger(s[k]) || s[k] < 0) s[k] = 0; });
+    ["n", "r", "doors", "walk", "shown", "seen"].forEach(function (k) { if (!Number.isSafeInteger(s[k]) || s[k] < 0) s[k] = 0; });
     ["d", "pd", "last"].forEach(function (k) {   // a restored "2026-01-02" is the same day
       var m = /^(\d{4})-0?(\d{1,2})-0?(\d{1,2})$/.exec(typeof s[k] === "string" ? s[k] : "");
       if (m && new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).getUTCDate() === +m[3] && m[2] < 13) s[k] = m[1] + "-" + m[2] + "-" + m[3]; else delete s[k];
@@ -124,9 +161,15 @@
     keep(s);
   }
   function unwrapped() { var s = load(); s.shown = Math.max(s.shown, g.walk + 1); keep(s); }
-  function ready(awards) {
-    if (!awards) try { awards = JSON.parse(read("zizzan:welcome:v1")).awards; } catch (e) {}
-    return due(load(), awards, today());
+  function won() { try { return JSON.parse(read("zizzan:welcome:v1")).awards; } catch (e) {} }
+  function ready(awards) { return due(load(), awards || won(), today()); }
+  /* What the lounge's window shows (village/lounge.js): the things on the square so far, how many of them it has shown before, and
+     whether the next one waits: a walk is due now, or it will be tomorrow because today's adventure is finished. */
+  function outside() {
+    var s = load(), a = won(), day = today(), d = new Date(), next;
+    d.setDate(d.getDate() + 1); next = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+    return { have: Math.max(0, s.walk - 1, Math.min(s.walk, s.shown)), seen: s.seen,   // a thing nobody has seen come out of the door yet is not on the table
+      wait: due(s, a, day) || !!a && typeof a === "object" && Object.keys(a).some(function (k) { return ms(k) === ms(day); }) && due(s, a, next) };
   }
 
   var box = document.createElement("dialog");
@@ -139,7 +182,7 @@
   var g = null, raf = 0, idle = 0, pics = {}, clips = {};
   var GOLD = "#f5b301", INK = "#143d38";
   function pic(src) {
-    if (!pics[src]) { pics[src] = new Image(); pics[src].onload = function () { paint(); }; pics[src].src = src; }
+    if (!pics[src]) { pics[src] = new Image(); pics[src].onload = function () { paint(); document.dispatchEvent(new Event("streetart")); }; pics[src].src = src; }
     return pics[src].complete && pics[src].naturalWidth ? pics[src] : null;
   }
   function sound(file, vol, rate) {
@@ -149,9 +192,27 @@
   function tell(text, mood) { who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"]; g.line = text; say.textContent = text(); say.className = "st-say " + (mood || ""); }
 
   /* ---------- words ---------- */
-  function amount(p) { return plate({ from: 0, unit: p.unit, den: p.den }, Math.abs(p.n)).s; }
-  function clue(p) { return p.ask === "jump" ? (p.n > 0 ? "+" : "−") + amount(p) : plate(p, p.T).s; }
+  function many(p, n) { return plate({ from: 0, unit: p.unit, den: p.den, frac: p.frac }, n); }   // what n hops are worth
+  function amount(p) { return many(p, Math.abs(p.n)).s; }
+  function clue(p) { return p.ask === "jump" ? (p.n > 0 ? "+" : "−") + amount(p) : plate(p, p.T, 1).s; }
+  function sum(p, h) { return plate(p, p.a).s + (h > p.a ? " + " : " − ") + many(p, Math.abs(h - p.a)).s; }   // from the pup's house to house h
+  function two(p, h) { var a = plate(p, h).s, b = plate(p, h, 1).s; return a === b ? a : a + " = " + b; }   // 1/2 = 0.5 on a mixed street
+  function close(s) { return s.replace(/ ([+−÷]) /g, "\u00a0$1\u00a0").replace(/ = /g, " =\u00a0").replace(/(\d) (\d+\/)/g, "$1\u00a0$2"); }   // a sum breaks only before its =
+  /* Steps 7 to 12: the wish, the first miss (this house against the clue), the second miss (how to find what one hop is worth). */
+  var UPPER = {
+    wish: function (p) { return p.ask === "jump" ? t(sum(p, p.T) + ". Which house?", sum(p, p.T) + ", 어느 집일까?") : t("Which house is " + clue(p) + "?", "숫자 " + clue(p) + ", 어느 집일까?"); },
+    miss: function (p, A) {
+      if (p.ask === "jump") { var is = sum(p, A) + " = " + plate(p, A).s; return t("Here is " + is + ". Go " + clue(p) + "!", "여기는 " + is + ". " + clue(p) + "만큼 가야 해!"); }
+      return A < p.T ? t("This is " + two(p, A) + ", less than " + clue(p) + ".", "여기는 " + two(p, A) + ". " + clue(p) + "보다 작아!") : t("This is " + two(p, A) + ", more than " + clue(p) + ".", "여기는 " + two(p, A) + ". " + clue(p) + "보다 커!");
+    },
+    hint: function (p) {
+      if (p.ask === "jump") return t("Every hop is " + hop(p) + ". How many hops make " + amount(p) + "?", "한 칸에 " + hop(p) + "씩! 몇 칸 가야 " + amount(p) + "만큼일까?");
+      var a = p.known[0], b = p.known[1], all = many(p, b - a).s, one = all + " ÷ " + (b - a) + " = " + hop(p) + (p.mix ? " = " + plate({ from: 0, unit: p.unit, den: p.den }, 1).s : "");
+      return t(plate(p, a).s + " to " + plate(p, b).s + " is " + all + ". One hop: " + one, plate(p, a).s + "에서 " + plate(p, b).s + "까지 " + all + ". 한\u00a0칸은 " + one);
+    }
+  };
   function wish(p) {
+    if (p.step > 6) return close(UPPER.wish(p));
     if (p.step === 1) return t("Follow the paw prints! Which door?", "발자국을 따라가! 어느 문일까?");
     if (p.step === 2) return p.n > 0 ? t("Find the house " + p.n + " more than " + plate(p, p.a).s + "!", plate(p, p.a).s + "보다 " + p.n + " 큰 집을 찾아!") : t("Find the house " + -p.n + " less than " + plate(p, p.a).s + "!", plate(p, p.a).s + "보다 " + -p.n + " 작은 집을 찾아!");
     if (p.ask === "jump") return t("From " + plate(p, p.a).s + ", go " + clue(p) + "!", plate(p, p.a).s + "에서 " + clue(p) + "만큼 가 봐!");
@@ -161,6 +222,7 @@
     if (k === "stay") return t("The pup must hop to another door!", "다른 문으로 뛰어가야 해!");
     if (k === "way") return p.step === 1 ? t("Look which way the paws go!", "발자국이 어느 쪽으로 가는지 봐!") : t("+ goes right, − goes left!", "+는 오른쪽, −는 왼쪽이야!");
     if (k === "start") return t("Hop first, then count 1!", "한 칸 뛰고 나서 1이야!");
+    if (p.step > 6) return close(UPPER.miss(p, A));
     var here = plate(p, A).s;
     if (p.ask === "find") return t("This is " + here + ". Look for " + clue(p) + "!", "여기는 " + here + "! " + clue(p) + ", 어디 있을까?");
     return A * p.n < p.T * p.n ? t("Not far enough! Count again.", "조금 더 가야 해! 다시 세어 봐.") : t("Too far! Count again.", "너무 멀리 갔어! 다시 세어 봐.");
@@ -170,10 +232,12 @@
   function aid(p, k, n, A) {
     if (n < 2) return why(p, k, A);
     if (n > 2) return t("Knock where the red ring is!", "빨간 동그라미가 있는 문이야!");
+    if (p.step > 6) return close(UPPER.hint(p));
     if (p.step === 1) return t("Count each hop: " + [1, 2, 3, 4, 5, 6].slice(0, Math.abs(p.n)).join(", ") + "!", "뛸 때마다 세어 봐: " + ["하나", "둘", "셋", "넷", "다섯", "여섯"].slice(0, Math.abs(p.n)).join(", ") + "!");
     return p.frac ? t(p.den + " hops make 1. Count them!", p.den + "칸을 가야 1이야. 세어 봐!") : t("Every hop is " + hop(p) + "!", "한 칸에 " + hop(p) + "씩이야!");
   }
   function cheer(p) {
+    if (p.step > 6) return close(p.ask === "find" ? t("Here it is: " + two(p, p.T) + "!", "찾았다! 여기가 " + two(p, p.T) + "!") : sum(p, p.T) + " = " + plate(p, p.T).s + "!");
     if (p.ask === "find") return t("Here it is: " + clue(p) + "!", "찾았다! 여기가 " + clue(p) + "!");
     return plate(p, p.a).s + (p.n > 0 ? " + " : " − ") + amount(p) + " = " + plate(p, p.T).s + "!";
   }
@@ -215,7 +279,7 @@
   function next() {
     var p = g.list[g.i];
     g.p = p; g.v = p.a; g.x = p.a; g.touched = false; g.tries = 0; g.sent = []; g.seen = p.known.slice(); g.busy = false; g.shown = null; g.anim = null; g.won = false; g.end = false; g.move = null;
-    drop(); who.src = g.pup.sit; words(); tell(function () { return wish(p); }); draw();
+    drop(); box.classList.toggle("up", p.step > 6); who.src = g.pup.sit; words(); tell(function () { return wish(p); }); draw();
   }
   function words() {
     q("h2").textContent = t("Pizza Street", "피자 골목"); q(".br-x").setAttribute("aria-label", t("Back", "뒤로"));
@@ -290,6 +354,14 @@
     var mid = x + k[1] / 2; if (o.w) { font(size * 1.5); c.fillText(String(o.w), x - k[0] / 2, y + size * .08); }
     font(size); c.fillText(String(o.n), mid, y - size * .56); c.fillText(String(o.d), mid, y + size * .66); c.fillRect(mid - k[0] / 2, y - size * .05, k[0], Math.max(1.6, size * .11));
   }
+  /* Steps 7 to 12 have long numbers. Would one be too small over its door, then every second sign hangs higher and all may be wider. */
+  function tight(p, w, h) {
+    return p.step > 6 && [0, 1, 2, 3, 4, 5, 6].some(function (i) {
+      var o = plate(p, i), size = h * (o.d ? .4 : .78), wide; font(size);
+      if (!o.d) return size * Math.min(1, w / c.measureText(o.s).width) < 15 && c.measureText(o.s).width > w;
+      wide = Math.max(c.measureText(String(o.n)).width, c.measureText(String(o.d)).width) + size * .3; font(size * 1.5); wide += o.w ? c.measureText(o.w).width + size * .2 : 0; return size * Math.min(1, w / wide) < 12.5;
+    });
+  }
   function put(name, cx, foot, w, alpha) {   // a thing standing on its foot, w wide
     var im = pic("street/" + name + ".webp"); if (!im) return 0;
     var h = w * im.naturalHeight / im.naturalWidth; c.globalAlpha = alpha === undefined ? 1 : alpha; c.drawImage(im, cx - w / 2, foot - h, w, h); c.globalAlpha = 1; return h;
@@ -319,10 +391,10 @@
     heart(0, -h * .16, w * .1, 1); font(w * .17); c.fillStyle = "#a83246"; c.fillText(t("For you", "너에게"), 0, h * .27); c.restore();
   }
   /* What the walks so far have brought: k things. */
-  function party(L, W, H, k, now, grand) {   // grand: the evening of the last walk, the table fills the picture
-    var y0 = L.base + L.pup * .5, room = H - y0, tw = grand ? Math.min(W * .56, H * .78, 560) : Math.min(W * .5, room * 1.02, 380), mid = W / 2, foot = H - Math.max(6, room * .13), top = foot - tw * .37, i;
-    if (room < 26) return;
-    [[0, 1, 1.02], [.74, 5, .4], [-.74, 10, .42]].forEach(function (m) {   // chalk rings on the pavement: something is still to come here
+  function party(L, W, H, k, now, grand) {   // grand: the evening of the last walk, the table fills the picture. L.table: its width in the lounge's window
+    var y0 = L.base + L.pup * .5, room = H - y0, tw = L.table || (grand ? Math.min(W * .56, H * .78, 560) : Math.min(W * .5, room * 1.02, 380)), mid = W / 2, foot = H - Math.max(6, room * .13), top = foot - tw * .37, i;
+    if (room < 26 && !L.table) return;
+    if (!L.table) [[0, 1, 1.02], [.74, 5, .4], [-.74, 10, .42]].forEach(function (m) {   // chalk rings on the pavement: something is still to come here
       if (k >= m[1]) return; var cx = mid + m[0] * tw, r = m[2] * tw / 2, cy = foot - r * .3;
       c.strokeStyle = "#fffdf6"; c.lineWidth = Math.max(2, tw * .014); c.setLineDash([tw * .05, tw * .035]); c.beginPath(); c.ellipse(cx, cy, r, r * .42, 0, 0, 7); c.stroke(); c.setLineDash([]); font(r * .62); c.fillStyle = "#fffdf6"; c.fillText("?", cx, cy + r * .04);
     });
@@ -333,9 +405,9 @@
       var bob = calm.matches ? 0 : Math.sin(now / 420 + i * 2) * tw * .012, h = size * (g3[i] === 1 ? 1.18 : 1);
       dog("village/" + GROWN[g3[i]] + ".webp", mid + (i - 1) * tw * .37, (here ? top + tw * .13 : top + h * .62) + bob, h, i === 0);
     }
-    shade(mid, foot, tw * 1.05); put("table", mid, foot, tw);
-    if (k >= 5) { shade(mid + tw * .74, foot, tw * .34); put("cushions", mid + tw * .74, foot + 2, tw * .33); }
-    if (k >= 10) { shade(mid - tw * .74, foot, tw * .36); put("tomatoes", mid - tw * .74, foot + 2, tw * .38); }
+    var by = tw * (L.side || .74); shade(mid, foot, tw * 1.05); put("table", mid, foot, tw);
+    if (k >= 5) { shade(mid + by, foot, tw * .34); put("cushions", mid + by, foot + 2, tw * .33); }
+    if (k >= 10) { shade(mid - by, foot, tw * .36); put("tomatoes", mid - by, foot + 2, tw * .38); }
     if (k >= 3) put("tray", mid, top + tw * .13, tw * .46);
     if (k >= 14) { var im = pic("village/pizza_pepperoni.webp"), pw = tw * .4; if (im) c.drawImage(im, mid - pw / 2, top - tw * .125, pw, pw * .56); }
     else if (k >= 4) put("dough", mid, top + tw * .08, tw * .3);
@@ -344,13 +416,26 @@
   }
   function lamps(L, k, now) {   // across the street: dark on the second day, warm on the seventh, in colours on the twelfth
     if (k < 2) return;
-    var x0 = L.x, x1 = L.x + L.cell * HOUSES, y = L.base - L.hh + 112 * L.v, n = 14, at = function (u) { return [x0 + (x1 - x0) * u, y + Math.sin(u * Math.PI * 2 % Math.PI) * L.cell * .3]; }, i, p;
+    var x0 = L.x, x1 = L.x + L.cell * HOUSES, y = Math.max(L.hang || -1e4, L.base - L.hh + 112 * L.v), n = 14, at = function (u) { return [x0 + (x1 - x0) * u, y + Math.sin(u * Math.PI * 2 % Math.PI) * L.cell * .3]; }, i, p;
     c.strokeStyle = "#4a3524"; c.lineWidth = 2; c.beginPath(); for (i = 0; i <= 56; i++) { p = at(i / 56); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); } c.stroke();
     for (i = 0; i < n; i++) {
       p = at((i + .5) / n); var r = Math.max(3, L.cell * .075), on = k >= 7, col = k >= 12 ? LAMPS[i % LAMPS.length] : "#ffd97a", tw = calm.matches ? 1 : .75 + .25 * Math.sin(now / 300 + i * 1.7);
-      if (on) { var s = c.createRadialGradient(p[0], p[1] + r, 0, p[0], p[1] + r, r * 4); s.addColorStop(0, col); s.addColorStop(1, col + "00"); c.globalAlpha = .75 * tw; c.fillStyle = s; c.beginPath(); c.arc(p[0], p[1] + r, r * 4, 0, 7); c.fill(); c.globalAlpha = 1; }
-      c.fillStyle = on ? "#fffbe8" : "#b9b3a6"; c.strokeStyle = on ? col : "#7d766a"; c.lineWidth = 1.6; c.beginPath(); c.arc(p[0], p[1] + r, r, 0, 7); c.fill(); c.stroke();
+      bulb(p[0], p[1] + r, r, on ? col : "", tw);
     }
+  }
+  function bulb(x, y, r, col, glow) {   // no colour: dark
+    if (col) { var s = c.createRadialGradient(x, y, 0, x, y, r * 4); s.addColorStop(0, col); s.addColorStop(1, col + "00"); c.globalAlpha = .75 * glow; c.fillStyle = s; c.beginPath(); c.arc(x, y, r * 4, 0, 7); c.fill(); c.globalAlpha = 1; }
+    c.fillStyle = col ? "#fffbe8" : "#b9b3a6"; c.strokeStyle = col || "#7d766a"; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
+  }
+  function spot(k, mid, foot, tw, by) {   // where thing k goes: before the table is there, beside it, or on it
+    return k === 0 ? [mid, foot] : k === 4 ? [mid + tw * by, foot] : k === 9 ? [mid - tw * by, foot] : [mid, foot - tw * .24];
+  }
+  function parcel(cx, foot, w) {
+    var h = w * .74, y = foot - h; shade(cx, foot, w * 1.2);
+    c.lineWidth = Math.max(1.2, w * .045); c.strokeStyle = "#7d1f3a"; c.fillStyle = "#ec4f74"; c.beginPath(); c.roundRect(cx - w / 2, y, w, h, w * .08); c.fill(); c.stroke();
+    c.fillStyle = "#ff7d9a"; c.beginPath(); c.roundRect(cx - w * .55, y - w * .06, w * 1.1, w * .2, w * .07); c.fill(); c.stroke();
+    c.fillStyle = "#ffd23f"; [-1, 1].forEach(function (s) { c.beginPath(); c.ellipse(cx + s * w * .15, y - w * .13, w * .17, w * .09, s * -.45, 0, 7); c.fill(); c.stroke(); });
+    font(w * .62); c.lineJoin = "round"; c.lineWidth = w * .12; c.strokeText("?", cx, y + h * .62); c.fillStyle = "#fff"; c.fillText("?", cx, y + h * .62);
   }
   function doorway(L, i) { var d = ART.doors[i]; return [L.x + (i + d[0]) * L.cell, L.base - ART.top * L.v, L.cell * d[1], (ART.top - ART.step) * L.v]; }   // left, top, width, height
   function arc(L, a, b, text, col, y) {   // one hop above the doors
@@ -359,13 +444,8 @@
     var side = Math.sign(b - a); c.fillStyle = col; c.beginPath(); c.moveTo(x1 + side * 1, y + 5); c.lineTo(x1 - side * 9, y - 3); c.lineTo(x1 + side * 3, y - 8); c.fill();
     if (text) { var s = Math.min(L.cell * .4, 26); font(s); while (c.measureText(text).width > L.cell * .92 && s > 9) font(--s); c.lineWidth = s * .3; c.lineJoin = "round"; c.strokeStyle = "#fff"; c.strokeText(text, (x0 + x1) / 2, y - up * 1.12); c.fillStyle = col; c.fillText(text, (x0 + x1) / 2, y - up * 1.12); }
   }
-  function paint() {
-    if (!g || !g.p || !box.open) return;
-    var W = cv.clientWidth, H = cv.clientHeight, D = Math.min(2, devicePixelRatio || 1); if (!W || !H) return;
-    if (cv.width !== Math.round(W * D) || cv.height !== Math.round(H * D)) { cv.width = Math.round(W * D); cv.height = Math.round(H * D); }
-    c.setTransform(D, 0, 0, D, 0, 0);
-    var p = g.p, L = place(W, H), an = g.anim || { kind: "", t: 1 }, now = performance.now(), still = calm.matches, again = false, i, x, d, s;
-    var last = g.story && g.i === N - 1, fly = last && an.kind === "win" ? an.t : last && g.won ? 1 : 0, grand = last && g.won && g.walk === DOORS.length - 1 && g.have >= DOORS.length, wrong = g.shown && g.shown.k && an.kind !== "knock", have = g.have;
+  function square(L, W, H) {
+    var i, x, s;
     // the sky with the sea behind the houses, and the square before them
     var air = pic("street/square.webp"), cut = ART.ground; c.fillStyle = "#5cb8f0"; c.fillRect(0, 0, W, L.base); c.fillStyle = "#efc78a"; c.fillRect(0, L.base, W, H - L.base);
     if (air) {
@@ -380,12 +460,23 @@
       else { c.fillStyle = ["#f6cf5a", "#e8735a", "#f3e3c2", "#c9683c", "#7fb8e0", "#9ed8b4", "#b9a3dc"][i]; c.fillRect(x, L.base - L.hh * .85, L.cell, L.hh * .85); }
     }
     s = c.createLinearGradient(0, L.base, 0, L.base + 12); s.addColorStop(0, "#5b2f0a66"); s.addColorStop(1, "#5b2f0a00"); c.fillStyle = s; c.fillRect(L.x, L.base, L.cell * HOUSES, 12);
+  }
+  function lights(L, have) {
+    var i, x, d, s;
     for (i = 0; i < Math.min(7, Math.max(0, have - DOORS.length)); i++) {   // after the party each house that got a pizza lights its windows
       x = AFTER[i] - 1; ART.light.slice(2 - L.floors).forEach(function (w) { var wx = L.x + (x + ART.panes[x] - .16) * L.cell, wy = L.base - w[0] * L.v; c.globalAlpha = .82; c.fillStyle = "#ffe48a"; c.fillRect(wx, wy, L.cell * .32, (w[0] - w[1]) * L.v); c.globalAlpha = 1; });
       if (!L.floors) { d = doorway(L, x); s = c.createRadialGradient(d[0] + d[2] / 2, d[1] + d[3] * .3, 1, d[0] + d[2] / 2, d[1] + d[3] * .3, d[3] * .7); s.addColorStop(0, "#ffe48ad0"); s.addColorStop(1, "#ffe48a00"); c.fillStyle = s; c.fillRect(d[0], d[1], d[2], d[3]); }
     }
+  }
+  function paint() {
+    if (!g || !g.p || !box.open) return;
+    var W = cv.clientWidth, H = cv.clientHeight, D = Math.min(2, devicePixelRatio || 1); if (!W || !H) return;
+    if (cv.width !== Math.round(W * D) || cv.height !== Math.round(H * D)) { cv.width = Math.round(W * D); cv.height = Math.round(H * D); }
+    c.setTransform(D, 0, 0, D, 0, 0);
+    var p = g.p, L = place(W, H), an = g.anim || { kind: "", t: 1 }, now = performance.now(), still = calm.matches, again = false, i, x, d, s;
+    var last = g.story && g.i === N - 1, fly = last && an.kind === "win" ? an.t : last && g.won ? 1 : 0, grand = last && g.won && g.walk === DOORS.length - 1 && g.have >= DOORS.length, wrong = g.shown && g.shown.k && an.kind !== "knock", have = g.have, row = pic("street/houses.webp");
+    square(L, W, H); lights(L, have);
     lamps(L, have, now);
-
     // the doors: knocked at, open, or the one to find
     for (i = 0; i < HOUSES; i++) {
       d = doorway(L, i); var mine = i === g.v, open = mine && g.won ? an.kind === "win" ? Math.min(1, an.t * (last ? 5 : 3)) : 1 : 0, knock = mine && an.kind === "knock" && !still ? Math.sin(an.t * 30) * Math.max(0, 1 - an.t) * 2 : 0;
@@ -400,17 +491,21 @@
       }
     }
     // the numbers over the doors
-    var tall = p.frac ? .74 : .46, pw = L.cell * .84, ph = Math.min(Math.max(L.cell * tall, p.frac ? 26 : 17), Math.max(p.frac ? 30 : 18, (p.frac ? 160 : 120) * L.v)), py = L.base - ART.plate * L.v - ph / 2;
+    var tall = p.frac ? .74 : .46, pw = L.cell * .84, ph = Math.min(Math.max(L.cell * tall, p.frac ? 26 : 17), Math.max(p.frac ? 30 : 18, (p.frac ? 160 : 120) * L.v)), py = L.base - ART.plate * L.v - ph / 2, low = py, one = pw, high = py - ph * 1.5 - 4 > L.ch && tight(p, pw * .88, ph) ? ph + 4 : 0;   // never up under the clue
     for (i = 0; i < HOUSES; i++) {
       x = L.x + (i + .5) * L.cell; var told = g.won || g.seen.indexOf(i) >= 0, hit = g.won && i === p.T, bad = wrong && g.sent[g.sent.length - 1] === i;
+      if (high) {
+        var o = plate(p, i); font(ph * .78); pw = told ? Math.max(one, Math.min(L.cell * 1.5, o.d ? o.w ? L.cell * 1.15 : 0 : c.measureText(o.s).width / .88 + 5)) : one; py = low - i % 2 * high; if (i % 2) { c.fillStyle = "#9a6a35"; c.fillRect(x - 1.5, py, 3, high); }
+        x = Math.max(pw / 2 + 2, Math.min(W - pw / 2 - 2, x));
+      }
       c.fillStyle = "#3a1c0640"; c.beginPath(); c.roundRect(x - pw / 2, py - ph / 2 + 2, pw, ph, 7); c.fill();
       c.fillStyle = hit ? "#dff7e4" : bad ? "#ffdcc9" : told ? "#fffaf0" : "#fffaf0d9"; c.beginPath(); c.roundRect(x - pw / 2, py - ph / 2, pw, ph, 7); c.fill(); c.strokeStyle = hit ? "#1c9a5b" : bad ? "#c8401c" : "#9a6a35"; c.lineWidth = hit || bad ? 3 : 1.8; c.stroke();
       if (told) number(plate(p, i), x, py, pw * .88, ph, hit ? "#0f6a3f" : bad ? "#a5300f" : INK); else number({ s: "?" }, x, py, pw, ph * .9, "#cdb48a");
     }
     // the hops, counted: from the second miss on, and once it is right
-    var ay = py - ph / 2 - 5, dir = Math.sign(p.n) || 1;
-    if (p.ask === "jump" && (g.tries > 1 || g.won)) for (i = 1; i <= Math.abs(p.n); i++) arc(L, p.a + dir * (i - 1), p.a + dir * i, p.step === 6 ? plate({ from: 0, unit: p.unit, den: 1 }, i).s : String(i), g.won ? "#0f7a4a" : "#c8330c", ay);
-    if (p.ask === "find" && g.tries > 1 && !g.won) for (i = p.known[0]; i < p.known[p.known.length - 1]; i++) arc(L, i, i + 1, p.frac ? String(i - p.known[0] + 1) : "+" + hop(p), "#c8330c", ay);
+    var ay = low - high - ph / 2 - 5, dir = Math.sign(p.n) || 1;
+    if (p.ask === "jump" && (g.tries > 1 || g.won)) for (i = 1; i <= Math.abs(p.n); i++) arc(L, p.a + dir * (i - 1), p.a + dir * i, p.step > 5 ? many(p, i).s : String(i), g.won ? "#0f7a4a" : "#c8330c", ay);
+    if (p.ask === "find" && g.tries > 1 && !g.won) for (i = p.known[0]; i < p.known[p.known.length - 1]; i++) arc(L, i, i + 1, p.frac && p.step < 7 ? String(i - p.known[0] + 1) : "+" + hop(p), "#c8330c", ay);
 
     // the clue on its slip of paper
     var n = Math.abs(p.n), ph2 = L.ch - 8, unit = Math.min(ph2 * .62, (W * .8 - 60) / (n + 1)), cw = p.step === 1 ? unit * n + unit * .95 + 30 : Math.max(ph2 * 1.7, 96), cx = W / 2;
@@ -418,8 +513,8 @@
     c.fillStyle = "#00000030"; c.beginPath(); c.roundRect(cx - cw / 2, 9, cw, ph2, 14); c.fill(); c.fillStyle = "#fffdf3"; c.beginPath(); c.roundRect(cx - cw / 2, 6, cw, ph2, 14); c.fill(); c.strokeStyle = GOLD; c.lineWidth = 3.5; c.stroke();
     var cy = 6 + ph2 / 2, point = function (ax, size, way) { c.fillStyle = "#d8330c"; c.beginPath(); c.moveTo(ax + way * size, cy); c.lineTo(ax, cy - size * .8); c.lineTo(ax, cy - size * .3); c.lineTo(ax - way * size * .7, cy - size * .3); c.lineTo(ax - way * size * .7, cy + size * .3); c.lineTo(ax, cy + size * .3); c.lineTo(ax, cy + size * .8); c.fill(); };
     if (p.step === 1) { for (i = 0; i < n; i++) paw(cx - cw / 2 + 15 + (p.n < 0 ? unit * .95 : 0) + (i + .5) * unit, cy, unit * .86, p.n < 0 ? -1.2 : 1.2); point(p.n < 0 ? cx - cw / 2 + 15 + unit * .5 : cx + cw / 2 - 15 - unit * .5, unit * .42, dir); }
-    else if (p.ask === "jump") { number({ s: clue(p) }, cx - dir * ph2 * .42, cy, cw * .55, ph2 * .86, INK); point(cx + dir * cw * .3, ph2 * .24, dir); }
-    else number(plate(p, p.T), cx, cy, cw * .8, ph2 * .92, INK);
+    else if (p.ask === "jump") { var by = many(p, n), sign = p.n > 0 ? "+" : "−"; number(by.d ? { w: sign + by.w, n: by.n, d: by.d } : { s: clue(p) }, cx - dir * ph2 * .42, cy, cw * .55, ph2 * .86, INK); point(cx + dir * cw * .3, ph2 * .24, dir); }
+    else number(plate(p, p.T, 1), cx, cy, cw * .8, ph2 * .92, INK);
 
     if (!grand) party(L, W, H, have, now);
     if (p.step === 1 && !g.i && !g.won) for (i = 0; i < n; i++) paw(L.x + (p.a + .5 + dir * (i + .62)) * L.cell, L.foot + L.pup * .22 + (i % 2 ? 6 : -5), L.cell * .46, dir * 1.4, .9);   // the first time the prints lie on the street itself
@@ -494,6 +589,28 @@
   new MutationObserver(function () { if (g && box.open && g.line) { var mood = say.className; tell(g.line); say.className = mood; draw(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 
   window.ZStreet = {
+    outside: outside,
+    saw: function (n) { var s = load(); s.seen = Math.max(s.seen, n); keep(s); },
+    /* The square as the lounge's window shows it, drawn onto the picture x: k things there, o.id = the child's pup,
+       o.wait = the next thing waits in its wrapping, o.fall 0 to 1 = thing k + 1 on its way to the table. */
+    view: function (x, W, H, k, o) {
+      var c0 = c, g0 = g, tall = W < H, floors = tall ? 2 : 0, cell = W / HOUSES, v = cell / ART.wide, base = H * (tall ? .48 : .43), by = tall ? .54 : .74, tw = tall ? W * .68 : Math.min(W * .54, H * .9), foot = H - (H - base) * .13, L;
+      L = { x: 0, cell: cell, floors: floors, v: v, hh: v * rows(floors).reduce(function (n, r) { return n + r[1] - r[0]; }, 0), base: base, pup: 0, table: tw, side: by, hang: H * .06 };
+      c = x; g = { pup: { id: o.id } };
+      try {
+        square(L, W, H); lights(L, k); lamps(L, k, 0);
+        if (o.wait) for (var i = 0; i < 8; i++) paw(W * (.05 + i * .06), base + (H - base) * (.42 - (i % 2) * .16 - i * .012), tw * .16, 1.4, .95);
+        party(L, W, H, k, 0);
+        if (o.wait && k < GIFTS.length) { var at = spot(k, W / 2, foot, tw, by); parcel(at[0], at[1], tw * .46); }
+        if (o.fall !== undefined) {
+          var to = spot(k, W / 2, foot, tw, by), u = o.fall;
+          if (typeof GIFTS[k] === "number") present(k, to[0] + W * .7 * (1 - u), foot - Math.abs(Math.sin(u * 9)) * tw * .12, tw * .5);   // a guest comes hopping along
+          else present(k, to[0], to[1] - (1 - u * u) * (to[1] + tw * .1), tw * .5);
+        }
+      } finally { c = c0; g = g0; }
+    },
+    bulb: function (x, cx, cy, r, i, on) { var c0 = c; c = x; bulb(cx, cy, r, on ? LAMPS[i % LAMPS.length] : "", .8); c = c0; },
+    stepCount: 12,
     /* With kinds: practice from the math map (or the browser test). Without: today's walk if there is one, or else practice at the child's age. */
     open: function (kinds) { if (box.open || !window.ZBridge) return; box.showModal(); var three = Array.isArray(kinds) && kinds.length === N ? kinds : null; var s = load(); start(three, !three && ready(), !three && s.walk > s.shown); },
     ready: ready,

@@ -76,18 +76,9 @@ html[data-play] .gq-panel .gq-btn:not(.gq-ok):not(.gq-no) { background: #fffbec;
 html[data-play] .gq-layer .gq-panel { border-radius: 22px; }
 /* Keep Other tower centered throughout the press so release reaches the button. */
 html[data-play="zizzan-time-defenders"] #quizBack:active{transform:translate(-50%,3px)}
-#zzRead[hidden]{display:none!important}
-html[data-play] button#zzRead:not([hidden]){
-  display:grid;place-items:center;box-sizing:border-box;width:46px;height:46px;min-width:46px;min-height:46px;
-  flex:0 0 46px;padding:0;border:2px solid #ffe188;border-radius:50%;background:#144459;color:#fff;
-  box-shadow:0 3px 0 #092d36;touch-action:manipulation;cursor:pointer
-}
-body>#zzRead{position:fixed;right:8px;top:calc(118px + env(safe-area-inset-top));z-index:2147483000}
-.gq-panel #zzRead{float:right;margin:0 0 6px 8px}
-.gq-panel #zzRead~.gq-choices{clear:both}
-/* Keep the blank beside both groups and below the read-aloud button. */
+/* Keep the blank beside both groups. */
 @media (max-width:400px){
-  .gq-panel .gq-pic{clear:both;gap:5px 4px;margin:0 0 10px}
+  .gq-panel .gq-pic{gap:5px 4px;margin:0 0 10px}
   .gq-panel .gq-pic .g{padding:4px;gap:2px}
   .gq-panel .gq-pic .d{width:clamp(14px,4.4vw,16px);height:clamp(14px,4.4vw,16px)}
   .gq-panel .gq-pic .o{font-size:22px}
@@ -102,8 +93,6 @@ body>#zzRead{position:fixed;right:8px;top:calc(118px + env(safe-area-inset-top))
   .gq-choices[data-keys]:not(.gq-kids)::before{display:block}
 }
 .gq-panel:is(:focus-visible,:has(:focus-visible)) .gq-choices[data-keys]:not(.gq-kids)::before{display:block}
-#village.solving .v-bar:has(#zzRead:not([hidden])) #vMode{min-width:0;white-space:normal}
-#village.solving .v-bar:has(#zzRead:not([hidden])) #vLabel{min-width:0;overflow-wrap:anywhere}
 /* Keep the youngest players' instruction strip quiet until they need a clue. */
 html[data-play].young .gq-panel:has(.gq-no) .gq-hint:not(:empty){display:block!important}
 html[data-play] .gq-panel .gq-hint:has(strong){background:#fff9e7;color:#173e48;padding:7px 10px;border-radius:14px;line-height:1.3;text-shadow:none!important;text-wrap:balance}

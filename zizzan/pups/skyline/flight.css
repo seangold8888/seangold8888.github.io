@@ -14,7 +14,6 @@ body,.hud .chip,.panel button{font-family:"Flight Round","Pretendard Variable",s
 .hud #hearts{color:#ff7082;letter-spacing:1px;font-family:"Pretendard Variable",sans-serif}
 body.attract #sky{filter:brightness(.96)}
 body.flight-thinking #ultBar{visibility:hidden}
-body.flight-thinking>#zzRead{top:var(--flight-read-y,calc(118px + env(safe-area-inset-top)))}
 #start #goals .flightPace,#pause button.flightPace{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   min-height:44px;min-width:44px;padding:5px 12px;font:700 14px/1.15 "PlayRound","Pretendard Variable",sans-serif;

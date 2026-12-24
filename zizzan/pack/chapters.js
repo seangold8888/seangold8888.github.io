@@ -24,7 +24,29 @@
         "달콤하고 알싸한 계피 향에 토끼가 재채기했어. 담장 너머로 하얀 밀가루 구름이 세 번, 퐁퐁퐁!"],
       ["bakery","happy","twist",
         "Grandma had twisted two strips of dough into a scarf. “For our best detective!” she said. It was still warm.",
-        "할머니가 반죽 두 줄을 꼬아 목도리 빵을 구웠어. “우리 꼬마 탐정에게!” 빵에서 따끈한 김이 모락모락 났지."]
+        "할머니가 반죽 두 줄을 꼬아 목도리 빵을 구웠어. “우리 꼬마 탐정에게!” 빵에서 따끈한 김이 모락모락 났지."],
+      // 8-14: who is the party on the plaza for? One clue a day, in the order of the morning walks (street/street.js).
+      ["field","play","trail",
+        "I finished my scarf bread and found another red thread. It led to a red tablecloth on the plaza. Who is going to eat here?",
+        "목도리 빵을 다 먹고 나니 빨간 실이 또 있었어. 살금살금 따라가 보니 광장에 빨간 식탁보! 누가 여기서 밥을 먹지?"],
+      ["garden","sit","eyes",
+        "The little lamps were all dark. But below them two green lights blinked. A kitten! We yawned and pretended not to look.",
+        "꼬마전구는 모두 꺼져 있었어. 그런데 그 밑에서 초록 불 두 개가 깜박! 아기 고양이였어. 우린 모르는 척 하품했지."],
+      ["bakery","play","prints",
+        "I walked across the empty tray. Eight steps! Sadly, that's too big for one. Oops, two shiny paw prints. Both are mine.",
+        "빈 쟁반을 가로질러 재 보니 여덟 걸음! 아쉽지만 혼자 먹기엔 너무 커. 앗, 쟁반에 내 발자국이 두 개 찍혔네."],
+      ["field","happy","feather",
+        "I tried four cushions. The third was so soft that I fell asleep. A feather on my nose woke me. Who are the other three for?",
+        "방석 네 개에 차례로 누웠어. 세 번째에서 깜박 잠들었는데 깃털이 코를 간질였지. 나는 하나인데 왜 네 개일까?"],
+      ["hill","play","flour",
+        "I tapped three party letters. Puff, puff, puff! Flour from the bakery! I sniffed them all, but none had my name. Hmm.",
+        "파티 편지 세 통을 톡톡 치니 하얀 밀가루가 퐁, 퐁, 퐁! 빵집 냄새야. 그런데 내 이름은 없었어. 흠, 수상한데?"],
+      ["field","sit","crumbs",
+        "Three crumbs in front of the table, two more behind it. Six ears ducked down! I licked my paw as if I saw nothing.",
+        "탁자 앞에 부스러기 세 개, 뒤에 두 개 더. 따라가니 귀 여섯 개가 쏙 숨었어! 나는 못 본 척 앞발만 핥았지."],
+      ["bakery","happy","twist",
+        "I chewed and counted. Four cushions, three letters, six ears… aha! I think I know who the party is for. Don't tell!",
+        "꽈배기 빵을 씹으며 세어 봤어. 방석 넷, 편지 셋, 귀 여섯… 아하! 누구를 위한 파티인지 알 것 같아. 말하지 마, 쉿!"]
     ],
     [ // Dough waits for the young bird's family.
       ["hill","play","song",
@@ -47,7 +69,28 @@
         "엄마 새가 짧게 두 번, 길게 한 번 노래했어. 아기 새도 따라 했어. 짹짹, 째애액! 너도 해 볼래?"],
       ["hill","run","bird",
         "The little bird flew from the first fence post to the third. I ran beside it, all four paws in the air!",
-        "아기 새가 첫 번째 말뚝에서 세 번째 말뚝까지 날았어. 나도 네 발이 모두 뜨도록 옆에서 달렸지!"]
+        "아기 새가 첫 번째 말뚝에서 세 번째 말뚝까지 날았어. 나도 네 발이 모두 뜨도록 옆에서 달렸지!"],
+      ["field","run","bird",
+        "I ran after our little bird to the plaza. A red tablecloth was about to fly off too! I held it down with my big paw.",
+        "하늘을 나는 아기 새를 따라 광장까지 달렸어. 빨간 식탁보도 날아가려고 해서 큰 발로 꾹! 누가 깔아 뒀을까?"],
+      ["field","sit","chick",
+        "I counted the dark little lamps. One, two, three, four, five… peep! Number six was our bird, the brightest of them all.",
+        "꺼진 꼬마전구를 세어 봤어. 하나, 둘, 셋, 넷, 다섯… 삐약! 여섯 번째는 아기 새였어. 그래도 제일 반짝거렸지."],
+      ["bakery","play","paw",
+        "I have the biggest paws of all my friends. On that empty tray they looked tiny! It must be dinner for four, at least.",
+        "친구들 중에 내 발이 제일 커. 그런데 빈 쟁반에 올리니 콩알만 해 보여! 넷이 배불리 먹어도 남겠는걸."],
+      ["field","sit","feather",
+        "I sat on one of four cushions, very gently. Puff! Out came a feather. Only half of me fit. Who will sit on the other three?",
+        "방석 네 개 중 하나에 살살 앉았어. 푸슉, 깃털이 날아올랐지! 엉덩이는 반만 올라갔어. 나머지 셋은 누구 자리일까?"],
+      ["hill","happy","family",
+        "Mama bird had two party letters, the little one had one. I gave them a ride. “Whose party is it?” They only giggled.",
+        "엄마 새가 파티 편지 두 통, 아기 새가 한 통을 들고 왔어. 등에 태워 주며 누구 파티냐고 물으니 짹짹 웃기만 했어."],
+      ["field","sit","song",
+        "Someone hummed behind the table. Two short notes, one long. Our song! Six ears hid, so I turned around and counted to ten.",
+        "탁자 뒤에서 짧게 두 번, 길게 한 번. 아기 새 노래잖아! 귀 여섯 개가 쏙 숨기에 나는 뒤돌아 열까지 세어 줬어."],
+      ["hill","happy","chick",
+        "Four cushions, three letters, six ears… peep! Oh, I think I know who it is for! I sat on my wagging tail. Don't tell!",
+        "방석 넷, 편지 셋, 귀 여섯… 삐약! 아, 누구 파티인지 알 것 같아! 흔들리는 꼬리를 얼른 깔고 앉았어. 말하지 마, 쉿!"]
     ],
     [ // Roni makes room for someone smaller.
       ["hill","play","prints",
@@ -70,7 +113,28 @@
         "꽃 사이에서 초록 눈 두 개가 빼꼼 보였어. 내가 한 걸음 물러나자 작은 코가 한 걸음 다가왔지."],
       ["garden","happy","kitten",
         "“Meow!” The kitten showed me an even smaller path. This time I let my new friend lead the way.",
-        "“야옹!” 아기 고양이가 더 작은 오솔길을 보여 줬어. 이번엔 새 친구가 앞장서고 내가 뒤따라갔어."]
+        "“야옹!” 아기 고양이가 더 작은 오솔길을 보여 줬어. 이번엔 새 친구가 앞장서고 내가 뒤따라갔어."],
+      ["field","run","kitten",
+        "The kitten's path came out at the plaza! I zoomed three times under a red tent. Oh! It was a tablecloth on a table.",
+        "아기 고양이를 따라가니 광장이 나왔어! 빨간 천막 밑을 쌩쌩 세 바퀴 돌았지. 어? 천막이 아니라 식탁보였네."],
+      ["field","play","trail",
+        "The string of lamps was all twisted. I ran three circles the other way, and it came loose! Still no light. Waiting is hard.",
+        "꼬마전구 줄이 뱅글뱅글 꼬여 있었어. 내가 거꾸로 세 바퀴 도니 스르륵! 불은 언제 켜질까? 기다리는 게 제일 어려워."],
+      ["bakery","run","crumbs",
+        "I raced around the empty tray. Twenty steps! I stopped so fast that five biscuit crumbs flew off me. What goes on it?",
+        "빈 쟁반 둘레를 쌩 달렸어. 스무 걸음! 급히 멈추니 비스킷 부스러기 다섯 개가 튀었지. 여기에 뭘 담을까? 궁금해!"],
+      ["garden","run","bloom",
+        "I hopped over four cushions and into the flowers! Two pink, one yellow. But why four cushions? There is only one of me.",
+        "방석 네 개를 콩콩콩콩 건너 꽃밭에 쏙! 분홍 꽃 둘, 노란 꽃 하나. 그런데 방석이 왜 네 개지? 나는 하난데."],
+      ["hill","play","paw",
+        "Three party letters! My teeth got tickly, but I held on. A tiny paw print sat next to mine. My kitten friend came to look!",
+        "파티 편지 세 통! 이빨이 근질근질했지만 꾹 참았어. 내 발자국 옆에 아주 작은 발자국. 고양이도 궁금했구나?"],
+      ["field","run","eyes",
+        "Two green eyes behind the table! And six ears! I got there in one blink, but they were gone. Who is faster than me?",
+        "탁자 뒤에서 초록 눈 두 개가 반짝, 귀 여섯 개가 쫑긋! 쌩 달려갔는데 벌써 없어. 나보다 빠른 애들이 있다고?"],
+      ["hill","run","prints",
+        "Four cushions, three letters, six ears… zing! I think I know who it is for! I ran ten laps to keep it in. Don't tell!",
+        "방석 넷, 편지 셋, 귀 여섯… 번쩍! 누구 파티인지 알 것 같아! 말하고 싶어서 열 바퀴나 뛰었어. 너도 말하지 마, 쉿!"]
     ],
     [ // Cheddar chases a ball and takes a bubbly bath.
       ["field","run","ball",
@@ -93,7 +157,28 @@
         "진흙 발자국이 두 줄로 남았어. 왼쪽에 세 개, 오른쪽에 세 개. 그런데 일곱 번째 발자국은 누구 거지?"],
       ["hall","happy","bubbles",
         "The ball had made a round muddy stamp! Into the bath we went. Now two clean noses peek out of the bubbles. One is the ball.",
-        "공이 동그란 진흙 도장을 찍었구나! 같이 목욕했어. 거품 위로 내 코랑 빨간 공이 나란히 뽀송뽀송!"]
+        "공이 동그란 진흙 도장을 찍었구나! 같이 목욕했어. 거품 위로 내 코랑 빨간 공이 나란히 뽀송뽀송!"],
+      ["field","run","bubbles",
+        "After our bath my bubbly ball rolled under a red tablecloth on the plaza. Red ball, red cloth! I walked past it three times.",
+        "목욕한 공이 데굴데굴, 광장의 빨간 식탁보 밑으로 쏙! 빨간 공이랑 색이 똑같아서 세 번이나 그냥 지나쳤어."],
+      ["field","happy","splash",
+        "The little lamps sparkled! Were they on? No, it was raindrops in the sun. I bumped the table and they all fell on my nose.",
+        "꼬마전구가 반짝! 불이 켜졌나? 아니, 햇빛에 빛난 빗방울이었어. 탁자에 콩 부딪히니 내 코 위로 후드득!"],
+      ["field","happy","float",
+        "A giant tray of rainwater, with two leaves in it! I put in my ball, then me. Splash! Oh. It's a tray for food? Sorry!",
+        "빗물 고인 커다란 쟁반에 나뭇잎 두 장이 동동. 공도 띄우고 나도 풍덩! 어? 음식 담는 쟁반이라고? 미안해!"],
+      ["hall","play","bubbles",
+        "I sat on four cushions in turn. Oops, one got muddy! My ball and I washed it with bubbles. Who are they all for?",
+        "방석 네 개에 차례로 앉았어. 앗, 하나에 진흙이! 공이랑 같이 거품으로 싹싹 빨았지. 그런데 다 누구 방석일까?"],
+      ["hill","run","mud",
+        "The wind took three party letters! I chased them. Three muddy prints left, three right, one round stamp. Got them all!",
+        "파티 편지 세 통이 날아갔어! 왼쪽에 셋, 오른쪽에 셋, 진흙 발자국을 찍으며 쫓아갔지. 공도 콩! 휴, 다 잡았어."],
+      ["field","play","ball",
+        "I rolled my ball behind the table, and it rolled back. Again! Again! What a nice table. But do tables have six ears?",
+        "공을 탁자 뒤로 굴리니 도로 굴러 나왔어. 또 굴려도 또 나와! 그런데 귀가 여섯 개 달린 탁자도 있나?"],
+      ["field","happy","ball",
+        "Four cushions, three letters, six ears… OH! I think I know who it is for! I bit my ball to keep quiet. Mmmf! Don't tell!",
+        "방석 넷, 편지 셋, 귀 여섯… 아하! 누구 파티인지 알 것 같아! 말이 나올까 봐 공을 앙 물었어. 읍읍, 쉿!"]
     ]
   ];
   // Each counted object in the story has a matching cut-out in the picture.
@@ -146,34 +231,6 @@
       '<ol aria-label="'+t("Chapters you can read","읽을 수 있는 이야기")+'"></ol></div>';
     const find=selector=>body.querySelector(selector);
     const artwork=find(".book-art"), list=find("ol");
-    const read=window.ZZRead, listen=dlg.querySelector("[data-book-read]");
-    const reset=()=>{
-      listen.setAttribute("aria-pressed","false");
-      listen.setAttribute("aria-label",t("Read this page aloud","이 장면 듣기"));
-    };
-    const stop=()=>{if(listen.getAttribute("aria-pressed")==="true")read.hush();};
-    const voices=()=>{
-      listen.hidden=!read?.available?.();
-      if(listen.hidden)stop();
-    };
-    reset();voices();
-    document.addEventListener("zzvoiceschanged",voices);
-    listen.onclick=()=>{
-      if(listen.getAttribute("aria-pressed")==="true")return stop();
-      const heading=find("article h3").textContent;
-      const text=heading+(/[.?!]$/.test(heading)?" ":". ")+find(".episode-copy").textContent;
-      if(read.narrate(text,reset)){
-        listen.setAttribute("aria-pressed","true");
-        listen.setAttribute("aria-label",t("Stop reading","듣기 멈추기"));
-      }
-    };
-    // Native close events are queued. Stop speech during the action itself.
-    dlg.querySelector("[data-book-close]").addEventListener("click",stop);
-    dlg.addEventListener("cancel",stop);
-    dlg.addEventListener("close",()=>{
-      stop();
-      document.removeEventListener("zzvoiceschanged",voices);
-    },{once:true});
     const tabsByDog=[...body.querySelectorAll("[data-book-pup]")];
     const labels=tabsByDog.map(tab=>name(+tab.dataset.bookPup));
     for(const [i,tab] of tabsByDog.entries()){
@@ -202,7 +259,6 @@
     }
     function show(n){
       if(n<0 || n>=unlocked[current])return;
-      stop();
       page=n;
       const [scene,pose,prop,en,kr]=books[current][n];
       const hero=artwork.querySelector("img");
