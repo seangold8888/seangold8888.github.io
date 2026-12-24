@@ -7,6 +7,7 @@ if (typeof CanvasRenderingContext2D !== "undefined" && !CanvasRenderingContext2D
   r = Math.max(0, Math.min(Array.isArray(r) ? +r[0] || 0 : +r || 0, Math.abs(w) / 2, Math.abs(h) / 2));
   this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
 };
+import { TREE_KEY, ORN, POWERS, dayOf, readTree, kidTree, canGet, nextOrn, award, hasPower } from "./tree.js?v=1";
 const $ = id => document.getElementById(id);
 const GQ = window.GameQuiz || null;
 const cv = $("cv"), ctx = cv.getContext("2d");
@@ -63,7 +64,14 @@ const bestOf = (k, n) => ((save.best[KIDS[k].id] || [])[n] || 0);
 const kidId = () => KIDS[kid].id;
 const coins = () => save.coins[kidId()] || 0;
 const owns = id => { const o = save.own[kidId()] || []; return SHOP.find(x => x.id === id).price === 0 || o.includes(id); };
-const equipped = kind => (save.equip[kidId()] || {})[kind] || SHOP.find(x => x.kind === kind && x.price === 0).id;
+const equipped = kind => iceOn(kind) ? "ice" : (save.equip[kidId()] || {})[kind] || SHOP.find(x => x.kind === kind && x.price === 0).id;
+// 12-25 우리 트리(새 키 하나). 얼음 꼬리·얼음 썰매의 소유와 착용도 여기에만 둔다(sleigh_v2 에는 새 이름을 넣지 않는다)
+let forest = { v: 1, kids: {} };
+try { forest = readTree(localStorage.getItem(TREE_KEY)); } catch (_) {}
+const storeTree = () => { try { localStorage.setItem(TREE_KEY, JSON.stringify(forest)); } catch (_) {} };
+const myTree = () => kidTree(forest, kidId());
+const iceOwn = kind => hasPower(myTree(), kind === "trail" ? 1 : 5);
+const iceOn = kind => (kind === "trail" || kind === "sleigh") && myTree().wear[kind] === "ice" && iceOwn(kind);
 const chapDone = (k, c) => CHAPTERS[c].nights.every(n => bestOf(k, n) > 0);
 
 // ---------- 화면 ----------
@@ -82,7 +90,7 @@ addEventListener("resize", resize); resize();
 const IMG = {};
 function img(n) { if (!IMG[n]) { IMG[n] = new Image(); IMG[n].src = "art/" + n + ".webp?v=8"; } return IMG[n]; }
 const ok = im => im && im.complete && im.naturalWidth > 0;
-["bg_sky", "bg_city", "bg_forest", "bg_santa", "bg_plaza", "boss", "sleigh", "kid0", "kid1", "kid2", "kid3", "gift_red", "gift_blue", "gift_green", "gift_purple", "gift_gold", "drift", "drift2", "fence", "post"].concat(Object.keys(SPR)).forEach(img);
+["bg_sky", "bg_city", "bg_forest", "bg_santa", "bg_plaza", "boss", "king", "king_hit", "shield", "bg_castle", "sleigh", "sleigh_ice", "kid0", "kid1", "kid2", "kid3", "gift_red", "gift_blue", "gift_green", "gift_purple", "gift_gold", "drift", "drift2", "fence", "post"].concat(Object.keys(SPR)).forEach(img);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -133,7 +141,7 @@ let reveal = null, bossWin = false, qz = null, qList = [], qStreak = 0, setsDone
 // 12-23 달리는 맛: 정답 대시 · 콤보 배지 · 겨냥선 잠깐 숨김 · 나중에 할 일(화면 걸음에 맞춰 세는 타이머)
 let dash = null, busy = false, prevCombo = 0, badge = { pop: 0, drop: 0, n: 0 }, aimHide = 0, todo = [], leaving = false;
 const later = (t, f) => todo.push({ t, f });
-function clearLater() { todo = []; leaving = false; ["title", "how", "result"].forEach(id => $(id).classList.remove("out")); }
+function clearLater() { todo = []; leaving = false; ["title", "how", "result", "treeView"].forEach(id => $(id).classList.remove("out")); }
 const dashOn = () => !!dash && !dash.wait && !noMotion && dash.t < dash.dur;
 const FW = ["#ffd84a", "#ff4d6d", "#3ec1ff", "#7ee36a", "#c47dff", "#ffffff"];
 function firework(x, y, vol = 0.4) { ring(x, y, "#fff6a8", 130); burst(x, y, noMotion ? 14 : 40, FW, 420, 1.3, 7, true); if (!noMotion) flash = Math.max(flash, 0.18); p("firework", vol, { rate: rnd(0.92, 1.1) }); }
@@ -178,6 +186,7 @@ function roofY(hs, x, dx = 0) {
   return GROUND - hs.h + (t[i] * (1 - k) + t[j] * k) * hs.h + 6;
 }
 function begin(n) {
+  if (n === "duel") { beginDuel(); return; }
   audio(); clearLater(); night = n; cfg = n === "endless" ? ENDLESS : NIGHTS[n]; K = KIDS[kid];
   qz = null; try { if (GQ && (!navigator.webdriver || QS.get("quiz") === "1")) qz = GQ.forKid(K.id); } catch (_) { qz = null; }
   qList = []; qStreak = 0; setsDone = 0; gold = false; bossWin = false; reveal = null;
@@ -314,7 +323,7 @@ function update(rdt) {
   for (const f of flakes) { f.y += (f.s * (0.6 + f.z) * dt) / H; f.x += ((cfg.wind * 0.7 - v * (0.15 + f.z * 0.3)) * dt) / W; if (f.y > 1) { f.y = 0; f.x = Math.random(); } if (f.x < 0) f.x += 1; if (f.x > 1) f.x -= 1; }
   sleigh.bob += dt; sleigh.cheer = Math.max(0, sleigh.cheer - dt); sleigh.stun = Math.max(0, sleigh.stun - dt);
   sleigh.y += (sleigh.ty - sleigh.y) * Math.min(1, dt * 7);
-  if (Math.random() < dt * (dashOn() ? 90 : 30)) { const tr = equipped("trail"); trails.push({ x: sleigh.x - 120, y: sleigh.y + 50 + rnd(-6, 6), t: 0.7, shape: tr, c: fever > 0 || tr === "rainbow" ? "hsl(" + Math.round((clock * 400) % 360) + ",100%,65%)" : magnet > 0 ? "#ffd84a" : triple > 0 ? "#ff9ec4" : tr === "heart" ? "#ff7fb0" : tr === "snow" ? "#e6f4ff" : "#fff3a0" }); }
+  if (Math.random() < dt * (dashOn() ? 90 : 30)) { const tr = equipped("trail"); trails.push({ x: sleigh.x - 120, y: sleigh.y + 50 + rnd(-6, 6), t: 0.7, shape: tr, c: fever > 0 || tr === "rainbow" ? "hsl(" + Math.round((clock * 400) % 360) + ",100%,65%)" : magnet > 0 ? "#ffd84a" : triple > 0 ? "#ff9ec4" : tr === "heart" ? "#ff7fb0" : tr === "snow" ? "#e6f4ff" : tr === "ice" ? ["#8fe3ff", "#ffffff", "#4fb4ff"][trails.length % 3] : "#fff3a0" }); }
   for (const t of trails) { t.t -= dt; t.x -= (v + 60) * dt; }
   trails = trails.filter(t => t.t > 0);
   for (const p of parts) { p.t -= dt; if (!p.ring) { p.vy += 520 * p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.puff) { p.vx *= 0.98; p.r += dt * 10; } p.x -= (p.puff ? v : 0) * dt; } }
@@ -323,6 +332,7 @@ function update(rdt) {
   pops = pops.filter(p => p.t > 0);
   if (bannerObj) { bannerObj.t -= rdt; if (bannerObj.t <= 0) bannerObj = null; }
   if (mode === "title") { titleDemo(dt); return; }
+  if (mode === "duel") { updateDuel(dt); return; }
   if (mode !== "play") return;
   cool = Math.max(0, cool - dt); triple = Math.max(0, triple - dt); magnet = Math.max(0, magnet - dt); music(rdt);
   shownScore += (score - shownScore) * Math.min(1, dt * 8); if (Math.abs(score - shownScore) > 0.5) hud();
@@ -538,7 +548,7 @@ function finish() {
   store(); sfx.end(st, endless ? rec : null);
   if (st === 3) { const wide = W >= 1000; [0.1, 0.9, 0.18, 0.82].forEach((k, i) => later(0.5 + i * 0.35, () => { if (mode === "result") firework(W * (wide ? k : 0.5 + (k - 0.5) * 0.7), rnd(120, wide ? 300 : 250), 0.28); })); }   // 별 3개: 패널 뒤 하늘에 폭죽 4발 더
   $("againBtn").classList.toggle("pulse", !endless && st === 0);
-  $("hud").hidden = true; $("throwBtn").hidden = true; $("result").hidden = false;
+  $("hud").hidden = true; $("throwBtn").hidden = true; $("result").classList.toggle("duel", false); $("result").hidden = false;
   $("rTitle").textContent = endless ? "♾️ 끝없는 밤 끝!" : st === 3 ? "완벽한 배달! 🎄" : st ? "배달 끝! 🎁" : "조금만 더! ⛄";
   $("rStars").innerHTML = [0, 1, 2].map(i => '<i class="' + (i < st ? "on" : "") + '" style="transition-delay:' + (0.15 + i * 0.25) + 's">⭐</i>').join("");
   $("rLine").innerHTML = '<span class="rscore">' + Math.round(score).toLocaleString() + "점</span>" + (rec ? '<br><b class="rrec">🏆 최고 기록!</b>' : "") +
@@ -562,9 +572,11 @@ function draw() {
   const pr = helper ? predict() : null;
   // 12-23 겨냥 표시는 한 가지 말만: 점선·굴뚝 고리가 초록 = 정답 집에 들어감, 흰색 = 겨냥은 했지만 초록 아님, 금색 = 황금 방울이 데려갈 굴뚝
   const showAim = !!pr && gifts.length < 3 && sack > 0 && sleigh.stun <= 0 && aimHide <= 0;
-  const good = !!pr && (pr.hit === "tree" || isGood(pr.hit));
+  // 12-25 대표님: 정답을 알려 주는 초록(점선·굴뚝 고리·"지금 톡!")은 5살 칸에만. 다른 칸은 맞든 틀리든 겨냥한 곳을 흰색으로만 보여 준다(판정·휘어짐 도움은 그대로)
+  const good = K.id === "taeo" && !!pr && (pr.hit === "tree" || isGood(pr.hit));
   const mt = showAim ? magnetAim(pr) : null;
   let tapNow = false;
+  if (mode === "duel") drawDuel();
   if (plaza) drawPlaza();
   if (boss) drawBoss();
   for (const hs of houses) drawHouse(hs, mt === hs || gifts.some(g => g.mag && g.tg === hs) ? "gold" : showAim && pr.hit === hs ? (good ? "good" : "aim") : "");
@@ -589,6 +601,7 @@ function draw() {
     ctx.globalAlpha = Math.max(0, t.t / 0.7);
     if (t.shape === "heart") { ctx.fillStyle = t.c; ctx.beginPath(); ctx.arc(t.x - 3, t.y - 2, 4, 0, 7); ctx.arc(t.x + 3, t.y - 2, 4, 0, 7); ctx.moveTo(t.x - 7, t.y); ctx.lineTo(t.x, t.y + 8); ctx.lineTo(t.x + 7, t.y); ctx.fill(); }
     else if (t.shape === "snow") { ctx.strokeStyle = t.c; ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; ctx.moveTo(t.x - Math.cos(a) * 6, t.y - Math.sin(a) * 6); ctx.lineTo(t.x + Math.cos(a) * 6, t.y + Math.sin(a) * 6); } ctx.stroke(); }
+    else if (t.shape === "ice") { const r = 11; ctx.fillStyle = t.c; ctx.strokeStyle = "rgba(20,70,150,.55)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(t.x, t.y - r); ctx.lineTo(t.x + r * 0.55, t.y); ctx.lineTo(t.x, t.y + r); ctx.lineTo(t.x - r * 0.55, t.y); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     else drawStar(t.x, t.y, t.r || 5, t.c, 0);
   }
   ctx.globalAlpha = 1;
@@ -623,7 +636,7 @@ function draw() {
     ctx.save(); ctx.globalAlpha = a; ctx.translate(p.x, p.y); ctx.scale(sc, sc);
     txt(p.text, 0, 0, p.size, p.color); ctx.restore();
   }
-  if (bannerObj && mode === "play") {
+  if (bannerObj && (mode === "play" || mode === "duel")) {
     const b = bannerObj, a = Math.min(1, b.t * 2, (2.6 - b.t) * 4), wide = W >= 1000;
     // 안내 띠: 넓은 화면은 오른쪽 위(썰매·집 글자와 안 겹침), 좁은 화면은 썰매 반대쪽
     const bx = wide ? W - 310 : W / 2, y = wide ? 240 : (sleigh.y < GROUND * 0.42 ? clamp(GROUND - 330, sleigh.y + 210, GROUND - 240) : Math.max(124, 66 / S + 40) + (K.id === "taeo" || K.id === "yungeon" ? 152 : 94)), bw2 = wide ? 540 : Math.min(600, W - 40);
@@ -631,11 +644,11 @@ function draw() {
     ctx.strokeStyle = "rgba(255,216,74,.9)"; ctx.lineWidth = 3; ctx.stroke();
     txt(b.a, bx, y - 14, 36, "#ffd84a"); txt(b.b, bx, y + 26, 21, "#ffffff"); ctx.restore();
   }
-  const cq = mode === "play" ? (reveal ? { text: (reveal.ok ? "✅ " : "💡 정답: ") + reveal.text, rv: reveal } : curQ()) : null;
+  const cq = mode === "play" ? (reveal ? { text: (reveal.ok ? "✅ " : "💡 정답: ") + reveal.text, rv: reveal } : curQ()) : mode === "duel" ? duelCard() : null;
   if (cq) {   // 지금 문제: 넓은 화면은 위 가운데, 숫자 집에 정답을 던져요
     const fs = 34; ctx.font = "900 " + fs + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif";
     let size = fs; const tw = () => ctx.measureText(cq.text).width; while (tw() > Math.min(620, W - 120) && size > 18) { size -= 2; ctx.font = "900 " + size + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif"; }
-    const w = Math.min(Math.max(tw() + 120, 260), W - 40), cx2 = W / 2, cy2 = Math.max(124, 66 / S + 40);
+    const w = Math.min(Math.max(tw() + 120, 260), W - 40), cx2 = mode === "duel" && W >= 1000 ? clamp(W * 0.62, w / 2 + 20, W - w / 2 - 20) : W / 2, cy2 = Math.max(124, 66 / S + 40);
     ctx.fillStyle = cq.rv ? (cq.rv.ok ? "rgba(225,255,225,.97)" : "rgba(255,240,215,.97)") : "rgba(255,255,255,.96)"; rr(cx2 - w / 2, cy2 - 34, w, 68, 22); ctx.fill(); ctx.strokeStyle = cq.rv ? (cq.rv.ok ? "#3fbf5f" : "#ff9a3c") : "#ffd84a"; ctx.lineWidth = 5; ctx.stroke();
     ctx.font = "34px 'Apple Color Emoji','Segoe UI Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🎁", cx2 - w / 2 + 36, cy2 + 2);
     ctx.font = "900 " + size + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif"; ctx.fillStyle = "#2a1a6a"; ctx.fillText(cq.text, cx2 + 18, cy2 + 2);
@@ -679,6 +692,7 @@ function txt(s, x, y, size, color) {
   ctx.lineWidth = Math.max(5, size * 0.22); ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(20,16,60,.9)"; ctx.strokeText(s, x, y); ctx.fillStyle = color; ctx.fillText(s, x, y);
 }
 function drawBg() {
+  if (cfg.duel) { drawCastle(); return; }
   const sky = IMG[cfg.bg] && ok(IMG[cfg.bg]) ? IMG[cfg.bg] : IMG.bg_sky;
   if (ok(sky)) {   // 밤하늘 그림을 좌우 뒤집어 이어 붙인다(이음새 없게)
     const sh = GROUND + 40, sw = sky.naturalWidth * sh / sky.naturalHeight, off = (bgX % (sw * 2));
@@ -700,6 +714,17 @@ function drawBg() {
   ctx.fillStyle = gg; ctx.fillRect(0, GROUND, W, H - GROUND);
   ctx.fillStyle = "rgba(170,195,240,.6)"; ctx.fillRect(0, GROUND, W, 4);
   drawNear();
+}
+function drawCastle() {   // 얼음성 밤: 성문이 대왕 뒤에 오고, 눈밭 시작선이 대왕 발밑에 오게. 좁은 화면은 그림 아래로 눈밭이 이어진다
+  const im = IMG.bg_castle, g = duelGeo();
+  if (!ok(im)) { const q = ctx.createLinearGradient(0, 0, 0, H); q.addColorStop(0, "#0b1a55"); q.addColorStop(0.7, "#2a5fb8"); q.addColorStop(1, "#c9d9f6"); ctx.fillStyle = q; ctx.fillRect(-20, -20, W + 40, H + 40); return; }
+  const ar = im.naturalWidth / im.naturalHeight, h = Math.max((g.ky + g.kh / 2) / 0.77, (W + 30) / ar), w = h * ar;
+  ctx.fillStyle = "#b9cdf5"; ctx.fillRect(-20, -20, W + 40, H + 40);
+  ctx.drawImage(im, clamp(g.kx - w * 0.815, W + 15 - w, -15), -15, w, h);
+  if (h < H + 10) { const q = ctx.createLinearGradient(0, h - 160, 0, h - 14); q.addColorStop(0, "rgba(185,205,245,0)"); q.addColorStop(1, "#b9cdf5"); ctx.fillStyle = q; ctx.fillRect(-20, h - 160, W + 40, 147);
+    const f = ctx.createLinearGradient(0, h - 14, 0, H + 20); f.addColorStop(0, "#b9cdf5"); f.addColorStop(1, "#7fa3e6"); ctx.fillStyle = f; ctx.fillRect(-20, h - 14, W + 40, H + 34 - h);
+    [["drift", -0.06, 0.18, 300], ["drift2", 0.36, 0.36, 230], ["drift", -0.1, 0.62, 340], ["drift2", 0.7, 0.72, 250], ["drift", 0.12, 0.9, 380], ["drift", 0.66, 1.02, 380]].forEach(([n, x, y, dw]) => { const o = img(n); if (ok(o)) ctx.drawImage(o, x * W, h + (H - h) * y - dw * 0.3, dw, dw * o.naturalHeight / o.naturalWidth); });   // 빈 눈밭에 눈 더미
+  }
 }
 function drawNear() {   // 맨 앞 눈밭: 눈 더미·작은 전나무·가로등(빠르게 흘러 속도감)
   const seg = 220, off = (farX * 2.2) % seg, by = H - Math.max(18, (H - GROUND) * 0.35);
@@ -837,7 +862,7 @@ function drawCloud(c) {
   ctx.restore();
 }
 function drawSleigh() {
-  const im = IMG.sleigh, kd = IMG["kid" + K.art];
+  const kd = IMG["kid" + K.art], ice = equipped("sleigh") === "ice" && ok(IMG.sleigh_ice), im = ice ? IMG.sleigh_ice : IMG.sleigh;
   const bob = Math.sin(sleigh.bob * 3) * 5, spin = sleigh.stun > 0 ? Math.sin(sleigh.stun * 20) * 0.25 : Math.sin(sleigh.bob * 2) * 0.03;
   const sw = 300, sh = sw * (ok(im) ? im.naturalHeight / im.naturalWidth : 0.54);
   const lunge = mode === "play" && dashOn() && dash.t < 0.5 ? 46 * (dash.t < 0.12 ? dash.t / 0.12 : (1 - (dash.t - 0.12) / 0.38) ** 2) : 0;   // 12-23 정답 대시: 앞으로 46칸 튀어나갔다 0.5초에 돌아옴(그림만)
@@ -879,6 +904,7 @@ function paintNights() {
   const nb = i => '<button type="button" class="night' + (i === pick ? " on" : "") + '" data-n="' + i + '"' + (i > maxOpen() ? " disabled" : "") + '><span class="ic">' + (i > maxOpen() ? "🔒" : NIGHTS[i].ic) + "</span>" + NIGHTS[i].name + '<span class="st">' + "⭐".repeat(bestOf(kid, i)) + "</span></button>";
   $("nights").innerHTML = CHAPTERS.map((c, ci) => '<div class="chap' + (chapDone(kid, ci) ? " done" : "") + '"><div class="chn"><span class="cn1">' + c.name.split(" · ")[0] + '</span><span class="cn2"> · ' + c.name.split(" · ")[1] + "</span>" + (chapDone(kid, ci) ? " ✅" : ' <span class="cn3">🎁 ' + c.rewardTxt + "</span>") + '</div><div class="chb">' + c.nights.map(nb).join("") + "</div></div>").join("") +
     (endlessOpen() ? '<button type="button" class="night endless' + (pick === "endless" ? " on" : "") + '" data-n="endless"><span class="ic">♾️</span>끝없는 밤<span class="st">' + (save.endless[kidId()] ? "최고 " + save.endless[kidId()] : "") + "</span></button>" : "");
+  paintTree();
   $("goBtn").textContent = KIDS[kid].name + ", 출발!";
   $("shopBtn").textContent = (innerHeight < 520 ? "🛷 꾸미기 ⭐" : "🛷 썰매 꾸미기 · ⭐ ") + coins();
 }
@@ -887,18 +913,22 @@ $("nights").addEventListener("click", e => { const b = e.target.closest("button[
 // 썰매 꾸미기
 function paintShop() {
   $("shopCoins").textContent = "⭐ " + coins();
-  $("shopGrid").innerHTML = SHOP.map(it => { const own = owns(it.id), on = equipped(it.kind) === it.id;
+  const t = myTree(), ice = [["trail", "얼음 꼬리", "🧊", 1], ["sleigh", "얼음 썰매", "🛷", 5]].map(([kind, name, ic, need]) => { const own = iceOwn(kind), on = iceOn(kind);
+    return '<button type="button" class="shopit ice' + (on ? " on" : "") + (own ? "" : " lock") + '" data-ice="' + kind + '"><span class="sic">' + ic + "</span><b>" + name + "</b><small>" + (on ? "끼는 중" : own ? "끼기" : "🎄 " + t.orn.length + "/" + need) + "</small></button>"; }).join("");
+  $("shopGrid").innerHTML = ice + SHOP.map(it => { const own = owns(it.id), on = equipped(it.kind) === it.id;
     return '<button type="button" class="shopit' + (on ? " on" : "") + (own ? "" : " lock") + '" data-id="' + it.id + '"><span class="sic">' + it.ic + "</span><b>" + it.name + "</b><small>" + (on ? "끼는 중" : own ? "끼기" : "⭐ " + it.price) + "</small></button>"; }).join("");
 }
 $("shopBtn").addEventListener("click", () => { ui("press"); $("title").hidden = true; $("shop").hidden = false; paintShop(); });
 $("shopClose").addEventListener("click", () => { ui("press"); $("shop").hidden = true; $("title").hidden = false; paintNights(); });
 $("shopGrid").addEventListener("click", e => {
+  const ib = e.target.closest("button[data-ice]");
+  if (ib) { const kind = ib.dataset.ice, t = myTree(); if (!iceOwn(kind)) { sfx.poor(); ib.classList.add("shake"); setTimeout(() => ib.classList.remove("shake"), 400); return; } if (iceOn(kind)) return; t.wear[kind] = "ice"; storeTree(); sfx.buy(); paintShop(); return; }
   const b = e.target.closest("button[data-id]"); if (!b) return; const it = SHOP.find(x => x.id === b.dataset.id), id = kidId();
   if (!owns(it.id)) { if (coins() < it.price) { sfx.poor(); b.classList.add("shake"); setTimeout(() => b.classList.remove("shake"), 400); return; } save.coins[id] = coins() - it.price; save.own[id] = save.own[id] || []; save.own[id].push(it.id); sfx.gold(); }
   else sfx.buy();
-  save.equip[id] = save.equip[id] || {}; save.equip[id][it.kind] = it.id; store(); paintShop();
+  save.equip[id] = save.equip[id] || {}; save.equip[id][it.kind] = it.id; store(); if (myTree().wear[it.kind]) { delete myTree().wear[it.kind]; storeTree(); } paintShop();
 });
-function toTitle() { clearLater(); mode = "title"; music(); cfg = pick === "endless" ? ENDLESS : NIGHTS[pick]; $("shop").hidden = true; houses = []; gifts = []; pops = []; clouds = []; items = []; pickups = []; plaza = null; $("result").hidden = true; $("hud").hidden = true; $("throwBtn").hidden = true; $("title").hidden = false; paintKids(); paintNights(); }
+function toTitle() { clearLater(); mode = "title"; music(); cfg = pick === "endless" ? ENDLESS : NIGHTS[pick]; $("shop").hidden = true; houses = []; gifts = []; pops = []; clouds = []; items = []; pickups = []; plaza = null; $("result").hidden = true; $("hud").hidden = true; $("throwBtn").hidden = true; $("treeView").hidden = true; $("title").hidden = false; paintKids(); paintNights(); }
 
 // ---------- 출발 ----------
 async function start(n, el = $("title")) {
@@ -914,13 +944,15 @@ function depart(el, n) {
   leaving = true; el.classList.add("out"); later(0.25, () => begin(n));
 }
 function showHow(then) {
+  const five = KIDS[kid].id === "taeo"; $("how3i").textContent = five ? "🟢⋯🏠" : "⚪⋯🏠";   // 12-25 초록 안내는 5살 칸만
+  $("how3").innerHTML = five ? "점선이 <b>초록색</b>으로 바뀌고 <b>“지금 톡!”</b>이 뜨면" : "점선 끝이 <b>정답 집 굴뚝</b>에 닿으면";
   $("title").hidden = true; $("how").hidden = false;
   $("howOk").onclick = () => { save.how = 1; store(); if (then) { then(); return; } ui("press"); $("how").hidden = true; toTitle(); };
 }
 $("howBtn").addEventListener("click", () => { ui("press"); showHow(null); });
-$("throwBtn").addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); audio(); if (mode === "play") throwGift(); });
+$("throwBtn").addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); audio(); if (mode === "play") throwGift(); else if (mode === "duel") duelThrow(); });
 $("goBtn").addEventListener("click", () => start(pick));
-$("againBtn").addEventListener("click", () => start(night, $("result")));
+$("againBtn").addEventListener("click", () => { if (cfg.duel) startDuel($("result")); else start(night, $("result")); });
 $("nextBtn").addEventListener("click", () => { pick = night + 1; start(night + 1, $("result")); });
 $("homeBtn").addEventListener("click", () => { ui("press"); pick = cfg.endless ? "endless" : maxOpen(); toTitle(); });
 const sb = $("soundBtn");
@@ -928,7 +960,223 @@ const paintSound = () => { sb.setAttribute("aria-pressed", String(soundOn)); if 
 sb.addEventListener("click", () => { soundOn = !soundOn; try { localStorage.setItem("sleigh_sound", soundOn ? "1" : "0"); } catch (_) {} audio(); paintSound(); });
 paintSound();
 
+// ---------- 12-25 얼음성 결투: 눈사람 대왕 앞의 숫자 얼음 방패 3개 중 정답 방패를 골라 선물로 깬다 ----------
+// 타이밍이 아니라 "어느 방패가 정답인가"만 고른다. 썰매는 겨냥한 방패에 착 붙어 따라다니고(방패가 움직여도 겨냥이 안 바뀐다), 던진 선물은 그 방패에만 맞는다.
+// 문제 하나에 선물 하나(고쳐 던지기 없음). 선물 7개, 정답 5번(5살 칸 4번)이면 격파. 기존 밤의 집·아이템·도움 코드는 쓰지 않는다.
+const DUEL = { name: "얼음성 결투", ic: "☃️", v: 0, waits: 7, set: ["house"], wind: 0, clouds: 0, tint: null, bg: "bg_castle", boss: 0, duel: true };
+const DUEL_IN = 1.45;   // 문제가 먼저 뜨고 0.85초 뒤 방패가 날아든다(보기보다 계산 먼저). 이때부터 던질 수 있다
+const DUEL_SFX = ["m_glass", "hitbig", "clang", "carddraw", "pop", "whoosh", "bat", "correct"];
+let D = null, duelHint = true, nagAt = 0, duelTouch = null, duelBgm = null;
+function duelMusic() {
+  if (!AC || !window.GameSfx) return;
+  if (!duelBgm) { if (mode !== "duel") return; duelBgm = window.GameSfx.loop(AC, master, "snd/duel.mp3?v=1", 27.826, 0, 0.1); }
+  const v = mode === "duel" && D && D.phase !== "win" && D.phase !== "lose" ? 0.5 : 0;
+  if (duelBgm.want !== v) { duelBgm.want = v; duelBgm.ready.then(() => duelBgm.volume(duelBgm.want, 0.6)).catch(() => {}); }
+}
+function duelGeo() {   // 넓은 화면 = 썰매 | 방패 세 단 | 대왕, 좁은 화면 = 대왕이 위, 방패는 그 아래(던지기 단추 위까지)
+  if (W >= 700) { const top = 222, gap = (GROUND - 38 - top) / 3; return { sx: Math.max(190, W * 0.2), hx: W * 0.585, kx: W - Math.max(165, W * 0.15), ky: GROUND - 205, kh: 390, top, gap, h: 120 }; }
+  const dn = K.id === "taeo" || K.id === "yungeon" ? 54 : 0, kh = clamp((GROUND - 230) * 0.32, 200, 340) - dn / 2, top = 240 + dn + kh, gap = (H - 130 / S - 44 - top) / 3;
+  return { sx: 150, hx: W - 130, kx: W * 0.64, ky: 236 + dn + kh / 2, kh, top, gap, h: Math.min(130, gap * 0.86) };
+}
+const slotY = (g, i) => g.top + g.gap * (i + 0.5 + (3 - D.sh.length) / 2);
+function startDuel(el) { if (quizBusy || leaving) return; K = KIDS[kid]; depart(el, "duel"); }
+function beginDuel() {
+  audio(); clearLater(); cfg = DUEL; K = KIDS[kid]; if (kit && AC) kit.load(DUEL_SFX);
+  qz = null; try { if (GQ && (!navigator.webdriver || QS.get("quiz") === "1")) qz = GQ.forKid(K.id); } catch (_) { qz = null; }
+  qList = []; houses = []; gifts = []; parts = []; pops = []; pickups = []; items = []; clouds = []; trails = []; spill = []; snowballs = [];
+  boss = null; plaza = null; dash = null; reveal = null; gold = false; combo = fever = triple = magnet = slow = shake = flash = 0; sleigh.stun = 0; touch = duelTouch = null; bannerObj = null;
+  const max = K.id === "taeo" ? 4 : 5;
+  duelHint = !myTree().intro;
+  D = { phase: "intro", t: 0, pt: 0, max, hp: max, left: DUEL.waits, asked: 0, right: 0, aim: 1, sh: [], q: null, want: false, shot: null, ball: null, hop: 0, hit: 0, face: 0, orn: -1, dizzy: false, bonus: 0, fixes: 0, throwT: 0, taunt: 2.6, swap: 2, sw: null, kin: 0, earn: 0 };
+  const g = duelGeo(); sleigh.x = g.sx; sleigh.y = sleigh.ty = g.top + g.gap * 1.5;
+  ["title", "how", "result", "shop", "treeView"].forEach(id => { $(id).hidden = true; }); $("hud").hidden = false; $("throwBtn").hidden = false; $("hWind").hidden = true; $("hScore").hidden = true;
+  mode = "duel"; duelHud(); music(); duelMusic(); sfx.boss();
+  banner("☃️ 눈사람 대왕!", "정답 방패를 깨서 " + max + "번 맞혀요!");
+}
+function duelHud() { $("hGift").textContent = "☃️ " + Math.max(0, D.hp) + "/" + D.max; $("hSack").textContent = "🎁 " + D.left; }
+function duelPhase(ph) { D.phase = ph; D.pt = 0; }
+function duelAsk() {
+  if (D.left < D.hp) { duelEnd(false); return; }   // 남은 선물로는 이길 수 없으면 바로 끝(헛수고 없게)
+  const q = nextQ(); D.q = q; D.asked++; reveal = null; D.want = D.fix = D.back = false; D.shot = D.ball = D.sw = null; D.swap = D.dizzy ? 1e9 : 2.4; D.dizzy = false; D.taunt = 3.4; D.come = false;
+  const g = duelGeo(); D.sh = q.choices.map(num => [Math.random(), num]).sort((a, b) => a[0] - b[0]).map(([, num], i) => ({ num, slot: i, y: 0, dx: 0, shake: 0, glow: 0, broken: false }));
+  D.sh.forEach(s => { s.y = slotY(g, s.slot); }); D.aim = clamp(D.aim, 0, D.sh.length - 1);
+  duelPhase("ask"); p("pop", 0.35);
+  if (D.hp === 1) { pop(g.kx, g.ky + g.kh * 0.2, "마지막 한 방!", "#ffd84a", 34, 1.6); p("drumroll", 0.45); }
+}
+const duelOpen = () => (D.phase === "ask" && D.pt >= DUEL_IN) || (D.phase === "fix" && !D.want && !D.shot);
+function duelNag() { if (D.t < nagAt) return; nagAt = D.t + 0.9; p("no", 0.35); const s = D.sh.find(o => o.num === D.q.answer), g = duelGeo(); if (s) { s.shake = 0.3; pop(g.hx + s.dx, s.y - g.h * 0.75, "빛나는 방패를 톡!", "#ffd84a", 30, 1); } }
+function duelThrow() {
+  if (!D || !duelOpen() || D.want || D.shot) return;
+  if (D.fix && D.sh[D.aim].num !== D.q.answer) { duelNag(); return; }   // 틀린 뒤에는 빛나는 정답 방패를 골라야 넘어간다(단추만 연타해서는 못 지나간다)
+  D.want = true; duelHint = false; if (!myTree().intro) { myTree().intro = 1; storeTree(); }   // 썰매가 겨냥한 방패 높이에 닿는 순간 나간다(0.1~0.2초)
+}
+function duelHitShield() {
+  const s = D.sh[D.shot.aim], q = D.q, right = s.num === q.answer, g = duelGeo(), x = g.hx + s.dx;
+  if (D.fix) {   // 다시 맞힌 것: 배웠다는 표시만(선물·대왕 체력·학습 기록은 첫 답 그대로)
+    D.shot = null; s.broken = true; D.fixes++; reveal.ok = true; duelPhase("fixed"); p("correct", 0.45); p("m_glass", 0.4); ring(x, s.y, "#ffd84a", 100); burst(x, s.y, noMotion ? 8 : 18, ["#dff4ff", "#a9dcff", "#ffffff", "#ffd84a"], 300, 0.8, 7, true);
+    pop(x, s.y - 20, "맞아, " + q.answer + "!", "#a6ff7a", 36, 1); return;
+  }
+  if (qz && q.raw && q.raw.raw) { try { qz.record(q.raw, right); } catch (_) {} }
+  D.left--; reveal = { text: q.text.includes("□") ? q.text.replace("□", q.answer) : q.text.replace(/\?\s*$/, "") + " " + q.answer, ok: right, t: 9 };
+  if (right) {
+    D.right++; combo++; s.broken = true; D.shot.leg = 2; duelPhase("good");
+    p("m_glass", 0.6, { rate: 1 + Math.min(combo, 6) * 0.04 }); p("ice", 0.45); shake = 0.12; ring(x, s.y, "#ffffff", 110);
+    for (let i = 0; i < (noMotion ? 10 : 26); i++) { const a = rnd(0, 6.3), v = rnd(140, 480); parts.push({ x: x + rnd(-50, 50), y: s.y + rnd(-40, 40), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, t: rnd(0.5, 0.95), life: 0.95, c: ["#dff4ff", "#a9dcff", "#6fb8f5", "#ffffff"][i % 4], r: rnd(5, 13), g: 1.2, star: i % 3 === 0, rot: 0 }); }
+  } else {
+    combo = 0; s.shake = 0.5; D.shot.leg = 3; D.shot.vx = -260; D.shot.vy = -320; duelPhase("bad"); p("clang", 0.5); sfx.miss();
+    pop(x, s.y - 30, "튕!", "#ffffff", 34, 0.7); D.sh.forEach(o => { if (o.num === q.answer) o.glow = 1; });
+  }
+  duelHud(); bump("hSack");
+}
+function duelHitKing() {
+  const g = duelGeo(); D.shot = null; D.hp--; D.hit = 0.5; D.face = 1; duelHud(); bump("hGift");
+  p("hitbig", 0.55); p("bell", 0.5, { rate: 1 + Math.min(combo, 6) * 0.06 }); shake = 0.28; flash = 0.3; if (!noMotion) slow = D.hp ? 0.22 : 0.6;
+  ring(g.kx - 40, g.ky, "#ffd84a", 150); burst(g.kx - 40, g.ky, noMotion ? 14 : 34, ["#ffffff", "#dfefff", "#ffd84a", "#ff6b8a"], 420, 1, 9, true);
+  if (D.hp <= 0) { duelEnd(true); return; }
+  pop(g.kx - 30, g.ky - g.kh * 0.3, combo >= 2 ? combo + "연속 퍽!" : "퍽!", "#ffd84a", Math.min(58, 40 + combo * 4), 1.1);
+  if (combo % 2 === 0 && hasPower(myTree(), 3)) D.back = true;   // 3일째 힘: 2연속 정답이면 대왕이 던진 눈덩이를 되받아친다(별 +2, 다음 문제에서 방패가 안 움직임. 이기는 데 필요한 정답 수는 그대로)
+  if (D.hp === 2) { pop(g.kx - 20, g.ky + g.kh * 0.12, "대왕이 화났다! 💢", "#ff9aa8", 28, 1.6); p("storm", 0.3); }
+}
+const josa = w => (w.charCodeAt(w.length - 1) - 44032) % 28 ? "을" : "를";
+function duelEnd(win) {   // 끝나는 순간 먼저 저장하고, 보여 주기는 그 뒤에
+  const g = duelGeo(); D.won = win; D.earn = D.right * 3 + D.bonus + (win ? 10 : 0); save.coins[K.id] = (save.coins[K.id] || 0) + D.earn; store(); D.orn = win ? award(myTree(), dayOf()) : -1; if (D.orn >= 0) storeTree();
+  duelPhase(win ? "win" : "lose"); duelTouch = null; reveal = null; D.shot = D.ball = null; $("throwBtn").hidden = true;
+  if (win) {
+    D.sh = []; banner("🎉 대왕을 이겼어요!", D.orn >= 0 ? ORN[D.orn].name + josa(ORN[D.orn].name) + " 되찾았다!" : "빼앗긴 선물을 되찾았다!"); p("hitbig", 0.5); sfx.gold(); p("cheer", 0.55, { at: 0.2 }); sleigh.cheer = 3;
+    for (let i = 0; i < (noMotion ? 6 : 16); i++) spill.push({ x: g.kx, y: g.ky, vx: rnd(-420, 160), vy: rnd(-680, -300), rot: rnd(0, 6), vr: rnd(-8, 8), col: COLS[i % COLS.length], t: 2.8 });
+    [0.5, 1, 1.5].forEach((t, i) => later(t, () => { if (mode === "duel") firework(W * [0.3, 0.72, 0.5][i], GROUND * [0.3, 0.36, 0.26][i]); }));
+  } else { banner("☃️ 대왕이 도망갔어요!", "체력이 " + D.hp + "칸 남았어요. 한 번 더!"); p("ooh", 0.5); }
+}
+function updateDuel(dt) {
+  const g = duelGeo(), d = D; d.t += dt; d.pt += dt; d.hop = Math.max(0, d.hop - dt); d.hit = Math.max(0, d.hit - dt); d.face = Math.max(0, d.face - dt); d.throwT = Math.max(0, d.throwT - dt); duelMusic();
+  for (const q of spill) { q.t -= dt; q.vy += 900 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; if (q.y > GROUND - 10) { q.y = GROUND - 10; q.vy *= -0.4; q.vx *= 0.7; } } spill = spill.filter(q => q.t > 0);
+  sleigh.x += (g.sx - sleigh.x) * Math.min(1, dt * 8);
+  // 방패 자리: 화난 대왕(체력 2 이하)은 이웃한 방패 둘의 자리를 천천히 바꾼다(서로 비켜 지나가 숫자가 겹치지 않게). 던질 때는 멈춘다
+  if (d.phase === "ask" && d.hp <= 2 && d.sh.length > 1 && !d.want && !d.shot && !d.sw) { d.swap -= dt; if (d.swap <= 0) { const i = Math.floor(Math.random() * (d.sh.length - 1)); d.sw = { a: d.sh.find(s => s.slot === i), b: d.sh.find(s => s.slot === i + 1), i, k: 0 }; d.swap = 1.5; p("whoosh", 0.2); } }
+  for (const s of d.sh) { s.y = slotY(g, s.slot); s.dx = 0; s.sm = 1; s.shake = Math.max(0, s.shake - dt); }
+  if (d.sw) {
+    const w = d.sw; w.k = Math.min(1, w.k + dt / 1.2); const e = w.k * w.k * (3 - 2 * w.k), c = Math.sin(e * Math.PI), b = c * g.h * (W >= 700 ? 0.7 : 0.45); w.a.sm = w.b.sm = W >= 700 ? 1 : 1 - c * 0.34;   // 좁은 화면은 작아지며 비켜 간다
+    w.a.y = slotY(g, w.i + e); w.a.dx = -b; w.b.y = slotY(g, w.i + 1 - e); w.b.dx = b;
+    if (w.k >= 1) { w.a.slot = w.i + 1; w.b.slot = w.i; w.a.dx = w.b.dx = 0; d.sw = null; }
+  }
+  const tg = d.sh[d.shot ? d.shot.aim : d.aim]; if (tg && d.phase !== "bad" && !(d.ball && d.back)) sleigh.ty = tg.y;
+  sleigh.y += (sleigh.ty - sleigh.y) * Math.min(1, dt * 12);
+  if (d.want && tg && Math.abs(sleigh.y - tg.y) < 26) { d.want = false; d.shot = { x: sleigh.x + 60, y: sleigh.y, rot: 0, aim: d.aim, leg: 1, col: COLS[d.asked % COLS.length] }; sleigh.cheer = 0.4; sfx.throw(); if (!d.fix) duelPhase("fly"); }
+  if (d.shot) {
+    const s = d.shot, tx = s.leg === 1 ? g.hx + tg.dx - g.h * 0.35 : g.kx - 30, ty = s.leg === 1 ? tg.y : g.ky, step = 1650 * dt, L = Math.hypot(tx - s.x, ty - s.y); s.rot += dt * 11;
+    if (s.leg === 3) { s.vy += 1500 * dt; s.x += s.vx * dt; s.y += s.vy * dt; if (s.y > GROUND) d.shot = null; }
+    else if (L <= step) { s.x = tx; s.y = ty; if (s.leg === 1) duelHitShield(); else duelHitKing(); }
+    else { s.x += (tx - s.x) / L * step; s.y += (ty - s.y) / L * step; trails.push({ x: s.x, y: s.y, t: 0.4, c: s.col, r: 7 }); }
+  }
+  if (d.phase === "intro") { if (d.pt > 2.7) duelAsk(); }
+  else if (d.phase === "ask" || d.phase === "fix") { if (!d.fix && !d.come && d.pt > 0.85) { d.come = true; d.hop = 0.45; p("carddraw", 0.4); } d.taunt -= dt; if (d.taunt <= 0) { d.taunt = 2.8; d.hop = 0.45; if (++d.kin % 2) pop(g.kx - 60, g.ky - g.kh * 0.36, ["호호호!", "골라 봐!", "어렵지?"][(d.kin >> 1) % 3], "#ffffff", 26, 1.2); } }
+  else if (d.phase === "good") {
+    if (d.back) {   // 되받아치기: 대왕이 던지고 → 썰매가 받아쳐 → 대왕이 맞는다
+      if (!d.ball && !d.thrown && d.pt > 0.85) { d.thrown = true; d.throwT = 0.4; d.ball = { x: g.kx - 90, y: g.ky - 70, k: 0 }; p("throwit", 0.4, { rate: 0.8 }); }
+      if (d.ball) { const b = d.ball, kx = g.kx - 60, ky = g.ky - 60, sx = sleigh.x + 90, sy = sleigh.y - 10; b.k += dt / (b.hit ? 0.3 : 0.45); const e = b.hit ? 1 - b.k : b.k; b.x = kx + (sx - kx) * e; b.y = ky + (sy - ky) * e - Math.sin(clamp(e, 0, 1) * Math.PI) * (b.hit ? 20 : 80);
+        if (b.k >= 1 && !b.hit) { b.hit = true; b.k = 0; p("bat", 0.6); sleigh.cheer = 0.6; ring(sx, sy, "#8fe3ff", 90); pop(sleigh.x + 40, sleigh.y + 130, "받아쳤다!", "#8fe3ff", 34, 1); if (!noMotion) slow = 0.15; }
+        else if (b.k >= 1) { d.ball = null; d.bonus += 2; d.dizzy = true; d.hit = 0.5; d.face = 1.6; shake = 0.2; p("hitbig", 0.5); p("star", 0.45, { at: 0.1 }); burst(kx, ky, noMotion ? 10 : 24, ["#ffffff", "#8fe3ff", "#ffd84a"], 380, 0.9, 8, true); pop(g.kx - 30, g.ky - g.kh * 0.3, "어질어질~ ⭐+2", "#ffd84a", 34, 1.2); } }
+    }
+    if (d.pt > (d.back ? 2.9 : 1.7)) { d.thrown = false; duelAsk(); }
+  }
+  else if (d.phase === "fixed") { if (d.pt > 1) duelAsk(); }
+  else if (d.phase === "bad") {   // 대왕의 눈덩이 한 방(선물은 더 잃지 않는다) + 정답 방패가 빛난다
+    if (!d.ball && !d.thrown && d.pt > 0.2) { d.thrown = true; d.throwT = 0.4; d.ball = { x: g.kx - 90, y: g.ky - 70, x0: g.kx - 90, y0: g.ky - 70, k: 0 }; p("throwit", 0.4, { rate: 0.8 }); }
+    if (d.ball) { const b = d.ball; b.k += dt / 0.5; b.x = b.x0 + (sleigh.x + 40 - b.x0) * b.k; b.y = b.y0 + (sleigh.y - b.y0) * b.k - Math.sin(Math.min(1, b.k) * Math.PI) * 90;
+      if (b.k >= 1) { d.ball = null; sleigh.stun = 0.7; shake = 0.25; sfx.hit(); burst(sleigh.x + 40, sleigh.y, 18, ["#ffffff", "#dfefff"], 240, 0.6, 7); pop(sleigh.x + 20, sleigh.y + 140, "철퍼덕!", "#ffffff", 32, 0.9); } }
+    if (d.pt > (K.id === "taeo" ? 1.3 : 1.1)) { d.thrown = false; d.fix = true; d.taunt = 2.8; duelPhase("fix"); }   // 정답 방패를 직접 톡 해야 다음 문제
+  }
+  else if (d.pt > (d.won ? 3.2 : 2.2)) finishDuel();
+}
+function duelCard() { if (reveal) return { text: (reveal.ok ? "✅ " : "💡 정답: ") + reveal.text, rv: reveal }; return D && D.q && D.phase !== "intro" && D.phase !== "win" && D.phase !== "lose" ? D.q : null; }
+function drawDuel() {
+  const g = duelGeo(), d = D, im = (d.face > 0 || d.phase === "win") && ok(IMG.king_hit) ? IMG.king_hit : ok(IMG.king) ? IMG.king : IMG.boss, sp = IMG.shield, angry = d.hp <= 2 && d.phase !== "win";
+  // 대왕
+  const enter = d.phase === "intro" ? Math.max(0, 1 - d.pt / 0.9) ** 2 : 0, hop = Math.sin(Math.min(1, d.hop / 0.45) * Math.PI) * 26, sq = d.hit > 0 ? Math.sin(d.hit / 0.5 * Math.PI) * 0.16 : Math.sin(d.t * 3) * 0.015;
+  let kx = g.kx + enter * 520 + (d.hit > 0 ? d.hit * 70 : 0) - Math.sin(Math.min(1, d.throwT / 0.4) * Math.PI) * 40, ky = g.ky - hop;
+  ctx.save();
+  if (d.phase === "win") { const k = d.pt; kx -= k * 90; ky += -430 * k + 420 * k * k; ctx.globalAlpha = clamp(2.4 - k, 0, 1); }
+  if (d.phase === "lose") kx += Math.max(0, d.pt - 0.5) ** 2 * 420;
+  const kw = ok(im) ? g.kh * im.naturalWidth / im.naturalHeight : g.kh;
+  ctx.fillStyle = "rgba(20,40,90,.28)"; ctx.beginPath(); ctx.ellipse(kx, g.ky + g.kh * 0.48, kw * 0.36, 16, 0, 0, 7); ctx.fill();
+  if (angry) { ctx.fillStyle = "rgba(255,70,90," + (0.16 + 0.08 * Math.sin(d.t * 8)) + ")"; ctx.beginPath(); ctx.arc(kx, ky, g.kh * 0.52, 0, 7); ctx.fill(); }
+  ctx.translate(kx + (angry && !noMotion ? Math.sin(d.t * 40) * 2 : 0), ky + g.kh / 2); if (d.phase === "win" && !noMotion) ctx.rotate(d.pt * 5); ctx.scale(1 + sq, 1 - sq);
+  if (ok(im)) { ctx.drawImage(im, -kw / 2, -g.kh, kw, g.kh); if (d.hit > 0.36) { ctx.globalCompositeOperation = "lighter"; ctx.drawImage(im, -kw / 2, -g.kh, kw, g.kh); } }
+  ctx.restore();
+  if (d.phase !== "win" && d.phase !== "lose" && d.phase !== "intro") { let s = ""; for (let i = 0; i < d.max; i++) s += i < d.hp ? "❤️" : "🤍"; ctx.fillStyle = "rgba(20,14,60,.72)"; rr(g.kx - d.max * 19 - 14, g.ky - g.kh / 2 - 32, d.max * 38 + 28, 42, 21); ctx.fill(); ctx.fillStyle = "#ffffff"; ctx.font = "28px 'Apple Color Emoji','Segoe UI Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(s, g.kx, g.ky - g.kh / 2 - 12); }
+  // 방패
+  if (d.phase === "win" || d.phase === "lose") return;
+  const w = g.h * 1.3, aimI = d.shot ? d.shot.aim : d.aim;
+  if ((d.fix ? d.phase === "fix" && !d.shot : d.phase === "ask" && d.pt > DUEL_IN) && d.sh[d.aim]) { ctx.fillStyle = "rgba(255,255,255,.75)"; const s = d.sh[d.aim]; for (let x = sleigh.x + 215; x < g.hx + s.dx - w / 2 - 8; x += 24) { ctx.beginPath(); ctx.arc(x, sleigh.y + (s.y - sleigh.y) * 0.5, 4.5, 0, 7); ctx.fill(); } }
+  d.sh.forEach((s, i) => {
+    if (s.broken) return;
+    const k = d.phase === "ask" ? clamp((d.pt - 0.85 - s.slot * 0.14) / 0.22, 0, 1) : 1; if (k <= 0) return;
+    const on = i === aimI && (d.phase === "ask" || d.phase === "fly" || d.phase === "fix"), gl = s.glow > 0 && (d.phase === "bad" || d.fix), dim = d.phase === "good" || ((d.phase === "bad" || d.fix) && !gl);
+    const x = g.kx + (g.hx + s.dx - g.kx) * k + (s.shake > 0 ? Math.sin(s.shake * 70) * 9 : 0), y = s.y + Math.sin(d.t * 2.2 + i * 2) * 3, z = (0.3 + 0.7 * k) * (s.sm || 1) * (on ? 1.1 : gl ? 1.08 + Math.sin(d.t * 12) * 0.04 : 1);
+    ctx.save(); ctx.translate(x, y); ctx.scale(z, z); ctx.globalAlpha = dim ? 0.45 : 1;
+    if (on || gl) { ctx.fillStyle = gl ? "rgba(255,216,74,.55)" : "rgba(255,255,255,.35)"; ctx.strokeStyle = gl ? "#ffd84a" : "#ffffff"; ctx.lineWidth = 7; rr(-w / 2 - 7, -g.h / 2 - 7, w + 14, g.h + 14, 34); ctx.fill(); ctx.stroke(); }
+    if (ok(sp)) ctx.drawImage(sp, -w / 2, -g.h / 2, w, g.h); else { ctx.fillStyle = "#d8f0ff"; ctx.strokeStyle = "#5aa6e8"; ctx.lineWidth = 6; rr(-w / 2 + 4, -g.h / 2 + 4, w - 8, g.h - 8, 26); ctx.fill(); ctx.stroke(); }
+    const t = String(s.num); ctx.font = "900 " + Math.round(g.h * (t.length > 3 ? 0.32 : t.length > 2 ? 0.4 : 0.5)) + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = 9; ctx.strokeStyle = "#ffffff"; ctx.strokeText(t, 0, 4); ctx.fillStyle = "#14266b"; ctx.fillText(t, 0, 4);
+    ctx.restore();
+  });
+  if (d.shot) drawGift(d.shot.x, d.shot.y, d.shot.rot, d.shot.col, 2.4);
+  if (d.ball) { ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#3f78d0"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(d.ball.x, d.ball.y, 32, 0, 7); ctx.fill(); ctx.stroke(); }
+  if (duelHint && d.phase === "ask" && d.pt > DUEL_IN) {   // 처음 한 번: 손가락이 위아래 → 톡
+    const k = d.t % 2.6, fx = sleigh.x + 60, fy = sleigh.y + 96 + (k < 1.6 ? Math.sin(k / 1.6 * Math.PI * 2) * 46 : 0);
+    ctx.font = "60px 'Apple Color Emoji','Segoe UI Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff"; ctx.fillText("👆", fx, fy); txt(k < 1.6 ? "위아래로 방패 고르기" : "톡! 던지기", fx, fy + 54, 24, "#ffffff");
+  }
+  if (d.phase === "fix" && !d.shot && d.pt > 0.5) { const s = d.sh.find(o => o.num === d.q.answer); if (s) { ctx.font = "60px 'Apple Color Emoji','Segoe UI Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff"; ctx.fillText("👆", g.hx + s.dx + w * 0.3, s.y + g.h * 0.42 + (noMotion ? 0 : Math.abs(Math.sin(d.t * 5)) * 12)); } }
+}
+// 트리 그림 한 벌: 첫 화면 작은 트리·큰 트리, 트리 보기, 결과 화면이 같이 쓴다. fly = 방금 받은 장식(크게 나타나 자리로 날아가 걸린다)
+const treeHtml = (t, fly = -1) => '<span class="tree' + (t.orn.length >= ORN.length ? " full" : "") + '"><img class="tbase" src="art/tree.webp?v=8" alt="">' + t.orn.map(i => '<img class="torn' + (i === fly ? " fly" : "") + '" style="left:' + ORN[i].x + "%;top:" + ORN[i].y + "%;width:" + ORN[i].w + "%;--dx:" + (50 - ORN[i].x) + ";--dy:" + (45 - ORN[i].y) + '" src="art/orn' + i + '.webp?v=8" alt="">').join("") + "</span>";
+const ornImg = (i, cls = "") => '<img class="oimg ' + cls + '" src="art/orn' + i + '.webp?v=8" alt="' + (cls ? "" : ORN[i].name) + '">';
+const nextPower = n => { const k = Object.keys(POWERS).map(Number).find(x => x > n); return k ? { n: k, ...POWERS[k] } : null; };
+function paintTree() {
+  const t = myTree(), n = t.orn.length, can = canGet(t, dayOf()), nx = nextOrn(t), html = treeHtml(t);
+  $("treeBtn").innerHTML = html + "<b>" + n + "/7</b>"; $("bigTree").innerHTML = html + "<b>" + KIDS[kid].name + "의 트리 " + n + "/7</b>";
+  $("duelNew").hidden = !can; $("duelNew").textContent = n ? "오늘!" : "NEW";
+  $("duelSay").innerHTML = can ? "오늘의 장식을 되찾자!" : nx < 0 ? "🌟 트리 완성! 또 겨루기" : "내일 장식 " + ornImg(nx, "shade");
+}
+function paintTreeView() {
+  const t = myTree(), n = t.orn.length, can = canGet(t, dayOf()), nx = nextOrn(t), pw = nextPower(n);
+  $("tvTitle").textContent = "🎄 " + KIDS[kid].name + "의 트리 " + n + "/7"; $("tvTree").innerHTML = treeHtml(t);
+  $("tvList").innerHTML = ORN.map((o, i) => { const own = t.orn.includes(i), P = POWERS[i + 1]; return '<span class="tvit' + (own ? " on" : i === nx ? " next" : "") + '">' + ornImg(i, own ? "" : "shade") + "<small>" + (P ? P.ic + " " + P.name : own ? o.name : "?") + "</small></span>"; }).join("");
+  $("tvSay").textContent = nx < 0 ? "장식 7개를 모두 되찾았어요!" : can ? "눈사람 대왕을 이기면 장식 하나를 되찾아요. 하루에 하나씩!" : "오늘 장식은 받았어요. 내일 또 하나!" + (pw ? " " + pw.n + "개가 되면 " + pw.ic + " " + pw.name : "");
+  $("tvGo").textContent = can ? "☃️ 겨루기!" : "☃️ 또 겨루기";
+}
+function duelResult(d) {
+  const t = myTree(), n = t.orn.length, nx = nextOrn(t), can = canGet(t, dayOf()), got = d.orn >= 0, P = got && POWERS[n], pw = nextPower(n);
+  $("rTitle").textContent = got ? (n >= ORN.length ? "트리 완성! 🌟" : ORN[d.orn].name + josa(ORN[d.orn].name) + " 되찾았다!") : d.won ? "대왕을 이겼다! 🎉" : "아까워요! ⛄";
+  $("rStars").innerHTML = d.won ? '<span class="rtree">' + treeHtml(t, d.orn) + "</span>" : '<span class="rkeep"><img class="rking" src="art/king.webp?v=8" alt="">' + (can ? ornImg(nx) : "") + "</span>";
+  const tomorrow = nx < 0 ? "" : '<br><span class="rtom">내일의 장식 ' + ornImg(nx, "shade") + "</span>";
+  $("rLine").innerHTML = '<span class="rduel">정답 ' + d.right + " / " + d.asked + '</span> <span class="rcoin">⭐ +' + d.earn + "</span>" +
+    (P && n < ORN.length ? '<br><b class="rchap">' + P.ic + " " + P.name + (n === 3 ? ": 2번 연속 맞히면 눈덩이를 받아쳐요!" : josa(P.name) + " 얻었어요!") + "</b>" : got && n >= ORN.length ? '<br><b class="rchap">장식 7개를 모두 되찾았어요!</b>' : got && pw ? '<br><small class="rnext">트리 ' + n + "/7 · " + pw.n + "개가 되면 " + pw.ic + " " + pw.name + "</small>" : "") +
+    (d.won ? tomorrow : '<br><small class="rnext">대왕 체력이 ' + d.hp + "칸 남았어요!" + (can ? " 오늘의 장식을 되찾아 오자!" : "") + "</small>");
+  if (got) { p("unlock", 0.55, { at: 0.5 }); p("sparkle", 0.5, { at: noMotion ? 0.6 : 1.7 }); if (n >= ORN.length) { p("fanfare", 0.5, { at: 1.9 }); [0.2, 0.8, 0.14, 0.86, 0.5].forEach((k, i) => later(0.6 + i * 0.45, () => { if (mode === "result") firework(W * k, rnd(110, 260), 0.3); })); } }
+}
+function finishDuel() {
+  const d = D; mode = "result"; duelMusic(); touch = duelTouch = null; pops = []; combo = 0; sfx.end(d.won ? 3 : 0, null);
+  $("hud").hidden = true; $("hScore").hidden = false; $("throwBtn").hidden = true; $("result").classList.toggle("duel", true); $("result").hidden = false; $("nextBtn").hidden = true;
+  duelResult(d);
+  $("againBtn").classList.remove("alt"); $("againBtn").classList.toggle("pulse", !d.won); $("againBtn").textContent = d.won ? "한 번 더 ↻" : "다시 도전 ↻";
+}
+// 조작: 끌면 가까운 방패로, 톡 = 던지기. 방패를 바로 톡 누르면 그 방패를 겨냥해 던진다(손가락 실수가 오답이 되지 않게)
+const duelNear = y => { let b = 0; D.sh.forEach((s, i) => { if (Math.abs(s.y - y) < Math.abs(D.sh[b].y - y)) b = i; }); return b; };
+const duelAimTo = i => { if (i !== D.aim && D.sh[i]) { D.aim = i; duelHint = false; p("tap", 0.35, { rate: 1.3 }); } };
+cv.addEventListener("pointerdown", e => { if (mode !== "duel" || duelTouch || !D.sh.length || (D.phase !== "ask" && D.phase !== "fix")) return; duelTouch = { ph: D.phase, id: e.pointerId, x: e.clientX, y: e.clientY, sy: D.sh[D.aim].y, q: D.q, moved: false }; });
+cv.addEventListener("pointermove", e => { const t = duelTouch; if (mode !== "duel" || !t || e.pointerId !== t.id || t.q !== D.q || t.ph !== D.phase || !duelOpen() || D.want) return; const dy = e.clientY - t.y; if (Math.abs(dy) > 14) t.moved = true; if (t.moved) duelAimTo(duelNear(t.sy + dy / S * 1.3)); });
+cv.addEventListener("pointerup", e => { const t = duelTouch; if (!t || e.pointerId !== t.id) return; duelTouch = null; if (mode !== "duel" || t.moved || t.q !== D.q || t.ph !== D.phase || !duelOpen() || D.want) return;
+  const g = duelGeo(), x = e.clientX / S, y = e.clientY / S, i = D.sh.findIndex(s => Math.abs(x - g.hx - s.dx) < g.h * 0.72 && Math.abs(y - s.y) < g.h * 0.55); if (i >= 0) duelAimTo(i); duelThrow(); });
+cv.addEventListener("pointercancel", () => { duelTouch = null; });
+addEventListener("keydown", e => { if (mode !== "duel" || !D.sh.length || !duelOpen() || D.want) return; if (e.code === "Space") { e.preventDefault(); duelThrow(); } const st = e.code === "ArrowUp" ? -1 : e.code === "ArrowDown" ? 1 : 0; if (st) duelAimTo(D.sh.findIndex(s => s.slot === clamp(D.sh[D.aim].slot + st, 0, D.sh.length - 1))); });
+$("duelBtn").addEventListener("click", () => startDuel($("title")));
+const openTree = () => { if (leaving) return; ui("press"); paintTreeView(); $("title").hidden = true; $("treeView").hidden = false; };
+$("treeBtn").addEventListener("click", openTree); $("bigTree").addEventListener("click", openTree);
+$("tvGo").addEventListener("click", () => startDuel($("treeView")));
+$("tvClose").addEventListener("click", () => { ui("press"); toTitle(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && mode === "title") paintTree(); });   // 밤새 켜 두었다가 다시 보면 새날 장식으로
+
 let last = performance.now();
 function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; update(dt); draw(); requestAnimationFrame(frame); }
 pick = maxOpen(); toTitle(); requestAnimationFrame(frame);
-if (QA) window.__sleigh = { begin, start, throwGift, step: (dt, n = 1) => { for (let i = 0; i < n; i++) update(dt); draw(); }, q: () => curQ(), get s() { return { mode, delivered, sack, night, coins: coins(), score: Math.round(score), tree: treeGifts, houses: houses.length, plaza: !!plaza, boss: boss ? boss.phase + ":" + boss.hp : (bossDone ? "done" : "-"), fever: fever > 0, x2: fever, combo, dash: dashOn() && !busy, y: Math.round(sleigh.y) }; }, boss: () => boss, houses: () => houses, sleigh, setKid: i => { kid = i; K = KIDS[i]; }, item: k => { items.push({ x: sleigh.x + 20, y: sleigh.y, t: 0, kind: k }); }, cloud: () => clouds.push({ x: sleigh.x + 30, y: sleigh.y, t: 0, vy: 0 }), speed, margin, aim: () => { const h = predict().hit; return h === "tree" ? "tree" : isGood(h) ? "good:" + h.name : lit(h) ? "wrong" : ""; } };
+if (QA) window.__sleigh = { duel: { start: () => begin("duel"), throw: duelThrow, aim: i => { if (D) D.aim = i; }, tick: (dt, n = 1) => { for (let i = 0; i < n; i++) update(dt); }, get d() { return D; } }, begin, start, throwGift, step: (dt, n = 1) => { for (let i = 0; i < n; i++) update(dt); draw(); }, q: () => curQ(), get s() { return { mode, delivered, sack, night, coins: coins(), score: Math.round(score), tree: treeGifts, houses: houses.length, plaza: !!plaza, boss: boss ? boss.phase + ":" + boss.hp : (bossDone ? "done" : "-"), fever: fever > 0, x2: fever, combo, dash: dashOn() && !busy, y: Math.round(sleigh.y) }; }, boss: () => boss, houses: () => houses, sleigh, setKid: i => { kid = i; K = KIDS[i]; }, item: k => { items.push({ x: sleigh.x + 20, y: sleigh.y, t: 0, kind: k }); }, cloud: () => clouds.push({ x: sleigh.x + 30, y: sleigh.y, t: 0, vy: 0 }), speed, margin, aim: () => { const h = predict().hit; return h === "tree" ? "tree" : isGood(h) ? "good:" + h.name : lit(h) ? "wrong" : ""; } };

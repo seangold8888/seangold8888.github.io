@@ -173,3 +173,62 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #16163f; col
 .go.pulse { animation: gopulse .8s ease-in-out infinite alternate; }
 @keyframes gopulse { to { filter: brightness(1.16); box-shadow: 0 4px 0 #dc8c17, 0 0 0 9px rgba(255,231,120,.55); } }
 @media (prefers-reduced-motion: reduce) { .panel.out, #result.out, #result:not([hidden]):not(.out), .go.pulse { animation: none; } }
+/* 12-25 얼음성 결투 + 우리 트리: 첫 화면 금색 띠 단추 · 내 트리 */
+.duelrow { display: flex; gap: 8px; align-items: stretch; margin: 0 0 10px; }
+.duelbtn { position: relative; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 84px; padding: 4px 12px; border: 3px solid #fff3b8; border-radius: 22px; background: linear-gradient(#ffe27a, #ffb52e); color: #3a1d00; font-family: inherit; box-shadow: 0 5px 0 #b86f0c, 0 0 18px rgba(255,205,80,.55); cursor: pointer; text-align: left; }
+.duelbtn > img { width: 104px; height: 104px; object-fit: contain; margin: -20px 0 -10px; }
+.duelbtn b { display: block; font-size: 23px; font-weight: 900; letter-spacing: -.02em; white-space: nowrap; }
+.duelbtn small { display: flex; align-items: center; gap: 4px; min-height: 28px; font-size: 16px; font-weight: 800; white-space: nowrap; }
+.duelbtn i { position: absolute; top: -11px; right: 12px; padding: 2px 10px; border-radius: 12px; background: #e8344e; color: #fff; font: 900 15px "Pretendard Variable", sans-serif; }
+.duelbtn i[hidden] { display: none; }
+.duelbtn:active, .treebtn:active, .bigtree:active { translate: 0 3px; scale: .98; }
+.treebtn { flex: 0 0 84px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 3px 4px 2px; border: 3px solid #a6ff7a; border-radius: 22px; background: #14305e; color: #fff; font-family: inherit; cursor: pointer; }
+.treebtn .tree { width: 54px; } .treebtn b { font-size: 14px; font-weight: 900; line-height: 1.15; }
+.tree { position: relative; display: block; aspect-ratio: 418 / 456; }
+.tree img { display: block; } .tbase { width: 100%; }
+.torn { position: absolute; translate: -50% -50%; filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); }
+.tree.full { filter: drop-shadow(0 0 10px rgba(255,226,120,.95)); }
+.oimg { width: 28px; height: 28px; object-fit: contain; vertical-align: middle; }
+.oimg.shade { filter: brightness(0) opacity(.6); }
+.bigtree { display: none; position: fixed; z-index: 3; right: max(10px, calc(25vw - 195px - 135px)); bottom: 46px; width: min(270px, calc(50vw - 410px)); padding: 0; border: 0; background: none; color: #fff; font-family: inherit; cursor: pointer; }
+.bigtree b { display: block; width: max-content; margin: 4px auto 0; padding: 4px 16px; border-radius: 16px; background: rgba(18,16,60,.9); font-size: 20px; font-weight: 900; }
+@media (min-width: 1100px) and (min-height: 600px) { #title:not([hidden]) ~ .bigtree { display: block; } .treebtn { display: none; } .duelbtn { gap: 18px; padding-left: 26px; } .duelbtn > img { width: 124px; height: 124px; margin: -34px 0 -12px; } .duelbtn b { font-size: 28px; } .duelbtn small { font-size: 19px; } }
+.tvtree .tree { width: min(46vw, 230px); margin: 14px auto 6px; }
+.tvlist { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.tvit { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 1px; border: 2px solid rgba(255,255,255,.2); border-radius: 14px; background: rgba(150,195,255,.5); }
+.tvit .oimg { width: 40px; height: 40px; } .tvit small { font-size: 12px; font-weight: 800; line-height: 1.15; word-break: keep-all; }
+.tvit.on { border-color: #a6ff7a; background: rgba(166,255,122,.22); } .tvit.next { border-color: #ffd84a; box-shadow: 0 0 10px rgba(255,216,74,.6); }
+.tvsay { margin: 10px 0 8px; font-size: 18px; font-weight: 800; color: #ffe9a8; word-break: keep-all; }
+.shopit.ice { border-color: #8fe3ff; } .shopit b { word-break: keep-all; } #result.duel h2 { font-size: clamp(26px, 7.4vw, 34px); word-break: keep-all; } #shopClose { position: sticky; bottom: 0; }
+@media (max-height: 700px) and (min-height: 521px) { .rtree { display: inline-block; zoom: .68; } }
+.rtree .tree { width: 210px; margin: 14px auto 0; }
+.torn.fly { z-index: 1; animation: ornfly 1.7s .25s both; }
+/* 받은 장식: 가운데에 크게 튀어나와 잠깐 머문 뒤 트리의 제자리로 날아가 걸린다(자리 차이는 트리 너비 210 기준) */
+@keyframes ornfly {
+  0% { transform: translate(calc(var(--dx) * 2.1px), calc(var(--dy) * 2.29px)) scale(0); }
+  22% { transform: translate(calc(var(--dx) * 2.1px), calc(var(--dy) * 2.29px)) scale(4.6); }
+  30%, 64% { transform: translate(calc(var(--dx) * 2.1px), calc(var(--dy) * 2.29px)) scale(4); }
+  90% { transform: none; } 95% { transform: scale(1.35); } 100% { transform: none; }
+}
+.rduel { font-size: 26px; font-weight: 900; color: #fff; }
+.rtom { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 3px 14px; border-radius: 14px; background: rgba(120,170,255,.3); color: #fff; font-size: 17px; } .rtom .oimg { width: 36px; height: 36px; }
+.rkeep { position: relative; display: inline-block; } .rkeep .oimg { position: absolute; left: -44px; bottom: 6px; width: 64px; height: 64px; }
+.rking { height: 130px; vertical-align: top; }
+@media (max-width: 480px) {
+  .duelrow { position: sticky; bottom: 52px; z-index: 1; gap: 6px; margin-bottom: 6px; }
+  .duelbtn { min-height: 62px; padding: 2px 8px; gap: 4px; } .duelbtn > img { width: 66px; height: 66px; margin: -10px 0 -6px; } .duelbtn b { font-size: 18px; } .duelbtn small { font-size: 13px; min-height: 22px; } .duelbtn .oimg { width: 22px; height: 22px; }
+  .treebtn { flex-basis: 62px; } .treebtn .tree { width: 38px; }
+  .tvlist { grid-template-columns: repeat(4, 1fr); }
+}
+@media (max-height: 520px) {
+  .duelrow { margin: 0 0 4px; gap: 6px; } .duelbtn { min-height: 40px; padding: 0 10px; } .duelbtn > img { width: 44px; height: 44px; margin: -6px 0 -2px; } .duelbtn > span { display: flex; align-items: center; gap: 8px; } .duelbtn b { font-size: 16px; } .duelbtn small { font-size: 12px; min-height: 0; } .duelbtn .oimg { width: 20px; height: 20px; } .duelbtn i { top: -8px; font-size: 12px; }
+  .treebtn { flex-direction: row; flex-basis: 78px; gap: 4px; align-items: center; justify-content: center; } .treebtn .tree { width: 32px; }
+  .tvtree .tree { width: 160px; margin: 2px auto; } .tvit .oimg { width: 26px; height: 26px; } .tvit small { font-size: 10px; } .tvsay { font-size: 14px; margin: 5px 0; }
+  .rtree { display: inline-block; zoom: .75; } .rkeep .oimg { left: -14px; width: 52px; height: 52px; }
+  /* 휴대폰 가로: 트리는 왼쪽, 글과 단추는 오른쪽(단추가 잘리지 않게) */
+  #result.duel:not([hidden]), #treeView:not([hidden]) { display: grid; grid-template-columns: 170px 1fr; column-gap: 12px; align-items: center; width: min(94vw, 640px); max-height: calc(100dvh - 12px); }
+  #result.duel h2, #treeView h2 { grid-column: 2; font-size: 26px; } #result.duel .rstars, #treeView .tvtree { grid-column: 1; grid-row: 1 / span 4; } #result.duel .rline, #result.duel .rbtns, #treeView .tvlist, #treeView .tvsay, #treeView .gorow { grid-column: 2; }
+  #result.duel .rbtns { flex-direction: row; gap: 8px; } #result.duel .rbtns .go { flex: 1; margin-top: 0; min-height: 48px; } #result.duel .rline { margin: 0 0 8px; line-height: 1.4; }
+}
+@media (prefers-reduced-motion: reduce) { .torn.fly { animation: none; } }
+@media (max-height: 520px) and (min-width: 700px) { .panel#title { right: 66px; max-height: calc(100dvh - 12px); } }
