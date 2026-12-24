@@ -747,7 +747,7 @@
   .card::before { content: ""; position: absolute; inset: 0; z-index: -2; background: var(--cover) var(--cover-pos, center 38%) / var(--cover-size, cover) no-repeat; transition: transform .45s ease, filter .25s ease; }
   .card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(8,9,29,.04) 4%, rgba(8,9,29,.34) 42%, rgba(8,9,29,.96) 100%); }
   .card.battle { grid-column: span 8; min-height: 330px; --cover: url('assets/covers/cover-jaei-taeo-card-battle-v1.webp'); --cover-pos: 50% 25%; }
-  .card.hero { --cover-size: 72%; --cover-pos: 50% 27%; background: linear-gradient(155deg, #46235c, #182e61); }
+  .card.hero { --cover-pos: 50% 27%; background: linear-gradient(155deg, #46235c, #182e61); }
   .card.sea { --cover-pos: 50% 28%; }
   .card.war { --cover-pos: 50% 50%; }
   .card.castle { --cover: url('assets/covers/cover-magic-school-v1.webp'); --cover-size: cover; --cover-pos: 50% 42%; background: linear-gradient(145deg, #302257, #111832); }
@@ -1177,7 +1177,6 @@
     .card .meta { grid-template-columns: minmax(0,1fr) 18px; gap: 4px; }
     .card .name { font-size: 17px; }
     .card .go::after { font-size: 19px; }
-    .card.hero { --cover-size: cover; }
     .open-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
     .shop { min-height: 122px; padding: 16px 12px; }
     .shop .name { font-size: 17px; }
@@ -1215,13 +1214,13 @@
   .lobby-shell .card .desc, .lobby-shell .card .tags, .lobby-shell .card .update, .lobby-shell .card .badge,
   .lobby-shell .shop .desc, .lobby-shell .shop .tags, .lobby-shell .shop .badge { display: none; }
   .lobby-shell .card .name { font-size: clamp(16px, 1.9vw, 20px); }
-  .lobby-shell .open-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lobby-shell .open-grid .shop { grid-column: auto; min-height: 84px; }
+  .lobby-shell .open-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lobby-shell .open-grid .shop { grid-column: auto; min-height: 84px; align-items: center; }
   .lobby-shell .shop .name { font-size: clamp(16px, 1.9vw, 20px); }
-  @media (max-width: 599px) { .lobby-shell .open-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 767px) { .lobby-shell .open-grid { grid-template-columns: 1fr; } }
   .lobby-shell .math-launch { padding-block: 12px; }
   .lobby-shell .math-launch-copy > small, .lobby-shell .math-launch-copy > span { display: none; }
-  .lobby-shell .math-launch img { width: 84px; height: auto; }
+  .lobby-shell .math-launch img { width: 84px; height: auto; justify-self: end; }
   .lobby-shell .party-launch { padding-block: 10px; }
   .lobby-shell .party-launch small, .lobby-shell .party-launch p { display: none; }
   .lobby-shell .section-heading p { display: none; }
@@ -1346,7 +1345,7 @@
   .open-deck { border-top-color: var(--card-line); }
   .open-deck .section-heading p { color: var(--ok-text); }
   .shop.story { background: #eaf4ff; }
-  .shop::after { background: linear-gradient(90deg, rgba(255,255,255,.96) 0, rgba(255,255,255,.88) 42%, rgba(255,255,255,0) 82%); }
+  .shop::after { background: linear-gradient(90deg, rgba(255,255,255,.97) 0, rgba(255,255,255,.93) 55%, rgba(255,255,255,0) 88%); }
   .shop .name { color: var(--text); }
   .shop .open-sign { color: #10331a; background: #bff0a6; box-shadow: 0 1px 3px rgba(40,80,140,.15); }
 
@@ -1392,10 +1391,16 @@
   .lobby-shell .card .name, .lobby-shell .shop .name {
     font-size: clamp(19px, 2vw, 23px); font-weight: 950; line-height: 1.22; letter-spacing: 0;
   }
-  .lobby-shell .card .meta { flex: 1; align-items: center; grid-template-columns: minmax(0,1fr) auto; gap: 4px; }
-  .lobby-shell .shop .meta { max-width: 62%; }
-  .lobby-shell .shop .name { text-wrap: balance; word-break: keep-all; }
+  .lobby-shell .card .meta { flex: 1; align-self: stretch; align-items: center; grid-template-columns: minmax(0,1fr) auto; gap: 4px; }
+  .lobby-shell .card .go { align-self: center; }
+  .lobby-shell .shop .meta { max-width: 70%; }
+  .lobby-shell .shop .name { text-wrap: wrap; word-break: keep-all; }
   .shop .open-sign { font-size: 14px; letter-spacing: 0; }
+  #study.done .quest-ring span { font-size: 14px; }
+  /* 마이크 안내 ⓘ 는 따로 한 줄을 차지하지 않고 바로 위 안내 글의 오른쪽 끝에 붙는다. 누르면 아래로 펼쳐진다. */
+  #study .reading-status, #study .reading-heard { padding-right: 48px; }
+  #study .reading-help { border-top: 0; padding-top: 0; margin-top: -47px; }
+  #study .reading-help summary { width: 44px; margin-left: auto; justify-content: flex-end; }
 
   .settings-panel h2, .book-sub { font-size: 20px; }
   .settings-panel .hud-chip small, .settings-panel .hud-chip strong, .settings-panel .book-open,
@@ -3827,6 +3832,9 @@
   .ch-dots{position:absolute;right:20px;bottom:18px;display:flex;gap:6px}.ch-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.4)}.ch-dots i.on{background:#fff;width:22px;border-radius:6px}
   .lobby-shell .world-deck .games.rail{display:flex!important;grid-template-columns:none!important;gap:14px;overflow-x:auto;overflow-y:visible;scroll-snap-type:x mandatory;padding:14px 14px 20px;margin:0 -14px;scroll-padding-left:14px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
   .lobby-shell .world-deck .games.rail{--cw:clamp(170px,22vw,250px);margin-inline:-13px}
+  /* 고른 카드의 파란 테두리·그림자가 줄 상자 끝에서 잘리지 않게 위아래·양옆 여유를 준다 */
+  .lobby-shell .world-deck .games.rail{padding-block:20px 44px;margin-bottom:-24px}
+  @media (min-width:641px){.lobby-shell .world-deck .games.rail{--edge:clamp(16px,4vw,32px);margin-inline:calc(var(--edge) * -1);padding-inline:var(--edge);scroll-padding-left:var(--edge)}}
   .lobby-shell .world-deck .games.rail .card{flex:0 0 var(--cw);width:var(--cw);min-height:0;padding-top:calc(var(--cw) * .667);scroll-snap-align:start;transition:transform .18s ease,box-shadow .18s ease}
   .games.rail .card.is-focus{transform:translateY(-6px) scale(1.04);outline:4px solid #4fc3ff;outline-offset:2px;box-shadow:0 0 0 7px rgba(79,195,255,.25),0 16px 30px rgba(40,80,140,.28);z-index:2}
   /* 새 놀이가 나온 지 7일 안인 게임: Stories 의 New 딱지와 같은 모양(자물쇠 반대쪽) */
@@ -3847,6 +3855,10 @@
     .game-filters span { font-size: 22px; }
   }
   .rail-arrows button{width:42px;height:42px;border-radius:50%;border:1px solid #d6e2f2;background:#fff;font-size:22px;font-weight:900;color:#2f4a7a;box-shadow:0 3px 8px rgba(40,80,140,.12);cursor:pointer}
+  @media (max-width:600px){
+    .rail-head{flex-direction:row;align-items:center}
+    .lobby-shell .rail-head h2{font-size:21px}
+  }
   @media (max-width:700px){
     #consoleHero::after{background:linear-gradient(90deg,#0a0c22dc,#0a0c2280 75%,#0a0c2230),linear-gradient(0deg,#0a0c2299,transparent)}
     .ch-copy{max-width:100%;padding-bottom:40px}
