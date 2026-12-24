@@ -29,9 +29,10 @@ const { createServer } = require('../preview-server.cjs');
         '    globalThis.__voiceEvents?.push({group,rate:source.playbackRate.value});\n    source.start(startedAt, sourceOffset, sourceDuration);');
     await page.route('**/src/game/sideScroller.js', route => route.fulfill({ body: source, contentType: 'text/javascript' }));
     await page.goto(`http://127.0.0.1:${server.address().port}/voices.html`);
-    await page.waitForFunction(() => document.querySelectorAll('.voice-card').length === 34);
-    assert.equal(await page.locator('[data-hero=zhangfei] audio').getAttribute('src'), 'audio/hero-callouts-ko-v6/zhangfei-special-v6.wav');
-    assert.ok(await page.locator('[data-hero=zhangfei] button').isDisabled());
+    await page.waitForFunction(() => document.querySelectorAll('.voice-card').length === 43);
+    // 12-24: 모든 장수 카드의 첫 소리는 새 일레븐랩스 기본 함성이다.
+    for (const id of ['zhangfei', 'guanyu', 'lvbu', 'wusong']) assert.equal(await page.locator(`[data-hero=${id}] audio`).first().getAttribute('src'), `audio/hero-callouts-eleven-v3/${id}-special-e3.mp3`);
+    assert.equal(await page.locator('[data-hero=zhangfei] button').count(), 0);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.locator('nav [data-work=family]').click();
     assert.equal(await page.locator('.voice-card:visible').count(), 4);
@@ -51,10 +52,10 @@ const { createServer } = require('../preview-server.cjs');
     await page.locator('nav [data-work=xiyou]').click();
     assert.equal(await page.locator('.voice-card:visible').count(), 7);
     await page.locator('nav [data-work=sanguo]').click();
-    assert.equal(await page.locator('.voice-card:visible').count(), 19);
+    assert.equal(await page.locator('.voice-card:visible').count(), 24);
     await page.locator('[data-hero=guanyu] button').click();
     assert.equal(await page.locator('nav [data-work=sanguo]').getAttribute('aria-pressed'), 'true', 'card clicks do not change filter');
-    await page.reload(); await page.waitForFunction(() => document.querySelectorAll('.voice-card').length === 34);
+    await page.reload(); await page.waitForFunction(() => document.querySelectorAll('.voice-card').length === 43);
     assert.equal(await page.locator('[data-hero=guanyu] button').getAttribute('aria-pressed'), 'true', 'choice retained');
     const decoded = await page.evaluate(async manifest => {
       const ctx = new AudioContext(), results = [];
@@ -93,6 +94,6 @@ const { createServer } = require('../preview-server.cjs');
     await page.screenshot({ path: path.join(output, 'phone-voices.png'), fullPage: false });
     assert.ok(!requests.some(url => url.includes('api.elevenlabs.io')));
     assert.deepEqual(errors, []);
-    console.log('PASS 29 real WAVs decoded, 34 voice cards including approved family voices, phone/tablet filters, saved/reversible selection, 3 real performances, Zhang Fei unchanged. Screenshots:', output);
+    console.log('PASS 29 real WAVs decoded, 43 voice cards including approved family voices, phone/tablet filters, saved/reversible selection, 3 real performances, new defaults first. Screenshots:', output);
   } finally { await browser.close(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

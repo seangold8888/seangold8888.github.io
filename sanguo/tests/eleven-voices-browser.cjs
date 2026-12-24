@@ -89,8 +89,8 @@ const { createServer } = require('../preview-server.cjs');
     }
     assert.deepEqual(result.muted, [], 'muted controls cannot start new voice sources');
     assert.equal(result.legacy.filter(e => e.group === 'voiceSpecial').length, 1, 'heroes without an ElevenLabs choice play the default callout');
-    assert.ok(!result.legacy.some(e => ['battleCry', 'breathDeep', 'breathNeutral'].includes(e.group)), 'default Gemini callout is one complete performance');
-    assert.ok(requests.some(url => url.endsWith('/audio/hero-callouts-gemini-v1/xuchu-special-g1.mp3')), 'default callout is the Gemini take');
+    assert.ok(!result.legacy.some(e => ['battleCry', 'breathDeep', 'breathNeutral'].includes(e.group)), 'default callout is one complete performance');
+    assert.ok(requests.some(url => url.endsWith('/audio/hero-callouts-eleven-v3/xuchu-special-e3.mp3')), 'default callout is the ElevenLabs v3 take');
     for (const [id, events] of Object.entries(result.families)) {
       assert.ok(requests.some(url => url.includes(id === 'taeo' ? '/audio/family-skills-v1/taeo-' : `/audio/hero-callouts-eleven-v2/${id}-callout-v2.wav`)), id + ': dedicated recording loaded');
       for (const group of ['elevenSpecial', 'elevenDash', 'elevenMusou']) assert.equal(events.filter(e => e.group === group).length, 1, `${id}: ${group}`);

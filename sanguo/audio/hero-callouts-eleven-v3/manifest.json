@@ -1,0 +1,1023 @@
+{
+ "version": 3,
+ "model": "eleven_v3",
+ "format": "mp3 44.1kHz mono 80kbps",
+ "note": "2026-12-24 대표님 지시로 장수 기술 외침을 일레븐랩스로 새로 녹음. 한 장수 = 한 목소리. 글을 모르는 상태의 받아쓰기로 기술명 확인(heard). weak 에 적힌 줄은 Gemini판을 그대로 쓴다.",
+ "weak": [],
+ "heroes": {
+  "zhangfei": {
+   "special": {
+    "hero": "zhangfei",
+    "action": "special",
+    "text": "장판뇌후",
+    "said": "장판!뇌후!!",
+    "voice": "Jang Ho",
+    "voice_id": "UmYoqGlufKxhJ6NCx5Mv",
+    "generation": "YdiBLAhBzZPz0UXk5n1b",
+    "duration": 2.11,
+    "file": "zhangfei-special-e3.mp3",
+    "heard": "장판 뇌후"
+   },
+   "musou": {
+    "hero": "zhangfei",
+    "action": "musou",
+    "text": "만군벽력진",
+    "said": "만군,벽력진!!",
+    "voice": "Jang Ho",
+    "voice_id": "UmYoqGlufKxhJ6NCx5Mv",
+    "generation": "yLWUSw6rcBOdS0DSwqLu",
+    "duration": 2.091,
+    "file": "zhangfei-musou-e3.mp3",
+    "heard": "만군 병력진"
+   }
+  },
+  "xuchu": {
+   "special": {
+    "hero": "xuchu",
+    "action": "special",
+    "text": "호위철벽",
+    "said": "호위,철벽!!",
+    "voice": "Jang Ho",
+    "voice_id": "UmYoqGlufKxhJ6NCx5Mv",
+    "generation": "a7kUZN3r30JmdAx7VHjR",
+    "duration": 1.65,
+    "file": "xuchu-special-e3.mp3",
+    "heard": "호위 철벽"
+   },
+   "musou": {
+    "hero": "xuchu",
+    "action": "musou",
+    "text": "맹호진압격",
+    "said": "맹호,진압격!!",
+    "voice": "Jang Ho",
+    "voice_id": "UmYoqGlufKxhJ6NCx5Mv",
+    "generation": "yLWUSw6rcBOdS0DSwqLu",
+    "duration": 1.97,
+    "file": "xuchu-musou-e3.mp3",
+    "heard": "맹호 진압격"
+   }
+  },
+  "xiahoudun": {
+   "special": {
+    "hero": "xiahoudun",
+    "action": "special",
+    "text": "독안진파",
+    "said": "독안,진파!!",
+    "voice": "Jang Ho",
+    "voice_id": "UmYoqGlufKxhJ6NCx5Mv",
+    "generation": "a7kUZN3r30JmdAx7VHjR",
+    "duration": 1.63,
+    "file": "xiahoudun-special-e3.mp3",
+    "heard": "도간 진파"
+   },
+   "musou": {
+    "hero": "xiahoudun",
+    "action": "musou",
+    "text": "하후철벽진",
+    "said": "하후,철벽진!!",
+    "voice": "Jang Ho",
+    "voice_id": "UmYoqGlufKxhJ6NCx5Mv",
+    "generation": "a7kUZN3r30JmdAx7VHjR",
+    "duration": 1.91,
+    "file": "xiahoudun-musou-e3.mp3",
+    "heard": "하후 철벽진"
+   }
+  },
+  "dongzhuo": {
+   "special": {
+    "hero": "dongzhuo",
+    "action": "special",
+    "text": "폭군대도",
+    "said": "폭군,대도!!",
+    "voice": "Jang Ho",
+    "voice_id": "UmYoqGlufKxhJ6NCx5Mv",
+    "generation": "MY3A0jTNW6Fj7V8uA0gL",
+    "duration": 1.67,
+    "file": "dongzhuo-special-e3.mp3",
+    "heard": "폭군 대도"
+   },
+   "musou": {
+    "hero": "dongzhuo",
+    "action": "musou",
+    "text": "장안압살진",
+    "said": "장안,압살진!!",
+    "voice": "Jang Ho",
+    "voice_id": "UmYoqGlufKxhJ6NCx5Mv",
+    "generation": "MY3A0jTNW6Fj7V8uA0gL",
+    "duration": 1.79,
+    "file": "dongzhuo-musou-e3.mp3",
+    "heard": "장안 압살진"
+   }
+  },
+  "menghuo": {
+   "special": {
+    "hero": "menghuo",
+    "action": "special",
+    "text": "남만왕철퇴",
+    "said": "남만왕,철퇴!!",
+    "voice": "Jang Ho",
+    "voice_id": "UmYoqGlufKxhJ6NCx5Mv",
+    "generation": "bcJlMKnbHn9Db8d8zBYr",
+    "duration": 1.7,
+    "file": "menghuo-special-e3.mp3",
+    "heard": "남만왕 철퇴"
+   },
+   "musou": {
+    "hero": "menghuo",
+    "action": "musou",
+    "text": "칠종불굴진",
+    "said": "칠종,불굴진!!",
+    "voice": "Jang Ho",
+    "voice_id": "UmYoqGlufKxhJ6NCx5Mv",
+    "generation": "MY3A0jTNW6Fj7V8uA0gL",
+    "duration": 1.74,
+    "file": "menghuo-musou-e3.mp3",
+    "heard": "칠종 불굴진"
+   }
+  },
+  "lizhishen": {
+   "special": {
+    "hero": "lizhishen",
+    "action": "special",
+    "text": "금강선장풍",
+    "said": "금강,선장풍!!",
+    "voice": "Jang Ho",
+    "voice_id": "UmYoqGlufKxhJ6NCx5Mv",
+    "generation": "MY3A0jTNW6Fj7V8uA0gL",
+    "duration": 1.89,
+    "file": "lizhishen-special-e3.mp3",
+    "heard": "금강 선장풍"
+   },
+   "musou": {
+    "hero": "lizhishen",
+    "action": "musou",
+    "text": "도해붕산진",
+    "said": "도해,붕산진!!",
+    "voice": "Jang Ho",
+    "voice_id": "UmYoqGlufKxhJ6NCx5Mv",
+    "generation": "bcJlMKnbHn9Db8d8zBYr",
+    "duration": 1.77,
+    "file": "lizhishen-musou-e3.mp3",
+    "heard": "도해 붕산진"
+   }
+  },
+  "wusong": {
+   "special": {
+    "hero": "wusong",
+    "action": "special",
+    "text": "경양취호격",
+    "said": "경양,취호격!!",
+    "voice": "Jang Ho",
+    "voice_id": "UmYoqGlufKxhJ6NCx5Mv",
+    "generation": "bcJlMKnbHn9Db8d8zBYr",
+    "duration": 1.56,
+    "file": "wusong-special-e3.mp3",
+    "heard": "경양 취오격"
+   },
+   "musou": {
+    "hero": "wusong",
+    "action": "musou",
+    "text": "타호천강진",
+    "said": "타호,천강진!!",
+    "voice": "Jang Ho",
+    "voice_id": "UmYoqGlufKxhJ6NCx5Mv",
+    "generation": "MY3A0jTNW6Fj7V8uA0gL",
+    "duration": 1.76,
+    "file": "wusong-musou-e3.mp3",
+    "heard": "타호 천강진"
+   }
+  },
+  "machao": {
+   "special": {
+    "hero": "machao",
+    "action": "special",
+    "text": "서량질풍창",
+    "said": "서량,질풍창!!",
+    "voice": "Taeyang",
+    "voice_id": "aJUVP21BKoLsZFXqKGsv",
+    "generation": "1RX5PB6lCjtkG3MZ8vmK",
+    "duration": 1.68,
+    "file": "machao-special-e3.mp3",
+    "heard": "서량 질풍창"
+   },
+   "musou": {
+    "hero": "machao",
+    "action": "musou",
+    "text": "신위천장군",
+    "said": "신위,천장군!!",
+    "voice": "Taeyang",
+    "voice_id": "aJUVP21BKoLsZFXqKGsv",
+    "generation": "OPDWvSOBdprqCqrP88xI",
+    "duration": 1.63,
+    "file": "machao-musou-e3.mp3",
+    "heard": "시니 천장군"
+   }
+  },
+  "zhaoyun": {
+   "special": {
+    "hero": "zhaoyun",
+    "action": "special",
+    "text": "용담은룡파",
+    "said": "용담,은룡파!!",
+    "voice": "Taeyang",
+    "voice_id": "aJUVP21BKoLsZFXqKGsv",
+    "generation": "1RX5PB6lCjtkG3MZ8vmK",
+    "duration": 1.53,
+    "file": "zhaoyun-special-e3.mp3",
+    "heard": "용담 은용파"
+   },
+   "musou": {
+    "hero": "zhaoyun",
+    "action": "musou",
+    "text": "칠진칠출격",
+    "said": "칠진,칠출격!!",
+    "voice": "Taeyang",
+    "voice_id": "aJUVP21BKoLsZFXqKGsv",
+    "generation": "1RX5PB6lCjtkG3MZ8vmK",
+    "duration": 1.4,
+    "file": "zhaoyun-musou-e3.mp3",
+    "heard": "칠진 칠출격"
+   }
+  },
+  "taishici": {
+   "special": {
+    "hero": "taishici",
+    "action": "special",
+    "text": "동래관통시",
+    "said": "동래,관통시!!",
+    "voice": "Taeyang",
+    "voice_id": "aJUVP21BKoLsZFXqKGsv",
+    "generation": "OPDWvSOBdprqCqrP88xI",
+    "duration": 1.59,
+    "file": "taishici-special-e3.mp3",
+    "heard": "동네 관통시"
+   },
+   "musou": {
+    "hero": "taishici",
+    "action": "musou",
+    "text": "태사연노진",
+    "said": "태사,연노진!!",
+    "voice": "Taeyang",
+    "voice_id": "aJUVP21BKoLsZFXqKGsv",
+    "generation": "1RX5PB6lCjtkG3MZ8vmK",
+    "duration": 1.41,
+    "file": "taishici-musou-e3.mp3",
+    "heard": "태사 연노진"
+   }
+  },
+  "ganning": {
+   "special": {
+    "hero": "ganning",
+    "action": "special",
+    "text": "금범급습",
+    "said": "금범,급습!!",
+    "voice": "Taeyang",
+    "voice_id": "aJUVP21BKoLsZFXqKGsv",
+    "generation": "ICkm6zs3tGaFmtDtcr0O",
+    "duration": 1.51,
+    "file": "ganning-special-e3.mp3",
+    "heard": "금범 급습"
+   },
+   "musou": {
+    "hero": "ganning",
+    "action": "musou",
+    "text": "강야난무",
+    "said": "강야!난무!!",
+    "voice": "Taeyang",
+    "voice_id": "aJUVP21BKoLsZFXqKGsv",
+    "generation": "6lo6QkWGKdlaVlf1lJCE",
+    "duration": 1.36,
+    "file": "ganning-musou-e3.mp3",
+    "heard": "강야 난무"
+   }
+  },
+  "linchong": {
+   "special": {
+    "hero": "linchong",
+    "action": "special",
+    "text": "표자두빙창진",
+    "said": "표자두,빙창진!!",
+    "voice": "Taeyang",
+    "voice_id": "aJUVP21BKoLsZFXqKGsv",
+    "generation": "ICkm6zs3tGaFmtDtcr0O",
+    "duration": 1.78,
+    "file": "linchong-special-e3.mp3",
+    "heard": "표자두 빙창진"
+   },
+   "musou": {
+    "hero": "linchong",
+    "action": "musou",
+    "text": "설풍백련창",
+    "said": "설풍,백련창!!",
+    "voice": "Taeyang",
+    "voice_id": "aJUVP21BKoLsZFXqKGsv",
+    "generation": "ICkm6zs3tGaFmtDtcr0O",
+    "duration": 1.79,
+    "file": "linchong-musou-e3.mp3",
+    "heard": "설풍 백년창"
+   }
+  },
+  "erlangshen": {
+   "special": {
+    "hero": "erlangshen",
+    "action": "special",
+    "text": "천안 관통참",
+    "said": "천안,관통참!!",
+    "voice": "Taeyang",
+    "voice_id": "aJUVP21BKoLsZFXqKGsv",
+    "generation": "ICkm6zs3tGaFmtDtcr0O",
+    "duration": 1.73,
+    "file": "erlangshen-special-e3.mp3",
+    "heard": "천안 관통참"
+   },
+   "musou": {
+    "hero": "erlangshen",
+    "action": "musou",
+    "text": "현성이랑진",
+    "said": "현성,이랑진!!",
+    "voice": "Taeyang",
+    "voice_id": "aJUVP21BKoLsZFXqKGsv",
+    "generation": "ICkm6zs3tGaFmtDtcr0O",
+    "duration": 1.69,
+    "file": "erlangshen-musou-e3.mp3",
+    "heard": "현성 이랑진"
+   }
+  },
+  "guanyu": {
+   "special": {
+    "hero": "guanyu",
+    "action": "special",
+    "text": "청룡일섬",
+    "said": "청룡!일섬!!",
+    "voice": "MJ",
+    "voice_id": "exZY3I24bPRPkvuZxg5g",
+    "generation": "qqrTgkwmlBQmS2x2gmQG",
+    "duration": 2.26,
+    "file": "guanyu-special-e3.mp3",
+    "heard": "청룡 일섬"
+   },
+   "musou": {
+    "hero": "guanyu",
+    "action": "musou",
+    "text": "청룡언월참",
+    "said": "청뇽!언월참!!",
+    "voice": "MJ",
+    "voice_id": "exZY3I24bPRPkvuZxg5g",
+    "generation": "5iS74NOfXpjdfPZsHVDQ",
+    "duration": 2.29,
+    "file": "guanyu-musou-e3.mp3",
+    "heard": "청룡 어늘참"
+   }
+  },
+  "caocao": {
+   "special": {
+    "hero": "caocao",
+    "action": "special",
+    "text": "패왕기습진",
+    "said": "패왕,기습진!!",
+    "voice": "MJ",
+    "voice_id": "exZY3I24bPRPkvuZxg5g",
+    "generation": "JorymGlmXzUU4VrKC3N8",
+    "duration": 1.84,
+    "file": "caocao-special-e3.mp3",
+    "heard": "패왕 기습진"
+   },
+   "musou": {
+    "hero": "caocao",
+    "action": "musou",
+    "text": "간웅천하참",
+    "said": "간웅,천하참!!",
+    "voice": "MJ",
+    "voice_id": "exZY3I24bPRPkvuZxg5g",
+    "generation": "JorymGlmXzUU4VrKC3N8",
+    "duration": 1.97,
+    "file": "caocao-musou-e3.mp3",
+    "heard": "간웅 천하참"
+   }
+  },
+  "lvbu": {
+   "special": {
+    "hero": "lvbu",
+    "action": "special",
+    "text": "방천무쌍",
+    "said": "방천,무쌍!!",
+    "voice": "MJ",
+    "voice_id": "exZY3I24bPRPkvuZxg5g",
+    "generation": "JorymGlmXzUU4VrKC3N8",
+    "duration": 1.79,
+    "file": "lvbu-special-e3.mp3",
+    "heard": "방천 무쌍"
+   },
+   "musou": {
+    "hero": "lvbu",
+    "action": "musou",
+    "text": "적토천하참",
+    "said": "적토,천하참!!",
+    "voice": "MJ",
+    "voice_id": "exZY3I24bPRPkvuZxg5g",
+    "generation": "JorymGlmXzUU4VrKC3N8",
+    "duration": 2.13,
+    "file": "lvbu-musou-e3.mp3",
+    "heard": "적토 천하참"
+   }
+  },
+  "zhangliao": {
+   "special": {
+    "hero": "zhangliao",
+    "action": "special",
+    "text": "소요진돌파령",
+    "said": "소요진,돌파령!!",
+    "voice": "MJ",
+    "voice_id": "exZY3I24bPRPkvuZxg5g",
+    "generation": "QTwZB6gJmpGEyAgMGNIp",
+    "duration": 1.63,
+    "file": "zhangliao-special-e3.mp3",
+    "heard": "소유진 돌파령"
+   },
+   "musou": {
+    "hero": "zhangliao",
+    "action": "musou",
+    "text": "합비뇌격진",
+    "said": "합비,뇌격진!!",
+    "voice": "MJ",
+    "voice_id": "exZY3I24bPRPkvuZxg5g",
+    "generation": "QTwZB6gJmpGEyAgMGNIp",
+    "duration": 1.76,
+    "file": "zhangliao-musou-e3.mp3",
+    "heard": "합비 뇌격진"
+   }
+  },
+  "wujing": {
+   "special": {
+    "hero": "wujing",
+    "action": "special",
+    "text": "유사항요참",
+    "said": "유사!항요참!!",
+    "voice": "MJ",
+    "voice_id": "exZY3I24bPRPkvuZxg5g",
+    "generation": "5iS74NOfXpjdfPZsHVDQ",
+    "duration": 1.87,
+    "file": "wujing-special-e3.mp3",
+    "heard": "유사 항뇨참"
+   },
+   "musou": {
+    "hero": "wujing",
+    "action": "musou",
+    "text": "창해항요진",
+    "said": "창해,항요진!!",
+    "voice": "MJ",
+    "voice_id": "exZY3I24bPRPkvuZxg5g",
+    "generation": "QTwZB6gJmpGEyAgMGNIp",
+    "duration": 1.74,
+    "file": "wujing-musou-e3.mp3",
+    "heard": "창해 항유진"
+   }
+  },
+  "liubei": {
+   "special": {
+    "hero": "liubei",
+    "action": "special",
+    "text": "덕의검기",
+    "said": "덕의,검기!!",
+    "voice": "Dongwook",
+    "voice_id": "Y0GFi3PCj05Zj4V3ztK3",
+    "generation": "GaBgGrFvEM3LuaTaqjTY",
+    "duration": 1.51,
+    "file": "liubei-special-e3.mp3",
+    "heard": "더게 검기"
+   },
+   "musou": {
+    "hero": "liubei",
+    "action": "musou",
+    "text": "인왕쌍룡참",
+    "said": "인왕,쌍룡참!!",
+    "voice": "Dongwook",
+    "voice_id": "Y0GFi3PCj05Zj4V3ztK3",
+    "generation": "GaBgGrFvEM3LuaTaqjTY",
+    "duration": 1.49,
+    "file": "liubei-musou-e3.mp3",
+    "heard": "인왕 쌈용참"
+   }
+  },
+  "sunquan": {
+   "special": {
+    "hero": "sunquan",
+    "action": "special",
+    "text": "강동결집령",
+    "said": "강동!결집녕!!",
+    "voice": "Dongwook",
+    "voice_id": "Y0GFi3PCj05Zj4V3ztK3",
+    "generation": "CiI5rSriW5R20GiYVJtd",
+    "duration": 1.54,
+    "file": "sunquan-special-e3.mp3",
+    "heard": "강동 결찜녕"
+   },
+   "musou": {
+    "hero": "sunquan",
+    "action": "musou",
+    "text": "장강패왕진",
+    "said": "장강,패왕진!!",
+    "voice": "Dongwook",
+    "voice_id": "Y0GFi3PCj05Zj4V3ztK3",
+    "generation": "GaBgGrFvEM3LuaTaqjTY",
+    "duration": 1.45,
+    "file": "sunquan-musou-e3.mp3",
+    "heard": "장강 패왕진"
+   }
+  },
+  "zhouyu": {
+   "special": {
+    "hero": "zhouyu",
+    "action": "special",
+    "text": "적벽화신계",
+    "said": "적벽,화신계!!",
+    "voice": "Dongwook",
+    "voice_id": "Y0GFi3PCj05Zj4V3ztK3",
+    "generation": "GaBgGrFvEM3LuaTaqjTY",
+    "duration": 1.41,
+    "file": "zhouyu-special-e3.mp3",
+    "heard": "적벽 화신계"
+   },
+   "musou": {
+    "hero": "zhouyu",
+    "action": "musou",
+    "text": "신화주유진",
+    "said": "신화,주유진!!",
+    "voice": "Dongwook",
+    "voice_id": "Y0GFi3PCj05Zj4V3ztK3",
+    "generation": "uxF6XpvgBKug55PM090D",
+    "duration": 1.36,
+    "file": "zhouyu-musou-e3.mp3",
+    "heard": "신화 주유진"
+   }
+  },
+  "zhugeliang": {
+   "special": {
+    "hero": "zhugeliang",
+    "action": "special",
+    "text": "팔진동남풍",
+    "said": "팔진,동남풍!!",
+    "voice": "Dongwook",
+    "voice_id": "Y0GFi3PCj05Zj4V3ztK3",
+    "generation": "46eLy5wGrdwKHJlXMgvG",
+    "duration": 1.3,
+    "file": "zhugeliang-special-e3.mp3",
+    "heard": "팔진 동남풍"
+   },
+   "musou": {
+    "hero": "zhugeliang",
+    "action": "musou",
+    "text": "와룡천변진",
+    "said": "와룡,천변진!!",
+    "voice": "Dongwook",
+    "voice_id": "Y0GFi3PCj05Zj4V3ztK3",
+    "generation": "oc35L3m12KiYnrcnYfD0",
+    "duration": 1.22,
+    "file": "zhugeliang-musou-e3.mp3",
+    "heard": "와룡 천변진"
+   }
+  },
+  "luxun": {
+   "special": {
+    "hero": "luxun",
+    "action": "special",
+    "text": "연영화계",
+    "said": "연영,화계!!",
+    "voice": "Dongwook",
+    "voice_id": "Y0GFi3PCj05Zj4V3ztK3",
+    "generation": "46eLy5wGrdwKHJlXMgvG",
+    "duration": 1.12,
+    "file": "luxun-special-e3.mp3",
+    "heard": "연영 화계"
+   },
+   "musou": {
+    "hero": "luxun",
+    "action": "musou",
+    "text": "백리화공진",
+    "said": "백니!화공진!!",
+    "voice": "Dongwook",
+    "voice_id": "Y0GFi3PCj05Zj4V3ztK3",
+    "generation": "7fsAzZboE1srgKTzgcuK",
+    "duration": 1.75,
+    "file": "luxun-musou-e3.mp3",
+    "heard": "백리 화공진"
+   }
+  },
+  "simayi": {
+   "special": {
+    "hero": "simayi",
+    "action": "special",
+    "text": "위수봉쇄진",
+    "said": "위수,봉쇄진!!",
+    "voice": "Dongwook",
+    "voice_id": "Y0GFi3PCj05Zj4V3ztK3",
+    "generation": "46eLy5wGrdwKHJlXMgvG",
+    "duration": 1.32,
+    "file": "simayi-special-e3.mp3",
+    "heard": "위수 봉세진"
+   },
+   "musou": {
+    "hero": "simayi",
+    "action": "musou",
+    "text": "낭고천뢰진",
+    "said": "낭고,천뢰진!!",
+    "voice": "Dongwook",
+    "voice_id": "Y0GFi3PCj05Zj4V3ztK3",
+    "generation": "46eLy5wGrdwKHJlXMgvG",
+    "duration": 1.19,
+    "file": "simayi-musou-e3.mp3",
+    "heard": "낭고 철레진"
+   }
+  },
+  "huangzhong": {
+   "special": {
+    "hero": "huangzhong",
+    "action": "special",
+    "text": "정군산일격",
+    "said": "정군산,일격!!",
+    "voice": "이은상",
+    "voice_id": "WEybw5aP7FYx4jmMmBm6",
+    "generation": "Xb2zQ8dc2wcfsoATH5Y0",
+    "duration": 1.65,
+    "file": "huangzhong-special-e3.mp3",
+    "heard": "정군산 일격"
+   },
+   "musou": {
+    "hero": "huangzhong",
+    "action": "musou",
+    "text": "한승백보궁",
+    "said": "한승!백보궁!!",
+    "voice": "이은상",
+    "voice_id": "WEybw5aP7FYx4jmMmBm6",
+    "generation": "ten5Dd5ABbSyd1978bEb",
+    "duration": 1.78,
+    "file": "huangzhong-musou-e3.mp3",
+    "heard": "한승 백보궁"
+   }
+  },
+  "huanggai": {
+   "special": {
+    "hero": "huanggai",
+    "action": "special",
+    "text": "고육화공진",
+    "said": "고육화공진!!",
+    "voice": "이은상",
+    "voice_id": "WEybw5aP7FYx4jmMmBm6",
+    "generation": "yM7qFg9dKG4GGxWaq8ja",
+    "duration": 1.65,
+    "file": "huanggai-special-e3.mp3",
+    "heard": "고유 화공진"
+   },
+   "musou": {
+    "hero": "huanggai",
+    "action": "musou",
+    "text": "맹장화선충",
+    "said": "맹장,화선충!!",
+    "voice": "이은상",
+    "voice_id": "WEybw5aP7FYx4jmMmBm6",
+    "generation": "R6HtZxttVSLq77DIHjH2",
+    "duration": 1.57,
+    "file": "huanggai-musou-e3.mp3",
+    "heard": "맹장 화선충"
+   }
+  },
+  "euljimundeok": {
+   "special": {
+    "hero": "euljimundeok",
+    "action": "special",
+    "text": "살수 역습",
+    "said": "살수,역습!!",
+    "voice": "이은상",
+    "voice_id": "WEybw5aP7FYx4jmMmBm6",
+    "generation": "R6HtZxttVSLq77DIHjH2",
+    "duration": 1.48,
+    "file": "euljimundeok-special-e3.mp3",
+    "heard": "살수 역습"
+   },
+   "musou": {
+    "hero": "euljimundeok",
+    "action": "musou",
+    "text": "살수 결진",
+    "said": "살수,결진!!",
+    "voice": "이은상",
+    "voice_id": "WEybw5aP7FYx4jmMmBm6",
+    "generation": "R6HtZxttVSLq77DIHjH2",
+    "duration": 1.52,
+    "file": "euljimundeok-musou-e3.mp3",
+    "heard": "살수 결진"
+   }
+  },
+  "ganggamchan": {
+   "special": {
+    "hero": "ganggamchan",
+    "action": "special",
+    "text": "귀주 결진",
+    "said": "귀주,결진!!",
+    "voice": "이은상",
+    "voice_id": "WEybw5aP7FYx4jmMmBm6",
+    "generation": "ebtnQQlntaC1aESO3RSG",
+    "duration": 1.61,
+    "file": "ganggamchan-special-e3.mp3",
+    "heard": "귀주 결진"
+   },
+   "musou": {
+    "hero": "ganggamchan",
+    "action": "musou",
+    "text": "귀주 대승",
+    "said": "귀주,대승!!",
+    "voice": "이은상",
+    "voice_id": "WEybw5aP7FYx4jmMmBm6",
+    "generation": "ebtnQQlntaC1aESO3RSG",
+    "duration": 1.66,
+    "file": "ganggamchan-musou-e3.mp3",
+    "heard": "귀주 대승"
+   }
+  },
+  "kwonyul": {
+   "special": {
+    "hero": "kwonyul",
+    "action": "special",
+    "text": "행주 호령",
+    "said": "행주!호령!!",
+    "voice": "이은상",
+    "voice_id": "WEybw5aP7FYx4jmMmBm6",
+    "generation": "rtlpHjc6y8WwuqafNYgL",
+    "duration": 1.66,
+    "file": "kwonyul-special-e3.mp3",
+    "heard": "행주 호령"
+   },
+   "musou": {
+    "hero": "kwonyul",
+    "action": "musou",
+    "text": "행주 수성진",
+    "said": "행주,수성진!!",
+    "voice": "이은상",
+    "voice_id": "WEybw5aP7FYx4jmMmBm6",
+    "generation": "ebtnQQlntaC1aESO3RSG",
+    "duration": 1.66,
+    "file": "kwonyul-musou-e3.mp3",
+    "heard": "행주 수성진"
+   }
+  },
+  "yisunsin": {
+   "special": {
+    "hero": "yisunsin",
+    "action": "special",
+    "text": "명량 파도진",
+    "said": "명량,파도진!!",
+    "voice": "이은상",
+    "voice_id": "WEybw5aP7FYx4jmMmBm6",
+    "generation": "ebtnQQlntaC1aESO3RSG",
+    "duration": 1.73,
+    "file": "yisunsin-special-e3.mp3",
+    "heard": "명량 파도진"
+   },
+   "musou": {
+    "hero": "yisunsin",
+    "action": "musou",
+    "text": "명량 수군진",
+    "said": "명량,수군진!!",
+    "voice": "이은상",
+    "voice_id": "WEybw5aP7FYx4jmMmBm6",
+    "generation": "ebtnQQlntaC1aESO3RSG",
+    "duration": 1.68,
+    "file": "yisunsin-musou-e3.mp3",
+    "heard": "명냥 수군진"
+   }
+  },
+  "diaochan": {
+   "special": {
+    "hero": "diaochan",
+    "action": "special",
+    "text": "연환화선무",
+    "said": "연환!화선무!!",
+    "voice": "Seolyeon",
+    "voice_id": "5jojB5CKi8NRVDTBYUFc",
+    "generation": "CjO6g1kC4BdPh8t6YAbV",
+    "duration": 2.03,
+    "file": "diaochan-special-e3.mp3",
+    "heard": "연환 화선무"
+   },
+   "musou": {
+    "hero": "diaochan",
+    "action": "musou",
+    "text": "월하폐월진",
+    "said": "월하,폐월진!!",
+    "voice": "Seolyeon",
+    "voice_id": "5jojB5CKi8NRVDTBYUFc",
+    "generation": "Pbc6JefAOGeFJTRDI14g",
+    "duration": 1.57,
+    "file": "diaochan-musou-e3.mp3",
+    "heard": "월하 페올진"
+   }
+  },
+  "zhurong": {
+   "special": {
+    "hero": "zhurong",
+    "action": "special",
+    "text": "화신비도",
+    "said": "화신,비도!!",
+    "voice": "Seolyeon",
+    "voice_id": "5jojB5CKi8NRVDTBYUFc",
+    "generation": "ZCCbga2HupDpNcGJrEKJ",
+    "duration": 1.46,
+    "file": "zhurong-special-e3.mp3",
+    "heard": "화신 비도"
+   },
+   "musou": {
+    "hero": "zhurong",
+    "action": "musou",
+    "text": "축융화염진",
+    "said": "축융,화염진!!",
+    "voice": "Seolyeon",
+    "voice_id": "5jojB5CKi8NRVDTBYUFc",
+    "generation": "Pbc6JefAOGeFJTRDI14g",
+    "duration": 1.74,
+    "file": "zhurong-musou-e3.mp3",
+    "heard": "축융 화염진"
+   }
+  },
+  "sunshangxiang": {
+   "special": {
+    "hero": "sunshangxiang",
+    "action": "special",
+    "text": "강동비연무",
+    "said": "강동!비연무!!",
+    "voice": "Seolyeon",
+    "voice_id": "5jojB5CKi8NRVDTBYUFc",
+    "generation": "CjO6g1kC4BdPh8t6YAbV",
+    "duration": 1.96,
+    "file": "sunshangxiang-special-e3.mp3",
+    "heard": "강동 비연무"
+   },
+   "musou": {
+    "hero": "sunshangxiang",
+    "action": "musou",
+    "text": "화우연환진",
+    "said": "화우!연환진!!",
+    "voice": "Seolyeon",
+    "voice_id": "5jojB5CKi8NRVDTBYUFc",
+    "generation": "CjO6g1kC4BdPh8t6YAbV",
+    "duration": 2.15,
+    "file": "sunshangxiang-musou-e3.mp3",
+    "heard": "화우 연환진"
+   }
+  },
+  "tieshangongzhu": {
+   "special": {
+    "hero": "tieshangongzhu",
+    "action": "special",
+    "text": "파초열풍진",
+    "said": "파초,열풍진!!",
+    "voice": "Seolyeon",
+    "voice_id": "5jojB5CKi8NRVDTBYUFc",
+    "generation": "Pbc6JefAOGeFJTRDI14g",
+    "duration": 1.81,
+    "file": "tieshangongzhu-special-e3.mp3",
+    "heard": "파초 열풍진"
+   },
+   "musou": {
+    "hero": "tieshangongzhu",
+    "action": "musou",
+    "text": "화염파초풍",
+    "said": "화염,파초풍!!",
+    "voice": "Seolyeon",
+    "voice_id": "5jojB5CKi8NRVDTBYUFc",
+    "generation": "Pbc6JefAOGeFJTRDI14g",
+    "duration": 1.621,
+    "file": "tieshangongzhu-musou-e3.mp3",
+    "heard": "화염 파초풍"
+   }
+  },
+  "husanniang": {
+   "special": {
+    "hero": "husanniang",
+    "action": "special",
+    "text": "일월홍금쇄",
+    "said": "일월,홍금쇄!!",
+    "voice": "Seolyeon",
+    "voice_id": "5jojB5CKi8NRVDTBYUFc",
+    "generation": "Pbc6JefAOGeFJTRDI14g",
+    "duration": 1.6,
+    "file": "husanniang-special-e3.mp3",
+    "heard": "일월 홍금새"
+   },
+   "musou": {
+    "hero": "husanniang",
+    "action": "musou",
+    "text": "일장청월무",
+    "said": "일장,청월무!!",
+    "voice": "Seolyeon",
+    "voice_id": "5jojB5CKi8NRVDTBYUFc",
+    "generation": "Pbc6JefAOGeFJTRDI14g",
+    "duration": 1.59,
+    "file": "husanniang-musou-e3.mp3",
+    "heard": "일장 청월무"
+   }
+  },
+  "wukong": {
+   "special": {
+    "hero": "wukong",
+    "action": "special",
+    "text": "제천분신격",
+    "said": "제천,분신격!!",
+    "voice": "Harry",
+    "voice_id": "wMrz30qBeYiSkAtnZGtn",
+    "generation": "GTMYtUov7oXPvpcBX4Bx",
+    "duration": 1.85,
+    "file": "wukong-special-e3.mp3",
+    "heard": "제천 분신격"
+   },
+   "musou": {
+    "hero": "wukong",
+    "action": "musou",
+    "text": "대성천궁파",
+    "said": "대성!천궁파!!",
+    "voice": "Harry",
+    "voice_id": "wMrz30qBeYiSkAtnZGtn",
+    "generation": "MC4bWvFblqZflTNMCxFe",
+    "duration": 2.26,
+    "file": "wukong-musou-e3.mp3",
+    "heard": "대성 천궁파"
+   }
+  },
+  "nezha": {
+   "special": {
+    "hero": "nezha",
+    "action": "special",
+    "text": "건곤환 연격",
+    "said": "건곤환,연격!!",
+    "voice": "Harry",
+    "voice_id": "wMrz30qBeYiSkAtnZGtn",
+    "generation": "271Q35bMszzs3ShTe73S",
+    "duration": 2.07,
+    "file": "nezha-special-e3.mp3",
+    "heard": "건곤환 연격"
+   },
+   "musou": {
+    "hero": "nezha",
+    "action": "musou",
+    "text": "삼단해회진",
+    "said": "삼단,해회진!!",
+    "voice": "Harry",
+    "voice_id": "wMrz30qBeYiSkAtnZGtn",
+    "generation": "GTMYtUov7oXPvpcBX4Bx",
+    "duration": 2.0,
+    "file": "nezha-musou-e3.mp3",
+    "heard": "삼단 해회진"
+   }
+  },
+  "honghaier": {
+   "special": {
+    "hero": "honghaier",
+    "action": "special",
+    "text": "삼매진화포",
+    "said": "삼매,진화포!!",
+    "voice": "Harry",
+    "voice_id": "wMrz30qBeYiSkAtnZGtn",
+    "generation": "271Q35bMszzs3ShTe73S",
+    "duration": 1.99,
+    "file": "honghaier-special-e3.mp3",
+    "heard": "삼매 진화포"
+   },
+   "musou": {
+    "hero": "honghaier",
+    "action": "musou",
+    "text": "성영화운진",
+    "said": "성영,화운진!!",
+    "voice": "Harry",
+    "voice_id": "wMrz30qBeYiSkAtnZGtn",
+    "generation": "271Q35bMszzs3ShTe73S",
+    "duration": 1.94,
+    "file": "honghaier-musou-e3.mp3",
+    "heard": "성영 화운진"
+   }
+  },
+  "bajie": {
+   "special": {
+    "hero": "bajie",
+    "action": "special",
+    "text": "천봉구치진",
+    "said": "천봉!구치진!",
+    "voice": "Deok su",
+    "voice_id": "IAETYMYM3nJvjnlkVTKI",
+    "generation": "qCrqbaCmDydBKZOe7yeS",
+    "duration": 1.52,
+    "file": "bajie-special-e3.mp3",
+    "heard": "천봉 구치진"
+   },
+   "musou": {
+    "hero": "bajie",
+    "action": "musou",
+    "text": "구치붕산격",
+    "said": "구치,붕산격!",
+    "voice": "Deok su",
+    "voice_id": "IAETYMYM3nJvjnlkVTKI",
+    "generation": "j0hYkt70W3kAgpY7hOiU",
+    "duration": 1.64,
+    "file": "bajie-musou-e3.mp3",
+    "heard": "구치 붕산격"
+   }
+  }
+ }
+}

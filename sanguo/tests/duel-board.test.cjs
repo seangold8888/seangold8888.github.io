@@ -56,7 +56,7 @@ test('일곱 도전자 모두 실제로 싸울 수 있고, 예고는 아이가 �
     if (p.moves.some((move) => move === 'thrust' || move === 'rush')) assert.ok(p.reach > p.hitRange, foe.id);
     if (foe.rage || p.chain) assert.ok(p.chainWindup >= 500, foe.id + ' 이어 치기 예고');
     for (const file of [foe.art, foe.sfx].filter(Boolean)) assert.ok(fs.existsSync(path.join(root, file)), file);
-    assert.ok(fs.existsSync(path.join(root, 'audio/hero-callouts-gemini-v1/' + foe.id + '-musou-g1.mp3')), foe.id + ' 외침');
+    for (const file of ['eleven-v3/' + foe.id + '-musou-e3.mp3', 'gemini-v1/' + foe.id + '-musou-g1.mp3']) assert.ok(fs.existsSync(path.join(root, 'audio/hero-callouts-' + file)), foe.id + ' 외침');
   }
   assert.ok(new Set(m.DUEL_FOES.map((foe) => foe.profile.moves.join() + (foe.profile.chain || 0) + (foe.profile.windup > 600))).size >= 6, '싸움 모양이 서로 다르다');
   for (const file of ['art/duel/arena.webp', 'audio/duel-drums-v1.mp3']) { assert.ok(battle.includes(file)); assert.ok(fs.existsSync(path.join(root, file))); }

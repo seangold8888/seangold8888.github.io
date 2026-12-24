@@ -11,7 +11,7 @@ import { combatBounds, clampCombatX, constrainEnemy, waveSpawnX } from './combat
 import { MOUNT_PROFILES, drawConsistentMount } from './mountedSprites.js';
 import { MOUNT_KIND_BY_HERO, MOUNTED_SPEED_SCALE, MOUNTED_LANE_SCALE, MOUNTED_MOVES, MOUNTED_CHARGE, MOUNTED_SURGE, isMountedAction, mountFlavor, nextMountedChainAction, peekMountedChainAction, mountedHitReady, mountedMoveTargets, mountedKnockback, startMountedCharge, mountedChargeStep, collectChargeHits, mountedSurgeStep, mountedButtonLabels } from './mountedMoves.js';
 import { BATTLE_CRY_PACKS, FEMALE_BATTLE_CRY_SEGMENTS, battleCryProfile } from './battleCries.js';
-import { elevenVoiceFiles } from './elevenVoicePacks.js';
+import { elevenVoiceFiles, elevenCallout } from './elevenVoicePacks.js';
 import { heroRenderScale } from './heroRenderScale.js';
 import { FAMILY_HERO_IDS, FAMILY_RANGED, FAMILY_COMBAT_PROFILES, FAMILY_CALLOUTS, isFamilyHero } from '../data/familyHeroes.js';
 import { QUIZ_SCROLL_WAVES, QUIZ_MAX_STEPS, quizTierInfo, addQuizAnswer, quizReward, quizDamage, shiftBattleTimers, quizRewardBanner, quizPreviewHint, quizPowerPercent } from './quizWeapon.js';
@@ -480,17 +480,19 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao', duelSfx = '') {
   // 무기 효과음만 사용한다. 없는 WAV를 요청해 콘솔 404를 만들지 않는다.
   const recordedHeroCallouts = new Set(['xiahoudun','zhangliao','xuchu','simayi','sunquan','taishici','ganning','luxun','lvbu','diaochan','dongzhuo','menghuo','zhurong','liubei','guanyu','zhangfei','caocao','zhaoyun','zhouyu','huanggai','zhugeliang','machao','huangzhong','sunshangxiang','wukong','bajie','wujing','tieshangongzhu','wusong','linchong','lizhishen','husanniang']);
   const hasRecordedHeroCallouts = recordedHeroCallouts.has(heroId);
-  // 기본 기술명 외침은 Gemini TTS로 새로 녹음한 장수별 전투 함성이다.
+  // 기본 기술명 외침은 일레븐랩스로 새로 녹음한 장수별 전투 함성(eleven-v3)이고, 못 읽으면 Gemini판을 쓴다.
   // 들숨까지 한 테이크에 담긴 완성 연기라 공용 함성·들숨을 겹치지 않는다.
-  // 파일을 못 읽으면 예전 v6 원음과 공용 함성으로 내려간다. 장판뇌후도 11-02 새로 녹음(대표님 요청).
+  // 둘 다 못 읽으면 예전 v6 원음과 공용 함성으로 내려간다. 장판뇌후도 11-02 새로 녹음(대표님 요청).
   const geminiCallout = (action) => GEMINI_CALLOUTS[action].has(heroId)
     ? 'audio/hero-callouts-gemini-v1/' + heroId + '-' + action + '-g1.mp3' : null;
   const v6Callout = (action) => hasRecordedHeroCallouts ? ['audio/hero-callouts-ko-v6/' + heroId + '-' + action + '-v6.wav'] : [];
+  const completeTakes = (action) => [elevenCallout(heroId, action), geminiCallout(action)].filter(Boolean);
   const calloutFallbacks = {};
   const completeCallout = {};
   for (const [group, action] of [['voiceSpecial', 'special'], ['voiceMusou', 'musou']]) {
-    completeCallout[group] = !!geminiCallout(action);
-    if (completeCallout[group]) calloutFallbacks[group] = v6Callout(action);
+    const takes = completeTakes(action);
+    completeCallout[group] = takes.length > 0;
+    calloutFallbacks[group] = [...takes.slice(1).map((url) => ({ urls: [url], complete: true })), ...(takes.length && v6Callout(action).length ? [{ urls: v6Callout(action), complete: false }] : [])];
   }
   const battleCry = battleCryProfile(heroId);
   const elevenVoices = elevenVoiceFiles(heroId);
@@ -515,8 +517,8 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao', duelSfx = '') {
     // Family heroes use their dedicated callouts, never an unrelated general's fallback.
     battleCry: BATTLE_CRY_PACKS[battleCry.pack],
     // v6는 피치업·더블링·소프트클립을 제거한 자연스러운 기술명 원음이다.
-    voiceSpecial: geminiCallout('special') ? [geminiCallout('special')] : v6Callout('special'),
-    voiceMusou: geminiCallout('musou') ? [geminiCallout('musou')] : v6Callout('musou'),
+    voiceSpecial: completeTakes('special').length ? completeTakes('special').slice(0, 1) : v6Callout('special'),
+    voiceMusou: completeTakes('musou').length ? completeTakes('musou').slice(0, 1) : v6Callout('musou'),
     waterSplashLight: [1, 2, 3].map((index) => 'audio/cinematic-water/water-splash-light-0' + index + '-cc0-v1.ogg'),
     waterSplashHeavy: [1, 2, 3].map((index) => 'audio/cinematic-water/water-splash-heavy-0' + index + '-cc0-v1.ogg'),
     breathNeutral: isFamilyHero(heroId) ? [] : ['audio/cinematic-breath/battle-inhale-neutral-cc0-v1.ogg'],
@@ -564,12 +566,13 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao', duelSfx = '') {
     for (const [group, urls] of Object.entries(sampleManifest)) {
       if (!urls.length) { buffers[group] = []; sampleReady[group] = Promise.resolve([]); continue; }
       sampleReady[group] = fetchDecoded(urls)
-        .catch((error) => {
-          const fallback = calloutFallbacks[group];
-          if (!fallback?.length) throw error;
-          console.warn('[audio] callout fallback:', group, error);
-          completeCallout[group] = false;
-          return fetchDecoded(fallback);
+        .catch(async (error) => {
+          for (const fallback of calloutFallbacks[group] || []) {
+            console.warn('[audio] callout fallback:', group, error);
+            completeCallout[group] = fallback.complete;
+            try { return await fetchDecoded(fallback.urls); } catch (next) { error = next; }
+          }
+          throw error;
         })
         .then((decoded) => (buffers[group] = decoded))
         .catch((error) => { console.warn('[audio] sample load failed:', group, error); return (buffers[group] = []); });
@@ -952,7 +955,7 @@ function makeAudio(heroId = 'guanyu', stageKey = 'hulao', duelSfx = '') {
 
       const performed = playElevenVoice(powerful ? 'musou' : 'special');
       const voiceGroup = powerful ? 'voiceMusou' : 'voiceSpecial';
-      // Gemini 기본 함성은 숨과 기합까지 담긴 완성 연기: 공용 함성·들숨을 겹치지 않는다.
+      // 기본 함성(eleven-v3·Gemini)은 숨과 기합까지 담긴 완성 연기: 공용 함성·들숨을 겹치지 않는다.
       const completeTake = !performed && completeCallout[voiceGroup];
       if (!performed) {
         // 기존 기술명과 공용 함성은 새 녹음이 없거나 로드되지 않았을 때만 쓴다.

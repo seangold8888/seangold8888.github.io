@@ -24,12 +24,12 @@ const instrumented = source
   try {
     browser = await chromium.launch({ headless: true });
     const origin = `http://127.0.0.1:${server.address().port}`;
-    // [hero, stage, pack, mode]: gemini = new complete take (no shared cry/breath layered),
-    // v6 = kept recording + shared battle cry, fallback = Gemini file unreachable -> v6 + cry.
+    // [hero, stage, pack, mode]: eleven = new ElevenLabs take (no shared cry/breath layered),
+    // gemini = v3 unreachable -> Gemini take, fallback = both unreachable -> v6 + shared cry.
     const cases = [
-      ['liubei', 'hulao', 'noble', 'gemini'],
-      ['zhangfei', 'hulao', 'fierce', 'gemini'],
-      ['lvbu', 'hulao', 'fierce', 'gemini'],
+      ['liubei', 'hulao', 'noble', 'eleven'],
+      ['zhangfei', 'hulao', 'fierce', 'eleven'],
+      ['lvbu', 'hulao', 'fierce', 'eleven'],
       ['machao', 'changban', 'fierce', 'gemini'],
       ['diaochan', 'hulao', 'female', 'fallback'],
     ];
@@ -41,9 +41,10 @@ const instrumented = source
       page.on('request', (request) => requests.push(request.url()));
       page.on('response', (response) => { if (response.status() >= 400) failed.push(`${response.status()} ${response.url()}`); });
       await page.route('**/src/game/sideScroller.js', (route) => route.fulfill({ contentType: 'text/javascript', body: instrumented }));
+      if (mode !== 'eleven') await page.route('**/hero-callouts-eleven-v3/*.mp3', (route) => route.abort());
       if (mode === 'fallback') await page.route('**/hero-callouts-gemini-v1/*.mp3', (route) => route.abort());
       await page.goto(origin);
-      await page.waitForSelector('.cm-hero');
+      await page.waitForSelector('.cm-hero', { state: 'attached' });
       const result = await page.evaluate(async ({ hero, stage }) => {
         document.getElementById('ui').innerHTML = '';
         globalThis.__battleCryEvents = [];
@@ -63,16 +64,17 @@ const instrumented = source
       assert.equal(result.special.filter((event) => event.group === 'voiceSpecial').length, 1, `${hero}: technique callout`);
       assert.equal(result.musou.filter((event) => event.group === 'voiceMusou').length, 1, `${hero}: musou callout`);
       const geminiSpecial = requests.some((url) => url.endsWith(`/audio/hero-callouts-gemini-v1/${hero}-special-g1.mp3`));
+      const elevenTakes = ['special', 'musou'].every((action) => requests.some((url) => url.endsWith(`/audio/hero-callouts-eleven-v3/${hero}-${action}-e3.mp3`)));
+      assert.ok(elevenTakes, `${hero}: ElevenLabs take requested first`);
       const v6Special = requests.some((url) => url.endsWith(`/audio/hero-callouts-ko-v6/${hero}-special-v6.wav`));
-      if (mode === 'gemini') {
-        assert.ok(geminiSpecial && !v6Special, `${hero}: Gemini take loaded, v6 not downloaded`);
-        assert.ok(requests.some((url) => url.endsWith(`/audio/hero-callouts-gemini-v1/${hero}-musou-g1.mp3`)), `${hero}: Gemini musou loaded`);
+      if (mode !== 'fallback') {
+        assert.ok(geminiSpecial === (mode === 'gemini') && !v6Special, `${hero}: only the needed take is downloaded`);
+        if (mode === 'gemini') assert.ok(requests.some((url) => url.endsWith(`/audio/hero-callouts-gemini-v1/${hero}-musou-g1.mp3`)), `${hero}: Gemini musou loaded`);
         for (const events of [result.special, result.musou]) {
           assert.ok(!events.some((event) => ['battleCry', 'breathDeep', 'breathNeutral'].includes(event.group)), `${hero}: one complete performance`);
         }
       } else {
         assert.ok(v6Special, `${hero}: v6 recording used`);
-        if (mode === 'v6') assert.ok(!geminiSpecial, `${hero}: kept special recording`);
         assert.equal(battleEvents.length, 1, `${hero}: one battle cry`);
         assert.ok(battleEvents[0].sourceDuration >= .8 && battleEvents[0].sourceDuration <= 1.2, `${hero}: short cry`);
         assert.ok(battleEvents[0].delay >= .1 && battleEvents[0].delay <= .2, `${hero}: pre-impact timing`);
@@ -89,5 +91,5 @@ const instrumented = source
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
   }
-  console.log('PASS Gemini default callouts, kept Zhang Fei special and v6 fallback decode and schedule in real Chromium');
+  console.log('PASS ElevenLabs default callouts, Gemini and v6 fallbacks decode and schedule in real Chromium');
 })().catch((error) => { console.error(error); process.exitCode = 1; });

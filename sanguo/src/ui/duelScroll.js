@@ -1,6 +1,7 @@
 // 오늘의 도전장 — 첫 화면 족자, 봉인 문제, VS 등장, 인장 결과. 규칙은 game/duelBoard.js, 싸움은 sideScroller 의 duel 옵션.
 import { DUEL_FOES, DUEL_SEALS, loadKid, saveKid, localDay, openDay, currentFoe, nextShadow, sealsLeft, cutSeal, settle, stampCount, practiceFoe, isChampion } from '../game/duelBoard.js';
 import { heroPortraitArt, preloadSideScroller } from '../game/sideScroller.js';
+import { elevenCallout } from '../game/elevenVoicePacks.js';
 import { WORK_PEOPLE } from '../data/works.js';
 import { person } from '../data.js';
 
@@ -36,8 +37,10 @@ function sound(name, vol = .5, opts = {}) {
 async function foeShout(id) {
   if (quiet) return;
   try {
-    const data = await (await fetch('audio/hero-callouts-gemini-v1/' + id + '-musou-g1.mp3')).arrayBuffer();
-    const buffer = await ac.decodeAudioData(data), src = ac.createBufferSource(), gain = ac.createGain();
+    // 새 일레븐랩스 외침을 먼저, 못 읽으면 예전 Gemini 외침을 쓴다.
+    const load = async (url) => { const res = await fetch(url); if (!res.ok) throw new Error('HTTP ' + res.status); return ac.decodeAudioData(await res.arrayBuffer()); };
+    const old = 'audio/hero-callouts-gemini-v1/' + id + '-musou-g1.mp3', fresh = elevenCallout(id, 'musou');
+    const buffer = await (fresh ? load(fresh).catch(() => load(old)) : load(old)), src = ac.createBufferSource(), gain = ac.createGain();
     gain.gain.value = .8; src.buffer = buffer; src.connect(gain); gain.connect(ac.destination); src.start();
   } catch { /* 외침이 없어도 진행한다 */ }
 }

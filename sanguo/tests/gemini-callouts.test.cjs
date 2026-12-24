@@ -1,6 +1,6 @@
 // Gemini TTS technique-name shouts: each shipped take says the hero's skill
 // name, files are small and cached, the game routes exactly the manifest's
-// lines, and family voices plus Zhang Fei's kept "장판뇌후" stay untouched.
+// lines (12-24: as the fallback behind hero-callouts-eleven-v3), and family voices plus Zhang Fei's kept "장판뇌후" stay untouched.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

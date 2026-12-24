@@ -25,8 +25,16 @@ export const FAMILY_VOICE_PREVIEWS = Object.freeze({
   yungeon: { phrase: '너무 쉽잖아!', role: '7살 남자아이풍 · 불꽃 스트라이커' },
 });
 
-// Zhang Fei keeps his existing performance, as requested. New warrior takes
-// can be heard and selected individually before changing battle playback.
+// 12-24 대표님 지시: 장수 기술 외침을 일레븐랩스로 전부 새로 녹음해 기본 음성으로 쓴다.
+// (audio/hero-callouts-eleven-v3, manifest.json) 목록에 없는 줄은 Gemini판이 기본이다.
+export const ELEVEN_CALLOUTS = Object.freeze({
+  special: new Set(['zhangfei','xuchu','xiahoudun','dongzhuo','menghuo','lizhishen','wusong','machao','zhaoyun','taishici','ganning','linchong','erlangshen','guanyu','caocao','lvbu','zhangliao','wujing','liubei','sunquan','zhouyu','zhugeliang','luxun','simayi','huangzhong','huanggai','euljimundeok','ganggamchan','kwonyul','yisunsin','diaochan','zhurong','sunshangxiang','tieshangongzhu','husanniang','wukong','nezha','honghaier','bajie']),
+  musou: new Set(['zhangfei','xuchu','xiahoudun','dongzhuo','menghuo','lizhishen','wusong','machao','zhaoyun','taishici','ganning','linchong','erlangshen','guanyu','caocao','lvbu','zhangliao','wujing','liubei','sunquan','zhouyu','zhugeliang','luxun','simayi','huangzhong','huanggai','euljimundeok','ganggamchan','kwonyul','yisunsin','diaochan','zhurong','sunshangxiang','tieshangongzhu','husanniang','wukong','nezha','honghaier','bajie']),
+});
+export const elevenCallout = (heroId, action) => ELEVEN_CALLOUTS[action]?.has(heroId)
+  ? `audio/hero-callouts-eleven-v3/${heroId}-${action}-e3.mp3` : null;
+
+// Earlier alternative takes stay selectable per hero on the listening page.
 export const WARRIOR_VOICE_PREVIEWS = Object.freeze(Object.fromEntries([
   'liubei', 'guanyu', 'caocao', 'zhaoyun', 'machao', 'huangzhong',
   'xiahoudun', 'zhangliao', 'xuchu', 'simayi', 'sunquan', 'taishici',
