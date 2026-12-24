@@ -253,3 +253,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #16163f; col
 .throwbtn img { width: 62px; height: 62px; pointer-events: none; -webkit-user-drag: none; } .throwbtn small { margin-top: -2px; }
 @media (max-width: 480px) { #shopBtn .wide { display: none; } .gorow #shopBtn { white-space: nowrap; } .chip { gap: 4px; } .chip .gi { height: 23px; } .shopit .sic { height: 42px; } .shopit .sic > .gi { height: 38px; } .night .ic .gi { height: 21px; } }
 @media (max-height: 520px) { .throwbtn img { width: 48px; height: 48px; } .mini { width: 60px; } .shopit .sic { height: 34px; } .shopit .sic > .gi { height: 32px; } .deer { width: 28px; height: 32px; background-size: 75px auto; } .how .si .gi { height: 32px; } .night .ic .gi { height: 20px; } }
+/* 12-25 둘째 바퀴: 안 고른 아이 칸은 옅은 한 색(아이별 색은 나이 딱지만), 얼굴 배지는 조금 크게, 아직인 밤 체크는 흐리게 */
+.kid:not(.on) { border-color: rgba(255,255,255,.18); background: rgba(255,255,255,.07); } .kid.on { background: rgba(108,230,207,.2); } .kid img { background: #22407e; }
+#hud .chip .gi[src*="ic_king"], #hud .chip .gi[src*="ic_boss"] { height: 36px; margin-left: -8px; }
+.gi.off { filter: grayscale(1); opacity: .35; }
+@media (max-width: 480px) { #hud .chip .gi[src*="ic_king"], #hud .chip .gi[src*="ic_boss"] { height: 32px; margin-left: -5px; } }

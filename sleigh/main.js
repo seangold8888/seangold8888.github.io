@@ -29,7 +29,7 @@ const NIGHTS = [
 ];
 const SETS = [5, 6, 6, 7, 7, 8];   // 밤마다 문제(정답 집) 수 — 한 문제 = 숫자 집 3채
 for (let i = 0; i < NIGHTS.length; i++) NIGHTS[i].waits = SETS[i];
-const ENDLESS = { name: "끝없는 밤", ic: "♾️", v: 230, waits: 999, set: ["house", "cabin", "apt"], wind: 0, clouds: 0.3, tint: null, bg: "bg_sky", boss: 0, endless: true };
+const ENDLESS = { name: "끝없는 밤", ic: "", v: 230, waits: 999, set: ["house", "cabin", "apt"], wind: 0, clouds: 0.3, tint: null, bg: "bg_sky", boss: 0, endless: true };
 // 주말 한 번 = 한 장(밤 2개). 장을 다 깨면 큰 선물.
 const CHAPTERS = [
   { name: "1장 · 눈 오는 길", nights: [0, 1], reward: "gold", rewardTxt: "황금 썰매" },
@@ -92,7 +92,12 @@ const av = n => /^(house|apt|cabin|kid|face|ic_)/.test(n) ? 9 : 8;   // 12-25 �
 const pic = (n, cls = "") => '<img class="gi ' + cls + '" src="art/' + n + ".webp?v=" + av(n) + '" alt="">';   // 글 옆 작은 그림(기기 기본 그림글자 대신)
 function img(n) { if (!IMG[n]) { IMG[n] = new Image(); IMG[n].src = "art/" + n + ".webp?v=" + av(n); } return IMG[n]; }
 const ok = im => im && im.complete && im.naturalWidth > 0;
-["bg_sky", "bg_city", "bg_forest", "bg_santa", "bg_plaza", "boss", "king", "king_hit", "shield", "bg_castle", "sleigh", "sleigh_ice", "kid0", "kid1", "kid2", "kid3", "gift_red", "gift_blue", "gift_green", "gift_purple", "gift_gold", "drift", "drift2", "fence", "post", "ic_hand"].concat(Object.keys(SPR)).forEach(img);
+// 12-25 글 속 기기 그림글자를 게임 그림으로(글은 그대로 두고 그릴 때만 바꾼다). 캔버스는 txt·runs, DOM 은 em
+const EMO = { "🔥": "ic_fire", "⚡": "ic_bolt", "✅": "ic_check", "💡": "ic_bulb", "❓": "ic_q", "⚾": "ic_ball", "☃️": "ic_king", "⛄": "ic_king", "🎄": "tree", "🌟": "ic_star5", "⭐": "ic_star5", "✨": "ic_star5", "💖": "ic_love", "🏠": "ic_home", "🏘️": "ic_home", "🏁": "ic_home", "🌨️": "ic_flake", "💨": "ic_flake", "🏢": "apt0", "🌲": "cabin0", "🎅": "post", "🎉": "gift_gold", "🍪": "orn2", "🔔": "orn0", "🧊": "shield", "🛷": "sleigh_ice" };
+const EMO_RE = new RegExp("(" + Object.keys(EMO).join("|") + ")");
+const em = s => String(s).split(EMO_RE).map(t => EMO[t] ? pic(EMO[t]) : t).join("");
+Object.values(EMO).forEach(img);
+["bg_sky", "bg_city", "bg_forest", "bg_santa", "bg_plaza", "boss", "king", "king_hit", "shield", "bg_castle", "sleigh", "sleigh_ice", "kid0", "kid1", "kid2", "kid3", "ic_boss", "gift_red", "gift_blue", "gift_green", "gift_purple", "gift_gold", "drift", "drift2", "fence", "post", "ic_hand"].concat(Object.keys(SPR)).forEach(img);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -173,6 +178,8 @@ function spawnSet() {   // 문제 하나 = 숫자가 붙은 불 켜진 집 3채(
   });
   spawnX += Math.max(rnd(620, 760), W * 0.62);   // 12-10 다음 문제까지 여유
 }
+// 답이 들어간 문제 글: "□" 자리에 답을 넣고, 없으면 뒤에 붙인다(답만 다른 색으로 그리려고 셋으로 나눔)
+const solvedText = q => { const i = q.text.indexOf("□"); return i < 0 ? { a: q.text.replace(/\?\s*$/, "") + " ", n: String(q.answer), b: "" } : { a: q.text.slice(0, i), n: String(q.answer), b: q.text.slice(i + 1) }; };
 const curQ = () => qList.find(q => !q.solved && !q.missed && houses.some(h => h.q === q && h.x < W + 560)) || null;   // 12-10 문제가 먼저 뜨고 집은 뒤에 들어옴
 function newHouse(x, wait) {
   const set = cfg.set[Math.floor(Math.random() * cfg.set.length)], name = SET_N[set][Math.floor(Math.random() * SET_N[set].length)], d = SPR[name];
@@ -202,13 +209,13 @@ function begin(n) {
   $("title").hidden = true; $("how").hidden = true; $("result").hidden = true; $("hud").hidden = false; $("throwBtn").hidden = false; $("hWind").hidden = !cfg.wind;
   if (cfg.wind) $("hWind").textContent = cfg.wind > 0 ? "바람 ➜➜➜" : "⬅⬅⬅ 바람";
   mode = "play"; hud();
-  banner(cfg.ic + " " + cfg.name, cfg.endless ? "정답 집마다 선물 +2! 얼마나 멀리 갈까?" : "문제의 정답 숫자 집에 선물을 던져요!");
+  banner((cfg.ic + " " + cfg.name).trim(), cfg.endless ? "정답 집마다 선물 +2! 얼마나 멀리 갈까?" : "문제의 정답 숫자 집에 선물을 던져요!");
 }
 let bannerObj = null;
-function banner(a, b) { bannerObj = { a, b, t: 2.6 }; }
+function banner(a, b) { bannerObj = { a, b, t: 2.6, top: !!boss, bar: !!boss && boss.phase !== "down" && boss.phase !== "flee" }; }
 function hudPic(id, n) { const e = $(id); if (e.pic !== n) { e.pic = n; e.src = "art/" + n + ".webp?v=" + av(n); } }
 function hud() {
-  const bs = boss && boss.phase !== "down"; hudPic("hGiftI", bs ? "boss" : "ic_home"); hudPic("hSackI", gold ? "gift_gold" : "gift_red");
+  const bs = boss && boss.phase !== "down"; hudPic("hGiftI", bs ? "ic_boss" : "ic_home"); hudPic("hSackI", gold ? "gift_gold" : "gift_red");
   $("hGiftT").textContent = bs ? Math.max(0, boss.hp) + "/" + boss.max : delivered + (cfg.endless ? "" : "/" + cfg.waits);
   $("hSackT").textContent = sack;
   $("hScoreT").textContent = Math.round(shownScore).toLocaleString();
@@ -356,7 +363,7 @@ function update(rdt) {
     if (hs.q && !hs.q.solved && !hs.q.missed && hs.num === hs.q.answer && hs.x + hs.cxo < sleigh.x - 220) {
       const q = hs.q; q.missed = true; combo = 0; qStreak = 0; houses.forEach(h => { if (h.q === q) h.wait = false; });
       if (q.tried && qz && q.raw && q.raw.raw) { try { qz.record(q.raw, false); } catch (_) {} }
-      reveal = { text: q.text.replace(/\?\s*$/, "") + " " + q.answer, ok: false, t: 1.8 };
+      reveal = { ...solvedText(q), ok: false, t: 1.8 };
       if (cfg.endless) { sack = Math.max(0, sack - 1); hud(); }
     }
   }
@@ -454,7 +461,7 @@ function scoreHouse(hs, perfect) {
   const cx = hs.x + hs.cxo, q = hs.q;
   hs.done = true; hs.glow = 1.2; hs.wave = 2.2; delivered++; combo++; setsDone++;
   if (q) {
-    q.solved = true; reveal = { text: q.text.replace(/\?\s*$/, "") + " " + q.answer, ok: true, t: 1.2 }; houses.forEach(h => { if (h.q === q && h !== hs) h.wait = false; });
+    q.solved = true; reveal = { ...solvedText(q), ok: true, t: 1.2 }; houses.forEach(h => { if (h.q === q && h !== hs) h.wait = false; });
     if (qz && q.raw && q.raw.raw) { try { qz.record(q.raw, q.firstTry); } catch (_) {} }
     if (cfg.endless) { sack += 2; hud(); }
   }
@@ -525,7 +532,7 @@ let parkEl = null;
 function parkSleigh(dt) {
   const el = ["title", "how", "shop", "treeView", "result"].map($).find(e => !e.hidden); if (!el || !el.getBoundingClientRect || leaving) return !!el && leaving;
   const r = el.getBoundingClientRect(), g = r.left / S, y0 = 62 / S; let s = Math.min(1, (g - 14) / 316), x = g / 2 - 55 * s, y = Math.max(y0 + 172 * s, H * 0.4);
-  if (s < 0.45) { s = Math.min(1, (r.top / S - y0) / 256); x = W / 2 - 55 * s; y = r.top / S - 82 * s; if (s < 0.45) s = 0; }
+  if (s < 0.45) { s = Math.min(1, (r.top / S - y0) / 256); x = W / 2 - 55 * s; y = r.top / S - 94 * s; if (s < 0.45) s = 0; }
   if (!parkEl || !s || !sleigh.s) { sleigh.x = x; sleigh.y = y; sleigh.s = s; } parkEl = el;
   const k = Math.min(1, dt * 7); sleigh.x += (x - sleigh.x) * k; sleigh.s += (s - sleigh.s) * k; sleigh.ty = y + Math.sin(clock * 0.8) * 14 * s; return true;
 }
@@ -542,7 +549,7 @@ function chapLine() {   // 이 밤이 든 장의 선물까지 남은 밤
   if (cfg.endless) return "";
   const ci = CHAPTERS.findIndex(c => c.nights.includes(night)); if (ci < 0 || chapDone(kid, ci)) return "";
   const c = CHAPTERS[ci];
-  return '<br><span class="rprog">' + pic("gift_red") + " " + c.rewardTxt + "까지: " + c.nights.map(n => (bestOf(kid, n) > 0 ? "✅" : "⬜") + " " + NIGHTS[n].name).join("  ") + "</span>";
+  return '<br><span class="rprog">' + pic("gift_red") + " " + c.rewardTxt + "까지: " + c.nights.map(n => pic("ic_check", bestOf(kid, n) > 0 ? "" : "off") + " " + NIGHTS[n].name).join("  ") + "</span>";
 }
 function finish() {
   if (mode !== "play") return;
@@ -568,7 +575,7 @@ function finish() {
   if (st === 3) { const wide = W >= 1000; [0.1, 0.9, 0.18, 0.82].forEach((k, i) => later(0.5 + i * 0.35, () => { if (mode === "result") firework(W * (wide ? k : 0.5 + (k - 0.5) * 0.7), rnd(120, wide ? 300 : 250), 0.28); })); }   // 별 3개: 패널 뒤 하늘에 폭죽 4발 더
   $("againBtn").classList.toggle("pulse", !endless && st === 0); sleigh.cheer = endless || st > 0 ? 1e9 : 0;
   $("hud").hidden = true; $("throwBtn").hidden = true; $("result").classList.toggle("duel", false); $("result").hidden = false;
-  $("rTitle").innerHTML = endless ? "♾️ 끝없는 밤 끝!" : st === 3 ? "완벽한 배달! 🎄" : st ? "배달 끝! " + pic("gift_red") : "조금만 더! ⛄";
+  $("rTitle").innerHTML = endless ? "끝없는 밤 끝!" : st === 3 ? "완벽한 배달! " + pic("tree") : st ? "배달 끝! " + pic("gift_red") : "조금만 더! " + pic("ic_flake");
   $("rStars").innerHTML = [0, 1, 2].map(i => '<i class="' + (i < st ? "on" : "") + '" style="transition-delay:' + (0.15 + i * 0.25) + 's">⭐</i>').join("");
   $("rLine").innerHTML = '<span class="rscore">' + Math.round(score).toLocaleString() + "점</span>" + (rec ? '<br><b class="rrec">' + pic("ic_cup") + " 최고 기록!</b>" : "") +
     '<br><span class="rhouse">' + pic("ic_home") + " " + delivered + (endless ? "" : " / " + cfg.waits) + "</span> <span class=\"rcoin\">" + pic("ic_coin") + " +" + earn + "</span>" +
@@ -626,6 +633,11 @@ function draw() {
   ctx.globalAlpha = 1;
   for (const g of spill) { ctx.globalAlpha = Math.min(1, g.t); drawGift(g.x, g.y, g.rot, g.col, 2.1); ctx.globalAlpha = 1; }
   for (const sb of snowballs) { ctx.fillStyle = "rgba(160,220,255,.35)"; ctx.beginPath(); ctx.arc(sb.x, sb.y, 34, 0, 7); ctx.fill(); ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#3f78d0"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(sb.x, sb.y, 22, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = "rgba(160,190,240,.7)"; ctx.beginPath(); ctx.arc(sb.x + 4, sb.y + 5, 6, 0, 7); ctx.fill(); }
+  if (mode === "play" && dashOn() && !busy) {   // 12-23 정답 대시: 흰 속도선이 왼쪽으로 스친다(썰매 뒤, 한쪽 끝이 풀리는 가는 줄 9개)
+    ctx.lineCap = "round"; const a = 0.8 * (1 - dash.t / dash.dur);
+    for (let i = 0; i < 9; i++) { const len = 110 + (i * 53) % 130, x = W + 240 - ((clock * (1500 + (i % 5) * 220) + i * 311) % (W + 480)), y = 96 + (i * 131 + 17) % Math.max(200, GROUND - 190), gl = ctx.createLinearGradient(x, 0, x + len, 0); gl.addColorStop(0, "rgba(255,255,255,0)"); gl.addColorStop(1, "rgba(255,255,255," + a + ")"); ctx.strokeStyle = gl; ctx.lineWidth = 2 + (i % 3) * 0.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke(); }
+    ctx.lineCap = "butt";
+  }
   drawSleigh();
   if (mode === "play" && (combo >= 2 || badge.drop > 0)) {   // 12-23 콤보 배지(썰매 왼쪽 위): 2연속부터, 오를 때 통, 끊기면 회색으로 떨어짐
     const off = combo < 2, n = off ? badge.n : combo, size = Math.min(40, 26 + (n - 2) * 3), sc = 1 + (badge.pop / 0.15) * 0.4;
@@ -645,11 +657,6 @@ function draw() {
   ctx.fillStyle = "#fff";
   for (const f of flakes) { ctx.globalAlpha = 0.5 + f.z * 0.4; ctx.beginPath(); ctx.arc(f.x * W, f.y * H, f.r * (0.6 + f.z * 0.6), 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1;
-  if (mode === "play" && dashOn() && !busy) {   // 12-23 정답 대시: 흰 속도선 14줄이 왼쪽으로 스친다
-    ctx.strokeStyle = "rgba(255,255,255," + 0.8 * (1 - dash.t / dash.dur) + ")"; ctx.lineCap = "round";
-    for (let i = 0; i < 14; i++) { const len = 110 + (i * 53) % 130, x = W + 240 - ((clock * (1500 + (i % 5) * 220) + i * 311) % (W + 480)), y = 96 + (i * 131 + 17) % Math.max(200, GROUND - 190); ctx.lineWidth = 3 + (i % 3); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke(); }
-    ctx.lineCap = "butt";
-  }
   for (const p of pops) {
     const a = Math.min(1, p.t / p.life * 2.5), sc = 1 + Math.max(0, (p.t - p.life + 0.15) / 0.15) * 0.5;
     ctx.save(); ctx.globalAlpha = a; ctx.translate(p.x, p.y); ctx.scale(sc, sc);
@@ -658,19 +665,20 @@ function draw() {
   if (bannerObj && (mode === "play" || mode === "duel")) {
     const b = bannerObj, a = Math.min(1, b.t * 2, (2.6 - b.t) * 4), wide = W >= 1000;
     // 안내 띠: 넓은 화면은 오른쪽 위(썰매·집 글자와 안 겹침), 좁은 화면은 썰매 반대쪽
-    const bx = wide ? W - 310 : W / 2, y = wide ? 240 : (sleigh.y < GROUND * 0.42 ? clamp(GROUND - 330, sleigh.y + 210, GROUND - 240) : Math.max(124, 66 / S + 40) + (K.id === "taeo" || K.id === "yungeon" ? 152 : 94)), bw2 = wide ? 540 : Math.min(600, W - 40);
+    // 대장전(넓은 화면)은 위 가운데: 대장 머리·"맞았다!"와 안 겹치게. 띠를 글 너비로 줄여 대장 체력 막대 왼쪽에 둔다
+    const top = wide && b.top, fa = top ? 32 : 36, tw2 = top ? Math.max(runs([b.a], 0, 0, fa, "", false, true), runs([b.b], 0, 0, 21, "", false, true)) + 44 : 540;
+    const bx = top ? Math.min(W / 2, b.bar ? W - Math.min(380, W * 0.4) - 52 - tw2 / 2 : W) : wide ? W - 310 : W / 2, y = top ? Math.max(114, 66 / S + 40) + (reveal ? 104 : 0) : wide ? 240 : (sleigh.y < GROUND * 0.42 ? clamp(GROUND - 330, sleigh.y + 210, GROUND - 240) : Math.max(124, 66 / S + 40) + (K.id === "taeo" || K.id === "yungeon" ? 152 : 94)), bw2 = wide ? tw2 : Math.min(600, W - 40);
     ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "rgba(20,14,60,.8)"; rr(bx - bw2 / 2, y - 52, bw2, 100, 24); ctx.fill();
     ctx.strokeStyle = "rgba(255,216,74,.9)"; ctx.lineWidth = 3; ctx.stroke();
-    txt(b.a, bx, y - 14, 36, "#ffd84a"); txt(b.b, bx, y + 26, 21, "#ffffff"); ctx.restore();
+    txt(b.a, bx, y - 14, fa, "#ffd84a"); txt(b.b, bx, y + 26, 21, "#ffffff"); ctx.restore();
   }
-  const cq = mode === "play" ? (reveal ? { text: (reveal.ok ? "✅ " : "💡 정답: ") + reveal.text, rv: reveal } : curQ()) : mode === "duel" ? duelCard() : null;
+  const cq = mode === "play" ? (reveal ? revealCard() : curQ()) : mode === "duel" ? duelCard() : null;
   if (cq) {   // 지금 문제: 넓은 화면은 위 가운데, 숫자 집에 정답을 던져요
-    const fs = 34; ctx.font = "900 " + fs + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif";
-    let size = fs; const tw = () => ctx.measureText(cq.text).width; while (tw() > Math.min(620, W - 120) && size > 18) { size -= 2; ctx.font = "900 " + size + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif"; }
+    const list = cq.list || [cq.text]; let size = 34; const tw = () => runs(list, 0, 0, size, "", false, true); while (tw() > Math.min(620, W - 120) && size > 18) size -= 2;
     const w = Math.min(Math.max(tw() + 120, 260), W - 40), cx2 = mode === "duel" && W >= 1000 ? clamp(W * 0.62, w / 2 + 20, W - w / 2 - 20) : W / 2, cy2 = mode === "duel" && W >= 1000 ? 108 : Math.max(124, 66 / S + 40);   // 결투 넓은 화면은 위쪽 단추를 비켜 있으니 올려서 사과 세기 줄이 맨 위 방패를 안 가리게
     ctx.fillStyle = cq.rv ? (cq.rv.ok ? "rgba(225,255,225,.97)" : "rgba(255,240,215,.97)") : "rgba(255,255,255,.96)"; rr(cx2 - w / 2, cy2 - 34, w, 68, 22); ctx.fill(); ctx.strokeStyle = cq.rv ? (cq.rv.ok ? "#3fbf5f" : "#ff9a3c") : "#ffd84a"; ctx.lineWidth = 5; ctx.stroke();
     ctx.textAlign = "center"; ctx.textBaseline = "middle"; if (ok(IMG.gift_red)) ctx.drawImage(IMG.gift_red, cx2 - w / 2 + 12, cy2 - 24, 48, 48);
-    ctx.font = "900 " + size + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif"; ctx.fillStyle = "#2a1a6a"; ctx.fillText(cq.text, cx2 + 18, cy2 + 2);
+    runs(list, cx2 + 18, cy2 + 2, size, "#2a1a6a");
     if (!cq.rv && (K.id === "taeo" || K.id === "yungeon")) drawCounting(cq.text, cx2, cy2 + 58);
   }
   if (tapNow) {
@@ -707,7 +715,18 @@ function drawCounting(text, cx, y) {   // "3 + 2" 같은 작은 수는 사과로
   }
 }
 function drawHand(x, y, z) { if (ok(IMG.ic_hand)) ctx.drawImage(IMG.ic_hand, x - z / 2, y - z / 2, z, z); }
+// 글과 그림을 한 줄로: list = [글자 또는 { t 글자, c 색 }]. 그림글자는 글자 높이만 한 그림으로(못 불러오면 그림글자 그대로). 가운데 맞춤, 돌려주는 값 = 너비
+function runs(list, x, y, size, color, stroke, dry) {
+  const F = "900 " + size + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif", h = size * 1.2; ctx.font = F;
+  const it = []; let w = 0;
+  for (const r of list) for (const t of String(r.t ?? r).split(EMO_RE)) { if (!t) continue; const im = IMG[EMO[t]], k = ok(im) && Math.min(1, 1.3 * im.naturalHeight / im.naturalWidth), o = k ? { im, h: h * k, w: h * k * im.naturalWidth / im.naturalHeight } : { t, w: ctx.measureText(t).width, c: r.c || color }; it.push(o); w += o.w; }
+  if (dry) return w;
+  let u = x - w / 2; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = Math.max(5, size * 0.22); ctx.strokeStyle = "rgba(20,16,60,.9)";
+  for (const pass of stroke ? [0, 1] : [1]) { let v = u; for (const o of it) { if (o.im) { if (pass) ctx.drawImage(o.im, v, y - o.h / 2 - size * 0.04, o.w, o.h); } else if (pass) { ctx.fillStyle = o.c; ctx.fillText(o.t, v, y); } else ctx.strokeText(o.t, v, y); v += o.w; } }
+  ctx.textAlign = "center"; return w;
+}
 function txt(s, x, y, size, color) {
+  if (EMO_RE.test(s)) { runs([s], x, y, size, color, true); return; }
   ctx.font = "900 " + size + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.lineWidth = Math.max(5, size * 0.22); ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(20,16,60,.9)"; ctx.strokeText(s, x, y); ctx.fillStyle = color; ctx.fillText(s, x, y);
 }
@@ -730,9 +749,8 @@ function drawBg() {
   if (ok(dr)) for (let i = -1; i < W / 260 + 2; i++) { const n = Math.floor(farX / 260) + i, x = i * 260 - (farX % 260), w = 330 + (((n % 3) + 3) % 3) * 40, h = w * dr.naturalHeight / dr.naturalWidth; ctx.drawImage(dr, x, GROUND + 26 - h * 0.72, w, h); }
   else { ctx.fillStyle = "rgba(235,243,255,.9)";
   for (let i = -1; i < W / 300 + 2; i++) { const x = i * 300 - (farX % 300); ctx.beginPath(); ctx.ellipse(x + 150, GROUND + 10, 190, 38 + (i % 3) * 8, 0, Math.PI, 0); ctx.fill(); } }
-  const gg = ctx.createLinearGradient(0, GROUND, 0, H); gg.addColorStop(0, "#f2f7ff"); gg.addColorStop(1, "#c9d9f6");
+  const gg = ctx.createLinearGradient(0, GROUND, 0, H); gg.addColorStop(0, "rgba(236,244,249,0)"); gg.addColorStop(16 / (H - GROUND), "#ecf4f9"); gg.addColorStop(1, "#c9d9f6");   // 위 16px 은 눈 더미 색으로 풀려 곧은 경계가 없다
   ctx.fillStyle = gg; ctx.fillRect(0, GROUND, W, H - GROUND);
-  ctx.fillStyle = "rgba(170,195,240,.6)"; ctx.fillRect(0, GROUND, W, 4);
   drawNear();
 }
 function drawCastle() {   // 얼음성 밤: 성문이 대왕 뒤에 오고, 눈밭 시작선이 대왕 발밑에 오게. 좁은 화면은 그림 아래로 눈밭이 이어진다
@@ -770,7 +788,10 @@ function drawNear() {   // 맨 앞 눈밭: 눈 더미·작은 전나무·가로�
 }
 function drawStar(x, y, r, c, t) {
   ctx.save(); ctx.translate(x, y); if (t) ctx.rotate(Math.sin(t * 2) * 0.3);
-  if (r > 10) { ctx.fillStyle = "rgba(255,240,150,.28)"; ctx.beginPath(); ctx.arc(0, 0, r * 1.9, 0, 7); ctx.fill(); }
+  if (r > 10) {   // 주울 별: 은은한 빛 + 별 그림(못 불러오면 아래 다각형)
+    const q = r * 2, gl = ctx.createRadialGradient(0, 0, r * 0.3, 0, 0, q); gl.addColorStop(0, "rgba(255,240,150,.45)"); gl.addColorStop(1, "rgba(255,240,150,0)"); ctx.fillStyle = gl; ctx.fillRect(-q, -q, q * 2, q * 2);
+    if (ok(IMG.ic_star5)) { ctx.drawImage(IMG.ic_star5, -r * 1.2, -r * 1.2, r * 2.4, r * 2.4); ctx.restore(); return; }
+  }
   ctx.fillStyle = c; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.closePath(); ctx.fill();
   if (r > 10) { ctx.strokeStyle = "#b8860b"; ctx.lineWidth = 2; ctx.stroke(); }
   ctx.restore();
@@ -791,7 +812,10 @@ function drawGift(x, y, rot, col, s) {
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, Math.max(0.1, h), r); }
 function drawHouse(hs, aim) {
   const im = IMG[hs.name], x = hs.x, y = GROUND - hs.h;
-  if (hs.done && hs.glow > 0) { ctx.save(); ctx.globalAlpha = hs.glow * 0.5; ctx.fillStyle = "#fff3a0"; ctx.beginPath(); ctx.ellipse(x + hs.w / 2, y + hs.h * 0.6, hs.w * 0.7, hs.h * 0.6, 0, 0, 7); ctx.fill(); ctx.restore(); }
+  if (hs.done && hs.glow > 0) {    // 맞은 집 빛: 가운데 밝고 가장자리 0, 지붕 위~땅까지만
+    ctx.save(); ctx.translate(x + hs.w / 2, y + hs.h * 0.48); ctx.scale(hs.w * 0.95, hs.h * 0.52);   // 더하기(lighter)로 칠하면 흰 눈밭에서 하얗게 타서 그냥 겹친다
+    const gl = ctx.createRadialGradient(0, 0, 0.1, 0, 0, 1), a = Math.min(1, hs.glow); gl.addColorStop(0, "rgba(255,214,110," + 0.9 * a + ")"); gl.addColorStop(0.55, "rgba(255,205,100," + 0.55 * a + ")"); gl.addColorStop(1, "rgba(255,205,100,0)"); ctx.fillStyle = gl; ctx.fillRect(-1, -1, 2, 2); ctx.restore();
+  }
   ctx.fillStyle = "rgba(24,40,96,.3)"; ctx.beginPath(); ctx.ellipse(x + hs.w * 0.52, GROUND - 3, hs.w * 0.54, 11, 0, 0, 7); ctx.fill();   // 12-25 발밑 그림자
   if (ok(im)) {
     if (!hs.wait && !hs.done) { ctx.save(); ctx.filter = "brightness(.62) saturate(.7) hue-rotate(-12deg)"; ctx.drawImage(im, x, y, hs.w, hs.h); ctx.restore(); }
@@ -803,7 +827,7 @@ function drawHouse(hs, aim) {
     else ctx.drawImage(im, x, y, hs.w, hs.h);
   }
   const cx = x + hs.cxo;
-  if (hs.wait && !hs.done) {
+  if (hs.wait && !hs.done && mode !== "result") {   // 결과 창이 뜨면 풍선·고리는 그리지 않는다(패널에 잘려 보였다)
     const pulse = 0.5 + 0.5 * Math.sin(clock * 6), m = margin();
     ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = "rgba(255,210,90," + (0.18 + pulse * 0.18) + ")"; ctx.beginPath(); ctx.ellipse(cx, hs.cTop, hs.cw / 2 + m + 14, 24, 0, 0, 7); ctx.fill(); ctx.restore();
     ctx.strokeStyle = aim === "gold" ? "rgba(255,216,74," + (noMotion || Math.sin(clock * 22) > 0 ? 1 : 0.4) + ")" : aim === "good" ? "rgba(140,255,160," + (0.75 + pulse * 0.25) + ")" : aim === "aim" ? "rgba(255,255,255," + (0.8 + pulse * 0.2) + ")" : "rgba(255,220,90," + (0.55 + pulse * 0.45) + ")"; ctx.lineWidth = aim === "gold" ? 8 : aim ? 6 : 4;
@@ -817,8 +841,7 @@ function drawHouse(hs, aim) {
   }
   if (hs.wrong) { txt("✕", cx, hs.cTop - 40, 40, "#ff8fa3"); }
   if (hs.done && hs.wave > 0) {
-    ctx.globalAlpha = Math.min(1, hs.wave); ctx.font = "28px 'Apple Color Emoji','Segoe UI Emoji',sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("💖", cx + Math.sin(clock * 4) * 6, hs.cTop - 30 - (2.2 - hs.wave) * 30); ctx.globalAlpha = 1;
+    ctx.globalAlpha = Math.min(1, hs.wave); runs(["💖"], cx + Math.sin(clock * 4) * 6, hs.cTop - 30 - (2.2 - hs.wave) * 30, 28, "#fff"); ctx.globalAlpha = 1;
   }
 }
 function drawBoss() {
@@ -868,8 +891,7 @@ function drawItem(it) {
   ctx.save(); ctx.translate(it.x, y);
   ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.arc(0, 0, 34 + Math.sin(it.t * 6) * 3, 0, 7); ctx.fill();
   ctx.strokeStyle = it.kind === "cookie" ? "#ff9ec4" : "#ffd84a"; ctx.lineWidth = 4; ctx.stroke();
-  ctx.font = "38px 'Apple Color Emoji','Segoe UI Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(it.kind === "cookie" ? "🍪" : "🔔", 0, 2); ctx.restore();
+  runs([it.kind === "cookie" ? "🍪" : "🔔"], 0, 2, 38, "#fff"); ctx.restore();
 }
 function drawCloud(c) {
   const x = c.x, y = c.y, wob = Math.sin(c.t * 4) * 3;
@@ -924,9 +946,9 @@ function paintKids() {
 }
 function paintNights() {
   pick = Math.min(pick, maxOpen());
-  const nb = i => '<button type="button" class="night' + (i === pick ? " on" : "") + '" data-n="' + i + '"' + (i > maxOpen() ? " disabled" : "") + '><span class="ic">' + (i > maxOpen() ? pic("ic_lock") : i ? NIGHTS[i].ic : pic("ic_home")) + "</span>" + NIGHTS[i].name + '<span class="st">' + "⭐".repeat(bestOf(kid, i)) + "</span></button>";
-  $("nights").innerHTML = CHAPTERS.map((c, ci) => '<div class="chap' + (chapDone(kid, ci) ? " done" : "") + '"><div class="chn"><span class="cn1">' + c.name.split(" · ")[0] + '</span><span class="cn2"> · ' + c.name.split(" · ")[1] + "</span>" + (chapDone(kid, ci) ? " ✅" : ' <span class="cn3">' + pic("gift_red") + " " + c.rewardTxt + "</span>") + '</div><div class="chb">' + c.nights.map(nb).join("") + "</div></div>").join("") +
-    (endlessOpen() ? '<button type="button" class="night endless' + (pick === "endless" ? " on" : "") + '" data-n="endless"><span class="ic">♾️</span>끝없는 밤<span class="st">' + (save.endless[kidId()] ? "최고 " + save.endless[kidId()] : "") + "</span></button>" : "");
+  const nb = i => '<button type="button" class="night' + (i === pick ? " on" : "") + '" data-n="' + i + '"' + (i > maxOpen() ? " disabled" : "") + '><span class="ic">' + (i > maxOpen() ? pic("ic_lock") : em(NIGHTS[i].ic)) + "</span>" + NIGHTS[i].name + '<span class="st">' + "⭐".repeat(bestOf(kid, i)) + "</span></button>";
+  $("nights").innerHTML = CHAPTERS.map((c, ci) => '<div class="chap' + (chapDone(kid, ci) ? " done" : "") + '"><div class="chn"><span class="cn1">' + c.name.split(" · ")[0] + '</span><span class="cn2"> · ' + c.name.split(" · ")[1] + "</span>" + (chapDone(kid, ci) ? " " + pic("ic_check") : ' <span class="cn3">' + pic("gift_red") + " " + c.rewardTxt + "</span>") + '</div><div class="chb">' + c.nights.map(nb).join("") + "</div></div>").join("") +
+    (endlessOpen() ? '<button type="button" class="night endless' + (pick === "endless" ? " on" : "") + '" data-n="endless">끝없는 밤<span class="st">' + (save.endless[kidId()] ? "최고 " + save.endless[kidId()] : "") + "</span></button>" : "");
   paintTree();
   $("goBtn").textContent = KIDS[kid].name + ", 출발!";
   $("shopBtn").innerHTML = pic("sleigh", "wide") + (innerHeight < 520 ? " 꾸미기 " : " 썰매 꾸미기 · ") + pic("ic_coin") + " " + coins();
@@ -1018,7 +1040,7 @@ function beginDuel() {
   mode = "duel"; duelHud(); music(); duelMusic(); sfx.boss();
   banner("☃️ 눈사람 대왕!", "정답 방패를 깨서 " + max + "번 맞혀요!");
 }
-function duelHud() { hudPic("hGiftI", "king"); hudPic("hSackI", "gift_red"); $("hGiftT").textContent = Math.max(0, D.hp) + "/" + D.max; $("hSackT").textContent = D.left; }
+function duelHud() { hudPic("hGiftI", "ic_king"); hudPic("hSackI", "gift_red"); $("hGiftT").textContent = Math.max(0, D.hp) + "/" + D.max; $("hSackT").textContent = D.left; }
 function duelPhase(ph) { D.phase = ph; D.pt = 0; }
 function duelAsk() {
   if (D.left < D.hp) { duelEnd(false); return; }   // 남은 선물로는 이길 수 없으면 바로 끝(헛수고 없게)
@@ -1042,7 +1064,7 @@ function duelHitShield() {
     pop(x, s.y - 20, "맞아, " + q.answer + "!", "#a6ff7a", 36, 1); return;
   }
   if (qz && q.raw && q.raw.raw) { try { qz.record(q.raw, right); } catch (_) {} }
-  D.left--; reveal = { text: q.text.includes("□") ? q.text.replace("□", q.answer) : q.text.replace(/\?\s*$/, "") + " " + q.answer, ok: right, t: 9 };
+  D.left--; reveal = { ...solvedText(q), ok: right, t: 9 };
   if (right) {
     D.right++; combo++; s.broken = true; D.shot.leg = 2; duelPhase("good");
     p("m_glass", 0.6, { rate: 1 + Math.min(combo, 6) * 0.04 }); p("ice", 0.45); shake = 0.12; ring(x, s.y, "#ffffff", 110);
@@ -1113,7 +1135,8 @@ function updateDuel(dt) {
   }
   else if (d.pt > (d.won ? 3.2 : 2.2)) finishDuel();
 }
-function duelCard() { if (reveal) return { text: (reveal.ok ? "✅ " : "💡 정답: ") + reveal.text, rv: reveal }; return D && D.q && D.phase !== "intro" && D.phase !== "win" && D.phase !== "lose" ? D.q : null; }
+const revealCard = () => ({ rv: reveal, list: [reveal.ok ? "✅ " : "💡 정답: ", reveal.a, { t: reveal.n, c: reveal.ok ? "#138a3a" : "#d9600a" }, reveal.b] });
+function duelCard() { if (reveal) return revealCard(); return D && D.q && D.phase !== "intro" && D.phase !== "win" && D.phase !== "lose" ? D.q : null; }
 function drawDuel() {
   const g = duelGeo(), d = D, im = (d.face > 0 || d.phase === "win") && ok(IMG.king_hit) ? IMG.king_hit : ok(IMG.king) ? IMG.king : IMG.boss, sp = IMG.shield, angry = d.hp <= 2 && d.phase !== "win";
   // 대왕
@@ -1128,7 +1151,8 @@ function drawDuel() {
   ctx.translate(kx + (angry && !noMotion ? Math.sin(d.t * 40) * 2 : 0), ky + g.kh / 2); if (d.phase === "win" && !noMotion) ctx.rotate(d.pt * 5); ctx.scale(1 + sq, 1 - sq);
   if (ok(im)) { ctx.drawImage(im, -kw / 2, -g.kh, kw, g.kh); if (d.hit > 0.36) { ctx.globalCompositeOperation = "lighter"; ctx.drawImage(im, -kw / 2, -g.kh, kw, g.kh); } }
   ctx.restore();
-  if (d.phase !== "win" && d.phase !== "lose" && d.phase !== "intro") { let s = ""; for (let i = 0; i < d.max; i++) s += i < d.hp ? "❤️" : "🤍"; ctx.fillStyle = "rgba(20,14,60,.72)"; rr(g.kx - d.max * 19 - 14, g.ky - g.kh / 2 - 32, d.max * 38 + 28, 42, 21); ctx.fill(); ctx.fillStyle = "#ffffff"; ctx.font = "28px 'Apple Color Emoji','Segoe UI Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(s, g.kx, g.ky - g.kh / 2 - 12); }
+  if (d.phase !== "win" && d.phase !== "lose" && d.phase !== "intro") { ctx.fillStyle = "rgba(20,14,60,.72)"; rr(g.kx - d.max * 19 - 14, g.ky - g.kh / 2 - 32, d.max * 38 + 28, 42, 21); ctx.fill(); const hi = IMG.ic_love; ctx.font = "28px 'Apple Color Emoji','Segoe UI Emoji',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff";
+    for (let i = 0; i < d.max; i++) { const on = i < d.hp, x = g.kx + (i - (d.max - 1) / 2) * 38, y = g.ky - g.kh / 2 - 11; if (!ok(hi)) { ctx.fillText(on ? "❤️" : "🤍", x, y); continue; } ctx.save(); if (!on) { ctx.globalAlpha = 0.4; ctx.filter = "grayscale(1) brightness(3)"; } ctx.drawImage(hi, x - 16, y - 16, 32, 32); ctx.restore(); } }
   // 방패
   if (d.phase === "win" || d.phase === "lose") return;
   const w = g.h * 1.3, aimI = d.shot ? d.shot.aim : d.aim;
@@ -1137,10 +1161,12 @@ function drawDuel() {
     if (s.broken) return;
     const k = d.phase === "ask" ? clamp((d.pt - 0.85 - s.slot * 0.14) / 0.22, 0, 1) : 1; if (k <= 0) return;
     const on = i === aimI && (d.phase === "ask" || d.phase === "fly" || d.phase === "fix"), gl = s.glow > 0 && (d.phase === "bad" || d.fix), dim = d.phase === "good" || ((d.phase === "bad" || d.fix) && !gl);
-    const x = g.kx + (g.hx + s.dx - g.kx) * k + (s.shake > 0 ? Math.sin(s.shake * 70) * 9 : 0), y = s.y + Math.sin(d.t * 2.2 + i * 2) * 3, z = (0.3 + 0.7 * k) * (s.sm || 1) * (on ? 1.1 : gl ? 1.08 + Math.sin(d.t * 12) * 0.04 : 1);
+    const x = g.kx + (g.hx + s.dx - g.kx) * k + (s.shake > 0 ? Math.sin(s.shake * 70) * 9 : 0), y = s.y + Math.sin(d.t * 2.2 + i * 2) * 3, z = (0.3 + 0.7 * k) * (s.sm || 1) * (on ? 1.08 : gl ? 1.08 + Math.sin(d.t * 12) * 0.04 : 1);
     ctx.save(); ctx.translate(x, y); ctx.scale(z, z); ctx.globalAlpha = dim ? 0.45 : 1;
-    if (on || gl) { ctx.fillStyle = gl ? "rgba(255,216,74,.55)" : "rgba(255,255,255,.35)"; ctx.strokeStyle = gl ? "#ffd84a" : "#ffffff"; ctx.lineWidth = 7; rr(-w / 2 - 7, -g.h / 2 - 7, w + 14, g.h + 14, 34); ctx.fill(); ctx.stroke(); }
-    if (ok(sp)) ctx.drawImage(sp, -w / 2, -g.h / 2, w, g.h); else { ctx.fillStyle = "#d8f0ff"; ctx.strokeStyle = "#5aa6e8"; ctx.lineWidth = 6; rr(-w / 2 + 4, -g.h / 2 + 4, w - 8, g.h - 8, 26); ctx.fill(); ctx.stroke(); }
+    const lit = on && !gl;
+    if (lit) { ctx.fillStyle = "rgba(10,24,80,.34)"; ctx.beginPath(); ctx.ellipse(0, g.h * 0.5, w * 0.4, g.h * 0.1, 0, 0, 7); ctx.fill(); }
+    if (gl) { ctx.fillStyle = "rgba(255,216,74,.55)"; ctx.strokeStyle = "#ffd84a"; ctx.lineWidth = 7; rr(-w / 2 - 7, -g.h / 2 - 7, w + 14, g.h + 14, 34); ctx.fill(); ctx.stroke(); }
+    if (ok(sp)) { ctx.drawImage(sp, -w / 2, -g.h / 2, w, g.h); if (lit) { ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= 0.32; ctx.drawImage(sp, -w / 2, -g.h / 2, w, g.h); ctx.restore(); } } else { ctx.fillStyle = "#d8f0ff"; ctx.strokeStyle = "#5aa6e8"; ctx.lineWidth = 6; rr(-w / 2 + 4, -g.h / 2 + 4, w - 8, g.h - 8, 26); ctx.fill(); ctx.stroke(); }
     const t = String(s.num); ctx.font = "900 " + Math.round(g.h * (t.length > 3 ? 0.32 : t.length > 2 ? 0.4 : 0.5)) + "px PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = 9; ctx.strokeStyle = "#ffffff"; ctx.strokeText(t, 0, 4); ctx.fillStyle = "#14266b"; ctx.fillText(t, 0, 4);
     ctx.restore();
   });
@@ -1168,18 +1194,18 @@ function paintTree() {
 }
 function paintTreeView() {
   const t = myTree(), n = t.orn.length, can = canGet(t, dayOf()), nx = nextOrn(t), pw = nextPower(n), gn = giftsOf(t), more = canGift(t, dayOf());
-  $("tvTitle").textContent = "🎄 " + KIDS[kid].name + "의 트리 " + n + "/7"; $("tvTree").innerHTML = treeHtml(t);
-  $("tvList").innerHTML = ORN.map((o, i) => { const own = t.orn.includes(i), P = POWERS[i + 1]; return '<span class="tvit' + (own ? " on" : i === nx ? " next" : "") + '">' + ornImg(i, own ? "" : "shade") + "<small>" + (P ? P.ic + " " + P.name : own ? o.name : "?") + "</small></span>"; }).join("");
-  $("tvSay").textContent = nx < 0 ? (gn ? "트리 아래 선물 상자 " + gn + "개! " : "트리 완성! ") + (more ? "대왕을 이기면 오늘의 선물 상자가 하나 쌓여요." : "내일 또 하나 쌓아요!") : can ? "눈사람 대왕을 이기면 장식 하나를 되찾아요. 하루에 하나씩!" : "오늘 장식은 받았어요. 내일 또 하나!" + (pw ? " " + pw.n + "개가 되면 " + pw.ic + " " + pw.name : "");
-  $("tvGo").textContent = can || more ? "☃️ 겨루기!" : "☃️ 또 겨루기";
+  $("tvTitle").innerHTML = pic("tree") + " " + KIDS[kid].name + "의 트리 " + n + "/7"; $("tvTree").innerHTML = treeHtml(t);
+  $("tvList").innerHTML = ORN.map((o, i) => { const own = t.orn.includes(i), P = POWERS[i + 1]; return '<span class="tvit' + (own ? " on" : i === nx ? " next" : "") + '">' + ornImg(i, own ? "" : "shade") + "<small>" + (P ? em(P.ic) + " " + P.name : own ? o.name : "?") + "</small></span>"; }).join("");
+  $("tvSay").innerHTML = nx < 0 ? (gn ? "트리 아래 선물 상자 " + gn + "개! " : "트리 완성! ") + (more ? "대왕을 이기면 오늘의 선물 상자가 하나 쌓여요." : "내일 또 하나 쌓아요!") : can ? "눈사람 대왕을 이기면 장식 하나를 되찾아요. 하루에 하나씩!" : "오늘 장식은 받았어요. 내일 또 하나!" + (pw ? " " + pw.n + "개가 되면 " + em(pw.ic) + " " + pw.name : "");
+  $("tvGo").innerHTML = pic("ic_king") + (can || more ? " 겨루기!" : " 또 겨루기");
 }
 function duelResult(d) {
   const t = myTree(), n = t.orn.length, nx = nextOrn(t), can = canGet(t, dayOf()), got = d.orn >= 0, P = got && POWERS[n], pw = nextPower(n), more = canGift(t, dayOf());
-  $("rTitle").innerHTML = got ? (n >= ORN.length ? "트리 완성! 🌟" : ORN[d.orn].name + josa(ORN[d.orn].name) + " 되찾았다!") : d.gift ? "선물 상자를 되찾았다! " + pic("gift_red") : d.won ? "대왕을 이겼다! 🎉" : "아까워요! ⛄";
+  $("rTitle").innerHTML = got ? (n >= ORN.length ? "트리 완성! " + pic("ic_star5") : ORN[d.orn].name + josa(ORN[d.orn].name) + " 되찾았다!") : d.gift ? "선물 상자를 되찾았다! " + pic("gift_red") : d.won ? "대왕을 이겼다! " + pic("gift_gold") : "아까워요! " + pic("ic_king");
   $("rStars").innerHTML = d.won ? '<span class="rtree">' + treeHtml(t, d.orn, d.gift) + "</span>" : '<span class="rkeep"><img class="rking" src="art/king.webp?v=8" alt="">' + (can ? ornImg(nx) : more ? giftImg : "") + "</span>";
   const tomorrow = nx < 0 ? '<br><span class="rtom">내일은 선물 상자 ' + giftImg + "</span>" : '<br><span class="rtom">내일의 장식 ' + ornImg(nx, "shade") + "</span>";
   $("rLine").innerHTML = '<span class="rduel">정답 ' + d.right + " / " + d.asked + '</span> <span class="rcoin">' + pic("ic_coin") + " +" + d.earn + "</span>" +
-    (P && n < ORN.length ? '<br><b class="rchap">' + P.ic + " " + P.name + (n === 3 ? ": 2번 연속 맞히면 눈덩이를 받아쳐요!" : josa(P.name) + " 얻었어요!") + "</b>" + ((n === 1 && !iceOn("trail")) || (n === 5 && !iceOn("sleigh")) ? '<br><small class="rnext">썰매 꾸미기에서 낄 수 있어요</small>' : "") : got && n >= ORN.length ? '<br><b class="rchap">장식 7개를 모두 되찾았어요!</b>' : got && pw ? '<br><small class="rnext">트리 ' + n + "/7 · " + pw.n + "개가 되면 " + pw.ic + " " + pw.name + "</small>" : d.gift ? '<br><b class="rchap">트리 아래 선물 상자 ' + giftsOf(t) + "개!</b>" : "") +
+    (P && n < ORN.length ? '<br><b class="rchap">' + em(P.ic) + " " + P.name + (n === 3 ? ": 2번 연속 맞히면 눈덩이를 받아쳐요!" : josa(P.name) + " 얻었어요!") + "</b>" + ((n === 1 && !iceOn("trail")) || (n === 5 && !iceOn("sleigh")) ? '<br><small class="rnext">썰매 꾸미기에서 낄 수 있어요</small>' : "") : got && n >= ORN.length ? '<br><b class="rchap">장식 7개를 모두 되찾았어요!</b>' : got && pw ? '<br><small class="rnext">트리 ' + n + "/7 · " + pw.n + "개가 되면 " + em(pw.ic) + " " + pw.name + "</small>" : d.gift ? '<br><b class="rchap">트리 아래 선물 상자 ' + giftsOf(t) + "개!</b>" : "") +
     (d.won ? tomorrow : '<br><small class="rnext">대왕 체력이 ' + d.hp + "칸 남았어요!" + (can ? " 오늘의 장식을 되찾아 오자!" : more ? " 오늘의 선물을 되찾아 오자!" : "") + "</small>");
   if (got || d.gift) { p("unlock", 0.55, { at: 0.5 }); p("sparkle", 0.5, { at: noMotion ? 0.6 : 1.7 }); if (got && n >= ORN.length) { p("fanfare", 0.5, { at: 1.9 }); [0.2, 0.8, 0.14, 0.86, 0.5].forEach((k, i) => later(0.6 + i * 0.45, () => { if (mode === "result") firework(W * k, rnd(110, 260), 0.3); })); } }
 }
