@@ -581,14 +581,16 @@
     say("");
     sound("tap", .45);
     const line = big ? card.attacks[card.attacks.length - 1] : card.attacks[0];
-    const muted = root.CardAudio.isMuted();
     let misses = 0, missedAt = 0;
     const asked = root.GameQuiz.ask({
       pace: big ? "challenge" : "quick",
       title: (big ? "💥 " : "🧽 ") + line.name + "!",
       theme: { bg: big ? "rgba(74,24,58,.97)" : "rgba(33,27,72,.97)", accent: big ? "#ffb14d" : "#ffd95a", width: lying() ? lyingWidth() + "px" : "560px" },
-      // 큰 공격은 카드의 기술 외침이 나오므로 아이 외침과 겹치지 않게 한다
-      voice: !muted && !big, voiceCtx: audio() || undefined, voiceOut: output() || undefined,
+      // 큰 공격은 카드의 기술 외침이 나오므로 아이 외침과 겹치지 않게 한다.
+      // 소리 끔은 문제 창이 뜬 뒤에도 누를 수 있으니, 외치는 그 순간의 값을 읽게 한다.
+      get voice() { return !big && !root.CardAudio.isMuted(); },
+      get voiceCtx() { return audio() || undefined; },
+      get voiceOut() { return output() || undefined; },
       closeDelay: big ? 900 : 700,
       retryText: big ? "아깝다! 맞는 답을 찾아봐요." : "괜찮아! 잘 생각해서 한 번에 고치면 쓱싹 지워져요.",
       onWrong: () => { misses += 1; missedAt = performance.now(); },
@@ -757,6 +759,13 @@
     // 새 곡을 못 받으면 조용히 두지 않고 원래 대결 곡으로
     if (root.CardBgm) root.CardBgm.onChange(state => { if (state.failed && state.track === TRACK) setTimeout(() => root.CardBgm.setTrack("cards-battle"), 0); });
     entry.addEventListener("click", enter);
+    // 아이 고르기 창을 띄운 채 원정 같은 다른 화면으로 가면, 창을 닫고 탑으로 데려가지 않는다
+    const home = document.getElementById("collectionScreen");
+    new MutationObserver(() => {
+      if (home.hidden && screen.hidden && root.GameQuiz.isOpen()) { run += 1; root.GameQuiz.close(); }
+    }).observe(home, { attributes: true, attributeFilter: ["hidden"] });
+    // 밤새 켜 둔 화면으로 돌아오면 띠를 오늘 것으로
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshEntry(); });
     refreshEntry();
     entry.hidden = false;
   }
