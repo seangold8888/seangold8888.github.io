@@ -527,6 +527,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   function cancelQuiz() {
     if (game && game.quizOpen) { game.quizOpen = false; if (!game.over) game.paused = false; }
     try { if (window.GameQuiz && window.GameQuiz.isOpen && window.GameQuiz.isOpen()) window.GameQuiz.close(); } catch (e) {}
+    dragonBusy = false;   // 알·용 문제가 뜬 채 다른 화면으로 가면 약속이 안 끝난다: 잠금을 여기서 푼다
   }
 
   // ---------- 효과 ----------
