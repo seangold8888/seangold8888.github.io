@@ -17,6 +17,7 @@
 - `save.js` 저장·잠금·별·캡슐 규칙(순수 함수, `tests/save.test.js`).
 - `game.js` 캔버스 엔진·화면. `window.__MV`로 점검 스크립트가 미션을 바로 시작한다.
 - 그림: `tools/vertex-sprite-art.py`(Vertex, ADC)로 초록 배경에 그리고 `tools/mv-sprites.py`로 배경을 빼 `art/`에 webp로 둔다.
+- `dragon.js` 내 용 성장·먹이·훈장·기록 규칙(새 키 `mv2_dragon_v1`, `tests/dragon.test.js`). 둥지 지키기 난이도는 `data.js`의 `NEST.levels`. 까악은 늘 주인공이 없는 쪽으로 오고, 그 길목까지 걸어가 때려야만 막힌다. 훈장은 그 판에서 문제를 맞히고 이겼을 때만.
 
 ## 점검
 

@@ -105,6 +105,31 @@
       drops: ["cape-lava", "mask-dino", "emblem-volcano"] }
   };
 
+  // 둥지 지키기(내 용과 함께 하는 90초 방어전). 세계 지도·별·캡슐과 따로 논다.
+  // dragon: 용 단계(1~5)별 키(px)·불꽃 간격(초)·세기·번지는 반지름. 그림은 art/dragon/<영웅>-<단계>.webp(0 = 알).
+  // levels: 판 단계(1~5)별 난이도. foe 적 단단함(세계 번호처럼), bite 졸개가 둥지에 주는 피해 배수, cap 졸개 수,
+  //         hp·peck·tele·dash 까악의 체력·부리 피해·돌진 예고(초)·돌진 속도.
+  var NEST = {
+    world: { id: "nest", name: "용의 둥지", icon: "🥚", bg: "art/bg-sky.webp", tint: "#8f6bff", enemies: ["raptor", "drone", "tin"] },
+    mission: { id: "nest", name: "둥지 지키기", icon: "🥚", goal: "90초 동안 알을 지켜요! 내 용이 불꽃으로 도와줘요" },
+    hp: 420,
+    crow: { name: "까마귀 대장 까악", src: "art/boss-crow.webp?v=1", hp: 2300, size: 300, speed: 255, damage: 12 },
+    dragon: [
+      { h: 100, cd: 4.6, dmg: 14, splash: 0 },
+      { h: 134, cd: 4, dmg: 22, splash: 0 },
+      { h: 165, cd: 3.3, dmg: 34, splash: 140 },
+      { h: 222, cd: 2.6, dmg: 46, splash: 190 },
+      { h: 236, cd: 1.9, dmg: 62, splash: 260 }
+    ],
+    levels: [
+      { foe: 0, bite: 1.6, cap: 5, hp: 2300, peck: 85, tele: 1.4, dash: 640 },
+      { foe: 0.8, bite: 1.8, cap: 5, hp: 2700, peck: 92, tele: 1.3, dash: 680 },
+      { foe: 1.3, bite: 1.8, cap: 5, hp: 3000, peck: 95, tele: 1.25, dash: 720 },
+      { foe: 2.4, bite: 2, cap: 6, hp: 3600, peck: 104, tele: 1.15, dash: 760 },
+      { foe: 4.5, bite: 2.5, cap: 7, hp: 4600, peck: 116, tele: 1, dash: 800 }
+    ]
+  };
+
   // 꾸미기 조각. 캡슐은 아직 없는 것만 준다(같은 게 두 번 나오지 않는다).
   // 무기는 공격 방식이 달라진다: 방패=밀어내기, 망치=충격파, 빛검=긴 베기, 거미줄=멀리 쏘기,
   // 잠자리채=넓게 휘둘러 느리게 만들기, 불꽃 축구공=세게 차서 멀리 날리기.
@@ -175,7 +200,7 @@
 
   window.MV_DATA = {
     MISSION_SECONDS: MISSION_SECONDS, CAPSULE_COST: CAPSULE_COST,
-    WORLDS: WORLDS, MISSIONS: MISSIONS, HEROES: HEROES, HERO_ORDER: HERO_ORDER, BUDDY: BUDDY, ENEMIES: ENEMIES, BOSSES: BOSSES,
+    WORLDS: WORLDS, MISSIONS: MISSIONS, HEROES: HEROES, HERO_ORDER: HERO_ORDER, BUDDY: BUDDY, ENEMIES: ENEMIES, BOSSES: BOSSES, NEST: NEST,
     ITEMS: ITEMS, SLOTS: SLOTS, STARTER: STARTER
   };
 })();

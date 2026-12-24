@@ -5,7 +5,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   "use strict";
 
   var D = window.MV_DATA;
-  var Save = window.MVSave;
+  var Save = window.MVSave, Dr = window.MVDragon;
   var W = 1280, H = 720;
   var GROUND_TOP = 560, GROUND_BOTTOM = 705;
   var HERO_H = 236;
@@ -32,6 +32,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     var o = world.missionText && world.missionText[mission.id];
     return { name: (o && o.name) || mission.name, goal: (o && o.goal) || mission.goal };
   }
+  function nestMode() { return !!(game && game.nest); }
   function lavaWorld() { return game && game.world.gimmick === "lava"; }
 
   var images = {};
@@ -71,10 +72,28 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   var skillVoices = createFamilySkillPlayer(window, '../', { muted: function () { return muted || !game || !game.running || game.paused; } });
   document.addEventListener('visibilitychange', function () { if (document.hidden) skillVoices.stop(); });
   window.addEventListener('pagehide', function () { skillVoices.stop(); });
+  var nestTrack = "../../multiverse/audio/nest";   // 둥지 전용 곡(basePath 기준 상대 경로)
   var bgm = window.HubBgm ? window.HubBgm.create({ basePath: "../assets/bgm/", volume: 0.55 }) : null;
-  if (bgm) { bgm.setMuted(muted); bgm.setTrack("avengers"); }
+  if (bgm) {
+    // 아이패드 사파리는 <audio> 의 volume 이 늘 1 로 읽혀 앞 곡이 안 멈추고 겹친다: 값을 여기서 기억하고 거의 다 줄면 muted 로 끈다(카드·오디세이와 같은 방식).
+    var rawTrack = bgm.setTrack;
+    bgm.setTrack = function (name) {
+      var RealAudio = window.Audio;
+      window.Audio = function (src) { return tameVolume(new RealAudio(src)); };
+      try { return rawTrack(name); } finally { window.Audio = RealAudio; }
+    };
+    bgm.onChange(function (s) { if (s.failed && s.track === nestTrack && nestTrack !== "cards-battle") { nestTrack = "cards-battle"; bgm.setTrack(nestTrack); } });   // 둥지 곡을 못 받으면 공용 곡으로
+    bgm.setMuted(muted); bgm.setTrack("avengers");
+  }
+  function tameVolume(audio) {
+    var real = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "volume"), vol = 0;
+    if (!real) return audio;
+    Object.defineProperty(audio, "volume", { configurable: true, get: function () { return vol; },
+      set: function (next) { audio.muted = next < vol && next < 0.2; vol = next; real.set.call(audio, next); } });
+    return audio;
+  }
   var Sfx = (function () {
-    var ac = null;
+    var ac = null, CRY = "../../multiverse/audio/dragon-cry", CAW = "../../multiverse/audio/crow-caw";   // 이 게임 소리(assets/sfx 기준 상대 경로)
     function ctx() {
       if (!ac) {
         var AC = window.AudioContext || window.webkitAudioContext;
@@ -86,7 +105,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     }
     var kit = window.GameSfx ? window.GameSfx.create({ ctx: function () { return ac; }, out: function () { return ac.destination; },
       names: ["hit", "hitbig", "block", "coin", "hurt", "charge", "unlock", "winbig", "lose", "warn",
-        "whiff", "hit2", "boom", "boombig", "thud", "cheer", "note_harp", "combo", "gem", "bossin", "tick", "press", "count", "go", "whooshbig"] }) : null;
+        "whiff", "hit2", "boom", "boombig", "thud", "cheer", "note_harp", "combo", "gem", "bossin", "tick", "press", "count", "go", "whooshbig", CRY, CAW] }) : null;
     // 소리 하나(녹음 파일). 한꺼번에 너무 크게 겹치지 않게 같은 소리는 45ms 간격
     var last = {};
     function p(name, vol, rate) {
@@ -120,7 +139,9 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       press: function () { p("press", 0.4); },
       count: function () { p("count", 0.4); },
       go: function () { p("go", 0.45); },
-      whoosh: function () { p("whooshbig", 0.4); }
+      whoosh: function () { p("whooshbig", 0.4); },
+      cry: function (stage) { p(CRY, 0.55, [1.2, 1.2, 1.05, 0.9, 0.76, 0.64][stage]); },   // 클수록 낮은 울음
+      caw: function () { p(CAW, 0.5); }
     };
   })();
 
@@ -284,7 +305,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   }
 
   function makeBoss(id) {
-    var def = D.BOSSES[id];
+    var def = D.BOSSES[id] || D.NEST.crow;
     return { kind: "boss", id: id, def: def, x: W - 280, y: (GROUND_TOP + GROUND_BOTTOM) / 2, z: def.fly || 0, facing: -1,
       hp: def.hp, maxHp: def.hp, st: "enter", t: 0, flash: 0, move: null, moveIdx: 0, vx: 0, tx: 0, ty: 0, hitSet: [],
       phase: 0, used: {}, landed: false };
@@ -292,7 +313,9 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
 
   function startMission(worldIndex, missionIndex) {
     cancelQuiz();
-    var world = D.WORLDS[worldIndex], mission = D.MISSIONS[missionIndex];
+    var nest = worldIndex === "nest";                    // 둥지 지키기: 판 단계만큼 적이 단단해진다(worldIndex 자리에 foe)
+    var world = nest ? D.NEST.world : D.WORLDS[worldIndex], mission = nest ? D.NEST.mission : D.MISSIONS[missionIndex];
+    if (nest) { worldIndex = D.NEST.levels[nestLevel(state.hero) - 1].foe; missionIndex = 0; }
     var buddyKid = other(state.hero);
     game = { worldIndex: worldIndex, missionIndex: missionIndex, world: world, mission: mission,
       time: D.MISSION_SECONDS, running: false, paused: false, over: false, endT: 0, stars: 0,
@@ -312,7 +335,9 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     game.player = player; game.buddy = buddy;
     // 별 배지는 같은 영웅으로 계속 하는 동안 다음 미션에도 이어진다(미션당 ? 별이 2개라 한 판만으론 3개가 안 된다). 저장은 안 한다.
     game.quizBadges = quizKept.kid === state.hero ? quizKept.n : 0;
-    if (mission.id === "rescue") {
+    game.dragon = makeDragon(state.hero, player);
+    if (nest) setupNest();
+    else if (mission.id === "rescue") {
       var animals = world.animals || ["🐶", "🐱", "🐰", "🐼", "🦊", "🐹"];
       [[540, 610], [800, 690], [1070, 620]].forEach(function (p, i) {
         game.cages.push({ kind: "cage", x: p[0], y: p[1], hp: 310 + worldIndex * 40, maxHp: 310 + worldIndex * 40, animal: animals[(i + worldIndex * 2) % animals.length], freed: false, flash: 0, t: 0 });
@@ -324,7 +349,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       game.boss = makeBoss(world.boss);
       game.maxEnemies = 0;
     }
-    if (bgm) bgm.setTrack(missionTrack(missionIndex));
+    if (bgm) bgm.setTrack(nest ? nestTrack : missionTrack(missionIndex));
     $("controls").hidden = false;
     updateSpecialBtn();
     showScreen(null);
@@ -337,10 +362,10 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   var warping = false;
   function enterMission(wi, mi, btn) {
     if (warping) return;
-    if (bgm) bgm.setTrack(missionTrack(mi));   // 아이패드는 손가락 입력 안에서 틀어야 새 곡이 막히지 않는다
+    if (bgm) bgm.setTrack(wi === "nest" ? nestTrack : missionTrack(mi));   // 아이패드는 손가락 입력 안에서 틀어야 새 곡이 막히지 않는다
     if (calm()) { startMission(wi, mi); return; }
     warping = true; Sfx.whoosh();
-    var el = $("warp"), b = btn.getBoundingClientRect(), w = D.WORLDS[wi];
+    var el = $("warp"), b = btn.getBoundingClientRect(), w = wi === "nest" ? D.NEST.world : D.WORLDS[wi];
     el.style.setProperty("--x", (b.left + b.width / 2) + "px"); el.style.setProperty("--y", (b.top + b.height / 2) + "px");
     el.style.backgroundColor = w.tint; el.textContent = w.icon;
     el.className = ""; el.hidden = false;
@@ -428,8 +453,8 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     try {
       if (Q.setKid) Q.setKid(kid);
       req = Q.ask({
-        kid: kid, voice: !muted, title: full ? "맞히면 다음 필살기 +50%!" : "맞히면 필살기 가득!",
-        hint: "한 번에 맞히면 " + (full ? "다음 필살기 +50%" : "필살기 가득") + " · 체력 +40% · 별 배지",
+        kid: kid, voice: !muted, title: g.nest ? "맞히면 둥지 보호막 8초!" : full ? "맞히면 다음 필살기 +50%!" : "맞히면 필살기 가득!",
+        hint: g.nest ? "용 먹이도 받고, 이기면 훈장까지! 한 번에 맞히면 큰 불꽃" : "한 번에 맞히면 " + (full ? "다음 필살기 +50%" : "필살기 가득") + " · 체력 +40% · 별 배지",
         theme: { bg: "rgba(27,22,64,.96)", accent: "#ffd84a", button: "#fff6d6", buttonText: "#2a1a5c", top: quizTop() },
         onCorrect: function (r) {
           if (game !== g || !g.quizOpen) return "";
@@ -459,6 +484,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       addMeter(p, 30); lines.push("필살기 +30");
       lines.push(healLine(p, 0.2));
     }
+    dragonQuizReward(g, first, lines);
     g.quizReward = { lines: lines, first: first, t: 0 };
     floatText(p.x, p.y - HERO_H - 30, first ? "최고!" : "잘 고쳤어!", "#ffd84a", 38);
     burst(p.x, p.y - HERO_H * 0.6, "#ffd84a", first ? 30 : 16, 340);
@@ -531,6 +557,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       Sfx.strike(opt.step);   // 주인공의 1·2·3타는 소리가 다르다
     }
     if (t.kind === "boss" && t.st === "dizzy") dmg = Math.round(dmg * 1.5);
+    if (t.id === "crow" && from && from.isPlayer) staggerCrow(t);
     t.hp -= dmg;
     if (t.kind === "boss" && t.hp > 0 && t.hp <= t.maxHp / 2 && !game.quizBossHalf && quizReady()) game.quizBossHalf = "pending";
     t.flash = 0.1;
@@ -630,11 +657,12 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       var d = Math.abs(t.x - h.x) + Math.abs(t.y - h.y) * 1.4;
       if (d < bd) { bd = d; best = t; }
     });
+    if (h.isPlayer && inCrowLane(game.boss, h) && Math.abs(game.boss.x - h.x) < 420) best = game.boss;   // 길목에서는 졸개보다 달려오는 까악 쪽으로
     if (best) {
       h.facing = best.x >= h.x ? 1 : -1;
       if (!prof.ranged) {
         var gap = Math.abs(best.x - h.x) - prof.reach * 0.7;
-        if (gap > 0) h.x += h.facing * Math.min(gap, 60);
+        if (gap > 0 && !(h.isPlayer && game.nest && (stick.x + keyAxis().x) * h.facing < -0.4)) h.x += h.facing * Math.min(gap, 60);
         h.y += clamp(best.y - h.y, -26, 26);
       }
     }
@@ -724,6 +752,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (h.isPlayer) {
       var k = keyAxis();
       mx = clamp(stick.x + k.x, -1, 1); my = clamp(stick.y + k.y, -1, 1);
+      if (game.nest) game.nest.walk += Math.abs(mx) * dt;
       useBuffer(h);
       game.bufAttack -= dt; game.bufSpecial -= dt;
     } else {
@@ -732,7 +761,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (h.st === "attack") {
       if (!h.hitDone && h.t >= h.prof.hitAt) { h.hitDone = true; doHit(h); }
       if (h.t >= h.prof.dur) { h.st = "idle"; if (h.isPlayer) useBuffer(h); }
-      mx *= 0.2; my *= 0.2;
+      var drag = h.isPlayer && game.nest ? 0.75 : 0.2; mx *= drag; my *= drag;   // 둥지에서는 때리면서도 길목으로 뛰어갈 수 있다
     } else if (h.st === "special") {
       if (!h.hitDone && h.t >= 0.35) { h.hitDone = true; specialBlast(h); }
       if (h.t >= 0.9) { h.st = "idle"; if (h.isPlayer) useBuffer(h); }
@@ -812,7 +841,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (e.st === "dead") { e.dead -= dt; return; }
     e.x += e.kbx * dt; e.kbx *= Math.pow(0.01, dt);
     if (e.st === "hurt") { if (e.t > 0.28) { e.st = "walk"; e.t = 0; } return; }
-    var target = nearestHero(e.x, e.y);
+    var target = (game.nest && nestTarget(e)) || nearestHero(e.x, e.y);
     if (!target) return;
     var slow = e.slow > 0 ? 0.45 : 1;
     if (e.def.ranged) {
@@ -844,6 +873,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
         heroesAlive().forEach(function (h) {
           if (Math.abs(h.x - e.x) < e.def.reach + 40 && Math.abs(h.y - e.y) < 50) hurtHero(h, e.dmg, e);
         });
+        if (target.nest && Math.abs(target.x - e.x) < e.def.reach + 50) hitNest(Math.round(e.dmg * game.nest.rule.bite), e.x);
         e.st = "walk"; e.t = 0; e.cd = rand(1.2, 1.9);
       }
     }
@@ -864,6 +894,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     var target = nearestHero(b.x, b.y) || game.player;
     var def = b.def;
     if (b.st === "dead") return;
+    if (b.id === "crow" && b.st !== "enter") { updateCrow(b, dt); return; }
     if (b.st === "enter") {
       // 등장 장면 1.6초: 90초 시계는 멈춰 있고(updateMission), 하늘에서 쿵 내려앉는다(높이는 bossDrop).
       if (b.t - dt <= 0) Sfx.bossIn();
@@ -871,7 +902,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
         b.landed = true; Sfx.thud(0.6); shake(12);
         burst(b.x - 90, b.y - 10, "#e8d3b0", 12, 300); burst(b.x + 90, b.y - 10, "#e8d3b0", 12, 300);
         game.hazards.push({ kind: "ring", owner: "fx", x: b.x, y: b.y, r: 20, maxR: 330, t: 0, dur: 0.5, dmg: 0, hit: [], color: "#ffe9c4" });
-        game.title = { text: def.name + " 등장!", t: 0, life: 1.5 };
+        game.title = { text: def.name + (b.raid ? "이 기습!" : " 등장!"), t: 0, life: 1.5 }; if (b.id === "crow") Sfx.caw();
       }
       if (b.t > BOSS_ENTER) { b.st = "idle"; b.t = 0; }
       return;
@@ -1035,6 +1066,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   }
   function starsFor() {
     var m = game.mission.id;
+    if (game.nest) return game.nest.hp > 0 ? 1 : 0;
     if (m === "rescue") return game.freed;
     if (m === "treasure") return game.collected >= 50 ? 3 : game.collected >= 35 ? 2 : game.collected >= 20 ? 1 : 0;
     if (!game.won) return 0;
@@ -1046,12 +1078,13 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     game.over = true; game.endT = 0;
     game.stars = starsFor();
     stopHeat(); showChain();
-    if (game.boss && bgm) bgm.setTrack("avengers");
+    if (game.nest) endNest();
+    if ((game.boss || game.nest) && bgm) bgm.setTrack("avengers");
     if (game.stars > 0) {   // 이긴 장면은 updateEnding 이 이어서 보여 준다
       var at = game.boss || game.player;
       game.hazards.push({ kind: "ring", owner: "fx", x: at.x, y: at.y, r: 20, maxR: 420, t: 0, dur: 0.55, dmg: 0, hit: [], color: "#ffd84a", wide: true });
       Sfx.big();
-    } else { game.banner = { text: "시간 끝!", t: 0 }; Sfx.lose(); }
+    } else { game.banner = { text: game.nest ? "알을 빼앗겼다!" : "시간 끝!", t: 0 }; Sfx.lose(); }
   }
   // 끝난 뒤: 판정(피해·시간·생성)은 꺼 두고 그림 시간만 흐른다. 이겼으면 2.4초짜리 승리 장면, 아니면 "시간 끝!".
   function updateEnding(dt) {
@@ -1085,7 +1118,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       }
       game.heroes.forEach(function (h) { cheerHero(h, now); });
       if (at(0.7)) Sfx.cheer();
-      if (at(0.8)) { game.banner = { text: "미션 성공!", t: 0 }; Sfx.win(); confetti(); }
+      if (at(0.8)) { game.banner = { text: game.nest ? "둥지를 지켰다!" : "미션 성공!", t: 0 }; Sfx.win(); confetti(); }
     }
     if (now > (win ? 2.45 : 2.2) && !game.resultShown) { game.resultShown = true; showResult(); }
   }
@@ -1163,10 +1196,11 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (m !== "boss") {
       var alive = game.enemies.filter(function (e) { return e.st !== "dead"; }).length;
       game.spawnT -= dt;
+      if (game.nest) updateNest(dt);
       var cap = game.maxEnemies + (game.time < 45 ? 1 : 0);
       if (!game.over && alive < cap && game.spawnT <= 0) {
         spawnEnemy(pick(game.world.enemies));
-        game.spawnT = rand(1.2, 2.4);
+        game.spawnT = game.nest ? rand(0.7, 1.3) : rand(1.2, 2.4);
       }
     }
     if (lavaWorld() && !game.over && !entering()) {
@@ -1196,11 +1230,12 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (input.attack) game.bufAttack = 0.2;              // 누름 예약: 멈칫 중에는 줄지 않는다
     if (input.special && game.player.meter >= 100) game.bufSpecial = 0.2;
     input.attack = false; input.special = false;
+    if (game.dragon) updateDragon(game.dragon, dt);
     if (game.over) { updateEnding(dt); return; }
     if (game.hitstop > 0) { game.hitstop -= dt; return; }
     game.heroes.forEach(function (h) { if (!game.paused) updateHero(h, dt); });
     if (game.paused) return;   // ? 별을 먹어 문제가 떴다: 이 프레임의 나머지도 멈춘다
-    if (game.boss && game.quizMade === 0 && !entering()) spawnQuizStar(640, (GROUND_TOP + GROUND_BOTTOM) / 2 + 20);
+    if (game.boss && !game.nest && game.quizMade === 0 && !entering()) spawnQuizStar(640, (GROUND_TOP + GROUND_BOTTOM) / 2 + 20);
     game.enemies.forEach(function (e) { updateEnemy(e, dt); });
     game.enemies = game.enemies.filter(function (e) { return e.st !== "dead" || e.dead > 0; });
     if (game.boss) updateBoss(game.boss, dt);
@@ -1223,6 +1258,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt;
       s.y = clamp(s.y, GROUND_TOP, GROUND_BOTTOM);
       if (s.owner === "enemy") {
+        if (game.nest && s.life > 0 && Math.abs(s.x - game.nest.x) < 80 && Math.abs(s.y - game.nest.y) < 60) { s.life = 0; hitNest(s.dmg, s.x); burst(s.x, s.y - s.z, "#bfefff", 6, 200); }
         heroesAlive().forEach(function (h) {
           if (s.life > 0 && Math.abs(h.x - s.x) < 50 && Math.abs(h.y - s.y) < 45) { s.life = 0; hurtHero(h, s.dmg, s); burst(s.x, s.y - s.z, "#bfefff", 10, 200); }
         });
@@ -1566,6 +1602,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
         }
       }
     });
+    if (game.nest && game.boss) drawCrowLane(g, game.boss, t);
     if (game.boss && game.boss.st === "tele") {
       var b = game.boss;
       g.strokeStyle = "rgba(255,80,80," + (0.5 + 0.5 * Math.sin(t * 20)) + ")"; g.lineWidth = 6;
@@ -1585,12 +1622,14 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     game.enemies.forEach(function (e) { list.push(e); });
     if (game.boss) list.push(game.boss);
     game.cages.forEach(function (c) { list.push(c); });
+    if (game.nest) list.push(game.nest);
+    if (game.dragon) list.push(game.dragon);
     game.sparks.forEach(function (s) { list.push(s); });
     game.quizStars.forEach(function (q) { list.push(q); });
     game.pals.forEach(function (o) { list.push(o); });
     game.shots.forEach(function (s) { list.push(s); });
     game.hazards.forEach(function (z) { if (z.kind === "vent" && z.t >= z.warn && z.t < z.dur) list.push(z); });
-    list.sort(function (a, b) { return a.y - b.y; });
+    list.sort(function (a, b) { return (a.sortY || a.y) - (b.sortY || b.y); });   // 까악은 커서 맨 뒤에 그린다(주인공을 가리지 않게)
     list.forEach(function (o) { drawThing(g, o, t); });
     game.hazards.forEach(function (z) {
       if (z.kind !== "ring") return;
@@ -1611,6 +1650,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       g.strokeStyle = "rgba(255,170,60," + Math.max(0, 1 - tb.t * 2) + ")"; g.lineWidth = 22; g.lineCap = "round";
       g.beginPath(); g.ellipse(tb.x, tb.y - 30, TAIL_W, 58, 0, -0.2, -0.2 + Math.PI * 2 * Math.min(1, tk)); g.stroke();
     }
+    if (game.dragon) drawFlames(g, game.dragon);
     drawParts(g);
     if (game.flash) { g.fillStyle = game.flash.color; g.globalAlpha = game.flash.t * 1.4; g.fillRect(-200, -900, W + 400, H + 1200); g.globalAlpha = 1; }
     if (view.portrait) drawEdgeMarks(g, t);
@@ -1622,6 +1662,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   function drawEdgeMarks(g, t) {
     var marks = [];
     game.cages.forEach(function (c) { if (!c.freed) marks.push({ x: c.x, y: c.y - 70, icon: c.animal }); });
+    if (game.nest) marks.push({ x: game.nest.x, y: game.nest.y - 60, icon: "🥚" });
     if (game.boss && game.boss.st !== "dead") marks.push({ x: game.boss.x, y: game.boss.y - 120, icon: "👑" });
     game.quizStars.forEach(function (q) { marks.push({ x: q.x, y: q.y - 40, icon: "❓" }); });
     if (!marks.length) return;
@@ -1734,6 +1775,10 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       var hopUp = Math.sin(pk * Math.PI) * 90 + Math.abs(Math.sin(game.endT * 6.5 + o.i)) * 44;
       shadow(g, px, o.y, 30);
       g.font = "68px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText(o.icon, px, o.y - 8 - hopUp);
+    } else if (o.kind === "nest") {
+      drawNest(g, o, t);
+    } else if (o.kind === "dragon") {
+      drawDragon(g, o, t);
     } else if (o.kind === "quiz") {
       drawQuizStar(g, o, t);
     } else if (o.kind === "vent") {
@@ -1875,6 +1920,13 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     var m = game.mission.id, goal = "";
     if (m === "rescue") goal = "🔓 " + game.freed + " / 3";
     if (m === "treasure") goal = (lavaWorld() ? "💎 " : "⭐ ") + Math.min(50, game.collected) + " / 50";
+    if (m === "nest") {                                  // 둥지 힘 % · 문제를 맞혀 훈장 자격이 생기면 🏅
+      goal = "🥚 " + nestLeft() + "%" + (game.nest.right ? " 🏅" : "");
+      if (game.boss && game.boss.st !== "enter") {       // 까악 체력 줄이 가운데를 쓰는 동안은 왼쪽으로
+        g.textAlign = "left"; g.font = "900 28px PlayNunito, PlayRound, system-ui"; g.lineWidth = 6; g.strokeStyle = "rgba(0,0,0,0.55)";
+        var ny = view.portrait ? 143 : view.phone ? 156 : 124; g.strokeText(goal, 24, ny); g.fillStyle = "#ffe45c"; g.fillText(goal, 24, ny); g.textAlign = "center"; goal = "";
+      }
+    }
     if (goal) { g.font = "900 30px PlayNunito, PlayRound, system-ui"; g.lineWidth = 6; g.strokeText(goal, L.gx, L.gy); g.fillStyle = "#ffe45c"; g.fillText(goal, L.gx, L.gy); }
     if (game.boss && game.boss.st !== "enter") {
       var bx0 = L.cx - L.bw / 2;
@@ -1925,10 +1977,354 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     }
   }
 
+  // ---------- 내 용(차원 알) · 둥지 지키기 ----------
+  // 저장은 dragon.js 의 새 키 하나. 보통 미션에서 용은 그림만(난수·피해·별에 손대지 않음), 둥지에서만 진짜로 싸운다.
+  var dragons = Dr.load(), dragonBusy = false;
+  function dragonStage(kid) { return Dr.stage(Dr.of(dragons, kid).fed); }
+  function makeDragon(kid, p) {
+    var st = dragonStage(kid);
+    return st ? { kind: "dragon", kid: kid, stage: st, def: D.NEST.dragon[st - 1], src: petSrc(st, kid), x: p.x - 130, y: p.y - 10, z: 170, facing: 1, t: 0,
+      cd: 1.5, puff: 0, recoil: 0, big: false, shots: 0, flames: [], trail: [] } : null;
+  }
+  // 이번 판 단계: 용 단계 안에서 아직 훈장이 없는 가장 낮은 것(다 있으면 용 단계). 늦게 시작해도 훈장 5개를 다 모을 수 있다.
+  function nestLevel(kid) {
+    var st = Math.max(1, dragonStage(kid)), m = Dr.of(dragons, kid).medals;
+    for (var i = 1; i <= st; i++) if (m.indexOf(i) < 0) return i;
+    return st;
+  }
+  var nestLost = {};   // 이 페이지에서 진 횟수(영웅+단계). 다시 하면 둥지가 조금 튼튼해진다(두 번까지)
+  function setupNest() {
+    var lv = nestLevel(state.hero), rule = D.NEST.levels[lv - 1], k = Dr.of(dragons, state.hero), full = k.day === Dr.dayKey() && k.today > 0, lost = Math.min(2, nestLost[state.hero + lv] || 0);
+    var hp = Math.round(D.NEST.hp * (1 + 0.2 * lost));
+    game.nest = { kind: "nest", lv: lv, rule: rule, x: W / 2, y: 632, hp: hp, maxHp: hp, shield: 0, flash: 0, slotN: 0, walk: 0, right: 0, blocks: 0, low: false, t: 0, raid: 0, crowHp: rule.hp };
+    game.maxEnemies = rule.cap; game.spawnT = 0.4;
+    game.player.x = 470; game.buddy.x = 820; game.buddy.facing = -1;
+    if (!game.dragon) game.dragon = makeDragon(state.hero, game.player);
+    game.dragon.big = full;                              // 오늘 먹이를 먹었으면 첫 불꽃이 큰 불꽃
+    game.world = Object.assign({}, game.world, { name: lv + "단계 " + game.world.name, tip: full ? "배부른 용은 첫 불꽃이 커요!" : "먹이를 먹은 용은 첫 불꽃이 커져요", enemies: lv >= 3 ? game.world.enemies.concat("shield") : game.world.enemies });
+    if (lost) game.callout = { text: "둥지를 더 튼튼하게 고쳤어요!", t: 0 };
+    [D.NEST.crow.src, "art/nest.webp?v=1"].forEach(image);
+  }
+  function nestLeft() { return Math.ceil(100 * game.nest.hp / game.nest.maxHp); }
+  // 둥지를 동시에 노리는 적은 셋까지. 나머지는 하던 대로 영웅에게 간다.
+  function nestTarget(e) {
+    var n = game.nest;
+    if (!e.slot) {
+      if (game.enemies.filter(function (o) { return o.slot && o.st !== "dead"; }).length >= 3) return null;
+      e.slot = ++n.slotN;
+    }
+    return { nest: true, x: n.x + (e.x < n.x ? -60 : 60), y: n.y + [-26, 14, 36][e.slot % 3] };
+  }
+  function hitNest(dmg, x) {
+    var n = game.nest;
+    if (!n || game.over) return;
+    var side = x < n.x ? -1 : 1;
+    if (n.shield > 0) { floatText(n.x + side * 100, n.y - 130, "튕!", "#9fe8ff", 34); burst(n.x + side * 110, n.y - 70, "#9fe8ff", 8, 260); Sfx.block(); return; }
+    n.hp = Math.max(0, n.hp - dmg); n.flash = 0.14;
+    floatText(n.x + side * 60, n.y - 150, "-" + dmg, "#ff8a8a", dmg > 40 ? 44 : 28);
+    Sfx.thud(dmg > 40 ? 0.6 : 0.3); if (dmg > 40) { shake(12); Sfx.caw(); }
+    if (!n.low && n.hp > 0 && n.hp < n.maxHp * 0.35) { n.low = true; game.callout = { text: "알이 위험해! 둥지로!", t: 0 }; Sfx.warn(); }
+    if (n.hp <= 0) endMission();
+  }
+  function updateNest(dt) {
+    var n = game.nest, p = game.player;
+    n.t += dt; n.flash -= dt; n.shield -= dt;
+    if (game.over) return;
+    if (!game.boss && !n.raid && game.time <= 62) callCrow(true);        // 한 번 기습하고 달아났다가
+    if (!game.boss && n.raid === 2 && game.time <= 32) callCrow(false);  // 마지막 30초에 다시 온다
+    if (game.quizMade === 2 && !n.right && !game.quizStars.length && game.time <= 12 && !n.last) { n.last = true; game.quizMade = 1; n.again = true; }   // 별을 둘 다 놓쳤으면 한 번 더
+    if ((game.quizMade === 0 && game.time <= 67) || (game.quizMade === 1 && (game.time <= 30 || n.again))) {
+      n.again = false;
+      var sx = p.x + (p.x < n.x ? -230 : 230); if (sx < 130 || sx > W - 130) sx = p.x + (p.x < n.x ? 200 : -200);   // 둥지와 겹치지 않게 바깥쪽에
+      if (spawnQuizStar(sx, p.y + rand(-20, 20))) game.callout = { text: "❓별을 먹고 맞히면 둥지 보호막!", t: 0 };
+    }
+  }
+  // 까악: 주인공이 없는 쪽 둥지 옆으로 가서 → 빨간 띠 → 곧장 돌진. 주인공이 그 길목에 서서 때려야만 어지러워 멈춘다(동료·용은 못 막는다).
+  function callCrow(raid) {
+    var n = game.nest, b = game.boss = makeBoss("crow");
+    b.raid = raid; b.maxHp = n.rule.hp; b.hp = n.crowHp; b.hits = 0; b.y = n.y; b.sortY = GROUND_TOP - 1; n.walk = 0;
+    b.side = game.player.x < n.x ? 1 : -1; b.x = n.x + b.side * 440; b.facing = -b.side;
+    game.maxEnemies = Math.max(2, n.rule.cap - 3);
+  }
+  function crowNext(b) {
+    if (b.raid) { b.st = "flee"; b.t = 0; Sfx.caw(); game.callout = { text: "까악! 곧 다시 온다!", t: 0 }; return; }
+    b.side = game.player.x < game.nest.x ? 1 : -1; b.st = "idle"; b.t = 0; game.nest.walk = 0;
+  }
+  function updateCrow(b, dt) {
+    var n = game.nest, def = b.def, rule = n.rule, young = D.HEROES[game.player.kid].age <= 5;   // 다섯 살은 예고가 길고 덜 아프다
+    if (b.st === "flee") {
+      b.facing = b.side; b.x += b.side * 760 * dt; b.z += 260 * dt;
+      if (b.x < -200 || b.x > W + 200) { n.crowHp = b.hp; n.raid = 2; game.boss = null; game.maxEnemies = n.rule.cap; }
+      return;
+    }
+    if (b.st === "idle") {
+      var gx = n.x + b.side * 440, far = Math.abs(gx - b.x);
+      if (far > 12) b.x += Math.sign(gx - b.x) * Math.min(far, def.speed * dt);
+      b.y += clamp(n.y - b.y, -1, 1) * 90 * dt;
+      b.facing = b.x < n.x ? 1 : -1;
+      if (b.t > 0.9 && far < 40) {
+        b.st = "tele"; b.t = 0; b.move = null; b.hits = 0; b.hitSet = []; Sfx.warn();
+        if (!n.told) { n.told = true; game.callout = { text: "까악이 돌진한다! 빨간 길에서 막아요!", t: 0 }; }
+        else if ((game.player.x - n.x) * b.side < 60) floatText(b.x, b.y - def.size, "이쪽이다!", "#ffd0a0", 36);
+      }
+    } else if (b.st === "tele") {
+      if (b.t > rule.tele + (young ? 0.5 : 0)) { b.st = "charge"; b.t = 0; Sfx.whoosh(); }
+    } else if (b.st === "charge") {
+      b.x += -b.side * rule.dash * dt;
+      heroesAlive().forEach(function (h) {
+        if (b.hitSet.indexOf(h) < 0 && Math.abs(h.x - b.x) < 80 && Math.abs(h.y - b.y) < 55) { b.hitSet.push(h); hurtHero(h, def.damage, b); }
+      });
+      if ((n.x - b.x) * b.side > -90) {
+        if (n.shield > 0) { hitNest(0, b.x); dizzyCrow(b, "보호막에 튕겼다!"); }
+        else {
+          hitNest(Math.round(rule.peck * (young ? 0.75 : 1)), b.x); floatText(b.x, b.y - def.size, "까악! 알 내놔!", "#ffd0a0", 32);
+          if (!game.over) crowNext(b);
+        }
+      }
+    } else if (b.st === "dizzy" && b.t > 2) crowNext(b);
+    b.x = clamp(b.x, 90, W - 90);
+  }
+  function dizzyCrow(b, text) {
+    b.st = "dizzy"; b.t = 0; shake(12); Sfx.combo();
+    burst(b.x, b.y - 150, "#ffe45c", 18, 380); floatText(b.x, b.y - b.def.size, text, "#ffe45c", 36);
+  }
+  // 까악이 노리는 쪽 길목에 제 발로 나와 있는가(까악은 늘 주인공 없는 쪽으로 오니, 걸어가지 않은 제자리 연타로는 막히지 않는다)
+  function inCrowLane(b, p) {
+    return !!(game.nest && b && b.id === "crow" && (b.st === "charge" || b.st === "tele") && game.nest.walk > 0.15 && (p.x - game.nest.x) * b.side > 60);
+  }
+  function staggerCrow(b) {
+    if (!inCrowLane(b, game.player)) return;
+    b.hits++;
+    if (b.st === "charge" || b.hits >= 4) { game.nest.blocks++; dizzyCrow(b, "막았다! 지금이야!"); }
+  }
+  // 정답 보상에 얹는 것: 둥지에서는 보호막 8초(한 번에 맞히면 큰 불꽃), 깨어난 용이 있으면 먹이 1개(하루 3개까지).
+  function dragonQuizReward(g, first, lines) {
+    if (g.nest) { g.nest.shield = 8; g.nest.right++; lines.unshift("둥지 보호막 8초!"); if (first && g.dragon) { g.dragon.big = true; g.dragon.cd = 0; } }
+    if (!g.dragon) return;
+    var r = Dr.feed(dragons, g.dragon.kid, Dr.dayKey());
+    if (!r.ok) return;
+    Dr.save(dragons);
+    lines.push(r.stage > r.before ? "용이 자랐다!" : "용 먹이 +1");
+    g.dragon.stage = r.stage; g.dragon.def = D.NEST.dragon[r.stage - 1]; g.dragon.src = petSrc(r.stage, g.dragon.kid);
+    if (r.stage > r.before) Sfx.cry(r.stage);
+  }
+  function endNest() {
+    var n = game.nest, b = game.boss;
+    game.won = n.hp > 0; n.flash = 0;
+    n.prize = Dr.nestEnd(dragons, state.hero, n.lv, nestLeft(), n.right > 0, Dr.dayKey());   // 끝나는 순간 먼저 저장
+    Dr.save(dragons);
+    nestLost[state.hero + n.lv] = game.won ? 0 : (nestLost[state.hero + n.lv] || 0) + 1;
+    if (!game.won) return;
+    if (b && b.st !== "dead") { b.st = "dead"; b.t = 0; flame(game.dragon, null, b.x, b.y - 140, true); }   // 용의 마지막 불꽃에 까악이 나가떨어진다
+  }
+  function mouth(d) { return { x: d.x + d.facing * d.def.h * 0.42, y: d.y - d.z - d.def.h * 0.55 }; }
+  function flame(d, target, x, y, big) {
+    var m = mouth(d);
+    if (d.flames.length > 7) d.flames.shift();
+    d.flames.push({ x0: m.x, y0: m.y, x1: x, y1: y, target: target, big: big, t: 0, dur: target ? 0.3 : 0.26 });
+    d.recoil = 0.25;
+  }
+  function flameHit(d, f) {
+    var o = f.target, def = d.def;
+    if (!o || o.st === "dead" || game.over) return;
+    var dmg = def.dmg * (f.big ? 3 : 1), wide = f.big ? 340 : def.splash, color = d.stage >= 5 ? "#c9a6ff" : "#ff9a3c";
+    hurtTarget(o, dmg, null, { big: f.big || d.stage >= 3, kb: 0, breakGuard: true, color: color });
+    if (d.stage >= 4 || f.big) Sfx.boom();
+    if (!wide) return;
+    game.hazards.push({ kind: "ring", owner: "fx", x: o.x, y: o.y, r: 10, maxR: wide, t: 0, dur: 0.35, dmg: 0, hit: [], color: color, thick: 14 });
+    game.enemies.forEach(function (e) { if (e !== o && e.st !== "dead" && Math.hypot(e.x - o.x, (e.y - o.y) * 2) < wide) hurtTarget(e, Math.round(dmg * 0.8), null, { big: d.stage >= 5, kb: 0, breakGuard: true, color: color }); });
+  }
+  function updateDragon(d, dt) {
+    var p = game.player, n = game.nest, aim = null;
+    d.t += dt; d.recoil -= dt;
+    d.flames.forEach(function (f) { f.t += dt; if (f.target) { f.x1 = f.target.x; f.y1 = f.target.y - f.target.z - f.target.def.size * 0.45; } if (!f.done && f.t >= f.dur) { f.done = true; flameHit(d, f); } });
+    d.flames = d.flames.filter(function (f) { return f.t < f.dur + 0.22; });
+    if (n && !game.over) {
+      var bd = 620;
+      game.enemies.concat(game.boss && game.boss.st !== "enter" ? [game.boss] : []).forEach(function (e) {
+        if (e.st === "dead" || e.x < 30 || e.x > W - 30) return;
+        var q = Math.abs(e.x - n.x) + (e.kind === "boss" ? 150 : 0);
+        if (q < bd) { bd = q; aim = e; }
+      });
+      d.cd -= dt;
+      if (d.cd <= 0 && aim && game.running) {
+        d.facing = aim.x < d.x ? -1 : 1;
+        flame(d, aim, aim.x, aim.y - 60, d.big); if (d.big) { shake(10); Sfx.cry(d.stage); }
+        Sfx.swing(d.stage >= 3 ? 2 : 0);
+        d.shots++; d.big = false; d.cd = d.def.cd;
+      }
+    } else if (!n) {
+      d.puff -= dt;                                         // 보통 미션: 주인공 주먹에 맞춰 불꽃 그림만
+      if (p.st === "attack" && p.t < 0.06 && d.puff <= 0 && !game.over) { d.puff = 0.7; d.facing = p.facing; flame(d, null, d.x + d.facing * (150 + d.def.h * 0.8), d.y - d.z + 30, false); }
+    }
+    var gx = n ? n.x + (aim ? clamp((aim.x - n.x) * 0.3, -150, 150) : 0) : p.x - p.facing * (100 + d.def.h * 0.45);
+    var gy = n ? n.y - 46 : p.y - 14, gz = n ? 210 : 200, k = Math.min(1, dt * 3.5);
+    if (n && view.portrait) gx = clamp(gx, view.camX + 150, view.camX + view.visW - 150);   // 폰 세로: 큰 용이 화면 밖으로 나가지 않게
+    if (Math.abs(gx - d.x) > 30 && d.recoil <= 0) d.facing = gx > d.x ? 1 : -1; else if (d.recoil <= 0 && !aim) d.facing = p.facing;
+    d.x += (gx - d.x) * k; d.y += (gy - d.y) * k; d.z += (gz + Math.sin(d.t * 3.2) * 12 - d.z) * k;
+    if (d.stage >= 5) { d.trail.unshift([d.x, d.y - d.z]); if (d.trail.length > 14) d.trail.pop(); }
+  }
+  function drawDragon(g, d, t) {
+    var im = image(d.src), h = d.def.h, y = d.y - d.z;
+    if (!ready(im)) return;
+    var w = h * im.naturalWidth / im.naturalHeight, flap = Math.sin(d.t * 11), rc = d.recoil > 0 ? d.recoil / 0.25 : 0;
+    shadow(g, d.x, d.y, h * 0.26);
+    function body(src, x, yy, k, a) {
+      g.save(); g.translate(x, yy - h / 2); g.scale(d.facing, 1); g.rotate(flap * 0.035 - rc * 0.16); g.scale(k * (1 + rc * 0.1), k * (1 + flap * 0.035)); g.globalAlpha = a;
+      g.drawImage(src, -w / 2, -h / 2, w, h); g.restore();
+    }
+    if (d.stage >= 5) {
+      if (!calm()) [13, 7].forEach(function (i, n) { if (d.trail[i]) body(tintOf(im, "#c9a6ff"), d.trail[i][0], d.trail[i][1], 1, 0.16 + n * 0.1); });
+      var gr = g.createRadialGradient(d.x, y - h / 2, 10, d.x, y - h / 2, h * 0.8);
+      gr.addColorStop(0, "rgba(255,226,120,.6)"); gr.addColorStop(1, "rgba(255,226,120,0)"); g.fillStyle = gr; g.beginPath(); g.arc(d.x, y - h / 2, h * 0.8, 0, Math.PI * 2); g.fill();
+    }
+    if (d.stage >= 4) body(tintOf(im, "#ffd84a"), d.x, y, 1.045, 0.9);
+    body(im, d.x, y, 1, 1);
+    if (d.stage >= 5) for (var i = 0; i < 5; i++) { var a = t * 1.6 + i * 1.257; star(g, d.x + Math.cos(a) * h * 0.62, y - h * 0.5 + Math.sin(a) * h * 0.3, 11 + 3 * Math.sin(t * 6 + i), "#ffe98a"); }
+  }
+  // 불꽃: 단계가 오를수록 굵고, 다 큰 용은 보랏빛 심지가 있다.
+  function drawFlames(g, d) {
+    var big = [15, 20, 28, 35, 44][d.stage - 1];
+    d.flames.forEach(function (f) {
+      var k = Math.min(1, f.t / f.dur), r = big * (f.big ? 1.8 : 1), after = f.t - f.dur;
+      if (after > 0) {
+        g.globalAlpha = Math.max(0, 1 - after / 0.22); g.fillStyle = d.stage >= 5 ? "#e3ccff" : "#ffd36b";
+        g.beginPath(); g.arc(f.x1, f.y1, r * (1 + after * 7), 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; return;
+      }
+      for (var i = 6; i >= 0; i--) {
+        var q = Math.max(0, k - i * 0.06), rr = r * (1 - i * 0.12), x = f.x0 + (f.x1 - f.x0) * q, y = f.y0 + (f.y1 - f.y0) * q - Math.sin(q * Math.PI) * 24;
+        g.globalAlpha = 0.85 - i * 0.09; g.fillStyle = i > 3 ? "#ff5a2a" : i > 1 ? "#ff9a3c" : d.stage >= 5 ? "#b48cff" : "#ffd84a";
+        g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill();
+        if (!i) { g.globalAlpha = 1; g.fillStyle = "#fffbe0"; g.beginPath(); g.arc(x, y, rr * 0.5, 0, Math.PI * 2); g.fill(); }
+      }
+      g.globalAlpha = 1;
+    });
+  }
+  function drawNest(g, n, t) {
+    var im = image("art/nest.webp?v=1"), w = 250, sx = n.flash > 0 ? Math.sin(t * 70) * 6 : 0, top = n.y - 150;
+    shadow(g, n.x, n.y, 120);
+    if (ready(im)) {
+      var h = w * im.naturalHeight / im.naturalWidth; top = n.y + 26 - h;
+      if (game.over && n.hp <= 0) g.globalAlpha = 0.5;
+      g.drawImage(im, n.x - w / 2 + sx, top, w, h);
+      if (n.flash > 0) { g.globalAlpha = Math.min(0.8, n.flash * 6); g.drawImage(whiteOf(im), n.x - w / 2 + sx, top, w, h); }
+      g.globalAlpha = 1;
+    }
+    if (n.shield > 0 && (n.shield > 2 || Math.floor(t * 8) % 2)) {
+      var pop = Math.max(0.05, popIn((8 - n.shield) / 0.35)), gr = g.createRadialGradient(n.x, n.y - 60, 40, n.x, n.y - 60, 165);
+      gr.addColorStop(0, "rgba(150,230,255,.08)"); gr.addColorStop(1, "rgba(120,215,255,.55)");
+      g.fillStyle = gr; g.strokeStyle = "#e6fbff"; g.lineWidth = 6; g.beginPath(); g.ellipse(n.x, n.y - 56, 165 * pop, 122 * pop, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    var k = n.hp / n.maxHp;
+    bar(g, n.x - 80, top - 26, 160, 16, k, k < 0.35 ? (Math.floor(t * 6) % 2 ? "#ff3b3b" : "#ffb0a0") : "#ffd84a");
+    if (n.t < 7 && !game.over) { g.font = "900 26px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.lineWidth = 6; g.strokeStyle = "rgba(0,0,0,.6)"; g.fillStyle = "#fff"; g.strokeText("알을 지켜요!", n.x, top - 40); g.fillText("알을 지켜요!", n.x, top - 40); }
+  }
+  function drawCrowLane(g, b, t) {
+    if (b.st !== "tele" && b.st !== "charge") return;
+    var n = game.nest, dir = b.x < n.x ? 1 : -1, len = Math.abs(n.x - b.x) - 70;
+    if (len < 20) return;
+    g.fillStyle = "rgba(255,60,60," + (0.34 + 0.16 * Math.sin(t * 20)) + ")"; g.strokeStyle = "#ff5a5a"; g.lineWidth = 5;
+    roundRect(g, Math.min(b.x, b.x + dir * len), n.y - 34, len, 68, 34); g.fill(); g.stroke();
+    g.fillStyle = "#fff0e8";
+    for (var x = 60 + (t * 260) % 90; x < len - 20; x += 90) { var ax = b.x + dir * x; g.beginPath(); g.moveTo(ax + dir * 20, n.y); g.lineTo(ax - dir * 8, n.y - 18); g.lineTo(ax - dir * 8, n.y + 18); g.closePath(); g.fill(); }
+  }
+  function showNestResult() {
+    var n = game.nest, win = game.won, pr = n.prize, k = Dr.of(dragons, state.hero), st = dragonStage(state.hero), row = $("resultStars"), box = $("resultText"), i;
+    $("controls").hidden = true;
+    row.replaceChildren();
+    for (i = 0; i < 3; i++) {
+      var s = document.createElement("span"); s.textContent = "⭐"; if (i >= pr.stars) s.className = "off";
+      s.style.animationDelay = (0.15 + i * 0.25) + "s"; row.appendChild(s);
+    }
+    $("resultTitle").textContent = win ? "둥지를 지켰어요! 🎉" : "아깝다! 알을 빼앗겼어요";
+    box.replaceChildren();
+    function line(text, cls) { var el = document.createElement("span"); el.className = "nest-line" + (cls ? " " + cls : ""); el.textContent = text; box.appendChild(el); return el; }
+    if (win) {
+      line(n.lv + "단계 · 둥지 힘 " + nestLeft() + "%", "big");
+      line(pr.record ? (pr.best ? "최고 기록! (전에는 " + pr.best + "%)" : "첫 기록이에요!") : "최고 기록은 " + pr.best + "%");
+    } else line("까악은 내가 없는 쪽으로 와요. 빨간 길에 서서 때리면 막을 수 있어요!");
+    line("까악 막기 " + n.blocks + "번 · 용 불꽃 " + game.dragon.shots + "번");
+    var medals = line("", "medals");
+    for (i = 1; i <= 5; i++) { var m = document.createElement("i"); m.textContent = "🏅"; m.className = (k.medals.indexOf(i) < 0 ? "off" : "") + (pr.medal && i === n.lv ? " fresh" : ""); medals.appendChild(m); }
+    if (pr.medal) line(n.lv + "단계 훈장을 받았어요!", "gold");
+    else if (win && k.medals.indexOf(n.lv) < 0) line("❓별 문제를 맞히고 이기면 훈장을 받아요!", "gold");
+    if (pr.stamp) line("🐲 황금 용 도장 +1 (모두 " + k.stamps + "개)", "gold");
+    if (st < 5) line(Dr.leftToday(dragons, state.hero, Dr.dayKey()) ? "먹이를 주면 용이 더 세져요!" : "내일 먹이를 주면 용이 더 커져요!");
+    ["resultPrize", "resultWear", "nextBtn", "resultCapsule"].forEach(function (id) { $(id).hidden = true; });
+    $("resultDragon").hidden = false;
+    showScreen("result", true);
+    if (win) resultSounds(pr.stars, pr.medal || pr.stamp);
+  }
+
+  // 첫 화면의 용 카드
+  function petSrc(st, kid) { return "art/dragon/" + (kid || state.hero) + "-" + st + ".webp?v=1"; }   // 0 = 알
+  function paintDragon() {
+    var kid = state.hero, k = Dr.of(dragons, kid), st = Dr.stage(k.fed), left = Dr.leftToday(dragons, kid, Dr.dayKey());
+    var card = $("dragonCard"), next = Dr.STEPS[st];
+    card.className = "dragon-card s" + st + (st && !left ? " is-full" : "");
+    $("dragonImg").src = petSrc(st); $("dragonNew").hidden = st > 0; $("dragonSay").hidden = true;
+    $("dragonBtn").setAttribute("aria-label", st ? "용에게 먹이 주기" : "알 깨우기");
+    $("dragonName").textContent = st ? D.HEROES[kid].name + "의 용 " + st + "단계" + (k.stamps ? "  🐲" + k.stamps : "") : "신기한 알이 왔어요!";
+    $("dragonHint").textContent = !st ? "톡! 문제를 맞히면 깨어나요" : !left ? "배불러! 내일 또 줘요" : st < 5 ? "먹이 " + (next - k.fed) + "개면 더 커져요. 톡!" : "먹이 주면 첫 불꽃이 커요";
+    var food = $("dragonFood"), steps = $("dragonSteps"); food.replaceChildren(); steps.replaceChildren();
+    food.hidden = !st;
+    for (var i = 0; i < Dr.DAILY; i++) { var f = document.createElement("span"); f.textContent = "🍖"; if (i >= Dr.DAILY - left) f.className = "off"; food.appendChild(f); }
+    for (var j = 1; j <= 5; j++) { var im = document.createElement("img"); im.src = petSrc(j); im.alt = ""; im.className = j <= st ? "on" : ""; im.style.height = 22 + j * 5 + "px"; steps.appendChild(im); }
+    $("goNest").classList.toggle("is-locked", !st);
+    $("goNestText").textContent = st ? "둥지 지키기" + (k.medals.length ? " 🏅" + k.medals.length : "") : "🔒 알을 깨우면 열려요";
+    $("nestNew").hidden = !st || k.plays > 0;
+  }
+  function dragonSay(text) { var el = $("dragonSay"); el.textContent = text; el.hidden = false; replay(el, "pop"); replay($("dragonImg"), "wiggle"); }
+  $("dragonBtn").addEventListener("click", function () {
+    var kid = state.hero, before = dragonStage(kid), Q = window.GameQuiz, res = null;
+    if (dragonBusy) return;
+    if (before && !Dr.leftToday(dragons, kid, Dr.dayKey())) { Sfx.press(); dragonSay("배불러! 내일 또 줘"); return; }
+    if (!Q || typeof Q.ask !== "function") { dragonSay("지금은 문제를 못 불러와요"); return; }
+    dragonBusy = true; Sfx.press();
+    var req;
+    try {
+      if (Q.setKid) Q.setKid(kid);
+      req = Q.ask({ kid: kid, voice: !muted, title: before ? "맞히면 용이 먹이를 먹어요!" : "맞히면 알이 깨어나요!",
+        theme: { bg: "rgba(27,22,64,.96)", accent: "#ffd84a", button: "#fff6d6", buttonText: "#2a1a5c" },
+        onCorrect: function () {
+          if (res) return "";
+          res = Dr.feed(dragons, kid, Dr.dayKey()); Dr.save(dragons);   // 맞힌 순간 먼저 저장
+          return before ? "냠냠! 먹이 +1" : "알이 움직여요!";
+        } });
+    } catch (e) { dragonBusy = false; return; }
+    Promise.resolve(req).then(function () {
+      dragonBusy = false; paintDragon();
+      if (!res || !res.ok) return;
+      if (res.stage > res.before) showHatch(res.before, res.stage);
+      else { Sfx.coin(); Sfx.cry(res.stage); dragonSay("냠냠! 맛있다!"); }
+    }, function () { dragonBusy = false; });
+  });
+  // 부화·성장 장면: 흔들흔들(1.1초) → 번쩍 → 새 모습. 단추는 다 나온 뒤에만 눌린다.
+  function showHatch(before, st) {
+    var box = $("hatch"), born = !before;
+    $("hatchEgg").src = petSrc(before); $("hatchPet").src = petSrc(st);
+    $("hatchTitle").textContent = born ? "아기 용이 태어났어요!" : "용이 자랐어요! " + st + "단계";
+    $("hatchText").textContent = born ? "이제 어디든 따라다녀요. 둥지 지키기도 열렸어요!" : "불꽃이 더 세졌어요!";
+    box.className = "hatch s" + st; box.hidden = false; $("hatchOk").disabled = true;
+    Sfx.warn();
+    setTimeout(function () { box.classList.add("is-open"); Sfx.free(); Sfx.gem(); Sfx.cry(st); }, calm() ? 200 : 1100);
+    setTimeout(function () { $("hatchOk").disabled = false; Sfx.cheer(); }, calm() ? 700 : 1900);
+  }
+  $("hatchOk").addEventListener("click", function () { $("hatch").hidden = true; Sfx.press(); replay($("goNest"), "glow"); });
+  $("goNest").addEventListener("click", function () {
+    if (dragonBusy) return;
+    if (!dragonStage(state.hero)) { Sfx.press(); dragonSay("나를 먼저 깨워 줘!"); return; }
+    if (Dr.of(dragons, state.hero).plays) { enterMission("nest", 0, this); return; }
+    Sfx.press(); $("howDragon").src = petSrc(dragonStage(state.hero)); $("nestHow").hidden = false;   // 처음이면 놀이 방법부터
+  });
+  $("howGo").addEventListener("click", function () { if (warping) return; enterMission("nest", 0, this); setTimeout(function () { $("nestHow").hidden = true; }, calm() ? 0 : 340); });
+  $("howBack").addEventListener("click", function () { Sfx.press(); $("nestHow").hidden = true; });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && !$("home").hidden && !dragonBusy) paintDragon(); });   // 켜 둔 채 날이 바뀌면 먹이 칸도 새로
+
   // ---------- 반복 ----------
   var last = 0;
   function frame(now) {
-    var dt = Math.min(0.05, (now - last) / 1000 || 0);
+    var dt = clamp((now - last) / 1000 || 0, 0, 0.05);   // 문제에서 돌아온 직후엔 now 가 last 보다 조금 이를 수 있다(음수면 고리 반지름이 음수가 되어 화면이 멈춘다)
     last = now;
     if (game && game.running && !game.paused) update(dt);
     if (game || !$("home").hidden === false) render();
@@ -1999,6 +2395,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     });
     $("buddyNote").textContent = "같이 갈 동료: " + D.HEROES[other(state.hero)].name + " (컴퓨터가 조종해요)";
     $("muteBtn").textContent = muted ? "🔇" : "🔊";
+    paintDragon();
   }
   document.querySelectorAll("[data-go], #goMap, #goWardrobe, #goCapsule, #againBtn, #nextBtn, #resumeBtn, #quitBtn").forEach(function (b) {
     b.addEventListener("click", function () { Sfx.press(); });
@@ -2049,6 +2446,8 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   }
 
   function showResult() {
+    if (game.nest) { showNestResult(); return; }
+    $("resultDragon").hidden = true;
     var rec = Save.recordMission(state, game.world.id, game.mission.id, game.stars);
     state = rec.state;
     // 문제 보너스: 배지 3개를 채운 판을 성공하면 캡슐 별 +1(저장 필드는 그대로, 별 수만 더한다).
@@ -2111,7 +2510,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (wi >= D.WORLDS.length) return null;
     return Save.missionOpen(state, D, wi, mi) ? [wi, mi] : null;
   }
-  $("againBtn").addEventListener("click", function () { enterMission(game.worldIndex, game.missionIndex, this); });
+  $("againBtn").addEventListener("click", function () { if (game.nest) enterMission("nest", 0, this); else enterMission(game.worldIndex, game.missionIndex, this); });
   $("nextBtn").addEventListener("click", function () { var n = nextMission(); if (n) enterMission(n[0], n[1], this); });
   $("resultCapsule").addEventListener("click", function () { showScreen("capsule"); });
   $("resultWear").addEventListener("click", function () {
@@ -2237,6 +2636,11 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   window.__MV = {
     get state() { return state; }, get game() { return game; }, data: D,
     start: startMission, setState: function (s) { state = Save.normalise(s, D); persist(); showScreen("home"); },
+    // 내 용 점검: 먹이 수를 넣고(다음 화면부터 반영) 저장값을 읽는다.
+    dragon: { get: function () { return Dr.load(); }, stage: function (kid) { return dragonStage(kid || state.hero); },
+      setFed: function (n, kid) { var k = Dr.of(dragons, kid || state.hero); k.fed = n; dragons.kids[kid || state.hero] = k; Dr.save(dragons); if (!$("home").hidden) paintDragon(); },
+      set: function (rec, kid) { dragons = Dr.normalise({ v: 1, kids: Object.assign({}, dragons.kids, (function (o) { o[kid || state.hero] = rec; return o; })({})) }); Dr.save(dragons); if (!$("home").hidden) paintDragon(); },
+      nest: function () { startMission("nest", 0); } },
     vent: function (x, y, warn) { if (game) spawnVent(x, y, warn); },
     // ? 별 끄고 켜기(자동 검사는 기본으로 꺼짐): __MV.quiz(false) / __MV.quiz(true) / __MV.quiz() -> 지금 켜졌는지
     quiz: function (on) { if (on !== undefined) { quizForce = on === null ? null : !!on; if (!quizReady()) cancelQuiz(); } return quizReady(); },
