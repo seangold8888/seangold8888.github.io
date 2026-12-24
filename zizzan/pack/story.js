@@ -66,7 +66,7 @@ function draw(fromTraining=false){
  dialog.style.setProperty("--breed",tints[id]);
  $("storyHeading").textContent=g.name+"’s story";
  const prog=ZMyPup.progress(id);
- dialog.querySelector("strong").textContent=adult?g.hint+(g.goal?" · "+g.points+"/"+g.goal+" · "+Math.min(g.rank+1,g.learn)+"/"+(g.rank+1)+" stars":""):prog.sums+" / "+prog.goal+" sums to grow";
+ dialog.querySelector("strong").textContent=adult?g.hint+(g.goal?" · "+g.points+"/"+g.goal+" · "+Math.min(g.rank+1,g.learn)+"/"+(g.rank+1)+" stars":""):prog.sums+" / "+prog.goal+" sums to grow"+(prog.stepsGoal?", and steps "+Math.min(prog.steps,prog.stepsGoal)+"/"+prog.stepsGoal+" or Parade badges "+prog.badges+"/"+prog.badgesGoal:"");
  dialog.querySelector(".closeStory").onclick=()=>dialog.close();
  if($("doTraining"))$("doTraining").onclick=()=>window.ZTraining.open(id);
  const grid=dialog.querySelector(".story-grid");

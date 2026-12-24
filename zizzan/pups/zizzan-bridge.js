@@ -896,7 +896,6 @@
     show(t, 3400);
   }
   function earn(right, opts) {
-    if (window.ZZRead) window.ZZRead.hush();   // run over (game over / win): stop reading, hide the 🔊 button
     right = Math.max(0, right | 0);
     logRun();
     if (GAME !== "parade") window.ZBook?.finish(GAME,null);

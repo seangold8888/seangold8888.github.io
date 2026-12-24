@@ -324,12 +324,9 @@ const studio=new Image(), horizon=new Image();
     const art=g.art?Math.min(compact?56:104,h*.14):0;   // a wrong pick opens the same picture as the other games
     const header=10+(small+2)*tips.length, line=font+4, ph=header+line*g.lines.length+(g.pic?44:0)+(art?art+10:0)+7;
     const r=g.radius=Math.min(46,w*.124);
-    // Leave room for the local replay control when it cannot sit beside the panel.
-    const readGap=!numeric && (innerWidth-pw*scale)/2<56?58/scale:0;
-    const minTop=hud+Math.max(compact?16:46,readGap);
+    const minTop=hud+(compact?16:46);
     const ideal=boss?hud+196:minTop+(compact?0:Math.min(42,h*.042));
     const top=clamp(ideal,minTop,Math.max(minTop,h*.8-ph-r-132));
-    document.body.style.setProperty("--flight-read-y", Math.ceil(Math.max(hud*scale+4,top*scale-54))+"px");
     g.panel={w,h,hud,boss,top,pw,ph,font,line,header,small,tips,art};
     g.startY=top+ph+17+r;
     g.qy=g.startY+r;

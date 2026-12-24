@@ -417,6 +417,11 @@ html .app.meadow.study-first .games .tile .label:after{background:#fffdf7;color:
 .zw-hide button{flex:1 1 0;max-width:180px;min-height:48px;display:flex;align-items:center;justify-content:center;gap:7px;padding:5px 9px;border:2px solid #dfc797;border-radius:16px;background:#fffdf7;color:var(--pine);font:800 clamp(14px,3.7vmin,17px)/1.15 var(--ui);cursor:pointer}
 .zw-hide button img{width:auto;height:34px;max-width:52px;object-fit:contain}
 .zw-hide button[aria-pressed=true]{border-color:#137969;background:#dff3e6}
+#hidePick{--pine:#143d38;--ui:Fredoka,Pretendard,system-ui,sans-serif;box-sizing:border-box;width:min(94vw,420px);padding:18px 16px;border:0;border-radius:24px;background:#fff9e9;color:var(--pine);text-align:center}
+#hidePick::backdrop{background:#091e1fa8}
+#hidePick .zw-hide{margin:0;padding-top:30px}
+#hidePick .hp-x{position:absolute;top:8px;right:8px;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#143e36;color:#fff;font:700 26px/1 system-ui;cursor:pointer}
+#hidePick .zw-go{margin-top:14px;width:100%;min-height:54px;border:0;border-radius:27px;background:#ffb938;box-shadow:0 5px 0 #c98410;color:#3d2411;font:800 20px/1.1 var(--ui);cursor:pointer}
 .zw-card:has(.zw-hide) .zw-paws{display:none}
 .zw-letter{display:flex;align-items:center;gap:10px;margin:8px 0 0;padding:10px 14px;border-radius:14px;background:#fffdf7;box-shadow:0 0 0 2px #ecd7ad;font:800 clamp(17px,4.6vmin,23px)/1.3 var(--ui);color:var(--pine);text-wrap:balance}
 .zw-letter img{flex:none}

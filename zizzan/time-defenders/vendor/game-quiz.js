@@ -767,7 +767,6 @@
       buttons.forEach(function (x) { x.disabled = true; clearShortcut(x); });
       els.choices.removeAttribute("data-keys");
       null
-      root.ZZRead?.hush();
       var growth = s.firstTry ? q.record(problem, true, { ms: s.firstMs }) : s.growth;
       var result = { firstTry: s.firstTry, correct: true, problem: problem, growth: growth, kid: kidId };
       var msg = "";
@@ -818,7 +817,7 @@
   function isOpen() { return !!session; }
   function close() {
     if (closeTimer) { clearTimeout(closeTimer); closeTimer = 0; }
-    session = null; disarm(); hide(); closeLend(); if (root.ZZRead) root.ZZRead.hush();
+    session = null; disarm(); hide(); closeLend();
   }
   function peek() {
     if (!session) return null;

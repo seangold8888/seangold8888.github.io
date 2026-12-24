@@ -4,7 +4,9 @@
    too late and it is burnt, and the time between is counted out in dots round the rim, one for each minute, a big one for each hour.
    Idea: Neon (ten wide) -> Astra (a photo studio with two rings) -> Fable (cut to one clock, hands to grab, minutes as dots) -> this one.
    Steps by age: 1 o'clock, 2 half past, 3 five minutes and "minutes to", 4 single minutes, 5 so many minutes later, 6 the 24-hour clock,
-   over an hour, and counting back. The answer is always a time on the same 12-hour face (0-719 minutes).
+   over an hour, and counting back. 12-24 for ages 9 to 12: 7 hours and minutes across the hour, 8 one job after another, 9 back from dinner,
+   10 parts of an hour, 11 so many pizzas one after another, 12 past midnight and ovens that share the work.
+   The answer is always a time on the same 12-hour face (0-719 minutes).
    It never writes to zizzan:log. Own key zizzan:clock:v1 = { d, n, r, pizzas: baked in all, done: steps, pd/pn: the day before }. */
 (function () {
   "use strict";
@@ -12,17 +14,77 @@
 
   /* ---------- rules: no page access ---------- */
   function mod(a, n) { return ((a % n) + n) % n; }
-  var SNAP = { 1: 60, 2: 30, 3: 5, 4: 1, 5: 1, 6: 1 };   // what the long hand clicks to
-  var STEP = { oclock: 1, far: 1, twelve: 1, half: 2, halfw: 2, five: 3, late: 3, to: 3, mina: 4, minb: 4, bake: 5, bakex: 5, bakex1: 5, set24: 6, bakelong: 6, putin: 6, putinlong: 6 };
-  var PLAN = { 6: ["oclock", "far", "twelve"], 7: ["oclock", "half", "halfw"], 8: ["halfw", "five", "to"], 9: ["late", "mina", "minb"], 10: ["mina|minb", "bake", "bakex"], 11: ["bakex1", "set24", "bakelong"], 12: ["set24", "putin", "putinlong"] };
-  var BY_STEP = { 1: ["oclock", "far", "twelve"], 2: ["half", "halfw", "half"], 3: ["five", "late", "to"], 4: ["mina", "minb", "mina|minb"], 5: ["bake", "bakex", "bakex1"], 6: ["set24", "putin", "bakelong"] };
+  var SNAP = { 1: 60, 2: 30, 3: 5, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 1, 12: 1 };   // what the long hand clicks to
+  var STEP = { oclock: 1, far: 1, twelve: 1, half: 2, halfw: 2, five: 3, late: 3, to: 3, mina: 4, minb: 4, bake: 5, bakex: 5, bakex1: 5, set24: 6, bakelong: 6, putin: 6, putinlong: 6,
+    longx: 7, longnoon: 7, longback: 7, jobs2: 8, jobs2x: 8, jobs3: 8, back2: 9, back2x: 9, back3: 9, frac: 10, dec: 10, fracback: 10, rate: 11, rateinv: 11, rateby: 11, night: 12, nightback: 12, share: 12 };
+  var PLAN = { 6: ["oclock", "far", "twelve"], 7: ["oclock", "half", "halfw"], 8: ["halfw", "five", "to"], 9: ["late|mina|minb", "bake|bakex", "longx|longnoon|longback"],
+    10: ["bakex|bakex1|longback", "jobs2|jobs2x|jobs3", "back2|back2x|back3"], 11: ["set24|bakelong|putin", "frac|dec|fracback", "rate|rateinv|rateby"], 12: ["putinlong|back3|dec|fracback", "rateinv|rateby|share", "night|nightback"] };
+  var BY_STEP = { 1: ["oclock", "far", "twelve"], 2: ["half", "halfw", "half"], 3: ["five", "late", "to"], 4: ["mina", "minb", "mina|minb"], 5: ["bake", "bakex", "bakex1"], 6: ["set24", "putin", "bakelong"],
+    7: ["longx", "longnoon", "longback"], 8: ["jobs2", "jobs2x", "jobs3"], 9: ["back2", "back2x", "back3"], 10: ["frac", "dec", "fracback"], 11: ["rate", "rateinv", "rateby"], 12: ["night", "nightback", "share"] };
+  function rev(p) { return !!p.back || /^putin/.test(p.kind); }   // the time given is the end, and the answer lies before it
+  /* Steps 7 to 12. `from` is the time given, D the minutes from there to the answer (before it when `back`), `slips` the wrong ways a child may well go:
+     [minutes led, reason, what the words need]. `via` is the noon or midnight the way passes. */
+  function upper(p, int, five, odd) {
+    var k = p.kind, m, D, from, a, b, n, sum, all, s = p.slips = [], back = p.back = /back|^rateby$/.test(k);
+    function pick(list) { return list[int(0, list.length - 1)]; }
+    function crosses() { return Math.floor(from / 60) !== Math.floor((back ? from - D : from + D) / 60); }
+    if (p.step === 7) {
+      if (k === "longx") { m = odd(11, 58); from = int(1, 8) * 60 + m; D = int(1, 2) * 60 + odd(Math.max(6, 61 - m), 58); }
+      else if (k === "longnoon") { a = int(9, 11); m = five(10, 55); from = a * 60 + m; D = int(12 - a, 3) * 60 + five(65 - m, 55); p.via = 720; }
+      else { m = odd(2, 44); from = int(4, 12) * 60 + m; D = int(1, 2) * 60 + odd(m + 1, 58); }
+      s.push([D - D % 60, "left", [["", D % 60]]], [D % 60, "left", [["", D - D % 60]]]);
+    } else if (p.step === 8 || p.step === 9) {
+      var fine = k.slice(-1) === "x", some = function (x, y) { return fine ? odd(x, y) : five(x, y); };
+      do {
+        all = [["bake", some(20, 49)]];
+        if (back || k === "jobs3") all.unshift([back ? "ready" : "roll", some(10, 30)]);
+        if (!back || k === "back3") all.push(["cool", some(5, 24)]);
+        n = all.map(function (x) { return x[1]; }); D = n.reduce(function (x, y) { return x + y; }, 0);
+        from = back ? int(5, 8) * 60 + five(0, 55) : int(1, 11) * 60 + five(5, 55);
+      } while (!crosses() || n.some(function (x, i) { return n.indexOf(x) !== i || 2 * x === D; }));   // no job as long as the others together: a slip must tell which one was left out
+      p.jobs = all;
+      all.forEach(function (x, i) { s.push([D - x[1], "left", [x]]); if (all.length > 2) s.push([x[1], "left", all.filter(function (_, j) { return j !== i; })]); });
+    } else if (p.step === 10) {
+      do {
+        if (k === "dec") {
+          a = int(0, 2); b = pick(["1", "2", "3", "4", "5", "6", "7", "8", "9", "25", "75"]); p.part = a + "." + b;
+          D = a * 60 + (b.length > 1 ? b * 60 / 100 : b * 6);
+        } else { b = pick([3, 4, 5, 6, 10, 12]); do a = int(1, b - 1); while (b % a === 0 && a > 1 || b % 2 === 0 && a % 2 === 0 || b % 3 === 0 && a % 3 === 0); p.part = a + "/" + b; D = 60 / b * a; }
+        from = (back ? int(4, 12) : int(1, 11)) * 60 + five(0, 55);
+      } while (!crosses());
+      if (k === "dec") { s.push([a * 60 + +b, "read", a * 60 + +b]); if (b.length < 2) s.push([a * 60 + b * 10, "read", a * 60 + b * 10]); }
+      else { if (a > 1) s.push([60 / b, "unit", a]); s.push([b, "read", b]); }
+    } else if (p.step === 11) {
+      do {
+        a = p.each = int(7, 20); n = p.n = int(3, 6); sum = p.sum = a * n; D = k === "rateinv" ? a : sum;
+        from = (back ? int(4, 12) : int(1, 11)) * 60 + five(0, 55);
+      } while (sum > 110 || !crosses());
+      for (b = 1; b <= n + 1; b++) if (k !== "rateinv" || b <= n) s.push([a * b, "nth", b]);
+    } else if (k === "share") {
+      do { n = p.n = int(2, 4); D = five(15, 60); sum = p.sum = D * n; from = int(13, 21) * 60 + five(5, 55); } while (sum > 180 || !crosses());
+      s.push([sum, "share"], [sum * n, "share"]);
+    } else {
+      do { from = back ? 1440 + int(5, 75) : 1440 - int(5, 100); D = int(25, 145); a = back ? from - D : from + D; } while (D % 60 === 0 || (back ? a > 1435 : a < 1445 || a > 1555));
+      p.via = 1440;
+      if (!back && a < 1500) s.push([D + 60, "zero"], [D - 60, "zero"]);
+    }
+    if (back ? from % 60 < D % 60 : from % 60 + D % 60 >= 60) s.push([D - 60, "carry"]);
+    p.slips = s.filter(function (x, i) { return mod(x[0] - D, 720) && s.findIndex(function (y) { return !mod(y[0] - x[0], 720); }) === i; });
+    p.from = from; p.D = D; p.start = mod(from, 720); p.T = mod(from + (back ? -D : D), 720);
+  }
+  function slip(p, A) {
+    if (!p.slips) return null;
+    if (p.back && !mod(A - p.from - p.D, 720)) return [p.D, "way"];
+    return p.slips.filter(function (x) { return !mod(A - p.from - (p.back ? -x[0] : x[0]), 720); })[0] || null;
+  }
   function make(kind, rng, used) {
     var int = function (a, b) { return a + Math.floor(rng() * (b - a + 1)); }, five = function (a, b) { return 5 * int(Math.ceil(a / 5), Math.floor(b / 5)); };
     var odd = function (a, b) { var m; do m = int(a, b); while (m % 5 === 0); return m; }, step = STEP[kind], p, tries = 0;
     do {
       p = { step: step, kind: kind, snap: SNAP[step] };
       var H = kind === "twelve" ? 12 : int(1, step === 1 ? 11 : 12), m = 0, D, far = kind === "far" ? int(5, 6) : int(2, 5);   // twelve o'clock has a puzzle of its own
-      if (/^bake/.test(kind)) {   // the clock starts at the time the pizza went in; the answer is so many minutes later
+      if (step > 6) upper(p, int, five, odd);
+      else if (/^bake/.test(kind)) {   // the clock starts at the time the pizza went in; the answer is so many minutes later
         m = kind === "bake" ? five(0, 40) : kind === "bakex" ? five(25, 55) : kind === "bakex1" ? odd(31, 58) : five(0, 55);
         D = kind === "bake" ? five(10, 55 - m) : kind === "bakex" ? five(Math.max(10, 65 - m), 55) : kind === "bakex1" ? odd(Math.max(11, 61 - m), 49) : five(65, 175);
         while (D % 60 === 0) D = five(65, 175);   // whole hours alone would ask nothing of the minutes
@@ -50,13 +112,14 @@
   /* How far the clock is from the right time, in minutes: under 0 too early, over 0 too late. The shorter way round,
      unless the hands were led on from a time given (`moved` minutes, back counted under 0): then 8 hours on is 8 hours, not 4 hours short. */
   function gap(p, A, moved) {
-    if (p.from !== undefined && typeof moved === "number" && mod(A - p.T, 720)) return (moved - (/^putin/.test(p.kind) ? -p.D : p.D)) % 720;   // led on from a known time: as far as it was led and that way, within one turn of the short hand
+    if (p.from !== undefined && typeof moved === "number" && mod(A - p.T, 720)) return (moved - (rev(p) ? -p.D : p.D)) % 720;   // led on from a known time: as far as it was led and that way, within one turn of the short hand
     return mod(A - p.T + 360, 720) - 360;
   }
   /* One reason at a time. "" = right. */
   function judge(p, A, moved) {
     var T = p.T, d = gap(p, A, moved), th = Math.floor(T / 60), tm = T % 60;
     if (!d) return "";
+    var s = slip(p, A); if (s) return s[1];
     if (tm % 5 === 0 && A === (tm / 5 % 12) * 60 + th * 5) return "swap";   // the long hand on the hour's number, the short one where the minutes are
     if (p.kind === "to" && d === 2 * p.N) return "back";   // "10 minutes to 3" set as ten past
     if (d === -60 && tm >= 30 && p.from === undefined) return "pass";   // 2:50 with the short hand still before 2
@@ -66,7 +129,7 @@
     var used = [];
     return (PLAN[Math.max(6, Math.min(12, age | 0))] || PLAN[8]).map(function (kind) { var k = kind.split("|"); return make(k[Math.floor(rng() * k.length)], rng, used); });
   }
-  window.ZClockRules = { make: make, judge: judge, gap: gap, round: round, plan: PLAN, steps: STEP, snap: SNAP, kinds: function (step) { return BY_STEP[step] || null; } };
+  window.ZClockRules = { make: make, judge: judge, gap: gap, slip: slip, round: round, plan: PLAN, steps: STEP, snap: SNAP, kinds: function (step) { return BY_STEP[step] || null; } };
 
   if (!window.HTMLDialogElement || !document.body) return;
 
@@ -75,7 +138,7 @@
   var read = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var calm = matchMedia("(prefers-reduced-motion: reduce)");
   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
-  var steps = function (s) { var d = Array.isArray(s.done) ? s.done : []; return d.filter(function (n, i) { return Number.isInteger(n) && n >= 1 && n <= 6 && d.indexOf(n) === i; }).sort(); };
+  var steps = function (s) { var d = Array.isArray(s.done) ? s.done : []; return d.filter(function (n, i) { return Number.isInteger(n) && n >= 1 && n <= 12 && d.indexOf(n) === i; }).sort(function (a, b) { return a - b; }); };
   function load() {
     var s; try { s = JSON.parse(read(KEY)); } catch (e) {}
     if (!s || typeof s !== "object" || Array.isArray(s)) s = {};
@@ -127,7 +190,68 @@
     return ko() ? (h ? h + "시간" : "") + (h && m ? " " : "") + (m ? m + "분" : "") : (h ? h + (h === 1 ? " hour" : " hours") : "") + (h && m ? " " : "") + (m ? m + (m === 1 ? " minute" : " minutes") : "");
   }
   function brief(n) { var h = Math.floor(n / 60), m = n % 60; return ko() ? dur(n) : (h ? h + "h" : "") + (h && m ? " " : "") + (m ? m + "m" : ""); }   // for the small display
+  function h24(p) { return p.step === 6 || p.step === 12; }
+  function shown(p, v) { return h24(p) ? day(v) : face(v); }
+  var JOB = { ready: ["getting ready", "준비"], roll: ["rolling out", "반죽 펴기"], bake: ["baking", "굽기"], cool: ["cooling", "식히기"] };
+  function job(x) { return t(JOB[x[0]][0], JOB[x[0]][1]); }
+  function mins(n) { return ko() ? n + "분" + (n > 60 ? "(" + dur(n) + ")" : "") : n + " min" + (n > 60 ? " (" + brief(n) + ")" : ""); }
+  function big(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function part(p) { return t(p.part + (p.kind === "dec" ? " hours" : " of an hour"), p.part + "시간"); }
+  function wish2(p) {   // the order at steps 7 to 12: the display beside it shows the time given
+    if (p.step === 8) return big(p.jobs.map(function (x) { return job(x) + "\u00a0" + x[1] + t("\u00a0min", "분"); }).join(", ")) + t(". When can we eat?", ". 언제 먹을 수 있을까?");
+    if (p.step === 9) return big(p.jobs.map(function (x) { return job(x) + "\u00a0" + x[1] + t("\u00a0min", "분"); }).join(", ")) + t(". When must we start?", ". 언제 시작해야 할까?");
+    if (p.kind === "rate") return t("One pizza takes " + p.each + " min. We bake " + p.n + ", one after another. When is the last done?", "한 판에 " + p.each + "분 걸려. 차례로 " + p.n + "판을 구우면 마지막 판은 언제 다 될까?");
+    if (p.kind === "rateby") return t("One pizza takes " + p.each + " min. We bake " + p.n + ", one after another. When must the first go in?", "한 판에 " + p.each + "분 걸려. 차례로 " + p.n + "판을 구우려면 첫 판은 언제 넣어야 할까?");
+    if (p.kind === "rateinv") return t(p.n + " pizzas take equal time, one after another, until " + face(p.from + p.sum) + ". When was the first done?", "같은 시간씩 차례로 " + p.n + "판을 구워 " + face(p.from + p.sum) + "에 끝났어. 첫 판은 언제 다 됐을까?");
+    if (p.kind === "share") return t("One oven takes " + p.sum + " min for this order. With " + p.n + " ovens, when is it done?", "오븐 1대로 " + p.sum + "분 걸리는 주문이야. " + p.n + "대로 똑같이 나눠 구우면 언제 끝날까?");
+    var long = p.part ? part(p) : dur(p.D);
+    return p.back ? t("It bakes for " + long + ". When must it go in?", long + " 구워야 해. 언제 넣어야 할까?") : t("Bake it for " + long + ". When is it done?", long + " 구우면 언제 다 될까?");
+  }
+  /* The time given: [on the display, for a screen reader] */
+  function given(p) {
+    if (p.step === 9) return [t("Dinner", "저녁"), t("Dinner is at ", "저녁을 먹을 시각은 ")];
+    if (p.kind === "rateby") return [t("End", "끝"), t("All must be done at ", "모두 끝나야 하는 시각은 ")];
+    if (rev(p)) return [t("Out", "꺼냄"), t("The pizza must come out at ", "피자를 꺼낼 시각은 ")];
+    if (/^(jobs3|rate|rateinv|share)$/.test(p.kind)) return [t("Start", "시작"), t("We start at ", "시작하는 시각은 ")];
+    return [t("In", "넣음"), t("The pizza went in at ", "피자를 넣은 시각은 ")];
+  }
+  function facts(p) {   // the order in short, on the display: it stays there while the bubble explains a miss
+    if (p.jobs) return p.jobs.map(function (x) { return x[1]; }).join("+") + t(" min", "분");
+    if (p.part) return t(p.part + " h", p.part + "시간");
+    if (p.kind === "rateinv") return t(p.n + " done " + face(p.from + p.sum), p.n + "판 끝 " + face(p.from + p.sum));
+    if (p.each) return t(p.n + " × " + p.each + " min", p.each + "분씩 " + p.n + "판");
+    if (p.kind === "share") return t(p.sum + " min ÷ " + p.n, p.sum + "분÷" + p.n + "대");
+    return brief(p.D);
+  }
+  /* The sum behind the order; at steps 7 and 12 the first part of the way. From the second miss on it stands after the reason. */
+  function sum(p) {   // a line may break before the =, not elsewhere
+    if (p.jobs) return p.jobs.map(function (x) { return x[1]; }).join("\u00a0+\u00a0") + " =\u00a0" + mins(p.D);
+    if (p.step === 10 || p.step === 11 || p.kind === "share") return times(p).replace(/ (?![(=])/g, "\u00a0");
+    var mid = p.via === 1440, a = mid ? Math.abs(p.via - p.from) : p.D - p.D % 60, at = mid ? t("midnight", "자정") : face(p.from + (p.back ? -a : a));
+    return p.back ? t("Back " + dur(a) + " to " + at + ", then " + dur(p.D - a) + " more.", dur(a) + " 전은 " + at + ", 거기서 " + dur(p.D - a) + " 더 전!") : t(dur(a) + " to " + at + ", then " + dur(p.D - a) + ".", dur(a) + " 뒤는 " + at + ", 거기서 " + dur(p.D - a) + " 더!");
+  }
+  function times(p) {
+    if (p.kind === "dec") return t("60 min × ", "60분 × ") + p.part + " = " + mins(p.D);
+    if (p.part) return t(p.part + " of 60 min = " + mins(p.D), "60분의 " + p.part + " = " + mins(p.D));
+    if (p.each && p.kind !== "rateinv") return p.each + " × " + p.n + " = " + mins(p.D);
+    return p.sum + " ÷ " + p.n + " = " + mins(p.D);
+  }
+  function why2(p, k, n, A) {
+    var s = slip(p, A) || [], x = s[2];
+    if (k === "way") return t("Go back, not forward!", "끝나는 때에서 거꾸로 가야 해!");
+    if (k === "carry") return p.back ? t("You went back past 12: the hour goes back too!", "긴바늘이 12를 거꾸로 지났어. 시도 하나 줄어!") : t("60 minutes make an hour: move the hour on too!", "60분이 모이면 1시간! 시도 하나 올려야 해!");
+    if (k === "zero") return t("After 23 comes 0, and 0 is 12 on this face!", "23시 다음은 0시! 이 시계에서는 12가 0시야!");
+    if (k === "left") return x[0][0] ? t("You left out " + x.map(function (y) { return job(y) + " (" + y[1] + " min)"; }).join(" and ") + "!", x.map(function (y) { return job(y) + " " + y[1] + "분"; }).join(", ") + "이 빠졌어!") : t("You left out the " + dur(x[0][1]) + "!", dur(x[0][1]) + "이 빠졌어!");
+    if (k === "unit") return t("That is 1/" + p.part.split("/")[1] + " of an hour. Take " + x + " of them!", "1/" + p.part.split("/")[1] + "시간만 갔어. 그만큼씩 " + x + "번이야!");
+    if (k === "read") return p.kind === "dec" ? t(p.part + " hours is not " + dur(x) + ". Take " + p.part + " of 60 minutes!", p.part + "시간은 " + dur(x) + "이 아니야. 60분의 " + p.part + "배야!") : t(p.part + " of an hour is not " + dur(x) + ". Cut 60 minutes into " + x + "!", p.part + "시간은 " + dur(x) + "이 아니야. 60분을 " + x + (/^(3|6|10)$/.test(x) ? "으로" : "로") + " 나눠 봐!");
+    if (k === "nth") return p.back ? t("That is time for " + x + (x > 1 ? " pizzas" : " pizza") + ". We bake " + p.n + "!", "그건 " + x + "판 구울 시간이야. 우리는 " + p.n + "판을 구워!")
+      : p.kind === "rateinv" ? t("Pizza " + x + " is done then. Share " + p.sum + " minutes by " + p.n + "!", "그때는 " + x + "번째 판이 다 돼. " + p.sum + "분을 " + p.n + "판에 똑같이 나눠 봐!") : t("Pizza " + x + " is done then. We bake " + p.n + "!", "그때는 " + x + "번째 판이 다 돼. 우리는 " + p.n + "판을 구워!");
+    if (k === "share") return t(p.sum + " minutes is for one oven. " + p.n + " ovens take less time!", p.sum + "분은 오븐 1대일 때야. " + p.n + "대로 나누면 더 빨라!");
+    if (p.back) return k === "late" ? t("Too late! Start " + dur(n) + " earlier.", "늦었어! " + dur(n) + "\u00a0더\u00a0일찍이야.") : t("Too early! Start " + dur(n) + " later.", "너무 일러! " + dur(n) + "\u00a0더\u00a0늦게야.");
+    return k === "early" ? t("Too early! " + dur(n) + " more!", "아직이야! " + dur(n) + "\u00a0더!") : t("Too late! " + dur(n) + " too long!", "늦었어! " + dur(n) + "\u00a0지났어!");
+  }
   function wish(p) {
+    if (p.step > 6) return wish2(p);
     if (p.step === 1) return t("Take it out at " + p.show[0] + " o'clock!", p.show[0] + "시에 꺼내 줘!");
     if (p.kind === "halfw") return t("Take it out at half past " + p.H + "!", p.H + "시 반에 꺼내 줘!");
     if (p.kind === "to") return t("Take it out at " + p.N + " minutes to " + p.H + "!", p.H + "시 " + p.N + "분 전에 꺼내 줘!");
@@ -135,8 +259,9 @@
     if (/^putin/.test(p.kind)) return t("Put it in " + dur(p.D) + " earlier!", dur(p.D) + " 전에 넣어 줘!");
     return t("Take it out at this time!", "이때 꺼내 줘!");
   }
-  function why(p, k, n) {
+  function why(p, k, n, A, more) {
     var hour = Math.floor(p.T / 60) || 12, late = /^putin/.test(p.kind);
+    if (p.step > 6 && k !== "swap") return why2(p, k, n, A) + (more ? " " + sum(p) : "");
     if (k === "swap") return t("Short hand: hours. Long hand: minutes!", "짧은바늘이 시, 긴바늘이 분이야!");
     if (k === "back") return t("Go back, not forward!", "'전'은 거꾸로 가!");
     if (k === "pass") return t("The short hand must pass " + hour + " first!", "짧은바늘이 " + hour + ([1, 3, 6, 7, 8, 10, 11].indexOf(hour) >= 0 ? "을" : "를") + " 지나야 " + hour + "시야!");
@@ -145,13 +270,19 @@
   }
   /* The way there in pieces, each one stopping at the full hour: 9:45 → 15 min → 10:00 → 10 min → 10:10. */
   function path(p) {
-    var back = /^putin/.test(p.kind), show = p.step === 6 ? day : face, at = p.from, left = p.D, out = [show(at)], unit = function (n) { return ko() ? dur(n) + (back ? " 전" : "") : (n >= 60 ? dur(n) : n + " min") + (back ? " back" : ""); };
-    var first = back ? at % 60 : (60 - at % 60) % 60;
+    var back = rev(p), show = h24(p) ? day : face, at = p.from, left = p.D, out = [show(at)], unit = function (n) { return ko() ? dur(n) + (back ? " 전" : "") : (n >= 60 ? dur(n) : n + " min") + (back ? " back" : ""); };
+    if (p.step > 6) { var plain = unit; unit = function (n) { return (ko() || n < 60 ? plain(n) : brief(n) + (back ? " back" : "")).replace(/ /g, "\u00a0"); }; }   // a line breaks only at an arrow
+    if (p.jobs) {   // one job after another
+      (back ? p.jobs.slice().reverse() : p.jobs).forEach(function (x) { at += back ? -x[1] : x[1]; out.push(unit(x[1]), show(at)); });
+      return out.join(" →\u00a0");
+    }
+    var first = p.via ? Math.abs(p.via - at) : back ? at % 60 : (60 - at % 60) % 60;
     if (first && first < left) { at += back ? -first : first; left -= first; out.push(unit(first), show(at)); }
     at += back ? -left : left; out.push(unit(left), show(at));
-    return out.join(" → ");
+    return out.join(p.step > 6 ? " →\u00a0" : " → ");
   }
   function cheer(p) {
+    if (p.part || p.each || p.kind === "share") return sum(p) + ". " + shown(p, p.from) + "\u00a0→\u00a0" + shown(p, p.from + (p.back ? -p.D : p.D));
     if (p.from !== undefined) return path(p);
     if (p.kind === "to") return t(p.N + " minutes to " + p.H + " is " + face(p.T) + "!", p.H + "시 " + p.N + "분 전은 " + face(p.T) + "이야!");
     if (p.kind === "set24") {
@@ -161,9 +292,9 @@
     return t(face(p.T) + ". Golden and just right!", face(p.T) + ". 노릇노릇 딱 좋아!");
   }
   function describe(p) {   // the whole order in words for a screen reader, every time: the bubble may be saying something else by now
-    var shown = p.step === 6 && p.show ? day(p.show[0] * 60 + p.show[1]) : face(p.T), given = p.step === 6 ? day(p.from) : face(p.from);
-    return wish(p) + (p.show && p.step > 1 ? t(" The display shows " + shown + (p.step === 6 ? ", on the 24-hour clock." : "."), " 표시창에 보이는 시각은 " + (p.step === 6 ? "24시간제 " : "") + shown + "이에요.") : "")
-      + (p.from !== undefined ? (/^bake/.test(p.kind) ? t(" The pizza went in at ", " 피자를 넣은 시각은 ") : t(" The pizza must come out at ", " 피자를 꺼낼 시각은 ")) + given + t(".", "이에요.") : "")
+    var seen = p.step === 6 && p.show ? day(p.show[0] * 60 + p.show[1]) : face(p.T);
+    return wish(p) + (p.show && p.step > 1 ? t(" The display shows " + seen + (p.step === 6 ? ", on the 24-hour clock." : "."), " 표시창에 보이는 시각은 " + (p.step === 6 ? "24시간제 " : "") + seen + "이에요.") : "")
+      + (p.from !== undefined ? " " + given(p)[1] + shown(p, p.from) + t(".", "이에요.") : "")
       + t(" The clock shows " + face(g.v) + ".", " 시계는 지금 " + face(g.v) + "이에요.");
   }
 
@@ -217,7 +348,7 @@
       var seen = Math.floor(Math.max(0, u - .3) / .7 * count(n)); if (k && seen !== beat && seen > 0 && seen % 2) sound("tap1", .16, 1.3); beat = seen;
     }, function () {
       if (g !== mine) return;
-      if (k) { g.tries++; tell(function () { return why(p, k, n); }, "no"); sound("no1", .25); g.busy = false; g.anim = null; draw(); if (g.keys) cv.focus({ preventScroll: true }); return; }
+      if (k) { g.tries++; var more = g.tries > 1; tell(function () { return why(p, k, n, A, more); }, "no"); sound("no1", .25); g.busy = false; g.anim = null; draw(); if (g.keys) cv.focus({ preventScroll: true }); return; }
       g.won = true; g.baked++; who.src = g.pup.happy; g.end = g.i === N - 1; tell(function () { return cheer(p); }, "yes"); sound("win1", .5);
       try { window.PupSounds && window.PupSounds.bark(g.pup.id, { volume: .5 }); } catch (e) {}
       play("win", calm.matches ? 400 : 1300, null, function () { g.busy = false; g.anim = null; draw(); if (g.keys) go.focus({ preventScroll: true }); });
@@ -284,12 +415,12 @@
       if (landed) pizza("village/pizza_" + g.pies[i % g.pies.length] + ".webp", px, py, slot - 10, 2, 0);
     }
     var dx = L.wide ? bx + bw / 2 : bx + (bw - shelfW - 6) / 2 + 3, dy = L.wide ? by + (bh - slot - 14) / 2 : by + bh / 2, dw = Math.min(L.wide ? bw - 20 : bw - shelfW - 22, 190), dh = Math.min(L.wide ? 76 : bh - 12, 64);
-    var label = p.from !== undefined ? (/^bake/.test(p.kind) ? t("In · bake " + brief(p.D), "넣음 · " + dur(p.D) + " 굽기") : /^putin/.test(p.kind) ? t("Out · bake " + brief(p.D), "꺼냄 · " + dur(p.D) + " 굽기") : t("Out", "꺼냄")) : "", text = p.show ? (p.step === 6 ? day(p.show[0] * 60 + p.show[1]) : face(p.T)) : p.from !== undefined ? (p.step === 6 ? day(p.from) : face(p.from)) : g.won ? face(p.T) : "?:??";   // a time asked in words shows its digits once it is found
+    var label = p.step > 6 ? given(p)[0] + " · " + facts(p) : p.from !== undefined ? (/^bake/.test(p.kind) ? t("In · bake " + brief(p.D), "넣음 · " + dur(p.D) + " 굽기") : /^putin/.test(p.kind) ? t("Out · bake " + brief(p.D), "꺼냄 · " + dur(p.D) + " 굽기") : t("Out", "꺼냄")) : "", text = p.show ? (p.step === 6 ? day(p.show[0] * 60 + p.show[1]) : face(p.T)) : p.from !== undefined ? shown(p, p.from) : g.won ? face(p.T) : "?:??";   // a time asked in words shows its digits once it is found
     if (text) {   // a digital display: the hour in the short hand's colour, the minutes in the long hand's
       c.fillStyle = "#10302c"; c.beginPath(); c.roundRect(dx - dw / 2, dy - dh / 2, dw, dh, 12); c.fill();
       var size = Math.min(dh * .62, dw * .26), parts = text.split(":"), small = Math.max(11, size * .46), lw = 0, over = false;
       font(size, 700); var w1 = c.measureText(parts[0]).width, w2 = c.measureText(parts[1]).width, wc = size * .32;
-      if (label) { font(small, 700); lw = c.measureText(label).width + size * .24; if (lw + w1 + wc + w2 > dw - 12) { over = true; lw = 0; while (c.measureText(label).width > dw - 10 && small > 10) font(--small, 700); if (c.measureText(label).width > dw - 10) label = (/^putin/.test(p.kind) ? t("Out ", "꺼냄 ") : t("In ", "넣음 ")) + brief(p.D).replace(" ", ""); while (c.measureText(label).width > dw - 6 && small > 7) font(--small, 700); } }   // a narrow band: the label goes above, and the digits keep their size
+      if (label) { font(small, 700); lw = c.measureText(label).width + size * .24; if (lw + w1 + wc + w2 > dw - 12) { over = true; lw = 0; while (c.measureText(label).width > dw - 10 && small > 10) font(--small, 700); if (c.measureText(label).width > dw - 10) label = p.step > 6 ? facts(p) : (/^putin/.test(p.kind) ? t("Out ", "꺼냄 ") : t("In ", "넣음 ")) + brief(p.D).replace(" ", ""); while (c.measureText(label).width > dw - 6 && small > 7) font(--small, 700); } }   // a narrow band: the label goes above, and the digits keep their size
       var left = dx - (lw + w1 + wc + w2) / 2, ty = dy + (over ? small * .55 : 0);
       if (label) { font(small, 700); c.fillStyle = "#e9f6f1"; if (over) c.fillText(label, dx, ty - size * .5 - small * .45); else { c.textAlign = "left"; c.fillText(label, left, dy + 1); } }
       font(size, 700); c.textAlign = "left"; c.fillStyle = "#ffb357"; c.fillText(parts[0], left + lw, ty + 2); c.fillStyle = "#fff"; c.fillText(":", left + lw + w1 + wc * .18, ty - size * .04); c.fillStyle = "#5eead4"; c.fillText(parts[1], left + lw + w1 + wc, ty + 2);
@@ -306,7 +437,7 @@
       c.strokeStyle = on ? ORANGE : TEAL; c.lineWidth = Math.max(1, R * (on ? .03 : big ? .02 : .009)); c.lineCap = "round"; c.beginPath(); c.moveTo(o[0], o[1]); c.lineTo(n[0], n[1]); c.stroke();
     }
     if (hint && p.step > 1) { font(Math.max(8, R * .062), 700); c.fillStyle = "#d9f3ec"; for (i = 0; i < 12; i++) { pt = xy(L, i * 30, .965); c.fillText(two(i * 5), pt[0], pt[1]); } }   // from the second miss the rim says its minutes
-    var wr = R * .3, state = sh && an.kind !== "open" || sh && an.t > .25 ? (sh.k ? ((/^putin/.test(p.kind) ? sh.d > 0 : sh.d < 0) ? -1 : 1) : 2) : 0;
+    var wr = R * .3, state = sh && an.kind !== "open" || sh && an.t > .25 ? (sh.k ? ((rev(p) ? sh.d > 0 : sh.d < 0) ? -1 : 1) : 2) : 0;
     var glass = c.createRadialGradient(L.cx, L.cy, wr * .2, L.cx, L.cy, wr); glass.addColorStop(0, "#a8430c"); glass.addColorStop(1, "#33140a");
     c.fillStyle = glass; c.beginPath(); c.arc(L.cx, L.cy, wr, 0, 7); c.fill();
     if (!(g.won && (an.kind !== "win" || an.t >= .7))) pizza(pie, L.cx, L.cy, wr * 1.62, g.won ? 2 : state, 0);
@@ -419,6 +550,7 @@
   new MutationObserver(function () { if (g && box.open && g.line) { var mood = say.className; tell(g.line); say.className = mood; draw(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 
   window.ZClock = {
+    stepCount: 12,
     open: function (kinds) { if (box.open || !window.ZBridge) return; box.showModal(); start(Array.isArray(kinds) && kinds.length === N ? kinds : null); },   // the kinds come from the math map, or from the browser test
     kinds: function (step) { return window.ZClockRules.kinds(step); },
     right: function () { var s = load(), by = {}; if (s.pd && whole(s.pr)) by[s.pd] = whole(s.pr); if (s.d && s.r) by[s.d] = s.r; return by; },   // right at the first check, today and the day before: they earn care items like sums do (village/care.js)

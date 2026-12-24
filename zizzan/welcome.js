@@ -186,10 +186,14 @@
   }
   // One chapter per local day. Days away never erase a chapter.
   var tales = [
-    [["A scent in the grass","풀밭에 낯선 냄새!"],["Paw prints by the stream","개울 옆 발자국 발견!"],["A lost scarf!","잃어버린 목도리 발견!"],["Scarf delivered!","목도리를 돌려줬어!"],["A trail of crumbs","빵 부스러기를 따라가자!"],["I smell cinnamon!","계피 향이 솔솔!"],["Found the bakery!","빵집을 찾았어!"]],
-    [["I heard a tiny cry","작은 울음소리가 들려!"],["A bird under the hedge","울타리 밑에 아기 새가 있어!"],["I’ll stand guard","내가 곁을 지킬게!"],["Mama bird is back!","엄마 새가 돌아왔어!"],["One feather for us","우리에게 깃털을 줬어!"],["I hear singing!","노랫소리가 들려!"],["Our bird can fly!","아기 새가 날았어!"]],
-    [["I fit under the gate!","문 밑으로 쏙 들어왔어!"],["A tunnel in the flowers","꽃밭에 비밀 길이 있어!"],["I found a shortcut!","지름길을 찾았어!"],["Race you home!","집까지 달리자!"],["One tiny paw print","작은 발자국이 하나!"],["Someone followed me!","누가 따라왔어!"],["A kitten friend!","고양이 친구가 생겼어!"]],
-    [["My ball rolled away!","내 공이 굴러갔어!"],["I see it in the pond","연못에 공이 둥둥!"],["Splash! I can swim!","첨벙! 나 수영해!"],["I brought it back!","공을 가져왔어!"],["Time to shake dry!","물기 털자! 탈탈탈!"],["Oops, muddy paws!","앗, 진흙 발자국!"],["Bubble bath time!","거품 목욕 하자!"]]
+    [["A scent in the grass","풀밭에 낯선 냄새!"],["Paw prints by the stream","개울 옆 발자국 발견!"],["A lost scarf!","잃어버린 목도리 발견!"],["Scarf delivered!","목도리를 돌려줬어!"],["A trail of crumbs","빵 부스러기를 따라가자!"],["I smell cinnamon!","계피 향이 솔솔!"],["Found the bakery!","빵집을 찾았어!"],
+     ["Another red thread!","빨간 실을 또 찾았어!"],["Two green lights!","초록 불 두 개가 반짝!"],["Who needs a tray this big?","이렇게 큰 쟁반은 누구 거지?"],["Four cushions, one me!","방석은 넷, 나는 하나!"],["The letters smell like bread!","편지에서 빵집 냄새가 나!"],["Who is behind the table?","탁자 뒤에 누가 있어!"],["I solved it! Shh!","수수께끼를 풀었어, 쉿!"]],
+    [["I heard a tiny cry","작은 울음소리가 들려!"],["A bird under the hedge","울타리 밑에 아기 새가 있어!"],["I’ll stand guard","내가 곁을 지킬게!"],["Mama bird is back!","엄마 새가 돌아왔어!"],["One feather for us","우리에게 깃털을 줬어!"],["I hear singing!","노랫소리가 들려!"],["Our bird can fly!","아기 새가 날았어!"],
+     ["What is that flapping?","저기서 뭐가 펄럭여!"],["That lamp said peep!","전구가 삐약 했어!"],["Even my paw looks small!","내 발이 콩알만 해 보여!"],["Puff! went the cushion","방석에서 푸슉 소리가 나!"],["The birds have mail!","새들이 편지를 날라!"],["I know that song!","이 노래, 어디서 들었는데!"],["I can keep a secret!","비밀은 내가 지킬게!"]],
+    [["I fit under the gate!","문 밑으로 쏙 들어왔어!"],["A tunnel in the flowers","꽃밭에 비밀 길이 있어!"],["I found a shortcut!","지름길을 찾았어!"],["Race you home!","집까지 달리자!"],["One tiny paw print","작은 발자국이 하나!"],["Someone followed me!","누가 따라왔어!"],["A kitten friend!","고양이 친구가 생겼어!"],
+     ["I found a tiny red tent!","빨간 천막을 발견했어!"],["I can fix that tangle!","꼬인 줄은 내가 풀게!"],["Race around the tray!","쟁반 한 바퀴, 출발!"],["Hop, hop, where’s the next one?","방석 징검다리를 건너자!"],["I almost bit a letter!","편지를 앙 물 뻔했어!"],["Stop right there, ears!","거기 귀, 꼼짝 마!"],["I know! I know! Shh!","알았다, 알았어! 쉿!"]],
+    [["My ball rolled away!","내 공이 굴러갔어!"],["I see it in the pond","연못에 공이 둥둥!"],["Splash! I can swim!","첨벙! 나 수영해!"],["I brought it back!","공을 가져왔어!"],["Time to shake dry!","물기 털자! 탈탈탈!"],["Oops, muddy paws!","앗, 진흙 발자국!"],["Bubble bath time!","거품 목욕 하자!"],
+     ["Where did my ball go?","내 공이 어디 숨었지?"],["The lamps are sparkling!","전구가 반짝반짝해!"],["A brand-new pool!","새 수영장이 생겼어!"],["Oops, a muddy cushion!","앗, 방석에 진흙이!"],["Come back, letters!","편지가 도망간다!"],["The table threw it back!","탁자가 공을 돌려줬어!"],["Mmmf! It’s a secret!","읍읍, 이건 비밀이야!"]]
   ];
   var shownPages = [], readingPup = 0, readingChapter = null;
   // 12-23 the app opens in the lounge, so the lounge asks here what today's study is (village.js nextStep). null = done, or a review waits.
@@ -198,7 +202,13 @@
   var ART = { bridge: "today_bridge", yard: "today_yard", pizzeria: "today_pizza", ovenclock: "today_clock", toppingmachine: "today_machine", orderbook: "today_orders", pizzastreet: "today_street", review: "pizza_golden" };
   window.ZToday = {
     get: function (fresh) { if (fresh) render(); return study; },   // render() keeps it up to date; fresh = something was just answered
-    open: function () { if (!study) return null; follow(study.mode); return $(study.mode); },   // the page it opened
+    open: function (opener) {   // the page it opened; a game leaves this one
+      if (!study) return null;
+      var mode = study.mode;
+      if (mode === "hide") return hidePick();
+      follow(mode, study.next, opener);
+      return $(mode === "pages" ? "adventurePages" : mode);
+    },
     listen: listen, hush: hush   // the recorded line for data-say, from the lounge's own speaker
   };
   function storyName(id) {
@@ -301,6 +311,12 @@
     // 12-23 the morning after a finished adventure there are paw prints on Pizza Street: a short walk before today's study (street/street.js).
     var walk = !done && STUDY.includes(mode) && passed !== day && !!window.ZStreet && ZStreet.ready(awards), road = choose("Follow the paws","발자국 따라가기");
     study = walk ? { mode: "pizzastreet", label: road, art: ART.pizzastreet, name: p.name, left: 0, walk: 1 } : !done && STUDY.includes(mode) ? { mode: mode, label: label, art: ART[mode], name: p.name, left: tr.goal - tr.balls } : null;
+    // 12-24 the lounge leads on to the end of the adventure: the game, the story it earns, the hiding place. A clip says it only where one is recorded.
+    if (mode === "trail" && $("tile-" + next)) study = { mode: mode, next: next, art: "icon_map", name: p.name, say: mode,
+      label: [choose("Play Parade","퍼레이드 하기"),choose("Fly a plane","비행기 타기"),choose("Defend the pizza","피자 지키기")][chapter%3],
+      note: tr.games ? choose("A little more play and our story is ready!","조금만 더 놀면 오늘 이야기가 완성돼!") : choose("Study done! Now let’s play!","공부 끝! 이제 게임 하러 가자!") };
+    else if (done && !tr.read) study = { mode: "pages", art: "icon_book", name: p.name, say: "pages", label: choose("Today’s story","오늘의 이야기"), note: choose("Our new story is ready! Let’s read it!","우리 이야기가 완성됐어! 같이 보자!") };
+    else if (done && saved && window.ZHide && !ZHide.now().place) study = { mode: "hide", art: "hide/" + ZHide.pair(chapter)[0], name: p.name, say: "hide", label: choose("Hide and seek","숨바꼭질"), note: choose("Where shall I hide next? You choose!","다음엔 어디 숨을까? 네가 골라 줘!") };
     progress(tr, mode, next, label, ep, saved, !!g.done);
     var kick=celebrate?choose("You tried 3!","세 문제 도전 완료!"):choose("Today’s study","오늘의 공부");
     // Before the first question the pup remembers what the two did together on an earlier day.
@@ -443,7 +459,32 @@
     dlg.showModal();
     dlg.querySelector("input:checked").focus({preventScroll:true});
   }
+  // Today's story has been opened: the lounge goes on to the hiding place. Kept with today's own record.
+  function opened() {
+    var s; try { s = JSON.parse(get(KEY)); } catch (e) {}
+    if (!s || !s.trip || s.trip.day !== today() || s.trip.owner == null || s.trip.read) return;
+    s.trip.read = 1; set(KEY, JSON.stringify(s));
+  }
+  // The home card's choice of a hiding place, over the lounge.
+  function hidePick() {
+    var dlg = document.createElement("dialog");
+    dlg.id = "hidePick"; dlg.className = "zw"; dlg.setAttribute("data-noko", ""); dlg.setAttribute("aria-label", ko() ? "숨을 곳 고르기" : "Choose a hiding place");
+    function draw() {
+      dlg.innerHTML = '<button type="button" class="hp-x" aria-label="' + (ko() ? "닫기" : "Close") + '">×</button>' + hideRow(pup(), readingChapter || 0) +
+        (ZHide.now().place ? '<button type="button" class="zw-go">' + (ko() ? "다음에 만나!" : "See you!") + "</button>" : "");
+    }
+    dlg.addEventListener("click", function (e) {
+      var place = e.target.closest("button[data-hide]");
+      if (!place) { if (e.target.closest(".hp-x,.zw-go")) dlg.close(); return; }
+      hideFailed = !ZHide.hide(place.dataset.hide); draw();
+      (dlg.querySelector(".zw-go") || dlg.querySelector('[data-hide="' + place.dataset.hide + '"]')).focus({ preventScroll: true });
+    });
+    dlg.addEventListener("close", function () { dlg.remove(); render(); }, { once: true });
+    draw(); document.body.append(dlg); dlg.showModal();
+    return dlg;
+  }
   function pages(opener) {
+    opened();
     // Pointer clicks on WebKit may leave focus on the enclosing dialog.
     var fromStory=opener.hasAttribute("data-daily");
     opener.focus({preventScroll:true});
@@ -452,7 +493,6 @@
     dlg.setAttribute("aria-labelledby","adventureTitle");
     dlg.setAttribute("data-noko","");
     dlg.innerHTML='<header><h2 id="adventureTitle">'+(ko()?"우리의 모험":"Our adventures")+'</h2>'+
-      '<button type="button" data-book-read hidden><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 9q3 3 0 6m3-9q6 6 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>'+
       '<button type="button" data-book-close aria-label="'+(ko()?"닫기":"Close")+'">×</button></header>'+
       '<div class="book-body"><p role="status">'+(ko()?"책을 펼치고 있어요…":"Opening the book…")+'</p></div>';
     dlg.querySelector("[data-book-close]").onclick=function(){dlg.close();};

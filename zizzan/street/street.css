@@ -17,6 +17,8 @@
 .st-desk{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px;padding:12px max(14px,env(safe-area-inset-right),calc(50% - 280px)) calc(env(safe-area-inset-bottom) + 14px) max(14px,env(safe-area-inset-left),calc(50% - 280px))}
 .st-pup{width:clamp(58px,17vmin,110px);height:clamp(58px,17vmin,110px);object-fit:contain;object-position:bottom}
 .st-say{display:grid;place-items:center;min-height:2.9em;margin:0;padding:6px 14px;border-radius:18px;background:#fff;box-shadow:0 0 0 2px #ecd7ad;text-align:center;font-size:clamp(18px,5vmin,27px);word-break:keep-all;text-wrap:balance}
+/* Steps 7 to 12 explain in up to three lines. The room is always there: a street that changes its size lets go of the finger. */
+@media(orientation:portrait){#pizzastreet.up .st-say{min-height:calc(3.75em + 12px)}}
 .st-say.no{background:#ffe9c7;color:#5b2a08}.st-say.yes{background:#dff7e4;color:#0f5432}
 #pizzastreet .st-go{grid-column:1/-1;min-height:60px;border-radius:20px;background:linear-gradient(#ffd766,#ffad1f);color:#4a2500;font-size:clamp(22px,6vmin,30px);box-shadow:0 4px #c97a08}
 #pizzastreet .st-go:disabled{background:#eadfc4;color:#6b5f49;box-shadow:0 4px #cfc1a0;cursor:default}
@@ -28,5 +30,6 @@
  .st-pup{justify-self:center;width:88px;height:88px}
 }
 @media(orientation:landscape) and (max-height:300px){#pizzastreet[open]{grid-template-columns:minmax(0,1fr) 172px}.st-say{font-size:16px;padding-inline:8px}#pizzastreet .st-go{font-size:20px}.st-desk{padding-left:10px}.st-pup{display:none}#pizzastreet .st-go{min-height:48px}.st-say{min-height:2.4em}}
+@media(orientation:landscape) and (max-height:600px){#pizzastreet.up .st-say{font-size:16px;padding:4px 8px}#pizzastreet.up .st-pup{width:60px;height:60px}}
 #pizzastreet .br-top h2{white-space:nowrap}
 @media(max-width:350px){#pizzastreet .br-top h2{font-size:19px}#pizzastreet .br-dots i{width:24px}}
