@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2c1f5c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Time Defenders · PLAYGROUND</title>
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 <script src="../assets/study/play-timer.js?v=4"></script>
 <script src="../assets/touch-guard.js?v=1"></script>
 <script src="../math/curriculum.js?v=21"></script>
@@ -22,17 +22,17 @@
 <canvas id="map" aria-label="Time Defenders. Tap an empty stone to build a tower. Tap a goblin for sparkle dust. Tap the ? owl for a question."></canvas>
 
 <header class="hud" id="hud" hidden>
-  <a class="back" href="../game/" aria-label="Back to PLAYGROUND">←</a>
-  <div class="chip" aria-label="History books left"><i class="ic ic-cake"></i><b id="cake">10</b><i class="lstars" id="lstars">★★★</i></div>
+  <a class="back" href="../game/" aria-label="Back to PLAYGROUND"><i class="ic ui-back"></i></a>
+  <div class="chip" aria-label="History books left"><i class="ic ic-cake"></i><b id="cake">10</b><i class="lstars" id="lstars"></i></div>
   <div class="chip" aria-label="Gems"><i class="ic ic-gem"></i><b id="gems">120</b></div>
   <div class="chip" id="wave">Wave 1/8</div>
 </header>
 <div class="chip nextwave" id="nextWave" hidden aria-live="polite"></div>
 <div class="ctrl" id="ctrl" hidden>
   <button class="chip go-now" id="goBtn" type="button">Start now</button>
-  <button class="chip icon" id="fastBtn" type="button" aria-pressed="false" aria-label="Fast forward">▶▶</button>
-  <button class="chip icon" id="pauseBtn" type="button" aria-label="Pause">⏸</button>
-  <button class="chip icon" id="sound" type="button" aria-pressed="true" aria-label="Sound">♪</button>
+  <button class="chip icon" id="fastBtn" type="button" aria-pressed="false" aria-label="Fast forward"><i class="ic ui-fast"></i></button>
+  <button class="chip icon" id="pauseBtn" type="button" aria-label="Pause"><i class="ic ui-pause"></i></button>
+  <button class="chip icon" id="sound" type="button" aria-pressed="true" aria-label="Sound"><i class="ic ui-note"></i></button>
 </div>
 <div class="edge" id="edge" aria-hidden="true" hidden></div>
 <p class="tip" id="tip" hidden></p>
@@ -113,6 +113,6 @@
 </section>
 
 <script src="../assets/sfx/kit.js?v=1"></script>
-<script type="module" src="src/main.js?v=29"></script>
+<script type="module" src="src/main.js?v=30"></script>
 </body>
 </html>

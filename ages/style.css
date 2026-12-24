@@ -114,7 +114,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2c1f5c; col
 .card.r3 em { background: #e0a400; color: #2a1c00; }
 .card.rec { border-color: #fff3a6; animation: twinkle 1s ease-in-out infinite; }
 .card.rec::after { content: "Best pick!"; white-space: nowrap; position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 99px; background: #ffc93c; color: #3a2500; font-size: 12px; font-weight: 900; pointer-events: none; }
-@keyframes twinkle { 50% { box-shadow: 0 0 0 6px rgba(255,243,166,.35); } }
+@keyframes twinkle { 50% { box-shadow: inset 0 2px 0 rgba(255,255,255,.18), 0 5px 0 #150c38, 0 0 0 6px rgba(255,243,166,.35); } }
 .card.ok, .tbtn.ok { border-color: #7dffb0; background: rgba(125,255,176,.25); }
 /* 실수 방지 0.7초: 흐리게(눌러도 되는지 헷갈림) 대신 또렷하게 튀어 들어오는 동안만 잠금 */
 .panel.locked .card, .panel.locked .tbtn:not(:disabled), .panel.locked #upBtn { transform: scale(.9); pointer-events: none; }
@@ -132,20 +132,16 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2c1f5c; col
 
 #overText p { margin: 4px 0; }
 .quizwin { margin: 4px 0 10px; padding: 12px 10px; border: 3px solid #ffd24a; border-radius: 20px; background: rgba(255,210,74,.18); }
-.quizwin.dim { border-color: rgba(255,255,255,.2); background: rgba(255,255,255,.06); }
 .qw-title { margin: 0 0 6px !important; font-size: 22px !important; font-weight: 900; color: #ffe27a !important; }
 .qw-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .qw-row span { display: flex; flex-direction: column; align-items: center; font-size: 16px; font-weight: 800; color: #fff3c4; word-break: keep-all; }
 .qw-row b { font-size: clamp(28px, 7.5vw, 46px); line-height: 1.1; color: #fff !important; }
-.qw-sub { margin: 6px 0 0 !important; font-size: 14px !important; color: #fff3c4 !important; }
-#overText .stars { font-size: 34px !important; letter-spacing: 4px; color: #ffd24a; margin: 2px 0; }
 /* 12-23 결과판: 통 튀며 나오고 별이 하나씩 쾅. 뜬 뒤 0.5초는 단추가 잠겨 있다(.locked) */
 #over.pop { animation: overIn .25s ease-out; }
 @keyframes overIn { from { transform: translate(-50%, -50%) scale(.7); opacity: 0; } 65% { transform: translate(-50%, -50%) scale(1.04); opacity: 1; } }
 #over .go, #over .ghost, #over .home { transition: opacity .15s; }
 #over.locked .go, #over.locked .ghost, #over.locked .home { pointer-events: none; opacity: .5; }
-#overText .stars i { display: inline-block; font-style: normal; color: rgba(255,210,74,.55); }
-#overText .stars i.on { color: #ffd24a; animation: starIn .28s cubic-bezier(.3,1.5,.5,1); }
+#overText .stars i.on { animation: starIn .28s cubic-bezier(.3,1.5,.5,1); }
 @keyframes starIn { from { transform: scale(1.6); filter: brightness(1.8); } }
 .newera.wait { opacity: 0; }
 .newera.on { animation: eraIn .5s cubic-bezier(.3,1.6,.5,1); }
@@ -244,7 +240,6 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2c1f5c; col
 .mchip { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 0 12px; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; background: rgba(255,255,255,.10); color: #fff; font: inherit; font-weight: 800; font-size: 15px; white-space: nowrap; }
 .mchip:active { transform: translateY(2px); }
 .mchip .st { color: #ffd24a; letter-spacing: 1px; }
-.mchip .st0 { font-style: normal; opacity: .45; }
 .mchip .ic { width: 20px; height: 20px; }
 .mchip .cv { font-size: 11px; opacity: .8; }
 .mchip[aria-expanded="true"] { border-color: #ffe27a; background: rgba(255,226,122,.22); }
@@ -305,7 +300,6 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2c1f5c; col
 
 /* ---------- 11-29 다음 목표: 시대 길 + 판 안 별 ---------- */
 .lstars { font-style: normal; font-size: 17px; letter-spacing: -1px; color: #ffd84a; text-shadow: 0 1px 0 rgba(0,0,0,.45); margin-left: 2px; }
-.lstars .st0, .eras u { font-style: normal; text-decoration: none; color: rgba(255,255,255,.32); }
 .lstars.drop { animation: starDrop .6s ease-out; }
 @keyframes starDrop { 0% { transform: scale(1.6); color: #ff5b5b; } 40% { transform: scale(.85) rotate(-8deg); } 100% { transform: none; } }
 .eragoal { margin: 2px 0 8px; }
@@ -354,10 +348,15 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2c1f5c; col
 @media (max-width: 340px) { .hud .chip { padding: 0 6px; font-size: 13px; } .lstars { font-size: 11px; letter-spacing: -2px; } }
 
 /* 12-08 대표님 "중간중간 나오는 문제·대화가 게임 화면을 최소한으로 가리게, 바탕 검은색 없애기":
-   문제 창은 판(남색 바탕·테두리·그림자) 없이 테두리 글자 + 보기 단추만. 뒤 화면은 어둡게 하지 않는다. */
+   뒤 화면은 어둡게 하지 않는다. */
 .gq-layer:not([hidden]) { background: transparent !important; }
-.gq-panel { background: transparent !important; border: 0 !important; box-shadow: none !important; padding-top: 4px !important; padding-bottom: 4px !important; }
-.gq-formula, .gq-kicker, .gq-hint, .gq-say { text-shadow: 0 2px 0 #0d1440, 0 -2px 0 #0d1440, 2px 0 0 #0d1440, -2px 0 0 #0d1440, 2px 2px 0 #0d1440, -2px 2px 0 #0d1440, 2px -2px 0 #0d1440, -2px -2px 0 #0d1440, 0 4px 8px rgba(0,0,0,.55); }
+/* 12-25 식이 매머드·안내 글 위에 떠서 안 읽히던 것 → 내용 폭만큼만 어두운 받침판. 외곽선은 식에만 */
+html[data-play] .gq-layer .gq-panel { width: fit-content; min-width: min(480px, calc(100vw - 16px)); max-width: min(560px, calc(100vw - 16px)); padding: 10px 14px 14px; background: rgba(20,14,50,.78); border: 2px solid rgba(255,255,255,.28); margin-top: 6px; border-radius: 22px; box-shadow: 0 6px 0 rgba(13,10,40,.6); animation: gqIn .18s ease-out; }
+@keyframes gqIn { from { opacity: 0; translate: 0 -10px; } }
+.gq-formula { text-shadow: 0 2px 0 #0d1440, 0 -2px 0 #0d1440, 2px 0 0 #0d1440, -2px 0 0 #0d1440, 2px 2px 0 #0d1440, -2px 2px 0 #0d1440, 2px -2px 0 #0d1440, -2px -2px 0 #0d1440, 0 4px 8px rgba(0,0,0,.55); }
+.gq-panel .gq-kicker, .gq-panel .gq-hint { font-size: 16px; color: #ffe27a; }
+@media (max-width: 499px), (max-height: 499px) { html[data-play] .gq-layer .gq-panel { padding: 8px 10px 12px; } .gq-panel .gq-kicker, .gq-panel .gq-hint { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { html[data-play] .gq-layer .gq-panel { animation: none; } }
 .gq-formula { margin: 0 0 8px !important; }
 .gq-say:empty { display: none; }
 .gq-btn { min-height: 60px !important; box-shadow: 0 4px 0 rgba(13,20,64,.75), 0 8px 16px rgba(0,0,0,.35); }
@@ -385,3 +384,87 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2c1f5c; col
   .panel.startp { scale: 1.25; transform-origin: 50% 100%; }
   #over { scale: 1.25; }
 }
+
+/* ---------- 12-25 창·칩을 판과 한 세계로: 복셀 그림 아이콘 + 두께 + 등장 ---------- */
+.ui-star { background-image: url("art/ui_star.webp?v=1"); }
+.ui-star0 { background-image: url("art/ui_star0.webp?v=1"); }
+.ui-fast { background-image: url("art/ui_fast.webp?v=1"); }
+.ui-pause { background-image: url("art/ui_pause.webp?v=1"); }
+.ui-note { background-image: url("art/ui_note.webp?v=1"); }
+.ui-back { background-image: url("art/ui_back.webp?v=1"); }
+.ic[class*="ui-"] { border-radius: 0; flex: none; }
+.chip.icon .ic, .hud .back .ic { width: 30px; height: 30px; }
+.lstars { display: inline-flex; gap: 1px; }
+.hud .lstars .ic { width: 20px; height: 20px; }
+.era .es { display: flex; } .era .es .ic { width: 13px; height: 13px; }
+.era .ui-star0, .hud .ui-star0, .mchip .ui-star0 { filter: brightness(1.6); }
+.mchip .st { display: inline-flex; } .mchip .st .ic, .zone small .ic { width: 17px; height: 17px; }
+.egoal .ic, .ng-en .ic { width: 1.15em; height: 1.15em; vertical-align: -.2em; }
+#sound { position: relative; }
+#sound[aria-pressed="false"]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 34px; height: 4px; border-radius: 2px; background: #ff7a6b; box-shadow: 0 0 0 2px #24104e; transform: translate(-50%, -50%) rotate(-45deg); }
+html[data-play] body .hud .back { background: linear-gradient(180deg, rgba(92,64,190,.95) 0%, rgba(52,32,128,.95) 55%, rgba(38,22,98,.95) 100%); border: 2px solid rgba(255,255,255,.38); box-shadow: inset 0 2px 0 rgba(255,255,255,.28), inset 0 -3px 0 rgba(0,0,0,.25), 0 4px 0 rgba(20,10,50,.85), 0 7px 12px rgba(0,0,0,.35); }
+html[data-play="ages"] body :is(#start, #pause, #over, #dex, #build, #info, #cards).panel { border: 2px solid rgba(255,255,255,.3); box-shadow: inset 0 2px 0 rgba(255,255,255,.18), 0 5px 0 #150c38, 0 12px 26px rgba(10,6,30,.4); }
+html[data-play="ages"] body #over.panel.lose { border-color: rgba(160,185,230,.35); }
+.card, .tbtn { box-shadow: inset 0 2px 0 rgba(255,255,255,.18), 0 5px 0 #150c38; }
+.tbtn.strong { box-shadow: inset 0 2px 0 rgba(255,255,255,.18), 0 5px 0 #150c38, 0 0 0 3px rgba(255,211,77,.45), 0 0 18px rgba(255,211,77,.55); }
+.panel { --px: 0px; }
+.panel:not([hidden]):not(#over) { animation: panelIn .2s ease-out; }
+@keyframes panelIn { from { opacity: 0; translate: var(--px) 12px; } }
+.panel.leaving[hidden] { display: block; animation: panelOut .18s ease-in forwards; }
+.panel.leaving * { pointer-events: none; }
+@keyframes panelOut { to { opacity: 0; translate: var(--px) 40px; } }
+.drop-in { animation: barIn .2s ease-out .18s backwards; }
+@keyframes barIn { from { opacity: 0; translate: 0 -24px; } }
+/* 공용 play-ui.css 가 큰 태블릿에서 #start 를 translate -50% 로 가운데 둔다 */
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 1000px), (min-width: 1200px) and (min-height: 900px) { #start { --px: -50%; } }
+@media (prefers-reduced-motion: reduce) { .panel:not([hidden]):not(#over), .panel.leaving[hidden], .drop-in { animation: none; } }
+
+/* ---------- 12-25 결과판: 아이 + 별이 맨 위, 새로 얻은 것은 그림 칸 ---------- */
+.otop { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 0 0 8px; }
+.okid { width: 88px; height: 88px; object-fit: contain; filter: drop-shadow(0 4px 3px rgba(0,0,0,.45)); }
+#overText .stars { display: flex; gap: 8px; margin: 0; }
+#overText .stars .ic { width: 56px; height: 56px; }
+#over.lose h2 { color: #cfe0ff; }
+#overText .held { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 20px; font-weight: 900; color: #fff; }
+#overText .held b { font-size: 60px; line-height: 1; color: #ffe27a; text-shadow: 0 4px 0 #150c38; }
+.finds { margin: 0 0 8px; }
+.finds .pick { margin: 0 0 4px !important; }
+.findrow { display: flex; justify-content: center; gap: 6px; }
+.findrow .friend { flex: 0 1 100px; min-width: 0; padding: 6px 2px; line-height: 1.2; }
+.findrow .ic { display: block; width: 56px; height: 56px; margin: 0 auto 2px; }
+#overText .quizwin { margin: 0 0 8px; padding: 6px 8px 8px; border-width: 2px; border-radius: 16px; }
+#overText .qw-title { margin: 0 !important; font-size: 17px !important; }
+#overText .qw-row b { font-size: 32px; }
+#overText .qw-row span { font-size: 14px; }
+#overText .news { margin: 0 0 6px; padding: 4px 8px; }
+#overText .news ~ .nextgoal :is(.ng-en, .ng-ko) { display: none; }   /* 새 시대가 열린 판은 위 "is open!" 줄이 목표를 대신한다(다음 목표 글은 처음 화면에) */
+#overText .nextgoal { margin: 6px 0 2px; padding: 6px 10px; }
+#overText .nextgoal p { margin: 2px 0 0; }
+#overText .owltip { margin: 6px 0 0; font-size: 15px; }
+@media (max-width: 499px), (max-height: 499px) {
+  .chip.icon .ic, .hud .back .ic { width: 24px; height: 24px; }
+  .hud .lstars .ic { width: 16px; height: 16px; }
+  .findrow { gap: 4px; }
+  #overText .qw-row b { font-size: 25px; }
+  #overText .qw-row { gap: 2px; }
+  #overText .qw-row span { font-size: 12.5px; white-space: nowrap; }
+  #over { padding: 9px 12px; }
+  #over h2 { margin-bottom: 3px; }
+  #over .go { margin-top: 6px; min-height: 50px; }
+  #over .ghost.wide { margin-top: 8px; min-height: 44px; }
+  #over .home { margin-top: 5px; }
+  .otop { margin-bottom: 4px; }
+  #overText .held { font-size: 17px; gap: 7px; white-space: nowrap; }
+  #overText .quizwin, .finds { margin-bottom: 5px; }
+  #overText .quizwin { padding: 4px 4px 5px; }
+  #overText .news { margin-bottom: 4px; padding: 0 6px 2px; }
+  #overText .news .newera { margin: 2px 0; }
+  .finds .pick { margin: 0 0 2px !important; }
+  .findrow .friend { padding: 4px 1px; }
+  #overText .qw-title { font-size: 15px !important; }
+  #overText .ng-ko { font-size: 13px; }
+  .era .es .ic { width: 11px; height: 11px; }
+}
+@media (max-width: 499px) { .owltip span { display: none; } }
+@media (max-width: 400px) { .hud .lstars .ic { width: 14px; height: 14px; } .hud .lstars { gap: 0; } }
+@media (max-width: 340px) { .hud .lstars .ic { width: 11px; height: 11px; } }

@@ -691,6 +691,9 @@ let DEMO = false, guide = null;
 // ko: 한국어 보조 한 줄(영어 못 읽는 동생들용, 11-29 검수 "싸우는 중 안내가 영어뿐")
 function say(text, big, ko) { banner = text; bannerKo = ko || ""; bannerT = big ? 3.2 : 2.6; bannerBig = !!big; }
 
+/* 12-25 글자 별(★☆) 대신 그림 별: n개는 찬 별, 나머지는 빈 별 */
+const STAR_IC = '<i class="ic ui-star"></i>', starRow = n => STAR_IC.repeat(n) + '<i class="ic ui-star0"></i>'.repeat(3 - n);
+
 /* ---------- HUD ---------- */
 const hudEls = { cake: $("cake"), gems: $("gems"), wave: $("wave"), go: $("goBtn"), stars: $("lstars"), next: $("nextWave") };
 let hudStars = -1;
@@ -705,7 +708,7 @@ function hud() {
   // 지금 이기면 받을 별: 책을 잃으면 별이 꺼진다(판 안에서도 목표가 보이게)
   const st = world.cake > 0 ? L.starsFor("win", world.cake, world.cakeMax) : 0;
   if (hudEls.stars && st !== hudStars) {
-    hudEls.stars.innerHTML = "★".repeat(st) + '<i class="st0">' + "☆".repeat(3 - st) + "</i>";
+    hudEls.stars.innerHTML = starRow(st);
     hudEls.stars.parentElement.setAttribute("aria-label", "History books left: " + world.cake + " · Stars if you win now: " + st);
     if (hudStars > st && !DEMO) { hudEls.stars.classList.remove("drop"); void hudEls.stars.offsetWidth; hudEls.stars.classList.add("drop"); }
     hudStars = st;
@@ -1003,7 +1006,7 @@ function placeCards(cards) {
   if (!world || !world.towers.length) return;
   const kind = cards[0] && cards[0].kind, ts = world.towers.filter(t => !kind || t.kind === kind).map(t => toScreen(t.x, t.y));
   if (!ts.length) return;
-  const r = el.getBoundingClientRect(), h = r.height, under = (top, bot) => ts.filter(q => q.y + 8 > top && q.y - 70 * mapS < bot && q.x > r.left - 20 && q.x < r.right + 20).length;
+  const b = el.getBoundingClientRect(), h = el.offsetHeight, r = { top: el.offsetTop, bottom: el.offsetTop + h, left: b.left, right: b.right }, under = (top, bot) => ts.filter(q => q.y + 8 > top && q.y - 70 * mapS < bot && q.x > r.left - 20 && q.x < r.right + 20).length;
   const nTop = under(r.top, r.bottom), nLow = under(vh - 10 - h, vh - 10);
   if (nTop > 0 && nLow < nTop) el.classList.add("low");
 }
@@ -1161,7 +1164,7 @@ function pileParty() { const c = world.map.castle; if (!RM) confetti(SX(c.x, c.y
 function overTick(dt) {
   const s = overSeq; s.t += dt;
   if (!s.open && s.t >= 0.5) { s.open = true; $("over").classList.remove("locked"); }
-  if (s.n < s.stars && s.t >= 0.35 + s.n * 0.3) { const el = $("overText").querySelectorAll(".stars i")[s.n]; if (el) { el.textContent = "★"; el.classList.add("on"); } synth.play("medal", 0.5, { rate: [1, 1.12, 1.26][s.n] }); s.n++; }
+  if (s.n < s.stars && s.t >= 0.35 + s.n * 0.3) { const el = $("overText").querySelectorAll(".stars i")[s.n]; if (el) { el.classList.replace("ui-star0", "ui-star"); el.classList.add("on"); } synth.play("medal", 0.5, { rate: [1, 1.12, 1.26][s.n] }); s.n++; }
   if (s.era && s.n >= s.stars && s.t >= 0.6 + s.stars * 0.3) { s.era = false; synth.play("fanfare", 0.5); $("overText").querySelectorAll(".newera").forEach(el => { el.classList.remove("wait"); el.classList.add("on"); }); const e = $("overText").querySelector(".era.sel"); if (e) e.classList.add("fresh"); }
   if (s.open && !s.era && s.n >= s.stars) overSeq = null;
 }
@@ -1169,33 +1172,54 @@ function showOver() {
   mode = "over";
   const out = ending && ending.out; if (!out) return;
   const { rec, r } = out, win = rec.result === "win";
-  $("overTitle").textContent = win ? "You saved the history books! All " + L.WAVES + " waves done" : "The goblins took all the history books. You held back " + plural(rec.wave, "wave") + "!";
-  // 문제를 맞혀서 얻은 것: 맨 위에 크게
+  $("overTitle").textContent = win ? "You saved the history books! All " + L.WAVES + " waves done" : "The goblins took all the history books.";
+  // 문제를 맞혀서 얻은 것
   const quizBox = rec.solved
-    ? '<div class="quizwin"><p class="qw-title">What your answers won</p><div class="qw-row"><span><b>' + rec.solved + '</b>answers</span><span><b>' + (rec.quizTowers || 0) + '</b>towers</span><span><b>' + rec.blasts + '</b>' + (rec.blasts === 1 ? "big spell" : "big spells") + '</span><span><b>' + rec.cards + '</b>cards</span><span><b>' + rec.blastSent + "</b>bubbled</span></div>" + (rec.blastSent ? '<p class="qw-sub">Big spells sent ' + plural(rec.blastSent, "goblin") + " away at once</p>" : "") + "</div>"
-    : '<div class="quizwin dim"><p class="qw-title">Next time, tap the ? owl</p><p class="qw-sub">Right answers make big spells and grow towers to Lv 3, 4 and 5</p></div>';
-  const lines = [quizBox,
-    win ? '<p class="stars" role="img" aria-label="' + r.stars + ' of 3 stars">' + "<i>☆</i>".repeat(3) + "</p>" : ""];   // 12-08 store blind "results too wordy": books/goblins line dropped (title + stars say it)
+    ? '<div class="quizwin"><p class="qw-title">What your answers won</p><div class="qw-row"><span><b>' + rec.solved + '</b>answers</span><span><b>' + (rec.quizTowers || 0) + '</b>towers</span><span><b>' + rec.blasts + '</b>' + (rec.blasts === 1 ? "big spell" : "big spells") + '</span><span><b>' + rec.cards + '</b>cards</span><span><b>' + rec.blastSent + "</b>bubbled</span></div></div>"
+    : "";
+  const owlTip = rec.solved ? "" : '<p class="owltip"><b>Next time, tap the ? owl</b><span> · Right answers make big spells</span></p>';
+  // 12-25 맨 위 = 지킨 아이 + 별(이김) / 막은 파도 수(짐)
+  const M = world.map, kidImg = '<img class="okid" src="art/' + L.PILOTS[pilot].art + (M.kidArt ? "_" + M.id : "") + '.webp?v=1" alt="">';
+  const top = '<div class="otop">' + kidImg + (win
+    ? '<p class="stars" role="img" aria-label="' + r.stars + ' of 3 stars">' + starRow(0) + "</p>"   // 12-08 store blind "results too wordy": books/goblins line dropped (title + stars say it)
+    : '<p class="held">You held back<b>' + rec.wave + "</b>" + (rec.wave === 1 ? "wave!" : "waves!") + "</p>") + "</div>";
   const news = [];
   for (const m of r.newMaps) { const E2 = L.ERAS.find(e => e.map === m); if (!window.ZIZZAN) news.push('<b class="newera wait">🎉 The ' + L.mapOf(m).name + " is open!" + (E2 ? "<small>" + E2.ko + "가 열렸어요! 다음 판은 " + E2.ko + "로 출발</small>" : "") + "</b>"); }
+  // 새로 얻은 것: 모음 창과 같은 그림 칸(5개까지, 넘으면 +N). 이름이 다음 시대 것으로 바뀌기 전에(L.setEra 앞) 모은다
+  const finds = [];
+  for (const b of r.newBadges) { const B = L.BADGES.find(x => x.id === b); if (B) finds.push([null, "Magic badge", B.name]); }
+  for (const k of r.newTowers) finds.push([iconFor({ kind: k, lv: 1 }), L.TOWERS[k].name]);
+  for (const k of r.newBranches) { const [kind, br] = k.split(":"); finds.push([iconFor({ kind, lv: 3, branch: br, type: "branch" }), L.TOWERS[kind].branches[br].name]); }
+  for (const k of r.newMonsters) finds.push([monSprite(k), L.MONSTERS[k].name]);
   // 새 시대가 열리면 다음 판은 그 시대로(다음 목표로 바로 이어지게)
   if (r.newMaps.length) { mapId = r.newMaps[r.newMaps.length - 1]; save.map = mapId; L.setEra(mapId); writeSave(); bgKey = ""; }
-  for (const b of r.newBadges) { const B = L.BADGES.find(x => x.id === b); if (B) news.push("Magic badge: " + B.name); }
-  for (const k of r.newTowers) news.push("New find! " + L.TOWERS[k].name);
-  for (const k of r.newBranches) { const [kind, br] = k.split(":"); news.push("New find! " + L.TOWERS[kind].branches[br].name); }
-  if (r.newMonsters.length) news.push("New in your collection: " + r.newMonsters.map(k => L.MONSTERS[k].name).join(" · "));
   $("againBtn").textContent = r.newMaps.length ? "Go to the " + L.mapOf(r.newMaps[r.newMaps.length - 1]).name + " ▶" : "Play again";   // 12-06 7th review: "Bronze Age is open!"인데 버튼은 Play again뿐 → 새 시대로 바로 가는 주 버튼
-  $("overText").innerHTML = lines.join("") + (news.length ? '<p class="news">' + news.join("<br>") + "</p>" : "") + nextGoalBox(win, r.stars, rec.cakeMax);
+  $("overText").innerHTML = top + quizBox + (news.length ? '<p class="news">' + news.join("<br>") + "</p>" : "") + '<div class="finds"></div>' + nextGoalBox(win, r.stars, rec.cakeMax) + owlTip;
+  paintFinds($("overText").querySelector(".finds"), finds);
+  $("over").classList.toggle("lose", !win);
   $("over").hidden = false; nextWaveChip(false);
   $("over").classList.add("pop", "locked"); overSeq = { t: 0, n: 0, stars: win ? r.stars : 0, era: r.newMaps.length > 0, open: false };
   paintStart();
+}
+function paintFinds(box, finds) {
+  if (!finds.length) { box.remove(); return; }
+  const head = document.createElement("p"); head.className = "pick"; head.textContent = "New find!" + (finds.length > 5 ? " +" + (finds.length - 5) + " more" : "");
+  const row = document.createElement("div"); row.className = "findrow";
+  for (const [src, label, tip] of finds.slice(0, 5)) {
+    const cell = document.createElement("div"), name = document.createElement("div"); cell.className = "friend"; name.textContent = label; if (tip) cell.title = tip;
+    let pic;
+    if (src) { pic = document.createElement("canvas"); pic.width = pic.height = 112; const k = Math.min(108 / src.width, 108 / src.height), w = src.width * k, h = src.height * k; pic.getContext("2d").drawImage(src, 56 - w / 2, 56 - h / 2, w, h); }
+    else { pic = document.createElement("i"); pic.className = "ic ic-gem"; }
+    cell.append(pic, name); row.appendChild(cell);
+  }
+  box.append(head, row);
 }
 // 끝 화면 "다음 목표": 시대 길 + 한 줄(영어·한국어)
 function nextGoalBox(win, stars, cakeMax) {
   const g = L.eraGoal(save), need = L.booksFor3(cakeMax || 10);
   let en, ko;
-  if (g.kind === "soon") { en = "★★★! " + (g.era ? "The " + g.era.en + " is being built — coming next" : "You cleared every age!"); ko = g.era ? g.era.ko + "를 만들고 있어요. 곧 열려요!" : "모든 시대 완료!"; }
-  else if (!win) { en = "Next: clear all " + L.WAVES + " waves for a ★";   /* 12-06 6th review "8살 끝 화면 글자 많음" */ ko = L.WAVES + "번째 파도까지 막으면 별! " + g.winsLeft + "번 이기면 " + (g.next ? g.next.ko : "다음 시대"); }
+  if (g.kind === "soon") { en = STAR_IC.repeat(3) + " " + (g.era ? "The " + g.era.en + " is being built — coming next" : "You cleared every age!"); ko = g.era ? g.era.ko + "를 만들고 있어요. 곧 열려요!" : "모든 시대 완료!"; }
+  else if (!win) { en = "Next: clear all " + L.WAVES + " waves for a " + STAR_IC;   /* 12-06 6th review "8살 끝 화면 글자 많음" */ ko = L.WAVES + "번째 파도까지 막으면 별! " + g.winsLeft + "번 이기면 " + (g.next ? g.next.ko : "다음 시대"); }
   else { en = plural(g.winsLeft, "more win") + " → " + (g.next ? g.next.en : "next age");   /* 12-06 6th review: 한 줄로 */ ko = g.era.ko + " 별 3개 또는 " + g.winsLeft + "번 더 이기면 → " + (g.next ? g.next.ko : "다음 시대"); }
   return '<div class="nextgoal">' + eraRoadHtml(g, true) + '<p class="ng-en">' + en + '</p><p class="ng-ko">' + ko + "</p></div>";
 }
@@ -1206,7 +1230,7 @@ function eraRoadHtml(g, small) {
     const cls = i < g.at ? "done" : i === g.at ? (e.map ? "cur" : "next") : "lock";
     const pic = '<img src="art/era_' + e.id + '.webp?v=1" alt="" draggable="false">';
     const open = e.map && L.openMapsOf(save).includes(e.map), sel = open && e.map === mapId;
-    h += '<span class="era ' + cls + (open ? " open" : "") + (sel ? " sel" : "") + '"' + (open && !small ? ' data-map="' + e.map + '" role="button" tabindex="0" aria-label="Play ' + e.en + '"' : "") + "><b>" + pic + "</b>" + (e.map ? '<i class="es">' + "★".repeat(st) + '<u>' + "☆".repeat(3 - st) + "</u></i>" : i === g.at || (i === g.at + 1 && e && g.kind === "stars") ? '<i class="lk">🔒</i>' : "") + "</span>";
+    h += '<span class="era ' + cls + (open ? " open" : "") + (sel ? " sel" : "") + '"' + (open && !small ? ' data-map="' + e.map + '" role="button" tabindex="0" aria-label="Play ' + e.en + '"' : "") + "><b>" + pic + "</b>" + (e.map ? '<i class="es">' + starRow(st) + "</i>" : i === g.at || (i === g.at + 1 && e && g.kind === "stars") ? '<i class="lk">🔒</i>' : "") + "</span>";
   });
   return h + "</div>";
 }
@@ -1219,8 +1243,8 @@ function paintEras() {
     if (mode === "start") startDemo();
   }));
   const need = L.booksFor3(L.tuning(pilot).cake);
-  if (g.kind === "soon") line.innerHTML = "★★★! " + (g.era ? "The " + g.era.en + " is coming next" : "Every age cleared!") + '<small>' + (g.era ? g.era.ko + "를 만들고 있어요" : "모든 시대 완료") + "</small>";
-  else line.innerHTML = (g.stars ? "★".repeat(g.stars) + " · " : "") + "★★★ or " + plural(g.winsLeft, "win") + " → " + (g.next ? g.next.en : "next age") + '<small>별 3개(책 ' + need + "권 지키기) 또는 " + g.winsLeft + "번 더 이기면 " + (g.next ? g.next.ko : "다음 시대") + "가 열려요</small>";
+  if (g.kind === "soon") line.innerHTML = STAR_IC.repeat(3) + " " + (g.era ? "The " + g.era.en + " is coming next" : "Every age cleared!") + '<small>' + (g.era ? g.era.ko + "를 만들고 있어요" : "모든 시대 완료") + "</small>";
+  else line.innerHTML = (g.stars ? STAR_IC.repeat(g.stars) + " · " : "") + STAR_IC.repeat(3) + " or " + plural(g.winsLeft, "win") + " → " + (g.next ? g.next.en : "next age") + '<small>별 3개(책 ' + need + "권 지키기) 또는 " + g.winsLeft + "번 더 이기면 " + (g.next ? g.next.ko : "다음 시대") + "가 열려요</small>";
   $("eraGoalWrap") && $("eraGoalWrap").setAttribute("aria-label", "Ages: " + L.ERAS.map(e => e.en).join(", "));
 }
 function pause() {
@@ -1993,12 +2017,11 @@ function render() {
   if (!$("fact").hidden) placeFact();
   drawCallouts();
   drawGuide();
-  if (bannerT > 0 && mode !== "over" && mode !== "cards" && !quietTxt) {   // 12-06 9th review: 카드판과 아래 알림이 동시에 → 카드판 동안 숨김   // 대마법·대장 마무리 중에는 숨김
-    // 안내 글은 싸움터 한가운데가 아니라 HUD 바로 아래 한 줄(카드·문제 화면에서는 아래쪽)
-    const low = mode === "cards" || mode === "quiz";
+  if (bannerT > 0 && mode !== "over" && mode !== "cards" && mode !== "buildquiz" && mode !== "quiz" && !quietTxt) {   // 12-25 문제 창 동안에도 숨김(식과 겹치던 것) · 12-06 9th review: 카드판과 아래 알림이 동시에 → 카드판 동안 숨김   // 대마법·대장 마무리 중에는 숨김
+    // 안내 글은 싸움터 한가운데가 아니라 HUD 바로 아래 한 줄
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const size = bannerBig ? Math.min(30, Math.max(16, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05))) : Math.min(21, Math.max(14, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05)));
-    const by = low ? vh * 0.86 : bannerY(size);
+    const by = bannerY(size);
     ctx.globalAlpha = Math.min(1, bannerT * 2); ctx.font = (bannerBig ? "900 " : "800 ") + size + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     outlined(banner, vw / 2, by, size, bannerBig ? "#ffe27a" : "#ffffff", "center", 1, bannerBig ? 900 : 800, 6);
     if (bannerKo) { const ks = Math.min(18, Math.max(13, Math.floor(vw * 0.9 / Math.max(1, bannerKo.length) * 0.62))); ctx.font = "800 " + ks + "px " + FONT; outlined(bannerKo, vw / 2, by + size * 0.62 + ks * 0.75, ks, "#dff3ff", "center", 1, 800, 5); }
@@ -2275,7 +2298,7 @@ function drawGuide() {
   }
 }
 function drawCallouts() {
-  bannerShown = bannerT > 0 && mode !== "over" && mode !== "cards" && mode !== "quiz" && !textQuiet();
+  bannerShown = bannerT > 0 && mode !== "over" && mode !== "cards" && mode !== "buildquiz" && mode !== "quiz" && !textQuiet();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cut = textQuiet();
   if (world) for (const e of world.monsters) if (e._dng && e._ty != null)      // 책 앞까지 온 도깨비: "!" (이 아이를 눌러!)
@@ -2735,7 +2758,7 @@ function paintMaps() {
     if (!open.includes(m.id)) continue;
     const st = save.maps[m.id].stars;
     const b = document.createElement("button"); b.type = "button"; b.className = "zone"; b.setAttribute("aria-pressed", String(m.id === mapId));
-    b.innerHTML = m.name + "<small>" + "★".repeat(st) + "☆".repeat(3 - st) + "</small>";
+    b.innerHTML = m.name + "<small>" + starRow(st) + "</small>";
     b.addEventListener("click", () => {
       const changed = mapId !== m.id;
       mapId = m.id; save.map = m.id; L.setEra(mapId); writeSave(); paintMaps(); paintChips(); paintEras(); paintFaces(); sfx.tap(); bgKey = "";
@@ -2760,7 +2783,7 @@ function dexCount() {
 }
 function paintChips() {
   const m = L.mapOf(mapId), st = save.maps[mapId].stars, d = dexCount();
-  mapChip.innerHTML = "<span>" + m.name + '</span><span class="st">' + "★".repeat(st) + '<i class="st0">' + "☆".repeat(3 - st) + '</i></span><span class="cv">▼</span>';
+  mapChip.innerHTML = "<span>" + m.name + '</span><span class="st">' + starRow(st) + '</span><span class="cv">▼</span>';
   mapChip.setAttribute("aria-label", "Map: " + m.name + ", " + plural(st, "star") + " · Tap to pick another map");
   dexChip.innerHTML = "Collection <b>" + d.n + "/" + d.all + "</b>";
   const next = L.BADGES.find(g => save.solved < g.need), got = L.BADGES.filter(g => save.solved >= g.need).length;
@@ -2810,7 +2833,15 @@ function paintDex() {
 }
 $("dexBtn").addEventListener("click", () => { paintDex(); $("start").hidden = true; $("dex").hidden = false; });
 $("dexClose").addEventListener("click", () => { $("dex").hidden = true; $("start").hidden = false; });
-$("startBtn").addEventListener("click", () => begin());
+// Go!: 판은 바로 시작하고, 시작 창은 0.18초 동안 아래로 빠지는 모습만 남긴다(그동안 창이 누름을 받아 두 번 눌러도 판이 안 눌림). 그 뒤 위 칩이 내려온다
+$("startBtn").addEventListener("click", () => {
+  begin(); if (RM) return;
+  const st = $("start"), bars = [$("hud"), $("ctrl")];
+  st.classList.add("leaving"); bars.forEach(el => el.classList.add("drop-in"));
+  const gone = () => st.classList.remove("leaving");      // 느린 기기에서는 애니메이션이 늦게 시작하므로 시계가 아니라 끝난 때에 지운다
+  st.onanimationend = e => { if (e.target === st) gone(); }; setTimeout(gone, 700);
+  setTimeout(() => bars.forEach(el => el.classList.remove("drop-in")), 900);
+});
 $("againBtn").addEventListener("click", () => begin());
 $("menuBtn").addEventListener("click", toMenu);
 $("pauseBtn").addEventListener("click", () => { if (mode === "play") pause(); else if (mode === "paused") unpause(); });
@@ -2818,10 +2849,10 @@ $("resumeBtn").addEventListener("click", unpause);
 $("quitBtn").addEventListener("click", toMenu);
 $("goBtn").addEventListener("click", () => { if (world && mode === "play") { E.startWaveNow(world); sfx.tap(); } });
 const fastBtn = $("fastBtn");
-function paintFast() { fastBtn.setAttribute("aria-pressed", String(speed === 2)); fastBtn.textContent = speed === 2 ? "×2" : "▶▶"; }
+function paintFast() { fastBtn.setAttribute("aria-pressed", String(speed === 2)); fastBtn.innerHTML = speed === 2 ? "×2" : '<i class="ic ui-fast"></i>'; }
 fastBtn.addEventListener("click", () => { speed = speed === 2 ? 1 : 2; paintFast(); sfx.tap(); });
 const soundBtn = $("sound");
-function paintSound() { soundBtn.setAttribute("aria-pressed", String(soundOn)); soundBtn.textContent = soundOn ? "♪" : "♪×"; }
+function paintSound() { soundBtn.setAttribute("aria-pressed", String(soundOn)); }
 soundBtn.addEventListener("click", () => { soundOn = !soundOn; try { localStorage.setItem(L.SOUND_KEY, soundOn ? "1" : "0"); } catch (_) {} if (soundOn) audio(); paintSound(); });
 paintSound();
 paintStart();
