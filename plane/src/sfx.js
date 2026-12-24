@@ -334,28 +334,33 @@ export const qa = {
 /* ---------- 12-25 별 구조 작전 음악 ----------
    sfx/music/rescue_theme.mp3 = 일레븐랩스 음악으로 만든 곡. 작전이 시작될 때 처음 받는다. 못 받으면 공용 assets/bgm/story.mp3. 47초를 한 번 지나면 16.95~46.96초(16마디)를 돈다(이음새는 파일에 구워 둠). */
 const RESCUE_URLS = W ? ["../sfx/music/rescue_theme.mp3?v=1", "../../assets/bgm/story.mp3"].map(u => new URL(u, import.meta.url).href) : [];
-let resBuf = null, resTry = 0, resLoading = false, resSrc = null, resGain = null, resWant = false, resRate = 1;
-function loadRescue() {
+let resBuf = null, resTry = 0, resLoading = false, resSrc = null, resGain = null, resWant = false, resRate = 1, resPos = 0, resAt = 0;   // resPos = 곡의 어디까지 들었나(멈췄다 이으면 거기서)
+export function loadRescue() {   // 지도 판을 열 때 미리 받는다(출동하자마자 음악이 나오게)
   if (SILENT || !ac || resLoading || resBuf || resTry >= RESCUE_URLS.length) return; resLoading = true;
   const own = resTry === 0;
   fetch(RESCUE_URLS[resTry]).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => new Promise((res, rej) => ac.decodeAudioData(b, res, rej)))
     .then(buf => { resBuf = { buf, own }; resLoading = false; if (resWant) startRescue(); }).catch(() => { resLoading = false; resTry++; if (resWant) loadRescue(); });
+}
+function markRescue() {   // 지금까지 들은 자리를 적는다(되돌이 구간을 넘었으면 안으로 접는다)
+  if (!resSrc) return; const t = ac.currentTime, a = resSrc.loopStart, z = resSrc.loopEnd || resSrc.buffer.duration;
+  resPos += (t - resAt) * resRate; resAt = t; if (resPos >= z) resPos = a + (resPos - a) % (z - a);
 }
 function startRescue() {
   if (!ac || !resBuf || resSrc || !enabled) return;
   try {
     resGain = ac.createGain(); resGain.gain.value = 0; resGain.connect(master);
     const src = ac.createBufferSource(); src.buffer = resBuf.buf; src.loop = true; if (resBuf.own) { src.loopStart = 16.950567; src.loopEnd = 46.955646; }
-    src.playbackRate.value = resRate; src.connect(resGain); src.start(); resSrc = src;
+    src.playbackRate.value = resRate; src.connect(resGain); src.start(0, resPos); resSrc = src; resAt = ac.currentTime;
     resGain.gain.setTargetAtTime(resBuf.own ? 0.6 : 0.3, ac.currentTime, 0.3);
   } catch (_) { resSrc = null; }
 }
 // on: 작전 중. rate: 대장전은 조금 빠르게(1.06), 속살 마무리는 더 빠르게(1.14)
-export function rescueMusic(on, rate = 1) {
-  on = !!on; if (rate !== resRate) { resRate = rate; if (resSrc) try { resSrc.playbackRate.setTargetAtTime(rate, ac.currentTime, 0.3); } catch (_) {} }
+// fresh: 새 판(곡을 처음부터)
+export function rescueMusic(on, rate = 1, fresh = false) {
+  on = !!on; if (rate !== resRate) { markRescue(); resRate = rate; if (resSrc) try { resSrc.playbackRate.setTargetAtTime(rate, ac.currentTime, 0.3); } catch (_) {} }
   if (on === resWant) return; resWant = on; record({ name: "rescueMusic", on });
-  if (on) { loadRescue(); startRescue(); return; }
-  if (!resSrc) return; const src = resSrc, g = resGain; resSrc = null; resGain = null;
+  if (on) { if (fresh) resPos = 0; loadRescue(); startRescue(); return; }
+  if (!resSrc) return; markRescue(); const src = resSrc, g = resGain; resSrc = null; resGain = null;
   try { const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.15); src.stop(t + 1); } catch (_) {}
 }
 // 별 친구가 생기는 순간

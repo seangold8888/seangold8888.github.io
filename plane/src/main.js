@@ -1800,7 +1800,7 @@ const RAIN = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.rando
 function updBossMood(rdt) {
   const bossOn = !demo && (mode === "play" || mode === "quiz") && (enemies.some(e => e.kind === "boss") || (FX.bossIntroOn && FX.bossIntroOn()));
   bossMood += ((bossOn ? 1 : 0) - bossMood) * Math.min(1, rdt * (bossOn ? 1.6 : 0.9));
-  if (resc || rescMusic) { const on = !!resc && !demo && soundOn && (mode === "play" || mode === "quiz"); rescMusic = on; S.rescueMusic(on, resc && resc.king ? (resc.king.ph === "soft" ? 1.14 : 1.06) : 1); }   // 12-25 작전은 대장전까지 작전 음악 한 곡
+  if (resc || rescMusic) { const on = !!resc && !demo && soundOn && (mode === "play" || mode === "quiz"); rescMusic = on; S.rescueMusic(on, resc && resc.king ? (resc.king.ph === "soft" ? 1.14 : 1.06) : 1, !!resc && resc.t < 1); }   // 12-25 작전은 대장전까지 작전 음악 한 곡
   const want = bossOn && soundOn && !resc;
   if (want !== bossMusicOn) { bossMusicOn = want; S.bossMusic(want, mode !== "play" && mode !== "quiz"); }
   if (bossMood > 0.5 && !FX.reduced() && (thunderT -= rdt) <= 0) { thunderT = rnd(3, 6.5); thunder = { t: 0, x: rnd(FW * 0.1, FW * 0.9), seed: Math.random() * 99 }; }
@@ -2241,13 +2241,14 @@ function drawPal() {   // 같이 나는 별 친구: 비행기 옆을 따라오�
   ctx.save(); ctx.translate(palX, palY); ctx.rotate(palSpin > 0 && !FX.reduced() ? (0.5 - Math.min(0.5, palSpin)) * 12.566 : Math.sin(clock * 3) * 0.12); if (!sprite("pal" + palNow, 0, 0, 54 + (palSpin > 0 ? 10 : 0))) star(0, 0, 15, "#ffd95a"); ctx.restore(); ctx.globalAlpha = 1;
 }
 function rescueOver() {
-  const R = resc, m = R.m, map = loadStarMap(), win = R.result === "win", all = RQ.allDone(map), full = map.today >= RQ.DAY_CAP, con = R.done != null ? R.done : map.cur, n = map.cons[con], left = RQ.SIZES[con] - n, got = m.saved + (win ? 1 : 0), name = K(...RQ.NAMES[con]);
+  const R = resc, m = R.m, map = loadStarMap(), win = R.result === "win", all = RQ.allDone(map), full = map.today >= RQ.DAY_CAP, done = R.done != null, con = done ? R.done : all ? Math.max(0, map.friend) : map.cur, n = map.cons[con], left = RQ.SIZES[con] - n, got = m.saved + (win ? 1 : 0), name = K(...RQ.NAMES[con]);
   mode = "over"; grab = null; disarm(); S.gate(false); gate = null; GameQuiz.close(); $("fork").hidden = true; document.body.classList.add("ended"); FX.clearText(); bannerT = 0;
   $("overTitle").textContent = win ? K("작전 성공!", "Mission complete!") : R.result === "flee" ? K("대왕이 달아났어요!", "The king ran away!") : K("잘 싸웠어요!", "Good fight!");
   $("overText").innerHTML = '<p class="rgot">' + K("구한 별 <b>" + got + "개</b>", "Stars saved <b>" + got + "</b>") + '</p><div class="rstars" aria-hidden="true">' + "★".repeat(got) + "☆".repeat(Math.max(0, 6 - got)) + "</div>" + RQ.conSvg(con, n, Math.min(R.added, n)) +
-    '<p class="rnext">' + (left <= 0 ? K(name + " 별자리 완성! 이제 " + name + " 친구와 같이 날아요", name + " complete! Your star friend flies with you") : K(name + " 별자리까지 별 <b>" + left + "개</b> 더!", "<b>" + left + "</b> more for the " + name + "!")) + "</p>" +
+    '<p class="rnext">' + (all && !done ? K("별자리 일곱 개를 모두 완성했어요!", "All seven constellations are complete!") : left <= 0 ? K(name + " 별자리 완성! 이제 " + name + " 친구와 같이 날아요", name + " complete! Your star friend flies with you") : K(name + " 별자리까지 별 <b>" + left + "개</b> 더!", "<b>" + left + "</b> more for the " + name + "!")) + "</p>" +
     (!win && m.shield > 0 ? '<p class="rtip">' + K("대왕의 방패가 " + m.shield + "겹 남았어요. 첫 방울에 맞히면 깨져요!", m.shield + " shields left. First-try answers break them!") + "</p>" : "") +
-    (all ? '<p class="rtip">' + K("별자리 일곱 개를 모두 완성했어요! 대단해요!", "All seven constellations are complete! Amazing!") + "</p>"
+    (all && !done ? (map.friend < 0 ? "" : '<p class="rtip">' + K(name + " 친구와 같이 날았어요", "You flew with your " + name + " friend") + "</p>")
+      : all ? '<p class="rtip">' + K("별자리 일곱 개를 모두 완성했어요! 대단해요!", "All seven constellations are complete! Amazing!") + "</p>"
       : full ? '<p class="rtip">' + K("오늘 별 여섯 개를 다 모았어요! 내일은 " + RQ.NAMES[map.cur][0] + " 별자리에 별 " + Math.min(6, RQ.SIZES[map.cur] - map.cons[map.cur]) + "개를 채워요", "All 6 stars for today! Tomorrow: " + Math.min(6, RQ.SIZES[map.cur] - map.cons[map.cur]) + " more for the " + RQ.NAMES[map.cur][1]) + "</p>" : "");
   $("againBtn").textContent = all || full ? K("연습으로 한 번 더 (지도 별은 그대로)", "Practice again (map stars stay)") : K("한 번 더 출동!", "Go again!"); $("againBtn").classList.toggle("small", all || full);
   const o = $("over"); o.classList.add("solo", "resc"); o.classList.remove("young", "fits"); { const c = $("confetti"); if (c) c.remove(); }
@@ -2276,7 +2277,7 @@ function paintMap() {
     "<h1>" + (mapHow ? K("별 구조 작전", "Star Rescue") : K("별자리 지도", "Star Map")) + "</h1>" + '<div class="rbody">' + (mapHow ? how : "<div>" + today + picks + "</div><div>" + pals + "</div>") + "</div>" +
     '<button type="button" class="go' + (!mapHow && (full || all) ? " small" : "") + '" id="rmapGo">' + (!mapHow && all ? K("대왕과 한 판 더!", "Fight the king again!") : !mapHow && full ? K("연습 출동 (오늘 별은 다 모았어요)", "Practice (today's stars are done)") : K("출동!", "Go!")) + "</button>";
 }
-function openMap() { if (mode !== "start") return; S.play("tap"); mapHow = !loadStarMap().seen; mapLock = performance.now() + 450; paintMap(); $("start").hidden = true; $("rmap").hidden = false; }
+function openMap() { if (mode !== "start") return; S.play("tap"); S.loadRescue(); mapHow = !loadStarMap().seen; mapLock = performance.now() + 450; paintMap(); $("start").hidden = true; $("rmap").hidden = false; }
 function closeMap() { $("rmap").hidden = true; const s = $("start"); s.hidden = false; s.style.pointerEvents = "none"; setTimeout(() => { s.style.pointerEvents = ""; }, 400); paintRescue(); }   // 닫은 자리를 두 번 눌러 엉뚱한 단추가 눌리지 않게
 againText = $("againBtn").textContent; paintRescue();
 if ($("rescueBtn") && RESCUE_ON) {
