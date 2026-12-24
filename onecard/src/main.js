@@ -1,7 +1,7 @@
 // 원카드: 화면·애니메이션·차례 진행. 규칙과 컴퓨터 생각은 rules.js(순수 모듈)에 있다.
 import * as R from "./rules.js";
 import * as Save from "./save.js?v=2";
-import { cardEl, backEl, MASCOT, poseSrc, FACE, FACE_NAME } from "./cards.js?v=4";
+import { cardEl, backEl, MASCOT, poseSrc, FACE, FACE_NAME } from "./cards.js?v=5";
 // 테마 바탕 그림(뮤즈) 미리 받아 두기: 테마를 바꿀 때 깜빡이지 않게
 const BG_PRELOAD = id => { const i = new Image(); i.src = `art/bg/${id}.webp`; };
 import { sfx, unlock as audioUnlock, setMuted, music, musicRate, musicState } from "./sfx.js?v=4";
@@ -81,7 +81,7 @@ function show(id) {
   // 배경음악은 판 안에서만(첫 화면은 조용히). 긴장 표시·멈춤 자세·단추 잠금은 화면을 바꿀 때 모두 푼다.
   music(id === "game" ? 1 : 0);
   musicRate(1, 0.1);
-  $("#game").classList.remove("tense");
+  $("#game").classList.remove("tense", "oneup", "shout", "cheering");
   $("#pile").classList.remove("hold");
   $("#result").classList.remove("lock");
   if (id === "home") renderHome();
@@ -865,6 +865,7 @@ function openOneCard() {
   const layer = $("#oneCard"), bar = $("#oneBar");
   setStatus(""); // 작은 '원카드!' 글자는 빼고 가운데 큰 버튼 하나로
   layer.hidden = false;
+  $("#game").classList.add("oneup"); // 단추가 떠 있는 동안 상대 말풍선은 흐리게
   layer.classList.toggle("mine", p === 0);
   layer.classList.toggle("theirs", p !== 0);
   layer.classList.remove("hurry");
@@ -915,6 +916,7 @@ async function resolveOne(caller) {
   cancel(G.tickTimer);
   G.phase = "anim";
   $("#oneCard").hidden = true;
+  $("#game").classList.remove("oneup");
   const r = R.callOneCard(st, caller, rng);
   if (!r) { advance(); return; }
   // 원카드가 끝나면 바로 다음 차례 안내를 다시(빈 칸으로 두지 않게), 아이 차례면 손가락도 곧바로
@@ -922,7 +924,7 @@ async function resolveOne(caller) {
   G.quickHint = true;
   if (r.type === "safe" && r.player === 0) {
     sfx.oneCard();
-    burst("📣 원카드! 🎉", "good");
+    burst("원카드!", "good", ["H", "S"]);
     confettiPop(); shakeScreen();
     gain(P.STAR.oneSafe, false, "원카드 성공");
     for (let q = 1; q <= G.n; q++) react(q, pick(["😮", "😲", "😳"]), null, "shock");
@@ -950,7 +952,7 @@ async function resolveOne(caller) {
     await wait(900);
   } else {
     sfx.caught();
-    burst("📣 잡았다! 🙌", "catch");
+    burst("잡았다!", "catch", ["D", "C"]);
     react(r.player, "😱", "으악!", "shock");
     gain(P.STAR.caught, false, "잡았다");
     if (r.card) await penaltyFly(oppRect(r.player), $(`.opp[data-p="${r.player}"]`));
@@ -968,6 +970,7 @@ function expireOne() {
   cancel(G.tickTimer);
   R.expireOneCard(G.st);
   $("#oneCard").hidden = true;
+  $("#game").classList.remove("oneup");
   bubble(p, "휴~");
   toast("이번엔 그냥 지나갔어요");
   G.phase = "anim";
@@ -1009,9 +1012,13 @@ function starWhy(text) {
   let c = $("#starWhy");
   if (!c) { c = document.createElement("div"); c.id = "starWhy"; c.className = "star-why"; $("#fly").appendChild(c); }
   c.textContent = "⭐ " + text;
-  c.style.top = Math.max(L.top + 6, b.top - 8) + "px";
-  c.style.left = (b.left + b.width / 2) + "px";
-  c.style.right = "auto";
+  // 원카드 단추·외침이 떠 있거나 곧 뜰 때(1장 남음)는 별 알약 바로 아래로 비켜서 상대 칸·더미를 안 덮는다
+  const corner = !!G.st.pending || !$("#oneCard").hidden || !$("#burst").hidden;
+  const pill = $("#starPill"), pc = centerOf(rect(pill)); // 알약이 콩 커지는 중이라 가운데 + 본래 크기로 잰다
+  c.classList.toggle("corner", corner);
+  c.style.top = (corner ? pc.y + pill.offsetHeight / 2 + (L.portrait ? 10 : 8) : Math.max(L.top + 6, b.top - 8)) + "px";
+  c.style.left = corner ? "auto" : (b.left + b.width / 2) + "px";
+  c.style.right = corner ? (L.portrait ? 12 : innerWidth - pc.x - pill.offsetWidth / 2) + "px" : "auto";
   c.classList.remove("show"); void c.offsetWidth; c.classList.add("show");
   clearTimeout(whyT);
   whyT = setTimeout(() => c.classList.remove("show"), 1500 / SPEED);
@@ -1183,12 +1190,14 @@ function toast(text) {
   clearTimeout(toastT);
   toastT = setTimeout(() => t.classList.remove("show"), 1700 / SPEED);
 }
-function burst(text, kind) {
+// pals = 글자 양옆에 세울 모양 친구 둘(껑충 그림)
+function burst(text, kind, pals) {
   const b = $("#burst");
   b.className = "burst " + kind;
   b.innerHTML = "";
   const t = document.createElement("b");
   t.textContent = text;
+  if (pals) { const [l, r] = pals.map(s => Object.assign(document.createElement("img"), { src: poseSrc(s, 2), alt: "" })); t.prepend(l); t.append(r); }
   b.appendChild(t);
   for (let i = 0; i < 14; i++) {
     const s = document.createElement("i");
@@ -1197,8 +1206,10 @@ function burst(text, kind) {
     b.appendChild(s);
   }
   b.hidden = false;
+  $("#game").classList.add("shout"); // 외침 동안 '지금 모양'·차례 글은 흐리게
+  $("#game").classList.toggle("oneup", kind !== "catch"); // 상대 말풍선도 흐리게(잡았을 때 "으악!"은 보여야 하니 그대로)
   $("#handWrap").classList.add("hush"); // 큰 글자가 떠 있는 동안 같은 자리의 "1장 남았어요!" 딱지는 잠깐 숨긴다
-  setTimeout(() => { b.hidden = true; $("#handWrap").classList.remove("hush"); }, 1200 / SPEED);
+  setTimeout(() => { b.hidden = true; $("#game").classList.remove("shout", "oneup"); $("#handWrap").classList.remove("hush"); }, 1200 / SPEED);
 }
 
 // ---------- 끝 ----------
@@ -1227,7 +1238,7 @@ function finish() {
     if (won) { sfx.cheer(); later(500, () => sfx.firework(0)); later(1100, () => sfx.firework(1)); }
     $("#resultFace").src = won ? G.K.img : OPP[w].img;
     // 지면: 친구 넷이 크게 엉엉(눈물) + "다시 해 볼까?" — 이긴 창과 색부터 다르게(파랑)
-    $("#resultTitle").textContent = won ? `${G.K.name} 승리! 🎉` : "다시 해 볼까? 💪";
+    $("#resultTitle").textContent = won ? `${G.K.name} 승리!` : "다시 해 볼까? 💪";
     $("#resultText").textContent = won ? "스티커 1장 받았어요!" : `${OPP[w].name}가 이겼어요. 그래도 별을 모았어요!`;
     $("#againBtn").textContent = won ? "한 판 더! ▶" : "다시 하기 ▶";
     const n = S.wins[k];
@@ -1289,6 +1300,7 @@ function celebrate(n) {
   const shown = performance.now();
   c.onpointerdown = () => { if (performance.now() - shown > 600 / SPEED) openResult(true); };
   c.hidden = false;
+  $("#game").classList.add("cheering"); // 뒤에 남은 말풍선·칩은 숨긴다
 }
 // 결과 창: 이번 판 별 세기 → 다음 테마까지 막대 → 새 테마 열림
 function showGain(g) {

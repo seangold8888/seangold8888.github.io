@@ -69,6 +69,7 @@ export function cardEl(card) {
     c.append(el("div", "crew"), el("div", "ribbon", "모양 바꾸기 ✨"));
   } else {
     c.classList.add("num", "jt");
+    if (card.r > 5) c.classList.add("two"); // 보석 두 줄(6·8·9·10): 이름표·그림 아래 끝을 한 줄 높이만큼 올린다
     const jt = jtOf(card);
     const art = el("div", "art");
     art.style.backgroundImage = `url("art/jt/${jt.id}.webp")`;
