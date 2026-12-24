@@ -239,7 +239,7 @@
   }
   function wish(p) {
     if (p.step === 1) return t("Share it fairly!", "똑같이 나눠 줘!");
-    if (p.step === 2) return t("Only for the pups who came!", "온 강아지 것만 줘!", "Lay slices only for the pups who came.", "온 강아지 수만큼만 담아 줘.");
+    if (p.step === 2) return t(p.p > 1 ? "Fill the " + p.p + " pups' places!" : "Fill the 1 pup's place!", "강아지 " + p.p + "마리 자리만 꽉 채워 줘!");
     if (p.step === 3) return t("Same amount, other slices!", "똑같은 만큼, 다른 조각으로!", "Lay the same amount in other slices.", "같은 양을 다른 조각으로 담아 줘.");
     if (p.step === 7) return t("Some was eaten. Lay what is left!", "먹고 남은 만큼 담아 줘!");
     if (p.step === 8) return t("Take that much away. Lay what is left!", "그만큼 덜어 내고, 남은 양을 담아 줘!");

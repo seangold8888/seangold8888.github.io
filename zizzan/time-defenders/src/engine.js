@@ -1,4 +1,4 @@
-import * as L from "./logic.js?v=my1o566y";
+import * as L from "./logic.js?v=my1rl3gv";
 const TAU = Math.PI * 2;
 const d2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 const cap = (arr, n) => { if (arr.length > n) arr.splice(0, arr.length - n); };

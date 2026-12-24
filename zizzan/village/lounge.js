@@ -294,12 +294,13 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const s=window.ZStreet?.outside?.();if(!s||fall)return;
     // The new thing comes to the table while the child is looking, once for each walk.
     const news=s.have>s.seen,watching=news&&free()&&!night&&!canvas.inert&&!isCovered();
-    const now={have:news?s.have-1:s.have,wait:s.wait,paws:!!window.ZStreet.ready?.()};
+    const now={have:news?s.have-1:s.have,wait:s.wait,paws:!!window.ZStreet.ready?.(),party:s.party};
     if(watching){
       window.ZStreet.saw(s.have);
-      if(motion.matches){now.have=s.have;sound(990);}else fall=-.5;   // a moment to look up first
+      if(s.have===14)canvas.dispatchEvent(new CustomEvent("zz-party"));   // village.js: the pup says whose party it is
+      if(motion.matches){now.have=s.have;sound(990);if(s.have===14)feast();}else fall=-.5;   // a moment to look up first
     }
-    if(now.have!==seen.have||now.wait!==seen.wait||now.paws!==seen.paws){seen=now;paneArt=null;}
+    if(now.have!==seen.have||now.wait!==seen.wait||now.paws!==seen.paws||now.party!==seen.party){seen=now;paneArt=null;}
     const n=min(14,seen.have),there=document.documentElement.lang==="ko";
     paneName.setAttribute("aria-label",there?"창밖 광장: 14가지 중 "+n+"가지가 준비됐어요."+(seen.wait&&n<14?" 새 꾸러미가 기다려요.":""):
       "The square outside: "+n+" of 14 things are ready."+(seen.wait&&n<14?" A new parcel is waiting.":""));
@@ -308,11 +309,23 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   function fallen(){
     fall=null;seen={...seen,have:seen.have+1};lookOut();paneArt=null;urgent=true;sound(990);
     if(pane)burst(pane.x+pane.w/2,pane.y+pane.h*.7,"s",3);
+    if(seen.have===14)feast();
+  }
+  // 12-24 the fourteenth thing is there: hearts from the pup and confetti under the lamps, once (ZStreet.saw keeps it).
+  function feast(){
+    if(asleepNow())wakeAll();
+    endTrick(front());set(front(),"idle");eventAt=max(eventAt,8);   // no romping off: it sits there and beams
+    [80,650,1220].forEach((ms,i)=>setTimeout(()=>{
+      if(stopped||night||canvas.inert||!pane)return;
+      const d=front();d.hop=.001;urgent=true;if(!i)voice(d.id,"bark",{gap:.2});
+      burst(d.box.x,d.box.top+40,"h",5);burst([500,280,720][i],pane.y+pane.h+120,"c",9);
+    },ms));
   }
   // 12-24 the same fourteen bulbs hang across the room's back wall, under the name card and the window: the party comes indoors.
   let wallArt=null;
+  const BULB=7,twinkling=()=>!!seen.party&&seen.have>=14&&!motion.matches;   // the day of the party
   function wallBulbs(){
-    const x=pane.x-10,y=pane.y+pane.h,ends=[[0,max(barB,pane.y)+46],[x,y+16],[1000,y+30]];
+    const x=pane.x-10,y=pane.y+pane.h,ends=[[0,max(barB,pane.y)+54],[x,y+38],[1000,y+48]];
     return Array.from({length:14},(_,i)=>{
       const u=(i+.5)*1000/14,[a,b]=u<x?ends:ends.slice(1),t=(u-a[0])/(b[0]-a[0]);
       return [u,mix(a[1],b[1],t)+4*t*(1-t)*(u<x?34:12)];
@@ -321,11 +334,11 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   function drawWall(){
     if(!wallArt){
       const k=canvas.width/1000,q=3.2,at=wallBulbs(),x=(wallArt=document.createElement("canvas")).getContext("2d");
-      wallArt.width=canvas.width;wallArt.height=Math.round((max(...at.map(p=>p[1]))+70)*k);x.scale(k*q,k*q);
-      x.strokeStyle="#3a2417";x.lineWidth=1.3;x.beginPath();x.moveTo(0,(at[0][1]-14)/q);
-      for(const [u,v] of at)x.lineTo(u/q,(v-14)/q);
-      x.lineTo(1000/q,(at[13][1]-14)/q);x.stroke();
-      at.forEach(([u,v],i)=>{x.fillStyle="#3a2417";x.fillRect(u/q-1.6,(v-16)/q,3.2,3.4);window.ZStreet.bulb(x,u/q,v/q,4.4,i,i<seen.have);});
+      wallArt.width=canvas.width;wallArt.height=Math.round((max(...at.map(p=>p[1]))+100)*k);x.scale(k*q,k*q);
+      x.strokeStyle="#3a2417";x.lineWidth=1.3;x.beginPath();x.moveTo(0,(at[0][1]-30)/q);
+      for(const [u,v] of at)x.lineTo(u/q,(v-30)/q);
+      x.lineTo(1000/q,(at[13][1]-30)/q);x.stroke();
+      at.forEach(([u,v],i)=>{x.fillStyle="#3a2417";x.fillRect(u/q-2.4,(v-32)/q,4.8,4.4);window.ZStreet.bulb(x,u/q,v/q,BULB,i,i<seen.have);});
     }
     c.drawImage(wallArt,0,0,1000,wallArt.height*1000/wallArt.width);
   }
@@ -340,6 +353,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(!paneArt)wallArt=null;
     if(!pane.low){if(!wallUp)bricks();const s=bw/pics.lounge_bg.width;c.drawImage(wallUp,bx+817*s,by+100*s,335*s,330*s);}
     drawWall();
+    if(twinkling())wallBulbs().forEach(([u,v],i)=>{c.save();c.scale(3.2,3.2);window.ZStreet.bulb(c,u/3.2,v/3.2,BULB*(1.14+.16*sin(time*3+i*1.7)),i,true);c.restore();});
     if(!paneArt||fall!==null){
       const k=canvas.width/1000,q=k*cssUnit*max(1,pane.w/cssUnit/190),W=pane.w*k/q,Q=pane.h*k/q,f=9,x=(paneArt??=document.createElement("canvas")).getContext("2d");
       paneArt.width=Math.round(pane.w*k);paneArt.height=Math.round(pane.h*k);x.scale(q,q);
@@ -966,13 +980,14 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       const u=p.t/.9;c.globalAlpha=min(1,(1-u)*3);
       const px=p.x+(motion.matches?0:p.v*u),py=p.y+(motion.matches?0:p.vy*u);
       if(p.ch==="s"&&pawImg.naturalWidth){const s=54*(1-u*.3),hh=s*pawImg.naturalHeight/pawImg.naturalWidth;c.drawImage(pawImg,px-s/2,py-hh*.75,s,hh);continue;}   // 12-15 tap mark = Flow paw, not yellow ✦
+      if(p.ch==="c"){const n=Math.round(abs(p.v)/40)+(p.v>0?3:0);c.save();c.translate(px*1.6-p.x*.6,py+u*u*150+(n%3-1)*46);c.rotate(p.v+u*5);c.fillStyle=["#ff6b6b","#ffd23f","#4cc9f0","#80ed99","#c77dff","#ff9f1c"][n%6];c.fillRect(-17,-10,34,20);c.restore();continue;}
       c.font="bold "+(p.ch==="z"?54:60)+"px PlayNunito, PlayRound, sans-serif";
       const ch=p.ch==="z"?"z":"Ang!";
       c.fillStyle=p.ch==="h"?"#fb4771":p.ch==="z"?"#7fb3ff":p.ch==="a"?"#ff7a2f":"#ffdb30";c.strokeStyle="#fffae5";c.lineWidth=7;
       if(p.ch!=="z"&&p.ch!=="a")mark(p.ch==="h",px,py-21,50);else{c.strokeText(ch,px,py);c.fillText(ch,px,py);}
     }
     c.restore();
-    if(hint&&!toast)pill(500,toastLow()?barB+46:max(H*.3+satC,barB+44,pane?pane.y+pane.h+44:0),hint,34,"rgba(60,35,20,.7)");   // 12-19 was H*.16: hidden under the name card on tall phones
+    if(hint&&!toast)pill(500,toastLow()?barB+46:max(H*.3+satC,barB+44,pane?pane.y+pane.h+100:0),hint,34,"rgba(60,35,20,.7)");   // 12-19 was H*.16: hidden under the name card on tall phones
     if(night&&receipt>0&&closing>5.2){ // today's math receipt under the CLOSED sign
       c.save();c.globalAlpha=min(1,(closing-5.2)*2);pill(500,H*.3,"Today: "+receipt+" math problems!",40,"#106451");c.restore();
     }
@@ -1422,7 +1437,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     stop(){clearToast();finishDash();stopped=true;visit();input.abort();observer.disconnect();barWatch.disconnect();shelf.remove();paneName.remove();if(sheet.open)sheet.close();sheet.remove();menu.remove();cancelAnimationFrame(raf);},
     state:()=>({field:field?.map((v,i)=>({n:v.n,out:v.out,...fieldAt(i)})),trip:trip&&{i:trip.i,t:trip.t},focus,night,slices,cheer,pizzaOut:!!st.out,receipt,mood,goals:{greet:st.greet.slice(),fed:st.fed,pizza:st.pizza,bonus:st.bonus},
       window:pane&&{lit:min(14,seen.have),have:seen.have,wait:seen.wait,falling:fall!==null,...pane},
-      wall:pane&&!canvas.inert?{lit:min(14,seen.have),bulbs:wallBulbs(),paws:seen.paws?PRINTS.length:0}:null,
+      wall:pane&&!canvas.inert?{lit:min(14,seen.have),bulbs:wallBulbs(),paws:seen.paws?PRINTS.length:0,twinkle:twinkling()}:null,
       prop:(q=>q&&{place:hideAt,...q})(canvas.inert?null:propAt()),
       things:(p=>({bowl:{l:p[0].x-p[0].r*1.45,r:p[0].x+p[0].r*1.45,t:p[0].y-p[0].r*.9,b:p[0].y+p[0].r*.6},water:{l:p[1].x-65,r:p[1].x+65,t:p[1].y-50,b:p[1].y+30},
         cushion:{l:bx+.07*bw,r:bx+.32*bw,t:by+.46*bh,b:by+.6*bh},...Object.fromEntries((care?.poops||[]).map((_,i)=>{const [x,y]=messAt(i);return ["mess"+i,{l:x-28,r:x+28,t:y-40,b:y+6}];}))}))([plate(),waterAt()]),

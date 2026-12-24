@@ -229,9 +229,8 @@
       '<div class="book-identity"><b></b><span></span></div>'+
       (ids.length>1?'<div role="group" class="book-pups" aria-label="'+t("Choose a pup","강아지 고르기")+'">'+tabs+'</div>':'')+
       '</div><article aria-live="polite" aria-atomic="true"><h3></h3><p class="episode-copy"></p></article>'+
-      '<div class="book-next" hidden><span aria-hidden="true"><svg viewBox="0 0 112 104"></svg>'+
-      lock+'</span>'+
-      '<p><small>'+t("Tomorrow","내일")+'</small><b></b></p></div>'+
+      '<div class="book-next" hidden><span aria-hidden="true"><svg viewBox="0 0 112 104"></svg></span>'+
+      '<p><small>'+t("Tomorrow","내일")+'</small><b>'+t("What will we find tomorrow?","내일은 뭘 찾게 될까?")+'</b></p></div>'+
       '<div class="book-strip"><ol aria-label="'+t("Chapters you can read","읽을 수 있는 이야기")+'"></ol><div class="book-ahead" aria-hidden="true"></div></div></div>';
     const find=selector=>body.querySelector(selector);
     const artwork=find(".book-art"), list=find("ol");
@@ -274,13 +273,12 @@
       artwork.querySelector("svg").innerHTML=art[prop];
       find("article h3").textContent=t(...tales[current][page]);
       find(".episode-copy").textContent=t(en,kr);
-      // Only the newest chapter looks ahead. The next clue stays a shadow, and the last chapter keeps its secret.
+      // Only the newest chapter looks ahead. The next clue stays a shadow without its title, which would give it away, and the last chapter keeps its secret.
       const next=find(".book-next"), ahead=n+1===unlocked[current] && books[current][n+1];
       next.hidden=!ahead;
       if(ahead){
         next.querySelector("svg").innerHTML=art[ahead[2]];
         next.dataset.prop=ahead[2];
-        next.querySelector("b").textContent=t(...tales[current][n+1]);
       }
       for(const btn of list.querySelectorAll("button")){
         if(+btn.dataset.page===page)btn.setAttribute("aria-current","page");

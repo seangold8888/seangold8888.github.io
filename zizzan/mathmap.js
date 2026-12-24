@@ -117,9 +117,10 @@
   var HOUSES = [["bridge", "today_bridge", "Sums", "셈"], ["yard", "today_yard", "Area", "넓이"], ["toppingmachine", "today_machine", "Rules", "규칙"], ["pizzeria", "today_pizza", "Parts", "분수"], ["ovenclock", "today_clock", "Time", "시계"], ["orderbook", "today_orders", "Data", "표"], ["pizzastreet", "today_street", "Line", "수직선"]], at = 0;
   function strandOf(act) { return STRANDS.filter(function (x) { return x.act === act; })[0]; }
   function from(S, i) { return S.steps[i - 1][4] || i + 5; }   // the age a step is meant for: its own fifth entry, else steps 1 to 6 are ages 6 to 11
-  function comes(S) {   // the next step at this house: the first one not done yet up to the child's age, then the first one beyond it, then the age's own again
-    var done = window[S.api].done(), age = parseInt(get("zizzan:age"), 10) || 8, top = 1, i;
-    for (i = 1; i <= S.steps.length; i++) { if (done.indexOf(i) < 0) return i; if (from(S, i) <= age) top = i; }
+  function years() { return parseInt(get("zizzan:age"), 10) || 8; }
+  function comes(S) {   // the next step at this house: the first one not done yet up to the child's age, then the age's top one again. Steps for older children stay open in the list, but are not put forward
+    var done = window[S.api].done(), age = years(), top = 1, i;
+    for (i = 1; i <= S.steps.length; i++) if (from(S, i) <= age) { if (done.indexOf(i) < 0) return i; top = i; }
     return top;
   }
   function town() {
@@ -197,11 +198,12 @@
     STRANDS.forEach(function (S) {
       var api = window[S.api], done = api && api.done ? api.done() : null;
       if (!done) return;
+      var next = comes(S), age = years();
       html += '</ol></section><section data-of="' + S.act + '" hidden><h3>' + esc(t(S.h[0], S.h[1])) + "</h3><ol>";
       S.steps.forEach(function (n, i) {
         var got = done.indexOf(i + 1) >= 0;
-        html += '<li class="' + (got ? "medal" : "open") + '"><button type="button" class="mm-step" data-act="' + S.act + '" data-step="' + (i + 1) + '" aria-expanded="false"><b>' + (got ? "★" : i + 1) +
-          "</b><span>" + esc(t(n[0], n[1])) + "</span><small>" + (got ? t("Done", "해 봤어요") : t("Age " + from(S, i + 1) + " and up", from(S, i + 1) + "살부터")) + '</small></button><div class="mm-lesson" hidden></div></li>';
+        html += '<li class="' + (got ? "medal" : from(S, i + 1) > age ? "later" : "open") + '"><button type="button" class="mm-step" data-act="' + S.act + '" data-step="' + (i + 1) + '" aria-expanded="false"><b>' + (got ? "★" : i + 1) +
+          "</b><span>" + esc(t(n[0], n[1])) + "</span><small>" + (i + 1 === next ? "<em>" + t("Next", "다음") + "</em>" : "") + (got ? t("Done", "해 봤어요") : t("Age " + from(S, i + 1) + " and up", from(S, i + 1) + "살부터")) + '</small></button><div class="mm-lesson" hidden></div></li>';
       });
     });
     body.innerHTML = town() + '<section data-of="bridge" hidden><p class="mm-sum">' + (now

@@ -221,6 +221,10 @@
     said: function () { if (greeting) greeting = null; else told = today(); },
     done: function () { return dayDone; },
     promise: promise,
+    bye: function () {   // the hiding place is chosen: the big button says goodbye until tomorrow
+      var line = promise();
+      return line ? { mode: "bye", say: "", art: "hide/" + ZHide.now().place, label: ko() ? "내일 만나!" : "See you tomorrow!", note: line } : null;
+    },
     listen: listen, hush: hush   // the recorded line for data-say, from the lounge's own speaker
   };
   function storyName(id) {
@@ -324,7 +328,7 @@
     var walk = !done && STUDY.includes(mode) && passed !== day && !!window.ZStreet && ZStreet.ready(awards), road = choose("Follow the paws","발자국 따라가기");
     study = walk ? { mode: "pizzastreet", label: road, art: ART.pizzastreet, name: p.name, left: 0, walk: 1 } : !done && STUDY.includes(mode) ? { mode: mode, label: label, art: ART[mode], name: p.name, left: tr.goal - tr.balls } : null;
     // 12-24 the lounge leads on to the end of the adventure: the game, the story it earns, the hiding place. A clip says it only where one is recorded.
-    if (mode === "trail" && $("tile-" + next)) study = { mode: mode, next: next, art: "icon_map", name: p.name, say: mode,
+    if (mode === "trail" && $("tile-" + next)) study = { mode: mode, next: next, art: "icon_map", pic: $("tile-" + next).querySelector(".cover img")?.getAttribute("src"), name: p.name, say: mode,   // pic: the game's own picture
       label: [choose("Play Parade","퍼레이드 하기"),choose("Fly a plane","비행기 타기"),choose("Defend the pizza","피자 지키기")][chapter%3],
       note: tr.games ? choose("A little more play and our story is ready!","조금만 더 놀면 오늘 이야기가 완성돼!") : choose("Study done! Now let’s play!","공부 끝! 이제 게임 하러 가자!") };
     else if (done && !tr.read) study = { mode: "pages", art: "icon_book", name: p.name, say: "pages", label: choose("Today’s story","오늘의 이야기"), note: choose("Our new story is ready! Let’s read it!","우리 이야기가 완성됐어! 같이 보자!") };

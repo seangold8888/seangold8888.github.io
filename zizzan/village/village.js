@@ -540,14 +540,19 @@
     // teacher, a wish). Then the care the pup needs right now (lounge.js next()), then Number Fetch, which earns the next care.
     // Everything else waits behind More.
     let more=false,stepKey="",stepAt=-1e3,barDay="",helloTimer;
+    let partying=false;   // 12-24 the last thing has just come to the party (lounge.js zz-party): its line stands first, and the big button says so
+    const partyOver=()=>{partying=false;stepKey="";nextStep();};
     function nextStep(){
       const bar=$("vBar"),free=cove&&!quiz,ko=document.documentElement.lang==="ko";
       const now=dayKey(new Date());if(free&&barDay&&barDay!==now){stepKey="";revButton();   // midnight with the room open: a review or a wish may be due now
         if(window.ZToday?.hiding()&&!document.querySelector("dialog[open]:not(#village)"))setTimeout(()=>{if(ui.open&&!quiz)ui.close();},0);}   // 12-24 left open overnight: the pup hides on the home screen
       barDay=now;
       const care=free?world?.next?.():null,ask=!$("vRevenge").hidden,first=ask&&/^(?:try|rev)$/.test($("vRevenge").dataset.kind);
-      const today=free&&!first?window.ZToday?.get(!stepKey):null;
-      const step=care?.run&&(care.urgent||!ask&&!today)?care:null,big=!free?"":step?"care":today?"today":ask?"ask":"fetch";
+      const party=free&&partying;let today=party?{mode:"party",say:"",art:"pizza_pepperoni",label:ko?"야호, 파티다!":"Hooray, a party!"}:free&&!first?window.ZToday?.get(!stepKey):null;
+      const step=!party&&care?.run&&(care.urgent||!ask&&!today)?care:null;
+      // 12-24 the last word of the day instead of Number Fetch or a wish. Care that can be given now still comes first, and a sick pup's medicine is still worth some sums.
+      const bye=free&&!today&&!first&&!step&&!/^med/.test(care?.label)&&window.ZToday?.bye?.()||null;today??=bye;
+      const big=!free?"":step?"care":today?"today":ask?"ask":"fetch";
       bar.dataset.big=big;
       $("cToday").hidden=big!=="today";
       const line=big==="today"?today.say??today.mode:big==="ask"?{rev:"review"}[$("vRevenge").dataset.kind]||$("vRevenge").dataset.kind:big==="fetch"?"fetch":"";
@@ -567,25 +572,28 @@
         b.querySelector("span").textContent=step.label;b.dataset.kind=step.kind;
       }
       if(big==="today"){
-        const b=$("cToday"),pic=b.querySelector("img"),src="village/"+today.art+".webp";
+        const b=$("cToday"),pic=b.querySelector("img"),src=today.pic||"village/"+today.art+".webp";
         if(pic.getAttribute("src")!==src)pic.src=src;
         b.querySelector("span").textContent=today.label;b.dataset.kind=today.mode;
       }
       // The pup may be mid-sentence, or offering an item for bones: keep that line under the new one.
       const kind=$("vRevenge").dataset.kind;
       const who=()=>{const n=M.progress()?.name||"";return (ko?(window.ZKo?.(n)??n):n)+": ";};
-      const action=big==="today"&&today.note?(ko?(window.ZKo?.(today.name)??today.name):today.name)+": "+today.note:big==="today"&&today.walk?(ko?(window.ZKo?.(today.name)??today.name)+": 밤사이 피자 골목에 발자국이 생겼어!":today.name+": There are paw prints on Pizza Street!"):big==="today"?(ko?(window.ZKo?.(today.name)??today.name)+": 오늘의 공부 하자! "+(today.left===1?"마지막 한 문제!":today.left+"문제면 돼."):
-        today.name+": Let’s do today’s study! "+(today.left===1?"Last one!":today.left+" to solve.")):big!=="ask"?care?.note||!gold&&window.ZToday?.promise?.()&&(M.progress()?who()+window.ZToday.promise():"")||goldNote():kind==="wish"?WISH_TEXT[wishPup()]:kind==="teach"?(ko?"선생님, 제가 푼 문제 좀 봐 주세요!":"Teacher, can you check my work?"):
+      const feast=!!window.ZStreet?.outside?.().party;   // the rest of that day the pup is happy, and the study belongs to it
+      const action=party?who()+ZStreet.thanks():bye?gold?goldNote():who()+bye.note:big==="today"&&today.note?(ko?(window.ZKo?.(today.name)??today.name):today.name)+": "+today.note:big==="today"&&today.walk?(ko?(window.ZKo?.(today.name)??today.name):today.name)+": "+ZStreet.hint():big==="today"?(ko?(window.ZKo?.(today.name)??today.name)+(feast?": 신나는 파티 날! 공부도 같이 하자! ":": 오늘의 공부 하자! ")+(today.left===1?"마지막 한 문제!":today.left+"문제면 돼."):
+        today.name+(feast?": It’s party day! Let’s study together, too! ":": Let’s do today’s study! ")+(today.left===1?"Last one!":today.left+" to solve.")):big!=="ask"?care?.note||goldNote():kind==="wish"?WISH_TEXT[wishPup()]:kind==="teach"?(ko?"선생님, 제가 푼 문제 좀 봐 주세요!":"Teacher, can you check my work?"):
         kind==="try"?"Join the pack! 6 quick sums so the games fit you.":ko?"틀렸던 문제를 다시 풀어 봐요!":"Let's fix the ones you missed!";
       const tell=s=>{const speech=$("vNote").querySelector(".lounge-speech:not(.ask)");note(s);if(speech)$("vNote").append(speech);};   // a purchase, a gift or a save problem stays; an older ask does not
       // 12-24 one line at a time: first what the pup says about yesterday, then the step on the big button.
-      const hello=window.ZToday?.hello?.();
+      const hello=party?null:window.ZToday?.hello?.();
       tell(hello?who()+hello.text:action);
+      $("vNote").classList.toggle("promise",party||!!(hello?hello.stay:bye&&!gold));
       clearTimeout(helloTimer);
       // From the eighth walk on friends wait on the street, so the pup is eager to go.
-      const mood=today?{trail:"play",pages:"happy",hide:"play",pizzastreet:window.ZStreet?.outside?.().have>7?"play":""}[today.mode]||"hm":first?"hm":window.ZToday?.done?.()?"happy":null;
+      const mood=today?{trail:"play",pages:"happy",hide:"play",party:"happy",bye:"happy",pizzastreet:window.ZStreet?.outside?.().have>7?"play":""}[today.mode]||(feast?"happy":"hm"):first?"hm":window.ZToday?.done?.()?"happy":null;
       world?.mood?.(hello?.pose||mood);
       if(hello&&!hello.stay&&world)helloTimer=setTimeout(()=>{window.ZToday.said();if(quiz||stepKey!==key)return;tell(action);world?.mood?.(mood);},4200);
+      if(party&&world)helloTimer=setTimeout(()=>{stepAt=performance.now();partyOver();},8000);
     }
     const promised=()=>{if(window.ZToday?.hello?.()?.stay)window.ZToday.said();};   // the promise for tomorrow stays up until the child plays on or leaves
     const goldNote=()=>gold?"Your golden ball is ready!":stars?(3-stars)+" more "+(stars===2?"star":"stars")+" for a golden ball!":"Earn a golden ball with 3 stars!";
@@ -1263,7 +1271,7 @@
       if(!on&&usingKeys&&balls.contains(document.activeElement))$("vMode").focus({preventScroll:true});
       $("vDecor").hidden=on||cove;$("vQuiz").hidden=!on;
       $("cThrow").hidden=on||!cove;
-      if(on){more=false;promised();}
+      if(on){more=partying=false;promised();}
       $("cTown").hidden=!cove||on;$("cStreet").hidden=!cove||on||!window.ZStreet;
       $("cReturn").hidden=cove||on||!stage();
       if(stage())$("cReturn").textContent="Visit "+stage().title+" ›";
@@ -1399,7 +1407,7 @@
         document.querySelector('#zwHero [data-zw="reload"]')?.focus();
         return;
       }
-      stop();restore();tab=0;more=false;
+      stop();restore();tab=0;more=partying=false;
       cove=wantCove&&!!stage();
       ui.classList.toggle("cove",cove);
       $("vScene").hidden=cove;$("cScene").hidden=!cove;
@@ -1461,6 +1469,7 @@
     $("cThrow").addEventListener("click",()=>world?.throwToy?.());
     $("cMore").addEventListener("click",()=>{play(640);setMore(!more);});
     $("cScene").addEventListener("zz-next",nextStep);
+    $("cScene").addEventListener("zz-party",()=>{partying=true;stepKey="";nextStep();});
     // The button changes under the finger: a quick second tap must not start the step that just appeared.
     // Only a tap that did something starts this wait, so the first tap in the room always counts.
     $("cNext").addEventListener("click",()=>{if(performance.now()-stepAt<450)return;
@@ -1476,6 +1485,8 @@
       },{once:true});
     $("cToday").addEventListener("click",()=>{if(performance.now()-stepAt<450)return;
       stepAt=performance.now();play(710);
+      if(partying)return partyOver();
+      if($("cToday").dataset.kind==="bye"){mode(true);if(usingKeys)$("vMode").focus({preventScroll:true});return;}   // whoever still wants to play goes on to Number Fetch, as before
       const page=window.ZToday?.open($("cToday"));if(!page?.open){stepKey="";nextStep();return;}
       back(page);});
     $("cStreet").addEventListener("click",()=>{play(660);window.ZToday?.hush();ZStreet.open();const page=$("pizzastreet");if(page?.open)back(page);});

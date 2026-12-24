@@ -169,7 +169,8 @@
   function outside() {
     var s = load(), a = won(), day = today(), d = new Date(), next;
     d.setDate(d.getDate() + 1); next = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
-    return { have: Math.max(0, s.walk - 1, Math.min(s.walk, s.shown)), seen: s.seen,   // a thing nobody has seen come out of the door yet is not on the table
+    return { party: s.walk === DOORS.length && s.last === day,   // the day of the last walk
+      have: Math.max(0, s.walk - 1, Math.min(s.walk, s.shown)), seen: s.seen,   // a thing nobody has seen come out of the door yet is not on the table
       wait: due(s, a, day) || !!a && typeof a === "object" && Object.keys(a).some(function (k) { return ms(k) === ms(day); }) && due(s, a, next) };
   }
 
@@ -263,6 +264,26 @@
       t("Surprise! The party was for YOU!", "짜잔! 전부 너를 위한 파티였어!", "All along, the party was for you.", "알고 보니 전부 너를 위한 파티였어.")
     ][walk] || t("Pizza delivered! Their lights go on.", "피자 배달 끝! 창문에 불이 켜졌어.");
   }
+  /* What the pup says in the lounge on the morning of that walk: a hint at the thing behind the third door, never its name. */
+  function hint(walk) {
+    return [
+      t("There are paw prints on Pizza Street!", "밤사이 피자 골목에 발자국이 생겼어!"),
+      t("Clink, clink! What is that tiny sound?", "골목에서 딸랑딸랑 소리가 나. 이게 무슨 소리지?"),
+      t("Something big and round rolled by last night!", "밤에 엄청 크고 둥근 게 굴러갔어. 뭘까?"),
+      t("White powder on the street! Sniff, sniff…", "골목에 하얀 가루가 떨어졌어. 킁킁, 뭐지?"),
+      t("Who needs four cushions? Let’s find out!", "방석이 네 개나 필요한 손님은 누굴까?"),
+      t("The red mailbox was rattling! What’s in it?", "빨간 우체통이 덜컹거렸어. 안에 뭐가 있지?"),
+      t("I saw a window light up! Who’s there?", "깜깜한 골목에서 창문이 반짝했어. 누구지?"),
+      t("My ears are tickling. Someone is coming!", "오늘은 누가 올 것 같아. 귀가 간질간질해!"),
+      t("I hear footsteps again! Who is it this time?", "발소리가 또 들려! 이번엔 누굴까?"),
+      t("Something red and round rolled away! After it!", "빨갛고 동글동글한 게 굴러갔어. 따라가 보자!"),
+      t("Someone is running this way, really fast!", "멀리서 다다다 뛰는 소리가 나! 누가 이렇게 급하지?"),
+      t("Is there a rainbow on the street? Let’s look!", "골목에 무지개가 떴나? 알록달록한 빛이 보여!"),
+      t("Someone wrote something in secret. Who is it for?", "누가 밤새 몰래 뭘 썼어. 누구한테 주는 걸까?"),
+      t("It smells so good today! You have to come!", "고소한 냄새가 솔솔 나! 오늘은 꼭 같이 가자!")
+    ][walk < GIFTS.length ? walk : 0];
+  }
+  function thanks() { return t("Surprise! The whole party was for YOU, for all the math you did!", "짜잔! 전부 너를 위한 파티였어! 문제를 풀어 줘서 고마워!"); }   // the lounge's line when the fourteenth thing is there
   function describe(p) {   // the whole puzzle in words for a screen reader, every time
     var houses = g.seen.slice().sort().map(function (i) { return t("House " + (i + 1) + " has the number " + plate(p, i).s, (i + 1) + "번째 집은 " + plate(p, i).s); }).join(", ");
     return t("Seven houses in a row. ", "집 일곱 채가 나란히 있어요. ") + houses + ". " + t("The pup stands at house " + (g.v + 1) + ". ", "강아지는 " + (g.v + 1) + "번째 집 앞에 있어요. ") +
@@ -610,6 +631,8 @@
         }
       } finally { c = c0; g = g0; }
     },
+    hint: function (walk) { return hint(walk === undefined ? load().walk : walk); },
+    thanks: thanks,
     bulb: function (x, cx, cy, r, i, on) { var c0 = c; c = x; bulb(cx, cy, r, on ? LAMPS[i % LAMPS.length] : "", .8); c = c0; },
     stepCount: 12,
     /* With kinds: practice from the math map (or the browser test). Without: today's walk if there is one, or else practice at the child's age. */

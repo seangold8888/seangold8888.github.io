@@ -122,12 +122,12 @@
 .book-paper article{word-break:keep-all;overflow-wrap:anywhere}
 .book-paper h3{font-size:clamp(21px,5.6vw,25px);line-height:1.23;margin:0 0 8px;text-wrap:balance}
 .episode-copy{font-size:clamp(17px,4.5vw,19px);line-height:1.52;letter-spacing:.002em;font-weight:500;margin:0;color:#314638;text-wrap:pretty}
-/* Tomorrow's clue: the same drawing as a shadow, with a lock, next to its title. */
+/* Tomorrow's clue: the same drawing as a big shadow with a question mark. Its title would give it away. */
 .book-next{display:flex;align-items:center;gap:14px;margin-top:14px;padding:8px 14px 8px 8px;border-radius:18px;background:#f5e7c2}
 .book-next[hidden]{display:none}
-.book-next>span{position:relative;flex:none;width:92px;height:76px;border-radius:13px;background:radial-gradient(#fffdf0,#ffd977)}
-.book-next>span>svg:first-child{position:absolute;inset:8px 14px;width:64px;height:60px;overflow:visible;filter:brightness(0)}
-.book-next .book-lock{position:absolute;right:-7px;bottom:-5px;width:26px;height:26px;padding:5px;border-radius:50%;background:#146252}
+.book-next>span{position:relative;flex:none;width:122px;height:106px;border-radius:13px;background:radial-gradient(#fffdf0,#ffd977)}
+.book-next>span>svg{position:absolute;inset:8px 12px;width:98px;height:90px;overflow:visible;filter:brightness(0)}
+.book-next>span::after{content:"?";position:absolute;right:-8px;bottom:-6px;width:38px;height:38px;border-radius:50%;background:#146252;color:#fff9e9;font-size:26px;font-weight:800;line-height:38px;text-align:center}
 .book-next p{min-width:0;margin:0;word-break:keep-all;overflow-wrap:anywhere}
 .book-next small{display:block;font-size:14px;font-weight:800;color:#775631}
 .book-next b{font-size:18px;line-height:1.25;text-wrap:balance}
@@ -196,3 +196,6 @@ html[lang=ko] #village.cove:not(.solving) .v-bar #cPet svg{width:20px}
 .zw-beyond u{display:flex;align-items:center;gap:10px;margin:5px 0 2px;text-decoration:none}
 .zw-beyond u::before{content:"";flex:1;height:10px;border-radius:5px;background:linear-gradient(#5fd08a,#5fd08a) 0/var(--of) 100% no-repeat #fff6df38}
 .zw-beyond u::after{content:attr(data-of);flex:none;font-size:14px;font-weight:600}
+/* Math map, under a house: the one step to do next, and steps for older children, quieter but open. */
+.mm-step small{text-align:right}.mm-step[data-act] small{max-width:70px;white-space:normal}.mm-step em{display:block;width:max-content;margin:0 0 2px auto;padding:2px 11px;border-radius:12px;background:#b8470a;color:#fff;font-size:15px;font-weight:800;font-style:normal}
+.later .mm-step{background:#f7f0dd;box-shadow:none}.later .mm-step b{background:#e8e4d3;color:#566358}.later .mm-step span{color:#566358}

@@ -198,21 +198,27 @@
   function mins(n) { return ko() ? n + "분" + (n > 60 ? "(" + dur(n) + ")" : "") : n + " min" + (n > 60 ? " (" + brief(n) + ")" : ""); }
   function big(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function part(p) { return t(p.part + (p.kind === "dec" ? " hours" : " of an hour"), p.part + "시간"); }
+  /* Counting back, the order says itself that the time on the display is the end: alone, "6:30" was taken for the time now. */
+  function ending(p, en, kr) {
+    var h = Math.floor(mod(p.from, h24(p) ? 1440 : 720) / 60), m = mod(p.from, 60);
+    return t(en[0] + shown(p, p.from) + en[1], (h || (h24(p) ? 0 : 12)) + "시" + (m ? " " + m + "분" : "") + kr);
+  }
   function wish2(p) {   // the order at steps 7 to 12: the display beside it shows the time given
     if (p.step === 8) return big(p.jobs.map(function (x) { return job(x) + "\u00a0" + x[1] + t("\u00a0min", "분"); }).join(", ")) + t(". When can we eat?", ". 언제 먹을 수 있을까?");
-    if (p.step === 9) return big(p.jobs.map(function (x) { return job(x) + "\u00a0" + x[1] + t("\u00a0min", "분"); }).join(", ")) + t(". When must we start?", ". 언제 시작해야 할까?");
+    if (p.step === 9) return ending(p, ["To eat at ", ", when must we start? "], "에 먹으려면 언제 시작해야 할까? ") + big(p.jobs.map(function (x) { return job(x) + "\u00a0" + x[1] + t("\u00a0min", "분"); }).join(", ")) + ".";
     if (p.kind === "rate") return t("One pizza takes " + p.each + " min. We bake " + p.n + ", one after another. When is the last done?", "한 판에 " + p.each + "분 걸려. 차례로 " + p.n + "판을 구우면 마지막 판은 언제 다 될까?");
-    if (p.kind === "rateby") return t("One pizza takes " + p.each + " min. We bake " + p.n + ", one after another. When must the first go in?", "한 판에 " + p.each + "분 걸려. 차례로 " + p.n + "판을 구우려면 첫 판은 언제 넣어야 할까?");
+    if (p.kind === "rateby") return ending(p, ["To be all done at ", ", when must the first go in? "], "에 모두 끝나려면 첫 판은 언제 넣어야 할까? ") + t(p.n + " pizzas, " + p.each + " min each, one after another.", "한 판에 " + p.each + "분씩 차례로 " + p.n + "판을 구워.");
     if (p.kind === "rateinv") return t(p.n + " pizzas take equal time, one after another, until " + face(p.from + p.sum) + ". When was the first done?", "같은 시간씩 차례로 " + p.n + "판을 구워 " + face(p.from + p.sum) + "에 끝났어. 첫 판은 언제 다 됐을까?");
     if (p.kind === "share") return t("One oven takes " + p.sum + " min for this order. With " + p.n + " ovens, when is it done?", "오븐 1대로 " + p.sum + "분 걸리는 주문이야. " + p.n + "대로 똑같이 나눠 구우면 언제 끝날까?");
     var long = p.part ? part(p) : dur(p.D);
-    return p.back ? t("It bakes for " + long + ". When must it go in?", long + " 구워야 해. 언제 넣어야 할까?") : t("Bake it for " + long + ". When is it done?", long + " 구우면 언제 다 될까?");
+    return p.back ? putin(p, long) : t("Bake it for " + long + ". When is it done?", long + " 구우면 언제 다 될까?");
   }
-  /* The time given: [on the display, for a screen reader] */
+  function putin(p, long) { return ending(p, ["To take it out at ", ", when must it go in? "], "에 꺼내려면 언제 넣어야 할까? ") + t("It bakes for " + long + ".", long + " 구워야 해."); }
+  /* The time given: [on the display, for a screen reader]. Counting back, the order has said it already. */
   function given(p) {
-    if (p.step === 9) return [t("Dinner", "저녁"), t("Dinner is at ", "저녁을 먹을 시각은 ")];
-    if (p.kind === "rateby") return [t("End", "끝"), t("All must be done at ", "모두 끝나야 하는 시각은 ")];
-    if (rev(p)) return [t("Out", "꺼냄"), t("The pizza must come out at ", "피자를 꺼낼 시각은 ")];
+    if (p.step === 9) return [t("Dinner", "저녁")];
+    if (p.kind === "rateby") return [t("End", "끝")];
+    if (rev(p)) return [t("Out", "꺼냄")];
     if (/^(jobs3|rate|rateinv|share)$/.test(p.kind)) return [t("Start", "시작"), t("We start at ", "시작하는 시각은 ")];
     return [t("In", "넣음"), t("The pizza went in at ", "피자를 넣은 시각은 ")];
   }
@@ -257,7 +263,7 @@
     if (p.kind === "halfw") return t("Take it out at half past " + p.H + "!", p.H + "시 반에 꺼내 줘!");
     if (p.kind === "to") return t("Take it out at " + p.N + " minutes to " + p.H + "!", p.H + "시 " + p.N + "분 전에 꺼내 줘!");
     if (/^bake/.test(p.kind)) return t("Bake it for " + dur(p.D) + "!", dur(p.D) + " 구워 줘!");
-    if (/^putin/.test(p.kind)) return t("Put it in " + dur(p.D) + " earlier!", dur(p.D) + " 전에 넣어 줘!");
+    if (/^putin/.test(p.kind)) return putin(p, dur(p.D));
     return t("Take it out at this time!", "이때 꺼내 줘!");
   }
   function why(p, k, n, A, more) {
@@ -295,7 +301,7 @@
   function describe(p) {   // the whole order in words for a screen reader, every time: the bubble may be saying something else by now
     var seen = p.step === 6 && p.show ? day(p.show[0] * 60 + p.show[1]) : face(p.T);
     return wish(p) + (p.show && p.step > 1 ? t(" The display shows " + seen + (p.step === 6 ? ", on the 24-hour clock." : "."), " 표시창에 보이는 시각은 " + (p.step === 6 ? "24시간제 " : "") + seen + "이에요.") : "")
-      + (p.from !== undefined ? " " + given(p)[1] + shown(p, p.from) + t(".", "이에요.") : "")
+      + (p.from !== undefined && !rev(p) ? " " + given(p)[1] + shown(p, p.from) + t(".", "이에요.") : "")
       + t(" The clock shows " + face(g.v) + ".", " 시계는 지금 " + face(g.v) + "이에요.");
   }
 

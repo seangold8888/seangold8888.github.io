@@ -68,6 +68,10 @@
 #village.cove #vNote .lounge-speech{color:#ffe193;font-weight:700;margin-top:4px}
 #village.cove:not(.solving) #vNote{min-height:2.7em;align-content:center}
 @container menu (max-width:375px){#village.cove:not(.solving) #vNote{min-height:3.9em}}
+/* 12-24 the promise for tomorrow is the last thing the day says, and the party line says whose party it was: larger than every other line */
+#village.cove:not(.solving):not(.more) #vNote.promise{min-height:2.4em;font-size:clamp(18px,5vw,25px);font-weight:700;color:#ffe193}
+#village.cove:not(.solving):not(.more) #vNote.promise .lounge-speech{font-size:14px}
+@media(max-height:600px){#village.cove:not(.solving):not(.more) #vNote.promise{font-size:clamp(18px,2.4vw,20px)}}
 #village.cove #vLabel{color:#ffe65a;letter-spacing:3px;text-shadow:0 2px 1px #68360a;font-size:26px}
 #village.cove:not(.solving) #vLabel{display:none}
 #village.cove #vBalls button{border-color:#fffdd9}
@@ -396,6 +400,11 @@ body #village #vMode.nudge{animation:mpNudgeGlow 1s ease-in-out 4;transform:none
  #village.cove:not(.solving) .v-bar[data-big] :is(#cToday,#vRevenge,#vMode):not([hidden]){margin-left:0;width:100%}
 }
 #village.cove :is(#cNext,#cToday) img{width:clamp(38px,6dvh,56px);height:clamp(38px,6dvh,56px);object-fit:contain}
+/* the next game's own card, close up on the pups (older browsers show the whole card) */
+#village.cove #cToday img[src^="cards/"]{border-radius:12px;object-fit:cover}
+#cToday img[src*="card_parade"]{object-view-box:inset(47% 24% 9% 32%)}
+#cToday img[src*="card_pups"]{object-view-box:inset(54% 27% 0 27%)}
+#cToday img[src*="card_td"]{object-view-box:inset(42% 6% 2% 38%)}
 #village.cove:not(.solving) .v-bar svg{width:24px;height:24px;flex:none}
 #village.cove:not(.solving) .v-bar #cThrow i{width:28px;height:28px;margin:0;flex:none}
 #village.cove:not(.solving) #vHint{display:none}
