@@ -132,6 +132,8 @@
     const button=(text,fn,cls='tour-btn')=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;};
     const reduce=()=>{try{return root.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(_){return false;}};
     const sfx=(name,vol,o)=>{try{api.sfx(name,vol,o);}catch(_){}};
+    // 소리 끔이면 문제 정답 외침(아이 녹음)도 끈다.
+    const voiceOn=()=>!(api.muted&&api.muted());
     // 그림을 못 받으면 이모지로 바꾸고 다시 받지 않는다.
     const broken=new Set();
     function pic(name,cls,emoji){
@@ -271,7 +273,7 @@
     // 연습 대결: 한 문제를 풀어야 비밀이 열린다(한 번에 맞히면 6개, 고쳐 맞히면 3개). 도장은 없다.
     async function practice(){
       if(busy)return;busy=true;const mine=token;
-      const r=await G.ask({kid:G.currentKid()||save.kid,title:'연습 대결 비밀 열기',theme:THEME,onWrong:()=>sfx('no',.25),onCorrect:x=>{sfx('correct',.5);return x.firstTry?'비밀이 모두 열려요!':'비밀 세 개가 열려요!';}});
+      const r=await G.ask({voice:voiceOn(),kid:G.currentKid()||save.kid,title:'연습 대결 비밀 열기',theme:THEME,onWrong:()=>sfx('no',.25),onCorrect:x=>{sfx('correct',.5);return x.firstTry?'비밀이 모두 열려요!':'비밀 세 개가 열려요!';}});
       if(mine!==token)return;busy=false;
       const all=[STUDIO,...CITIES.filter(c=>save.stamps[c.id])],easy=all.filter(c=>scoreOf(c)<MOST),pool=easy.filter(c=>c.id!==lastDrill);
       const list=pool.length?pool:easy.length?easy:all,c=list.includes(STUDIO)?STUDIO:list[Math.floor(Math.random()*list.length)];
@@ -385,7 +387,7 @@
     async function ask(i,card){
       if(busy)return;busy=true;const mine=token;card.classList.add('is-asking');sfx('page',.45);
       const t=today();if(!t){busy=false;return openHome();}
-      const r=await G.ask({kid:G.currentKid()||save.kid,title:F.JUDGES[i].name+'의 비밀 봉투',theme:THEME,
+      const r=await G.ask({voice:voiceOn(),kid:G.currentKid()||save.kid,title:F.JUDGES[i].name+'의 비밀 봉투',theme:THEME,
         onWrong:()=>sfx('no',.25),onCorrect:x=>{sfx('correct',.5);return x.firstTry?'비밀 두 개가 열려요!':'비밀 하나가 열려요!';}});
       if(mine!==token)return;
       if(!t.foe)dress(t);
@@ -530,7 +532,7 @@
     function practiceFrom(){songStop();bar.remove();d.body.classList.remove('tour-prep');practice();}
     async function extra(t){
       if(busy)return;busy=true;const mine=token;sfx('page',.45);
-      await G.ask({kid:G.currentKid()||save.kid,title:'남은 비밀을 다 보여 줄게!',theme:THEME,pace:'quick',onWrong:()=>sfx('no',.25),onCorrect:()=>{sfx('correct',.5);return '비밀이 모두 열렸어요!';}});
+      await G.ask({voice:voiceOn(),kid:G.currentKid()||save.kid,title:'남은 비밀을 다 보여 줄게!',theme:THEME,pace:'quick',onWrong:()=>sfx('no',.25),onCorrect:()=>{sfx('correct',.5);return '비밀이 모두 열렸어요!';}});
       if(mine!==token)return;
       t.open=t.open.map(()=>true);t.extra=true;keep();busy=false;sfx('unlock',.55);sfx('gem',.4,{at:.18});openLetters();
     }

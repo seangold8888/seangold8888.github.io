@@ -1797,7 +1797,7 @@ if(globalThis.PrincessTour)globalThis.princessTourUI=PrincessTour.mount({
   wear:st=>{for(const k of SLOTS)state[k]=st[k]?{...st[k]}:null;state.bg=st.bg;persist();renderStage();renderPanel();popStage();},
   selectTab:key=>{tab=key;renderTabs();renderPanel();},
   sfx:playSfx,loadSfx:()=>{if(!muted&&sfxKit&&ac())sfxKit.load();},notify:toast,
-  audio:()=>muted?null:ac(),holdBgm:on=>globalThis.princessBgm?.setHeld(on),duelSeconds:23.615
+  audio:()=>muted?null:ac(),muted:()=>muted,holdBgm:on=>globalThis.princessBgm?.setHeld(on),duelSeconds:23.615
 });
 // 초대장을 고르거나 이야기책을 열 때 책장 넘기는 소리. outings.js 는 고치지 않고 누름만 여기서 듣는다.
 document.addEventListener('click',e=>{
