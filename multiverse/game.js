@@ -2293,7 +2293,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
         theme: { bg: "rgba(27,22,64,.96)", accent: "#ffd84a", button: "#fff6d6", buttonText: "#2a1a5c" },
         onCorrect: function () {
           if (res) return "";
-          res = Dr.feed(dragons, kid, Dr.dayKey()); Dr.save(dragons);   // 맞힌 순간 먼저 저장
+          res = Dr.feed(dragons, kid, Dr.dayKey()); Dr.save(dragons); dragonBusy = "fed";   // 맞힌 순간 먼저 저장
           return before ? "냠냠! 먹이 +1" : "알이 움직여요!";
         } });
     } catch (e) { dragonBusy = false; return; }
@@ -2385,6 +2385,8 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       var age = document.createElement("small"); age.textContent = def.age + "살";
       card.append(img, name, age);
       card.addEventListener("click", function () {
+        if (dragonBusy === "fed") return;             // 방금 맞혔다: 곧 이 영웅의 부화·먹이 장면이 나온다
+        if (kid !== state.hero) cancelQuiz();         // 앞 영웅의 알·용 문제는 닫는다
         state.hero = kid; state.buddy = D.BUDDY[kid]; persist(); paintHome(); Sfx.coin();
       });
       pickBox.appendChild(card);
