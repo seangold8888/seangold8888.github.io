@@ -20,7 +20,7 @@ export function finish(m) { if (m.phase === "soft") m.phase = "win"; return m; }
 // 별자리 지도(plane_starmap_v1). 크기 합 53. 하루(기기 날짜)에 여섯 개까지 박히고, 남는 별은 다음 별자리로 넘어간다.
 export const SIZES = [5, 7, 7, 8, 8, 9, 9];
 export const NAMES = [["토끼", "Rabbit"], ["고래", "Whale"], ["새", "Bird"], ["곰", "Bear"], ["여우", "Fox"], ["사슴", "Deer"], ["거북", "Turtle"]];
-export const MAP_KEY = "plane_starmap_v1";
+export const MAP_KEY = "plane_starmap_v1";   // 가족판은 main.js 가 뒤에 _<아이 id> 를 붙여 아이마다 따로 저장한다
 export const dayOf = (d = new Date()) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const int = (v, lo, hi, def) => (Number.isInteger(v) && v >= lo && v <= hi ? v : def);
 const full = (map, i) => map.cons[i] >= SIZES[i], firstOpen = map => SIZES.findIndex((_, i) => !full(map, i));

@@ -1690,7 +1690,7 @@ function pickPilot(i) {
   if (GameQuiz) GameQuiz.setKid(PILOTS[i].kid);
   S.setPilot(PILOTS[i].kid);
   [...pilotBox.children].forEach((c, k) => c.setAttribute("aria-pressed", String(k === i)));
-  paintGo();
+  paintGo(); paintRescue();   // 별 구조 작전 띠·같이 나는 별 친구도 이 아이 것으로
 }
 // 큰 출발 버튼에 고른 조종사 이름(지난번 조종사가 미리 골라져 있어 한 번만 누르면 바로 난다)
 function paintGo() { $("startBtn").textContent = T.go(nm(PILOTS[pilot])); }
@@ -2028,8 +2028,10 @@ if (RESCUE_ON) for (const n of ["blackout", "shade", "cage", "friends"]) {
   };
   im.src = "art/" + n + ".webp?v=1";
 }
-const loadStarMap = () => { let raw = null; try { raw = localStorage.getItem(RQ.MAP_KEY); } catch (_) {} return RQ.readMap(raw, RQ.dayOf()); };
-const saveStarMap = m => { try { localStorage.setItem(RQ.MAP_KEY, JSON.stringify(m)); } catch (_) {} };
+// 12-25 지도·오늘 별 6개는 아이마다 따로(plane_starmap_v1_<아이 id>). 한 아이가 6개를 다 모아도 다른 아이 몫은 그대로. 나이·등급을 고르는 판은 한 사람이라 한 벌.
+const mapKey = () => (EDITION.agePick || EDITION.tiers ? RQ.MAP_KEY : RQ.MAP_KEY + "_" + PILOTS[pilot].kid);
+const loadStarMap = () => { let raw = null; try { raw = localStorage.getItem(mapKey()); } catch (_) {} return RQ.readMap(raw, RQ.dayOf()); };
+const saveStarMap = m => { try { localStorage.setItem(mapKey(), JSON.stringify(m)); } catch (_) {} };
 function newRescueRun() { return { m: RQ.newRescue(littleKid()), t: 0, cage: 0, gapT: 1.2, group: 0, gateIn: 0, king: null, endT: 0, result: "", added: 0, full: false, flyers: [], log: [], fightT: 0, gateT: 0 }; }
 function beginRescue() {
   if (mode !== "start" && mode !== "over") return;
