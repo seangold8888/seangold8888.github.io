@@ -56,6 +56,11 @@ test("큰 공격은 틀리면 톡보다 손해: 하나도 못 지우고 하트 �
   assert.equal(tower.foeTurn(tok), "hurt"); assert.equal(tower.foeTurn(big), "hurt");
   assert.equal(tok.life, tower.LIFE - 1); assert.equal(big.life, tower.LIFE - 2);
 });
+test("매번 한 번 틀려도 잘 생각해서 고치면 세 판 안에 오르고, 연달아 누르면 그대로 조금(5)만 지워진다", () => {
+  const games = (foe, careful) => { let hp, n = 0, duel; do { duel = tower.newDuel(foe, hp); while (!duel.over) { tower.solve(duel, false, false, false, careful); tower.foeTurn(duel); tower.redraw(duel); } hp = duel.hp; n += 1; } while (duel.over !== "win" && n < 20); return n; };
+  tower.FLOORS.forEach(foe => { assert.ok(games(foe, true) >= 2 && games(foe, true) <= 3, foe.id); assert.ok(games(foe, false) > 5, foe.id); });
+  const big = tower.newDuel(first); tower.solve(big, true, false, false, true); assert.equal(big.hp, first.hp);
+});
 test("지면 지운 자국에서 이어 가고, 문제를 안 풀면 아무것도 지워지지 않는다", () => {
   const lost = play(first, () => [false, false]);
   assert.equal(lost.over, "lose"); assert.ok(lost.hp < first.hp);

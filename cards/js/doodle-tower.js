@@ -31,10 +31,12 @@
   }
   function bigOpen(duel) { return duel.solved >= duel.foe.bigAfter; }
   function power(big, strong) { return (big ? 35 : 20) + (strong ? 5 : 0); }
-  // 문제 하나를 푼 결과. 처음에 맞히면 크게 지운다. 고쳐 맞히면 톡은 조금(5), 큰 공격은 하나도 못 지운다.
-  function solve(duel, big, firstTry, strong) {
+  // 틀린 뒤 이만큼은 생각하고, 다음 한 번에 맞는 답을 골라야 "잘 고쳤다". 보기를 연달아 누르면 아니다.
+  const THINK = 1200;
+  // 문제 하나를 푼 결과. 처음에 맞히면 크게 지운다. 고쳐 맞히면 톡은 조금(5), 잘 고치면(careful) 15. 큰 공격은 하나도 못 지운다.
+  function solve(duel, big, firstTry, strong, careful) {
     const before = duel.combo, old = duel.hp, foe = duel.foe;
-    const hit = firstTry ? power(big, strong) : big ? 0 : 5;
+    const hit = firstTry ? power(big, strong) : big ? 0 : careful ? 15 : 5;
     duel.combo = firstTry ? before + (big ? 2 : 1) : 0;
     const bonus = firstTry && Math.floor(duel.combo / 3) > Math.floor(before / 3) ? foe.bonus : 0;
     duel.best = Math.max(duel.best, duel.combo);
@@ -42,7 +44,7 @@
     if (firstTry) duel.firsts += 1;
     duel.hp = Math.max(0, old - hit - bonus);
     duel.lastBig = Boolean(big && firstTry);
-    const heal = !firstTry && duel.hp ? Math.min(foe.heal, duel.max - duel.hp) : 0;
+    const heal = !firstTry && duel.hp ? Math.min(careful ? foe.heal / 2 : foe.heal, duel.max - duel.hp) : 0;
     duel.hp += heal;
     // 예고 칸: 0 = 방패, 1 = 낙서 하나(하트 반 개), 2 = 큰 공격을 놓침(하트 한 개)
     duel.pair.push(firstTry ? 0 : big ? 2 : 1);
@@ -354,6 +356,7 @@
     line.textContent = top ? "끄적 대장을 이겼어요! 내일은 금빛 탑" : done ? "오늘 " + t.floor + "층 성공! 내일은 " + (t.floor + 1) + "층" : "오늘은 " + next.floor + "층 · " + next.name + (t.lap > 1 ? " ⭐" : "");
     entry.querySelector("b").textContent = done ? "탑 구경하기 →" : "탑 오르기 →";
     entry.classList.toggle("gold", t.lap > 1);
+    entry.querySelector("em").hidden = t.stickers.length > 0;   // 한 층이라도 오른 아이에게는 새것이 아니다
     image.src = (top ? FRIEND : next).art;
     image.classList.toggle("shade", done && !top && !t.stickers.includes(next.id));
   }
@@ -561,12 +564,13 @@
   // 문제 창을 화면 아래에 붙인다. 괴물이 지워지는 모습이 창에 가리지 않게.
   // 옆으로 눕힌 휴대폰은 위아래가 좁아 창을 왼쪽에 붙인다.
   const lying = () => root.innerHeight < 560 && root.innerWidth > root.innerHeight;
+  const lyingWidth = () => Math.min(440, Math.round(root.innerWidth * .54));   // 작은 휴대폰에서도 괴물을 안 가리게
   function dockQuiz() {
     const panel = root.GameQuiz.panel(), h = panel.getBoundingClientRect().height;
     const top = Math.max(70, root.innerHeight - h - 12);
     panel.style.setProperty("--gq-top", top + "px");
     panel.style.setProperty("--gq-top-num", top + "px");
-    panel.style.left = lying() ? "232px" : "";
+    panel.style.left = lying() ? 12 + lyingWidth() / 2 + "px" : "";
   }
 
   async function attack(big) {
@@ -578,15 +582,17 @@
     sound("tap", .45);
     const line = big ? card.attacks[card.attacks.length - 1] : card.attacks[0];
     const muted = root.CardAudio.isMuted();
+    let misses = 0, missedAt = 0;
     const asked = root.GameQuiz.ask({
       pace: big ? "challenge" : "quick",
       title: (big ? "💥 " : "🧽 ") + line.name + "!",
-      theme: { bg: big ? "rgba(74,24,58,.97)" : "rgba(33,27,72,.97)", accent: big ? "#ffb14d" : "#ffd95a", width: lying() ? "440px" : "560px" },
+      theme: { bg: big ? "rgba(74,24,58,.97)" : "rgba(33,27,72,.97)", accent: big ? "#ffb14d" : "#ffd95a", width: lying() ? lyingWidth() + "px" : "560px" },
       // 큰 공격은 카드의 기술 외침이 나오므로 아이 외침과 겹치지 않게 한다
       voice: !muted && !big, voiceCtx: audio() || undefined, voiceOut: output() || undefined,
       closeDelay: big ? 900 : 700,
-      retryText: big ? "아깝다! 맞는 답을 찾아봐요." : "괜찮아! 맞히면 조금 지울 수 있어요.",
-      onCorrect: result => land(big, line, result.firstTry)
+      retryText: big ? "아깝다! 맞는 답을 찾아봐요." : "괜찮아! 잘 생각해서 한 번에 고치면 쓱싹 지워져요.",
+      onWrong: () => { misses += 1; missedAt = performance.now(); },
+      onCorrect: result => land(big, line, result.firstTry, misses === 1 && performance.now() - missedAt >= THINK)
     });
     dockQuiz();
     const result = await asked;
@@ -615,8 +621,8 @@
   }
 
   // 정답을 누른 바로 그 순간(손가락 처리 안)에 지워지고 소리가 난다.
-  function land(big, line, firstTry) {
-    const hit = solve(duel, big, firstTry, isStrong(card, foe));
+  function land(big, line, firstTry, careful) {
+    const hit = solve(duel, big, firstTry, isStrong(card, foe), careful);
     if (hit.won) prize = keep();   // 끝나는 순간 먼저 적는다(끝 장면에서 나가도 남게)
     const note = COMBO_RATES[Math.min(COMBO_RATES.length, hit.combo) - 1] || 1;
     if (hit.heal) { repaint(); sound("splash", .5); setTimeout(() => { if (duel) float("+" + hit.heal + " 번졌다!", "heal"); }, 260); }
@@ -640,7 +646,7 @@
     render();
     if (duel.combo > 1) replay(ui.combo, "bump");
     if (!hit.won && duel.hp <= 60) say(foe.low);
-    return hit.won ? "다 지웠다!" : !firstTry ? big ? "맞았어요! 다음엔 한 번에!" : "맞았어요! 조금 지웠어요." : hit.combo > 1 ? "콤보 " + hit.combo + "! 싹싹!" : "싹싹!";
+    return hit.won ? "다 지웠다!" : !firstTry ? big ? "맞았어요! 다음엔 한 번에!" : careful ? "잘 고쳤어요! 쓱싹!" : "맞았어요! 조금 지웠어요." : hit.combo > 1 ? "콤보 " + hit.combo + "! 싹싹!" : "싹싹!";
   }
 
   let prize = null;
@@ -700,6 +706,9 @@
     const day = today(), t = towerOf(kid, day), box = el("div", "dt-result won");
     const pair = el("div", "dt-stickers"), mine = el("figure", "got" + (t.gold.includes(foe.id) || foe.boss ? " gold" : ""));
     mine.append(foePicture(foe.boss ? FRIEND : foe), el("figcaption", "", got.up ? "스티커!" : foe.name));
+    // 금빛 탑에서는 스티커가 이미 있다: 새로 붙일 것은 금별뿐
+    if (got.up && t.lap > 1) mine.lastChild.textContent = got.gold ? "⭐ 금별!" : foe.floor + "층 성공!";
+    const fresh = got.gold ? "금별 붙이기" : got.up && t.lap === 1 ? "스티커판에 붙이기" : "", at = foe.floor;
     pair.append(mine);
     if (got.up && !foe.boss) {
       const ahead = FLOORS[foe.floor], next = el("figure", "next" + (t.stickers.includes(ahead.id) ? " met" : ""));
@@ -710,15 +719,15 @@
     if (got.gold) { box.append(el("p", "dt-gold-line", "⭐ 금별을 땄어요!")); sound("golden", .7, 1, .3); }
     else if (t.lap > 1 && foe.floor <= t.floor && !t.gold.includes(foe.id)) box.append(el("p", "", "⭐ 금별 임무: " + MISSIONS[missionOf(foe)]));
     box.append(el("p", "dt-score", got.newBest ? "🔥 콤보 " + best + " · 새 기록!" : "🔥 이번 콤보 " + best + " · 내 기록 " + t.bestCombo));
-    box.append(labelled("primary-button", got.up ? "스티커판에 붙이기" : "탑으로", () => { showTower(); if (got.up) stampSticker(); }),
+    box.append(labelled("primary-button", fresh || "탑으로", () => { showTower(); if (fresh) stampSticker(at); }),
       labelled("ghost-button", "한 판 더 연습", () => showPick(foe)));
     ui.end.replaceChildren(box);
-    if (got.up) sound("stamp", .6, 1, .35);
+    if (fresh) sound("stamp", .6, 1, .35);
     confetti();
   }
-  // 새 스티커가 자기 칸에 쾅 찍힌다
-  function stampSticker() {
-    const cell = ui.tower.querySelector('[data-floor="' + towerOf(kid, today()).floor + '"]');
+  // 새 스티커(금빛 탑에서는 금별)가 자기 칸에 쾅 찍힌다
+  function stampSticker(floor) {
+    const cell = ui.tower.querySelector('[data-floor="' + floor + '"]');
     if (!cell) return;
     cell.classList.add("stamped");
     if (cell.getBoundingClientRect().bottom > root.innerHeight) cell.scrollIntoView({ block: "center" });
