@@ -62,6 +62,43 @@ h2 { margin: 0; font-size: clamp(24px, 4vw, 34px); font-weight: 900; letter-spac
 button.tile.pick { font: inherit; color: inherit; cursor: pointer; box-shadow: 0 4px 0 #c5d0f0; transition: transform .12s; }
 button.tile.pick:active { transform: translateY(3px); box-shadow: 0 1px 0 #c5d0f0; }
 .pick-cap { margin: 2px 0 -2px; font-size: 14px; font-weight: 850; color: #3b4a8a; text-align: center; }
+/* 새 종목(박 터뜨리기): 다섯 칸 아래 금색 넓은 타일 = 아이콘 · 이름 NEW · 오늘의 수비수 · 깃발 8칸 · 개 얼굴 */
+.cer-title .ic-img.ic-img { display: inline-block; vertical-align: -.12em; }
+.ic-img { display: block; width: 1em; height: 1em; object-fit: contain; pointer-events: none; }
+#title #board .tile.newest { grid-column: 1 / -1; flex-direction: row; justify-content: center; gap: 10px; padding: 6px 10px; background: linear-gradient(180deg, #fff6c8, #ffd34d); border-color: #f0a800; position: relative; }
+#board button.tile.pick.newest { box-shadow: 0 4px 0 #c98400; }
+#board .tile.newest .ic { font-size: 62px; }
+#board .tile.newest .nm { font-size: 20px; font-weight: 920; color: #5a2b00; } .tile.newest .nm::after { content: "NEW"; display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 9px; background: #ff3b5c; color: #fff; font-size: 12px; vertical-align: 3px; animation: newpop 1.6s ease-in-out infinite; }
+@keyframes newpop { 0%, 70%, 100% { transform: none; } 80% { transform: scale(1.2) rotate(-5deg); } }
+.bak-info { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; flex: 1; text-align: left; }
+.bak-line { font-size: 14.5px; font-weight: 850; color: #7a3b00; white-space: nowrap; }
+.tile.newest .bak-dog { height: 74px; width: 74px; object-fit: contain; pointer-events: none; }
+.bak-row b { white-space: nowrap; } .bak-info.two .bak-flags { gap: 1px; } .bak-info.two .fl { width: 17px; height: 20px; } .bak-info.two .fl.none { width: 15px; height: 14px; margin: 0; } .bak-info.two .fl.none.next::after { font-size: 12px; line-height: 17px; } .bak-info.two ~ .bak-dog { width: 54px; height: 54px; }
+.bak-row { display: flex; align-items: center; gap: 6px; }
+.bak-who { font-size: 13px; color: #5a2b00; }
+.bak-flags { display: inline-flex; align-items: center; gap: 3px; }
+.bak-flags .fl { width: 22px; height: 26px; object-fit: contain; display: block; }
+.bak-flags .fl.none { width: 19px; height: 17px; margin: 0 1px; border: 2px dashed rgba(120,70,0,.45); border-radius: 4px; background: rgba(255,255,255,.45); }
+.bak-flags .fl.none.next { border: 2px solid #e2283a; background: #fff; position: relative; animation: newpop 1.6s ease-in-out infinite; }
+.bak-flags .fl.none.next::after { content: "?"; position: absolute; inset: -3px 0 0; text-align: center; font-size: 14px; font-weight: 920; font-style: normal; color: #e2283a; line-height: 19px; }
+.bak-stars { display: inline-flex; align-items: center; font-style: normal; font-weight: 900; font-size: 14px; color: #7a3b00; } .bak-stars .st { width: 20px; }
+/* 경기장 화면의 깃발 줄 */
+.bak-strip { display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 8px; border-radius: 20px; background: linear-gradient(180deg, #fff6c8, #ffdf73); box-shadow: 0 4px 0 #c98400; color: #5a2b00; }
+.bak-strip .bak-dog { width: 54px; height: 54px; object-fit: contain; } .bak-strip b { font-size: 16px; font-weight: 900; } .bak-strip .bak-row b { font-size: 13px; }
+/* 종목 카드: 오늘의 수비수 · 깃발 · 놀이 방법 3칸 */
+.ev-extra { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; flex-basis: 100%; }
+.bak-today { display: flex; align-items: center; gap: 12px; padding: 4px 18px 4px 8px; border-radius: 20px; background: #fff3c4; text-align: left; } .bak-today b { display: block; font-size: 20px; font-weight: 920; color: #5a2b00; } .bak-today small { font-size: 15px; font-weight: 800; color: #7a3b00; }
+.bak-face { width: 84px; height: 84px; object-fit: contain; }
+.ev-extra .bak-flags .fl { width: 32px; height: 38px; } .ev-extra .bak-flags .fl.none { width: 28px; height: 24px; } .ev-extra .bak-flags .fl.none.next::after { font-size: 18px; line-height: 27px; }
+.bak-goal { margin: 0; font-size: 15px; font-weight: 850; color: #b3372a; }
+.bak-how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; width: 100%; list-style: none; }
+.bak-how li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border-radius: 16px; background: #eaf1ff; text-align: center; } .bak-how li + li::before { content: "▶"; position: absolute; left: -11px; top: 34%; z-index: 1; color: #2f6bff; font-size: 14px; }
+.bak-how .hw { width: 58px; height: 58px; object-fit: contain; } .bak-how b { font-size: 16px; font-weight: 900; } .bak-how small { font-size: 12.5px; font-weight: 800; color: #44507e; }
+.bak-prac[aria-pressed="true"] { background: #2f6bff; color: #fff; } .bak-prac[aria-pressed="true"]::before { content: "✔ "; }
+#eventCard.wide .card { width: min(520px, 100%); } #eventCard.wide #evHow { display: none; }
+.tap-btn.nudge { animation: nudge .7s ease-in-out infinite; }
+@keyframes nudge { 0%, 100% { transform: none; } 40% { transform: translateY(-12px) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .tile.newest .nm::after, .bak-flags .fl.none.next, .tap-btn.nudge { animation: none; } }
 .tile.soon { opacity: .6; border-style: dashed; background: #f3f5fb; }
 .tile .soon-tag { font-size: 10.5px; font-weight: 800; color: #7a83a8; white-space: nowrap; }
 .title-actions { display: flex; gap: 8px; align-items: stretch; }
@@ -92,7 +129,7 @@ button.tile.pick:active { transform: translateY(3px); box-shadow: 0 1px 0 #c5d0f
 .sb-faces img { height: 40px; margin-left: -6px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
 .sb-faces img.cpu { opacity: .7; }
 .vs { font-weight: 920; color: var(--gold); font-size: 20px; }
-.events { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; width: min(820px, 100%); }
+.events { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; width: min(820px, 100%); }
 .ev-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 150px; padding: 12px 6px; border: 0; border-radius: 24px; background: linear-gradient(180deg, #fff, #e9f0ff); box-shadow: 0 7px 0 #b9c7ef, 0 14px 26px rgba(20,40,110,.25); }
 .ev-tile:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 3px 0 #b9c7ef; }
 .ev-tile .ic { font-size: 54px; line-height: 1; filter: drop-shadow(0 4px 3px rgba(0,0,0,.18)); }
@@ -265,6 +302,10 @@ body:has(.letterbox) .hud-sub { visibility: hidden; }          /* 다시 보기 
   .kid img { height: 42px; }
   .kids { margin-top: 7px; }
   .kid { font-size: 13px; padding: 3px 2px 2px; }
+  #title #board .tile.newest { padding: 2px 8px; gap: 8px; } #title #board .tile.newest .ic { font-size: 34px; } #title #board .tile.newest .nm { font-size: 14px; } .tile.newest .bak-dog { width: 38px; height: 38px; } .tile.newest .dots { display: none; } .bak-info { gap: 0 8px; flex-direction: row; flex-wrap: wrap; align-items: center; } .bak-line { font-size: 12px; } .tile.newest .bak-flags .fl { width: 15px; height: 17px; } .tile.newest .bak-flags .fl.none { width: 13px; height: 11px; } .tile.newest .bak-flags .fl.none.next::after { font-size: 10px; line-height: 14px; }
+  .bak-strip { padding: 2px 12px 2px 6px; } .bak-strip .bak-dog { width: 34px; height: 34px; } .bak-strip > span { display: flex; gap: 10px; align-items: center; } .bak-strip b { font-size: 14px; }
+  .title-card .lead, .pick-cap { display: none; } .title-card .go { min-height: 44px; }
+  #eventCard.wide .card { width: min(720px, 100%); flex-flow: row wrap; justify-content: center; gap: 5px 10px; padding: 8px 14px; } #eventCard.wide h2 { flex-basis: 100%; font-size: 20px; } #eventCard.wide .go { width: auto; flex: 1; min-height: 44px; } #eventCard.wide .ev-extra { flex-flow: row wrap; justify-content: center; } .ev-extra .bak-flags .fl { width: 26px; height: 30px; } .bak-how li { padding: 3px 4px; } .ev-extra .small-btn { min-height: 38px; } #eventCard.wide .ev-icon, #eventCard.wide .bak-how .hw { display: none; } .bak-face { width: 54px; height: 54px; } .bak-today b { font-size: 16px; } .bak-today small { font-size: 13px; } .ev-extra { gap: 4px; }
   .tile { padding: 3px 1px; } .tile .ic { font-size: 17px; } .tile .nm { font-size: 11px; }
   .go { min-height: 50px; font-size: 22px; }
   .card { padding: 12px 16px; gap: 6px; }
@@ -284,6 +325,7 @@ body:has(.letterbox) .hud-sub { visibility: hidden; }          /* 다시 보기 
 }
 /* 좁은 세로 폰 */
 @media (max-width: 420px) {
+  .bak-how small { font-size: 11.5px; letter-spacing: -.5px; } .bak-how b { font-size: 14.5px; } .bak-row b + .bak-flags { gap: 1px; } .ev-extra .bak-row b + .bak-flags .fl { width: 27px; height: 32px; } .ev-extra .bak-row b + .bak-flags .fl.none { width: 23px; height: 20px; } .ev-extra .bak-row b + .bak-flags .fl.none.next::after { font-size: 15px; line-height: 23px; } #board .tile.newest .ic { font-size: 50px; } .bak-strip { display: none; } #board .bak-flags { gap: 2px; } #board .bak-info:not(.two) .fl { width: 19px; height: 23px; } #board .bak-info:not(.two) .fl.none { width: 16px; height: 16px; margin: 0; } #board .bak-info:not(.two) .fl.none.next::after { font-size: 13px; line-height: 18px; } .tile.newest .bak-dog { width: 56px; height: 56px; } #board .tile.newest { gap: 7px; padding: 6px; }
   .events { gap: 8px; }
   .ev-tile { min-height: 116px; } .ev-tile .ic { font-size: 40px; } .ev-tile b { font-size: 17px; }
   .chip { padding: 0 8px; } .chip.round { min-width: 90px; } .chip.round b { font-size: 14px; }

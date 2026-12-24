@@ -6,7 +6,7 @@ import { sfx, unlock, setOn, play, loadSounds } from "./sfx.js?v=2";
 import { createQuiz } from "./quiz.js?v=1";
 import { createJuice } from "./juice.js?v=3";
 import { createReplay } from "./replay.js?v=1";
-import { SLOTS, isOpen, loadEvent } from "./events/index.js?v=5";
+import { SLOTS, isOpen, loadEvent } from "./events/index.js?v=6";
 import { medalFor, rankResults, teamPoints, addPoints, winner, cpuScore, MEDAL_LABEL, TEAM_POINT_CAPTION, teamScoreText, podiumGroups } from "./scoring.js?v=1";
 import { safeArea } from "./layout.js?v=1";
 import { poseCanvas, CEREMONY_POSE, CHEER_POSE, CALM_POSE } from "./render/pose-card.js?v=1";
@@ -143,17 +143,23 @@ function toggleKid(id) {
   if (selected.includes(id)) { if (selected.length > 1) selected = selected.filter(x => x !== id); }
   else selected = [...selected, id];
   save.kids = selected.slice(); writeSave(save);
-  paintKids(); restartDemo();
+  paintKids(); paintBoard(); restartDemo();
 }
 
 /* ---------- 메달판(첫 화면 목표) ---------- */
+const NAMES = Object.fromEntries(KIDS.map(k => [k.id, k.name])), humans = () => players.filter(p => !p.cpu).map(p => p.id);
+// 종목 아이콘: 그림(slot.art)이 있으면 그림, 못 받으면 이모지
+function setIcon(el, slot) {
+  el.textContent = slot.icon; if (!slot.art) return;
+  const im = new Image(); im.alt = ""; im.className = "ic-img"; im.draggable = false; im.onload = () => { el.textContent = ""; el.appendChild(im); }; im.src = slot.art;
+}
 function paintBoard() {
   const box = $("board"); box.innerHTML = "";
   for (const slot of SLOTS) {
     const open = isOpen(slot);
-    const tile = document.createElement(open ? "button" : "div"); tile.className = "tile" + (open ? " pick" : " soon");
+    const tile = document.createElement(open ? "button" : "div"); tile.className = "tile" + (open ? " pick" : " soon") + (slot.isNew ? " newest" : "");
     if (open) { tile.type = "button"; tile.setAttribute("aria-label", slot.name + " 하기"); tile.addEventListener("click", () => startPicked(slot.id)); }
-    const ic = document.createElement("span"); ic.className = "ic"; ic.textContent = slot.icon;
+    const ic = document.createElement("span"); ic.className = "ic"; setIcon(ic, slot);
     const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = slot.name;
     tile.append(ic, nm);
     if (open) {
@@ -169,6 +175,14 @@ function paintBoard() {
       const s = document.createElement("span"); s.className = "soon-tag"; s.textContent = "곧 열려요"; tile.appendChild(s);
     }
     box.appendChild(tile);
+    if (open && slot.isNew) loadEvent(slot.id).then(ev => {          // 새 종목 타일: 오늘의 수비수 얼굴 + 깃발 줄
+      if (!ev || !ev.tile || !tile.isConnected) return;
+      const t = ev.tile(humans(), NAMES), info = document.createElement("span"); info.className = "bak-info";
+      const top = document.createElement("span"); top.className = "bak-row"; top.append(nm, tile.querySelector(".dots")); info.appendChild(top); info.classList.toggle("two", t.rows.length > 1);
+      info.insertAdjacentHTML("beforeend", `<small class="bak-line">${t.line}</small>` + t.rows.map(r => `<span class="bak-row">${r}</span>`).join(""));
+      ic.after(info); tile.insertAdjacentHTML("beforeend", t.face); tile.classList.add("full");
+      tile.setAttribute("aria-label", `${slot.name} 하기, ${t.line}`);
+    });
   }
 }
 
@@ -400,7 +414,7 @@ function paintEvents() {
   for (const slot of SLOTS) {
     const open = isOpen(slot);
     const b = document.createElement("button"); b.type = "button"; b.className = "ev-tile" + (open ? "" : " soon");
-    const ic = document.createElement("span"); ic.className = "ic"; ic.textContent = slot.icon;
+    const ic = document.createElement("span"); ic.className = "ic"; setIcon(ic, slot);
     const nm = document.createElement("b"); nm.textContent = slot.name;
     b.append(ic, nm);
     const res = session.played[slot.id];
@@ -411,6 +425,8 @@ function paintEvents() {
     grid.appendChild(b);
   }
   $("finalBtn").disabled = session.events < 1;
+  const strip = $("bakStrip"); strip.innerHTML = ""; strip.hidden = true;
+  loadEvent("bak").then(ev => { if (!ev || !ev.tile) return; const t = ev.tile(humans(), NAMES); strip.innerHTML = `${t.face}<span><b>${t.line}</b>${t.rows.map(r => `<span class="bak-row">${r}</span>`).join("")}</span>`; strip.hidden = false; });
 }
 function goLobby() {
   stopDemo(); hud.hide(); $("arena").hidden = true; $("demoRoot").hidden = true;
@@ -442,13 +458,15 @@ async function openEventCard(id) {
   const ev = await loadEvent(id);
   if (!ev) { toast("이 종목은 아직 준비 중이에요"); return; }
   cardEvent = ev;
-  $("evIcon").textContent = ev.icon; $("evName").textContent = ev.name; $("evHow").textContent = ev.howTo || "";
+  setIcon($("evIcon"), SLOTS.find(s => s.id === id)); $("evName").textContent = ev.name; $("evHow").textContent = ev.howTo || "";
   const camOk = !!ev.cameraMode;
   $("camToggle").hidden = !camOk; $("camPrivacy").hidden = !camOk;
   $("camPrivacy").textContent = "👪 " + PRIVACY_LINE;
   $("camLabel").textContent = ev.cameraLabel || "몸으로 하기";
   $("camKid").src = kidArt((players.find(p => !p.cpu) || players[0]).id, "cheer");
   paintCam();
+  const ex = $("evExtra"); ex.innerHTML = ""; ex.hidden = !ev.card; $("eventCard").classList.toggle("wide", !!ev.card);          // 종목이 더 보여 줄 것(박 터뜨리기: 수비수·깃발·놀이 방법)
+  if (ev.card) { try { ev.card(ex, humans(), NAMES); } catch (e) { console.error(e); ex.hidden = true; } }
   show("eventCard");
 }
 function paintCam() {
@@ -584,6 +602,7 @@ async function showResult(ev, p, r) {
   const tag = (text, cls) => { if (!text) return; const el = document.createElement("span"); el.className = cls; el.textContent = text; tags.appendChild(el); };
   if (up.medalUp) tag("새 메달!", "gold-tag");
   if (up.newBest && r.score > 0) tag("새 최고 기록!", "gold-tag");
+  tag(r.stats.prize, "gold-tag");
   tag(bragLine(r.stats), "brag");
   tag(next, r.medal ? "nextm" : "nextm big");
   const card = $("result").firstElementChild, btn = $("resNext");
@@ -595,7 +614,7 @@ async function showResult(ev, p, r) {
   lobby.cheer(p.team);
   if (r.medal) { sfx.medal(r.medal); sideConfetti(card, r.medal === "gold" ? 160 : 80); }
   else { play("applause", 0.55); play("star", 0.5, { at: 0.15 }); sideConfetti(card, 40); }          // 메달이 없어도 박수·별 소리·꽃가루
-  if (r.medal === "gold") { sfx.crowd(1.2); try { window.KidVoices && window.KidVoices.shout(p.id, { reason: "gold" }); } catch (_) {} }
+  if (r.medal === "gold") { sfx.crowd(1.2); try { save.sound !== false && window.KidVoices && window.KidVoices.shout(p.id, { reason: "gold" }); } catch (_) {} }
   if (AUTO) await wait(600); else await Promise.race([once(btn), wait(6000)]);
 }
 
@@ -604,7 +623,7 @@ async function ceremony(ev, results) {
   const gain = teamPoints(results);
   session.total = addPoints(session.total, gain); session.events++;
   session.played[ev.id] = results;
-  $("cerTitle").textContent = `${ev.icon} ${ev.name} 시상식`;
+  const ci = document.createElement("span"); setIcon(ci, SLOTS.find(s => s.id === ev.id)); $("cerTitle").replaceChildren(ci, ` ${ev.name} 시상식`);
   const pod = $("podium"); pod.innerHTML = "";
   const PZ = CEREMONY_POSE[ev.id] || { win: CHEER_POSE, still: CALM_POSE };
   const podH = () => (innerHeight < 500 ? Math.round(innerHeight * 0.34) : Math.round(Math.min(260, innerHeight * 0.28, innerWidth * 0.36)));
@@ -705,7 +724,8 @@ function closeCamera() {
 }
 
 /* ---------- 소리 버튼 ---------- */
-function paintSound() { $("soundBtn").setAttribute("aria-pressed", String(save.sound !== false)); $("soundBtn").textContent = save.sound !== false ? "♪" : "×"; }
+function paintSound() { if (window.GameQuiz) window.GameQuiz.voiceEnabled = save.sound !== false;          // 소리 끔이면 문제 정답 외침(<audio>)도 끈다
+  $("soundBtn").setAttribute("aria-pressed", String(save.sound !== false)); $("soundBtn").textContent = save.sound !== false ? "♪" : "×"; }
 $("soundBtn").addEventListener("click", () => { save.sound = save.sound === false; setOn(save.sound); writeSave(save); paintSound(); unlock(); sfx.click(); });
 paintSound();
 
@@ -729,6 +749,6 @@ if (QA) {
     banner: () => juice.banner(),
     // 시상식 미리 보기(검증: 동점 시상대 등) — results = [{ id, team, score, medal, gold }]
     ceremony: async (id, results) => { const ev = await loadEvent(id); stopDemo(); $("demoRoot").hidden = true; ceremony(ev, results.map(r => ({ cpu: false, stats: {}, ...r }))); },
-    tap: fireTap, pause: setPaused, select: ids => { selected = ids.slice(); save.kids = selected.slice(); writeSave(save); paintKids(); restartDemo(); },
+    tap: fireTap, pause: setPaused, select: ids => { selected = ids.slice(); save.kids = selected.slice(); writeSave(save); paintKids(); paintBoard(); restartDemo(); },
   };
 }

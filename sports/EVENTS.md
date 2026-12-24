@@ -20,6 +20,7 @@ id: `baseball` 야구 · `hula` 훌라후프 · `soccer` 축구 · `basketball` 
 export default {
   id: "soccer", name: "축구", icon: "⚽",
   howTo: "공이 오면 톡!",                 // 종목 카드 한 줄
+  // tile(ids, names) · card(box, ids, names) = (선택) 첫 화면 새 종목 타일·종목 카드에 더 보여 줄 것. 쓰는 곳은 bak.js 뿐
   cameraMode: true,                        // 몸으로 하기를 켤 수 있으면 true
   gestures: ["kick"],                      // cameraMode 면 필수: jump | hipCircle | swing | kick | throw
   cameraLabel: "진짜로 차기",              // 종목 카드의 큰 토글 이름

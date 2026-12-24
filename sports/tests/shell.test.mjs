@@ -62,9 +62,9 @@ test("저장: 깨진 값은 버리고 가장 좋은 메달·점수만 남긴다"
   assert.deepEqual(loadSave(broken), blankSave()); assert.equal(writeSave(s, broken), false);
 });
 
-test("종목 등록표: 5칸 모두 열림, 칸마다 load 한 줄 + 칸 사이 빈 줄로 동시 수정이 부딪히지 않게", () => {
-  assert.deepEqual(SLOTS.map(s => s.id), ["jumprope", "baseball", "hula", "soccer", "basketball"]);
-  assert.ok(SLOTS.every(s => isOpen(s)), "다섯 종목 모두 열림(곧 열려요 없음)");
+test("종목 등록표: 6칸 모두 열림, 칸마다 load 한 줄 + 칸 사이 빈 줄로 동시 수정이 부딪히지 않게", () => {
+  assert.deepEqual(SLOTS.map(s => s.id), ["jumprope", "baseball", "hula", "soccer", "basketball", "bak"]);
+  assert.ok(SLOTS.every(s => isOpen(s)), "여섯 종목 모두 열림(곧 열려요 없음)");
   const src = readFileSync(here("../src/events/index.js"), "utf8");
   const lf = src.replace(/\r\n/g, "\n");
   // 칸마다 load 는 null(곧 열려요) 이거나 자기 파일 한 줄(import("./<id>.js?v=N")) — 새 칸을 만들 때도 같은 모양

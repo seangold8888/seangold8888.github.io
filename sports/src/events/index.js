@@ -18,6 +18,9 @@ export const SLOTS = [
   { id: "basketball", name: "농구", icon: "🏀",
     load: () => import("./basketball.js?v=3") },
 
+  { id: "bak", name: "박 터뜨리기", icon: "🎊", isNew: true, art: "art/bak/icon.webp?v=1",
+    load: () => import("./bak.js?v=1") },
+
 ];
 
 const cache = new Map();

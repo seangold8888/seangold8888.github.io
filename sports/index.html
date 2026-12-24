@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2f6bff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>재이의 운동회 · PLAYGROUND</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <script src="../assets/study/play-timer.js?v=4"></script>
 <script src="../assets/touch-guard.js?v=1"></script>
 <script src="../math/curriculum.js?v=21"></script>
@@ -50,6 +50,7 @@
   <div class="scoreboard" id="scoreboard"></div>
   <p class="pts-cap" id="lobbyCap"></p>
   <div class="events" id="eventGrid"></div>
+  <div class="bak-strip" id="bakStrip" hidden></div>
   <div class="lobby-actions">
     <button class="small-btn" id="toTitle" type="button">처음 화면</button>
     <button class="small-btn gold" id="finalBtn" type="button" disabled>🏆 폐회식</button>
@@ -62,6 +63,7 @@
     <div class="ev-icon" id="evIcon"></div>
     <h2 id="evName"></h2>
     <p class="lead" id="evHow"></p>
+    <div class="ev-extra" id="evExtra" hidden></div>
     <button class="cam-toggle" id="camToggle" type="button" aria-pressed="false" hidden>
       <span class="mover" aria-hidden="true"><img id="camKid" alt=""><i class="cam-ic">📷</i></span>
       <span class="cam-text"><b id="camLabel">진짜로 뛰기</b><small id="camState">카메라로 몸을 움직여요</small></span>
@@ -161,6 +163,6 @@
 <div class="toast" id="toast" hidden></div>
 
 <script src="../assets/sfx/kit.js?v=1"></script>
-<script type="module" src="src/main.js?v=5"></script>
+<script type="module" src="src/main.js?v=6"></script>
 </body>
 </html>
