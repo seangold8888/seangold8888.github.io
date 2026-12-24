@@ -126,12 +126,18 @@
   }
 
   /* ---------- hide and find (hide.js) ---------- */
-  var foundNow = false, hideFailed = false;
+  var foundNow = false, hideFailed = false, emptyNook = false, hintTimer = 0;
+  // 12-25 a little search: the chosen place stands beside another one of hide.js's pairs. Which side is which changes with the place and the day.
+  function nooks(place) {
+    var all = [0, 1, 2, 3, 4, 5].map(ZHide.pair).filter(function (p) { return p.indexOf(place) >= 0; }), n = new Date().getDate(), two = all[n % all.length], other = two[0] === place ? two[1] : two[0];
+    return (n >> 1) % 2 ? [place, other] : [other, place];
+  }
   var remembers = "", told = "", dayDone = false;   // 12-24 the pup's line about what the two did on an earlier day, the day the lounge showed it, and whether today's adventure is complete
   var greeting = null;   // 12-24 what the pup says first in the lounge: { text, pose }. village.js nextStep shows it, then calls said()
   // 12-24 the room's last line of the day, while the pup waits for tomorrow in the place the child chose
   function promise() {
     var h = window.ZHide ? ZHide.now() : {}, p = h.place && !h.waiting && ZHide.places[h.place];
+    if (p && window.ZStreet && ZStreet.delivering()) return ko() ? "내일 " + p[1] + "에서 찾아 줘! 그리고 같이 피자 배달 가자!" : "Find me tomorrow " + p[0].charAt(0).toLowerCase() + p[0].slice(1) + "! Then let’s deliver a pizza, too.";
     return !p ? "" : ko() ? "내일 " + p[1] + "에서 찾아 줘! 골목에 새 발자국도 생길 거야." : "Find me tomorrow " + p[0].charAt(0).toLowerCase() + p[0].slice(1) + "! New paw prints will be on the street, too.";
   }
   function hideRow(who, chapter) {
@@ -144,7 +150,7 @@
   }
   function hideCard(p, dayDone) {
     var h = ZHide.now();
-    if (h.waiting) return card("hide", esc(p.name) + (ko() ? " · 나 어디 있게?" : " · Where am I?"), "",
+    if (h.waiting) return card("hide", esc(p.name) + (ko() ? " · 나 어디 있게?" : " · Where am I?"), emptyNook ? (ko() ? "여긴 없네! 다른 곳을 볼까?" : "Not here! Try the other one.") : ko() ? "내가 숨은 곳을 톡 눌러 봐!" : "Tap the place where I hide!",
       '<button type="button" class="zw-go" data-zw="found">' + (ko() ? "찾았다!" : "Found you!") + "</button>");
     if (h.note !== undefined && (foundNow || dayDone)) return card("note", ko() ? "집에서 쪽지가 왔어!" : "A note from home!", "",
       '<button type="button" class="zw-go" data-zw="thanks">' + (ko() ? "고마워요" : "Thanks!") + "</button>",
@@ -325,7 +331,7 @@
     else if (mode==="bridge" && g.done && chapter%6===4 && window.ZMachine) { mode="toppingmachine"; label=choose("Run the topping machine","토핑 기계 돌리기"); }
     else if (mode==="bridge" && g.done && chapter%6===5 && window.ZOrders) { mode="orderbook"; label=choose("Fill the order book","주문 장부 채우기"); }
     // 12-23 the morning after a finished adventure there are paw prints on Pizza Street: a short walk before today's study (street/street.js).
-    var walk = !done && STUDY.includes(mode) && passed !== day && !!window.ZStreet && ZStreet.ready(awards), road = choose("Follow the paws","발자국 따라가기");
+    var walk = !done && STUDY.includes(mode) && passed !== day && !!window.ZStreet && ZStreet.ready(awards), pie = !!window.ZStreet && ZStreet.delivering(), road = pie ? choose("Deliver a pizza","피자 배달 가기") : choose("Follow the paws","발자국 따라가기");
     study = walk ? { mode: "pizzastreet", label: road, art: ART.pizzastreet, name: p.name, left: 0, walk: 1 } : !done && STUDY.includes(mode) ? { mode: mode, label: label, art: ART[mode], name: p.name, left: tr.goal - tr.balls } : null;
     // 12-24 the lounge leads on to the end of the adventure: the game, the story it earns, the hiding place. A clip says it only where one is recorded.
     if (mode === "trail" && $("tile-" + next)) study = { mode: mode, next: next, art: "icon_map", pic: $("tile-" + next).querySelector(".cover img")?.getAttribute("src"), name: p.name, say: mode,   // pic: the game's own picture
@@ -344,8 +350,8 @@
       choose("The topping machine was fun!","토핑 기계, 정말 재미있었어!"),choose("Your order book looks great!","주문 장부, 아주 멋졌어!")][was] : "";
     if (remembers && !walk && !celebrate) kick=remembers;
     var prize=choose("Story "+(chapter+1),"이야기 "+(chapter+1)+"화"), praise=proof?'<p class="zw-proof">✓ '+esc(proof)+'</p>':"", art=ART[walk?"pizzastreet":mode];
-    if (walk) { kick=choose("Good morning!","좋은 아침!"); sub=choose("Paw prints on Pizza Street!","밤사이 골목에 발자국이 생겼어!"); mode="pizzastreet"; label=road; }
-    else if (done && !praise && window.ZStreet) praise='<p class="zw-proof">'+choose("Tomorrow: new paw prints on Pizza Street!","내일 아침, 피자 골목에 새 발자국!")+"</p>";
+    if (walk) { kick=choose("Good morning!","좋은 아침!"); sub=pie?choose("A pizza is ready to go!","배달할 피자가 다 됐어!"):choose("Paw prints on Pizza Street!","밤사이 골목에 발자국이 생겼어!"); mode="pizzastreet"; label=road; }
+    else if (done && !praise && window.ZStreet) praise='<p class="zw-proof">'+(pie?choose("Tomorrow: let’s deliver a pizza!","내일 아침, 피자 배달 가자!"):choose("Tomorrow: new paw prints on Pizza Street!","내일 아침, 피자 골목에 새 발자국!"))+"</p>";
     var button='<button type="button" class="zw-go" data-zw="'+mode+'" data-next="'+next+'">'+(art?'<img src="village/'+art+'.webp" alt="" width="44" height="44">':"")+label+'</button>';
     if (!done) return studyCard({ won: celebrate, kick: kick, sub: esc(sub), mode: mode, button: button,
       paws: steps6(tr.balls+tr.games,2*tr.goal,prize), prize: prize, title: esc(title), proof: praise });
@@ -630,7 +636,13 @@
     if (group && group.dataset.pose !== pose) {
       group.dataset.pose = pose;
       group.className = "field-pups" + (spot ? " spot " + spot : p && foundNow ? " found" : "");
-      group.innerHTML = spot ? (hid.place === "basket" ? img("village/hide/basket.webp", "prop") : "") + '<div class="hole">' + img(p.src, "my-pup") + "</div>" +
+      clearTimeout(hintTimer); emptyNook = false;
+      if (hid.waiting) hintTimer = setTimeout(function () { group.classList.add("hint"); }, 3000);   // then the right one wiggles: nobody is stuck
+      group.innerHTML = hid.waiting ? nooks(hid.place).map(function (k) {
+        var here = k === hid.place, back = k === "basket";
+        return '<div class="nook ' + k + (here ? " here" : "") + '">' + (back ? img("village/hide/basket.webp", "prop") : "") + (here ? '<div class="hole">' + img(p.src, "my-pup") + "</div>" : "") +
+          img("village/hide/" + k + (back ? "_front" : "") + ".webp", "prop") + "</div>";
+      }).join("") : spot ? (hid.place === "basket" ? img("village/hide/basket.webp", "prop") : "") + '<div class="hole">' + img(p.src, "my-pup") + "</div>" +
         img("village/hide/" + hid.place + (hid.place === "basket" ? "_front" : "") + ".webp", "prop") : p ? img(p.src, "my-pup") : [1, 0, 3, 2].map(function (id) {
         return img("village/mypup/" + FILE[id] + "_baby" + (id === 3 ? "_happy" : "") + ".webp", FILE[id]);
       }).join("");
@@ -702,7 +714,11 @@
   // A finger on the hiding place itself finds the pup too. The village sign keeps its own job.
   document.addEventListener("click", function (e) {
     if (e.detail && e.target.closest?.("#villageOpen") && !e.target.closest(".village-cta") && document.querySelector(".field-pups.hid")) {
-      e.preventDefault(); e.stopImmediatePropagation(); follow("found");
+      e.preventDefault(); e.stopImmediatePropagation();
+      var here = document.querySelector(".nook.here"), wrong = document.querySelector(".nook:not(.here)"), far = function (n) { var r = n.getBoundingClientRect(); return Math.abs(e.clientX - r.left - r.width / 2); };
+      if (!wrong || far(here) <= far(wrong)) return follow("found");
+      wrong.classList.remove("empty"); void wrong.offsetWidth; wrong.classList.add("empty");   // nobody there: it shakes, and the other one gives the pup away
+      here.closest(".field-pups").classList.add("hint"); emptyNook = true; render();
     }
   }, true);
   box.addEventListener("click", function (e) {

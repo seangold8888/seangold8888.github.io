@@ -395,23 +395,35 @@ html .app.meadow.study-first .games .tile .label:after{background:#fffdf7;color:
 /* --p: height of the prop, --r: the line it hides the pup below, --v: how much of the pup shows above that line */
 .field-pups.spot{--p:56%;--r:56%;--v:37%}
 .field-pups.spot.hid{--v:25%}
-.field-pups.spot.basket{--p:46%;--r:33%}
-.field-pups.spot.leaves{--p:48%;--r:47%}
-.field-pups.spot.tent{--p:72%;--r:47%}
+.field-pups.spot.basket,.nook.basket{--p:46%;--r:33%}
+.field-pups.spot.leaves,.nook.leaves{--p:48%;--r:47%}
+.field-pups.spot.tent,.nook.tent{--p:72%;--r:47%}
 .field-pups.spot.tent.hid,.field-pups.spot.blanket.hid{--v:27%}
+/* 12-25 on the search there are two places: only a little of the pup shows, until the hint after three seconds */
+.nook{position:absolute;bottom:0;width:54%;aspect-ratio:1;max-height:100%}
+.nook:first-child{left:-4%}.nook:last-child{right:-4%}
+.nook.blanket{--p:56%}
+.field-pups.spot.hid:not(.hint){--v:13%}
+.field-pups.hid .my-pup{transition:top .5s}
+.nook.empty{animation:empty .5s}
+@keyframes empty{20%,60%{translate:-4% 0}40%,80%{translate:4% 0}}
+.meadow .zw-card.zw-hide .zw-txt{display:block;text-align:center}.zw-card.zw-hide .zw-sub{margin-top:2px}
+.zw-acts:has([data-zw=found]){animation:later 3s}   /* the button comes with the hint */
+@keyframes later{0%,99%{visibility:hidden}}
 .field-pups.spot .hole{position:absolute;inset:0;clip-path:inset(-20% -10% 22%);z-index:1}
+.field-pups.spot .nook .hole{clip-path:inset(-20% -10% 29%)}
 .field-pups.spot .my-pup{position:absolute;left:8%;width:84%;height:84%;max-height:none;margin:0;object-position:50% 0;top:calc(104% - var(--r) - var(--v))}
-.field-pups.hid .my-pup{animation:peek 3.6s ease-in-out infinite}
+.field-pups.hint .my-pup{animation:peek 3.6s ease-in-out infinite}
 .field-pups.spot .prop{position:absolute;bottom:0;left:5%;width:90%;height:var(--p);max-height:none;margin:0;z-index:2}
 .field-pups.spot .prop:first-child{z-index:0}
 .field-pups.tent .my-pup{transform:translateX(17%) rotate(12deg)}
 .meadow #villageOpen:has(.tent){overflow-x:clip}   /* the leaning pup's empty corner made a phone screen scroll sideways */
-.field-pups.hid .prop{animation:rustle 3.6s ease-in-out infinite}
+.field-pups.hint .here .prop{animation:rustle 3.6s ease-in-out infinite}
 .field-pups.found .my-pup{animation:popup .7s cubic-bezier(.2,1.5,.4,1)}
 @keyframes peek{0%,70%,100%{translate:0 0}80%,90%{translate:0 -5%}}
 @keyframes rustle{0%,72%,100%{rotate:0deg}78%,90%{rotate:-1.6deg}84%{rotate:1.6deg}}
 @keyframes popup{from{translate:0 45%;scale:.7}to{translate:0 0;scale:1}}
-@media(prefers-reduced-motion:reduce){.field-pups.spot img,.field-pups.found .my-pup{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.field-pups.spot img,.field-pups.found .my-pup,.nook{animation:none!important}.field-pups.hid .my-pup{transition:none}}
 .zw-hide{margin-top:8px}
 .zw-hide p{margin:0 0 6px;font:800 clamp(15px,4vmin,19px)/1.25 var(--ui);color:#107063}
 .zw-hide div{display:flex;gap:8px;justify-content:center}

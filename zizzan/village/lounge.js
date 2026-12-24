@@ -43,6 +43,7 @@ const ANCHOR={olive_sit:[.64,.47,-1,.05],olive_sneak:[.73,.57,-1,.055],dough_wag
   olive_hm:[.62,.46,0,.046],dough_hm:[.66,.53,0,.052],roni_hm:[.66,.6,0,.05],cheddar_hm:[.52,.57,0,.052],
   olive_happy:[.55,.46,0,.046],dough_happy:[.62,.53,0,.052],roni_happy:[.5,.6,0,.05],cheddar_happy:[.5,.57,0,.052],
   roni_nip:[.46,.56,-1,.058],roni_run:[.52,.6,-1,.07],roni_jump:[.5,.47,0,.046],cheddar_sit:[.446,.63,0,.052],cheddar_ball:[.67,.66,-1,.07]};
+const LAMP=["#ff6b6b","#ffd23f","#4cc9f0","#80ed99","#c77dff","#ff9f1c"],NEWEST=["table","lamps","tray","dough","cushions","letters","lamps","balloon","balloon","tomatoes","balloon","lamps","card","pizza"];
 const WEB=["#2f5d46","#27406e","#7a4a2a","#8a5a2b"],SCARF=["#8f68c2","#e0a534","#2ba698","#4497d6"],VICTORY=["spin","jump","jump","spin"];
 function gear(c,id,rk,name,w,h){
   const A=ANCHOR[name];if(!A||rk<1)return;
@@ -297,19 +298,20 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const now={have:news?s.have-1:s.have,wait:s.wait,paws:!!window.ZStreet.ready?.(),party:s.party};
     if(watching){
       window.ZStreet.saw(s.have);
-      if(s.have===14)canvas.dispatchEvent(new CustomEvent("zz-party"));   // village.js: the pup says whose party it is
-      if(motion.matches){now.have=s.have;sound(990);if(s.have===14)feast();}else fall=-.5;   // a moment to look up first
+      if(s.have===14||s.have===21)canvas.dispatchEvent(new CustomEvent("zz-party"));   // village.js: the pup says whose party it is
+      if(motion.matches){now.have=s.have;sound(990);if(s.have===14||s.have===21)feast();}else fall=-.5;   // a moment to look up first
     }
     if(now.have!==seen.have||now.wait!==seen.wait||now.paws!==seen.paws||now.party!==seen.party){seen=now;paneArt=null;}
-    const n=min(14,seen.have),there=document.documentElement.lang==="ko";
-    paneName.setAttribute("aria-label",there?"창밖 광장: 14가지 중 "+n+"가지가 준비됐어요."+(seen.wait&&n<14?" 새 꾸러미가 기다려요.":""):
-      "The square outside: "+n+" of 14 things are ready."+(seen.wait&&n<14?" A new parcel is waiting.":""));
+    const n=min(14,seen.have),there=document.documentElement.lang==="ko",given=min(7,seen.have-14);
+    paneName.setAttribute("aria-label",there?"창밖 광장: 14가지 중 "+n+"가지가 준비됐어요."+(seen.wait&&n<14?" 새 꾸러미가 기다려요.":"")+(given>0?" 일곱 집 중 "+given+"집이 피자를 받았어요.":""):
+      "The square outside: "+n+" of 14 things are ready."+(seen.wait&&n<14?" A new parcel is waiting.":"")+(given>0?" "+given+" of 7 houses have had their pizza.":""));
     urgent=true;
   }
   function fallen(){
     fall=null;seen={...seen,have:seen.have+1};lookOut();paneArt=null;urgent=true;sound(990);
     if(pane)burst(pane.x+pane.w/2,pane.y+pane.h*.7,"s",3);
-    if(seen.have===14)feast();
+    {const q=cornerAt(),t=q&&cornerThings(q,seen.have),a=t?.find(v=>v.name===NEWEST[seen.have-1]&&(v.name!=="balloon"||v.i===[8,9,11].indexOf(seen.have)));if(a)burst(a.x+a.w/2,a.y+a.h*.4,"s",3);}   // and there it stands in the room, too
+    if(seen.have===14||seen.have===21)feast();
   }
   // 12-24 the fourteenth thing is there: hearts from the pup and confetti under the lamps, once (ZStreet.saw keeps it).
   function feast(){
@@ -331,6 +333,15 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       return [u,mix(a[1],b[1],t)+4*t*(1-t)*(u<x?34:12)];
     });
   }
+  // 12-25 after the party every second bulb is a little house: its windows light up when that house of the street has had its pizza.
+  const houses=()=>seen.have>=14&&!seen.party?window.ZStreet.homes(seen.have):null;
+  function drawHome(x,cx,cy,i,on){
+    const w=18,h=14,top=cy-6,col=["#f6cf5a","#e8735a","#f3e3c2","#e08a4c","#7fb8e0","#8fd6aa","#b9a3dc"][i];
+    if(on){const g=x.createRadialGradient(cx,cy+2,2,cx,cy+2,26);g.addColorStop(0,"#ffe48ae0");g.addColorStop(1,"#ffe48a00");x.fillStyle=g;x.fillRect(cx-26,cy-24,52,52);}
+    x.lineWidth=1.3;x.strokeStyle="#4a2c18";x.fillStyle=on?col:"#77716c";x.beginPath();x.rect(cx-w/2,top,w,h);x.fill();x.stroke();
+    x.fillStyle=on?"#c8432b":"#57504b";x.beginPath();x.moveTo(cx-w/2-3,top+.5);x.lineTo(cx,top-9);x.lineTo(cx+w/2+3,top+.5);x.closePath();x.fill();x.stroke();
+    x.fillStyle=on?"#fff6b8":"#38332f";for(const a of [-6.2,1.4]){x.fillRect(cx+a,top+3.4,4.8,6);}
+  }
   function drawWall(){
     if(!wallArt){
       const k=canvas.width/1000,q=3.2,at=wallBulbs(),x=(wallArt=document.createElement("canvas")).getContext("2d");
@@ -338,15 +349,91 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       x.strokeStyle="#3a2417";x.lineWidth=1.3;x.beginPath();x.moveTo(0,(at[0][1]-30)/q);
       for(const [u,v] of at)x.lineTo(u/q,(v-30)/q);
       x.lineTo(1000/q,(at[13][1]-30)/q);x.stroke();
-      at.forEach(([u,v],i)=>{x.fillStyle="#3a2417";x.fillRect(u/q-2.4,(v-32)/q,4.8,4.4);window.ZStreet.bulb(x,u/q,v/q,BULB,i,i<seen.have);});
+      const homes=houses();
+      at.forEach(([u,v],i)=>{x.fillStyle="#3a2417";x.fillRect(u/q-2.4,(v-32)/q,4.8,4.4);if(homes&&i%2===0)return drawHome(x,u/q,v/q,i/2,homes[i/2]);window.ZStreet.bulb(x,u/q,v/q,BULB,i,i<seen.have);});
     }
     c.drawImage(wallArt,0,0,1000,wallArt.height*1000/wallArt.width);
   }
+  // 12-25 the collected things stand in the room, too: the party table in the free corner between the bench and the pizza boxes,
+  // right of the pup. As wide as the resting pup leaves room for, and too narrow a gap (the great Dough on some screens) gives a smaller one.
+  // Scenery only, in the count of the window. The friends stay outside; each one's balloon hangs here.
+  const partyImg={};
+  let roomArt=null,roomKey="";
+  function restSize(){   // of the pup's largest resting picture, in canvas units: half its width, and its height
+    const d=dogs[solo],unit=homeUnit(d,(kid?kid.h:d.p.size)*bh),base=kid?.pose("happy"),wide=kid?kid.pose("play"):pics[d.p.poses[PLAYING[d.id]][0]];
+    const tall=!wide?unit:kid?unit*wide.height/(base||wide).height:unit*d.p.poses[PLAYING[d.id]][1];
+    return {half:(wide?tall*wide.width/wide.height:unit)/2,tall:max(unit,tall)};
+  }
+  function cornerAt(){
+    if(!pane||canvas.inert||!seen.have)return null;
+    const rest=restSize(),right=988,foot=P(0,.652)[1],left=clamp(P(.5,0)[0]+rest.half+14,660,right-190),w=right-left,low=pane.y+pane.h+88;
+    // Behind a small pup there is floor to the left of the table, too, and in a tall room the letters hang from the lamps above it.
+    const back=min(P(...FRONT)[1]-rest.tall-6,P(0,.585)[1]),size=min(140,(back-low)/1.178),fx=max(P(.335,0)[0],16),at=fx+(left-fx)*.24;
+    const string=wallBulbs().reduce((y,p)=>abs(p[0]-at)<90?max(y,p[1]):y,0)+26,room=back-size*.851-string-6;
+    return {x:left,w,foot,top:foot-w*.43,sky:max(P(0,.478)[1],low),floor:size>=75?{y:back,size,x:fx}:null,line:size>=75&&room>=90?{x:at,y:string,h:min(room,125)}:null};
+  }
+  // Every thing with its box: name, centre, foot, width, height / width. n = how many walks have brought something.
+  function cornerThings(q,n){
+    const {x,w,foot,top}=q,on=top+w*.14,list=[],add=(name,u,y,k,ratio,i)=>list.push({name,x:x+u*w-k*w/2,y:y-k*w*ratio,w:k*w,h:k*w*ratio,i});
+    const put=(name,x,y,wide,ratio)=>list.push({name,x,y:y-wide*ratio,w:wide,h:wide*ratio});
+    if(n>=5&&!q.floor)add("cushions",.81,top+w*.05,.38,1.178);
+    [8,9,11].forEach((day,i)=>{if(n>=day)add("balloon",(q.floor?[.17,.83,.5]:[.13,.36,.245])[i],top-w*(q.floor?[.06,.04,.2]:[.1,.15,.3])[i],q.floor?.27:.21,1.2,i);});
+    add("table",.5,foot,1,.43);
+    if(n>=2)add("lamps",.5,q.sky+w*.2,1,.2);
+    if(n>=3)add("tray",.47,on,.5,.646);
+    if(n>=14)add("pizza",.47,on-w*.03,.44,.6);else if(n>=4)add("dough",.47,on-w*.05,.34,.74);
+    if(q.floor){
+      const f=q.floor,gap=q.x-f.x;
+      if(n>=5)put("cushions",f.x+gap*.72-f.size/2,f.y,f.size,1.178);
+      if(n>=10)put("tomatoes",f.x+gap*.24-f.size/2,f.y,f.size,.851);
+    }else if(n>=10)add("tomatoes",.14,on+w*.02,.3,.851);
+    for(const t of list)if(t.name==="balloon"||t.name==="cushions")t.y=max(t.y,q.sky-60);   // never up over the window
+    const v=q.line;
+    if(n>=6&&n<13){if(v)put("letters",v.x-v.h/2.214,v.y+v.h,v.h/1.107,1.107);else add("letters",.85,on+w*.02,.23,1.107);}
+    if(n>=13){if(v)put("card",v.x-v.h/1.32,v.y+v.h,v.h/.66,.66);else add("card",.84,on+w*.02,.32,.66);}
+    return list;
+  }
+  const SCARVES=[1,3,0,2].filter(id=>id!==solo).map(id=>SCARF[id]);   // street.js lets the friends come in this order
+  function drawCorner(){
+    const q=cornerAt();if(!q)return;
+    const n=seen.have,y0=min(q.sky,...cornerThings(q,n).map(t=>t.y))-24,k=canvas.width/1000,key=[n,q.x,q.foot,q.sky,canvas.width,H].map(v=>Math.round(v)).join();
+    if(!roomArt||roomKey!==key){
+      const at=(roomArt??=document.createElement("canvas")).getContext("2d");roomKey=key;
+      roomArt.width=canvas.width;roomArt.height=max(1,Math.round((H-y0)*k));at.scale(k,k);at.translate(0,-y0);
+      const Z=window.ZStreet,oval=(x,y,rx,ry,col)=>{const g=at.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+"00");at.save();at.translate(x,y);at.scale(rx,ry);at.fillStyle=g;at.fillRect(-1,-1,2,2);at.restore();};
+      // from the seventh thing on the lamps burn: their light lies on the floor, in colours from the twelfth on
+      if(n>=7)for(let i=0;i<6;i++)oval(90+i*165,P(0,.53+.05*(i%2))[1],170,85,(n>=12?LAMP[i]:"#ffdf80")+(n>=12?"b0":"a0"));
+      if(n>=14)for(let i=0;i<54;i++){   // the party was here: confetti on the floor
+        const u=(i*.6180339+.05)%1,v=.47+.47*((i*.4142135+.3)%1);at.save();at.translate(u*1000,P(0,v)[1]);at.scale(1,.7);at.rotate(i*2.4);at.fillStyle=LAMP[i%6];at.fillRect(-13,-7,26,14);at.restore();}
+      const w=q.w,post=[q.x+w*.03,q.x+w*.97];
+      oval(q.x+w/2,q.foot-4,w*.62,w*.13,"#1e0c02aa");
+      if(q.floor)for(const t of cornerThings(q,n))if(t.name==="cushions"||t.name==="tomatoes")oval(t.x+t.w/2,t.y+t.h-3,t.w*.62,t.w*.16,"#1e0c02aa");
+      if(n>=2){at.fillStyle="#6b4226";for(const x of post)at.fillRect(x-w*.014,q.sky,w*.028,q.foot-w*.1-q.sky);}
+      for(const t of cornerThings(q,n)){
+        const x=t.x+t.w/2,foot=t.y+t.h;
+        if(t.name==="lamps"){
+          at.strokeStyle="#3a2417";at.lineWidth=4;at.beginPath();at.moveTo(post[0],q.sky+4);at.quadraticCurveTo(q.x+w/2,q.sky+w*.24,post[1],q.sky+4);at.stroke();
+          for(let i=0;i<6;i++){const u=(i+.5)/6,s=1-u,p=w*.044;Z.lamp(at,post[0]*s*s+2*u*s*(q.x+w/2)+post[1]*u*u,q.sky+4+2*u*s*w*.235+p,p,n<7?"":n<12?"#ffd97a":LAMP[i]);}
+        }else if(t.name==="balloon"){
+          at.strokeStyle="#5a3214";at.lineWidth=2.5;at.beginPath();at.moveTo(x,foot);at.quadraticCurveTo(x+w*.03,foot+w*.06,q.x+w*.03,q.top+w*.1);at.stroke();
+          const r=t.w/2,cy=t.y+r*1.12,g=at.createRadialGradient(x-r*.35,cy-r*.45,r*.05,x,cy,r*1.15);g.addColorStop(0,"#ffffff");g.addColorStop(.28,SCARVES[t.i]);g.addColorStop(1,SCARVES[t.i]);
+          at.fillStyle=g;at.beginPath();at.ellipse(x,cy,r,r*1.12,0,0,7);at.fill();at.beginPath();at.moveTo(x,cy+r*1.08);at.lineTo(x-r*.18,foot);at.lineTo(x+r*.18,foot);at.fill();
+        }else if(t.name==="card")Z.card(at,x,t.y+t.h/2,t.w);
+        else{
+          let im=t.name==="pizza"?pizzaImg.pepperoni:partyImg[t.name];
+          if(!im){im=partyImg[t.name]=new Image();im.src="street/"+t.name+".webp";}
+          if(!ready(im)){im.addEventListener("load",()=>{roomArt=null;urgent=true;},{once:true});continue;}
+          at.save();at.filter="sepia(.12) saturate(1.1) brightness(.98)";at.drawImage(im,t.x,t.y,t.w,t.h);at.restore();
+        }
+      }
+    }
+    c.drawImage(roomArt,0,y0,1000,roomArt.height/k);
+  }
   // The morning of a walk: paw prints cross the floor to the window.
-  const PRINTS=[[.685,.625,70],[.745,.58,63],[.69,.535,56],[.74,.495,49]];
+  const PRINTS=[[.685,.625,70],[.745,.58,63],[.69,.535,56],[.74,.495,49]],ASIDE=[[.075,.815,72],[.16,.765,66],[.085,.715,60],[.165,.67,54]];   // aside: left of the pup, once the party table stands in the way
   function drawPrints(){
     if(!seen.paws||night||!pawImg.naturalWidth)return;
-    PRINTS.forEach(([u,v,s],i)=>{const [x,y]=P(u,v);c.save();c.globalAlpha=.9;c.translate(x,y);c.scale(1,.8);c.rotate(i%2?.35:.1);c.drawImage(pawImg,-s/2,-s/2,s,s*pawImg.naturalHeight/pawImg.naturalWidth);c.restore();});
+    (seen.have?ASIDE:PRINTS).forEach(([u,v,s],i)=>{const [px,y]=P(u,v),x=max(px,s/2+8);c.save();c.globalAlpha=.9;c.translate(x,y);c.scale(1,.8);c.rotate(i%2?.35:.1);c.drawImage(pawImg,-s/2,-s/2,s,s*pawImg.naturalHeight/pawImg.naturalWidth);c.restore();});
   }
   function drawPane(){
     if(!pane||!window.ZStreet?.view)return;
@@ -436,8 +523,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   // and of the pup's widest resting picture. null = no room for it on this screen.
   function propAt(){
     if(!hideImg||night)return null;
-    const d=dogs[solo],unit=homeUnit(d,(kid?kid.h:d.p.size)*bh),base=kid?.pose("happy"),wide=kid?kid.pose("play"):pics[d.p.poses[PLAYING[d.id]][0]];
-    const half=(!wide?unit:kid?unit*wide.width/(base||wide).height:unit*d.p.poses[PLAYING[d.id]][1]*wide.width/wide.height)/2;
+    const half=restSize().half;
     const feet=P(...FRONT)[1],p=plate(),bowl=p.x-p.r*1.45,left=max(16,bx+16),ratio=hideImg.width/hideImg.height;
     const floor=min(floorEdge,H)-22,low=care?.poops?.length?messAt(0)[1]-52:floor;
     const fit=(top,foot,right)=>{const w=min(right-left,330,(foot-top)*ratio);return {x:left+(right-left-w)/2,y:foot-w/ratio,w,h:w/ratio};};
@@ -955,7 +1041,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(bx!==homeBx){homeBx=bx;if(dogs.every(d=>!d.busy&&!d.walk))layout(true);}
     c.drawImage(bg,bx,by,bw,bh);
     if(paneName.hidden!==beach)paneName.hidden=beach;
-    if(!beach)drawPane();
+    if(!beach){drawPane();drawCorner();}
     if(night){c.fillStyle="rgba(10,15,45,"+min(.42,closing*.3)+")";c.fillRect(0,0,1000,H);}
     if(!beach)drawNeon(t);
     // Care controls cannot be used while choosing an answer. Their state lives on.
@@ -1203,7 +1289,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const d=dogs[solo];
     if(!d||d.pose!=="idle"||d.hold>0||d.walk>0||ball||treat||pizza||stroke||wash||baking||care?.sick===d.id)return;
     if(time-lastTouch>35&&random()<.5){d.tx=CUSHION[0]+.01;d.ty=CUSHION[1]-.012;d.walk=1;d.napGo=1;return;}   // nobody around: walk to the cushion and nap (tap to wake)
-    const r=random(),edge=max(0,-bx/bw)+.2,spot=()=>[mix(propAt()?.5:max(.26,edge),min(.74,1-edge),random()),mix(.7,.84,random())];
+    const r=random(),edge=max(0,-bx/bw)+.2,q=cornerAt(),far=q?max(.5,(q.x-restSize().half-bx)/bw):.74,spot=()=>[mix(propAt()?.5:max(.26,edge),min(far,1-edge),random()),mix(.7,.84,random())];   // it stops short of the party table
     if(r<.4){const [u,v]=spot();d.tx=u;d.ty=v;d.walk=1;}
     else if(r<.65){const [u,v]=spot(),back=[d.x,d.y];d.face=u>d.x?1:-1;set(d,"run",2.2);d.tx=u;d.ty=v;d.walk=1;voice(d.id,"pant",{volume:.35,gap:3});
       setTimeout(()=>{if(stopped||d.pose!=="run")return;d.face=-d.face;d.tx=back[0];d.ty=back[1];d.walk=1;},1100);}
@@ -1437,10 +1523,11 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     stop(){clearToast();finishDash();stopped=true;visit();input.abort();observer.disconnect();barWatch.disconnect();shelf.remove();paneName.remove();if(sheet.open)sheet.close();sheet.remove();menu.remove();cancelAnimationFrame(raf);},
     state:()=>({field:field?.map((v,i)=>({n:v.n,out:v.out,...fieldAt(i)})),trip:trip&&{i:trip.i,t:trip.t},focus,night,slices,cheer,pizzaOut:!!st.out,receipt,mood,goals:{greet:st.greet.slice(),fed:st.fed,pizza:st.pizza,bonus:st.bonus},
       window:pane&&{lit:min(14,seen.have),have:seen.have,wait:seen.wait,falling:fall!==null,...pane},
-      wall:pane&&!canvas.inert?{lit:min(14,seen.have),bulbs:wallBulbs(),paws:seen.paws?PRINTS.length:0,twinkle:twinkling()}:null,
+      wall:pane&&!canvas.inert?{lit:min(14,seen.have),bulbs:wallBulbs(),paws:seen.paws?PRINTS.length:0,twinkle:twinkling(),homes:houses()}:null,
+      corner:(q=>q?{x:q.x,y:q.sky,w:q.w,h:q.foot-q.sky,things:cornerThings(q,seen.have)}:null)(cornerAt()),
       prop:(q=>q&&{place:hideAt,...q})(canvas.inert?null:propAt()),
       things:(p=>({bowl:{l:p[0].x-p[0].r*1.45,r:p[0].x+p[0].r*1.45,t:p[0].y-p[0].r*.9,b:p[0].y+p[0].r*.6},water:{l:p[1].x-65,r:p[1].x+65,t:p[1].y-50,b:p[1].y+30},
-        cushion:{l:bx+.07*bw,r:bx+.32*bw,t:by+.46*bh,b:by+.6*bh},...Object.fromEntries((care?.poops||[]).map((_,i)=>{const [x,y]=messAt(i);return ["mess"+i,{l:x-28,r:x+28,t:y-40,b:y+6}];}))}))([plate(),waterAt()]),
+        boxes:{l:bx+.67*bw,r:1000,t:by+.665*bh,b:H},cushion:{l:bx+.07*bw,r:bx+.32*bw,t:by+.46*bh,b:by+.6*bh},...Object.fromEntries((care?.poops||[]).map((_,i)=>{const [x,y]=messAt(i);return ["mess"+i,{l:x-28,r:x+28,t:y-40,b:y+6}];}))}))([plate(),waterAt()]),
       dogs:dogs.map(d=>({id:d.id,pose:d.pose,x:+d.x.toFixed(3),y:+d.y.toFixed(3),box:d.box}))}),
     _debug:{bringForward,rub,eat,boxes,closeShop,incident,roam,wakeAll,tapOven,feedPizza}
   };

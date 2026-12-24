@@ -540,15 +540,15 @@
     // teacher, a wish). Then the care the pup needs right now (lounge.js next()), then Number Fetch, which earns the next care.
     // Everything else waits behind More.
     let more=false,stepKey="",stepAt=-1e3,barDay="",helloTimer;
-    let partying=false;   // 12-24 the last thing has just come to the party (lounge.js zz-party): its line stands first, and the big button says so
-    const partyOver=()=>{partying=false;stepKey="";nextStep();};
+    let partying=false;   // 12-24 the last thing has just come to the party (lounge.js zz-party): its line stands first, and the big button says so. 2 = the line after it: from tomorrow on the two deliver pizza
+    const partyOver=()=>{partying=partying===true&&!!window.ZStreet?.outside?.().party&&2;stepKey="";nextStep();};
     function nextStep(){
       const bar=$("vBar"),free=cove&&!quiz,ko=document.documentElement.lang==="ko";
       const now=dayKey(new Date());if(free&&barDay&&barDay!==now){stepKey="";revButton();   // midnight with the room open: a review or a wish may be due now
         if(window.ZToday?.hiding()&&!document.querySelector("dialog[open]:not(#village)"))setTimeout(()=>{if(ui.open&&!quiz)ui.close();},0);}   // 12-24 left open overnight: the pup hides on the home screen
       barDay=now;
       const care=free?world?.next?.():null,ask=!$("vRevenge").hidden,first=ask&&/^(?:try|rev)$/.test($("vRevenge").dataset.kind);
-      const party=free&&partying;let today=party?{mode:"party",say:"",art:"pizza_pepperoni",label:ko?"야호, 파티다!":"Hooray, a party!"}:free&&!first?window.ZToday?.get(!stepKey):null;
+      const party=free&&partying;let today=party?{mode:"party",say:"",art:"pizza_pepperoni",label:ZStreet.outside().have>14?ko?"배달 끝! 야호!":"All delivered!":ko?"야호, 파티다!":"Hooray, a party!"}:free&&!first?window.ZToday?.get(!stepKey):null;
       const step=!party&&care?.run&&(care.urgent||!ask&&!today)?care:null;
       // 12-24 the last word of the day instead of Number Fetch or a wish. Care that can be given now still comes first, and a sick pup's medicine is still worth some sums.
       const bye=free&&!today&&!first&&!step&&!/^med/.test(care?.label)&&window.ZToday?.bye?.()||null;today??=bye;
@@ -580,7 +580,7 @@
       const kind=$("vRevenge").dataset.kind;
       const who=()=>{const n=M.progress()?.name||"";return (ko?(window.ZKo?.(n)??n):n)+": ";};
       const feast=!!window.ZStreet?.outside?.().party;   // the rest of that day the pup is happy, and the study belongs to it
-      const action=party?who()+ZStreet.thanks():bye?gold?goldNote():who()+bye.note:big==="today"&&today.note?(ko?(window.ZKo?.(today.name)??today.name):today.name)+": "+today.note:big==="today"&&today.walk?(ko?(window.ZKo?.(today.name)??today.name):today.name)+": "+ZStreet.hint():big==="today"?(ko?(window.ZKo?.(today.name)??today.name)+(feast?": 신나는 파티 날! 공부도 같이 하자! ":": 오늘의 공부 하자! ")+(today.left===1?"마지막 한 문제!":today.left+"문제면 돼."):
+      const action=party?who()+ZStreet.thanks(partying===2):bye?gold?goldNote():who()+bye.note:big==="today"&&today.note?(ko?(window.ZKo?.(today.name)??today.name):today.name)+": "+today.note:big==="today"&&today.walk?(ko?(window.ZKo?.(today.name)??today.name):today.name)+": "+ZStreet.hint():big==="today"?(ko?(window.ZKo?.(today.name)??today.name)+(feast?": 신나는 파티 날! 공부도 같이 하자! ":": 오늘의 공부 하자! ")+(today.left===1?"마지막 한 문제!":today.left+"문제면 돼."):
         today.name+(feast?": It’s party day! Let’s study together, too! ":": Let’s do today’s study! ")+(today.left===1?"Last one!":today.left+" to solve.")):big!=="ask"?care?.note||goldNote():kind==="wish"?WISH_TEXT[wishPup()]:kind==="teach"?(ko?"선생님, 제가 푼 문제 좀 봐 주세요!":"Teacher, can you check my work?"):
         kind==="try"?"Join the pack! 6 quick sums so the games fit you.":ko?"틀렸던 문제를 다시 풀어 봐요!":"Let's fix the ones you missed!";
       const tell=s=>{const speech=$("vNote").querySelector(".lounge-speech:not(.ask)");note(s);if(speech)$("vNote").append(speech);};   // a purchase, a gift or a save problem stays; an older ask does not
