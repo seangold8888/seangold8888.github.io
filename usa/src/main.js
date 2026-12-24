@@ -4,11 +4,11 @@ import * as Save from "./save.js";
 import { sfx, unlock as audioUnlock, setMuted } from "./sfx.js?v=2";
 import { loadImage, text, rr, Particles } from "./engine.js";
 import * as vegas from "./games/vegas.js?v=2";
-import * as park from "./games/park.js?v=6";
+import * as park from "./games/park.js?v=7";
 import * as beverly from "./games/beverly.js";
 import * as santamonica from "./games/santamonica.js?v=4";
 import * as huntington from "./games/huntington.js?v=3";
-import * as erewhon from "./games/erewhon.js";
+import * as erewhon from "./games/erewhon.js?v=2";
 
 const GAMES = { vegas, park, beverly, santamonica, huntington, erewhon };
 const $ = s => document.querySelector(s);
@@ -22,7 +22,8 @@ const ART = ["map", "bg-vegas", "bg-park", "bg-beverly", "bg-market", "bg-santam
 // 놀이기구·조개 그림은 첫 화면을 늦추지 않게 뒤에서 받는다(아직 없으면 예전 도형으로 그린다)
 const LATE_ART = ["shell1", "shell2", "shell3",
   "ride-desert", "ride-hangar", "ride-night", "ride-isle", "ride-lab", "ride-car", "ride-car2", "ride-pod", "ride-ship", "ride-copier",
-  "ride-cactus", "ride-rock", "ride-cone", "ride-weed", "ride-turret", "ride-boost", "ride-rider1", "ride-rider2"];
+  "ride-cactus", "ride-rock", "ride-cone", "ride-weed", "ride-turret", "ride-boost", "ride-rider1", "ride-rider2",
+  "ride-booth", "ride-booth2", "ride-booth3", "ride-shelf", "ride-cart", "ride-plate", "ride-balloon", "ride-bottle", "ride-egg", "ride-cannon", "ride-wheel"];
 const ready = Promise.all(ART.map(k => loadImage("art/" + k + (k === "q-5" ? "-v2" : "") + ".webp").then(im => { IMG[k] = im; })))
   .then(() => (document.fonts && document.fonts.load ? document.fonts.load('900 20px "Pretendard"').catch(() => {}) : null));
 
@@ -93,7 +94,7 @@ function renderMap() {
     const open = Save.isOpen(S, i), rec = S.places[p.id], stars = (rec && rec.stars) || 0;
     const sealed = open && p.id === freshPin;   // 방금 열린 곳: 차가 도착하면 자물쇠가 튀며 풀린다(누르는 건 바로 된다)
     const cls = !open ? "locked" : (i === cur && !Save.isDone(S, p.id) ? "next" : "") + (sealed ? " sealed" : "");
-    return `<button class="pin ${cls}" type="button" data-id="${p.id}" style="left:${p.pin[0]}%;top:${p.pin[1]}%;--pc:${p.color}" ${open ? "" : 'aria-disabled="true"'} aria-label="${p.name}${open ? "" : " (잠김)"}">
+    return `<button class="pin ${cls}${p.pin[0] >= 75 ? " edge" : ""}" type="button" data-id="${p.id}" style="left:${p.pin[0]}%;top:${p.pin[1]}%;--pc:${p.color}" ${open ? "" : 'aria-disabled="true"'} aria-label="${p.name}${open ? "" : " (잠김)"}">
       <span class="pin-badge">${p.icon}</span>${!open || sealed ? '<span class="lock">🔒</span>' : rec && rec.stamp ? '<span class="done-stamp">🏷️</span>' : ""}
       <span class="pin-label">${p.name}</span><span class="pin-stars">${open && stars ? "⭐".repeat(stars) : ""}</span></button>`;
   }).join("");

@@ -5,6 +5,7 @@
 import { text, Particles, Floaters, clamp, rng, rr } from "../engine.js";
 import { unit, upper, bigTitle, hash, ease } from "./parkkit.js";
 import { scrollBg, put } from "./parkart.js";
+import { cartFront } from "./parktint.js";
 
 const ROBOT_COLORS = [["#5fe0c8", "#2fa894"], ["#ffb347", "#e07a1f"], ["#b48cff", "#7a52d8"], ["#ffe066", "#d8a91f"], ["#7fc4ff", "#3a86d8"], ["#ff8fb0", "#e0507a"]];
 
@@ -361,6 +362,8 @@ function rideCar(ctx, env, W, H, U, rimY, xp, xb, t) {
   upper(ctx, env.kid("cheer", "player"), xp, rimY + 6 * U, kh, false);
   upper(ctx, env.kid("cheer", "buddy"), xb, rimY + 6 * U, kh * 0.93, true);
   const cw = Math.min(W * 0.8, 640 * U), cx = (xp + xb) / 2 - cw / 2;
+  const front = env.img("ride-cart");
+  if (front) { cartFront(ctx, front, (xp + xb) / 2, rimY - 10 * U, cw, "#5a94ff", "#8ff8ff", k => Math.sin(t * 5 + k) > 0); return; }
   const g = ctx.createLinearGradient(0, rimY, 0, H);
   g.addColorStop(0, "#4a8aff"); g.addColorStop(1, "#2a52c8");
   ctx.fillStyle = g; rr(ctx, cx, rimY, cw, H - rimY + 30 * U, 34 * U); ctx.fill();

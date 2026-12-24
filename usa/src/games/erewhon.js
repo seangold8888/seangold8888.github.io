@@ -178,6 +178,14 @@ export function create(env) {
         list.forEach((l, i) => {
           const cx = L.x + 12 + cw * (i + 0.5), cy = L.y + 82;
           ctx.globalAlpha = l.got ? 0.4 : 1;
+          if (cw < 200) {   // 휴대폰: 그림 아래에 이름, 그 아래 영어·값(옆으로 이으면 잘린다)
+            emoji(ctx, l.icon, cx, L.y + 66, 42);
+            text(ctx, l.ko, cx, L.y + 105, 19, { color: "#4a3020" });
+            text(ctx, l.en + (easy ? "" : `  $${price[l.id]}`), cx, L.y + 129, 14, { color: "#2f8fd8", weight: 700 });
+            ctx.globalAlpha = 1;
+            if (l.got) text(ctx, "✔", cx + 26, L.y + 50, 28, { color: "#22a35a", stroke: "#fff" });
+            return;
+          }
           emoji(ctx, l.icon, cx - cw * 0.22, cy, 50);
           text(ctx, l.ko, cx + cw * 0.12, cy - 12, 20, { color: "#4a3020", align: "left" });
           text(ctx, l.en + (easy ? "" : `  $${price[l.id]}`), cx + cw * 0.12, cy + 14, 14, { color: "#2f8fd8", align: "left", weight: 700 });
@@ -219,7 +227,7 @@ export function create(env) {
         const sx = quiz.shake ? Math.sin(quiz.shake * 50) * 8 : 0;
         ctx.fillStyle = "#fffaf1"; rr(ctx, q.mx + sx, q.my, q.mw, q.mh, 26); ctx.fill();
         ctx.lineWidth = 4; ctx.strokeStyle = "#ffd79a"; ctx.stroke();
-        text(ctx, "🧾 계산대  " + quiz.q, q.mx + q.mw / 2 + sx, q.my + 40, 26, { color: "#3b2a1e" });
+        text(ctx, "🧾 계산대  " + quiz.q, q.mx + q.mw / 2 + sx, q.my + 40, Math.min(26, q.mw / (easy ? 18.5 : 13)), { color: "#3b2a1e" });
         const n = list.length, iw = Math.min(110, (q.mw - 40) / n);
         list.forEach((l, i) => {
           const cx = q.mx + q.mw / 2 + (i - (n - 1) / 2) * iw + sx;

@@ -4,6 +4,8 @@
 // 옆자리 형제도 같이 쏜다. 마지막에 점수판으로 누가 이겼나 본다.
 import { text, star, Particles, Floaters, clamp, rng, rr } from "../engine.js";
 import { unit, upper, bigTitle, ease, emo } from "./parkkit.js";
+import { scrollBg } from "./parkart.js";
+import { tint, shadowOf, cartFront } from "./parktint.js";
 
 const NAMES = { jaei: "재이", taeo: "태오" };
 const BOOTHS = [
@@ -34,7 +36,7 @@ export function create(env) {
     const top = H * 0.215, counter = H * 0.735;
     return { W, H, U, top, bot: counter - 18 * U, counter, rim: H - 78 * U, px: W * (port() ? 0.33 : 0.38), bx: W * (port() ? 0.67 : 0.62) };
   };
-  const cannonAt = who => { const g = geo(); return { x: (who === "p" ? g.px : g.bx) + 58 * g.U * (who === "p" ? 1 : -1), y: g.rim - 22 * g.U }; };
+  const cannonAt = who => { const g = geo(); return { x: (who === "p" ? g.px : g.bx) + aside(g) * (who === "p" ? 1 : -1), y: g.rim - 22 * g.U }; };
 
   // ---------- 과녁 만들기 ----------
   function setupBooth(i) {
@@ -123,7 +125,7 @@ export function create(env) {
         if (st > 1.4) { stage = "play"; st = 0; bt = 0; setupBooth(0); }
       } else if (stage === "play") {
         bt += dt;
-        if (tipShown !== booth) { tipShown = booth; env.toast(BOOTHS[booth].tip, 2600); }
+        if (tipShown !== booth && bt > 0.8) { tipShown = booth; env.toast(BOOTHS[booth].tip, 2600); }
         const id = BOOTHS[booth].id;
         for (const tg of targets) {
           if (id === "plates") {
@@ -234,15 +236,14 @@ export function create(env) {
       fl.draw(ctx);
       if (comboPop > 0 && combo >= 2 && stage === "play") {
         // 간판 자리를 잠깐 덮는 콤보 딱지(크게!)
-        const k = 1 + comboPop * 0.35, cy = g.top - 8 * U;
-        ctx.globalAlpha = Math.min(1, comboPop * 2.5);
+        // (흐려지며 사라지면 뒤 이름표와 글자가 겹쳐 보여서, 또렷한 채로 쏙 작아진다)
+        const k = (1 + comboPop * 0.35) * Math.min(1, comboPop * 6), cy = g.top + 6 * U;
         ctx.save(); ctx.translate(W / 2, cy); ctx.scale(k, k);
-        const bw = Math.min(W - 40, 430 * U), bh = 78 * U;
+        const bw = Math.min((W - 24) / 1.35, 430 * U), bh = 78 * U;
         ctx.fillStyle = combo >= 5 ? "#ff3f8f" : combo >= 3 ? "#7b3fd0" : "#3f6fd8"; rr(ctx, -bw / 2, -bh / 2, bw, bh, bh / 2); ctx.fill();
         ctx.lineWidth = 6 * U; ctx.strokeStyle = "#fff"; ctx.stroke();
         text(ctx, `${combo} 콤보! ×${Math.min(combo, 5)}`, 0, 2 * U, 50 * U, { color: combo >= 3 ? "#ffe14d" : "#fff", stroke: "rgba(40,10,60,.6)", lw: 9 * U });
         ctx.restore();
-        ctx.globalAlpha = 1;
       }
       if (stage === "play" && bt < 1.1) {
         const b = BOOTHS[booth];
@@ -257,7 +258,15 @@ export function create(env) {
 
   function boothScene(ctx, g, i, live) {
     const b = BOOTHS[i], W = g.W, H = g.H, U = g.U;
-    let gr = ctx.createLinearGradient(0, 0, 0, g.counter);
+    const bg = env.img("ride-booth" + (i ? i + 1 : "")), art = !!bg;   // 12-25 그림책풍 부스(못 받으면 예전 도형)
+    let gr;
+    if (art) {
+      // 그림의 계산대 윗선(74%)을 게임 계산대에 맞춘다
+      const s = Math.max(H / bg.height, W / bg.width), sw = W / s, sx = (bg.width - sw) / 2, cut = bg.height * 0.739;
+      ctx.drawImage(bg, sx, 0, sw, cut, 0, 0, W + 1, g.counter);
+      ctx.drawImage(bg, sx, cut, sw, bg.height - cut, 0, g.counter, W + 1, H - g.counter);
+    } else {
+    gr = ctx.createLinearGradient(0, 0, 0, g.counter);
     gr.addColorStop(0, b.wall[0]); gr.addColorStop(1, b.wall[1]);
     ctx.fillStyle = gr; ctx.fillRect(0, 0, W, g.counter);
     // 커튼 주름
@@ -267,25 +276,29 @@ export function create(env) {
       const on = (Math.floor(t * 3) + k) % 2;
       ctx.fillStyle = on ? "#fff3a0" : "#b98a3a"; ctx.beginPath(); ctx.arc(x, g.top - 22 * U, 7 * U, 0, 7); ctx.fill();
     }
+    }
     // 과녁
     if (live) {
-      if (b.id === "plates") for (let row = 0; row < 3; row++) { const y = g.top + (row + 0.55) * (g.bot - g.top) / 3 + 48 * U; shelf(ctx, W, y, U); }
-      if (b.id === "rings") for (let row = 0; row < 2; row++) { const y = g.top + (row ? 0.86 : 0.4) * (g.bot - g.top) + 46 * U; shelf(ctx, W, y, U); }
-      for (const tg of targets) drawTarget(ctx, tg, b.id, U, t);
+      if (b.id === "plates") for (let row = 0; row < 3; row++) { const y = g.top + (row + 0.55) * (g.bot - g.top) / 3 + 48 * U; shelf(ctx, W, y, U, env.img("ride-shelf")); }
+      if (b.id === "rings") for (let row = 0; row < 2; row++) { const y = g.top + (row ? 0.86 : 0.4) * (g.bot - g.top) + 46 * U; shelf(ctx, W, y, U, env.img("ride-shelf")); }
+      for (const tg of targets) drawTarget(ctx, tg, b.id, U, t, env);
     } else {
       // 지나가는 부스는 장식만
-      for (let k = 0; k < 4; k++) emo(ctx, b.icon, W * (0.2 + k * 0.2), g.top + (g.bot - g.top) * (0.35 + (k % 2) * 0.3), 70 * U);
+      const deco = env.img(["ride-plate", "ride-balloon", "ride-bottle"][i]);
+      for (let k = 0; k < 4; k++) if (deco) { const dh = 96 * U, dw = dh * deco.width / deco.height; ctx.drawImage(tint(deco, BALLOON_COLORS[k]), W * (0.2 + k * 0.2) - dw / 2, g.top + (g.bot - g.top) * (0.35 + (k % 2) * 0.3) - dh / 2, dw, dh); }
+      else emo(ctx, b.icon, W * (0.2 + k * 0.2), g.top + (g.bot - g.top) * (0.35 + (k % 2) * 0.3), 70 * U);
     }
     // 줄무늬 차양(지붕)
     const aw = g.top - 40 * U, sw = 80 * U;
-    for (let x = 0, k = 0; x < W + sw; x += sw, k++) {
+    if (!art) for (let x = 0, k = 0; x < W + sw; x += sw, k++) {
       ctx.fillStyle = k % 2 ? b.b : b.a;
       ctx.fillRect(x, 0, sw, aw);
       ctx.beginPath(); ctx.arc(x + sw / 2, aw, sw / 2, 0, Math.PI); ctx.fill();
     }
-    ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(0, aw - 6 * U, W, 6 * U);
+    if (!art) { ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(0, aw - 6 * U, W, 6 * U); }
     // 부스 간판
     const sw2 = Math.min(W * 0.6, 420 * U), sh = 58 * U, sy = aw + 8 * U;
+    if (art) { ctx.fillStyle = "rgba(20,5,25,.35)"; rr(ctx, W / 2 - sw2 / 2 + 3 * U, sy + 7 * U, sw2, sh, 16 * U); ctx.fill(); }
     ctx.fillStyle = "#fff7e0"; rr(ctx, W / 2 - sw2 / 2, sy, sw2, sh, 16 * U); ctx.fill();
     ctx.lineWidth = 5 * U; ctx.strokeStyle = b.a; ctx.stroke();
     text(ctx, `${b.icon} ${i + 1}. ${b.name}`, W / 2, sy + sh / 2, 30 * U, { color: b.a });
@@ -294,6 +307,7 @@ export function create(env) {
       ctx.fillStyle = "rgba(0,0,0,.25)"; rr(ctx, W / 2 - sw2 / 2 + 20 * U, sy + sh + 6 * U, sw2 - 40 * U, 10 * U, 5 * U); ctx.fill();
       ctx.fillStyle = left < 0.25 ? "#ff6b6b" : "#ffe14d"; rr(ctx, W / 2 - sw2 / 2 + 20 * U, sy + sh + 6 * U, (sw2 - 40 * U) * left, 10 * U, 5 * U); ctx.fill();
     }
+    if (art) return;
     // 나무 계산대
     gr = ctx.createLinearGradient(0, g.counter, 0, g.counter + 60 * U);
     gr.addColorStop(0, "#d99a5a"); gr.addColorStop(1, "#a8683a");
@@ -304,17 +318,36 @@ export function create(env) {
   return api;
 }
 
-function shelf(ctx, W, y, U) {
+// 대포가 아이 얼굴을 덜 가리게 가운데 쪽으로 비켜 놓는 거리(좁은 화면은 예전 58U)
+const aside = g => clamp((g.bx - g.px) * 0.31, 58 * g.U, 92 * g.U);
+
+function shelf(ctx, W, y, U, im) {
+  if (im) {
+    ctx.fillStyle = "rgba(15,4,22,.32)"; ctx.fillRect(0, y + 14 * U, W, 12 * U);   // 벽에 지는 그림자
+    scrollBg(ctx, im, W, y - 2 * U, 20 * U, 0); return;
+  }
   ctx.fillStyle = "#8a5a32"; ctx.fillRect(0, y, W, 12 * U);
   ctx.fillStyle = "#b07a48"; ctx.fillRect(0, y, W, 4 * U);
 }
 
-function drawTarget(ctx, tg, kind, U, t) {
+// 흰 바탕 그림을 과녁 색으로 덧칠해 그린다. 벽에 지는 그림자 한 겹.
+function dye(ctx, im, color, w, h, dy, U) {
+  ctx.globalAlpha = 0.3; ctx.drawImage(shadowOf(im), -w / 2 + 7 * U, dy - h / 2 + 8 * U, w, h);
+  ctx.globalAlpha = 1; ctx.drawImage(tint(im, color), -w / 2, dy - h / 2, w, h);
+}
+
+function drawTarget(ctx, tg, kind, U, t, env) {
   const { x, y, rad } = tg;
   if (tg.gone) return;
   ctx.save(); ctx.translate(x, y);
   if (kind === "plates") {
-    if (tg.kind === "egg") {
+    const egg = env.img("ride-egg"), dish = env.img("ride-plate");
+    if (tg.kind === "egg" && egg) dye(ctx, egg, "#fff1d2", rad * 1.66, rad * 2.1, 0, U);
+    else if (tg.kind !== "egg" && dish) {
+      const gold = tg.kind === "gold", d = rad * 2.14;
+      dye(ctx, dish, gold ? "#ffcf33" : tg.c, d, d, 0, U);
+      if (gold) star(ctx, 0, 0, rad * 0.45, "#fff7c0", "#e09a00", t);
+    } else if (tg.kind === "egg") {
       ctx.fillStyle = "#fff8e6"; ctx.beginPath(); ctx.ellipse(0, 0, rad * 0.78, rad, 0, 0, 7); ctx.fill();
       ctx.strokeStyle = "#e8d6b0"; ctx.lineWidth = 3 * U; ctx.stroke();
       ctx.fillStyle = "#f2c2c8"; [[-8, -10, 6], [9, 6, 5], [-4, 14, 4]].forEach(([a, b, c]) => { ctx.beginPath(); ctx.arc(a * U, b * U, c * U, 0, 7); ctx.fill(); });
@@ -330,7 +363,12 @@ function drawTarget(ctx, tg, kind, U, t) {
   } else if (kind === "balloons") {
     ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 2 * U;
     ctx.beginPath(); ctx.moveTo(0, rad * 1.12); ctx.quadraticCurveTo(10 * U * Math.sin(t * 3 + tg.ph), rad * 1.6, 0, rad * 2.1); ctx.stroke();
-    const gold = tg.kind === "gold";
+    const gold = tg.kind === "gold", ball = env.img("ride-balloon");
+    if (ball) {
+      dye(ctx, ball, gold ? "#ffcf33" : tg.c, rad * 1.82, rad * 2.37, rad * 0.08, U);
+      if (gold) star(ctx, 0, -rad * 0.05, rad * 0.4, "#fff", "#e09a00");
+      ctx.restore(); return;
+    }
     const gr = ctx.createRadialGradient(-rad * 0.35, -rad * 0.4, rad * 0.1, 0, 0, rad * 1.1);
     gr.addColorStop(0, gold ? "#fff7c0" : "rgba(255,255,255,.85)"); gr.addColorStop(0.25, gold ? "#ffd23f" : tg.c); gr.addColorStop(1, gold ? "#d99000" : tg.c);
     ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(0, 0, rad * 0.88, rad * 1.08, 0, 0, 7); ctx.fill();
@@ -340,13 +378,19 @@ function drawTarget(ctx, tg, kind, U, t) {
     // 병(고리 받침)
     const s = 1 - (tg.pop || 0) * 1.6, h = rad * 1.9;
     ctx.scale(Math.max(0.2, s), Math.max(0.2, s));
-    const gold = tg.kind === "gold", c = gold ? "#ffcf33" : tg.c;
+    const gold = tg.kind === "gold", c = gold ? "#ffcf33" : tg.c, glass = env.img("ride-bottle");
+    if (glass) {
+      dye(ctx, glass, c, rad * 1.48, h * 1.09, -h * 0.045, U);
+      ctx.fillStyle = "rgba(255,255,255,.88)"; ctx.beginPath(); ctx.arc(0, h * 0.108, rad * 0.4, 0, 7); ctx.fill();   // 상표 동그라미
+      if (gold) star(ctx, 0, h * 0.108, rad * 0.3, "#ffe14d", "#e09a00"); else { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, h * 0.108, rad * 0.2, 0, 7); ctx.fill(); }
+    } else {
     ctx.fillStyle = c; rr(ctx, -rad * 0.55, -h * 0.05, rad * 1.1, h * 0.55, 14 * U); ctx.fill();
     ctx.fillRect(-rad * 0.2, -h * 0.5, rad * 0.4, h * 0.5);
     ctx.fillStyle = "#fff"; rr(ctx, -rad * 0.26, -h * 0.58, rad * 0.52, 12 * U, 5 * U); ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,.4)"; rr(ctx, -rad * 0.4, 0, 10 * U, h * 0.4, 5 * U); ctx.fill();
     ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0, h * 0.24, rad * 0.26, 0, 7); ctx.fill();
     if (gold) star(ctx, 0, h * 0.24, rad * 0.22, "#ffe14d", "#e09a00"); else { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, h * 0.24, rad * 0.12, 0, 7); ctx.fill(); }
+    }
     if (tg.ringT >= 0.3) {
       const drop = clamp((tg.ringT - 0.3) / 0.25, 0, 1);
       ctx.strokeStyle = tg.byP ? "#ffd23f" : "#9fe0ff"; ctx.lineWidth = 7 * U;
@@ -356,7 +400,7 @@ function drawTarget(ctx, tg, kind, U, t) {
   ctx.restore();
 }
 
-function cannon(ctx, x, y, a, pull, U, col) {
+function cannon(ctx, x, y, a, pull, U, col, tube, wheel) {
   ctx.save(); ctx.translate(x, y);
   // 받침과 바퀴
   ctx.fillStyle = "#6a4a2a"; rr(ctx, -30 * U, 0, 60 * U, 18 * U, 8 * U); ctx.fill();
@@ -365,6 +409,12 @@ function cannon(ctx, x, y, a, pull, U, col) {
   const back = -30 * U - pull * 80 * U;
   ctx.strokeStyle = "#fff"; ctx.lineWidth = 3 * U; ctx.beginPath(); ctx.moveTo(-20 * U, 0); ctx.lineTo(back, 0); ctx.stroke();
   ctx.strokeStyle = "#ffd23f"; ctx.lineWidth = 5 * U; ctx.beginPath(); ctx.arc(back - 9 * U, 0, 9 * U, 0, 7); ctx.stroke();
+  if (tube && wheel) {
+    ctx.drawImage(tint(tube, col), -26 * U, -26 * U, 82 * U, 52 * U);
+    ctx.restore();
+    [-17, 17].forEach(wx => ctx.drawImage(tint(wheel, "#ffd23f"), (wx - 15) * U, 5 * U, 30 * U, 31 * U));
+    ctx.restore(); return;
+  }
   ctx.fillStyle = col; rr(ctx, -22 * U, -15 * U, 82 * U, 30 * U, 14 * U); ctx.fill();
   ctx.fillStyle = "#fff"; ctx.fillRect(10 * U, -15 * U, 9 * U, 30 * U); ctx.fillRect(34 * U, -15 * U, 9 * U, 30 * U);
   ctx.fillStyle = "#3a2a1a"; ctx.beginPath(); ctx.ellipse(60 * U, 0, 6 * U, 13 * U, 0, 0, 7); ctx.fill();
@@ -382,25 +432,30 @@ function car(ctx, g, t, tilt, env, aimP, aimB, pullP, pullB) {
   upper(ctx, env.kid("cheer", "buddy"), g.bx, g.rim + 6 * U, kh * 0.93, true);
   // 차 몸통
   const cw = Math.min(W * 0.84, 720 * U), cx = W / 2 - cw / 2;
+  const front = env.img("ride-cart");
+  if (front) cartFront(ctx, front, W / 2, g.rim - 10 * U, cw, "#ff8a4a", "#ffe98a", k => (k === 0 || k === 7) && (Math.floor(t * 3) + (k ? 1 : 0)) % 2);   // 가운데 전구는 점수표에 가린다
+  else {
   const gr = ctx.createLinearGradient(0, g.rim, 0, H);
   gr.addColorStop(0, "#ff7a3c"); gr.addColorStop(1, "#d8461f");
   ctx.fillStyle = gr; rr(ctx, cx, g.rim, cw, H - g.rim + 30 * U, 34 * U); ctx.fill();
   ctx.fillStyle = "#ffd23f"; rr(ctx, cx + 16 * U, g.rim + 14 * U, cw - 32 * U, 12 * U, 6 * U); ctx.fill();
   for (let k = 0; k < 7; k++) { ctx.fillStyle = k % 2 ? "#4fb0ff" : "#ffffff"; ctx.beginPath(); ctx.arc(cx + cw * (0.14 + k * 0.12), g.rim + 52 * U, 9 * U, 0, 7); ctx.fill(); }
-  const cp = { x: g.px + 58 * U, y: g.rim - 22 * U }, cb = { x: g.bx - 58 * U, y: g.rim - 22 * U };
-  cannon(ctx, cp.x, cp.y, aimP, pullP, U, "#ff4f6d");
-  cannon(ctx, cb.x, cb.y, aimB, pullB, U, "#4f9fff");
+  }
+  const cp = { x: g.px + aside(g), y: g.rim - 22 * U }, cb = { x: g.bx - aside(g), y: g.rim - 22 * U };
+  cannon(ctx, cp.x, cp.y, aimP, pullP, U, "#ff4f6d", env.img("ride-cannon"), env.img("ride-wheel"));
+  cannon(ctx, cb.x, cb.y, aimB, pullB, U, "#4f9fff", env.img("ride-cannon"), env.img("ride-wheel"));
   ctx.restore();
 }
 
 function scorePills(ctx, g, env, score, buddy) {
-  const { W, U } = g;
-  const y = g.counter + 34 * U, w = 210 * U, h = 46 * U;
-  [[g.px - 30 * U, env.player, score, "#ff4f6d"], [g.bx + 30 * U, env.buddy, buddy, "#4f9fff"]].forEach(([x, who, s, c]) => {
+  // 탈것 앞판 위(아이 가슴 아래). 양 끝 전구 하나씩은 남긴다.
+  const { W, U } = g, cw = Math.min(W * 0.84, 720 * U);
+  const y = g.rim + 46 * U, w = cw * 0.32, h = 46 * U;
+  [[W / 2 - cw * 0.195, env.player, score, "#e0344f"], [W / 2 + cw * 0.195, env.buddy, buddy, "#2f7fd8"]].forEach(([x, who, s, c]) => {
     const xx = clamp(x - w / 2, 12, W - w - 12);
     ctx.fillStyle = "rgba(255,255,255,.93)"; rr(ctx, xx, y - h / 2, w, h, h / 2); ctx.fill();
     ctx.lineWidth = 4 * U; ctx.strokeStyle = c; ctx.stroke();
-    text(ctx, `${NAMES[who] || ""} ${fmt(s)}`, xx + w / 2, y, 25 * U, { color: c });
+    text(ctx, `${NAMES[who] || ""} ${fmt(s)}`, xx + w / 2, y, Math.min(27 * U, w * 0.155), { color: c });
   });
 }
 

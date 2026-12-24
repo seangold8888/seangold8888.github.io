@@ -5,11 +5,13 @@
 import { cover, text, star, sprite, Particles, Floaters, clamp, rr } from "../engine.js";
 import { createQueue } from "./parkqueue.js?v=3";
 import { unit, emo } from "./parkkit.js";
+import { put } from "./parkart.js";
+import { tint, thumb } from "./parktint.js";
 import * as racers from "./parkracers.js?v=2";
 import * as space from "./parkspace.js?v=2";
 import * as pan from "./parkpan.js?v=2";
-import * as toy from "./parktoy.js";
-import * as web from "./parkweb.js?v=2";
+import * as toy from "./parktoy.js?v=2";
+import * as web from "./parkweb.js?v=3";
 
 const FIRE_COLORS = [["#ff5fa2", "#ffd1e8"], ["#ffd23f", "#fff4b8"], ["#5fd4ff", "#d8f6ff"], ["#9b7bff", "#e2d8ff"], ["#7cf06b", "#e0ffd8"]];
 const RIDES = [
@@ -19,6 +21,14 @@ const RIDES = [
   { id: "toy", name: "장난감 과녁", icon: "🎯", sub: "빙글빙글 콕콕 맞히기", c: "#d8344f", c2: "#ff9f5a", mod: toy },
   { id: "web", name: "거미줄 대작전", icon: "🕸️", sub: "거미줄로 도망 로봇 잡기", c: "#2a4ab0", c2: "#5a8aff", mod: web, ib: "rgba(10,20,70,.55)" },
 ];
+// 카드에 넣는 실제 배경·탈것(이미 있는 놀이기구 그림). vw = 카드 그림 칸 높이에 대한 탈것 너비
+const CARD_ART = {
+  racers: { bg: "ride-desert", fx: 0.72, v: "ride-car", vw: 1.15 },
+  space: { bg: "ride-hangar", fx: 0.08, v: "ride-pod", vw: 1.2 },
+  pan: { bg: "ride-night", fx: 0.3, v: "ride-ship", vw: 0.82 },
+  toy: { bg: "ride-booth", fx: 0.5, v: "ride-plate" },
+  web: { bg: "ride-lab", fx: 0.12, v: "ride-copier", vw: 0.68 },
+};
 const DAY = 3;                 // 하루에 타는 놀이기구 수
 const MEMO = "parkRides";      // 도감(한 번이라도 탄 놀이기구) 저장 이름
 // 첫 줄은 길고(60분!), 다음 줄들은 짧다
@@ -45,7 +55,7 @@ export function create(env) {
   const fx = new Particles(), fl = new Floaters();
   const BADGE = easy ? 4 : 5;
   let phase = "menu", t = 0, pt = 0, order = 0, queue = null, ride = null, rideId = "", cheeredDone = 0, melts = 0;
-  let fireT = 0, launched = 0, nextAuto = 1, done = false, botT = 0, saidMenu = false;
+  let fireT = 0, launched = 0, nextAuto = 1, done = false, botT = 0;
   const results = {};
   const rockets = [];
   const ever = loadEver(env);
@@ -91,7 +101,6 @@ export function create(env) {
       t += dt; pt += dt;
       const U = unit(env);
       if (phase === "menu") {
-        if (!saidMenu && pt > 0.3) { saidMenu = true; env.toast(order ? `${DAY - order}개 남았어요! 카드를 콕` : "오늘은 다섯 개 중에 세 개! 카드를 콕", 2800); }
         env.setScore(`🎢 ${order}/${DAY}`);
         env.setProgress(order / DAY * 0.9);
       } else if (phase === "queue") {
@@ -111,7 +120,7 @@ export function create(env) {
           sfx.stopLoops();
           results[rideId] = ride.result;
           if (!ever.includes(rideId)) { ever.push(rideId); saveEver(env, ever); }
-          ride = null; order++; pt = 0; saidMenu = false;
+          ride = null; order++; pt = 0;
           if (order >= DAY) {
             phase = "fire"; fireT = 0;
             env.toast("마지막은 불꽃놀이! 하늘을 콕 🎆", 3000);
@@ -171,9 +180,10 @@ export function create(env) {
       if (phase === "menu") {
         ctx.fillStyle = "rgba(30,15,60,.35)"; ctx.fillRect(0, 0, W, H);
         const portM = H > W * 1.05;
-        text(ctx, order ? "다음엔 뭐 탈까?" : "뭐부터 탈까?", W / 2, H * (portM ? 0.14 : 0.19), 50 * U, { color: "#fff", stroke: "#7b4bd0", lw: 10 * U });
-        dex(ctx, W / 2, H * (portM ? 0.195 : 0.255), U, ever);
-        for (const c of cards()) card(ctx, c, results[c.rd.id], U, t, !ever.includes(c.rd.id));
+        text(ctx, order ? "다음엔 뭐 탈까?" : "뭐부터 탈까?", W / 2, H * (portM ? 0.116 : 0.132), (portM ? 42 : 48) * U, { color: "#fff", stroke: "#7b4bd0", lw: 10 * U });
+        text(ctx, order ? `${DAY - order}개 남았어요! 카드를 콕` : "오늘은 다섯 개 중에 세 개! 카드를 콕", W / 2, H * (portM ? 0.157 : 0.186), 25 * U, { color: "#fff36b", stroke: "rgba(50,20,90,.85)", lw: 6 * U });
+        dex(ctx, W / 2, H * (portM ? 0.198 : 0.25), U, ever, env);
+        for (const c of cards()) card(ctx, c, results[c.rd.id], U, t, !ever.includes(c.rd.id), env);
         const kh = Math.min(170 * U, H * 0.16);
         sprite(ctx, env.kid("cheer", "player"), W * 0.1, H - 6, kh);
         sprite(ctx, env.kid("cheer", "buddy"), W * 0.9, H - 6, kh * 0.9, true);
@@ -211,25 +221,40 @@ export function create(env) {
 }
 
 // 놀이기구 도감 띠: 다섯 아이콘 중 탄 것만 또렷하게
-function dex(ctx, x, y, U, ever) {
+// 카드·도감에 놓는 탈것 한 대. 과녁은 접시·풍선·병이 주인공이라 셋을 모아 그린다. 그림이 아직 없으면 false
+function vehicle(ctx, env, rd, x, bottom, size, small) {
+  const a = CARD_ART[rd.id], im = env.img(a.v);
+  if (!im) return false;
+  if (rd.id !== "toy") { put(ctx, im, x, bottom, size * a.vw); return true; }
+  const ball = env.img("ride-balloon"), glass = env.img("ride-bottle");
+  if (!ball || !glass) return false;
+  if (!small) { put(ctx, tint(ball, "#4fb0ff"), x - size * 0.55, bottom - size * 0.06, size * 0.44); put(ctx, tint(glass, "#3fbf8f"), x + size * 0.56, bottom, size * 0.42); }
+  put(ctx, tint(im, "#ff5f7a"), x, bottom, size * (small ? 0.9 : 0.68));
+  return true;
+}
+
+function dex(ctx, x, y, U, ever, env) {
   const w = 470 * U, h = 52 * U;
   ctx.fillStyle = "rgba(255,255,255,.92)"; rr(ctx, x - w / 2, y - h / 2, w, h, h / 2); ctx.fill();
   ctx.lineWidth = 4 * U; ctx.strokeStyle = "#7b4bd0"; ctx.stroke();
   text(ctx, `📖 놀이기구 도감 ${ever.length}/${RIDES.length}`, x - w / 2 + 128 * U, y, 23 * U, { color: "#5a2a9a" });
   RIDES.forEach((rd, i) => {
     const ix = x - w / 2 + 270 * U + i * 42 * U;
-    ctx.globalAlpha = ever.includes(rd.id) ? 1 : 0.22;
-    emo(ctx, rd.icon, ix, y, 30 * U);
+    ctx.globalAlpha = ever.includes(rd.id) ? 1 : 0.28;
+    const tall = { pan: 40, toy: 36, web: 40 }[rd.id] || 32;   // 띠(52U) 안에 들어가는 크기
+    if (!vehicle(ctx, env, rd, ix, y + ({ pan: 17, toy: 16, web: 16 }[rd.id] || 9) * U, tall * U, true)) emo(ctx, rd.icon, ix, y, 30 * U);
     ctx.globalAlpha = 1;
   });
 }
 
-function card(ctx, c, res, U, t, fresh) {
+function card(ctx, c, res, U, t, fresh, env) {
   const { rd, x, y, w, h, row } = c;
   const k = clamp(c.k, 0.6, 1.1), kt = Math.max(0.78, k); // 그림 크기·글자 크기 비율
   const s = res ? 1 : 1 + Math.sin(t * 3 + x + y) * 0.015;
   ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.scale(s, s); ctx.translate(-w / 2, -h / 2);
   ctx.fillStyle = "rgba(0,0,0,.25)"; rr(ctx, 4, 8, w, h, 26 * U * k); ctx.fill();
+  const bg = env.img(CARD_ART[rd.id].bg), art = bg && env.img(CARD_ART[rd.id].v);
+  if (art) { artCard(ctx, c, res, U, t, fresh, env, bg, k, kt); ctx.restore(); return; }
   const g = ctx.createLinearGradient(0, 0, 0, h);
   g.addColorStop(0, rd.c2); g.addColorStop(1, rd.c);
   ctx.fillStyle = g; rr(ctx, 0, 0, w, h, 26 * U * k); ctx.fill();
@@ -240,6 +265,41 @@ function card(ctx, c, res, U, t, fresh) {
   const tx = row ? ix + 72 * U * k + (w - ix - 72 * U * k - 110 * U * k) / 2 : w / 2;
   text(ctx, rd.name, tx, row ? h * 0.36 : h * 0.68, 42 * U * kt, { color: "#fff", stroke: "rgba(0,0,0,.35)" });
   text(ctx, rd.sub, tx, row ? h * 0.66 : h * 0.84, 21 * U * kt, { color: "rgba(255,255,255,.92)", weight: 800 });
+  badges(ctx, c, res, U, fresh, k, kt, tx, h * 0.88);
+  ctx.restore();
+}
+
+// 12-25: 실제 배경과 탈것이 보이는 카드. 세로 카드는 위 62%, 줄 카드(휴대폰)는 왼쪽이 그림 칸이고 나머지는 카드 색 띠에 글자.
+function artCard(ctx, c, res, U, t, fresh, env, bg, k, kt) {
+  const { rd, w, h, row } = c, R = 26 * U * k;
+  const pw = row ? h * 1.32 : w, ph = row ? h : h * 0.62;
+  ctx.save(); rr(ctx, 0, 0, w, h, R); ctx.clip();
+  const g = ctx.createLinearGradient(0, row ? 0 : ph, 0, h);
+  g.addColorStop(0, rd.c); g.addColorStop(1, shade(rd.c));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(thumb(rd.id, bg, pw, ph, CARD_ART[rd.id].fx), 0, 0, pw, ph);
+  // 그림 칸 바닥 그늘 + 띠와 만나는 흰 선
+  const sg = ctx.createLinearGradient(0, ph * 0.55, 0, ph);
+  sg.addColorStop(0, "rgba(20,8,40,0)"); sg.addColorStop(1, "rgba(20,8,40,.4)");
+  ctx.fillStyle = sg; ctx.fillRect(0, ph * 0.55, pw, ph * 0.45);
+  ctx.fillStyle = "rgba(255,255,255,.9)";
+  if (row) ctx.fillRect(pw - 2 * U, 0, 4 * U, h); else ctx.fillRect(0, ph - 2 * U, w, 4 * U);
+  const bob = res ? 0 : Math.sin(t * 2.4 + c.x + c.y) * 4 * U * k, size = row ? h * (rd.id === "toy" ? 0.76 : 0.92) : ph * 0.9, vb = ph * (row ? 0.86 : 0.93);
+  ctx.fillStyle = "rgba(10,4,24,.35)"; ctx.beginPath(); ctx.ellipse(pw / 2, vb, size * 0.5, 7 * U * k, 0, 0, 7); ctx.fill();
+  if (!vehicle(ctx, env, rd, pw / 2, vb + bob - 3 * U * k, size)) emo(ctx, rd.icon, pw / 2, ph / 2, size * 0.6);
+  ctx.restore();
+  rr(ctx, 0, 0, w, h, R); ctx.lineWidth = 5 * U; ctx.strokeStyle = "#fff"; ctx.stroke();
+  const tx = row ? pw + (w - pw - (res ? 126 * U * k : 0)) / 2 : w / 2, low = row && fresh && !res;
+  text(ctx, rd.name, tx, row ? h * (low ? 0.47 : 0.36) : h * 0.755, (row ? 38 : 40) * U * kt, { color: "#fff", stroke: "rgba(0,0,0,.35)" });
+  text(ctx, rd.sub, tx, row ? h * (low ? 0.76 : 0.64) : h * 0.9, 21 * U * kt, { color: "rgba(255,255,255,.95)", weight: 800 });
+  badges(ctx, c, res, U, fresh, k, kt, tx, row ? h * 0.86 : h * 0.52);
+}
+// 색을 조금 어둡게(띠 아래쪽)
+function shade(hex) { return "#" + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.74).toString(16).padStart(2, "0")).join(""); }
+
+// '처음!' 딱지와 '탔다!' 도장·별
+function badges(ctx, c, res, U, fresh, k, kt, tx, starY) {
+  const { w, h, row } = c;
   if (fresh && !res) {
     // 아직 도감에 없는 놀이기구: '처음!' 딱지
     const bw = 92 * U * kt, bh = 34 * U * kt, bx = w - bw - 14 * U, by = 12 * U;
@@ -253,9 +313,8 @@ function card(ctx, c, res, U, t, fresh) {
     ctx.strokeStyle = "#e0344f"; ctx.lineWidth = 6 * U; ctx.beginPath(); ctx.arc(0, 0, 52 * U * k, 0, 7); ctx.stroke();
     text(ctx, "탔다!", 0, -6 * U * k, 28 * U * kt, { color: "#e0344f" });
     ctx.restore();
-    for (let i = 0; i < 3; i++) star(ctx, (row ? tx : w / 2) + (i - 1) * 44 * U * kt, row ? h * 0.88 : h * 0.52, 18 * U * kt, i < res.score ? "#ffe14d" : "#ddd", i < res.score ? "#d97706" : "#aaa");
+    for (let i = 0; i < 3; i++) star(ctx, (row ? tx : w / 2) + (i - 1) * 44 * U * kt, row ? starY : h * 0.52, 18 * U * kt, i < res.score ? "#ffe14d" : "#ddd", i < res.score ? "#d97706" : "#aaa");
   }
-  ctx.restore();
 }
 
 export function mascot(ctx, kind, x, y, s, t) {

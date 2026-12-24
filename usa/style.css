@@ -40,6 +40,13 @@ button:focus-visible, a:focus-visible { outline: 4px solid #2f8fd8; outline-offs
 }
 .big-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #e2c49a; }
 .big-btn.primary { background: linear-gradient(180deg, #ff9a6b, #ff6f61); color: #fff; box-shadow: 0 5px 0 #c94d43, 0 8px 18px rgba(200, 70, 60, .3); }
+#goAlbum { white-space: nowrap; }
+/* 12-25: 화면이 뚝 바뀌지 않게 0.25초 등장 */
+.screen { animation: screenIn .25s ease-out; }
+.overlay { animation: screenIn .2s ease-out; }
+.overlay .card { animation: cardIn .25s cubic-bezier(.2, .9, .3, 1.15); }
+@keyframes screenIn { 0% { opacity: 0; } }
+@keyframes cardIn { 0% { transform: translateY(18px) scale(.94); } }
 .row-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
 .pill-btn { width: 52px; height: 52px; border-radius: 50%; background: #fff; font-size: 24px; font-weight: 800; box-shadow: 0 4px 0 #e2c49a; flex: none; }
 .corner-btn { position: absolute; top: calc(14px + var(--safe-t)); right: 16px; z-index: 5; width: 56px; height: 56px; border-radius: 50%; background: rgba(255, 255, 255, .9); font-size: 26px; box-shadow: var(--shadow); }
@@ -120,7 +127,7 @@ h1 span { color: var(--coral); }
 .side-stats { display: flex; justify-content: center; gap: 12px; font-size: 22px; font-weight: 900; }
 .side-stats span { background: #fff; border-radius: 999px; padding: 6px 16px; box-shadow: 0 3px 0 #e2c49a; }
 .mode-row { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
-.mode-btn { padding: 10px 16px; border-radius: 999px; background: #fff; font-weight: 800; font-size: 19px; border: 3px solid #f0dcc0; }
+.mode-btn { white-space: nowrap; padding: 10px 16px; border-radius: 999px; background: #fff; font-weight: 800; font-size: 19px; border: 3px solid #f0dcc0; }
 .mode-btn.on { background: #fff1d6; border-color: var(--sun); }
 .side-link { text-align: center; color: var(--ink-soft); font-weight: 700; font-size: 17px; }
 
@@ -135,6 +142,23 @@ h1 span { color: var(--coral); }
   #goAlbum { grid-area: album; }
   .side-link { grid-area: link; }
 }
+/* 12-25: 휴대폰 세로 — 이름표가 지도 밖으로 안 나가고, '여기!'·손가락이 이름표를 안 덮고, 단추 글이 안 쪼개지게 */
+@media (orientation: portrait) and (max-width: 520px) {
+  .pin-label { font-size: 13px; padding: 3px 8px; }
+  .pin.edge { width: clamp(58px, 9.2vmin, 82px); }
+  .pin.edge .pin-label { align-self: flex-end; margin-right: -32px; letter-spacing: -.4px; }
+  .pin.next::before { top: -8px; right: calc(50% + 20px); font-size: 14px; padding: 2px 9px; white-space: nowrap; }
+  .pin.next::after { content: "👈"; top: 14px; left: calc(50% + 32px); font-size: 26px; transform: none; animation-name: pinTapSide; }
+  .map-side { grid-template-columns: 150px 1fr; gap: 10px 12px; }
+  .travelers { height: 172px; padding: 6px; }
+  .travelers img { height: 84%; }
+  .travelers img.buddy { height: 71%; margin-left: -14px; }
+  .side-stats { font-size: 19px; gap: 8px; }
+  .side-stats span { padding: 6px 14px; white-space: nowrap; }
+  .map-side .mode-btn { flex: 1; padding: 10px 0; font-size: 17px; }
+  #goAlbum { font-size: 20px; padding: 0 10px; }
+}
+@keyframes pinTapSide { 0%, 100% { transform: translateX(3px); } 50% { transform: translateX(-4px) scale(.92); } }
 
 /* ---------- 게임 ---------- */
 #play { background: #222; }
@@ -225,5 +249,5 @@ h1 span { color: var(--coral); }
   .big-btn { min-height: 50px; font-size: 19px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .result-kids img, .pin.opening .pin-badge, .result-card.thump { animation: none; }
+  .result-kids img, .pin.opening .pin-badge, .result-card.thump, .screen, .overlay, .overlay .card { animation: none; }
 }
