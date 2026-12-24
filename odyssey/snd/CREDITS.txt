@@ -5,3 +5,5 @@ bgm-deep.mp3  동굴·저승 곡. 29.87초 반복(112.5BPM 56박), 80kbps.
 
 둘 다 ElevenLabs Music(eleven_music_v2_5)으로 우리 글만 넣어 만든 연주곡이다(가사 없음, 기존 곡 참조 없음).
 원본을 박자에 맞춰 자르고 음량을 기존 곡(assets/bgm/odyssey.mp3)에 맞춘 뒤 다시 쌌다.
+
+bgm-poseidon.mp3  포세이돈 결투 곡(2026-12-24). 54.55초 반복(132BPM 30마디), 88kbps. 만든 방법은 위와 같다.

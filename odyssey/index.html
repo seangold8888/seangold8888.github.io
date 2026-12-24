@@ -252,6 +252,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   S.quizWrong = () => p('no', 0.4);
   S.quizRight = firstTry => { p('correct', 0.6); if (firstTry) p('golden', 0.45, { at: 0.12 }); };
   S.waveBoom = () => p('boom', 0.5, { rate: 1.2 });
+  // 포세이돈 결투: 정답 번개(한 번에 맞히면 쾅까지)
+  S.bolt = big => { p('thunder', big ? 0.7 : 0.4, { dur: 1.4, rate: big ? 1 : 1.3 }); if (big) p('boom', 0.5, { at: 0.05 }); };
   // 12-23 마지막 하트: 2→1 이 되는 순간 한 번, 그 뒤 낮은 "두-둥"(계속 울리는 경고음은 넣지 않는다)
   S.lastHeart = () => p('warn', 0.35);
   S.heartBeat = () => { p('thud', 0.25, { rate: 0.55 }); p('thud', 0.25, { rate: 0.55, at: 0.16 }); };
@@ -275,10 +277,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     if (ctx && !muted && ctx.state !== 'closed' && ctx.state !== 'running') ctx.resume().catch(() => {});
   };
 
-  // 배경음악 세 곡을 공용 재생기(HubBgm) 하나로 0.6초 교차 전환한다. 음소거·첫 터치 전 무음·화면 가림은 HubBgm 이 맡는다.
-  //   기본 곡(달빛 귀향) · 동굴·저승 곡(snd/bgm-deep) · 막판·마지막 하트 곡(snd/bgm-rush)
+  // 배경음악 네 곡을 공용 재생기(HubBgm) 하나로 0.6초 교차 전환한다. 음소거·첫 터치 전 무음·화면 가림은 HubBgm 이 맡는다.
+  //   기본 곡(달빛 귀향) · 동굴·저승 곡(snd/bgm-deep) · 막판·마지막 하트 곡(snd/bgm-rush) · 포세이돈 결투 곡(snd/bgm-poseidon)
   const BGM_VOL = 0.62, CALM = '../assets/bgm/odyssey', DEEP = 'snd/bgm-deep', RUSH = 'snd/bgm-rush';
   const DEEP_SCENES = { cave: true, underworld: true };
+  const BOSS = 'snd/bgm-poseidon', BOSS_SCENES = { poseidon: true };   // 포세이돈 결투 곡
   const RUSH_FROM = 0.57;               // 모든 장의 절정 구간은 0.58~0.70, 쉬는 구간은 0.27~0.30 으로 부른다
   const LAST_FROM = { sirens: 0.6 };    // 세이렌은 중간 절정(0.59)이 따로 있어 마지막 구간(0.70)만 막판으로 알린다
   let fileBgm = null, sceneName = '', baseTrack = CALM, live = false, hot = false, danger = false, hushed = false, lastCued = false;
@@ -304,7 +307,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   function readyTracks() {
     const els = [], RealAudio = window.Audio;
     window.Audio = function (src) { const a = new RealAudio(src); tameVolume(a); els.push(a); return a; };
-    try { [CALM, DEEP, RUSH].forEach(name => fileBgm.setTrack(name)); } finally { window.Audio = RealAudio; }
+    try { [CALM, DEEP, RUSH, BOSS].forEach(name => fileBgm.setTrack(name)); } finally { window.Audio = RealAudio; }
     els.forEach(a => { a.preload = 'none'; });
     const kinds = ['touchend', 'click', 'keydown'];
     const open = () => {
@@ -324,7 +327,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       if (fileBgm) { fileBgm.setMuted(muted); fileBgm.setHeld(held); readyTracks(); }
     }
     // 장면이 바뀌면(승리·보상 카드 포함) 기본 곡으로 돌아와 긴장이 풀린다.
-    sceneName = name || ''; baseTrack = DEEP_SCENES[sceneName] ? DEEP : CALM;
+    sceneName = name || ''; baseTrack = BOSS_SCENES[sceneName] ? BOSS : DEEP_SCENES[sceneName] ? DEEP : CALM;
     live = true; hot = false; danger = false; hushed = false; lastCued = false;
     if (fileBgm) { fileBgm.setVolume(BGM_VOL); applyTrack(); }
   };
@@ -797,7 +800,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     sirens: [5, '세이렌 바다', '#8dd9ea'],
     scylla: [6, '좁은 해협', '#79c6d6'],
     helios: [7, '태양신의 목장', '#ffd86a'],
-    ithaca: [8, '이타카 활쏘기', '#ffd65a']
+    ithaca: [8, '이타카 활쏘기', '#ffd65a'],
+    poseidon: [9, '포세이돈의 도전', '#7fd4ff']
   };
 
   const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
@@ -828,6 +832,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     underworld: { get: 'moly', avoid: ['seer'], control: 'stick' },
     sirens: { get: 'star', avoid: ['@wave'], control: 'shield' },
     scylla: { get: 'star', avoid: ['@arm', 'whirlpool'], control: 'updown' },
+    poseidon: { get: 'owl', avoid: ['@seawave'], control: 'updown' },
     helios: { friend: 'kid_taeo_idle', get: 'bread', small: true, avoid: ['cow1'], control: 'stick' },
     ithaca: { get: '@ring', avoid: ['suitor'], control: 'bow' }
   };
@@ -998,7 +1003,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     ctx.fillStyle = 'rgba(255,248,232,0.94)'; ctx.strokeStyle = ok ? '#4fc27a' : '#ef5a5a'; ctx.lineWidth = 4;
     roundRect(ctx, -52, -52, 104, 104, 22); ctx.fill(); ctx.stroke();
     const SPR = ODY.SPR;
-    if (name.charAt(0) === '@') drawGoalGlyph(ctx, name.slice(1));
+    if (name === '@seawave') { const im = ODY.Poseidon.img('wave'); if (im) ctx.drawImage(im, -44, -30, 88, 88 * im.naturalHeight / im.naturalWidth); }
+    else if (name.charAt(0) === '@') drawGoalGlyph(ctx, name.slice(1));
     else if (!(SPR && SPR.ready(name) && (() => { const img = SPR.img(name); const k = Math.min(82 / img.naturalWidth, 82 / img.naturalHeight); SPR.drawK(ctx, name, 0, 0, k, 0.5, 0.5); return true; })())) {
       ctx.fillStyle = INK; ctx.font = '900 34px ' + FONT; ctx.textAlign = 'center'; ctx.fillText(ok ? '★' : '!', 0, 12);
     }
@@ -1860,6 +1866,14 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     });
   };
   BG.ready = id => !!ready[id];
+  // 미리 받지 않는 배경(포세이돈 무대)은 그 장에서 부를 때 한 번만 받는다.
+  BG.loadOne = function (id) {
+    if (images[id]) return;
+    const img = images[id] = new Image();
+    img.decoding = 'async';
+    img.onload = () => { ready[id] = true; };
+    img.src = 'art/bg/' + id + '.webp?v=1';
+  };
   // 탑다운 장 바닥: id_top 그림이 있으면 고정으로 꽉 채우고 가장자리만 살짝 어둡게.
   // 없으면 옆모습 그림을 흐리고 채도를 낮춰 깔고, 아래로 갈수록 짙어지는 땅색 막을 덮어 '바닥'처럼 읽히게 한다.
   let floorVignette = null;
@@ -2522,7 +2536,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         voice: (function () { try { return localStorage.getItem('ody_muted') !== '1'; } catch (_) { return true; } })(),
         title: opts.title || '아테나의 부엉이 문제!',
         hint: opts.hint || '',
-        theme: { bg: 'rgba(36,26,70,.96)', accent: '#ffe27a', button: '#fff7dc', buttonText: '#342442', top: 64 },
+        closeDelay: opts.closeDelay,
+        theme: Object.assign({ bg: 'rgba(36,26,70,.96)', accent: '#ffe27a', button: '#fff7dc', buttonText: '#342442', top: 64 }, opts.theme),
         onWrong: () => { if (S && S.quizWrong) S.quizWrong(); },
         onCorrect: r => {
           if (S && S.quizRight) S.quizRight(!!r.firstTry);
@@ -3204,7 +3219,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     shipState = { owned: state.owned.slice(), on: Object.assign({}, state.on) };
     try { localStorage.setItem('ody_ship', JSON.stringify(shipState)); } catch (_) {}
   };
-  UI.shipLook = function () { if (!shipState) UI.loadShip(); return shipState.on; };
+  UI.shipLook = function () {
+    if (!shipState) UI.loadShip();
+    return ODY.Poseidon ? Object.assign({}, shipState.on, ODY.Poseidon.look()) : shipState.on;
+  };
   const SAILS = {
     none: { base: '#fff5d8', band: '#e96f72' },
     sailWave: { base: '#e8fbff', band: '#45afc4' },
@@ -3220,7 +3238,13 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     if (!im) { im = SHIP_PIC[name] = new Image(); im.src = 'art/ship/' + name + '.webp?v=1'; }
     return im.complete && im.naturalWidth > 0 ? im : null;
   }
-  const HEAD_PIC = { headDolphin: 'head-dolphin', headOwl: 'head-owl', headStar: 'head-star' };
+  const HEAD_PIC = { headDolphin: 'head-dolphin', headOwl: 'head-owl', headStar: 'head-star', headTrident: 'head-trident' };
+  // 부품 그림 한 장만(선물 칸·선물 받는 화면). (x, y) = 가운데
+  UI.shipPart = function (ctx, name, x, y, size) {
+    const im = shipPic(name); if (!im) return;
+    const k = size / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+    ctx.drawImage(im, x - w / 2, y - h / 2, w, h);
+  };
   // 뱃머리 장식. 원점 = 뱃머리 끝, 오른쪽이 앞.
   UI.drawFigurehead = function (ctx, kind, x, y, s, time) {
     if (!kind) return;
@@ -3344,7 +3368,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     // 12-22 새 배: 돛대·배 → 돛 → 깃발 → 아이들 → 뱃전 앞면 → 뱃머리 순서로 그림 부품을 겹친다.
     const hull = shipPic(look.trim === 'trimGold' ? 'hull-gold' : 'hull');
     const cloth = shipPic({ sailWave: 'sail-wave', sailStars: 'sail-stars', sailRainbow: 'sail-rainbow' }[look.sail] || 'sail-none');
-    const flag = shipPic({ flagStar: 'flag-star', flagOwl: 'flag-owl' }[look.flag] || 'flag-red');
+    const flag = shipPic({ flagStar: 'flag-star', flagOwl: 'flag-owl', flagTrident: 'flag-trident' }[look.flag] || 'flag-red');
     if (hull && cloth && flag) {
       const tt = time || 0, W = 206, H = W * hull.naturalHeight / hull.naturalWidth, L = -102, T = 46 - H;
       ctx.drawImage(hull, L, T, W, H);
@@ -3578,7 +3602,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   };
 
   // ---- 타이틀 -------------------------------------------------------------
-  UI.TitleScene = function (onStart, onChapters, onAlbum, treasureCount) {
+  UI.TitleScene = function (onStart, onChapters, onAlbum, treasureCount, boss) {
+    const onBoss = boss && boss.start;
     let time = 0;
     let started = false;
     let launchDelay = -1;
@@ -3619,6 +3644,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         onTap() { if (started) return; started = true; onAlbum(); }
       }));
     }
+    // 새 상대 포세이돈: 2장(배 조종)을 지난 아이에게만 바다에서 솟아 있다. 키보드 순서는 맨 끝.
+    const bossOn = !!(boss && boss.open);
+    if (bossOn) {
+      menu.push((boss = ODY.Poseidon.title(true, () => { if (started) return; started = true; onBoss(() => { started = false; }); })).button);
+    } else if (boss) boss = ODY.Poseidon.title(false);
     const mute = UI.makeMuteBtn();
     let totalStars = 0;
     try { totalStars = parseInt(localStorage.getItem('ody_total_stars') || '0', 10); } catch (_) {}
@@ -3694,6 +3724,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
 
         } // !painted
+        // 물 위로 솟은 포세이돈(바다 물결이 아랫도리를 덮는다)
+        if (boss) boss.back(ctx, time);
         // 바다 3겹
         const colors = ['#62a9c9', '#4d93bb', '#3e79aa'];
         for (let layer = 0; layer < 3; layer++) {
@@ -3733,8 +3765,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         }
         ctx.globalAlpha = 1;
 
-        UI.drawShip(ctx, 668 + Math.sin(time * 0.7) * 9, 338 + Math.sin(time * 1.7) * 4, 0.78, time);
-        UI.drawOwl(ctx, 825, 198 + Math.sin(time * 2) * 7, 0.55, time, false);
+        // 포세이돈이 있으면 배와 부엉이가 왼쪽으로 비켜 마주 선다
+        UI.drawShip(ctx, (bossOn ? 456 : 668) + Math.sin(time * 0.7) * 9, 338 + Math.sin(time * 1.7) * 4, bossOn ? 0.62 : 0.78, time);
+        UI.drawOwl(ctx, bossOn ? 590 : 825, 198 + Math.sin(time * 2) * 7, 0.55, time, false);
 
         // 종이 띠 위 제목
         const appear = ODY.Feel.ease.outBack(ODY.Feel.clamp01(time / 0.62));
@@ -3773,6 +3806,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.globalAlpha = 1;
 
         menu.forEach((b, i) => b.draw(ctx, focus === i));
+        if (boss) boss.front(ctx, time);
         if (!started && time > 0.7) {
           // "눌러서 출발!" 말풍선이 시작 버튼 위에서 통통 뛴다.
           const hop = Math.abs(Math.sin(time * 3.4)) * 7;
@@ -6577,7 +6611,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const t = view.time;
     const d = view.dist;
     // 그린 바다 그림: 수평선을 첫 물결(y≈190) 높이로 올려 하늘·해·구름·먼 섬을 맡기고, 물결은 반투명으로 얹는다.
-    const painted = !!(ODY.BG && ODY.BG.draw(ctx, 'windVoyage', { scroll: d * 0.12, y: -175, fill: '#4b9fc2' }));
+    const painted = !!(ODY.BG && ODY.BG.draw(ctx, view.bg && ODY.BG.ready(view.bg) ? view.bg : 'windVoyage', { scroll: d * 0.12, y: -175, fill: '#4b9fc2' }));
     if (!painted) {
     const sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, '#8d8bc9');
@@ -17847,6 +17881,812 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 })();
 </script>
   <script>
+/* src/stages/poseidon-rules.js */
+// 포세이돈의 도전 — 구슬·단계·선물 규칙(화면 없음). 새 저장 키 ody_poseidon_v1 하나만 쓴다.
+// { v:1, pearls, day:{아이:'YYYY-MM-DD'}, wins:{아이:n}, crown:{아이:n}, best:{아이:{first,hearts}}, wear:{flag,head}, seen:{아이:본 안내 단계} }
+(function () {
+  'use strict';
+  window.ODY = window.ODY || {};
+  const R = {};
+  R.KEY = 'ody_poseidon_v1';
+  R.GOAL = 12;
+  R.GIFTS = [{ at: 3, id: 'flag', name: '삼지창 깃발', short: '깃발' }, { at: 7, id: 'head', name: '삼지창 뱃머리', short: '뱃머리' }, { at: 12, id: 'peace', name: '화해 그림', short: '화해 그림' }];
+  const num = (v, max) => { v = Math.floor(Number(v)); return Number.isFinite(v) && v > 0 ? Math.min(max, v) : 0; };
+  const DAY = /^\d{4}-\d{2}-\d{2}$/;
+  R.clean = function (raw) {
+    const d = { v: 1, pearls: 0, day: {}, wins: {}, crown: {}, best: {}, wear: { flag: false, head: false }, seen: {} };
+    if (!raw || typeof raw !== 'object') return d;
+    const each = (o, f) => { if (o && typeof o === 'object' && !Array.isArray(o)) for (const k of Object.keys(o)) if (/^[a-z]{2,12}$/.test(k)) f(k, o[k]); };
+    d.pearls = num(raw.pearls, 999);
+    each(raw.day, (k, v) => { if (typeof v === 'string' && DAY.test(v)) d.day[k] = v; });
+    each(raw.wins, (k, v) => { if (num(v, 9999)) d.wins[k] = num(v, 9999); });
+    each(raw.crown, (k, v) => { if (num(v, 9999)) d.crown[k] = num(v, 9999); });
+    each(raw.best, (k, v) => { if (v && typeof v === 'object') d.best[k] = { first: num(v.first, 9), hearts: num(v.hearts, 5) }; });
+    each(raw.seen, (k, v) => { if (num(v, 3)) d.seen[k] = num(v, 3); });
+    if (raw.wear && typeof raw.wear === 'object') { d.wear.flag = raw.wear.flag === true; d.wear.head = raw.wear.head === true; }
+    return d;
+  };
+  R.read = function (store) { try { return R.clean(JSON.parse(store.getItem(R.KEY) || 'null')); } catch (_) { return R.clean(null); } };
+  R.write = function (store, d) { try { store.setItem(R.KEY, JSON.stringify(d)); return true; } catch (_) { return false; } };
+  R.day = d => { d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  // 단계는 구슬이 아니라 그 아이가 이긴 횟수로. 늦게 시작한 아이도 1단계부터 만난다.
+  R.level = (d, kid) => { const w = d.wins[kid] || 0; return w >= 3 ? 3 : w >= 1 ? 2 : 1; };
+  R.hp = level => 2 + level;
+  R.canEarn = (d, kid, day) => d.day[kid] !== day;
+  R.owned = (d, id) => { const g = R.GIFTS.find(x => x.id === id); return !!g && d.pearls >= g.at; };
+  R.next = d => { const g = R.GIFTS.find(x => d.pearls < x.at); return g ? { gift: g, left: g.at - d.pearls } : null; };
+  // 이긴 순간 한 번 부른다. d 를 고치고 무엇이 달라졌는지 돌려준다.
+  // run: { first: 한 번에 맞힌 수, total: 쏜 번개 수, hearts, rescues }
+  R.win = function (d, kid, day, run) {
+    const out = { pearl: false, gift: null, levelUp: 0, record: false, crown: false };
+    const before = R.level(d, kid);
+    d.wins[kid] = (d.wins[kid] || 0) + 1;
+    if (R.level(d, kid) > before) out.levelUp = R.level(d, kid);
+    if (R.canEarn(d, kid, day)) {
+      d.day[kid] = day; d.pearls++; out.pearl = true;
+      out.gift = R.GIFTS.find(g => g.at === d.pearls) || null;
+      if (out.gift && out.gift.id in d.wear) d.wear[out.gift.id] = true;   // 받자마자 배에 달린다
+    }
+    const b = d.best[kid];
+    if (!b || run.first > b.first || (run.first === b.first && run.hearts > b.hearts)) { out.record = !!b; d.best[kid] = { first: run.first, hearts: run.hearts }; }
+    if (run.first === run.total && !run.rescues) { out.crown = true; d.crown[kid] = (d.crown[kid] || 0) + 1; }
+    return out;
+  };
+  // 배에 달 것(가진 것만)
+  R.look = d => { const o = {}; if (d.wear.flag && R.owned(d, 'flag')) o.flag = 'flagTrident'; if (d.wear.head && R.owned(d, 'head')) o.head = 'headTrident'; return o; };
+  ODY.PoseidonRules = R;
+})();
+
+</script>
+  <script>
+/* src/stages/poseidon.js */
+// 9번째 무대 — 포세이돈의 도전 (12-24). STAGE_IDS·보물·별·ody_ship 에는 넣지 않고 새 키 ody_poseidon_v1 만 쓴다.
+// 파도를 피하며 번개를 모으면 부엉이가 날아와 문제를 낸다. 정답만이 공격이다(피하기만으로는 못 이긴다).
+(function () {
+  'use strict';
+  window.ODY = window.ODY || {};
+  ODY.Stages = ODY.Stages || {};
+  const TAU = Math.PI * 2, INK = '#342442';
+  const FONT = 'PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
+
+  const R = ODY.PoseidonRules;
+
+  // ---- 그림(art/poseidon). 실패하면 다시 요청하지 않는다. ----
+  const P = {};
+  const imgs = Object.create(null);
+  const get = name => {
+    if (!imgs[name]) {
+      const im = new Image(), e = imgs[name] = { im, ok: false };
+      im.onload = () => { e.ok = true; };
+      im.src = 'art/poseidon/' + name + '.webp?v=1';
+    }
+    return imgs[name].ok ? imgs[name].im : null;
+  };
+  P.load = function () { ['idle', 'hit', 'throw', 'happy', 'wave', 'trident', 'pearl', 'jar', 'crown'].forEach(get); if (ODY.BG) ODY.BG.loadOne('poseidon'); };
+  P.img = get;
+  // 발밑(물거품) 가운데가 기준. 그림이 안 왔으면 있던 먹구름 그림으로 대신한다.
+  P.draw = function (ctx, name, x, y, h) {
+    const im = get(name) || get('idle');
+    if (!im) return !!(ODY.SPR && ODY.SPR.drawW(ctx, 'storm', x, y - h * 0.45, h * 0.95, 0.5, 0.5));
+    const w = h * im.naturalWidth / im.naturalHeight;
+    ctx.drawImage(im, x - w * 0.5, y - h, w, h);
+    return true;
+  };
+  function pic(ctx, name, x, y, w) { const im = get(name); if (!im) return false; const h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, x - w * 0.5, y - h * 0.5, w, h); return true; }
+
+  // ---- 저장(새 키 하나) ----
+  let data = null;
+  const box = () => { try { return window.localStorage; } catch (_) { return null; } };
+  P.data = () => data || (data = R.read(box()));
+  P.reload = () => { data = R.read(box()); return data; };
+  P.save = () => R.write(box(), P.data());
+  P.met = () => Object.keys(P.data().wins).length > 0;
+  P.look = () => R.look(P.data());
+  P.takeOff = slot => { const d = P.data(); if (d.wear[slot]) { d.wear[slot] = false; P.save(); } };   // 가게 장식을 달면 선물은 뗀다
+  P.kid = () => { try { return window.GameQuiz.currentKid() || ''; } catch (_) { return ''; } };
+  const nextText = () => { const n = R.next(P.data()); return n ? n.gift.short + '까지 ' + n.left + '개!' : '항아리 완성!'; };
+
+  function pill(ctx, text, x, y, size, bg, color) {
+    ctx.save(); ctx.font = '900 ' + size + 'px ' + FONT; ctx.textAlign = 'center';
+    const w = ctx.measureText(text).width + size * 1.3;
+    ctx.fillStyle = bg || 'rgba(28,18,49,0.72)'; ODY.UI.rr(ctx, x - w / 2, y - size * 0.8, w, size * 1.6, size * 0.8); ctx.fill();
+    ctx.fillStyle = color || '#fff7dd'; ctx.fillText(text, x, y + size * 0.36); ctx.restore();
+  }
+  function text(ctx, t, x, y, size, color, stroke) {
+    ctx.font = '900 ' + size + 'px ' + FONT; ctx.textAlign = 'center';
+    if (stroke) { ctx.lineJoin = 'round'; ctx.lineWidth = stroke; ctx.strokeStyle = INK; ctx.strokeText(t, x, y); }
+    ctx.fillStyle = color; ctx.fillText(t, x, y);
+  }
+  // 구슬 항아리. (x, y) = 바닥 가운데. drop: 0~1 마지막 구슬이 떨어져 들어가는 진행
+  const SPOT = [[-26, -17], [0, -14], [26, -17], [-14, -36], [14, -36], [-37, -36], [37, -36], [0, -55], [-26, -56], [26, -56], [-13, -74], [13, -74]];
+  P.drawJar = function (ctx, x, y, h, n, time, drop) {
+    const k = h / 130;
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    if (n >= R.GOAL) { const g = ctx.createRadialGradient(0, -60, 10, 0, -60, 105); g.addColorStop(0, 'rgba(255,232,120,0.75)'); g.addColorStop(1, 'rgba(255,232,120,0)'); ctx.fillStyle = g; ctx.fillRect(-110, -170, 220, 220); }
+    const im = get('jar');
+    if (im) { const w = 130 * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, -w / 2, -130, w, 130); }
+    else { ctx.fillStyle = 'rgba(160,205,240,0.9)'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -55, 54, 0, TAU); ctx.fill(); ctx.stroke(); }
+    for (let i = 0; i < Math.min(n, SPOT.length); i++) {
+      let px = SPOT[i][0], py = SPOT[i][1];
+      if (drop != null && i === Math.min(n, SPOT.length) - 1) { if (drop <= 0) continue; const q = ODY.Feel.ease.outBounce(Math.min(1, drop)); py = -190 + (py + 190) * q; px *= q; }
+      if (!pic(ctx, 'pearl', px, py, 27)) { ctx.fillStyle = '#eafcff'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 12, 0, TAU); ctx.fill(); ctx.stroke(); }
+    }
+    if (n >= R.GOAL) pic(ctx, 'crown', 46, -18, 50);
+    ctx.restore();
+  };
+
+  // ---- 첫 화면에 솟은 포세이돈. open=false 면 2장 전 아이에게 보이는 먼 그림자 ----
+  let shade = null;
+  P.title = function (open, onTap) {
+    P.reload();
+    const d = P.data(), T = { open };
+    if (!open) {
+      get('idle');
+      T.back = function (ctx, time) {
+        const im = get('idle'); if (!im) return;
+        if (!shade) { shade = document.createElement('canvas'); shade.width = 220; shade.height = Math.round(220 * im.naturalHeight / im.naturalWidth); const c = shade.getContext('2d'); c.drawImage(im, 0, 0, shade.width, shade.height); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#4b5a92'; c.fillRect(0, 0, shade.width, shade.height); }
+        ctx.save(); ctx.globalAlpha = 0.62; ctx.drawImage(shade, 830, 236 + Math.sin(time * 1.3) * 4, 118, 118 * shade.height / shade.width); ctx.restore();
+      };
+      T.front = ctx => { if (get('idle')) pill(ctx, '누굴까? 2장을 지나면 만나요', 842, 374, 14); };
+      return T;
+    }
+    P.load();
+    const mine = P.kid(), earn = !mine || R.canEarn(d, mine, R.day());
+    const never = !Object.keys(d.wins).length;
+    T.button = new ODY.UI.Button({ x: 786, y: 340, w: 292, h: 62, label: '포세이돈의 도전', size: 26, color: '#7fd4ff', onTap });
+    T.button.breathe = true;
+    T.back = function (ctx, time) {
+      const rise = ODY.Feel.ease.outBack(ODY.Feel.clamp01((time - 0.25) / 0.8));
+      ctx.save(); ctx.translate(802, 372 + (1 - rise) * 330 + Math.sin(time * 1.6) * 5); ctx.rotate(Math.sin(time * 1.1) * 0.02);
+      P.draw(ctx, d.pearls >= R.GOAL ? 'happy' : 'idle', 0, 0, 262); ctx.restore();
+    };
+    T.front = function (ctx, time) {
+      ctx.save(); ctx.translate(690, 302 + Math.sin(time * 3) * 3); ctx.rotate(-0.1);
+      const label = never ? '새로 왔어요!' : earn ? '오늘 구슬 받자!' : '오늘 구슬 ✓';
+      ctx.font = '900 18px ' + FONT; const w = ctx.measureText(label).width + 26;
+      ctx.fillStyle = earn ? '#ff6b7d' : '#3f9c8a'; ctx.strokeStyle = '#fff8e0'; ctx.lineWidth = 3.5;
+      ODY.UI.rr(ctx, -w / 2, -16, w, 32, 16); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(label, 0, 6); ctx.restore();
+      P.drawJar(ctx, 582, 342, 88, d.pearls, time);
+      if (earn && (!ODY.Juice || !ODY.Juice.reduced)) ODY.UI.drawStar(ctx, 624, 274, 7 + Math.sin(time * 5) * 3, time, '#fff3a0');
+      pill(ctx, d.pearls + (d.pearls < R.GOAL ? '/' + R.GOAL : '개') + ' · ' + nextText(), 566, 358, 14);
+    };
+    return T;
+  };
+
+  // ---- 배 꾸미기의 "포세이돈 선물" 세 칸(조개로 못 산다) ----
+  P.gifts = function (onPeace) {
+    P.reload();
+    const at = R.GIFTS.map((g, i) => ({ g, x: 557 + i * 149, y: 417 }));
+    return {
+      // 누른 칸이 있으면 안내 글을 돌려준다
+      tap(x, y) {
+        const c = at.find(c => Math.abs(x - c.x) <= 70 && Math.abs(y - c.y) <= 25); if (!c) return null;
+        const d = P.data(), g = c.g;
+        if (!R.owned(d, g.id)) { ODY.Snd.thud(); return '포세이돈 구슬 ' + (g.at - d.pearls) + '개 더 모으면 받아요!'; }
+        ODY.Snd.click();
+        if (g.id === 'peace') { onPeace(); return g.name; }
+        d.wear[g.id] = !d.wear[g.id]; P.save();
+        if (d.wear[g.id]) ODY.Feel.sparkle(240, 250, '#ffe27a', 16);
+        return g.name + (d.wear[g.id] ? '을(를) 달았어요!' : '을(를) 뗐어요.');
+      },
+      draw(ctx, time) {
+        const d = P.data();
+        for (const c of at) {
+          const have = R.owned(d, c.g.id), on = d.wear[c.g.id] && have;
+          ODY.UI.panel(ctx, c.x - 70, c.y - 25, 140, 50, 14, on ? '#fff3c2' : have ? '#e2f6ff' : '#cfd3e6');
+          ctx.save(); if (!have) ctx.globalAlpha = 0.45;
+          if (c.g.id === 'flag') ODY.UI.shipPart(ctx, 'flag-trident', c.x - 44, c.y, 42);
+          else if (c.g.id === 'head') ODY.UI.shipPart(ctx, 'head-trident', c.x - 44, c.y, 38);
+          else pic(ctx, 'crown', c.x - 44, c.y, 36);
+          ctx.restore();
+          text(ctx, c.g.name, c.x + 22, c.y - 1, 13, INK);
+          text(ctx, on ? '✓ 달았어요' : have ? (c.g.id === 'peace' ? '보기' : '달기') : '구슬 ' + c.g.at + '개', c.x + 22, c.y + 15, 12, on ? '#3f9c63' : have ? '#2f6fa8' : '#6d6485');
+        }
+      }
+    };
+  };
+
+  // ---- 화해 그림: 웃는 포세이돈과 우리 배(배는 지금 꾸민 그대로) ----
+  P.drawPeace = function (ctx, time) {
+    const im = get('friends'), W = ODY.E.W, H = ODY.E.H;
+    if (im) ctx.drawImage(im, 0, 0, W, H);
+    else { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f7b6a0'); g.addColorStop(1, '#4b9fc2'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); P.draw(ctx, 'happy', 720, 470, 330); }
+    ODY.UI.drawShip(ctx, 270 + Math.sin(time * 0.6) * 8, 352 + Math.sin(time * 1.7) * 5, 1.25, time);
+  };
+  P.PeaceScene = function (onBack) {
+    let time = 0, done = false;
+    const back = new ODY.UI.Button({ x: 480, y: 494, w: 200, h: 60, label: '돌아가기', size: 23, color: '#ffad61', onTap() { if (done) return; done = true; onBack(); } });
+    const mute = ODY.UI.makeMuteBtn();
+    return {
+      enter() { ODY.Snd.startBgm('reward', { intensity: 0.36, fade: 0.48 }); }, exit() { ODY.Snd.stopBgm(); },
+      update(dt, dtReal) { time += dtReal; back.update(dtReal); mute.update(dtReal); ODY.UI.handleMuteKey(mute); if (time > 0.5 && (ODY.E.input.buffered('ok', 0.16) || ODY.E.input.buffered('jump', 0.16) || ODY.E.input.buffered('pause', 0.16))) { ['ok', 'jump', 'pause'].forEach(k => ODY.E.input.consume(k)); back.activate(); } },
+      pointer(type, x, y) { if (!mute.pointer(type, x, y) && time > 0.5) back.pointer(type, x, y); },
+      draw(ctx) { P.drawPeace(ctx, time); text(ctx, '포세이돈과 친구가 됐어요!', 480, 62, 36, '#ffe47f', 9); back.draw(ctx, true); mute.draw(ctx); ODY.Feel.drawParticles(ctx); }
+    };
+  };
+  ODY.Poseidon = P;
+
+  ODY.Stages.poseidon = function (options) {
+    P.load();
+    const save0 = P.reload();
+    let kid = P.kid();
+    const level = R.level(save0, kid), HP = R.hp(level);
+    const guide = (save0.seen[kid] || 0) < level;      // 이 단계의 안내를 아직 안 봤다
+    const E = ODY.E, F = ODY.Feel, S = ODY.Snd, UI = ODY.UI, J = ODY.Juice, Q = ODY.Quiz;
+    const Art = ODY.Art.windVoyage;
+    const W = E.W, H = E.H;
+    const LANES = [186, 292, 398];
+    const BOSS = { x: 762, y: 470, h: 338 };
+    const CHARGE_TIME = 15, SPARK = 0.03;   // 아무것도 안 모으면 15초, 번개 조각을 다 모으면 10초쯤이면 부엉이가 온다
+    // 1단계 파도 / 2단계 삼지창도 / 3단계 소용돌이도. 번갈아 하나씩만 낸다.
+    const ATTACKS = ['wave', 'trident', 'whirl'].slice(0, level);
+    // 맞은 횟수가 늘수록 파도가 빨라지고 둘씩 온다
+    const WAVES = [{ speed: 295, pair: false }, { speed: 320, pair: true }, { speed: 350, pair: true }];
+    const phase = () => hp <= 1 ? 2 : hp <= HP - 1 ? 1 : 0;
+    const ease = () => 1 - Math.min(2, rescues) * 0.12;      // 구조될 때마다 조금 느려진다
+    const CARD = 3.7;
+    const reduced = !!(J && J.reduced);
+    const wall = () => performance.now() / 1000;  // 문제 패널이 떠 있는 동안에도 흐르는 시계(번개 연출)
+    const ship = new ODY.ShipController({ x: 205, y: 292, top: 148, bottom: 432 });
+
+    let simTime = 0, uiTime = 0, dist = 0, playTime = 0;
+    let state = guide ? 'guide' : 'intro', stateTime = 0, before = 'run', pauseLock = 0;
+    let hp = HP, hearts = 5, rescues = 0;
+    let charge = 0.55, volley = 0.3, volleys = 0, stun = 0, owl = null, owlTry = false, owlLock = 0;
+    let waves = [], sparks = [], warns = [], flys = [], gaugePop = 0, back = -9;
+    let sparkCombo = 0, sparkTime = 0, sparksGot = 0;
+    let lean = 0, say = null, asked = 0, streak = 0;
+    const answers = [];               // 이번 판에 쏜 번개: 1 = 한 번에, 0.5 = 고쳐서
+    let bolts = [], lastPose = 0, leaving = false, card = false, won = null, gift = false, giftAt = 0, cardAt = 0, best = null;
+
+    const mute = UI.makeMuteBtn();
+    const resumeButton = new UI.Button({ x: W * 0.5 - 118, y: 346, w: 220, h: 66, label: '계속 싸우기', size: 25, color: '#7ed9aa', onTap: resume });
+    const quitButton = new UI.Button({ x: W * 0.5 + 118, y: 346, w: 200, h: 66, label: '그만하기', size: 25, color: '#ffad61', onTap() { S.resume(); leave(options.onExit); } });
+    const rescueButton = new UI.Button({ x: W * 0.5, y: 411, w: 260, h: 68, label: '다시 가자', size: 28, color: '#77c8ee', onTap: endRescue });
+    const againButton = new UI.Button({ x: W * 0.5 - 145, y: 478, w: 270, h: 72, label: '한 판 더!', size: 31, color: '#ffda55', onTap() { leave(options.onAgain); } });
+    const homeButton = new UI.Button({ x: W * 0.5 + 145, y: 478, w: 230, h: 72, label: '첫 화면', size: 27, color: '#8de8d4', onTap() { leave(options.onExit); } });
+    againButton.breathe = true;
+    const startButton = new UI.Button({ x: W * 0.5, y: 452, w: 260, h: 70, label: '덤벼라!', size: 30, color: '#ffda55', onTap: beginFight });
+    startButton.breathe = true;
+    const giftButton = new UI.Button({ x: W * 0.5, y: 484, w: 230, h: 66, label: '우와!', size: 29, color: '#ffda55', onTap() { if (!gift) return; gift = false; cardAt = uiTime; } });
+    giftButton.breathe = true;
+    function beginFight() {
+      if (state !== 'guide') return;
+      const d = P.data(); if (kid) { d.seen[kid] = level; P.save(); }
+      state = 'intro'; stateTime = 0; E.input.clearAll();
+      if (J) J.stageIntro('poseidon', level + '단계');
+    }
+
+    function leave(next) { if (leaving) return; leaving = true; release(); if (next) next(); }
+
+    // ---- 위아래 버튼·일시정지(2장과 같은 자리·같은 크기) ----
+    function steer(action, x, y, label) {
+      return {
+        x, y, r: 48, id: null, down: false,
+        pointer(type, px, py, id) {
+          if (type === 'down' && (px - x) ** 2 + (py - y) ** 2 <= 57 * 57) { this.id = id; this.down = true; E.input.setHeld(action, true); return true; }
+          if ((type === 'up' || type === 'cancel') && this.id === id) { this.release(); return true; }
+          return false;
+        },
+        release() { this.id = null; this.down = false; E.input.setHeld(action, false); },
+        draw(ctx) {
+          const s = this.down ? 0.91 : 1;
+          ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.globalAlpha = this.down ? 0.98 : 0.8;
+          const g = ctx.createRadialGradient(-12, -14, 3, 0, 0, 48);
+          g.addColorStop(0, '#d8fff1'); g.addColorStop(0.35, '#8ee7d1'); g.addColorStop(1, '#5fb7c8');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 48, 0, TAU); ctx.fill();
+          ctx.strokeStyle = '#3f3558'; ctx.lineWidth = 4; ctx.stroke();
+          ctx.fillStyle = INK; ctx.font = '900 31px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, 0, -2);
+          ctx.restore();
+        }
+      };
+    }
+    const up = steer('jump', W - 78, H - 158, '↑'), down = steer('down', W - 78, H - 54, '↓');
+    function release() { up.release(); down.release(); }
+    const pauseAt = { x: W - 106, y: 40, r: 25 };
+
+    function pause() {
+      if (state !== 'intro' && state !== 'run') return;
+      before = state; state = 'paused'; release(); E.input.clearBuffered(); pauseLock = 0.2; S.pause(); if (J) J.skipIntro();
+      UI.announce('잠깐 쉬어요. 계속 싸우기와 그만하기 버튼이 있어요.');
+    }
+    function resume() { if (state !== 'paused') return; state = before; E.input.clearAll(); S.resume(); }
+    function talk(text, time) { say = { text, t: 0, life: time || 1.7 }; }
+
+    // ---- 파도 ----
+    const nearestLane = () => LANES.reduce((b, y, i) => Math.abs(y - ship.y) < Math.abs(LANES[b] - ship.y) ? i : b, 0);
+    function attack() {
+      const kind = ATTACKS[volleys++ % ATTACKS.length], rule = WAVES[phase()];
+      if (kind === 'trident') warns.push({ kind, lanes: [], t: 0, aim: 0.6, need: 0.55 / ease(), y: ship.y, speed: 600 * ease() });
+      else lockLanes({ kind, t: 0, need: 0.62 / ease(), speed: (kind === 'whirl' ? 235 : rule.speed) * ease(), pair: kind === 'wave' && rule.pair }, true);
+      lean = 1;
+      S.scyllaWarn();
+    }
+    // 늘 지금 배가 있는 길로 온다 → 가만히 있으면 맞는다. 둘씩일 때는 옆길 하나만 비운다.
+    function lockLanes(w, add) {
+      const at = nearestLane(), near = [at - 1, at + 1].filter(i => i >= 0 && i < 3);
+      w.safe = near[volleys % near.length];
+      w.lanes = w.pair ? [0, 1, 2].filter(i => i !== w.safe) : [at];
+      if (add) warns.push(w);
+    }
+    function launch(w) {
+      for (const lane of w.lanes) waves.push({ kind: w.kind, x: 672, y: LANES[lane], v: w.speed, hit: false, near: false, seed: Math.random() * 6 });
+      if (!w.pair && w.lanes[0] === 1) w.safe = ship.y < LANES[1] ? 0 : 2;      // 양옆이 다 비었으면 배가 비킨 쪽에(조각을 쫓아 되돌아가다 맞지 않게)
+      // 빈 길에는 번개 조각: 어디로 가면 되는지 저절로 보인다.
+      for (let i = 0; i < 3; i++) sparks.push({ x: 676 + i * 46, y: LANES[w.safe], v: Math.min(330, w.speed), p: i });
+      for (let i = 0; i < 10; i++) F.spawn({ x: 650, y: LANES[w.lanes[0]] + (Math.random() - 0.5) * 60, vx: -60 - Math.random() * 160, vy: -60 - Math.random() * 120, g: 420, life: 0.5, size: 6, endSize: 1, color: '#dffaff', shape: 'circle', layer: 0 });
+      if (w.kind === 'trident') { S.herbThrow(); S.whoosh(); } else if (w.kind === 'whirl') S.whirlpool(); else S.splash();
+    }
+    // 앞 공격이 배를 지나간 뒤에만 다음 예고를 낸다(비키다가 지나가던 파도에 맞는 일이 없게).
+    const passing = () => waves.some(w => w.x > ship.x - 78);
+    function hurt(wave) {
+      if (ship.invin > 0 || state !== 'run') return;
+      wave.hit = true;
+      hearts--;
+      charge = Math.max(0, charge - 0.04); gaugePop = -1;         // 맞으면 모은 번개가 조금 샌다
+      ship.hurt(ship.y < wave.y ? -1 : 1);
+      F.doHitstop(0.07); F.addShake(0.4, -1, 0.3); F.flash('#bfeaff', 0.18);
+      F.debris(ship.x + 26, ship.y, '#c8f4ff', 13, -1);
+      F.pop(ship.x, Math.max(128, ship.y - 76), '괜찮아!', '#fff0a4', 23);
+      if (J) { J.hurt(hearts, ship.x + 30, ship.y - 40); J.breakCombo(); }
+      S.splash();
+      if (hearts <= 0) {
+        release(); state = 'rescue'; stateTime = 0;
+        F.pulseSlowmo(0.28, 0.12, 0.25); S.setMusicState('rescue'); S.athena();
+        UI.announce('아테나가 파도를 재웠어요. 다시 가자 버튼으로 이어서 싸워요.');
+      }
+    }
+    function endRescue() {
+      if (state !== 'rescue') return;
+      rescues++; hearts = 5; charge = Math.max(0.35, charge * 0.5); flys = [];   // 구조되면 절반만 남는다. 그래도 5살이 끝낼 수 있게 바닥은 둔다 waves = []; sparks = []; warns = []; volley = 0.9;
+      ship.reset(292); ship.invin = 2;
+      release(); S.setMusicState('play');
+      state = 'run'; stateTime = 0;
+      talk('아직 안 끝났다!');
+      UI.announce('하트 다섯 개로 이어서 싸워요. 포세이돈의 힘은 그대로예요.');
+    }
+
+    // ---- 부엉이 = 내 공격 차례 ----
+    function callOwl() {
+      owl = { x: 700, y: LANES[nearestLane()] - 40, t: 0 };
+      S.athena();
+    }
+    function catchOwl() {
+      F.sparkle(owl.x, owl.y, '#ffe27a', 18); F.ring(owl.x, owl.y, '#fff1a8', 24, 0.36);
+      owl = null; asked++; owlTry = true;
+      const phone = J && J.phone();
+      let right = null;
+      Q.ask({
+        title: '맞히면 번개가 쾅!',
+        hint: '한 번에 맞히면 큰 번개!',
+        closeDelay: 420,
+        theme: { width: phone ? '400px' : '480px', top: Math.round(E.viewport.offY + (phone ? 88 : 68) * E.viewport.scale) },   // 힘 막대가 깎이는 게 보이게 그 아래에
+        release,
+        onCorrect(r) { right = r; strike(!!r.firstTry); return r.firstTry ? '큰 번개 발사!' : '작은 번개 발사!'; }
+      }).then(r => {
+        owlTry = false;
+        if (leaving) return;
+        if (r && r.kid) kid = r.kid;
+        if (!r || !right) { charge = 1 - 6 / CHARGE_TIME; return; }   // 문제를 끝내 못 풀었으면 6초 뒤 다시
+        afterStrike(!!r.firstTry);
+      });
+    }
+    // 정답을 누른 바로 그 순간(패널이 아직 떠 있다): 번개가 꽂히고 체력이 먼저 깎인다.
+    function strike(first) {
+      const t = wall();
+      streak = first ? streak + 1 : 0;
+      answers.push(first ? 1 : 0.5);
+      hp = Math.max(0, hp - (first ? 1 : 0.5));
+      bolts = [{ t, big: first, dx: 0 }];
+      // 연속으로 한 번에 맞힐수록 번개 줄기가 늘어난다(깎이는 힘은 같다).
+      if (first) for (let i = 1; i <= Math.min(3, streak); i++) bolts.push({ t: t + 0.36 + i * 0.13, big: true, dx: (i % 2 ? -1 : 1) * 46 * Math.ceil(i / 2) });
+      lastPose = t;
+      if (level === 3 && first) back = t;       // 3단계: 던진 삼지창이 되돌아가 꽂힌다
+      S.bolt(first);
+    }
+    function afterStrike(first) {
+      charge = 0;
+      if (hp <= 1 && hp > 0) S.setMusicIntensity(0.7);
+      for (const w of waves) F.sparkle(w.x, w.y, '#dffaff', 6);
+      waves = []; warns = [];
+      ship.invin = Math.max(ship.invin, 1.2);
+      F.addShake(first ? 0.6 : 0.28, 0.4, 1);
+      F.flash('#fff6c0', first ? 0.4 : 0.2);
+      F.debris(BOSS.x - 30, BOSS.y - 190, '#fff1a0', first ? 18 : 8, -1);
+      if (J) J.bossHit();
+      if (hp <= 0) { win(); return; }
+      if (first) {
+        S.bolt(true);
+        F.pulseSlowmo(0.35, 0.16, 0.3);
+        stun = 2; volley = 0.35;
+        talk(['', '내 왕관이 삐뚤어졌잖아!', '으악, 내 수염이!', '앗 뜨거! 찌릿찌릿!', '제법인데?'][Math.ceil(hp)] || '으악!', 2);
+        // 어질어질한 동안은 번개 조각이 쏟아진다(다음 공격을 앞당기는 시간)
+        for (let i = 0; i < 9; i++) sparks.push({ x: 560 + i * 44, y: 292 + Math.sin(i * 0.75) * 100, v: 330, p: i });
+      } else {
+        stun = 0.7; volley = 0.2;
+        talk('앗, 따끔! 살살 좀 하지!', 1.5);
+      }
+    }
+    function win() {
+      // 이긴 순간 먼저 저장하고 나서 연출한다.
+      const d = P.reload(), run = { first: answers.filter(a => a === 1).length, total: answers.length, hearts, rescues };
+      best = d.best[kid] || null;
+      won = kid ? R.win(d, kid, R.day(), run) : { pearl: false, gift: null, levelUp: 0, record: false, crown: run.first === run.total && !rescues };
+      if (kid) P.save();
+      if (won.gift && won.gift.id === 'peace') get('friends');
+      flys = [];
+      state = 'clear'; stateTime = 0; waves = []; sparks = []; warns = []; owl = null; release();
+      S.startBgm('reward', { intensity: 0.36, fade: 0.48 }); S.bolt(true); S.clear();
+      F.pulseSlowmo(0.25, 0.3, 0.5); F.addShake(0.7, 0.4, 1);
+      if (J) J.victory('이겼다!');
+      talk(won.pearl ? '졌다! 자, 구슬 받아라!' : '졌다! 다음엔 안 봐준다!', 3.2);
+      UI.announce('포세이돈을 이겼어요! ' + (won.pearl ? '바다 구슬을 하나 받아 모두 ' + d.pearls + '개예요. ' : '') + '한 판 더, 첫 화면 버튼이 있어요.');
+    }
+
+    ship.onTurn = d => S.steer(d);
+    ship.onSpray = k => F.spawn({ x: ship.x - 57, y: ship.y + 20, vx: -190, vy: -25 - Math.random() * 45, g: 115, drag: 1.2, life: 0.4, size: 4 + k * 4, endSize: 0.2, color: 'rgba(226,253,249,0.74)', shape: 'circle', layer: -1 });
+
+    function updateRun(dt) {
+      playTime += dt;
+      sparkTime = Math.max(0, sparkTime - dt); if (!sparkTime) sparkCombo = 0;
+      stun = Math.max(0, stun - dt);
+      charge = Math.min(1, charge + dt / CHARGE_TIME);
+      const ready = charge >= 1;
+      if (!owl && !owlTry && ready && stun <= 0 && !warns.length && !passing()) {
+        if (Q && Q.ready()) callOwl(); else charge = 1 - 6 / CHARGE_TIME;
+      }
+      if (!ready && stun <= 0 && !owl && !warns.length && !passing()) { volley -= dt; if (volley <= 0) { volley = 0.12; attack(); } }
+      for (const w of warns) {
+        if (w.aim > 0) {                       // 삼지창: 조준선이 배를 따라오다가 멈추면 그때 피한다
+          w.y = F.damp(w.y, ship.y, 14, dt); w.aim -= dt;
+          if (w.aim <= 0) { lockLanes(w); S.warning(2); F.ring(ship.x, LANES[w.lanes[0]], '#ffd23f', 40, 0.3); }
+          continue;
+        }
+        w.t += dt; if (w.t >= w.need) { w.done = true; launch(w); }
+      }
+      warns = warns.filter(w => !w.done);
+      const top = Math.min(ship.y, ship.prevY) - 30, bottom = Math.max(ship.y, ship.prevY) + 16;
+      for (const w of waves) {
+        w.x -= w.v * dt;
+        const reach = w.kind === 'trident' ? 22 : 30;      // 그림보다 조금 좁게: 스친 것은 봐준다
+        if (w.kind === 'whirl' && !w.hit && Math.abs(w.x - ship.x) < 210) ship.y = F.clamp(ship.y + Math.sign(w.y - ship.y) * 70 * (1 - Math.abs(w.x - ship.x) / 210) * dt, ship.top, ship.bottom);
+        if (!w.hit && w.x - 40 < ship.x + 38 && w.x + 34 > ship.x - 36 && bottom > w.y - reach && top < w.y + reach) hurt(w);
+        if (!w.near && w.x < ship.x - 80) { w.near = true; if (!w.hit && Math.abs(w.y - ship.y) < 125) { F.pop(ship.x + 10, Math.max(126, ship.y - 76), '휙!', '#c4f6ff', 20); S.nearMiss(); } }
+      }
+      waves = waves.filter(w => w.x > -90);
+      for (const k of sparks) {
+        k.x -= k.v * dt;
+        const dx = k.x - ship.x, dy = k.y - ship.y;
+        if (Math.abs(dx) < 74 && Math.abs(dy) < 56) { k.y = F.damp(k.y, ship.y, 12, dt); if (Math.abs(dx) < 44) grab(k); }
+      }
+      sparks = sparks.filter(k => !k.got && k.x > -40);
+      if (owl) {
+        owl.t += dt;
+        owl.x -= 640 * dt; owl.y = F.damp(owl.y, ship.y - 14, 7, dt);
+        if (owl.x < ship.x + 60) catchOwl();
+      }
+    }
+    function grab(k) {
+      k.got = true; sparksGot++;
+      sparkCombo = Math.min(3, sparkCombo + 1); sparkTime = 0.8;
+      charge = Math.min(1, charge + SPARK);
+      F.sparkle(k.x, k.y, '#ffe27a', 5);
+      flys.push({ x: k.x, y: k.y, t: 0 });      // 조각이 게이지로 날아가 꽂힌다 → "모으면 찬다"
+      S.pickup(sparkCombo);
+    }
+
+    function update(dt, dtReal) {
+      if (E.quizBlocked) return;
+      uiTime += dtReal; pauseLock = Math.max(0, pauseLock - dtReal);
+      mute.update(dtReal);
+      if (UI.handleMuteKey(mute) && state === 'paused') S.pause();
+      if (E.input.buffered('pause', 0.16)) { E.input.consume('pause'); if (state === 'paused') resume(); else pause(); }
+      const ok = () => { if (!E.input.buffered('jump', 0.16) && !E.input.buffered('ok', 0.16)) return false; E.input.consume('jump'); E.input.consume('ok'); return true; };
+      if (state === 'paused') { resumeButton.update(dtReal); quitButton.update(dtReal); if (pauseLock <= 0 && ok()) resumeButton.activate(); return; }
+      if (state === 'guide') { stateTime += dtReal; simTime += dt; dist += 90 * dt; startButton.update(dtReal); if (stateTime > 0.5 && ok()) startButton.activate(); return; }
+      if (state === 'rescue') { stateTime += dtReal; rescueButton.update(dtReal); if (stateTime > 0.55 && ok()) rescueButton.activate(); return; }
+      simTime += dt; stateTime += dt; dist += 210 * dt;
+      lean = Math.max(0, lean - dt * 1.7);
+      gaugePop = F.damp(gaugePop, 0, 7, dt);
+      for (const f of flys) { f.t += dt / 0.34; if (f.t >= 1) gaugePop = 1; }
+      flys = flys.filter(f => f.t < 1);
+      if (say) { say.t += dt; if (say.t > say.life) say = null; }
+      if (state === 'intro') {
+        ship.update(dt, stateTime > 1);
+        if (stateTime > 2.2) { state = 'run'; stateTime = 0; talk(['', '내 파도를 피해 보시지!', '오늘은 삼지창도 던진다!', '이번엔 진짜로 간다!'][level], 1.8); }
+      } else if (state === 'run') {
+        ship.update(dt, true); updateRun(dt);
+      } else if (state === 'clear') {
+        ship.update(dt, false);
+        if (!card && stateTime > CARD) {
+          card = true; giftAt = cardAt = uiTime; gift = !!won.gift;
+          F.confetti(W * 0.5, 170, 50); if (gift) S.clear();
+        }
+        if (card && gift) { giftButton.update(dtReal); if (uiTime - giftAt > 0.9 && ok()) giftButton.activate(); }
+        else if (card) {
+          const t = uiTime - cardAt;
+          if (!card.stamped) { card = { stamped: true }; S.stamp(rank()); }
+          if (won.pearl && !card.pearl && t > 1.15) { card.pearl = true; S.memoryStar(3); F.sparkle(718, 232, '#eafcff', 18); }
+          againButton.update(dtReal); homeButton.update(dtReal);
+          if (t > 0.7 && ok()) againButton.activate();
+        }
+      }
+    }
+    const rank = () => answers.every(a => a === 1) && !rescues ? 'S' : rescues ? 'B' : 'A';
+
+    // ---- 그리기 ----
+    function boltPath(ctx, x0, y0, x1, y1, seed) {
+      ctx.beginPath(); ctx.moveTo(x0, y0);
+      for (let i = 1; i < 9; i++) { const k = i / 9; ctx.lineTo(x0 + (x1 - x0) * k + Math.sin(seed * 12.9 + i * 78.2) * 34 * (1 - k * 0.4), y0 + (y1 - y0) * k); }
+      ctx.lineTo(x1, y1);
+    }
+    function drawBolts(ctx) {
+      const now = wall();
+      for (const b of bolts) {
+        const age = now - b.t;
+        if (age < 0 || age > 0.62) continue;
+        const a = 1 - F.clamp01((age - 0.3) / 0.32), tx = BOSS.x - 6 + b.dx, ty = BOSS.y - BOSS.h * 0.8;
+        const seed = reduced ? 1 : Math.floor(age * 18) + b.dx;
+        ctx.save(); ctx.globalAlpha = a; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        const g = ctx.createRadialGradient(tx, ty, 6, tx, ty, b.big ? 190 : 110);
+        g.addColorStop(0, 'rgba(255,252,214,0.95)'); g.addColorStop(0.35, 'rgba(255,226,110,0.45)'); g.addColorStop(1, 'rgba(255,226,110,0)');
+        ctx.fillStyle = g; ctx.fillRect(tx - 200, ty - 200, 400, 400);
+        const big = b.big ? 1 : 0.55;
+        [[30, 'rgba(255,214,70,0.45)'], [15, '#ffe14f'], [6, '#fffef0']].forEach(l => { ctx.lineWidth = l[0] * big; ctx.strokeStyle = l[1]; boltPath(ctx, tx + 60, -20, tx, ty, seed); ctx.stroke(); });
+        if (b.big) { ctx.lineWidth = 5; ctx.strokeStyle = '#fff3a0'; boltPath(ctx, tx + 30, ty - 90, tx - 96, ty + 40, seed + 3); ctx.stroke(); boltPath(ctx, tx + 34, ty - 100, tx + 100, ty + 30, seed + 5); ctx.stroke(); }
+        ctx.restore();
+        if (b.big && age < 0.12 && !reduced) { ctx.fillStyle = 'rgba(255,252,220,' + (0.4 * (1 - age / 0.12)) + ')'; ctx.fillRect(-16, -16, W + 32, H + 32); }
+      }
+    }
+    function drawBack(ctx) {
+      const p = (wall() - back) / 0.4; if (p < 0 || p > 1) return;
+      ctx.save(); ctx.translate(ship.x + 60 + (BOSS.x - 90 - ship.x) * p, ship.y - Math.sin(p * Math.PI) * 60 + (280 - ship.y) * p); ctx.scale(-1, 1); if (!reduced) ctx.rotate(p * 9); pic(ctx, 'trident', 0, 0, 140); ctx.restore();
+    }
+    function drawBoss(ctx) {
+      const since = wall() - lastPose, glad = state === 'clear' && since > 1.1;
+      const zapped = lastPose && !glad && (since < 0.9 || stun > 0 || state === 'clear');
+      const pose = glad ? 'happy' : zapped ? 'hit' : warns.some(w => w.kind === 'trident') ? 'throw' : 'idle';
+      const rise = state === 'intro' && !guide ? F.ease.outBack(F.clamp01((stateTime - 0.35) / 0.9)) : 1;
+      const sink = state === 'clear' ? F.ease.inQuad(F.clamp01((stateTime - 3) / 0.8)) : 0;
+      const jolt = zapped && since < 0.55 && !reduced ? Math.sin(since * 90) * 9 * (1 - since / 0.55) : 0;
+      const hop = zapped ? -Math.max(0, Math.sin(F.clamp01(since / 0.4) * Math.PI)) * 26 : 0;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(-20, -40, W + 40, BOSS.y + 44); ctx.clip();       // 물 아래로는 안 보인다
+      ctx.translate(BOSS.x + jolt, BOSS.y + 8 + Math.sin(simTime * 1.9) * 6 + hop + (1 - rise) * 380 + sink * 400);
+      ctx.rotate(stun > 0 ? Math.sin(simTime * 7) * 0.05 : -lean * 0.1);
+      const squash = zapped ? F.clamp01(1 - since / 0.35) : 0;
+      ctx.scale(1 + squash * 0.14 + lean * 0.03, 1 - squash * 0.12 + Math.sin(simTime * 2.6) * 0.012);
+      P.draw(ctx, pose, 0, 0, BOSS.h);
+      ctx.restore();
+      if (stun > 0 && state === 'run') for (let i = 0; i < 4; i++) {
+        const a = simTime * 4 + i * TAU / 4;
+        UI.drawStar(ctx, BOSS.x - 10 + Math.cos(a) * 92, BOSS.y - BOSS.h + 22 + Math.sin(a) * 20, 12, a, '#ffe27a');
+      }
+    }
+    function drawWave(ctx, w) {
+      const im = P.img('wave'), bob = Math.sin(simTime * 9 + w.seed) * 4;
+      ctx.save(); ctx.translate(w.x, w.y + bob); ctx.rotate(Math.sin(simTime * 6 + w.seed) * 0.05);
+      if (w.kind === 'whirl') { if (!(ODY.SPR && ODY.SPR.drawBox(ctx, 'whirlpool', 0, 0, 128, 100))) { ctx.fillStyle = '#2f7fb0'; ctx.beginPath(); ctx.ellipse(0, 0, 58, 40, 0, 0, TAU); ctx.fill(); } }
+      else if (w.kind === 'trident') { ctx.fillStyle = 'rgba(255,226,110,0.35)'; UI.rr(ctx, -20, -8, 150, 16, 8); ctx.fill(); if (!pic(ctx, 'trident', 0, 0, 138)) drawSmallBolt(ctx, 0, 0, 1.6, true); }
+      else if (im) { const h = 104, ww = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, -ww * 0.5, -h * 0.54, ww, h); }
+      else if (!(ODY.SPR && ODY.SPR.drawBox(ctx, 'whirlpool', 0, 0, 112, 92))) { ctx.fillStyle = '#2f7fb0'; ctx.beginPath(); ctx.arc(0, 0, 40, 0, TAU); ctx.fill(); }
+      ctx.restore();
+    }
+    function drawWarn(ctx, w) {
+      const k = F.clamp01(w.t / w.need);
+      ctx.save();
+      if (w.aim > 0) {                       // 조준 중: 금빛 점선이 배를 따라다닌다
+        ctx.strokeStyle = '#ffe14f'; ctx.lineWidth = 6; ctx.setLineDash([16, 12]); ctx.lineDashOffset = reduced ? 0 : -simTime * 90;
+        ctx.beginPath(); ctx.moveTo(610, 280); ctx.lineTo(ship.x + 74, w.y); ctx.stroke(); ctx.setLineDash([]);
+        ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(ship.x, w.y - 10, 58 + w.aim * 40, 0, TAU); ctx.stroke();
+      }
+      for (const lane of w.lanes) {
+        const y = LANES[lane], g = ctx.createLinearGradient(660, 0, 90, 0);
+        g.addColorStop(0, 'rgba(255,120,120,' + (0.32 + 0.4 * k) + ')'); g.addColorStop(1, 'rgba(255,120,120,0)');
+        ctx.fillStyle = g; UI.rr(ctx, 90, y - 34, 570, 68, 30); ctx.fill();
+        ctx.fillStyle = '#ff6b6b'; ctx.strokeStyle = '#fff6e0'; ctx.lineWidth = 4;
+        const s = 1 + Math.sin(k * Math.PI * 3) * 0.12;
+        ctx.save(); ctx.translate(530, y); ctx.scale(s, s); ctx.beginPath(); ctx.moveTo(0, -21); ctx.lineTo(22, 17); ctx.lineTo(-22, 17); ctx.closePath(); ctx.stroke(); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = '900 25px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('!', 0, 13); ctx.restore();
+      }
+      ctx.restore();
+    }
+    function drawSay(ctx) {
+      if (!say) return;
+      const a = F.clamp01((say.life - say.t) / 0.25), s = F.ease.outBack(F.clamp01(say.t / 0.25));
+      ctx.save(); ctx.font = '900 ' + (J && J.phone() ? 25 : 21) + 'px ' + FONT;
+      const w = ctx.measureText(say.text).width + 40, x = BOSS.x - 130 - w * 0.5;
+      ctx.globalAlpha = a; ctx.translate(Math.max(w * 0.5 + 14, x), 128); ctx.scale(s, s);
+      ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(w * 0.5 - 40, 18); ctx.lineTo(w * 0.5 + 22, 40); ctx.lineTo(w * 0.5 - 14, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
+      UI.rr(ctx, -w * 0.5, -24, w, 46, 20); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fffaf0'; ctx.fillRect(w * 0.5 - 38, 12, 24, 8);
+      ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.fillText(say.text, 0, 7); ctx.restore();
+    }
+    // 번개 게이지: 조각을 모으면 차고, 다 차면 부엉이가 와서 내 공격 차례
+    const GX = 28, GY = 68, GW = 196;
+    function drawCharge(ctx) {
+      const k = owl ? 1 : charge, bar = GW - 88, hop = k >= 1 && !reduced ? Math.abs(Math.sin(uiTime * 9)) * 5 : 0;
+      ctx.save();
+      ctx.fillStyle = 'rgba(28,18,49,0.72)'; UI.rr(ctx, GX, GY, GW, 42, 21); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.18)'; UI.rr(ctx, GX + 40, GY + 13, bar, 16, 8); ctx.fill();
+      if (k > 0.03) { ctx.fillStyle = gaugePop < -0.2 ? '#ff8a7a' : k >= 1 ? '#fff08a' : '#ffc93f'; UI.rr(ctx, GX + 40, GY + 13, Math.max(16, bar * k), 16, 8); ctx.fill(); }
+      drawSmallBolt(ctx, GX + 21, GY + 21, 0.68 + Math.max(0, gaugePop) * 0.25, true);
+      UI.drawOwl(ctx, GX + GW - 24, GY + 23 - hop, 0.4, uiTime, k < 1);
+      for (const f of flys) { const q = f.t * f.t; drawSmallBolt(ctx, f.x + (GX + 21 - f.x) * q, f.y + (GY + 21 - f.y) * q, 0.6, true); }
+      ctx.restore();
+    }
+    function drawSmallBolt(ctx, x, y, s, big) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+      ctx.beginPath(); ctx.moveTo(5, -24); ctx.lineTo(-13, 4); ctx.lineTo(-2, 4); ctx.lineTo(-6, 24); ctx.lineTo(13, -6); ctx.lineTo(2, -6); ctx.closePath();
+      ctx.fillStyle = big ? '#ffd23f' : '#bfe3f2'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fill(); ctx.restore();
+    }
+    const veil = (ctx, a) => { ctx.fillStyle = 'rgba(34,31,70,' + a + ')'; ctx.fillRect(-16, -16, W + 32, H + 32); };
+    // 첫 판 놀이 방법(글을 몰라도 알게 그림 셋), 새 단계의 첫 판에는 새 공격 한 장
+    function drawGuide(ctx) {
+      veil(ctx, 0.55);
+      const p = F.ease.outBack(F.clamp01(stateTime / 0.4));
+      ctx.save(); ctx.translate(W * 0.5, 232); ctx.scale(p, p);
+      UI.panel(ctx, -390, -170, 780, 330, 28, '#fff8e8');
+      if (level === 1) {
+        text(ctx, '포세이돈을 이기는 법', 0, -122, 32, '#a45850');
+        [['빨간 길을 피해요', '#ffd9d6'], ['번개를 모아요', '#fff0bd'], ['문제를 맞히면 쾅!', '#d6ecff']].forEach((c, i) => {
+          const x = -250 + i * 250, on = Math.floor(stateTime / 0.9) % 3 === i, bob = on && !reduced ? Math.sin(stateTime * 7) * 5 : 0;
+          ctx.fillStyle = c[1]; UI.rr(ctx, x - 112, -92, 224, 172, 22); ctx.fill();
+          if (on) { ctx.strokeStyle = '#ff9d3a'; ctx.lineWidth = 5; ctx.stroke(); }
+          if (i === 0) { UI.drawShip(ctx, x - 52, -34 + bob * 2, 0.42, uiTime); drawWave(ctx, { x: x + 36, y: 24, seed: 1 }); text(ctx, '↑', x - 52, 62, 34, '#3f9c63'); }
+          if (i === 1) { for (let k = 0; k < 3; k++) drawSmallBolt(ctx, x - 74 + k * 34, -4 + bob, 0.95, true); text(ctx, '→', x + 28, 8, 34, INK); UI.drawOwl(ctx, x + 76, 0, 0.75, uiTime, false); }
+          if (i === 2) { ctx.fillStyle = '#342a5e'; UI.rr(ctx, x - 100, -46, 96, 78, 14); ctx.fill(); text(ctx, '2+3', x - 52, -14, 24, '#ffe27a'); text(ctx, '5 ✓', x - 52, 20, 26, '#8ee4a6'); P.draw(ctx, 'hit', x + 50, 74, 146); drawSmallBolt(ctx, x + 44, -60 + bob, 1.3, true); }
+          text(ctx, c[0], x, 118, 24, INK);
+        });
+      } else {
+        const tri = level === 2;
+        text(ctx, '새 공격이 생겼어요!', 0, -112, 32, '#a45850');
+        ctx.fillStyle = tri ? '#fff0bd' : '#cfeaf5'; UI.rr(ctx, -300, -82, 600, 134, 22); ctx.fill();
+        const q = (stateTime * 0.6) % 1;
+        UI.drawShip(ctx, -190, -10 - (q > 0.5 ? 34 : 0), 0.42, uiTime);
+        if (tri) { ctx.strokeStyle = q > 0.5 ? '#ff6b6b' : '#e0a800'; ctx.lineWidth = 5; ctx.setLineDash([12, 9]); ctx.beginPath(); ctx.moveTo(-120, 2); ctx.lineTo(130, 2); ctx.stroke(); ctx.setLineDash([]); drawWave(ctx, { kind: 'trident', x: q > 0.5 ? 200 - (q - 0.5) * 700 : 200, y: 2, seed: 0 }); }
+        else drawWave(ctx, { kind: 'whirl', x: 130 - q * 160, y: 0, seed: 0 });
+        text(ctx, tri ? '삼지창: 조준선이 빨갛게 멈추면 옆으로 피해요!' : '소용돌이: 가까우면 끌려가요. 멀리 비켜요!', 0, 96, 24, INK);
+        text(ctx, '문제 ' + HP + '개를 한 번에 맞히면 이겨요', 0, 132, 19, '#796476');
+      }
+      ctx.restore();
+      if (stateTime > 0.35) startButton.draw(ctx, true);
+    }
+    function drawGift(ctx) {
+      const g = won.gift, t = uiTime - giftAt, p = F.ease.outBack(F.clamp01(t / 0.5));
+      if (g.id === 'peace') P.drawPeace(ctx, uiTime); else {
+        veil(ctx, 0.72);
+        ctx.save(); ctx.translate(W * 0.5, 262); if (!reduced) ctx.rotate(uiTime * 0.4);
+        for (let i = 0; i < 12; i++) { ctx.rotate(TAU / 12); ctx.fillStyle = 'rgba(255,226,110,0.22)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-26, -300); ctx.lineTo(26, -300); ctx.closePath(); ctx.fill(); }
+        ctx.restore();
+        ctx.save(); ctx.translate(W * 0.5, 262); ctx.scale(p, p);
+        UI.drawShip(ctx, -110, 70, 1.35, uiTime);
+        UI.shipPart(ctx, g.id === 'flag' ? 'flag-trident' : 'head-trident', 190, -10, 190); ctx.restore();
+      }
+      text(ctx, g.id === 'peace' ? '포세이돈과 친구가 됐어요!' : g.name + (g.id === 'head' ? '를' : '을') + ' 받았어요!', W * 0.5, 62, 38, '#ffe47f', 10);
+      pill(ctx, '구슬 ' + g.at + '개 선물' + (g.id === 'peace' ? '' : ' · 배에 달았어요'), W * 0.5, 104, 19);
+      if (t > 0.6) giftButton.draw(ctx, true);
+    }
+    function drawCard(ctx) {
+      if (gift) { drawGift(ctx); return; }
+      const t = uiTime - cardAt, p = F.ease.outBack(F.clamp01(t / 0.4)), d = P.data(), n = answers.length, first = answers.filter(a => a === 1).length;
+      veil(ctx, 0.62);
+      ctx.save(); ctx.translate(W * 0.5, 214); ctx.scale(p, p);
+      UI.panel(ctx, -400, -190, 800, 372, 28, '#fff8e8');
+      text(ctx, '포세이돈 ' + level + '단계를 이겼어요!', -90, -138, 31, '#a45850');
+      // 왼쪽: 이번 판
+      const step = Math.min(44, 230 / n);
+      answers.forEach((a, i) => drawSmallBolt(ctx, -262 + (i - (n - 1) / 2) * step, -76, a === 1 ? 1.15 : 0.8, a === 1));
+      text(ctx, '한 번에 맞힘 ' + first + '/' + n, -262, -14, 24, INK);
+      text(ctx, '남은 하트 ' + hearts + '개', -262, 22, 22, INK);
+      text(ctx, won.record ? '새 기록이에요!' : best ? '최고 기록: 한 번에 ' + best.first + '개' : '첫 승리!', -262, 56, 18, won.record || !best ? '#d8542f' : '#796476');
+      // 오른쪽: 구슬 항아리
+      ctx.fillStyle = '#dff1fa'; UI.rr(ctx, 118, -172, 262, 268, 22); ctx.fill();
+      P.drawJar(ctx, 249, 24, 158, d.pearls, uiTime, won.pearl ? F.clamp01((t - 0.6) / 0.8) : undefined);
+      text(ctx, d.pearls + (d.pearls < R.GOAL ? '/' + R.GOAL : '개'), 336, -142, 24, '#2f6fa8');
+      text(ctx, won.pearl ? '구슬 +1' : '오늘 구슬은 받았어요', 249, 52, won.pearl ? 21 : 17, '#2f6fa8');
+      text(ctx, nextText(), 249, 80, 20, '#d8542f');
+      // 아래: 다음에 할 일
+      ctx.fillStyle = '#ffe9b5'; UI.rr(ctx, -380, 112, 760, 52, 20); ctx.fill();
+      text(ctx, won.levelUp ? '다음 결투는 ' + won.levelUp + '단계! ' + (won.levelUp === 2 ? '삼지창을 던진대요!' : '소용돌이가 나온대요!')
+        : won.pearl ? '내일 또 이기면 구슬이 하나 더!' : won.crown ? '번개 왕관! 다 한 번에 맞혔어요!' : '다 한 번에 맞히면 번개 왕관을 받아요!', 0, 146, 23, INK);
+      ctx.restore();
+      if (J) J.drawStamp(ctx, 480, 196, rank(), F.clamp01((t - 0.2) / 0.3), uiTime);
+      if (won.crown && t > 0.6) { ctx.save(); ctx.translate(540, 142); ctx.rotate(0.15); pic(ctx, 'crown', 0, 0, 66 * F.ease.outBack(F.clamp01((t - 0.6) / 0.3))); ctx.restore(); }
+      if (t > 0.5) { againButton.draw(ctx, true); homeButton.draw(ctx, false); }
+    }
+    function draw(ctx) {
+      const shake = E.shake || { x: 0, y: 0 };
+      ctx.save(); ctx.translate(shake.x, shake.y);
+      Art.drawBackground(ctx, { time: simTime, dist, total: 1e9, bg: 'poseidon' });
+      ctx.fillStyle = 'rgba(38,34,92,' + (0.1 + 0.12 * (HP - hp) / HP) + ')'; ctx.fillRect(-16, -16, W + 32, H + 32);   // 결투답게 바다를 살짝 어둡게
+      F.drawParticles(ctx, -1);
+      drawBoss(ctx);
+      for (const w of warns) drawWarn(ctx, w);
+      for (const k of sparks) { if (k.x > W + 40) continue; const s = 13 + Math.sin(simTime * 7 + k.p) * 2; ctx.fillStyle = 'rgba(255,240,150,0.35)'; ctx.beginPath(); ctx.arc(k.x, k.y, s + 9, 0, TAU); ctx.fill(); drawSmallBolt(ctx, k.x, k.y, 0.72, true); }
+      for (const w of waves) drawWave(ctx, w);
+      Art.drawShip(ctx, ship, simTime, charge >= 1 ? 1 : 0, false, 0, 0);
+      if (owl) { ctx.save(); ctx.fillStyle = 'rgba(255,240,150,0.4)'; ctx.beginPath(); ctx.arc(owl.x, owl.y, 46, 0, TAU); ctx.fill(); UI.drawOwl(ctx, owl.x, owl.y, 0.7, uiTime * 2, false); ctx.restore(); }
+      drawBolts(ctx); drawBack(ctx);
+      F.drawParticles(ctx, 0);
+      Art.drawForeground(ctx, { time: simTime, dist });
+      ctx.restore();
+      if (state === 'clear' && won.pearl && stateTime > 1.5 && stateTime < 3.2) {      // 포세이돈이 건넨 구슬이 배로 날아온다
+        const q = F.clamp01((stateTime - 1.7) / 0.9), e = q * q * (3 - 2 * q);
+        pic(ctx, 'pearl', 640 + (ship.x - 640) * e, 330 + (ship.y - 60 - 330) * e - Math.sin(q * Math.PI) * 110, 54);
+      }
+      if (!card) {
+        if (state !== 'guide') drawSay(ctx);
+        if (J) J.hudBand(ctx);
+        UI.drawHearts(ctx, 39, 40, hearts, 5);
+        if (state !== 'clear' && state !== 'guide') drawCharge(ctx);
+        if (J && state !== 'intro' && state !== 'guide') J.drawBossBar(ctx, '포세이돈 ' + level + '단계', hp / HP, { y: 46, color: '#5fc4ff' });
+        // 체력 칸 나눔 줄: 정답 하나가 한 칸이라는 게 보인다
+        if (state === 'run') { ctx.fillStyle = 'rgba(28,18,49,0.85)'; for (let i = 1; i < HP; i++) ctx.fillRect(W * 0.5 - 150 + 300 * i / HP - 2, 44 + (J && J.phone() ? 20 : 0), 4, 14); }
+        if (owl) {
+          const s = F.ease.outBack(F.clamp01(owl.t / 0.25));
+          ctx.save(); ctx.translate(430, 200); ctx.scale(s, s); ctx.rotate(-0.05); ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+          ctx.font = '900 60px ' + FONT; ctx.lineWidth = 12; ctx.strokeStyle = INK; ctx.strokeText('내 차례!', 0, 0); ctx.fillStyle = '#ffe14f'; ctx.fillText('내 차례!', 0, 0); ctx.restore();
+        }
+        ctx.save(); ctx.translate(pauseAt.x, pauseAt.y);
+        ctx.fillStyle = 'rgba(40,36,82,0.58)'; ctx.beginPath(); ctx.arc(0, 0, 25, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.48)'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#fff6dc'; ctx.fillRect(-8, -10, 5, 20); ctx.fillRect(3, -10, 5, 20); ctx.restore();
+        if (E.isTouch && (state === 'run' || state === 'intro')) { up.draw(ctx); down.draw(ctx); }
+      }
+      mute.draw(ctx);
+      if (state === 'guide') drawGuide(ctx);
+      if (card) drawCard(ctx);
+      if (state === 'rescue') {
+        ctx.fillStyle = 'rgba(34,31,70,0.68)'; ctx.fillRect(-16, -16, W + 32, H + 32);
+        const pop = F.ease.outBack(F.clamp01(stateTime / 0.48));
+        ctx.save(); ctx.translate(W * 0.5, 238); ctx.scale(pop, pop);
+        UI.panel(ctx, -306, -128, 612, 236, 28, '#fff8e8'); UI.drawOwl(ctx, -213, -62, 0.82, uiTime, true);
+        ctx.textAlign = 'left'; ctx.fillStyle = '#a45850'; ctx.font = '900 24px ' + FONT; ctx.fillText('아테나가 파도를 재웠어요.', -135, -58);
+        ctx.fillStyle = INK; ctx.font = '900 25px ' + FONT; ctx.fillText('쏜 번개는 그대로 남아 있어!', -135, -15);
+        ctx.fillStyle = '#796476'; ctx.font = '700 19px ' + FONT; ctx.fillText('하트 다섯 개로 이어서 싸워요.', -135, 24); ctx.restore();
+        if (stateTime > 0.35) rescueButton.draw(ctx, true);
+      }
+      if (state === 'paused') {
+        ctx.fillStyle = 'rgba(35,31,70,0.64)'; ctx.fillRect(-16, -16, W + 32, H + 32);
+        UI.panel(ctx, W * 0.5 - 250, 122, 500, 290, 28, '#fff8e8'); UI.drawOwl(ctx, W * 0.5, 206, 0.72, uiTime, true);
+        ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.font = '900 35px ' + FONT; ctx.fillText('잠깐 쉬어요', W * 0.5, 284);
+        resumeButton.draw(ctx, true); quitButton.draw(ctx, false);
+      }
+    }
+
+    return {
+      debug: {
+        get state() { return state; }, get hp() { return hp; }, get hearts() { return hearts; }, get rescues() { return rescues; },
+        get shipY() { return ship.y; }, get shipX() { return ship.x; }, get waves() { return waves; }, get warns() { return warns; }, get sparks() { return sparks; },
+        get owl() { return owl; }, get charge() { return charge; }, get stun() { return stun; }, get asked() { return asked; }, get answers() { return answers.slice(); },
+        get playTime() { return playTime; }, get bolts() { return bolts; }, get card() { return !!card && !gift && uiTime - cardAt > 0.7; }, get gift() { return gift; }, level, get won() { return won; }, get rank() { return rank(); }, get sparksGot() { return sparksGot; }, lanes: LANES
+      },
+      enter() { S.unlock(); if (J && state === 'intro') J.stageIntro('poseidon', level + '단계'); S.startBgm('poseidon'); },
+      exit() { release(); bolts = []; S.stopBgm(); },
+      update,
+      pointer(type, x, y, id) {
+        if (type === 'cancel') { up.pointer(type, x, y, id); down.pointer(type, x, y, id); return; }
+        if (mute.pointer(type, x, y)) { if (state === 'paused') S.pause(); return; }
+        if (state === 'guide') { if (stateTime > 0.5) startButton.pointer(type, x, y); return; }
+        if (type === 'down' && !card && (x - pauseAt.x) ** 2 + (y - pauseAt.y) ** 2 <= 34 * 34) { S.click(); if (state === 'paused') resume(); else pause(); return; }
+        if (state === 'rescue') { if (stateTime > 0.35) rescueButton.pointer(type, x, y); return; }
+        if (state === 'paused') { if (!resumeButton.pointer(type, x, y)) quitButton.pointer(type, x, y); return; }
+        if (state === 'clear') {
+          if (card && gift) { if (uiTime - giftAt > 0.6) giftButton.pointer(type, x, y); }
+          else if (card && uiTime - cardAt > 0.6 && !againButton.pointer(type, x, y)) homeButton.pointer(type, x, y);
+          return;
+        }
+        if (E.isTouch && !up.pointer(type, x, y, id)) down.pointer(type, x, y, id);
+      },
+      draw
+    };
+  };
+})();
+
+</script>
+  <script>
 /* src/main.js */
 // 오디세이아 — 타이틀 → 그림책 → 모험 → 보상과 여정 지도
 (function () {
@@ -18113,8 +18953,29 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     setCanvasLabel('오디세우스가 이타카로 돌아가는 여러 액션 모험');
     announce('히어로 고. 모험 시작 버튼이 있어요.');
     titleScene = ODY.UI.TitleScene(startAdventure, () => showAdventureSelect(null),
-      loadProgress().wisdom > 0 ? () => showAlbum(showTitle) : null, treasureTotal(loadProgress()));
+      loadProgress().wisdom > 0 ? () => showAlbum(showTitle) : null, treasureTotal(loadProgress()),
+      ODY.Quiz && ODY.Quiz.available() ? { open: bossOpen(), start: startPoseidon } : null);
     ODY.E.setScene(titleScene);
+  }
+
+  // 포세이돈의 도전(9번째 무대). STAGE_IDS·보물·별 계산에는 넣지 않는다. 구슬은 새 키 ody_poseidon_v1 에만 저장한다.
+  // 정답만이 공격이라 문제 모듈이 없으면 단추를 내지 않는다.
+  function bossOpen() {
+    const st = loadProgress().stages.windVoyage;
+    return !!(st && st.cleared && ODY.Quiz && ODY.Quiz.available());
+  }
+  function startPoseidon(giveBack) {
+    const from = ODY.E.scene;
+    if (ODY.Quiz.needKid()) {
+      ODY.Quiz.ensureKid().then(kid => {
+        if (ODY.E.scene !== from) return;
+        if (kid) startPoseidon(); else if (giveBack) giveBack();
+      });
+      return;
+    }
+    setCanvasLabel('배를 위아래로 움직여 파도를 피하고, 문제를 맞혀 포세이돈에게 번개를 쏘는 결투');
+    announce('포세이돈의 도전. 위쪽과 아래쪽 화살표로 파도를 피해요. 부엉이 문제를 맞히면 번개가 나가요.');
+    ODY.E.setScene(ODY.Stages.poseidon({ onAgain: () => startPoseidon(), onExit: showTitle }));
   }
 
   function startAdventure(kidAsked) {
@@ -18630,7 +19491,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const slots = [
       [176, 190], [480, 190], [784, 190],
       [176, 286], [480, 286], [784, 286],
-      [328, 382], [632, 382]
+      [176, 382], [480, 382], [784, 382]
     ];
     const stageButtons = STAGE_IDS.map((id, index) => {
       const definition = definitions[id];
@@ -18654,6 +19515,18 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         }
       });
     });
+    // 9. 포세이돈의 도전: 2장을 지나면 열린다. 별·보물·저장된 진도와는 따로다.
+    const bossReady = bossOpen();
+    const bossButton = ODY.Quiz && ODY.Quiz.available() ? new ODY.UI.Button({
+      x: slots[8][0], y: slots[8][1], w: 282, h: 70, label: (!bossReady ? '🔒 ' : ODY.Poseidon.met() ? '✓ ' : 'NEW · ') + '9. 포세이돈의 도전', size: 18,
+      color: bossReady ? '#7fd4ff' : '#8d84a6', locked: !bossReady,
+      onTap() {
+        if (done) return;
+        if (!bossReady) { announce('포세이돈의 도전은 2장을 지나면 열려요.'); return; }
+        done = true; startPoseidon(() => { done = false; });
+      }
+    }) : null;
+    if (bossButton) { bossButton.description = bossReady ? '문제를 맞혀 번개로 이기고 구슬을 모아요.' : '2장 바람 주머니를 지나면 열려요.'; bossButton.breathe = bossReady; if (hardUnlocked) bossButton.y = 432; }
     if (hardUnlocked) stageButtons.forEach((button,i)=>{button.y=i<3?184:i<6?310:432;});
     stageButtons.forEach((button,i)=>{button.description=unlocked.includes(STAGE_IDS[i])?definitions[STAGE_IDS[i]].description:'앞의 장을 먼저 끝내면 열려요.';});
     const hardButtons = {};
@@ -18681,6 +19554,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     backButton.description=returnStage?'바닷길 지도로 돌아가요.':'처음 화면으로 돌아가요.';
     const buttons = [];
     stageButtons.forEach((button, i) => { buttons.push(button); if (hardButtons[STAGE_IDS[i]]) buttons.push(hardButtons[STAGE_IDS[i]]); });
+    if (bossButton) buttons.push(bossButton);
     buttons.push(backButton);
     const mute = ODY.UI.makeMuteBtn();
 
@@ -19263,9 +20137,12 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     });
     const mute = ODY.UI.makeMuteBtn();
     const owned = id => ship.owned.includes(id);
-    const worn = item => ship.on[item.slot] === item.id;
+    // 포세이돈 선물(삼지창 깃발·뱃머리·화해 그림)은 구슬로만 받는다. 달기 여부도 ody_ship 이 아니라 새 키에 있다.
+    const gifts = ODY.Poseidon.gifts(() => { if (done) return; done = true; ODY.E.setScene(ODY.Poseidon.PeaceScene(() => showShipyard(onBack))); });
+    let giftMsg = '';
+    const worn = item => ship.on[item.slot] === item.id && !ODY.Poseidon.look()[item.slot];
     function previewLook() {
-      const look = Object.assign({}, ship.on);
+      const look = Object.assign({}, ship.on, ODY.Poseidon.look());
       if (sel >= 0) { const it = ITEMS[sel]; if (!worn(it)) look[it.slot] = it.id; }
       return look;
     }
@@ -19280,6 +20157,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     }
     function refresh() { const st = state(); action.label = st.label; action.color = st.color; action.locked = !!st.locked; }
     function select(i) {
+      giftMsg = '';
       if (i === sel) return;
       sel = i; ODY.Snd.click(); refresh();
       const it = ITEMS[i];
@@ -19291,7 +20169,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       const it = ITEMS[sel];
       if (owned(it.id)) {
         if (worn(it)) { delete ship.on[it.slot]; announce(it.name + '을(를) 뗐어요.'); }
-        else { ship.on[it.slot] = it.id; announce(it.name + '을(를) 달았어요.'); ODY.Feel.sparkle(240, 250, '#ffe27a', 16); }
+        else { ship.on[it.slot] = it.id; ODY.Poseidon.takeOff(it.slot); announce(it.name + '을(를) 달았어요.'); ODY.Feel.sparkle(240, 250, '#ffe27a', 16); }
         ODY.UI.saveShip(ship); refresh(); return;
       }
       if (daily.shells < it.price) {
@@ -19302,7 +20180,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       // 조개는 ody_daily 의 shells 에서 쓴다(오늘의 섬 기록 done 은 그대로).
       const fresh = loadDaily();
       fresh.shells = Math.max(0, fresh.shells - it.price); storeDaily(fresh); daily.shells = fresh.shells;
-      ship.owned.push(it.id); ship.on[it.slot] = it.id; ODY.UI.saveShip(ship);
+      ship.owned.push(it.id); ship.on[it.slot] = it.id; ODY.Poseidon.takeOff(it.slot); ODY.UI.saveShip(ship);
       ODY.Snd.clear(); ODY.Feel.flash('#fff3b5', 0.2);
       ODY.Feel.confetti(240, 200, 46); ODY.Feel.sparkle(240, 260, '#ffe27a', 30); ODY.Feel.addShake(5);
       announce(it.name + '을(를) 샀어요! 배에 달았어요. 남은 조개 ' + daily.shells + '개.');
@@ -19377,6 +20255,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         if (back.pointer(type, x, y)) return;
         if (action.pointer(type, x, y)) return;
         if (type !== 'down') return;
+        const g = gifts.tap(x, y);
+        if (g) { sel = -1; giftMsg = g; refresh(); announce(g); return; }
         tiles.forEach((t, i) => { if (Math.abs(x - t.x) <= 52 && Math.abs(y - t.y) <= 48) select(i); });
       },
       draw(ctx) {
@@ -19417,7 +20297,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.textAlign = 'center'; ctx.font = '900 17px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         ctx.fillStyle = msgFlash > 0 ? '#ff6f7d' : '#342442';
         const shake = msgFlash > 0 ? Math.sin(time * 60) * 3 : 0;
-        ctx.fillText(st.msg, 244 + shake, 412);
+        ctx.fillText(giftMsg || st.msg, 244 + shake, 412);
         ctx.restore();
         // 제목과 조개 지갑
         const pop = ODY.Feel.ease.outBack(ODY.Feel.clamp01(time / 0.45));
@@ -19431,6 +20311,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.fillStyle = '#fff7dd'; ctx.font = '900 19px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
         ctx.fillText('조개 ' + daily.shells + '개', 70, 49);
         tiles.forEach((t, i) => drawTile(ctx, t, i));
+        gifts.draw(ctx, time);
         ctx.fillStyle = '#342442'; ctx.font = '800 13px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
         ctx.fillText('조개 모으기: 오늘의 섬 +1 · 새 보물마다 +1', 30, 470);
         action.draw(ctx, sel >= 0 && !action.locked);
