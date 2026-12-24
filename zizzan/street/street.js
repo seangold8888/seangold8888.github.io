@@ -129,8 +129,9 @@
   if (!window.HTMLDialogElement || !document.body) return;
 
   /* ---------- page ---------- */
-  var ko = function () { return document.documentElement.lang === "ko"; }, t = function (en, kr) { return ko() ? kr : en; };
+  var ko = function () { return document.documentElement.lang === "ko"; }, t = function (en, kr, en10, kr10) { return ko() ? old && kr10 || kr : old && en10 || en; };   // the last two: the words from age 10 on, where the first ones are for a small child
   var read = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var old = false, plain = function (s) { return old ? s.replace(/([=:]\s[^\s가-힣a-z]+(\s\d+\/\d+)?)!$/, "$1").replace(/!/g, ".") : s; };   // from age 10 on: a calmer look (.older in bridge.css) and voice
   var calm = matchMedia("(prefers-reduced-motion: reduce)");
   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function whole(n) { return Number.isSafeInteger(n) && n > 0 ? n : 0; }
@@ -189,7 +190,7 @@
     if (read("zizzan:sound") === "0") return;
     try { var a = (clips[file] = clips[file] || new Audio("time-defenders/sfx/" + file + ".mp3")).cloneNode(); a.volume = vol || .5; a.playbackRate = rate || 1; a.play().catch(function () {}); } catch (e) {}
   }
-  function tell(text, mood) { who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"]; g.line = text; say.textContent = text(); say.className = "st-say " + (mood || ""); }
+  function tell(text, mood) { who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"]; g.line = text; say.textContent = plain(text()); say.className = "st-say " + (mood || ""); }
 
   /* ---------- words ---------- */
   function many(p, n) { return plate({ from: 0, unit: p.unit, den: p.den, frac: p.frac }, n); }   // what n hops are worth
@@ -213,15 +214,15 @@
   };
   function wish(p) {
     if (p.step > 6) return close(UPPER.wish(p));
-    if (p.step === 1) return t("Follow the paw prints! Which door?", "발자국을 따라가! 어느 문일까?");
+    if (p.step === 1) return t("Follow the paw prints! Which door?", "발자국을 따라가! 어느 문일까?", "Which door do the paw prints lead to?", "발자국을 따라가면 어느 문일까?");
     if (p.step === 2) return p.n > 0 ? t("Find the house " + p.n + " more than " + plate(p, p.a).s + "!", plate(p, p.a).s + "보다 " + p.n + " 큰 집을 찾아!") : t("Find the house " + -p.n + " less than " + plate(p, p.a).s + "!", plate(p, p.a).s + "보다 " + -p.n + " 작은 집을 찾아!");
     if (p.ask === "jump") return t("From " + plate(p, p.a).s + ", go " + clue(p) + "!", plate(p, p.a).s + "에서 " + clue(p) + "만큼 가 봐!");
     return t("Find house " + clue(p) + "!", "숫자 " + clue(p) + ", 어느 집일까?");
   }
   function why(p, k, A) {
-    if (k === "stay") return t("The pup must hop to another door!", "다른 문으로 뛰어가야 해!");
+    if (k === "stay") return t("The pup must hop to another door!", "다른 문으로 뛰어가야 해!", "Move to another door first.", "먼저 다른 문으로 옮겨 가야 해.");
     if (k === "way") return p.step === 1 ? t("Look which way the paws go!", "발자국이 어느 쪽으로 가는지 봐!") : t("+ goes right, − goes left!", "+는 오른쪽, −는 왼쪽이야!");
-    if (k === "start") return t("Hop first, then count 1!", "한 칸 뛰고 나서 1이야!");
+    if (k === "start") return t("Hop first, then count 1!", "한 칸 뛰고 나서 1이야!", "Count 1 after the first move.", "한 칸 간 다음부터 1로 세어야 해.");
     if (p.step > 6) return close(UPPER.miss(p, A));
     var here = plate(p, A).s;
     if (p.ask === "find") return t("This is " + here + ". Look for " + clue(p) + "!", "여기는 " + here + "! " + clue(p) + ", 어디 있을까?");
@@ -233,12 +234,12 @@
     if (n < 2) return why(p, k, A);
     if (n > 2) return t("Knock where the red ring is!", "빨간 동그라미가 있는 문이야!");
     if (p.step > 6) return close(UPPER.hint(p));
-    if (p.step === 1) return t("Count each hop: " + [1, 2, 3, 4, 5, 6].slice(0, Math.abs(p.n)).join(", ") + "!", "뛸 때마다 세어 봐: " + ["하나", "둘", "셋", "넷", "다섯", "여섯"].slice(0, Math.abs(p.n)).join(", ") + "!");
+    if (p.step === 1) return t("Count each hop: " + [1, 2, 3, 4, 5, 6].slice(0, Math.abs(p.n)).join(", ") + "!", "뛸 때마다 세어 봐: " + ["하나", "둘", "셋", "넷", "다섯", "여섯"].slice(0, Math.abs(p.n)).join(", ") + "!", "", "한 칸 갈 때마다 세어 봐: " + [1, 2, 3, 4, 5, 6].slice(0, Math.abs(p.n)).join(", "));
     return p.frac ? t(p.den + " hops make 1. Count them!", p.den + "칸을 가야 1이야. 세어 봐!") : t("Every hop is " + hop(p) + "!", "한 칸에 " + hop(p) + "씩이야!");
   }
   function cheer(p) {
-    if (p.step > 6) return close(p.ask === "find" ? t("Here it is: " + two(p, p.T) + "!", "찾았다! 여기가 " + two(p, p.T) + "!") : sum(p, p.T) + " = " + plate(p, p.T).s + "!");
-    if (p.ask === "find") return t("Here it is: " + clue(p) + "!", "찾았다! 여기가 " + clue(p) + "!");
+    if (p.step > 6) return close(p.ask === "find" ? t("Here it is: " + two(p, p.T) + "!", "찾았다! 여기가 " + two(p, p.T) + "!", "", "맞았어. 이 집이야: " + two(p, p.T) + "!") : sum(p, p.T) + " = " + plate(p, p.T).s + "!");
+    if (p.ask === "find") return t("Here it is: " + clue(p) + "!", "찾았다! 여기가 " + clue(p) + "!", "", "맞았어. 이 집이야: " + clue(p) + "!");
     return plate(p, p.a).s + (p.n > 0 ? " + " : " − ") + amount(p) + " = " + plate(p, p.T).s + "!";
   }
   var NAMES = [["Olive", "올리브"], ["Dough", "도우"], ["Roni", "로니"], ["Cheddar", "체다"]], GROWN = ["olive_sit", "dough_wag", "roni_nip", "cheddar_sit"];
@@ -247,9 +248,9 @@
     var n = function (i) { return t(NAMES[guests()[i]][0], NAMES[guests()[i]][1]); };
     return [
       t("A red tablecloth! What is it for?", "빨간 식탁보네! 어디에 쓸까?"),
-      t("Little lamps! They are still dark.", "꼬마전구야! 아직 불은 안 켜져."),
-      t("A giant empty tray! What goes on it?", "엄청 큰 빈 쟁반! 뭘 담을까?"),
-      t("Soft pizza dough! Is someone baking?", "말랑한 피자 반죽! 누가 굽나 봐."),
+      t("Little lamps! They are still dark.", "꼬마전구야! 아직 불은 안 켜져.", "", "줄에 달린 전구야. 아직 불은 안 켜져."),
+      t("A giant empty tray! What goes on it?", "엄청 큰 빈 쟁반! 뭘 담을까?", "", "아주 큰 빈 쟁반이야. 뭘 담을까?"),
+      t("Soft pizza dough! Is someone baking?", "말랑한 피자 반죽! 누가 굽나 봐.", "Pizza dough. Is someone baking?", "피자 반죽이야. 누가 피자를 구우려나 봐."),
       t("Four cushions! Who will sit there?", "방석이 네 개! 누가 앉을까?"),
       t("Three letters! Who are they for?", "편지가 세 통! 누구한테 갈까?"),
       t("The lamps are on! Someone is peeking!", "불이 켜졌다! 누가 내다보고 있어!"),
@@ -257,9 +258,9 @@
       t(n(1) + " is here too! What is it all for?", n(1) + ": 나도 왔어! 무슨 날이야?"),
       t("Fresh tomatoes! Almost ready.", "싱싱한 토마토! 거의 다 됐어."),
       t(n(2) + " came running!", n(2) + ": 나도 불렀지? 뛰어왔어!"),
-      t("The lamps shine in every colour!", "전구가 알록달록 반짝여!"),
+      t("The lamps shine in every colour!", "전구가 알록달록 반짝여!", "", "전구가 여러 색으로 빛나."),
       t("A card! It says: For my teacher.", "카드다! “문제를 풀어 준 너에게”"),
-      t("Surprise! The party was for YOU!", "짜잔! 전부 너를 위한 파티였어!")
+      t("Surprise! The party was for YOU!", "짜잔! 전부 너를 위한 파티였어!", "All along, the party was for you.", "알고 보니 전부 너를 위한 파티였어.")
     ][walk] || t("Pizza delivered! Their lights go on.", "피자 배달 끝! 창문에 불이 켜졌어.");
   }
   function describe(p) {   // the whole puzzle in words for a screen reader, every time
@@ -283,7 +284,7 @@
   }
   function words() {
     q("h2").textContent = t("Pizza Street", "피자 골목"); q(".br-x").setAttribute("aria-label", t("Back", "뒤로"));
-    go.textContent = g.end ? t("Done", "다 했어요") : g.won ? t("Next clue", "다음 단서") : t("Knock knock!", "똑똑!");
+    go.textContent = g.end ? t("Done", "다 했어요") : g.won ? t("Next clue", "다음 단서") : t("Knock knock!", "똑똑!", "Check", "확인");
     dots.innerHTML = g.list.map(function (_, i) { return '<i class="' + (i < g.i || i === g.i && g.won ? "on" : i === g.i ? "now" : "") + '"></i>'; }).join("");
     dots.setAttribute("aria-label", t("Clue " + (g.i + 1) + " of " + N, "단서 " + N + "개 중 " + (g.i + 1) + "번째"));
     slide.value = g.v + 1; slide.setAttribute("aria-label", t("House", "집")); slide.setAttribute("aria-valuetext", t("House " + (g.v + 1) + " of 7", "일곱 집 중 " + (g.v + 1) + "번째") + (g.seen.indexOf(g.v) >= 0 ? ", " + plate(g.p, g.v).s : ""));
@@ -612,7 +613,7 @@
     bulb: function (x, cx, cy, r, i, on) { var c0 = c; c = x; bulb(cx, cy, r, on ? LAMPS[i % LAMPS.length] : "", .8); c = c0; },
     stepCount: 12,
     /* With kinds: practice from the math map (or the browser test). Without: today's walk if there is one, or else practice at the child's age. */
-    open: function (kinds) { if (box.open || !window.ZBridge) return; box.showModal(); var three = Array.isArray(kinds) && kinds.length === N ? kinds : null; var s = load(); start(three, !three && ready(), !three && s.walk > s.shown); },
+    open: function (kinds) { if (box.open || !window.ZBridge) return; old = parseInt(read("zizzan:age"), 10) >= 10; box.classList.toggle("older", old); box.showModal(); var three = Array.isArray(kinds) && kinds.length === N ? kinds : null; var s = load(); start(three, !three && ready(), !three && s.walk > s.shown); },
     ready: ready,
     kinds: function (step) { var k = byStep(step); if (!k.length) return null; k = pick(k, Math.random); return [k, k, k]; },
     right: function () { var s = load(), by = {}; if (s.pd && whole(s.pr)) by[s.pd] = whole(s.pr); if (s.d && s.r) by[s.d] = s.r; return by; },   // right at the first knock, today and the day before: they earn care items like sums do (village/care.js)

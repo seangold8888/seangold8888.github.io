@@ -127,6 +127,13 @@
 
   /* ---------- hide and find (hide.js) ---------- */
   var foundNow = false, hideFailed = false;
+  var remembers = "", told = "", dayDone = false;   // 12-24 the pup's line about what the two did on an earlier day, the day the lounge showed it, and whether today's adventure is complete
+  var greeting = null;   // 12-24 what the pup says first in the lounge: { text, pose }. village.js nextStep shows it, then calls said()
+  // 12-24 the room's last line of the day, while the pup waits for tomorrow in the place the child chose
+  function promise() {
+    var h = window.ZHide ? ZHide.now() : {}, p = h.place && !h.waiting && ZHide.places[h.place];
+    return !p ? "" : ko() ? "내일 " + p[1] + "에서 찾아 줘! 골목에 새 발자국도 생길 거야." : "Find me tomorrow " + p[0].charAt(0).toLowerCase() + p[0].slice(1) + "! New paw prints will be on the street, too.";
+  }
   function hideRow(who, chapter) {
     var h = ZHide.now(), lang = ko() ? 1 : 0, say = h.place ? ZHide.places[h.place][2 + lang] : ko() ? "다음엔 어디 숨을까?" : "Where shall I hide next?";
     if (hideFailed) say = ko() ? "저장하지 못했어요. 저장 공간을 확인해 주세요." : "Couldn’t save. Check storage.";
@@ -209,6 +216,11 @@
       follow(mode, study.next, opener);
       return $(mode === "pages" ? "adventurePages" : mode);
     },
+    hiding: function () { render(); return !!box.querySelector('[data-zw="found"]'); },   // yesterday's hiding place is on the home screen, with its button
+    hello: function () { return greeting || (remembers && told !== today() ? { text: remembers } : null); },
+    said: function () { if (greeting) greeting = null; else told = today(); },
+    done: function () { return dayDone; },
+    promise: promise,
     listen: listen, hush: hush   // the recorded line for data-say, from the lounge's own speaker
   };
   function storyName(id) {
@@ -317,14 +329,16 @@
       note: tr.games ? choose("A little more play and our story is ready!","조금만 더 놀면 오늘 이야기가 완성돼!") : choose("Study done! Now let’s play!","공부 끝! 이제 게임 하러 가자!") };
     else if (done && !tr.read) study = { mode: "pages", art: "icon_book", name: p.name, say: "pages", label: choose("Today’s story","오늘의 이야기"), note: choose("Our new story is ready! Let’s read it!","우리 이야기가 완성됐어! 같이 보자!") };
     else if (done && saved && window.ZHide && !ZHide.now().place) study = { mode: "hide", art: "hide/" + ZHide.pair(chapter)[0], name: p.name, say: "hide", label: choose("Hide and seek","숨바꼭질"), note: choose("Where shall I hide next? You choose!","다음엔 어디 숨을까? 네가 골라 줘!") };
+    dayDone = done && !study;
     progress(tr, mode, next, label, ep, saved, !!g.done);
     var kick=celebrate?choose("You tried 3!","세 문제 도전 완료!"):choose("Today’s study","오늘의 공부");
     // Before the first question the pup remembers what the two did together on an earlier day.
     var last=window.ZBridge?.how?.().last, was=Array.isArray(last) && last[0]!==new Date().toDateString() ? STUDY.indexOf(last[1]) : -1;
-    if (!done && !walk && !celebrate && STUDY.includes(mode) && !tr.balls && was>=0) kick=[
+    remembers=!done && study && !tr.balls && was>=0 ? [
       choose("I love the bridge we built!","같이 놓은 다리, 최고였어!"),choose("I slept so well in your yard!","네가 만든 마당에서 푹 잤어!"),
       choose("I still dream of your pizza!","네가 준 피자, 또 먹고 싶어!"),choose("Your pizza was baked just right!","네가 구운 피자, 딱 맞게 익었어!"),
-      choose("The topping machine was fun!","토핑 기계, 정말 재미있었어!"),choose("Your order book looks great!","주문 장부, 아주 멋졌어!")][was];
+      choose("The topping machine was fun!","토핑 기계, 정말 재미있었어!"),choose("Your order book looks great!","주문 장부, 아주 멋졌어!")][was] : "";
+    if (remembers && !walk && !celebrate) kick=remembers;
     var prize=choose("Story "+(chapter+1),"이야기 "+(chapter+1)+"화"), praise=proof?'<p class="zw-proof">✓ '+esc(proof)+'</p>':"", art=ART[walk?"pizzastreet":mode];
     if (walk) { kick=choose("Good morning!","좋은 아침!"); sub=choose("Paw prints on Pizza Street!","밤사이 골목에 발자국이 생겼어!"); mode="pizzastreet"; label=road; }
     else if (done && !praise && window.ZStreet) praise='<p class="zw-proof">'+choose("Tomorrow: new paw prints on Pizza Street!","내일 아침, 피자 골목에 새 발자국!")+"</p>";
@@ -477,6 +491,7 @@
       var place = e.target.closest("button[data-hide]");
       if (!place) { if (e.target.closest(".hp-x,.zw-go")) dlg.close(); return; }
       hideFailed = !ZHide.hide(place.dataset.hide); draw();
+      if (!hideFailed) greeting = { text: promise(), pose: "play", stay: 1 };
       (dlg.querySelector(".zw-go") || dlg.querySelector('[data-hide="' + place.dataset.hide + '"]')).focus({ preventScroll: true });
     });
     dlg.addEventListener("close", function () { dlg.remove(); render(); }, { once: true });
@@ -653,9 +668,13 @@
     }
     justDone = false;
     if (mode === "found" || mode === "thanks") {
-      if (mode === "found") { foundNow = ZHide.found(); try { window.PupSounds?.bark(pup().id, { volume: .5 }); } catch (e) {} }
-      else ZHide.read();
+      if (mode === "found") {
+        foundNow = ZHide.found(); try { window.PupSounds?.bark(pup().id, { volume: .5 }); } catch (e) {}
+        greeting = { text: ko() ? "찾았다! 역시 넌 날 찾아!" : "You found me! You always do!", pose: "play" };
+      } else ZHide.read();
       render();
+      // 12-24 the pup leads on into the room (village.js), after the note from home if there is one
+      if (greeting && !box.querySelector('[data-zw="thanks"]')) setTimeout(function () { document.dispatchEvent(new Event("pupfound")); }, 1000);
       return box.querySelector(".zw-go")?.focus({preventScroll:true});
     }
     if (mode === "pages") return pages(opener);

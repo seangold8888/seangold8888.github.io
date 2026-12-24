@@ -40,6 +40,8 @@ const MOVE=[
 // (-1 left, 1 right, 0 facing us), gear unit / picture height. Pictures not listed (eating, lying, sleeping) show no gear.
 // world.js reads the same table through PupLounge.anchor.
 const ANCHOR={olive_sit:[.64,.47,-1,.05],olive_sneak:[.73,.57,-1,.055],dough_wag:[.71,.47,-1,.062],dough_pet:[.3,.5,1,.066],dough_play:[.47,.62,-1,.05],
+  olive_hm:[.62,.46,0,.046],dough_hm:[.66,.53,0,.052],roni_hm:[.66,.6,0,.05],cheddar_hm:[.52,.57,0,.052],
+  olive_happy:[.55,.46,0,.046],dough_happy:[.62,.53,0,.052],roni_happy:[.5,.6,0,.05],cheddar_happy:[.5,.57,0,.052],
   roni_nip:[.46,.56,-1,.058],roni_run:[.52,.6,-1,.07],roni_jump:[.5,.47,0,.046],cheddar_sit:[.446,.63,0,.052],cheddar_ball:[.67,.66,-1,.07]};
 const WEB=["#2f5d46","#27406e","#7a4a2a","#8a5a2b"],SCARF=["#8f68c2","#e0a534","#2ba698","#4497d6"],VICTORY=["spin","jump","jump","spin"];
 function gear(c,id,rk,name,w,h){
@@ -202,10 +204,13 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   // frame (1200+ reads per 100 frames). Now read once here, then on refresh(): every 2 s and right after a village sum.
   let kid=null,nextRecipe="",sickTold=false;
   let rk=0,bond=0,careAt=-9;   // 12-16 ZGrowth: my pup's rank after Grown (0-5) and bond (0-5), cached like kid
+  let hideAt="",hideImg=null;   // 12-24 the place my pup hides in tomorrow, chosen today (hide.js): its prop stands on the floor
   function refresh(){
     kid=window.ZMyPup?.look?.(solo)||null;
     {const v=window.ZGrowth?.view?.(solo);rk=v&&v.stage>=2&&!kid?clamp(v.rank|0,0,5):0;bond=v?v.bond|0:0;}
     nextRecipe=selectedRecipe()||"";
+    {const h=window.ZHide?.now?.(),place=h?.place&&!h.waiting?h.place:"";
+      if(place!==hideAt){hideAt=place;hideImg=null;if(place){const im=new Image();im.onload=()=>{hideImg=im;urgent=true;};im.src="village/hide/"+place+".webp";}}}
     if(st.day!==today()){
       receipt=0;
       const current=read(stored(STORE));
@@ -289,12 +294,12 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const s=window.ZStreet?.outside?.();if(!s||fall)return;
     // The new thing comes to the table while the child is looking, once for each walk.
     const news=s.have>s.seen,watching=news&&free()&&!night&&!canvas.inert&&!isCovered();
-    const now={have:news?s.have-1:s.have,wait:s.wait};
+    const now={have:news?s.have-1:s.have,wait:s.wait,paws:!!window.ZStreet.ready?.()};
     if(watching){
       window.ZStreet.saw(s.have);
       if(motion.matches){now.have=s.have;sound(990);}else fall=-.5;   // a moment to look up first
     }
-    if(now.have!==seen.have||now.wait!==seen.wait){seen=now;paneArt=null;}
+    if(now.have!==seen.have||now.wait!==seen.wait||now.paws!==seen.paws){seen=now;paneArt=null;}
     const n=min(14,seen.have),there=document.documentElement.lang==="ko";
     paneName.setAttribute("aria-label",there?"창밖 광장: 14가지 중 "+n+"가지가 준비됐어요."+(seen.wait&&n<14?" 새 꾸러미가 기다려요.":""):
       "The square outside: "+n+" of 14 things are ready."+(seen.wait&&n<14?" A new parcel is waiting.":""));
@@ -304,9 +309,37 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     fall=null;seen={...seen,have:seen.have+1};lookOut();paneArt=null;urgent=true;sound(990);
     if(pane)burst(pane.x+pane.w/2,pane.y+pane.h*.7,"s",3);
   }
+  // 12-24 the same fourteen bulbs hang across the room's back wall, under the name card and the window: the party comes indoors.
+  let wallArt=null;
+  function wallBulbs(){
+    const x=pane.x-10,y=pane.y+pane.h,ends=[[0,max(barB,pane.y)+46],[x,y+16],[1000,y+30]];
+    return Array.from({length:14},(_,i)=>{
+      const u=(i+.5)*1000/14,[a,b]=u<x?ends:ends.slice(1),t=(u-a[0])/(b[0]-a[0]);
+      return [u,mix(a[1],b[1],t)+4*t*(1-t)*(u<x?34:12)];
+    });
+  }
+  function drawWall(){
+    if(!wallArt){
+      const k=canvas.width/1000,q=3.2,at=wallBulbs(),x=(wallArt=document.createElement("canvas")).getContext("2d");
+      wallArt.width=canvas.width;wallArt.height=Math.round((max(...at.map(p=>p[1]))+70)*k);x.scale(k*q,k*q);
+      x.strokeStyle="#3a2417";x.lineWidth=1.3;x.beginPath();x.moveTo(0,(at[0][1]-14)/q);
+      for(const [u,v] of at)x.lineTo(u/q,(v-14)/q);
+      x.lineTo(1000/q,(at[13][1]-14)/q);x.stroke();
+      at.forEach(([u,v],i)=>{x.fillStyle="#3a2417";x.fillRect(u/q-1.6,(v-16)/q,3.2,3.4);window.ZStreet.bulb(x,u/q,v/q,4.4,i,i<seen.have);});
+    }
+    c.drawImage(wallArt,0,0,1000,wallArt.height*1000/wallArt.width);
+  }
+  // The morning of a walk: paw prints cross the floor to the window.
+  const PRINTS=[[.685,.625,70],[.745,.58,63],[.69,.535,56],[.74,.495,49]];
+  function drawPrints(){
+    if(!seen.paws||night||!pawImg.naturalWidth)return;
+    PRINTS.forEach(([u,v,s],i)=>{const [x,y]=P(u,v);c.save();c.globalAlpha=.9;c.translate(x,y);c.scale(1,.8);c.rotate(i%2?.35:.1);c.drawImage(pawImg,-s/2,-s/2,s,s*pawImg.naturalHeight/pawImg.naturalWidth);c.restore();});
+  }
   function drawPane(){
     if(!pane||!window.ZStreet?.view)return;
+    if(!paneArt)wallArt=null;
     if(!pane.low){if(!wallUp)bricks();const s=bw/pics.lounge_bg.width;c.drawImage(wallUp,bx+817*s,by+100*s,335*s,330*s);}
+    drawWall();
     if(!paneArt||fall!==null){
       const k=canvas.width/1000,q=k*cssUnit*max(1,pane.w/cssUnit/190),W=pane.w*k/q,Q=pane.h*k/q,f=9,x=(paneArt??=document.createElement("canvas")).getContext("2d");
       paneArt.width=Math.round(pane.w*k);paneArt.height=Math.round(pane.h*k);x.scale(q,q);
@@ -327,6 +360,19 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   // 12-15 대표님 "아파서 누워있고, 만져주면 웃고, 자고, 혼자 뛰어다니고 놀고": baby/junior pose art (mypup.js)
   const KIDPOSE={pet:"happy",flop:"happy",nip:"happy",sleep:"sleep",sick:"sick",run:"run",sneak:"run",play:"play"};
   const kidPose=(d,pose)=>{const p=KIDPOSE[pose];return kid&&p&&d.id===solo?kid.pose(p):null;};   // only my pup is drawn
+  // 12-24 how my pup sits when nothing else is going on: "hm" (thinking), "play", "happy", or null = the plain picture. Only the
+  // picture of the idle pose changes; walking, care, sickness, sleep, tricks and Number Fetch keep their own.
+  let mood=null;
+  const resting=d=>mood&&d.id===solo&&!canvas.inert&&!night&&!training&&!d.trick&&d.walk<=0;
+  const PLAYING=["sneak","play","pet","play"];   // the grown pups' own playing picture
+  const GROWN=["olive","dough","roni","cheddar"],grownImg={};
+  function moodPic(d){
+    if(kid)return kid.pose(mood);
+    if(mood==="play")return null;   // a grown pup has playing pictures of its own
+    const name=GROWN[d.id]+"_grown_"+mood;
+    if(!grownImg[name]){const im=grownImg[name]=new Image();im.onload=()=>{urgent=true;};im.src="village/mypup/"+name+".webp";}
+    return ready(grownImg[name])?grownImg[name]:null;
+  }
   function set(d,pose,seconds){
     if(!d.p.poses[pose]&&!kidPose(d,pose)&&!(pose==="run"&&running(d)))pose=pose==="sick"?"sleep":"idle";
     if(pose!==d.pose){d.prev=d.pose;d.pose=pose;d.fade=0;}
@@ -365,23 +411,47 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   }
   const front=()=>dogs[focus];
   const depth=d=>{const t=clamp((d.y-.55)/(FRONT[1]-.55),0,1);return mix(.62,1,t)*d.scale;};   // 12-15 back pups were toy-small
+  // Standing height of my resting pup in canvas units. The whole pose is sized from the standing spot so the name card never
+  // hides its eyes, and the size stays steady while it walks.
+  function homeUnit(d,baseHeight){
+    const sill=pane&&!canvas.inert?P(...FRONT)[1]-pane.y-pane.h-8:Infinity;   // stay under the window; in a tall room only the tail reaches it, a fifth down from the ears
+    const room=min(P(...FRONT)[1]-max(0,barB)-8,pane?.low?sill:sill/.78);
+    return min(baseHeight*(d.id===solo?1.35:1),max(220,room));
+  }
+  // The free floor for the hiding place: left of the pup under the cushion, or lower down, left of the bowl. Clear of the messes
+  // and of the pup's widest resting picture. null = no room for it on this screen.
+  function propAt(){
+    if(!hideImg||night)return null;
+    const d=dogs[solo],unit=homeUnit(d,(kid?kid.h:d.p.size)*bh),base=kid?.pose("happy"),wide=kid?kid.pose("play"):pics[d.p.poses[PLAYING[d.id]][0]];
+    const half=(!wide?unit:kid?unit*wide.width/(base||wide).height:unit*d.p.poses[PLAYING[d.id]][1]*wide.width/wide.height)/2;
+    const feet=P(...FRONT)[1],p=plate(),bowl=p.x-p.r*1.45,left=max(16,bx+16),ratio=hideImg.width/hideImg.height;
+    const floor=min(floorEdge,H)-22,low=care?.poops?.length?messAt(0)[1]-52:floor;
+    const fit=(top,foot,right)=>{const w=min(right-left,330,(foot-top)*ratio);return {x:left+(right-left-w)/2,y:foot-w/ratio,w,h:w/ratio};};
+    const beside=fit(P(0,.668)[1],min(low,feet+20),min(bowl,500-half)-16),below=fit(feet+24,low,bowl-16);
+    const q=beside.w>=min(190,below.w)?beside:below;
+    return q.w>=150?q:null;
+  }
+  function drawProp(q){
+    const x=q.x+q.w/2,y=q.y+q.h;
+    c.save();c.translate(x+6,y-6);c.scale(q.w*.56,q.h*.13+6);
+    const g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,"rgba(30,12,2,.7)");g.addColorStop(1,"rgba(30,12,2,0)");c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+    c.save();c.filter="sepia(.16) saturate(1.1) brightness(.97)";c.drawImage(hideImg,q.x,q.y,q.w,q.h);c.restore();
+  }
   function drawDog(d,t){
     let k=depth(d),[fx,fy]=P(d.x,d.y);const reduced=motion.matches;
     if(trip&&canvas.inert&&d===front()){const q=tripAt();fx=q.x;fy=q.y;k*=q.s;}
     const kd=d.id===solo?kid:null,baseHeight=(kd?kd.h:d.p.size)*bh;
-    // Size the whole pose from the standing spot so the name card never hides
-    // the resting pup's eyes. Keep this scale steady while the pup is walking.
-    const sill=pane&&!canvas.inert?P(...FRONT)[1]-pane.y-pane.h-8:Infinity;   // stay under the window; in a tall room only the tail reaches it, a fifth down from the ears
-    const room=min(P(...FRONT)[1]-max(0,barB)-8,pane?.low?sill:sill/.78);
-    const unit=(night?baseHeight:canvas.inert?baseHeight*1.4:min(baseHeight*(d.id===solo?1.35:1),max(220,room)))*k;
+    const unit=(night?baseHeight:canvas.inert?baseHeight*1.4:homeUnit(d,baseHeight))*k;
     const one=(pose,alpha,cur)=>{
       if(canvas.inert&&pose==="sick")pose="idle";
-      let [name,hh,right]=d.p.poses[pose]||d.p.poses.idle,img=pics[name];
+      const rest=pose==="idle"&&resting(d),grin=rest&&!kd?moodPic(d):null;
+      let [name,hh,right]=d.p.poses[rest&&!kd&&mood==="play"?PLAYING[d.id]:pose]||d.p.poses.idle,img=pics[name];
+      if(grin){img=grin;hh=1;right=false;name=GROWN[d.id]+"_"+mood;}
       const ki=kd?.img;
       if(ki){img=ki;hh=1;right=false;
         // 12-16 a walking baby / junior uses its run picture instead of sliding along in the sitting one
-        const pi=kidPose(d,cur&&pose==="idle"&&d.walk>0?"run":pose),base=kd.pose("happy");   // pose sheets share one scale: size by the sitting "happy" pose
-        if(pi&&base){img=pi;hh=pi.height/base.height;right=!(pi===kd.pose("run")&&(d.id===1||d.id===0&&!kd.stage));}}   // young Dough and baby Olive were painted running to the left
+        const pi=rest?moodPic(d):kidPose(d,cur&&pose==="idle"&&d.walk>0?"run":pose),base=kd.pose("happy");   // pose sheets share one scale: size by the sitting "happy" pose
+        if(pi&&base){img=pi;hh=rest&&mood==="hm"?1:pi.height/base.height;right=!(pi===kd.pose("run")&&(d.id===1||d.id===0&&!kd.stage));}}   // young Dough and baby Olive were painted running to the left
       const own=!ki&&pose==="run"&&running(d);if(own){img=own.img;hh=own.h;right=d.id!==1;}
       const h=unit*hh,w=img.width*h/img.height;
       let y=0,r=d.tilt,sx=1,sy=1;
@@ -876,9 +946,12 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(!beach)drawNeon(t);
     // Care controls cannot be used while choosing an answer. Their state lives on.
     const play=!canvas.inert;
-    if(play){drawOven(t);drawCare(t);}
+    if(play){drawPrints();drawOven(t);drawCare(t);}
     if(beach&&field)drawField();
+    const prop=play?propAt():null,behind=prop&&P(0,dogs[solo].y)[1]<prop.y+prop.h-30;   // a pup further back in the room walks behind it
+    if(prop&&!behind)drawProp(prop);
     drawDog(dogs[solo],t);
+    if(behind)drawProp(prop);
     if(beach&&field)drawCarried();
     if(play)drawWaitingPizza(t);
     if(ball){
@@ -1115,7 +1188,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const d=dogs[solo];
     if(!d||d.pose!=="idle"||d.hold>0||d.walk>0||ball||treat||pizza||stroke||wash||baking||care?.sick===d.id)return;
     if(time-lastTouch>35&&random()<.5){d.tx=CUSHION[0]+.01;d.ty=CUSHION[1]-.012;d.walk=1;d.napGo=1;return;}   // nobody around: walk to the cushion and nap (tap to wake)
-    const r=random(),edge=max(0,-bx/bw)+.2,spot=()=>[mix(max(.26,edge),min(.74,1-edge),random()),mix(.7,.84,random())];
+    const r=random(),edge=max(0,-bx/bw)+.2,spot=()=>[mix(propAt()?.5:max(.26,edge),min(.74,1-edge),random()),mix(.7,.84,random())];
     if(r<.4){const [u,v]=spot();d.tx=u;d.ty=v;d.walk=1;}
     else if(r<.65){const [u,v]=spot(),back=[d.x,d.y];d.face=u>d.x?1:-1;set(d,"run",2.2);d.tx=u;d.ty=v;d.walk=1;voice(d.id,"pant",{volume:.35,gap:3});
       setTimeout(()=>{if(stopped||d.pose!=="run")return;d.face=-d.face;d.tx=back[0];d.ty=back[1];d.walk=1;},1100);}
@@ -1331,9 +1404,10 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     refresh:()=>{refresh();lookOut();},   // village.js: a sum was solved, my pup may have grown
     settle(){clearToast();ball=null;stroke=null;treat=null;pizza=null;hearts.length=0;for(const d of dogs){endTrick(d);if(d.pose!=="sleep")set(d,"idle");}},
     trick,train(on){training=!!on;},say:(text,seconds)=>say(text,seconds),   // 12-16 pup tricks
+    mood(m){if(m===mood)return;mood=m;urgent=true;if(m&&resting(front()))front().hop=.001;},
     think(){const d=front();set(d,"idle",1.4);d.tilt=.08;},
     // 12-14 Pup's Daily Wish (village.js): the wishing pup speaks up, and cheers big when the wish is done.
-    ask(id,text){const d=dogs.find(x=>x.id===id);if(!d||night)return;if(d.pose==="sleep")set(d,"idle");d.hop=.001;voice(id,"bark",{gap:.3,volume:.7});if(text)say(text,4.2);},
+    ask(id,text){const d=dogs.find(x=>x.id===id);if(!d||night)return;if(d.pose==="sleep")set(d,"idle");d.hop=.001;voice(id,"bark",{gap:.3,volume:.7});if(text){say(text,4.2);toast?.line.classList.add("ask");}},
     cheer(id,text){const d=dogs.find(x=>x.id===id);if(!d)return;if(night||asleepNow())wakeAll();set(d,"pet",2.6);d.hop=.001;
       if(training)window.ZGrowth?.care?.(id,"trick");   // village.js cheers during training only when a whole trick was taught
       // victory trick (Champion and up): Olive and Cheddar turn on the spot, Dough and Roni jump
@@ -1346,8 +1420,12 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       if(i>=0){const d=front(),spot=fieldAt(i);trip={t:0,i,spot,dir:spot.x<500?-1:1};set(d,"run",HOME+.1);voice(d.id,"bark",{gap:.2});return;}
       ball={age:0,x0:x,y0:H*.9,n};alertTo(front(),x);},
     stop(){clearToast();finishDash();stopped=true;visit();input.abort();observer.disconnect();barWatch.disconnect();shelf.remove();paneName.remove();if(sheet.open)sheet.close();sheet.remove();menu.remove();cancelAnimationFrame(raf);},
-    state:()=>({field:field?.map((v,i)=>({n:v.n,out:v.out,...fieldAt(i)})),trip:trip&&{i:trip.i,t:trip.t},focus,night,slices,cheer,pizzaOut:!!st.out,receipt,goals:{greet:st.greet.slice(),fed:st.fed,pizza:st.pizza,bonus:st.bonus},
+    state:()=>({field:field?.map((v,i)=>({n:v.n,out:v.out,...fieldAt(i)})),trip:trip&&{i:trip.i,t:trip.t},focus,night,slices,cheer,pizzaOut:!!st.out,receipt,mood,goals:{greet:st.greet.slice(),fed:st.fed,pizza:st.pizza,bonus:st.bonus},
       window:pane&&{lit:min(14,seen.have),have:seen.have,wait:seen.wait,falling:fall!==null,...pane},
+      wall:pane&&!canvas.inert?{lit:min(14,seen.have),bulbs:wallBulbs(),paws:seen.paws?PRINTS.length:0}:null,
+      prop:(q=>q&&{place:hideAt,...q})(canvas.inert?null:propAt()),
+      things:(p=>({bowl:{l:p[0].x-p[0].r*1.45,r:p[0].x+p[0].r*1.45,t:p[0].y-p[0].r*.9,b:p[0].y+p[0].r*.6},water:{l:p[1].x-65,r:p[1].x+65,t:p[1].y-50,b:p[1].y+30},
+        cushion:{l:bx+.07*bw,r:bx+.32*bw,t:by+.46*bh,b:by+.6*bh},...Object.fromEntries((care?.poops||[]).map((_,i)=>{const [x,y]=messAt(i);return ["mess"+i,{l:x-28,r:x+28,t:y-40,b:y+6}];}))}))([plate(),waterAt()]),
       dogs:dogs.map(d=>({id:d.id,pose:d.pose,x:+d.x.toFixed(3),y:+d.y.toFixed(3),box:d.box}))}),
     _debug:{bringForward,rub,eat,boxes,closeShop,incident,roam,wakeAll,tapOven,feedPizza}
   };

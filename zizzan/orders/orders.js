@@ -131,8 +131,9 @@
   if (!window.HTMLDialogElement || !document.body) return;
 
   /* ---------- page ---------- */
-  var ko = function () { return document.documentElement.lang === "ko"; }, t = function (en, kr) { return ko() ? kr : en; };
+  var ko = function () { return document.documentElement.lang === "ko"; }, t = function (en, kr, en10, kr10) { return ko() ? old && kr10 || kr : old && en10 || en; };   // the last two: the words from age 10 on, where the first ones are for a small child
   var read = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var old = false, plain = function (s) { return old ? s.replace(/([=:]\s[^\s가-힣a-z]+(\s\d+\/\d+)?)!$/, "$1").replace(/!/g, ".") : s; };   // from age 10 on: a calmer look (.older in bridge.css) and voice
   var calm = matchMedia("(prefers-reduced-motion: reduce)");
   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function whole(n) { return Number.isSafeInteger(n) && n > 0 ? n : 0; }
@@ -176,7 +177,7 @@
     if (read("zizzan:sound") === "0") return;
     try { var a = (clips[file] = clips[file] || new Audio("time-defenders/sfx/" + file + ".mp3")).cloneNode(); a.volume = vol || .5; a.playbackRate = rate || 1; a.play().catch(function () {}); } catch (e) {}
   }
-  function tell(line, mood) { who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"]; g.line = line; say.textContent = g.p.step > 6 ? joined(line()) : line(); say.className = "ob-say " + (mood || ""); }
+  function tell(line, mood) { who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"]; g.line = line; say.textContent = plain(g.p.step > 6 ? joined(line()) : line()); say.className = "ob-say " + (mood || ""); }
 
   /* A sum or "60%는" is not torn apart at the end of a line. */
   function joined(s) { return s.replace(/%(?=[가-힣])/g, "%\u2060").replace(/ ([−+×]) (?=\d)/g, "\u00a0$1\u00a0").replace(/ = \?/g, "\u00a0=\u00a0?"); }
@@ -277,8 +278,8 @@
     if (k === "unit") return p.step === 3 ? t("One picture means " + p.unit + " pizzas!", "그림 하나가 " + p.unit + "판이야!") : t("One space means " + p.unit + " pizzas!", "한 칸이 " + p.unit + "판이야!");
     if (k === "all") return t("Count only the " + m + " ones!", m + " 피자만 세어 봐!");
     if (k === "menu") return t("That is another pizza's number!", "그건 다른 피자의 수야!");
-    if (k === "big") return t("Not everyone can have that many!", "모두 그만큼은 못 먹어!");
-    if (k === "small") return t("There are still some left to share!", "나눠 줄 게 아직 남았어!");
+    if (k === "big") return t("Not everyone can have that many!", "모두 그만큼은 못 먹어!", "There are not enough slices for that.", "그렇게 나누기에는 조각이 모자라.");
+    if (k === "small") return t("There are still some left to share!", "나눠 줄 게 아직 남았어!", "", "아직 남는 조각이 있어.");
     if (k === "other") return t("That part is the other pizza!", "그건 다른 피자의 몫이야!");
     if (k === "count") return t("All " + p.D + " orders together make 100%!", "주문 " + p.D + "판 전체가 100%야!");
     return k === "short" ? t("Too short! Count again.", "모자라! 다시 세어 봐.") : t("Too long! Count again.", "너무 길어! 다시 세어 봐.");
@@ -294,10 +295,10 @@
   }
   function cheer(p) {
     if (p.step > 6) return cheerUpper(p);
-    if (p.rows) return sum(p.rows) + " ÷ " + p.rows.length + " = " + p.T + t("! Fair for all!", "! 모두 똑같아!");
+    if (p.rows) return sum(p.rows) + " ÷ " + p.rows.length + " = " + p.T + t("! Fair for all!", "! 모두 똑같아!", ". Equal shares.", ". 똑같이 나눴어.");
     if (p.D) return t(p.n + " of " + p.D + " is " + p.T * 5 + "%!", p.D + "판 중 " + p.n + "판은 " + p.T * 5 + "%!");
     if (p.unit > 1) return p.T + " × " + p.unit + " = " + p.T * p.unit + t("! The graph is done!", "! 그래프 완성!");
-    return t(p.T + " " + menu(p.menus[p.ask]) + "! All counted!", menu(p.menus[p.ask]) + " " + p.T + "판! 다 셌어!");
+    return t(p.T + " " + menu(p.menus[p.ask]) + "! All counted!", menu(p.menus[p.ask]) + " " + p.T + "판! 다 셌어!", p.T + " " + menu(p.menus[p.ask]) + ". That is right.", menu(p.menus[p.ask]) + " " + p.T + "판. 맞았어.");
   }
   function describe(p) {   // the whole puzzle in words for a screen reader, every time
     var each = p.step !== 11 && p.step !== 12 && p.counts && p.counts.map(function (n, k) { return menu(p.menus[k]) + " " + n * p.unit; }).join(", "), so = t(" Your row: ", " 지금 줄: ") + value(p, g.v) + "." + (g.tries && !g.won ? " " + aid(p, g.slip, g.tries) : "");
@@ -323,7 +324,7 @@
   }
   function words() {
     q("h2").textContent = t("Order book", "주문 장부"); q(".br-x").setAttribute("aria-label", t("Back", "뒤로"));
-    go.textContent = g.end ? t("Done", "다 했어요") : g.won ? t("Next page", "다음 장") : t("Stamp it!", "도장 쾅!");
+    go.textContent = g.end ? t("Done", "다 했어요") : g.won ? t("Next page", "다음 장") : t("Stamp it!", "도장 쾅!", "Check", "확인");
     dots.innerHTML = g.list.map(function (_, i) { return '<i class="' + (i < g.i || i === g.i && g.won ? "on" : i === g.i ? "now" : "") + '"></i>'; }).join("");
     dots.setAttribute("aria-label", t("Page " + (g.i + 1) + " of " + N, N + "장 중 " + (g.i + 1) + "번째"));
     slide.max = g.p.room; slide.value = g.v; slide.setAttribute("aria-label", t("Length of the row", "줄의 길이")); slide.setAttribute("aria-valuetext", value(g.p, g.v));
@@ -603,7 +604,7 @@
   new MutationObserver(function () { if (g && box.open && g.line) { var mood = say.className; tell(g.line); say.className = mood; draw(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 
   window.ZOrders = {
-    open: function (kinds) { if (box.open || !window.ZBridge) return; box.showModal(); start(Array.isArray(kinds) && kinds.length === N ? kinds : null); },   // the kinds come from the math map, or from the browser test
+    open: function (kinds) { if (box.open || !window.ZBridge) return; old = parseInt(read("zizzan:age"), 10) >= 10; box.classList.toggle("older", old); box.showModal(); start(Array.isArray(kinds) && kinds.length === N ? kinds : null); },   // the kinds come from the math map, or from the browser test
     stepCount: 12,
     kinds: function (step) { return window.ZOrdersRules.kinds(step); },
     right: function () { var s = load(), by = {}; if (s.pd && whole(s.pr)) by[s.pd] = whole(s.pr); if (s.d && s.r) by[s.d] = s.r; return by; },   // right at the first check, today and the day before: they earn care items like sums do (village/care.js)

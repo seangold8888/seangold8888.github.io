@@ -210,8 +210,9 @@
       '<g stroke="#2a7d46" stroke-width="2" fill="#a1d74f"><path d="M19 59l12-9a19 12 0 1 0 3 13Z"/><path d="M91 67l-14-6a19 11 0 1 1-3 11Z"/></g>',
     mud:[0,33,66].map(y=>track(1,y,.35)+track(43,y,.35)).join("")+
       '<circle cx="96" cy="51" r="14" fill="#a95b39" stroke="#6f3926" stroke-width="2"/>',
-    bubbles:'<g transform="translate(51 35) scale(.52)">'+ball+'<g fill="#b1edfc" fill-opacity=".7" stroke="#fff" stroke-width="2"><circle cx="31" cy="62" r="22"/><circle cx="93" cy="33" r="11"/><circle cx="61" cy="36" r="25"/><circle cx="70" cy="81" r="12"/></g><path stroke="white" stroke-width="5" fill="none" stroke-linecap="round" d="M44 31q2-9 13-11M17 61q3-9 11-10"/>'
+    bubbles:'<g transform="translate(1 6) scale(.93)">'+ball+'<g fill="#b1edfc" fill-opacity=".7" stroke="#fff" stroke-width="2"><circle cx="31" cy="62" r="22"/><circle cx="93" cy="33" r="11"/><circle cx="61" cy="36" r="25"/><circle cx="70" cy="81" r="12"/></g><path stroke="white" stroke-width="5" fill="none" stroke-linecap="round" d="M44 31q2-9 13-11M17 61q3-9 11-10"/>'
   };
+  const lock='<svg class="book-lock" viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#fff9e9" stroke-width="3"/><rect x="4" y="10" width="16" height="11" rx="3" fill="#fff9e9"/></svg>';
   // Earned counts come from the existing journal. Navigating never writes to it.
   window.ZChapterPages = function(dlg,options){
     const {counts,tales,files,start,chapter,ko}=options;
@@ -228,7 +229,10 @@
       '<div class="book-identity"><b></b><span></span></div>'+
       (ids.length>1?'<div role="group" class="book-pups" aria-label="'+t("Choose a pup","강아지 고르기")+'">'+tabs+'</div>':'')+
       '</div><article aria-live="polite" aria-atomic="true"><h3></h3><p class="episode-copy"></p></article>'+
-      '<ol aria-label="'+t("Chapters you can read","읽을 수 있는 이야기")+'"></ol></div>';
+      '<div class="book-next" hidden><span aria-hidden="true"><svg viewBox="0 0 112 104"></svg>'+
+      lock+'</span>'+
+      '<p><small>'+t("Tomorrow","내일")+'</small><b></b></p></div>'+
+      '<div class="book-strip"><ol aria-label="'+t("Chapters you can read","읽을 수 있는 이야기")+'"></ol><div class="book-ahead" aria-hidden="true"></div></div></div>';
     const find=selector=>body.querySelector(selector);
     const artwork=find(".book-art"), list=find("ol");
     const tabsByDog=[...body.querySelectorAll("[data-book-pup]")];
@@ -248,12 +252,14 @@
       find(".book-identity span").textContent=t(n+(n===1?" day":" days")+" together","함께한 모험 "+n+"일");
       for(const tab of tabsByDog)tab.setAttribute("aria-pressed",String(+tab.dataset.bookPup===id));
       list.innerHTML=tales[id].slice(0,unlocked[id]).map((pair,i)=>
-        '<li><button type="button" data-page="'+i+'">'+(i+1)+'</button></li>').join("");
-      list.hidden=unlocked[id]===1;
+        '<li><button type="button" data-page="'+i+'"><svg viewBox="0 0 112 104" aria-hidden="true">'+art[books[id][i][2]]+'</svg></button></li>').join("");
+      list.hidden=find(".book-strip").hidden=unlocked[id]===1;
+      // The chapters still to come lie in the same grid, after the earned ones. They are not buttons.
+      find(".book-ahead").innerHTML=tales[id].map((_,i)=>i<unlocked[id]?"<i></i>":'<i class="locked">'+lock+'</i>').join("");
       for(const btn of list.querySelectorAll("button")){
         const i=+btn.dataset.page;
         btn.setAttribute("aria-label",t("Chapter "+(i+1),(i+1)+"화")+" · "+t(...tales[id][i]));
-        btn.onclick=()=>show(i);
+        btn.onclick=e=>{show(i);if(e.detail)dlg.scrollTop=0;};   // a tap on a small phone goes back up to the picture
       }
       show(z%unlocked[id]);
     }
@@ -268,6 +274,14 @@
       artwork.querySelector("svg").innerHTML=art[prop];
       find("article h3").textContent=t(...tales[current][page]);
       find(".episode-copy").textContent=t(en,kr);
+      // Only the newest chapter looks ahead. The next clue stays a shadow, and the last chapter keeps its secret.
+      const next=find(".book-next"), ahead=n+1===unlocked[current] && books[current][n+1];
+      next.hidden=!ahead;
+      if(ahead){
+        next.querySelector("svg").innerHTML=art[ahead[2]];
+        next.dataset.prop=ahead[2];
+        next.querySelector("b").textContent=t(...tales[current][n+1]);
+      }
       for(const btn of list.querySelectorAll("button")){
         if(+btn.dataset.page===page)btn.setAttribute("aria-current","page");
         else btn.removeAttribute("aria-current");

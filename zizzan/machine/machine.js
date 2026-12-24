@@ -126,8 +126,9 @@
   if (!window.HTMLDialogElement || !document.body) return;
 
   /* ---------- page ---------- */
-  var ko = function () { return document.documentElement.lang === "ko"; }, t = function (en, kr) { return ko() ? kr : en; };
+  var ko = function () { return document.documentElement.lang === "ko"; }, t = function (en, kr, en10, kr10) { return ko() ? old && kr10 || kr : old && en10 || en; };   // the last two: the words from age 10 on, where the first ones are for a small child
   var read = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var old = false, plain = function (s) { return old ? s.replace(/([=:]\s[^\s가-힣a-z]+(\s\d+\/\d+)?)!$/, "$1").replace(/!/g, ".") : s; };   // from age 10 on: a calmer look (.older in bridge.css) and voice
   var calm = matchMedia("(prefers-reduced-motion: reduce)");
   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function whole(n) { return Number.isSafeInteger(n) && n > 0 ? n : 0; }
@@ -171,7 +172,7 @@
     if (read("zizzan:sound") === "0") return;
     try { var a = (clips[file] = clips[file] || new Audio("time-defenders/sfx/" + file + ".mp3")).cloneNode(); a.volume = vol || .5; a.playbackRate = rate || 1; a.play().catch(function () {}); } catch (e) {}
   }
-  function tell(line, mood) { who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"]; g.line = line; say.textContent = line(); say.className = "mc-say " + (mood || ""); stretch(); }
+  function tell(line, mood) { who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"]; g.line = line; say.textContent = plain(line()); say.className = "mc-say " + (mood || ""); stretch(); }
   function stretch(again) {   // within one tray the words only ever make their box taller: a tray that moves under the finger ends its sweep
     if (again) { g.tall = 0; say.style.cssText = ""; }
     var h = Math.ceil(say.getBoundingClientRect().height); if (h > g.tall) { g.tall = h; say.style.cssText = "box-sizing:border-box;min-height:" + g.tall + "px"; }
@@ -261,12 +262,12 @@
   function cheer(p) {
     var shown = p.shown[0];
     if (p.back) return sum(p, p.x) + " =\u00a0" + p.y + t(". " + p.x + " balls went in!", ". 넣은 반죽은 " + p.x + "개!");
-    if (p.step === 11) return (shown + " : " + out(p, shown)).replace(/ /g, "\u00a0") + " =\u00a0" + (p.x + " : " + p.T).replace(/ /g, "\u00a0") + t(", the same ratio!", ", 같은 비율!");
+    if (p.step === 11) return (shown + " : " + out(p, shown)).replace(/ /g, "\u00a0") + " =\u00a0" + (p.x + " : " + p.T).replace(/ /g, "\u00a0") + t(", the same ratio!", ", 같은 비율!", "", ", 같은 비율이야.");
     if (p.ops) return sum(p, p.x) + " =\u00a0" + p.T + t(". Both rules, in order!", ". 순서대로 잘했어!");
     if (p.step > 6) return sum(p, p.x) + " =\u00a0" + p.T + t(". You found the rule!", ". 규칙을 찾았어!");
-    if (p.a) return t(p.a + " to " + p.b + " is the same as " + p.x + " to " + p.T + "!", p.a + " 대 " + p.b + (p.b === 3 ? "은 " : "는 ") + p.x + " 대 " + p.T + ", 같은 비율!");
+    if (p.a) return t(p.a + " to " + p.b + " is the same as " + p.x + " to " + p.T + "!", p.a + " 대 " + p.b + (p.b === 3 ? "은 " : "는 ") + p.x + " 대 " + p.T + ", 같은 비율!", "", p.a + " 대 " + p.b + (p.b === 3 ? "은 " : "는 ") + p.x + " 대 " + p.T + ", 같은 비율이야.");
     if (p.m > 1) return p.x + " × " + p.m + (p.c ? " + " + p.c : "") + " = " + p.T + t(". You found the rule!", ". 규칙을 찾았어!");
-    return p.c ? p.x + " + " + p.c + " = " + p.T + t(". You found the rule!", ". 규칙을 찾았어!") : t(p.x + " in, " + p.T + " out. The same!", p.x + "개가 " + p.T + "개로. 똑같네!");
+    return p.c ? p.x + " + " + p.c + " = " + p.T + t(". You found the rule!", ". 규칙을 찾았어!") : t(p.x + " in, " + p.T + " out. The same!", p.x + "개가 " + p.T + "개로. 똑같네!", "", p.x + "개를 넣으면 " + p.T + "개. 수가 그대로야.");
   }
   function describe(p) {   // the whole puzzle in words for a screen reader, every time
     var law = !p.ops ? "" : p.expr ? t("The rule: " + sum(p, "□") + " = " + p.y + ".", "규칙: " + sum(p, "□") + " = " + p.y + ".") : t("The rule: first " + sign1(p.ops[0]) + ", then " + sign1(p.ops[1]) + ".", "규칙: 먼저 " + sign1(p.ops[0]) + ", 그다음 " + sign1(p.ops[1]) + ".");
@@ -288,7 +289,7 @@
   }
   function words() {
     q("h2").textContent = t("Topping machine", "토핑 기계"); q(".br-x").setAttribute("aria-label", t("Back", "뒤로"));
-    go.textContent = g.end ? t("Done", "다 했어요") : g.won ? t("Next tray", "다음 접시") : t("Run it!", "돌려!");
+    go.textContent = g.end ? t("Done", "다 했어요") : g.won ? t("Next tray", "다음 접시") : t("Run it!", "돌려!", "Check", "확인");
     dots.innerHTML = g.list.map(function (_, i) { return '<i class="' + (i < g.i || i === g.i && g.won ? "on" : i === g.i ? "now" : "") + '"></i>'; }).join("");
     dots.setAttribute("aria-label", t("Tray " + (g.i + 1) + " of " + N, N + "접시 중 " + (g.i + 1) + "번째"));
     slide.max = g.p.room; slide.value = g.v; slide.setAttribute("aria-label", g.p.back ? t("Balls that go in", "넣는 반죽") : t("Toppings that come out", "나오는 토핑")); slide.setAttribute("aria-valuetext", t(g.v + " of " + g.p.room, g.p.room + "개 중 " + g.v + "개"));
@@ -526,7 +527,7 @@
 
   window.ZMachine = {
     stepCount: 12,
-    open: function (kinds) { if (box.open || !window.ZBridge) return; box.showModal(); start(Array.isArray(kinds) && kinds.length === N ? kinds : null); },   // the kinds come from the math map, or from the browser test
+    open: function (kinds) { if (box.open || !window.ZBridge) return; old = parseInt(read("zizzan:age"), 10) >= 10; box.classList.toggle("older", old); box.showModal(); start(Array.isArray(kinds) && kinds.length === N ? kinds : null); },   // the kinds come from the math map, or from the browser test
     kinds: function (step) { return window.ZMachineRules.kinds(step); },
     right: function () { var s = load(), by = {}; if (s.pd && whole(s.pr)) by[s.pd] = whole(s.pr); if (s.d && s.r) by[s.d] = s.r; return by; },   // right at the first check, today and the day before: they earn care items like sums do (village/care.js)
     count: function (day) { var s = load(); return s.d === day ? s.n : s.pd === day ? whole(s.pn) : 0; },

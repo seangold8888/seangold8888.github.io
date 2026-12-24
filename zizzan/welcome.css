@@ -405,6 +405,7 @@ html .app.meadow.study-first .games .tile .label:after{background:#fffdf7;color:
 .field-pups.spot .prop{position:absolute;bottom:0;left:5%;width:90%;height:var(--p);max-height:none;margin:0;z-index:2}
 .field-pups.spot .prop:first-child{z-index:0}
 .field-pups.tent .my-pup{transform:translateX(17%) rotate(12deg)}
+.meadow #villageOpen:has(.tent){overflow-x:clip}   /* the leaning pup's empty corner made a phone screen scroll sideways */
 .field-pups.hid .prop{animation:rustle 3.6s ease-in-out infinite}
 .field-pups.found .my-pup{animation:popup .7s cubic-bezier(.2,1.5,.4,1)}
 @keyframes peek{0%,70%,100%{translate:0 0}80%,90%{translate:0 -5%}}
