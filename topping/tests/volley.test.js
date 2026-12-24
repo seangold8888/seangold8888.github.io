@@ -3,7 +3,7 @@
 const test = require("node:test"), assert = require("node:assert/strict"), fs = require("fs"), path = require("path");
 const dir = path.join(__dirname, ".."), src = fs.readFileSync(path.join(dir, "game.js"), "utf8");
 const part = src.slice(src.indexOf("/* vb-rules:start"), src.indexOf("/* vb-rules:end */"));
-const R = new Function(part + "; return { VB_KEY, VB_CUPS, vbTune, vbDay, vbRec, vbToday, vbSave, vbAim, vbHelp, vbW };")();
+const R = new Function(part + "; return { VB_KEY, VB_CUPS, vbTune, vbDay, vbRec, vbToday, vbSave, vbAim, vbHelp, vbW, vbT };")();
 const win = (o = {}) => ({ fresh: true, cup: 1, streak: 7, perf: 3, balls: 7, ...o });
 
 test("값이 없거나 깨져 있으면 빈 선반", () => {
@@ -38,6 +38,10 @@ test("컵 5개 규칙: 문을 다 맞히고 다 받으면 게이지가 차고, �
   assert.equal(R.VB_CUPS.length, 5);
   for (const c of R.VB_CUPS) { const balls = c.plan.filter(x => x !== "G"); assert.ok(balls.reduce((a, b) => a + b) >= c.max); assert.ok(Math.max(...balls) * 2 < c.max + 2); assert.equal(c.plan[0], "G"); }
   assert.ok(R.VB_CUPS[3].T < R.VB_CUPS[0].T); assert.equal(R.VB_CUPS[2].alt, 1); assert.equal(R.VB_CUPS[4].dbl, true);
+});
+test("7살부터는 뒤 컵 공이 더 빠르고, 5~6살은 그대로, 가장 빨라도 0.9초", () => {
+  for (const c of R.VB_CUPS) { for (const a of [5, 6]) assert.equal(R.vbT(a, c), R.vbTune(a).T * c.T); for (const a of [7, 8, 11]) assert.ok(R.vbT(a, c) >= 0.9); }
+  assert.ok(R.vbT(8, R.VB_CUPS[1]) < R.vbT(8, R.VB_CUPS[0]) * 0.85); assert.ok(R.vbT(8, R.VB_CUPS[3]) < R.vbT(8, R.VB_CUPS[1]));
 });
 test("금컵은 좌우 교차, 공은 늘 닿는 자리(±0.85 안)", () => {
   for (const c of R.VB_CUPS) { let side = 1; for (let i = 0; i < 500; i++) { const a = R.vbAim(c, side, Math.random); assert.ok(Math.abs(a.tx) <= 0.85); if (c.alt === 1) assert.equal(a.side, -side); side = a.side; } }

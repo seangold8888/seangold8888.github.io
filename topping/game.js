@@ -2316,15 +2316,16 @@ renderBook();
 // 코인·별·스티커·판 열림은 주지 않는다(showResult 를 거치지 않음). 저장은 새 키 tp_volley_v1 하나.
 /* vb-rules:start — topping/tests/volley.test.js 가 이 구간만 떼어 검사한다 */
 const VB_KEY = "tp_volley_v1";
-// 컵마다 공이 다르다. plan: G = 문, 숫자 = 공 개수 / T 공 시간 배율 / w 받는 폭 배율 / side 떨어지는 자리(좌우 폭) / alt 좌우를 바꿀 확률 / mid 가운데 공 확률 / dbl 구간 마지막 2구 연달아
+// 컵마다 공이 다르다. plan: G = 문, 숫자 = 공 개수 / T 공 시간 배율 / w 받는 폭 배율 / side 떨어지는 자리(좌우 폭) / alt 좌우를 바꿀 확률 / mid 가운데 공 확률 / fast 7살부터 곱하는 공 시간(이때 고리도 0.92배, 5~6살은 그대로) / dbl 구간 마지막 2구 연달아
 const VB_CUPS = [
   { max: 7, plan: ["G", 2, "G", 3, "G", 2, "G", 3], T: 1, w: 1, side: [0.42, 0.74], alt: 0.7, mid: 0.2 },
-  { max: 7, plan: ["G", 2, "G", 3, "G", 2, "G", 3], T: 0.94, w: 1, side: [0.6, 0.82], alt: 0.6, mid: 0.1 },
-  { max: 10, plan: ["G", 2, "G", 3, "G", 2, "G", 3], T: 0.94, w: 1, side: [0.5, 0.76], alt: 1, mid: 0 },
-  { max: 10, plan: ["G", 2, "G", 3, "G", 2, "G", 3], T: 0.82, w: 0.96, side: [0.45, 0.78], alt: 0.75, mid: 0.12 },
-  { max: 14, plan: ["G", 3, "G", 4, "G", 3, "G", 4], T: 0.84, w: 0.92, side: [0.45, 0.8], alt: 0.75, mid: 0.12, dbl: true },
+  { max: 7, plan: ["G", 2, "G", 3, "G", 2, "G", 3], T: 0.94, w: 1, side: [0.6, 0.82], alt: 0.6, mid: 0.1, fast: 0.86 },
+  { max: 10, plan: ["G", 2, "G", 3, "G", 2, "G", 3], T: 0.94, w: 1, side: [0.5, 0.76], alt: 1, mid: 0, fast: 0.84 },
+  { max: 10, plan: ["G", 2, "G", 3, "G", 2, "G", 3], T: 0.82, w: 0.96, side: [0.45, 0.78], alt: 0.75, mid: 0.12, fast: 0.84 },
+  { max: 12, plan: ["G", 3, "G", 4, "G", 3, "G", 4], T: 0.84, w: 0.92, side: [0.45, 0.8], alt: 0.75, mid: 0.12, fast: 0.82, dbl: true },
 ];
 const vbTune = a => a <= 5 ? { T: 1.7, w: 0.34, g: 3.4 } : a === 6 ? { T: 1.6, w: 0.32, g: 3.2 } : a <= 8 ? { T: 1.5, w: 0.3, g: 3.1 } : { T: 1.35, w: 0.27, g: 3.2 };   // 공 나는 시간·받는 폭·문이 오는 시간
+const vbT = (age, c) => vbTune(age).T * c.T * (age >= 7 ? c.fast || 1 : 1);
 const vbDay = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");   // 기기 날짜
 function vbAll(raw) { try { const o = JSON.parse(raw); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
 function vbRec(raw, kid) {   // 값이 없거나 깨져 있으면 빈 선반
@@ -2346,10 +2347,10 @@ const vbW = v => Math.min(0.6, v.w * (1 + 0.25 * v.help));
 /* vb-rules:end */
 Object.assign(I18N.ko, { vbTitle: "탱탱 배구 대회", vbNew: "NEW", vbGo: "도전!", vbHi: "배구왕 점보 볼!", vbHiCup: "{cup} 도전!", vbHiRe: "점점 빨라지는 재경기!", vbDemo: "공을 받아쳐요!", vbNice: "좋아, 그렇게!", vbTry: "연습 공! 초록 고리로 끌어요!", vbGate: "맞는 문 = 힘 공!", vbPow: "힘 충전!", vbHintPow: "초록 고리로! 힘 공을 받아쳐요!", vbHintNo: "힘이 없어요… 다음 문을 맞혀요!",
   vbHit: "퍽!", vbBlock: "막혔다!", vbMiss: "아깝다!", vbPerf: "완벽!", vbHelp: "고리가 커졌어요!", vbSpikeHint: "맞히면 황금 스파이크!", vbRetry: "다른 숫자로 다시!", vbSpike: "황금 스파이크!", vbWin: "이겼다!", vbRow: "힘 공 {n}연속",
-  vbCups: ["동컵", "은컵", "금컵", "무지개컵", "왕관컵"], vbGot: "{cup}을 땄어요!", vbFlaw: "퍼펙트 경기!", vbEnd: "힘 공 {b}번 연속 · 완벽 {p}번", vbBest: "내 최고 기록!", vbTmr: "내일은 {cup}에 도전!", vbAllDone: "컵 5개를 다 모았어요!", vbSubToday: "오늘은 {cup}에 도전!", vbQuit: "그만할까요?", vbStay: "계속하기" });
+  vbCups: ["동컵", "은컵", "금컵", "무지개컵", "왕관컵"], vbGot: "{cup}을 땄어요!", vbFlaw: "퍼펙트 경기!", vbEnd: "힘 공 최고 {b}번 연속 · 완벽 모두 {p}번", vbBest: "내 최고 기록!", vbTmr: "내일은 {cup}에 도전!", vbAllDone: "컵 5개를 다 모았어요!", vbSubToday: "오늘은 {cup}에 도전!", vbQuit: "그만할까요?", vbStay: "계속하기" });
 Object.assign(I18N.en, { vbTitle: "Volley Cup", vbNew: "NEW", vbGo: "Go!", vbHi: "Jumbo Ball!", vbHiCup: "{cup} match!", vbHiRe: "Rematch: faster and faster!", vbDemo: "Bump it back!", vbNice: "Nice bump!", vbTry: "Practice! Drag to the green ring!", vbGate: "Right gate = power ball!", vbPow: "Power up!", vbHintPow: "To the green ring! Bump the power ball!", vbHintNo: "No power… get the next gate right!",
   vbHit: "POW!", vbBlock: "Blocked!", vbMiss: "So close!", vbPerf: "Perfect!", vbHelp: "Bigger ring!", vbSpikeHint: "Get it right for a golden spike!", vbRetry: "Try new numbers!", vbSpike: "Golden spike!", vbWin: "You win!", vbRow: "{n} power in a row",
-  vbCups: ["Bronze Cup", "Silver Cup", "Gold Cup", "Rainbow Cup", "Crown Cup"], vbGot: "You won the {cup}!", vbFlaw: "Flawless game!", vbEnd: "{b} power balls in a row · {p} perfect", vbBest: "New best!", vbTmr: "Tomorrow: {cup}!", vbAllDone: "All 5 cups collected!", vbSubToday: "Today: {cup}!", vbQuit: "Stop playing?", vbStay: "Keep going" });
+  vbCups: ["Bronze Cup", "Silver Cup", "Gold Cup", "Rainbow Cup", "Crown Cup"], vbGot: "You won the {cup}!", vbFlaw: "Flawless game!", vbEnd: "Best run: {b} power balls · {p} perfect in all", vbBest: "New best!", vbTmr: "Tomorrow: {cup}!", vbAllDone: "All 5 cups collected!", vbSubToday: "Today: {cup}!", vbQuit: "Stop playing?", vbStay: "Keep going" });
 const vbCupName = k => I18N[LANG].vbCups[k - 1];
 const VB_FAR = 1150, VB_GZ = 950, VB_LZ = 60;   // 상대가 물러나는 거리·문이 나오는 거리·공이 떨어지는 자리(무리 한가운데)
 const VB_STG = { id: "volley", ground: "#ecca9c", floor: ["#a9e4df", "#93d8d3", "#80ccc8"], side: "#d9b184", edge: "rgba(20,100,110,.45)", fog: [252, 224, 188], light: [255, 255, 255], sky: ["#6bcaff", "#a9e0ff"], props: [["volley_bird", 84], ["volley_ball", 46]] };
@@ -2362,7 +2363,7 @@ function startVolley(age, kid) {
   start(age, kid); vbMusicLoad();
   Object.assign(S, { mode: "volley", stage: 3, ev: [], mech: {}, tut: false, super: false, daily: false, shields: 0, note: null, noteT: 0, speed: 0 });
   S.vb = { ph: "intro", t: 0, C, ...td, max: C.max, first: !rec.cups.length, step: 0, left: 0, serveT: 0, gauge: 0, power: false, bz: 1500, tz: BOSS_Z, bx: 0, pose: "", poseT: 0, pop: 0, ball: null, out: null,
-    streak: 0, best: 0, perf: 0, caught: 0, thrown: 0, wrong: 0, missed: 0, missRow: 0, okRow: 0, help: 0, tries: 0, side: Math.random() < 0.5 ? 1 : -1, hint: "", gaugeFx: 0, dribT: 0, g: tn.g, w: tn.w * C.w, T: tn.T * C.T * Math.pow(0.94, re) };
+    streak: 0, best: 0, perf: 0, caught: 0, thrown: 0, wrong: 0, missed: 0, missRow: 0, okRow: 0, help: 0, tries: 0, side: Math.random() < 0.5 ? 1 : -1, hint: "", gaugeFx: 0, dribT: 0, g: tn.g, w: tn.w * C.w * (C.fast && age >= 7 ? 0.92 : 1), T: Math.max(0.85, vbT(age, C) * Math.pow(0.94, re)) };
   banner(t(td.fresh ? "vbHiCup" : "vbHiRe", { cup: vbCupName(td.cup) }), "#fb923c"); updateMusicLayers(); vbUI("exit");
 }
 const vbPos = () => proj(S.vb.bx, S.vb.bz);
