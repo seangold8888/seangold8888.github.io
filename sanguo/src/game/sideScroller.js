@@ -127,7 +127,7 @@ for (const [id, profile] of Object.entries(MOUNT_PROFILES)) {
 const ART = {
   enemy: 'art/side-scroller/enemy-painted-sheet-v4.png',
   boss: 'art/side-scroller/hulao-boss-painted-sheet-v2.png',
-  background: 'art/side-scroller/hulao-arcade-bg-v3.png',
+  background: 'art/side-scroller/hulao-arcade-bg-v4.png',
   horse: 'art/side-scroller/red-hare-painted-sheet-v3.png',
   jindouyun: 'art/side-scroller/jindouyun-painted-sheet-v1.png',
   itemPickups: 'art/side-scroller/item-pickups-painted-atlas-v1.png',
