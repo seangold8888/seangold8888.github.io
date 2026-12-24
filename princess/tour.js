@@ -59,8 +59,14 @@
     s.lap=Math.max(0,Math.round(+raw.lap||0));s.crowned=raw.crowned===true;
     return s;
   }
-  function read(storage){try{return clean(JSON.parse(storage.getItem(KEY)||'null'));}catch(_){return empty();}}
-  function write(storage,s){try{storage.setItem(KEY,JSON.stringify(s));return true;}catch(_){return false;}}
+  /* 아이마다 도장판이 따로다. 처음 한 아이(kid)는 전과 같은 자리, 다른 아이는 같은 키의 others[아이] 에 둔다. */
+  function raw(storage){try{const r=JSON.parse(storage.getItem(KEY)||'null');return isObj(r)&&r.v===1?r:null;}catch(_){return null;}}
+  const other=(r,kid)=>!!(r&&kid&&typeof r.kid==='string'&&r.kid!==kid);
+  function read(storage,kid){const r=raw(storage);return other(r,kid)?{...clean(isObj(r.others)?r.others[kid]:null),kid}:clean(r);}
+  function write(storage,s){
+    const r=raw(storage),others=r&&isObj(r.others)?r.others:null;
+    try{storage.setItem(KEY,JSON.stringify(other(r,s.kid)?{...r,others:{...others,[s.kid]:s}}:others?{...s,others}:s));return true;}catch(_){return false;}
+  }
   // 이번 바퀴에 아직 도장이 없는 도시(2바퀴째는 금 도장이 없는 도시)
   const left=s=>CITIES.filter(c=>s.lap?!s.stamps[c.id]?.gold:!s.stamps[c.id]);
   /* 다음 도시. scoreOf 를 주면 지금 옷으로 이미 14점이 넘는 도시는 미룬다(입던 옷 그대로 이기는 날이 없게). */
@@ -110,9 +116,15 @@
     const d=document,F=root.PrincessFashion,G=root.GameQuiz;if(!F||!G)return null;
     let storage;try{storage=root.localStorage;}catch(_){storage=null;}
     const store={getItem:k=>storage?storage.getItem(k):null,setItem:(k,v)=>storage.setItem(k,v)};
-    let save=read(store),drill=null,lastDrill='';   // drill: 도장을 받은 뒤의 연습 대결(저장하지 않는다)
+    let save=read(store,G.currentKid()),drill=null,lastDrill='';   // drill: 도장을 받은 뒤의 연습 대결(저장하지 않는다)
     const look=()=>api.snapshot().state,scoreOf=c=>F.judge(c.theme,look()).total;
-    const today=()=>challenge(save,dayOf(),scoreOf),cur=()=>today()||drill;
+    // 놀고 있는 중에 자정이 지나면 푼 봉투를 새 날짜로 이어 준다(다음 날 새로 열면 전처럼 새 도전장).
+    function today(){
+      const t=save.today,day=dayOf();
+      if(t&&t.day!==day&&!stampedOn(save,day)&&(!view.hidden||bar.isConnected)&&[0,1,2].some(i=>answered(t,i))){t.day=day;keep();}
+      return challenge(save,day,scoreOf);
+    }
+    const cur=()=>today()||drill;
     const sigOf=st=>JSON.stringify([st.dress,st.shoes,st.crown,st.neck,st.hand,st.back,st.pet,st.bg]);
     function dress(t){const c=place(t.city),now=scoreOf(c);t.foe=foeScore(c,Math.max(now,t.peak),t.drill?0:save.lap);t.sig=now>=MOST?sigOf(look()):'';}
     const keep=()=>write(store,save);
@@ -128,8 +140,9 @@
       i.src=ART+name+'.webp';box.append(i);return box;
     }
     // 화면이 통째로 바뀐 직후 같은 자리를 또 눌러 엉뚱한 단추가 눌리지 않게 잠깐 막는다(문제 패널은 자기 잠금이 따로 있다).
-    let lockTill=0;const lock=(ms=600)=>{lockTill=performance.now()+ms;};
-    d.addEventListener('click',e=>{if(performance.now()<lockTill&&!e.target.closest?.('.gq-layer')){e.preventDefault();e.stopImmediatePropagation();}},true);
+    // hold: 그동안은 연타가 이어지면 손을 멈출 때까지(0.4초) 계속 막는다.
+    let lockTill=0,holdTill=0;const lock=(ms=600,hold=0)=>{lockTill=performance.now()+ms;holdTill=performance.now()+hold;};
+    d.addEventListener('click',e=>{const now=performance.now();if(now<lockTill&&!e.target.closest?.('.gq-layer')){e.preventDefault();e.stopImmediatePropagation();lockTill=Math.max(lockTill,Math.min(holdTill,now+400));}},true);
 
     // ---------- 인형 그림(창마다 id 가 겹치지 않게 이름을 바꾼다) ----------
     let scopeN=0;
@@ -194,11 +207,21 @@
     let busy=false,token=0,fast=false;const waits=new Set();
     function flush(){for(const w of [...waits]){clearTimeout(w.t);waits.delete(w);w.r();}}
     function wait(ms,mine){return new Promise(r=>{if(fast||mine!==token)return r();const w={r,t:0};w.t=setTimeout(()=>{waits.delete(w);r();},ms);waits.add(w);});}
-    function open(cls,...nodes){token++;flush();view.className='tour '+cls;view.replaceChildren(...nodes);view.hidden=false;view.scrollTop=0;behind().forEach(n=>{n.inert=true;});lock();}
+    function open(cls,...nodes){token++;flush();if(cls!=='tour-duel')songStop();view.className='tour '+cls;view.replaceChildren(...nodes);view.hidden=false;view.scrollTop=0;behind().forEach(n=>{n.inert=true;});lock();}
     function closeView(){
-      token++;flush();songStop();if(G.isOpen())G.close();busy=false;view.hidden=true;view.replaceChildren();behind().forEach(n=>{n.inert=false;});lock();refreshBar();refreshEntry();
+      today();token++;flush();songStop();if(G.isOpen())G.close();busy=false;view.hidden=true;view.replaceChildren();behind().forEach(n=>{n.inert=false;});lock();refreshBar();refreshEntry();
     }
     const closeBtn=()=>{const b=button('✕',()=>{sfx('tap',.4);closeView();},'tour-x');b.setAttribute('aria-label','닫기');return b;};
+    // 형제가 같은 기기를 쓸 때: 누구 도장판인지 보여 주고 바꾼다.
+    function load(kid){save=read(store,kid);save.kid=kid;drill=null;bar.remove();d.body.classList.remove('tour-prep');keep();}
+    function whoBtn(){
+      const k=G.kidById(G.currentKid()||save.kid);if(!k)return '';
+      const b=button(k.name+' 차례 ⇄',async()=>{
+        if(busy)return;busy=true;const mine=token;sfx('tap',.4);
+        const kid=await G.pickKid({title:'누가 해요?',theme:THEME});if(mine!==token)return;
+        busy=false;if(kid!==save.kid)load(kid);openHome();
+      },'tour-btn tour-who');b.setAttribute('aria-label',k.name+' 차례. 다른 사람으로 바꾸기');return b;
+    }
     const speech=(text)=>el('p','tour-say',text);
     function stampRow(freshId){
       const row=el('div','tour-stamps'),n=Object.keys(save.stamps).length;row.setAttribute('aria-label','도시 도장 '+n+' / '+TOTAL+(golds()?', 금 도장 '+golds():''));
@@ -237,13 +260,13 @@
         copy.append(speech(!left(save).length?'우리 매일 같이 놀자, 친구야!':save.lap?'친구야, 오늘도 멋졌어! 내일 또 겨루자!':'오늘은 네가 이겼어. 내일은 안 져!'),stampRow(),tomorrowCard(),button('🎯 연습 대결 한 판 더! (문제 1개)',()=>start(practice),'tour-btn is-main'));
       }
       if(save.sketch.length){row.append(button('📔 도도의 스케치북 '+save.sketch.length+'/'+TOTAL,()=>{sfx('page',.45);openSketch();}));copy.append(row);}
-      open('tour-home',closeBtn(),pic(save.crowned?'dodo-friend':c?'dodo-dare':'dodo-shock','tour-dodo','🦚'),copy);
+      open('tour-home',whoBtn(),closeBtn(),pic(save.crowned?'dodo-friend':c?'dodo-dare':'dodo-shock','tour-dodo','🦚'),copy);
     }
     async function start(then){
       if(busy)return;busy=true;const mine=token;sfx('unlock',.5);
       let kid=G.currentKid();if(!kid)kid=await G.pickKid({title:'누가 해요?',theme:THEME});
       if(mine!==token)return;
-      busy=false;save.kid=kid;keep();then();
+      busy=false;if(kid!==save.kid)load(kid);else keep();then();
     }
     // 연습 대결: 한 문제를 풀어야 비밀이 열린다(한 번에 맞히면 6개, 고쳐 맞히면 3개). 도장은 없다.
     async function practice(){
@@ -342,7 +365,7 @@
       const t=cur();if(!t)return openHome();
       const c=place(t.city),th=F.theme(c.theme),head=el('div','tour-letters-head'),title=el('div','tour-title');
       title.append(el('small','',th.icon+' '+c.name+(t.drill?' · 연습(도장 없음)':save.lap?' · 금 도장 도전':'')),el('strong','',th.title));
-      head.append(pic('dodo-dare','tour-mini','🦚'),title,closeBtn());
+      head.append(pic('dodo-dare','tour-mini','🦚'),title,t.drill?'':whoBtn(),closeBtn());
       const row=el('div','tour-letters');
       F.JUDGES.forEach((j,i)=>{
         const done=answered(t,i),card=el(done?'div':'button','tour-letter'+(done?' is-open':'')+(fresh===i?' is-fresh':''));
@@ -485,7 +508,7 @@
       }
       const a=pt.me,b=pt.foe,won=a>=b,wasDrill=!!t.drill,lap=save.lap;let crowned=false;
       if(won){if(wasDrill)drill=null;else{win(save,t,day,scoreOf);crowned=save.lap>lap;}keep();}   // 이긴 순간 먼저 저장하고 나서 축하한다
-      log.push({won,a,b});skip.remove();lock(900);spot.classList.remove('is-on');
+      log.push({won,a,b});skip.remove();lock(900,5000);spot.classList.remove('is-on');
       arena.classList.add(won?'is-win':'is-lose');
       const next=pic(won?'dodo-shock':'dodo-proud','tour-mid-pic','🦚');dodo.replaceWith(next);dodo=next;
       const res=el('div','tour-result'+(won?' is-win':''));

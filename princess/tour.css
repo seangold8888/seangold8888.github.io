@@ -25,6 +25,9 @@
 .tour-say{position:relative;margin:0;padding:14px 20px;border-radius:22px;background:#fff;border:3px solid #ffd86a;font-size:clamp(18px,2.6vw,25px);font-weight:900;line-height:1.4;word-break:keep-all}
 .tour-home{grid-template-columns:auto minmax(0,460px);align-content:safe center;justify-content:center;align-items:center;gap:20px 36px}
 .tour-home .tour-x{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
+.tour-who{min-height:48px;padding:6px 14px;font-size:16px;flex:none;white-space:nowrap}
+.tour-pick .tour-title{word-break:keep-all}
+.tour-home>.tour-who{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top))}
 .tour-dodo{height:min(56dvh,470px);animation:tour-in .45s cubic-bezier(.3,1.5,.5,1)}
 .tour-dodo img{height:100%;width:auto;display:block;filter:drop-shadow(0 16px 14px #5a2a6340)}
 @keyframes tour-in{from{transform:translateY(30px) scale(.8);opacity:0}}

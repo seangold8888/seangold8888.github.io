@@ -56,6 +56,14 @@ test("깨진 저장값은 빈 상태로, 시험판 저장값은 그대로 이어
  const m=mem(null),s=T.empty();T.challenge(s,"2026-1-2");T.write(m,s);assert.deepEqual(plain(T.read(m)),plain(s));
  const old=T.read(mem(JSON.stringify({v:1,kid:"k",stamps:{breeze:{day:"2026-12-24",gold:false}},lastStampDay:"2026-12-24",sketch:["breeze"],today:null,lap:0,crowned:false})));assert.equal(T.challenge(old,"2026-12-25").city,"wave");
 });
+test("형제가 같은 기기를 써도 도장판과 하루 도장은 아이마다 따로, 옛 저장값은 처음 한 아이 것 그대로",()=>{
+ const old={v:1,kid:"a",stamps:{breeze:{day:"2026-12-24",gold:false}},lastStampDay:"2026-12-24",sketch:["breeze"],today:null,next:"wave",lap:0,crowned:false},m=mem(JSON.stringify(old));
+ assert.equal(T.challenge(T.read(m,"a"),"2026-12-24"),null);
+ const b=T.read(m,"b"),t=T.challenge(b,"2026-12-24");assert.equal(b.kid,"b");assert.equal(t.city,"breeze");T.win(b,t,"2026-12-24");T.write(m,b);
+ assert.deepEqual(plain(T.read(m,"a")),old);assert.deepEqual(plain(T.read(m)),old);assert.equal(T.challenge(T.read(m,"b"),"2026-12-24"),null);
+ const a=T.read(m,"a");T.win(a,T.challenge(a,"2026-12-25"),"2026-12-25");T.write(m,a);
+ assert.equal(Object.keys(T.read(m,"a").stamps).length,2);assert.equal(Object.keys(T.read(m,"b").stamps).length,1);assert.equal(Object.keys(T.read(m,"c").stamps).length,0);
+});
 test("별 여는 차례: 세 방식이 모두 있고, 심사위원 여섯 몫을 빠짐없이 한 번씩 연다",()=>{
  assert.equal(new Set(T.CITIES.map(c=>c.style)).size,3);assert.ok(new Set(T.CITIES.map(c=>c.style+c.order)).size>=6);
  for(const c of ALL)assert.deepEqual(plain(T.steps(c)).flatMap(x=>x.sides.map(s=>s+x.j)).sort(),["foe0","foe1","foe2","me0","me1","me2"]);
