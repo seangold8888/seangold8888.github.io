@@ -307,3 +307,20 @@
 @media (max-width: 500px), (max-height: 500px) {
   .adventure-copy .eyebrow, .adventure-hint, .adventure-portraits figcaption, .card-browse > summary small, .expedition-world-copy small, .expedition-card-hint, .expedition-family-portrait figcaption, .expedition-battle-label, .expedition-opponent-chip, .expedition-card-copy, .expedition-card-badge, .expedition-target p, .expedition-candidates .expedition-card-copy, .expedition-candidates .expedition-card-badge, .expedition-candidates .expedition-card-hint, .boss-hp-head, .boss-shelf-name, .boss-shelf-crowns { font-size: 13px; }
 }
+
+/* 카드 고르기 '누가 나설까요?': 장 수에 맞춰 가운데로, 그림은 크게, 대결 카드처럼 금색 틀. */
+.expedition-deploy:not(.boss-challenge-party) { display: flex; justify-content: center; max-width: 820px; }
+.expedition-deploy:not(.boss-challenge-party) .expedition-card { flex: 0 1 260px; }
+.expedition-deploy:not(.boss-challenge-party) .expedition-card-art { height: clamp(180px,34vh,300px); }
+.expedition-slots .expedition-card { border: 2px solid #d9b166; box-shadow: inset 0 2px 0 #fff0c480, 0 8px 20px #07051466; }
+.expedition-slots .expedition-card.is-picked { border-color: #f4d69b; }
+.expedition-deploy .expedition-card:not(:disabled) .expedition-card-badge { border-top-color: #ffe7a1; background: linear-gradient(#ffe7a1,#f4cf78 45%,#dba753); color: #302342; font-size: 16px; font-weight: 900; }
+.expedition-deploy .expedition-card:not(:disabled):active { transform: translateY(2px); box-shadow: 0 3px 8px #07051466; }
+@media (min-width: 900px) and (max-height: 900px) and (orientation: landscape) {
+  /* 위쪽 상대 정보(약 435px)와 카드 아래 이름·출전하기(약 110px)를 뺀 만큼. 단추가 화면 밖으로 밀리지 않는다. */
+  .expedition-deploy:not(.boss-challenge-party) .expedition-card-art { height: clamp(150px,calc(100vh - 566px),300px); }
+}
+@media (max-width: 600px) {
+  .expedition-deploy:not(.boss-challenge-party) .expedition-card { flex: 1 1 0; }
+  .expedition-deploy:not(.boss-challenge-party) .expedition-card-art { height: 150px; }
+}

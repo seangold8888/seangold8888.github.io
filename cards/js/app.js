@@ -69,6 +69,7 @@
   let combatParticleContext = null;
   let combatCinema = null;
   let elementTheater = null;
+  let enterTimer = 0;
   let bossStage = null;
   let bigMoments = null;
   // 0장(첫 전투) 첫 차례에만 켜는 "노란 불" 안내
@@ -845,6 +846,16 @@
     prepareEnemyIntent(true);
     busy = false;
     showScreen("battle");
+    // 카드 두 장이 양옆에서 미끄러져 들어온다. 보스전은 등장 띠가 있어 뺀다.
+    if (dom.arena) {
+      clearTimeout(enterTimer);
+      dom.arena.classList.remove("is-entering");
+      if (!(expedition && expedition.boss)) {
+        void dom.arena.offsetWidth;
+        dom.arena.classList.add("is-entering");
+        enterTimer = setTimeout(function () { dom.arena.classList.remove("is-entering"); }, 500);
+      }
+    }
     firstTurnHint = warmUp && window.CardEngine.getAvailableActions(game).some(function (action) {
       return action.type === "attack";
     });
@@ -897,6 +908,12 @@
     return part;
   }
 
+  // 섬광은 카드 그림 안, 피해 숫자는 속성 고리보다 위(무대 바로 아래 층)에 있어서 함께 지운다.
+  function removeCombatFx(layer) {
+    if (layer.numberLayer) layer.numberLayer.remove();
+    layer.remove();
+  }
+
   function createCombatFx(cardEl, visual) {
     const art = cardEl.querySelector(".card-art");
     if (!art || !visual) return;
@@ -904,9 +921,7 @@
     const attackType = validTypes.includes(visual.attackType)
       ? visual.attackType
       : null;
-    art.querySelectorAll(".combat-fx").forEach(function (previous) {
-      previous.remove();
-    });
+    art.querySelectorAll(".combat-fx").forEach(removeCombatFx);
     const layer = document.createElement("div");
     layer.className = "combat-fx" + (attackType ? " fx-type-" + attackType : "");
     layer.setAttribute("aria-hidden", "true");
@@ -927,7 +942,18 @@
       if (visual.weakness) {
         damagePop.appendChild(createFxPart("damage-multiplier", "상성 +10"));
       }
-      layer.appendChild(damagePop);
+      const artRect = art.getBoundingClientRect();
+      const arenaRect = dom.arena.getBoundingClientRect();
+      const numbers = document.createElement("div");
+      numbers.className = "combat-fx combat-number-layer";
+      numbers.setAttribute("aria-hidden", "true");
+      numbers.style.left = artRect.left - arenaRect.left - dom.arena.clientLeft + "px";
+      numbers.style.top = artRect.top - arenaRect.top - dom.arena.clientTop + "px";
+      numbers.style.width = artRect.width + "px";
+      numbers.style.height = artRect.height + "px";
+      numbers.appendChild(damagePop);
+      dom.arena.appendChild(numbers);
+      layer.numberLayer = numbers;
     }
 
     if (visual.knockout) {
@@ -945,9 +971,7 @@
 
     art.appendChild(layer);
     setTimeout(function () {
-      if (layer.isConnected) {
-        layer.remove();
-      }
+      removeCombatFx(layer);
     }, visual.guarded ? 900 : 680);
   }
 
@@ -2214,7 +2238,7 @@
     effect._journey = registerCombatJourney(plan, points);
     if (window.CardElementTheater) {
       if (!elementTheater) elementTheater = window.CardElementTheater.create(dom.arena);
-      elementTheater.start(plan, points);
+      elementTheater.start(plan, points, targetSlot.offsetWidth);
     }
     if (window.CardCombatCinema && dom.combatShaderCanvas) {
       if (!combatCinema) combatCinema = window.CardCombatCinema.create(dom.combatShaderCanvas);
@@ -2629,9 +2653,7 @@
     const slots = { player: dom.playerCardSlot, enemy: dom.enemyCardSlot };
     const cardElements = { player: playerCardEl, enemy: enemyCardEl };
     Object.keys(cardElements).forEach(function (sideName) {
-      cardElements[sideName].querySelectorAll(".combat-fx").forEach(function (layer) {
-        layer.remove();
-      });
+      cardElements[sideName].querySelectorAll(".combat-fx").forEach(removeCombatFx);
     });
 
     Object.keys(slots).forEach(function (sideName) {

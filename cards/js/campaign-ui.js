@@ -80,7 +80,12 @@
       const meta = window.CardEngine.ELEMENT_CHART[card.element];
       return meta ? meta.icon + " " + meta.label : "속성 없음";
     }
+    let shownPage = "";
     function shell(title, subtitle) {
+      // 다른 화면으로 넘어갈 때만 부드럽게 나타난다(친구 고르기·이야기 쪽 넘기기는 그대로).
+      const page = title + "|" + subtitle;
+      root.dataset.entering = root.hidden || page !== shownPage ? "yes" : "";
+      shownPage = page;
       options.showScreen("campaign");
       root.replaceChildren();
       const head = el("header", "expedition-header");

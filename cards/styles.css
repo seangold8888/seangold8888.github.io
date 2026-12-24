@@ -2571,11 +2571,11 @@ dialog p:not(.kicker) {
   animation: premium-card-strike .42s cubic-bezier(.12,.8,.2,1);
 }
 
-/* 맞은 카드 전체를 공격 속성색(--hit-color, app.js playTechniqueImpactFx)으로 번쩍인다. */
+/* 맞은 카드의 그림 칸(.card-art)만 공격 속성색(--hit-color, app.js playTechniqueImpactFx)으로 번쩍인다. */
 .fx-hit-flash {
   inset: 0;
   background:
-    radial-gradient(ellipse at 50% 58%, color-mix(in srgb, var(--hit-color, #ffd76a) 28%, transparent) 0 18%, var(--hit-color, #ffd76a) 78%, #fff 108%);
+    radial-gradient(ellipse at 50% 58%, color-mix(in srgb, var(--hit-color, #ffd76a) 28%, transparent) 0 18%, var(--hit-color, #ffd76a) 100%);
   animation: premium-local-hit .32s ease-out both;
 }
 
@@ -2844,8 +2844,8 @@ dialog p:not(.kicker) {
 
 @keyframes premium-local-hit {
   0% { opacity: 0; transform: scale(1); }
-  6% { opacity: .92; transform: scale(1); }
-  40% { opacity: .62; transform: scale(1.08); }
+  6% { opacity: .6; transform: scale(1); }
+  40% { opacity: .4; transform: scale(1.08); }
   100% { opacity: 0; transform: scale(1.2); }
 }
 
@@ -5299,4 +5299,42 @@ dialog p:not(.kicker) {
   .card-story, .passive-row strong, .passive-row small, .attack-copy strong, .attack-copy small, .attack-numbers b, .combat-label, .fragment-title small, .fragment-name, .fragment-preview, .fragment-empty, .action-button small, .selected-copy span, .collection-only-badge, .music-button small, .enemy-intent-copy small, .enemy-intent-copy strong, .enemy-intent-copy > span, .story-gate-copy small, .story-gate-copy strong, .story-gate-button, .story-quiz-result, .collection-title .eyebrow, .collection-guide p span, .combat-fact > span, .card-history small, .collection-toolbar .collection-status, .collection-toolbar .story-link, .in-battle .fragment-title, .in-battle .fragment-preview, .in-battle .action-button small, .in-battle .action-list.is-scrollable .action-button small, .in-battle .action-list.is-scrollable .action-button .action-cost, .collection-filter-status, #collectionGrid .collection-state-badge { font-size: 13px; }
   .card-browse > summary { min-height: 44px; }
   .music-button small { font-size: 13px; }
+}
+
+/* 피해 숫자 층: 속성 고리(.element-theater z 18)·빛가루(z 22)보다 위라서 숫자가 가려지지 않는다. */
+.combat-number-layer { inset: auto; z-index: 23; contain: layout; overflow: visible; }
+.arena:not(.is-ultimate-hit) .damage-pop { -webkit-text-stroke: 6px #4a1226; paint-order: stroke fill; }
+.arena:not(.is-ultimate-hit) .damage-pop.is-weak { -webkit-text-stroke-color: #6b3d00; }
+.damage-multiplier { -webkit-text-stroke-width: 4px; }
+/* 휴대폰은 카드 폭이 150px 안팎이라 230px 카드용 고리·빛이 이름·체력과 옆 카드를 덮는다. 범위만 줄인다. */
+@media (max-width: 480px) {
+  .technique-ring { width: 78px; height: 78px; margin: -39px 0 0 -39px; border-width: 3px; }
+  .technique-ring-b { width: 52px; height: 52px; margin: -26px 0 0 -26px; }
+  .technique-flare { width: 72px; height: 72px; margin: -36px 0 0 -36px; }
+  .technique-fx.is-weakness.has-impact .technique-flare { width: 96px; height: 96px; margin: -48px 0 0 -48px; }
+  .technique-veil { width: 130px; height: 140px; margin: -70px 0 0 -65px; }
+}
+
+/* 화면 전환 0.28초. 그동안은 눌러도 먹지 않아, 같은 자리를 두 번 톡 쳐도 새 화면 단추가 눌리지 않는다.
+   대결 무대는 휴대폰에서 고정 배치라 조상에는 opacity 만 쓴다. */
+@media (prefers-reduced-motion: no-preference) {
+  .collection-screen:not([hidden]),
+  .battle-screen:not([hidden]) { animation: screen-fade-in .28s ease-out backwards; }
+  #campaignScreen[data-entering="yes"] > * { animation: screen-rise-in .28s ease-out backwards; }
+  .arena.is-entering .combatant { --enter-x: -24px; animation: card-slide-in .32s cubic-bezier(.2,.8,.3,1) backwards; }
+  .arena.is-entering .player-combatant { --enter-x: 24px; animation-delay: .06s; }
+}
+@keyframes screen-fade-in {
+  0% { opacity: 0; pointer-events: none; }
+  99% { pointer-events: none; }
+  100% { opacity: 1; pointer-events: auto; }
+}
+@keyframes screen-rise-in {
+  0% { opacity: 0; transform: translateY(8px); pointer-events: none; }
+  99% { pointer-events: none; }
+  100% { opacity: 1; transform: none; pointer-events: auto; }
+}
+@keyframes card-slide-in {
+  0% { opacity: 0; transform: translateX(var(--enter-x)); }
+  100% { opacity: 1; transform: none; }
 }

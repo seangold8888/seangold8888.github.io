@@ -45,9 +45,9 @@
     glow(x,y,size*.55,c[0],.6);ctx.restore();
    }
    if(contact>=0&&contact<TAIL){
-    const q=contact/TAIL,fade=(1-q)*(a.plan.outcome==='blocked'?.4:1),radius=size*(.42+q*.93);ctx.save();ctx.globalAlpha=fade;
+    const q=contact/TAIL,fade=(1-q)*(a.plan.outcome==='blocked'?.4:1),ringMax=Math.min(size*1.35,a.card*.6),ringMin=Math.min(size*.42,ringMax*.6),radius=ringMin+(ringMax-ringMin)*q,thin=a.card<200?2:3;ctx.save();ctx.globalAlpha=fade;
     glow(p.endX,p.endY,size*.78,c[0],.32);ctx.globalAlpha=Math.min(1,fade*1.6);
-    for(let i=0;i<(a.profile==='water'?3:2);i++)stroke(c[i%2],Math.max(3,9-i*2-q*5),()=>ctx.ellipse(p.endX,p.endY,radius*(1-i*.17),radius*(a.profile==='earth'?.34:.72)*(1-i*.17),angle,0,Math.PI*2));ctx.globalAlpha=fade;
+    for(let i=0;i<(a.profile==='water'?3:2);i++)stroke(c[i%2],Math.max(thin,(a.card<200?5:9)-i*2-q*5),()=>ctx.ellipse(p.endX,p.endY,radius*(1-i*.17),radius*(a.profile==='earth'?.34:.72)*(1-i*.17),angle,0,Math.PI*2));ctx.globalAlpha=fade;
     const count=Math.round((a.plan.ultimate?28:20)*quality);
     for(let i=0;i<count;i++){const theta=i*2.399963+angle,spread=radius*(.55+(i%5)*.13),x=p.endX+Math.cos(theta)*spread,y=p.endY+Math.sin(theta)*spread;const r=(1-q)*(4+i%4)*1.5;
       if(a.profile==='wood')leaf(x,y,r*1.5,theta+q*2,c[i%2]);
@@ -55,13 +55,13 @@
       else if(a.profile==='water'){stroke(c[1],2,()=>ctx.arc(x,y,r,0,6.3));}
       else {stroke(c[i%2],a.profile==='metal'?2:3,()=>{ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(theta)*r*3,y+Math.sin(theta)*r*3);});}
     }
-    if(a.profile==='metal')for(let i=0;i<2;i++)stroke(c[1],Math.max(3,8-q*5),()=>{const a1=angle+(i?-.6:.6);ctx.moveTo(p.endX-Math.cos(a1)*radius,p.endY-Math.sin(a1)*radius);ctx.lineTo(p.endX+Math.cos(a1)*radius,p.endY+Math.sin(a1)*radius);});
+    if(a.profile==='metal')for(let i=0;i<2;i++)stroke(c[1],Math.max(thin,(a.card<200?4:8)-q*5),()=>{const a1=angle+(i?-.6:.6);ctx.moveTo(p.endX-Math.cos(a1)*radius,p.endY-Math.sin(a1)*radius);ctx.lineTo(p.endX+Math.cos(a1)*radius,p.endY+Math.sin(a1)*radius);});
     ctx.restore();
    }
    stats.frames++;frame=requestAnimationFrame(draw);
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});window.addEventListener('pagehide',reset);window.addEventListener('resize',reset);if(motion.addEventListener)motion.addEventListener('change',()=>{if(motion.matches)reset();});
-  return {start(plan,points){reset();const style=profile(plan);if(!ctx||!style||motion.matches||document.hidden)return false;const box=arena.getBoundingClientRect();if(!box.width||!box.height)return false;const size=resolution(box.width,box.height,window.devicePixelRatio);canvas.width=size.width;canvas.height=size.height;active={plan,points,profile:style,w:box.width,h:box.height,started:performance.now(),contact:null};stats.active=true;stats.profile=style;stats.contactAt=null;if(plan.ultimate)arena.classList.add('ultimate-spotlight');frame=requestAnimationFrame(draw);return true;},impact(plan){if(active&&active.plan===plan&&canImpact(plan)){active.contact=performance.now();stats.contactAt=active.contact;}},reset,inspect(){return {...stats,width:canvas.width,height:canvas.height};}};
+  return {start(plan,points,cardWidth){reset();const style=profile(plan);if(!ctx||!style||motion.matches||document.hidden)return false;const box=arena.getBoundingClientRect();if(!box.width||!box.height)return false;const size=resolution(box.width,box.height,window.devicePixelRatio);canvas.width=size.width;canvas.height=size.height;active={plan,points,profile:style,w:box.width,h:box.height,card:cardWidth||box.width*.3,started:performance.now(),contact:null};stats.active=true;stats.profile=style;stats.contactAt=null;if(plan.ultimate)arena.classList.add('ultimate-spotlight');frame=requestAnimationFrame(draw);return true;},impact(plan){if(active&&active.plan===plan&&canImpact(plan)){active.contact=performance.now();stats.contactAt=active.contact;}},reset,inspect(){return {...stats,width:canvas.width,height:canvas.height};}};
  }
  return Object.freeze({create,profile,resolution,canImpact,MAX_PIXELS,TAIL,PALETTES});
 });
