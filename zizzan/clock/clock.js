@@ -134,8 +134,9 @@
   if (!window.HTMLDialogElement || !document.body) return;
 
   /* ---------- page ---------- */
-  var ko = function () { return document.documentElement.lang === "ko"; }, t = function (en, kr) { return ko() ? kr : en; };
+  var ko = function () { return document.documentElement.lang === "ko"; }, t = function (en, kr, en10, kr10) { return ko() ? old && kr10 || kr : old && en10 || en; };   // the last two: the words from age 10 on, where the first ones are for a small child
   var read = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var old = false, plain = function (s) { return old ? s.replace(/([=:]\s[^\s가-힣a-z]+(\s\d+\/\d+)?)!$/, "$1").replace(/!/g, ".") : s; };   // from age 10 on: a calmer look (.older in bridge.css) and voice
   var calm = matchMedia("(prefers-reduced-motion: reduce)");
   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   var steps = function (s) { var d = Array.isArray(s.done) ? s.done : []; return d.filter(function (n, i) { return Number.isInteger(n) && n >= 1 && n <= 12 && d.indexOf(n) === i; }).sort(function (a, b) { return a - b; }); };
@@ -179,7 +180,7 @@
     if (read("zizzan:sound") === "0") return;
     try { var a = (clips[file] = clips[file] || new Audio("time-defenders/sfx/" + file + ".mp3")).cloneNode(); a.volume = vol || .5; a.playbackRate = rate || 1; a.play().catch(function () {}); } catch (e) {}
   }
-  function tell(line, mood) { who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"]; g.line = line; say.textContent = line(); say.className = "ck-say " + (mood || ""); }
+  function tell(line, mood) { who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"]; g.line = line; say.textContent = plain(line()); say.className = "ck-say " + (mood || ""); }
 
   /* ---------- words ---------- */
   function two(n) { return (n < 10 ? "0" : "") + n; }
@@ -263,7 +264,7 @@
     var hour = Math.floor(p.T / 60) || 12, late = /^putin/.test(p.kind);
     if (p.step > 6 && k !== "swap") return why2(p, k, n, A) + (more ? " " + sum(p) : "");
     if (k === "swap") return t("Short hand: hours. Long hand: minutes!", "짧은바늘이 시, 긴바늘이 분이야!");
-    if (k === "back") return t("Go back, not forward!", "'전'은 거꾸로 가!");
+    if (k === "back") return t("Go back, not forward!", "'전'은 거꾸로 가!", "", "'전'이니까 거꾸로 돌려야 해.");
     if (k === "pass") return t("The short hand must pass " + hour + " first!", "짧은바늘이 " + hour + ([1, 3, 6, 7, 8, 10, 11].indexOf(hour) >= 0 ? "을" : "를") + " 지나야 " + hour + "시야!");
     if (late) return k === "late" ? t("Not done! It went in " + dur(n) + " too late.", "덜 익었어! " + dur(n) + " 늦게 넣었어.") : t("Burnt! It went in " + dur(n) + " too early.", "탔어! " + dur(n) + " 일찍 넣었어.");
     return k === "early" ? t("Not done! " + dur(n) + " more!", "덜 익었어! " + dur(n) + " 더!") : t("Burnt! " + dur(n) + " too long!", "탔어! " + dur(n) + " 지났어!");
@@ -287,9 +288,9 @@
     if (p.kind === "to") return t(p.N + " minutes to " + p.H + " is " + face(p.T) + "!", p.H + "시 " + p.N + "분 전은 " + face(p.T) + "이야!");
     if (p.kind === "set24") {
       var part = p.show[0] < 18 ? ["in the afternoon", "오후"] : p.show[0] < 21 ? ["in the evening", "저녁"] : ["at night", "밤"];
-      return t(day(p.show[0] * 60 + p.show[1]) + " is " + face(p.T) + " " + part[0] + ". Just right!", day(p.show[0] * 60 + p.show[1]) + "은 " + part[1] + " " + face(p.T) + "이야. 딱 좋아!");
+      return t(day(p.show[0] * 60 + p.show[1]) + " is " + face(p.T) + " " + part[0] + ". Just right!", day(p.show[0] * 60 + p.show[1]) + "은 " + part[1] + " " + face(p.T) + "이야. 딱 좋아!", "", day(p.show[0] * 60 + p.show[1]) + "은 " + part[1] + " " + face(p.T) + "이야. 맞았어.");
     }
-    return t(face(p.T) + ". Golden and just right!", face(p.T) + ". 노릇노릇 딱 좋아!");
+    return t(face(p.T) + ". Golden and just right!", face(p.T) + ". 노릇노릇 딱 좋아!", face(p.T) + ". Baked just right.", face(p.T) + ". 알맞게 구워졌어.");
   }
   function describe(p) {   // the whole order in words for a screen reader, every time: the bubble may be saying something else by now
     var seen = p.step === 6 && p.show ? day(p.show[0] * 60 + p.show[1]) : face(p.T);
@@ -312,7 +313,7 @@
   }
   function words() {
     q("h2").textContent = t("Oven clock", "오븐 시계"); q(".br-x").setAttribute("aria-label", t("Back", "뒤로"));
-    go.textContent = g.end ? t("Done", "다 했어요") : g.won ? t("Next pizza", "다음 피자") : t("Open!", "열어!");
+    go.textContent = g.end ? t("Done", "다 했어요") : g.won ? t("Next pizza", "다음 피자") : t("Open!", "열어!", "Check", "확인");
     dots.innerHTML = g.list.map(function (_, i) { return '<i class="' + (i < g.i || i === g.i && g.won ? "on" : i === g.i ? "now" : "") + '"></i>'; }).join("");
     dots.setAttribute("aria-label", t("Pizza " + (g.i + 1) + " of " + N, N + "판 중 " + (g.i + 1) + "번째 피자"));
     box.querySelectorAll(".ck-sr").forEach(function (s) {
@@ -551,7 +552,7 @@
 
   window.ZClock = {
     stepCount: 12,
-    open: function (kinds) { if (box.open || !window.ZBridge) return; box.showModal(); start(Array.isArray(kinds) && kinds.length === N ? kinds : null); },   // the kinds come from the math map, or from the browser test
+    open: function (kinds) { if (box.open || !window.ZBridge) return; old = parseInt(read("zizzan:age"), 10) >= 10; box.classList.toggle("older", old); box.showModal(); start(Array.isArray(kinds) && kinds.length === N ? kinds : null); },   // the kinds come from the math map, or from the browser test
     kinds: function (step) { return window.ZClockRules.kinds(step); },
     right: function () { var s = load(), by = {}; if (s.pd && whole(s.pr)) by[s.pd] = whole(s.pr); if (s.d && s.r) by[s.d] = s.r; return by; },   // right at the first check, today and the day before: they earn care items like sums do (village/care.js)
     count: function (day) { var s = load(); return s.d === day ? s.n : s.pd === day && Number.isSafeInteger(s.pn) && s.pn > 0 ? s.pn : 0; },

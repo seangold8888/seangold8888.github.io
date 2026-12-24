@@ -103,3 +103,18 @@
 }
 @keyframes pup-breathe{50%{transform:scale(1.02,.975)}}
 @keyframes pup-hop{0%,100%{transform:scale(1.05,.93)}45%{transform:translateY(-8%) scale(.97,1.04)}}
+/* 12-24 The six activities from age 10 on (.older on the dialog): the same shop with fewer toy shapes. A note instead of a speech balloon,
+   a small pup beside it, square corners, one calm colour. The pictures themselves stay. */
+dialog.older .br-top{background:#23414d}
+dialog.older .br-top h2{font-family:Pretendard,system-ui,sans-serif;font-weight:700}
+dialog.older:is(#yard,#pizzeria,#ovenclock,#toppingmachine,#orderbook,#pizzastreet) .br-top :is(.br-x,.zw-say){border-radius:10px}
+dialog.older .br-top .br-dots i{border-radius:3px}
+dialog.older:is(#yard,#pizzeria,#ovenclock,#toppingmachine,#orderbook,#pizzastreet){background:#f3f1ea}
+dialog.older :is(.yd-pup,.pz-pup,.ck-pup,.mc-pup,.ob-pup,.st-pup){width:44px;height:44px}
+dialog.older :is(.yd-say,.pz-say,.ck-say,.mc-say,.ob-say,.st-say){justify-items:start;border-radius:6px;box-shadow:inset 4px 0 #23414d,0 0 0 1px #d5d3c8;padding-left:16px;text-align:left;text-wrap:pretty;font-family:Pretendard,system-ui,sans-serif;font-weight:600;font-size:clamp(17px,4.6vmin,24px)}
+dialog.older :is(.yd-say,.pz-say,.ck-say,.mc-say,.ob-say,.st-say).no{box-shadow:inset 4px 0 #c26a12,0 0 0 1px #e3c79a}
+dialog.older :is(.yd-say,.pz-say,.ck-say,.mc-say,.ob-say,.st-say).yes{box-shadow:inset 4px 0 #1a7a4b,0 0 0 1px #a9d3b5}
+dialog.older:is(#yard,#pizzeria,#ovenclock,#toppingmachine,#orderbook,#pizzastreet) :is(.yd-go,.pz-go,.ck-go,.mc-go,.ob-go,.st-go){border-radius:10px;background:#1c6b66;color:#fff;box-shadow:none;font-family:Pretendard,system-ui,sans-serif;font-size:clamp(19px,5vmin,25px)}
+dialog.older:is(#yard,#pizzeria,#ovenclock,#toppingmachine,#orderbook,#pizzastreet) :is(.yd-go,.pz-go,.ck-go,.mc-go,.ob-go,.st-go):disabled{background:#dedbd0;color:#5f5c52;box-shadow:none}
+@media(orientation:portrait){dialog.older :is(.yd-say,.pz-say,.ck-say,.mc-say,.ob-say,.st-say){min-height:calc(2.5em + 14px);padding-block:3px}}
+@media(orientation:landscape) and (max-height:300px){dialog.older :is(.yd-say,.pz-say,.ck-say,.mc-say,.ob-say,.st-say){font-size:16px;padding-left:12px}}

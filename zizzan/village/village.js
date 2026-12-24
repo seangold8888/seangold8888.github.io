@@ -539,10 +539,11 @@
     // adventure (12-24: the game, the story, the hiding place), then the other asks (be the
     // teacher, a wish). Then the care the pup needs right now (lounge.js next()), then Number Fetch, which earns the next care.
     // Everything else waits behind More.
-    let more=false,stepKey="",stepAt=-1e3,barDay="";
+    let more=false,stepKey="",stepAt=-1e3,barDay="",helloTimer;
     function nextStep(){
       const bar=$("vBar"),free=cove&&!quiz,ko=document.documentElement.lang==="ko";
-      const now=dayKey(new Date());if(free&&barDay&&barDay!==now){stepKey="";revButton();}   // midnight with the room open: a review or a wish may be due now
+      const now=dayKey(new Date());if(free&&barDay&&barDay!==now){stepKey="";revButton();   // midnight with the room open: a review or a wish may be due now
+        if(window.ZToday?.hiding()&&!document.querySelector("dialog[open]:not(#village)"))setTimeout(()=>{if(ui.open&&!quiz)ui.close();},0);}   // 12-24 left open overnight: the pup hides on the home screen
       barDay=now;
       const care=free?world?.next?.():null,ask=!$("vRevenge").hidden,first=ask&&/^(?:try|rev)$/.test($("vRevenge").dataset.kind);
       const today=free&&!first?window.ZToday?.get(!stepKey):null;
@@ -557,7 +558,7 @@
       $("cTray").hidden=!free||!more;ui.classList.toggle("more",free&&more);
       $("cMore").textContent=more?(ko?"‹ 돌아가기":"‹ Back"):ko?"더 보기":"More";
       $("cMore").setAttribute("aria-expanded",more);
-      const key=big+(care?care.kind+care.label+care.note:"")+(big==="today"?today.mode+today.left+today.label+today.name:"");
+      const key=big+(care?care.kind+care.label+care.note:"")+(big==="today"?today.mode+today.left+today.label+today.name:"")+!!world;
       if(!free||key===stepKey)return;
       stepKey=key;
       if(step){
@@ -571,12 +572,22 @@
         b.querySelector("span").textContent=today.label;b.dataset.kind=today.mode;
       }
       // The pup may be mid-sentence, or offering an item for bones: keep that line under the new one.
-      const kind=$("vRevenge").dataset.kind,speech=$("vNote").querySelector(".lounge-speech");
-      note(big==="today"&&today.note?(ko?(window.ZKo?.(today.name)??today.name):today.name)+": "+today.note:big==="today"&&today.walk?(ko?(window.ZKo?.(today.name)??today.name)+": 밤사이 피자 골목에 발자국이 생겼어!":today.name+": There are paw prints on Pizza Street!"):big==="today"?(ko?(window.ZKo?.(today.name)??today.name)+": 오늘의 공부 하자! "+(today.left===1?"마지막 한 문제!":today.left+"문제면 돼."):
-        today.name+": Let’s do today’s study! "+(today.left===1?"Last one!":today.left+" to solve.")):big!=="ask"?care?.note||goldNote():kind==="wish"?WISH_TEXT[wishPup()]:kind==="teach"?(ko?"선생님, 제가 푼 문제 좀 봐 주세요!":"Teacher, can you check my work?"):
-        kind==="try"?"Join the pack! 6 quick sums so the games fit you.":ko?"틀렸던 문제를 다시 풀어 봐요!":"Let's fix the ones you missed!");
-      if(speech)$("vNote").append(speech);
+      const kind=$("vRevenge").dataset.kind;
+      const who=()=>{const n=M.progress()?.name||"";return (ko?(window.ZKo?.(n)??n):n)+": ";};
+      const action=big==="today"&&today.note?(ko?(window.ZKo?.(today.name)??today.name):today.name)+": "+today.note:big==="today"&&today.walk?(ko?(window.ZKo?.(today.name)??today.name)+": 밤사이 피자 골목에 발자국이 생겼어!":today.name+": There are paw prints on Pizza Street!"):big==="today"?(ko?(window.ZKo?.(today.name)??today.name)+": 오늘의 공부 하자! "+(today.left===1?"마지막 한 문제!":today.left+"문제면 돼."):
+        today.name+": Let’s do today’s study! "+(today.left===1?"Last one!":today.left+" to solve.")):big!=="ask"?care?.note||!gold&&window.ZToday?.promise?.()&&(M.progress()?who()+window.ZToday.promise():"")||goldNote():kind==="wish"?WISH_TEXT[wishPup()]:kind==="teach"?(ko?"선생님, 제가 푼 문제 좀 봐 주세요!":"Teacher, can you check my work?"):
+        kind==="try"?"Join the pack! 6 quick sums so the games fit you.":ko?"틀렸던 문제를 다시 풀어 봐요!":"Let's fix the ones you missed!";
+      const tell=s=>{const speech=$("vNote").querySelector(".lounge-speech:not(.ask)");note(s);if(speech)$("vNote").append(speech);};   // a purchase, a gift or a save problem stays; an older ask does not
+      // 12-24 one line at a time: first what the pup says about yesterday, then the step on the big button.
+      const hello=window.ZToday?.hello?.();
+      tell(hello?who()+hello.text:action);
+      clearTimeout(helloTimer);
+      // From the eighth walk on friends wait on the street, so the pup is eager to go.
+      const mood=today?{trail:"play",pages:"happy",hide:"play",pizzastreet:window.ZStreet?.outside?.().have>7?"play":""}[today.mode]||"hm":first?"hm":window.ZToday?.done?.()?"happy":null;
+      world?.mood?.(hello?.pose||mood);
+      if(hello&&!hello.stay&&world)helloTimer=setTimeout(()=>{window.ZToday.said();if(quiz||stepKey!==key)return;tell(action);world?.mood?.(mood);},4200);
     }
+    const promised=()=>{if(window.ZToday?.hello?.()?.stay)window.ZToday.said();};   // the promise for tomorrow stays up until the child plays on or leaves
     const goldNote=()=>gold?"Your golden ball is ready!":stars?(3-stars)+" more "+(stars===2?"star":"stars")+" for a golden ball!":"Earn a golden ball with 3 stars!";
     function setMore(on){
       window.ZToday?.hush();
@@ -1252,7 +1263,7 @@
       if(!on&&usingKeys&&balls.contains(document.activeElement))$("vMode").focus({preventScroll:true});
       $("vDecor").hidden=on||cove;$("vQuiz").hidden=!on;
       $("cThrow").hidden=on||!cove;
-      if(on)more=false;
+      if(on){more=false;promised();}
       $("cTown").hidden=!cove||on;$("cStreet").hidden=!cove||on||!window.ZStreet;
       $("cReturn").hidden=cove||on||!stage();
       if(stage())$("cReturn").textContent="Visit "+stage().title+" ›";
@@ -1288,7 +1299,7 @@
           return;
         }
         if(wishReady())world?.ask?.(wishPup(),cove?"":WISH_TEXT[wishPup()]);
-        else if(M?.hungryToday()&&!world?.next?.()){const g=M.progress();const msg=g.name+": Hungry! Play Number Fetch!";
+        else if(!window.ZToday?.get()&&!window.ZToday?.promise?.()&&M?.hungryToday()&&!world?.next?.()){const g=M.progress();const msg=g.name+": Hungry! Play Number Fetch!";
           world?.ask?.(g.id,msg);
           $("vMode").classList.add("nudge");}},1200);
       if(!M)return ask();
@@ -1298,7 +1309,8 @@
       if(age)return M.party(age,()=>M.grow(play,ask));
       M.grow(play,ask);
     }
-    $("cScene").addEventListener("zz-pet",e=>{if(quiz||++rubs<3)return;rubs=-6;
+    $("cScene").addEventListener("zz-pet",e=>{if(quiz||++rubs<3)return;rubs=-6;if(window.ZToday?.get())return;   // the big button already asks
+     
       world?.ask?.(e.detail,(M?.current()===e.detail?M.progress().name:PUPW[e.detail])+": Bring me pizza! Solve sums!");$("vMode").classList.add("nudge");});
     /* 12-16 Pup tricks: the kid teaches my pup 3 tricks and the pup keeps them (mypup.js, per adopted pup). The pup shows
        a short move list (lounge.js trick()), the kid repeats it on four big buttons. No timer, no score, no bones: a
@@ -1377,7 +1389,7 @@
     $("myBar").addEventListener("click",()=>{if(quiz||trick||!M)return;play(620);M.shop(play,changed=>{if(changed)open();});});
     function stop(){
       clearExtra();
-      tkEnd();generation++;clearTimeout(timer);world?.stop();world=null;
+      tkEnd();generation++;clearTimeout(timer);clearTimeout(helloTimer);promised();world?.stop();world=null;
       usingKeys=false;
       window.ZToday?.hush();
       ZAdventure.clear();
@@ -1483,7 +1495,12 @@
     window.addEventListener("pagehide",stop);
     // 12-15 owner: the village is the main screen. Once an age is picked, the app opens straight into it; the Games button
     // (old close) shows the game list. Skipped for a deep link (#parent etc.) and for the automated shell QA, which drives the list.
-    if(!location.hash&&!navigator.webdriver)setTimeout(()=>{if(!document.body.classList.contains("noage")&&!document.querySelector("dialog[open]"))open();},0);
+    // 12-24 A pup that hid yesterday is found on the home screen first (welcome.js); then it leads into the room.
+    if(!location.hash&&!navigator.webdriver){
+      const enter=()=>setTimeout(()=>{if(!document.body.classList.contains("noage")&&!document.querySelector("dialog[open]")&&!window.ZToday?.hiding())open();},0);
+      if(document.readyState==="loading"&&/"place"/.test(read("zizzan:hide:v1")))document.addEventListener("DOMContentLoaded",enter,{once:true});else enter();   // welcome.js, which knows, loads after this file
+    }
+    if(!navigator.webdriver)document.addEventListener("pupfound",()=>{if(!document.querySelector("dialog[open]"))open();});
     // The first pageshow can arrive after a child has already started a quiz.
     // A cached page still needs its scene restarted after pagehide stopped it.
     window.addEventListener("pageshow",e=>{if(e.persisted||!ui.open)sync();});

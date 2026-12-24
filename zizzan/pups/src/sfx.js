@@ -1,4 +1,4 @@
-import { EDITION } from "./edition.js?v=my1a23e9";
+import { EDITION } from "./edition.js?v=my1o566y";
 const W = typeof window !== "undefined" ? window : null;
 const SILENT = !W || !!(W.navigator && W.navigator.webdriver) || !(W.AudioContext || W.webkitAudioContext);
 const now = () => (W && W.performance ? W.performance.now() : Date.now());

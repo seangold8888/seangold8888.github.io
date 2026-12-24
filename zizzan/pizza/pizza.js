@@ -138,8 +138,9 @@
   if (!window.HTMLDialogElement || !document.body) return;
 
   /* ---------- page ---------- */
-  var ko = function () { return document.documentElement.lang === "ko"; }, t = function (en, kr) { return ko() ? kr : en; };
+  var ko = function () { return document.documentElement.lang === "ko"; }, t = function (en, kr, en10, kr10) { return ko() ? old && kr10 || kr : old && en10 || en; };   // the last two: the words from age 10 on, where the first ones are for a small child
   var read = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var old = false, plain = function (s) { return old ? s.replace(/([=:]\s[^\s가-힣a-z]+(\s\d+\/\d+)?)!$/, "$1").replace(/!/g, ".") : s; };   // from age 10 on: a calmer look (.older in bridge.css) and voice
   var calm = matchMedia("(prefers-reduced-motion: reduce)");
   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function load() {
@@ -184,7 +185,7 @@
   }
   /* The words may hold fractions as {2/3} or {1 1/4}. They are written the way school writes them, one number over the other. */
   function tell(line, mood) {
-    var s = line(), row = document.createElement("span");
+    var s = plain(line()), row = document.createElement("span");
     g.line = line; who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"];
     s.split(/((?:= )?(?:\d+ × )?\{[^}]+\}(?: [+−×÷] (?:\{[^}]+\}|\d+))*(?:(?:판|만큼)[^\s{]*)?)/).forEach(function (chunk, at) {   // a sum, with the "=" before it, never breaks in the middle
       if (!(at % 2)) { if (chunk) row.appendChild(document.createTextNode(chunk)); return; }
@@ -238,8 +239,8 @@
   }
   function wish(p) {
     if (p.step === 1) return t("Share it fairly!", "똑같이 나눠 줘!");
-    if (p.step === 2) return t("Only for the pups who came!", "온 강아지 것만 줘!");
-    if (p.step === 3) return t("Same amount, other slices!", "똑같은 만큼, 다른 조각으로!");
+    if (p.step === 2) return t("Only for the pups who came!", "온 강아지 것만 줘!", "Lay slices only for the pups who came.", "온 강아지 수만큼만 담아 줘.");
+    if (p.step === 3) return t("Same amount, other slices!", "똑같은 만큼, 다른 조각으로!", "Lay the same amount in other slices.", "같은 양을 다른 조각으로 담아 줘.");
     if (p.step === 7) return t("Some was eaten. Lay what is left!", "먹고 남은 만큼 담아 줘!");
     if (p.step === 8) return t("Take that much away. Lay what is left!", "그만큼 덜어 내고, 남은 양을 담아 줘!");
     if (p.step === 9) return t("How much more is the bigger order? Lay only the difference!", "많은 쪽이 얼마나 더 많을까? 그 차이만 담아 줘!");
@@ -253,7 +254,7 @@
     if (p.op === "ratio") return t("One pizza, ham and cheese in this ratio. Lay the " + names(p)[0] + " part!", "한 판을 햄과 치즈가 이 비로 나눠. " + names(p)[0] + "\u00a0자리만큼 담아 줘!");
     if (p.step === 4) return t("Put the biggest one on the plate!", "가장 큰 걸 골라, 그만큼 접시에 담아 줘!");
     if (p.sample) return fx(p.sample[0]) + " + " + fx(p.sample[1]) + (p.step === 6 ? t(". More than one pizza!", ". 한\u00a0판이\u00a0넘어!") : t(" in one kind of slice!", ", 한\u00a0가지\u00a0조각으로!"));
-    return t("This much! More than one pizza.", "이만큼 줘! 한\u00a0판이\u00a0넘어.");
+    return t("This much! More than one pizza.", "이만큼 줘! 한\u00a0판이\u00a0넘어.", "Lay this much. It is more than one pizza.", "이만큼 담아 줘. 한\u00a0판이\u00a0넘어.");
   }
   /* The second miss at steps 7 to 12: the way there, without the last line. */
   function tip(p) {
@@ -288,7 +289,7 @@
       : t("One pizza is not enough! Take more from the second.", "한 판으로는 모자라! 둘째 판에서 더 가져와.");
     if (k === "smaller") return p.kind === "unit" ? t("That is a smaller one. More cuts make smaller slices!", "그건 작은 쪽이야. 많이 자를수록 한 조각은 작아져!") : t("That is a smaller one. Look for a longer one!", "그건 작은 쪽이야. 더 긴 쪽을 찾아봐!");
     if (k === "sizes") return t("Same count, but the sizes differ!", "조각 수는 같은데 크기가 달라!");
-    if (k === "stuck") return t("The slices do not fit the pups' places!", "조각이 강아지들 사이에 걸렸어!");
+    if (k === "stuck") return t("The slices do not fit the pups' places!", "조각이 강아지들 사이에 걸렸어!", "", "조각이 강아지 자리에 딱 맞지 않아.");
     if (k === "short") return t("Not enough! The plate has an empty spot.", "모자라! 접시에 빈자리가 있어.");
     return t("Too much! More than the order.", "남았어! 주문보다 많아.");
   }
@@ -314,7 +315,7 @@
       var recut = d % s[0][1] === 0 && d % s[1][1] === 0 && (s[0][1] !== d || s[1][1] !== d);
       return fx(s[0]) + " + " + fx(s[1]) + (recut ? " = {" + s[0][0] * d / s[0][1] + "/" + d + "} + {" + s[1][0] * d / s[1][1] + "/" + d + "}" : "") + " = " + mine + (p.step === 6 ? " = " + mixed([n, d]) : "");
     }
-    return p.label ? fx(p.label) + " = " + mixed(p.label) + t(". One pizza and a bit more!", ". 한 판하고 조금 더!") : mixed(p.target) + " = " + mine + t(". One pizza and more!", ". 한 판하고 더!");
+    return p.label ? fx(p.label) + " = " + mixed(p.label) + t(". One pizza and a bit more!", ". 한 판하고 조금 더!", ". That is more than one pizza.", ". 한 판이 넘는 양이야.") : mixed(p.target) + " = " + mine + t(". One pizza and more!", ". 한 판하고 더!", ". That is more than one pizza.", ". 한 판이 넘는 양이야.");
   }
 
   /* ---------- a round of three orders ---------- */
@@ -332,7 +333,7 @@
   function words() {
     var rows = g.p.rows, row = rows[g.r];
     q("h2").textContent = t("Pizza shop", "피자 가게"); q(".br-x").setAttribute("aria-label", t("Back", "뒤로"));
-    go.textContent = g.end ? t("Done", "다 했어요") : g.won ? t("Next order", "다음 주문") : t("Dig in!", "먹어!");
+    go.textContent = g.end ? t("Done", "다 했어요") : g.won ? t("Next order", "다음 주문") : t("Dig in!", "먹어!", "Check", "확인");
     dots.innerHTML = g.list.map(function (_, i) { return '<i class="' + (i < g.i || i === g.i && g.won ? "on" : i === g.i ? "now" : "") + '"></i>'; }).join("");
     dots.setAttribute("aria-label", t("Order " + (g.i + 1) + " of " + N, N + "개 중 " + (g.i + 1) + "번째 주문"));
     box.querySelectorAll(".pz-sr").forEach(function (s) {
@@ -699,7 +700,7 @@
   new MutationObserver(function () { if (g && box.open && g.line) { var mood = say.className; tell(g.line); say.className = mood; draw(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 
   window.ZPizza = {
-    open: function (kinds) { if (box.open || !window.ZBridge) return; box.showModal(); start(Array.isArray(kinds) && kinds.length === N ? kinds : null); },   // the kinds come from the math map, or from the browser test
+    open: function (kinds) { if (box.open || !window.ZBridge) return; old = parseInt(read("zizzan:age"), 10) >= 10; box.classList.toggle("older", old); box.showModal(); start(Array.isArray(kinds) && kinds.length === N ? kinds : null); },   // the kinds come from the math map, or from the browser test
     kinds: function (step) { return { 1: ["k2", "k3", "k4"], 2: ["p1", "p23", "p1"], 3: ["half", "other", "other"], 4: ["unit", "trap", "trap"], 5: ["one", "both", "both"], 6: ["improper", "mixed", "sum"],
       7: ["take", "fromone", "take"], 8: ["less", "lessx", "lessm"], 9: ["gap", "gapx", "gapm"], 10: ["each", "lots", "many"], 11: ["part", "share", "partx"], 12: ["dec", "pct", "ratio"] }[step] || null; },
     stepCount: 12,

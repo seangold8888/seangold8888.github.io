@@ -95,8 +95,9 @@
   if (!window.HTMLDialogElement || !document.body) return;
 
   /* ---------- page ---------- */
-  var ko = function () { return document.documentElement.lang === "ko"; }, t = function (en, kr) { return ko() ? kr : en; };
+  var ko = function () { return document.documentElement.lang === "ko"; }, t = function (en, kr, en10, kr10) { return ko() ? old && kr10 || kr : old && en10 || en; };   // the last two: the words from age 10 on, where the first ones are for a small child
   var read = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var old = false, plain = function (s) { return old ? s.replace(/([=:]\s[^\s가-힣a-z]+(\s\d+\/\d+)?)!$/, "$1").replace(/!/g, ".") : s; };   // from age 10 on: a calmer look (.older in bridge.css) and voice
   var calm = matchMedia("(prefers-reduced-motion: reduce)");
   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function load() {
@@ -139,7 +140,7 @@
     if (read("zizzan:sound") === "0") return;
     try { var a = (clips[file] = clips[file] || new Audio("time-defenders/sfx/" + file + ".mp3")).cloneNode(); a.volume = vol || .5; a.playbackRate = rate || 1; a.play().catch(function () {}); } catch (e) {}
   }
-  function tell(line, mood) { who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"]; g.line = line; say.textContent = line().replace(/ ([×+=÷:]) /g, "\u00a0$1\u00a0").replace(/(\d) m/g, "$1\u00a0m"); say.className = "yd-say " + (mood || ""); }
+  function tell(line, mood) { who.src = g.pup[mood === "no" ? "hm" : mood === "yes" ? "happy" : "sit"]; g.line = line; say.textContent = plain(line()).replace(/ ([×+=÷:]) /g, "\u00a0$1\u00a0").replace(/(\d) m/g, "$1\u00a0m"); say.className = "yd-say " + (mood || ""); }
 
   /* Steps 7 to 12: the wish, the first miss (what was built, against what was asked), the second miss (how to work it out), the cheer. */
   var UPPER = {
@@ -168,7 +169,7 @@
       }
     },
     11: {
-      wish: function (p) { var n = p.area ? t(p.area + " blankets. ", "이불 " + p.area + "장. ") : t(p.long + " fences. ", "울타리 " + p.long + "개. "); return n + (p.more ? t("One side " + p.more + " longer than the other!", "한 변이 다른 변보다 " + p.more + "칸 더 길게!") : t("One side " + (p.times === 2 ? "twice" : p.times + " times") + " as long as the other!", "한 변의 길이가 다른 변의 " + p.times + "배!")); },
+      wish: function (p) { var n = p.area ? t(p.area + " blankets. ", "이불 " + p.area + "장. ") : t(p.long + " fences. ", "울타리 " + p.long + "개. "); return n + (p.more ? t("One side " + p.more + " longer than the other!", "한 변이 다른 변보다 " + p.more + "칸 더 길게!", "", "한 변을 다른 변보다 " + p.more + "칸 더 길게 해 줘.") : t("One side " + (p.times === 2 ? "twice" : p.times + " times") + " as long as the other!", "한 변의 길이가 다른 변의 " + p.times + "배!", "", "한 변의 길이가 다른 변의 " + p.times + "배가 되게 해 줘.")); },
       hint: function (p) {
         if (p.more) return p.long ? t("Both sides make " + p.long / 2 + ". Take away " + p.more + ", then halve it.", "두 변을 더하면 " + p.long / 2 + "칸이에요. " + p.more + "칸을 빼고 반으로 나눠 봐요.") : t("Which two numbers, " + p.more + " apart, multiply to " + p.area + "?", "곱하면 " + p.area + ", 차이는 " + p.more + "인 두 수를 찾아요.");
         return p.long ? t("Both sides make " + p.long / 2 + ". That is " + (p.times + 1) + " short sides.", "두 변을 더하면 " + p.long / 2 + "칸이에요. 짧은 변 " + (p.times + 1) + "개와 같아요.") : t("Cut the yard into " + p.times + " equal squares: " + p.area + " ÷ " + p.times + " in each.", "마당을 똑같은 정사각형 " + p.times + "개로 나눠요. 하나에 " + p.area + " ÷ " + p.times + "장이에요.");
@@ -176,7 +177,7 @@
       cheer: function (p, w, h) { var a = Math.max(w, h), b = Math.min(w, h), s = p.more ? a + " − " + b + " = " + p.more : b + " × " + p.times + " = " + a, n = p.long ? t(p.long + " fences", "울타리 " + p.long + "개") : t(p.area + " blankets", "이불 " + p.area + "장"); return t(s + ", and " + n + ". Both right!", s + ", " + n + ". 둘 다 맞아요!"); }
     },
     12: {
-      wish: function (p) { return p.max ? t("At most " + p.max + " fences, at least " + p.min + " blankets!", "울타리는 " + p.max + "개 이하, 이불은 " + p.min + "장 이상으로!") : (p.area ? t(p.area + " blankets. ", "이불 " + p.area + "장. ") : t(p.long + " fences. ", "울타리 " + p.long + "개. ")) + t("Sides in the ratio " + p.ratio.join(" : ") + "!", "두\u00a0변의 비는 " + p.ratio.join(" : ") + "!"); },
+      wish: function (p) { return p.max ? t("At most " + p.max + " fences, at least " + p.min + " blankets!", "울타리는 " + p.max + "개 이하, 이불은 " + p.min + "장 이상으로!", "", "울타리는 " + p.max + "개 이하, 이불은 " + p.min + "장 이상으로 만들어 줘.") : (p.area ? t(p.area + " blankets. ", "이불 " + p.area + "장. ") : t(p.long + " fences. ", "울타리 " + p.long + "개. ")) + t("Sides in the ratio " + p.ratio.join(" : ") + "!", "두\u00a0변의 비는 " + p.ratio.join(" : ") + "!"); },
       hint: function (p) {
         if (p.max) return t("Across plus down is " + p.max / 2 + " at most. Keep them close in length.", "가로와 세로를 더해 " + p.max / 2 + "칸 이하예요. 두 변의 길이를 비슷하게 해 봐요.");
         var a = p.ratio[0], b = p.ratio[1];
@@ -210,7 +211,7 @@
   function why(p, w, h, k) {
     var A = w * h, P = 2 * (w + h), n;
     if (UPPER[p.step]) { n = g.tries > 1 && k !== "side" ? UPPER[p.step].hint(p) : miss(p, w, h, k); if (n) return n; }
-    if (k === "gap") { n = P - p.long; return t("There is a gap! " + n + " more fences needed.", "앗, 틈이 생겼어요! 울타리가 " + n + "개 모자라요."); }
+    if (k === "gap") { n = P - p.long; return t("There is a gap! " + n + " more fences needed.", "앗, 틈이 생겼어요! 울타리가 " + n + "개 모자라요.", "", "틈이 있어요. 울타리가 " + n + "개 모자라요."); }
     if (k === "fences") { n = p.long - P; return t(n + (n === 1 ? " fence is" : " fences are") + " left. Find a shape that uses them all.", "울타리가 " + n + "개 남았어요. 다 쓰는 모양을 찾아봐요."); }
     if (k === "bare") { n = A - p.area; return t(n + (n === 1 ? " spot has" : " spots have") + " no blanket.", "이불이 없는 자리가 " + n + "칸 있어요."); }
     if (k === "blankets") { n = p.area - A; return t(n + (n === 1 ? " blanket is" : " blankets are") + " left. " + (p.long ? "Same fences, more room?" : "A bigger yard?"), "이불이 " + n + "장 남았어요. " + (p.long ? "같은 울타리로 더 넓게 해 봐요." : "더 크게 해 볼까요?")); }
@@ -227,8 +228,8 @@
     var A = w * h, P = 2 * (w + h);
     if (UPPER[p.step]) return UPPER[p.step].cheer(p, w, h);
     if (p.step === 4) return t(w + " + " + h + " + " + w + " + " + h + " = " + P + ". It closes!", w + " + " + h + " + " + w + " + " + h + " = " + P + ". 딱 맞아요!");
-    if (p.step === 6) return t("The most! " + w + " × " + h + " = " + A + " blankets.", "가장 넓어요! " + w + " × " + h + " = " + A + "장이에요.");
-    return h === 1 || w === 1 ? t(A + " blankets. So cosy!", "이불 " + A + "장, 포근해요!") : t(w + " × " + h + " = " + A + ". So cosy!", w + " × " + h + " = " + A + ". 포근해요!");
+    if (p.step === 6) return t("The most! " + w + " × " + h + " = " + A + " blankets.", "가장 넓어요! " + w + " × " + h + " = " + A + "장이에요.", "That is the most: " + w + " × " + h + " = " + A + " blankets.");
+    return h === 1 || w === 1 ? t(A + " blankets. So cosy!", "이불 " + A + "장, 포근해요!", A + " blankets. That is right.", "이불 " + A + "장, 맞아요.") : t(w + " × " + h + " = " + A + ". So cosy!", w + " × " + h + " = " + A + ". 포근해요!", w + " × " + h + " = " + A + ". That fits.", w + " × " + h + " = " + A + ". 딱 맞아요.");
   }
 
   /* ---------- a round of three yards ---------- */
@@ -246,7 +247,7 @@
   }
   function words() {
     q("h2").textContent = t("Pup yard", "강아지 마당"); q(".br-x").setAttribute("aria-label", t("Back", "뒤로"));
-    go.textContent = g.end ? t("Done", "다 했어요") : g.won ? t("Next yard", "다음 마당") : t("Come in!", "들어와!");
+    go.textContent = g.end ? t("Done", "다 했어요") : g.won ? t("Next yard", "다음 마당") : t("Come in!", "들어와!", "Check", "확인");
     dots.innerHTML = g.list.map(function (_, i) { return '<i class="' + (i < g.i || i === g.i && g.won ? "on" : i === g.i ? "now" : "") + '"></i>'; }).join("");
     dots.setAttribute("aria-label", t("Yard " + (g.i + 1) + " of " + N, N + "개 중 " + (g.i + 1) + "번째 마당"));
     box.querySelectorAll(".yd-sr").forEach(function (r) { var w = r.dataset.ax === "w"; r.max = side(g.p); r.value = w ? g.w : g.h; r.setAttribute("aria-label", w ? t("Squares across", "가로 칸 수") : t("Squares down", "세로 칸 수")); });
@@ -502,7 +503,7 @@
 
   window.ZYard = {
     stepCount: 12,
-    open: function (step) { if (box.open || !window.ZBridge) return; box.showModal(); start(step >= 1 && step <= 12 ? Math.floor(step) : 0); },   // a step comes from the math map: three yards of that step
+    open: function (step) { if (box.open || !window.ZBridge) return; old = parseInt(read("zizzan:age"), 10) >= 10; box.classList.toggle("older", old); box.showModal(); start(step >= 1 && step <= 12 ? Math.floor(step) : 0); },   // a step comes from the math map: three yards of that step
     done: function () { return steps(load()); },
     right: function () { var s = load(), by = {}; if (s.pd && whole(s.pr)) by[s.pd] = whole(s.pr); if (s.d && s.r) by[s.d] = s.r; return by; },   // right at the first check, today and the day before: they earn care items like sums do (village/care.js)
     count: function (day) { var s = load(); return s.d === day ? s.n : s.pd === day && Number.isSafeInteger(s.pn) && s.pn > 0 ? s.pn : 0; },

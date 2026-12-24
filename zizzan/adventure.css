@@ -92,9 +92,9 @@
 #adventureTitle{font:800 16px/1.2 Fredoka,system-ui,sans-serif;letter-spacing:.01em;margin:0;padding:7px 13px;background:#fffbeb;border-radius:20px;box-shadow:0 2px 5px #27402c47}
 #adventurePages [data-book-close]{width:44px;height:44px;background:#143e36;color:white;border:2px solid white;border-radius:50%;font:700 26px/1 system-ui;box-shadow:0 2px 5px #27402c47}
 #adventurePages:not(.illustrated) .book-body{padding:0 16px 16px;font-size:16px}
-#adventurePages.illustrated header{position:absolute;inset:0 0 auto;pointer-events:none}
+#adventurePages.illustrated header{position:sticky;top:0;box-sizing:border-box;height:64px;margin-bottom:-64px;pointer-events:none}
 #adventurePages header button{pointer-events:auto}
-.book-art{position:relative;isolation:isolate;background:#bae0d7 url(village/valley.png) center 16%/cover;overflow:hidden;height:clamp(170px,min(49vw,33dvh),252px)}
+.book-art{position:relative;isolation:isolate;background:#bae0d7 url(village/valley.png) center 16%/cover;overflow:hidden;height:clamp(196px,min(86vw,38dvh),344px)}
 .book-art[data-scene=field]{background-image:url(village/cove.png);background-position:center 55%}
 .book-art[data-scene=brook],.book-art[data-scene=pond]{background-image:url(quest/springs.png);background-position:center 20%}
 .book-art[data-scene=pond]{background-position:center 62%}
@@ -102,11 +102,12 @@
 .book-art[data-scene=bakery]{background-image:url(quest/panorama.png);background-size:200% 300%;background-position:left bottom}
 .book-art[data-scene=hall]{background-image:url(village/lounge_bg.webp);background-position:center 68%}
 .book-art:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#002f374d,transparent 34%,transparent 70%,#271b0a30)}
-.book-art img{display:block;position:absolute;left:13%;bottom:4%;width:46%;height:64%;object-fit:contain;object-position:center bottom;filter:drop-shadow(1px 5px 3px #38241166)}
-.book-art svg{position:absolute;width:25%;height:43%;max-width:116px;right:13%;bottom:10%;filter:drop-shadow(2px 4px 3px #2a180e59);overflow:visible}
-.book-art[data-prop=bird] svg,.book-art[data-prop=song] svg,.book-art[data-prop=feather] svg{bottom:32%}
-.book-art:is([data-prop=crumbs],[data-prop=paw],[data-prop=prints]) svg{bottom:4%;height:34%}
-.book-art:is([data-prop=banks],[data-prop=mud],[data-prop=float]) svg{bottom:6%;width:30%;height:47%;right:10%}
+.book-art img{display:block;position:absolute;left:-1%;bottom:3%;width:60%;height:72%;object-fit:contain;object-position:center bottom;filter:drop-shadow(1px 5px 3px #38241166)}
+/* The day's clue is as big as the pup, or the picture says only "a pup". */
+.book-art svg{position:absolute;width:46%;height:54%;right:3%;bottom:5%;filter:drop-shadow(2px 4px 3px #2a180e59);overflow:visible}
+.book-art[data-prop=bird] svg,.book-art[data-prop=song] svg,.book-art[data-prop=feather] svg{bottom:22%}
+/* Drops fall beside the pup's nose, not on the grass. */
+.book-art[data-prop=splash] svg{right:9%;bottom:26%}
 .book-art [data-track] g,.book-art[data-prop=mud] svg>circle{fill:#7e3b23;stroke:#fff1c3;stroke-width:3px}
 .book-art[data-prop=mud] svg>circle{stroke-width:1.3px}
 .book-paper{padding:13px 20px 15px}
@@ -121,15 +122,29 @@
 .book-paper article{word-break:keep-all;overflow-wrap:anywhere}
 .book-paper h3{font-size:clamp(21px,5.6vw,25px);line-height:1.23;margin:0 0 8px;text-wrap:balance}
 .episode-copy{font-size:clamp(17px,4.5vw,19px);line-height:1.52;letter-spacing:.002em;font-weight:500;margin:0;color:#314638;text-wrap:pretty}
-.book-paper ol{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;max-width:354px;margin:16px auto 0;padding:0;list-style:none;gap:3px}
-.book-paper ol[hidden]{display:none}
-.book-paper li{flex:1 0 calc((100% - 18px)/7);max-width:48px}
-#adventurePages [data-page]{position:relative;width:100%;background:transparent;font-size:17px;line-height:1.1;border-radius:14px;font-variant-numeric:tabular-nums}
+/* Tomorrow's clue: the same drawing as a shadow, with a lock, next to its title. */
+.book-next{display:flex;align-items:center;gap:14px;margin-top:14px;padding:8px 14px 8px 8px;border-radius:18px;background:#f5e7c2}
+.book-next[hidden]{display:none}
+.book-next>span{position:relative;flex:none;width:92px;height:76px;border-radius:13px;background:radial-gradient(#fffdf0,#ffd977)}
+.book-next>span>svg:first-child{position:absolute;inset:8px 14px;width:64px;height:60px;overflow:visible;filter:brightness(0)}
+.book-next .book-lock{position:absolute;right:-7px;bottom:-5px;width:26px;height:26px;padding:5px;border-radius:50%;background:#146252}
+.book-next p{min-width:0;margin:0;word-break:keep-all;overflow-wrap:anywhere}
+.book-next small{display:block;font-size:14px;font-weight:800;color:#775631}
+.book-next b{font-size:18px;line-height:1.25;text-wrap:balance}
+/* Two rows of seven: a small picture for each earned chapter, a lock for each one to come. */
+.book-strip{display:grid;max-width:354px;margin:16px auto 0}
+.book-strip[hidden]{display:none}
+.book-strip>*{grid-area:1/1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:46px;gap:3px;margin:0;padding:0;list-style:none}
+.book-ahead{pointer-events:none}
+.book-ahead i{display:grid;place-items:center}
+.book-ahead .book-lock{width:24px;height:24px;padding:6px;border-radius:50%;background:#a99c78}
+#adventurePages [data-page]{position:relative;width:100%;height:100%;background:transparent;border-radius:12px}
+#adventurePages [data-page] svg{box-sizing:border-box;width:calc(100% - 8px);height:38px;padding:3px;border-radius:9px;background:#ffeebf}
 #adventurePages [data-page]:hover{background:#f5e7c2}
 #adventurePages [data-page][aria-current]{background:#146252;color:white;box-shadow:inset 0 -3px #0b493d}
 #adventurePages [data-page][aria-current]:focus-visible{box-shadow:inset 0 0 0 3px #ffdc75}
 @media(forced-colors:active){
- #adventurePages [data-page][aria-current]{text-decoration:underline 3px;text-underline-offset:4px}
+ #adventurePages [data-page][aria-current]{border:3px solid ButtonText}
  #adventurePages .book-pups button[aria-pressed=true]{border:3px solid ButtonText}
 }
 @media(max-width:374px){
@@ -138,23 +153,23 @@
   .book-identity span{font-size:13px}
   .book-pups{gap:2px}
   .book-shelf{gap:4px;margin-bottom:10px;padding-bottom:8px}
-  .book-paper ol{gap:1px;margin-top:9px}
+  .book-strip{margin-top:9px}
+  .book-strip>*{gap:1px}
 }
 @media(orientation:landscape) and (max-height:510px) and (min-width:480px){
   #adventurePages.illustrated{width:min(96vw,830px);max-height:94dvh}
   #adventurePages.illustrated .book-body{display:grid;grid-template-columns:36% 64%}
-  .book-art{height:100%;min-height:218px}
-  .book-art img{left:1%;width:68%;bottom:16%;height:57%}
-  .book-art svg{right:5%;bottom:3%;width:42%;height:29%}
-  .book-art:is([data-prop=bird],[data-prop=song],[data-prop=feather]) svg{bottom:6%}
-  .book-art:is([data-prop=banks],[data-prop=mud],[data-prop=float]) svg{bottom:3%;width:40%;right:3%;height:34%}
-  #adventurePages.illustrated header{width:36%;padding:8px;box-sizing:border-box}
+  .book-art{position:sticky;top:0;height:94dvh}
+  .book-art img{left:0;width:88%;bottom:33%;height:46%}
+  .book-art svg,.book-art:is([data-prop=bird],[data-prop=song],[data-prop=feather],[data-prop=splash]) svg{right:4%;bottom:4%;width:66%;height:38%}
+  #adventurePages.illustrated header{width:36%;padding:8px}
   #adventureTitle{font-size:14px;padding:7px 9px}
   .book-paper{padding:10px 14px}
   .book-shelf{margin-bottom:8px;padding-bottom:6px}
   .book-paper h3{font-size:19px;margin-bottom:5px}
   .episode-copy{font-size:16px;line-height:1.38}
-  .book-paper ol{margin-top:6px;gap:1px}
+  .book-strip{margin-top:6px}
+  .book-strip>*{gap:1px}
 }
 
 html[lang=ko] #village.cove:not(.solving) .v-bar #cPet:not([hidden]){white-space:nowrap;gap:2px;padding-inline:2px;font-size:15px!important}
