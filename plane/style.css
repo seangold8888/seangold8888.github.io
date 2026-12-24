@@ -346,3 +346,84 @@ body.calm #hearts.low { animation: none; }
   #over.solo #changeBtn { display: block; width: 100%; margin: 8px 0 0; }
 }
 @media (prefers-reduced-motion: reduce) { #hearts.low, #over:not([hidden]), #over .orec.hit { animation: none; } #confetti { display: none; } }
+
+/* ---- 12-25 별 구조 작전 ---- */
+#start .rescue { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 66px; margin-top: 10px; padding: 5px 14px; border: 2px solid #ffe45c; border-radius: 18px; background: linear-gradient(180deg, #3a2f8f, #1c1a5a); color: #fff; font: inherit; text-align: left; }
+#start .rescue[hidden] { display: none; }
+#start .rescue:active { transform: translateY(2px); }
+.rescue .rt { display: flex; flex-direction: column; line-height: 1.25; }
+.rescue .rt b { font-size: 21px; font-weight: 900; color: #ffe45c; }
+.rescue .rt small { font-size: 14px; font-weight: 800; color: #dfe5ff; }
+.rescue .rnew { position: absolute; right: 8px; top: -11px; padding: 2px 9px; border-radius: 999px; background: #ff4f7b; color: #fff; font-style: normal; font-size: 14px; font-weight: 900; animation: rNew 1s ease-in-out infinite; }
+@keyframes rNew { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.16) rotate(-3deg); } }
+/* 별자리: 별 친구 그림자 위에 별과 선. 다 모으면 그림이 켜진다 */
+.conbox { position: relative; display: block; flex: 0 0 auto; width: 58px; aspect-ratio: 1; }
+.conbox .con, .conbox .fr { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fr { display: block; background: url("art/friends.webp?v=1") calc(var(--f) * 100% / 6) 0 / 700% 100% no-repeat; pointer-events: none; }
+.conbox .fr { opacity: .32; filter: grayscale(1) brightness(1.1); }
+.conbox.done .fr { opacity: 1; filter: none; }
+.conbox.done .con { opacity: .55; }
+.conbox.just .fr { animation: palIn 1.1s 2s ease-out both; }
+@keyframes palIn { 0% { opacity: .32; filter: grayscale(1); transform: scale(.85); } 55% { opacity: 1; filter: brightness(1.6); transform: scale(1.22) rotate(-6deg); } 100% { opacity: 1; filter: none; transform: none; } }
+.con line { stroke: rgba(255,255,255,.34); stroke-width: 1.6; stroke-dasharray: 3 3; }
+.con line.on { stroke: #ffe9a0; stroke-width: 2.6; stroke-dasharray: none; }
+.con circle { fill: #1c1a5a; stroke: rgba(255,255,255,.75); stroke-width: 1.6; }
+.con polygon { fill: #ffd93b; stroke: #7a4a00; stroke-width: 1; transform-box: fill-box; transform-origin: center; }
+.con polygon.new { animation: starIn .5s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes starIn { from { transform: scale(0) rotate(-120deg); opacity: 0; } to { transform: none; opacity: 1; } }
+/* 결과판 */
+#over.resc { background: #12164a url("art/starmap.webp?v=1") center bottom / cover !important; }
+#over.resc .conbox { width: min(56%, 190px); margin: 4px auto; }
+#over.resc p { margin: 4px 0; }
+#over.resc .home { padding: 6px 16px; border-radius: 999px; background: rgba(10,14,56,.8); color: #fff; }
+#over .rgot { font-size: 21px; font-weight: 800; }
+#over .rstars { font-size: 26px; letter-spacing: 4px; color: #ffd93b; line-height: 1.1; }
+#over .rnext { font-size: 20px; font-weight: 800; color: #fff; }
+#over .rtip { font-size: 15px; }
+.go.small { font-size: 18px !important; min-height: 54px !important; background: linear-gradient(180deg, #8ea2ff, #5b6fe0) !important; color: #fff !important; box-shadow: 0 4px 0 #3a49ad !important; }
+/* 별자리 지도 판 */
+#rmap { width: min(94vw, 600px); max-height: calc(100dvh - 16px); overflow: auto; padding: 18px 18px 20px; background: #12164a url("art/starmap.webp?v=1") center bottom / cover; }
+#rmap h1 { font-size: 30px; margin: 0 44px 4px; }
+#rmap .rx, #rmap .rq { position: absolute; top: 12px; width: 44px; height: 44px; border: 1px solid rgba(255,255,255,.35); border-radius: 50%; background: rgba(10,16,52,.75); color: #fff; font: inherit; font-size: 20px; font-weight: 900; }
+#rmap .rx { left: 12px; } #rmap .rq { right: 12px; }
+#rmap .rday { display: flex; align-items: center; justify-content: center; gap: 2px; font-size: 26px; line-height: 1.2; color: #ffd93b; letter-spacing: 2px; }
+#rmap .rday span { margin-right: 8px; font-size: 16px; font-weight: 800; letter-spacing: 0; color: #fff; }
+#rmap .rday u { text-decoration: none; color: rgba(255,255,255,.28); }
+#rmap .rline { margin: 6px 0; font-size: 18px; font-weight: 800; color: #fff; }
+#rmap .rpick { display: flex; justify-content: center; gap: 10px; }
+#rmap .rpick button { flex: 0 1 172px; min-width: 0; padding: 8px 6px 10px; border: 3px solid rgba(255,255,255,.2); border-radius: 20px; background: rgba(10,14,56,.72); color: #fff; font: inherit; }
+#rmap .rpick button[aria-pressed="true"] { border-color: #ffe45c; background: rgba(70,58,160,.8); }
+#rmap .rpick .conbox { width: 100%; max-width: 132px; margin: 0 auto 4px; }
+#rmap .rpick.n1 .conbox { max-width: 156px; } #rmap .rpick.n1 button { flex-basis: 210px; }
+#rmap .rpick b { display: block; font-size: 19px; font-weight: 900; }
+#rmap .rpick span { font-size: 15px; font-weight: 800; }
+#rmap .rpals { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 12px; }
+#rmap .rpals > * { display: block; aspect-ratio: 1; padding: 3px; border: 2px solid rgba(255,255,255,.18); border-radius: 14px; background: rgba(10,14,56,.72); }
+#rmap .rpals .fr { width: 100%; height: 100%; }
+#rmap .rpals .lock .fr { filter: grayscale(1) brightness(.75); opacity: .3; }
+#rmap .rpals button[aria-pressed="true"] { border-color: #7dffb0; background: rgba(60,160,120,.5); }
+#rmap .rsmall { margin: 6px 0 0; font-size: 15px; font-weight: 700; }
+#rmap .rhow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+#rmap .rhow > div { position: relative; display: flex; flex-direction: column; align-items: center; padding: 12px 4px 12px; border-radius: 18px; background: rgba(10,14,56,.78); }
+#rmap .rhow b { position: absolute; left: 8px; top: 6px; width: 26px; height: 26px; border-radius: 50%; background: #ffe45c; color: #2a1c00; font-size: 16px; line-height: 26px; }
+#rmap .rhow img, #rmap .rhow .kg, #rmap .rhow em { width: 84px; height: 84px; object-fit: contain; }
+#rmap .rhow .kg { background: url("art/blackout.webp?v=1") 0 50% / 200% auto no-repeat; }
+#rmap .rhow em { display: grid; place-items: center; transform: scale(.8); border: 5px solid #ffd95a; border-radius: 50%; background: radial-gradient(circle at 33% 30%, #8fd0ff, #3a6fe0 55%, #1d2f8c); font-style: normal; font-size: 46px; font-weight: 900; color: #fff; }
+#rmap .rhow span { margin-top: 6px; font-size: 16px; font-weight: 800; line-height: 1.3; color: #fff; word-break: keep-all; }
+@media (orientation: landscape) and (min-height: 700px) and (min-width: 900px) { #rmap { zoom: 1.3; max-height: calc((100dvh - 24px) / 1.3); } }
+@media (max-width: 420px) { #rmap { padding: 14px 10px 16px; } #rmap .rhow span { font-size: 14px; } #rmap .rhow img, #rmap .rhow .kg, #rmap .rhow em { width: 70px; height: 70px; } #rmap .rpals { gap: 4px; } #rmap .rpals > * { padding: 1px; } }
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 1000px) { #rmap { scale: 1.2; } }
+@media (max-height: 500px) {
+  #start .rescue { min-height: 48px; margin-top: 6px; } .rescue .conbox { width: 44px; } .rescue .rt b { font-size: 17px; }
+  #rmap { width: min(96vw, 760px); padding: 10px 14px 12px; } #rmap h1 { font-size: 22px; margin-bottom: 0; }
+  #rmap .rx, #rmap .rq { top: 5px; width: 38px; height: 38px; font-size: 17px; } #rmap .rhow { margin-top: 10px !important; }
+  #rmap .rbody { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: center; } #rmap .rhow { grid-column: 1 / -1; margin-top: 2px; } #rmap .rhow ~ .rline { grid-column: 1 / -1; margin: 0; }
+  #rmap .rhow > div { padding: 6px 4px; } #rmap .rhow img, #rmap .rhow .kg, #rmap .rhow em { width: 62px; height: 62px; }
+  #rmap .rpick .conbox, #rmap .rpick.n1 .conbox { max-width: 84px; } #rmap .rpick button { padding: 4px 4px 6px; } #rmap .rday { font-size: 20px; } #rmap .rline { font-size: 15px; margin: 2px 0; }
+  #rmap .rpals { grid-template-columns: repeat(4, 1fr); margin-top: 0; } #rmap .rpals > * { width: 54px; margin: 0 auto; } #rmap .go { min-height: 46px; margin-top: 8px; font-size: 20px; }
+  #over.resc:not([hidden]) { width: min(96vw, 720px); padding: 10px 16px 12px; } #over.resc h1 { font-size: 24px; margin: 0; }
+  #over.resc #overText { display: grid; grid-template-columns: 170px 1fr; column-gap: 14px; align-items: center; } #over.resc #overText > * { grid-column: 2; margin: 1px 0; } #over.resc #overText > .conbox { grid-column: 1; grid-row: 1 / span 6; width: 150px; }
+  #over.resc #againBtn, #over.resc #changeBtn { display: inline-block; width: calc(50% - 12px); margin: 8px 3px 0; min-height: 48px !important; font-size: 17px; vertical-align: top; } #over.resc .home { margin-top: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .rescue .rnew, .con polygon.new, .conbox.just .fr { animation: none; } }
+body.calm .rescue .rnew, body.calm .con polygon.new, body.calm .conbox.just .fr { animation: none; }

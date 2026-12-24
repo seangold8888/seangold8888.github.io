@@ -51,12 +51,23 @@ const R = {
   medal: p => p("medal", 0.5),
   go: p => { p("go", 0.5); p("whoosh", 0.35, { at: 0.04 }); },
 };
+// 12-25 별 구조 작전
+Object.assign(R, {
+  rescueCage: p => { p("golden", 0.4); p("whirl", 0.3); },
+  rescueBreak: p => { p("m_glass", 0.65); p("boombig", 0.45); p("gem", 0.4, { at: 0.12 }); },     // 별 우리·방패 와장창
+  rescueStar: p => { p("golden", 0.5); p("coin", 0.4, { at: 0.15 }); },
+  rescueBomb: p => { p("whooshbig", 0.5); p("charge", 0.3, { dur: 0.5 }); },
+  rescueWin: p => { p("fanfare", 0.55); p("cheer", 0.45, { at: 0.35 }); },
+});
 const KIT_NAMES = ["whiff", "boom", "boombig", "pop", "whoosh", "whooshbig", "golden", "charge", "unlock", "zap", "gem", "fire", "hitbig", "coin", "storm", "warn", "sparkle", "winbig", "hurt", "star", "levelup", "correct", "shield", "turn", "siren", "no", "tap", "note_marimba", "combo", "thud", "lose", "fanfare", "medal", "go"];
+KIT_NAMES.push("m_glass", "whirl", "cheer", "m_metal");
 const kit = W && W.GameSfx ? W.GameSfx.create({ ctx: () => ac, out: () => sfxBus, names: KIT_NAMES, max: 40 }) : null;
 // 소리마다 최소 간격(ms). 바탕 탄은 1초에 8번까지.
 const GAP = { shot: 120, laser: 180, missile: 200, missileHit: 90, bolt: 120, orb: 140, bombDrop: 300, bomb: 150, boom: 250, hit: 70, pop: 45, bossHit: 200, bossDown: 0, playerHit: 200, shieldOn: 300, shieldBreak: 200, star: 80, levelup: 300, correct: 300, fork: 200, bossWarn: 1000, warn: 400, wrong: 300, tap: 80, bigPop: 90, levelBlast: 300, ultStart: 800, ultHit: 70, bossRumble: 1200, bossPhase: 300, chainBoom: 1000, ultStar: 800, ultStarGet: 500, comboNote: 80, comboUp: 400, multiKill: 150, lowHeart: 600, planeBoom: 500, lose: 1000, fanfare: 1000, medal: 1000, go: 300 };
+Object.assign(GAP, { rescueCage: 500, rescueBreak: 150, rescueStar: 300, rescueBomb: 200, rescueWin: 1000 });
 // 꽉 찼을 때 오래된 소리를 밀어내고라도 꼭 나는 소리
 const PRIO = new Set(["levelup", "correct", "fork", "bossDown", "playerHit", "shieldBreak", "shieldOn", "bossWarn", "bomb", "star", "levelBlast", "ultStart", "bossPhase", "chainBoom", "bossRumble", "ultStar", "ultStarGet", "comboUp", "lowHeart", "planeBoom", "lose", "fanfare", "medal", "go"]);
+for (const n of ["rescueCage", "rescueBreak", "rescueStar", "rescueBomb", "rescueWin"]) PRIO.add(n);
 // 문제 화면이 떠 있을 때도 나는 소리(정답 축하)
 const GATE_OK = new Set(["levelup", "correct", "fork", "levelBlast", "ultStarGet"]);
 
@@ -167,6 +178,8 @@ export function play(name, lv = 1) {
   return true;
 }
 const DUR = { shot: 0.1, laser: 0.17, missile: 0.42, missileHit: 0.32, bolt: 0.42, orb: 0.28, bombDrop: 0.2, bomb: 0.85, boom: 0.72, hit: 0.04, pop: 0.08, bossHit: 0.1, bossDown: 1.65, playerHit: 0.38, shieldOn: 0.46, shieldBreak: 0.32, star: 0.38, levelup: 0.98, correct: 0.6, fork: 0.42, bossWarn: 1.0, warn: 0.36, wrong: 0.22, tap: 0.07, bigPop: 0.28, levelBlast: 0.62, ultStart: 1.15, ultHit: 0.3, bossRumble: 1.5, bossPhase: 0.5, chainBoom: 2.3, ultStar: 0.9, ultStarGet: 0.45, comboNote: 0.25, comboUp: 0.6, multiKill: 0.3, lowHeart: 0.6, planeBoom: 0.8, lose: 1.2, fanfare: 1.4, medal: 0.9, go: 0.7 };
+
+Object.assign(DUR, { rescueCage: 0.8, rescueBreak: 1, rescueStar: 0.7, rescueBomb: 0.6, rescueWin: 2 });
 
 /* ---------- 녹음 효과음(12-08 대표님 "무기 사운드가 1차원적") ----------
    sfx/ 의 CC0 녹음 소리. 이름마다 여러 개 중 무작위 한 개, 높낮이 ±6%, 단계가 오르면 조금 낮고 크게. */
@@ -317,3 +330,37 @@ export const qa = {
     return out;
   },
 };
+
+/* ---------- 12-25 별 구조 작전 음악 ----------
+   sfx/music/rescue_theme.mp3 = 일레븐랩스 음악으로 만든 곡. 작전이 시작될 때 처음 받는다. 못 받으면 공용 assets/bgm/story.mp3. 47초를 한 번 지나면 16.95~46.96초(16마디)를 돈다(이음새는 파일에 구워 둠). */
+const RESCUE_URLS = W ? ["../sfx/music/rescue_theme.mp3?v=1", "../../assets/bgm/story.mp3"].map(u => new URL(u, import.meta.url).href) : [];
+let resBuf = null, resTry = 0, resLoading = false, resSrc = null, resGain = null, resWant = false, resRate = 1;
+function loadRescue() {
+  if (SILENT || !ac || resLoading || resBuf || resTry >= RESCUE_URLS.length) return; resLoading = true;
+  const own = resTry === 0;
+  fetch(RESCUE_URLS[resTry]).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => new Promise((res, rej) => ac.decodeAudioData(b, res, rej)))
+    .then(buf => { resBuf = { buf, own }; resLoading = false; if (resWant) startRescue(); }).catch(() => { resLoading = false; resTry++; if (resWant) loadRescue(); });
+}
+function startRescue() {
+  if (!ac || !resBuf || resSrc || !enabled) return;
+  try {
+    resGain = ac.createGain(); resGain.gain.value = 0; resGain.connect(master);
+    const src = ac.createBufferSource(); src.buffer = resBuf.buf; src.loop = true; if (resBuf.own) { src.loopStart = 16.950567; src.loopEnd = 46.955646; }
+    src.playbackRate.value = resRate; src.connect(resGain); src.start(); resSrc = src;
+    resGain.gain.setTargetAtTime(resBuf.own ? 0.6 : 0.3, ac.currentTime, 0.3);
+  } catch (_) { resSrc = null; }
+}
+// on: 작전 중. rate: 대장전은 조금 빠르게(1.06), 속살 마무리는 더 빠르게(1.14)
+export function rescueMusic(on, rate = 1) {
+  on = !!on; if (rate !== resRate) { resRate = rate; if (resSrc) try { resSrc.playbackRate.setTargetAtTime(rate, ac.currentTime, 0.3); } catch (_) {} }
+  if (on === resWant) return; resWant = on; record({ name: "rescueMusic", on });
+  if (on) { loadRescue(); startRescue(); return; }
+  if (!resSrc) return; const src = resSrc, g = resGain; resSrc = null; resGain = null;
+  try { const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.15); src.stop(t + 1); } catch (_) {}
+}
+// 별 친구가 생기는 순간
+R.rescueFriend = p => { p("unlock", 0.55); p("gem", 0.4, { at: 0.2 }); p("cheer", 0.35, { at: 0.3 }); };
+R.whirlShot = p => p("whirl", 0.35);
+R.rescueFull = p => { p("m_metal", 0.4); p("charge", 0.35, { dur: 0.4 }); };     // 방패가 다 흔들려 별 우리를 뱉는다
+Object.assign(GAP, { rescueFriend: 1000, rescueFull: 500 }); Object.assign(DUR, { rescueFriend: 1.4, rescueFull: 0.6 });
+PRIO.add("rescueFriend"); PRIO.add("rescueFull"); GATE_OK.add("rescueFriend"); GATE_OK.add("rescueStar"); GATE_OK.add("rescueBreak");
