@@ -6,12 +6,12 @@ import { sfx, unlock, setOn, play, loadSounds } from "./sfx.js?v=2";
 import { createQuiz } from "./quiz.js?v=2";
 import { createJuice } from "./juice.js?v=3";
 import { createReplay } from "./replay.js?v=1";
-import { SLOTS, isOpen, loadEvent } from "./events/index.js?v=7";
+import { SLOTS, isOpen, loadEvent } from "./events/index.js?v=8";
 import { medalFor, rankResults, teamPoints, addPoints, winner, cpuScore, MEDAL_LABEL, TEAM_POINT_CAPTION, teamScoreText, podiumGroups } from "./scoring.js?v=1";
 import { safeArea } from "./layout.js?v=1";
 import { poseCanvas, CEREMONY_POSE, CHEER_POSE, CALM_POSE } from "./render/pose-card.js?v=1";
 import { cameraSupported, openPose, PRIVACY_LINE } from "./camera/pose.js?v=1";
-import { createLobby } from "./views/lobby-stage.js?v=3";
+import { createLobby } from "./views/lobby-stage.js?v=4";
 
 export const VIEW_KIND = "stage";        // 그림 방식(종목 view 이름). 새 겉모습이 생기면 여기만 바꾼다.
 
@@ -22,7 +22,15 @@ const AUTO = QA && QS.get("auto") === "1";
 const save = loadSave();
 const quiz = createQuiz({ qs: QS });
 const juice = createJuice($("fx"));
-const MEDAL_ICON = { gold: "🥇", silver: "🥈", bronze: "🥉" };
+// 메달·참가 조끼 그림(art/medal). 못 받으면 이모지로 — 한 번 실패한 그림은 다시 요청하지 않는다
+const MEDAL_ICON = { gold: "🥇", silver: "🥈", bronze: "🥉", vest: "🎽" }, medalBad = new Set();
+function medalImg(m) {
+  const k = m || "vest"; if (medalBad.has(k)) return document.createTextNode(MEDAL_ICON[k]);
+  const im = new Image(); im.className = "medal-ic"; im.alt = MEDAL_LABEL[m] || "참가"; im.draggable = false;
+  im.onerror = () => { medalBad.add(k); im.replaceWith(MEDAL_ICON[k]); };
+  im.src = `art/medal/${k}.webp?v=1`; return im;
+}
+const medalKeep = Object.keys(MEDAL_ICON).map(k => medalImg(k));          // 미리 받아 둔다(결과 메달이 늦게 뜨지 않게)
 setOn(save.sound !== false);
 
 /* ---------- 공용 도우미 ---------- */
@@ -169,7 +177,7 @@ function paintBoard() {
       for (const k of KIDS) {
         const m = (save.medals[slot.id] || {})[k.id];
         const d = document.createElement("i"); d.className = "md " + (m || "none"); d.style.setProperty("--kc", k.color);
-        d.title = `${k.name} ${m ? MEDAL_LABEL[m] : "아직"}`; d.textContent = m ? MEDAL_ICON[m] : "";
+        d.title = `${k.name} ${m ? MEDAL_LABEL[m] : "아직"}`; if (m) d.append(medalImg(m));
         dots.appendChild(d);
       }
       tile.appendChild(dots);
@@ -285,9 +293,14 @@ const buffs = new Map();
 // 경기 중 목표: 점수 칸 아래 "🥉까지 580" → 기준을 넘는 순간 "동메달 확보!"(기준표는 종목의 medals() 를 읽기만 한다)
 let goal = null, rivalNow = null;          // rivalNow = 앞 차례 상대 편 결과(있으면 넘는 순간 "역전!")
 const NEXT_OF = { none: "bronze", bronze: "silver", silver: "gold" };
-function goalText(g) {
+function goalLine(m, text) {          // 메달 그림은 그대로 두고 글만 바꾼다(점수가 자주 바뀐다)
+  const el = $("hudGoal");
+  if (el.dataset.m === m && el.childNodes.length === 2) el.lastChild.data = text;
+  else { el.dataset.m = m; el.replaceChildren(medalImg(m), document.createTextNode(text)); }
+}
+function paintGoalText(g) {
   const nx = NEXT_OF[g.medal || "none"];
-  return nx ? `${MEDAL_ICON[nx]}까지 ${Math.max(0, g.th[nx] - g.score)}` : "🥇 금메달!";
+  if (nx) goalLine(nx, `까지 ${Math.max(0, g.th[nx] - g.score)}`); else goalLine("gold", " 금메달!");
 }
 function paintGoal(score) {
   const g = goal; if (!g || score === g.score) return;
@@ -298,14 +311,14 @@ function paintGoal(score) {
     if (m) {
       const chip = $("hudGoal").parentElement;
       chip.classList.remove("got"); void chip.offsetWidth; chip.classList.add("got");
-      $("hudGoal").textContent = `${MEDAL_ICON[m]} ${MEDAL_LABEL[m]} 확보!`;
+      goalLine(m, ` ${MEDAL_LABEL[m]} 확보!`);
       sfx.medal(m); play("applause", 0.45);
       if (m === "gold") { sfx.crowd(1.2); if (!juice.calm()) juice.confetti(40, { y: 0.34 }); }
       clearTimeout(g.tm); g.hold = true;
-      g.tm = setTimeout(() => { g.hold = false; chip.classList.remove("got"); if (goal === g) $("hudGoal").textContent = goalText(g); }, 1700);
+      g.tm = setTimeout(() => { g.hold = false; chip.classList.remove("got"); if (goal === g) paintGoalText(g); }, 1700);
     }
   }
-  if (!g.hold) $("hudGoal").textContent = goalText(g);
+  if (!g.hold) paintGoalText(g);
   if (g.rival && !g.passed && score / g.th.gold > g.rival.rel) {      // 앞 차례 상대를 넘은 순간(뒤진 점수 차는 보여 주지 않는다)
     g.passed = true;
     $("hudRival").textContent = "🔥 역전!"; $("hudRival").classList.add("won");
@@ -333,7 +346,7 @@ const hud = {
     goal = th ? { th, score: -1, medal: null, hold: false, tm: 0, rival: rivalNow, passed: false } : null;
     $("hudGoal").textContent = ""; if (goal) paintGoal(score);
     $("hudRival").hidden = !(goal && goal.rival); $("hudRival").classList.remove("won");
-    if (goal && goal.rival) { $("hudRival").dataset.team = goal.rival.team; $("hudRival").textContent = `${TEAMS[goal.rival.team].name} ${goal.rival.medal ? MEDAL_ICON[goal.rival.medal] : "🎽"}`; }
+    if (goal && goal.rival) { $("hudRival").dataset.team = goal.rival.team; $("hudRival").replaceChildren(`${TEAMS[goal.rival.team].name} `, medalImg(goal.rival.medal)); }
     $("hudFace").src = kidArt(kid.id); $("hudName").textContent = kid.name;
     $("hudWho").dataset.team = kid.team || "";
     $("hudScore").textContent = score; $("hudRound").textContent = round; $("hudTime").style.width = "100%";
@@ -421,19 +434,19 @@ function paintEvents() {
     b.append(ic, nm);
     const res = session.played[slot.id];
     const tag = document.createElement("span"); tag.className = "tag";
-    tag.textContent = !open ? "곧 열려요" : res ? res.filter(r => !r.cpu).map(r => (r.medal ? MEDAL_ICON[r.medal] : "🎽")).join("") : "▶ 하기";
+    if (open && res) tag.append(...res.filter(r => !r.cpu).map(r => medalImg(r.medal))); else tag.textContent = open ? "▶ 하기" : "곧 열려요";
     b.appendChild(tag);
     if (open) b.addEventListener("click", () => { sfx.click(); openEventCard(slot.id); }); else b.disabled = true;
     grid.appendChild(b);
   }
   $("finalBtn").disabled = session.events < 1;
   const strip = $("bakStrip"); strip.innerHTML = ""; strip.hidden = true;
-  loadEvent("bak").then(ev => { if (!ev || !ev.tile) return; const t = ev.tile(humans(), NAMES); strip.innerHTML = `${t.face}<span><b>${t.line}</b>${t.rows.map(r => `<span class="bak-row">${r}</span>`).join("")}</span>`; strip.hidden = false; });
+  loadEvent("bak").then(ev => { if (!ev || !ev.tile) return; const t = ev.tile(humans(), NAMES); strip.innerHTML = `${t.face}<span><b>${t.line}</b>${t.rows.map(r => `<span class="bak-row">${r}</span>`).join("")}</span>`; strip.hidden = false; if (screen === "lobby") clearHead(document.querySelector(".lobby-actions")); });
 }
 function goLobby() {
   stopDemo(); hud.hide(); $("arena").hidden = true; $("demoRoot").hidden = true;
   if (lobby) { lobby.setPlayers(players); lobby.focus(null); }
-  paintScoreboard(); paintEvents(); show("lobby");
+  paintScoreboard(); paintEvents(); show("lobby"); clearHead(document.querySelector(".lobby-actions"));          // 세로 폰: 아이 머리가 단추 아래로
 }
 // 출발! = 한 번 탭으로 다음 종목 카드(아직 안 한 열린 종목 → 없으면 첫 종목). 경기장(종목 고르기)은 카드의 "다른 종목"에서.
 $("goBtn").addEventListener("click", () => {
@@ -499,7 +512,8 @@ async function runEvent(ev) {
     // 앞 차례 상대 편 가운데 가장 잘한 결과(기준 대비 점수) → 차례 카드 한 줄·경기 중 꼬리표, 넘는 순간 "역전!"
     const before = rankResults(results.filter(x => x.team !== p.team && x.score > 0))[0];
     rivalNow = before ? { team: before.team, medal: before.medal, rel: before.rel } : null;
-    $("turnSub").textContent = (wantCam && poseSession !== false ? "카메라 앞에 서요" : (ev.howTo || "")) + (before ? ` · ${TEAMS[before.team].name} ${before.medal ? MEDAL_ICON[before.medal] : "🎽"} 넘어 보자!` : "");
+    $("turnSub").textContent = wantCam && poseSession !== false ? "카메라 앞에 서요" : (ev.howTo || "");
+    if (before) $("turnSub").append(` · ${TEAMS[before.team].name} `, medalImg(before.medal), " 넘어 보자!");
     show("turn"); sfx.turn(); lobby.focus(p.id);
     $("turnGo").classList.add("wait"); setTimeout(() => $("turnGo").classList.remove("wait"), 500);          // 결과 카드 "다음"을 연타한 두 번째 탭이 "준비됐어요!"에 맞지 않게
     // 혼자(나머지는 컴퓨터)면 버튼 없이도 잠깐 뒤 저절로 출발, 여럿이면 아이패드를 넘겨받고 "준비됐어요!"
@@ -564,12 +578,12 @@ async function cpuTurn(ev, p, results = []) {
   $("cpuFace").src = kidArt(p.id, "run"); $("cpuText").textContent = `${k.name} 차례!`; $("cpuScore").textContent = "0점";
   $("cpuVerdict").hidden = true; $("cpuVerdict").className = "verdict";
   $("cpuMine").hidden = !mine;
-  if (mine) { $("cpuMine").dataset.team = mine.team; $("cpuMine").textContent = `${kidById(mine.id).name} ${mine.score}점 ${mine.medal ? MEDAL_ICON[mine.medal] : "🎽"}`; }
+  if (mine) { $("cpuMine").dataset.team = mine.team; $("cpuMine").replaceChildren(`${kidById(mine.id).name} ${mine.score}점 `, medalImg(mine.medal)); }
   show("cpuTurn"); lobby.focus(p.id); clearHead($("cpuTurn").firstElementChild);
   sfx.drumroll(1.5); countUp($("cpuScore"), score, 1500 / SPEED);
   await wait(1500);
   $("cpuScore")._cu++;          // 올라가던 숫자 멈춤(끝 글자를 덮어쓰지 않게)
-  $("cpuScore").textContent = `${score}점 ${medal ? MEDAL_ICON[medal] : ""}`; sfx.medal(medal || "bronze");
+  $("cpuScore").replaceChildren(`${score}점 `, ...(medal ? [medalImg(medal)] : [])); sfx.medal(medal || "bronze");
   const v = $("cpuVerdict"), rel = Math.round(score / th.gold * 1000), my = mine ? Math.round(mine.rel * 1000) : 0;
   if (mine && my > rel) {
     v.textContent = "이겼다!"; v.classList.add("win");
@@ -595,7 +609,7 @@ async function showResult(ev, p, r) {
   const k = kidById(p.id);
   const up = recordResult(save, ev.id, p.id, r.score, r.medal); save.plays++; writeSave(save);
   juice.clear();          // 종목 띠("끝!")가 결과 카드 제목·다음 단추를 가리지 않게
-  $("resMedal").textContent = r.medal ? MEDAL_ICON[r.medal] : "🎽";
+  $("resMedal").replaceChildren(medalImg(r.medal));
   $("resMedal").className = "medal-big " + (r.medal || "none");
   $("resText").textContent = r.medal ? `${k.name} ${MEDAL_LABEL[r.medal]}!` : `${k.name}, 끝까지 해냈어요!`;
   const th = ev.medals(k.level, quiz.enabled);
@@ -636,7 +650,7 @@ async function ceremony(ev, results) {
     for (const r of grp.results) {
       const k = kidById(r.id);
       const one = document.createElement("div"); one.className = "pod-one " + r.team;
-      const md = document.createElement("span"); md.className = "pod-medal"; md.textContent = r.medal ? MEDAL_ICON[r.medal] : "🎽";
+      const md = document.createElement("span"); md.className = "pod-medal"; md.append(medalImg(r.medal));
       const im = poseCanvas(r.id, grp.rank === 1 ? PZ.win : PZ.still, { h: Math.round(podH() * (grp.rank === 1 ? 1 : 0.86) * (k.scale || 1)), cls: "pod-face" });
       const nm = document.createElement("b"); nm.textContent = k.name;
       const sc = document.createElement("span"); sc.className = "pod-score"; sc.textContent = `${r.score}점`;
@@ -649,7 +663,7 @@ async function ceremony(ev, results) {
     pod.appendChild(col);
   }
   for (const grp of rest) for (const r of grp.results) {
-    const k = kidById(r.id); const s2 = document.createElement("div"); s2.className = "pod-rest"; s2.textContent = `${grp.label}. ${k.name} ${r.medal ? MEDAL_ICON[r.medal] : ""} ${r.score}점`; pod.appendChild(s2);
+    const k = kidById(r.id); const s2 = document.createElement("div"); s2.className = "pod-rest"; s2.append(`${grp.label}. ${k.name} `, ...(r.medal ? [medalImg(r.medal)] : []), ` ${r.score}점`); pod.appendChild(s2);
   }
   $("teamGain").innerHTML = "";
   for (const t of ["blue", "white"]) {
@@ -677,7 +691,7 @@ $("finalBtn").addEventListener("click", () => {
   const fh = innerHeight < 500 ? Math.round(innerHeight * 0.3) : Math.round(Math.min(230, innerHeight * 0.26, innerWidth * 0.42));
   for (const t of ["blue", "white"]) {
     const d = document.createElement("div"); d.className = "final-team " + t + (w === t ? " win" : "");
-    const h = document.createElement("b"); h.textContent = (w === t ? "🏆 " : "") + TEAMS[t].name;
+    const h = document.createElement("b"); h.textContent = TEAMS[t].name;
     const pts = document.createElement("strong"); pts.textContent = teamScoreText(session.total, t);
     const faces = document.createElement("span"); faces.className = "final-kids";
     const cheer = w === t || w === "tie";
@@ -746,6 +760,7 @@ if (QA) {
     demoId: () => demoId,
     actor: () => (current && current.handle && current.handle.actorRect ? current.handle.actorRect() : null),
     lobbyHead: () => (lobby ? lobby.headPx() : null),          // 앞에 나온 아이 그림의 위 끝(화면 px) — 카드가 얼굴을 가리지 않는지 검증
+    lobbyBoxes: () => (lobby ? lobby.boxes() : null),
     demoActor: () => (demo && demo.actorRect ? demo.actorRect() : null),
     boardRect: () => (current && current.handle && current.handle.boardRect ? current.handle.boardRect() : null),
     safe: () => ($("hud").hidden ? demoSafe() : gameSafe()),

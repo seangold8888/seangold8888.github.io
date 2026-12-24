@@ -510,7 +510,7 @@ export function createView({ root, kid, demo = false, frame = null, safe = null 
   let pip = null, pipK = 0;
   function drawPip(g, L, s, golden, sa) {
     const pw = Math.max(96, Math.min(180, st.W * 0.3, (sa.bottom - sa.bannerBottom) * 0.5)), ph = pw * 1.25;
-    const x = 12, y = sa.bottom - ph - 6;
+    const x = 12, y = sa.bottom - ph - 6 - (st.W > st.H ? 44 : 0);          // 가로: 왼쪽 아래 시간 칩 위로
     g.save(); g.globalAlpha = Math.min(1, pipK * 1.6);
     pip = { x, y, w: pw, h: ph };
     // 창 안 world 범위: 타자 둘레

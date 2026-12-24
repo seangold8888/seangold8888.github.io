@@ -6,7 +6,7 @@ import * as R from "./hula-rules.js?v=2";
 import { play, note, loadSounds } from "../sfx.js?v=2";
 
 const VIEWS = {
-  stage: () => import("../views/hula-stage.js?v=1"),
+  stage: () => import("../views/hula-stage.js?v=2"),
 };
 
 export default {

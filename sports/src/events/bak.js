@@ -4,7 +4,7 @@ import * as R from "./bak-rules.js?v=1";
 import { play, loadSounds, context, output, isOn } from "../sfx.js?v=2";
 import { FLAGS, dogOf, kidBak, planFor, award } from "../bak-save.js?v=1";
 
-const VIEWS = { stage: () => import("../views/bak-stage.js?v=1") };
+const VIEWS = { stage: () => import("../views/bak-stage.js?v=2") };
 export const DOGS = {
   cheddar: { name: "체다", bark: "bark_cheddar", intro: "느리지만 덩치가 커요", tip: "체다가 비킨 사이에 톡!" },
   olive: { name: "올리브", bark: "bark_olive", intro: "먹는 걸 제일 좋아해요", tip: "하나 먹는 동안 얼른 또 톡!" },
@@ -196,7 +196,7 @@ async function start(ctx) {
   async function timeUp(open) {
     ended = true; cancel(); juice.clearText(); music(0.12);
     if (!open) sfx.whistle();
-    juice.announce(open ? "여기까지!" : "시간 끝!", { sub: open ? "문제를 풀어야 박이 터져요" : s.stage ? "거의 터질 뻔했어요! 다시 해 보자" : s.stats.hits ? D.tip : "박이 고리에 오면 톡!", pri: 2, ms: 1500 });
+    juice.announce(open ? "여기까지!" : "시간 끝!", { sub: open ? "문제를 풀어야 박이 터져요" : s.stage ? "거의 터질 뻔했어요! 다시 해 보자" : s.stats.hits ? D.tip : "다음엔 고리에 딱 맞춰 보자", pri: 2, ms: 1500 });
     await ctx.wait(1600); if (stopped) return;
     done();
   }

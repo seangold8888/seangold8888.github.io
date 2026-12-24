@@ -79,8 +79,8 @@ export function createView({ root, kid, dog, juice, safe, gold = false }) {
     // 남은 칸(다음 단계까지)
     if (burstT < 0 && s.stage < 2) {
       const base = s.stage ? s.P.cells[0] : 0, total = R.goalCells(s) - base, done = s.cells - base, w = Math.min(26, 250 / total);
-      g.fillStyle = "rgba(20,30,70,.55)"; g.beginPath(); g.roundRect(-total * w / 2 - 8, -BAK * 0.5 - 44, total * w + 16, 30, 15); g.fill();
-      for (let i = 0; i < total; i++) { g.fillStyle = i < done ? "#ffd23f" : "rgba(255,255,255,.35)"; g.beginPath(); g.arc((i - (total - 1) / 2) * w, -BAK * 0.5 - 29, w * 0.36, 0, TAU); g.fill(); }
+      g.fillStyle = "rgba(255,255,255,.92)"; g.beginPath(); g.roundRect(-total * w / 2 - 8, -BAK * 0.5 - 44, total * w + 16, 30, 15); g.fill();
+      for (let i = 0; i < total; i++) { g.fillStyle = i < done ? "#ffc21f" : "#c9d6ff"; g.beginPath(); g.arc((i - (total - 1) / 2) * w, -BAK * 0.5 - 29, w * 0.36, 0, TAU); g.fill(); }
     }
     g.restore();
   }
@@ -174,9 +174,9 @@ export function createView({ root, kid, dog, juice, safe, gold = false }) {
     }
     pic(g, kind === "gold" ? "bag-gold" : kind === "rainbow" ? "bag-rainbow" : s.nextId % 2 ? "bag-blue" : "bag-red", x, y, w, Math.sin(st.t * 3) * 0.06 + (k >= 1 ? Math.sin(st.t * 40) * 0.05 : 0));
   }
-  function drawHand(g, s) {          // 남은 콩주머니 3칸(아이 발치)
+  function drawHand(g, s) {          // 남은 콩주머니 3칸(아이 발 오른쪽 옆)
     if (s.phase === "rainbow" || burstT >= 0) return;
-    for (let i = 0; i < 3; i++) { const x = R.KID_X - 62 + i * 62 + (emptyT > 0 ? Math.sin(st.t * 50) * 5 : 0), y = 8; g.globalAlpha = i < s.hand ? 1 : 0.28; pic(g, (i + s.nextId) % 2 ? "bag-red" : "bag-blue", x, y, 54); }
+    for (let i = 0; i < 3; i++) { const x = R.KID_X + 125 + i * 62 + (emptyT > 0 ? Math.sin(st.t * 50) * 5 : 0), y = 8; g.globalAlpha = i < s.hand ? 1 : 0.28; pic(g, (i + s.nextId) % 2 ? "bag-red" : "bag-blue", x, y, 54); }
     g.globalAlpha = 1;
   }
 

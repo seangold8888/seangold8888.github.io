@@ -9,7 +9,7 @@ const H = 250;
 
 export function createLobby(root) {
   const st = createStage(root, { eventId: "lobby" });
-  let kids = [], focusId = null, cheerTeam = null, cheerT = 0, empty = false, topPx = 0, headY = null;
+  let kids = [], focusId = null, cheerTeam = null, cheerT = 0, empty = false, topPx = 0, headY = null, boxes = null;
   const actors = new Map();
   function actorFor(id) {
     // 체육복 그림(운동회 아틀라스): 가만히 = 응원 첫 프레임 + 숨쉬기, 응원 = 축구 응원 되풀이(공·방망이 없는 동작)
@@ -25,13 +25,13 @@ export function createLobby(root) {
   }
   const cloth = {};          // 청군·백군 깃발 그림. undefined = 받는 중, null = 못 받음(색 네모로)
   for (const t of ["blue", "white"]) loadImage(new URL(`../../art/flag/${t}.webp?v=1`, import.meta.url).href).then(im => { cloth[t] = im; });
-  function flag(g, x, team, color, ink, dir = 1) {          // dir -1 = 천이 왼쪽으로
+  function flag(g, x, team, color, ink, dir = 1, k = 1, cw = 0) {          // dir -1 = 천이 왼쪽으로 · k = 전체 크기 · cw = 천 너비 한도(world, 0 = 그림 그대로)
     const im = cloth[team];
     if (im) {                // 깃대는 그대로, 천은 깃대 쪽을 붙인 채 끝만 위아래로 살짝
-      const s = 392 / im.height, px = 30, w0 = px * s, top = -392 + 6;
-      g.save(); g.translate(x, 0); g.scale(dir, 1); g.drawImage(im, 0, 0, px, im.height, -16 * s, top, w0, 392);
+      const s = 392 / im.height, px = 30, tw = Math.min((im.width - px) * s, cw ? cw / k : 1e4), w0 = px * s, top = -392 + 6;
+      g.save(); g.translate(x, 0); g.scale(dir * k, k); g.drawImage(im, 0, 0, px, im.height, -16 * s, top, w0, 392);
       g.translate(w0 - 16 * s, top); g.transform(1, Math.sin(st.t * 2.6 + x) * 0.035, 0, 1, 0, 0);
-      g.drawImage(im, px, 0, im.width - px, im.height, 0, 0, (im.width - px) * s, 392); g.restore(); return;
+      g.drawImage(im, px, 0, im.width - px, im.height, 0, 0, tw, 392); g.restore(); return;
     }
     if (im === undefined && st.t < 3) return;
     g.fillStyle = "#6b6f80"; g.fillRect(x - 3, -360, 6, 360);
@@ -46,6 +46,7 @@ export function createLobby(root) {
     cheer(team = "all", sec = 2.5) { cheerTeam = team; cheerT = sec; st.cheerUp(1.2); },
     // 위쪽 카드(결과·사촌 차례) 아래 끝(화면 px, 여유 포함). 앞에 나온 아이는 폴짝 뛴 꼭대기도 이 아래에 있게 키를 맞춘다. 0 = 제한 없음
     setTop(px) { topPx = px || 0; },
+    boxes: () => boxes,           // 세로 폰 배치: { poles: [x, x], kids: [{ id, x, w, y }] } 화면 px(검증용). 넓은 화면은 null
     headPx: () => headY,          // 앞에 나온 아이 그림 칸의 위 끝(화면 px, 검증용)
     frame(dt) {
       cheerT = Math.max(0, cheerT - dt);
@@ -55,18 +56,28 @@ export function createLobby(root) {
       st.begin(dt);
       const blue = kids.filter(k => k.team === "blue"), white = kids.filter(k => k.team === "white");
       const edge = Math.min(v.w / 2 - 140, 760);
-      // 세로 폰은 두 깃대가 가까워 천이 겹친다 → 청군 깃발은 바깥(왼쪽)으로
-      if (!empty) st.add({ z: -3, draw: g => { flag(g, -edge - 60, "blue", "#2f6bff", "#1a3fb0", edge < 60 ? -1 : 1); flag(g, edge + 60, "white", "#ffffff", "#30364f"); } });
+      // 세로 화면(좁음): 깃대는 화면 양끝에서 천을 안쪽으로, 아이는 작게 그 사이에 떨어져 선다(겹침·깃대가 몸을 뚫는 것 막기).
+      // room = 위쪽 카드·단추 아래 ~ 땅(world). 깃발도 이 안에 들어오게 줄인다
+      const tight = edge < 120, half = v.w / 2, pole = tight ? half - 26 : edge + 60;
+      const room = tight && topPx > 0 ? Math.max(80, (st.toPx(0, 0).y - topPx) / v.s) : 1e4, fk = Math.min(1, room / 392), cw = tight ? v.w * 0.3 : 0;
+      boxes = tight && !empty ? { poles: [-pole, pole].map(x => st.toPx(x, 0).x), kids: [] } : null;
+      if (!empty) st.add({ z: -3, draw: g => { flag(g, -pole, "blue", "#2f6bff", "#1a3fb0", 1, fk, cw); flag(g, pole, "white", "#ffffff", "#30364f", tight ? -1 : 1, fk, cw); } });
       const place = (list, side) => list.forEach((k, i) => {
         const a = actors.get(k.id); if (!a) return;
         const focused = focusId === k.id;
-        const x = focused ? 0 : side * (edge - i * 150);
-        let h = (focused ? H * 1.5 : H) * ((kidById(k.id) || {}).scale || 1);
+        const x = focused ? 0 : side * (tight ? half - (focusId ? 60 : 88) : edge - i * 150);
+        let h = (focused ? H * 1.5 : tight ? H * (focusId ? 0.52 : 0.66) : H) * ((kidById(k.id) || {}).scale || 1);
         if (focused && topPx > 0) {          // 그림 한 칸의 위 끝(가장 높이 뛴 자세 포함)이 카드 아래로
           const at = a.atlas("cheer") || a.atlas("calm"), tall = at ? (at.anchor ? at.anchor.y : at.frames[0].h) / (at.height || at.frames[0].h) : 1.1;
           h = Math.min(h, Math.max(120, (st.toPx(0, 0).y - topPx) / (v.s * tall)));
           headY = st.toPx(0, -h * tall).y;
         }
+        if (tight && focused) {          // 벌린 팔이 깃대를 넘지 않게
+          const at = a.atlas("cheer"), ax = at && at.anchor ? at.anchor.x : 0;
+          if (ax) h = Math.min(h, (pole - 6) * (at.height || 390) / Math.max(...at.frames.map(f => Math.max(ax, f.w - ax))));
+        }
+        if (tight && !focused) h = Math.min(h, room / 1.1);          // 가장 높이 뛴 자세도 단추 아래
+        if (boxes) { const r = st.rectPx(x - h * 0.24, -h * 1.08, x + h * 0.24, 0); boxes.kids.push({ id: k.id, x: r.x, w: r.w, y: r.y }); }
         const cheering = (cheerT > 0 && (cheerTeam === "all" || cheerTeam === k.team)) || focused;
         let sq = null;
         if (cheering && a.hasAtlas("cheer")) a.play("cheer");

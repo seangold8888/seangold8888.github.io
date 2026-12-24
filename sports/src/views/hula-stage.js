@@ -322,9 +322,9 @@ export function createView({ root, kid, demo = false, frame = null, safe = null 
   // 빠르기 막대(아래 가운데 — 동그라미 모드는 큰 톡 버튼이 없어 비어 있다): 느려요 | 딱 좋아! | 빨라요 — 손가락 빠르기 공이 움직인다
   function gauge(g, s) {
     let w = Math.min(460, st.W * 0.62), x0 = (st.W - w) / 2;
-    const h = Math.max(26, Math.min(38, st.H * 0.045)), y0 = st.H - h - Math.max(16, st.H * 0.035);
-    // 가로 화면: 아이 다리를 가리지 않게 왼쪽 빈 곳으로
-    if (st.W > st.H) { const ar = st.rectPx(-KH * 0.3, lastKidY - KH, KH * 0.3, lastKidY); if (ar.y + ar.h > y0 - 6 && ar.x - 30 >= 230) { w = Math.min(460, ar.x - 36); x0 = 16; } }
+    const h = Math.max(26, Math.min(38, st.H * 0.045)); let y0 = st.H - h - Math.max(16, st.H * 0.035);
+    // 가로 화면: 아이 다리를 가리지 않게 왼쪽 빈 곳으로(왼쪽 아래 시간 칩 위로 44px)
+    if (st.W > st.H) { const ar = st.rectPx(-KH * 0.3, lastKidY - KH, KH * 0.3, lastKidY); if (ar.y + ar.h > y0 - 6 && ar.x - 30 >= 230) { w = Math.min(460, ar.x - 36); x0 = 16; y0 -= 44; } }
     const span = 0.9;                                    // 비율 1±0.9 를 막대 끝으로
     const pos = r => x0 + w * Math.max(0, Math.min(1, 0.5 + (r - 1) / (2 * span)));
     g.save();
