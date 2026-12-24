@@ -81,13 +81,13 @@ h2 { margin: 0; font-size: clamp(22px, 4vw, 32px); }
 .intro-count { width: fit-content; margin-left: auto; margin-right: auto; }   /* 숫자가 튈 때 옆으로 넘치지 않게 */
 .intro-count.pop { animation: count-pop .32s cubic-bezier(.2,1.6,.4,1); }
 @keyframes count-pop { from { transform: scale(2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-#result .result-card { animation: card-up .25s ease-out both; }
+#result .result-card { animation: card-up .25s ease-out both; background: #221a4e; box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 20px 60px rgba(0,0,0,0.5); }
 @keyframes card-up { from { transform: translateY(45vh); opacity: 0; } to { transform: none; opacity: 1; } }
 #home.is-fresh, #map.is-fresh, #result.is-fresh { pointer-events: none; }   /* 막 뜬 0.35초는 단추를 잠근다(game.js guardTaps) */
 .result-stars { font-size: 58px; letter-spacing: 6px; margin: 12px 0; }
 .result-stars .off { filter: grayscale(1) opacity(0.3); }
 .result-stars span { display: inline-block; animation: pop .45s cubic-bezier(.2,1.6,.4,1) both; }
-.result-card p { font-size: 20px; }
+.result-card p { font-size: 20px; word-break: keep-all; }
 .result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
 @keyframes pop { from { transform: scale(0) rotate(-40deg); } to { transform: scale(1) rotate(0); } }
 
@@ -110,18 +110,30 @@ h2 { margin: 0; font-size: clamp(22px, 4vw, 32px); }
 .collect-count { text-align: center; opacity: 0.8; }
 
 /* 캡슐 */
-.capsule-stage { display: grid; justify-items: center; gap: 12px; padding-top: 10px; }
-.capsule { position: relative; width: 170px; height: 170px; }
-.capsule span { position: absolute; left: 0; width: 170px; height: 85px; border: 5px solid #fff; }
-.capsule-top { top: 0; border-radius: 85px 85px 0 0; background: linear-gradient(135deg, #ff7ec8, #9b5cff); border-bottom-width: 3px !important; }
-.capsule-bottom { bottom: 0; border-radius: 0 0 85px 85px; background: #fff8ea; border-top-width: 3px !important; }
+.capsule-stage { display: grid; justify-items: center; gap: 12px; min-height: calc(100dvh - 110px); align-content: center; margin-inline: -16px; overflow-x: clip; }
+#capsule { overflow-x: hidden; }
+/* 캡슐 공과 뽑은 모습은 같은 칸에 겹친다: 닫힌 공은 가운데, 열리면 아래 반쪽이 내려가 그 위에 영웅이 선다 */
+.capsule-stage { --ball: clamp(200px, 34dvh, 300px); --wear: clamp(240px, 41dvh, 360px); }
+.capsule, .capsule-prize { grid-area: 1 / 1; }
+.capsule { position: relative; width: var(--ball); height: var(--ball); margin-top: calc(var(--wear) - var(--ball) * .63); align-self: start; translate: 0 calc(var(--wear) * -.2); transition: translate .35s ease-out; }
+.capsule img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.capsule-top { -webkit-clip-path: polygon(0 0,100% 0,100% 57.6%,77.6% 57.6%,74.6% 56.4%,71.1% 63.7%,64.6% 57.6%,58.4% 64.8%,50.2% 56.4%,42.3% 65.9%,35.7% 57.6%,29.4% 63.7%,25.7% 56.4%,24.0% 55.3%,21.4% 52.6%,0 52.6%); clip-path: polygon(0 0,100% 0,100% 57.6%,77.6% 57.6%,74.6% 56.4%,71.1% 63.7%,64.6% 57.6%,58.4% 64.8%,50.2% 56.4%,42.3% 65.9%,35.7% 57.6%,29.4% 63.7%,25.7% 56.4%,24.0% 55.3%,21.4% 52.6%,0 52.6%); }
+.capsule-inside { opacity: 0; }
 .capsule.is-shaking { animation: shake .5s ease-in-out 2; }
-.capsule.is-open .capsule-top { transform: translateY(-60px) rotate(-25deg); transition: transform .35s; }
-.capsule.is-open .capsule-bottom { transform: translateY(40px); opacity: 0; transition: .35s; }
+.capsule.is-open { translate: 0 0; }
+.capsule.is-open .capsule-inside { opacity: 1; }
+.capsule.is-open .capsule-bottom { opacity: 0; }
+.capsule.is-open .capsule-top { transform: translate(70%, -120%) rotate(50deg); opacity: 0; transition: transform .5s ease-out, opacity .5s ease-in; }
+.capsule.is-open .hatch-rays { inset: -60%; opacity: 1; animation: rays 14s linear infinite; }
 @keyframes shake { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
 .capsule-prize { text-align: center; animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
-.prize-icon { font-size: 82px; display: grid; place-items: center; min-height: 100px; }
+.prize-icon { font-size: 82px; display: grid; place-items: center; height: var(--wear); }
 .prize-icon .swatch { width: 90px; height: 90px; border-radius: 50%; border: 5px solid #fff; }
+.prize-wear { display: block; height: var(--wear); }
+.prize-both { position: relative; }
+.prize-icon .prize-chip { position: absolute; right: -18px; top: 34%; width: 62px; height: 62px; display: grid; place-items: center; border-radius: 50%; border: 3px solid var(--gold); background: #221a4e; font-size: 34px; line-height: 1; }
+.prize-icon .prize-chip.is-left { right: auto; left: -18px; }   /* 손에 든 무기를 가리지 않게 */
+.capsule-prize strong { display: block; margin-top: calc(var(--ball) * .39); }
 .capsule-prize strong { font-size: 28px; }
 #capsuleHint { font-size: 19px; min-height: 28px; text-align: center; }
 
@@ -133,14 +145,21 @@ h2 { margin: 0; font-size: clamp(22px, 4vw, 32px); }
 #stickKnob { position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; margin: -23% 0 0 -23%; border-radius: 50%;
   background: rgba(255,255,255,0.6); box-shadow: 0 4px 12px rgba(0,0,0,0.35); }
 #attackBtn, #specialBtn { position: absolute; pointer-events: auto; border: 0; border-radius: 50%; font-size: 44px;
-  box-shadow: 0 6px 0 rgba(0,0,0,0.35); touch-action: none; }
+  box-shadow: 0 6px 0 rgba(0,0,0,0.35); touch-action: none; background: none; isolation: isolate; padding: 0; }
+/* 단추 바탕은 따로 한 겹: 주인공이 깔리면(is-over) 바탕만 비친다 */
+#attackBtn::before, #specialBtn::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; transition: opacity .15s; }
+#attackBtn::before { background: radial-gradient(circle at 32% 24%, #fffbd8 0, #ffe27a 22%, #ffc93a 58%, #ee9c1c 100%); box-shadow: inset 0 0 0 2px rgba(255,255,255,.75), inset 0 -7px 10px rgba(160,80,0,.35); }
+#specialBtn::before { background: radial-gradient(circle at 32% 24%, #fff0fb 0, #ffa9e0 22%, #ee68c4 58%, #a93fb4 100%); box-shadow: inset 0 0 0 2px rgba(255,255,255,.75), inset 0 -6px 9px rgba(80,10,90,.35); }
+#specialBtn:disabled::before { opacity: .42; }
+#controls.is-over :is(#attackBtn, #specialBtn:not(:disabled))::before { opacity: .55; }
+#attackBtn img, #specialBtn img { position: absolute; inset: 9%; width: 82%; height: 82%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
+#specialBtn:disabled img { filter: grayscale(1); opacity: .5; }
 /* 아이패드는 크게, 폰 가로 화면은 화면 높이에 맞춰 줄인다. */
 #attackBtn { right: max(22px, env(safe-area-inset-right)); bottom: 3.5vh; width: clamp(78px, 17vmin, 132px); height: clamp(78px, 17vmin, 132px);
-  font-size: clamp(30px, 6vmin, 46px); background: rgba(255,207,74,0.92); }
+}
 #specialBtn { right: calc(max(22px, env(safe-area-inset-right)) + clamp(90px, 19vmin, 148px)); bottom: 4.5vh;
-  width: clamp(64px, 13.5vmin, 106px); height: clamp(64px, 13.5vmin, 106px); font-size: clamp(26px, 5vmin, 40px);
-  background: rgba(255,126,200,0.35); color: rgba(255,255,255,0.5); }
-#specialBtn:not(:disabled) { background: #ff7ec8; color: #fff; animation: glow 0.9s ease-in-out infinite alternate; }
+  width: clamp(64px, 13.5vmin, 106px); height: clamp(64px, 13.5vmin, 106px); }
+#specialBtn:not(:disabled) { animation: glow 0.9s ease-in-out infinite alternate; }
 #attackBtn.is-down, #specialBtn.is-down { transform: translateY(4px) scale(0.96); }
 @keyframes glow { from { box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 0 0 0 rgba(255,126,200,.7); } to { box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 0 0 18px rgba(255,126,200,0); } }
 /* 누르는 순간 금색 고리가 퍼진다 */
@@ -170,7 +189,8 @@ h2 { margin: 0; font-size: clamp(22px, 4vw, 32px); }
   #heat.beat { animation: none; opacity: .5; }
 }
 #pauseBtn { position: absolute; pointer-events: auto; right: 14px; top: max(12px, env(safe-area-inset-top)); width: 52px; height: 52px;
-  border: 0; border-radius: 14px; background: rgba(0,0,0,0.35); font-size: 22px; }
+  border: 0; border-radius: 14px; background: rgba(0,0,0,0.35); box-shadow: inset 0 0 0 2px rgba(255,255,255,.28); }
+#pauseBtn::before { content: ""; position: absolute; left: 50%; top: 50%; width: 18px; height: 20px; transform: translate(-50%, -50%); border: solid #fff; border-width: 0 6px; border-radius: 3px; box-sizing: border-box; }
 
 /* 공룡 화산섬: 인트로 한 줄 팁, 보스 선물 */
 .intro-tip { display: block; margin-top: 10px; font-size: 17px; color: #ffcf8a; }
@@ -221,19 +241,13 @@ h2 { margin: 0; font-size: clamp(22px, 4vw, 32px); }
    미션 중 싸움터 배치(세로 카메라·글자 판 크기)는 game.js의 phoneLayout()이 같은 조건으로 정한다. */
 @media (max-width: 540px), (max-height: 500px) {
   .screen { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
-  #pauseBtn { top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 10px); width: 46px; height: 46px; font-size: 20px; }
+  #pauseBtn { top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 10px); width: 46px; height: 46px; }
   .kid-tabs button, .slot-tabs button { min-height: 44px; padding: 6px 14px; font-size: 16px; }
   .item { min-height: 62px; padding: 4px 2px; border-width: 2px; border-radius: 12px; font-size: 11px; line-height: 1.15; }
   .item .i-icon { font-size: 24px; }
   .item .swatch { width: 26px; height: 26px; border-width: 2px; }
   .collect-count { margin: 6px 0 0; font-size: 13px; }
-  .capsule { width: 140px; height: 140px; }
-  .capsule span { width: 140px; height: 70px; }
-  .capsule-top { border-radius: 70px 70px 0 0; }
-  .capsule-bottom { border-radius: 0 0 70px 70px; }
-  .capsule.is-open .capsule-top { transform: translateY(-36px) rotate(-25deg); }
-  .prize-icon { font-size: 64px; min-height: 80px; }
-  .prize-icon .swatch { width: 72px; height: 72px; }
+  .capsule-stage { --ball: 210px; --wear: 270px; }
   .capsule-prize strong { font-size: 24px; }
   #capsuleHint { font-size: 17px; margin: 0; }
   #capsule .big-btn { min-width: 0; padding: 12px 18px; font-size: 19px; }
@@ -258,14 +272,12 @@ h2 { margin: 0; font-size: clamp(22px, 4vw, 32px); }
   #previewCanvas { width: auto; max-width: none; height: clamp(140px, 27vh, 300px); }
   .slot-tabs { gap: 6px; }
   .item-grid { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 6px; margin-top: 10px; }
-  /* 캡슐: 열린 뚜껑이 제목에 안 닿게 */
-  .capsule-stage { padding-top: 46px; }
   /* 미션 조작: 땅 아래 조작 띠(높이 --mv-ctrl-h, game.js가 정함) 안에 막대기·공격·필살기 */
   #stickBase { width: 104px; height: 104px; left: calc(env(safe-area-inset-left) + 72px);
     top: calc(100% - (var(--mv-ctrl-h, 180px) + env(safe-area-inset-bottom)) / 2); }
-  #attackBtn { width: 84px; height: 84px; font-size: 36px; right: calc(env(safe-area-inset-right) + 16px);
+  #attackBtn { width: 84px; height: 84px; right: calc(env(safe-area-inset-right) + 16px);
     bottom: calc((var(--mv-ctrl-h, 180px) + env(safe-area-inset-bottom)) / 2 - 42px); }
-  #specialBtn { width: 66px; height: 66px; font-size: 28px; right: calc(env(safe-area-inset-right) + 116px);
+  #specialBtn { width: 66px; height: 66px; right: calc(env(safe-area-inset-right) + 116px);
     bottom: calc((var(--mv-ctrl-h, 180px) + env(safe-area-inset-bottom)) / 2 - 15px); }
 }
 
@@ -312,9 +324,9 @@ h2 { margin: 0; font-size: clamp(22px, 4vw, 32px); }
   .slot-tabs button { min-width: 52px; padding: 4px 10px; font-size: 22px; }
   .item-grid { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; margin-top: 8px; }
   /* 캡슐: 왼쪽 캡슐, 오른쪽 선물·안내·버튼 */
-  .capsule-stage { grid-template-columns: auto minmax(0, 360px); justify-content: center; align-items: center; column-gap: 28px; row-gap: 6px; padding-top: 0; }
-  .capsule { grid-column: 1; grid-row: 1 / span 3; margin-top: 30px; }
-  .capsule-prize, #capsuleHint, #capsule .result-actions { grid-column: 2; }
+  .capsule-stage { grid-template-columns: auto minmax(0, 360px); justify-content: center; align-items: center; column-gap: 28px; row-gap: 6px; min-height: calc(100dvh - 80px); overflow: hidden; --ball: 160px; --wear: 200px; }
+  .capsule, .capsule-prize { grid-area: 1 / 1 / span 2 / 1; }
+  .capsule.is-open .hatch-rays { inset: -30%; } #capsuleHint { grid-area: 1 / 2; align-self: end; } #capsule .result-actions { grid-area: 2 / 2; align-self: start; }
   #capsule .result-actions { margin-top: 4px; }
   /* 미션 조작: 노치·홈 막대를 피한다(크기·자리는 예전 가로 화면 그대로) */
   #stickBase { left: calc(env(safe-area-inset-left) + clamp(80px, 16vmin, 130px)); }
@@ -377,7 +389,7 @@ h2 { margin: 0; font-size: clamp(22px, 4vw, 32px); }
 #hatchPet { opacity: 0; }
 .hatch h2, .hatch p, .hatch .big-btn { visibility: hidden; }
 .hatch h2 { font-size: clamp(28px, 6vw, 46px); color: #ffe98a; }
-.hatch p { margin: 0 0 8px; font-size: 20px; }
+.hatch p { margin: 0 0 8px; font-size: 20px; word-break: keep-all; }
 .hatch.is-open h2, .hatch.is-open p, .hatch.is-open .big-btn { visibility: visible; }
 .hatch.is-open #hatchEgg { animation: egg-gone .3s ease forwards; }
 .hatch.is-open #hatchPet { animation: pet-pop .6s cubic-bezier(.2,1.5,.4,1) .12s forwards; }
@@ -481,4 +493,11 @@ h2 { margin: 0; font-size: clamp(22px, 4vw, 32px); }
   [data-play] section#home { padding-bottom: 8px; }
   #home .dragon-steps img { zoom: .8; }
   [data-play="multiverse"] section#home .hero-card img { height: clamp(100px, calc(100dvh - 556px), 26dvh); }
+}
+/* 아이패드 가로: 지도는 3+2 두 줄로 가운데, 옷장은 세로 가운데(아래 절반이 비지 않게) */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 521px) {
+  #worldList { grid-template-columns: repeat(6, minmax(0, 1fr)); min-height: calc(100dvh - 116px); align-content: center; }
+  #worldList .world { grid-column: span 2; }
+  #worldList .world:nth-child(4) { grid-column: 2 / span 2; }
+  .wardrobe-body { min-height: calc(100dvh - 116px); align-content: center; }
 }

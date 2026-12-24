@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>히어로즈 · 재이와 태오</title>
 <link rel="icon" href="../favicon.ico">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <script src="../assets/study/play-timer.js?v=4"></script>
 <link rel="stylesheet" href="../assets/play-ui.css">
 </head>
@@ -20,9 +20,9 @@
 <!-- 게임 중 조작: 왼쪽은 끌어서 이동, 오른쪽은 공격·필살기 -->
 <div id="controls" hidden>
   <div id="stickZone" aria-label="끌어서 움직이기"><div id="stickBase"><div id="stickKnob"></div></div></div>
-  <button id="attackBtn" type="button" aria-label="공격">👊<span id="chainText" aria-hidden="true"></span></button>
-  <button id="specialBtn" type="button" aria-label="필살기" disabled>💥</button>
-  <button id="pauseBtn" type="button" aria-label="잠깐 멈춤">⏸</button>
+  <button id="attackBtn" type="button" aria-label="공격"><img src="art/ui-attack.webp?v=1" alt="" draggable="false"><span id="chainText" aria-hidden="true"></span></button>
+  <button id="specialBtn" type="button" aria-label="필살기" disabled><img src="art/ui-special.webp?v=1" alt="" draggable="false"></button>
+  <button id="pauseBtn" type="button" aria-label="잠깐 멈춤"></button>
 </div>
 
 <!-- 첫 화면 -->
@@ -128,7 +128,7 @@
 <section id="capsule" class="screen" hidden>
   <div class="screen-top"><button class="back-btn" data-go="home" type="button">←</button><h2>캡슐 뽑기</h2><span class="star-pill" id="capsuleStars">⭐ 0</span></div>
   <div class="capsule-stage">
-    <div class="capsule" id="capsuleBall"><span class="capsule-top"></span><span class="capsule-bottom"></span></div>
+    <div class="capsule" id="capsuleBall"><i class="hatch-rays"></i><img class="capsule-inside" src="art/capsule-open.webp?v=1" alt=""><img class="capsule-bottom" src="art/capsule.webp?v=1" alt=""><img class="capsule-top" src="art/capsule.webp?v=1" alt=""></div>
     <div class="capsule-prize" id="capsulePrize" hidden><div class="prize-icon" id="prizeIcon"></div><strong id="prizeName"></strong></div>
     <p id="capsuleHint"></p>
     <div class="result-actions">
@@ -153,6 +153,6 @@
 <script src="../assets/study/kid-voices.js?v=2"></script>
 <script src="../assets/study/game-quiz.js?v=6"></script>
 <script src="../assets/sfx/kit.js?v=1"></script>
-<script type="module" src="game.js?v=quiz-8"></script>
+<script type="module" src="game.js?v=quiz-9"></script>
 </body>
 </html>

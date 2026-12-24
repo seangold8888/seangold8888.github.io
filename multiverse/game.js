@@ -163,6 +163,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     view.ox = (view.cw - W * view.scale) / 2;
     // 배경 그림의 땅이 화면 아래에 붙어 있으니 싸움터도 아래에 맞춘다. 윗부분 글자는 따로 화면 위에 붙인다.
     view.oy = view.ch - H * view.scale;
+    view.btn = null;
     view.phone = !!(phoneMQ && phoneMQ.matches);
     view.portrait = view.phone && view.ch > view.cw;
     if (view.phone) phoneLayout();
@@ -1578,6 +1579,38 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     view.ox = -view.camX * view.scale;
   }
 
+  // 바닥 예고: 가운데가 밝고 가장자리로 갈수록 사라지는 빛 + 바깥에서 조여 드는 고리(k=1 이면 진짜 범위에 딱 맞는다). shadowBlur 없이.
+  function groundSign(g, x, y, r, flat, k, rgb, a) {
+    g.save(); g.translate(x, y); g.scale(1, flat);
+    var gr = g.createRadialGradient(0, 0, 0, 0, 0, r);
+    gr.addColorStop(0, "rgba(255,238,150," + a + ")"); gr.addColorStop(0.35, "rgba(" + rgb + "," + a * 0.95 + ")");
+    gr.addColorStop(0.8, "rgba(" + rgb + "," + a * 0.66 + ")"); gr.addColorStop(1, "rgba(" + rgb + ",0)");
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+    if (k < 1) {
+      g.strokeStyle = "rgba(255,226,120," + (0.35 + 0.6 * k) + ")"; g.lineWidth = 5 + 3 * k;
+      g.beginPath(); g.arc(0, 0, r * (1.6 - 0.6 * k), 0, Math.PI * 2); g.stroke();
+    }
+    g.restore();
+  }
+  // 가로 띠 색: 양 끝(폭의 l·r 만큼)만 투명하게 풀린다.
+  function endFade(g, x0, x1, rgb, a, l, r) {
+    var gr = g.createLinearGradient(x0, 0, x1, 0), c = "rgba(" + rgb + ",";
+    gr.addColorStop(0, c + (l ? 0 : a) + ")"); if (l) gr.addColorStop(l, c + a + ")");
+    gr.addColorStop(1 - r, c + a + ")"); gr.addColorStop(1, c + "0)");
+    return gr;
+  }
+  // 용암 줄기 한 겹: 가장자리가 출렁이는 기둥(위가 좁고 둥글다)
+  function lavaShape(g, x, y, h, top, base, t) {
+    var n = 8, i;
+    function side(d, i) { var q = i / n; return x + d * (top + (base - top) * Math.pow(1 - q, 1.8) + Math.sin(t * 12 - i * 1.25 + d) * top * 0.26 * q); }
+    function up(i) { return y - h * i / n; }
+    g.beginPath(); g.moveTo(side(-1, 0), y);
+    for (i = 1; i < n; i++) g.quadraticCurveTo(side(-1, i), up(i), (side(-1, i) + side(-1, i + 1)) / 2, up(i + 0.5));
+    g.bezierCurveTo(side(-1, n), up(n) - top * 1.3, side(1, n), up(n) - top * 1.3, (side(1, n) + side(1, n - 1)) / 2, up(n - 0.5));
+    for (i = n - 1; i > 0; i--) g.quadraticCurveTo(side(1, i), up(i), (side(1, i) + side(1, i - 1)) / 2, up(i - 0.5));
+    g.lineTo(side(1, 0), y); g.closePath(); g.fill();
+  }
+
   function render() {
     var g = ctx;
     updateCamera();
@@ -1591,18 +1624,16 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       if (z.kind === "drop") {
         var k = clamp(z.t / z.dur, 0, 1);
         if (z.t < 0) return;
-        g.fillStyle = "rgba(255,70,70," + (0.18 + 0.3 * k) + ")"; g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * 0.3, 0, 0, Math.PI * 2); g.fill();
+        groundSign(g, z.x, z.y, z.r, 0.3, k, "255,70,60", 0.45 + 0.4 * k);
         if (!z.done) { var fy = z.y - 600 * (1 - k); if (z.style === "rock") rock(g, z.x, fy - 30, 30, t); else star(g, z.x, fy - 30, 30, z.color); }
       } else if (z.kind === "vent") {
         var wk = clamp(z.t / z.warn, 0, 1), on = z.t >= z.warn;
-        g.fillStyle = on ? "rgba(255,120,30,0.8)" : "rgba(255,100,40," + (0.22 + 0.4 * wk * (0.65 + 0.35 * Math.sin(t * 18))) + ")";
-        g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * 0.32, 0, 0, Math.PI * 2); g.fill();
+        groundSign(g, z.x, z.y, z.r, 0.32, on ? 1 : wk, "255,96,30", on ? 1 : 0.68 + 0.32 * wk * (0.65 + 0.35 * Math.sin(t * 18)));
         if (!on) {
-          g.strokeStyle = "rgba(255,216,74," + (0.5 + 0.5 * Math.sin(t * 18)) + ")"; g.lineWidth = 4; g.stroke();
           g.fillStyle = "#ffd36b";
           for (var bi = 0; bi < 5; bi++) {
             var by = ((t * 50 + bi * 9) % 22);
-            g.beginPath(); g.arc(z.x + Math.cos(bi * 1.9) * z.r * 0.6, z.y + Math.sin(bi * 2.7) * z.r * 0.14 - by, 5 + 3 * wk, 0, Math.PI * 2); g.fill();
+            g.beginPath(); g.arc(z.x + Math.cos(bi * 1.9) * z.r * 0.6, z.y + Math.sin(bi * 2.7) * z.r * 0.14 - by, 3 + bi % 3 * 2 + 3 * wk, 0, Math.PI * 2); g.fill();
           }
         }
       }
@@ -1612,12 +1643,12 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       var b = game.boss;
       g.strokeStyle = "rgba(255,80,80," + (0.5 + 0.5 * Math.sin(t * 20)) + ")"; g.lineWidth = 6;
       if (b.move === "stomp") { g.beginPath(); g.ellipse(b.x, b.y, 330, 70, 0, 0, Math.PI * 2); g.stroke(); }
-      if (b.move === "charge") { g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.tx < b.x ? 60 : W - 60, b.y); g.stroke(); }
-      if (b.move === "dive") { g.fillStyle = "rgba(255,80,80,0.35)"; g.beginPath(); g.ellipse(b.tx, b.ty, 110, 34, 0, 0, Math.PI * 2); g.fill(); }
+      if (b.move === "charge") { g.strokeStyle = endFade(g, b.x, b.tx < b.x ? 60 : W - 60, "255,80,80", 0.5 + 0.5 * Math.sin(t * 20), 0, 0.2); g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.tx < b.x ? 60 : W - 60, b.y); g.stroke(); }
+      if (b.move === "dive") groundSign(g, b.tx, b.ty, 110, 0.31, 1, "255,70,60", 0.7);
       if (b.move === "tail") {
         // 꼬리 띠: 이 높이에 서 있으면 맞는다. 위나 아래로 비키면 된다.
-        g.fillStyle = "rgba(255,60,60," + (0.3 + 0.12 * Math.sin(t * 20)) + ")";
-        g.strokeStyle = "rgba(255,70,70," + (0.75 + 0.25 * Math.sin(t * 20)) + ")";
+        g.fillStyle = endFade(g, b.x - TAIL_W, b.x + TAIL_W, "255,60,60", 0.34 + 0.12 * Math.sin(t * 20), 0.08, 0.08);
+        g.strokeStyle = endFade(g, b.x - TAIL_W, b.x + TAIL_W, "255,90,80", 0.75 + 0.25 * Math.sin(t * 20), 0.08, 0.08);
         roundRect(g, b.x - TAIL_W, b.y - TAIL_H, TAIL_W * 2, TAIL_H * 2, TAIL_H); g.fill(); g.stroke();
       }
     }
@@ -1636,6 +1667,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     game.hazards.forEach(function (z) { if (z.kind === "vent" && z.t >= z.warn && z.t < z.dur) list.push(z); });
     list.sort(function (a, b) { return (a.sortY || a.y) - (b.sortY || b.y); });   // 까악은 커서 맨 뒤에 그린다(주인공을 가리지 않게)
     list.forEach(function (o) { drawThing(g, o, t); });
+    game.heroes.forEach(function (h) { drawName(g, h); });
     game.hazards.forEach(function (z) {
       if (z.kind !== "ring") return;
       var a = 1 - z.t / (z.dur + 0.15);
@@ -1687,6 +1719,17 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     });
     g.textBaseline = "alphabetic";
   }
+  function nameY(h) { return h.y - h.z - heroHeight(h.kid) * depthScale(h.y) - 14; }
+  // 동료 이름표는 주인공 이름표와 화면에서 70px 안으로 겹치면 그리지 않는다(주인공 ▼ 표시는 항상).
+  function nameShown(h) { var p = game.player; return h === p || Math.hypot(h.x - p.x, nameY(h) - nameY(p)) * view.scale > 70; }
+  // 이름표는 캐릭터를 다 그린 뒤에 얹는다(큰 보스가 주인공 ▼ 표시를 덮지 않게).
+  function drawName(g, h) {
+    if (!nameShown(h)) return;
+    g.font = "800 " + Math.round(20 * depthScale(h.y)) + "px PlayNunito, PlayRound, system-ui"; g.textAlign = "center";
+    g.fillStyle = h.isPlayer ? "#ffd84a" : "#ffffff"; g.strokeStyle = "rgba(0,0,0,0.6)"; g.lineWidth = 5;
+    var label = h.isPlayer ? "▼ " + D.HEROES[h.kid].name : D.HEROES[h.kid].name + (h.st === "rest" ? " 💤" : ""), ly = nameY(h);
+    g.strokeText(label, h.x, ly); g.fillText(label, h.x, ly);
+  }
   function drawThing(g, o, t) {
     var s = depthScale(o.y);
     if (o.kind === "hero") {
@@ -1699,12 +1742,6 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       drawHero(g, o.kid, pose, o.x, o.y + bob, heroHeight(o.kid) * s, o.facing, state.outfit[o.kid], t,
         { flash: o.flash, alpha: alpha, aura: o.st === "special" ? (fx ? fx.color : "#ffffff") : o.st === "cheer" ? "#ffd84a" : o.meter >= 100 && o.isPlayer ? "#ffd84a" : null });
       if (o.st === "attack") drawSwing(g, o, s);
-      // 이름표
-      g.font = "800 " + Math.round(20 * s) + "px PlayNunito, PlayRound, system-ui"; g.textAlign = "center";
-      g.fillStyle = o.isPlayer ? "#ffd84a" : "#ffffff"; g.strokeStyle = "rgba(0,0,0,0.6)"; g.lineWidth = 5;
-      var label = o.isPlayer ? "▼ " + D.HEROES[o.kid].name : D.HEROES[o.kid].name + (o.st === "rest" ? " 💤" : "");
-      var ly = o.y - o.z - heroHeight(o.kid) * s - 14;
-      g.strokeText(label, o.x, ly); g.fillText(label, o.x, ly);
     } else if (o.kind === "enemy") {
       var hgt = o.def.size * s;
       shadow(g, o.x, o.y, hgt * 0.3);
@@ -1766,7 +1803,10 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       // 안내 글은 주인공에게 가장 가까운 철창 하나에만(겹쳐 두 줄로 보이지 않게, 11-21)
       var pl = game.player, near = null, nd = 1e9;
       if (pl) for (var ci = 0; ci < game.cages.length; ci++) { var cg = game.cages[ci]; if (cg.freed) continue; var cd = Math.hypot(cg.x - pl.x, cg.y - pl.y); if (cd < nd) { nd = cd; near = cg; } }
-      if (!pl || near === o) { g.font = "900 22px PlayNunito, PlayRound, system-ui"; g.fillStyle = "#fff"; g.fillText("때려서 열어요!", o.x, o.y - 196 - cageTop); }
+      if (!pl || near === o) { g.font = "900 22px PlayNunito, PlayRound, system-ui"; g.fillStyle = "#fff"; g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,0.6)";
+        var ty = o.y - 196 - cageTop;                        // 이름표와 겹치면 체력 띠 아래로
+        if (game.heroes.some(function (h) { return nameShown(h) && Math.abs(h.x - o.x) < 130 && Math.abs(nameY(h) - ty) < 28; })) ty += 48;
+        g.strokeText("때려서 열어요!", o.x, ty); g.fillText("때려서 열어요!", o.x, ty); }
     } else if (o.kind === "spark") {
       var glow = 0.6 + 0.4 * Math.sin(t * 8 + o.x);
       if (o.z < 30) { g.fillStyle = "rgba(255,230,120,0.25)"; g.beginPath(); g.ellipse(o.x, o.y, 26, 8, 0, 0, Math.PI * 2); g.fill(); }
@@ -1789,16 +1829,24 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     } else if (o.kind === "vent") {
       // 솟는 용암 기둥: 올라갔다가 내려온다.
       var vk = clamp((o.t - o.warn) / (o.dur - o.warn), 0, 1), vh = 280 * Math.sin(vk * Math.PI) + 20;
+      g.save(); g.globalCompositeOperation = "lighter";      // 밑동의 납작한 빛
+      groundSign(g, o.x, o.y, o.r * 1.25, 0.34, 1, "255,110,30", 0.75);
+      g.restore();
+      var side = g.createLinearGradient(o.x - 66, 0, o.x + 66, 0);   // 바깥 겹: 좌우가 투명하게 풀린다
+      side.addColorStop(0, "rgba(235,60,15,0)"); side.addColorStop(0.3, "rgba(245,84,20,0.9)"); side.addColorStop(0.7, "rgba(245,84,20,0.9)"); side.addColorStop(1, "rgba(235,60,15,0)");
+      g.fillStyle = side; lavaShape(g, o.x, o.y + 4, vh, 36, 70, t);
       var lg = g.createLinearGradient(0, o.y - vh, 0, o.y);
-      lg.addColorStop(0, "rgba(255,236,140,0.95)"); lg.addColorStop(0.5, "rgba(255,150,40,0.95)"); lg.addColorStop(1, "rgba(230,70,20,0.95)");
-      g.fillStyle = lg;
-      g.beginPath(); g.moveTo(o.x - 50, o.y);
-      g.quadraticCurveTo(o.x - 26, o.y - vh * 0.55, o.x - 22, o.y - vh);
-      g.quadraticCurveTo(o.x, o.y - vh - 34, o.x + 22, o.y - vh);
-      g.quadraticCurveTo(o.x + 26, o.y - vh * 0.55, o.x + 50, o.y);
-      g.closePath(); g.fill();
-      g.fillStyle = "#ffcf5a";
-      for (var vb = 0; vb < 4; vb++) { g.beginPath(); g.arc(o.x + Math.cos(t * 7 + vb * 1.6) * 36, o.y - vh - 6 + Math.sin(t * 9 + vb) * 16, 9, 0, Math.PI * 2); g.fill(); }
+      lg.addColorStop(0, "rgba(255,206,84,0.95)"); lg.addColorStop(0.6, "rgba(255,158,40,0.95)"); lg.addColorStop(0.88, "rgba(255,130,34,0.9)"); lg.addColorStop(1, "rgba(255,120,30,0)");
+      g.fillStyle = lg; lavaShape(g, o.x, o.y + 4, vh * 0.95, 23, 46, t + 0.7);
+      var core = g.createLinearGradient(0, o.y - vh, 0, o.y);   // 흰노랑 속심(폭 40%)
+      core.addColorStop(0, "rgba(255,255,236,0.98)"); core.addColorStop(0.55, "rgba(255,240,150,0.95)"); core.addColorStop(0.86, "rgba(255,226,120,0.85)"); core.addColorStop(1, "rgba(255,224,110,0)");
+      g.fillStyle = core; lavaShape(g, o.x, o.y + 2, vh * 0.86, 10, 27, t + 1.9);
+      for (var vb = 0; vb < 8; vb++) {                       // 꼭대기 방울: 큰 것·작은 것이 위로 흩어진다
+        var vq = (t * 1.5 + vb * 0.37) % 1, vr = [11, 6, 8, 4][vb % 4] * (1 - vq * 0.6), vx = o.x + Math.sin(vb * 2.4) * (14 + 58 * vq), vy = o.y - vh + 4 - Math.sin(vq * 2.3) * 62;
+        g.globalAlpha = 1 - vq * vq; g.fillStyle = "#ff7a22"; g.beginPath(); g.arc(vx, vy, vr, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#ffe48a"; g.beginPath(); g.arc(vx - vr * 0.15, vy - vr * 0.15, vr * 0.6, 0, Math.PI * 2); g.fill();
+      }
+      g.globalAlpha = 1;
     } else if (o.kind === "shot") {
       // 총알: bubble(드론 비눗방울, 때려서 터뜨림) · web(거미줄) · ball(불꽃 축구공)
       if (o.type === "bubble") {
@@ -1854,7 +1902,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       if (p.kind === "text") {
         g.font = "900 " + p.size + "px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.lineWidth = 6; g.strokeStyle = "rgba(0,0,0,0.6)";
         var tx = p.x, half = g.measureText(p.text).width / 2 + 10;
-        if (tx > left && tx < right && half * 2 < right - left) tx = clamp(tx, left + half, right - half);   // 벽 옆 글씨가 화면 끝에서 잘리지 않게
+        if (tx > left - half && tx < right + half && half * 2 < right - left) tx = clamp(tx, left + half, right - half);   // 벽 옆 글씨가 화면 끝에서 잘리지 않게
         g.strokeText(p.text, tx, p.y); g.fillStyle = p.color; g.fillText(p.text, tx, p.y);
       } else if (p.kind === "star") star(g, p.x, p.y, p.size, p.color);
       else if (p.kind === "paper") { g.save(); g.translate(p.x, p.y); g.rotate(p.life * p.spin); g.fillStyle = p.color; g.fillRect(-p.size / 2, -p.size * 0.3, p.size, p.size * 0.6); g.restore(); }
@@ -2228,7 +2276,8 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (b.st !== "tele" && b.st !== "charge") return;
     var n = game.nest, dir = b.x < n.x ? 1 : -1, len = Math.abs(n.x - b.x) - 70;
     if (len < 20) return;
-    g.fillStyle = "rgba(255,60,60," + (0.34 + 0.16 * Math.sin(t * 20)) + ")"; g.strokeStyle = "#ff5a5a"; g.lineWidth = 5;
+    var lx = Math.min(b.x, b.x + dir * len);
+    g.fillStyle = endFade(g, lx, lx + len, "255,60,60", 0.34 + 0.16 * Math.sin(t * 20), 0.12, 0.12); g.strokeStyle = endFade(g, lx, lx + len, "255,90,90", 1, 0.12, 0.12); g.lineWidth = 5;
     roundRect(g, Math.min(b.x, b.x + dir * len), n.y - 34, len, 68, 34); g.fill(); g.stroke();
     g.fillStyle = "#fff0e8";
     for (var x = 60 + (t * 260) % 90; x < len - 20; x += 90) { var ax = b.x + dir * x; g.beginPath(); g.moveTo(ax + dir * 20, n.y); g.lineTo(ax - dir * 8, n.y - 18); g.lineTo(ax - dir * 8, n.y + 18); g.closePath(); g.fill(); }
@@ -2328,10 +2377,17 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
 
   // ---------- 반복 ----------
   var last = 0;
+  // 주인공이 공격·필살기 단추 자리로 들어오면 단추 바탕만 비치게 한다. 자리는 판·화면 크기가 바뀔 때 한 번 재고, DOM 은 상태가 바뀔 때만 건드린다.
+  function clearButtons() {
+    var p = game.player;
+    if (!view.btn) { var a = $("attackBtn").getBoundingClientRect(), b = $("specialBtn").getBoundingClientRect(); view.btn = { l: b.left, t: Math.min(a.top, b.top) }; }
+    var over = view.ox + (p.x + 55) * view.scale > view.btn.l + (view.see ? -14 : 0) && view.oy + (p.y + 10) * view.scale > view.btn.t;
+    if (over !== view.see) { view.see = over; $("controls").classList.toggle("is-over", over); }
+  }
   function frame(now) {
     var dt = clamp((now - last) / 1000 || 0, 0, 0.05);   // 문제에서 돌아온 직후엔 now 가 last 보다 조금 이를 수 있다(음수면 고리 반지름이 음수가 되어 화면이 멈춘다)
     last = now;
-    if (game && game.running && !game.paused) update(dt);
+    if (game && game.running && !game.paused) { update(dt); if (game && !game.over) clearButtons(); }
     if (game || !$("home").hidden === false) render();
     if (!$("wardrobe").hidden) renderPreview(now / 1000);
     requestAnimationFrame(frame);
@@ -2453,6 +2509,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   }
 
   function showResult() {
+    game.banner = null;                                  // 결과 판이 같은 말을 하니 캔버스 큰 글씨는 지운다
     if (game.nest) { showNestResult(); return; }
     $("resultDragon").hidden = true;
     var rec = Save.recordMission(state, game.world.id, game.mission.id, game.stars);
@@ -2610,6 +2667,18 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     $("capsuleHint").textContent = done ? "모든 조각을 다 모았어요! 👑" : state.stars < D.CAPSULE_COST
       ? "별이 " + (D.CAPSULE_COST - state.stars) + "개 더 있으면 열 수 있어요. 미션을 깨요!" : "별 3개로 새 꾸미기 조각이 나와요!";
   }
+  // 뽑은 조각을 지금 영웅이 입은 모습으로 한 번 그린다(저장된 옷차림은 안 바뀐다). 그림을 못 받았으면 예전 아이콘.
+  function prizeView(it) {
+    var kid = state.hero, pose = it.slot === "fx" ? "special" : "idle", outfit = Object.assign({}, state.outfit[kid]);
+    if (!ready(image(D.HEROES[kid].poses[pose].src))) return itemBadge(it, true);
+    var c = document.createElement("canvas"), g = c.getContext("2d"); c.width = 520; c.height = 620; c.className = "prize-wear";
+    outfit[it.slot] = it.id;
+    if (it.slot === "fx") { var gr = g.createRadialGradient(260, 340, 20, 260, 340, 255); gr.addColorStop(0, it.color + "ee"); gr.addColorStop(1, it.color + "00"); g.fillStyle = gr; g.fillRect(0, 0, 520, 620); }
+    drawHero(g, kid, pose, 260, 600, 500 * Math.min(1, (D.HEROES[kid].scale || 1) / 1.06), 1, outfit, 0, {});
+    if (!it.icon) return c;
+    var box = document.createElement("span"), chip = itemBadge(it, true); box.className = "prize-both"; chip.className = "prize-chip" + (it.slot === "weapon" ? " is-left" : ""); box.append(c, chip);
+    return box;
+  }
   $("openCapsule").addEventListener("click", function () {
     var res = Save.openCapsule(state, D);
     if (!res.item) { paintCapsule(); return; }
@@ -2619,7 +2688,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     ball.className = "capsule is-shaking"; Sfx.warn();
     setTimeout(function () {
       ball.className = "capsule is-open"; Sfx.free();
-      $("prizeIcon").replaceChildren(itemBadge(lastPrize, true));
+      $("prizeIcon").replaceChildren(prizeView(lastPrize));
       $("prizeName").textContent = lastPrize.name + "!";
       $("capsulePrize").hidden = false; $("wearPrize").hidden = false;
       $("capsuleHint").textContent = "새 조각이에요! 옷장에서 입혀 봐요.";
