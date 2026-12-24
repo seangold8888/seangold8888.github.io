@@ -1494,7 +1494,9 @@ function showResult() {
   else if (allDone) { $("next").innerHTML = t("allDone"); $("next").dataset.to = "4"; }
   $("rtitle").textContent = LV.boss ? STG().win : t("clear", { lv: lvLabel(li) });
   // 11-29: 결과 화면 축하 — 주인공 넷이 위에서 통통 뛴다(별 수만큼 높이)
-  $("rdogs").innerHTML = ED.cast.map((c, i) => `<img src="${c.sticker}" alt="" style="animation-delay:${i * 0.12}s;--hop:${8 + stars * 6}px" onerror="this.remove()">`).join("");
+  // 12-25: 고른 아이는 크게 환호하는 그림(못 받으면 보통 그림)
+  const big = ED.id === "hub" && S.kid;
+  $("rdogs").innerHTML = ED.cast.map((c, i) => c.id === big ? `<img class="big" src="art/g/${c.id}_cheer.webp" alt="" style="--hop:${8 + stars * 6}px" onerror="this.onerror=()=>this.remove();this.src='${c.sticker}'">` : `<img src="${c.sticker}" alt="" style="animation-delay:${i * 0.12}s;--hop:${8 + stars * 6}px" onerror="this.remove()">`).join("");
   const why = [S.daily ? t("whyDaily", { coin: ED.coin.name }) : "", S.super ? t("whySuper", { coin: ED.coin.name }) : ""].filter(Boolean).join(" · ");
   const superNew = stars >= 3 && wasBest < 3 && LV.boss;
   $("coinGain").innerHTML = `${ED.coin.icon} +${earn}${why ? ` <small>${why}</small>` : ""}` + (allDone && wasBest < 2 ? `<div class="unlock">${t("allClear")}</div>` : "") + (superNew && !firstClear ? `<div class="unlock">${t("superNext")}</div>` : "") + (firstClear ? `<div class="unlock">${t("newStage", { icon: nxt.icon, name: `${lvLabel(li + 1)} ${nxt.name}` })}</div>` : stars < 2 && li < last && unlockedL() === li ? `<div class="unlock dim">${t("need2")}</div>` : stars < 3 && !superNew && LV.boss ? `<div class="unlock dim">${t("nextGoal", { g: t("goal3") })}</div>` : "");
@@ -1505,7 +1507,7 @@ function showResult() {
   box.innerHTML += `<div class="bookprog">📒 ${aw.own} / ${STICKERS.length}</div>`;
   aw.got.forEach((_, i) => later(() => { SFX.ding(7 + i * 2); confetti(20); }, 1900 + i * 350));
   renderBook();
-  $("result").classList.remove("hide");
+  $("result").classList.remove("hide"); tapLock = performance.now() + 450;
   $("rinfo").textContent = t("rinfo", { c: S.correct, n: S.total });
   const els = [...document.querySelectorAll(".star")];
   els.forEach(e => e.className = "star");
@@ -1520,19 +1522,23 @@ function showResult() {
 // ---------- 고정 배경 층 캐시(11-29 최적화) ----------
 // 매 프레임 화면 전체를 칠하던 하늘·배경 그림·전등 빛·바닥 그라데이션, 식탁 위 조명 웅덩이·먼 안개를
 // 판(스테이지)·화면 크기마다 한 번만 그려 두고 한 장씩 붙인다. 전체 칠하기 6번 → 2번(발열·버벅임 원인).
-const LAYER = { key: "", base: null, over: null };
+const LAYER = { key: "", base: null, over: null }, BGW = {};   // BGW: 가로 화면 전용 넓은 벽 그림(bgw_)을 부른 적 있는 세계(못 받아도 다시 부르지 않음)
 function layerCanvas(fn) {
   const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height;
   const x = c.getContext("2d"); x.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0); fn(x); return c;
 }
 function layers() {
   const st = STG(), bgi = ART[st.id === "table" ? "bg_room" : `bg_${st.id}`];
-  const key = st.id + "|" + W + "x" + H + "|" + cv.width + "x" + cv.height + "|" + (bgi ? 1 : 0);
+  // 가로 화면: 지평선 위 띠가 낮고 넓어 보통 그림은 걸레받이만 보인다 → 옆으로 긴 벽 그림을 덮는다(없으면 보통 그림 그대로)
+  const wn = W > 760 && ZOOM >= 1 && st.id !== "volley" ? (st.id === "table" ? "bgw_room" : `bgw_${st.id}`) : "", wide = ART[wn];
+  if (wn && !BGW[wn]) { BGW[wn] = 1; loadArt(wn); }
+  const key = st.id + "|" + W + "x" + H + "|" + cv.width + "x" + cv.height + "|" + (bgi ? 1 : 0) + (wide ? 1 : 0);
   if (LAYER.key === key) return LAYER;
   const L = st.light.join(","), F = st.fog.join(","), TW = 1.6;
   LAYER.base = layerCanvas(x => {
     if (bgi) { const h = W / bgi.width * bgi.height, y = HOR + 14 - h; if (y > 0) { x.fillStyle = st.sky[0]; x.fillRect(0, 0, W, y + 1); } x.drawImage(bgi, 0, y, W, h); }
     else { const g = x.createLinearGradient(0, 0, 0, HOR); g.addColorStop(0, st.sky[0]); g.addColorStop(1, st.sky[1]); x.fillStyle = g; x.fillRect(0, 0, W, HOR + 2); }
+    if (wide) { const top = ZC - ZC / ZOOM, a = wide.width / wide.height, w = Math.max(W / ZOOM, (HOR + 14 - top) * a) * 1.03, h = w / a; x.drawImage(wide, (W - w) / 2, HOR + 14 - h, w, h); }   // 확대된 화면에 보이는 만큼을 덮음(1.03 = 화면 흔들림 여유)
     const lg = x.createRadialGradient(W / 2, 40, 10, W / 2, 40, 460); lg.addColorStop(0, `rgba(${L},.38)`); lg.addColorStop(1, `rgba(${L},0)`); x.fillStyle = lg; x.fillRect(0, 0, W, H);
     if (st.ground) { const gg = x.createLinearGradient(0, HOR, 0, H); gg.addColorStop(0, `rgba(${F},1)`); gg.addColorStop(0.35, st.ground); gg.addColorStop(1, st.ground); x.fillStyle = gg; x.fillRect(0, HOR, W, H - HOR); }
   });
@@ -2256,6 +2262,9 @@ if (ED.picker === "kid") { // 허브판: 아이 얼굴 4개 + 큰 출발. 고른
 // 2차: 첫 탭 소리가 늦었다(손을 뗀 뒤에야 오디오를 켜고 파일을 풀어서). 단추에 손가락이 닿는 순간(pointerdown) 미리 켜 둔다 — 소리는 그대로 손을 뗄 때(click) 난다
 wrap.addEventListener("pointerdown", ev => { if (AC || !ev.target.closest("button")) return; touched = true; audioInit(); if (AC && AC.state === "suspended") AC.resume(); }, true);
 wrap.addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; if (b.matches(".kidbtn")) ui("tap", 0.6); else if (b.matches("#goBtn,#ageGo,[data-age]")) ui("go", 0.55); else ui("press", 0.6); });
+// 12-25: 화면이 바뀌는 순간의 두 번째 탭이 새로 나타난 단추를 누르지 않게 잠깐 막는다(결과가 떠오를 때, 결과 → 처음 화면)
+let tapLock = 0;
+wrap.addEventListener("click", ev => { if (performance.now() < tapLock) { ev.stopPropagation(); ev.preventDefault(); } }, true);
 $("again").addEventListener("click", () => start(S.age, S.kid));
 $("next").addEventListener("click", () => { lsSet(KEY("lvlsel"), $("next").dataset.to || String(S.lvl + 1)); start(S.age, S.kid); });
 // 판마다 제목(허브판 = 탱탱볼 대작전): 로고 글자를 한 자씩 다시 만든다
@@ -2306,7 +2315,7 @@ $("shopBtn").addEventListener("click", () => { renderShop(); $("shop").classList
 $("shopClose").addEventListener("click", () => $("shop").classList.add("hide"));
 function toTitle() { $("result").classList.add("hide"); $("menu").classList.remove("hide"); document.body.classList.add("title"); renderMap(); newGame(7, true); vbStrip(); setTimeout(() => vo("ask"), 700); }
 $("menu").addEventListener("pointerdown", ev => { if (ev.target.closest("button")) return; touched = true; audioInit(); if (AC && AC.state === "suspended") AC.resume(); setTimeout(() => vo("ask"), 400); });
-$("toMenu").addEventListener("click", toTitle);
+$("toMenu").addEventListener("click", () => { toTitle(); tapLock = performance.now() + 450; });
 $("bookBtn").addEventListener("click", () => { renderBook(); $("book").classList.remove("hide"); });
 $("bookClose").addEventListener("click", () => $("book").classList.add("hide"));
 renderBook();

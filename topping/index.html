@@ -239,6 +239,32 @@
   #vbEnd .shelf{gap:10px}#vbEnd .shelf i{width:74px;height:78px}#vbEnd .shelf img{filter:brightness(0) invert(1) opacity(.3)}#vbEnd .shelf .own img{filter:drop-shadow(0 4px 4px rgba(0,0,0,.5))}#vbEnd .shelf .slam{animation:starIn .6s .2s cubic-bezier(.3,1.6,.5,1) both}
   #vbEndT{font-size:24px}#vbEndT b{font-weight:400;color:#fde047}#vbEndN{font-size:28px;color:#86efac}
   body.en #vbEnd h2{font-size:42px}
+  /* 12-25 화면 품질: 결과 화면은 놀이 화면 위로 떠오르고, 결과·가게·스티커북 칸은 놀이 위쪽 칸과 같은 남색 판 + 금테(game.js panel()) */
+  #result{justify-content:flex-end;gap:10px;background:linear-gradient(rgba(14,7,41,0) 20%,rgba(14,7,41,.95) 43%);padding-bottom:calc(34px + env(safe-area-inset-bottom,0px)/var(--s,1));animation:resIn .3s ease-out}
+  @keyframes resIn{from{opacity:0;translate:0 20px}}
+  .rdogs{height:auto;gap:4px}
+  .rdogs img.big{order:1;width:auto;height:clamp(130px,calc((var(--h,960) - 830) * 1px),210px);animation-duration:.45s}
+  .rdogs img:not(.big)~img:not(.big){order:2}
+  #result .stars{height:104px}
+  .rpanel,.up,.acc,.stk{background:linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,.05) 42%,rgba(255,255,255,0) 43%),linear-gradient(#3b2a8a,#160c3d);box-shadow:inset 0 0 0 2px #f6c544,0 4px 0 rgba(0,0,0,.35)}
+  .rpanel{display:flex;flex-direction:column;align-items:center;gap:4px;box-sizing:border-box;width:500px;padding:12px 18px 14px;border-radius:30px;box-shadow:inset 0 0 0 3px #f6c544,0 5px 0 rgba(0,0,0,.35)}
+  .rpanel #score{line-height:1.1}.up .ut small{word-break:keep-all}
+  #result .row button{background:linear-gradient(#3b2a8a,#160c3d);box-shadow:inset 0 0 0 3px #f6c544,0 5px 0 #0a0420}
+  #result .nextbtn.hide+.row button{font-size:28px;padding:16px 28px}
+  #shop,#book{background:radial-gradient(ellipse at 50% 30%,#33227a 0%,#0e0729 75%)}
+  .acc.on{background:linear-gradient(#7c5cf0,#3b2a8a);box-shadow:inset 0 0 0 4px #fde047,0 0 16px rgba(253,224,71,.6)}
+  .stk{box-shadow:inset 0 0 0 2px rgba(246,197,68,.4),0 4px 0 rgba(0,0,0,.35)}
+  .stk.own{background:linear-gradient(#7c5cf0,#3b2a8a);box-shadow:inset 0 0 0 3px #f6c544,0 4px 0 rgba(0,0,0,.35)}
+  .stk:not(.own) img{filter:brightness(0) invert(1) opacity(.2)}
+  @media (min-aspect-ratio:4/3){
+    .rpanel{display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;justify-items:center;column-gap:40px;width:auto;min-width:760px;padding:14px 34px 16px}
+    .rdogs img.big{height:240px}
+    .rpanel #newStk{grid-column:2;grid-row:1/4;align-self:center;max-width:600px}
+    #shop>*,#book>*{zoom:1.2}
+    .shoplist{display:grid;grid-template-columns:repeat(2,470px);width:auto}
+    .acclist,.grid{grid-template-columns:repeat(8,108px)}
+  }
+  @media (prefers-reduced-motion:reduce){#result,.rdogs img{animation:none}}
   @media (prefers-reduced-motion:reduce){.vbbtn,.vbbtn .jb,.shelf *,#vbEnd .shelf .slam{animation:none!important}}
 </style>
 <link rel="stylesheet" href="../assets/play-ui.css">
@@ -294,18 +320,20 @@
     <div id="rdogs" class="rdogs"></div>
     <h2 id="rtitle">야채 피자 잔치!</h2>
     <div class="stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span></div>
-    <div id="score">0</div>
-    <div id="rinfo" class="hint" style="font-size:26px"></div>
-    <div id="coinGain" class="coingain"></div>
-    <div id="newStk" class="newstk"></div>
+    <div class="rpanel">
+      <div id="score">0</div>
+      <div id="rinfo" class="hint" style="font-size:26px"></div>
+      <div id="coinGain" class="coingain"></div>
+      <div id="newStk" class="newstk"></div>
+    </div>
     <button id="next" class="hide nextbtn">다음 ▶</button>
-    <div class="row"><button id="again">한 번 더!</button><button id="toMenu" style="background:linear-gradient(#f59e0b,#b45309);box-shadow:0 7px 0 #78350f">처음 화면</button></div>
+    <div class="row"><button id="again">한 번 더!</button><button id="toMenu">처음 화면</button></div>
   </div>
   <!-- 부모 확인(아이 앱 규정): 숫자를 글로 읽고 눌러야 열림. 안에 개인정보 처리방침·언어·기록 지우기 -->
   <div id="parent" class="ov hide"></div>
 </div>
 <script src="edition-hub.js?v=9"></script>
 <script src="../assets/sfx/kit.js?v=1"></script>
-<script src="game.js?v=12"></script>
+<script src="game.js?v=13"></script>
 </body>
 </html>
