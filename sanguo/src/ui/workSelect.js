@@ -4,7 +4,7 @@ import { SANGUO_DRILL_STAGE_KEY } from '../data/sanguoRoster.js';
 import { difficultyLevels, getDifficulty, setDifficulty } from '../game/difficulty.js';
 import { getCombatGrowth, getHeroProgress, nextPerk, weaponEnhanceText } from '../game/progression.js';
 import { heroHasArt, heroPortraitArt } from '../game/sideScroller.js';
-import { mountDuelCard } from './duelScroll.js';
+import { mountDuelCard, closeKidPick } from './duelScroll.js';
 import { dashSkill } from '../game/dashSkills.js';
 import { canRide, mountFlavor, mountKindOf } from '../game/mountedMoves.js';
 import { FAMILY_HERO_IDS, FAMILY_FICTION_NOTE, FAMILY_TECHNIQUES, FAMILY_CALLOUTS, isFamilyHero } from '../data/familyHeroes.js';
@@ -42,7 +42,10 @@ export function showWorkSelect(root,{onConfirm,onBack,onDuel}) {
     ? stageKeys().map(key=>({key,...stage(key)}))
     : stagesOfWork(work).map(key=>({key,...WORK_STAGES[key]}));
 
+  const deploy = () => {if(heroId&&heroHasArt(heroId)){closeKidPick();onConfirm(heroId,stageKey);}};
+
   function render(focus='') {
+    closeKidPick();
     const priorScroll = root.querySelector('.command-menu')?.scrollTop || 0;
     const stages=list();
     if(!stages.some(s=>s.key===stageKey))stageKey=stages[0].key;
@@ -128,8 +131,8 @@ export function showWorkSelect(root,{onConfirm,onBack,onDuel}) {
     root.querySelectorAll('[data-party]').forEach(b=>b.addEventListener('click',()=>{party=b.dataset.party;render('[data-party="'+party+'"]');}));
     root.querySelectorAll('[data-hero]:not(:disabled)').forEach(b=>b.addEventListener('click',()=>{heroId=b.dataset.hero;render('[data-hero="'+heroId+'"]');}));
     root.querySelectorAll('[data-diff]').forEach(b=>b.addEventListener('click',()=>{setDifficulty(b.dataset.diff);render('[data-diff="'+b.dataset.diff+'"]');}));
-    root.querySelector('#menu-deploy').addEventListener('click',()=>{if(heroId&&heroHasArt(heroId))onConfirm(heroId,stageKey);});
-    root.querySelector('#menu-quick')?.addEventListener('click',()=>{if(heroId&&heroHasArt(heroId))onConfirm(heroId,stageKey);});
+    root.querySelector('#menu-deploy').addEventListener('click',deploy);
+    root.querySelector('#menu-quick')?.addEventListener('click',deploy);
     root.querySelector('#menu-more').addEventListener('click',()=>{moreOpen=!moreOpen;render('#menu-more');});
     root.querySelector('#btn-back')?.addEventListener('click',()=>onBack?.());
   }

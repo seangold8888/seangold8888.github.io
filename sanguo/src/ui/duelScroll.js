@@ -58,6 +58,9 @@ function arm(el, ms, handlers) {
 }
 
 /* ---------- 첫 화면 카드 ---------- */
+// 아이 고르기 창은 뒤 단추를 막지 않는다. 메뉴를 떠나거나 다시 그릴 때 닫아야 전투 위에 남지 않고, 창이 빌린 놀이 시간도 바로 돌아간다.
+let picking = false;
+export function closeKidPick() { if (picking) { picking = false; GQ()?.close(); } }
 let openNext = false;   // 이긴 뒤 "다음 도전장 열기"로 돌아오면 족자가 바로 펼쳐진다
 export function mountDuelCard(slot, ctx) {
   if (!slot) return;
@@ -76,7 +79,7 @@ export function mountDuelCard(slot, ctx) {
     </button>
     <div class="duel-card-foot">${medals(kid, '', true)}<button type="button" class="duel-kid">${kidId ? `${kidInfo(kidId)?.name || ''}의 인장판 · 바꾸기` : '누구 인장판?'}</button></div>
   </section>`;
-  const pick = async () => { const id = await GQ()?.pickKid({ title: '누구의 인장판이에요?', kicker: '오늘의 도전장', theme: QUIZ_THEME }); refresh(); return id; };
+  const pick = async () => { picking = true; const id = await GQ()?.pickKid({ title: '누구의 인장판이에요?', kicker: '오늘의 도전장', theme: QUIZ_THEME }); picking = false; refresh(); return id; };
   slot.querySelector('.duel-kid').addEventListener('click', () => { if (!GQ()?.isOpen?.()) pick(); });
   slot.querySelector('.duel-open').addEventListener('click', async () => {
     sound('page', .5);
