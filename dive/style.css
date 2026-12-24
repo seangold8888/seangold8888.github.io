@@ -6,7 +6,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #0d3b66; col
 .hud { position: fixed; z-index: 3; left: 0; right: 0; top: 0; display: flex; gap: 8px; align-items: center; padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left)); pointer-events: none; }
 .hud[hidden] { display: none; }
 .hud > * { pointer-events: auto; }
-.chip, .back { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; background: rgba(6,36,70,.62); color: #fff; font: inherit; font-weight: 800; font-size: 16px; text-decoration: none; white-space: nowrap; }
+.chip, .back { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 2px solid rgba(255,255,255,.3); border-radius: 999px; background: rgba(6,36,70,.9); box-shadow: 0 3px 0 rgba(0,20,45,.45); color: #fff; font: inherit; font-weight: 800; font-size: 16px; text-decoration: none; white-space: nowrap; }
 .back { width: 44px; justify-content: center; padding: 0; font-size: 20px; }
 .chip.icon { width: 44px; justify-content: center; padding: 0; }
 .chip.grow { flex: 1 1 auto; min-width: 0; }
@@ -28,12 +28,12 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #0d3b66; col
 #qcount:empty { display: none; }
 
 /* 무지개 터보 게이지: HUD 아래 가운데 */
-.fever { position: fixed; z-index: 3; left: 50%; top: calc(62px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(46vw, 300px); display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 999px; background: rgba(6,36,70,.55); pointer-events: none; }
+.fever { position: fixed; z-index: 3; left: 50%; top: calc(62px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(46vw, 300px); display: flex; align-items: center; gap: 8px; padding: 3px 10px; border: 2px solid rgba(255,255,255,.3); border-radius: 999px; background: rgba(6,36,70,.9); box-shadow: 0 3px 0 rgba(0,20,45,.45); pointer-events: none; }
 .fever[hidden] { display: none; }
 .fever-label { font-size: 13px; font-weight: 900; color: #ffe27a; white-space: nowrap; }
 .fever-bar { position: relative; flex: 1 1 auto; height: 10px; border-radius: 99px; background: rgba(255,255,255,.18); overflow: hidden; }
 .fever-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 99px; background: linear-gradient(90deg, #ff7a9c, #ffb24a, #ffe45c, #7dffb0, #6fd3ff, #b9a2ff); }
-.fever.on { background: rgba(80,30,110,.7); }
+.fever.on { background: rgba(80,30,110,.9); }
 .fever.on .fever-label { color: #fff; }
 /* 슈웅! 버튼: 오른쪽 아래 큰 동그라미, 다시 쓸 수 있을 때까지 고리가 찬다(--p 0~1) */
 .dash { --p: 1; position: fixed; z-index: 3; right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); width: 112px; height: 112px; padding: 0; border: 0; border-radius: 50%; background: conic-gradient(#ffe27a calc(var(--p) * 360deg), rgba(255,255,255,.16) 0); color: #2a1c00; font: inherit; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -136,7 +136,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #0d3b66; col
 #overText .news { margin-top: 8px; padding: 8px; border-radius: 14px; background: rgba(255,226,122,.14); color: #fff3c4; font-weight: 800; }
 
 @media (max-width: 520px) {
-  .chip { padding: 0 10px; font-size: 15px; gap: 6px; }
+  .chip { padding: 0 9px; font-size: 15px; gap: 6px; }
   .hud { gap: 6px; }
   .panel { padding: 16px 14px; }
   .card { min-height: 150px; }
@@ -171,6 +171,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #0d3b66; col
 .gchip[aria-expanded="true"] { border-color: #8ff0ff; background: rgba(143,240,255,.18); }
 .gchip.icon { padding: 0; width: 44px; flex: 0 0 auto; font-size: 20px; }
 .gchip b { color: #ffe27a; font-size: 15px; }
+.gchip img { width: 24px; height: 24px; object-fit: contain; pointer-events: none; }
 .zonechip { flex: 0 0 auto; min-width: 0; }
 .zonechip .gname { overflow: hidden; text-overflow: ellipsis; }
 .zdots { display: inline-flex; gap: 3px; }

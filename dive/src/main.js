@@ -28,7 +28,8 @@ let zoneId = save.zone || "coral";
 /* ---------- 그림 ---------- */
 const ART = {}, WHITE = {};
 const ART_NAMES = ["sub0", "sub1", "sub2", "sub3", "inkfish", "crab", "jelly", "puffer", "eel", "boss", "fish_ok", "crab_ok", "jelly_ok", "puffer_ok", "eel_ok", "boss_ok",
-  "pearl", "qpearl", "heart", "chest", "bubble", "shell", "star", "zapjelly", "coral", "seaweed", "rock", "wreck", "floor"];
+  "pearl", "qpearl", "heart", "chest", "bubble", "shell", "star", "zapjelly", "coral", "seaweed", "rock", "wreck", "floor",
+  "icon_light", "icon_prop", "icon_magnet", "icon_big", "icon_quick", "icon_whirl"];
 const INKY = new Set(["inkfish", "crab", "jelly", "puffer", "eel", "boss"]);
 function whiten(im) {
   const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
@@ -37,7 +38,7 @@ function whiten(im) {
 }
 for (const n of ART_NAMES) {
   const im = new Image();
-  im.onload = () => { ART[n] = im; if (INKY.has(n) || n.endsWith("_ok")) WHITE[n] = whiten(im); if (n === "floor") floorPat = null; if (n === "zapjelly" || n === "bubble" || n === "shell" || n === "star") iconCache.clear(); };
+  im.onload = () => { ART[n] = im; if (INKY.has(n) || n.endsWith("_ok")) WHITE[n] = whiten(im); if (n === "floor") floorPat = null; if (n === "zapjelly" || n === "bubble" || n === "shell" || n === "star" || n === "heart" || n === "chest" || n.startsWith("icon_")) iconCache.clear(); };
   im.src = "art/" + n + ".webp?v=1";
 }
 // 가운데 (x, y), 너비 w 로(높이는 그림 비율대로) 그린다. 그림이 없으면 false.
@@ -412,15 +413,16 @@ function drawIcon(x, c, s) {
   const id = c.kind === "combo" ? c.id : c.id;
   if (c.kind === "combo" && id === "fall") { for (let i = 0; i < 6; i++) x.drawImage(RAINBOW[i], m - 30 + (i % 3) * 22 - 4, 6 + Math.floor(i / 3) * 24 + (i % 2) * 8, 26, 26); x.drawImage(RAINBOW[2], m - 18, s - 36, 36, 36); return; }
   if (c.kind === "combo" && id === "maelstrom") { for (let i = 0; i < 6; i++) { const a = i * TAU / 6; x.drawImage(SWIRL[5], m + Math.cos(a) * s * 0.3 - 14, m + Math.sin(a) * s * 0.3 - 14, 28, 28); } x.drawImage(SWIRL[4], m - 18, m - 18, 36, 36); return; }
-  if (c.kind === "heal") { heartPath(x, m, m, s * 0.36); x.fillStyle = "#ff7a9c"; x.fill(); return; }
+  if (c.kind === "heal") { if (drawArt(x, "heart", m, m, s * 0.68)) return; heartPath(x, m, m, s * 0.36); x.fillStyle = "#ff7a9c"; x.fill(); return; }
   if (c.kind === "gem") { if (!drawArt(x, "chest", m, m, s * 0.8)) { x.fillStyle = "#fff6dc"; x.beginPath(); x.arc(m, m, s * 0.25, 0, TAU); x.fill(); } return; }
+  if (drawArt(x, id === "heart" ? "heart" : "icon_" + id, m, m, s * (id === "heart" ? 0.72 : 0.76))) return;   // 스티커 그림 먼저, 못 읽었으면 아래 도형
   switch (id) {
-    case "bubble": if (!drawArt(x, "bubble", m, m, s * 0.6)) { x.drawImage(BUB[1], m - 22, m - 22, 44, 44); x.drawImage(BUB[3], m + 6, m - 30, 22, 22); } break;
+    case "bubble": if (!drawArt(x, "bubble", m, m, s * 0.74)) { x.drawImage(BUB[1], m - 22, m - 22, 44, 44); x.drawImage(BUB[3], m + 6, m - 30, 22, 22); } break;
     case "whirl": x.drawImage(SWIRL[1], 6, 6, s - 12, s - 12); break;
     case "zap": if (!drawArt(x, "zapjelly", m, m, s * 0.7)) { x.fillStyle = "#b9a2ff"; x.beginPath(); x.arc(m, m - 6, s * 0.24, Math.PI, 0); x.fill(); x.strokeStyle = "#ffe45c"; x.lineWidth = 3; x.beginPath(); x.moveTo(m - 12, m + 4); x.lineTo(m - 4, m + 14); x.lineTo(m - 10, m + 18); x.lineTo(m + 2, m + 30); x.stroke(); } break;
-    case "shell": if (!drawArt(x, "shell", m, m, s * 0.66)) shellShape(x, m, m, s * 0.3, 0); break;
+    case "shell": if (!drawArt(x, "shell", m, m, s * 0.74)) shellShape(x, m, m, s * 0.3, 0); break;
     case "light": x.strokeStyle = "#ffe27a"; for (let i = 0; i < 3; i++) { x.globalAlpha = 1 - i * 0.28; x.lineWidth = 5 - i; x.beginPath(); x.arc(m, m, 10 + i * 10, 0, TAU); x.stroke(); } x.globalAlpha = 1; x.fillStyle = "#fff6c0"; x.beginPath(); x.arc(m, m, 8, 0, TAU); x.fill(); break;
-    case "star": if (!drawArt(x, "star", m, m, s * 0.6)) star5(x, m, m, s * 0.3, "#ff9b5a"); break;
+    case "star": if (!drawArt(x, "star", m, m, s * 0.74)) star5(x, m, m, s * 0.3, "#ff9b5a"); break;
     case "prop": x.fillStyle = "#cfe6ff"; for (let i = 0; i < 3; i++) { x.save(); x.translate(m, m); x.rotate(i * TAU / 3); x.beginPath(); x.ellipse(0, -s * 0.18, s * 0.1, s * 0.2, 0, 0, TAU); x.fill(); x.restore(); } x.fillStyle = "#4a7bd8"; x.beginPath(); x.arc(m, m, 6, 0, TAU); x.fill(); break;
     case "magnet": x.lineWidth = 11; x.strokeStyle = "#ff6b7a"; x.beginPath(); x.arc(m, m - 2, s * 0.22, Math.PI, 0); x.stroke(); x.strokeStyle = "#e9eef8"; x.beginPath(); x.moveTo(m - s * 0.22, m - 2); x.lineTo(m - s * 0.22, m + 16); x.moveTo(m + s * 0.22, m - 2); x.lineTo(m + s * 0.22, m + 16); x.stroke(); break;
     case "heart": heartPath(x, m, m, s * 0.34); x.fillStyle = "#ff7a9c"; x.fill(); x.lineWidth = 4; x.strokeStyle = "#fff"; x.stroke(); break;
@@ -442,8 +444,8 @@ function shellShape(x, cx, cy, r, rot) {
 function iconCanvas(c, size = 84) {
   const k = c.kind + ":" + c.id;
   let im = iconCache.get(k);
-  if (!im) { im = canvasOf(size, size, (x) => drawIcon(x, c, size)); iconCache.set(k, im); }
-  const out = document.createElement("canvas"); out.width = out.height = size; out.getContext("2d").drawImage(im, 0, 0);
+  if (!im) { im = canvasOf(168, 168, (x) => { x.scale(2, 2); drawIcon(x, c, 84); }); iconCache.set(k, im); }   // 두 배로 그려 아이패드에서도 또렷하게
+  const out = document.createElement("canvas"); out.width = out.height = size * 2; out.getContext("2d").drawImage(im, 0, 0, size * 2, size * 2);
   return out;
 }
 
@@ -711,7 +713,7 @@ function begin(opts = {}) {
 }
 function resetJuice() {
   F.clearAll(); later.length = 0; ult = null; finale = null; finaleAt = null; trauma = 0; zoomK = 0; dimA = dimTo = 0; lbox = lboxTo = 0; cine = 0; slowK = 1; slowT = 0;
-  speedA = 0; subGlow = 0; ringWarn = 0; godRays = 0; heldWave = null; bigSaid = false; recoil = null; bossIntroT = 0; feverIntro = 0; feverOutro = 0; currentFx = 0; ghostT = 0; for (const g of ghosts) g.age = 9;
+  speedA = 0; subGlow = 0; ringWarn = 0; godRays = 0; heldWave = null; bigSaid = bigLater = false; recoil = null; bossIntroT = 0; feverIntro = 0; feverOutro = 0; currentFx = 0; ghostT = 0; for (const g of ghosts) g.age = 9;
 }
 function endRun(quit) {
   if (runSaved || !world) return;
@@ -823,7 +825,7 @@ function handleEvents() {
       }
       case "combo-tier": { const T = L.COMBO_TIERS[e.tier], p = world.p; comboPop = 0.8; sfx.tier(e.tier); F.shock(p.x, p.y, 140 + e.tier * 40, 0.5, e.tier >= 3 ? 3 : [5, 2, 6][e.tier], 18, e.tier >= 3 ? 5 : 4); F.ringOut(p.x, p.y, 14 + e.tier * 4, 40, 340, e.tier >= 3 ? -1 : [5, 2, 6][e.tier], 2, 0.6, 6); punch(0.03); break; }
       case "qpearl-up": sfx.pearl(); F.shock(e.x, e.y, 90, 0.6, 3, 12, 1); F.ringOut(e.x, e.y, 12, 20, 200, 3, 2, 0.7, 6); if (e.sure) floatText(e.x, e.y - 30, "? 진주!", "#ffe27a", 22, 1.4); if (!firstPearlSaid) { firstPearlSaid = true; say("? 진주가 떠올랐어요! 먹어 봐요", true, "문제를 맞히면 물결 파동 + 새 장비"); } break;
-      case "big-up": sfx.bigPearl(); F.shock(e.x, e.y, 150, 0.8, 3, 20, 5); F.ringOut(e.x, e.y, 18, 30, 220, -1, 2, 0.9, 7); floatText(e.x, e.y - 60, "큰 진주!", "#ffe27a", 22, 1.4); if (!bigSaid) { bigSaid = true; say("큰 진주가 나왔어요!", true, "먹으면 어려운 문제 · 맞히면 필살기"); } break;
+      case "big-up": sfx.bigPearl(); F.shock(e.x, e.y, 150, 0.8, 3, 20, 5); F.ringOut(e.x, e.y, 18, 30, 220, -1, 2, 0.9, 7); floatText(e.x, e.y - 60, "큰 진주!", "#ffe27a", 22, 1.4); if (!bigSaid) { bigSaid = true; bigLater = true; } break;
       case "bigpearl": { sfx.bigPearl(); const p = world.p; F.shock(p.x, p.y, 160, 0.5, 3, 20, 5); F.radial(p.x, p.y, 30, 380, -1, 2, 0.7, 7); punch(0.05); break; }
       case "qpearl": { sfx.quizIn(); const p = world.p; F.shock(p.x, p.y, 120, 0.45, 3, 18, 1); F.radial(p.x, p.y, 20, 360, 3, 2, 0.6, 6); punch(0.05); break; }
       case "hurt": sfx.hurt(); setFlash(0.15, "255,150,180"); shake(6, 0.22); stopFor(60); ring(world.p.x, world.p.y, 74, "#ff5f96", 0.5, 16); break;
@@ -991,7 +993,8 @@ function feverOut() {
 // 대왕 등장: 게임을 0.9초 멈추고(게임 시간도 멈춤) 어두워지며 위아래 띠, 쿠르릉, 대왕 쪽에서 물결
 let bossIntroT = 0;
 function bossIntro() {
-  sfx.boss(); say("먹물 대왕 등장!", true, "씻겨 주면 오늘의 대성공", true);
+  sfx.boss(); say("씻겨 주면 오늘의 대성공!", true); bannerT = bannerT0 = 2.7;   // 이름은 띠에, 이 글은 띠가 지나간 뒤에 보인다
+  if (disc) { discQ.unshift(Object.assign(disc, { t: 0, held: true })); disc = null; }   // 떠 있던 새 친구 칩도 띠 뒤로
   cinema(0.9); dimTo = 0.55; lboxTo = 1; bossIntroT = 1.3; shake(4.6, 0.5); punch(0.06);
   const b = world.boss; if (b) { F.shock(b.x, b.y, 260, 0.8, 4, 28, 1); F.shock(b.x, b.y, 200, 0.7, 11, 14, 0, 0.2); F.radial(b.x, b.y, 30, 380, 4, 4, 0.9, 6); }
 }
@@ -1060,6 +1063,8 @@ function tensionStep(rdt) {
   // 새 친구: 하나씩, 대왕 등장 중에는 미룬다
   if (disc) { disc.t += rdt; if (disc.t > 1.6) disc = null; }
   else if (discQ.length && bossIntroT <= 0 && cine <= 0) showFriend(discQ.shift());
+  // 큰 진주 첫 알림: 대왕 등장 띠와 그 뒤 "씻겨 주면" 글이 지나간 다음에
+  if (bigLater && bossIntroT <= 0 && cine <= 0 && !(b && bannerT > 0)) { bigLater = false; if (world.bigs.length) say("큰 진주가 나왔어요!", true, "먹으면 어려운 문제 · 맞히면 필살기"); else bigSaid = false; }
 }
 // 도감에 없는 친구를 처음 씻겼나(대왕은 끝 장면이 따로 있다)
 function noteFriend(e) {
@@ -1192,15 +1197,17 @@ function crown(x, y, s) {
   ctx.strokeStyle = "#a8741a"; ctx.lineWidth = 2; ctx.stroke();
 }
 function hpBar(x, y, wdt, k, col) { ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(x - wdt / 2, y, wdt, 8); ctx.fillStyle = col; ctx.fillRect(x - wdt / 2, y, wdt * k, 8); }
-function drawEnemy(e) {
+// layer: 대왕만 둘로 나눠 그린다(1 = 밑 그림자만, 2 = 몸만)
+function drawEnemy(e, layer = 0) {
   const hit = e.fl > 0, ink = Math.max(0, e.hp / e.max), bob = Math.sin(e.t * 3) * 1.5, art = ART_OF[e.kind] || e.kind;
   let w = EW[e.kind] * (e.elite ? L.ELITE.r : 1); if ((e.kind === "puffer" || e.kind === "kingpuffer") && e.puff > 0) w *= 1.35;
   // 맞으면 살짝 찌그러졌다 돌아온다
   if (hit) w *= 1.08;
   if (e.elite) { ctx.drawImage(GLOW_Q, e.x - w * 0.8, e.y - w * 0.8, w * 1.6, w * 1.6); }
-  if (e.kind === "boss") {
+  if (e.kind === "boss" && layer !== 2) {
     ctx.drawImage(BOSS_SHADOW, e.x - w * 1.1, e.y - w * 0.55, w * 2.2, w * 1.6);
     ctx.globalAlpha = 0.55; ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(-clock * 0.7); ctx.drawImage(INK_SWIRL, -w * 0.95, -w * 0.95, w * 1.9, w * 1.9); ctx.restore(); ctx.globalAlpha = 1;
+    if (layer === 1) return;
   }
   if (e.kind === "gold") { ctx.drawImage(GLOW_PEARL, e.x - w, e.y - w, w * 2, w * 2); }
   const flip = ART[art] ? flipFor(e.kind, e.face) : e.face < 0, rot = e.kind === "eel" ? Math.atan2(e.vy, Math.abs(e.vx)) * (flip ? -1 : 1) : 0;
@@ -1217,7 +1224,7 @@ function drawEnemy(e) {
     if (ART[OK_ART[e.kind]] && ink < 0.98) sprite(OK_ART[e.kind], e.x, e.y + bob, w, false, rot, flip);
     ctx.globalAlpha = 0.3 + ink * 0.7;
     sprite(art, e.x, e.y + bob, w, false, rot, flip);
-    if (hit && WHITE[art]) { ctx.globalAlpha = 0.75; sprite(art, e.x, e.y + bob, w, true, rot, flip); }
+    if (hit && WHITE[art]) { ctx.globalAlpha = e.kind === "boss" ? 0.35 : 0.75; sprite(art, e.x, e.y + bob, w, true, rot, flip); }
     ctx.globalAlpha = 1;
   } else friendShape(ctx, SHAPE_OF[e.kind] || e.kind, e.x, e.y + bob, e.r * (e.puff > 0 ? 1.35 : 1), ink, hit, e.face, e.t);
   if (sq) ctx.restore();
@@ -1405,7 +1412,9 @@ function render() {
   }
   drawUnderFx(p);
   // 친구들
-  for (const e of world.enemies) if (vis(e.x, e.y)) drawEnemy(e);
+  // 대왕은 그림자만 여기, 몸은 내 방울·효과를 다 그린 뒤에(늘 또렷하게). 도망가는 끝맺음은 먹물 구름 밑이라 제자리
+  const bossTop = !outro;
+  for (const e of world.enemies) if (vis(e.x, e.y)) drawEnemy(e, bossTop && e.kind === "boss" ? 1 : 0);
   if (outro && outro.res === "escape") drawInkCloud();
   // 고래 친구: 지나가는 줄을 씻어 준다
   if (world.whale) {
@@ -1414,15 +1423,6 @@ function render() {
     ctx.save(); ctx.translate(h.x, h.y + Math.sin(h.t * 3) * 6); if (h.vx < 0) ctx.scale(-1, 1); ctx.drawImage(WHALE, -wd / 2, -ht / 2, wd, ht); ctx.restore();
     ctx.fillStyle = "rgba(255,255,255,.8)"; for (let i = 0; i < 6; i++) { const bx = h.x - Math.sign(h.vx) * (150 + i * 26), by = h.y + Math.sin(h.t * 6 + i) * 30; ctx.beginPath(); ctx.arc(bx, by, 7 - i, 0, TAU); ctx.fill(); }
   }
-  // 대왕 먹물 방울
-  ctx.fillStyle = "#2b2550";
-  for (const ink of world.inks) { if (!vis(ink.x, ink.y)) continue; ctx.beginPath(); ctx.arc(ink.x, ink.y, 10, 0, TAU); ctx.fill(); }
-  // 먹물 방울은 피해야 하는 것: 분홍빨강 고리가 콩닥(씻어 줄 친구와 한눈에 구별)
-  ctx.strokeStyle = "#ff4f7a"; ctx.lineWidth = 3; ctx.globalAlpha = 0.65 + Math.sin(clock * 14) * 0.3; ctx.beginPath();
-  for (const ink of world.inks) { if (!vis(ink.x, ink.y)) continue; const rr = 15 + Math.sin(clock * 14) * 2; ctx.moveTo(ink.x + rr, ink.y); ctx.arc(ink.x, ink.y, rr, 0, TAU); }
-  ctx.stroke(); ctx.globalAlpha = 1; ctx.fillStyle = "#2b2550";
-  ctx.fillStyle = "rgba(255,255,255,.5)";
-  for (const ink of world.inks) { if (!vis(ink.x, ink.y)) continue; ctx.beginPath(); ctx.arc(ink.x - 3, ink.y - 3, 3, 0, TAU); ctx.fill(); }
   // 장면 어둡게(필살기·대왕·터보): 짙은 남청색을 곱해서 바다만 가라앉힌다. 이 아래(바다·친구)는 어두워지고, 이 위(효과·잠수정)는 그대로 밝다.
   if (dimA > 0.01) { ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = Math.min(1, dimA * 1.15); ctx.fillStyle = "#3a5f8c"; ctx.fillRect(cam.x - 20, cam.y - 20, view.w + 40, view.h + 40); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; }
   // 등대 빛 파동
@@ -1511,12 +1511,13 @@ function render() {
   for (const s of world.shots) {
     if (!vis(s.x, s.y)) continue;
     if (s.k === "b") {
-      const sz = s.r * (2.3 + s.lv * 0.22) * (1 + Math.sin(clock * 30 + s.x) * 0.06);
+      const sz = s.r * (2.3 + s.lv * 0.22) * (1 + Math.sin(clock * 30 + s.x) * 0.06), big = sz * scale > 60 ? 0.6 : 1;   // 큰 방울은 비치게(대왕·친구가 안 가리게)
       // 4단계부터 잔상 방울이 뒤따른다(5단계는 둘)
-      if (s.lv >= 4) for (let gI = s.lv >= 5 ? 2 : 1; gI >= 1; gI--) { const tex = s.rainbow ? RAINBOW[(ri + gI) % 6] : BUB[Math.min(4, s.lv)], gs = sz * (1 - gI * 0.18), gx = s.x - s.vx * 0.035 * gI, gy = s.y - s.vy * 0.035 * gI; ctx.globalAlpha = 0.45 - gI * 0.15; ctx.drawImage(tex, gx - gs / 2, gy - gs / 2, gs, gs); }
-      ctx.globalAlpha = 1;
+      if (s.lv >= 4) for (let gI = s.lv >= 5 ? 2 : 1; gI >= 1; gI--) { const tex = s.rainbow ? RAINBOW[(ri + gI) % 6] : BUB[Math.min(4, s.lv)], gs = sz * (1 - gI * 0.18), gx = s.x - s.vx * 0.035 * gI, gy = s.y - s.vy * 0.035 * gI; ctx.globalAlpha = (0.45 - gI * 0.15) * big; ctx.drawImage(tex, gx - gs / 2, gy - gs / 2, gs, gs); }
+      ctx.globalAlpha = big;
       if (s.rainbow) ctx.drawImage(RAINBOW[ri++ % 6], s.x - sz / 2, s.y - sz / 2, sz, sz);
       else ctx.drawImage(BUB[Math.min(4, s.lv)], s.x - sz / 2, s.y - sz / 2, sz, sz);
+      ctx.globalAlpha = 1;
     } else {
       const sz = s.r * (2.1 + s.lv * 0.32);
       if (s.lv >= 4) for (let gI = s.lv >= 5 ? 2 : 1; gI >= 1; gI--) { ctx.globalAlpha = 0.4 - gI * 0.12; sprite("star", s.x - s.vx * 0.035 * gI, s.y - s.vy * 0.035 * gI, sz * (1 - gI * 0.15), false, s.spin - gI * 0.5); }
@@ -1602,6 +1603,16 @@ function render() {
     if (ult && !ult.fired) { const k2 = Math.min(1, ult.t / ULT_HIT), g = 50 + k2 * k2 * 150 + Math.sin(clock * 30) * 6; ctx.globalAlpha = 0.35 + k2 * 0.35; ctx.drawImage(F.glowTex(1), p.x - g / 2, p.y - g / 2, g, g); }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
   }
+  if (bossTop) for (const e of world.enemies) if (e.kind === "boss" && vis(e.x, e.y)) drawEnemy(e, 2);
+  // 대왕 먹물 방울(피해야 하니 내 방울 위에)
+  ctx.fillStyle = "#2b2550";
+  for (const ink of world.inks) { if (!vis(ink.x, ink.y)) continue; ctx.beginPath(); ctx.arc(ink.x, ink.y, 10, 0, TAU); ctx.fill(); }
+  // 먹물 방울은 피해야 하는 것: 분홍빨강 고리가 콩닥(씻어 줄 친구와 한눈에 구별)
+  ctx.strokeStyle = "#ff4f7a"; ctx.lineWidth = 3; ctx.globalAlpha = 0.65 + Math.sin(clock * 14) * 0.3; ctx.beginPath();
+  for (const ink of world.inks) { if (!vis(ink.x, ink.y)) continue; const rr = 15 + Math.sin(clock * 14) * 2; ctx.moveTo(ink.x + rr, ink.y); ctx.arc(ink.x, ink.y, rr, 0, TAU); }
+  ctx.stroke(); ctx.globalAlpha = 1; ctx.fillStyle = "#2b2550";
+  ctx.fillStyle = "rgba(255,255,255,.5)";
+  for (const ink of world.inks) { if (!vis(ink.x, ink.y)) continue; ctx.beginPath(); ctx.arc(ink.x - 3, ink.y - 3, 3, 0, TAU); ctx.fill(); }
   // 잠수정은 모든 공격 효과보다 위에(아이가 자기 잠수정을 놓치지 않게)
   if (disc && mode === "play") drawNewFriend();
   if (outro && outro.res === "tired") drawSub(Object.assign({}, p, { y: p.y + sinkY(), face: p.face + (RM ? 0 : Math.sin(outro.t * 5) * 0.12) }), clock);
@@ -1658,26 +1669,35 @@ function render() {
       ctx.fillStyle = "#ffe27a"; ctx.font = "900 " + Math.round(18 * dpr) + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("대왕", ax, ay + 1);
     }
   }
-  // 대왕 등장 글씨 띠
+  // 대왕 등장 띠: 필살기 컷인과 같은 짜임(비스듬한 띠 + 왼쪽에 큰 대왕 + 이름 한 줄)
   if (bossIntroT > 0) {
     ctx.setTransform(k, 0, 0, k, 0, 0);
-    const a = Math.min(1, bossIntroT / 0.3, (1.3 - bossIntroT) / 0.15 + 0.01), yy = view.h * 0.74;
-    ctx.globalAlpha = a * 0.8; ctx.fillStyle = "#2a1650"; ctx.fillRect(0, yy - 26, view.w, 52);
-    ctx.globalAlpha = a; ctx.fillStyle = "#c58cff"; ctx.fillRect(0, yy - 30, view.w, 4); ctx.fillRect(0, yy + 26, view.w, 4);
-    ctx.font = "900 26px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff";
-    const off = (clock * 120) % 260; for (let x = -260 + off; x < view.w + 260; x += 260) ctx.fillText("대왕 등장 · 대왕 등장", x, yy + 1);
-    ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const W = view.w, t = 1.3 - bossIntroT, by = view.h * 0.7, bandH = Math.min(116, view.h * 0.2), inK = Math.min(1, t / 0.2), outK = clamp((t - 0.88) / 0.2, 0, 1);   // 멈춤(0.9초)이 풀리면 곧바로 비켜 준다
+    const slide = RM ? 0 : -Math.pow(1 - inK, 3) * W + outK * outK * W * 1.15;
+    ctx.save(); ctx.globalAlpha = RM ? Math.min(inK, 1 - outK) : 1; ctx.translate(slide, 0);
+    const band = () => { ctx.beginPath(); ctx.moveTo(-40, by - bandH / 2 + 18); ctx.lineTo(W + 40, by - bandH / 2 - 18); ctx.lineTo(W + 40, by + bandH / 2 - 18); ctx.lineTo(-40, by + bandH / 2 + 18); ctx.closePath(); };
+    ctx.fillStyle = "rgba(42,22,80,.94)"; band(); ctx.fill();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = "#8a5fe0"; ctx.globalAlpha *= 0.5; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath();
+    for (let i = 0; i < 12; i++) { const yy = by - bandH / 2 + ((i * 37) % bandH), xx = ((i * 211 - (RM ? 0 : t * 1800)) % (W + 300) + W + 300) % (W + 300) - 150; ctx.moveTo(xx, yy); ctx.lineTo(xx + 90 + (i % 3) * 40, yy - 6); }
+    ctx.stroke(); ctx.restore();
+    ctx.strokeStyle = "#c58cff"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-40, by - bandH / 2 + 18); ctx.lineTo(W + 40, by - bandH / 2 - 18); ctx.moveTo(-40, by + bandH / 2 + 18); ctx.lineTo(W + 40, by + bandH / 2 - 18); ctx.stroke();
+    // 대왕: 띠보다 커서 위아래로 넘친다. 들어올 때 살짝 커졌다가 자리 잡는다
+    const bw = Math.min(bandH * 2.2 * 360 / 420, W * 0.42) * (RM ? 1 : t < 0.2 ? 0.8 + t * 1.6 : t < 0.36 ? 1.12 - (t - 0.2) * 0.75 : 1), bx = Math.max(W * 0.22, bw * 0.52);
+    if (!sprite("boss", bx, by - 4 + (RM ? 0 : Math.sin(t * 9) * 4), bw, false, -0.06)) friendShape(ctx, "boss", bx, by, bw * 0.4, 1, false, 1, t);
+    const left = bx + bw * 0.5, fs = Math.min(56, (W - left - 20) / 6.4), tx = (left + W) / 2;
+    ctx.font = "900 " + Math.round(fs) + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    ctx.lineWidth = Math.max(6, fs * 0.18); ctx.strokeStyle = "rgba(20,8,50,.95)"; ctx.strokeText("먹물 대왕 등장!", tx, by); ctx.fillStyle = "#ffe27a"; ctx.fillText("먹물 대왕 등장!", tx, by);
+    ctx.restore(); ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
   // 한 번에 여러 마리: 가운데 큰 글자가 튀어 오른다
   if (multiBan && mode === "play" && !(bannerT > 0)) {
     ctx.setTransform(k, 0, 0, k, 0, 0);
-    const mt = multiBan.t, pop = mt < 0.15 ? 0.5 + mt / 0.15 * 0.75 : mt < 0.3 ? 1.25 - (mt - 0.15) / 0.15 * 0.25 : 1, px = [34, 42, 52][multiBan.tier] * pop * (Math.min(vw, vh) < 500 ? 0.7 : 1);
+    const mt = multiBan.t, pop = mt < 0.15 ? 0.5 + mt / 0.15 * 0.75 : mt < 0.3 ? 1.25 - (mt - 0.15) / 0.15 * 0.25 : 1, px = [30, 36, 44][multiBan.tier] * pop * (Math.min(vw, vh) < 500 ? 0.7 : 1);
     ctx.globalAlpha = mt > 0.8 ? Math.max(0, (1.1 - mt) / 0.3) : 1;
     ctx.font = "900 " + Math.round(px) + "px " + FONT; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = 9; ctx.strokeStyle = "rgba(6,30,60,.92)";
     // 잠수정·가운데를 가리지 않게: 넓은 화면은 왼쪽 위, 세로 화면은 HUD 아래 가운데(콤보 숫자 밑)
     const wide = view.w > view.h * 1.2, mxp = wide ? 18 : view.w / 2, my = topSafe + 28 - mt * 8;
     ctx.textAlign = wide ? "left" : "center";
-    { const tw = ctx.measureText(multiBan.text).width, bx = wide ? mxp - 12 : mxp - tw / 2 - 12; ctx.fillStyle = "rgba(6,30,60,.42)"; ctx.beginPath(); ctx.roundRect(bx, my - px * 0.62, tw + 24, px * 1.24, px * 0.6); ctx.fill(); }   // 물고기·폭발 위에서도 읽히게 반투명 받침
     ctx.strokeText(multiBan.text, mxp, my);
     ctx.fillStyle = multiBan.tier === 2 ? RAINBOW_COL[Math.floor(clock * 12) % 6] : multiBan.tier === 1 ? "#ff9ee0" : "#7dffb0"; ctx.fillText(multiBan.text, mxp, my);
     ctx.globalAlpha = 1;
@@ -1685,17 +1705,18 @@ function render() {
   // 콤보 숫자(오른쪽 위): 단계 이름과 색, 단계가 바뀌면 튀어 오른다
   if (world.combo >= 3 && mode === "play" && !(bannerT > 0) && !(multiBan && !(view.w > view.h * 1.2))) {
     ctx.setTransform(k, 0, 0, k, 0, 0);
-    const c = world.combo, sz = Math.min(52, 24 + Math.log2(c) * 5) * (Math.min(vw, vh) < 500 ? 0.62 : 1), bump = (world.comboT > L.FEVER.gap - 0.1 ? 1.15 : 1) * (1 + comboPop * 0.9);
-    const cx = view.w - 16, cy = topSafe + sz * bump * 0.62 + 6;
-    ctx.globalAlpha = Math.min(1, world.comboT / 0.4 + 0.3);
+    const c = world.combo, sz = Math.min(52, 24 + Math.log2(c) * 5) * (Math.min(vw, vh) < 500 ? 0.62 : 1), bump = (world.comboT > L.FEVER.gap - 0.1 ? 1.15 : 1) * (1 + comboPop * 0.35), px = Math.min(64, sz * bump);
+    const cx = view.w - 16, cy = topSafe + px * 0.62 + 6;
+    // 대왕이 오른쪽 위 1/4 에 있으면 글씨가 비켜 준다(옅게)
+    const bs = world.boss, under = bs && bs.x - cam.x > view.w / 2 && bs.x - cam.x < view.w + 60 && bs.y - cam.y < view.h / 2 && bs.y - cam.y > -60;
+    ctx.globalAlpha = Math.min(1, world.comboT / 0.4 + 0.3) * (under ? 0.35 : 1);
     const ti = L.comboTier(c), T = ti >= 0 ? L.COMBO_TIERS[ti] : null;
     // 콤보가 끊기기까지 남은 시간: 숫자 왼쪽의 작은 고리
-    { ctx.font = "900 " + Math.round(sz * bump) + "px " + FONT; const rx = cx - ctx.measureText(c + " 콤보").width - 24, kk = Math.max(0, world.comboT / L.FEVER.gap); ctx.lineWidth = 6; ctx.strokeStyle = "rgba(6,30,60,.6)"; ctx.beginPath(); ctx.arc(rx, cy, 13, 0, TAU); ctx.stroke(); ctx.strokeStyle = !T ? "#ffe27a" : T.color === "rainbow" ? RAINBOW_COL[Math.floor(clock * 10) % 6] : T.color; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(rx, cy, 13, -Math.PI / 2, -Math.PI / 2 + kk * TAU); ctx.stroke(); }
+    { ctx.font = "900 " + Math.round(px) + "px " + FONT; const rx = cx - ctx.measureText(c + " 콤보").width - 24, kk = Math.max(0, world.comboT / L.FEVER.gap); ctx.lineWidth = 6; ctx.strokeStyle = "rgba(6,30,60,.6)"; ctx.beginPath(); ctx.arc(rx, cy, 13, 0, TAU); ctx.stroke(); ctx.strokeStyle = !T ? "#ffe27a" : T.color === "rainbow" ? RAINBOW_COL[Math.floor(clock * 10) % 6] : T.color; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(rx, cy, 13, -Math.PI / 2, -Math.PI / 2 + kk * TAU); ctx.stroke(); }
     ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
-    ctx.font = "900 " + Math.round(sz * bump) + "px " + FONT; ctx.lineWidth = 7; ctx.strokeStyle = "rgba(6,30,60,.88)";
-    { ctx.font = "900 " + Math.round(sz * bump) + "px " + FONT; const tw = ctx.measureText(c + " 콤보").width; ctx.fillStyle = "rgba(6,30,60,.42)"; ctx.beginPath(); ctx.roundRect(cx - tw - 10, cy - sz * bump * 0.62, tw + 22, sz * bump * 1.24, sz * 0.6); ctx.fill(); }
+    ctx.font = "900 " + Math.round(px) + "px " + FONT; ctx.lineWidth = 7; ctx.strokeStyle = "rgba(6,30,60,.88)";
     ctx.strokeText(c + " 콤보", cx, cy); ctx.fillStyle = !T ? "#ffe27a" : T.color === "rainbow" ? RAINBOW_COL[Math.floor(clock * 10) % 6] : T.color; ctx.fillText(c + " 콤보", cx, cy);
-    if (T) { ctx.font = "900 " + Math.round(20 * (1 + comboPop)) + "px " + FONT; ctx.lineWidth = 5; ctx.strokeText(T.name, cx, cy + sz * 0.75); ctx.fillText(T.name, cx, cy + sz * 0.75); }
+    if (T) { ctx.font = "900 " + Math.round(20 * (1 + comboPop * 0.35)) + "px " + FONT; ctx.lineWidth = 5; ctx.strokeText(T.name, cx, cy + px * 0.62 + 14); ctx.fillText(T.name, cx, cy + px * 0.62 + 14); }
     ctx.globalAlpha = 1;
   }
   // 끝나기 5초: 위쪽 큰 숫자(잠수정보다 위)
@@ -1712,7 +1733,7 @@ function render() {
     ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc((stick.ax + dx * m) * dpr, (stick.ay + dy * m) * dpr, 24 * dpr, 0, TAU); ctx.fill();
     ctx.globalAlpha = 1;
   }
-  if (bannerT > 0 && mode !== "over" && !ult) {
+  if (bannerT > 0 && mode !== "over" && !ult && bossIntroT <= 0) {
     const by = mode === "play" || mode === "paused" ? bannerY || topSafe + 24 : view.h * 0.74;
     ctx.setTransform(k, 0, 0, k, 0, 0);
     // 아주 큰 글자는 튀어나오듯 커졌다가 자리 잡는다
@@ -1797,6 +1818,8 @@ function ui(rdt) {
   if (feverIntro > 0) feverIntro -= rdt * 1.4; if (feverOutro > 0) feverOutro -= rdt;
   if (bossIntroT > 0) { bossIntroT -= rdt; if (bossIntroT <= 0.4 && mode === "play") { dimTo = 0; lboxTo = 0; } }
   if (ringWarn > 0) ringWarn -= rdt; if (currentFx > 0 && world && !world.current) currentFx = 0;
+  // 문제·카드 창이 떠 있는 동안 터보 게이지를 숨긴다(자리는 남겨 큰 글자 높이가 튀지 않게)
+  const fvHide = mode === "quiz" || mode === "cards" ? "hidden" : ""; if (feverEl.style.visibility !== fvHide) feverEl.style.visibility = fvHide;
   if (clock - topSafeAt > 0.5) { topSafeAt = clock; measureTop(); }
   if (ghostT > 0) ghostT -= rdt;
   if (godRays > 0) godRays -= rdt;
@@ -1851,7 +1874,7 @@ function ui(rdt) {
   if (world && mode === "outro" && outro) outroStep(rdt);
 }
 // 늦게 터뜨리는 꾸밈 하나
-let tingN = 0, tingAt = -9, bigSaid = false;
+let tingN = 0, tingAt = -9, bigSaid = false, bigLater = false;
 // 대왕 끝 장면: 씻긴 대왕 친구가 효과 위에서 커졌다가 웃으며 둥실(하얗게 날아가지 않게 효과 위에 그림)
 function drawFinaleFriend() {
   const f = finale; if (!f) return;
