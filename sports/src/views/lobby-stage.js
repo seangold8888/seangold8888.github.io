@@ -1,7 +1,7 @@
 // 셸 뒤 경기장 장면(경기장·종목 카드·차례·결과·시상식 화면 뒤): 청군은 왼쪽, 백군은 오른쪽에 서서 응원한다.
 // focus(id) = 그 아이가 앞으로 나와 크게(차례 넘기기), cheer(team) = 그 편이 폴짝(점수·우승).
 import { createStage } from "../render/stage.js?v=1";
-import { createActor, loadKidSprites } from "../render/sprites.js?v=1";
+import { createActor, loadKidSprites, loadImage } from "../render/sprites.js?v=1";
 import { loadAtlas } from "../render/pose-card.js?v=1";
 import { kidById } from "../kids.js?v=1";
 
@@ -23,7 +23,17 @@ export function createLobby(root) {
     }
     return actors.get(id);
   }
-  function flag(g, x, color, ink) {
+  const cloth = {};          // 청군·백군 깃발 그림. undefined = 받는 중, null = 못 받음(색 네모로)
+  for (const t of ["blue", "white"]) loadImage(new URL(`../../art/flag/${t}.webp?v=1`, import.meta.url).href).then(im => { cloth[t] = im; });
+  function flag(g, x, team, color, ink, dir = 1) {          // dir -1 = 천이 왼쪽으로
+    const im = cloth[team];
+    if (im) {                // 깃대는 그대로, 천은 깃대 쪽을 붙인 채 끝만 위아래로 살짝
+      const s = 392 / im.height, px = 30, w0 = px * s, top = -392 + 6;
+      g.save(); g.translate(x, 0); g.scale(dir, 1); g.drawImage(im, 0, 0, px, im.height, -16 * s, top, w0, 392);
+      g.translate(w0 - 16 * s, top); g.transform(1, Math.sin(st.t * 2.6 + x) * 0.035, 0, 1, 0, 0);
+      g.drawImage(im, px, 0, im.width - px, im.height, 0, 0, (im.width - px) * s, 392); g.restore(); return;
+    }
+    if (im === undefined && st.t < 3) return;
     g.fillStyle = "#6b6f80"; g.fillRect(x - 3, -360, 6, 360);
     const w = Math.sin(st.t * 4 + x) * 10;
     g.fillStyle = color; g.strokeStyle = ink; g.lineWidth = 3;
@@ -45,7 +55,8 @@ export function createLobby(root) {
       st.begin(dt);
       const blue = kids.filter(k => k.team === "blue"), white = kids.filter(k => k.team === "white");
       const edge = Math.min(v.w / 2 - 140, 760);
-      if (!empty) st.add({ z: -3, draw: g => { flag(g, -edge - 60, "#2f6bff", "#1a3fb0"); flag(g, edge + 60, "#ffffff", "#30364f"); } });
+      // 세로 폰은 두 깃대가 가까워 천이 겹친다 → 청군 깃발은 바깥(왼쪽)으로
+      if (!empty) st.add({ z: -3, draw: g => { flag(g, -edge - 60, "blue", "#2f6bff", "#1a3fb0", edge < 60 ? -1 : 1); flag(g, edge + 60, "white", "#ffffff", "#30364f"); } });
       const place = (list, side) => list.forEach((k, i) => {
         const a = actors.get(k.id); if (!a) return;
         const focused = focusId === k.id;

@@ -5,7 +5,7 @@ import * as R from "./baseball-rules.js?v=1";
 import { bb, load as loadBatSounds } from "./baseball-sfx.js?v=2";
 
 const VIEWS = {
-  stage: () => import("../views/baseball-stage.js?v=2"),
+  stage: () => import("../views/baseball-stage.js?v=3"),
 };
 
 export default {

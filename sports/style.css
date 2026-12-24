@@ -1,5 +1,5 @@
 @font-face { font-family: "Pretendard Variable"; font-weight: 45 920; font-display: swap; src: url("../sanguo/fonts/pretendard/PretendardVariable.woff2") format("woff2-variations"); }
-:root { --blue: #2f6bff; --blue-d: #1a3fb0; --white: #ffffff; --ink: #1d2550; --gold: #ffcf2e; --gold-d: #d38b00; --card: rgba(255,255,255,.94); }
+:root { --blue: #2f6bff; --blue-d: #1a3fb0; --white: #ffffff; --ink: #1d2550; --gold: #ffcf2e; --gold-d: #d38b00; --card: linear-gradient(180deg, #ffffff, #eef4ff); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { position: fixed; inset: 0; height: 100dvh; background: #7cc8ff; color: var(--ink); font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, sans-serif; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
@@ -24,7 +24,7 @@ img { -webkit-user-drag: none; }
 
 /* 화면 공통 */
 .screen { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
-.card, .title-card, .sheet-card { background: var(--card); border-radius: 28px; box-shadow: 0 18px 50px rgba(10,30,90,.32), inset 0 -6px 0 rgba(30,60,140,.08); }
+.card, .title-card, .sheet-card { background: var(--card); border-radius: 28px; box-shadow: 0 18px 50px rgba(10,30,90,.32), inset 0 0 0 3px var(--blue), inset 0 -8px 0 rgba(47,107,255,.16); }
 .card { width: min(520px, 100%); max-height: 100%; overflow: auto; padding: 22px 22px 18px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 h2 { margin: 0; font-size: clamp(24px, 4vw, 34px); font-weight: 900; letter-spacing: -.03em; }
 .lead { margin: 0; font-size: clamp(16px, 2.4vw, 20px); font-weight: 750; color: #44507e; }
@@ -251,17 +251,19 @@ body:has(.letterbox) .hud-sub { visibility: hidden; }          /* 다시 보기 
 @keyframes medal { 0% { transform: scale(0) rotate(-200deg); } 100% { transform: none; } }
 #ceremony, #final { flex-direction: column; gap: 10px; background: radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.35), transparent 60%); }
 .cer-title { color: #fff; -webkit-text-stroke: 2px #1d2a8a; paint-order: stroke fill; text-shadow: 0 4px 0 #1d2a8a; font-size: clamp(28px, 5vw, 44px); text-align: center; }
-.podium { display: flex; align-items: flex-end; justify-content: center; gap: 10px; flex-wrap: wrap; width: min(640px, 100%); }
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 0; flex-wrap: wrap; width: min(640px, 100%); }
 .pod { display: flex; flex-direction: column; align-items: center; width: clamp(96px, 26vw, 170px); animation: rise .7s cubic-bezier(.2,1.4,.4,1) backwards; }
 .pod.p1 { animation-delay: .5s; } .pod.p2 { animation-delay: .25s; }
 @keyframes rise { from { transform: translateY(60px); opacity: 0; } }
 .pod-face { margin-bottom: 4px; height: clamp(80px, 20vh, 170px); width: auto; filter: drop-shadow(0 8px 6px rgba(0,0,30,.3)); }
 .pod.p1 .pod-face { height: clamp(96px, 25vh, 210px); animation: bob 1s ease-in-out infinite; }
 .pod-medal { font-size: clamp(30px, 6vmin, 50px); line-height: 1; margin-bottom: -6px; position: relative; z-index: 2; }
-.pod b { font-size: 18px; font-weight: 900; color: #fff; text-shadow: 0 2px 0 #1d2a8a; }
-.pod-score { font-weight: 850; color: #fff; text-shadow: 0 2px 0 #1d2a8a; font-variant-numeric: tabular-nums; }
+/* 메달 아래 흰 알약 한 줄: 이름 · (컴퓨터) · 점수 */
+.pod-tag { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; padding: 3px 12px 4px; border-radius: 16px; background: #fff; box-shadow: 0 3px 0 rgba(20,40,110,.28), 0 6px 14px rgba(10,30,90,.22); white-space: nowrap; position: relative; z-index: 2; }
+.pod b { font-size: 18px; font-weight: 900; color: var(--ink); }
+.pod-tag i { padding: 1px 7px 2px; border-radius: 9px; background: #e3eaff; color: #44507e; font-size: 12px; font-style: normal; font-weight: 850; }
+.pod-score { font-size: 17px; font-weight: 900; color: var(--blue-d); font-variant-numeric: tabular-nums; }
 .pod-step { width: 100%; display: grid; place-items: center; border-radius: 14px 14px 4px 4px; font-size: 34px; font-weight: 920; color: #fff; background: linear-gradient(180deg, #8fa6ff, #4b66d8); box-shadow: inset 0 -8px 0 rgba(0,0,0,.15); }
-.pod.white .pod-step { background: linear-gradient(180deg, #ffffff, #cfd6ea); color: #22306b; }
 .pod.p1 .pod-step { height: clamp(70px, 15vh, 130px); } .pod.p2 .pod-step { height: clamp(50px, 10vh, 90px); } .pod.p3 .pod-step, .pod.p4 .pod-step { height: clamp(36px, 7vh, 64px); }
 .pod-rest { flex-basis: 100%; text-align: center; font-weight: 800; color: #fff; text-shadow: 0 2px 0 #1d2a8a; }
 .team-gain { display: flex; gap: 10px; }
@@ -353,10 +355,13 @@ body:has(.letterbox) .hud-sub { visibility: hidden; }          /* 다시 보기 
 .pod-one .pod-face { order: 1; }          /* 이름·점수는 머리 위로, 발은 단 위에 */
 .pod-face.pose-cv { margin-bottom: -6px; filter: drop-shadow(0 8px 6px rgba(0,0,30,.3)); }
 .pod.shared { width: clamp(190px, 52vw, 340px); }
-.pod.shared .pod-step { font-size: clamp(22px, 4.6vmin, 32px); background: linear-gradient(180deg, #ffe680, #f0b400); color: #5a3500; }
-.pod.p1:not(.shared) .pod-step { background: linear-gradient(180deg, #ffe680, #f0b400); color: #5a3500; }
-.pod.p1.blue:not(.shared) .pod-step, .pod.p1.white:not(.shared) .pod-step { box-shadow: inset 0 -8px 0 rgba(0,0,0,.12); }
-.pod-one.blue b { text-shadow: 0 2px 0 #1a3fb0; } .pod-one.white b { text-shadow: 0 2px 0 #30364f; }
+/* 금·은 단은 한 덩어리 시상대 그림을 가운데서 자른 것(붙여 놓는다). 그림이 안 오면 뒤의 색 상자가 보인다 */
+.pod.p1 .pod-step, .pod.p2 .pod-step { height: auto; border-radius: 0; box-shadow: none; color: #5a3500; }
+.pod.p1:not(.shared) .pod-step { aspect-ratio: 408 / 310; background: url("art/podium/gold.webp?v=1") center / 100% 100% no-repeat, linear-gradient(#f5b81c, #f5b81c) center / 92% 88% no-repeat; }
+.pod.p2:not(.shared) .pod-step { aspect-ratio: 404 / 208; background: url("art/podium/silver.webp?v=1") center / 100% 100% no-repeat, linear-gradient(#d3d5dd, #d3d5dd) center / 92% 84% no-repeat; }
+.pod.shared .pod-step { aspect-ratio: 769 / 309; padding-top: 3%; font-size: clamp(26px, 5vmin, 40px); text-shadow: 0 2px 0 rgba(255,240,170,.8); background: url("art/podium/wide.webp?v=1") center / 100% 100% no-repeat, linear-gradient(#f5b81c, #f5b81c) center / 94% 88% no-repeat; }
+.pod-kids { position: relative; z-index: 1; margin-bottom: -4px; }
+@media (max-width: 520px) { .pod:not(.shared) { width: 38vw; } }
 .final-kids { display: flex; align-items: flex-end; gap: 6px; min-height: 60px; }
 .final-face.pose-cv { filter: drop-shadow(0 6px 5px rgba(0,0,30,.25)); }
 
@@ -413,6 +418,8 @@ body:has(.letterbox) .hud-sub { visibility: hidden; }          /* 다시 보기 
 .res-tags span { padding: 3px 12px; border-radius: 14px; background: #eef2ff; color: #44507e; font-size: 15px; font-weight: 850; white-space: nowrap; }
 .res-tags .gold-tag { background: linear-gradient(180deg, #fff3b0, #ffd84a); color: #5a3500; box-shadow: 0 2px 0 var(--gold-d); animation: buffin .5s .25s cubic-bezier(.2,1.6,.4,1) backwards; }
 .res-tags .nextm.big { background: #1d2a5e; color: #fff; font-size: 18px; }
+/* 카드가 들어올 때 통(결과 카드는 .in 이 맡는다) */
+.screen:not([hidden]) > .card:not(.result-card), .screen:not([hidden]) > .title-card, .sheet:not([hidden]) > .sheet-card { animation: cardin .22s cubic-bezier(.2,1.3,.4,1); }
 .result-card.in { animation: cardin .18s cubic-bezier(.2,1.5,.4,1); }
 @keyframes cardin { from { transform: scale(.8); opacity: 0; } }
 #result .go.wait, #turn .go.wait { pointer-events: none; }
@@ -435,3 +442,17 @@ body:has(.letterbox) .hud-sub { visibility: hidden; }          /* 다시 보기 
   .fx-banner.ready b.beat, .chip.score.got, .hud.hot .chip.round, .result-card.in, .res-tags .gold-tag, .verdict, .rival.won { animation: none; }
   .fx-banner.start { animation-name: banner; }
 }
+
+/* ---------- 문제 창(assets/study/game-quiz.js 의 모양만 덮어쓰기): 흰 카드 · 파랑 글씨 · 금색 입체 단추 ---------- */
+html[data-play="sports"] .gq-layer .gq-panel { padding: 10px clamp(14px, 3vmin, 20px) 18px; border: 0; border-radius: 26px; box-shadow: 0 18px 50px rgba(10,30,90,.32), inset 0 0 0 3px var(--blue), inset 0 -8px 0 rgba(47,107,255,.16); animation: gqin .22s cubic-bezier(.2,1.3,.4,1); }
+@keyframes gqin { from { transform: translateX(-50%) scale(.8); opacity: 0; } }
+html[data-play="sports"] .gq-layer .gq-kicker { margin: 0 0 2px; color: #b35a00; }
+html[data-play="sports"] .gq-layer .gq-formula { margin: 2px 0 8px; font-size: clamp(21px, min(5.6vw, 4.2vh), 34px); line-height: 1.22; text-wrap: balance; }
+html[data-play="sports"] .gq-layer .gq-pic { margin: 0 0 8px; }
+html[data-play="sports"] .gq-layer .gq-pic .g { background: #dfe8ff; }
+html[data-play="sports"] .gq-layer .gq-panel .gq-btn { border-radius: 20px; }
+html[data-play="sports"] .gq-layer .gq-panel .gq-btn:not(.gq-ok):not(.gq-no) { background: linear-gradient(180deg, #ffe066, var(--gold)); color: #3a2400; box-shadow: 0 5px 0 var(--gold-d); }
+html[data-play="sports"] .gq-layer .gq-panel .gq-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--gold-d); }
+html[data-play="sports"] .gq-layer .gq-say { margin: 10px 0 0; }
+html[data-play="sports"] .gq-layer .gq-say:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .screen:not([hidden]) > .card:not(.result-card), .screen:not([hidden]) > .title-card, .sheet:not([hidden]) > .sheet-card, html[data-play="sports"] .gq-layer .gq-panel { animation: none; } }

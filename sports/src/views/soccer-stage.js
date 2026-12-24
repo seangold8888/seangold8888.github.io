@@ -32,6 +32,14 @@ async function loadSoccerSprites(kidId) {
   return base;
 }
 
+// 곰돌이 골키퍼 그림. ax·ay = 기준점(px: 다이빙은 엉덩이, 나머지는 두 발 가운데·바닥), gx·gy = 두 장갑 가운데(잡은 공 자리)
+const KEEP_ART = { ready: { ax: 133, ay: 298, gx: 133, gy: 190 }, sleepy: { ax: 85, ay: 308, gx: 85, gy: 190 }, dive: { ax: 112, ay: 146, gx: 372, gy: 92 }, sit: { ax: 146, ay: 280, gx: 146, gy: 250 }, cheer: { ax: 131, ay: 362, gx: 128, gy: 26 } };
+const KEEP_PX = 0.0045;                   // 그림 1px = m
+async function loadKeeper() {
+  const names = Object.keys(KEEP_ART), im = await Promise.all(names.map(n => loadImage(ART + `bear/keep-${n}.webp?v=1`)));
+  return im.every(Boolean) ? Object.fromEntries(names.map((n, i) => [n, im[i]])) : null;
+}
+
 export async function createView({ root, kid, cast = [], demo = false, safe = null }) {
   const man = await loadManifest();
   // 배경: manifest 에 soccer 칸이 생기면 그것, 없으면 운동장 그림판(lobby 와 같은 field)
@@ -43,6 +51,8 @@ export async function createView({ root, kid, cast = [], demo = false, safe = nu
   const me = { actor: null };
   loadSoccerSprites(kid.id).then(s => { me.actor = createActor(s); });
   const kidScale = kid.scale || 1;
+  let keepArt;                            // undefined = 받는 중, null = 못 받음(코드 그림으로)
+  loadKeeper().then(k => { keepArt = k; });
 
   /* ---------- 배치(화면 비율마다) ---------- */
   let L = null, pitchCache = null;
@@ -329,6 +339,8 @@ export async function createView({ root, kid, cast = [], demo = false, safe = nu
     const G = L.G, base = P3w(G, pose.u, 0, -0.25), k = base.k;
     // 그림자(진한 발밑 + 옅게 번진 그림자)
     { const sg = g.createRadialGradient(base.x, base.y, 0, base.x, base.y, 0.6 * k); sg.addColorStop(0, "rgba(15,35,5,.45)"); sg.addColorStop(1, "rgba(15,35,5,0)"); g.fillStyle = sg; g.beginPath(); g.ellipse(base.x, base.y, 0.6 * k, 0.15 * k, 0, 0, TAU); g.fill(); }
+    const head = P3w(G, pose.u, (pose.hip + 1.05) / GH, -0.25);
+    if (keepArt || (keepArt === undefined && st.t < 3)) return { glove: keepArt ? keeperArt(g, pose, base, k) : { x: base.x, y: base.y - pose.hip * k }, head };
     g.save();
     g.translate(base.x, base.y - (pose.hip + pose.jump) * k);
     g.rotate(pose.rot);
@@ -387,7 +399,23 @@ export async function createView({ root, kid, cast = [], demo = false, safe = nu
     g.restore();
     const inv = st.g.getTransform().inverse();
     const sp = new DOMPoint(gm.x, gm.y).matrixTransform(m), wp = sp.matrixTransform(inv);
-    return { glove: { x: wp.x, y: wp.y }, head: P3w(G, pose.u, (pose.hip + 1.05) / GH, -0.25) };
+    return { glove: { x: wp.x, y: wp.y }, head };
+  }
+  // 자세(keeperPose) → 그림 고르기. 다이빙 그림은 오른쪽으로 누워 있어서 몸 각도에서 그만큼 뺀다(왼쪽은 좌우 뒤집기)
+  function keeperArt(g, pose, base, k) {
+    const side = pose.rot < 0 ? -1 : 1, tilt = Math.abs(pose.rot), stretch = pose.gl[0][1] < -1.05;
+    const n = !stretch && (pose.face === "dizzy" || pose.face === "confused") ? "sit" : pose.face === "happy" && tilt < 0.75 ? "cheer" : tilt > 0.75 || (stretch && tilt > 0.15) ? "dive" : pose.face === "sleepy" ? "sleepy" : "ready";
+    const A = KEEP_ART[n], s = KEEP_PX * k;
+    let ang, y, sx = 1, sy = 1;
+    if (n === "dive") {                   // 엉덩이 높이 그대로, 다만 배가 땅 밑으로 들어가지 않게
+      ang = side * (tilt - 1.4); y = base.y - Math.max(pose.hip + pose.jump, 0.32) * k; sx = side;
+    } else {
+      ang = pose.rot * (n === "sit" ? 0.25 : 0.6); y = base.y - pose.jump * k;
+      const q = n === "sit" ? 0 : (pose.hip - 0.5) * 0.9; sy = 1 + clamp(q, -0.08, 0.05); sx = 2 - sy;          // 까딱까딱(엉덩이 높이) → 살짝 눌림
+    }
+    g.save(); g.translate(base.x, y); g.rotate(ang); g.scale(s * sx, s * sy); g.drawImage(keepArt[n], -A.ax, -A.ay); g.restore();
+    const dx = (A.gx - A.ax) * s * sx, dy = (A.gy - A.ay) * s * sy, c = Math.cos(ang), z = Math.sin(ang);
+    return { x: base.x + dx * c - dy * z, y: y + dx * z + dy * c };
   }
 
   function bubble(g, x, y, text, o = {}) {

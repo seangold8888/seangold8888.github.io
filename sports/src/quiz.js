@@ -25,7 +25,7 @@ export function createQuiz(opts = {}) {
       try {
         const r = await GQ.ask({
           kid: kidId, title: title || "맞히면 보너스!", hint: o.hint || "", pace: o.pace,
-          theme: { bg: "rgba(18,40,110,.96)", accent: "#ffd84a" },
+          theme: { bg: "linear-gradient(180deg,#ffffff,#eef4ff)", text: "#1a3fb0", sub: "#44507e", accent: "#ff9d00", width: "600px" },          // 나머지 모양(금색 단추·글자 크기)은 style.css 의 .gq-*
           closeDelay: o.closeDelay != null ? o.closeDelay : 520,
           onCorrect: res => { try { return o.onCorrect ? o.onCorrect({ firstTry: !!res.firstTry }) || "" : ""; } catch (e) { console.error(e); return ""; } },
           onWrong: o.onWrong,

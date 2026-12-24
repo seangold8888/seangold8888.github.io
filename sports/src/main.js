@@ -3,15 +3,15 @@
 import { KIDS, TEAMS, kidById, kidArt, makeTeams, difficultyBadge } from "./kids.js?v=1";
 import { loadSave, writeSave, recordResult } from "./save.js?v=1";
 import { sfx, unlock, setOn, play, loadSounds } from "./sfx.js?v=2";
-import { createQuiz } from "./quiz.js?v=1";
+import { createQuiz } from "./quiz.js?v=2";
 import { createJuice } from "./juice.js?v=3";
 import { createReplay } from "./replay.js?v=1";
-import { SLOTS, isOpen, loadEvent } from "./events/index.js?v=6";
+import { SLOTS, isOpen, loadEvent } from "./events/index.js?v=7";
 import { medalFor, rankResults, teamPoints, addPoints, winner, cpuScore, MEDAL_LABEL, TEAM_POINT_CAPTION, teamScoreText, podiumGroups } from "./scoring.js?v=1";
 import { safeArea } from "./layout.js?v=1";
 import { poseCanvas, CEREMONY_POSE, CHEER_POSE, CALM_POSE } from "./render/pose-card.js?v=1";
 import { cameraSupported, openPose, PRIVACY_LINE } from "./camera/pose.js?v=1";
-import { createLobby } from "./views/lobby-stage.js?v=2";
+import { createLobby } from "./views/lobby-stage.js?v=3";
 
 export const VIEW_KIND = "stage";        // 그림 방식(종목 view 이름). 새 겉모습이 생기면 여기만 바꾼다.
 
@@ -73,7 +73,9 @@ function sideConfetti(card, n) {
   juice.confetti(Math.round(n / 2), { x: 0.1, y, power: 0.42, spread: 0.45 }); juice.confetti(Math.round(n / 2), { x: 0.9, y, power: 0.42, spread: 0.45 });
 }
 // 결과·사촌 차례 카드가 앞에 나온 아이 얼굴을 가리지 않게: 카드 아래 끝을 경기장 장면에 알려 준다(lobby-stage.js 가 아이 키를 맞춘다)
-function clearHead(card) { if (lobby) lobby.setTop(card ? card.getBoundingClientRect().bottom + 14 : 0); }
+// 카드가 통 하고 들어오는 동안에도 다 뜬 자리로 잰다(getBoundingClientRect 는 줄어든 크기를 준다). 카드의 기준은 화면을 꽉 채운 .screen
+const cardBox = el => ({ left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight, bottom: el.offsetTop + el.offsetHeight });
+function clearHead(card) { if (lobby) lobby.setTop(card ? cardBox(card).bottom + 14 : 0); }
 
 /* ---------- 안전 구역(layout.js): 점수판·알림 띠·톡 버튼 띠를 비우고 남은 칸에 아이를 ---------- */
 let safeCache = null;
@@ -88,9 +90,9 @@ function gameSafe() {
   return sa;
 }
 function demoSafe() {
-  const W = innerWidth, H = innerHeight, r = document.querySelector(".title-card")?.getBoundingClientRect();
+  const W = innerWidth, H = innerHeight, tc = document.querySelector(".title-card"), r = tc && cardBox(tc);
   const tb = $("topbar").hidden ? 0 : $("topbar").getBoundingClientRect().bottom + 4;
-  return safeArea({ W, H, demoCard: r ? { x: r.left, y: r.top, w: r.width, h: r.height } : { x: W * 0.55, y: H * 0.55, w: W * 0.45, h: H * 0.45 }, topBar: tb });
+  return safeArea({ W, H, demoCard: r && r.width ? { x: r.left, y: r.top, w: r.width, h: r.height } : { x: W * 0.55, y: H * 0.55, w: W * 0.45, h: H * 0.45 }, topBar: tb });
 }
 juice.setSafe(() => ($("hud").hidden ? null : gameSafe()));
 juice.setActor(() => { try { return current && current.handle && current.handle.actorRect ? current.handle.actorRect() : null; } catch (_) { return null; } });
@@ -214,7 +216,7 @@ async function startDemo() {
   // 첫 화면 카드가 가로에선 오른쪽, 세로에선 아래를 가린다 → 아이를 빈 쪽에
   // feet = 땅(아이 발)이 올 화면 높이 비율. 세로는 카드 바로 위.
   ctx.frame = () => {
-    const r = document.querySelector(".title-card")?.getBoundingClientRect();
+    const tc = document.querySelector(".title-card"), r = tc && cardBox(tc);
     if (innerWidth > innerHeight) {          // 가로: 카드 왼쪽 빈 곳 가운데
       const free = r ? r.left / innerWidth : 0.5;
       return { x: 0.5 - free / 2, feet: 0.9, zoom: innerHeight < 500 ? 0.9 : 1 };
@@ -636,11 +638,13 @@ async function ceremony(ev, results) {
       const one = document.createElement("div"); one.className = "pod-one " + r.team;
       const md = document.createElement("span"); md.className = "pod-medal"; md.textContent = r.medal ? MEDAL_ICON[r.medal] : "🎽";
       const im = poseCanvas(r.id, grp.rank === 1 ? PZ.win : PZ.still, { h: Math.round(podH() * (grp.rank === 1 ? 1 : 0.86) * (k.scale || 1)), cls: "pod-face" });
-      const nm = document.createElement("b"); nm.textContent = k.name + (r.cpu ? " 🤖" : "");
+      const nm = document.createElement("b"); nm.textContent = k.name;
       const sc = document.createElement("span"); sc.className = "pod-score"; sc.textContent = `${r.score}점`;
-      one.append(md, im, nm, sc); kids.appendChild(one);
+      const tag = document.createElement("span"); tag.className = "pod-tag"; tag.append(nm);
+      if (r.cpu) { const c = document.createElement("i"); c.textContent = "컴퓨터"; tag.append(c); }
+      tag.append(sc); one.append(md, im, tag); kids.appendChild(one);
     }
-    const step = document.createElement("div"); step.className = "pod-step"; step.textContent = grp.shared ? grp.label : grp.rank;
+    const step = document.createElement("div"); step.className = "pod-step"; step.setAttribute("aria-label", grp.label); step.textContent = grp.shared ? grp.label : grp.rank > 2 ? grp.rank : "";          // 1·2 는 시상대 그림에 새겨 있다
     col.append(kids, step);
     pod.appendChild(col);
   }

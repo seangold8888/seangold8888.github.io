@@ -5,7 +5,7 @@ import * as R from "./soccer-rules.js?v=1";
 import { ssfx, load as loadBallSounds } from "./soccer-sfx.js?v=2";
 
 const VIEWS = {
-  stage: () => import("../views/soccer-stage.js?v=1"),
+  stage: () => import("../views/soccer-stage.js?v=2"),
 };
 
 // 청백전 서든 데스: 앞 차례(다른 편) 골 수를 기억한다(같은 종목 모듈이 두 차례 내내 살아 있다)

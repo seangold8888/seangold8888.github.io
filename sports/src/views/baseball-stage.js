@@ -1,4 +1,4 @@
-// 야구 겉모습(2.5D 무대): 운동장 그림판 + 코드로 그린 야구장(내야 흙·베이스·파울선·마운드) + 곰돌이 투수(코드 그림)
+// 야구 겉모습(2.5D 무대): 운동장 그림판 + 코드로 그린 야구장(내야 흙·베이스·파울선·마운드) + 곰돌이 투수(그림 art/bear, 못 받으면 코드 그림)
 // + 아이 Actor(진짜 스윙 아틀라스, 방망이가 그림 안) + 코드로 그린 공(잔상·그림자·황금 꼬리).
 // 약속: createView({ root, kid, cast, demo, juice, frame }) → { render(snap, dt), cue(ev), replay(clip,{speed,label}) → Promise, destroy() }
 //
@@ -35,6 +35,14 @@ async function loadBatSprites(kidId) {
   return loadKidSprites(kidId, ["idle", "swing"]);          // 그림이 없으면 공용 자리표시(아이 그림 한 장)
 }
 
+// 곰돌이 투수 그림 세 장(준비 · 다리 들고 공 든 자세 · 던진 직후). ax = 땅에 닿은 발 가운데(px), x = 그 발이 놓일 자리(곰 단위), 그림 1px = 0.57 단위
+const BEAR = { ready: { ax: 100, x: 0 }, wind: { ax: 110, x: -14 }, throw: { ax: 113, x: -34 } };
+async function loadBear() {
+  const url = n => new URL(`../../art/bear/pitch-${n}.webp?v=1`, import.meta.url).href, names = Object.keys(BEAR);
+  const im = await Promise.all(names.map(n => loadImage(url(n))));
+  return im.every(Boolean) ? Object.fromEntries(names.map((n, i) => [n, im[i]])) : null;
+}
+
 export function createView({ root, kid, demo = false, frame = null, safe = null }) {
   // 운동장 그림판: manifest 의 backgrounds.lobby(= field 그림판)를 같이 쓴다(공용 manifest 를 건드리지 않으려고)
   const st = createStage(root, { eventId: "lobby" });
@@ -46,6 +54,9 @@ export function createView({ root, kid, demo = false, frame = null, safe = null 
     swingAt = sp.atlases.swing || null;
     if (sp.atlases.batidle) idleA.play("batidle"); else idleA.play("idle");
   });
+
+  let bear;                             // undefined = 받는 중, null = 못 받음(코드 그림으로)
+  loadBear().then(b => { bear = b; });
 
   let replaying = false, goldFx = 0, goldGetT = 0, impactT = 0, fireworks = [], landed = new Set(), labels = [], lastKey = null;
   const off = document.createElement("canvas"); off.width = 512; off.height = 512; const og = off.getContext("2d");
@@ -169,7 +180,7 @@ export function createView({ root, kid, demo = false, frame = null, safe = null 
     poly([at(60, -1.2), at(60, 1.2), at(60.6, 1.2), at(60.6, -1.2)], "#fff");
   }
 
-  /* ---------- 곰돌이 투수(코드 그림, 왼쪽=타자 쪽을 본다) ---------- */
+  /* ---------- 곰돌이 투수(왼쪽=타자 쪽을 본다) ---------- */
   function pitcherPose(s) {
     const w = s.wind || 1;
     if (s.phase === "windup") {
@@ -188,6 +199,13 @@ export function createView({ root, kid, demo = false, frame = null, safe = null 
     g.fillStyle = sh; g.beginPath(); g.ellipse(0, 0, 70, 16, 0, 0, TAU); g.fill();
     const sh2 = g.createRadialGradient(40, -4, 0, 40, -4, 110); sh2.addColorStop(0, "rgba(30,25,10,.22)"); sh2.addColorStop(1, "rgba(30,25,10,0)");
     g.fillStyle = sh2; g.beginPath(); g.ellipse(40, -4, 110, 14, -0.05, 0, TAU); g.fill();
+    if (bear) {          // 자세 → 그림 고르기. 숨쉬기·기울기만 코드로
+      const n = pose.lift > 0.12 || (pose.stride && pose.ball) ? "wind" : pose.stride ? "throw" : "ready", im = bear[n], B = BEAR[n];
+      const br = pose.bob ? Math.sin(t * 3) * 0.012 : n === "wind" ? 0.03 * pose.lift : 0;
+      g.translate(B.x, 0); g.rotate((pose.lean || 0) * 0.45); g.scale(0.57 * (1 - br), 0.57 * (1 + br));
+      g.drawImage(im, -B.ax, -im.height + 4); g.restore(); return;
+    }
+    if (bear === undefined && t < 3) { g.restore(); return; }          // 받는 동안은 그림자만(코드 그림이 번쩍 비치지 않게)
     const bob = pose.bob ? Math.sin(t * 3) * 2 : 0;
     const outline = "#4a2a14";
     const limb = (x0, y0, x1, y1, w, col) => { g.strokeStyle = outline; g.lineWidth = w + 6; g.lineCap = "round"; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
