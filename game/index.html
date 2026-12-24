@@ -3767,13 +3767,18 @@
   // git 기록에서 만들어 두므로 여기서는 읽어 쓰기만 한다. 파일이 없거나 실패하면
   // 아무 줄도 붙이지 않고 지나간다. 대시보드가 멈추면 안 된다.
   (function () {
-    function label(iso) {
+    function daysSince(iso) {
       var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
       if (!m) return null;
       var then = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
       var today = new Date();
       today.setHours(0, 0, 0, 0);
-      var days = Math.round((today - then) / 86400000);
+      return Math.round((today - then) / 86400000);
+    }
+    function label(iso) {
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+      if (!m) return null;
+      var days = daysSince(iso);
       if (days <= 0) return "Today";
       if (days === 1) return "Yesterday";
       if (days < 7) return days + " days ago";
@@ -3784,7 +3789,7 @@
       .then(function (data) {
         if (!data) return;
         Object.keys(data).forEach(function (id) {
-          var card = document.querySelector('.card[href="' + id + '/"]');
+          var card = document.querySelector('.card[href^="' + id + '/"]');
           var meta = card && card.querySelector(".meta");
           var when = label(data[id].date);
           if (!meta || !when || !data[id].text) return;
@@ -3797,7 +3802,10 @@
           row.append(badge, text);
           var go = meta.querySelector(".go");
           if (go) meta.insertBefore(row, go); else meta.appendChild(row);
+          // 나온 날부터 7일 동안만 타일에 NEW 딱지(CSS)를 붙이고 큰 배너가 이 글을 보여 준다.
+          if (daysSince(data[id].date) < 7) card.setAttribute("data-news", data[id].text);
         });
+        document.dispatchEvent(new Event("hub-news"));
       })
       .catch(function () { /* 업데이트 줄은 없어도 그만이다 */ });
   })();
@@ -3821,6 +3829,8 @@
   .lobby-shell .world-deck .games.rail{--cw:clamp(170px,22vw,250px);margin-inline:-13px}
   .lobby-shell .world-deck .games.rail .card{flex:0 0 var(--cw);width:var(--cw);min-height:0;padding-top:calc(var(--cw) * .667);scroll-snap-align:start;transition:transform .18s ease,box-shadow .18s ease}
   .games.rail .card.is-focus{transform:translateY(-6px) scale(1.04);outline:4px solid #4fc3ff;outline-offset:2px;box-shadow:0 0 0 7px rgba(79,195,255,.25),0 16px 30px rgba(40,80,140,.28);z-index:2}
+  /* 새 놀이가 나온 지 7일 안인 게임: Stories 의 New 딱지와 같은 모양(자물쇠 반대쪽) */
+  .lobby-shell .card[data-news]::after{content:"NEW";inset:12px auto auto 12px;z-index:4;padding:4px 7px;border-radius:6px;background:#bff0a6;color:#10331a;font-size:14px;font-weight:900;line-height:1.35;box-shadow:0 1px 3px rgba(40,80,140,.15)}
   .rail-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .rail-arrows{display:flex;gap:8px;flex:0 0 auto}
   .game-filters:not([hidden]) { display: flex; gap: 8px; margin: 15px 0 6px; }
@@ -3972,9 +3982,10 @@
     cards().forEach(function (x) { x.classList.toggle('is-focus', x === c); });
     var n = c.querySelector('.name'), d = c.querySelector('.desc');
     document.getElementById('chTitle').textContent = n ? n.textContent : '';
-    document.getElementById('chDesc').textContent = d ? d.textContent : '';
+    var news = c.getAttribute('data-news');
+    document.getElementById('chDesc').textContent = news || (d ? d.textContent : '');
     var cv = coverOf(c); if (cv) hero.style.setProperty('--hero-img', cv);
-    document.getElementById('chKick').textContent = lastHref() === c.getAttribute('href') ? '▶ CONTINUE' : '★ FEATURED';
+    document.getElementById('chKick').textContent = lastHref() === c.getAttribute('href') ? '▶ CONTINUE' : news ? '★ NEW' : '★ FEATURED';
     var play = document.getElementById('chPlay');
     play.href = c.getAttribute('href');
     play.textContent = document.body.classList.contains('locked') ? '🔒 Study first to play' : 'Play ▶';
@@ -4008,6 +4019,7 @@
   });
   var start = cards().filter(function (c) { return c.getAttribute('href') === lastHref(); })[0];
   show(start || cards()[0]);
+  document.addEventListener('hub-news', function () { show(cur); });
   setInterval(function () { if (Date.now() - userT < 9000 || document.hidden) return; var all = cards(), i = all.indexOf(cur); show(all[(i + 1) % all.length]); }, 6000);
   function order() {
     var locked = document.body.classList.contains('locked'), top = main.querySelector('.topbar');

@@ -4,40 +4,40 @@
     "text": "원카드 카드가 요정·히어로 카드로 바뀌었어요 ✨ 하트미·보라미·번개돌이·튼튼이"
   },
   "cards": {
-    "date": "2026-10-27",
-    "text": "보스 등장 화면 · 오늘의 보스 왕관"
+    "date": "2026-12-25",
+    "text": "New! Doodle Tower. Climb one floor a day"
   },
   "odyssey": {
-    "date": "2026-09-08",
-    "text": "폴리페모스 어려움 모드와 미끄러지기"
+    "date": "2026-12-25",
+    "text": "New! Poseidon's Challenge. Collect the pearls"
   },
   "sanguo": {
-    "date": "2026-09-09",
-    "text": "서유기 여덟 전장과 새 장수 원화"
+    "date": "2026-12-25",
+    "text": "New! Today's Duel and new hero voices"
   },
   "magic": {
-    "date": "2026-09-06",
-    "text": "새 도전 과제와 공부 시계"
+    "date": "2026-12-25",
+    "text": "New! Win back the lost spell book"
   },
   "princess": {
-    "date": "2026-10-27",
-    "text": "패션쇼 무대와 심사위원 별점"
+    "date": "2026-12-25",
+    "text": "New! Dodo's Fashion Challenge"
   },
   "slime": {
     "date": "2026-10-27",
     "text": "슬라임 공방 · 도감 · 간식 먹고 둘로 뿅"
   },
   "multiverse": {
-    "date": "2026-10-27",
-    "text": "다섯째 세계 공룡 화산섬 · 쿵쾅 티라노"
+    "date": "2026-12-25",
+    "text": "New! Raise your dragon and guard the nest"
   },
   "usa": {
     "date": "2026-10-27",
     "text": "놀이공원 놀이기구 5개: 사막 레이서·우주선 탈출·하늘 돛단배·장난감 과녁·거미줄 대작전"
   },
   "plane": {
-    "date": "2026-11-12",
-    "text": "새 게임 · 문제를 맞히면 무기가 세지는 비행 슈팅"
+    "date": "2026-12-25",
+    "text": "New! Star Rescue. Collect the constellations"
   },
   "dive": {
     "date": "2026-11-14",
@@ -48,7 +48,15 @@
     "text": "새 게임 · 문제를 맞히면 큰 마법이 터지는 마법 탑 디펜스"
   },
   "sports": {
-    "date": "2026-11-20",
-    "text": "새 게임 · 청군 백군 운동회! 첫 종목 줄넘기"
+    "date": "2026-12-25",
+    "text": "New event! Pop the big ball and win flags"
+  },
+  "sleigh": {
+    "date": "2026-12-25",
+    "text": "New! Ice Castle Duel and our Christmas tree"
+  },
+  "topping": {
+    "date": "2026-12-25",
+    "text": "New! Bouncy Volleyball Cup"
   }
 }
