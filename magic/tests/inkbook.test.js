@@ -66,9 +66,9 @@ test('문어 쪽은 둘째 방에서 좌우가 뒤집힌다', () => {
   const g = game('2026-12-25');
   for (const p of [5, 6, 7, 8]) { const one = g.inkPath(p, 1), spots = g.inkSpots(p, 1); g.INK_PAGES[p - 1].flip = false; const plain = g.inkPath(p, 1); assert.ok(spots.length === 2); assert.ok(Math.abs(one[0].x - (960 - plain[0].x)) < 1e-6); }
 });
-test('충전 시간: 5살 2배, 큰 아이 0.8배, 뒤쪽일수록 큰 아이만 빨라짐', () => {
+test('충전 시간: 5살 2배, 큰 아이 0.9배, 뒤쪽일수록 큰 아이만 빨라짐', () => {
   const g = game('2026-12-25'), pts = g.inkPath(1, 0), t = (y, p = 1) => g.inkTime(pts, p, y);
-  assert.ok(Math.abs(t(7) - 5) < .1); assert.equal(t(5), t(7) * 2); assert.equal(t(8), t(7) * .8); assert.equal(t(10), t(8));
+  assert.ok(Math.abs(t(7) - 5) < .1); assert.equal(t(5), t(7) * 2); assert.equal(t(8), t(7) * .9); assert.equal(t(10), t(8));
   assert.ok(t(8, 5) < t(8)); assert.equal(t(5, 5), t(5));
 });
 // 손가락 흉내: 길을 따라가면 안 끊기고, 가로질러 문지르면 끊긴다

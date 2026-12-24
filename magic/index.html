@@ -2512,16 +2512,16 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       WQ.Characters.drawHero(ctx,c,{t:age+i*.9,tool:'wand',aimA:[-.9,-.65,-.45,-.25][i]});ctx.restore();
       ctx.fillStyle='rgba(25,20,52,.72)';rr(ctx,x-44,368,88,27,12);ctx.fill();
       ctx.fillStyle='#baffef';ctx.font='900 17px PlayNunito, PlayRound, Malgun Gothic';ctx.fillText(c.name,x,388)});inkDoor(ctx,age);ctx.textAlign='center';
-    if(save.sawPrologue)button(ctx,640,420,170,48,'친구 바꾸기',false);button(ctx,350,412+Math.sin(age*3)*3,260,60,save.sawPrologue?'이어하기':'모험 시작');ctx.fillStyle='rgba(255,255,255,.7)';ctx.font='800 14px PlayNunito, PlayRound, Malgun Gothic';ctx.fillText(allCleared()?`✦ 모든 이야기 완성! 마법학교 수호 마법사 ✦ · 모은 별 ${totalStars()}개`:`열린 이야기 ${chapters.filter(ch=>save.chapters[ch.id].unlocked).length}개 · 모은 별 ${totalStars()}개${E.tip(' · 방향키로 선택, 스페이스바로 확인','')}`,480,502);ctx.textAlign='left'},pointer(type,x,y){if(type==='down'&&age>=AFTER&&inkDoorAt(x,y)){S.fx('page',.8);inkHome=null;E.setScene(InkBook());return}if(type!=='down'||y<400||y>480)return;if(save.sawPrologue&&x>=640&&x<=810){S.click();E.setScene(CharacterSelect())}else if(x>350&&x<610)start()}}}
+    if(save.sawPrologue)button(ctx,640,420,170,48,'친구 바꾸기',false);button(ctx,350,412+Math.sin(age*3)*3,260,60,save.sawPrologue?'이어하기':'모험 시작');ctx.fillStyle='rgba(255,255,255,.7)';ctx.font='800 14px PlayNunito, PlayRound, Malgun Gothic';ctx.fillText(allCleared()?`✦ 모든 이야기 완성! 마법학교 수호 마법사 ✦ · 모은 별 ${totalStars()}개`:`열린 이야기 ${chapters.filter(ch=>save.chapters[ch.id].unlocked).length}개 · 모은 별 ${totalStars()}개${E.tip(' · 방향키로 선택, 스페이스바로 확인','')}`,480,502);ctx.textAlign='left'},pointer(type,x,y){if(type==='down'&&age>=AFTER&&inkDoorAt(x,y)){S.fx('page',.8);inkHome=null;E.setScene(save.sawPrologue?InkBook():CharacterSelect(()=>E.setScene(InkBook())));return}if(type!=='down'||y<400||y>480)return;if(save.sawPrologue&&x>=640&&x<=810){S.click();E.setScene(CharacterSelect())}else if(x>350&&x<610)start()}}}
   /* 앞 화면의 단추를 빠르게 두 번 누르면 두 번째 탭이 새 화면의 단추(어려운 학년·친구 선택)에 맞았다. 뜬 뒤 AFTER 초 동안 아래쪽 단추 자리의 탭은 받지 않는다. */
   const AFTER=.45;
   /* 친구 고르기: 우리 아이들 넷(한 줄) */
-  function CharacterSelect(){let age=0;const list=WQ.Characters.list;let index=Math.max(0,list.findIndex(c=>c.id===save.character));
+  function CharacterSelect(next){let age=0;const list=WQ.Characters.list;let index=Math.max(0,list.findIndex(c=>c.id===save.character));
     const rows=[list.filter(c=>!c.kid),list.filter(c=>c.kid)],W=164,G=14,H=146,tops=[104,150];
     function cardAt(i){const c=list[i],row=c.kid?1:0,arr=rows[row],k=arr.indexOf(c),start=480-(arr.length*W+(arr.length-1)*G)/2;return{x:start+k*(W+G),y:tops[row],w:W,h:H}}
-    function choose(next){index=(next+list.length)%list.length;S.click()}
+    function choose(to){index=(to+list.length)%list.length;S.click()}
     function after(){E.setScene(save.sawPrologue?ChapterSelect():Prologue())}
-    function confirm(){const c=WQ.Characters.choose(list[index].id);save.character=c.id;store();S.star();E.setScene(save.house?(save.sawPrologue?ChapterSelect():Prologue()):SortingHat(after))}
+    function confirm(){const c=WQ.Characters.choose(list[index].id);save.character=c.id;store();S.star();if(next){next();return}E.setScene(save.house?(save.sawPrologue?ChapterSelect():Prologue()):SortingHat(after))}
     return{enter(){E.announce('함께 날 친구를 골라요. 재이, 태오, 윤찬이, 윤건이 중에서 선택해요.')},
     update(dt){age+=dt;if(E.input.buffered('left')){E.input.consume('left');choose(index-1)}if(E.input.buffered('right')){E.input.consume('right');choose(index+1)}if(E.input.buffered('ok')||E.input.buffered('cast')){consumeConfirm();confirm()}},
     draw(ctx){bg(ctx,age*.3);ctx.fillStyle='rgba(255,248,223,.96)';rr(ctx,60,40,840,460,34);ctx.fill();ctx.fillStyle='#34254b';ctx.textAlign='center';ctx.font='950 30px PlayNunito, PlayRound, Malgun Gothic';ctx.fillText('함께 날 친구를 골라요',480,88);
@@ -2820,9 +2820,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   /* 점 20px 간격. s=몇째 모양, tx·ty=그 자리의 길 방향. 문어(flip)는 둘째 방에서 좌우가 뒤집힌다. */
   function inkPath(page,round){const out=[],turn=INK_PAGES[page-1].flip&&round===1;
     inkSpots(page,round).forEach(([kind,cx,cy,r],s)=>{const pts=inkPoly(kind,cx,cy,r).map(([x,y])=>[turn?960-x:x,y]);let last=[1,0];for(let i=0;i<pts.length-1;i++){const [ax,ay]=pts[i],[bx,by]=pts[i+1],L=Math.hypot(bx-ax,by-ay);if(L<.5)continue;const n=Math.max(1,Math.round(L/20));last=[(bx-ax)/L,(by-ay)/L];for(let k=0;k<n;k++)out.push({x:ax+(bx-ax)*k/n,y:ay+(by-ay)*k/n,s,tx:last[0],ty:last[1],hit:false})}out.push({x:pts.at(-1)[0],y:pts.at(-1)[1],s,tx:last[0],ty:last[1],hit:false})});return out}
-  /* 상대가 먹물을 다 모으는 시간: 그릴 길이만큼. 5살은 2배, 7살은 그대로, 8살부터 0.8배. 뒤쪽 상대일수록 조금 빨라진다(5살은 그대로). */
+  /* 상대가 먹물을 다 모으는 시간: 그릴 길이만큼. 5살은 2배, 7살은 그대로, 8살부터 0.9배. 뒤쪽 상대일수록 조금 빨라진다(5살은 그대로). */
   function inkTime(pts,page,years){let L=0;pts.forEach((p,i)=>{const q=pts[i-1];if(q&&q.s===p.s)L+=Math.hypot(p.x-q.x,p.y-q.y)});const g=INK_PAGES[page-1],base=1.6+L/300+(g.seq?.6*pts.at(-1).s:0)+(g.drift?.4:0);
-    return years<=5?base*2:base*(years>=8?.8:1)*[1,.95,.9][Math.floor((page-1)/4)]}
+    return years<=5?base*2:base*(years>=8?.9:1)*[1,.95,.9][Math.floor((page-1)/4)]}
   /* 마구 문지르기 막기. 길에서 판정 반경의 2배를 벗어나거나, 길을 가로지르며 문지르면 그 획이 끊긴다(그린 것은 그대로). */
   function inkStray(pts,reach){let ax=0,ay=0,waste=0;const near=(x,y)=>{let d=1e9,b=null;for(const p of pts()){const k=Math.hypot(p.x-x,p.y-y);if(k<d){d=k;b=p}}return[d,b]};
     return{start(x,y){ax=x;ay=y;waste=0;return near(x,y)[0]<=reach*2},
@@ -2845,10 +2845,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   function inkTrace(ctx,pts,all){ctx.beginPath();let on=false;pts.forEach((p,i)=>{const q=pts[i-1],ok=all||p.hit;if(ok&&on&&q.s===p.s)ctx.lineTo(p.x,p.y);else if(ok)ctx.moveTo(p.x,p.y);on=ok});ctx.stroke()}
   const inkArt=(ctx,n,size,o)=>{const im=WQ.SP.img[n];return WQ.SP.draw(ctx,n,WQ.SP.ok(n)?size*Math.min(1,im.naturalWidth/im.naturalHeight):size,o)};   /* 키 큰 그림도 네모 칸 안에 */
   function inkStars(ctx,x,y,w,n,gap,off='rgba(90,66,110,.32)'){for(let i=0;i<3;i++){const X=x+(i-1)*gap;if(i<n&&WQ.SP.draw(ctx,'star',w,{x:X,y}))continue;ctx.fillStyle=i<n?'#ffc93c':off;ctx.font=FT(950,w);ctx.fillText('★',X,y+w*.36)}}
-  function inkSay(ctx,x,y,w,text,tail,size=17){ctx.save();ctx.fillStyle='#fffaf0';ctx.strokeStyle='#3a2a68';ctx.lineWidth=3;rr(ctx,x-w/2,y-20,w,40,18);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(x+tail-9,y+18);ctx.lineTo(x+tail+2,y+33);ctx.lineTo(x+tail+11,y+18);ctx.fill();ctx.beginPath();ctx.moveTo(x+tail-9,y+20);ctx.lineTo(x+tail+2,y+33);ctx.lineTo(x+tail+11,y+20);ctx.stroke();ctx.fillStyle='#3a2a68';ctx.textAlign='center';ctx.font=FT(950,size);ctx.fillText(text,x,y+6);ctx.restore()}
-  /* 제목 화면 입구: 이어하기 왼쪽 빈자리. 다음에 만날 상대가 고개를 내민다. */
-  const inkDoorAt=(x,y)=>save.sawPrologue&&x>=8&&x<=216&&y>=206&&y<=512;
-  function inkDoor(ctx,age){if(!save.sawPrologue)return;const st=inkNow(save.character),hop=calm()?0:Math.max(0,Math.sin(age*3.1))*9,n=st.today.length,all=!st.fresh.length,gold=st.stars===36,who=all?'ink-friend':inkFoe(st.fresh[0]).pre+'tease',book=gold?'ink-gold':'ink-icon';inkLoad([who,book]);
+  function inkSay(ctx,x,y,w,text,tail,size=17,d=1){ctx.save();ctx.fillStyle='#fffaf0';ctx.strokeStyle='#3a2a68';ctx.lineWidth=3;rr(ctx,x-w/2,y-20,w,40,18);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(x+tail-9,y+18*d);ctx.lineTo(x+tail+2,y+33*d);ctx.lineTo(x+tail+11,y+18*d);ctx.fill();ctx.beginPath();ctx.moveTo(x+tail-9,y+20*d);ctx.lineTo(x+tail+2,y+33*d);ctx.lineTo(x+tail+11,y+20*d);ctx.stroke();ctx.fillStyle='#3a2a68';ctx.textAlign='center';ctx.font=FT(950,size);ctx.fillText(text,x,y+6);ctx.restore()}
+  /* 제목 화면 입구: 이어하기 왼쪽 빈자리. 다음에 만날 상대가 고개를 내민다. 처음 온 아이는 친구를 고르고 바로 책으로 간다(입학 이야기는 '모험 시작'에 그대로 남는다). */
+  const inkDoorAt=(x,y)=>x>=8&&x<=216&&y>=206&&y<=512;
+  function inkDoor(ctx,age){const st=inkNow(save.character),hop=calm()?0:Math.max(0,Math.sin(age*3.1))*9,n=st.today.length,all=!st.fresh.length,gold=st.stars===36,who=all?'ink-friend':inkFoe(st.fresh[0]).pre+'tease',book=gold?'ink-gold':'ink-icon';inkLoad([who,book]);
     ctx.save();ctx.textAlign='center';
     WQ.SP.draw(ctx,who,all?130:164,{x:112,y:(all?340:328)-hop,rot:calm()?0:Math.sin(age*3.1)*.05});
     WQ.SP.draw(ctx,book,118,{x:112,y:432,glow:'rgba(255,214,111,.55)'});
@@ -2975,7 +2975,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         if(phase==='draw'&&down==null){const none=!L.some(p=>p.hit);if(none&&!still&&t>.5){const p=L[Math.floor(((age-partAt)*.3%1)*L.length)];WQ.SP.draw(ctx,'star',40,{x:p.x,y:p.y,glow:'rgba(255,240,150,.8)'})}   /* 길을 먼저 보여 주는 빛 */
           const s=L.find((p,i)=>!p.hit&&(!i||L[i-1].s!==p.s))||L.find(p=>!p.hit);if(s){const r=17+(still?0:Math.sin(age*7)*3);ctx.fillStyle='#7fe0c4';ctx.beginPath();ctx.arc(s.x,s.y,r,0,TAU);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#17122f';ctx.font=FT(950,13);ctx.fillText(none?'시작':'여기',s.x,s.y+5)}}
         ctx.restore()}
-      if(age-bubbleAt<2.2&&phase!=='end'&&hurt>.6){const w=Math.max(120,bubble.length*15+24);inkSay(ctx,768-w/2,104,w,bubble,w/2-28)}   /* 폰에서 오른쪽 위 소리 단추에 안 가리게 상대 왼쪽 */
+      if(age-bubbleAt<2.2&&phase!=='end'&&hurt>.6){const w=Math.max(120,bubble.length*15+24);
+        /* 문제 창이 떠도 안 잘리게: 숨었을 때는 웅덩이 아래, 관문 문제 동안은 잠깐 감춘다 */
+        if(phase==='hide')inkSay(ctx,G.x,440,w,bubble,0,17,-1);else if(!(phase==='wipe'&&asked))inkSay(ctx,768-w/2,104,w,bubble,w/2-28)}   /* 폰에서 오른쪽 위 소리 단추에 안 가리게 상대 왼쪽 */
       if(trail.length){ctx.save();ctx.lineCap='round';for(let i=1;i<trail.length;i++){if(trail[i].jump)continue;const a=1-(age-trail[i].t)/.45;ctx.strokeStyle='rgba(255,250,215,'+a+')';ctx.lineWidth=3+9*a;ctx.beginPath();ctx.moveTo(trail[i-1].x,trail[i-1].y);ctx.lineTo(trail[i].x,trail[i].y);ctx.stroke()}ctx.restore()}
       if(down!=null&&phase==='draw'){ctx.fillStyle='#fffbe0';ctx.beginPath();ctx.arc(lx+mx,ly+my,11,0,TAU);ctx.fill()}
       if(oops&&!oops.far&&age-oops.at<.5&&phase==='draw')WQ.SP.draw(ctx,'ink-splat',74,{x:oops.x,y:oops.y,alpha:1-(age-oops.at)/.5});
