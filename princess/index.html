@@ -22,6 +22,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 <link rel="stylesheet" href="outings.css?v=1">
 <link rel="stylesheet" href="journey.css?v=1">
 <link rel="stylesheet" href="fashion.css?v=2">
+<link rel="stylesheet" href="tour.css?v=2">
 <style>
   :root{
     --rose:#ff74b8; --rose-deep:#d83e8a; --lilac:#a88cff; --cream:#fff8fc; --ink:#432449; --ink-soft:#806484;
@@ -420,6 +421,13 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 <script src="../assets/study/princess-growth.js?v=2"></script>
 <script src="journey.js?v=3"></script>
 <script src="fashion.js?v=3"></script>
+<script src="../math/curriculum.js?v=21"></script>
+<script src="../math/learning.js?v=30"></script>
+<script src="../math/store.js?v=34"></script>
+<script src="../assets/study/math-bridge.js?v=3"></script>
+<script src="../assets/study/kid-voices.js?v=2"></script>
+<script src="../assets/study/game-quiz.js?v=6"></script>
+<script src="tour.js?v=2"></script>
 <script src="../assets/bgm/bgm-player.js?v=66"></script>
 <script>
 (function () {
@@ -427,7 +435,16 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   // 배경음악. 기존 소리 끄기 버튼(princess:mute)을 그대로 따른다.
   if (!window.HubBgm) return;
   var bgm = window.HubBgm.create({ basePath: '../assets/bgm/', storageKey: 'princess:mute', volume: 0.62 });
-  bgm.setTrack('princess');
+  // 아이패드 사파리는 <audio>.volume 이 늘 1 이라 재생기의 "음량 0 이면 멈춤"이 끝나지 않는다(오디세이·마법학교와 같은 처리).
+  // 대결 곡을 틀 때 이 곡이 정말 멈추도록 음량 값을 여기서 기억한다.
+  var RealAudio = window.Audio;
+  window.Audio = function (src) {
+    var a = new RealAudio(src), real = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'volume'), v = 0;
+    Object.defineProperty(a, 'volume', { configurable: true, get: function () { return v; }, set: function (x) { a.muted = x < v && x < 0.2; v = x; real.set.call(a, x); } });
+    return a;
+  };
+  try { bgm.setTrack('princess'); } finally { window.Audio = RealAudio; }
+  window.princessBgm = bgm;
   var button = document.getElementById('btnSound');
   if (button) {
     button.addEventListener('click', function () {
@@ -1506,6 +1523,7 @@ function renderStage(){
   document.getElementById('nameTag').innerHTML=`${p.name}<small>${parts.join(' · ')||'기본 옷'}</small>`;
   globalThis.princessOutingUI?.refresh();
   globalThis.princessFashionUI?.refresh();
+  globalThis.princessTourUI?.refresh();
 }
 
 // 썸네일
@@ -1651,7 +1669,7 @@ function randomize(){
 // ---------- 소리 ----------
 let actx=null;
 function ac(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(actx&&actx.state==='suspended')actx.resume();return actx}
-const sfxKit=globalThis.GameSfx?GameSfx.create({ctx:()=>actx,out:()=>actx.destination,names:['tap','pop2','sparkle','shutter','applause','step','star','drumroll','fanfare','winbig','whoosh','gem','pop','page','correct','levelup','no','ooh','cheer','firework']}):null;
+const sfxKit=globalThis.GameSfx?GameSfx.create({ctx:()=>actx,out:()=>actx.destination,names:['tap','pop2','sparkle','shutter','applause','step','star','drumroll','fanfare','winbig','whoosh','gem','pop','page','correct','levelup','no','ooh','cheer','firework','unlock','stamp']}):null;
 function playSfx(name,vol,o){if(muted||!sfxKit||!ac())return;sfxKit.play(name,{vol,...o})}
 function click(){playSfx('tap',.4)}
 function tada(){playSfx('sparkle',.5)}
@@ -1769,6 +1787,17 @@ if(globalThis.PrincessFashion)globalThis.princessFashionUI=PrincessFashion.mount
   award:kind=>'assets/fashion-v1/'+kind+'.webp',
   sound:kind=>({click,tada,shutter}[kind]||click)(),notify:toast,
   saveAlbum:pushAlbum
+});
+if(globalThis.PrincessTour)globalThis.princessTourUI=PrincessTour.mount({
+  snapshot:()=>({state:JSON.parse(JSON.stringify(state)),princess:princess()}),
+  render:dollSVG,itemPath:(key,id)=>PrincessStudio.path(key,id),
+  princessById:id=>PRINCESSES.find(p=>p.id===id),
+  itemName:(key,id)=>itemOf(key,id)?.name||'',thumb:(key,id,color)=>thumbSVG(key,itemOf(key,id),color),
+  // 스케치북 코디 입혀 보기: 옷 고르기와 같은 저장 길. 머리는 그대로 둔다.
+  wear:st=>{for(const k of SLOTS)state[k]=st[k]?{...st[k]}:null;state.bg=st.bg;persist();renderStage();renderPanel();popStage();},
+  selectTab:key=>{tab=key;renderTabs();renderPanel();},
+  sfx:playSfx,loadSfx:()=>{if(!muted&&sfxKit&&ac())sfxKit.load();},notify:toast,
+  audio:()=>muted?null:ac(),holdBgm:on=>globalThis.princessBgm?.setHeld(on),duelSeconds:23.615
 });
 // 초대장을 고르거나 이야기책을 열 때 책장 넘기는 소리. outings.js 는 고치지 않고 누름만 여기서 듣는다.
 document.addEventListener('click',e=>{
