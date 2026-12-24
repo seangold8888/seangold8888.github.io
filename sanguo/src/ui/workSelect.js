@@ -47,6 +47,7 @@ export function showWorkSelect(root,{onConfirm,onBack,onDuel}) {
   function render(focus='') {
     closeKidPick();
     const priorScroll = root.querySelector('.command-menu')?.scrollTop || 0;
+    const priorShell = root.querySelector('.cm-shell')?.scrollTop || 0; // 아이패드는 안쪽 칸이 스크롤된다
     const stages=list();
     if(!stages.some(s=>s.key===stageKey))stageKey=stages[0].key;
     const selected=stages.find(s=>s.key===stageKey);
@@ -116,9 +117,10 @@ export function showWorkSelect(root,{onConfirm,onBack,onDuel}) {
         </footer>
         ${onBack?'<button type="button" class="cm-back" id="btn-back">← 처음 화면으로</button>':''}
       </main></div>`;
-    const screen=root.querySelector('.command-menu');screen.scrollTop=priorScroll;
     if(focus)root.querySelector(focus)?.focus({preventScroll:true});
     if(onDuel&&hero)mountDuelCard(root.querySelector('#duel-slot'),{heroId,onDuel});
+    // 족자까지 놓인 뒤에 되돌려야 보던 자리가 그대로다
+    root.querySelector('.command-menu').scrollTop=priorScroll;root.querySelector('.cm-shell').scrollTop=priorShell;
     root.querySelectorAll('[data-work]').forEach(b=>b.addEventListener('click',()=>{
       work=b.dataset.work;stageKey=work==='sanguo'?'hulao':stagesOfWork(work)[0];if(!isFamilyHero(heroId))heroId='';faction='all';pickerOpen=false;render('[data-work="'+work+'"]');
     }));
@@ -133,7 +135,8 @@ export function showWorkSelect(root,{onConfirm,onBack,onDuel}) {
     root.querySelectorAll('[data-diff]').forEach(b=>b.addEventListener('click',()=>{setDifficulty(b.dataset.diff);render('[data-diff="'+b.dataset.diff+'"]');}));
     root.querySelector('#menu-deploy').addEventListener('click',deploy);
     root.querySelector('#menu-quick')?.addEventListener('click',deploy);
-    root.querySelector('#menu-more').addEventListener('click',()=>{moreOpen=!moreOpen;render('#menu-more');});
+    root.querySelector('#menu-more').addEventListener('click',()=>{moreOpen=!moreOpen;render('#menu-more');
+      if(moreOpen)root.querySelector('#menu-more').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
     root.querySelector('#btn-back')?.addEventListener('click',()=>onBack?.());
   }
   render();
