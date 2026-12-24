@@ -94,3 +94,26 @@
 }
 @media(max-height:480px){.duel-how-art{height:78px}.duel-how-art em{font-size:20px;top:8px}.duel-how-art.clash em{font-size:52px}.duel-how li b{font-size:15px}.duel-how ol{margin:4px 0 8px}.duel-sheet{border-width:44px 70px 40px;border-image-width:48px 54px}.duel-who .duel-face{flex-basis:130px;height:130px}.duel-sheet h2{font-size:28px}.duel-sheet q{font-size:16px}.duel-secret{height:84px}.duel-cord{height:58px;top:-4px}.duel-cord+.duel-cord{top:32px}.duel-secret>p{font-size:17px}.duel-main{min-height:54px;font-size:20px}.duel-stamp{height:128px}.duel-stamp .duel-face{width:132px;height:132px;margin:-8px auto 0}.duel-end h2{font-size:26px}.duel-stamp i{width:92px;height:92px}}
 @media(prefers-reduced-motion:reduce){.duel-card.sealed,.duel-sheet,.duel-side,.duel-vs>strong,.duel-stamp i,.duel-medals i.fresh,.duel-new,.duel-flag{animation:none!important}}
+
+/* 휴대폰 가로(다듬기 12-24): 첫 화면에서 족자가 바로 보이고, 결과 단추가 화면 안에 들어오고, 전투 띠가 피하기 글씨를 안 가린다 */
+@media(max-height:480px) and (orientation:landscape){
+  .command-menu.screen{padding-top:8px}.cm-shell{gap:8px}
+  .cm-header{flex-direction:row;align-items:center;gap:12px}.cm-header .cm-eyebrow,.cm-header p{display:none}.cm-header h1{font-size:24px;margin:0;display:inline-block}.cm-header>div{display:flex;align-items:center;gap:14px}.cm-worlds{width:auto}
+  .cm-quick{flex-direction:row;padding:8px 14px;gap:14px}.cm-quick .cm-quick-portrait{flex:0 0 72px;width:72px;height:72px}.cm-quick .cm-quick-text{flex:1;gap:0}.cm-quick .cm-quick-text small{display:none}.cm-quick .cm-quick-go{width:auto;min-height:52px;padding:8px 22px;font-size:22px}
+  .duel-card{border-width:38px 50px 30px;border-image-width:40px 42px;margin:0}.duel-open{flex-wrap:nowrap;gap:12px}
+  .duel-card .duel-face{flex-basis:88px;height:88px}.duel-flag{flex-basis:88px;width:88px;height:88px}.duel-card-text b{font-size:27px}.duel-card-text small{font-size:16px}.duel-card q{font-size:15px;margin-top:2px}
+  .duel-card-go{width:auto;padding:13px 18px;font-size:20px}.duel-card-foot{flex-wrap:nowrap;justify-content:space-between;margin-top:2px}.duel-medals i{width:38px;height:38px}.duel-new{left:-34px;top:-24px;font-size:17px}
+  .duel-layer{padding:4px 12px}
+  .duel-who{flex-direction:row;gap:18px;text-align:left}.duel-who .duel-face{flex:0 0 112px;width:112px;height:112px}.duel-secret{margin:2px 0 6px}.duel-sub{margin-top:0}
+  .duel-sheet:not(.duel-how):not(.duel-end){border-width:44px 62px 28px}.duel-sheet .duel-who small{display:block;font-size:15px;line-height:1.2}.duel-who h2{margin:0}.duel-who q{margin-top:2px}.duel-who p{margin-top:0}.duel-secret{height:78px}
+  .duel-how ol{grid-template-columns:repeat(3,1fr)}.duel-how li{display:block;text-align:center}.duel-how-art em{top:4px}.duel-how-art i{height:30px;bottom:6px}
+  .duel-end{border-width:54px 70px 44px;display:grid;grid-template-columns:200px minmax(0,1fr);align-items:center;column-gap:14px}
+  .duel-end>*{grid-column:2}.duel-end>.duel-stamp{grid-column:1;grid-row:1/span 8;width:auto;height:auto}
+  .duel-end .duel-stamp .duel-face{width:180px;height:180px;margin:0}.duel-end .duel-stamp i{right:0;bottom:-10px}.duel-stamp.champion .duel-flag{width:180px;height:180px}
+  .duel-end h2{margin:0;font-size:25px}.duel-end .duel-growth{margin:2px 0}.duel-end .duel-tip{margin:4px 0 10px;font-size:18px}
+  .duel-end .duel-medals{gap:5px;margin:6px 0 8px}.duel-end .duel-medals i{width:42px;height:42px}
+  .duel-tomorrow{margin-bottom:6px}.duel-tomorrow .duel-face{width:72px;height:72px}.duel-tomorrow p{font-size:18px}
+  #hud.is-duel .banner,#hud.is-duel:has(.boss-hud.visible) .banner{top:84px;left:10px;transform:none;min-width:0;max-width:230px}
+}
+/* 휴대폰 세로: 전투 띠는 피하기 글씨 대신 왼쪽 아래 빈 바닥에 */
+@media(max-width:680px) and (orientation:portrait){#hud.is-duel .banner,#hud.is-duel:has(.boss-hud.visible) .banner{top:auto;bottom:170px;left:10px;transform:none;min-width:0;max-width:230px}#hud.is-duel .banner-s{display:none}}
