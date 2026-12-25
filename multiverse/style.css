@@ -501,3 +501,32 @@ h2 { margin: 0; font-size: clamp(22px, 4vw, 32px); }
   #worldList .world:nth-child(4) { grid-column: 2 / span 2; }
   .wardrobe-body { min-height: calc(100dvh - 116px); align-content: center; }
 }
+
+/* ===== 12-25 결과·시작·문제 판과 그림 아이콘 ===== */
+/* 아이콘 시트(art/icons-v1.webp, 한 줄 8칸): 열린·잠긴 자물쇠, 별, 왕관, 보석, 훈장, 알, 물음표 */
+.ico { display: inline-block; width: 1em; height: 1em; background: url("art/icons-v1.webp?v=1") 0 0 / 800% 100% no-repeat; }
+.ico.k1 { background-position-x: 14.2857%; } .ico.k2 { background-position-x: 28.5714%; } .ico.k3 { background-position-x: 42.8571%; } .ico.k5 { background-position-x: 71.4286%; } .ico.k6 { background-position-x: 85.7143%; }
+.intro-icon { line-height: 1.1; }
+.result-stars .ico { width: 1.2em; height: 1.2em; margin: 0 .06em; }
+.nest-line.medals .ico { width: 1.3em; height: 1.3em; margin: 0 3px; vertical-align: middle; }
+.missions .m-icon.ico { width: 1.25em; height: 1.25em; }
+#map .world:not(.is-locked) .mission-btn:not(:disabled) { background: linear-gradient(#fff398, #ffcd48); box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 4px 0 #dc8c17; }
+
+/* 판: 위 밝고 아래 짙은 보라 + 금테. 제목은 싸움 화면 큰 글씨와 같은 모양 */
+.intro-card, .result-card, #result .result-card, .how .how-card, .gq-layer .gq-panel { background: linear-gradient(#3a2d7a, #1f1746); border: 2px solid rgba(255,216,74,.55); }
+.intro-card, .result-card, #result .result-card, .how .how-card { box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 20px 60px rgba(0,0,0,.5); }
+.intro-card h2, .result-card h2, .how .how-card h2 { font-family: PlayNunito, PlayRound, system-ui, sans-serif; font-weight: 900; color: #fff;
+  text-shadow: 2px 0 #2a1408, -2px 0 #2a1408, 0 2px #2a1408, 0 -2px #2a1408, 1.5px 1.5px #2a1408, -1.5px 1.5px #2a1408, 1.5px -1.5px #2a1408, -1.5px -1.5px #2a1408, 0 4px 0 rgba(0,0,0,.35); }
+.result-card h2.is-win { color: #ffd84a; }
+
+/* 단추: 노란 주 단추가 맨 위 한 줄, 나머지는 같은 폭 두 칸, 홀수면 마지막이 한 줄 */
+.result-card .result-actions, .how-card .result-actions { display: grid; grid-template-columns: 1fr 1fr; }
+.result-card .big-btn, .how-card .big-btn { min-width: 0; padding-left: 10px; padding-right: 10px; }
+.result-card .big-btn.primary, .how-card .big-btn.primary { order: -1; grid-column: 1 / -1; background: linear-gradient(#fff398, #ffcd48); color: #162c50; box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 4px 0 #dc8c17; }
+.result-actions .big-btn:nth-last-child(1 of .big-btn:not(.primary):not([hidden])):nth-child(odd of .big-btn:not(.primary):not([hidden])) { grid-column: 1 / -1; }
+#result .result-actions { animation: prize-pop .3s ease-out .3s both; }   /* 판이 올라온 뒤 반 박자 늦게(0.35초 누름 잠금이 풀릴 때 이미 보인다) */
+@media (max-height: 500px) {   /* 폰 가로: 키가 낮아 한 줄에 여러 개 */
+  .result-card .result-actions, .how-card .result-actions { display: flex; }
+  .result-card .result-actions .big-btn, .how-card .result-actions .big-btn { flex: 1 1 130px; }
+}
+@media (prefers-reduced-motion: reduce) { #result .result-actions { animation: none; } }

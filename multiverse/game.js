@@ -41,6 +41,20 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     return images[src];
   }
   function ready(im) { return im && im.complete && im.naturalWidth > 0; }
+  // 한 줄 시트: 친구 9칸 · 아이콘 8칸(열린·잠긴 자물쇠, 별, 왕관, 보석, 훈장, 알, 물음표). 그림이 안 오면 이모지를 그대로 쓴다.
+  var PALS = ["🐶", "🐱", "🐰", "🐼", "🦊", "🐹", "🦕", "🐣", "🦖"], ICONS = ["🔓", "🔒", "⭐", "👑", "💎", "🏅", "🥚", "❓"];
+  function drawCell(g, emoji, cx, cy, size) {
+    var pal = PALS.indexOf(emoji), i = pal < 0 ? ICONS.indexOf(emoji) : pal, n = pal < 0 ? ICONS.length : PALS.length;
+    var im = image(pal < 0 ? "art/icons-v1.webp?v=1" : "art/pals-v1.webp?v=1");
+    if (i < 0 || !ready(im)) return false;
+    var w = im.naturalWidth / n;
+    g.drawImage(im, w * i, 0, w, im.naturalHeight, cx - size / 2, cy - size / 2, size, size);
+    return true;
+  }
+  function drawPal(g, emoji, x, y, size) { if (!drawCell(g, emoji, x, y + 8 - size * 0.62, size * 1.24)) g.fillText(emoji, x, y); }   // y = 이모지 글자 줄
+  function iconSpan(emoji, cls) {
+    var s = document.createElement("span"); s.className = "ico k" + ICONS.indexOf(emoji) + (cls ? " " + cls : ""); s.setAttribute("aria-hidden", "true"); return s;
+  }
   // 맞았을 때 번쩍이는 흰 그림을 한 번만 만들어 둔다(사파리 캔버스는 filter를 못 쓴다).
   var whiteCache = {};
   function whiteOf(im) {
@@ -63,7 +77,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     Object.keys(D.ENEMIES).forEach(function (k) { image(D.ENEMIES[k].src); });
     Object.keys(D.BOSSES).forEach(function (k) { image(D.BOSSES[k].src); });
     D.WORLDS.forEach(function (w) { image(w.bg); });
-    image("art/cage.webp?v=1"); image("art/cage-open.webp?v=1");
+    image("art/cage.webp?v=1"); image("art/cage-open.webp?v=1"); image("art/pals-v1.webp?v=1"); image("art/icons-v1.webp?v=1");
   }
 
   // ---------- 소리 ----------
@@ -379,7 +393,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
 
   function runIntro() {
     var m = game.mission, info = missionInfo(game.world, m);
-    $("introIcon").textContent = m.icon;
+    $("introIcon").replaceChildren(iconSpan(m.icon));
     $("introTitle").textContent = game.world.name + " · " + info.name;
     $("introGoal").textContent = game.boss ? game.boss.def.name + "을(를) 물리쳐요!" : info.goal;
     if (game.world.tip) {
@@ -447,6 +461,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (!game || game.over || !game.running || game.quizOpen || game.resultShown || !quizReady()) return;
     var g = game, p = g.player, kid = state.hero;
     g.quizOpen = true; g.paused = true;
+    if (g.callout && g.callout.text.charAt(0) === "❓") g.callout = null;   // "별을 먹고…" 안내는 할 일을 다 했다
     quizInputReset();
     Sfx.coin();
     burst(q.x, q.y - 60, "#ffe45c", 16, 300);
@@ -487,7 +502,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     }
     dragonQuizReward(g, first, lines);
     g.quizReward = { lines: lines, first: first, t: 0 };
-    floatText(p.x, p.y - HERO_H * (view.portrait ? 0.45 : 1) - (view.portrait ? 0 : 30), first ? "최고!" : "잘 고쳤어!", "#ffd84a", 38);
+    floatText(p.x, view.portrait ? p.y - HERO_H * 0.45 : nameY(p) - 40, first ? "최고!" : "잘 고쳤어!", "#ffd84a", 38);
     burst(p.x, p.y - HERO_H * 0.6, "#ffd84a", first ? 30 : 16, 340);
     Sfx.free();
     updateSpecialBtn();
@@ -594,7 +609,9 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     game.freed++;
     Sfx.free(); shake(6);
     burst(c.x, c.y - 90, "#ff9fd6", 30, 420);
-    floatText(c.x, c.y - 180, "고마워! 💖", "#ffd1ec", 34);
+    var py = c.y - 180, ly = nameY(game.player);          // 주인공 이름표를 지나가지 않게 그 위에서 시작
+    if (Math.abs(c.x - game.player.x) < 130 && py > ly - 24 && py < ly + 100) py = ly - 40;
+    floatText(c.x, py, "고마워! 💖", "#ffd1ec", 34);
     if (game.freed >= 3) winMission();
     else spawnQuizStar(c.x + (c.x < W / 2 ? 140 : -140), c.y + 18);
   }
@@ -1666,6 +1683,10 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     game.shots.forEach(function (s) { list.push(s); });
     game.hazards.forEach(function (z) { if (z.kind === "vent" && z.t >= z.warn && z.t < z.dur) list.push(z); });
     list.sort(function (a, b) { return (a.sortY || a.y) - (b.sortY || b.y); });   // 까악은 커서 맨 뒤에 그린다(주인공을 가리지 않게)
+    // 동료가 주인공을 덮으면 주인공을 그 위에 그린다(순서만).
+    var me = game.player, front = -1;
+    list.forEach(function (o, i) { if (o.kind === "hero" && o !== me && Math.abs(o.x - me.x) * view.scale < 80 && Math.abs(o.y - me.y) * view.scale < 40) front = i; });
+    if (front > list.indexOf(me)) { list.splice(front + 1, 0, me); list.splice(list.indexOf(me), 1); }
     list.forEach(function (o) { drawThing(g, o, t); });
     game.heroes.forEach(function (h) { drawName(g, h); });
     game.hazards.forEach(function (z) {
@@ -1714,7 +1735,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       g.globalAlpha = 0.9;
       g.fillStyle = "rgba(20,14,50,0.72)"; g.beginPath(); g.arc(ax - dir * 30, y, 22, 0, Math.PI * 2); g.fill();
       g.fillStyle = "#ffe45c"; g.beginPath(); g.moveTo(ax, y); g.lineTo(ax - dir * 12, y - 11); g.lineTo(ax - dir * 12, y + 11); g.closePath(); g.fill();
-      g.fillStyle = "#fff"; g.fillText(m.icon, ax - dir * 30, y + 1);
+      g.fillStyle = "#fff"; if (!drawCell(g, m.icon, ax - dir * 30, y, 36)) g.fillText(m.icon, ax - dir * 30, y + 1);
       g.globalAlpha = 1;
     });
     g.textBaseline = "alphabetic";
@@ -1779,7 +1800,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       if (o.freed) {
         var openIm = image("art/cage-open.webp?v=1");
         if (o.t > 0 && ready(openIm)) { var oh = 128 * openIm.naturalHeight / openIm.naturalWidth; g.globalAlpha = Math.min(1, o.t); g.drawImage(openIm, o.x - 64, o.y + 8 - oh, 128, oh); g.globalAlpha = 1; }
-        if (o.t > 0 && !game.pals.length) { var up = (1.4 - o.t) * 160; g.font = "64px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.globalAlpha = Math.min(1, o.t); g.fillText(o.animal, o.x + (1.4 - o.t) * 140, o.y - 40 - up); g.globalAlpha = 1; }
+        if (o.t > 0 && !game.pals.length) { var up = (1.4 - o.t) * 160; g.font = "64px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.globalAlpha = Math.min(1, o.t); drawPal(g, o.animal, o.x + (1.4 - o.t) * 140, o.y - 40 - up, 64); g.globalAlpha = 1; }
         return;
       }
       var shakeX = o.t > 0 ? Math.sin(t * 60) * 5 : 0;
@@ -1787,13 +1808,13 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       if (ready(cageIm)) {   // 12-22 철창 그림: 동물을 먼저 그리고 그 앞에 창살
         var cw = 118, chh = cw * cageIm.naturalHeight / cageIm.naturalWidth;
         g.fillStyle = "rgba(255,244,214,0.92)"; g.fillRect(o.x - 46 + shakeX, o.y - 134, 92, 130);
-        g.fillStyle = "#fff"; g.font = "68px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.fillText(o.animal, o.x + shakeX, o.y - 22);
+        g.fillStyle = "#fff"; g.font = "68px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; drawPal(g, o.animal, o.x + shakeX, o.y - 22, 68);
         g.drawImage(o.flash > 0 ? whiteOf(cageIm) : cageIm, o.x - cw / 2 + shakeX, o.y + 8 - chh, cw, chh);
-        g.globalAlpha = 0.6; g.fillText(o.animal, o.x + shakeX, o.y - 22); g.globalAlpha = 1;   // 창살에 가려도 어떤 동물인지 보이게
+        g.globalAlpha = 0.6; drawPal(g, o.animal, o.x + shakeX, o.y - 22, 68); g.globalAlpha = 1;   // 창살에 가려도 어떤 동물인지 보이게
         cageTop = chh - 164;
       } else {
       if (cageLook.bar) { g.fillStyle = "rgba(255,240,210,0.75)"; g.beginPath(); g.arc(o.x + shakeX, o.y - 62, 40, 0, Math.PI * 2); g.fill(); }
-      g.font = "64px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.fillText(o.animal, o.x + shakeX, o.y - 40);
+      g.font = "64px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; drawPal(g, o.animal, o.x + shakeX, o.y - 40, 64);
       g.strokeStyle = o.flash > 0 ? "#ffffff" : cageLook.bar || "#8e96ad"; g.lineWidth = 8;
       g.strokeRect(o.x - 60 + shakeX, o.y - 150, 120, 150);
       for (var k2 = 1; k2 < 5; k2++) { g.beginPath(); g.moveTo(o.x - 60 + k2 * 24 + shakeX, o.y - 150); g.lineTo(o.x - 60 + k2 * 24 + shakeX, o.y); g.stroke(); }
@@ -1819,7 +1840,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       var pk = ease((game.endT - 0.12) / 0.7), px = o.x0 + (o.x1 - o.x0) * pk; o.y = o.y0 + (o.y1 - o.y0) * pk;
       var hopUp = Math.sin(pk * Math.PI) * 90 + Math.abs(Math.sin(game.endT * 6.5 + o.i)) * 44;
       shadow(g, px, o.y, 30);
-      g.font = "68px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText(o.icon, px, o.y - 8 - hopUp);
+      g.font = "68px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.fillStyle = "#fff"; drawPal(g, o.icon, px, o.y - 8 - hopUp, 68);
     } else if (o.kind === "nest") {
       drawNest(g, o, t);
     } else if (o.kind === "dragon") {
@@ -1932,6 +1953,17 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   }
   // 폰에서 큰 글씨가 화면 폭을 넘으면 줄인다.
   function fitScale(g, text, L, max) { if (!L.fit) return 1; var w = g.measureText(text).width; return w > max ? max / w : 1; }
+  // 목표 한 줄: [아이콘] 숫자 [훈장]. left 면 x 가 왼쪽 끝, 아니면 가운데.
+  function drawGoal(g, icon, text, tail, x, y, px, left) {
+    var ic = px + 4, w;
+    g.font = "900 " + px + "px PlayNunito, PlayRound, system-ui"; w = g.measureText(text).width;
+    if (!left) x -= (ic + 8 + w + (tail ? ic + 8 : 0)) / 2;
+    g.save(); g.textAlign = "left"; g.lineWidth = 6; g.strokeStyle = "rgba(0,0,0,0.55)"; g.fillStyle = "#ffe45c";
+    if (!drawCell(g, icon, x + ic / 2, y - px * 0.36, ic)) g.fillText(icon, x, y);
+    g.strokeText(text, x + ic + 8, y); g.fillText(text, x + ic + 8, y);
+    if (tail && !drawCell(g, tail, x + ic + 16 + w + ic / 2, y - px * 0.36, ic)) g.fillText(tail, x + ic + 16 + w, y);
+    g.restore();
+  }
   function drawHud(g, t) {
     var p = game.player, b = game.buddy, L = hudLayout();
     if (view.portrait) {   // 폰 세로: 글자 판 뒤를 살짝 어둡게 해서 하늘 그림 위에서도 읽히게
@@ -1970,17 +2002,15 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     g.fillStyle = warn ? "#ff6b6b" : "#ffffff"; g.lineWidth = 7;
     g.strokeText(String(sec), L.tx, L.ty); g.fillText(String(sec), L.tx, L.ty);
     // 목표
-    var m = game.mission.id, goal = "";
-    if (m === "rescue") goal = "🔓 " + game.freed + " / 3";
-    if (m === "treasure") goal = (lavaWorld() ? "💎 " : "⭐ ") + Math.min(50, game.collected) + " / 50";
-    if (m === "nest") {                                  // 둥지 힘 % · 문제를 맞혀 훈장 자격이 생기면 🏅
-      goal = "🥚 " + nestLeft() + "%" + (game.nest.right ? " 🏅" : "");
-      if (game.boss && game.boss.st !== "enter") {       // 까악 체력 줄이 가운데를 쓰는 동안은 왼쪽으로
-        g.textAlign = "left"; g.font = "900 28px PlayNunito, PlayRound, system-ui"; g.lineWidth = 6; g.strokeStyle = "rgba(0,0,0,0.55)";
-        var ny = view.portrait ? 143 : view.phone ? 156 : 124; g.strokeText(goal, 24, ny); g.fillStyle = "#ffe45c"; g.fillText(goal, 24, ny); g.textAlign = "center"; goal = "";
+    var m = game.mission.id;
+    if (!game.quizOpen) {                                 // 문제 창이 이 자리를 덮는 동안은 그리지 않는다
+      if (m === "rescue") drawGoal(g, "🔓", game.freed + " / 3", "", L.gx, L.gy, 30);
+      if (m === "treasure") drawGoal(g, lavaWorld() ? "💎" : "⭐", Math.min(50, game.collected) + " / 50", "", L.gx, L.gy, 30);
+      if (m === "nest") {                                // 둥지 힘 % · 문제를 맞혀 훈장 자격이 생기면 훈장. 까악 체력 줄이 가운데를 쓰는 동안은 왼쪽으로
+        var side = game.boss && game.boss.st !== "enter", ny = view.portrait ? 143 : view.phone ? 156 : 124;
+        drawGoal(g, "🥚", nestLeft() + "%", game.nest.right ? "🏅" : "", side ? 24 : L.gx, side ? ny : L.gy, side ? 28 : 30, side);
       }
     }
-    if (goal) { g.font = "900 30px PlayNunito, PlayRound, system-ui"; g.lineWidth = 6; g.strokeText(goal, L.gx, L.gy); g.fillStyle = "#ffe45c"; g.fillText(goal, L.gx, L.gy); }
     if (game.boss && game.boss.st !== "enter") {
       var bx0 = L.cx - L.bw / 2;
       g.font = "900 22px PlayNunito, PlayRound, system-ui"; g.fillStyle = "#fff"; g.lineWidth = 5;
@@ -1993,7 +2023,8 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
         g.fillStyle = "#ffffff"; g.fillRect(nx - 2, L.bby - 4, 4, 28);
       });
     }
-    if (game.callout && !game.over) {
+    // 가운데 큰 글씨는 한 번에 하나: 문제 보상 > 보스 등장 > 안내. 문제 창이 열린 동안은 모두 쉰다.
+    if (game.callout && !game.over && !game.quizOpen && !game.quizReward && !game.title) {
       var ck = Math.min(1, game.callout.t * 5), ca = game.callout.t > 1.8 ? Math.max(0, (2.2 - game.callout.t) / 0.4) : 1;
       g.save(); g.globalAlpha = ca; g.translate(L.cx, L.callY); g.font = "900 46px PlayNunito, PlayRound, system-ui";
       var cf = fitScale(g, game.callout.text, L, L.hw - 30) * (0.6 + 0.4 * ck); g.scale(cf, cf);
@@ -2001,7 +2032,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       g.strokeText(game.callout.text, 0, 0); g.fillStyle = "#ffb347"; g.fillText(game.callout.text, 0, 0);
       g.restore();
     }
-    if (game.quizReward && !game.over) {
+    if (game.quizReward && !game.over && !game.quizOpen) {
       var qr = game.quizReward, qk = Math.min(1, qr.t * 6 + (game.paused ? 1 : 0)), qa = qr.t > 1.2 ? Math.max(0, (1.5 - qr.t) / 0.3) : 1;
       g.save(); g.globalAlpha = qa; g.translate(L.cx, L.cy - 20);
       var rest = qr.lines.slice(1).join(" · ");
@@ -2012,7 +2043,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       if (rest) { g.font = "900 38px PlayNunito, PlayRound, system-ui"; g.lineWidth = 8; g.strokeText(rest, 0, 56); g.fillStyle = "#ffffff"; g.fillText(rest, 0, 56); }
       g.restore();
     }
-    if (game.title && !game.over) {   // 보스 등장·막판 큰 글씨
+    if (game.title && !game.over && !game.quizOpen && !game.quizReward) {   // 보스 등장·막판 큰 글씨
       var tt = game.title, tl = tt.life - tt.t;
       g.save(); g.globalAlpha = clamp(tl / 0.3, 0, 1); g.translate(L.cx, L.cy - 90); g.font = "900 84px PlayNunito, PlayRound, system-ui";
       var tf = fitScale(g, tt.text, L, L.hw - 40) * popIn(tt.t / 0.28); g.scale(tf, tf);
@@ -2287,10 +2318,11 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     $("controls").hidden = true;
     row.replaceChildren();
     for (i = 0; i < 3; i++) {
-      var s = document.createElement("span"); s.textContent = "⭐"; if (i >= pr.stars) s.className = "off";
+      var s = iconSpan("⭐", i >= pr.stars ? "off" : "");
       s.style.animationDelay = (0.15 + i * 0.25) + "s"; row.appendChild(s);
     }
-    $("resultTitle").textContent = win ? "둥지를 지켰어요! 🎉" : "아깝다! 알을 빼앗겼어요";
+    $("resultTitle").className = win ? "is-win" : "";
+    $("resultTitle").textContent = win ? "둥지를 지켰어요!" : "아깝다! 알을 빼앗겼어요";
     box.replaceChildren();
     function line(text, cls) { var el = document.createElement("span"); el.className = "nest-line" + (cls ? " " + cls : ""); el.textContent = text; box.appendChild(el); return el; }
     if (win) {
@@ -2299,7 +2331,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     } else line("까악은 내가 없는 쪽으로 와요. 빨간 길에 서서 때리면 막을 수 있어요!");
     line("까악 막기 " + n.blocks + "번 · 용 불꽃 " + game.dragon.shots + "번");
     var medals = line("", "medals");
-    for (i = 1; i <= 5; i++) { var m = document.createElement("i"); m.textContent = "🏅"; m.className = (k.medals.indexOf(i) < 0 ? "off" : "") + (pr.medal && i === n.lv ? " fresh" : ""); medals.appendChild(m); }
+    for (i = 1; i <= 5; i++) { medals.appendChild(iconSpan("🏅", (k.medals.indexOf(i) < 0 ? "off" : "") + (pr.medal && i === n.lv ? " fresh" : ""))); }
     if (pr.medal) line(n.lv + "단계 훈장을 받았어요!", "gold");
     else if (win && k.medals.indexOf(n.lv) < 0) line("❓별 문제를 맞히고 이기면 훈장을 받아요!", "gold");
     if (pr.stamp) line("🐲 황금 용 도장 +1 (모두 " + k.stamps + "개)", "gold");
@@ -2495,7 +2527,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
         var open = Save.missionOpen(state, D, wi, mi);
         b.disabled = !open;
         b.innerHTML = "";
-        var ic = document.createElement("span"); ic.className = "m-icon"; ic.textContent = open ? (m.id === "boss" ? "👑" : m.icon) : "🔒";
+        var ic = iconSpan(open ? m.icon : "🔒", "m-icon");
         var nm = document.createElement("span"); nm.textContent = m.id === "boss" ? D.BOSSES[w.boss].name : missionInfo(w, m).name;
         var st = document.createElement("span"); st.className = "m-stars"; st.textContent = "★★★".slice(0, best) + "☆☆☆".slice(0, 3 - best);
         b.append(ic, nm, st);
@@ -2528,19 +2560,19 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     var st = $("resultStars");
     st.replaceChildren();
     for (var i = 0; i < 3; i++) {
-      var s = document.createElement("span"); s.textContent = "⭐";
-      if (i >= game.stars) s.className = "off";
+      var s = iconSpan("⭐", i >= game.stars ? "off" : "");
       s.style.animationDelay = (0.15 + i * 0.25) + "s";
       st.appendChild(s);
     }
-    $("resultTitle").textContent = game.stars > 0 ? "미션 성공! 🎉" : "아깝다! 다시 해 볼까?";
-    $("resultText").textContent = game.stars > 0 ? "별 " + rec.earned + "개를 받았어요! (모은 별 ⭐ " + state.stars + ")" : resultHint();
+    $("resultTitle").className = game.stars > 0 ? "is-win" : "";
+    $("resultTitle").textContent = game.stars > 0 ? "미션 성공!" : "아깝다! 다시 해 볼까?";
+    $("resultText").textContent = game.stars > 0 ? "별 " + rec.earned + "개를 받았어요! (모은 별 " + state.stars + "개)" : resultHint();
     if (game.quizBonus) {
-      var qline = document.createElement("strong"); qline.className = "quiz-bonus"; qline.textContent = "문제 보너스 ⭐+" + game.quizBonus;
+      var qline = document.createElement("strong"); qline.className = "quiz-bonus"; qline.textContent = "문제 보너스 별 +" + game.quizBonus;
       $("resultText").append(document.createElement("br"), qline);
     }
     var lastWorld = game.worldIndex === D.WORLDS.length - 1;
-    if (game.won && game.boss && lastWorld) $("resultTitle").textContent = "멀티버스를 다 구했어요! 🏆";
+    if (game.won && game.boss && lastWorld) $("resultTitle").textContent = "멀티버스를 다 구했어요!";
     $("resultPrize").hidden = !game.prize; $("resultWear").hidden = !game.prize;
     if (game.prize) {
       $("resultPrizeIcon").replaceChildren(itemBadge(game.prize, true));
