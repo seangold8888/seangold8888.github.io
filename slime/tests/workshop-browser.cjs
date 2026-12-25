@@ -27,11 +27,11 @@ const pass=()=>{const d=new Date();return JSON.stringify({free:true,day:d.getFul
   console.log('PASS real-touch mixing, 바닷물 secret, foam mix-in on the gel, old friend kept as room-mate');
   // 2. Colour mixing like paint: yellow + blue = green, red + yellow = orange.
   await tap('#shop-button');await tap('[data-paint=y]');await tap('[data-paint=b]');await tap('[data-mixin=beads]');
-  bowl=await p.evaluate(()=>__slime.shop.state());assert.equal(bowl.look.secret,'forest');await tap('#make-go');await p.evaluate(()=>__slime.advance(1));
+  bowl=await p.evaluate(()=>__slime.shop.state());assert.equal(bowl.look.secret,'forest');await tap('#make-go');await p.waitForFunction(()=>!document.getElementById('workshop').open);await p.evaluate(()=>__slime.advance(1));
   await tap('#shop-button');await tap('[data-paint=r]');await tap('[data-paint=y]');await tap('[data-mixin=glitter]');
   bowl=await p.evaluate(()=>__slime.shop.state());const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const orange=rgb(bowl.look.color);
   assert.ok(orange[0]>orange[1]&&orange[1]>orange[2],'red + yellow is orange '+bowl.look.color);assert.equal(bowl.look.secret,null);
-  await tap('#make-go');await p.evaluate(()=>__slime.advance(1.5));
+  await tap('#make-go');await p.waitForFunction(()=>!document.getElementById('workshop').open);await p.evaluate(()=>__slime.advance(1.5));
   const green=await p.evaluate(()=>__slime.dex.entries.find(e=>e.secret==='forest'));assert.ok(green);
   s=await p.evaluate(()=>({glitter:__slime.expression.glitter.value,dex:__slime.dex.entries.length,slimes:__slime.room.slimes.length,beads:__slime.buddies.list.some(b=>b.mixins.round.count===9)}));
   assert.equal(s.glitter,1);assert.equal(s.dex,3);assert.equal(s.slimes,4);assert.ok(s.beads,'forest beads ride along on the room-mate');

@@ -1,4 +1,4 @@
-import {PAINTS,MIXINS,MAX_DROPS,SECRETS,ROOM_MAX,cook,dropCount} from './workshop.js?v=workshop-18';
+import {PAINTS,MIXINS,MAX_DROPS,SECRETS,ROOM_MAX,cook,dropCount} from './workshop.js?v=vq-3';
 // DOM for the 슬라임 공방 dialog: paint bowl, mix-ins, naming and the 도감 grid.
 const $=id=>document.getElementById(id);
 // 창 닫기(놀이방·공방 공용): 0.15초 줄어들며 사라진 뒤 close(). 닫히는 동안은 CSS 가 누름을 막는다.
@@ -9,7 +9,8 @@ export function shut(d){
  d.classList.add('closing');d.addEventListener('animationend',end);
 }
 // 그림은 다 받은 뒤에만 배경으로 건다. 못 받으면 글자 아이콘·CSS 그릇이 그대로 보인다(다시 요청하지 않음).
-export function art(el,name){const url=new URL('../art/'+name+'.webp?v=1',import.meta.url).href,img=new Image();img.onload=()=>{el.style.setProperty('--art','url("'+url+'")');el.classList.add('has-art');};img.src=url;}
+const loads={};   // 그림마다 한 번만 받는다
+export function art(el,name){(loads[name]??=new Promise(ok=>{const url=new URL('../art/'+name+'.webp?v=1',import.meta.url).href,img=new Image();img.onload=()=>ok(url);img.src=url;})).then(url=>{el.style.setProperty('--art','url("'+url+'")');el.classList.add('has-art');});}
 function hash(s){let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;}
 // A CSS jelly for tiles and the bowl. Mix-ins are drawn as the same kinds of pieces.
 export function blob(look,{locked=false}={}){
@@ -29,7 +30,7 @@ export function blob(look,{locked=false}={}){
  if(locked)piece('q',0,0,0,'','?');
  return el;
 }
-export function workshopUI({dex,audio,onMake,onSummon,onRest,room}){
+export function workshopUI({dex,audio,onMake,onSummon,onRest,onHint,room}){
  const dialog=$('workshop'),drops={},mix={};
  const clear=()=>{for(const p of PAINTS)drops[p.id]=0;for(const m of MIXINS)mix[m.id]=false;};clear();
  PAINTS.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='paint';b.dataset.paint=p.id;b.setAttribute('aria-label',p.name+' 방울 넣기');
@@ -38,7 +39,7 @@ export function workshopUI({dex,audio,onMake,onSummon,onRest,room}){
  MIXINS.forEach(m=>{const b=document.createElement('button');b.type='button';b.className='mixin';b.dataset.mixin=m.id;b.setAttribute('aria-pressed','false');
   b.innerHTML='<span class="mixin-icon mixin-'+m.id+'">'+m.icon+'</span><span>'+m.name+'</span>';
   b.addEventListener('click',()=>{mix[m.id]=!mix[m.id];audio.play('mixin');wobble();paint();});$('mixins').append(b);art(b.querySelector('.mixin-icon'),'mix-'+m.id);});
- art($('bowl'),'bowl');
+ art($('bowl'),'bowl');art($('secret-grid'),'dex-locked');
  let sayTimer=0,special=false;
  function say(text){$('shop-say').textContent=text;clearTimeout(sayTimer);}
  function wobble(){const b=$('bowl');b.classList.remove('wobble');void b.offsetWidth;b.classList.add('wobble');}
@@ -59,17 +60,20 @@ export function workshopUI({dex,audio,onMake,onSummon,onRest,room}){
   else if(look.secret&&!dex.secrets.has(look.secret))say('어? 그릇이 반짝반짝… 뭔가 특별해요!');
   else say(n<2?'한 방울 더 넣으면 색이 섞여요.':'새로운 색이에요! 이름을 짓고 만들기!');
  }
- function tile(look,name,{locked=false,hint='',secret=false}={}){
+ function tile(look,name,{locked=false,hint='',icons=[],secret=false}={}){
   const b=document.createElement('button');b.type='button';b.className='dex-tile'+(locked?' locked':'')+(secret?' secret':'');
   b.append(blob(look,{locked}));const label=document.createElement('span');label.className='dex-name';label.textContent=locked?'???':name;b.append(label);
-  if(hint){const h=document.createElement('small');h.textContent=hint;b.append(h);}
-  if(locked){b.disabled=true;b.setAttribute('aria-label','잠긴 비밀 레시피. 힌트: '+hint);}else b.setAttribute('aria-label',name+' 데려오기');
+  if(hint){const h=document.createElement('small');h.textContent=hint;b.append(h);if(locked)h.className='say';}
+  if(locked){const row=document.createElement('span');row.className='hint-row';row.setAttribute('aria-hidden','true');
+   for(const id of icons){const i=document.createElement('i'),m=MIXINS.find(x=>x.id===id);if(m){i.className='hint-mix mixin-'+id;i.textContent=m.icon;art(i,'mix-'+id);}else{i.className='hint-drop';i.style.setProperty('--p',PAINTS.find(x=>x.id===id)?.css||id);}row.append(i);}
+   b.append(row);b.setAttribute('aria-disabled','true');b.setAttribute('aria-label','잠긴 비밀 레시피. 힌트: '+hint);
+   b.addEventListener('click',()=>{b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');audio.play('pet');$('dex-say').textContent=hint;onHint(hint);});}else b.setAttribute('aria-label',name+' 데려오기');
   return b;
  }
  function paintDex(){
-  const grid=$('secret-grid');grid.textContent='';
+  const grid=$('secret-grid');grid.textContent='';$('dex-say').textContent='';
   for(const s of SECRETS){const found=dex.entries.find(e=>e.secret===s.id);
-   const b=found?tile(cook(found.drops,found.mix),s.name,{hint:'비밀 레시피!',secret:true}):tile(null,'',{locked:true,hint:s.hint});
+   const b=found?tile(cook(found.drops,found.mix),s.name,{hint:'비밀 레시피!',secret:true}):tile(null,'',{locked:true,hint:s.hint,icons:s.icons});
    if(found)b.addEventListener('click',()=>summon(found));grid.append(b);}
   $('secret-count').textContent=dex.secrets.size+' / '+SECRETS.length;
   const made=$('dex-grid');made.textContent='';
@@ -77,15 +81,18 @@ export function workshopUI({dex,audio,onMake,onSummon,onRest,room}){
   $('made-count').textContent=dex.entries.length+'마리';$('dex-count').textContent=dex.entries.length;$('dex-empty').hidden=dex.entries.length>0;
   const n=room.slimes.length;$('room-count').textContent='놀이방 친구 '+n+' / '+ROOM_MAX;$('room-rest').disabled=n<2;
  }
- function summon(e){if(dialog.classList.contains('closing'))return;shut(dialog);onSummon(e);}
+ function summon(e){if(making||dialog.classList.contains('closing'))return;shut(dialog);onSummon(e);}
  function tab(name){for(const [t,s] of [['tab-make','shop-make'],['tab-dex','shop-dex']]){const on=t==='tab-'+name;$(t).setAttribute('aria-selected',String(on));$(s).hidden=!on;}if(name==='dex')paintDex();}
  $('tab-make').addEventListener('click',()=>tab('make'));$('tab-dex').addEventListener('click',()=>tab('dex'));
  $('bowl-clear').addEventListener('click',()=>{clear();audio.play('pet');wobble();paint();});
  $('shop-close').addEventListener('click',()=>shut(dialog));
  $('room-rest').addEventListener('click',()=>{onRest();paintDex();});
- $('make-form').addEventListener('submit',e=>{e.preventDefault();const look=current();if(!look)return;const name=$('slime-name').value;
-  $('slime-name').value='';clear();paint();shut(dialog);onMake(look,name);});
+ // 만들기: 도감·방 저장은 onMake 가 누른 즉시 한다. 그릇이 꾹 눌렸다 튀는 0.35초 뒤에 창을 닫고, 돌려받은 land 로 몸을 무대에 놓는다.
+ let making=0,finish=()=>{};
+ $('make-form').addEventListener('submit',e=>{e.preventDefault();const look=current();if(!look||making||dialog.classList.contains('closing'))return;const name=$('slime-name').value;
+  $('slime-name').value='';const land=onMake(look,name,true),done=()=>{clear();paint();shut(dialog);};if(typeof land!=='function'){done();return;}
+  dialog.classList.add('making');finish=()=>{clearTimeout(making);making=0;finish=()=>{};const from=dialog.open?$('bowl').getBoundingClientRect():null;dialog.classList.remove('making');done();land(from);};making=setTimeout(()=>finish(),350);});
  paint();
- return{open(name='make'){paintDex();tab(name);paint();if(!dialog.open)dialog.showModal();},close:()=>shut(dialog),paintDex,
+ return{finish:()=>finish(),open(name='make'){paintDex();tab(name);paint();if(!dialog.open)dialog.showModal();},close:()=>shut(dialog),paintDex,
   setDrops(d,m={}){clear();Object.assign(drops,d);for(const k of Object.keys(m))mix[k]=!!m[k];paint();},state:()=>({drops:{...drops},mix:{...mix},look:current()})};
 }

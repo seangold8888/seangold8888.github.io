@@ -9,8 +9,11 @@ export function jellyToys(scene,camera,solver,onPlay){
  const stripe=new THREE.Mesh(new THREE.TorusGeometry(.272,.025,6,24),new THREE.MeshStandardMaterial({color:'#fff1b8'}));ball.add(stripe);
  const starShape=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2?.10:.23,x=Math.cos(a)*r,y=Math.sin(a)*r;i?starShape.lineTo(x,y):starShape.moveTo(x,y);}starShape.closePath();
  const starGeo=new THREE.ExtrudeGeometry(starShape,{depth:.07,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.025,bevelThickness:.025});
- const starMat=new THREE.MeshStandardMaterial({color:'#ffce61',emissive:'#b36a13',emissiveIntensity:.18,metalness:.25,roughness:.28});
+ const starMat=new THREE.MeshStandardMaterial({color:'#ffb000',emissive:'#ff9a00',emissiveIntensity:.1,metalness:.25,roughness:.18,toneMapped:false});
  const stars=Array.from({length:5},(_,i)=>{const m=new THREE.Mesh(starGeo,starMat);m.userData={index:i,collected:false};root.add(m);return m;});
+ // 별 뒤의 반짝임 한 장씩(별 지름의 1.6배). 그림을 받은 뒤에만 붙인다. 누름 판정은 별만 본다.
+ const glintMat=new THREE.SpriteMaterial({color:new THREE.Color(1.6,1.35,.5),transparent:true,opacity:.6,depthWrite:false,toneMapped:false});
+ new THREE.TextureLoader().load(new URL('../art/fx-glint.webp?v=1',import.meta.url).href,t=>{t.colorSpace=THREE.SRGBColorSpace;glintMat.map=t;glintMat.needsUpdate=true;for(const m of stars){const s=new THREE.Sprite(glintMat);s.scale.setScalar(.74);s.position.z=-.08;m.add(s);}},undefined,()=>{});
  const bellGeo=new THREE.LatheGeometry([new THREE.Vector2(.01,.38),new THREE.Vector2(.06,.38),new THREE.Vector2(.12,.32),new THREE.Vector2(.14,.13),new THREE.Vector2(.22,.02),new THREE.Vector2(.23,0)],24);
  const bellColors=['#f19db7','#f4cc77','#8bd3ba','#87bfe7','#b7a0e2'],bellTrim=new THREE.MeshStandardMaterial({color:'#f8e6b7',metalness:.3,roughness:.3});
  const bells=bellColors.map((color,i)=>{const m=new THREE.Mesh(bellGeo,new THREE.MeshStandardMaterial({color,metalness:.25,roughness:.25,side:THREE.DoubleSide}));m.userData={index:i,pulse:0};
@@ -40,6 +43,7 @@ export function jellyToys(scene,camera,solver,onPlay){
  function update(dt,time,held,sleeping,reduced){cooldown=Math.max(0,cooldown-dt);
   // 별 다섯 개를 다 찾고 2초 뒤 다음 판: 별이 하나씩 다시 나타난다. '그만'·'다시'(choose)면 취소. 움직임 줄이기에서는 저절로 돌아오지 않는다.
   if(mode==='stars'&&roundIn>0&&!reduced){roundIn-=dt;if(roundIn<=0){roundIn=0;round++;hits=0;stars.forEach((m,i)=>{m.userData.collected=false;m.userData.wait=.02+i*.14;});onPlay('round',round);}}
+  if(mode==='stars'&&!reduced)glintMat.rotation=time*.4;
   if(mode==='stars'||mode==='music'){const spread=Math.min(solver.bounds.x+.50,1.65),pool=mode==='stars'?stars:bells;
    const short=innerHeight<500&&innerWidth>=700;
    pool.forEach((m,i)=>{const x=i===4?0:(i%2?1:-1)*spread,y=i===4?2.7:(short?1.05:.45)+Math.floor(i/2)*(short?.9:1.1);

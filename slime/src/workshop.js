@@ -17,18 +17,19 @@ export const MAX_DROPS=4,ROOM_MAX=4,ROOM_MAX_LOW=3,FEED_FULL=6,BABY_FED=2,CLASSI
 // Six snacks from the smallest twin to a full slime; the original friend starts at today's size.
 export const sizeFor=fed=>.72+.07*Math.max(0,Math.min(FEED_FULL,Number(fed)||0));
 const CLASSIC=['#a2eaff','#ffa3c2','#b6ec86','#ffe27e','#c6adff'];
+// icons: 도감 잠긴 칸의 그림 힌트(보여 주기만). 색 방울 id·섞을 것 id·색값. 개수는 알려 주지 않는다.
 export const SECRETS=[
- {id:'rainbow',name:'무지개',hint:'빨강·노랑·파랑에 오로라 한 방울',test:d=>d.r>0&&d.y>0&&d.b>0&&d.a>0,
+ {id:'rainbow',name:'무지개',hint:'빨강·노랑·파랑에 오로라 한 방울',icons:['r','y','b','a'],test:d=>d.r>0&&d.y>0&&d.b>0&&d.a>0,
   look:{color:'#f4effc',deep:'#aaa3cc',glow:'#efe6ff',rainbow:true,glitterColor:'#ffffff'}},
- {id:'galaxy',name:'은하수',hint:'보랏빛에 반짝이와 별조각',test:(d,m)=>d.r>0&&d.b>0&&!d.y&&m.glitter&&m.stars,
+ {id:'galaxy',name:'은하수',hint:'보랏빛에 반짝이와 별조각',icons:['#9b62e8','glitter','stars'],test:(d,m)=>d.r>0&&d.b>0&&!d.y&&m.glitter&&m.stars,
   look:{color:'#8174e6',deep:'#2b2388',glow:'#a99cff',glitterColor:'#fff3c4',starColor:'#ffe27a'}},
- {id:'sea',name:'바닷물',hint:'파랑과 하양에 거품 보글보글',test:(d,m)=>d.b>0&&d.w>0&&!d.r&&!d.y&&m.foam,
+ {id:'sea',name:'바닷물',hint:'파랑과 하양에 거품 보글보글',icons:['b','w','foam'],test:(d,m)=>d.b>0&&d.w>0&&!d.r&&!d.y&&m.foam,
   look:{color:'#8fe6f2',deep:'#1c9bcb',glow:'#c4f7ff'}},
- {id:'milk',name:'딸기우유',hint:'빨강 하나, 하양 둘, 거품',test:(d,m)=>d.r===1&&d.w>=2&&!d.y&&!d.b&&m.foam,
+ {id:'milk',name:'딸기우유',hint:'빨강 하나, 하양 둘, 거품',icons:['r','w','foam'],test:(d,m)=>d.r===1&&d.w>=2&&!d.y&&!d.b&&m.foam,
   look:{color:'#ffc7da',deep:'#ec78a0',glow:'#ffe3ec'}},
- {id:'forest',name:'숲속',hint:'초록빛에 열매 구슬',test:(d,m)=>d.y>0&&d.b>0&&!d.r&&m.beads,
+ {id:'forest',name:'숲속',hint:'초록빛에 열매 구슬',icons:['#4fc262','beads'],test:(d,m)=>d.y>0&&d.b>0&&!d.r&&m.beads,
   look:{color:'#9fe08a',deep:'#2e8e45',glow:'#d6ffc4',beadColors:['#e8435a','#ff9f43','#8e5bd8','#e8435a']}},
- {id:'gold',name:'황금',hint:'노랑 두 방울에 반짝이',test:(d,m)=>d.y>=2&&!d.r&&!d.b&&!d.w&&m.glitter,
+ {id:'gold',name:'황금',hint:'노랑 두 방울에 반짝이',icons:['y','glitter'],test:(d,m)=>d.y>=2&&!d.r&&!d.b&&!d.w&&m.glitter,
   look:{color:'#ffd66b',deep:'#d48a0c',glow:'#fff0b3',glitterColor:'#fff0a0',starColor:'#fff0a0'}}
 ];
 const int=(v,max)=>Number.isInteger(v)&&v>0?Math.min(max,v):0;

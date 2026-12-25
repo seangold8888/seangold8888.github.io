@@ -40,7 +40,7 @@
 .dex-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .dex-tile{display:flex;flex-direction:column;align-items:center;gap:5px;border:1px solid #d3e1e3;border-radius:16px;background:#fff;padding:11px 4px 8px;min-height:106px;font-size:12px;font-weight:700;color:#30383d}
 .dex-tile .blob{--w:60px}.dex-tile small{font-size:10px;font-weight:500;color:#71868d;line-height:1.4;text-align:center;padding:0 2px}
-.dex-tile.locked{background:#f1f4f5;border-style:dashed}.dex-tile.locked:disabled{color:#7c8b90}
+.dex-tile.locked{background:#f4f8fa;border-color:#dfe8ec;color:#7c8b90}
 .dex-tile.secret{border:2px solid #f1c75b;background:linear-gradient(#fffaf0,#fff)}.dex-tile.secret small{color:#b9861a;font-weight:700}
 .dex-tile:not(:disabled):active{transform:scale(.95)}
 .room-line{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;font-size:13px;font-weight:650}
@@ -107,3 +107,21 @@
 .food b.has-art{font-size:0;width:26px;height:26px;background:var(--art) center/contain no-repeat}
 @media(max-width:699px){.food b.has-art{width:24px;height:24px}#food-hud:not([hidden]){top:calc(202px + env(safe-area-inset-top))}}
 @media(prefers-reduced-motion:reduce){.ring{display:none}}
+/* ===== 12-25 셋째 바퀴: 잠긴 도감 칸·그림 힌트 ===== */
+html[data-play] #workshop .dex-tile.locked{box-shadow:0 3px 0 #d5e0e6}
+#secret-grid.has-art .blob.locked{background:var(--art) center/100% 100% no-repeat;box-shadow:none;border-radius:0;overflow:visible}
+#secret-grid.has-art .blob .q{inset:9% 0 auto;font-size:20px;line-height:1;font-weight:900;text-shadow:0 1px 2px #4a5f8a99,0 0 4px #4a5f8a55}
+.hint-row{display:flex;align-items:center;justify-content:center;gap:4px;min-height:22px}.hint-row i{font-style:normal;flex:none}
+.hint-drop{width:15px;height:19px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--p);box-shadow:inset 0 -2px 4px #0002,inset 0 2px 3px #fff9,0 0 0 1px #b9c9d1}
+.hint-mix{width:22px;height:22px;font-size:17px;line-height:22px;text-align:center}.hint-mix.has-art{font-size:0;background:var(--art) center/contain no-repeat}
+.dex-tile.nope{animation:nope .25s ease}@keyframes nope{20%{transform:translateX(-6px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}88%{transform:translateX(2px)}}
+#workshop .secret-head{display:flex;align-items:baseline;min-height:20px}#workshop .secret-head small{flex:none}
+#dex-say{flex:1;margin-left:10px;text-align:right;font-size:14px;font-weight:800;line-height:1.25;color:#2d6f86;word-break:keep-all}
+/* 만들기 세 박자: 그릇이 꾹 눌렸다 튀고(금빛 테 한 번) → 색 방울이 날아가고 → 착지 */
+#workshop.making{pointer-events:none}
+#workshop.making .bowl{animation:bowl-make .35s ease-in-out;transform-origin:50% 100%}#workshop.making .bowl.has-art::before{animation:bowl-flash .35s ease-out}
+@keyframes bowl-make{35%{transform:scale(1.06,.9)}70%{transform:scale(.96,1.08)}100%{transform:none}}
+@keyframes bowl-flash{0%,100%{filter:none}45%{filter:brightness(1.12) drop-shadow(0 0 5px #ffc21f) drop-shadow(0 0 18px #ffd23f)}}
+.fly{position:fixed;inset:auto;left:0;top:0;width:36px;height:36px;margin:-18px 0 0 -18px;padding:0;border:0;overflow:visible;border-radius:50%;pointer-events:none;z-index:6;background:radial-gradient(circle at 32% 28%,#fff 0 13%,#fff0 16%),radial-gradient(circle at 55% 65%,var(--c),var(--deep) 120%);box-shadow:0 0 0 2px #ffffffb3,0 4px 10px #30405840}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;animation:flash .12s linear}@keyframes flash{from{opacity:.35}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.dex-tile.nope{animation:none}.fly,.flash{display:none}}
