@@ -800,6 +800,8 @@ function tapAt(x, y) {
   for (const p of world.pads) { const d = (p.x - x) ** 2 + (p.y - 8 - y) ** 2; if (d < bd) { bd = d; best = p.i; } }
   if (best >= 0) { sfx.tap(); if (world.pads[best].tower) openInfo(best); else openBuild(best); return "pad"; }
   // 3) 도깨비 → 반짝 가루
+  const bs = world.monsters.find(m => m._at && !m.gone);   // 등장 중인 대장은 그려진 몸을 눌러도 맞는다
+  if (bs) { const M = L.MONSTERS.boss, w = M.w * VS, dx = SX(x, y) - bs._at.x, dy = bs._at.y + M.r * 0.7 - SY(x, y); if (Math.abs(dx) < w / 2 && dy > -10 && dy < w * aspectOf("boss")) { x = bs.x; y = bs.y; } }
   const hit = E.sparkle(world, x, y);
   if (hit && hit._dng) { pokeN = clock - pokeAt < 1.5 ? Math.min(4, pokeN + 1) : 0; pokeAt = clock; synth.play("poke", 0.5, { rate: 1 + pokeN * 0.12 }); }   // 책 앞 도깨비: 누를 때마다 음이 오른다
   else if (hit) sfx.sparkle();
@@ -2591,6 +2593,7 @@ function drawBoss(e, k) {
     const w = M.w * VS, h = w * aspectOf("boss"), kk = Math.min(1, 4 - t), hx = (w / 2 + 6) * mapS, x0 = mapX + x * mapS, y0 = mapY + (y + M.r * 0.7) * mapS;
     x += (Math.max(hx, Math.min(vw - hx, x0)) - x0) / mapS * kk; y += Math.max(0, HUD_SAFE + h * mapS - y0) / mapS * kk;
   }
+  e._at = t < 4 ? { x, y } : null;   // 그려진 자리(tapAt 이 씀)
   const foot = y + M.r * 0.7;
   if (RM || t >= 1.4) { drawMonster(e, x, y, screenFace(e, x)); return; }
   const px = (mapX + x * mapS) * dpr, py = (mapY + (y - 40 * VS) * mapS) * dpr, g = ctx.createRadialGradient(px, py, 90 * VS * k, px, py, Math.max(canvas.width, canvas.height) * 0.75);
