@@ -2467,7 +2467,7 @@ const OPTIONAL_SHELL = [
   "./sports/art/medal/bronze.webp?v=1",
   "./sports/art/medal/vest.webp?v=1",
   "./ages/index.html",
-  "./ages/style.css?v=22",
+  "./ages/style.css?v=23",
   "./ages/cover.webp?v=2",
   "./ages/src/main.js?v=33",
   "./ages/src/logic.js?v=8",

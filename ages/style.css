@@ -497,7 +497,6 @@ html[data-play="ages"] body #start.panel h1 { width: fit-content; margin: 0 auto
   filter: drop-shadow(1.5px 0 0 #4a2bb0) drop-shadow(-1.5px 0 0 #4a2bb0) drop-shadow(0 1.5px 0 #4a2bb0) drop-shadow(0 -1.5px 0 #4a2bb0) drop-shadow(1px 1px 0 #150c38) drop-shadow(-1px -1px 0 #150c38) drop-shadow(0 4px 0 #150c38); }
 .startp h1::before, #dex h2::before { content: ""; display: inline-block; vertical-align: middle; width: 56px; height: 56px; margin: -8px 8px 0 -10px; background: url("art/logo_mark.webp?v=1") center / contain no-repeat; }
 #dex h2::before { width: 34px; height: 34px; margin: -6px 8px -2px 0; }
-#over::before { content: ""; position: absolute; left: 10px; top: 10px; width: 26px; height: 26px; background: url("art/logo_mark.webp?v=1") center / contain no-repeat; opacity: .9; pointer-events: none; }
 /* 탑 정보 창: 내용에 맞는 폭, 큰 탑 그림, 단계는 그림 별 */
 #info.panel.dock { width: min(560px, calc(100vw - 24px)); }
 #infoIcon { width: 128px; height: 128px; margin: -10px 0 -4px; }
