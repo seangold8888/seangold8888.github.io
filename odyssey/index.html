@@ -2014,7 +2014,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   // 그림이 안 왔으면 SPR.draw 가 false 를 돌려주고 각 그림 함수는 예전 코드 그림을 그린다.
   // 판정(히트박스)·위치는 그림과 무관하게 각 장 코드가 계산하므로 그림만 바뀐다.
   const SPR = {};
-  const SPR_NAMES = 'archer axe basket bread circe cow1 cow2 cyclops_awake cyclops_sleep cyclops_throw droprock fall ghost1 ghost2 hurt jump kid_jaei_cheer kid_jaei_idle kid_jaei_sad kid_taeo_cheer kid_taeo_idle kid_taeo_sad kid_yunchan_cheer kid_yunchan_idle kid_yunchan_sad kid_yungeon_cheer kid_yungeon_idle kid_yungeon_sad land memory moly owl pig1 pig2 rock1 rock2 rock3 run1 run2 run3 run4 scylla seer shell ship ship_down ship_up sirens star storm suitor whirlpool wind td_down1 td_down2 td_up1 td_up2 td_left1 td_left2 td_right1 td_right2'.split(' ');
+  const SPR_NAMES = 'gem1 gem2 gem3 archer axe basket bread circe cow1 cow2 cyclops_awake cyclops_sleep cyclops_throw droprock fall ghost1 ghost2 hurt jump kid_jaei_cheer kid_jaei_idle kid_jaei_sad kid_taeo_cheer kid_taeo_idle kid_taeo_sad kid_yunchan_cheer kid_yunchan_idle kid_yunchan_sad kid_yungeon_cheer kid_yungeon_idle kid_yungeon_sad land memory moly owl pig1 pig2 rock1 rock2 rock3 run1 run2 run3 run4 scylla seer shell ship ship_down ship_up sirens star storm suitor whirlpool wind td_down1 td_down2 td_up1 td_up2 td_left1 td_left2 td_right1 td_right2'.split(' ');
   const sprImg = Object.create(null), sprReady = Object.create(null);
   let sprStarted = false;
   SPR.NAMES = SPR_NAMES;
@@ -2442,6 +2442,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 
     const shake = F.shakeOffset();
     E.shake = shake;
+    E.camY = 0;
     ctx.setTransform(
       scale * dpr, 0, 0, scale * dpr,
       offX * dpr,
@@ -2464,6 +2465,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   // 게임 좌표·조작 위치는 그대로다(2026-09-26 아이패드 전체 화면).
   let barBuf = null, barCtx = null;
   const strips = [];
+  let stripScene = null;
   // 화면이 게임(16:9)보다 넓거나 높으면 남는 띠에, 게임 가장자리 경치를 작게 줄였다 키운(부드럽게 흐린)
   // 거울상으로 깔고 살짝 어둡게 한다. 늘어난 줄무늬 없이 경치가 화면 끝까지 이어져 보인다.
   function fillBars() {
@@ -2509,9 +2511,15 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         c.drawImage(s[0], 0, 0, gw, band, 0, 0, 32, 1);
       };
       // 색은 세 프레임에 한 번만 다시 뽑는다(1초 20번이면 눈에 안 띄고, 매번 뽑으면 프레임이 밀린다).
-      if (E.frame % 3 === 0 || !strips[1]) { pick(0, gy + lap); pick(1, gy + gh - lap - band); }
-      ctx.drawImage(strips[0][1], 0, 0, 32, 1, 0, 0, cw, gy + lap);
-      ctx.drawImage(strips[1][1], 0, 0, 32, 1, 0, gy + gh - lap, cw, botH + lap);
+      // 화면이 흔들리거나(E.shake) 1장 카메라가 점프를 따라가면(E.camY) 장면이 밀려 가장자리에 어두운 바탕이 드러난다.
+      // 드러난 틈 안쪽에서 색을 뽑고 틈까지 띠로 덮는다. 흔들리는 동안은 직전 색을 그대로 쓴다(장면이 막 바뀌었을 때만 새로 뽑음).
+      const sh = E.shake, still = Math.abs(sh.x) + Math.abs(sh.y) <= 0.5, moved = sh.y + E.camY;
+      const gapT = Math.ceil(Math.max(0, moved) * scale * dpr), gapB = Math.ceil(Math.max(0, -moved) * scale * dpr);
+      if (!strips[1] || stripScene !== E.scene || (still && E.frame % 3 === 0)) {
+        pick(0, gy + lap + gapT); pick(1, gy + gh - lap - band - gapB); stripScene = E.scene;
+      }
+      ctx.drawImage(strips[0][1], 0, 0, 32, 1, 0, 0, cw, gy + lap + gapT);
+      ctx.drawImage(strips[1][1], 0, 0, 32, 1, 0, gy + gh - lap - gapB, cw, botH + lap + gapB);
       const top = ctx.createLinearGradient(0, 0, 0, gy);
       top.addColorStop(0, 'rgba(21,17,38,0.45)'); top.addColorStop(1, 'rgba(21,17,38,0)');
       ctx.fillStyle = top; ctx.fillRect(0, 0, cw, gy);
@@ -3819,7 +3827,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.globalAlpha = 1;
 
         // 포세이돈이 있으면 배와 부엉이가 왼쪽으로 비켜 마주 선다
-        UI.drawShip(ctx, (bossOn ? 456 : 668) + Math.sin(time * 0.7) * 9, 338 + Math.sin(time * 1.7) * 4, bossOn ? 0.62 : 0.78, time);
+        UI.drawShip(ctx, (bossOn ? 404 : 668) + Math.sin(time * 0.7) * 9, (bossOn ? 345 : 338) + Math.sin(time * 1.7) * 4, bossOn ? 0.62 : 0.78, time);
         UI.drawOwl(ctx, bossOn ? 590 : 825, 198 + Math.sin(time * 2) * 7, 0.55, time, false);
 
         // 종이 띠 위 제목
@@ -3855,7 +3863,9 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         ctx.font = '800 20px PlayNunito, PlayRound, "Malgun Gothic", sans-serif';
         ctx.fillStyle = '#fff9e6';
         ctx.globalAlpha = 0.9;
-        ctx.fillText('힘보다 지혜로, 이타카까지!', W * 0.5, 398);
+        // 포세이돈이 있으면 가운데가 붐벼서 제목 카드 바로 아래 왼쪽으로 옮긴다(바위 위라 글자에 어두운 테).
+        if (bossOn) { ctx.strokeStyle = 'rgba(52,36,66,0.75)'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeText('힘보다 지혜로, 이타카까지!', 205, 303); }
+        ctx.fillText('힘보다 지혜로, 이타카까지!', bossOn ? 205 : W * 0.5, bossOn ? 303 : 398);
         ctx.globalAlpha = 1;
 
         menu.forEach((b, i) => b.draw(ctx, focus === i));
@@ -3885,11 +3895,18 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         if (onAlbum) {
           // 앨범 버튼 위 보물 보석 + 개수
           const t = treasureCount || 0;
-          ctx.save(); ctx.translate(868, 386 + Math.sin(time * 2.2) * 3);
-          ctx.fillStyle = 'rgba(28,18,49,0.6)'; UI.rr(ctx, -50, -16, 100, 32, 16); ctx.fill();
-          if (ODY.Treasure) ODY.Treasure.drawGem(ctx, -30, 0, 10, 1, true, time);
-          ctx.fillStyle = '#fff7dd'; ctx.font = '900 16px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
-          ctx.fillText(t + '/24', -16, 6);
+          if (bossOn) {
+            // 포세이돈 단추와 안 겹치게 앨범 단추 오른쪽 위 모서리에 걸친 딱지로
+            ctx.save(); ctx.translate(900, 407);
+            ctx.fillStyle = '#33244f'; UI.rr(ctx, -40, -13, 80, 26, 13); ctx.fill();
+            ctx.strokeStyle = '#fff8e0'; ctx.lineWidth = 2; UI.rr(ctx, -40, -13, 80, 26, 13); ctx.stroke();
+          } else {
+            ctx.save(); ctx.translate(868, 386 + Math.sin(time * 2.2) * 3);
+            ctx.fillStyle = 'rgba(28,18,49,0.6)'; UI.rr(ctx, -50, -16, 100, 32, 16); ctx.fill();
+          }
+          if (ODY.Treasure) ODY.Treasure.drawGem(ctx, bossOn ? -23 : -30, 0, bossOn ? 9 : 10, 1, true, time);
+          ctx.fillStyle = '#fff7dd'; ctx.font = '900 ' + (bossOn ? 15 : 16) + 'px PlayNunito, PlayRound, "Malgun Gothic", sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText(t + '/24', bossOn ? -9 : -16, bossOn ? 5 : 6);
           ctx.restore();
         }
         mute.draw(ctx);
@@ -4032,10 +4049,13 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
         night.addColorStop(0.62, '#272344');
         night.addColorStop(1, '#17142b');
         ctx.fillStyle = night; ctx.fillRect(0, 0, W, H);
+        // 방금 지난 섬의 그린 배경을 어둡게 깐다(그림이 없으면 위의 밤하늘 그대로).
+        if (options.bg && ODY.BG) ODY.BG.draw(ctx, options.bg, { veil: 'rgba(39,35,68,0.62)' });
 
-        // 부드러운 광선
+        // 부드러운 광선(천천히 돈다)
         ctx.save();
         ctx.translate(W * 0.5, 150);
+        if (!J || !J.reduced) ctx.rotate(time * 0.08);
         for (let i = 0; i < 18; i++) {
           ctx.rotate(TAU / 18);
           ctx.fillStyle = i % 2 ? 'rgba(255,225,122,0.055)' : 'rgba(255,255,255,0.035)';
@@ -6222,6 +6242,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       const shake = E.shake || { x: 0, y: 0 };
       ctx.save();
       ctx.translate(shake.x, camY + shake.y);
+      E.camY = camY;
       Art.drawBackground(ctx, view);
       Art.drawCyclops(ctx, view);
       Art.drawGround(ctx, view);
@@ -18099,9 +18120,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       ctx.font = '900 18px ' + FONT; const w = ctx.measureText(label).width + 26;
       ctx.fillStyle = earn ? '#ff6b7d' : '#3f9c8a'; ctx.strokeStyle = '#fff8e0'; ctx.lineWidth = 3.5;
       ODY.UI.rr(ctx, -w / 2, -16, w, 32, 16); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(label, 0, 6); ctx.restore();
-      P.drawJar(ctx, 582, 342, 88, d.pearls, time);
-      if (earn && (!ODY.Juice || !ODY.Juice.reduced)) ODY.UI.drawStar(ctx, 624, 274, 7 + Math.sin(time * 5) * 3, time, '#fff3a0');
-      pill(ctx, d.pearls + (d.pearls < R.GOAL ? '/' + R.GOAL : '개') + ' · ' + nextText(), 566, 358, 14);
+      P.drawJar(ctx, 562, 342, 88, d.pearls, time);
+      if (earn && (!ODY.Juice || !ODY.Juice.reduced)) ODY.UI.drawStar(ctx, 604, 274, 7 + Math.sin(time * 5) * 3, time, '#fff3a0');
+      // 배와 포세이돈 단추(왼쪽 끝 640) 사이에 들어가게, 긴 글은 한 치수 작게
+      const left = d.pearls + (d.pearls < R.GOAL ? '/' + R.GOAL : '개') + ' · ' + nextText(), long = left.length > 15;
+      pill(ctx, left, long ? 556 : 562, 360, long ? 12 : 13);
     };
     return T;
   };
@@ -18815,6 +18838,35 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 
   // 보물 보석 아이콘: 0=섬 깃발(초록), 1=별 보석(금), 2=부엉이 방패(보라). 외곽선+그늘+반짝.
   const GEM_COLORS = [['#8ee4a6', '#3f9c63'], ['#ffd85c', '#c98a22'], ['#c9b3ff', '#7a5cc4']];
+  // willReadFrequently: 앱이 뒤로 갔다 와 그래픽 메모리를 잃어도 사본이 지워지지 않게 일반 메모리에 둔다.
+  const gemShadows = [], GEM_PAD = 14, GEM_CPU = { willReadFrequently: true };
+  function gemShadow(img, slot) {   // 아직 못 딴 보물: 같은 모양의 옅은 그림자 + 밝은 테(한 번만 만든다)
+    if (gemShadows[slot]) return gemShadows[slot];
+    const w = img.naturalWidth + GEM_PAD * 2, h = img.naturalHeight + GEM_PAD * 2;
+    const fill = (color, spread) => {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d', GEM_CPU);
+      for (let i = 0; i < (spread ? 16 : 1); i++) x.drawImage(img, GEM_PAD + Math.cos(i * Math.PI / 8) * spread, GEM_PAD + Math.sin(i * Math.PI / 8) * spread);
+      x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, w, h);
+      return c;
+    };
+    const c = gemShadows[slot] = fill('#fff8e0', GEM_PAD - 2), x = c.getContext('2d'), body = fill('#281e46', 0);
+    x.globalCompositeOperation = 'destination-out'; x.drawImage(body, 0, 0);
+    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 0.7; x.drawImage(body, 0, 0);
+    return c;
+  }
+  // 카드·지도의 작은 보석(20px 안팎)은 큰 그림을 바로 줄이면 가장자리가 거칠다: 48px 로 곱게 줄인 사본을 쓴다.
+  const gemSmall = {};
+  function gemMini(img, key) {
+    if (gemSmall[key]) return gemSmall[key];
+    let src = img, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    const k = 48 / h;
+    for (const f of [0.5, k]) {      // 두 번에 나눠 줄인다
+      const c = document.createElement('canvas'); c.width = Math.round(w * f); c.height = Math.round(h * f);
+      const x = c.getContext('2d', GEM_CPU); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height); src = c;
+    }
+    return (gemSmall[key] = src);
+  }
   function drawGem(ctx, x, y, r, slot, got, time) {
     ctx.save(); ctx.translate(x, y);
     if (got) {
@@ -18823,6 +18875,17 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       glow.addColorStop(0, GEM_COLORS[slot][0]); glow.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1;
+    }
+    // 그린 보석(art/spr/gem1~3). 못 받았으면 아래 오각형으로 그린다.
+    const pic = window.ODY && ODY.SPR && ODY.SPR.img('gem' + (slot + 1));
+    if (pic) {
+      const h = r * (r > 20 ? 2 : 2.25), w = h * pic.naturalWidth / pic.naturalHeight;
+      if (got) ctx.drawImage(r > 20 ? pic : gemMini(pic, slot), -w / 2, -h / 2, w, h);
+      else {
+        const p = GEM_PAD * h / pic.naturalHeight;
+        ctx.globalAlpha = 0.6; ctx.drawImage(r > 20 ? gemShadow(pic, slot) : gemMini(gemShadow(pic, slot), 's' + slot), -w / 2 - p, -h / 2 - p, w + p * 2, h + p * 2);
+      }
+      ctx.restore(); return;
     }
     ctx.beginPath();
     ctx.moveTo(0, -r); ctx.lineTo(r * 0.92, -r * 0.28); ctx.lineTo(r * 0.58, r * 0.86);
@@ -19075,11 +19138,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     if (hard) {
       const rewardText=saved.firstHardClear?'어려운 길을 처음 끝냈어요!':'다시 거인을 따돌렸어요!';
       const detail='거인을 '+Math.round(result.lead)+'만큼 따돌렸어요!';announce(rewardText+' '+detail);
-      ODY.E.setScene(ODY.UI.ClearScene({title:'어려운 길 성공!',starsGained:result.stars,rewardText,detail},()=>showAdventureSelect('cyclops')));return;
+      ODY.E.setScene(ODY.UI.ClearScene({bg:'cyclops',title:'어려운 길 성공!',starsGained:result.stars,rewardText,detail},()=>showAdventureSelect('cyclops')));return;
     }
     const rewardText = saved.firstClear ? '첫 섬을 지났어요!' : '이 섬을 또 지났어요!';
     announce('동굴 탈출 성공! ' + rewardText);
-    ODY.E.setScene(ODY.UI.ClearScene(clearWith({ starsGained: result.stars, rewardText }, saved), () => showJourneyMap('cyclops')));
+    ODY.E.setScene(ODY.UI.ClearScene(clearWith({ bg: 'cyclops', starsGained: result.stars, rewardText }, saved), () => showJourneyMap('cyclops')));
   }
 
   function startWindStory() {
@@ -19112,6 +19175,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const rewardText = saved.firstClear ? '두 번째 섬을 지났어요!' : '이 섬을 또 지났어요!';
     announce('순풍 항해 성공! ' + rewardText);
     ODY.E.setScene(ODY.UI.ClearScene(clearWith({
+      bg: 'windVoyage',
       title: '순풍 항해 성공!',
       titleSize: 45,
       accent: '#9af0d3',
@@ -19160,7 +19224,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const saved = saveStageResult(id, result.stars, { hard: true });
     const rewardText = saved.firstHardClear ? '어려운 길을 처음 끝냈어요!' : '어려운 길을 또 해냈어요!';
     announce(rewardText + ' ' + detail);
-    ODY.E.setScene(ODY.UI.ClearScene({ title: '어려운 길 성공!', starsGained: result.stars, rewardText, detail }, () => showAdventureSelect(id)));
+    ODY.E.setScene(ODY.UI.ClearScene({ bg: id, title: '어려운 길 성공!', starsGained: result.stars, rewardText, detail }, () => showAdventureSelect(id)));
   }
 
   function onCirceClear(result, hard) {
@@ -19169,6 +19233,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const rewardText = saved.firstClear ? '세 번째 섬을 지났어요!' : '이 섬을 또 지났어요!';
     announce('친구들을 모두 구했어요! ' + rewardText);
     ODY.E.setScene(ODY.UI.ClearScene(clearWith({
+      bg: 'circe',
       title: '친구들을 모두 구했어요!',
       titleSize: 38,
       accent: '#9bf0bd',
@@ -19215,6 +19280,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const rewardText = saved.firstClear ? '네 번째 섬을 지났어요!' : '이 섬을 또 지났어요!';
     announce('기억의 길을 찾았어요! ' + rewardText);
     ODY.E.setScene(ODY.UI.ClearScene(clearWith({
+      bg: 'underworld',
       title: '기억의 길을 찾았어요!',
       titleSize: 39,
       accent: '#b7a7f2',
@@ -19266,6 +19332,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const rewardText = saved.firstClear ? '다섯 번째 섬을 지났어요!' : '이 섬을 또 지났어요!';
     announce('세이렌 바다를 지났어요! ' + rewardText);
     ODY.E.setScene(ODY.UI.ClearScene(clearWith({
+      bg: 'sirens',
       title: '노래의 바다를 지났어요!',
       titleSize: 38,
       accent: '#8dd9ea',
@@ -19312,6 +19379,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const rewardText = saved.firstClear ? '여섯 번째 섬을 지났어요!' : '이 섬을 또 지났어요!';
     announce('좁은 해협을 지났어요! ' + rewardText);
     ODY.E.setScene(ODY.UI.ClearScene(clearWith({
+      bg: 'scylla',
       title: '좁은 해협을 지났어요!',
       titleSize: 39,
       accent: '#79c6d6',
@@ -19358,6 +19426,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const rewardText = saved.firstClear ? '일곱 번째 섬을 지났어요!' : '이 섬을 또 지났어요!';
     announce('친구들이 모두 모닥불에 모였어요! ' + rewardText);
     ODY.E.setScene(ODY.UI.ClearScene(clearWith({
+      bg: 'helios',
       title: '모두 모닥불로!',
       titleSize: 42,
       accent: '#ffd86a',
@@ -19404,6 +19473,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     const rewardText = saved.firstClear ? '마지막 여덟 번째 섬을 지났어요!' : '이 섬을 또 지났어요!';
     announce('열두 고리를 꿰뚫었어요! ' + rewardText);
     ODY.E.setScene(ODY.UI.ClearScene(clearWith({
+      bg: 'ithaca',
       title: '집에 돌아왔어요!',
       titleSize: 42,
       accent: '#ffd65a',
