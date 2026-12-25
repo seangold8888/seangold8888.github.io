@@ -89,7 +89,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #0d3b66; col
 .friend { padding: 8px 4px; border-radius: 16px; background: rgba(255,255,255,.08); font-size: 14px; font-weight: 800; }
 .friend canvas { display: block; width: 64px; height: 64px; margin: 0 auto 4px; }
 .friend span { display: block; font-size: 12px; color: #9fc4e6; font-weight: 700; }
-.friend.locked { opacity: .5; }
+.friend.locked { color: #9fc4e6; } .friend.locked canvas { filter: brightness(0); opacity: .35; }   /* 아직 못 만난 친구: 검은 실루엣 */
 
 /* 장비 고르기는 위쪽에 띄운다: 잠수정을 끄는 손가락은 아래쪽에 있을 때가 많다. */
 #cards { top: calc(60px + env(safe-area-inset-top)); transform: translateX(-50%); max-height: calc(100vh - 72px); max-height: calc(100dvh - 72px); background: rgba(6,34,66,.96); }
@@ -105,7 +105,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #0d3b66; col
 .card.r3 { border-color: #ff9ee0; background: rgba(255,158,224,.16); }
 .card.rec { border-color: #fff3a6; animation: twinkle 1s ease-in-out infinite; }
 .card.rec::after { content: "추천!"; position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 99px; background: #ffc93c; color: #3a2500; font-size: 12px; font-weight: 900; pointer-events: none; }
-@keyframes twinkle { 50% { box-shadow: 0 0 0 6px rgba(255,243,166,.35); } }
+@keyframes twinkle { 50% { box-shadow: 0 4px 0 #0b3a66, 0 0 0 6px rgba(255,243,166,.35); } }
 .card.ok { border-color: #7dffb0; background: rgba(125,255,176,.25); }
 .panel.locked .card { opacity: .35; filter: grayscale(.5); }
 
@@ -244,3 +244,61 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #0d3b66; col
   .hero, .hero canvas, #start .go, .cf, .ln, .pearlb, #hearts.hit, #hearts .lost, .dash.nope, .dash.ready.pop { animation: none; }
   .newfriend, #clock { transition: none; }
 }
+
+/* ---------- 창의 재질: HUD 칩·노란 단추와 같은 두께(밝은 윗줄 + 아래 두께 + 떨어진 그림자) ----------
+   공용 play-ui.css 가 뒤에 오므로 선택자를 더 세게 적는다. 문제 창의 바탕색은 main.js 의 QUIZ_THEME */
+html[data-play="dive"] body :is(#start, #dex, #cards, #pause, #over).panel, html[data-play="dive"] body .gq-layer .gq-panel {
+  border: 2px solid #5fc4e6; box-shadow: inset 0 2px 0 rgba(255,255,255,.22), 0 6px 0 #062142, 0 16px 28px rgba(4,20,45,.35);
+}
+html[data-play="dive"] body :is(#start, #dex, #cards, #pause, #over).panel { background: linear-gradient(#12508a, #0a2f5c); }
+html[data-play="dive"] body .gq-panel .gq-say:empty { display: none; }   /* 빈 글줄이 단추 밑에 띠로 남지 않게 */
+.card, .friend, .ostats > div { background: #1d5c94; box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 0 4px 0 #0b3a66; }
+.card { border-color: #4f93c8; }
+.card:active { transform: translateY(2px); box-shadow: 0 2px 0 #0b3a66; }
+.card.r3 { background: #54479a; }
+.card.ok { background: #2a8f74; }
+.dexgrid { margin-bottom: 12px; } .friend { border-radius: 16px; }
+.ostats > div { padding: 5px 2px 6px; border-radius: 14px; }
+.quizwin { background: #2f6480; border-color: #ffe27a; box-shadow: 0 4px 0 #0b3a66; }
+.quizwin.dim { background: #1d4f80; border-color: #4f93c8; }
+.panel { --pt: translate(-50%, -50%); animation: panelin .22s ease-out; }
+#cards, #start, .gq-panel { --pt: translateX(-50%); }
+.gq-panel { animation: panelin .22s ease-out; }
+@keyframes panelin { from { opacity: 0; transform: var(--pt) translateY(14px) scale(.94); } }
+
+/* 첫 화면 이름 그림: 창 윗변에 1/3 걸친다(.pop 은 화면에 다 들어갈 때만 main.js 가 붙인다). 그림을 못 받으면 글자 제목 */
+#start h1 img { position: relative; display: block; width: 210px; height: auto; margin: -4px auto 0; pointer-events: none; animation: titlein .35s cubic-bezier(.3,1.6,.5,1) both, titlebob 3s ease-in-out .35s infinite; }
+#start h1 img + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#start.pop { overflow: visible; }
+#start.pop h1 img { margin-top: -56px; }
+@keyframes titlein { 0% { opacity: 0; transform: scale(.5); } 60% { opacity: 1; } 100% { transform: none; } }
+@keyframes titlebob { 50% { transform: translateY(-3px); } }
+@media (min-width: 700px) and (min-height: 561px) { #start h1 img { width: 300px; } #start.pop h1 img { margin-top: -73px; } }
+@media (min-aspect-ratio: 23/20) { #start { --pt: translateY(-50%); } }
+@media (max-height: 560px) { #start h1 img { display: none; } #start h1 img + span { position: static; width: auto; height: auto; clip-path: none; } }
+
+/* 대왕을 못 씻긴 결과: 고른 아이의 잠수정 */
+.subhero { width: 96px; height: 112px; }
+.subhero.tired img { transform: rotate(15deg); }
+.subhero:not(.tired) img { animation: subhop 1.4s ease-in-out .6s infinite; }
+.subhero i { display: none; position: absolute; top: 6px; right: 2px; width: 13px; height: 13px; border: 2px solid #fff; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 16%, rgba(160,232,255,.55) 34%); opacity: 0; animation: subbub 2.1s ease-out infinite; }
+.subhero.tired i { display: block; }
+.subhero i:nth-of-type(2) { right: 14px; width: 9px; height: 9px; animation-delay: .7s; } .subhero i:nth-of-type(3) { right: -6px; width: 10px; height: 10px; animation-delay: 1.4s; }
+@keyframes subhop { 50% { transform: translateY(-5px); } }
+@keyframes subbub { 0% { opacity: 0; transform: translateY(14px) scale(.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -34px); } }
+#over.pop .subhero { margin-top: -62px; }
+@media (max-width: 520px) { .subhero { width: 72px; height: 84px; margin-bottom: 6px; } #over.pop .subhero { margin-top: -48px; } #over:not(.pop) .subhero { width: 48px; height: 56px; margin-bottom: 2px; } }
+@media (max-height: 560px) { .subhero { display: none; } }
+
+/* HUD 그림 단추 */
+.hud .back img, .chip.icon img { width: 24px; height: 24px; object-fit: contain; pointer-events: none; }
+/* 휴대폰: 진주 막대가 막대로 보이게 칩을 조이고, 진주 수는 막대 위 작은 글씨로, 대왕 시계는 두 줄로 */
+@media (max-width: 430px) {
+  .hud { gap: 5px; padding-left: calc(6px + env(safe-area-inset-left)); padding-right: calc(6px + env(safe-area-inset-right)); }
+  #hearts { padding: 0 8px; letter-spacing: 0; }
+  #clock { padding: 0 8px; font-size: 14px; line-height: 1.15; white-space: normal; width: min-content; text-align: center; }
+  .xpchip { position: relative; padding: 0 7px; }
+  .xpchip #qcount { position: absolute; right: 10px; top: 1px; font-size: 12px; line-height: 14px; }
+  .xpchip:has(#qcount:not(:empty)) .xpbar { margin-top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .panel, .gq-panel, #start h1 img, .subhero img, .subhero i { animation: none !important; } .subhero.tired i { opacity: .9; } }

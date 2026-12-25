@@ -73,7 +73,35 @@ const glowTex = (rgb, size = 64) => canvasOf(size, size, (x, w) => {
 });
 const GLOW_BUB = glowTex("170,240,255", 64);
 const GLOW_PEARL = glowTex("255,214,80"), GLOW_Q = glowTex("255,230,120", 128), GLOW_SUB = glowTex("190,245,255", 128);
-// 회오리 물살 한 덩이(초승달 물결 셋)
+// 빛 꼬리(혜성): 왼쪽 끝은 가늘고 투명, 오른쪽 머리는 둥글고 밝다. 위아래 가장자리도 투명. 색마다 한 번만 만든다
+const COMETS = {};
+function cometTex(hex) {
+  if (COMETS[hex]) return COMETS[hex];
+  const n = parseInt(hex.slice(1), 16), rgb = ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255);
+  return COMETS[hex] = canvasOf(128, 32, (x, w, h) => {
+    const slice = (c, wide, a) => { for (let i = 0; i < w; i++) { const q = i / (w - 1), round = q > 0.88 ? Math.sqrt(Math.max(0, 1 - ((q - 0.88) / 0.12) ** 2)) : 1, r = Math.max(0.5, h / 2 * wide * (0.25 + 0.75 * q) * round), g = x.createLinearGradient(0, h / 2 - r, 0, h / 2 + r), k = a * q * q;
+      g.addColorStop(0, "rgba(" + c + ",0)"); g.addColorStop(0.32, "rgba(" + c + "," + (k * 0.75).toFixed(3) + ")"); g.addColorStop(0.5, "rgba(" + c + "," + k.toFixed(3) + ")"); g.addColorStop(0.68, "rgba(" + c + "," + (k * 0.75).toFixed(3) + ")"); g.addColorStop(1, "rgba(" + c + ",0)");
+      x.fillStyle = g; x.fillRect(i, h / 2 - r, 1, r * 2); } };
+    slice(rgb, 1, 0.95); slice("255,255,255", 0.5, 0.85);
+  });
+}
+// (hx, hy) 가 머리, a 가 나아가는 쪽
+function comet(hex, hx, hy, a, len, w) { ctx.save(); ctx.translate(hx, hy); ctx.rotate(a); ctx.drawImage(cometTex(hex), -len, -w / 2, len + w * 0.3, w); ctx.restore(); }
+// 회오리 물길: 옅은 둥근 띠 + 고리마다 꼬리로 갈수록 스러지는 물살. 고리 수·색·굵기 비율마다 한 번만 만든다(그림의 반지름 1 = 도는 반지름 + 굵기 1.8배)
+const WHIRLS = new Map();
+function whirlTex(n, hex, r, size) {
+  const H = r + size * 1.8, key = n + hex + Math.round(size / r * 24); let t = WHIRLS.get(key); if (t) return t;
+  if (WHIRLS.size > 24) WHIRLS.clear();
+  t = canvasOf(320, 320, (x, w) => {
+    const q = w / 2 / H; x.translate(w / 2, w / 2); x.scale(q, q); x.lineCap = "round";
+    for (let i = 1; i <= 6; i++) { x.globalAlpha = 0.05; x.strokeStyle = hex; x.lineWidth = size * 1.7 * i / 6; x.beginPath(); x.arc(0, 0, r, 0, TAU); x.stroke(); }
+    for (let k = 0; k < n; k++) for (const [c, wide, long, al] of [[hex, 1.7, 1.25, 0.03], ["#ffffff", 0.7, 0.85, 0.035]]) for (let j = 0; j < 14; j++) for (let i = 1; i <= 4; i++) {
+      x.globalAlpha = al; x.strokeStyle = c; x.lineWidth = size * wide * (i / 4) * (0.5 + 0.5 * j / 13); x.beginPath(); x.arc(0, 0, r, k * TAU / n - long * (1 - j / 14), k * TAU / n); x.stroke();
+    }
+  });
+  WHIRLS.set(key, t); return t;
+}
+// 회오리 물살 한 덩이(초승달 물결 셋) — 물결 스티커 그림을 못 받았을 때만
 function swirlTex(c1, c2) {
   return canvasOf(64, 64, (x) => {
     x.lineCap = "round";
@@ -92,15 +120,16 @@ const RAY = canvasOf(128, 8, (x, w, h) => {
   x.fillStyle = g; x.fillRect(0, 0, w, h);
 });
 // 무지개 터보 테두리(한 번만 만들고 화면 크기로 늘여 붙인다)
-const FEVER_EDGE = canvasOf(256, 160, (x, w, h) => {
+const feverEdge = (dx, dy) => canvasOf(256, 160, (x, w, h) => {
   const cols = ["255,90,140", "255,170,60", "255,230,80", "110,255,160", "90,200,255", "190,140,255"];
   for (let i = 0; i < 4; i++) {
-    const side = [[0, 0, w, 0, 0, 22], [0, h, w, h, 0, h - 22], [0, 0, 0, h, 22, 0], [w, 0, w, h, w - 22, 0]][i];
+    const side = [[0, 0, w, 0, 0, dy], [0, h, w, h, 0, h - dy], [0, 0, 0, h, dx, 0], [w, 0, w, h, w - dx, 0]][i];
     const g = i < 2 ? x.createLinearGradient(0, side[1], 0, side[5]) : x.createLinearGradient(side[0], 0, side[4], 0);
     g.addColorStop(0, "rgba(" + cols[i] + ",.75)"); g.addColorStop(1, "rgba(" + cols[i] + ",0)");
-    x.fillStyle = g; x.fillRect(i === 3 ? w - 22 : 0, i === 1 ? h - 22 : 0, i < 2 ? w : 22, i < 2 ? 22 : h);
+    x.fillStyle = g; x.fillRect(i === 3 ? w - dx : 0, i === 1 ? h - dy : 0, i < 2 ? w : dx, i < 2 ? dy : h);
   }
 });
+const FEVER_EDGE = feverEdge(22, 22), FEVER_EDGE_THIN = feverEdge(13, 8);   // 대왕전에는 얇게(화면의 약 5%)
 // 무지개 띠 여섯 줄(가로로 투명 → 색 → 투명). 터보 들어갈 때 기울여 늘여 붙인다
 const SWEEP = canvasOf(256, 6, (x, w) => RAINBOW_COL.forEach((c, i) => {
   const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, c + "00"); g.addColorStop(0.5, c); g.addColorStop(1, c + "00");
@@ -456,8 +485,8 @@ function iconCanvas(c, size = 84) {
 
 /* ---------- 문제 → 장비 고르기 ---------- */
 let cardsShown = null;   // 검증용: 지금 떠 있는 카드
-const QUIZ_THEME = { top: 60, bg: "rgba(6,34,66,.96)", accent: "#ffe27a" };
-const QUIZ_THEME_BIG = { top: 60, bg: "rgba(40,20,90,.96)", accent: "#ffd0ff" };
+const QUIZ_THEME = { top: 60, bg: "linear-gradient(#12508a, #0a2f5c)", accent: "#ffe27a" };
+const QUIZ_THEME_BIG = { top: 60, bg: "linear-gradient(#5b3ba6, #2b1762)", accent: "#ffd0ff" };
 function openQuiz() {
   mode = "quiz"; clearInput();
   if (!GameQuiz) { openCards({ firstTry: false, noQuiz: true }); return; }
@@ -741,11 +770,11 @@ function showOver() {
   const quizBox = rec.solved
     ? '<div class="quizwin"><p class="qw-title">문제를 맞혀서 얻은 것</p><div class="qw-row"><span><b>' + rec.solved + '</b>문제</span><span><b>' + rec.quizGear + '</b>장비</span><span><b>' + rec.blasts + '</b>물결 파동</span><span><b>+' + rec.solved * 2 + '</b>진주</span></div>' + (rec.blastWashed ? '<p class="qw-sub">물결 파동으로 친구 ' + rec.blastWashed + "마리를 한꺼번에 씻어 줬어요</p>" : "") + "</div>"
     : '<div class="quizwin dim"><p class="qw-title">다음엔 ? 진주를 먹어 봐요</p><p class="qw-sub">문제를 맞히면 물결 파동과 새 장비를 받아요</p></div>';
-  // 잠수정과 이번 판에 씻긴 친구들이 한 줄로 통통. 새 친구에는 딱지
+  // 이번 판에 씻긴 친구들이 한 줄로 통통. 새 친구에는 딱지(잠수정은 창 위에 크게 따로 나온다)
   const met = L.DEX_IDS.filter(k => rec.dex[k] > 0);
   // 대왕을 씻긴 판: 대왕은 창 위에 크게 따로 나오니 줄에서는 뺀다
   const win = res === "boss", row = win ? met.filter(k => k !== "boss") : met;
-  const crew = '<div class="crew' + (row.length > 7 ? " many" : "") + '" aria-hidden="true">' + ["sub", ...row].map((k, i) => { const isNew = r.newFriends.includes(k); return '<span class="cf' + (isNew ? " isnew" : "") + (k === "sub" || k === "boss" || L.KINGS.includes(k) ? " big" : "") + '" style="--i:' + i + '"><img alt="" draggable="false" src="art/' + (k === "sub" ? L.PILOTS[world.kid].art : L.ENEMIES[k].okArt) + '.webp?v=1">' + (isNew ? "<em>새 친구</em>" : "") + "</span>"; }).join("") + "</div>";
+  const crew = !row.length ? "" : '<div class="crew' + (row.length > 6 ? " many" : "") + '" aria-hidden="true">' + row.map((k, i) => { const isNew = r.newFriends.includes(k); return '<span class="cf' + (isNew ? " isnew" : "") + (k === "boss" || L.KINGS.includes(k) ? " big" : "") + '" style="--i:' + i + '"><img alt="" draggable="false" src="art/' + L.ENEMIES[k].okArt + '.webp?v=1">' + (isNew ? "<em>새 친구</em>" : "") + "</span>"; }).join("") + "</div>";
   const lines = [
     quizBox,
     '<div class="ostats">' + [
@@ -764,14 +793,23 @@ function showOver() {
   $("overText").innerHTML = crew + lines.map((h, i) => i === 1 ? h : '<div class="ln" style="--i:' + (i ? 5 : 0) + '">' + h + "</div>").join("");
   const panel = $("over"); panel.classList.toggle("win", win); panel.classList.remove("pop");
   $("overHero").hidden = !win; if (win) { paintWinLight(); $("overHeroNew").hidden = !r.newFriends.includes("boss"); }
+  // 대왕을 못 씻긴 판: 고른 아이의 잠수정(지쳤으면 기울고 방울이 오른다)
+  const sub = $("overSub"), hero = win ? $("overHero") : sub; sub.hidden = win; sub.classList.toggle("tired", res !== "escape"); if (!win) sub.querySelector("img").src = "art/" + L.PILOTS[world.kid].art + ".webp?v=1";
   $("hud").style.visibility = "hidden";   // 끝난 화면에는 놀이 표시를 치운다(다시 잠수·처음 화면에서 되돌린다)
   panel.hidden = false; panel.scrollTop = 0;
-  // 대왕이 창 윗변에 걸치게: 창 전체가 화면에 들어갈 때만(낮은 화면은 창 안에 두고 스크롤)
-  if (win) { panel.classList.add("pop"); const b = panel.getBoundingClientRect(); if (b.top + $("overHero").offsetTop < 6 || b.bottom > vh - 6 || panel.scrollHeight > panel.clientHeight + 2) panel.classList.remove("pop"); }
+  // 그림이 창 윗변에 걸치게: 창 전체가 화면에 들어갈 때만(낮은 화면은 창 안에 두고 스크롤)
+  fitPop(panel, hero);
   for (let i = 0; i <= Math.min(7, met.length); i++) sfx.crew(i);
   overAnim = { t: 0, n: rec.rescued, tick: 0, coin: r.pearls > 0 }; if (rec.rescued && !RM) $("overCnt").textContent = "0";
   outro = null; hudEls.clock.classList.remove("last");
   paintStart();
+}
+// 창 윗변에 그림을 걸친다. 그림 머리나 창 아래가 화면 밖이면 걸치지 않는다. 재는 동안은 나타나는 움직임을 끈다
+function fitPop(panel, art, still) {
+  panel.style.animation = "none"; panel.classList.add("pop");
+  const b = panel.getBoundingClientRect();
+  if (b.top + art.offsetTop < 6 || b.bottom > vh - 6 || panel.scrollHeight > panel.clientHeight + 2) panel.classList.remove("pop");
+  if (!still) panel.style.animation = "";   // still: 이미 떠 있는 창(칩을 눌러 키가 바뀐 때)은 다시 튀어나오지 않는다
 }
 // 대왕 뒤에서 도는 빛: 효과 시트의 한 칸(검정을 뺀 것)을 한 번만 옮겨 그린다. 돌리기는 CSS
 let winLight = false;
@@ -798,7 +836,7 @@ function toMenu() {
   disarm(); if (GameQuiz) GameQuiz.close();
   mode = "start"; world = null; demo = null; clearInput(); S.setPitch(1); resetJuice(); resetTension();
   ["over", "cards", "pause", "dex", "dashBtn", "fever"].forEach(id => { $(id).hidden = true; });
-  $("hud").hidden = true; $("hud").style.visibility = ""; paintStart(); $("start").hidden = false;
+  $("hud").hidden = true; $("hud").style.visibility = ""; paintStart(); $("start").hidden = false; fitTitle();
 }
 
 /* ---------- 이벤트 → 소리·글자 ---------- */
@@ -1102,6 +1140,8 @@ function showFriend(d) {
   // 잠수정과 위쪽 글자 자리를 비켜, 화면 안에서
   const mx = Math.min(90, view.w * 0.2), dx = d.x - p.x, dy = d.y - p.y, far = Math.hypot(dx, dy) || 1;
   if (far < 130) { d.x = p.x + dx / far * 130; d.y = p.y + dy / far * 130; }
+  // 대왕 위에 겹치면 잠수정을 사이에 두고 반대쪽에서
+  const b = world.boss; if (b && Math.hypot(d.x - b.x, d.y - b.y) < 190) { const bd = Math.hypot(p.x - b.x, p.y - b.y) || 1; d.x = p.x + (p.x - b.x) / bd * 140; d.y = p.y + (p.y - b.y) / bd * 140; }
   d.x = clamp(d.x, cam.x + mx, cam.x + view.w - mx); d.y = clamp(d.y, cam.y + topSafe + 110, cam.y + view.h - 100);
   if (Math.hypot(d.x - p.x, d.y - p.y) < 100) d.y = p.y + (p.y - cam.y > view.h * 0.55 ? -130 : 130);
   sfx.newFriend();
@@ -1118,12 +1158,6 @@ function drawNewFriend() {
   ctx.globalAlpha = a; ctx.strokeStyle = "#ffd75a"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(d.x, y, w * 0.62 + (RM ? 0 : Math.sin(clock * 7) * 3), 0, TAU); ctx.stroke();
   const wig = RM ? 0 : Math.sin(t * 12) * 0.1;
   if (!sprite(OK_ART[d.kind], d.x, y, w, false, wig)) friendShape(ctx, SHAPE_OF[d.kind] || d.kind, d.x, y, w * 0.36, 0, false, 1, t);
-  if (t > 0.12) {
-    const px = Math.round((AREA < 1 ? 27 : 24) * Math.min(1, 0.6 + (t - 0.12) * 4)), txt = "새 친구! " + L.ENEMIES[d.kind].ok, ty = y + w * 0.62 + 24;
-    ctx.font = "900 " + px + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
-    const tw = ctx.measureText(txt).width / 2 + 8, tx = clamp(d.x, cam.x + tw, cam.x + view.w - tw);
-    ctx.lineWidth = 7; ctx.strokeStyle = "rgba(6,30,60,.92)"; ctx.strokeText(txt, tx, ty); ctx.fillStyle = "#ffe27a"; ctx.fillText(txt, tx, ty);
-  }
   ctx.globalAlpha = 1;
 }
 /* 대왕을 못 씻긴 끝맺음(약 1초): 기록은 이 순간 바로 저장하고, 결과 표만 조금 늦게 띄운다 */
@@ -1217,9 +1251,25 @@ function crown(x, y, s) {
   ctx.strokeStyle = "#a8741a"; ctx.lineWidth = 2; ctx.stroke();
 }
 function hpBar(x, y, wdt, k, col) { ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(x - wdt / 2, y, wdt, 8); ctx.fillStyle = col; ctx.fillRect(x - wdt / 2, y, wdt * k, 8); }
+// 종류마다 헤엄치는 모습: 그릴 때만 늘이고 기울인다(판정·자리는 그대로). q 는 친구 하나, 박자는 처음 본 자리로 어긋나게
+const SW = { sx: 1, sy: 1, r: 0, dy: 0 };
+let crowd = 0;   // 화면 안 친구 수(많으면 까딱임 생략)
+function swim(q) {
+  SW.sx = SW.sy = 1; SW.r = SW.dy = 0; if (RM) return SW;
+  if (q.swim == null) q.swim = (q.x * 0.11 + q.y * 0.07) % TAU;
+  const k = q.kind, s = hz => Math.sin(q.t * TAU * hz + q.swim);
+  if (k === "inkfish" || k === "gold") { SW.sx = 1 + s(3) * 0.06; if (crowd <= SHADOW_MAX) SW.r = Math.cos(q.t * TAU * 3 + q.swim) * 0.07; }
+  else if (k === "jelly" || k === "kingjelly") { const v = s(1.2); SW.sy = 1 + v * 0.1; SW.sx = 1 - v * 0.05; SW.dy = -v * 2; }
+  else if (k === "crab") { if (crowd <= SHADOW_MAX) SW.r = s(4) * 0.1; }
+  else if (k === "puffer" || k === "kingpuffer") SW.sx = SW.sy = 1 + s(1) * 0.04;
+  else if (k === "boss") SW.sy = 1 + s(0.8) * 0.03;
+  return SW;
+}
+// (x, y) 를 가운데로 늘이고 기울인다. 부른 쪽이 ctx.restore()
+function bend(x, y, sx, sy, r) { ctx.save(); ctx.translate(x, y); if (r) ctx.rotate(r); ctx.scale(sx, sy); ctx.translate(-x, -y); }
 // layer: 대왕만 둘로 나눠 그린다(1 = 밑 그림자만, 2 = 몸만)
 function drawEnemy(e, layer = 0) {
-  const hit = e.fl > 0, ink = Math.max(0, e.hp / e.max), bob = Math.sin(e.t * 3) * 1.5, art = ART_OF[e.kind] || e.kind;
+  const hit = e.fl > 0, ink = Math.max(0, e.hp / e.max), sw = swim(e), bob = Math.sin(e.t * 3) * 1.5 + sw.dy, art = ART_OF[e.kind] || e.kind;
   let w = EW[e.kind] * (e.elite ? L.ELITE.r : 1); if ((e.kind === "puffer" || e.kind === "kingpuffer") && e.puff > 0) w *= 1.35;
   // 맞으면 살짝 찌그러졌다 돌아온다
   if (hit) w *= 1.08;
@@ -1232,13 +1282,15 @@ function drawEnemy(e, layer = 0) {
   if (e.kind === "gold") { ctx.drawImage(GLOW_PEARL, e.x - w, e.y - w, w * 2, w * 2); }
   const flip = ART[art] ? flipFor(e.kind, e.face) : e.face < 0, rot = e.kind === "eel" ? Math.atan2(e.vy, Math.abs(e.vx)) * (flip ? -1 : 1) : 0;
   if (e.kind === "gold" || e.kind === "clam") {
+    bend(e.x, e.y + bob, sw.sx, sw.sy, sw.r);
     if (!sprite(art, e.x, e.y + bob, w, hit && e.kind === "clam" ? false : false, e.kind === "clam" ? Math.sin(e.t * 8) * (hit ? 0.12 : 0.03) : 0, flip)) friendShape(ctx, SHAPE_OF[e.kind], e.x, e.y + bob, e.r, 0, hit, e.face, e.t);
+    ctx.restore();
     if (e.kind === "gold") { ctx.fillStyle = "#fff6b0"; for (let i = 0; i < 3; i++) { const a = e.t * 4 + i * 2.1; ctx.fillRect(e.x + Math.cos(a) * w * 0.6 - 2, e.y + Math.sin(a) * w * 0.5 - 2, 4, 4); } }
     if (e.kind === "clam") hpBar(e.x, e.y - w * 0.7, 60, ink, "#ffe27a");
     return;
   }
   const sq = hit && !RM;
-  if (sq) { ctx.save(); ctx.translate(e.x, e.y + bob); ctx.scale(1.18, 0.86); ctx.translate(-e.x, -e.y - bob); }
+  bend(e.x, e.y + bob, sw.sx * (sq ? 1.18 : 1), sw.sy * (sq ? 0.86 : 1), sw.r);
   if (ART[art]) {
     // 씻긴 모습을 밑에 두고, 먹물 모습을 남은 체력만큼 덮는다 → 맞을수록 원래 색이 비친다
     if (ART[OK_ART[e.kind]] && ink < 0.98) sprite(OK_ART[e.kind], e.x, e.y + bob, w, false, rot, flip);
@@ -1247,7 +1299,7 @@ function drawEnemy(e, layer = 0) {
     if (hit && WHITE[art]) { ctx.globalAlpha = e.kind === "boss" ? 0.35 : 0.75; sprite(art, e.x, e.y + bob, w, true, rot, flip); }
     ctx.globalAlpha = 1;
   } else friendShape(ctx, SHAPE_OF[e.kind] || e.kind, e.x, e.y + bob, e.r * (e.puff > 0 ? 1.35 : 1), ink, hit, e.face, e.t);
-  if (sq) ctx.restore();
+  ctx.restore();
   if (e.kind === "boss") hpBar(e.x, e.y - 100, 120, ink, ink < 0.25 && (RM || Math.sin(clock * 8) > 0) ? "#ffe27a" : "#8ff0ff");
   else if (e.king) { crown(e.x, e.y - w * 0.45, 14); hpBar(e.x, e.y - w * 0.62, 80, ink, "#ffe27a"); }
 }
@@ -1268,6 +1320,7 @@ const SHADOW_MAX = 90;   // 화면 안 친구가 이보다 많으면 친구 그�
 function drawShadows(p, vis) {
   for (const d of decor) if (vis(d.x, d.y)) shadowAt(d.x, d.y + d.w * artRatio(d.kind) * 0.44, d.w * 1.05, d.w * 0.38);
   let n = 0; for (const e of world.enemies) if (vis(e.x, e.y)) n++;
+  crowd = n;
   if (n <= SHADOW_MAX) for (const e of world.enemies) {
     if (e.kind === "boss" || !vis(e.x, e.y)) continue;
     const w = EW[e.kind] * (e.elite ? L.ELITE.r : 1), h = w * artRatio(ART_OF[e.kind] || e.kind);
@@ -1384,9 +1437,7 @@ function render() {
     if (!sprite("pearl", o.x, o.y, s * 0.75)) { ctx.fillStyle = "#fffbe0"; ctx.beginPath(); ctx.arc(o.x, o.y, s * 0.32, 0, TAU); ctx.fill(); }
   }
   // 빨려 오는 빛 방울: 지나온 쪽으로 빛 줄기 꼬리
-  ctx.lineCap = "round"; ctx.strokeStyle = "rgba(255,226,122,.55)"; ctx.lineWidth = 7; ctx.beginPath();
-  for (const o of world.orbs) { if (!o.pull || !vis(o.x, o.y)) continue; const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy) || 1, L2 = Math.min(40, 14 + o.t * 30); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x + dx / d * L2, o.y + dy / d * L2); }
-  ctx.stroke();
+  for (const o of world.orbs) { if (!o.pull || !vis(o.x, o.y)) continue; comet("#ffd75a", o.x, o.y, Math.atan2(p.y - o.y, p.x - o.x), Math.min(46, 18 + o.t * 30), 13); }
   // 빛 방울은 금색 테두리(물방울 탄은 파랑·보라 테두리) — 한 번에 그린다
   ctx.strokeStyle = "#ffd75a"; ctx.lineWidth = 2.5; ctx.beginPath();
   for (const o of world.orbs) { if (!vis(o.x, o.y)) continue; const r = (o.v > 2 ? 24 : 17) * 0.4; ctx.moveTo(o.x + r, o.y); ctx.arc(o.x, o.y, r, 0, TAU); }
@@ -1433,9 +1484,11 @@ function render() {
     // 씻기는 순간 '뽁' 하고 커졌다가(찌그러짐) 웃으며 헤엄쳐 간다
     const pop = f.t < 0.2 ? 1 + Math.sin(f.t / 0.2 * Math.PI) * 0.4 : 1;
     const w = EW[f.kind] * (f.kind === "boss" ? 1 : 0.95) * (f.elite ? L.ELITE.r : 1) * pop, wig = Math.sin(f.t * 14) * 0.12;
+    const sw = swim(f); bend(f.x, f.y, sw.sx, sw.sy, 0);   // 기울기는 이미 wig 가 한다
     if (!sprite(OK_ART[f.kind], f.x, f.y, w, false, wig, flipFor(f.kind, f.face))) friendShape(ctx, SHAPE_OF[f.kind] || f.kind, f.x, f.y, L.ENEMIES[f.kind].r * pop, 0, false, f.face, f.t);
     // 씻기는 순간 그 친구 모양 그대로 하얗게 번쩍(과녁 같은 원판 대신)
     if (f.t < 0.1 && WHITE[OK_ART[f.kind]]) { ctx.globalAlpha = 0.9 * (1 - f.t / 0.1); sprite(OK_ART[f.kind], f.x, f.y, w * 1.04, true, wig, flipFor(f.kind, f.face)); ctx.globalAlpha = Math.max(0, a); }
+    ctx.restore();
     if (f.t < 0.6) { ctx.fillStyle = "#ffffff"; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(f.x + Math.cos(i * 2.1 + f.t * 3) * (12 + f.t * 40), f.y + Math.sin(i * 2.1 + f.t * 3) * (12 + f.t * 40), 3.5, 0, TAU); ctx.fill(); } }
     ctx.globalAlpha = 1;
   }
@@ -1478,15 +1531,7 @@ function render() {
   if (ld.weapons.whirl) {
     const s = L.weaponStats("whirl", ld.weapons.whirl, !!ld.evo.whirl, world.m), tex = s.evo ? SWIRL[5] : SWIRL[s.lv - 1];
     const wc = s.evo ? "#c58cff" : lvHex(s.lv);
-    ctx.globalAlpha = 0.28; ctx.strokeStyle = wc; ctx.lineWidth = s.size * 1.6; ctx.beginPath(); ctx.arc(p.x, p.y, s.r, 0, TAU); ctx.stroke();
-    // 물살 꼬리: 각 물살 뒤로 굵은 호 + 가는 흰 호
-    ctx.lineCap = "round";
-    for (let i = 0; i < s.n; i++) {
-      const a = world.whirlAng + i * TAU / s.n;
-      ctx.globalAlpha = 0.75; ctx.strokeStyle = wc; ctx.lineWidth = s.size * 1.25; ctx.beginPath(); ctx.arc(p.x, p.y, s.r, a - 1.1, a); ctx.stroke();
-      ctx.globalAlpha = 0.9; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = s.size * 0.35; ctx.beginPath(); ctx.arc(p.x, p.y, s.r, a - 0.7, a); ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
+    { const H = s.r + s.size * 1.8; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(world.whirlAng); ctx.drawImage(whirlTex(s.n, wc, s.r, s.size), -H, -H, H * 2, H * 2); ctx.restore(); }
     // 물살 머리 뒤의 빛무리(lighter) — 단계가 오를수록 크고 진하게
     ctx.globalCompositeOperation = "lighter";
     const wci = s.evo ? 11 : lvCol(s.lv);
@@ -1497,6 +1542,7 @@ function render() {
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     for (let i = 0; i < s.n; i++) {
       const a = world.whirlAng + i * TAU / s.n, ox = p.x + Math.cos(a) * s.r, oy = p.y + Math.sin(a) * s.r, sz = s.size * (2.2 + s.lv * 0.38);
+      if (sprite("icon_whirl", ox, oy, sz, false, world.t * 9)) continue;
       ctx.save(); ctx.translate(ox, oy); ctx.rotate(-world.t * 9); ctx.drawImage(tex, -sz / 2, -sz / 2, sz, sz); ctx.restore();
     }
   }
@@ -1529,13 +1575,13 @@ function render() {
   // 탄: 방울·불가사리
   let ri = 0;
   // 꼬리: 방울은 뒤로 길게 남는 물줄기(단계 색), 불가사리는 빛나는 꼬리
-  ctx.lineCap = "round";
-  for (let pass = 0; pass < 2; pass++) for (const s of world.shots) {
+  ctx.globalAlpha = 0.9;
+  for (const s of world.shots) {
     if (!vis(s.x, s.y)) continue;
-    const tl = s.k === "b" ? 0.08 + s.lv * 0.045 : 0.07 + s.lv * 0.035, col = s.k === "b" ? (s.rainbow ? RAINBOW_COL[(s.x | 0) % 6] : BUB_COL[Math.min(4, s.lv - 1)]) : "#ffd27a";
-    ctx.globalAlpha = pass ? 0.9 : 0.4; ctx.strokeStyle = pass ? "#ffffff" : col; ctx.lineWidth = pass ? s.r * 0.45 : s.r * (1.1 + s.lv * 0.18);
-    ctx.beginPath(); ctx.moveTo(s.x - s.vx * tl * (pass ? 0.6 : 1), s.y - s.vy * tl * (pass ? 0.6 : 1)); ctx.lineTo(s.x, s.y); ctx.stroke();
+    const tl = s.k === "b" ? 0.08 + s.lv * 0.045 : 0.07 + s.lv * 0.035, col = s.k === "b" ? (s.rainbow ? RAINBOW_COL[((s.x | 0) % 6 + 6) % 6] : BUB_COL[Math.min(4, s.lv - 1)]) : "#ffd27a";
+    comet(col, s.x, s.y, Math.atan2(s.vy, s.vx), Math.hypot(s.vx, s.vy) * tl, s.r * (1.7 + s.lv * 0.22));
   }
+  ctx.globalAlpha = 1;
   // 탄 빛무리: lighter 로 겹쳐 진짜 빛나 보이게(단계 색, 무지개면 돌아가며)
   ctx.globalCompositeOperation = "lighter";
   for (const s of world.shots) {
@@ -1655,7 +1701,8 @@ function render() {
   // 밀어내는 물결: 잠수정 밑에 그리고, 굵은 고리는 안쪽을 잠수정보다 넓게 비운다(작을 때 꽉 찬 원판이 되지 않게)
   for (const r of world.fx.rings) {
     if (r.t < 0) continue;
-    const kk = r.t / (r.T || 0.6), lw = (r.big ? 22 : 8) * (1 - kk) + 1, R = Math.max(20 + kk * r.R, r.big && !r.chain ? SUB_CLEAR + lw / 2 : 0);
+    const kk = r.t / (r.T || 0.6), lw = (!r.big ? 8 : r.color === "#ffd75a" ? 11 : 22) * (1 - kk) + 1,   // 터보 시작 고리는 절반 굵기
+      R = Math.max(20 + kk * r.R, r.big && !r.chain ? SUB_CLEAR + lw / 2 : 0);
     ctx.globalAlpha = Math.max(0, 1 - kk); ctx.strokeStyle = r.color; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(r.x, r.y, R, 0, TAU); ctx.stroke();
     if (r.big) { ctx.globalAlpha = Math.max(0, 1 - kk) * 0.12; ctx.fillStyle = r.color; ctx.fill(); }
   }
@@ -1702,7 +1749,7 @@ function render() {
   if (dimA > 0.01) { ctx.globalAlpha = Math.min(0.85, dimA * 1.1); ctx.drawImage(F.VIGNETTE, 0, 0, CW, CH); ctx.globalAlpha = 1; }
   // 하트 하나: 가장자리가 분홍으로 숨 쉰다(두근 소리와 같은 박자, 움직임 줄이기면 고정)
   if (dangerK > 0.02) { ctx.globalAlpha = dangerK * (RM ? 0.46 : 0.46 + 0.16 * Math.cos(dangerT / BEAT * TAU)); ctx.drawImage(DANGER_EDGE, 0, 0, CW, CH); ctx.globalAlpha = 1; }
-  if (fever) { ctx.globalAlpha = 0.55 + Math.sin(clock * 10) * 0.25; ctx.drawImage(FEVER_EDGE, 0, 0, CW, CH); ctx.globalAlpha = 1; }
+  if (fever && $("dex").hidden) { ctx.globalAlpha = 0.55 + Math.sin(clock * 10) * 0.25; ctx.drawImage(world.boss ? FEVER_EDGE_THIN : FEVER_EDGE, 0, 0, CW, CH); ctx.globalAlpha = 1; }
   if (edgeFlash > 0) { ctx.globalAlpha = Math.min(0.75, edgeFlash * 2.5); ctx.drawImage(EDGE_FLASH, 0, 0, CW, CH); ctx.globalAlpha = 1; }
   if (flash > 0) { ctx.fillStyle = "rgba(" + flashCol + "," + Math.min(0.42, flash * 1.8).toFixed(2) + ")"; ctx.fillRect(0, 0, CW, CH); }
   // 위아래 영화 띠
@@ -1740,7 +1787,7 @@ function render() {
   // 한 번에 여러 마리: 가운데 큰 글자가 튀어 오른다
   if (multiBan && mode === "play" && !(bannerT > 0)) {
     ctx.setTransform(k, 0, 0, k, 0, 0);
-    const mt = multiBan.t, pop = mt < 0.15 ? 0.5 + mt / 0.15 * 0.75 : mt < 0.3 ? 1.25 - (mt - 0.15) / 0.15 * 0.25 : 1, px = [30, 36, 44][multiBan.tier] * pop * (Math.min(vw, vh) < 500 ? 0.7 : 1);
+    const mt = multiBan.t, pop = mt < 0.15 ? 0.5 + mt / 0.15 * 0.75 : mt < 0.3 ? 1.25 - (mt - 0.15) / 0.15 * 0.25 : 1, px = Math.min(52 / scale, [30, 36, 44][multiBan.tier] * (Math.min(vw, vh) < 500 ? 0.7 : 1)) * pop;   // 화면에서 52px 까지
     ctx.globalAlpha = mt > 0.8 ? Math.max(0, (1.1 - mt) / 0.3) : 1;
     ctx.font = "900 " + Math.round(px) + "px " + FONT; ctx.textBaseline = "middle"; ctx.lineJoin = "round"; ctx.lineWidth = 9; ctx.strokeStyle = "rgba(6,30,60,.92)";
     // 잠수정·가운데를 가리지 않게: 넓은 화면은 왼쪽 위, 세로 화면은 HUD 아래 가운데(콤보 숫자 밑)
@@ -1753,7 +1800,7 @@ function render() {
   // 콤보 숫자(오른쪽 위): 단계 이름과 색, 단계가 바뀌면 튀어 오른다
   if (world.combo >= 3 && mode === "play" && !(bannerT > 0) && !(multiBan && !(view.w > view.h * 1.2))) {
     ctx.setTransform(k, 0, 0, k, 0, 0);
-    const c = world.combo, sz = Math.min(52, 24 + Math.log2(c) * 5) * (Math.min(vw, vh) < 500 ? 0.62 : 1), bump = (world.comboT > L.FEVER.gap - 0.1 ? 1.15 : 1) * (1 + comboPop * 0.35), px = Math.min(64, sz * bump);
+    const c = world.combo, sz = Math.min(52, 24 + Math.log2(c) * 5) * (Math.min(vw, vh) < 500 ? 0.62 : 1), bump = (world.comboT > L.FEVER.gap - 0.1 ? 1.15 : 1) * (1 + comboPop * 0.35), px = Math.min(64, 64 / scale, sz * bump);   // 화면에서 64px 까지
     const cx = view.w - 16, cy = topSafe + px * 0.62 + 6;
     // 대왕이 오른쪽 위 1/4 에 있으면 글씨가 비켜 준다(옅게)
     const bs = world.boss, under = bs && bs.x - cam.x > view.w / 2 && bs.x - cam.x < view.w + 60 && bs.y - cam.y < view.h / 2 && bs.y - cam.y > -60;
@@ -1781,7 +1828,15 @@ function render() {
     ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc((stick.ax + dx * m) * dpr, (stick.ay + dy * m) * dpr, 24 * dpr, 0, TAU); ctx.fill();
     ctx.globalAlpha = 1;
   }
-  if (bannerT > 0 && mode !== "over" && !ult && bossIntroT <= 0) {
+  // 대왕전 알림은 HUD 아래 작은 한 줄만(터보·필살기 글씨는 그대로). 대왕이나 잠수정이 그 자리에 오면 옅게
+  const calm = world.boss && (mode === "play" || mode === "paused") && !banner.startsWith("무지개") && !banner.startsWith(ULT_NAME);
+  if (calm && bannerT > 0 && !ult && bossIntroT <= 0) {
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    const px = 22 / scale, by = topSafe + px * 0.75; ctx.font = "900 " + px.toFixed(1) + "px " + FONT;
+    const half = ctx.measureText(banner).width / 2, near = (o, r) => Math.hypot(Math.max(0, Math.abs(o.x - cam.x - view.w / 2) - half), o.y - cam.y - by) < r;
+    ctx.globalAlpha = Math.min(1, bannerT * 2) * (near(world.boss, 140 / scale) || near(p, 50) ? 0.45 : 1); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    ctx.lineWidth = 6 / scale; ctx.strokeStyle = "rgba(6,30,60,.9)"; ctx.strokeText(banner, view.w / 2, by); ctx.fillStyle = "#ffe27a"; ctx.fillText(banner, view.w / 2, by); ctx.globalAlpha = 1;
+  } else if (bannerT > 0 && mode !== "over" && !ult && bossIntroT <= 0) {
     const by = mode === "play" || mode === "paused" ? bannerY || topSafe + 24 : view.h * 0.74;
     ctx.setTransform(k, 0, 0, k, 0, 0);
     // 아주 큰 글자는 튀어나오듯 커졌다가 자리 잡는다
@@ -2091,8 +2146,11 @@ function openSheet(id) {
     const on = k === id && $(k).hidden;
     $(k).hidden = !on; for (const c of SHEETS[k]) $(c).setAttribute("aria-expanded", String(on));
   }
+  fitTitle(true);
 }
 function closeSheets() { openSheet(null); }
+const titleArt = $("titleArt");
+function fitTitle(still) { if (!$("start").hidden && titleArt && titleArt.offsetWidth) fitPop($("start"), titleArt, still === true); }
 function paintZones() {
   zoneBox.innerHTML = "";
   for (const z of L.ZONES) {
@@ -2143,8 +2201,7 @@ function paintDex() {
     box.className = "friend" + (n ? "" : " locked");
     const c = document.createElement("canvas"); c.width = c.height = 96;
     const x = c.getContext("2d");
-    if (n) { if (!drawArt(x, E2.okArt, 48, 48, k === "boss" ? 90 : 76)) drawFriendIcon(x, k); }
-    else { x.fillStyle = "rgba(255,255,255,.25)"; x.font = "900 48px " + FONT; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("?", 48, 50); }
+    if (!drawArt(x, E2.okArt, 48, 48, k === "boss" ? 90 : 76)) drawFriendIcon(x, k);   // 아직 못 만난 친구는 style.css 가 검은 실루엣으로
     const name = document.createElement("div"); name.textContent = n ? E2.ok : "???";
     const cnt = document.createElement("span"); cnt.textContent = k === "boss" ? (save.bossRescued ? "구해 준 횟수 " + save.bossRescued : "아직 못 만났어요") : n ? n + "마리 구해 줬어요" : "아직 못 만났어요";
     box.append(c, name, cnt); grid.appendChild(box);
@@ -2158,7 +2215,7 @@ $("dexBtn").addEventListener("click", () => { closeSheets(); paintDex(); $("star
 $("zoneChip").addEventListener("click", () => openSheet("zoneSheet"));
 $("pearlChip").addEventListener("click", () => openSheet("zoneSheet"));
 $("giftChip").addEventListener("click", () => openSheet("giftSheet"));
-$("dexClose").addEventListener("click", () => { $("dex").hidden = true; $("start").hidden = false; });
+$("dexClose").addEventListener("click", () => { $("dex").hidden = true; $("start").hidden = false; fitTitle(); });
 $("startBtn").addEventListener("click", () => { closeSheets(); begin(); });
 $("againBtn").addEventListener("click", () => begin());
 $("menuBtn").addEventListener("click", toMenu);
@@ -2166,12 +2223,12 @@ $("pauseBtn").addEventListener("click", () => { if (mode === "play") pause(); el
 $("resumeBtn").addEventListener("click", unpause);
 $("quitBtn").addEventListener("click", toMenu);
 const soundBtn = $("sound");
-function paintSound() { soundBtn.setAttribute("aria-pressed", String(soundOn)); soundBtn.textContent = soundOn ? "♪" : "♪×"; }
+function paintSound() { soundBtn.setAttribute("aria-pressed", String(soundOn)); const im = new Image(); im.alt = ""; im.draggable = false; im.onerror = () => im.replaceWith(soundOn ? "♪" : "♪×"); im.src = "art/ui_" + (soundOn ? "note" : "mute") + ".webp?v=1"; soundBtn.replaceChildren(im); }
 soundBtn.addEventListener("click", () => { soundOn = !soundOn; try { localStorage.setItem(L.SOUND_KEY, soundOn ? "1" : "0"); } catch (_) {} S.setOn(soundOn); if (soundOn) audio(); paintSound(); });
 paintSound();
 paintStart();
-addEventListener("resize", resize);
-resize();
+addEventListener("resize", () => { resize(); fitTitle(); });
+resize(); fitTitle();
 
 /* ---------- 검증 훅(?qa=1 일 때만) ---------- */
 if (QA) {
