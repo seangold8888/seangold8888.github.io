@@ -55,6 +55,34 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   function iconSpan(emoji, cls) {
     var s = document.createElement("span"); s.className = "ico k" + ICONS.indexOf(emoji) + (cls ? " " + cls : ""); s.setAttribute("aria-hidden", "true"); return s;
   }
+  // 꾸미기 시트(12-25): 망토 4칸(늘어진·날리는 회색 천, 무지개, 용암) · 무기 6칸 · 가슴 마크 13칸(data.js 순서). 못 받으면 예전 도형 그대로.
+  var GEAR = { cape: ["art/capes-v1.webp?v=1", 4], weapon: ["art/weapons-v1.webp?v=1", 6], emblem: ["art/emblems-v1.webp?v=1", 13] };
+  var WEAPONS = ["shield", "hammer", "blade", "web", "net", "ball"];
+  function gearIndex(it) { return it.slot === "weapon" ? WEAPONS.indexOf(it.kind) : D.ITEMS.filter(function (o) { return o.slot === it.slot; }).indexOf(it); }
+  function gearCell(g, slot, i, x, y, w, h) {
+    var im = image(GEAR[slot][0]), cw;
+    if (i < 0 || !ready(im)) return false;
+    cw = im.naturalWidth / GEAR[slot][1];
+    g.drawImage(im, cw * i, 0, cw, im.naturalHeight, x, y, w, h);
+    return true;
+  }
+  // 망토 한 벌: 회색 천에 색을 곱해 색·모양마다 한 번만 만들어 둔다.
+  var capeCache = {};
+  function capeArt(cape, fly) {
+    var im = image(GEAR.cape[0]), own = cape.color === "rainbow" ? 2 : cape.color === "lava" ? 3 : 0, key = cape.id + (fly && !own ? "~" : "");
+    if (!ready(im)) return null;
+    if (capeCache[key]) return capeCache[key];
+    var c = document.createElement("canvas"), g = c.getContext("2d"), i = own || (fly ? 1 : 0), n;
+    c.width = im.naturalWidth / 4; c.height = im.naturalHeight;
+    gearCell(g, "cape", i, 0, 0, c.width, c.height);
+    if (!own) {
+      g.globalCompositeOperation = "multiply"; g.fillStyle = cape.color; g.fillRect(0, 0, c.width, c.height);
+      if (cape.stars) { g.globalCompositeOperation = "source-over"; for (n = 0; n < 16; n++) star(g, c.width * (0.12 + (n * 0.37) % 0.76), c.height * (0.16 + (n * 0.23) % 0.78), 3.5 + n % 3 * 2.5, cape.color === "#c9d3e6" ? "#ffffff" : "#fff3a8"); }
+      g.globalCompositeOperation = "destination-in"; gearCell(g, "cape", i, 0, 0, c.width, c.height);
+    }
+    capeCache[key] = c;
+    return c;
+  }
   // 맞았을 때 번쩍이는 흰 그림을 한 번만 만들어 둔다(사파리 캔버스는 filter를 못 쓴다).
   var whiteCache = {};
   function whiteOf(im) {
@@ -78,6 +106,8 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     Object.keys(D.BOSSES).forEach(function (k) { image(D.BOSSES[k].src); });
     D.WORLDS.forEach(function (w) { image(w.bg); });
     image("art/cage.webp?v=1"); image("art/cage-open.webp?v=1"); image("art/pals-v1.webp?v=1"); image("art/icons-v1.webp?v=1");
+    Object.keys(GEAR).forEach(function (k) { image(GEAR[k][0]); });
+    D.HERO_ORDER.forEach(function (kid) { image("art/" + kid + "-run2.webp?v=1"); image("art/" + kid + "-run3.webp?v=1"); });
   }
 
   // ---------- 소리 ----------
@@ -232,6 +262,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   zone.addEventListener("pointerdown", function (e) {
     Sfx.unlock();
     if (game && game.quizOpen) return;   // 문제 푸는 중에는 막대기를 잡지 않는다
+    base.classList.add("is-held");
     stick.id = e.pointerId; stick.sx = e.clientX; stick.sy = e.clientY; stick.x = 0; stick.y = 0;
     var r = zone.getBoundingClientRect();
     base.style.left = (e.clientX - r.left) + "px"; base.style.top = (e.clientY - r.top) + "px";
@@ -247,7 +278,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   });
   function stickEnd(e) {
     if (e.pointerId !== stick.id) return;
-    stick.id = null; stick.x = 0; stick.y = 0; knob.style.transform = "";
+    stick.id = null; stick.x = 0; stick.y = 0; knob.style.transform = ""; base.classList.remove("is-held");
   }
   zone.addEventListener("pointerup", stickEnd);
   zone.addEventListener("pointercancel", stickEnd);
@@ -255,7 +286,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   // 아이패드는 손가락이 화면 모서리로 미끄러지면(홈 제스처 등) 뗀 신호를 안 보낼 때가 있다.
   // 케데헌에서 그 때문에 주인공이 혼자 걸어갔다(2026-09-25). 막대기가 끌린 채 남지 않게 두 겹으로 막는다.
   function resetStick() {
-    stick.id = null; stick.x = 0; stick.y = 0; knob.style.transform = "";
+    stick.id = null; stick.x = 0; stick.y = 0; knob.style.transform = ""; base.classList.remove("is-held");
     // 손가락이 다 떨어졌으면 눌린 버튼 모양도 모두 푼다.
     document.querySelectorAll("#controls .is-down").forEach(function (el) { el.classList.remove("is-down"); });
   }
@@ -1333,6 +1364,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     g.save();
     g.translate(x, y);
     g.scale(facing, 1);
+    if (opt.mv) { g.translate(opt.mv.dx, 0); g.rotate(opt.mv.rot); g.scale(2 - opt.mv.sy, opt.mv.sy); }   // 발 기준 기울임·눌림(그리기만)
     if (opt.alpha !== undefined) g.globalAlpha = opt.alpha;
     var cape = outfit && outfit.cape ? itemById(outfit.cape) : null;
     if (cape) drawCape(g, cape, at(pd.back), h, t, pose);
@@ -1342,27 +1374,59 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       g.fillStyle = grd; g.beginPath(); g.arc(0, -h * 0.5, h * 0.75, 0, Math.PI * 2); g.fill();
     }
     if (ok) {
-      g.drawImage(im, -w / 2, -h, w, h);
-      if (opt.flash > 0) { g.globalAlpha = Math.min(1, opt.flash * 8) * (opt.alpha === undefined ? 1 : opt.alpha); g.drawImage(whiteOf(im), -w / 2, -h, w, h); g.globalAlpha = opt.alpha === undefined ? 1 : opt.alpha; }
+      // 달리기는 그림 네 박자(내딛기 → 모으기 → 반대 발 → 모으기). 윗몸은 같은 그림이라 얼굴이 그대로다.
+      var step = opt.frame ? image("art/" + kid + (opt.frame === 2 ? "-run2" : "-run3") + ".webp?v=1") : null;
+      if (ready(step)) im = step;
+      var iw = h * im.naturalWidth / im.naturalHeight;
+      g.drawImage(im, -iw / 2, -h, iw, h);
+      if (opt.flash > 0) { g.globalAlpha = Math.min(1, opt.flash * 8) * (opt.alpha === undefined ? 1 : opt.alpha); g.drawImage(whiteOf(im), -iw / 2, -h, iw, h); g.globalAlpha = opt.alpha === undefined ? 1 : opt.alpha; }
     } else {
       g.fillStyle = def.color; g.beginPath(); g.ellipse(0, -h * 0.5, w * 0.35, h * 0.48, 0, 0, Math.PI * 2); g.fill();
     }
     var emblem = outfit && outfit.emblem ? itemById(outfit.emblem) : null;
     if (emblem) {
       var c = at(pd.chest), r = h * 0.05;
+      g.save(); g.translate(c[0], c[1]); g.scale(facing, 1);
+      var badge = gearCell(g, "emblem", gearIndex(emblem), -r * 1.35, -r * 1.35, r * 2.7, r * 2.7);
+      g.restore();
+      if (!badge) {
       g.fillStyle = "#fffdf4"; g.strokeStyle = def.color; g.lineWidth = r * 0.28;
       g.beginPath(); g.arc(c[0], c[1], r, 0, Math.PI * 2); g.fill(); g.stroke();
       g.save(); g.translate(c[0], c[1]); g.scale(facing, 1);
       g.font = Math.round(r * 1.25) + "px PlayNunito, PlayRound, system-ui, 'Apple Color Emoji'"; g.textAlign = "center"; g.textBaseline = "middle";
       g.fillText(emblem.icon, 0, r * 0.08); g.restore();
+      }
     }
     var mask = outfit && outfit.mask ? itemById(outfit.mask) : null;
     if (mask) drawMask(g, mask, at(pd.head), h);
     var weapon = outfit && outfit.weapon ? itemById(outfit.weapon) : null;
-    if (weapon) drawWeapon(g, weapon, at(pd.hand), h, pose, t);
+    if (weapon && !weaponArt(g, weapon, at(pd.hand), h, pose, ok && function () { g.drawImage(im, -iw / 2, -h, iw, h); })) drawWeapon(g, weapon, at(pd.hand), h, pose, t);
     g.restore();
   }
+  // 무기 그림: [시트 칸, 크기(키 비율), 쥐는 곳 x·y(칸 비율), 평소 각도, 공격 각도]. 자루가 있는 것은 주먹을 그 위에 다시 그린다.
+  var HOLD = { shield: [0, 0.26, 0.42, 0.5, 0, 0], hammer: [1, 0.35, 0.5, 0.84, 0.3, 1.25], blade: [2, 0.4, 0.5, 0.86, 0.35, 1.5], web: [3, 0.17, 0.4, 0.5, -0.1, 0], net: [4, 0.42, 0.5, 0.88, 0.3, 1.3], ball: [5, 0.24, 0.6, 0.5, 0, 0] };
+  function weaponArt(g, weapon, p, h, pose, body) {
+    var o = HOLD[weapon.kind], s = h * o[1];
+    g.save(); g.translate(p[0], p[1]); g.rotate(pose === "attack" ? o[5] : o[4]);
+    var ok = gearCell(g, "weapon", o[0], -s * o[2], -s * o[3], s, s);
+    g.restore();
+    if (ok && body && o[3] > 0.6) { g.save(); g.beginPath(); g.arc(p[0], p[1], h * 0.042, 0, Math.PI * 2); g.clip(); body(); g.restore(); }
+    return ok;
+  }
+  // 망토 그림: 어깨(칸 위쪽 매듭)를 축으로 흔들린다. 달리기·공격은 날리는 칸, 무지개·용암은 늘어진 칸을 눕힌다.
+  var CAPE_AT = [[0.82, 0.06], [0.93, 0.04], [0.81, 0.06], [0.81, 0.06]];
   function drawCape(g, cape, p, h, t, pose) {
+    var fly = pose === "run" || pose === "attack", art = capeArt(cape, fly);
+    if (art) {
+      var own = cape.color === "rainbow" ? 2 : cape.color === "lava" ? 3 : 0, a = CAPE_AT[own || (fly ? 1 : 0)];
+      var ch = h * (pose === "hurt" ? 0.5 : fly && !own ? 0.6 : 0.62), cw = ch * art.width / art.height;
+      g.save(); g.translate(p[0] + h * 0.045, p[1] - h * 0.02);
+      g.rotate((own && fly ? 0.5 : pose === "hurt" ? 0.2 : fly ? 0.06 : 0.07) + Math.sin(t * (fly ? 9 : 2.4)) * (fly ? 0.07 : 0.03));
+      g.transform(1, 0, Math.sin(t * (fly ? 9 : 2.4) - 1) * 0.05, 1, 0, 0);
+      g.drawImage(art, -cw * a[0], -ch * a[1], cw, ch);
+      g.restore();
+      return;
+    }
     var sway = Math.sin(t * 5) * h * 0.03 + (pose === "run" ? h * 0.08 : 0) + (pose === "attack" ? h * 0.05 : 0);
     var len = h * (pose === "hurt" ? 0.45 : 0.56);
     var x0 = p[0], y0 = p[1];
@@ -1637,6 +1701,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     g.setTransform(view.dpr * view.scale, 0, 0, view.dpr * view.scale, view.dpr * (view.ox + sx * view.scale), view.dpr * (view.oy + sy * view.scale));
     var t = game.clock;
     // 땅 위 경고 표시
+    game.hazards.forEach(function (z) { if (z.kind === "ring" && z.owner !== "boss") drawBloomRing(g, z); });   // 우리 쪽 고리는 빨간 예고보다 아래
     game.hazards.forEach(function (z) {
       if (z.kind === "drop") {
         var k = clamp(z.t / z.dur, 0, 1);
@@ -1687,12 +1752,14 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     var me = game.player, front = -1;
     list.forEach(function (o, i) { if (o.kind === "hero" && o !== me && Math.abs(o.x - me.x) * view.scale < 80 && Math.abs(o.y - me.y) * view.scale < 40) front = i; });
     if (front > list.indexOf(me)) { list.splice(front + 1, 0, me); list.splice(list.indexOf(me), 1); }
+    shiftBuddy(t); drawDust(g, t);
     list.forEach(function (o) { drawThing(g, o, t); });
     game.heroes.forEach(function (h) { drawName(g, h); });
+    drawCageTip(g);
     game.hazards.forEach(function (z) {
-      if (z.kind !== "ring") return;
+      if (z.kind !== "ring" || z.owner !== "boss") return;
       var a = 1 - z.t / (z.dur + 0.15);
-      g.strokeStyle = z.color; g.globalAlpha = Math.max(0, a); g.lineWidth = z.owner === "boss" ? 14 : z.wide ? 30 : z.thick || 18;
+      g.strokeStyle = z.color; g.globalAlpha = Math.max(0, a); g.lineWidth = 14;
       g.beginPath(); g.ellipse(z.x, z.y, z.r, z.r * 0.32, 0, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
     });
     if (game.boss && game.boss.st === "tele" && game.boss.move === "tail") {
@@ -1749,19 +1816,97 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     g.font = "800 " + Math.round(20 * depthScale(h.y)) + "px PlayNunito, PlayRound, system-ui"; g.textAlign = "center";
     g.fillStyle = h.isPlayer ? "#ffd84a" : "#ffffff"; g.strokeStyle = "rgba(0,0,0,0.6)"; g.lineWidth = 5;
     var label = h.isPlayer ? "▼ " + D.HEROES[h.kid].name : D.HEROES[h.kid].name + (h.st === "rest" ? " 💤" : ""), ly = nameY(h);
-    g.strokeText(label, h.x, ly); g.fillText(label, h.x, ly);
+    g.strokeText(label, h.x + (h.shift || 0), ly); g.fillText(label, h.x + (h.shift || 0), ly);
+  }
+  // 우리 쪽 고리(필살기·승리·문제 보상): 양 가장자리가 풀리는 빛 고리. 0.4초에 퍼지며 사라진다(판정은 z.r 그대로).
+  function drawBloomRing(g, z) {
+    var k = clamp(z.t / 0.4, 0, 1), R = z.maxR * (1 - (1 - k) * (1 - k)), w = z.wide ? 0.34 : 0.28, a = Math.pow(1 - k, 1.2), gr;
+    if (R < 4 || a <= 0) return;
+    g.save(); g.globalCompositeOperation = "lighter"; g.translate(z.x, z.y); g.scale(1, 0.3); g.globalAlpha = a;
+    gr = g.createRadialGradient(0, 0, R * (1 - w), 0, 0, R);
+    gr.addColorStop(0, tone(z.color, 0)); gr.addColorStop(0.55, tone(z.color, 0.5)); gr.addColorStop(0.8, "rgba(255,255,255,0.95)"); gr.addColorStop(0.9, tone(z.color, 0.7)); gr.addColorStop(1, tone(z.color, 0));
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.arc(0, 0, R * (1 - w), 0, Math.PI * 2, true); g.fill();
+    g.restore();
+  }
+  function tone(hex, a) { if (hex.length < 7) hex = "#" + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3]; return "rgba(" + parseInt(hex.slice(1, 3), 16) + "," + parseInt(hex.slice(3, 5), 16) + "," + parseInt(hex.slice(5, 7), 16) + "," + a + ")"; }
+  // 필살기 빛: 영웅 뒤에서 끝이 뾰족한 빛살이 터진다.
+  function drawBurstRays(g, o, h, color) {
+    var k = (o.t - 0.3) / 0.45;
+    if (k <= 0 || k >= 1) return;
+    var R = h * (0.7 + 1.5 * ease(k)), i, a, w, gr = g.createRadialGradient(0, 0, 0, 0, 0, R);
+    gr.addColorStop(0, "rgba(255,255,255,0.95)"); gr.addColorStop(0.3, tone(color, 0.75)); gr.addColorStop(1, tone(color, 0));
+    g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = 1 - k * k; g.translate(o.x, o.y - o.z - h * 0.5); g.fillStyle = gr;
+    for (i = 0; i < 14; i++) {
+      a = i * Math.PI / 7 + (calm() ? 0 : k * 0.25); w = i % 2 ? 0.055 : 0.1;
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * R * 0.45, Math.sin(a - w) * R * 0.45); g.lineTo(Math.cos(a) * R * (i % 2 ? 0.7 : 1), Math.sin(a) * R * (i % 2 ? 0.7 : 1)); g.lineTo(Math.cos(a + w) * R * 0.45, Math.sin(a + w) * R * 0.45); g.closePath(); g.fill();
+    }
+    g.restore();
+  }
+  // 주인공과 겹친 동료는 그릴 때만 등 쪽으로 74 옮긴다(자리·판정 그대로, 0.15초에 부드럽게).
+  function shiftBuddy(t) {
+    var p = game.player, b = game.buddy, dt = clamp(t - (b.shiftT || 0), 0, 0.05), near = Math.abs(b.x - p.x) * view.scale < 80 && Math.abs(b.y - p.y) * view.scale < 40;
+    b.shiftT = t;
+    if (!near) b.side = 0; else if (!b.side) { b.side = Math.abs(b.x - p.x) > 24 ? Math.sign(b.x - p.x) : -p.facing; if (b.x + b.side * 74 < 40 || b.x + b.side * 74 > W - 40) b.side = -b.side; }
+    b.shift = (b.shift || 0) + ((b.side || 0) * 74 - (b.shift || 0)) * Math.min(1, dt / 0.05);
+  }
+  // 발밑 먼지: 걸음마다 하나, 한꺼번에 여섯까지.
+  function drawDust(g, t) {
+    game.dust = (game.dust || []).filter(function (d) { return t - d.t < 0.42; });
+    game.dust.forEach(function (d) {
+      var k = (t - d.t) / 0.42, r = (10 + 17 * k) * d.s, x = d.x + d.dir * 26 * k, y = d.y - 7 - 12 * k, gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, "rgba(255,240,214," + 0.75 * (1 - k) + ")"); gr.addColorStop(0.6, "rgba(240,216,182," + 0.42 * (1 - k) + ")"); gr.addColorStop(1, "rgba(230,200,165,0)");
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    });
+  }
+  // 영웅 몸짓(그리기만): 달리기 기울임·눌림, 숨쉬기, 공격 준비→뻗기→돌아오기, 맞으면 뒤로.
+  var STEP = Math.PI * 4.5;
+  function heroMove(o, t, s) {
+    var m = { dx: 0, rot: 0, sy: 1 }, ph = t * STEP + o.bob;
+    if (calm()) return m;
+    if (o.st === "run") {
+      m.rot = 0.03 + Math.sin(ph) * 0.07; m.sy = 0.96 + 0.08 * Math.abs(Math.sin(ph));
+      var n = Math.floor(ph / Math.PI);
+      if (o.stepN !== n && !game.paused) { o.stepN = n; if (game.dust.length < 6 && o.z < 5) game.dust.push({ x: o.x - o.facing * 20 * s, y: o.y, t: t, s: s, dir: -o.facing }); }
+    } else if (o.st === "idle") m.sy = 1.0075 + 0.0075 * Math.sin(t * Math.PI + o.bob);
+    else if (o.st === "hurt") m.rot = -0.14 * (1 - clamp(o.t / 0.3, 0, 1));
+    else if (o.st === "attack") {
+      var d = o.prof ? o.prof.dur : 0.26;
+      if (o.t < 0.05) { m.dx = -6 * ease(o.t / 0.05); m.sy = 1 - 0.03 * ease(o.t / 0.05); }
+      else if (o.t < 0.13) { var q = ease((o.t - 0.05) / 0.08); m.dx = -6 + 20 * q; m.rot = 0.06 * q; m.sy = 0.97 + 0.03 * q; }
+      else { var b = 1 - ease((o.t - 0.13) / Math.max(0.05, d - 0.13)); m.dx = 14 * b; m.rot = 0.06 * b; }
+      m.dx *= s;
+    }
+    return m;
+  }
+  // "때려서 열어요!": 가장 가까운 철창 하나에만, 영웅 위 층에. 화면 좌우 12px 안으로 조이고 주인공 이름표·얼굴과 만나면 그 위로.
+  function drawCageTip(g) {
+    var p = game.player, near = null, nd = 1e9, text = "때려서 열어요!";
+    game.cages.forEach(function (c) { var d = Math.hypot(c.x - p.x, c.y - p.y); if (!c.freed && d < nd) { nd = d; near = c; } });
+    if (!near) return;
+    var left = -view.ox / view.scale, right = (view.cw - view.ox) / view.scale, pad = 12 / view.scale;
+    if (near.x < left || near.x > right) return;          // 화면 밖 철창은 가장자리 화살표가 알려 준다
+    var im = image("art/cage.webp?v=1"), top = ready(im) ? 118 * im.naturalHeight / im.naturalWidth - 164 : 0, y = near.y - 196 - top, ny = nameY(p);
+    g.font = "900 22px PlayNunito, PlayRound, system-ui"; g.textAlign = "center"; g.fillStyle = "#fff"; g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,0.6)";
+    var half = g.measureText(text).width / 2 + 3, x = clamp(near.x, left + pad + half, right - pad - half);
+    game.heroes.forEach(function (h) {
+      var hy = nameY(h);
+      if (nameShown(h) && Math.abs(h.x + (h.shift || 0) - x) < half + 45 && y > hy - 26 && y < hy + (h === p ? 95 : 26)) y = Math.min(hy, Math.abs(ny - hy) < 26 ? ny : hy) - 27;
+    });
+    g.strokeText(text, x, y); g.fillText(text, x, y);
   }
   function drawThing(g, o, t) {
     var s = depthScale(o.y);
     if (o.kind === "hero") {
-      shadow(g, o.x, o.y, 58 * s);
+      var hx = o.x + (o.shift || 0);
+      shadow(g, hx, o.y, 58 * s);
       var pose = o.st === "down" || o.st === "rest" || o.st === "hurt" ? "hurt" : o.st === "attack" ? "attack" : o.st === "special" || o.st === "cheer" ? "special" : o.st === "run" ? "run" : "idle";
-      var bob = o.st === "idle" ? Math.sin(t * 4 + o.bob) * 3 : o.st === "run" ? Math.abs(Math.sin(t * 12 + o.bob)) * -8 : 0;
+      var bob = o.st === "idle" ? (calm() ? 0 : Math.sin(t * Math.PI + o.bob) * 1) : o.st === "run" ? Math.abs(Math.sin(t * STEP + o.bob)) * -4 : 0;
       bob -= o.z;                                          // 승리 장면에서 뛰는 높이
       var alpha = o.st === "rest" ? 0.55 : o.invul > 0 && Math.floor(t * 20) % 2 ? 0.55 : 1;
       var fx = wearing(o.kid, "fx");
-      drawHero(g, o.kid, pose, o.x, o.y + bob, heroHeight(o.kid) * s, o.facing, state.outfit[o.kid], t,
-        { flash: o.flash, alpha: alpha, aura: o.st === "special" ? (fx ? fx.color : "#ffffff") : o.st === "cheer" ? "#ffd84a" : o.meter >= 100 && o.isPlayer ? "#ffd84a" : null });
+      if (o.st === "special") drawBurstRays(g, o, heroHeight(o.kid) * s, fx ? fx.color : "#fff0a0");
+      drawHero(g, o.kid, pose, hx, o.y + bob, heroHeight(o.kid) * s, o.facing, state.outfit[o.kid], t,
+        { mv: heroMove(o, t, s), frame: o.st === "run" ? Math.floor((t * STEP + o.bob) / Math.PI * 2) % 4 : 0, flash: o.flash, alpha: alpha, aura: o.st === "special" ? (fx ? fx.color : "#ffffff") : o.st === "cheer" ? "#ffd84a" : o.meter >= 100 && o.isPlayer ? "#ffd84a" : null });
       if (o.st === "attack") drawSwing(g, o, s);
     } else if (o.kind === "enemy") {
       var hgt = o.def.size * s;
@@ -1821,13 +1966,6 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       g.fillStyle = cageLook.top || "#5d6479"; g.fillRect(o.x - 70 + shakeX, o.y - 164, 140, 18);
       }
       bar(g, o.x - 55, o.y - 186 - cageTop, 110, 12, o.hp / o.maxHp, "#58d6ff");
-      // 안내 글은 주인공에게 가장 가까운 철창 하나에만(겹쳐 두 줄로 보이지 않게, 11-21)
-      var pl = game.player, near = null, nd = 1e9;
-      if (pl) for (var ci = 0; ci < game.cages.length; ci++) { var cg = game.cages[ci]; if (cg.freed) continue; var cd = Math.hypot(cg.x - pl.x, cg.y - pl.y); if (cd < nd) { nd = cd; near = cg; } }
-      if (!pl || near === o) { g.font = "900 22px PlayNunito, PlayRound, system-ui"; g.fillStyle = "#fff"; g.lineWidth = 5; g.strokeStyle = "rgba(0,0,0,0.6)";
-        var ty = o.y - 196 - cageTop;                        // 이름표와 겹치면 체력 띠 아래로
-        if (game.heroes.some(function (h) { return nameShown(h) && Math.abs(h.x - o.x) < 130 && Math.abs(nameY(h) - ty) < 28; })) ty += 48;
-        g.strokeText("때려서 열어요!", o.x, ty); g.fillText("때려서 열어요!", o.x, ty); }
     } else if (o.kind === "spark") {
       var glow = 0.6 + 0.4 * Math.sin(t * 8 + o.x);
       if (o.z < 30) { g.fillStyle = "rgba(255,230,120,0.25)"; g.beginPath(); g.ellipse(o.x, o.y, 26, 8, 0, 0, Math.PI * 2); g.fill(); }
@@ -1906,14 +2044,23 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     g.fillStyle = "#ffffff"; g.fillText("?", o.x, cy + 3);
     g.textBaseline = "alphabetic";
   }
+  // 휘두르는 궤적: 앞쪽이 두껍고 꼬리로 갈수록 가늘어지는 초승달. 안쪽 흰빛 → 바깥 꾸미기 색, 빛 한 겹 더.
   function drawSwing(g, h, s) {
-    var p = h.prof; if (!p || p.ranged) return;
-    var k = clamp(h.t / p.dur, 0, 1), third = h.combo === 2;
-    var fx = wearing(h.kid, "fx"), color = third && fx ? fx.color : "#ffffff";
-    g.save(); g.translate(h.x, h.y - HERO_H * s * 0.5); g.scale(h.facing, 1);
-    g.globalAlpha = 1 - k; g.strokeStyle = color; g.lineWidth = third ? 16 : 10; g.lineCap = "round";
-    g.beginPath(); g.arc(20, 0, p.reach * 0.75, -1.1 + k * 0.4, 0.9 + k * 0.4); g.stroke();
-    g.restore(); g.globalAlpha = 1;
+    var p = h.prof; if (!p || p.ranged || h.t < 0.04) return;
+    var k = clamp((h.t - 0.04) / (p.dur - 0.04), 0, 1), third = h.combo === 2, fx = wearing(h.kid, "fx"), color = fx ? fx.color : D.HEROES[h.kid].color;
+    var R = p.reach * (third ? 0.92 : 0.8), head = -0.5 + 1.75 * ease(k * 1.8), tail = head - (third ? 2.5 : 2.1) * (1 - 0.35 * k), n = 18, i, q, a, w = third ? 64 : 46;
+    g.save(); g.translate(h.x + (h.shift || 0), h.y - h.z - HERO_H * s * 0.5); g.scale(h.facing, h.combo === 1 ? -1 : 1);
+    function moon(R, w) {
+      var gr = g.createRadialGradient(20, 0, R - w, 20, 0, R + 4);
+      gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.3, "rgba(255,255,255,0.95)"); gr.addColorStop(0.6, tone(color, 0.9)); gr.addColorStop(1, tone(color, 0));
+      g.fillStyle = gr; g.beginPath();
+      for (i = 0; i <= n; i++) { a = tail + (head - tail) * i / n; g.lineTo(20 + Math.cos(a) * (R + 4), Math.sin(a) * (R + 4)); }
+      for (i = n; i >= 0; i--) { q = i / n; a = tail + (head - tail) * q; q = R + 4 - (w + 4) * Math.pow(q, 1.3) * (q > 0.9 ? (1 - q) * 10 : 1); g.lineTo(20 + Math.cos(a) * q, Math.sin(a) * q); }
+      g.closePath(); g.fill();
+    }
+    g.globalAlpha = 1 - k * k; moon(R, w);
+    g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.65 * (1 - k); moon(R - 3, w * 0.6);
+    g.restore();
   }
   function drawParts(g) {
     var left = -view.ox / view.scale, right = (view.cw - view.ox) / view.scale;   // 지금 화면에 보이는 폭
@@ -1959,6 +2106,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     g.font = "900 " + px + "px PlayNunito, PlayRound, system-ui"; w = g.measureText(text).width;
     if (!left) x -= (ic + 8 + w + (tail ? ic + 8 : 0)) / 2;
     g.save(); g.textAlign = "left"; g.lineWidth = 6; g.strokeStyle = "rgba(0,0,0,0.55)"; g.fillStyle = "#ffe45c";
+    if (icon === "🥚") { var ey = y - px * 0.36, eg = g.createRadialGradient(x + ic / 2, ey, ic * 0.2, x + ic / 2, ey, ic * 0.78); eg.addColorStop(0, "rgba(255,252,235,1)"); eg.addColorStop(0.72, "rgba(255,244,200,0.9)"); eg.addColorStop(1, "rgba(255,244,200,0)"); g.fillStyle = eg; g.beginPath(); g.arc(x + ic / 2, ey, ic * 0.78, 0, Math.PI * 2); g.fill(); g.fillStyle = "#ffe45c"; }   // 어두운 알은 밝은 바탕 위에
     if (!drawCell(g, icon, x + ic / 2, y - px * 0.36, ic)) g.fillText(icon, x, y);
     g.strokeText(text, x + ic + 8, y); g.fillText(text, x + ic + 8, y);
     if (tail && !drawCell(g, tail, x + ic + 16 + w + ic / 2, y - px * 0.36, ic)) g.fillText(tail, x + ic + 16 + w, y);
@@ -2324,20 +2472,23 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     $("resultTitle").className = win ? "is-win" : "";
     $("resultTitle").textContent = win ? "둥지를 지켰어요!" : "아깝다! 알을 빼앗겼어요";
     box.replaceChildren();
+    var small = document.createElement("span"); small.className = "nest-small";
     function line(text, cls) { var el = document.createElement("span"); el.className = "nest-line" + (cls ? " " + cls : ""); el.textContent = text; box.appendChild(el); return el; }
     if (win) {
       line(n.lv + "단계 · 둥지 힘 " + nestLeft() + "%", "big");
-      line(pr.record ? (pr.best ? "최고 기록! (전에는 " + pr.best + "%)" : "첫 기록이에요!") : "최고 기록은 " + pr.best + "%");
+      small.append(line(pr.record ? (pr.best ? "최고 기록! (전에는 " + pr.best + "%)" : "첫 기록이에요!") : "최고 기록은 " + pr.best + "%"));
     } else line("까악은 내가 없는 쪽으로 와요. 빨간 길에 서서 때리면 막을 수 있어요!");
-    line("까악 막기 " + n.blocks + "번 · 용 불꽃 " + game.dragon.shots + "번");
+    small.append(line("까악 막기 " + n.blocks + "번 · 용 불꽃 " + game.dragon.shots + "번"));
     var medals = line("", "medals");
     for (i = 1; i <= 5; i++) { medals.appendChild(iconSpan("🏅", (k.medals.indexOf(i) < 0 ? "off" : "") + (pr.medal && i === n.lv ? " fresh" : ""))); }
     if (pr.medal) line(n.lv + "단계 훈장을 받았어요!", "gold");
     else if (win && k.medals.indexOf(n.lv) < 0) line("❓별 문제를 맞히고 이기면 훈장을 받아요!", "gold");
-    if (pr.stamp) line("🐲 황금 용 도장 +1 (모두 " + k.stamps + "개)", "gold");
-    if (st < 5) line(Dr.leftToday(dragons, state.hero, Dr.dayKey()) ? "먹이를 주면 용이 더 세져요!" : "내일 먹이를 주면 용이 더 커져요!");
+    if (pr.stamp) line("황금 용 도장 +1 (모두 " + k.stamps + "개)", "gold");
+    if (st < 5) small.append(line(Dr.leftToday(dragons, state.hero, Dr.dayKey()) ? "먹이를 주면 용이 더 세져요!" : "내일 먹이를 주면 용이 더 커져요!"));
+    box.append(small);
     ["resultPrize", "resultWear", "nextBtn", "resultCapsule"].forEach(function (id) { $(id).hidden = true; });
     $("resultDragon").hidden = false;
+    paintResultHero(win);
     showScreen("result", true);
     if (win) resultSounds(pr.stars, pr.medal || pr.stamp);
   }
@@ -2409,11 +2560,13 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
 
   // ---------- 반복 ----------
   var last = 0;
-  // 주인공이 공격·필살기 단추 자리로 들어오면 단추 바탕만 비치게 한다. 자리는 판·화면 크기가 바뀔 때 한 번 재고, DOM 은 상태가 바뀔 때만 건드린다.
+  // 영웅·적·보스·닫힌 철창이 공격·필살기 단추 자리로 들어오면 단추를 비치게 한다(누르는 자리는 그대로). 자리는 판·화면 크기가 바뀔 때 한 번 재고, DOM 은 상태가 바뀔 때만 건드린다.
   function clearButtons() {
-    var p = game.player;
     if (!view.btn) { var a = $("attackBtn").getBoundingClientRect(), b = $("specialBtn").getBoundingClientRect(); view.btn = { l: b.left, t: Math.min(a.top, b.top) }; }
-    var over = view.ox + (p.x + 55) * view.scale > view.btn.l + (view.see ? -14 : 0) && view.oy + (p.y + 10) * view.scale > view.btn.t;
+    var l = view.btn.l + (view.see ? -14 : 0), t = view.btn.t;
+    function under(o, half) { return view.ox + (o.x + half) * view.scale > l && view.ox + (o.x - half) * view.scale < view.cw && view.oy + (o.y + 10) * view.scale > t; }
+    var over = under(game.player, 55) || under(game.buddy, 45) || !!(game.boss && game.boss.st !== "dead" && under(game.boss, game.boss.def.size * 0.3)) ||
+      game.enemies.some(function (e) { return e.st !== "dead" && under(e, e.def.size * 0.3); }) || game.cages.some(function (c) { return !c.freed && Math.abs(c.x - game.player.x) < 260 && under(c, 50); });   // 철창은 때리러 갔을 때만(늘 서 있어서 단추가 내내 흐려지지 않게)
     if (over !== view.see) { view.see = over; $("controls").classList.toggle("is-over", over); }
   }
   function frame(now) {
@@ -2455,7 +2608,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   });
 
   function paintStars() {
-    ["starCount", "mapStars", "wardrobeStars", "capsuleStars"].forEach(function (id) { $(id).textContent = "⭐ " + state.stars; });
+    ["starCount", "mapStars", "wardrobeStars", "capsuleStars"].forEach(function (id) { $(id).replaceChildren(iconSpan("⭐"), " " + state.stars); });
   }
   // 네 명 중 주인공 한 명, 동료 한 명을 고른다. 주인공을 바꾸면 동료는 짝꿍으로 돌아간다.
   function paintHome() {
@@ -2517,7 +2670,8 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       var open0 = Save.missionOpen(state, D, wi, 0);
       if (!open0) card.classList.add("is-locked");
       var title = document.createElement("h3");
-      title.textContent = w.icon + " " + w.name + (open0 ? "" : " 🔒");
+      title.textContent = w.name + (open0 ? "" : " ");
+      if (!open0) title.appendChild(iconSpan("🔒"));
       var row = document.createElement("div");
       row.className = "missions";
       D.MISSIONS.forEach(function (m, mi) {
@@ -2566,7 +2720,10 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     }
     $("resultTitle").className = game.stars > 0 ? "is-win" : "";
     $("resultTitle").textContent = game.stars > 0 ? "미션 성공!" : "아깝다! 다시 해 볼까?";
-    $("resultText").textContent = game.stars > 0 ? "별 " + rec.earned + "개를 받았어요! (모은 별 " + state.stars + "개)" : resultHint();
+    if (game.stars > 0) {
+      var total = document.createElement("span"); countUp(total, state.stars - rec.earned - game.quizBonus, state.stars);
+      $("resultText").replaceChildren("별 " + rec.earned + "개를 받았어요! (모은 별 ", total, "개)");
+    } else $("resultText").textContent = resultHint();
     if (game.quizBonus) {
       var qline = document.createElement("strong"); qline.className = "quiz-bonus"; qline.textContent = "문제 보너스 별 +" + game.quizBonus;
       $("resultText").append(document.createElement("br"), qline);
@@ -2581,8 +2738,36 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     var next = nextMission();
     $("nextBtn").hidden = !(game.stars > 0 && next);
     $("resultCapsule").hidden = state.stars < D.CAPSULE_COST || Save.capsuleDone(state, D);
+    paintResultHero(game.stars > 0);
     showScreen("result", true);
     if (game.stars > 0) resultSounds(game.stars, !!game.prize);
+  }
+  // 글자만 0.4초 동안 올라간다(저장은 이미 끝났다).
+  function countUp(el, from, to) {
+    var t0 = performance.now();
+    el.textContent = calm() ? to : from;
+    if (calm() || from >= to) { el.textContent = to; return; }
+    var id = setInterval(function () { var k = clamp((performance.now() - t0 - 450) / 400, 0, 1); el.textContent = Math.round(from + (to - from) * k); if (k >= 1) clearInterval(id); }, 40);
+  }
+  // 결과 판 위에 올라앉은 내 영웅: 이기면 만세, 지면 주저앉은 영웅과 동료, 둥지에서는 내 용과 함께.
+  function paintResultHero(win) {
+    var c = $("resultHero"), g = c.getContext("2d"), kid = game.player.kid, pal = game.buddy.kid, pose = win ? "special" : "hurt";
+    c.hidden = !ready(image(D.HEROES[kid].poses[pose].src));
+    if (c.hidden) return;
+    var pet = win && game.nest && game.dragon ? image(game.dragon.src) : null;
+    g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, 360, 216); g.translate(0, 36);   // 위 36은 머리 위로 든 무기 자리
+    g.save(); g.translate(180, 90); g.scale(1.9, 1);         // 캔버스 안에서 다 풀리는 둥근 빛
+    var gr = g.createRadialGradient(0, 0, 4, 0, 0, 88);
+    gr.addColorStop(0, win ? "rgba(255,216,90,.8)" : "rgba(150,170,255,.5)"); gr.addColorStop(1, win ? "rgba(255,216,90,0)" : "rgba(150,170,255,0)");
+    g.fillStyle = gr; g.fillRect(-94, -90, 188, 180); g.restore();
+    function kidAt(k, p, x, h, f) { shadow(g, x, 170, h * 0.24); drawHero(g, k, p, x, 172, h * (D.HEROES[k].scale || 1), f, state.outfit[k], 0.4, {}); }
+    if (pet && ready(pet)) {
+      var ph = [84, 100, 124, 138, 150][game.dragon.stage - 1], pw = ph * pet.naturalWidth / pet.naturalHeight;
+      if (pw > 178) { ph *= 178 / pw; pw = 178; }
+      shadow(g, 246, 170, pw * 0.3); g.save(); g.translate(246, 166 - ph / 2); g.scale(-1, 1); g.drawImage(pet, -pw / 2, -ph / 2, pw, ph); g.restore();
+      kidAt(kid, pose, 112, 156, 1);
+    } else if (!win) { kidAt(pal, "idle", 234, 122, -1); kidAt(kid, pose, 146, 146, 1); }
+    else kidAt(kid, pose, 180, 158, 1);
   }
   // 결과 카드: 별이 튀어나올 때마다 도·미·솔, 세 개면 마무리 소리, 보스 선물은 보석 소리.
   var resultTimers = [];
@@ -2642,9 +2827,8 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     tabs.replaceChildren();
     D.SLOTS.forEach(function (s) {
       var b = document.createElement("button"); b.type = "button";
-      var si = document.createElement("span"); si.className = "s-icon"; si.textContent = s.icon;
       var sn = document.createElement("span"); sn.className = "s-name"; sn.textContent = s.name;
-      b.append(si, " ", sn); b.setAttribute("aria-label", s.name);
+      b.append(sn); b.setAttribute("aria-label", s.name);
       b.classList.toggle("is-on", s.id === wardrobeSlot);
       b.addEventListener("click", function () { wardrobeSlot = s.id; paintWardrobe(); });
       tabs.appendChild(b);
@@ -2652,7 +2836,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     var grid = $("itemGrid");
     grid.replaceChildren();
     var none = document.createElement("button"); none.type = "button"; none.className = "item";
-    none.innerHTML = "<span class='i-icon'>🚫</span><span>안 입기</span>";
+    none.innerHTML = "<span class='i-none' aria-hidden='true'></span><span>안 입기</span>";
     none.classList.toggle("is-on", !state.outfit[wardrobeKid][wardrobeSlot]);
     none.addEventListener("click", function () { state = Save.equip(state, D, wardrobeKid, null, wardrobeSlot); persist(); paintWardrobe(); });
     grid.appendChild(none);
@@ -2660,8 +2844,8 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       var owned = state.owned.indexOf(it.id) >= 0;
       var b = document.createElement("button"); b.type = "button"; b.className = "item" + (owned ? "" : " is-locked");
       b.appendChild(itemBadge(it, owned));
-      var name = document.createElement("span"); name.textContent = owned ? it.name : it.drop ? D.BOSSES[it.drop].name + " 선물" : "???";
-      b.appendChild(name);
+      if (owned || it.drop) { var name = document.createElement("span"); name.textContent = owned ? it.name : D.BOSSES[it.drop].name + " 선물"; b.appendChild(name); }
+      if (!owned) { b.appendChild(iconSpan("🔒", "i-lock")); b.setAttribute("aria-label", it.drop ? D.BOSSES[it.drop].name + " 선물" : "아직 없는 조각"); }
       b.disabled = !owned;
       b.classList.toggle("is-on", state.outfit[wardrobeKid][wardrobeSlot] === it.id);
       b.addEventListener("click", function () { state = Save.equip(state, D, wardrobeKid, it.id); persist(); Sfx.coin(); paintWardrobe(); });
@@ -2669,11 +2853,24 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     });
     $("collectCount").textContent = "모은 조각 " + state.owned.length + " / " + D.ITEMS.length;
   }
+  // 조각 그림 한 칸: 망토·무기·마크는 시트, 마스크는 쓰는 모양 그대로, 필살기는 그 색 빛. 없는 조각은 그림자(style.css)로.
   function itemBadge(it, owned) {
-    if (!owned) { var q = document.createElement("span"); q.className = "i-icon"; q.textContent = it.drop ? "🦖" : "❔"; return q; }
-    if (it.icon) { var i = document.createElement("span"); i.className = "i-icon"; i.textContent = it.icon; return i; }
-    var sw = document.createElement("span"); sw.className = "swatch";
-    sw.style.background = it.color === "rainbow" ? "linear-gradient(135deg,#ff5e7a,#ffe45c,#5ee07a,#58b8ff,#9b5cff)"
+    if (!owned && it.drop) { var bi = document.createElement("img"); bi.src = D.BOSSES[it.drop].src; bi.alt = ""; bi.className = "i-boss"; return bi; }
+    var c = document.createElement("canvas"), g = c.getContext("2d"), ok = true, i; c.width = c.height = 160; c.className = "i-art" + (it.slot === "emblem" ? " is-badge" : "");
+    if (it.slot === "cape") {
+      var art = capeArt(it, false); ok = !!art;
+      if (ok) g.drawImage(art, 80 - 78 * art.width / art.height, 2, 156 * art.width / art.height, 156);
+    } else if (it.slot === "mask") drawMask(g, it, [80, it.antenna ? 132 : it.crest ? 122 : it.ears ? 116 : 80], it.antenna || it.crest || it.ears ? 520 : 620);
+    else if (it.slot === "fx") {
+      var gr = g.createRadialGradient(80, 80, 0, 80, 80, 78); gr.addColorStop(0, "#ffffff"); gr.addColorStop(0.25, tone(it.color, 1)); gr.addColorStop(0.6, tone(it.color, 0.45)); gr.addColorStop(1, tone(it.color, 0));
+      g.fillStyle = gr; g.fillRect(0, 0, 160, 160);
+      for (i = 0; i < 12; i++) { var a = i * Math.PI / 6 - Math.PI / 2, r = i % 3 ? 48 : 76, q = 0.16; g.beginPath(); g.moveTo(80 + Math.cos(a - q) * 22, 80 + Math.sin(a - q) * 22); g.lineTo(80 + Math.cos(a) * r, 80 + Math.sin(a) * r); g.lineTo(80 + Math.cos(a + q) * 22, 80 + Math.sin(a + q) * 22); g.closePath(); g.fill(); }
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(80, 80, 19, 0, Math.PI * 2); g.fill();
+    } else ok = gearCell(g, it.slot, gearIndex(it), 4, 4, 152, 152);
+    if (ok) return c;
+    var sw = document.createElement("span");              // 시트를 못 받았으면 예전 모양
+    if (it.icon) { sw.className = "i-icon"; sw.textContent = it.icon; return sw; }
+    sw.className = "swatch"; sw.style.background = it.color === "rainbow" ? "linear-gradient(135deg,#ff5e7a,#ffe45c,#5ee07a,#58b8ff,#9b5cff)"
       : it.color === "lava" ? "linear-gradient(180deg,#ffd84a,#ff7a2f 45%,#b8231a)" : it.color;
     return sw;
   }
@@ -2681,11 +2878,14 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     var c = $("previewCanvas");
     pctx.setTransform(1, 0, 0, 1, 0, 0);
     pctx.clearRect(0, 0, c.width, c.height);
-    var grd = pctx.createRadialGradient(260, 340, 40, 260, 340, 300);
+    var grd = pctx.createRadialGradient(260, 340, 30, 260, 340, 258);
     grd.addColorStop(0, "rgba(255,207,74,0.35)"); grd.addColorStop(1, "rgba(255,207,74,0)");
     pctx.fillStyle = grd; pctx.fillRect(0, 0, c.width, c.height);
-    pctx.fillStyle = "rgba(0,0,0,0.3)"; pctx.beginPath(); pctx.ellipse(260, 590, 120, 22, 0, 0, Math.PI * 2); pctx.fill();
-    drawHero(pctx, wardrobeKid, "idle", 260, 588 + Math.sin(t * 3) * 4, 540 * Math.min(1, (D.HEROES[wardrobeKid].scale || 1) / 1.06), 1, state.outfit[wardrobeKid], t, {});
+    pctx.save(); pctx.translate(260, 584); pctx.scale(1, 0.15);   // 발밑 받침 빛
+    grd = pctx.createRadialGradient(0, 0, 20, 0, 0, 230); grd.addColorStop(0, "rgba(255,240,170,0.95)"); grd.addColorStop(0.55, "rgba(255,207,74,0.55)"); grd.addColorStop(0.8, "rgba(185,156,255,0.5)"); grd.addColorStop(1, "rgba(185,156,255,0)");
+    pctx.fillStyle = grd; pctx.beginPath(); pctx.arc(0, 0, 230, 0, Math.PI * 2); pctx.fill(); pctx.restore();
+    pctx.fillStyle = "rgba(40,20,70,0.45)"; pctx.beginPath(); pctx.ellipse(260, 586, 112, 15, 0, 0, Math.PI * 2); pctx.fill();
+    drawHero(pctx, wardrobeKid, "idle", 260, 588, 540 * Math.min(1, (D.HEROES[wardrobeKid].scale || 1) / 1.06), 1, state.outfit[wardrobeKid], t, { mv: { dx: 0, rot: 0, sy: calm() ? 1 : 1.0075 + 0.0075 * Math.sin(t * Math.PI) } });
   }
 
   // ---------- 캡슐 ----------
@@ -2696,7 +2896,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     $("capsuleBall").className = "capsule";
     var done = Save.capsuleDone(state, D);
     $("openCapsule").disabled = done || state.stars < D.CAPSULE_COST;
-    $("capsuleHint").textContent = done ? "모든 조각을 다 모았어요! 👑" : state.stars < D.CAPSULE_COST
+    $("capsuleHint").textContent = done ? "모든 조각을 다 모았어요!" : state.stars < D.CAPSULE_COST
       ? "별이 " + (D.CAPSULE_COST - state.stars) + "개 더 있으면 열 수 있어요. 미션을 깨요!" : "별 3개로 새 꾸미기 조각이 나와요!";
   }
   // 뽑은 조각을 지금 영웅이 입은 모습으로 한 번 그린다(저장된 옷차림은 안 바뀐다). 그림을 못 받았으면 예전 아이콘.
