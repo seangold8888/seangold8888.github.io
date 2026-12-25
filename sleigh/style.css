@@ -249,7 +249,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #16163f; col
 .shopit.on { background: linear-gradient(rgba(166,255,122,.32), rgba(166,255,122,.12)); }
 .how .si { display: flex; align-items: center; justify-content: center; gap: 4px; } .how .si .gi { height: 42px; } .how .si .big { height: 50px; } .si .ud { font-size: 30px; line-height: 1; }
 .si .num { display: grid; place-items: center; width: 30px; height: 30px; border: 3px solid #ffd84a; border-radius: 50%; background: #fff; color: #2a1a6a; font: 900 18px PlayNunito, "Pretendard Variable", sans-serif; }
-.si .dots { width: 30px; height: 10px; background: radial-gradient(circle, #fff 4px, transparent 4.6px) 0 0 / 10px 10px; } .si .dots.g { background-image: radial-gradient(circle, #8cffa0 4px, transparent 4.6px); }
+.si .dots { display: flex; align-items: center; } .how .si .dots .gi { height: 12px; margin: 0 -1px; } .how .si .dots .gi:nth-child(2) { height: 16px; } .how .si .dots .gi:nth-child(3) { height: 20px; } .si .dots.g .gi { filter: sepia(1) saturate(5) hue-rotate(75deg); }
 .throwbtn img { width: 62px; height: 62px; pointer-events: none; -webkit-user-drag: none; } .throwbtn small { margin-top: -2px; }
 @media (max-width: 480px) { #shopBtn .wide { display: none; } .gorow #shopBtn { white-space: nowrap; } .chip { gap: 4px; } .chip .gi { height: 23px; } .shopit .sic { height: 42px; } .shopit .sic > .gi { height: 38px; } .night .ic .gi { height: 21px; } }
 @media (max-height: 520px) { .throwbtn img { width: 48px; height: 48px; } .mini { width: 60px; } .shopit .sic { height: 34px; } .shopit .sic > .gi { height: 32px; } .deer { width: 28px; height: 32px; background-size: 75px auto; } .how .si .gi { height: 32px; } .night .ic .gi { height: 20px; } }
@@ -258,3 +258,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #16163f; col
 #hud .chip .gi[src*="ic_king"], #hud .chip .gi[src*="ic_boss"] { height: 36px; margin-left: -8px; }
 .gi.off { filter: grayscale(1); opacity: .35; }
 @media (max-width: 480px) { #hud .chip .gi[src*="ic_king"], #hud .chip .gi[src*="ic_boss"] { height: 32px; margin-left: -5px; } }
+/* 12-25 셋째 바퀴: 트리 창 힘 그림은 28px 로 키우고 이름은 한 줄 아래 */
+.tvit small .gi { display: block; height: 28px; max-width: 100%; margin: 0 auto 2px; }
+@media (max-height: 520px) { .tvit small .gi { height: 18px; } }
