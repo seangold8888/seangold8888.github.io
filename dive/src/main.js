@@ -101,6 +101,11 @@ const FEVER_EDGE = canvasOf(256, 160, (x, w, h) => {
     x.fillStyle = g; x.fillRect(i === 3 ? w - 22 : 0, i === 1 ? h - 22 : 0, i < 2 ? w : 22, i < 2 ? 22 : h);
   }
 });
+// 무지개 띠 여섯 줄(가로로 투명 → 색 → 투명). 터보 들어갈 때 기울여 늘여 붙인다
+const SWEEP = canvasOf(256, 6, (x, w) => RAINBOW_COL.forEach((c, i) => {
+  const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, c + "00"); g.addColorStop(0.5, c); g.addColorStop(1, c + "00");
+  x.fillStyle = g; x.fillRect(0, i, w, 1);
+}));
 // 다중 처치 때 화면 가장자리 번쩍(흰·금, 한 번만 만든다)
 const EDGE_FLASH = canvasOf(256, 160, (x, w, h) => {
   for (let i = 0; i < 4; i++) {
@@ -696,7 +701,7 @@ function begin(opts = {}) {
   makeDecor(zone);
   ["start", "over", "cards", "pause", "dex"].forEach(id => { $(id).hidden = true; });
   resetTension();
-  $("hud").hidden = false; hudKey = heartsKey = ""; hud();
+  $("hud").hidden = false; $("hud").style.visibility = ""; hudKey = heartsKey = ""; hud();
   firstPearlSaid = false; runSaved = false; banner = ""; bannerT = 0;
   fxList = []; floats = []; trail = []; shakeT = 0; hitStop = 0; S.setPitch(1); dashKey = feverKey = "";
   for (const q of PARTS) q.on = false; ringsM = []; muzzle = null; multiBan = null; comboPop = 0; edgeFlash = 0;
@@ -738,13 +743,17 @@ function showOver() {
     : '<div class="quizwin dim"><p class="qw-title">다음엔 ? 진주를 먹어 봐요</p><p class="qw-sub">문제를 맞히면 물결 파동과 새 장비를 받아요</p></div>';
   // 잠수정과 이번 판에 씻긴 친구들이 한 줄로 통통. 새 친구에는 딱지
   const met = L.DEX_IDS.filter(k => rec.dex[k] > 0);
-  const crew = '<div class="crew' + (met.length > 7 ? " many" : "") + '" aria-hidden="true">' + ["sub", ...met].map((k, i) => { const isNew = r.newFriends.includes(k); return '<span class="cf' + (isNew ? " isnew" : "") + (k === "sub" || k === "boss" || L.KINGS.includes(k) ? " big" : "") + '" style="--i:' + i + '"><img alt="" draggable="false" src="art/' + (k === "sub" ? L.PILOTS[world.kid].art : L.ENEMIES[k].okArt) + '.webp?v=1">' + (isNew ? "<em>새 친구</em>" : "") + "</span>"; }).join("") + "</div>";
+  // 대왕을 씻긴 판: 대왕은 창 위에 크게 따로 나오니 줄에서는 뺀다
+  const win = res === "boss", row = win ? met.filter(k => k !== "boss") : met;
+  const crew = '<div class="crew' + (row.length > 7 ? " many" : "") + '" aria-hidden="true">' + ["sub", ...row].map((k, i) => { const isNew = r.newFriends.includes(k); return '<span class="cf' + (isNew ? " isnew" : "") + (k === "sub" || k === "boss" || L.KINGS.includes(k) ? " big" : "") + '" style="--i:' + i + '"><img alt="" draggable="false" src="art/' + (k === "sub" ? L.PILOTS[world.kid].art : L.ENEMIES[k].okArt) + '.webp?v=1">' + (isNew ? "<em>새 친구</em>" : "") + "</span>"; }).join("") + "</div>";
   const lines = [
     quizBox,
-    "<p>구해 준 친구 <b class=\"cnt\" id=\"overCnt\" style=\"min-width:" + String(rec.rescued).length + "ch\">" + rec.rescued + "</b>마리" + (rec.firstTries ? " · 한 번에 맞힌 문제 " + rec.firstTries + "개" : "") + "</p>",
-    "<p>최고 콤보 <b>" + rec.bestCombo + "</b> · 무지개 터보 <b>" + rec.fevers + "</b>번</p>",
-    "<p>버틴 시간 <b>" + Math.floor(rec.time / 60) + "분 " + (rec.time % 60) + "초</b>" + (rec.time >= best.time && rec.time > 0 ? " · " + L.PILOTS[pilot].name + " 최고 기록!" : "") + "</p>",
-    "<p>얻은 진주 <b class=\"pearlb\">+" + r.pearls + "</b> · 가족 진주함 " + save.pearls + "</p>",
+    '<div class="ostats">' + [
+      ['<b class="cnt" id="overCnt" style="min-width:' + String(rec.rescued).length + 'ch">' + rec.rescued + "</b>", "구해 준 친구", rec.firstTries ? "한 번에 맞힌 문제 " + rec.firstTries : ""],
+      ["<b>" + rec.bestCombo + "</b>", "최고 콤보", "무지개 터보 " + rec.fevers + "번"],
+      ["<b>" + (rec.time >= 60 ? Math.floor(rec.time / 60) + "<i>분</i> " : "") + (rec.time % 60) + "<i>초</i></b>", "버틴 시간", rec.time >= best.time && rec.time > 0 ? "<em>최고 기록!</em>" : ""],
+      ['<b class="pearlb">+' + r.pearls + "</b>", "얻은 진주", "가족 진주함 " + save.pearls],
+    ].map(([n, name, note], i) => '<div class="ln" style="--i:' + (i + 1) + '">' + n + "<span>" + name + "</span>" + (note ? "<small>" + note + "</small>" : "") + "</div>").join("") + "</div>",
   ];
   const news = [];
   for (const z of r.newZones) news.push("새 바다 ‘" + L.zoneOf(z).name + "’가 열렸어요!");
@@ -752,12 +761,23 @@ function showOver() {
   if (r.newFriends.length) news.push("도감에 새 친구: " + r.newFriends.map(f => L.ENEMIES[f].ok).join(" · "));
   if (news.length) lines.push('<p class="news">' + news.join("<br>") + "</p>");
   // 글줄은 0.12초 간격으로 뜨지만 자리는 처음부터 차지한다(단추가 움직이지 않게)
-  $("overText").innerHTML = crew + lines.map((h, i) => '<div class="ln" style="--i:' + i + '">' + h + "</div>").join("");
-  $("over").hidden = false; $("over").scrollTop = 0;
+  $("overText").innerHTML = crew + lines.map((h, i) => i === 1 ? h : '<div class="ln" style="--i:' + (i ? 5 : 0) + '">' + h + "</div>").join("");
+  const panel = $("over"); panel.classList.toggle("win", win); panel.classList.remove("pop");
+  $("overHero").hidden = !win; if (win) { paintWinLight(); $("overHeroNew").hidden = !r.newFriends.includes("boss"); }
+  $("hud").style.visibility = "hidden";   // 끝난 화면에는 놀이 표시를 치운다(다시 잠수·처음 화면에서 되돌린다)
+  panel.hidden = false; panel.scrollTop = 0;
+  // 대왕이 창 윗변에 걸치게: 창 전체가 화면에 들어갈 때만(낮은 화면은 창 안에 두고 스크롤)
+  if (win) { panel.classList.add("pop"); const b = panel.getBoundingClientRect(); if (b.top + $("overHero").offsetTop < 6 || b.bottom > vh - 6 || panel.scrollHeight > panel.clientHeight + 2) panel.classList.remove("pop"); }
   for (let i = 0; i <= Math.min(7, met.length); i++) sfx.crew(i);
   overAnim = { t: 0, n: rec.rescued, tick: 0, coin: r.pearls > 0 }; if (rec.rescued && !RM) $("overCnt").textContent = "0";
   outro = null; hudEls.clock.classList.remove("last");
   paintStart();
+}
+// 대왕 뒤에서 도는 빛: 효과 시트의 한 칸(검정을 뺀 것)을 한 번만 옮겨 그린다. 돌리기는 CSS
+let winLight = false;
+function paintWinLight() {
+  if (winLight || !FX.light) return; winLight = true;
+  const c = FX.light.cell; $("overLight").getContext("2d").drawImage(FX.light.c, 2 * c, 0, c, c, 0, 0, 256, 256);
 }
 // 결과 표의 숫자 올라가기(ui 가 부른다. 다시 잠수하기를 바로 눌러도 남는 타이머가 없다)
 let overAnim = null;
@@ -778,7 +798,7 @@ function toMenu() {
   disarm(); if (GameQuiz) GameQuiz.close();
   mode = "start"; world = null; demo = null; clearInput(); S.setPitch(1); resetJuice(); resetTension();
   ["over", "cards", "pause", "dex", "dashBtn", "fever"].forEach(id => { $(id).hidden = true; });
-  $("hud").hidden = true; paintStart(); $("start").hidden = false;
+  $("hud").hidden = true; $("hud").style.visibility = ""; paintStart(); $("start").hidden = false;
 }
 
 /* ---------- 이벤트 → 소리·글자 ---------- */
@@ -975,11 +995,11 @@ function dashFx(e) {
 // 무지개 터보 들어감: 잠깐 멈칫 → 무지개 고리 여섯 겹이 차례로 → 속도선 → 높아진 음악
 function feverIn(e) {
   sfx.fever(); S.setPitch(1.25); stopFor(60); cinema(0.22); slowmo(0.35, 0.45); shake(7, 0.3); punch(0.07);
-  F.shock(e.x, e.y, 360, 0.7, 0, 30, 6);
+  F.shock(e.x, e.y, 360, 0.7, F.RAINBOW_IDX[0], 14, 1);
   for (let i = 0; i < 6; i++) F.shock(e.x, e.y, 180 + i * 50, 0.65, F.RAINBOW_IDX[i], 10, 0, i * 0.06, 0.5);
-  F.shock(e.x, e.y, 520, 0.8, 0, 26, 2, 0.1);
+  F.shock(e.x, e.y, 520, 0.8, F.RAINBOW_IDX[4], 10, 1, 0.1);
   F.radial(e.x, e.y, 60, 800, -1, 1, 0.6, 4); F.radial(e.x, e.y, 30, 500, -1, 2, 0.8, 7);
-  setFlash(0.22, "255,240,200"); speedA = 1; feverIntro = 1;
+  setFlash(0.12, "255,240,200"); speedA = 1; feverIntro = 1;
   say("무지개 터보!", true, "더 빨리 · 더 크게 · 빛 방울이 다 날아와요", true);
 }
 let feverIntro = 0, feverOutro = 0;
@@ -1240,10 +1260,28 @@ const SUB_HALO = canvasOf(128, 128, (x, w) => {
 });
 // 대왕 아래: 땅 그림자 같은 짙은 보랏빛 + 천천히 도는 먹물 소용돌이(무섭지 않게 연보라)
 const BOSS_SHADOW = canvasOf(128, 128, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, "rgba(30,12,70,.55)"); g.addColorStop(0.6, "rgba(30,12,70,.3)"); g.addColorStop(1, "rgba(30,12,70,0)"); x.fillStyle = g; x.fillRect(0, 0, w, w); });
+// 바닥 그림자 한 장(타원). 장식은 바로 밑, 친구는 조금 떨어져, 잠수정은 더 멀리 → 바닥·친구·잠수정 세 층
+const SOFT_SHADOW = canvasOf(64, 32, (x, w, h) => { x.scale(1, h / w); const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, "rgba(8,40,70,.46)"); g.addColorStop(0.6, "rgba(8,40,70,.38)"); g.addColorStop(1, "rgba(8,40,70,0)"); x.fillStyle = g; x.fillRect(0, 0, w, w); });
+const shadowAt = (x, y, w, h) => ctx.drawImage(SOFT_SHADOW, x - w / 2, y - h / 2, w, h);
+const artRatio = n => { const im = ART[n]; return im ? im.height / im.width : 0.8; };
+const SHADOW_MAX = 90;   // 화면 안 친구가 이보다 많으면 친구 그림자는 생략
+function drawShadows(p, vis) {
+  for (const d of decor) if (vis(d.x, d.y)) shadowAt(d.x, d.y + d.w * artRatio(d.kind) * 0.44, d.w * 1.05, d.w * 0.38);
+  let n = 0; for (const e of world.enemies) if (vis(e.x, e.y)) n++;
+  if (n <= SHADOW_MAX) for (const e of world.enemies) {
+    if (e.kind === "boss" || !vis(e.x, e.y)) continue;
+    const w = EW[e.kind] * (e.elite ? L.ELITE.r : 1), h = w * artRatio(ART_OF[e.kind] || e.kind);
+    if (e.kind === "clam") shadowAt(e.x, e.y + h * 0.44, w * 1.05, w * 0.38); else shadowAt(e.x + 5, e.y + h * 0.62, w * 0.85, w * 0.36);
+  }
+  // 잠수정은 도는 방향에 따라 가로세로가 바뀐다
+  const c = Math.abs(Math.cos(p.face)), s = Math.abs(Math.sin(p.face)), long = 50 * artRatio(L.PILOTS[world.kid].art), w = 50 * s + long * c, h = 50 * c + long * s;
+  ctx.globalAlpha = 0.7; shadowAt(p.x + 10, p.y + h * 0.5 + 24, w * 0.85, w * 0.36); ctx.globalAlpha = 1;
+}
 const INK_SWIRL = canvasOf(256, 256, (x, w) => {
   const m = w / 2; x.lineCap = "round";
   for (let arm = 0; arm < 3; arm++) for (let i = 0; i < 36; i++) { const t0 = i / 36, a = arm * TAU / 3 + t0 * 3.6, r = 30 + t0 * (m - 34); x.strokeStyle = "rgba(" + (arm % 2 ? "120,70,200" : "190,150,255") + "," + (0.75 * (1 - t0)).toFixed(3) + ")"; x.lineWidth = 3 + (1 - t0) * 9; x.beginPath(); x.arc(m, m, r, a, a + 0.25); x.stroke(); }
 });
+const SUB_CLEAR = 42;   // 잠수정 반지름 + 6
 function drawSub(p, t) {
   if (p.inv > 0 && p.dashT <= 0 && mode === "play" && Math.floor(p.inv * 12) % 2) ctx.globalAlpha = 0.45;
   const rot = p.face + Math.PI / 2;
@@ -1322,6 +1360,7 @@ function render() {
   ctx.save(); ctx.translate(cam.x, cam.y); F.ambientDraw(ctx); ctx.restore();
   const x0 = cam.x - 100, y0 = cam.y - 100, x1 = cam.x + view.w + 100, y1 = cam.y + view.h + 100;
   const vis = (x, y) => x > x0 && x < x1 && y > y0 && y < y1;
+  drawShadows(p, vis);   // 그림자를 모두 먼저(겹친 떼에서 남의 그림 위에 얹히지 않게)
   // 장식
   for (const d of decor) {
     if (!vis(d.x, d.y)) continue;
@@ -1613,6 +1652,14 @@ function render() {
   ctx.stroke(); ctx.globalAlpha = 1; ctx.fillStyle = "#2b2550";
   ctx.fillStyle = "rgba(255,255,255,.5)";
   for (const ink of world.inks) { if (!vis(ink.x, ink.y)) continue; ctx.beginPath(); ctx.arc(ink.x - 3, ink.y - 3, 3, 0, TAU); ctx.fill(); }
+  // 밀어내는 물결: 잠수정 밑에 그리고, 굵은 고리는 안쪽을 잠수정보다 넓게 비운다(작을 때 꽉 찬 원판이 되지 않게)
+  for (const r of world.fx.rings) {
+    if (r.t < 0) continue;
+    const kk = r.t / (r.T || 0.6), lw = (r.big ? 22 : 8) * (1 - kk) + 1, R = Math.max(20 + kk * r.R, r.big && !r.chain ? SUB_CLEAR + lw / 2 : 0);
+    ctx.globalAlpha = Math.max(0, 1 - kk); ctx.strokeStyle = r.color; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(r.x, r.y, R, 0, TAU); ctx.stroke();
+    if (r.big) { ctx.globalAlpha = Math.max(0, 1 - kk) * 0.12; ctx.fillStyle = r.color; ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
   // 잠수정은 모든 공격 효과보다 위에(아이가 자기 잠수정을 놓치지 않게)
   if (disc && mode === "play") drawNewFriend();
   if (outro && outro.res === "tired") drawSub(Object.assign({}, p, { y: p.y + sinkY(), face: p.face + (RM ? 0 : Math.sin(outro.t * 5) * 0.12) }), clock);
@@ -1632,9 +1679,6 @@ function render() {
     ctx.strokeText(f.text, f.x, f.y - kk * 34); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y - kk * 34);
   }
   ctx.globalAlpha = 1;
-  // 밀어내는 물결
-  for (const r of world.fx.rings) { if (r.t < 0) continue; const kk = r.t / (r.T || 0.6); ctx.globalAlpha = Math.max(0, 1 - kk); ctx.strokeStyle = r.color; ctx.lineWidth = (r.big ? 22 : 8) * (1 - kk) + 1; ctx.beginPath(); ctx.arc(r.x, r.y, 20 + kk * r.R, 0, TAU); ctx.stroke(); if (r.big) { ctx.globalAlpha = Math.max(0, 1 - kk) * 0.12; ctx.fillStyle = r.color; ctx.fill(); } }
-  ctx.globalAlpha = 1;
   // 장비를 고른 순간: 장비 그림이 커졌다가 잠수정으로 쏙 들어간다
   if (equipFx) { const k2 = equipFx.t / 1.1, sz = 70 * (k2 < 0.3 ? 0.6 + k2 * 2 : 1.2 - (k2 - 0.3) * 1.3), yy = p.y - 70 * (1 - Math.max(0, (k2 - 0.3) / 0.7)); ctx.globalAlpha = k2 < 0.85 ? 1 : (1 - k2) / 0.15; ctx.drawImage(equipFx.img, p.x - sz / 2, yy - sz / 2, sz, sz); ctx.globalAlpha = 1; }
   ctx.globalAlpha = 1;
@@ -1649,7 +1693,11 @@ function render() {
     else F.speedLines(ctx, sx2, sy2, CW, CH, 26, speedA * 0.55, seed, speedCol, 0.3, 3 * dpr);
   }
   // 무지개 터보 들어갈 때: 화면 가장자리에서 무지개 띠가 쓸고 지나간다
-  if (feverIntro > 0) { const fi = Math.max(0, feverIntro); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = fi * 0.5; for (let i = 0; i < 6; i++) { ctx.fillStyle = RAINBOW_COL[i]; const hgt = CH / 6, yy = i * hgt, xs = (1 - fi) * CW * 1.4 - CW * 0.4; ctx.fillRect(xs - CW * 0.25, yy, CW * 0.25, hgt); } ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
+  if (feverIntro > 0) {
+    const fi = feverIntro, bw = CW * 0.6, bh = CH * 1.6;
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(1, fi) * 0.5;
+    ctx.translate((1 - fi) * CW * 1.6 - CW * 0.3, CH / 2); ctx.rotate(0.26); ctx.drawImage(SWEEP, -bw / 2, -bh / 2, bw, bh); ctx.restore();
+  }
   // 어둡게(필살기·대왕 등장·끝 장면): 가장자리 그림자 + 옅은 전체
   if (dimA > 0.01) { ctx.globalAlpha = Math.min(0.85, dimA * 1.1); ctx.drawImage(F.VIGNETTE, 0, 0, CW, CH); ctx.globalAlpha = 1; }
   // 하트 하나: 가장자리가 분홍으로 숨 쉰다(두근 소리와 같은 박자, 움직임 줄이기면 고정)

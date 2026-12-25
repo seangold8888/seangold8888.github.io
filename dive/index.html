@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0d3b66">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Deep Dive · PLAYGROUND</title>
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <script src="../assets/study/play-timer.js?v=4"></script>
 <script src="../assets/touch-guard.js?v=1"></script>
 <script src="../math/curriculum.js?v=21"></script>
@@ -86,14 +86,15 @@
 </section>
 
 <section class="panel" id="over" hidden>
+  <div class="hero" id="overHero" aria-hidden="true" hidden><canvas id="overLight" width="256" height="256"></canvas><img src="art/boss_ok.webp?v=1" alt="" draggable="false"><em id="overHeroNew" hidden>새 친구</em></div>
   <h2 id="overTitle">잘 다녀왔어요!</h2>
   <div id="overText"></div>
   <button class="go" id="againBtn" type="button">다시 잠수하기</button>
   <button class="ghost wide" id="menuBtn" type="button">처음 화면으로</button>
-  <a class="home" href="../game/">← PLAYGROUND</a>
+  <a class="home play-home" href="../game/">← 놀이터</a>
 </section>
 
 <script src="../assets/sfx/kit.js?v=1"></script>
-<script type="module" src="src/main.js?v=14"></script>
+<script type="module" src="src/main.js?v=15"></script>
 </body>
 </html>
