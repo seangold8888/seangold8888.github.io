@@ -278,6 +278,8 @@ let speedK = 0, speedTarget = 0, edgeColor = null, edgeK = 0, player = { x: 180,
 export function setPlayer(x, y) { player.x = x; player.y = y; }
 export function setHud(y) { hudTop = y; }
 export function speedLines(k) { speedTarget = REDUCED ? 0 : k; }
+let bossGold = false;
+export const setBossGold = v => { bossGold = !!v; };   // 12-25 대장전에는 콤보 글자를 금색으로(분홍 탄·하늘과 섞이던 것)
 export function edgeGlow(color, k) { edgeColor = color; edgeK = k; }
 // 발사 반동(그림만): 40ms 동안 1.08×0.92 로 눌렸다가 110ms 동안 돌아온다. 비행기 위치·손가락 따라가기는 건드리지 않는다.
 let recoilT = 9;
@@ -396,7 +398,8 @@ export let planeFlash = 0;
 let boss = null;
 export const bossIntroOn = () => !!boss;   // 11-30 대장 등장 중에는 필살기 별을 미룬다(글자 몰림)
 export function bossIntro(name, img, line) { boss = { name, img, line, t: 0, dur: 2.8 }; shake(0.5); flash("#ffd36b", 0.18); }
-export function bossPhase(x, y, label) { stop(0.07); shake(0.45); zoom(0.03); flash("#ffffff", 0.24); ring(x, y, 170, "#ffe45c", 0.55, 10); sheet("boom", x, y, 170, 0.5, 0, 1, 0, 1.1); sparkleBurst(x, y, 12); callout(label, 5, "#ffffff", 1.2); }
+// 12-25 필살기 한 방에 화가 날 때: 흰 번쩍임을 약하게, 터짐 그림은 얼굴 아래로(맞는 대장 얼굴이 보이게)
+export function bossPhase(x, y, label) { stop(0.07); shake(0.45); zoom(0.03); flash("#ffffff", ult ? 0.08 : 0.24); ring(x, y, 170, "#ffe45c", 0.55, 10, ult ? 84 : 8); sheet("boom", x, y + (ult ? 104 : 0), 170, 0.5, 0, 1, 0, 1.1); sparkleBurst(x, y, 12); callout(label, 5, "#ffffff", 1.2); }
 // 대장 물리침: 2.4초. 느린 화면 + 무지개 색 연쇄 폭발 12번 + 도는 빛갈래 + 세 겹 충격파 + 반투명 흰 화면 + 보석 비
 let chain = null;
 export function bossDefeat(x, y, w) {
@@ -814,7 +817,7 @@ export function drawTop() {
   if (combo >= 3 && !OFF.text && !hideCombo && !bigAlone && !(ult && ult.t <= 1.1)) {   // 12-05 4th review "7 combo 가 필살기 띠 글자와 겹침"
     // 글자 크기는 4단계로만(같은 콤보 글자 그림을 다시 쓴다 — 매 프레임 새로 그리지 않게)
     const sc = 1 + comboPop * 0.45, a = Math.min(1, comboT * 2), size = Math.round((combo >= 30 ? 28 : combo >= 20 ? 24 : combo >= 10 ? 21 : 18) * comboScale());
-    const col = combo >= 30 ? "#ff9ec4" : combo >= 15 ? "#ffb347" : "#ffe45c";
+    const col = bossGold ? "#ffd23a" : combo >= 30 ? "#ff9ec4" : combo >= 15 ? "#ffb347" : "#ffe45c";
     ctx.save(); ctx.globalAlpha = a; ctx.translate(FW - 12, hudTop + 70); ctx.scale(sc, sc);
     outlined(combo + L(" 콤보"), 0, 0, size, col, 900, "right");
     ctx.restore(); ctx.globalAlpha = 1;
@@ -828,7 +831,7 @@ export function drawTop() {
   if (bigOn) {   // 12-23 콤보 고비: HUD 아래 가운데에 "10 콤보!" 가 통 튄다(문제 문·강화 띠·대장 이름판이 떠 있으면 쉰다)
     const k = comboBig.t / 0.9, pop = easeBack(Math.min(1, comboBig.t / 0.18)), wide = FW > 560;
     ctx.save(); ctx.globalAlpha = k > 0.8 ? (1 - k) / 0.2 : 1; ctx.translate(FW / 2, hudTop + (wide ? 100 : 86)); ctx.scale(pop, pop);
-    outlined(comboBig.n + L(" 콤보") + "!", 0, 0, wide ? 40 : 30, comboBig.n >= 30 ? "#ff9ec4" : "#ffe45c", 900); ctx.restore(); ctx.globalAlpha = 1;
+    outlined(comboBig.n + L(" 콤보") + "!", 0, 0, wide ? 40 : 30, comboBig.n >= 30 && !bossGold ? "#ff9ec4" : "#ffe45c", 900); ctx.restore(); ctx.globalAlpha = 1;
   }
   if (flashA > 0.005) { ctx.globalAlpha = flashA; ctx.fillStyle = flashColor; ctx.fillRect(-20 - SIDE, -20, FW + 40 + SIDE * 2, FH + 40); ctx.globalAlpha = 1; }
 }

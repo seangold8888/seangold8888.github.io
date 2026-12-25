@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#16245c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>스카이 샷 · PLAYGROUND</title>
-<link rel="stylesheet" href="style.css?v=49">
+<link rel="stylesheet" href="style.css?v=50">
 <script src="../assets/study/play-timer.js?v=4"></script>
 <script src="../assets/touch-guard.js?v=1"></script>
 <script src="../math/curriculum.js?v=21"></script>
@@ -22,7 +22,7 @@
 <canvas id="sky" aria-label="스카이 샷. 손가락으로 비행기를 앞뒤좌우로 움직여요. 별을 먹고 문제를 맞히면 무기가 세져요."></canvas>
 
 <header class="hud">
-  <a class="back" href="../game/" aria-label="PLAYGROUND로 돌아가기">←</a>
+  <a class="back" href="../game/" aria-label="PLAYGROUND로 돌아가기"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></a>
   <div class="chip" id="hearts" aria-label="남은 하트"><img class="ic" src="art/heart.webp?v=1" alt="" draggable="false"><img class="ic" src="art/heart.webp?v=1" alt="" draggable="false"><img class="ic" src="art/heart.webp?v=1" alt="" draggable="false"></div>
   <div class="chip grow"><b id="weaponName">1단계 콩알탄</b><span class="pips" id="pips" aria-hidden="true"></span></div>
   <div class="chip" id="dist">0m</div>
@@ -57,6 +57,7 @@
 </section>
 
 <section class="panel" id="over" hidden>
+  <img class="opilot" id="overPilot" alt="" draggable="false" hidden>
   <h1 id="overTitle">잘 날았어요!</h1>
   <div id="overText"></div>
   <button class="go" id="againBtn" type="button">다시 날기</button>
@@ -72,6 +73,6 @@
 <section class="panel" id="parent" hidden></section>
 
 <script src="../assets/sfx/kit.js?v=1"></script>
-<script type="module" src="src/main.js?v=73"></script>
+<script type="module" src="src/main.js?v=74"></script>
 </body>
 </html>

@@ -306,8 +306,8 @@ body.young #over .orank, body.young #over .ostory, body.young #over .ocol2, body
 /* 갈림길(무기 고르기) 창도 바깥 판 없이 단추만 */
 #fork { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 #fork .fork-title, #fork .quiz-kicker { text-shadow: 0 2px 0 #0d1440, 0 -2px 0 #0d1440, 2px 0 0 #0d1440, -2px 0 0 #0d1440, 2px 2px 0 #0d1440, -2px 2px 0 #0d1440, 2px -2px 0 #0d1440, -2px -2px 0 #0d1440, 0 4px 8px rgba(0,0,0,.55); }
-#fork .fork { border-color: #93a9f2; background: linear-gradient(180deg, #2f4596, #1d2c70); box-shadow: inset 0 0 0 2px rgba(255,255,255,.16), 0 5px 0 #121b4d; }   /* 12-25 비치던 칸 → 불투명한 남파랑(뒤의 먹구름이 이름 위로 겹치던 것). 바깥은 12-08 말씀대로 투명 */
-#fork .fork.ok { border-color: #7dffb0; background: linear-gradient(180deg, #2f8f7a, #1c6a63); }
+#fork .fork { border-color: #93a9f2; background: linear-gradient(180deg, rgba(255,255,255,.26), rgba(255,255,255,0) 34%), linear-gradient(180deg, #3550b8, #1f2d78); box-shadow: inset 0 3px 0 rgba(255,255,255,.38), inset 0 -10px 14px rgba(9,14,58,.45), 0 5px 0 #121b4d, 0 11px 16px rgba(8,12,50,.35); }   /* 12-25 비치던 칸 → 불투명한 남파랑(뒤의 먹구름이 이름 위로 겹치던 것). 바깥은 12-08 말씀대로 투명 */
+#fork .fork.ok { border-color: #ffe45c; background: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,0) 34%), linear-gradient(180deg, #4a68d8, #2a3a94); box-shadow: inset 0 3px 0 rgba(255,255,255,.45), 0 5px 0 #a86a10, 0 0 0 5px rgba(255,217,90,.45), 0 0 26px 8px rgba(255,217,90,.6); }
 #fork .fork span { color: #e6ecff; }
 /* 12-09 대표님 "피자 먹으면 뭐가 되는지 모르겠어": 피자가 꽂힐 때 필살기 칸이 통 튄다 */
 .ultbar.bump { animation: ultBump .35s ease-out; transform-origin: left center; }
@@ -334,7 +334,7 @@ body.calm #hearts.low { animation: none; }
 #over:not([hidden]) { animation: overUp .25s ease-out both; }
 @keyframes overUp { from { translate: 0 40vh; opacity: 0; } to { translate: 0 0; opacity: 1; } }
 #over.fresh { pointer-events: none; }
-#over .orec.hit { animation: recPop .6s .3s both; }
+#over .orec.hit { animation: recPop .6s .1s both; }
 @keyframes recPop { 0% { transform: scale(.4); opacity: 0; } 55% { transform: scale(1.3); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 /* 새 기록 색종이 24조각: 판 위쪽 가장자리 위로만 튀었다가 사라진다(제목·단추를 가리지 않는다). 판이 화면에 다 들어올 때만(.fits) */
 #over.fits { overflow: visible; }
@@ -457,3 +457,33 @@ body.calm .rescue .rnew, body.calm .con polygon.new, body.calm .conbox.just .fr 
   #over:not([hidden]):not(.resc) > .home { justify-self: center; }
 }
 @media (max-height: 500px) { #over:not([hidden]):not(.resc) { padding: 12px 18px; } #over:not([hidden]):not(.resc) > h1 { font-size: 28px; } }
+
+/* ---- 12-25 화면 품질 셋째 바퀴 ---- */
+/* ← 단추: 다른 HUD 칩과 같은 남색 알약(위치·크기 그대로) */
+html[data-play] .hud a.back.back { padding: 0; background: rgba(10,16,52,.9); color: #fff; border: 1px solid rgba(255,255,255,.22); box-shadow: none; }
+.back svg { flex: none; }
+/* 무기 고르기 안내 글: 16px + 굵은 테 */
+#fork .quiz-kicker { font-size: 16px !important; font-weight: 900; text-shadow: 0 3px 0 #0d1440, 0 -3px 0 #0d1440, 3px 0 0 #0d1440, -3px 0 0 #0d1440, 2px 2px 0 #0d1440, -2px 2px 0 #0d1440, 2px -2px 0 #0d1440, -2px -2px 0 #0d1440, 0 4px 8px rgba(0,0,0,.55); }
+/* 무기 고르기 창: 칸 셋이 차례로 통 뜨고(0.42초, 잠금 0.7초 안), 고른 칸이 커진 뒤 창이 흐려진다 */
+#fork .fork { transition: transform .16s cubic-bezier(.3,1.6,.5,1), opacity .16s, filter .2s; animation: forkIn .28s ease-out backwards; }
+#fork.locked .fork { opacity: 1; filter: brightness(.86); }   /* 잠긴 0.7초: 뒤 구름이 비치지 않게 투명 대신 살짝 어둡게 */
+#fork .fork:nth-child(2) { animation-delay: .07s; }
+#fork .fork:nth-child(3) { animation-delay: .14s; }
+@keyframes forkIn { 0% { transform: translateY(26px) scale(.7); opacity: 0; } 65% { transform: translateY(-4px) scale(1.06); opacity: 1; } 100% { transform: none; } }
+#fork .forks.picked .fork { opacity: .45; }
+#fork .forks.picked .fork.ok { position: relative; z-index: 1; opacity: 1; transform: scale(1.12); }
+#fork.bye { opacity: 0; transition: opacity .18s ease-in; }
+#start.bye { opacity: 0; pointer-events: none; transition: opacity .2s ease-out; }
+/* 결과 창의 조종사 */
+.opilot { display: block; height: 88px; width: auto; margin: -4px auto 6px; pointer-events: none; filter: drop-shadow(0 5px 0 rgba(8,12,50,.45)); transform-origin: 50% 100%; }
+.opilot[hidden] { display: none; }
+.opilot.hop { animation: opHop .5s .25s ease-in-out 2 both; }
+.opilot.nod { animation: opNod .9s .25s ease-in-out both; }
+@keyframes opHop { 0%, 100% { transform: scale(1.08,.92); } 45% { transform: translateY(-16px) scale(.96,1.06); } }
+@keyframes opNod { 0%, 100% { transform: none; } 25% { transform: rotate(-9deg); } 60% { transform: rotate(8deg); } }
+#over .ostats i { font-style: normal; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) { .opilot { height: 64px; } }
+@media (max-height: 500px) { .opilot { display: none; } }
+@media (prefers-reduced-motion: reduce) { #fork .fork, .opilot.hop, .opilot.nod { animation: none; } #fork .fork, #fork.bye, #start.bye { transition: none; } }
+body.calm #fork .fork, body.calm .opilot.hop, body.calm .opilot.nod { animation: none; }
+body.calm #fork .fork, body.calm #fork.bye, body.calm #start.bye { transition: none; }

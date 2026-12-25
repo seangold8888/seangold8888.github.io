@@ -2,7 +2,7 @@
 // 그림은 art/ 의 그림책풍 그림 파일을 쓴다(못 읽으면 캔버스 도형으로 대신 그린다). shadowBlur 는 쓰지 않는다 — 아이패드에서 가장 느리다.
 import { dps, weapon, weaponLabel, forkAt, MAINS, SIDES, MAIN_IDS, SIDE_IDS, playerYRange, MAX_WEAPON, enemyHp, bossHp, enemySpeed, formation, isBossWave, BOSS_STAY, SHIELD_LEVELS, bossOf, tuning, TRAILS, unlockedTrails, POWER_HP, chaseHpDps, GATE_TRICKLE, gateHazard } from "./logic.js?v=10";
 import * as S from "./sfx.js?v=18";
-import * as FX from "./fx.js?v=22";
+import * as FX from "./fx.js?v=23";
 import { EDITION } from "./edition.js?v=3";
 import * as RQ from "./rescue.js?v=1";   // 12-25 별 구조 작전 규칙
 import { EN, LANG, L, T, nm, setLang, QUIZ_UI } from "./i18n.js?v=5";   // 화면 글자(11-29 영어판)   // 판마다 다른 값(조종사·제목·돌아가기 링크·수학 아이 목록·외침)
@@ -100,7 +100,7 @@ const EXTRA = EDITION.extraEnemies ? ["dryer", "cat"] : [];
 // 12-11 density: blind review "enemies look faint against the sky" -> enemy sprites get a dark navy rim (pre-baked silhouette drawn 10% bigger behind them, one extra drawImage).
 const RIM = {}, RIM_ART = new Set([...EXTRA, "cloud", "zig", "bolt", "tornado", "hail", "baby", "acorn"]);
 const FLASHY = new Set([...EXTRA, ...PILOT_ART, "cloud", "zig", "bolt", "gift", "boss", "tornado", "hail", "baby", "snowking", "typhoon", ...BOSS_EXTRA_ART]);
-for (const n of new Set([...EXTRA, ...PILOT_ART, "cloud", "zig", "bolt", "gift", "boss", "star", "drop", "sky", "gun", "helper", "pellet", "candy", "comet", "rainbow", "pop", "meteor", "tornado", "hail", "baby", "flake", "snowking", "typhoon", "heart", ...BOSS_EXTRA_ART])) {
+for (const n of new Set([...EXTRA, ...PILOT_ART, "cloud", "zig", "bolt", "gift", "boss", "star", "drop", "sky", "gun", "helper", "pellet", "candy", "comet", "rainbow", "pop", "meteor", "tornado", "hail", "baby", "flake", "snowking", "typhoon", "heart", "ic_spark", ...BOSS_EXTRA_ART])) {
   const im = new Image();
   im.onload = () => { ART[n] = im; if (n === "sky") skyTile = null; else if (FLASHY.has(n)) WHITE[n] = whiten(im); if (PILOT_ART.has(n)) DARK[n] = darken(im); if (RIM_ART.has(n)) RIM[n] = darken(im); };
   im.src = "art/" + n + ".webp?v=" + (PILOT_ART.has(n) ? EDITION.pilotArtV : 1);
@@ -114,10 +114,11 @@ function sprite(n, x, y, w, hit) {
   ctx.drawImage(hit && WHITE[n] ? WHITE[n] : im, x - w / 2, y - h / 2, w, h);
   return true;
 }
-// 12-25 대장이 맞을 때: 원래 그림 위에 흰 실루엣을 40%만 겹친다(필살기 연타 중에도 얼굴이 보이게)
+// 12-25 대장이 맞을 때: 원래 그림 위에 흰 실루엣을 40%만 겹친다. 필살기 중에는 20%만 겹치고 대신 더 크게(1.18배) 움찔한다
 function bossSprite(n, x, y, w, hit) {
-  if (!sprite(n, x, y, hit ? w * 1.12 : w)) return false;
-  if (hit && WHITE[n]) { const a = ctx.globalAlpha; ctx.globalAlpha = a * 0.4; sprite(n, x, y, w, true); ctx.globalAlpha = a; }
+  const ult = FX.ultActive(), big = ult ? 1.18 : 1.12;
+  if (!sprite(n, x, y, hit ? w * big : w)) return false;
+  if (hit && WHITE[n]) { const a = ctx.globalAlpha; ctx.globalAlpha = a * (ult ? 0.2 : 0.4); sprite(n, x, y, w * big / 1.12, true); ctx.globalAlpha = a; }
   return true;
 }
 // 보호막 방울과 무지개 고리는 한 번만 그려 두고 붙인다(매 프레임 그라데이션을 만들지 않는다).
@@ -378,7 +379,7 @@ function disarm() { if (guard) guard.panel.classList.remove("locked"); guard = n
 function bossBar(e) {   // 12-01 15차 "대장 체력 막대가 안 보임" → 크게(160x14)·흰 테·하트 표시
   const w = 160, h = 14, x = e.x - w / 2, y = e.y + 86, k = Math.max(0, e.hp / e.max);
   ctx.fillStyle = "rgba(20,14,50,.75)"; ctx.beginPath(); ctx.roundRect(x - 3, y - 3, w + 6, h + 6, 10); ctx.fill();
-  ctx.fillStyle = k > 0.34 ? "#ff5f8a" : "#ffb02e"; ctx.beginPath(); ctx.roundRect(x, y, Math.max(h, w * k), h, 7); ctx.fill();
+  ctx.fillStyle = k > 0.34 ? "#ffd23a" : "#ff8f2e"; ctx.beginPath(); ctx.roundRect(x, y, Math.max(h, w * k), h, 7); ctx.fill();
   ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x - 3, y - 3, w + 6, h + 6, 10); ctx.stroke();
 }
 function fightOf() { return EDITION.tiers && !demo ? TIERS[tier].fight || null : null; }   // 12-01 등급별 전투(지금은 Turbo만)
@@ -621,12 +622,12 @@ function drawGate() {
   const g = gate, n = g.lines.length, big = n === 1 && g.text.length <= 18, fs = big ? 28 : 22, ty = hudY() + 74;   // 필살기 게이지(HUD+36px) 아래
   const ph = 30 + n * (fs + 6) + (g.pic ? PIC_H : 0), pw = Math.min(FW - 20, 360);
   /* 12-08 대표님 "문제·대화가 게임 화면을 최소한으로 가리게, 바탕 검은색 없애기": 남색 판 없이 테두리 글자만 */
-  if (!g.pic) FX.label(g.title, FW / 2, ty - 6, 13, "#ffd95a");   // 12-06 5th review: 5살(점 그림 문제)은 "Get it right to power up" 글자 없이
+  if (!g.pic) FX.askLine(g.title, FW / 2, ty - 12, FX.fitLines([g.title], 16, FW - 8), "#ffd95a");   // 12-06 5th review: 5살(점 그림 문제)은 "Get it right to power up" 글자 없이
   // 12-09 대표님 "문제도 너무 피피티 같아": 한 줄 식은 숫자·기호가 하나씩 통통 떨어져 들어오고 계속 살랑, ? 는 두근두근. 긴 문장은 줄마다 튀어 들어옴
   const askFs = big ? fs : FX.fitLines(g.lines, fs, FW - 8);   // 12-25 문장 문제 19 → 22px(휴대폰에서 넘치면 그만큼만 줄인다)
   g.lines.forEach((ln, i) => {
     const y = ty + 18 + i * (fs + 6) + (big ? 14 : 0), toks = /^[\d\s+\-−×÷=?.,()]+$/.test(ln) ? ln.split(/\s+/).filter(Boolean) : null;
-    if (!toks) { const k = clamp((g.t - i * 0.12) / 0.3, 0, 1), sc = 0.6 + 0.4 * (1 - Math.pow(1 - k, 3)) + (k < 1 ? Math.sin(k * Math.PI) * 0.12 : 0); if (k <= 0) return; ctx.save(); ctx.globalAlpha = k; ctx.translate(FW / 2, y); ctx.scale(sc, sc); FX.askLine(ln, 0, 0, askFs, "#ffffff"); ctx.restore(); ctx.globalAlpha = 1; return; }
+    if (!toks) { const k = clamp((g.t - i * 0.05) / 0.22, 0, 1), sc = 0.85 + 0.15 * k + (k < 1 ? Math.sin(k * Math.PI) * 0.12 : 0); /* 12-25 방울과 같은 순간에 글도 보이게(흐려진 채 늦게 뜨던 것) */ ctx.save(); ctx.translate(FW / 2, y); ctx.scale(sc, sc); FX.askLine(ln, 0, 0, askFs, "#ffffff"); ctx.restore(); ctx.globalAlpha = 1; return; }
     let fz = big ? 48 : 27; const tw0 = toks.reduce((a, t) => a + t.length * fz * 0.6 + 10, 0); if (tw0 > FW - 40) fz *= (FW - 40) / tw0;   // 12-11 review: long formulas (4-digit) must stay inside the field with the 1.18x pop
     const wOf = t => t.length * fz * 0.6 + 10, tw = toks.reduce((a, t) => a + wOf(t), 0);
     let x = FW / 2 - tw / 2;
@@ -656,7 +657,7 @@ function drawGate() {
     ctx.lineWidth = 3.5; ctx.strokeStyle = d.dead ? "#ffb3b3" : glow ? "#7dffb0" : "#ffd95a"; ctx.stroke();
     ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.beginPath(); ctx.ellipse(bx - r * 0.38, by - r * 0.45, r * 0.32, r * 0.16, -0.6, 0, 7); ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(bx + r * 0.42, by + r * 0.4, r * 0.09, 0, 7); ctx.fill();
-    if (!d.dead) for (let k = 0; k < 4; k++) { const an = clock * 1.8 + k * 1.571 + ix, sr = r + 9; FX.label("✦", bx + Math.cos(an) * sr, by + Math.sin(an) * sr * 0.9, 11, k % 2 ? "#fff6a8" : "#ffd95a"); }
+    if (!d.dead) for (let k = 0; k < 4; k++) { const an = clock * 1.8 + k * 1.571 + ix, sr = r + 9, sx = bx + Math.cos(an) * sr, sy = by + Math.sin(an) * sr * 0.9; if (!sprite("ic_spark", sx, sy, 14)) FX.label("✦", sx, sy, 11, "#ffd95a"); }
     FX.label(String(d.v), bx, by + 1, String(d.v).length > 3 ? 22 : 32, "#ffffff");
     ctx.globalAlpha = 1;
   }
@@ -686,17 +687,19 @@ function openFork(kind, onDone) {
   const box = $("forks"); box.innerHTML = "";
   const buttons = ids.map(id => {
     const b = document.createElement("button"); b.type = "button"; b.className = "fork";
-    const c = document.createElement(kind === "main" ? "canvas" : "img");
-    if (kind === "main") { c.width = c.height = 84; drawIcon(c.getContext("2d"), id, 84); } else { c.src = "art/ic_" + id + ".webp?v=1"; c.alt = ""; c.draggable = false; }   // 12-25 곁무기 셋은 스티커 그림
+    const c = document.createElement("img"); c.alt = ""; c.draggable = false;   // 12-25 무기 여섯 모두 스티커 그림. 큰 무기 그림을 못 받으면 예전 도형으로
+    if (kind === "main") c.onerror = () => { const v = document.createElement("canvas"); v.width = v.height = 84; drawIcon(v.getContext("2d"), id, 84); c.replaceWith(v); };
+    c.src = "art/ic_" + id + ".webp?v=1";
     const name = document.createElement("b"); name.textContent = table[id].name;
     const tip = document.createElement("span"); tip.textContent = table[id].say;
     b.append(c, name, tip); box.appendChild(b); return b;
   });
-  $("fork").hidden = false;
+  box.classList.remove("picked"); $("fork").classList.remove("bye"); $("fork").hidden = false;
   armChoices($("fork"), buttons, (b, i) => {
     path = Object.assign({}, path, { [kind]: ids[i] }); disarm();
-    buttons.forEach(x => { x.disabled = true; }); b.classList.add("ok"); S.play("fork"); S.shout("fork", true);
-    setTimeout(() => { $("fork").hidden = true; onDone(); }, 380);
+    buttons.forEach(x => { x.disabled = true; }); b.classList.add("ok"); box.classList.add("picked"); S.play("fork"); S.shout("fork", true);
+    setTimeout(() => $("fork").classList.add("bye"), 200);   // 고른 칸이 커진 뒤 창이 흐려진다(닫히는 때는 예전 그대로 0.38초)
+    setTimeout(() => { $("fork").hidden = true; $("fork").classList.remove("bye"); onDone(); }, 380);
   });
 }
 // 문제·갈림길이 끝나고 다시 날기 시작한다.
@@ -875,7 +878,6 @@ function drawUltStar() {
   ctx.save(); ctx.translate(u.x, u.y); ctx.rotate(clock * 1.5); ctx.globalAlpha = 0.8; ctx.drawImage(ultRays, -s * 0.95, -s * 0.95, s * 1.9, s * 1.9); ctx.restore(); ctx.globalAlpha = 1;
   if (!sprite("star", u.x, u.y, 58)) star(u.x, u.y, 24, "#ffd23a");
   for (let i = 0; i < 4; i++) { const a = clock * 3 + i * 1.57, r = 38; star(u.x + Math.cos(a) * r, u.y + Math.sin(a) * r, 5, "#fff6a8"); }
-  FX.label(L("필살기"), u.x, u.y + 40, 15, "#ffe45c");
 }
 const ultRays = prerender(128, (x, r) => { x.translate(r, r); for (let i = 0; i < 10; i++) { x.rotate(Math.PI / 5); const g = x.createLinearGradient(0, 0, 0, -r); g.addColorStop(0, "rgba(255,240,170,.95)"); g.addColorStop(1, "rgba(255,200,60,0)"); x.fillStyle = g; x.beginPath(); x.moveTo(-7, 0); x.lineTo(0, -r); x.lineTo(7, 0); x.fill(); } });
 // 지금 무기의 대표 색(효과 색)
@@ -968,6 +970,18 @@ function saveRun() {
   try { if (level > (parseInt(localStorage.getItem(BEST_LV_KEY) || "0", 10) || 0)) localStorage.setItem(BEST_LV_KEY, String(level)); } catch (_) {}   // 시작 화면 목표 칸: 가장 높이 올린 무기 단계
   checkMissions();
 }
+// 12-25 결과 창 숫자를 0.6초 동안 0→값으로 센다(글자만, 저장은 이미 끝난 뒤). 효과 줄이기면 처음부터 값 그대로
+function countUp(list) {
+  if (FX.reduced()) return;
+  const els = list.map(([id, n]) => [$(id), n]), t0 = performance.now();
+  const step = () => { const k = Math.min(1, (performance.now() - t0) / 600), e = 1 - (1 - k) * (1 - k); for (const [el, n] of els) if (el) el.textContent = Math.round(n * e); if (k < 1) requestAnimationFrame(step); };
+  step();
+}
+// 시작 창은 0.2초 흐려지며 닫힌다(그동안 눌리지 않는다)
+function closeStart() {
+  const s = $("start"); if (s.hidden || FX.reduced()) { s.hidden = true; return; }
+  s.classList.add("bye"); setTimeout(() => { if (s.classList.contains("bye")) { s.hidden = true; s.classList.remove("bye"); } }, 200);
+}
 function gameOver() {
   if (resc) return rescueOver();
   if (mode !== "dying") saveRun();
@@ -979,7 +993,7 @@ function gameOver() {
   { const R = EN ? { dist: "Distance", stars: "Total", solved: "Solved", rec: "New record!", best: "Best ", trail: "New trail: " }
       : { dist: "날아간 거리", stars: "모은 별", solved: "푼 문제", rec: "새 기록!", best: "최고 ", trail: "새 꼬리: " };
     const tr = unlockedTrails(stars) > unlockedTrails(starsAtStart) ? TRAILS[unlockedTrails(stars) - 1].name : "";
-    $("overText").innerHTML = '<div class="ostats"><div><b>' + d + 'm</b><span>' + R.dist + '</span></div><div><b>' + ic("star") + '+' + runStars + '</b><span>' + R.stars + ' ' + stars + '</span></div><div><b>' + solved + '</b><span>' + R.solved + '</span></div></div>' +
+    $("overText").innerHTML = '<div class="ostats"><div><b><i id="ocD">' + d + '</i>m</b><span>' + R.dist + '</span></div><div><b>' + ic("star") + '+<i id="ocS">' + runStars + '</i></b><span>' + R.stars + ' ' + stars + '</span></div><div><b>' + solved + '</b><span>' + R.solved + '</span></div></div>' +
       '<p class="orec' + (record ? " hit" : "") + '">' + [record ? ic("ic_trophy") + " " + R.rec : R.best + best + "m", tr ? ic("ic_spark") + " " + R.trail + tr : "", newPilotRun ? ic((PILOTS.find(p => nm(p) === newPilotRun) || PILOTS[0]).art).replace("?v=1", "?v=" + EDITION.pilotArtV) + " " + (EN ? "New pilot: " : "새 조종사: ") + newPilotRun + "!" : ""].filter(Boolean).join(" · ") + '</p>'; }   // 12-08 store blind "results too wordy": record · trail · pilot on one line
   paintTrails(); paintGoals(); paintMissions();
   { const nz = ZONES[zone + 1]; const compact = !!EDITION.ranks;   // 14차 "끝 화면 글 과다": 이룬 미션은 한 줄, 구역은 지도 막대
@@ -1000,6 +1014,8 @@ function gameOver() {
     $("overText").insertAdjacentHTML("afterbegin", '<p class="orank">' + rk[1] + " " + (EN ? "Rank: <b>" + rk[2] + "</b>" : "등급: <b>" + rk[3] + "</b>") + ('<small>' + (EN ? "Score <b>" + pts + "</b> pts" : "점수 <b>" + pts + "</b>점") + (nx ? (EN ? " · Next: " + nx[2] + " in " + (nx[0] - pts) : " · 다음 " + nx[3] + "까지 " + (nx[0] - pts) + "점") : "") + "</small>") + "</p>");
   }
   { const GQ = window.GameQuiz, kid = GQ && GQ.kidById ? GQ.kidById(PILOTS[pilot].kid) : null; $("over").classList.toggle("young", !!(kid && kid.age <= 6)); }   // 12-05 3rd review "5살 끝 화면 글 과다": 제목·숫자 셋·버튼만
+  { const o = $("overPilot"), a = PILOTS[pilot].art; if (o) { o.onerror = () => { o.hidden = true; }; o.hidden = false; o.className = "opilot " + (record ? "hop" : "nod"); o.src = "art/" + a + ".webp?v=" + EDITION.pilotArtV; } }   // 12-25 그 판을 난 조종사가 결과 창에 선다
+  countUp([["ocD", d], ["ocS", runStars]]);
   $("over").hidden = false;
   // 12-23 결과판: 아래에서 0.25초 올라온다(CSS). 다 올라온 뒤 0.3초까지 단추 잠금(연타가 "다시 날기"에 맞지 않게). 새 기록 = 팡파르 + 판 위쪽 가장자리 색종이, 아니면 메달 소리 한 번
   { const o = $("over"), c2 = o.querySelector(".ocol2"), old = $("confetti"); if (old) old.remove();
@@ -1018,7 +1034,9 @@ function beamGeo(b) { const a = b[0]; return { ox: player.x + b[1], oy: player.y
 const targetable = e => e.kind !== "meteor" && e.y > -10 && !e.dead;
 function explode(x, y, r, dmg, direct, big) {
   for (const m of enemies) if (targetable(m) && (m.x - x) ** 2 + (m.y - y) ** 2 < (r + m.r) ** 2) damage(m, m === direct ? dmg : dmg * 0.6);
-  if (big) FX.blast(x, y, r, "#ffcf5a", 0.3); else FX.blast(x, y, r * 0.75, "#ffb24a", 0.12);
+  let fy = y;   // 12-25 필살기 중에는 터지는 그림만 대장 얼굴 아래로(판정은 위 그대로)
+  if (FX.ultActive()) { const b = enemies.find(e => e.kind === "boss" && !e.dead); if (b && Math.abs(x - b.x) < b.r + r * 1.3) fy = Math.max(y, b.y + b.r + r); }
+  if (big) FX.blast(x, fy, r, "#ffcf5a", 0.3); else FX.blast(x, fy, r * 0.75, "#ffb24a", 0.12);
 }
 // 큰 무기·곁무기(바탕 탄 말고 나머지). 매 프레임 부른다.
 function arms(dt, w) {
@@ -1439,11 +1457,12 @@ function drawPlane() {
   if (GUNS && w.guns >= 2) for (const k of [-1, 1]) sprite("gun", k * 17, 2, 15);                                     // 날개 위 기관총
   if (GUNS && w.guns >= 4) for (const k of [-1, 1]) sprite("gun", k * 25, 7, 13);
   ctx.restore();
-  if (shield > 0) { ctx.drawImage(bubble, -46, -44, 92, 92); if (shield > 1) { ctx.globalAlpha = 0.7; ctx.drawImage(bubble, -54, -52, 108, 108); ctx.globalAlpha = 1; } }
+  if (shield > 0 && mode !== "over") { ctx.drawImage(bubble, -46, -44, 92, 92); if (shield > 1) { ctx.globalAlpha = 0.7; ctx.drawImage(bubble, -54, -52, 108, 108); ctx.globalAlpha = 1; } }
   ctx.restore();
 }
 let paneled = false;
 function render() {
+  FX.setBossGold(bossMood > 0.3);
   if (FX.setHideCombo) FX.setHideCombo(!!gate || warns.length > 0 || mode === "quiz" || (comboHeld && enemies.some(e => e.kind === "boss")));   /* 12-23 대장만 있을 때는 멈춘 콤보 숫자가 대장 얼굴을 가리지 않게 숨긴다 */   /* 12-07 overlap check: the danger "!" sat under "10 combo" -> combo steps away while a warning is up */ { const pn = mode === "quiz" || mode === "pause"; if (pn !== paneled) { paneled = pn; document.body.classList.toggle("paneled", pn); } } if (mode === "over") FX.clearCallout();   // 14차: 끝난 뒤 필살기 끝 칭찬(All gone!)이 끝 화면 뒤로   // 14차: 창 뒤로 HUD(Super 게이지) 비침
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (bg) ctx.drawImage(bg, 0, 0);
@@ -1462,6 +1481,7 @@ function render() {
   else { ctx.fillStyle = "#2a4f8f"; ctx.fillRect(-side - 12, 0, FW + side * 2 + 24, FH); ctx.globalAlpha = 0.16; for (const c of clouds) puff(c.x, c.y, c.r, "#ffffff"); ctx.globalAlpha = 1; }
   drawZoneTint(side);                                   // 구역 하늘 색(11-29)
   FX.drawBack(42 + Math.min(60, (wave || 0) * 2), lastRdt, resc ? 0.35 : 1 - 0.6 * bossMood);     // 흐르는 구름 두 층 + 빠를 때 속도선
+  FX.drawDim();                                         // 필살기 동안 하늘만 어둡게(12-25 적·대장보다 먼저 칠해 대장이 제 색으로 보이게)
   for (const s of snacks) { ctx.globalAlpha = 0.8; ctx.fillStyle = "rgba(255,170,40,.4)"; ctx.beginPath(); ctx.arc(s.x, s.y, 16, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(120,50,10,.6)"; ctx.lineWidth = 2; ctx.stroke();   // 12-04 대표님 "피자 때문에 잘 안 보여": 작게·드물게·살짝 투명   // 14차: 흰 구름 위 대비
     ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.sin(s.t * 2) * 0.25); sprite(s.art, 0, 0, 24); ctx.restore(); ctx.globalAlpha = 1; }
   for (const d of drops) { ctx.fillStyle = "rgba(255,240,150,.38)"; ctx.beginPath(); ctx.arc(d.x, d.y, 24 + Math.sin(d.t * 6) * 3, 0, 7); ctx.fill(); if (!sprite("star", d.x, d.y, 38)) star(d.x, d.y, 15, "#ffd95a"); }
@@ -1496,12 +1516,13 @@ function render() {
     else puff(e.x, e.y, e.r, hit ? "#ffffff" : e.kind === "zig" ? "#b9a2ff" : "#8f9bd6", e.kind === "zig" ? "smile" : "grump");
   }
   ctx.globalAlpha = 1;
-  FX.drawDim();                                         // 필살기 동안 바깥을 어둡게(공격·비행기·적 탄은 이 위에 밝게)
   // 미사일 연기 꼬리
-  if (smoke.length) { ctx.fillStyle = "#eef2ff"; for (const s of smoke) { const k = s.t / 0.5; ctx.globalAlpha = (1 - k) * 0.6; ctx.beginPath(); ctx.arc(s.x, s.y, 3.5 + k * 11, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+  if (smoke.length && mode !== "over" && !forkOpen()) { ctx.fillStyle = "#eef2ff"; for (const s of smoke) { const k = s.t / 0.5; ctx.globalAlpha = (1 - k) * 0.6; ctx.beginPath(); ctx.arc(s.x, s.y, 3.5 + k * 11, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
   // 레이저 줄기(미리 그려 둔 띠를 늘여 붙인다) — 바깥 번짐 + 속 줄기 + 줄기를 타고 오르는 빛 고리 + 총구 빛
-  const wNow = (mode !== "start" || demo) && !planeGone ? W() : null;   // 12-23 폭발한 비행기는 레이저·구슬도 같이 사라진다
+  const wNow = (mode !== "start" || demo) && mode !== "over" && !planeGone ? W() : null;   // 12-23 폭발한 비행기는 레이저·구슬도 같이 사라진다
   const hiQ = FX.qualityNow() >= 0.6;
+  // 12-25 무기 고르기 창 아랫변 위쪽·결과 창 뒤에서는 내 탄을 그리지 않는다(그림만, 탄 목록·판정은 그대로)
+  const shotTop = mode === "over" ? 1e9 : forkOpen() ? $("fork").getBoundingClientRect().bottom / scale + 20 : -1e9;
   if (wNow && wNow.laser && !(mode === "quiz" && !$("fork").hidden)) {   // 12-05 4th review: 무기 고르는 창 뒤로 고르기 전 레이저가 보이던 것
     const L = wNow.laser, tex = BEAM[L.color] || BEAM.pink, flick = 0.82 + Math.sin(clock * 40) * 0.12, hx = beamHex[L.color] || "#ff60aa";
     for (const b of L.beams) {
@@ -1521,6 +1542,7 @@ function render() {
     }
   }
   for (const b of bullets) {
+    if (b.y < shotTop) continue;
     const ba = ctx.globalAlpha = b.y < hudBottom + 8 ? 0.25 : 1;   // 12-25 문제 방울이 떠 있는 동안은 흐리게 하지 않고 꼬리 없는 작은 캡슐로만(방울·문제 글은 탄보다 나중에 그린다)
     // 12-07 10th review: shots drew over the top progress bar
     if (b.kind === "missile") {
@@ -1543,15 +1565,16 @@ function render() {
     }
   }
   ctx.globalAlpha = 1;
-  for (const m of bombs) { ctx.drawImage(FX.glow("#ffd23a"), m.x - 22, m.y - 22, 44, 44); ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.t * 5); ctx.drawImage(bombTex, -15, -16, 30, 32); ctx.restore(); }
+  for (const m of bombs) { if (m.y < shotTop) continue; ctx.drawImage(FX.glow("#ffd23a"), m.x - 22, m.y - 22, 44, 44); ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.t * 5); ctx.drawImage(bombTex, -15, -16, 30, 32); ctx.restore(); }
   for (const m of booms) {
+    if (m.y < shotTop) continue;
     // 잔상 셋 + 빛
     for (let i = 3; i >= 1; i--) { const tt = Math.max(0, m.t - i * 0.035), th = tt / m.T * Math.PI * 2, gx = player.x + m.k * 58 * Math.sin(th), gy = player.y - 26 - 120 * (1 - Math.cos(th)); ctx.globalAlpha = 0.22 * (4 - i) / 3; ctx.save(); ctx.translate(gx, gy); ctx.rotate(tt * 16 * m.k); ctx.drawImage(boomTex, -15, -15, 30, 30); ctx.restore(); }
     ctx.globalAlpha = 1; ctx.drawImage(FX.glow("#ffb24a"), m.x - 24, m.y - 24, 48, 48);
     ctx.save(); ctx.translate(m.x, m.y); ctx.rotate(m.t * 16 * m.k); ctx.drawImage(boomTex, -17, -17, 34, 34); ctx.restore();
   }
   // 번개: 넓은 번짐 + 굵은 파란 띠 + 가는 흰 줄
-  for (const z of zaps) {
+  if (mode !== "over" && !forkOpen()) for (const z of zaps) {
     const fl = Math.floor(clock * 20) & 1, pts = fl ? z.echo : z.pts;
     ctx.globalAlpha = Math.min(1, z.t / 0.1) * (fl ? 0.75 : 1); ctx.lineJoin = "round"; ctx.lineCap = "round";
     ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
@@ -1595,11 +1618,12 @@ function render() {
   drawUltStar();
   if (resc) drawRescueFlyers();
   if (lowT >= 0 && mode === "play") drawLowHeart();
-  if (player.stun > 0 && !demo) for (let k = 0; k < 3; k++) { const an = clock * 6 + k * 2.094; FX.label("✦", player.x + Math.cos(an) * 22, player.y - 52 + Math.sin(an) * 7, 15, "#fff6a8"); }   // 12-12: dizzy stars over the pup during a gate daze
+  if (player.stun > 0 && !demo) for (let k = 0; k < 3; k++) { const an = clock * 6 + k * 2.094, sx = player.x + Math.cos(an) * 22, sy = player.y - 52 + Math.sin(an) * 7; if (!sprite("ic_spark", sx, sy, 18)) FX.label("✦", sx, sy, 15, "#fff6a8"); }   // 12-12: dizzy stars over the pup during a gate daze
   // 적 탄·별똥별은 맨 위(비행기·모든 아군 효과 위): 빨강 ↔ 짙은 색으로 깜빡이는 위험 고리(아군 효과는 이 모양·색을 쓰지 않는다)
   for (const r of rain) { if (r.orb) { FX.drawDanger(r.x, r.y, 17); ctx.drawImage(orbShot, r.x - 14, r.y - 14, 28, 28); continue; } FX.drawDanger(r.x, r.y, r.big ? 24 : 14); if (r.spin) { drawAcorn(r); continue; } if (r.art !== "flake") { ctx.fillStyle = "rgba(20,30,80,.55)"; ctx.beginPath(); ctx.arc(r.x, r.y + 1, 11, 0, 7); ctx.fill(); }
     if (r.art === "flake" ? sprite("flake", r.x, r.y, 24) : sprite("drop", r.x, r.y, 20)) continue; ctx.fillStyle = "#9fe2ff"; ctx.beginPath(); ctx.ellipse(r.x, r.y, 5, 8, 0, 0, 7); ctx.fill(); }
   for (const e of enemies) if (e.kind === "meteor") { FX.drawDanger(e.x, e.y - 6, 24); if (!sprite("meteor", e.x, e.y - 12, 36)) { ctx.fillStyle = "#c9762f"; ctx.beginPath(); ctx.arc(e.x, e.y, 15, 0, 7); ctx.fill(); } }
+  if (ultStar) FX.label(L("필살기"), ultStar.x, ultStar.y + 40, 15, "#ffe45c");   // 12-25 글자만 적 탄보다 나중에(물방울이 글자를 덮던 것). 별 그림은 적 탄 아래 그대로 — 탄이 숨지 않게
   if (gate) drawGate();
   FX.drawTop();                                         // 가장자리 빛·번쩍임·조종사 띠·강화 띠·콤보·칭찬 한 칸
   drawBossBar(); drawTut();
@@ -1636,7 +1660,7 @@ function advance(rdt) {
     try { update(dt, rdt); } finally { S.gate(false); }
   } else if (playing) {
     if (!FX.ultActive()) FX.speedLines(level >= 8 ? 0.6 : level >= 5 ? 0.3 : 0);
-    if (bossMood > 0.3) FX.edgeGlow("#ff3355", 0.4 + 0.25 * Math.sin(clock * 3)); else FX.edgeGlow(weaponColor(), level >= 8 ? 1 : level >= 7 ? 0.5 : 0);   // 12-09 대장전: 붉은 가장자리가 숨 쉬듯
+    if (bossMood > 0.3) FX.edgeGlow("#ff3355", 0.25 + 0.15 * Math.sin(clock * 3)); else FX.edgeGlow(weaponColor(), level >= 8 ? 1 : level >= 7 ? 0.5 : 0);   // 12-09 대장전: 붉은 가장자리가 숨 쉬듯
     update(dt, rdt);
   } else if (mode !== "play" && mode !== "pause") { skyY += rdt * 42; for (const c of clouds) { c.y += c.v * rdt; if (c.y - c.r > FH) { c.y = -c.r; c.x = rnd(0, FW); } } }
   // 12-23 콤보 시계 멈춤: 문제 문·필살기·대장 등장·멈춤 중이거나 화면에 쏠 수 있는 보통 적이 하나도 없으면 안 깎인다(잘 잡을수록 다음 파도를 기다리다 잃던 것). 대장만 남았을 때도 멈춘다(2초 안에 못 잡는다)
@@ -1664,11 +1688,11 @@ function begin() {
   document.body.classList.remove("at-start");
   let tut = false; try { tut = !localStorage.getItem(TUT_KEY); localStorage.setItem(TUT_KEY, "1"); } catch (_) {}
   tutT = tut ? 6 : young() ? 3.5 : 0; if (tut) setTimeout(() => say2("drag", 1), 500);   // 5살 칸은 판마다 3초 "끌어서 날아요" 손가락
-  demo = false; document.body.classList.remove("attract", "ended"); disarm(); if (GameQuiz) { GameQuiz.close(); GameQuiz.setKid(PILOTS[pilot].kid); } quiz = null; $("start").hidden = true; $("over").hidden = true; $("fork").hidden = true; reset(); mode = "play"; last = performance.now(); S.gate(false); document.body.classList.toggle("turbo", !!fightOf()); if (fightOf() && FX.zoneBanner) setTimeout(() => { if (mode === "play") FX.zoneBanner("🔥 TURBO", EN ? "Faster, tougher, harder math!" : "더 빠르고 더 세고 더 어려운 문제!", "#ff9d3c"); }, 400); S.setPilot(PILOTS[pilot].kid); audio(); S.play("go"); }
+  demo = false; document.body.classList.remove("attract", "ended"); disarm(); if (GameQuiz) { GameQuiz.close(); GameQuiz.setKid(PILOTS[pilot].kid); } quiz = null; closeStart(); $("over").hidden = true; $("fork").hidden = true; reset(); mode = "play"; last = performance.now(); S.gate(false); document.body.classList.toggle("turbo", !!fightOf()); if (fightOf() && FX.zoneBanner) setTimeout(() => { if (mode === "play") FX.zoneBanner("🔥 TURBO", EN ? "Faster, tougher, harder math!" : "더 빠르고 더 세고 더 어려운 문제!", "#ff9d3c"); }, 400); S.setPilot(PILOTS[pilot].kid); audio(); S.play("go"); }
 $("startBtn").addEventListener("click", begin);
 $("againBtn").addEventListener("click", begin);
 { const cb = $("changeBtn"); if (cb) { cb.textContent = (EDITION.story && EDITION.story[EN ? "changeEn" : "changeKo"]) || (EN ? "Change pilot" : "조종사 바꾸기");
-  cb.addEventListener("click", () => { if (mode !== "over" || overLock > 0) return; S.play("tap"); if (resc) { $("over").classList.remove("resc"); $("againBtn").textContent = againText; $("againBtn").classList.remove("small"); paintRescue(); } $("over").hidden = true; document.body.classList.remove("ended"); mode = "start"; $("start").hidden = false; startDemo(); }); } }
+  cb.addEventListener("click", () => { if (mode !== "over" || overLock > 0) return; S.play("tap"); if (resc) { $("over").classList.remove("resc"); $("againBtn").textContent = againText; $("againBtn").classList.remove("small"); paintRescue(); } $("over").hidden = true; document.body.classList.remove("ended"); mode = "start"; $("start").classList.remove("bye"); $("start").hidden = false; startDemo(); }); } }
 const soundBtn = $("sound");
 function paintSound() { soundBtn.setAttribute("aria-pressed", String(soundOn)); }   // 끔 표시(빗금)는 CSS
 soundBtn.addEventListener("click", () => { soundOn = !soundOn; try { localStorage.setItem(SOUND_KEY, soundOn ? "1" : "0"); } catch (_) {} S.setEnabled(soundOn, true); paintSound(); if (soundOn) S.play("tap"); });
@@ -1798,7 +1822,7 @@ function updZone() {
   const z = zoneAt(dist); if (z <= zone) return;
   zone = z; FX.clearCallout(); /* 12-23 구역이 바뀌어도 콤보는 그대로(전엔 clearText 로 콤보까지 지웠다) */ if (FX.zoneBanner) FX.zoneBanner((EN ? "Zone " : "구역 ") + (z + 1), zoneName(ZONES[z])); else FX.callout((EN ? "Zone " : "구역 ") + (z + 1) + " · " + zoneName(ZONES[z]), 6, "#9fe8ff", 2.2); S.play("star"); say2("zone", 9);
 }
-function drawZoneTint(side) { if (resc) return drawNight(side); const z = ZONES[demo ? 0 : zone]; if (z && z.tint) { ctx.fillStyle = z.tint; ctx.fillRect(-side, 0, FW + side * 2, FH); } if (bossMood > 0.01) drawBossSky(side); }
+function drawZoneTint(side) { if (resc) return drawNight(side); const z = ZONES[demo ? 0 : zone]; if (z && z.tint) { ctx.globalAlpha = 1 - 0.8 * bossMood; /* 12-25 대장전에는 노을·무지개 구역 색을 걷어 구름이 분홍으로 물들지 않게 */ ctx.fillStyle = z.tint; ctx.fillRect(-side, 0, FW + side * 2, FH); ctx.globalAlpha = 1; } if (bossMood > 0.01) drawBossSky(side); }
 // 12-09 대표님 "대장이 나오면 분위기가 바뀌어야 돼 · 배경도 바뀌고": 대장전엔 하늘이 보랏빛 폭풍으로 어두워지고, 비가 비스듬히 오고, 가끔 먼 번개가 번쩍, 가장자리가 붉게
 let bossMood = 0, bossMusicOn = false, thunderT = 3, thunder = null;
 const RAIN = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), v: 0.9 + Math.random() * 0.6, l: 14 + Math.random() * 16 }));
@@ -1814,7 +1838,7 @@ function updBossMood(rdt) {
 }
 function drawBossSky(side) {
   const m = bossMood, g = ctx.createLinearGradient(0, 0, 0, FH);
-  g.addColorStop(0, "rgba(34,8,58," + (0.62 * m).toFixed(3) + ")"); g.addColorStop(0.55, "rgba(70,14,60," + (0.42 * m).toFixed(3) + ")"); g.addColorStop(1, "rgba(120,24,40," + (0.34 * m).toFixed(3) + ")");
+  g.addColorStop(0, "rgba(14,16,58," + (0.62 * m).toFixed(3) + ")"); g.addColorStop(0.55, "rgba(30,22,84," + (0.42 * m).toFixed(3) + ")"); g.addColorStop(1, "rgba(58,26,92," + (0.34 * m).toFixed(3) + ")");
   ctx.fillStyle = g; ctx.fillRect(-side, 0, FW + side * 2, FH);
   if (thunder) {   // 먼 번개: 하늘 전체가 잠깐 하얗게 + 지그재그 빛줄기(구름 뒤)
     const k = thunder.t / 0.5, a = (k < 0.12 ? 1 : k < 0.2 ? 0.3 : k < 0.3 ? 0.8 : 1 - k) * m;
@@ -2260,6 +2284,7 @@ function rescueOver() {
       : all ? '<p class="rtip">' + K("별자리 일곱 개를 모두 완성했어요! 대단해요!", "All seven constellations are complete! Amazing!") + "</p>"
       : full ? '<p class="rtip">' + K("오늘 별 여섯 개를 다 모았어요! 내일은 " + RQ.NAMES[map.cur][0] + " 별자리에 별 " + Math.min(6, RQ.SIZES[map.cur] - map.cons[map.cur]) + "개를 채워요", "All 6 stars for today! Tomorrow: " + Math.min(6, RQ.SIZES[map.cur] - map.cons[map.cur]) + " more for the " + RQ.NAMES[map.cur][1]) + "</p>" : "");
   $("againBtn").textContent = all || full ? K("연습으로 한 번 더 (지도 별은 그대로)", "Practice again (map stars stay)") : K("한 번 더 출동!", "Go again!"); $("againBtn").classList.toggle("small", all || full);
+  if ($("overPilot")) $("overPilot").hidden = true;
   const o = $("over"); o.classList.add("solo", "resc"); o.classList.remove("young", "fits"); { const c = $("confetti"); if (c) c.remove(); }
   o.hidden = false; o.classList.add("fresh"); overLock = 0.55; S.play(win ? "rescueWin" : "medal");
   paintTrails(); paintGoals(); paintRescue();
