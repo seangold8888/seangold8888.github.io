@@ -12,9 +12,9 @@ test('repeated tab rendering never duplicates gradient ids or references another
 });
 test('icons load before tab rendering, remain cached offline, and labels carry selection state',()=>{
   const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'../sw.js'),'utf8');
-  assert.ok(html.indexOf('icons.js?v=1')<html.indexOf('function renderTabs()'));
+  assert.ok(html.includes('icons.js?v=2'));assert.ok(html.indexOf('icons.js?v=2')<html.indexOf('function renderTabs()'));
   assert.match(html,/PrincessIcons\.render\(c.key\)/);assert.match(html,/aria-pressed="\$\{c.key===tab\}"/);
-  assert.equal((sw.match(/"\.\/princess\/icons.js\?v=1"/g)||[]).length,1);
+  assert.equal((sw.match(/"\.\/princess\/icons.js\?v=\d+"/g)||[]).length,1);
   assert.match(html,/#panel\{\s*min-width:0/);
   assert.match(html,/@media \(orientation:portrait\)\{\s*main\{grid-template-columns:minmax\(0,1fr\)/);
 });

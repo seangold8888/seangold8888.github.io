@@ -14,10 +14,14 @@
 .tour-entry-count{order:3;margin-top:-10px;padding:3px 10px;border-radius:99px;background:#5a2a63;color:#fff;font-size:13px;font-weight:900;z-index:1;white-space:nowrap}
 .tour-entry-face{display:block}.tour-entry-pic{display:block;margin-top:6px;height:148px}
 .tour-entry-pic img{display:block;height:100%;width:auto}
-.tour-entry.is-new .tour-entry-pic{animation:tour-nod 2.2s ease-in-out infinite;transform-origin:50% 100%}
+.tour-entry-pic{animation:tour-nod 3.8s ease-in-out infinite;transform-origin:50% 100%}
+.tour-entry.is-new .tour-entry-pic{animation-duration:2.2s}
+.tour-entry-face{position:relative}.tour-entry-face::before{content:"";position:absolute;left:2%;right:2%;bottom:-3px;height:18px;border-radius:50%;background:radial-gradient(closest-side,#4a235073,#4a235000)}
 @keyframes tour-nod{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-6deg) translateY(-3px)}82%{transform:rotate(5deg)}}
 .tour-new{position:absolute;left:-4px;top:-13px;z-index:2;padding:2px 9px;border-radius:99px;background:#ffd93d;color:#5a2a63;font-size:13px;font-weight:900;box-shadow:0 2px 0 #b98a1e;transform:rotate(-8deg)}
 .tour-new[hidden]{display:none}
+/* 꾸미기 화면 바탕: 도도의 작업실에 흰 베일. 못 받으면 옛 그라데이션 */
+body.has-atelier{background:linear-gradient(#fff6fba6,#fff6fba6),url(assets/tour-v1/atelier.webp) 50% 50%/cover no-repeat}
 /* 고정 판 */
 .tour{position:fixed;inset:0;z-index:9000;display:grid;overflow:auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));color:#442448;background:radial-gradient(circle at 50% 0,#fff3c9,transparent 46%),linear-gradient(150deg,#ffd9ea,#e9dcff 55%,#cfeef0)}
 .tour[hidden]{display:none}
@@ -39,6 +43,8 @@ html[data-play] .gq-layer .gq-panel{border:2px solid #ffd86a;background:linear-g
 .tour-pick .tour-title{word-break:keep-all}
 .tour-home>.tour-who{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top))}
 .tour-dodo{height:min(56dvh,470px);animation:tour-in .45s cubic-bezier(.3,1.5,.5,1)}
+.tour-dodo img,.tour-mini img,.tour-mid-pic img,.tour-letter-who .tour-face img{animation:tour-nod 3.6s 1s ease-in-out infinite;transform-origin:50% 100%}
+.tour-letter:nth-child(2) .tour-face img{animation-delay:2.2s}.tour-letter:nth-child(3) .tour-face img{animation-delay:3.4s}
 .tour-dodo img{height:100%;width:auto;display:block;filter:drop-shadow(0 16px 14px #5a2a6340)}
 @keyframes tour-in{from{transform:translateY(30px) scale(.8);opacity:0}}
 .tour-home-copy{display:flex;flex-direction:column;gap:18px;align-items:stretch}
@@ -58,7 +64,7 @@ button.tour-slot{padding:0;font:inherit;cursor:pointer}
 .tour-how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0;padding:0;list-style:none;counter-reset:how}
 .tour-how li{counter-increment:how;position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border-radius:18px;background:#ffffffc9;font-size:15px;font-weight:900;text-align:center;line-height:1.25;word-break:keep-all}
 .tour-how li::before{content:counter(how);position:absolute;left:-4px;top:-6px;width:26px;height:26px;border-radius:50%;background:#5a2a63;color:#ffd86a;display:grid;place-items:center;font-size:15px}
-.tour-how-pic{height:62px;display:grid;place-items:center}.tour-how-pic img,.tour-how-pic svg{height:62px;width:auto;max-width:86px;object-fit:contain;display:block}.tour-how-pic.is-emoji{font-size:46px}
+.tour-how-pic{height:62px;display:grid;place-items:center}.tour-how-pic img,.tour-how-pic svg{height:62px;width:auto;max-width:86px;object-fit:contain;display:block}.tour-how-pic.is-emoji{font-size:46px}.tour-how-pic .pi{top:0;width:62px;height:100%;margin:0}
 .tour-next{display:flex;align-items:center;gap:14px;padding:10px 16px;border-radius:20px;background:linear-gradient(120deg,#3d235c,#6b3f8c);color:#fff}
 .tour-next-copy{display:flex;flex-direction:column;gap:3px;font-weight:900}
 .tour-next-copy small{font-size:14px;color:#ffd86a}.tour-next-copy strong{font-size:22px}.tour-next-copy span{font-size:15px;opacity:.9}
@@ -147,6 +153,8 @@ body.tour-prep .fs-bar:not(.tour-bar),body.tour-prep .outing-quest{display:none}
 .tour-act>svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 12px 12px #0006)}
 .tour-side.is-me .tour-act{transform:translateX(-150%);transition:transform 1.1s cubic-bezier(.3,.7,.4,1)}
 .tour-arena.is-in .is-me .tour-act{transform:translateX(-50%)}
+.tour-act{transform-origin:50% 89%;animation:doll-breathe 1.7s ease-in-out infinite alternate}.is-foe .tour-act{animation-delay:-.9s}
+.tour-side .tour-act.is-star>svg{animation:tour-pose .6s}
 .tour-act.is-pose>svg{animation:tour-pose .6s}
 @keyframes tour-pose{40%{transform:translateY(-10px) rotate(-3deg)}70%{transform:rotate(2deg)}}
 .tour-arena.is-dark .tour-side{filter:brightness(.45)}
@@ -207,6 +215,9 @@ body.tour-prep .fs-bar:not(.tour-bar),body.tour-prep .outing-quest{display:none}
 .tour-conf{position:absolute;top:-16px;left:var(--x);width:10px;height:15px;border-radius:3px;animation:tour-fall 2s var(--d) ease-in both}
 @keyframes tour-fall{to{transform:translateY(90dvh) rotate(var(--r));opacity:.2}}
 @media (max-width:700px) and (orientation:portrait){
+  /* 같은 작업실 그림의 양 끝(옷본·바구니 / 창문·재봉틀)을 모아 자른 세로판 */
+  body.has-atelier-tall{background-image:linear-gradient(#fff6fba6,#fff6fba6),url(assets/tour-v1/atelier-tall.webp);background-position:50% 100%}
+  .has-atelier-tall :is(.tour-home,.tour-pick)::before{background-image:linear-gradient(#fff8fb8c,#fff8fb8c),url(assets/tour-v1/atelier-tall.webp);background-position:50% 100%}
   .tour-entry{width:98px;right:0;bottom:6px}.tour-entry-pic{height:104px}.tour-entry-say{font-size:12.5px;padding:7px 7px;letter-spacing:-.04em}.tour-entry-count{font-size:12px;padding:2px 8px}
   .tour-home{grid-template-columns:minmax(0,1fr);justify-items:center}.tour-dodo{height:36dvh}.tour-home-copy{width:100%}
   .tour-stamps{gap:4px}.tour-slot{border-width:2px;font-size:14px}
@@ -223,7 +234,8 @@ body.tour-prep .fs-bar:not(.tour-bar),body.tour-prep .outing-quest{display:none}
   .tour-mid-pic{height:14dvh}.tour-mid b{font-size:16px}
   .tour-plate{left:6px;top:6px;padding:4px 9px;font-size:13px;gap:4px}.is-foe .tour-plate{right:6px}.tour-num{font-size:24px}.tour-plate i{font-size:15px}
   .tour-big{top:46px;left:6px;font-size:25px;gap:0}.is-foe .tour-big{left:auto;right:6px}
-  .tour-shout{top:44px;font-size:10.5vw;-webkit-text-stroke-width:8px}.is-lose .tour-shout{font-size:8vw;-webkit-text-stroke-width:6px}
+  .tour-fx{top:48px;-webkit-mask:linear-gradient(#0000 44px,#000 84px);mask:linear-gradient(#0000 44px,#000 84px)}
+  .tour-shout{top:58px;font-size:8.9vw;-webkit-text-stroke-width:8px}.is-lose .tour-shout{font-size:8vw;-webkit-text-stroke-width:6px}
   .tour-spot{top:78px;padding:4px 8px}.tour-spot small{font-size:12px}
   .tour-how li{font-size:13px;padding:8px 4px}.tour-how-pic,.tour-how-pic img,.tour-how-pic svg{height:48px}
   .tour-home-copy{gap:12px}.tour-home:has(.tour-how) .tour-dodo{height:27dvh}

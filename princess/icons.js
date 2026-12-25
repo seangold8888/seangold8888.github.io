@@ -22,5 +22,22 @@ globalThis.PrincessIcons=(()=>{
     const defs=Object.entries(palettes).map(([name,colors])=>`<linearGradient id="${id}-${name}" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="${colors[0]}"/><stop offset=".5" stop-color="${colors[1]}"/><stop offset="1" stop-color="${colors[2]}"/></linearGradient>`).join('');
     return `<svg class="wardrobe-icon" data-wardrobe-icon="${key}" viewBox="0 0 64 64" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs>${defs}</defs><g stroke="#6e526f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${art[key].replace(/@(\w+)/g,(_,name)=>'url(#'+id+'-'+name+')')}</g></svg>`;
   }
-  return Object.freeze({render,keys:Object.freeze(Object.keys(art))});
+  /* 단추·제목의 기기 그림글자를 같은 재질의 그림으로 바꿔 보여 준다. 글자는 <s> 안에 그대로 남아서
+     읽는 이름이 바뀌지 않고, 그림을 못 받으면(body.has-pi-*) 옛 그림글자가 그대로 보인다. */
+  const PICS=['🎲','📸','📚','🔊','🔇','🏠','💌','📖','🎤','🔁','🃏','🎯'],SAME={'📷':'📸','📔':'📚'},DRAWN={'👗':'dress','👑':'crown','💎':'crown','🏰':'bg','🐾':'pet'},AWARD={'🏆':'trophy','🎀':'ribbon'};
+  const CRESTS=['beach','ball','snow','flower','starry','candy','hanok','forest'];
+  const CUT=new RegExp('('+[...PICS,...Object.keys(SAME),...Object.keys(DRAWN),...Object.keys(AWARD)].join('|')+')','u');
+  function holder(kind,emoji){const i=document.createElement('i'),s=document.createElement('s');i.className='pi pi-'+kind;s.textContent=emoji;i.append(s);return i;}
+  const cell=(i,n)=>{i.style.setProperty('--px',n%4);i.style.setProperty('--py',n>>2);return i;};
+  function pic(emoji){
+    if(DRAWN[emoji]){const i=holder('drawn',emoji);i.insertAdjacentHTML('beforeend',render(DRAWN[emoji]));return i;}
+    if(AWARD[emoji])return holder(AWARD[emoji],emoji);
+    return cell(holder('icons',emoji),PICS.indexOf(SAME[emoji]||emoji));
+  }
+  const crest=(id,emoji='')=>cell(holder('crests',emoji),Math.max(0,CRESTS.indexOf(id)));
+  function label(node,text){node.replaceChildren(...String(text).split(CUT).filter(Boolean).map(x=>CUT.test(x)?pic(x):document.createTextNode(x)));return node;}
+  if(typeof document!=='undefined'&&typeof Image!=='undefined')for(const [name,src] of [['icons','fashion-v2/icons.webp'],['crests','fashion-v2/crests.webp'],['trophy','fashion-v1/trophy.webp'],['ribbon','fashion-v1/ribbon.webp']]){
+    const i=new Image();i.onload=()=>document.body?.classList.add('has-pi-'+name);i.src='assets/'+src;
+  }
+  return Object.freeze({render,label,crest,keys:Object.freeze(Object.keys(art))});
 })();

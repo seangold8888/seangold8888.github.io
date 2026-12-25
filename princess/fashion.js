@@ -26,6 +26,8 @@
   };
   const ACCESSORIES=['shoes','crown','neck','hand','back'];
   const COLOR_NAMES={'#ff8fc1':'분홍','#ff5a6e':'빨강','#ff9a4d':'주황','#ffd93d':'노랑','#7ad97a':'초록','#5fd9c9':'민트','#6fc3ff':'하늘','#8a7dff':'보라','#c98bff':'연보라','#ffffff':'하양','#3b3f7a':'남색','#8b5a3c':'갈색'};
+  // 주제 카드 창에 비치는 풍경(기존 배경 그림)
+  const SCENES={beach:'sea',ball:'castle',snow:'snow',flower:'meadow',starry:'night',candy:'candy',hanok:'hanok',forest:'forest'};
   const JUDGES=Object.freeze([
     {id:'mong',face:'🐰',name:'몽글이',role:'토끼 재봉사',looks:'옷과 색깔'},
     {id:'banjjak',face:'🦉',name:'반짝이',role:'부엉이 보석상',looks:'반짝 장식'},
@@ -140,7 +142,9 @@
     try{storage=root.localStorage;storage.getItem(KEY);}catch(_){storage={getItem:()=>null,setItem:()=>{throw Error('no storage');}};}
     const safeStore={getItem:k=>{try{return storage.getItem(k);}catch(_){return null;}},setItem:(k,v)=>storage.setItem(k,v)};
     const el=(tag,cls,text)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
-    const button=(text,fn,cls='fs-button')=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;};
+    const label=(n,text)=>root.PrincessIcons?.label?root.PrincessIcons.label(n,text):(n.textContent=text,n);
+    const crest=t=>root.PrincessIcons?.crest?root.PrincessIcons.crest(t.id,t.icon):el('span','',t.icon);
+    const button=(text,fn,cls='fs-button')=>{const b=label(el('button',cls),text);b.type='button';b.addEventListener('click',fn);return b;};
     const nameOf=(cat,id)=>{try{return api.itemName(cat,id)||id;}catch(_){return id;}};
     const reduce=()=>{try{return root.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(_){return false;}};
 
@@ -157,13 +161,13 @@
     const bar=el('section','fs-bar');bar.hidden=true;bar.setAttribute('aria-label','패션쇼 준비');
     const barTitle=el('strong','fs-bar-title'),chips=el('div','fs-chips');
     const goStage=button('',()=>{startShow();settle();},'fs-button fs-primary fs-go'),goReady=el('span','fs-go-ready','준비 완료! ');
-    goReady.hidden=true;goStage.append(goReady,'무대로! 🎤');
+    goReady.hidden=true;goStage.append(goReady,label(el('span'),'무대로! 🎤'));
     bar.append(barTitle,chips,goStage,button('🃏 주제',()=>{api.sound('click');openPick();}),button('✕',stopTheme,'fs-button fs-close'));
     bar.lastChild.setAttribute('aria-label','패션쇼 그만하기');
     (d.querySelector('.outing-quest')||navHost).after(bar);
 
-    function dialog(label,cls){
-      const node=el('dialog','fs-dialog '+cls),head=el('div','fs-head'),title=el('h2','',label);
+    function dialog(name,cls){
+      const node=el('dialog','fs-dialog '+cls),head=el('div','fs-head'),title=label(el('h2'),name);
       title.id='fs-title-'+cls;node.setAttribute('aria-labelledby',title.id);
       head.append(title);node.append(head);d.body.append(node);return {node,head,title};
     }
@@ -172,26 +176,29 @@
     const pick=dialog('🎤 오늘의 패션쇼 주제','fs-pick');
     pick.head.append(button('닫기',()=>{settle();pick.node.close();}));
     const card=el('div','fs-card'),cardIcon=el('span','fs-card-icon'),cardTitle=el('strong','fs-card-title'),cardLine=el('p','fs-card-line'),cardLikes=el('p','fs-card-likes');
-    card.append(el('span','fs-card-kicker','THEME CARD'),cardIcon,cardTitle,cardLine,cardLikes);
+    const cardScene=el('img','fs-card-scene');cardScene.alt='';cardScene.addEventListener('error',()=>{cardScene.hidden=true;});
+    card.append(cardScene,cardIcon,cardTitle,cardLine,cardLikes);
     // 다시 열 때 지난 뒤집기 애니메이션이 재생되지 않도록 끝나면 지운다.
-    card.addEventListener('animationend',()=>card.classList.remove('is-flip'));
+    card.addEventListener('animationend',e=>{card.classList.remove('is-pop');if(e.target===card){card.classList.remove('is-flip');card.classList.add('is-pop');}});
     const pickRow=el('div','fs-row');
     pickRow.append(button('🃏 다른 카드 뽑기',()=>{drawn=draw(readShelf(safeStore),drawn?.id);sfx('drum');showCard(true);}),button('👗 이 주제로 꾸미기 →',chooseTheme,'fs-button fs-primary'));
-    const shelfTitle=el('h3','fs-shelf-title','🏆 트로피 진열장'),shelfNote=el('p','fs-shelf-note'),shelfGrid=el('div','fs-shelf');
+    const shelfTitle=label(el('h3','fs-shelf-title'),'🏆 트로피 진열장'),shelfNote=el('p','fs-shelf-note'),shelfGrid=el('div','fs-shelf');
     pick.node.append(card,pickRow,shelfTitle,shelfNote,shelfGrid);
     let drawn=null,active=null;
     function renderShelf(target,note){
       const s=readShelf(safeStore);target.replaceChildren();
       for(const t of THEMES){
         const r=s.themes[t.id],slot=el('div','fs-slot'+(r?.perfect?' is-trophy':r?' is-ribbon':''));slot.dataset.shelf=t.id;
-        slot.append(el('span','fs-slot-award',r?.perfect?'🏆':r?'🎀':t.icon),el('strong','',t.title),el('small','',r?'별 '+r.best+'개':'아직 비어 있어요'));
+        // 빈 칸은 글 대신 받을 리본의 그림자. 읽어 주는 이름에는 비어 있다고 남긴다.
+        const award=label(el('span','fs-slot-award'),r?.perfect?'🏆':'🎀');award.append(crest(t));slot.append(award,el('strong','',t.title));
+        if(r)slot.append(el('small','','별 '+r.best+'개'));else{slot.setAttribute('role','img');slot.setAttribute('aria-label',t.title+' 아직 비어 있어요');}
         target.append(slot);
       }
       if(note){const cleared=Object.keys(s.themes).length,golden=Object.values(s.themes).filter(r=>r.perfect).length;note.textContent='리본 '+cleared+' / '+THEMES.length+' · 황금 트로피 '+golden+' / '+THEMES.length;}
     }
     function showCard(flip){
-      card.dataset.theme=drawn.id;cardIcon.textContent=drawn.icon;cardTitle.textContent=drawn.title;cardLine.textContent=drawn.line;cardLikes.textContent='좋아해요: '+drawn.likes;
-      if(flip&&!reduce()){card.classList.remove('is-flip');void card.offsetWidth;card.classList.add('is-flip');}
+      card.dataset.theme=drawn.id;cardIcon.replaceChildren(crest(drawn));const scene=api.background(SCENES[drawn.id]);if(cardScene.getAttribute('src')!==scene){cardScene.hidden=false;cardScene.src=scene;}cardTitle.textContent=drawn.title;cardLine.textContent=drawn.line;cardLikes.textContent='좋아해요: '+drawn.likes;
+      if(flip&&!reduce()){card.classList.remove('is-flip','is-pop');void card.offsetWidth;card.classList.add('is-flip');}
     }
     function openPick(forceNew){
       const s=readShelf(safeStore),fresh=forceNew===true||!active;drawn=fresh?draw(s,active?.id):active;showCard(fresh);renderShelf(shelfGrid,shelfNote);
@@ -211,12 +218,14 @@
     function refresh(){
       if(!active){bar.hidden=true;seen=null;return;}
       loadArt();bar.hidden=false;const c=checklist(active.id,api.snapshot().state);
-      barTitle.textContent=active.icon+' '+active.title;chips.replaceChildren();
+      barTitle.replaceChildren(crest(active),' '+active.title);chips.replaceChildren();
       const before=seen&&seen.theme===active.id?seen:null,now={theme:active.id,ok:{},acc:Math.min(c.accessories,2)};
       let count=0,gained=false;
       for(const def of CHIP_DEFS){
         const v=c[def.key],ok=def.key==='accessories'?v>=2:!!v;
         const chip=button(def.icon+' '+def.label+(def.key==='accessories'?' '+Math.min(v,2)+'/2':ok?' ✓':''),()=>{api.sound('click');api.selectTab(def.tab);},'fs-chip'+(ok?' is-ok':''));
+        // 색깔 칩은 이 주제가 좋아하는 색 세 개를 그대로 보여 준다
+        if(def.key==='color'){const dots=el('span','fs-chip-dots');for(const x of active.colors.slice(0,3)){const i=el('i');i.style.background=x;dots.append(i);}chip.replaceChildren(dots,def.label+(ok?' ✓':''));}
         chip.dataset.check=def.key;chip.setAttribute('aria-label',def.label+(ok?' 잘 어울려요':' 골라 보기'));chips.append(chip);
         now.ok[def.key]=ok;if(ok)count++;
         const fresh=!!before&&ok&&!before.ok[def.key];
@@ -313,13 +322,13 @@
       if(!active)return;loadArt();
       const snap=api.snapshot(),mine=++token;flushWaits();fast=reduce();saving=false;
       run={theme:active,state:JSON.parse(JSON.stringify(snap.state)),princess:snap.princess,result:judge(active.id,snap.state,nameOf),saved:false};
-      show.title.textContent='🎤 패션쇼 · '+active.title;
+      label(show.title,'🎤 패션쇼 · '+active.title);
       runway.setAttribute('aria-label',run.princess.name+'의 '+active.title+' 패션쇼 무대');
       try{screenImg.src=api.background(run.state.bg);}catch(_){screenImg.removeAttribute('src');}
       try{bob.innerHTML=actorSvg(api.render(run.state,run.princess));}catch(_){bob.replaceChildren(el('p','fs-missing','공주 그림을 불러오지 못했어요.'));}
-      banner.textContent=active.icon+' '+active.title;
+      banner.replaceChildren(crest(active),' '+active.title);
       judgesBox.replaceChildren(...JUDGES.map(waitingCard));side.classList.add('is-tall');
-      result.hidden=true;actions.hidden=true;albumBtn.disabled=false;albumBtn.textContent='📸 앨범에 넣기';sparkles.replaceChildren();
+      result.hidden=true;actions.hidden=true;albumBtn.disabled=false;label(albumBtn,'📸 앨범에 넣기');sparkles.replaceChildren();
       // 상장 그림은 미리 받아 둔다(결과 때 바로 뜨게). 폰에서 한 번 더 걸을 때는 무대가 보이게 맨 위로.
       const kind=run.result.perfect?'trophy':'ribbon';award.dataset.kind=kind;delete award.dataset.fallback;awardImg.hidden=false;
       const src=awardSrc(kind);if(src){if(awardImg.getAttribute('src')!==src)awardImg.src=src;}else{awardImg.hidden=true;award.dataset.fallback=run.result.perfect?'🏆':'🎀';}
@@ -377,7 +386,7 @@
       resultText.textContent=headline(r);
       resultStars.textContent='별 '+r.total+' / '+r.max;
       goal=r.perfect?null:nextGoal(run.theme.id,run.state,nameOf);
-      goalBtn.textContent=goal?goal.label:'🃏 다음 주제 뽑기 →';goalBtn.classList.toggle('is-trophy',!goal);
+      label(goalBtn,goal?goal.label:'🃏 다음 주제 뽑기 →');goalBtn.classList.toggle('is-trophy',!goal);
       // 상장이 뜨는 동안에는 무대와 단추를 누를 수 없다(움직이는 화면에서 잘못 눌림 방지). 닫기는 그대로 된다.
       show.node.classList.add('is-locked');
       actions.hidden=false;skip.hidden=true;settleJudges();
@@ -429,7 +438,7 @@
       }catch(e){
         if(mine!==token)return;
         live.textContent=e&&e.message==='storage'?'기기 저장 공간이 부족해요. 앨범 사진을 조금 지운 뒤 다시 눌러 주세요.':'사진을 만들지 못했어요. 다시 눌러 주세요.';
-        albumBtn.disabled=false;albumBtn.textContent='📸 다시 넣기';
+        albumBtn.disabled=false;label(albumBtn,'📸 다시 넣기');
       }finally{if(mine===token)saving=false;}
     }
 

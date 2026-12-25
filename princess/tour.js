@@ -129,7 +129,10 @@
     function dress(t){const c=place(t.city),now=scoreOf(c);t.foe=foeScore(c,Math.max(now,t.peak),t.drill?0:save.lap);t.sig=now>=MOST?sigOf(look()):'';}
     const keep=()=>write(store,save);
     const el=(tag,cls,text)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
-    const button=(text,fn,cls='tour-btn')=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;};
+    const label=(n,text)=>root.PrincessIcons?.label?root.PrincessIcons.label(n,text):(n.textContent=text,n);
+    // 마을 이름 앞의 주제 문장(그림을 못 받으면 옛 그림글자)
+    const crest=(c,emoji)=>root.PrincessIcons?.crest?root.PrincessIcons.crest(c.theme,emoji):el('span','',emoji);
+    const button=(text,fn,cls='tour-btn')=>{const b=label(el('button',cls),text);b.type='button';b.addEventListener('click',fn);return b;};
     const reduce=()=>{try{return root.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(_){return false;}};
     const sfx=(name,vol,o)=>{try{api.sfx(name,vol,o);}catch(_){}};
     // 소리 끔이면 문제 정답 외침(아이 녹음)도 끈다.
@@ -251,7 +254,7 @@
       const one=(art,text)=>{const li=el('li');li.append(art,el('span','',text));box.append(li);};
       one(pic('letter-shut','tour-how-pic','✉️'),'문제를 맞혀 비밀 열기');
       const w=el('span','tour-how-pic');w.append(itemArt('dress','aline','#ff8fc1'));one(w,'비밀대로 옷 입히기');
-      one(el('span','tour-how-pic is-emoji','🏆'),'별이 더 많으면 도장!');return box;
+      one(label(el('span','tour-how-pic is-emoji'),'🏆'),'별이 더 많으면 도장!');return box;
     }
     function openHome(){
       backdrop('atelier',ART+'atelier.webp');
@@ -297,7 +300,7 @@
         if(has){
           card.type='button';card.dataset.sketch=c.id;const f=foeOf(c,MOST),bg=el('img','tour-page-bg');bg.alt='';bg.src=api.itemPath('bg',f.state.bg);
           try{card.append(bg,doll(f.state,f.princess));}catch(_){}
-          card.append(el('span','',c.icon+' '+c.name));card.addEventListener('click',()=>{sfx('page',.45);tryOn(c);});
+          const cap=el('span','',' '+c.name);cap.prepend(crest(c,c.icon));card.append(cap);card.addEventListener('click',()=>{sfx('page',.45);tryOn(c);});
         }else card.append(el('b','','?'),el('span','',(i+1)+'번째 도시'));
         book.append(card);
       });
@@ -382,7 +385,8 @@
       const t=cur();if(!t)return openHome();
       backdrop('atelier',ART+'atelier.webp');
       const c=place(t.city),th=F.theme(c.theme),head=el('div','tour-letters-head'),title=el('div','tour-title');
-      title.append(el('small','',th.icon+' '+c.name+(t.drill?' · 연습(도장 없음)':save.lap?' · 금 도장 도전':'')),el('strong','',th.title));
+      const where=el('small','',' '+c.name+(t.drill?' · 연습(도장 없음)':save.lap?' · 금 도장 도전':''));where.prepend(crest(c,th.icon));
+      title.append(where,el('strong','',th.title));
       head.append(pic('dodo-dare','tour-mini','🦚'),title,t.drill?'':whoBtn(),closeBtn());
       const row=el('div','tour-letters');
       F.JUDGES.forEach((j,i)=>{
@@ -471,7 +475,8 @@
       const mineR=F.judge(c.theme,snap.state),foeR=F.judge(c.theme,foe.state);
       t.tries++;keep();
       const head=el('div','tour-duel-head'),skip=button('',()=>{fast=true;flush();},'tour-x tour-skip');skip.append(el('i','fs-ff'));skip.setAttribute('aria-label','빨리 보기');
-      head.append(el('strong','',c.icon+' '+c.name+' 대결'),skip,closeBtn());
+      const place_=el('strong','',' '+c.name+' 대결');place_.prepend(crest(c,c.icon));
+      head.append(place_,skip,closeBtn());
       const arena=el('div','tour-arena is-dark'),me=side('is-me','나',snap.state,snap.princess),fo=side('is-foe','도도 모델',foe.state,foe.princess);
       const cover=el('div','tour-cover');cover.append(el('b','','?'));fo.s.append(cover);
       me.big=stars('tour-big');fo.big=stars('tour-big');me.s.append(me.big);fo.s.append(fo.big);
@@ -492,6 +497,8 @@
       await wait(700,mine);if(mine!==token)return;
       live.textContent='도도의 모델은… 짜잔!';fo.s.classList.add('is-shown');sfx('whoosh',.5);sfx('ooh',.45,{at:.25});
       await wait(1100,mine);if(mine!==token)return;
+      // 별을 받은 쪽 인형이 기뻐서 까딱(움직이는 중이면 끝난 뒤의 별부터)
+      const cheer=act=>{const now=performance.now();if(fast||now-(+act.dataset.cheer||-1e4)<620)return;act.dataset.cheer=now;act.classList.remove('is-star');void act.offsetWidth;act.classList.add('is-star');};
       const pt={me:0,foe:0},box={me,foe:fo},got={me:mineR,foe:foeR};
       if(c.style!=='both'){live.textContent=c.style==='chase'?'도도 모델이 먼저 별을 받아요!':'내가 먼저 별을 받아요!';await wait(800,mine);if(mine!==token)return;}
       for(let n=0;n<plan.length;n++){
@@ -514,7 +521,7 @@
         for(let i=0;i<5;i++){
           let any=false;
           for(const k of sides)if(i<got[k].judges[j].stars){
-            any=true;row[k].children[i].classList.add('on');box[k].big.children[i].classList.add('on');
+            any=true;cheer(box[k].act);row[k].children[i].classList.add('on');box[k].big.children[i].classList.add('on');
             box[k].num.textContent=String(++pt[k]);box[k].num.classList.remove('is-pop');void box[k].num.offsetWidth;box[k].num.classList.add('is-pop');
           }
           if(!any)break;
@@ -536,7 +543,7 @@
         sfx('winbig',.6);sfx('cheer',.5,{at:.3});confetti(fx,40);
         const acts=el('div','tour-row');
         if(crowned)acts.append(button('👑 왕관 받으러 가기!',()=>openCrown(),'tour-btn is-main'));
-        else acts.append(button(wasDrill?'🎯 한 판 더! (문제 1개)':'🎯 연습 한 판 더!',()=>practiceFrom(),'tour-btn'),button('내일 또 만나! 👋',()=>{sfx('tap',.4);closeView();},'tour-btn is-main'));
+        else acts.append(button(wasDrill?'🎯 한 판 더! (문제 1개)':'🎯 연습 한 판 더!',()=>practiceFrom(),'tour-btn'),button('내일 또 만나!',()=>{sfx('tap',.4);closeView();},'tour-btn is-main'));
         res.append(speech(wasDrill?'연습인데도 잘하네! 진짜 대결은 내일이야!':CRY[Math.min(Object.keys(save.stamps).length,7)-1]),stampRow(wasDrill?'':c.id),tomorrowCard(),acts);
       }else{
         const hidden=t.open.some(x=>!x);
@@ -581,6 +588,8 @@
       setTimeout(()=>host.replaceChildren(),2900);
     }
 
+    backdrop('atelier',ART+'atelier.webp');   // 꾸미기 화면 바탕도 도도의 작업실
+    if(root.matchMedia?.('(orientation:portrait) and (max-width:700px)').matches)backdrop('atelier-tall',ART+'atelier-tall.webp');
     refreshEntry();
     // 켜 둔 채 날이 바뀌어도 새 도전장이 보이게
     d.addEventListener('visibilitychange',()=>{if(!d.hidden&&view.hidden)refreshEntry();});
