@@ -1626,3 +1626,99 @@ body.portrait .opps.two .opp .emo.show { animation-name: emoPopLow; }
 @media (prefers-reduced-motion: reduce) {
   .screen.enter, .overlay:not([hidden]), .theme-card, #result .result-card, .suit-card, .cele-title, .one-btn .ob-face img, .one-layer.theirs .one-btn .ob-face img { animation: none; }
 }
+
+/* ================= 2026-12-25 화면 품질 셋째 바퀴: 절정 자리 · 아이콘 · 카드 그림 · 진 순간 · 제목 글꼴 ================= */
+/* 1) 원카드 절정: 어둠 막은 판 안에(더미 맨 위 카드와 내 카드만 막 위로), 단추 묶음은 main.js placeOne() 이 잰 빈 자리에 */
+.veil { position: absolute; inset: 0; z-index: 195; pointer-events: none; opacity: 0; background: rgba(20, 10, 50, .66); transition: opacity .15s; }
+#game.veiled .veil { opacity: 1; }
+#game.veiled #pile, #game.myone .hand-wrap { z-index: 196; }
+#game.fell #pile { z-index: auto; }
+#game.fell .veil { background: rgba(20, 10, 50, .78); }
+#game.fell .mascot-peek, #game.fell .landed-glow b { visibility: hidden; }
+#game.veiled .hand-wrap::before { display: none; }
+#game.veiled .hand-wrap { background: none; }
+body:not(.portrait) #game.noinfo .star-why { visibility: hidden; }
+#game.veiled .me-tag, #game.veiled .pointer { visibility: hidden; }
+#game.noinfo #table .info { opacity: 0; transition: none; }
+.one-layer { display: block; background: none; }
+.one-box { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+.one-box::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--ob) * 1.9); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 90, .5), rgba(255, 214, 90, 0)); pointer-events: none; }
+.one-box > * { position: relative; flex: none; }
+.one-btn, .one-layer .one-btn { width: var(--ob); font-size: calc(var(--ob) * .225); border-width: max(5px, calc(var(--ob) * .026)); animation: oneIn .35s cubic-bezier(.3, 1.6, .5, 1), oneShakeSm 1s ease-in-out .35s infinite; }
+.one-btn::before { inset: calc(var(--ob) * -.055); }
+.one-btn b small { width: max-content; margin: .28em auto 0; padding: .16em .9em .12em; }
+.one-cap { max-width: 100%; font-size: clamp(16px, 2.7vmin, 24px); line-height: 1.15; }
+.one-cap img { width: clamp(38px, 6vmin, 50px); height: clamp(38px, 6vmin, 50px); }
+.one-bar { width: min(240px, calc(var(--ob) * .86)); }
+.one-layer.theirs .one-bar { display: none; }
+/* 세로: 왼쪽 안내(두 줄)·막대, 오른쪽 단추 */
+.one-layer.side .one-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto auto 1fr; column-gap: 12px; row-gap: 12px; padding-right: 4px; }
+.one-layer.side .one-cap { grid-area: 2 / 1; border-radius: 22px; padding: 8px 12px 8px 8px; gap: 8px; text-align: left; font-size: clamp(15px, 4.4vw, 26px); }
+.one-layer.side .one-bar { grid-area: 3 / 1; width: 100%; }
+.one-layer.side .one-btn { grid-area: 1 / 2 / 5 / 3; align-self: center; }
+.one-layer.side .one-box::before { left: calc(100% - var(--ob) / 2); }
+@keyframes oneShakeSm { 0%, 100% { transform: none; } 15% { transform: scale(1.03) rotate(-3deg); } 30% { transform: scale(1.03) rotate(3deg); } 45% { transform: scale(1.04) rotate(-2deg); } 60% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .one-layer .one-btn { animation: none; } .veil { transition: none; } }
+/* "탁!" 은 더미 왼쪽 위 바깥(오른쪽 위는 깡총 뛰는 모양 친구 자리) */
+.landed-glow b { right: auto; left: -12%; top: -9%; }
+/* 진 창: 얼굴 동그라미와 친구들 사이에 "다시!" 알약 자리를 처음부터 비워 둔다 */
+.cheer-say { translate: -50% 0; white-space: nowrap; line-height: 1.2; }
+@media (min-height: 601px) { #result.lost .result-face { margin-bottom: clamp(38px, 6vmin, 50px); } }
+.tears .tease { left: calc(50% + clamp(38px, 7.5vmin, 55px) + 18px); top: 14px; padding: 7px 14px; border-radius: 16px; color: var(--ink); }
+.tears .tease::before { content: ""; position: absolute; left: -9px; top: 50%; margin-top: -8px; border: 8px solid transparent; border-left: 0; border-right: 10px solid #fff; }
+
+/* 2) 아이콘 그림: 글자 크기를 따라가는 스티커풍 한 벌 */
+.ico { display: inline-block; width: auto; height: 1.15em; aspect-ratio: 1; vertical-align: -.2em; pointer-events: none; }
+.corner-btn { display: grid; place-items: center; }
+.corner-btn .ico { height: 34px; } .pill-btn .ico { height: 30px; vertical-align: middle; }
+.star-pill > .ico { height: 1.35em; margin-right: 2px; }
+.sb-top .ico, .kd .ico { margin-right: .15em; } .d-rew .ico { margin-left: .15em; }
+.kid-card img.ico { width: auto; max-height: none; aspect-ratio: 1; border-radius: 0; object-fit: contain; }
+.kid-card small .ico { height: 1.5em; vertical-align: -.4em; }
+.pointer .ico, .rg-fly .ico, .cele-stars .ico, .tears i .ico { display: block; height: 1em; }
+.pointer .ico { height: 1.1em; }
+.daily .d-icon .ico { height: 1.15em; }
+.burst b img.ico { height: 1em; }
+.rg-stars .ico { height: 1.05em; vertical-align: -.16em; margin-left: .08em; }
+.rg-jar .ico { height: 1.4em; vertical-align: -.35em; }
+.th-lock .ico { height: 1.2em; }
+.rg-total { align-items: center; }
+.pc.queen::before { content: ""; width: calc(var(--cw) * .17); height: calc(var(--cw) * .17); background: url("art/ico/sparkle.webp") center / contain no-repeat; }
+.result-stickers .stk-new::after { content: ""; width: 18px; height: 18px; background: url("art/ico/sparkle.webp") center / contain no-repeat; }
+
+/* 3) 숫자 카드 그림(치비 한 벌, art/jt2): 밝은 그림이라 덧칠을 걷고 얼굴이 숫자 칸 오른쪽에 크게 */
+.pc.jt .art { filter: none; background-size: 106% auto; background-position: 60% 5%; }
+.pc.jt.two .art { background-size: 100% auto; background-position: 50% 10%; }
+.pc.jt .art::after { mix-blend-mode: normal; background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 30%); }
+
+.stk.face { background-size: 128% auto; background-position: 50% 8%; }
+/* 이름표: 휴대폰에서도 10px 아래로 안 내려가게, 다섯 글자도 알약 안에 */
+.pc.jt .jtname.mid { font-size: max(10px, calc(var(--cw) * .13)); }
+.pc.jt .jtname.long { font-size: max(10px, calc(var(--cw) * .125)); letter-spacing: -.06em; }
+
+/* 4) 진 순간 한 박자 + 기다리는 동안 숨 쉬는 판 */
+.burst.lose { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 2.4vmin, 22px); }
+.burst.lose > i { display: none; }
+.lose-face { width: clamp(110px, 24vmin, 200px); aspect-ratio: 1; border-radius: 50%; object-fit: cover; object-position: 50% 14%; border: 6px solid #fff; box-shadow: 0 0 0 6px #6fb8ff, 0 14px 36px rgba(0, 0, 0, .45); }
+.burst.lose b { font-size: clamp(42px, 11vmin, 96px); -webkit-text-stroke-color: #2f7fe0; text-shadow: 0 6px 0 #1f57a8, 0 12px 30px rgba(0, 0, 0, .35); animation: burstIn .3s cubic-bezier(.3, 1.6, .5, 1) .2s both; }
+.burst.lose b img { animation: stickerPop .3s cubic-bezier(.3, 1.6, .5, 1) .32s both; }
+.opp .av img { animation: oppNod 3s ease-in-out infinite; transform-origin: 50% 90%; }
+.opp.active .av img { animation-duration: 1s; }
+.opp[data-p="2"] .av img { animation-delay: -1.3s; }
+@keyframes oppNod { 0%, 100% { transform: scale(1.05) rotate(-2deg); } 50% { transform: scale(1.05) rotate(2deg) translateY(2%); } }
+.suit-badge::after { animation: hop 2.4s ease-in-out infinite; }
+.twk { position: absolute; inset: 0; z-index: -1; pointer-events: none; --tk: #fff3c4; }
+.twk i { position: absolute; inset: 0; background: var(--tw4); animation: twk 4s ease-in-out infinite; }
+.twk i:nth-child(1) { --tw4: radial-gradient(circle at 8% 36%, var(--tk) 0 2px, transparent 5px), radial-gradient(circle at 31% 9%, var(--tk) 0 2.5px, transparent 6px), radial-gradient(circle at 72% 47%, var(--tk) 0 2px, transparent 5px), radial-gradient(circle at 95% 27%, var(--tk) 0 2.5px, transparent 6px); }
+.twk i:nth-child(2) { --tw4: radial-gradient(circle at 15% 56%, var(--tk) 0 2.5px, transparent 6px), radial-gradient(circle at 60% 13%, var(--tk) 0 2px, transparent 5px), radial-gradient(circle at 66% 61%, var(--tk) 0 2.5px, transparent 6px), radial-gradient(circle at 90% 55%, var(--tk) 0 2px, transparent 5px); animation-delay: -2s; }
+@keyframes twk { 0%, 100% { opacity: .1; } 50% { opacity: 1; } }
+body[data-theme="sea"] .twk { --tk: #d8f8ff; } body[data-theme="candy"] .twk, body[data-theme="rainbow"] .twk { --tk: #fff; }
+@media (prefers-reduced-motion: reduce) {
+  .opp .av img, .suit-badge::after, .burst.lose b, .burst.lose b img { animation: none; }
+  .twk { display: none; }
+}
+
+/* 5) 제목·외침 글꼴: 둥근 주아(공용). 본문·숫자는 그대로. 굵기가 하나라 8% 키우고(size-adjust) 굵게 덧그린다 */
+@font-face { font-family: "OneTitle"; src: url("../assets/fonts/jua-ksx.woff2") format("woff2"); font-display: swap; size-adjust: 108%; }
+html[data-play="onecard"] body :is(h1, .burst b, .cele-title, #resultTitle, .big-btn, .kid-card > b, .kid-card .go, .one-btn, .one-btn b, .status, .face-pop b, .streak-float, .cheer-say) { font-family: "OneTitle", var(--play-font) !important; font-weight: 900 !important; font-synthesis: weight; letter-spacing: 0; }
+.deck::after, html[data-play="onecard"] body .back-logo { font-family: "OneTitle", var(--play-font) !important; font-weight: 400; letter-spacing: 0; -webkit-text-stroke: .025em currentColor; }

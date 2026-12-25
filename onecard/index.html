@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>원카드</title>
 <link rel="icon" href="../favicon.ico">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <script src="../assets/study/play-timer.js?v=4"></script>
 <script src="../assets/touch-guard.js?v=1"></script>
 <link rel="stylesheet" href="../assets/play-ui.css">
@@ -18,8 +18,8 @@
 <!-- 첫 화면: 누가 할까 -->
 <section id="home" class="screen">
   <a class="back-hub" href="../game/">← PLAYGROUND</a>
-  <button class="corner-btn sound-btn" type="button" aria-label="소리 끄고 켜기">🔊</button>
-  <button class="corner-btn theme-btn" type="button" aria-label="테마 고르기">🎨</button>
+  <button class="corner-btn sound-btn" type="button" aria-label="소리 끄고 켜기"></button>
+  <button class="corner-btn theme-btn" type="button" aria-label="테마 고르기"><img class="ico" src="art/ico/palette.webp" alt="" onerror="this.remove()"></button>
   <div class="home-title">
     <div class="title-fan" aria-hidden="true" id="titleFan"></div>
     <h1>원카드</h1>
@@ -39,8 +39,8 @@
     <div class="pick-box">
       <p class="lead">누가 할까? <span class="lead-tip">얼굴을 누르면 시작!</span></p>
       <div class="kid-pick">
-        <button class="kid-card" type="button" data-kid="jaei"><img src="art/jaei.webp" alt=""><b>재이</b><small>보통 🚀</small><span class="kstar"></span><span class="stickers" data-stickers="jaei"></span><span class="go">▶ 시작!</span></button>
-        <button class="kid-card" type="button" data-kid="taeo"><img src="art/taeo.webp" alt=""><b>태오</b><small>쉬움 🐣</small><span class="kstar"></span><span class="stickers" data-stickers="taeo"></span><span class="go">▶ 시작!</span></button>
+        <button class="kid-card" type="button" data-kid="jaei"><img src="art/jaei.webp" alt=""><b>재이</b><small>보통 <img class="ico" src="art/ico/rocket.webp" alt="" onerror="this.remove()"></small><span class="kstar"></span><span class="stickers" data-stickers="jaei"></span><span class="go">▶ 시작!</span></button>
+        <button class="kid-card" type="button" data-kid="taeo"><img src="art/taeo.webp" alt=""><b>태오</b><small>쉬움 <img class="ico" src="art/ico/chick.webp" alt="" onerror="this.remove()"></small><span class="kstar"></span><span class="stickers" data-stickers="taeo"></span><span class="go">▶ 시작!</span></button>
       </div>
     </div>
   </div>
@@ -48,11 +48,12 @@
 
 <!-- 게임 -->
 <section id="game" class="screen" hidden>
+  <div class="twk" aria-hidden="true"><i></i><i></i></div>
   <header class="topbar">
     <button class="pill-btn" id="quitBtn" type="button" aria-label="처음 화면">←</button>
     <div class="opps" id="opps"></div>
-    <div class="star-pill" id="starPill" aria-label="모은 별">⭐<b id="starNum">0</b><small class="star-delta" id="starDelta" hidden></small></div>
-    <button class="pill-btn sound-btn" type="button" aria-label="소리 끄고 켜기">🔊</button>
+    <div class="star-pill" id="starPill" aria-label="모은 별"><img class="ico" src="art/ico/star.webp" alt="" onerror="this.remove()"><b id="starNum">0</b><small class="star-delta" id="starDelta" hidden></small></div>
+    <button class="pill-btn sound-btn" type="button" aria-label="소리 끄고 켜기"></button>
   </header>
   <div class="table" id="table">
     <button class="deck" id="deck" type="button" aria-label="카드 뽑기"><span class="deck-count" id="deckCount"></span></button>
@@ -71,7 +72,8 @@
   </div>
   <div class="toast" id="toast" aria-live="polite"></div>
   <div class="goal-chip" id="goalChip" aria-live="polite"></div>
-  <div class="pointer" id="pointer" aria-hidden="true" hidden>👇</div>
+  <div class="pointer" id="pointer" aria-hidden="true" hidden><img class="ico" src="art/ico/point.webp" alt="" onerror="this.remove()"></div>
+  <div class="veil" aria-hidden="true"></div>
   <div class="fly" id="fly" aria-hidden="true"></div>
 </section>
 
@@ -92,13 +94,13 @@
 <!-- 테마 고르기 -->
 <section id="themePick" class="overlay" hidden>
   <div class="card theme-card">
-    <h2>🎨 테마 고르기</h2>
+    <h2><img class="ico" src="art/ico/palette.webp" alt="" onerror="this.remove()"> 테마 고르기</h2>
     <div class="tk-row">
       <button type="button" class="tk-btn" data-kid="jaei"><img src="art/jaei.webp" alt="">재이</button>
       <button type="button" class="tk-btn" data-kid="taeo"><img src="art/taeo.webp" alt="">태오</button>
       <span class="theme-stars" id="themeStars"></span>
     </div>
-    <p class="theme-tip">별⭐을 모으면 새 탁자가 열려요</p>
+    <p class="theme-tip">별<img class="ico" src="art/ico/star.webp" alt="" onerror="this.remove()">을 모으면 새 탁자가 열려요</p>
     <div class="theme-grid" id="themeGrid"></div>
     <button type="button" class="big-btn primary" id="themeClose">좋아요!</button>
   </div>
@@ -106,9 +108,11 @@
 
 <!-- 원카드! -->
 <section id="oneCard" class="one-layer" hidden>
-  <p class="one-cap" id="oneCap"></p>
-  <button type="button" class="one-btn" id="oneBtn">원카드!</button>
-  <div class="one-bar"><i id="oneBar"></i></div>
+  <div class="one-box" id="oneBox">
+    <p class="one-cap" id="oneCap"></p>
+    <button type="button" class="one-btn" id="oneBtn">원카드!</button>
+    <div class="one-bar"><i id="oneBar"></i></div>
+  </div>
 </section>
 <div class="burst" id="burst" hidden></div>
 
@@ -135,6 +139,6 @@
 
 </div>
 <script src="../assets/sfx/kit.js?v=1"></script>
-<script type="module" src="src/main.js?v=9"></script>
+<script type="module" src="src/main.js?v=10"></script>
 </body>
 </html>

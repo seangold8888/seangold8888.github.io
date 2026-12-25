@@ -112,6 +112,7 @@ async function playFullGame(page, label, opts) {
     if (s.suitOpen) {
       if (!shotPicker && opts.shots) { shotPicker = true; await page.screenshot({ path: path.join(SHOTS, "suit-picker.png") }); }
       const pick = ["S", "H", "D", "C"][stats.sevens % 4];
+      await page.waitForFunction(() => !document.querySelector("#suitPick.opening")); // 뜨는 0.2초는 일부러 안 눌린다
       await tapEl(page, `.suit-btn[data-suit="${pick}"]`);
       stats.sevens++;
       const after = await until(page, x => !x.suitOpen);
@@ -195,7 +196,7 @@ async function playFullGame(page, label, opts) {
         box.remove();
         return out;
       });
-      assert.match(look.art, /jt\/bremen\.webp/);
+      assert.match(look.art, /jt2\/bremen\.webp/);
       assert.equal(look.gems, 9);
       assert.equal(look.idx, 2);
       assert.equal(look.crew, 4);
@@ -219,6 +220,7 @@ async function playFullGame(page, label, opts) {
       await tapCard(page, "S7");
       await until(page, x => x.suitOpen);
       await fits(page, label + " suit picker");
+      await page.waitForFunction(() => !document.querySelector("#suitPick.opening")); // 뜨는 0.2초는 일부러 안 눌린다
       await tapEl(page, '.suit-btn[data-suit="C"]');
       const afterSeven = await until(page, x => !x.suitOpen && x.top === "S7");
       assert.equal(afterSeven.suit, "C", "picked suit becomes the suit");

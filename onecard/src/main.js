@@ -1,7 +1,7 @@
 // 원카드: 화면·애니메이션·차례 진행. 규칙과 컴퓨터 생각은 rules.js(순수 모듈)에 있다.
 import * as R from "./rules.js";
 import * as Save from "./save.js?v=2";
-import { cardEl, backEl, MASCOT, poseSrc, FACE, FACE_NAME } from "./cards.js?v=5";
+import { cardEl, backEl, MASCOT, poseSrc, FACE, FACE_NAME, ico } from "./cards.js?v=6";
 // 테마 바탕 그림(뮤즈) 미리 받아 두기: 테마를 바꿀 때 깜빡이지 않게
 const BG_PRELOAD = id => { const i = new Image(); i.src = `art/bg/${id}.webp`; };
 import { sfx, unlock as audioUnlock, setMuted, music, musicRate, musicState } from "./sfx.js?v=4";
@@ -23,7 +23,7 @@ const OPP = [null, { name: "아빠", img: "art/appa.webp" }, { name: "엄마", i
 // 스티커 = 게임 속 그림(모양 친구 포즈·카드배틀 얼굴)을 동그란 배지로 — 시스템 이모지 대신
 // 앨범 순서: 모양 친구 8장 먼저 → 카드배틀 얼굴 16장(이길 때마다 새 스티커, 24승까지 겹치지 않음)
 const ST_MASCOT = ["heart-2", "gem-2", "bolt-2", "clover-2", "heart-4", "gem-4", "bolt-4", "clover-4"];
-const ST_FACE = ["cinderella", "sunwukong", "sejong", "zeus", "mermaid", "guanyu", "yisunshin", "athena", "pinocchio", "nezha", "jangyeongsil", "apollo", "genie", "honggildong", "yugwansun", "heracles"].map(x => "jt/" + x);
+const ST_FACE = ["cinderella", "sunwukong", "sejong", "zeus", "mermaid", "guanyu", "yisunshin", "athena", "pinocchio", "nezha", "jangyeongsil", "apollo", "genie", "honggildong", "yugwansun", "heracles"].map(x => "jt2/" + x);
 const STICKERS = [...ST_MASCOT, ...ST_FACE];
 // 앨범 띠: 가진 스티커를 묶음별로(친구 | 얼굴), 이번에 새로 받은 건 NEW + 반짝
 function albumHTML(n, newIdx) {
@@ -34,7 +34,7 @@ function albumHTML(n, newIdx) {
 }
 const stickerHTML = (i, cls = "stk") => {
   const id = STICKERS[i % STICKERS.length];
-  return `<i class="${cls}${id.startsWith("jt/") ? " face" : ""}" style="background-image:url('art/${id}.webp')"></i>`;
+  return `<i class="${cls}${id.startsWith("jt2/") ? " face" : ""}" style="background-image:url('art/${id}.webp')"></i>`;
 };
 
 // 버튼은 "그 버튼 위에서 눌렀다 뗀" 손가락만 받는다. 카드를 누르는 순간 뜬 창(모양 고르기·결과)의 버튼이
@@ -50,7 +50,7 @@ function onTap(el, fn) {
 // ---------- 소리 ----------
 function applySound() {
   setMuted(!S.sound);
-  $$(".sound-btn").forEach(b => { b.textContent = S.sound ? "🔊" : "🔇"; });
+  $$(".sound-btn").forEach(b => { b.innerHTML = ico(S.sound ? "sound-on" : "sound-off"); });
 }
 $$(".sound-btn").forEach(b => onTap(b, () => { S.sound = !S.sound; Save.save(S); applySound(); }));
 document.addEventListener("pointerdown", audioUnlock, { capture: true, passive: true });
@@ -85,6 +85,7 @@ function show(id) {
   ["suitPick", "result", "oneCard", "themePick"].forEach(s => { $("#" + s).hidden = true; });
   const ce = $("#cele"); if (ce) ce.hidden = true;
   $("#burst").hidden = true;
+  $("#game").classList.remove("veiled", "myone", "noinfo", "fell");
   hidePointer();
   // 배경음악은 판 안에서만(첫 화면은 조용히). 긴장 표시·멈춤 자세·단추 잠금은 화면을 바꿀 때 모두 푼다.
   music(id === "game" ? 1 : 0);
@@ -119,6 +120,8 @@ function applyTheme(kid) {
 }
 
 // ---------- 첫 화면 ----------
+// 오늘의 도전 → 아이콘 그림
+const DAY_ICO = { win: "trophy", seven: "shuffle", face: "crown", one: "sound-on", play: "cards", drawplay: "cards", streak: "fire" };
 function stickerRow(n, max) {
   const shown = Math.min(n, max);
   let s = "";
@@ -130,21 +133,21 @@ function renderHome() {
   $$(".kid-card").forEach(c => {
     c.classList.toggle("on", c.dataset.kid === S.last);
     const k = c.dataset.kid, w = S.wins[k], d = S.daily[k];
-    // 오늘의 도전 진행은 각자 카드에(🎯 0/1), 위 도전 줄은 한 줄로 짧게
-    const kd = `<i class="kd${d.done ? " ok" : ""}">🎯${d.done ? "✅" : `${d.n}/${ch.goal[k]}`}</i>`;
-    c.querySelector(".stickers").innerHTML = (w ? `<em>🏆 ${w}승</em><span>${stickerRow(w, 4)}</span>` : `<em>첫 승리 도전!</em>`) + kd;
+    // 오늘의 도전 진행은 각자 카드에(과녁 0/1), 위 도전 줄은 한 줄로 짧게
+    const kd = `<i class="kd${d.done ? " ok" : ""}">${ico("target")}${d.done ? "✓" : `${d.n}/${ch.goal[k]}`}</i>`;
+    c.querySelector(".stickers").innerHTML = (w ? `<em>${ico("trophy")} ${w}승</em><span>${stickerRow(w, 4)}</span>` : `<em>첫 승리 도전!</em>`) + kd;
     c.querySelector(".kstar").innerHTML = starBar(k);
   });
   $$(".opp-btn").forEach(b => b.classList.toggle("on", Number(b.dataset.opp) === S.opp));
   // 오늘의 도전 = 큰 그림 카드(그림 하나 + 짧은 글 + 보상)
-  $("#daily").innerHTML = `<span class="d-icon" aria-hidden="true">${ch.icon}</span><span class="d-txt"><span class="d-tag">🎯 오늘의 도전</span><b>${ch.text}</b></span><small class="d-rew">+${P.STAR.daily}⭐</small>`;
+  $("#daily").innerHTML = `<span class="d-icon" aria-hidden="true">${ico(DAY_ICO[ch.id])}</span><span class="d-txt"><span class="d-tag">${ico("target")} 오늘의 도전</span><b>${ch.text}</b></span><small class="d-rew">+${P.STAR.daily}${ico("star")}</small>`;
   applyTheme(S.last);
 }
 // 별 막대: 다음 테마 선물까지
 function starBar(k) {
   const s = S.stars[k], nx = P.nextGift(s);
-  if (!nx) return `<span class="sb-top">⭐ ${s}</span><span class="sb-done">🎉</span>`;
-  return `<span class="sb-top">⭐${s}</span><span class="sb-bar" title="${nx.theme.name}까지 ${nx.left}⭐"><i style="width:${Math.round(nx.frac * 100)}%"></i></span><span class="sb-next" title="별 ${nx.left}개 더 → ${nx.theme.name}">🎁<i class="th-thumb" style="background-image:url('art/bg/${nx.theme.id}.webp')"></i></span>`;
+  if (!nx) return `<span class="sb-top">${ico("star")} ${s}</span><span class="sb-done">${ico("trophy")}</span>`;
+  return `<span class="sb-top">${ico("star")}${s}</span><span class="sb-bar" title="${nx.theme.name}까지 별 ${nx.left}개"><i style="width:${Math.round(nx.frac * 100)}%"></i></span><span class="sb-next" title="별 ${nx.left}개 더 → ${nx.theme.name}">${ico("gift")}<i class="th-thumb" style="background-image:url('art/bg/${nx.theme.id}.webp')"></i></span>`;
 }
 // 누르는 순간 그 칸에 금빛 테(시작은 전처럼 손을 뗄 때 바로), 밀고 나가면 원래 칸으로
 const markKid = k => $$(".kid-card").forEach(c => c.classList.toggle("on", c.dataset.kid === k));
@@ -159,11 +162,11 @@ let themeKid = "jaei";
 function renderThemePick() {
   $$(".tk-btn").forEach(b => b.classList.toggle("on", b.dataset.kid === themeKid));
   const s = S.stars[themeKid];
-  $("#themeStars").textContent = `⭐ ${s}`;
+  $("#themeStars").innerHTML = `${ico("star")} ${s}`;
   $("#themeGrid").innerHTML = P.THEMES.map(t => {
     const open = s >= t.need, on = S.theme[themeKid] === t.id || (!P.unlocked(s, S.theme[themeKid]) && t.id === "night");
     return `<button type="button" class="th-btn th-${t.id}${open ? "" : " locked"}${on ? " on" : ""}" data-theme="${t.id}">
-      <span class="th-wrap"><span class="th-prev"><i class="th-back"></i><em>${t.icon}</em></span>${open ? "" : `<span class="th-lock"><i></i>⭐${t.need}</span>`}</span><b>${t.name}</b><small>${open ? (on ? "쓰는 중 ✓" : "열림") : "&nbsp;"}</small></button>`;
+      <span class="th-wrap"><span class="th-prev"><i class="th-back"></i><em>${t.icon}</em></span>${open ? "" : `<span class="th-lock"><i></i><span>${ico("star")}${t.need}</span></span>`}</span><b>${t.name}</b><small>${open ? (on ? "쓰는 중 ✓" : "열림") : "&nbsp;"}</small></button>`;
   }).join("");
   $$(".th-btn").forEach(b => onTap(b, () => {
     if (b.classList.contains("locked")) { sfx.wrong(); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); return; }
@@ -249,7 +252,7 @@ function layout(nArg) {
   document.body.classList.toggle("portrait", portrait);
   document.body.classList.toggle("tinyhand", hw < 76); // 손패 카드가 작으면 이름표는 숨기고 보석·숫자만
 }
-addEventListener("resize", () => { layout(L.lastN); if (G) render(); });
+addEventListener("resize", () => { layout(L.lastN); if (G) render(); if (G && G.phase === "one") placeOne(); });
 // 손패 띠: 밀면 화살표·손가락 위치를 다시
 $("#hand").addEventListener("scroll", () => { updateHandArrows(); placePointerSoon(); }, { passive: true });
 for (const [sel, dir] of [["#handL", -1], ["#handR", 1]]) {
@@ -347,7 +350,7 @@ function startMyTurn() {
   later(330 * SPEED, scrollToHint); // 카드가 자리 잡은 뒤(CSS 0.25초 미끄러짐, 실제 시간) 밀기
 }
 
-// ---------- 손가락 안내 👇 ----------
+// ---------- 손가락 안내 ----------
 // 손가락이 가리킬 카드 한 장: 뽑은 카드 → 같은 모양·같은 숫자 보통 카드(컴퓨터 '보통'과 같은 생각) → 정말 없을 때만 7
 function hintCardId(st) {
   const legal = R.legalCards(st, 0);
@@ -471,7 +474,7 @@ function renderTable() {
   if (mine) {
     const t = R.topCard(st);
     if (st.drawn) setStatus(legal.length ? "뽑은 카드를 낼까?" : "");
-    else if (!legal.length) setStatus(`${G.K.name} 차례!\n${L.portrait ? "카드 뽑기 👆" : "👈 카드 뽑기"}`); // 짧게: 덱 쪽을 가리킨다
+    else if (!legal.length) setStatus(`${G.K.name} 차례!\n${L.portrait ? "↑ 카드 뽑기" : "← 카드 뽑기"}`); // 짧게: 덱 쪽을 가리킨다
     else if (G.kid === "taeo") setStatus(`${G.K.name} 차례!\n반짝이는 카드를 내요`);
     else {
       // 글자 대신 그림: 큰 모양 + 작은 카드(숫자) — 5살도 읽게
@@ -755,7 +758,7 @@ async function kidDraw() {
   cancel(G.hintTimer);
   hidePointer();
   const ev = R.draw(st, 0, rng);
-  if (ev.reshuffled) toast("카드를 다시 섞었어요 🔀");
+  if (ev.reshuffled) toast("카드를 다시 섞었어요", "shuffle");
   if (ev.card) {
     G.hide = ev.card.id;
     render();
@@ -769,7 +772,7 @@ async function kidDraw() {
   else if (ev.playable) {
     G.hint = true;
     G.busy = false;
-    toast("이 카드 낼 수 있어요! ✨");
+    toast("이 카드 낼 수 있어요!", "sparkle");
     $("#passBtn").hidden = false;
     render();
     return;
@@ -794,7 +797,7 @@ async function aiTurn(p) {
   let m = R.aiChoose(st, p, G.level, rng);
   if (m.type === "draw") {
     const ev = R.draw(st, p, rng);
-    if (ev.reshuffled) toast("카드를 다시 섞었어요 🔀");
+    if (ev.reshuffled) toast("카드를 다시 섞었어요", "shuffle");
     if (ev.card) {
       sfx.draw();
       await flyBack(rect($("#deck")), oppRect(p), 340);
@@ -913,6 +916,38 @@ function openOneCard() {
   }
   sfx.pop();
   render();
+  placeOne();
+}
+// 단추·안내·막대 자리: 더미 맨 위 카드와 내 카드를 안 덮는 빈 곳을 재서 넣는다(카드가 콩 하는 중이라 움직임을 뺀 offset 값으로).
+// 가로 = 더미 오른쪽('지금 모양' 아래, 좁으면 그 자리까지), 세로 = 더미와 내 카드 사이(왼쪽 안내·막대, 오른쪽 단추)
+function spot(e) { let x = 0, y = 0; for (let o = e; o; o = o.offsetParent) { x += o.offsetLeft; y += o.offsetTop; } return { x, y, w: e.offsetWidth, h: e.offsetHeight }; }
+function placeOne() {
+  const layer = $("#oneCard"), box = $("#oneBox"), game = $("#game"), pile = spot($("#pile")), hand = spot($("#handWrap"));
+  const mine = layer.classList.contains("mine"), W = innerWidth, H = innerHeight, sf = safe();
+  const tw = pile.w, handTop = hand.y + Math.min(...[...handEls.values()].map(e => parseFloat(e.style.top) || 0));
+  const right = pile.x + tw * 1.1, below = pile.y + pile.h + tw * 0.05;
+  let ob, left, top, width, height, noinfo = true;
+  if (L.portrait) {
+    top = below; height = handTop - below; left = 12 + sf.l; width = W - sf.r - 12 - left;
+    ob = Math.min(280, W * 0.46, Math.max(116, height - 20));
+  } else {
+    left = right + 10; width = W - sf.r - 12 - left;
+    const badge = spot($("#suitBadge")), under = badge.y + badge.h * 1.16 + 6, bottom = mine ? H - sf.b - 14 : handTop - 8, EXTRA = 126; // 안내 + 막대 + 사이
+    const fit = t => Math.min(280, width - 36, bottom - t - EXTRA);
+    top = under; ob = fit(under); noinfo = ob < 200;
+    if (noinfo) { top = L.top + sf.t + 6; ob = Math.max(130, fit(top)); }
+    height = noinfo ? Math.max(ob + EXTRA, bottom - top) : ob + EXTRA;
+  }
+  layer.classList.toggle("side", L.portrait);
+  layer.style.setProperty("--ob", ob.toFixed(1) + "px");
+  Object.assign(box.style, { left: left + "px", top: top + "px", width: width + "px", height: height + "px" });
+  game.classList.add("veiled");
+  game.classList.toggle("myone", mine);
+  game.classList.toggle("noinfo", noinfo);
+}
+function closeOne() {
+  $("#oneCard").hidden = true;
+  $("#game").classList.remove("oneup", "veiled", "myone", "noinfo");
 }
 $("#oneBtn").addEventListener("pointerdown", ev => { ev.preventDefault(); resolveOne(0); });
 // 단추가 떠 있는 동안 째깍: 내 것(total = 제한 시간)은 끝으로 갈수록 촘촘·높게(2.5초면 0.46 → 0.21초 간격, 7번), 잡기(total 0)는 0.45초 고른 간격.
@@ -939,8 +974,7 @@ async function resolveOne(caller) {
   cancel(G.oneTimer);
   cancel(G.tickTimer);
   G.phase = "anim";
-  $("#oneCard").hidden = true;
-  $("#game").classList.remove("oneup");
+  closeOne();
   const r = R.callOneCard(st, caller, rng);
   if (!r) { advance(); return; }
   // 원카드가 끝나면 바로 다음 차례 안내를 다시(빈 칸으로 두지 않게), 아이 차례면 손가락도 곧바로
@@ -993,8 +1027,7 @@ function expireOne() {
   const p = G.st.pending.player;
   cancel(G.tickTimer);
   R.expireOneCard(G.st);
-  $("#oneCard").hidden = true;
-  $("#game").classList.remove("oneup");
+  closeOne();
   bubble(p, "휴~");
   toast("이번엔 그냥 지나갔어요");
   G.phase = "anim";
@@ -1005,10 +1038,11 @@ function expireOne() {
 // 장식용 무작위는 Math.random(게임 rng는 건드리지 않아 seed 점검이 그대로)
 const pick = a => a[Math.floor(Math.random() * a.length)];
 function centerOf(r) { return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
-function floatText(cls, text, x, y, ms = 1000) {
+function floatText(cls, text, x, y, ms = 1000, icon) {
   const f = document.createElement("div");
   f.className = cls;
   f.textContent = text;
+  if (icon) f.insertAdjacentHTML("beforeend", ico(icon));
   f.style.left = x + "px";
   f.style.top = y + "px";
   $("#fly").appendChild(f);
@@ -1024,7 +1058,7 @@ function gain(n, quiet, why) {
   if (quiet) return;
   sfx.star();
   const c = centerOf(pileRect());
-  if (!why) floatText("star-float", `+${n}⭐`, c.x, c.y - pileRect().height * 0.35); // 까닭이 있으면 카드 옆 큰 칩이 대신
+  if (!why) floatText("star-float", `+${n}`, c.x, c.y - pileRect().height * 0.35, 1000, "star"); // 까닭이 있으면 카드 옆 큰 칩이 대신
   // 별이 위 '모은 별' 알약으로 날아 들어간다(첫 카드부터 바로 보이는 보상)
   for (let k = 0; k < Math.min(n, 3); k++) later(150 + k * 120, () => flyStar($("#pile"), $("#starPill"), $("#fly"), 600));
 }
@@ -1035,7 +1069,7 @@ function starWhy(text) {
   const b = pileRect();
   let c = $("#starWhy");
   if (!c) { c = document.createElement("div"); c.id = "starWhy"; c.className = "star-why"; $("#fly").appendChild(c); }
-  c.textContent = "⭐ " + text;
+  c.innerHTML = ico("star") + " " + text;
   // 원카드 단추·외침이 떠 있거나 곧 뜰 때(1장 남음)는 별 알약 바로 아래로 비켜서 상대 칸·더미를 안 덮는다
   const corner = !!G.st.pending || !$("#oneCard").hidden || !$("#burst").hidden;
   const pill = $("#starPill"), pc = centerOf(rect(pill)); // 알약이 콩 커지는 중이라 가운데 + 본래 크기로 잰다
@@ -1066,13 +1100,13 @@ function daily(type, quiet) {
   if (r.done) {
     G.dailyDone = true;
     gain(P.STAR.daily, true, quiet ? null : "오늘의 도전"); // 조용히(마지막 카드·승리)일 때는 칩도 없이: 결과 창에 따로 나온다
-    if (!quiet) later(500, () => { sfx.unlock(); burst("도전 성공! 🎯", "good"); });
-  } else if (!quiet) goalChip(`${r.ch.icon} 오늘의 도전 ${r.n}/${r.goal}`);
+    if (!quiet) later(500, () => { sfx.unlock(); burst("도전 성공!", "good", null, "target"); });
+  } else if (!quiet) goalChip(`${ico(DAY_ICO[r.ch.id])} 오늘의 도전 ${r.n}/${r.goal}`);
 }
 let chipT = 0;
 function goalChip(text) {
   const c = $("#goalChip");
-  c.textContent = text;
+  c.innerHTML = text;
   c.classList.remove("show"); void c.offsetWidth; c.classList.add("show");
   clearTimeout(chipT);
   chipT = setTimeout(() => c.classList.remove("show"), 1600 / SPEED);
@@ -1158,7 +1192,7 @@ function shakeScreen() { const g = $("#game"); g.classList.remove("shake-all"); 
 function streakFx(n) {
   sfx.streak(n);
   const r = pileRect(), c = centerOf(r);
-  floatText("streak-float", n >= 3 ? `${n}연속! 🔥` : `${n}연속!`, c.x, r.top + r.height + 10, 1100);
+  floatText("streak-float", `${n}연속!`, c.x, r.top + r.height + 10, 1100, n >= 3 ? "fire" : null);
 }
 function facePop(card) {
   const f = FACE[card.id];
@@ -1215,21 +1249,23 @@ function bubble(p, text) {
   b._t = setTimeout(() => { b.hidden = true; }, 1600 / SPEED);
 }
 let toastT = 0;
-function toast(text) {
+function toast(text, icon) {
   const t = $("#toast");
   t.textContent = text;
+  if (icon) t.insertAdjacentHTML("beforeend", " " + ico(icon));
   t.classList.remove("show"); void t.offsetWidth; t.classList.add("show");
   clearTimeout(toastT);
   toastT = setTimeout(() => t.classList.remove("show"), 1700 / SPEED);
 }
 // pals = 글자 양옆에 세울 모양 친구 둘(껑충 그림)
-function burst(text, kind, pals) {
+function burst(text, kind, pals, icon) {
   const b = $("#burst");
   b.className = "burst " + kind;
   b.innerHTML = "";
   const t = document.createElement("b");
   t.textContent = text;
-  if (pals) { const [l, r] = pals.map(s => Object.assign(document.createElement("img"), { src: poseSrc(s, 2), alt: "" })); t.prepend(l); t.append(r); }
+  if (icon) t.insertAdjacentHTML("beforeend", ico(icon));
+  if (pals) { const [l, r] = pals.map(s => Object.assign(document.createElement("img"), { src: poseSrc(s, kind === "lose" ? 6 : 2), alt: "" })); t.prepend(l); t.append(r); }
   b.appendChild(t);
   b.hidden = false;
   // 금빛 반짝이 14개: 글자 네모 바깥 테두리에서 출발해 밖으로(글자를 안 덮는다)
@@ -1262,7 +1298,7 @@ function finish() {
   Save.save(S);
   setStatus(w === 0 ? "다 냈다!" : `${OPP[w].name} 승리`);
   if (w === 0) for (let q = 1; q <= G.n; q++) react(q, pick(["😭", "😵", "🥲"]), q === 1 ? "졌다~ 대단해!" : null, "sad");
-  else react(w, "😎", "내가 이겼다!", "happy");
+  else { react(w, "😎", "내가 이겼다!", "happy"); loseBeat(w); }
   $$(".opp .think").forEach(t => { t.hidden = true; });
   music(0.4); // 승리·패배 소리가 잘 들리게 배경음악은 작게
   // 마지막 한 장을 내고 이겼으면 착지 0.35초 뒤 바로 승리 화면(그 밖에는 전처럼 0.9초)
@@ -1284,13 +1320,15 @@ function finish() {
     $$("#result .rm").forEach((m, i) => { m.src = poseSrc(m.dataset.suit, won ? 2 : 5); m.style.setProperty("--d", (i * 0.12) + "s"); });
     const tears = $("#resultTears");
     const tease = won ? "" : `<b class="tease">${pick(["헤헤~", "메롱~", "또 하자~"])}</b>`;
-    tears.innerHTML = won ? "" : tease + [11, 17, 27, 33, 67, 73, 83, 89].map((x, i) => `<i style="left:${x}%;--d:${(i * 0.37) % 1.4}s">💧</i>`).join("");
+    tears.innerHTML = won ? "" : tease + [11, 17, 27, 33, 67, 73, 83, 89].map((x, i) => `<i style="left:${x}%;--d:${(i * 0.37) % 1.4}s">${ico("drop")}</i>`).join("");
     // 지면 두 걸음: 잠깐 엉엉 → 친구들이 주먹 불끈 "다시!" (덜 벌받는 느낌), 이긴 아빠·엄마는 장난스럽게 씰룩
     $("#result").classList.remove("cheer");
     if (!won) later(1800, () => {
       if (g !== gen) return;
       $$("#result .rm").forEach(m => { m.src = poseSrc(m.dataset.suit, 3); });
-      tears.innerHTML = tease + [20, 45, 70].map((x, i) => `<b class="cheer-say" style="left:${x}%;--d:${i * 0.15}s">다시!</b>`).join("");
+      tears.innerHTML = tease + `<b class="cheer-say">다시!</b>`.repeat(4);
+      placeCheers();
+      $$("#result .rm").forEach(m => { m.onload = placeCheers; }); // 자세 그림마다 폭이 달라 다 온 뒤 한 번 더
       $("#result").classList.add("cheer");
       sfx.pop();
     });
@@ -1302,15 +1340,43 @@ function finish() {
       c.style.left = (i * 37) % 100 + "%";
       c.style.setProperty("--d", ((i * 53) % 20) / 10 + "s");
       c.style.color = ["#ff5f9e", "#ffb21e", "#2fbf71", "#3b8cff", "#a46bff"][i % 5];
-      c.textContent = ["♥", "★", "♦", "⚡", "♣", "✦"][i % 6];
+      c.textContent = ["♥", "★", "♦", "♠", "♣", "✦"][i % 6];
       conf.appendChild(c);
     }
+    if (!won) $("#burst").hidden = true; // 결과 창이 떠오르는 동안 뒤 글자가 겹쳐 비치지 않게(어둠 막은 화면이 바뀔 때 show() 가 걷는다)
     $("#result").classList.toggle("lost", !won);
-    if (!won) { $("#result").hidden = false; return; }
+    if (!won) { // 진 순간을 연달아 누른 손가락에 밑에서 뜬 단추가 눌리지 않게 0.5초 잠근다(이긴 창과 같은 규칙)
+      const r = $("#result"); r.classList.add("lock"); setTimeout(() => r.classList.remove("lock"), 500);
+      r.hidden = false; return;
+    }
     // 이기면: 먼저 화면 가득 축하(얼굴 크게 + 친구들 춤 + 새 스티커 날아감) 2초 → 그다음 작은 정리 창
     celebrate(n);
     later(2000, () => openResult());
   });
+}
+// "다시!" 알약을 친구마다 머리 바로 위에(낮은 가로 화면은 얼굴 동그라미와 안 겹치게 발밑)
+function placeCheers() {
+  const rms = $$("#result .rm"), low = innerHeight <= 600;
+  $$("#resultTears .cheer-say").forEach((b, i) => {
+    const m = rms[i];
+    b.style.left = m.offsetLeft + m.offsetWidth / 2 + "px";
+    b.style.top = (low ? m.offsetTop + m.offsetHeight - b.offsetHeight * 0.8 : m.offsetTop - b.offsetHeight - 8) + "px";
+    b.style.setProperty("--d", i * 0.1 + "s");
+  });
+}
+// 진 순간 한 박자(결과 창이 뜨기 전 0.9초): 어두워짐 → 이긴 상대 얼굴이 자기 칸에서 가운데로 커지며 나옴 → "아빠 승리" + 친구 둘 깜짝
+function loseBeat(w) {
+  const from = oppRect(w), s = G.st.suit;
+  $("#game").classList.add("veiled", "fell", "noinfo");
+  burst(`${OPP[w].name} 승리`, "lose", [s, R.SUITS[(R.SUITS.indexOf(s) + 2) % 4]]);
+  const f = Object.assign(document.createElement("img"), { className: "lose-face", src: OPP[w].img, alt: "" });
+  $("#burst").prepend(f);
+  if (CALM) return;
+  const to = rect(f), dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top + from.height / 2 - (to.top + to.height / 2);
+  try {
+    f.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width})` }, { offset: .75, transform: "scale(1.1)" }, { transform: "none" }],
+      { duration: 380 / SPEED, easing: "cubic-bezier(.3, .8, .4, 1)" });
+  } catch (e) { /* 옛 브라우저: 바로 가운데에 */ }
 }
 // 축하 화면 → 결과 창(한 번만). 축하 화면을 눌러서 넘겼으면(byTap) 연달아 누른 손가락에 밑에서 뜬 '한 판 더'·'처음'이 같이 눌리지 않게 0.5초 잠근다.
 function openResult(byTap) {
@@ -1328,7 +1394,7 @@ function celebrate(n) {
   if (!c) { c = document.createElement("section"); c.id = "cele"; c.className = "cele"; c.setAttribute("aria-hidden", "true"); $("#app").appendChild(c); }
   const ms = ["H", "D", "S", "C"].map((s, i) => `<img class="cm cm${i}" src="${poseSrc(s, 2)}" alt="">`).join("");
   const st = n && n <= STICKERS.length ? stickerHTML(n - 1, "stk cele-st") : "";
-  const stars = Array.from({ length: 16 }, (_, i) => `<i style="--a:${i * 22.5}deg;--d:${(i % 4) * 0.12}s">⭐</i>`).join("");
+  const stars = Array.from({ length: 16 }, (_, i) => `<i style="--a:${i * 22.5}deg;--d:${(i % 4) * 0.12}s">${ico("star")}</i>`).join("");
   // 폭죽 두 발: 화면 위쪽 두 모서리(얼굴·"승리!"·친구들을 안 가림), 점 12개씩, 소리와 같은 때 터진다
   const fw = [0, 1].map(k => `<div class="fw fw${k}">${Array.from({ length: 12 }, (_, i) => `<i style="--a:${i * 30}deg"></i>`).join("")}</div>`).join("");
   c.innerHTML = `<div class="cele-rays"></div><div class="cele-stars">${stars}</div>${fw}${ms}<img class="cele-face" src="${G.K.img}" alt=""><b class="cele-title">${G.K.name} 승리!</b>${st}`;
@@ -1344,17 +1410,17 @@ function showGain(g) {
   const box = $("#resultGain");
   const nx0 = P.nextGift(before), nx = P.nextGift(after);
   const fresh = P.newlyUnlocked(before, after);
-  const dly = G.dailyDone ? `<span class="rg-daily">🎯 도전 성공 +${P.STAR.daily}⭐</span>` : "";
+  const dly = G.dailyDone ? `<span class="rg-daily">${ico("target")} 도전 성공 +${P.STAR.daily}${ico("star")}</span>` : "";
   let bar;
   if (fresh.length) {
     const t = fresh[fresh.length - 1];
-    bar = `<div class="rg-unlock"><span class="rg-gift">🎁</span><span class="rg-ut"><small>새 테마 열렸다!</small><b>${t.icon} ${t.name}</b></span><button type="button" class="rg-use" data-theme="${t.id}">바로 쓰기</button></div>`;
+    bar = `<div class="rg-unlock"><span class="rg-gift">${ico("gift")}</span><span class="rg-ut"><small>새 테마 열렸다!</small><b><i class="th-thumb" style="background-image:url('art/bg/${t.id}.webp')"></i>${t.name}</b></span><button type="button" class="rg-use" data-theme="${t.id}">바로 쓰기</button></div>`;
   } else if (nx) {
     const f0 = nx0 && nx0.theme.id === nx.theme.id ? nx0.frac : 0;
     bar = `<div class="rg-bar"><span class="sb-bar"><i style="width:${Math.round(f0 * 100)}%" data-to="${Math.round(nx.frac * 100)}"></i></span><span class="rg-next"><i class="th-thumb" style="background-image:url('art/bg/${nx.theme.id}.webp')"></i>별 ${nx.left}개 더 → 이 탁자!</span></div>`;
-  } else bar = `<div class="rg-bar"><span class="rg-next">테마를 다 모았어요! 🎉</span></div>`;
-  box.innerHTML = `<div class="rg-row"><span class="rg-stars">+<b id="rgNum">0</b>⭐</span><span class="rg-arrow">➜</span>` +
-    `<span class="rg-total"><span class="rg-jar" aria-hidden="true">🫙</span><small>별 저금통</small>⭐<b id="rgTotal">${before}</b></span></div>${dly}${bar}`; // +N ➜ 저금통 은 한 줄, 도전 보상은 따로
+  } else bar = `<div class="rg-bar"><span class="rg-next">테마를 다 모았어요! ${ico("trophy")}</span></div>`;
+  box.innerHTML = `<div class="rg-row"><span class="rg-stars">+<b id="rgNum">0</b>${ico("star")}</span><span class="rg-arrow">➜</span>` +
+    `<span class="rg-total"><span class="rg-jar" aria-hidden="true">${ico("jar")}</span><small>별 저금통</small>${ico("star")}<b id="rgTotal">${before}</b></span></div>${dly}${bar}`; // +N ➜ 저금통 은 한 줄, 도전 보상은 따로
   const use = box.querySelector(".rg-use");
   if (use) {
     later(650, () => sfx.unlock());
@@ -1383,7 +1449,7 @@ function flyStar(from, to, host = $("#result"), ms = 450) {
   const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
   const st = document.createElement("i");
   st.className = "rg-fly";
-  st.textContent = "⭐";
+  st.innerHTML = ico("star");
   st.style.left = (a.left + a.width / 2) + "px";
   st.style.top = (a.top + a.height / 2) + "px";
   host.appendChild(st);

@@ -11,6 +11,8 @@ export const MASCOT = {
 };
 // 1 손 흔들기 · 2 껑충 · 3 마법/힘 · 4 엄지척
 export const poseSrc = (s, n) => `art/${MASCOT[s].img}-${n}.webp`;
+// 아이콘 그림(별·선물·소리 …): 글자 크기를 따라간다. 못 받으면 조용히 빠진다
+export const ico = n => `<img class="ico" src="art/ico/${n}.webp" alt="" onerror="this.remove()">`;
 
 // 그림 카드: J=아이들(히어로 배지), Q=장난꾸러기(반짝 티아라), K=아빠(♠♣)·엄마(♥♦)(왕관)
 export const FACE = {
@@ -66,13 +68,15 @@ export function cardEl(card) {
     c.append(frame, el("div", "deco"), el("div", "name", FACE_NAME[face]));
   } else if (card.r === 7) {
     c.classList.add("wild");
-    c.append(el("div", "crew"), el("div", "ribbon", "모양 바꾸기 ✨"));
+    const rb = el("div", "ribbon", "모양 바꾸기 ");
+    rb.insertAdjacentHTML("beforeend", ico("sparkle"));
+    c.append(el("div", "crew"), rb);
   } else {
     c.classList.add("num", "jt");
     if (card.r > 5) c.classList.add("two"); // 보석 두 줄(6·8·9·10): 이름표·그림 아래 끝을 한 줄 높이만큼 올린다
     const jt = jtOf(card);
     const art = el("div", "art");
-    art.style.backgroundImage = `url("art/jt/${jt.id}.webp")`;
+    art.style.backgroundImage = `url("art/jt2/${jt.id}.webp")`;
     c.append(art, el("div", "jtname" + (jt.name.length >= 5 ? " long" : jt.name.length >= 4 ? " mid" : ""), jt.name), el("div", "gems" + (card.r > 5 ? " two" : card.r === 1 ? " one" : ""), gemText(sym, card.r)));
   }
   for (const corner of ["tl", "br"]) {
