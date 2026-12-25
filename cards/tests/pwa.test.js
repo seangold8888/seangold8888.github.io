@@ -75,6 +75,10 @@ test("install is strict only for core and card art; optional warmup is bounded a
   ]) {
     assert.equal(sw.backgroundCacheName(runtime), sw.RUNTIME_CACHE, runtime);
   }
+  // 카드 그림 요청은 STATIC 캐시에서만 찾는다. 미리 받을 때도 같은 캐시에 넣어야 오프라인에서 나온다.
+  for (const cardArt of sw.OPTIONAL_SHELL.filter(asset => /^\.\/cards\/art\/.*\.(?:webp|png)(?:[?#]|$)/i.test(asset))) {
+    assert.equal(sw.backgroundCacheName(cardArt), sw.STATIC_CACHE, cardArt);
+  }
 
   for (const game of ["odyssey", "magic"]) {
     assert.ok(sw.OPTIONAL_SHELL.includes(`./${game}/`), game);
@@ -157,7 +161,7 @@ test("cache generation v392 preserves versioned card assets and canonical naviga
     assert.ok(sw.OPTIONAL_SHELL.includes("./princess/assets/bodies-v4/body-" + id + ".webp"));
   }
   for (const asset of ["styles.css", "campaign.css", "engine.js", "audio.js", "card-view.js", "vfx-recipes.js", "story-gates.js", "campaign.js", "campaign-ui.js", "combat-cinema.js", "app.js"]) {
-    const version = asset === "campaign.js" ? 71 : asset === "card-view.js" || asset === "story-gates.js" ? 72 : asset === "styles.css" ? 75 : asset === "app.js" ? 82 : asset === "campaign.css" ? 75 : asset === "campaign-ui.js" ? 74 : ["audio.js"].includes(asset) ? 73 : 70;
+    const version = asset === "campaign.js" ? 71 : asset === "story-gates.js" ? 72 : asset === "card-view.js" ? 73 : asset === "styles.css" ? 76 : asset === "app.js" ? 83 : asset === "campaign.css" ? 76 : asset === "campaign-ui.js" ? 75 : ["audio.js"].includes(asset) ? 73 : 70;
     assert.ok(sw.CORE_SHELL.some(entry => entry.endsWith(asset + "?v=" + version)), asset);
   }
   assert.doesNotMatch(swSource, /\.\/cards\/[^"\n]+\?v=(?:19|2\d|30|31)|adventure-box-v(?:19|2\d|3\d|4\d|5\d|6[0-5])-/);
