@@ -1735,9 +1735,20 @@ function drawDogs() {
   else if (near ? tgtY < S.bubY : tgtY > S.bubY) S.bubY = tgtY;
   else S.bubY += (tgtY - S.bubY) * (1 - Math.exp(-bdt * 14));
   S.bubA = Math.min(1, S.bubA + bdt / 0.15);
-  ctx.save(); ctx.globalAlpha = S.bubA; ctx.translate(p.x, S.bubY + 46); ctx.scale(big, big); ctx.translate(0, -46);   // 수가 바뀔 때 커지는 것은 꼬리 끝을 축으로 위쪽으로(머리를 덮지 않게)
   ctx.font = `52px ${FONT}`; const bw = Math.max(124, ctx.measureText(n).width + 70);
-  S.tagBox = { x: p.x, hw: bw / 2 * big, top: Math.min(headY ?? 1e9, S.bubY + 46 - 80 * big) };   // 풍선+주인공이 차지한 자리(tagText 가 비켜 설 곳)
+  // 12-25: 가로 화면에서 두 갈래 문이 풍선 뒤로 오면 풍선만 고른 쪽 바깥으로 0.15초에 비켜서고, 문을 지나면 돌아온다(고른 문의 숫자를 덮지 않게). 세로 자리는 그대로
+  let push = 0;
+  if (W > 760 && !S.vb) {
+    const g = nextGate();
+    if (g && g.e.opts.length === 2 && proj(0, g.z).y > S.bubY + 46 - 80 * big - 30) {
+      push = (S.pickE === g.e ? S.pickSide : gateSide(g.e)) ? 1 : -1;
+      S.bubE = Math.min(proj(0.98, g.z).x - W / 2 + bw / 2 * big + 12, W / 2 / ZOOM - bw / 2 * big - 10);   // 길 가운데에서 비켜선 풍선 가운데까지(화면 안)
+    }
+  }
+  S.bubK = (S.bubK || 0) + clamp(push - (S.bubK || 0), -bdt / 0.15, bdt / 0.15);
+  const bx = p.x + (W / 2 + Math.sign(S.bubK) * (S.bubE || 0) - p.x) * Math.abs(S.bubK);
+  ctx.save(); ctx.globalAlpha = S.bubA; ctx.translate(bx, S.bubY + 46); ctx.scale(big, big); ctx.translate(0, -46);   // 수가 바뀔 때 커지는 것은 꼬리 끝을 축으로 위쪽으로(머리를 덮지 않게)
+  S.tagBox = { x: bx, hw: bw / 2 * big, top: Math.min(headY ?? 1e9, S.bubY + 46 - 80 * big) };   // 풍선+주인공이 차지한 자리(tagText 가 비켜 설 곳)
   if (gold) { const gg = ctx.createRadialGradient(0, 0, 10, 0, 0, bw * 0.9); gg.addColorStop(0, `rgba(253,224,71,${S.goldT / 0.3 * 0.7})`); gg.addColorStop(1, "rgba(253,224,71,0)"); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, bw * 0.9, 0, 7); ctx.fill(); }
   panel(-bw / 2, -34, bw, 66, 33, gold ? { top: "#ffe066", bot: "#f59e0b", rim: "#ffffff" } : {}); ctx.fillStyle = "#f6c544"; ctx.beginPath(); ctx.moveTo(-12, 31); ctx.lineTo(12, 31); ctx.lineTo(0, 46); ctx.fill();
   ctx.font = `30px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; if (ED.countIcon) ctx.fillText(ED.countIcon, -bw / 2 + 26, 0); else drawIco("dog", -bw / 2 + 28, -2, 44);
@@ -2011,7 +2022,7 @@ function drawHUD() {
     const hg = ctx.createLinearGradient(0, 86, 0, 106); hg.addColorStop(0, "#d9f99d"); hg.addColorStop(0.5, "#4ade80"); hg.addColorStop(1, "#15803d");
     ctx.fillStyle = hg; ctx.beginPath(); ctx.roundRect(bx + 6, 86, Math.max(0, (bw - 12) * S.boss.hp), 20, 10); ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.roundRect(bx + 10, 88, Math.max(0, (bw - 20) * S.boss.hp), 6, 3); ctx.fill();
-    gtext((S.super ? "👑 " + t("superPre") : "") + STG().bossName.replace(/!$/, ""), W / 2, 134, 30, { font: FONT, c1: "#fff", c2: "#d9f99d", c3: "#84cc16", stroke: "#1a2e05" });
+    if (!(S.bannerT > 0)) gtext((S.super ? "👑 " + t("superPre") : "") + STG().bossName.replace(/!$/, ""), W / 2, 134, 30, { font: FONT, c1: "#fff", c2: "#d9f99d", c3: "#84cc16", stroke: "#1a2e05" });
   } else if (S.mode === "run") {
     const k = clamp(S.d / (S.end - 650), 0, 1);
     const px = W / 2 - 66; panel(px, 30, 132, 22, 11); const pg = ctx.createLinearGradient(0, 33, 0, 49); pg.addColorStop(0, "#fff3a0"); pg.addColorStop(1, "#f59e0b");
@@ -2035,9 +2046,12 @@ function drawHUD() {
   // 배너
   if (S.bannerT > 0) {
     const k = S.bannerT, sc = k > 1.4 ? 1 + (k - 1.4) * 1.2 : 1;
-    ctx.save(); ctx.globalAlpha = clamp(k * 4 - 0.1, 0, 1); ctx.translate(W / 2, S.mode === "boss" || S.vb ? Math.max(VHOR - 108, 150 * UIS + 56 + SAFE_T) : bannerY()); ctx.scale(sc * UIS, sc * UIS); ctx.rotate(-0.04);   // 대장전: 대장 얼굴을 가리지 않게 위쪽 카드 자리
-    const rw = Math.min((W - 40) / UIS, 600); ctx.fillStyle = "rgba(12,6,34,.72)"; ctx.beginPath(); ctx.roundRect(-rw / 2, -44, rw, 88, 44); ctx.fill();   // 11-29: 어두운 띠 — 밝은 배경에서도 글자 대비
-    gtext(S.banner, 0, 0, 62, { c1: "#ffffff", c2: S.bannerCol, c3: S.bannerCol, max: rw - 30 });
+    ctx.save(); ctx.globalAlpha = clamp(k * 4 - 0.1, 0, 1); const low = S.mode === "boss" || !!S.vb, bh = low ? 64 : 88, fs = low ? 46 : 62;
+    // 대장전·배구: 체력 막대(배구는 게이지 줄, drawVbHUD 의 y0+42) 바로 아래 낮은 띠 — 대장 머리를 덮지 않게
+    ctx.translate(W / 2, low ? SAFE_T + ((S.vb ? (W > 700 ? 62 : 120) : 112) + 40) * UIS : bannerY()); ctx.scale(sc * UIS, sc * UIS); ctx.rotate(-0.04);
+    ctx.font = `${fs}px ${BIG}`; const rw = Math.min((W - 40) / UIS, 600, Math.max(300, ctx.measureText(S.banner).width + 80));   // 12-25: 글자 길이에 맞춘 남색 판 + 금테(식 카드와 같은 색)
+    panel(-rw / 2, -bh / 2, rw, bh, bh / 2, { top: "#2b1f6e", bot: "#120a33" });
+    gtext(S.banner, 0, 0, fs, { c1: "#ffffff", c2: S.bannerCol, c3: S.bannerCol, max: rw - 30 });
     ctx.restore();
   }
   // 필살기 버튼
@@ -2068,9 +2082,10 @@ function render() {
   ctx.save(); if (S.demo) ctx.translate(0, -230); // 첫 화면: 강아지 무리가 버튼 위로 보이게
   if (ZOOM !== 1) { ctx.translate(W / 2, ZC); ctx.scale(ZOOM, ZOOM); ctx.translate(-W / 2, -ZC); }   // 가로 화면: 세상 전체 확대(HUD 는 그대로)
   drawBG(); drawTable();
+  const bare = S.demo && W > 760;   // 12-25: 가로 첫 화면은 단추가 가운데를 채워서 문·무리가 조각조각 비친다 → 길과 옆 소품만
   const objs = [];
   for (const e of S.ev) {
-    if (!e.spawned) continue;
+    if (!e.spawned || bare) continue;
     const z = e.p - S.d;
     if ((e.type === "gate" || e.type === "target") && !(S.demo && z > 480)) objs.push({ z, f: () => drawGate(e, z) });
     if (e.type === "swarm") objs.push({ z, f: () => drawSwarm(e, z) });
@@ -2083,15 +2098,15 @@ function render() {
   if (S.boss) objs.push({ z: BOSS_Z, f: drawBoss });
   if (S.boss && S.boss.gate && !S.boss.gate.done) { const g = S.boss.gate; objs.push({ z: g.z, f: () => drawGate(g, g.z) }); }
   else if (S.boss && S.boss.gate && S.boss.gate.done && S.boss.gate.flashT > 0) { const g = S.boss.gate; objs.push({ z: 0, f: () => drawGate(g, 0) }); }
-  objs.push({ z: S.crowdZ + 60, f: drawDogs });
+  if (!bare) objs.push({ z: S.crowdZ + 60, f: drawDogs });
   objs.sort((a, b) => b.z - a.z).forEach(o => o.f());
   drawFinishCheer();
   drawUltBeam();
   drawPizzaPop();
   if (S.vb) drawVbBalls();
-  drawParts();
+  if (!bare) drawParts();
   ctx.restore();
-  if (S.flashA > 0) { ctx.fillStyle = S.flashCol; ctx.globalAlpha = S.flashA; ctx.fillRect(-20, -20, W + 40, H + 40); ctx.globalAlpha = 1; }
+  if (S.flashA > 0 && !bare) { ctx.fillStyle = S.flashCol; ctx.globalAlpha = S.flashA; ctx.fillRect(-20, -20, W + 40, H + 40); ctx.globalAlpha = 1; }
   // 테두리 어둡게
   const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.75); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.35)"); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
   if (!S.demo && !S.resultShown) drawHUD();
@@ -2268,7 +2283,7 @@ wrap.addEventListener("click", ev => { if (performance.now() < tapLock) { ev.sto
 $("again").addEventListener("click", () => start(S.age, S.kid));
 $("next").addEventListener("click", () => { lsSet(KEY("lvlsel"), $("next").dataset.to || String(S.lvl + 1)); start(S.age, S.kid); });
 // 판마다 제목(허브판 = 탱탱볼 대작전): 로고 글자를 한 자씩 다시 만든다
-{ const ttl = ED.title || t("title"), h1 = document.querySelector(".logo h1"); if (h1) h1.style.fontSize = Math.min(EN ? 76 : 84, Math.floor(480 / (ttl.length * 0.6))) + "px"; if (h1) h1.innerHTML = [...ttl].map(ch => ch === " " ? '<span class="sp"></span>' : `<span>${ch}</span>`).join(""); }
+{ const ttl = ED.title || t("title"), h1 = document.querySelector(".logo h1"); if (h1) h1.style.fontSize = `min(${Math.min(EN ? 76 : 84, Math.floor(480 / (ttl.length * 0.6)))}px, var(--ttl, 999px))`; if (h1) h1.innerHTML = [...ttl].map(ch => ch === " " ? '<span class="sp"></span>' : `<span>${ch}</span>`).join(""); }
 function renderMap() {
   const ul = unlockedL(), sl = selLevel(), sw = Math.floor(sl / 5), uw = Math.floor(ul / 5), bl = bestL(), ds = dailyDone() ? -1 : dailyStage();
   $("map").innerHTML = STAGES.map((st, i) => `${i ? "<b></b>" : ""}<button class="st${i > uw ? " lock" : ""}${i === sw ? " now" : ""}" data-st="${i}"><i>${i > uw ? "🔒" : st.icon}</i>${Math.floor(ds / 5) === i ? '<em class="daily">⭐</em>' : ""}${[0, 1, 2, 3, 4].every(k => (bl[i * 5 + k] || 0) >= 3) ? '<em class="crown">👑</em>' : ""}<small>${st.name}</small></button>`).join("");
