@@ -40,7 +40,7 @@ let MONFRAME = 0;
 const MON_ERA = L.MAPS.filter(m => m.monArt).flatMap(m => L.MONSTER_IDS.flatMap(k => [k + "_" + m.id, k + "_" + m.id + "_1", k + "_" + m.id + "_2", k + "_" + m.id + "_3"]));
 const ART_NAMES = ["wiz0", "wiz1", "wiz2", "wiz3", ...L.TOWER_IDS.map(k => "tower_" + k), ...L.TOWER_IDS.map(k => "tower_" + k + "_big"), ...MON_ART, ...MON_FR,
   "castle", "cake", "crystal", "owl", "pad", "bubble", "tree", "mushroom", "rock", "snowpine", "ground",
-  "cactus", "palm", "lolli", "candycane", "lavarock", "flowerbush", "bones", "cavepaint", "portal",
+  "el_wood", "el_earth", "el_water", "el_fire", "el_metal", "el_bat", "el_crown", "el_gem", "cactus", "palm", "lolli", "candycane", "lavarock", "flowerbush", "bones", "cavepaint", "portal",
   ...L.MAP_IDS.map(id => "ground_" + id), ...L.MAP_IDS.map(id => "path_" + id), ...L.MAP_IDS.map(id => "bg_" + id), ...L.MAP_IDS.map(id => "bgp_" + id),
   ...L.MAPS.filter(m => m.towerArt).flatMap(m => L.TOWER_IDS.map(k => "tw_" + m.id + "_" + k)), ...L.ERAS.map(e => "era_" + e.id),
   ...L.MAPS.filter(m => m.kidArt).flatMap(m => L.PILOTS.map(p => p.art + "_" + m.id)), ...MON_ERA];
@@ -509,7 +509,6 @@ function towerArt(kind, big) {
   if (m.towerArt && ART["tw_" + m.id + "_" + kind]) return ART["tw_" + m.id + "_" + kind];
   return (big && ART["tower_" + kind + "_big"]) || ART["tower_" + kind] || null;
 }
-const BRANCH_MARK = { "fire:a": "R", "fire:b": "B", "ice:a": "W", "ice:b": "S", "bolt:a": "W", "bolt:b": "B", "wind:a": "T", "wind:b": "H", "light:a": "3", "light:b": "L" };
 // 탑 하나의 모양(논리 좌표, 받침 가운데가 (0,0), 위로 그린다). 크기·지붕색·깃발·수정·왕관이 단계마다 다르다.
 function towerShape(x, kind, lv, branch, W) {
   const D = L.TOWER_DECOR[lv - 1], lc = L.LV_COLORS[lv - 1], kc = KIND_COL[kind];
@@ -538,21 +537,21 @@ function towerShape(x, kind, lv, branch, W) {
   }
   // 수정 장식
   for (let i = 0; i < D.crystals; i++) {
-    const cx = [-W * 0.42, W * 0.42, 0][i], cy = i < 2 ? -W * 0.25 : -W * 0.05, s = 7;
-    x.fillStyle = "#c08cff"; x.beginPath(); x.moveTo(cx, cy - s * 1.6); x.lineTo(cx + s, cy); x.lineTo(cx, cy + s * 1.2); x.lineTo(cx - s, cy); x.closePath(); x.fill();
-    x.strokeStyle = "#fff"; x.lineWidth = 1.5; x.stroke();
+    const cx = [-W * 0.42, W * 0.42, 0][i], cy = i < 2 ? -W * 0.25 : -W * 0.05;
+    if (ART.el_gem) x.drawImage(ART.el_gem, cx - 13, cy - 14, 26, 26);
   }
   // 왕관(5단계)
   if (D.crown) {
     const cy = top - (D.flags ? 26 : 8);
-    x.fillStyle = "#ffd24a"; x.beginPath(); x.moveTo(-14, cy); x.lineTo(-14, cy - 12); x.lineTo(-7, cy - 5); x.lineTo(0, cy - 16); x.lineTo(7, cy - 5); x.lineTo(14, cy - 12); x.lineTo(14, cy); x.closePath(); x.fill();
-    x.strokeStyle = "#a8780a"; x.lineWidth = 1.5; x.stroke();
+    if (ART.el_crown) x.drawImage(ART.el_crown, -18, cy - 27, 36, 36);
   }
   // 갈림길 표식
   if (branch) {
+    // 남색 칩 + 탑 속성 색 테두리, 갈래 a = 점 하나 · b = 점 둘
     const bx = W * 0.4, by = -12;
-    x.fillStyle = lc; x.beginPath(); x.arc(bx, by, 11, 0, TAU); x.fill(); x.strokeStyle = "#3a2c55"; x.lineWidth = 2; x.stroke();
-    x.fillStyle = "#2a1c50"; x.font = "900 13px " + FONT; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(BRANCH_MARK[kind + ":" + branch] || "", bx, by + 1);
+    x.fillStyle = "#150c38"; rrect(bx - 12.5, by - 12.5, 25, 27, 8, x); x.fill();
+    x.fillStyle = "#3a2590"; rrect(bx - 10, by - 10, 20, 20, 6, x); x.fill(); x.strokeStyle = L.ELEM_COLOR[L.ELEM[kind]]; x.lineWidth = 2.6; x.stroke();
+    x.fillStyle = "#fff3c4"; for (const dx of branch === "a" ? [0] : [-4, 4]) { x.beginPath(); x.arc(bx + dx, by, branch === "a" ? 3.6 : 2.9, 0, TAU); x.fill(); }
   }
   return top;
 }
@@ -701,6 +700,7 @@ const PILOT_COLOR = L.PILOTS.map(p => p.color);
 // guide: 판의 첫 탑을 세울 때까지 길 시작에 가장 가까운 빈 받침을 큰 화살표로 가리킨다 { pad, t, wait }
 let DEMO = false, guide = null;
 // ko: 한국어 보조 한 줄(영어 못 읽는 동생들용, 11-29 검수 "싸우는 중 안내가 영어뿐")
+const MATCH = "Match colours!";   // 파도 2 안내: 글 옆에 속성 문양 줄을 그린다(drawMatchRow)
 function say(text, big, ko) { banner = text; bannerKo = ko || ""; bannerT = big ? 3.2 : 2.6; bannerBig = !!big; }
 
 /* 12-25 글자 별(★☆) 대신 그림 별: n개는 찬 별, 나머지는 빈 별 */
@@ -726,12 +726,13 @@ function hud() {
     hudStars = st;
   }
   hudEls.gems.textContent = world.gems;
-  hudEls.wave.textContent = (prep && !spell ? "Wave " + world.wave + "/" + L.WAVES + " · ⏱" + left : "Wave " + world.wave + "/" + L.WAVES) + (haste ? " · Quick Spell" : "");
+  hudEls.wave.textContent = (prep && !spell ? "Wave " + world.wave + "/" + L.WAVES + " · " + left + "s" : "Wave " + world.wave + "/" + L.WAVES) + (haste ? " · Quick Spell" : "");
   hudEls.wave.classList.toggle("prep", prep); hudEls.wave.classList.toggle("haste", haste);
   hudEls.go.hidden = !prep || spell;
   nextWaveChip(prep && !spell && (mode === "play" || mode === "build"));
 }
 // 12-12 "show what comes next" (Five Elements strategy): during prep, the elements of the next wave's goblins, sky goblins and the King
+const elIc = n => '<i class="ic el-' + n + '"></i>';   // 속성·박쥐·왕관 그림(기기 그림글자 대신)
 let nextKey = "";
 function nextWaveChip(on) {
   const el = hudEls.next; if (!el) return;
@@ -740,9 +741,9 @@ function nextWaveChip(on) {
   el.hidden = false; if (key === nextKey) return; nextKey = key;
   el.innerHTML = "";
   const k = document.createElement("span"); k.className = "k"; k.textContent = "Next:"; el.appendChild(k);
-  for (const id of L.ELEM_IDS) { const n = s.els[id]; if (!n) continue; const b = document.createElement("span"); b.className = "e"; b.style.setProperty("--el", L.ELEM_COLOR[id]); b.textContent = L.ELEM_ICON[id] + "\u00d7" + n; el.appendChild(b); }
-  if (s.fly) { const b = document.createElement("span"); b.className = "e"; b.style.setProperty("--el", "#9aa6c8"); b.textContent = "\ud83e\udd87\u00d7" + s.fly; el.appendChild(b); }
-  if (s.boss) { const b = document.createElement("span"); b.className = "e"; b.style.setProperty("--el", "#ffd24a"); b.textContent = "\ud83d\udc51"; el.appendChild(b); }
+  for (const id of L.ELEM_IDS) { const n = s.els[id]; if (!n) continue; const b = document.createElement("span"); b.className = "e"; b.style.setProperty("--el", L.ELEM_COLOR[id]); b.innerHTML = elIc(id) + "\u00d7" + n; el.appendChild(b); }
+  if (s.fly) { const b = document.createElement("span"); b.className = "e"; b.style.setProperty("--el", "#9aa6c8"); b.innerHTML = elIc("bat") + "\u00d7" + s.fly; el.appendChild(b); }
+  if (s.boss) { const b = document.createElement("span"); b.className = "e"; b.style.setProperty("--el", "#ffd24a"); b.innerHTML = elIc("crown"); el.appendChild(b); }
   el.setAttribute("aria-label", "Next wave: " + L.ELEM_IDS.filter(id => s.els[id]).map(id => s.els[id] + " " + L.ELEM_NAME[id]).join(", ") + (s.fly ? ", " + s.fly + " flying" : "") + (s.boss ? ", Goblin King" : ""));
 }
 
@@ -827,7 +828,7 @@ function openBuild(padIdx) {
     const name = document.createElement("b"); name.textContent = T.name;
     const price = document.createElement("span"); price.innerHTML = cost ? '<i class="ic ic-gem"></i>' + cost : "Free!";
     // 12-12 Five Elements + ground/sky: element chip and a bat mark when it can hit the sky; gold edge when it beats the goblins coming next
-    const el = L.ELEM[kind], tag = document.createElement("em"); tag.className = "eltag"; tag.style.setProperty("--el", L.ELEM_COLOR[el]); tag.textContent = L.ELEM_ICON[el] + " " + L.ELEM_NAME[el] + (T.air ? " \u00b7 \ud83e\udd87" : "");
+    const el = L.ELEM[kind], tag = document.createElement("em"); tag.className = "eltag"; tag.style.setProperty("--el", L.ELEM_COLOR[el]); tag.innerHTML = elIc(el) + L.ELEM_NAME[el] + (T.air ? elIc("bat") : "");
     if (E.elemFitW(world, kind) >= 1.25) b.classList.add("strong");
     b.append(iconFor({ kind, lv: 1 }, 96, 114), name, tag, price);
     row.appendChild(b); return b;
@@ -853,9 +854,9 @@ function openInfo(padIdx) {
   hideFact();
   mode = "info"; focusPad = padIdx;
   const t = E.towerOf(world, padIdx), s = L.towerStats(t.kind, t.lv, t.branch);
-  const ic = $("infoIcon"), x = ic.getContext("2d"); x.clearRect(0, 0, 96, 96); x.drawImage(iconFor({ kind: t.kind, lv: t.lv, branch: t.branch }, 96, 112), 8, -4, 80, 93);
+  const ic = $("infoIcon"), x = ic.getContext("2d"); x.clearRect(0, 0, 192, 192); x.drawImage(iconFor({ kind: t.kind, lv: t.lv, branch: t.branch }, 192, 224), 12, -5, 168, 196);
   $("infoName").textContent = s.name + " Lv " + t.lv;
-  $("infoGems").textContent = "●".repeat(t.lv) + "○".repeat(L.MAX_LV - t.lv);
+  $("infoGems").innerHTML = '<i class="ic ui-star"></i>'.repeat(t.lv) + '<i class="ic ui-star0"></i>'.repeat(L.MAX_LV - t.lv);
   $("infoSay").textContent = t.branch ? L.TOWERS[t.kind].branches[t.branch].say : L.TOWERS[t.kind].say + (L.TOWERS[t.kind].air ? " · Hits bats too" : "");
   const cost = E.upgradeCost(world, padIdx), up = $("upBtn");
   if (cost != null) {
@@ -1797,10 +1798,10 @@ function handleEvents() {
     else if (e.type === "shot") onShot(e);
     else if (e.type === "owl") { sfx.owl(); if (!saidOwl && !guide) { saidOwl = true; say("The ? owl is here! Tap it!", true, "? 부엉이를 눌러요!"); } }
     else if (e.type === "steal") { if (e.n) stolenFx(e); }      // n 0: 책을 못 훔친 꼬마
-    else if (e.type === "wave") { if (e.boss) { sfx.boss(); megaFx(1.0, 0.8); shake(0.35); say("Wave " + e.n + " · The Goblin King is coming!", true, "도깨비 대왕이 와요!"); } else { sfx.wave(); if (e.n === 2 && !DEMO) say("Match colours! \ud83c\udf33 > \u26f0\ufe0f > \ud83d\udca7 > \ud83d\udd25 > \u2694\ufe0f > \ud83c\udf33 \u00b7 Bats: \ud83d\udd25 \u2694\ufe0f", true, "\uc0c9\uc744 \ub9de\ucdb0\uc694! \ubc15\uc950\ub294 \ud83d\udd25 \u2694\ufe0f \ud0d1\ub9cc"); } waveFx = { n: e.n, boss: !!e.boss, t: 0 }; hideFact(); }   /* 12-12 Five Elements intro on wave 2 (first bats) */
+    else if (e.type === "wave") { if (e.boss) { sfx.boss(); megaFx(1.0, 0.8); shake(0.35); say("Wave " + e.n + " · The Goblin King is coming!", true, "도깨비 대왕이 와요!"); } else { sfx.wave(); if (e.n === 2 && !DEMO) say(MATCH, true, "색을 맞춰요! 박쥐는 불·쇠 탑만"); } waveFx = { n: e.n, boss: !!e.boss, t: 0 }; hideFact(); }   /* 12-12 Five Elements intro on wave 2 (first bats) */
     else if (e.type === "wave-clear") { if (e.n < L.WAVES) { if (world.cake === 1) { callout("Phew! Last book saved!", { size: 36, T: 2.2, rise: 10, y: vh * 0.42 }); synth.play("cheer", 0.4); } say("Wave " + e.n + " done! +" + L.WAVE_GEMS + " gems", false, e.n + "번째 파도 끝! 보석 +" + L.WAVE_GEMS); setTimeout(() => { if (mode === "play" && world && world.phase === "prep") factBreak(); }, 1400); } }
     else if (e.type === "meet" && e.kind === "ghost") say("Hide-and-seek ghost! Tap it to find it with sparkle dust", false, "숨바꼭질 유령! 눌러서 찾아요");
-    else if (e.type === "meet" && e.kind === "bat") { const air = L.TOWER_IDS.filter(k => L.TOWERS[k].air); say("Only " + air.slice(0, -1).map(k => L.TOWERS[k].name).join(", ") + " and " + L.TOWERS[air[air.length - 1]].name + " can hit flying bats", false, "🦇 박쥐는 " + air.map(k => L.TOWERS[k].ko || { bolt: "횃불", wind: "북", light: "창" }[k]).join("·") + " 탑만 맞혀요"); }
+    else if (e.type === "meet" && e.kind === "bat") { const air = L.TOWER_IDS.filter(k => L.TOWERS[k].air); say("Only " + air.slice(0, -1).map(k => L.TOWERS[k].name).join(", ") + " and " + L.TOWERS[air[air.length - 1]].name + " can hit flying bats", false, "박쥐는 " + air.map(k => L.TOWERS[k].ko || { bolt: "횃불", wind: "북", light: "창" }[k]).join("·") + " 탑만 맞혀요"); }
   }
   ev.length = 0;
 }
@@ -1930,9 +1931,12 @@ function render() {
   // 탑과 도깨비를 화면 y 순으로(탑은 아래 가운데가 받침에 닿는다)
   const items = [];
   for (const t of w.towers) items.push({ o: t, tw: true, sx: SX(t.x, t.y), sy: SY(t.x, t.y) });
-  for (const e of w.monsters) items.push({ o: e, tw: false, sx: SX(e.x, e.y), sy: SY(e.x, e.y) });
+  hpBars.length = 0;
+  for (const e of w.monsters) if (e.kind !== "boss") items.push({ o: e, tw: false, sx: SX(e.x, e.y), sy: SY(e.x, e.y) });
   items.sort((a, b) => a.sy - b.sy);
   for (const it of items) { if (it.tw) drawTower(it.o, it.sx, it.sy); else drawMonster(it.o, it.sx, it.sy, screenFace(it.o, it.sx)); }
+  drawHpBars();
+  for (const e of w.monsters) if (e.kind === "boss") drawBoss(e, k);   // 대장은 늘 맨 위
   if (!SKIP.under) drawSpellUnder(k, ox, oy);
   // ── 3) 월드 변환: 탄·빛줄기·번개·바람(선과 둥근 빛이라 돌려도 같다) ──
   setWorldTf(k, ox, oy);
@@ -2037,10 +2041,10 @@ function render() {
   if (bannerT > 0 && mode !== "over" && mode !== "cards" && mode !== "buildquiz" && mode !== "quiz" && !quietTxt) {   // 12-25 문제 창 동안에도 숨김(식과 겹치던 것) · 12-06 9th review: 카드판과 아래 알림이 동시에 → 카드판 동안 숨김   // 대마법·대장 마무리 중에는 숨김
     // 안내 글은 싸움터 한가운데가 아니라 HUD 바로 아래 한 줄
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const size = bannerBig ? Math.min(30, Math.max(16, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05))) : Math.min(21, Math.max(14, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05)));
+    const size = banner === MATCH ? Math.min(24, Math.max(16, vw / 48)) : bannerBig ? Math.min(30, Math.max(16, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05))) : Math.min(21, Math.max(14, Math.floor(vw * 0.9 / Math.max(1, banner.length) * 1.05)));
     const by = bannerY(size);
     ctx.globalAlpha = Math.min(1, bannerT * 2); ctx.font = (bannerBig ? "900 " : "800 ") + size + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    outlined(banner, vw / 2, by, size, bannerBig ? "#ffe27a" : "#ffffff", "center", 1, bannerBig ? 900 : 800, 6);
+    if (banner === MATCH) drawMatchRow(by); else outlined(banner, vw / 2, by, size, bannerBig ? "#ffe27a" : "#ffffff", "center", 1, bannerBig ? 900 : 800, 6);
     if (bannerKo) { const ks = Math.min(18, Math.max(13, Math.floor(vw * 0.9 / Math.max(1, bannerKo.length) * 0.62))); ctx.font = "800 " + ks + "px " + FONT; outlined(bannerKo, vw / 2, by + size * 0.62 + ks * 0.75, ks, "#dff3ff", "center", 1, 800, 5); }
     ctx.globalAlpha = 1;
   }
@@ -2243,6 +2247,14 @@ function outlined(text, x, y, px, fill, align, scale, weight, lw) {
   const left = align === "left" ? x - c._ox * scale : x - w / 2;
   ctx.drawImage(c, left, y - h / 2, w, h);
   return c._tw * scale;
+}
+// "Match colours! 나무 > 흙 > 물 > 불 > 쇠 > 나무 · 박쥐: 불 쇠" 한 줄(폭에 맞춰 줄인다)
+function drawMatchRow(y) {
+  const row = ["wood", ">", "earth", ">", "water", ">", "fire", ">", "metal", ">", "wood", "", "bat", ":", "fire", "metal"], u = Math.min(28, vw * 0.94 / 21), fs = u * 0.8;
+  const wOf = r => r === "" ? 0.5 : r === ">" ? 0.62 : r === ":" ? 0.4 : 1.08;
+  const tw = textSprite(MATCH, Math.round(fs), "#ffe27a", 900, 6)._tw + u * 0.5, W = tw + row.reduce((a, r) => a + wOf(r) * u, 0);
+  let x = vw / 2 - W / 2; outlined(MATCH, x, y, fs, "#ffe27a", "left", 1, 900, 6); x += tw;
+  for (const r of row) { const w = wOf(r) * u, im = ART["el_" + r]; if (im) ctx.drawImage(im, x, y - u * 0.54, u * 1.08, u * 1.08); else if (r) outlined(r, x + w / 2, y, fs * 0.9, "#ffffff", "center", 1, 900, 5); x += w; }
 }
 /* ---------- 첫 탑 안내: 받침 둘레 고리 + 통통 튀는 큰 화살표 + 한 줄 ----------
    화살표는 받침 위에서 아래로(받침이 화면 위쪽 HUD 가까이면 아래에서 위로). 문제·탑 고르기 창이 떠 있을 땐 숨김. */
@@ -2511,7 +2523,7 @@ function drawAmbient(w, k, ox, oy) {
   ctx.globalAlpha = 1;
 }
 // 대장 체력바: 화면 위 가운데에 크게(이름 + 빨간 막대 + 줄어든 만큼 흰 꼬리), 대장 파도 리본 동안 화면 가장자리 빨간 맥박
-let bossShown = 0, bossTrail = 1;
+let bossShown = 0, bossTrail = 1, bossDim = 1;
 function drawBossBar() {
   const b = world && world.monsters.find(e => e.kind === "boss" && e.hp > 0);
   if (waveFx && waveFx.boss) {
@@ -2523,14 +2535,23 @@ function drawBossBar() {
   const r = b ? Math.max(0, b.hp / b.max) : 0;
   bossTrail = r > bossTrail ? r : bossTrail - Math.min(bossTrail - r, (rdt || 0) * 0.35);
   const W = Math.min(vw * 0.62, 520), H = PHONE ? 16 : 20, x = vw / 2 - W / 2, y = topRow() + (PHONE ? 14 : 20) - (1 - bossShown) * 30;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = bossShown;
-  ctx.fillStyle = "rgba(20,8,30,.75)"; rrect(x - 4, y - 4, W + 8, H + 8, (H + 8) / 2); ctx.fill();
+  // 휴대폰은 입구가 화면 맨 위: 대장 몸이 체력줄에 걸쳐 있는 동안은 줄을 옅게
+  const under = PHONE && b && toScreen(b.x, b.y).y - 80 * VS * mapS < y + H + 6;
+  bossDim += ((under ? 0.35 : 1) - bossDim) * Math.min(1, (rdt || 0) * 8);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = bossShown * bossDim;
+  ctx.fillStyle = "rgba(20,10,50,.85)"; rrect(x - 5, y - 1, W + 10, H + 10, (H + 10) / 2); ctx.fill();   // 칩과 같은 두께 그림자
+  ctx.fillStyle = "#24146a"; rrect(x - 5, y - 5, W + 10, H + 10, (H + 10) / 2); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.42)"; ctx.stroke();
   ctx.fillStyle = "#3a0d18"; rrect(x, y, W, H, H / 2); ctx.fill();
-  if (bossTrail > r) { ctx.fillStyle = "#fff4d0"; rrect(x, y, W * bossTrail, H, H / 2); ctx.fill(); }
-  if (r > 0) { const g = ctx.createLinearGradient(0, y, 0, y + H); g.addColorStop(0, "#ff8a8a"); g.addColorStop(0.5, "#e8243c"); g.addColorStop(1, "#a80e24"); ctx.fillStyle = g; rrect(x, y, Math.max(H, W * r), H, H / 2); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.3)"; rrect(x + 4, y + 2, Math.max(0, W * r - 8), H * 0.3, H * 0.15); ctx.fill(); }
-  ctx.lineWidth = 2; ctx.strokeStyle = "rgba(255,255,255,.8)"; rrect(x, y, W, H, H / 2); ctx.stroke();
+  if (bossTrail > r) { ctx.fillStyle = "#fff4d0"; rrect(x, y, Math.max(H, W * bossTrail), H, H / 2); ctx.fill(); }
+  if (r > 0) {
+    const fw = Math.max(H, W * r), g = ctx.createLinearGradient(0, y, 0, y + H); g.addColorStop(0, "#ff8a8a"); g.addColorStop(0.5, "#e8243c"); g.addColorStop(1, "#a80e24");
+    ctx.fillStyle = g; rrect(x, y, fw, H, H / 2); ctx.fill();
+    if (fw > H + 2) { ctx.fillStyle = "rgba(255,255,255,.5)"; rrect(x + H / 2, y + 2, fw - H, 2.5, 1.2); ctx.fill(); ctx.fillStyle = "rgba(60,0,20,.4)"; rrect(x + H / 2, y + H - 4, fw - H, 2.5, 1.2); ctx.fill(); }
+  }
+  ctx.lineWidth = 3; ctx.strokeStyle = "#1c1238"; rrect(x - 1, y - 1, W + 2, H + 2, H / 2 + 1); ctx.stroke();
+  if (ART.el_crown) { const cs = PHONE ? 28 : 36; ctx.drawImage(ART.el_crown, x - cs * 0.55, y + H / 2 - cs * 0.55, cs, cs); }
   const fs = PHONE ? 13 : 16; ctx.font = "900 " + fs + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.strokeStyle = "#3a0d18"; const nm = "👑 " + L.MONSTERS.boss.name;
+  ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.strokeStyle = "#3a0d18"; const nm = L.MONSTERS.boss.name;
   ctx.strokeText(nm, vw / 2, y + H / 2 + 1); ctx.fillStyle = "#ffe27a"; ctx.fillText(nm, vw / 2, y + H / 2 + 1);
   ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
@@ -2560,7 +2581,39 @@ function drawWaveFx() {
   if (f.boss) { ctx.font = "900 " + Math.round(fs * 0.42) + "px " + FONT; ctx.lineWidth = 5; ctx.strokeStyle = "#4a0610"; ctx.strokeText(sub, cx, cy + bh * 0.78); ctx.fillStyle = "#ffe27a"; ctx.fillText(sub, cx, cy + bh * 0.78); }
   ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
-function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function rrect(x, y, w, h, r, c = ctx) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+// 대장: 나오는 1.4초는 둘레가 어두워지고 크게 나타나 쿵 내려앉는다(0.5초). 동작 줄이기면 맨 위 그리기만
+function drawBoss(e, k) {
+  if (e._inT == null) e._inT = clock;
+  const t = clock - e._inT, M = L.MONSTERS.boss;
+  let x = SX(e.x, e.y), y = SY(e.x, e.y);
+  if (t < 4) {   // 입구가 화면 끝(휴대폰은 위 칩 밑)이라 처음 몇 초는 온몸이 보이는 자리에 그린다(진짜 자리·맞는 자리는 그대로)
+    const w = M.w * VS, h = w * aspectOf("boss"), kk = Math.min(1, 4 - t), hx = (w / 2 + 6) * mapS, x0 = mapX + x * mapS, y0 = mapY + (y + M.r * 0.7) * mapS;
+    x += (Math.max(hx, Math.min(vw - hx, x0)) - x0) / mapS * kk; y += Math.max(0, HUD_SAFE + h * mapS - y0) / mapS * kk;
+  }
+  const foot = y + M.r * 0.7;
+  if (RM || t >= 1.4) { drawMonster(e, x, y, screenFace(e, x)); return; }
+  const px = (mapX + x * mapS) * dpr, py = (mapY + (y - 40 * VS) * mapS) * dpr, g = ctx.createRadialGradient(px, py, 90 * VS * k, px, py, Math.max(canvas.width, canvas.height) * 0.75);
+  g.addColorStop(0, "rgba(16,6,40,0)"); g.addColorStop(0.45, "rgba(16,6,40,.75)"); g.addColorStop(1, "rgba(16,6,40,1)");
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.35 * (1 - t / 1.4); ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore();
+  const q = Math.min(1, t / 0.5), s = 1 + 0.35 * (1 - q * q * q);
+  if (q >= 1 && !e._land) { e._land = true; ringAt(x, foot, TX.cGold, 20, 150 * VS, 0.55, 12); ringAt(x, foot, TX.cWhite, 10, 100 * VS, 0.4, 6); shake(0.3); }
+  ctx.save(); ctx.translate(x, foot); ctx.scale(s, s); ctx.translate(-x, -foot); drawMonster(e, x, y, screenFace(e, x)); ctx.restore();
+}
+// 머리 위 체력줄: 맞은 뒤 1.6초만, 앞선 도깨비 것부터, 겹치는 것은 건너뛴다(무리에서 줄무늬로 쌓이지 않게)
+const hpBars = [];
+function drawHpBars() {
+  hpBars.sort((a, b) => b.e.s - a.e.s);
+  const put = [];
+  for (const h of hpBars) {
+    if (put.some(o => Math.abs(o.x - h.x) < (o.w + h.w) / 2 + 2 && Math.abs(o.y - h.y) < 46)) continue;
+    put.push(h);
+    const r = Math.max(0, h.e.hp / h.e.max), x = h.x - h.w / 2, y = h.y - 1;
+    ctx.globalAlpha = 0.9 * h.a; ctx.fillStyle = "#1c1238"; rrect(x - 1.5, y - 1.5, h.w + 3, 9, 4.5); ctx.fill();
+    if (r > 0) { const fw = Math.max(6, h.w * r); ctx.globalAlpha = h.a; ctx.fillStyle = r < 0.3 ? "#ffb347" : "#8ee66b"; rrect(x, y, fw, 6, 3); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(x + 2.5, y + 1, fw - 5, 1.2); }
+  }
+  ctx.globalAlpha = 1;
+}
 function drawMonster(e, ex, ey, face) {
   const M = L.MONSTERS[e.kind], hidden = e.hidden && e.revealT <= 0, bob = M.fly ? Math.sin(e.t * 8) * 4 : Math.abs(Math.sin(e.t * 6)) * -3;
   const y = M.fly ? ey + bob - 18 : ey + M.r * 0.7 + bob, foot = !M.fly;
@@ -2568,6 +2621,7 @@ function drawMonster(e, ex, ey, face) {
   const alpha = hidden ? 0.16 : e.kind === "ghost" ? 0.85 : 1;
   // 12-12 Five Elements: ring under every goblin in its own element colour (towers carry theirs on the stone)
   if (e.el && !hidden) { const rx = M.r * 1.2 * VS, ry = M.r * 0.46 * VS, ry0 = M.fly ? ey + 14 : ey + M.r * 0.6; ctx.lineWidth = 4 * VS; ctx.strokeStyle = "#1c1026"; ctx.beginPath(); ctx.ellipse(ex, ry0, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = 2.6 * VS; ctx.strokeStyle = L.ELEM_COLOR[e.el]; ctx.stroke(); }
+  if (e.kind === "boss") { const ry0 = ey + M.r * 0.6; ctx.beginPath(); ctx.ellipse(ex, ry0, M.r * 1.3 * VS, M.r * 0.5 * VS, 0, 0, TAU); ctx.lineWidth = 6.5 * VS; ctx.strokeStyle = "#1c1026"; ctx.stroke(); ctx.lineWidth = 4 * VS; ctx.strokeStyle = "#ffd24a"; ctx.stroke(); }   // 대장 발밑 금색 고리
   if (e._dng) { const q = RM ? 0.3 : (clock * 2) % 1; ctx.globalAlpha = 1 - q * 0.85; ctx.lineWidth = 5 * VS; ctx.strokeStyle = "#ff8a1f"; ctx.beginPath(); ctx.ellipse(ex, M.fly ? ey + 14 : ey + M.r * 0.6, M.r * (1.35 + q * 0.7) * VS, M.r * (0.52 + q * 0.27) * VS, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
   const MW = M.w * VS * (e.kind === "boss" ? 1 : e.buddy ? 1.12 : 1.3);   // 12-07 bigger goblins; 12-11 density: leaders 1.3, group buddies a bit smaller
   // 맞는 순간 젤리처럼 납작(1.2 × 0.82) → 0.15초에 통 돌아온다 + 흰 덮개
@@ -2616,12 +2670,11 @@ function drawMonster(e, ex, ey, face) {
     if (e._litU > clock) drawMon(e.kind, ex, y, MWd, face > 0, true, 0.45 * (e._litU - clock) / 0.25, foot);
   }
   SQX = 1; SQY = 1; MONFRAME = 0;
-  if (e.hp < e.max && !hidden) {
-    const bw = e.kind === "boss" ? 90 * VS : Math.max(26, MW * 0.6), by = cy - MW * aspectOf(e.kind) * 0.5 - 10;
-    ctx.fillStyle = "rgba(30,20,60,.6)"; ctx.fillRect(ex - bw / 2, by, bw, e.kind === "boss" ? 9 : 5);
-    ctx.fillStyle = e.kind === "boss" ? "#ff8fd0" : "#b0f0a0"; ctx.fillRect(ex - bw / 2, by, bw * Math.max(0, e.hp / e.max), e.kind === "boss" ? 9 : 5);
-  }
-}function drawWizard() {
+  if (e.hp < (e._hp0 != null ? e._hp0 : e.max)) e._hpU = clock + 1.9;
+  e._hp0 = e.hp;
+  if (e._hpU > clock && !hidden && e.kind !== "boss") hpBars.push({ e, x: ex, y: cy - MW * aspectOf(e.kind) * 0.5 - 10, w: Math.max(28, MW * 0.6), a: Math.min(1, (e._hpU - clock) / 0.3) });
+}
+function drawWizard() {
   const c = world.map.castle, art = kidArtName(world.kid), up = wandT > 0 ? Math.min(1, wandT) : 0;
   const x = SX(c.x, c.y), y = SY(c.x, c.y) - 62 - up * 14 + Math.sin(clock * 2) * 1.5;
   if (up > 0) { const R = 50 + Math.sin(clock * 12) * 6; ctx.globalAlpha = up; ctx.drawImage(GLOW.purple, x - R, y - R, R * 2, R * 2); ctx.globalAlpha = 1; }
@@ -2830,8 +2883,7 @@ function paintDex() {
     const n = save.monsters[k] || 0, box = document.createElement("div");
     box.className = "friend" + (n ? "" : " locked");
     const c = document.createElement("canvas"); c.width = c.height = 96; const x = c.getContext("2d");
-    if (n) { const src = monSprite(k); const h = 80 * src.height / src.width; x.drawImage(src, 8, 48 - h / 2, 80, h); }
-    else { x.fillStyle = "rgba(255,255,255,.3)"; x.font = "900 48px " + FONT; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("?", 48, 50); }
+    const src = monSprite(k), a = src.height / src.width, dw = Math.min(80, 92 / a); x.drawImage(src, 48 - dw / 2, 48 - dw * a / 2, dw, dw * a);   // 못 만난 도깨비는 그림자만(CSS)
     const name = document.createElement("div"); name.textContent = n ? L.MONSTERS[k].name : "???";
     const cnt = document.createElement("span"); cnt.textContent = n ? n + " sent home" : "Not met yet";
     box.append(c, name, cnt); g1.appendChild(box);
@@ -2843,7 +2895,7 @@ function paintDex() {
     const ic = iconFor({ kind: k, lv: 1 }, 96, 112);
     const name = document.createElement("div"); name.textContent = T.name;
     const br = document.createElement("span");
-    br.textContent = ["a", "b"].map(b => save.branches[k + ":" + b] ? T.branches[b].name : "???").join(" · ");
+    br.innerHTML = ["a", "b"].map(b => save.branches[k + ":" + b] ? '<i class="bd on"></i>' + T.branches[b].name + " " : '<i class="bd"></i>').join("");
     box.append(ic, name, br); g2.appendChild(box);
   }
   $("dexNote").textContent = "Family answers: " + save.solved + " · Wins: " + save.wins;

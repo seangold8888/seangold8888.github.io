@@ -478,3 +478,45 @@ html[data-play="ages"] body .panel .ghost.ghost:active, html[data-play="ages"] b
 @media (max-width: 499px), (max-height: 499px) { #over .home { margin-top: 7px; padding: 1px 12px; font-size: 14px; vertical-align: top; } #over .ghost.wide { margin-top: 7px; } }
 #over .home:active { transform: translateY(2px); }
 #infoSay { font-size: 15px !important; color: #e6dcff !important; }
+
+/* ---------- 12-25 셋째 바퀴: 속성 문양 그림 · 제목 로고 · 정보 창 · 모음 ---------- */
+.ic[class*="el-"] { border-radius: 0; flex: none; }
+.el-wood { background-image: url("art/el_wood.webp?v=1"); }
+.el-earth { background-image: url("art/el_earth.webp?v=1"); }
+.el-water { background-image: url("art/el_water.webp?v=1"); }
+.el-fire { background-image: url("art/el_fire.webp?v=1"); }
+.el-metal { background-image: url("art/el_metal.webp?v=1"); }
+.el-bat { background-image: url("art/el_bat.webp?v=1"); }
+.el-crown { background-image: url("art/el_crown.webp?v=1"); }
+.tbtn .eltag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 5px; }
+.tbtn .eltag .ic { width: 20px; height: 20px; }
+.nextwave .e .ic { width: 20px; height: 20px; }
+.startp h1 { font-size: clamp(32px, 7vw, 46px); }
+/* 제목: 금색 글자 + 보라·남색 외곽 두 겹 + 아래 두께(글자 그라디언트 위에 그림자가 겹치지 않게 filter 로) */
+html[data-play="ages"] body #start.panel h1 { width: fit-content; margin: 0 auto; line-height: 1.1; color: transparent; background: linear-gradient(180deg, #fff3b0 20%, #ffc93c 78%); -webkit-background-clip: text; background-clip: text; text-shadow: none;
+  filter: drop-shadow(1.5px 0 0 #4a2bb0) drop-shadow(-1.5px 0 0 #4a2bb0) drop-shadow(0 1.5px 0 #4a2bb0) drop-shadow(0 -1.5px 0 #4a2bb0) drop-shadow(1px 1px 0 #150c38) drop-shadow(-1px -1px 0 #150c38) drop-shadow(0 4px 0 #150c38); }
+.startp h1::before, #dex h2::before { content: ""; display: inline-block; vertical-align: middle; width: 56px; height: 56px; margin: -8px 8px 0 -10px; background: url("art/logo_mark.webp?v=1") center / contain no-repeat; }
+#dex h2::before { width: 34px; height: 34px; margin: -6px 8px -2px 0; }
+#over::before { content: ""; position: absolute; left: 10px; top: 10px; width: 26px; height: 26px; background: url("art/logo_mark.webp?v=1") center / contain no-repeat; opacity: .9; pointer-events: none; }
+/* 탑 정보 창: 내용에 맞는 폭, 큰 탑 그림, 단계는 그림 별 */
+#info.panel.dock { width: min(560px, calc(100vw - 24px)); }
+#infoIcon { width: 128px; height: 128px; margin: -10px 0 -4px; }
+.info-gems { display: flex; gap: 3px; margin: 3px 0 4px !important; letter-spacing: 0; }
+.info-gems .ic { width: 20px; height: 20px; }
+.info-gems .ui-star0 { filter: brightness(1.15) saturate(.35); opacity: .75; }
+#upBtn { max-width: 420px; }
+#infoNote { font-size: 14px !important; color: #d6c8ff !important; }
+/* 모음: 못 만난 도깨비는 그림자 */
+#dexMon .friend.locked { opacity: 1; background: rgba(255,255,255,.14); color: #b8a8e6; }
+#dexMon .friend.locked canvas { filter: brightness(0) opacity(.45); }
+.bd { display: inline-block; width: 8px; height: 8px; margin: 0 3px; border-radius: 50%; background: rgba(20,10,50,.6); box-shadow: 0 0 0 1.5px rgba(214,200,255,.55); }
+.bd.on { background: #ffd24a; box-shadow: 0 0 0 1.5px #8a5a00; }
+@media (max-width: 499px), (max-height: 499px) {
+  #info.panel.dock { width: min(560px, calc(100vw - 12px)); }
+  #infoIcon { width: 90px; height: 90px; margin: -6px 0; }
+  .info-gems .ic { width: 18px; height: 18px; }
+  .nextwave .e { padding: 0 2px; } .nextwave .e .ic { width: 16px; height: 16px; }
+  .tbtn .eltag { gap: 2px; padding: 1px 5px 1px 3px; } .tbtn .eltag .ic { width: 16px; height: 16px; }
+}
+@media (max-width: 499px) and (orientation: portrait) { .startp h1 { text-align: center; } .startp h1::before { display: block; width: 44px; height: 44px; margin: -4px auto -5px; } }
+@media (max-height: 499px) { .startp h1 { font-size: 26px; } .startp h1::before { width: 34px; height: 34px; margin: -6px 6px -4px 0; } #dex h2::before { width: 26px; height: 26px; } }
