@@ -2,6 +2,7 @@
 // 3D·2.5D 어느 그림 방식이든 이 층은 맨 위에 그대로 쓴다. 해설 목소리 자리는 announce(…, { voice }) → sfx.voice(key).
 import { sfx } from "./sfx.js?v=2";
 import { createBannerQueue } from "./banner-queue.js?v=1";
+import { setRich } from "./icons.js?v=1";
 
 export function createJuice(layer) {
   const cv = document.createElement("canvas"); cv.className = "fx-canvas"; layer.appendChild(cv);
@@ -21,9 +22,15 @@ export function createJuice(layer) {
     parts = parts.filter(p => (p.life -= dt) > 0);
     for (const p of parts) {
       p.vy += p.g * dt; p.vx *= 0.99; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
-      g.save(); g.globalAlpha = Math.min(1, p.life * 2); g.translate(p.x, p.y); g.rotate(p.rot); g.fillStyle = p.c;
-      if (p.kind === "dot") { g.beginPath(); g.arc(0, 0, p.s, 0, Math.PI * 2); g.fill(); }
-      else g.fillRect(-p.s, -p.s * 0.45, p.s * 2, p.s * 0.9 * Math.abs(Math.cos(p.rot * 2)) + 1);
+      g.save(); g.globalAlpha = Math.min(1, p.life * 2); g.fillStyle = p.c;
+      if (p.kind === "dot") { g.translate(p.x, p.y); g.beginPath(); g.arc(0, 0, p.s, 0, Math.PI * 2); g.fill(); }
+      else {          // 색종이: 좌우로 살랑이며 뒤집힌다(뒷면은 같은 색을 30% 어둡게)
+        p.flip += p.vf * dt; p.sway += dt * 5;
+        const c = Math.cos(p.flip), w = p.s * (p.kind === "strip" ? 1.6 : 0.75), h = p.s * (p.kind === "strip" ? 0.4 : 0.75) * Math.max(0.12, Math.abs(c));
+        g.translate(p.x + Math.sin(p.sway) * 9, p.y); g.rotate(p.rot + Math.sin(p.sway) * 0.35);
+        g.fillRect(-w, -h, w * 2, h * 2);
+        if (c < 0) { g.fillStyle = "rgba(0,0,0,.3)"; g.fillRect(-w, -h, w * 2, h * 2); }
+      }
       g.restore();
     }
     if (parts.length) raf = requestAnimationFrame(loop);
@@ -38,8 +45,8 @@ export function createJuice(layer) {
       const o = item.o || {};
       const el = document.createElement("div"); el.className = "fx-banner " + (o.cls || "");
       el.style.animationDuration = item.ms + "ms";
-      const b = document.createElement("b"); b.textContent = item.text; el.appendChild(b);
-      if (o.sub) { const sp = document.createElement("span"); sp.textContent = o.sub; el.appendChild(sp); }
+      const b = document.createElement("b"); setRich(b, item.text); el.appendChild(b);
+      if (o.sub) { const sp = document.createElement("span"); setRich(sp, o.sub); el.appendChild(sp); }
       layer.appendChild(el); bannerEl = el;
       try { dodge(el); } catch (_) {}
       if (o.voice) sfx.voice(o.voice);
@@ -77,14 +84,15 @@ export function createJuice(layer) {
     const bn = layer.querySelector(".fx-banner");
     if (bn) minTop = Math.max(minTop, bn.offsetTop + bn.offsetHeight + 8);      // 크기 애니메이션과 상관없는 실제 자리
     if (cy - h * 0.8 < minTop) cy = minTop + h * 0.8;
-    let cx = Math.max(w / 2 + 6, Math.min(Ws - w / 2 - 6, (o.x != null ? o.x : 0.5) * Ws));
+    const m = w / 2 + 12, inX = x => Math.max(m, Math.min(Ws - m, x));          // 글자 테두리·빛까지 화면 안에
+    let cx = inX((o.x != null ? o.x : 0.5) * Ws);
     // 아이 얼굴 위에 글자가 오면 얼굴 옆으로(가운데 x 를 지정하지 않은 판정 글자만)
     const a = o.x == null && getActor ? getActor() : null;
     if (a) {
       const f = { x: a.x + a.w * 0.1, y: a.y - a.h * 0.12, w: a.w * 0.8, h: a.h * 0.42 };
       if (cx - w / 2 < f.x + f.w && f.x < cx + w / 2 && cy - h * 0.8 < f.y + f.h && f.y < cy + h * 0.5) {
         const right = Ws - (f.x + f.w), left = f.x;
-        cx = right >= left ? Math.min(Ws - w / 2 - 6, f.x + f.w + 10 + w / 2) : Math.max(w / 2 + 6, f.x - 10 - w / 2);
+        cx = inX(right >= left ? f.x + f.w + 10 + w / 2 : f.x - 10 - w / 2);
       }
     }
     el.style.top = cy + "px"; el.style.left = cx + "px";
@@ -107,7 +115,7 @@ export function createJuice(layer) {
     pop(text, o = {}) {
       tickBanner();
       if (o.hint && bq.current) return null;
-      const el = document.createElement("div"); el.className = "fx-pop " + (o.cls || "") + (o.hint ? " hint" : ""); el.textContent = text;
+      const el = document.createElement("div"); el.className = "fx-pop " + (o.cls || "") + (o.hint ? " hint" : ""); setRich(el, text);
       const fx = o.x != null ? o.x : 0.5;
       el.style.left = (fx * 100) + "%"; el.style.top = ((o.y != null ? o.y : 0.4) * 100) + "%";
       if (o.size) el.style.fontSize = o.size + "px";
@@ -162,8 +170,9 @@ export function createJuice(layer) {
       const x0 = (o.x != null ? o.x : 0.5) * W, y0 = (o.y != null ? o.y : 0.35) * H;
       for (let i = 0; i < n; i++) {
         const a = -Math.PI / 2 + (Math.random() * 2 - 1) * (o.spread || 1.2), v = (380 + Math.random() * 520) * (o.power || 1);   // power < 1 = 낮게(카드 아래에서만)
-        parts.push({ kind: Math.random() < 0.2 ? "dot" : "rect", x: x0, y: y0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 620, s: 4 + Math.random() * 6,
-          rot: Math.random() * 6, vr: (Math.random() * 2 - 1) * 12, c: (o.colors || COLORS)[i % (o.colors || COLORS).length], life: 1.6 + Math.random() * 1.4 });
+        const kr = Math.random();
+        parts.push({ kind: kr < 0.15 ? "dot" : kr < 0.6 ? "strip" : "rect", flip: Math.random() * 6, vf: 5 + Math.random() * 7, sway: Math.random() * 6, x: x0, y: y0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 620, s: 4 + Math.random() * 6,
+          rot: Math.random() * 6, vr: (Math.random() * 2 - 1) * 4, c: (o.colors || COLORS)[i % (o.colors || COLORS).length], life: 1.6 + Math.random() * 1.4 });
       }
       kick();
     },

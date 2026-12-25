@@ -14,9 +14,9 @@ export const DOGS = {
 const josa = (w, a, b) => ((w.charCodeAt(w.length - 1) - 0xac00) % 28 ? a : b);
 const ART = new URL("../../art/bak/", import.meta.url).href;
 export const pic = (name, cls, alt = "") => `<img class="${cls}" src="${ART}${name}.webp?v=1" alt="${alt}" draggable="false" onerror="this.style.visibility='hidden'">`;
-// 깃발 8칸(받은 것은 그림, 다음 것은 ? 반짝, 나머지는 점선)
+// 깃발 8칸(받은 것은 그림, 아직인 것은 연파랑 동그란 칸에 그 개의 그림자 · 다음 것은 금색 테로 두근)
 export function flagRow(k) {
-  return `<span class="bak-flags${k.stars ? " wstars" : ""}" role="img" aria-label="응원 깃발 ${k.flags.length}장 / 8장">${FLAGS.map((f, i) => (i < k.flags.length ? pic("flag-" + f, "fl") : `<i class="fl none${i === k.flags.length ? " next" : ""}"></i>`)).join("")}${k.stars ? `<em class="bak-stars">${pic("star", "st")}×${k.stars}</em>` : ""}</span>`;
+  return `<span class="bak-flags${k.stars ? " wstars" : ""}" role="img" aria-label="응원 깃발 ${k.flags.length}장 / 8장">${FLAGS.map((f, i) => (i < k.flags.length ? pic("flag-" + f, "fl") : `<i class="fl none${i === k.flags.length ? " next" : ""}">${pic(dogOf(f), "sil")}</i>`)).join("")}${k.stars ? `<em class="bak-stars">${pic("star", "st")}×${k.stars}</em>` : ""}</span>`;
 }
 
 export default {

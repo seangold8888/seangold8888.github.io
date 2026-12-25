@@ -6,6 +6,7 @@
 import { createStage } from "../render/stage.js?v=1";
 import { createActor, loadKidSprites, loadImage } from "../render/sprites.js?v=1";
 import * as Ph from "../events/basketball-physics.js?v=1";
+import { iconImage } from "../icons.js?v=1";
 
 const ART = new URL("../../art/", import.meta.url).href;
 const ACTS = { shoot: "shoot", idle: "shoot-idle", cheer: "shoot-cheer" };   // 동작 → 파일 이름(다른 종목 그림과 안 겹치게)
@@ -34,6 +35,9 @@ export function createView({ root, kid, demo = false, safe = null }) {
     sprites = s; actor = createActor(s);
   });
   let bg = null;
+  // 농구대(기둥·팔·보호대) · 백보드(정면 그림을 비스듬히 눕혀 그림) · 코트 뒤 끝 띠. 못 받으면 코드 그림(loadImage 가 실패도 기억해 다시 요청하지 않는다)
+  const hoop = {};
+  for (const n of ["stand", "board", "court-edge"]) loadImage(ART + `hoop/${n}.webp?v=1`).then(im => { hoop[n] = im; });
   loadImage(ART + "bg/field.webp?v=3").then(im => {
     if (!im) return;
     const avg = (y0, h, fb) => { try { const c = document.createElement("canvas"); c.width = c.height = 1; const x = c.getContext("2d"); x.drawImage(im, 0, im.height * y0, im.width, im.height * h, 0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; return `rgb(${d[0]},${d[1]},${d[2]})`; } catch (_) { return fb; } };
@@ -90,20 +94,27 @@ export function createView({ root, kid, demo = false, safe = null }) {
     // 코트 뒤 끝 그늘(코트가 흙 위에 놓여 보이게)
     const edge = g.createLinearGradient(0, far - 34, 0, far); edge.addColorStop(0, "rgba(60,35,15,0)"); edge.addColorStop(1, "rgba(60,35,15,.35)");
     g.fillStyle = edge; g.fillRect(x0, far - 34, x1 - x0, 34);
-    const wood = g.createLinearGradient(0, far, 0, y1); wood.addColorStop(0, "#cf9558"); wood.addColorStop(0.25, "#e4b072"); wood.addColorStop(1, "#c48549");
+    const wood = g.createLinearGradient(0, far, 0, y1); wood.addColorStop(0, "#a97c4e"); wood.addColorStop(0.25, "#b88958"); wood.addColorStop(1, "#98693c");          // 운동장 흙과 같은 밝기
     g.fillStyle = wood; g.fillRect(x0, far, x1 - x0, y1 - far);
-    g.save(); g.globalAlpha = 0.55; g.fillStyle = planks(g); g.fillRect(x0, far, x1 - x0, y1 - far); g.restore();     // 마루 판·나뭇결
-    g.fillStyle = "rgba(255,255,255,.7)"; g.fillRect(x0, far - 6, x1 - x0, 7);          // 코트 끝 흰 선
-    g.fillStyle = "rgba(60,30,10,.35)"; g.fillRect(x0, far + 1, x1 - x0, 3);
+    g.save(); g.globalAlpha = 0.42; g.fillStyle = planks(g); g.fillRect(x0, far, x1 - x0, y1 - far); g.restore();     // 마루 판·나뭇결
+    if (!hoop["court-edge"]) {
+      g.fillStyle = "rgba(255,255,255,.7)"; g.fillRect(x0, far - 6, x1 - x0, 7);          // 코트 끝 흰 선
+      g.fillStyle = "rgba(60,30,10,.35)"; g.fillRect(x0, far + 1, x1 - x0, 3);
+    }
     g.strokeStyle = "rgba(110,60,20,.14)"; g.lineWidth = 2;                                   // 마루 판 줄(원근)
     for (let y = far + 14, k = 0; y < y1; k++, y += 9 + k * 1.6) { g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); }
     // 운동장 햇빛 색에 맞춰 살짝(위는 밝게, 아래 가장자리는 어둡게)
     const amb = g.createLinearGradient(0, far, 0, y1); amb.addColorStop(0, "rgba(255,250,230,.18)"); amb.addColorStop(0.6, "rgba(255,250,230,0)"); amb.addColorStop(1, "rgba(50,25,5,.18)");
     g.fillStyle = amb; g.fillRect(x0, far, x1 - x0, y1 - far);
     // 광택(골대 쪽 조명)
-    const sh = g.createRadialGradient(sn.geo.rimX, 10, 10, sn.geo.rimX, 10, 700); sh.addColorStop(0, "rgba(255,250,230,.35)"); sh.addColorStop(1, "rgba(255,250,230,0)");
+    const sh = g.createRadialGradient(sn.geo.rimX, 10, 10, sn.geo.rimX, 10, 700); sh.addColorStop(0, "rgba(255,250,230,.2)"); sh.addColorStop(1, "rgba(255,250,230,0)");
     g.fillStyle = sh; g.fillRect(x0, far, x1 - x0, y1 - far);
+    if (hoop["court-edge"]) {          // 코트 뒤 끝: 고무 테두리 + 흰 선(그림을 좌우로 이어 붙임, 아래 마룻장은 바닥으로 스며든다)
+      const im = hoop["court-edge"], eh = 84, ew = eh * im.width / im.height, y = far - 16, sh2 = im.height * 0.42;
+      for (let x = Math.floor(x0 / ew) * ew; x < x1; x += ew) g.drawImage(im, 0, 0, im.width, sh2, x, y, ew + 1, eh * 0.42);
+    }
     const geo = sn.geo, D = 150, ftX = -300;
+    g.save(); g.beginPath(); g.rect(x0, far + 14, x1 - x0, y1 - far); g.clip();          // 바닥 선은 코트 끝 띠를 넘지 않게
     // 페인트존(청군 파랑)
     const k1 = P(ftX, 0, -D), k2 = P(geo.boardX, 0, -D), k3 = P(geo.boardX, 0, D), k4 = P(ftX, 0, D);
     const pz = g.createLinearGradient(k1.x, 0, k2.x, 0); pz.addColorStop(0, "rgba(47,107,255,.26)"); pz.addColorStop(1, "rgba(47,107,255,.4)");
@@ -114,7 +125,7 @@ export function createView({ root, kid, demo = false, safe = null }) {
     const R3 = sn.three - 30;
     g.lineWidth = 6; g.strokeStyle = "rgba(255,255,255,.92)"; g.beginPath();
     for (let i = 0; i <= 30; i++) { const a = -1.05 + (i / 30) * 2.1, p = P(-R3 * Math.cos(a), 0, R3 * Math.sin(a) * 0.55); i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); }
-    g.stroke();
+    g.stroke(); g.restore();
     // 지금 서는 자리 ★
     const sp = sn.kidX, pulse = 1 + Math.sin(st.t * 5) * 0.06;
     g.fillStyle = sn.three3 ? "rgba(255,210,63,.95)" : "rgba(255,255,255,.85)";
@@ -132,7 +143,7 @@ export function createView({ root, kid, demo = false, safe = null }) {
       let px = -rnd() * 120;
       while (px < 320) {
         const w = 90 + rnd() * 110, l = 0.85 + rnd() * 0.3;
-        x.fillStyle = `rgb(${Math.round(222 * l)},${Math.round(170 * l)},${Math.round(110 * l)})`; x.fillRect(px, row * 24, w, 24);
+        x.fillStyle = `rgb(${Math.round(186 * l)},${Math.round(138 * l)},${Math.round(88 * l)})`; x.fillRect(px, row * 24, w, 24);
         x.strokeStyle = "rgba(90,45,10,.22)"; x.lineWidth = 1; x.strokeRect(px + 0.5, row * 24 + 0.5, w, 23);
         for (let k = 0; k < 4; k++) { x.strokeStyle = `rgba(120,65,20,${0.06 + rnd() * 0.08})`; x.beginPath(); const yy = row * 24 + 4 + rnd() * 16; x.moveTo(px, yy); x.bezierCurveTo(px + w * 0.3, yy + rnd() * 4 - 2, px + w * 0.7, yy + rnd() * 4 - 2, px + w, yy); x.stroke(); }
         px += w;
@@ -148,11 +159,25 @@ export function createView({ root, kid, demo = false, safe = null }) {
     return pts;
   }
   function polyline(g, pts) { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); }
+  // 그림 농구대: 기둥 발 = (px, 0), 팔 높이 = armY. 백보드 그림(정면)은 지금 백보드 네 꼭짓점에 딱 맞춰 기울인다
+  function drawStandArt(g, geo, glow, px, armY) {
+    const s = hoop.stand, k = (6 - armY) / (s.height * 0.955), w = s.width * k, h = s.height * k;          // 팔 가운데 = 그림 위에서 4%, 기둥 가운데 = 왼쪽에서 75.8%
+    g.drawImage(s, px - w * 0.758, 6 - h, w, h);
+    const Dd = 190, a = P(geo.boardX, geo.boardTop, -Dd), b = P(geo.boardX, geo.boardTop, Dd), d = P(geo.boardX, geo.boardBot, -Dd), im = hoop.board, r = 26;
+    g.save(); g.transform((b.x - a.x) / 380, (b.y - a.y) / 380, 0, 1, a.x, a.y);
+    const bh = d.y - a.y;
+    g.fillStyle = "#12225c"; g.beginPath(); g.roundRect(52, 14, 380, bh, r); g.fill();          // 판 두께(뒤쪽 남색 옆면)
+    g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, 380, bh);
+    if (glow) { g.strokeStyle = `hsl(${(st.t * 240) % 360},90%,60%)`; g.lineWidth = 16; g.beginPath(); g.roundRect(4, 4, 372, bh - 8, r); g.stroke(); }
+    g.restore();
+    g.fillStyle = "#c2410c"; g.beginPath(); g.roundRect(Ph.RIM_R - 4, geo.rimY - 6, geo.boardX - Ph.RIM_R + 8, 12, 4); g.fill();          // 림을 다는 쇠
+  }
   function drawStand(g, geo, glow) {
     const px = geo.boardX + 150, armY = geo.rimY - 70;
     // 바닥 받침 그늘(진한 가운데 + 넓게 번짐) + 백보드가 바닥에 드리운 그림자
     { const ao = g.createRadialGradient(px, 6, 4, px, 6, 170); ao.addColorStop(0, "rgba(30,20,10,.45)"); ao.addColorStop(1, "rgba(30,20,10,0)"); g.fillStyle = ao; g.beginPath(); g.ellipse(px, 6, 170, 36, 0, 0, TAU); g.fill(); }
     { const bs = g.createRadialGradient(geo.boardX - 40, 18, 4, geo.boardX - 40, 18, 160); bs.addColorStop(0, "rgba(30,20,10,.22)"); bs.addColorStop(1, "rgba(30,20,10,0)"); g.fillStyle = bs; g.beginPath(); g.ellipse(geo.boardX - 40, 18, 160, 26, 0, 0, TAU); g.fill(); }
+    if (hoop.stand && hoop.board) { drawStandArt(g, geo, glow, px, armY); return; }
     // 기둥
     const pg = g.createLinearGradient(px - 16, 0, px + 16, 0); pg.addColorStop(0, "#1b2340"); pg.addColorStop(0.45, "#55638f"); pg.addColorStop(1, "#151b33");
     g.fillStyle = pg; g.beginPath(); g.roundRect(px - 16, armY - 10, 32, -armY + 10, 8); g.fill();
@@ -440,10 +465,12 @@ export function createView({ root, kid, demo = false, safe = null }) {
     const s = 1 + pop * 0.35;
     g.save(); g.translate(x, y); g.scale(s, s);
     g.font = "900 40px PlayNunito, PlayRound, Pretendard Variable, Pretendard, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-    const w = g.measureText(text).width + 36;
+    const ch = [...text][0], ic = iconImage(ch); if (ic) text = text.slice(ch.length).trim();          // 앞머리 그림글자 = 그림(art/ic)
+    const iw = ic ? 50 : 0, w = g.measureText(text).width + 36 + iw;
     g.fillStyle = "rgba(255,255,255,.92)"; g.strokeStyle = color; g.lineWidth = 6;
     g.beginPath(); g.roundRect(-w / 2, -30, w, 60, 30); g.fill(); g.stroke();
-    g.fillStyle = color; g.fillText(text, 0, 2);
+    if (ic) g.drawImage(ic, -w / 2 + 16, -22, 44, 44);
+    g.fillStyle = color; g.fillText(text, iw / 2, 2);
     g.restore();
   }
   function bubble(g, x, y, text) {

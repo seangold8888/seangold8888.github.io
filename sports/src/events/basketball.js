@@ -6,7 +6,7 @@ import * as Ph from "./basketball-physics.js?v=1";
 import { play, loadSounds } from "../sfx.js?v=2";
 
 const VIEWS = {
-  stage: () => import("../views/basketball-stage.js?v=1"),
+  stage: () => import("../views/basketball-stage.js?v=2"),
 };
 
 export default {

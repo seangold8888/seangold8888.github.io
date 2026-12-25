@@ -4,9 +4,10 @@ import { KIDS, TEAMS, kidById, kidArt, makeTeams, difficultyBadge } from "./kids
 import { loadSave, writeSave, recordResult } from "./save.js?v=1";
 import { sfx, unlock, setOn, play, loadSounds } from "./sfx.js?v=2";
 import { createQuiz } from "./quiz.js?v=2";
-import { createJuice } from "./juice.js?v=3";
+import { createJuice } from "./juice.js?v=4";
+import { setRich } from "./icons.js?v=1";
 import { createReplay } from "./replay.js?v=1";
-import { SLOTS, isOpen, loadEvent } from "./events/index.js?v=8";
+import { SLOTS, isOpen, loadEvent } from "./events/index.js?v=9";
 import { medalFor, rankResults, teamPoints, addPoints, winner, cpuScore, MEDAL_LABEL, TEAM_POINT_CAPTION, teamScoreText, podiumGroups } from "./scoring.js?v=1";
 import { safeArea } from "./layout.js?v=1";
 import { poseCanvas, CEREMONY_POSE, CHEER_POSE, CALM_POSE } from "./render/pose-card.js?v=1";
@@ -54,7 +55,24 @@ function show(id) {
   for (const s of SCREENS) $(s).hidden = s !== id;
   $("topbar").hidden = !(id === "title" || id === "lobby" || id === "eventCard");
   document.body.dataset.screen = id;
+  wipeOpen();
 }
+/* ---------- 화면 바꿈: 청백 깃발이 양쪽에서 덮고(0.16초) 그 뒤에서 화면을 바꾼 다음 연다(0.16초). 움직임 줄이기면 0.12초 흐려짐 ---------- */
+// 쓰는 법: await wipeClose(); …화면 만들기…; show(id) — 여는 것은 show 가 한다. 덮는 동안·여는 동안 누르기는 덮개가 받는다(두 번 누름 방지)
+let wipeP = null, wipeTm = 0;
+function wipeClose() {
+  if (wipeP) return wipeP;
+  const el = $("wipe"), ms = juice.calm() ? 120 : 160;
+  clearTimeout(wipeTm); el.hidden = false; void el.offsetWidth; el.classList.add("on");
+  wipeTm = setTimeout(wipeOpen, 4000);          // 혹시 화면을 못 만들어도 덮인 채로 남지 않게
+  return (wipeP = new Promise(r => setTimeout(r, ms + 20)));
+}
+function wipeOpen() {
+  if (!wipeP) return;
+  const el = $("wipe"); wipeP = null; clearTimeout(wipeTm); el.classList.remove("on");
+  wipeTm = setTimeout(() => { el.hidden = true; }, juice.calm() ? 130 : 180);
+}
+for (const t of ["click", "keydown"]) addEventListener(t, e => { if (!$("wipe").hidden) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 function toast(text, ms = 2200) {
   const t = $("toast"); t.textContent = text; t.hidden = false;
   clearTimeout(toast.tm); toast.tm = setTimeout(() => { t.hidden = true; }, ms);
@@ -321,7 +339,7 @@ function paintGoal(score) {
   if (!g.hold) paintGoalText(g);
   if (g.rival && !g.passed && score / g.th.gold > g.rival.rel) {      // 앞 차례 상대를 넘은 순간(뒤진 점수 차는 보여 주지 않는다)
     g.passed = true;
-    $("hudRival").textContent = "🔥 역전!"; $("hudRival").classList.add("won");
+    setRich($("hudRival"), "🔥 역전!"); $("hudRival").classList.add("won");
     sfx.crowd(1.3); juice.pop("역전!", { y: 0.3, cls: "gold" });
   }
 }
@@ -346,11 +364,11 @@ const hud = {
     goal = th ? { th, score: -1, medal: null, hold: false, tm: 0, rival: rivalNow, passed: false } : null;
     $("hudGoal").textContent = ""; if (goal) paintGoal(score);
     $("hudRival").hidden = !(goal && goal.rival); $("hudRival").classList.remove("won");
-    if (goal && goal.rival) { $("hudRival").dataset.team = goal.rival.team; $("hudRival").replaceChildren(`${TEAMS[goal.rival.team].name} `, medalImg(goal.rival.medal)); }
+    if (goal && goal.rival) { $("hudRival")._rich = null; $("hudRival").dataset.team = goal.rival.team; $("hudRival").replaceChildren(`${TEAMS[goal.rival.team].name} `, medalImg(goal.rival.medal)); }
     $("hudFace").src = kidArt(kid.id); $("hudName").textContent = kid.name;
     $("hudWho").dataset.team = kid.team || "";
     $("hudScore").textContent = score; $("hudRound").textContent = round; $("hudTime").style.width = "100%";
-    $("hudCombo").textContent = ""; $("hudBadges").textContent = ""; $("hudBuffs").innerHTML = ""; buffs.clear();
+    $("hudCombo").textContent = ""; setRich($("hudBadges"), ""); $("hudBuffs").innerHTML = ""; buffs.clear();
     $("hudDots").innerHTML = ""; $("hudRound").parentElement.classList.remove("dots");
     if (line) $("tapBtn").title = line;
     safeCache = null;
@@ -360,10 +378,10 @@ const hud = {
     const box = $("hudBuffs");
     const old = buffs.get(key);
     if (!text) { if (old) { old.remove(); buffs.delete(key); } return; }
-    if (old) { const t = old.querySelector("b"); if (t.textContent !== text) t.textContent = text; return; }
+    if (old) { setRich(old.querySelector("b"), text); return; }
     const el = document.createElement("span"); el.className = "buff " + (o.cls || "");
-    const b = document.createElement("b"); b.textContent = text;
-    const m = document.createElement("i"); m.textContent = "📐 수학 보너스!";
+    const b = document.createElement("b"); setRich(b, text);
+    const m = document.createElement("i"); setRich(m, "📐 수학 보너스!");
     el.append(b, m); box.appendChild(el); buffs.set(key, el);
   },
   // 기록 점(승부차기): list = [true(골)|false(못 넣음)…], total = 칸 수 — 점수판 진행 막대 대신
@@ -387,7 +405,7 @@ const hud = {
       const parts = [];
       if (o.mult && o.mult > 1) parts.push(`×${Math.round(o.mult * 100) / 100}`);
       if (o.shield) parts.push("🌈".repeat(o.shield));
-      $("hudBadges").textContent = parts.join(" ");
+      setRich($("hudBadges"), parts.join(" "));
     }
   },
   pulse(key) { const el = key === "combo" ? $("hudCombo") : $("hudScore"); el.classList.remove("pulse"); void el.offsetWidth; el.classList.add("pulse"); },
@@ -443,25 +461,24 @@ function paintEvents() {
   const strip = $("bakStrip"); strip.innerHTML = ""; strip.hidden = true;
   loadEvent("bak").then(ev => { if (!ev || !ev.tile) return; const t = ev.tile(humans(), NAMES); strip.innerHTML = `${t.face}<span><b>${t.line}</b>${t.rows.map(r => `<span class="bak-row">${r}</span>`).join("")}</span>`; strip.hidden = false; if (screen === "lobby") clearHead(document.querySelector(".lobby-actions")); });
 }
-function goLobby() {
-  stopDemo(); hud.hide(); $("arena").hidden = true; $("demoRoot").hidden = true;
+async function goLobby() {
+  await wipeClose();
+  juice.clear(); stopDemo(); hud.hide(); $("arena").hidden = true; $("demoRoot").hidden = true;
   if (lobby) { lobby.setPlayers(players); lobby.focus(null); }
   paintScoreboard(); paintEvents(); show("lobby"); clearHead(document.querySelector(".lobby-actions"));          // 세로 폰: 아이 머리가 단추 아래로
 }
 // 출발! = 한 번 탭으로 다음 종목 카드(아직 안 한 열린 종목 → 없으면 첫 종목). 경기장(종목 고르기)은 카드의 "다른 종목"에서.
 $("goBtn").addEventListener("click", () => {
   sfx.whistle(); players = makeTeams(selected);
-  stopDemo(); $("demoRoot").hidden = true; if (lobby) { lobby.setPlayers(players); lobby.focus(null); }
   const open = SLOTS.filter(isOpen), next = open.find(s => !session.played[s.id]) || open[0];
-  openEventCard(next.id);
+  openEventCard(next.id, true);
 });
 // 첫 화면 메달판 타일 = 그 종목 바로 고르기(11-22 대표님 "처음에 종목을 선택할 수 있게")
 function startPicked(id) {
   sfx.whistle(); players = makeTeams(selected);
-  stopDemo(); $("demoRoot").hidden = true; if (lobby) { lobby.setPlayers(players); lobby.focus(null); }
-  openEventCard(id);
+  openEventCard(id, true);
 }
-$("toTitle").addEventListener("click", () => { sfx.click(); goTitle(); });
+$("toTitle").addEventListener("click", async () => { sfx.click(); await wipeClose(); goTitle(); });
 function goTitle() {
   hud.hide(); $("arena").hidden = true; $("demoRoot").hidden = false;
   paintKids(); paintBoard(); show("title"); restartDemo();
@@ -469,9 +486,11 @@ function goTitle() {
 
 /* ---------- 종목 카드(진짜로 뛰기 켜기) ---------- */
 let cardEvent = null;
-async function openEventCard(id) {
+async function openEventCard(id, fromTitle = false) {
   const ev = await loadEvent(id);
   if (!ev) { toast("이 종목은 아직 준비 중이에요"); return; }
+  await wipeClose();
+  if (fromTitle) { stopDemo(); $("demoRoot").hidden = true; if (lobby) { lobby.setPlayers(players); lobby.focus(null); } }
   cardEvent = ev;
   setIcon($("evIcon"), SLOTS.find(s => s.id === id)); $("evName").textContent = ev.name; $("evHow").textContent = ev.howTo || "";
   const camOk = !!ev.cameraMode;
@@ -507,6 +526,8 @@ async function runEvent(ev) {
     if (token.cancelled) return;
     if (p.cpu) { results.push(await cpuTurn(ev, p, results)); continue; }
     // 차례 넘기기 화면
+    await wipeClose();
+    if (token.cancelled) return;
     $("turnTeam").textContent = TEAMS[p.team].name; $("turnCard").dataset.team = p.team;
     $("turnFace").src = kidArt(p.id, "cheer"); $("turnText").textContent = `다음은 ${k.name} 차례!`;
     // 앞 차례 상대 편 가운데 가장 잘한 결과(기준 대비 점수) → 차례 카드 한 줄·경기 중 꼬리표, 넘는 순간 "역전!"
@@ -536,14 +557,14 @@ async function runEvent(ev) {
 
 async function playTurn(ev, p, camera, token) {
   const k = kidById(p.id);
+  await wipeClose();
+  if (token.cancelled) return null;
   const root = $("arena"); root.innerHTML = ""; root.hidden = false; $("demoRoot").hidden = true;
   show(null); juice.clear();
   return new Promise(async resolve => {
     let done = false;
     const ctx = baseCtx({ root, kid: k, team: p.team, camera, onFinish: res => { if (done) return; done = true; finishTurn(res); } });
     function finishTurn(res) {
-      if (current && current.handle) { current.handle.stop(); current.handle = null; }
-      hud.hide(); root.hidden = true; pauseFns.clear(); resumeFns.clear(); tapFns.clear();
       const th = ev.medals(k.level, quiz.enabled);
       const score = Math.max(0, Math.round(res.score || 0));
       const medal = res.medal !== undefined ? res.medal : medalFor(score, th);
@@ -558,7 +579,13 @@ async function playTurn(ev, p, camera, token) {
   });
 }
 
-function quitEvent() {
+// 경기장 치우기: 결과를 저장한 뒤(showResult) 덮개가 닫힌 다음에
+function endTurn() {
+  if (current && current.handle) { current.handle.stop(); current.handle = null; }
+  hud.hide(); $("arena").hidden = true; pauseFns.clear(); resumeFns.clear(); tapFns.clear();
+}
+async function quitEvent() {
+  $("pause").hidden = true; await wipeClose();          // 덮이는 동안 경기는 멈춘 채로
   setPaused(false);
   if (!current) { goLobby(); return; }
   current.token.cancelled = true;
@@ -570,6 +597,7 @@ function quitEvent() {
 
 // 사촌 친구(컴퓨터) 차례: 점수가 0 에서 올라가고(두구두구), 내 결과가 있으면 나란히 놓고 견준다(순위 규칙 = 점수 ÷ 금 기준 그대로)
 async function cpuTurn(ev, p, results = []) {
+  await wipeClose();
   const k = kidById(p.id);
   const th = ev.medals(k.level, quiz.enabled), score = cpuScore(th), medal = medalFor(score, th);
   const mine = rankResults(results.filter(x => !x.cpu && x.team !== p.team))[0] || null;
@@ -608,6 +636,7 @@ function bragLine(st = {}) {
 async function showResult(ev, p, r) {
   const k = kidById(p.id);
   const up = recordResult(save, ev.id, p.id, r.score, r.medal); save.plays++; writeSave(save);
+  await wipeClose(); endTurn();
   juice.clear();          // 종목 띠("끝!")가 결과 카드 제목·다음 단추를 가리지 않게
   $("resMedal").replaceChildren(medalImg(r.medal));
   $("resMedal").className = "medal-big " + (r.medal || "none");
@@ -639,10 +668,11 @@ async function ceremony(ev, results) {
   const gain = teamPoints(results);
   session.total = addPoints(session.total, gain); session.events++;
   session.played[ev.id] = results;
+  await wipeClose();
   const ci = document.createElement("span"); setIcon(ci, SLOTS.find(s => s.id === ev.id)); $("cerTitle").replaceChildren(ci, ` ${ev.name} 시상식`);
   const pod = $("podium"); pod.innerHTML = "";
   const PZ = CEREMONY_POSE[ev.id] || { win: CHEER_POSE, still: CALM_POSE };
-  const podH = () => (innerHeight < 500 ? Math.round(innerHeight * 0.34) : Math.round(Math.min(260, innerHeight * 0.28, innerWidth * 0.36)));
+  const podH = () => (innerHeight < 500 ? Math.round(innerHeight * 0.34) : innerWidth > innerHeight ? Math.round(Math.min(270, innerHeight * 0.305)) : Math.round(Math.min(260, innerHeight * 0.28, innerWidth * 0.36)));
   const { order, rest } = podiumGroups(ranked);
   for (const grp of order) {
     const col = document.createElement("div"); col.className = `pod p${grp.rank}` + (grp.shared ? " shared" : "") + (grp.results.length === 1 ? " " + grp.results[0].team : "");
@@ -683,8 +713,8 @@ async function ceremony(ev, results) {
 }
 
 /* ---------- 폐회식 ---------- */
-$("finalBtn").addEventListener("click", () => {
-  sfx.fanfare();
+$("finalBtn").addEventListener("click", async () => {
+  sfx.fanfare(); await wipeClose();
   const w = winner(session.total);
   $("finalTitle").textContent = w === "tie" ? "청군 백군 무승부! 모두 최고!" : `${TEAMS[w].name} 우승!`;
   const box = $("finalTeams"); box.innerHTML = "";
@@ -701,12 +731,12 @@ $("finalBtn").addEventListener("click", () => {
   $("finalCap").textContent = TEAM_POINT_CAPTION;
   show("final"); lobby.empty(); lobby.cheer(w === "tie" ? "all" : w, 6); juice.confetti(260, { y: 0.15, spread: 1.6 }); sfx.crowd(1.5);
 });
-$("finalHome").addEventListener("click", () => { sfx.click(); session.total = { blue: 0, white: 0 }; session.played = {}; session.events = 0; goTitle(); });
+$("finalHome").addEventListener("click", async () => { sfx.click(); await wipeClose(); session.total = { blue: 0, white: 0 }; session.played = {}; session.events = 0; goTitle(); });
 
 /* ---------- 카메라(진짜로 뛰기): 한 종목 동안 한 번 켜고, 선수마다 다시 맞춘다 ---------- */
 async function prepareCamera() {
   if (poseSession === false) return null;          // 이번 종목에서 이미 실패 → 손가락
-  show("calib");
+  await wipeClose(); show("calib");
   $("calibPrivacy").textContent = "👪 " + PRIVACY_LINE; $("calibFill").style.width = "0%";
   $("calibText").textContent = "카메라를 켜는 중…";
   let skip = false; const skipP = once($("calibSkip")).then(() => { skip = true; });

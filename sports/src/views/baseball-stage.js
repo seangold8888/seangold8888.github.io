@@ -75,7 +75,7 @@ export function createView({ root, kid, demo = false, frame = null, safe = null 
     // 좁은 세로 화면: 투수를 더 뒤(위)에 작게 → 공이 위에서 아래로 길게 온다. 넓은 화면: 타자 왼쪽·투수 오른쪽.
     const tall = vw < 480;
     // 11-22 타자를 뒤에서 본다(야구 게임 화면처럼): 타자는 앞쪽 가운데 오른편, 홈 플레이트는 타자 왼쪽 앞, 투수는 그 똑바로 뒤(깊이)
-    const batX = tall ? vw * 0.1 : Math.min(vw * 0.14, 190), homeX = batX - 0.34 * KH, pitX = homeX + (tall ? 0 : 6);
+    const batX = tall ? vw * 0.1 : Math.min(vw * 0.14, 190), homeX = batX - 0.34 * KH, pitX = homeX + (tall ? 0 : -78);          // 가로: 투수·마운드를 왼쪽으로 — 공 놓는 손이 타자 몸에 가리지 않게(공이 끝나는 자리·고리는 그대로)
     const img = (fx, fy) => ({ x: -PW / 2 + fx * PW, y: -ground * PH + fy * PH });
     return {
       vw, PH, PW, img, batX, pitX, pitY: tall ? -195 : -165, pitS: tall ? 0.4 : 0.46, tall,
