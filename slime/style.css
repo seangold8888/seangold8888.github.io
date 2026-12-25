@@ -70,8 +70,9 @@ header{position:fixed;left:0;right:0;top:0;z-index:4;padding:calc(24px + env(saf
 #playroom.closing,#workshop.closing{animation:dlg-out .15s ease-in forwards;pointer-events:none}#playroom.closing::backdrop,#workshop.closing::backdrop{animation:dlg-unfade .15s forwards}
 @keyframes dlg-in{from{opacity:0;transform:translateY(14px) scale(.96)}}@keyframes dlg-out{to{opacity:0;transform:translateY(10px) scale(.97)}}@keyframes dlg-fade{from{opacity:0}}@keyframes dlg-unfade{to{opacity:0}}
 @media(min-width:900px){#playroom,#workshop{margin-right:24px}
- /* 창이 오른쪽에 떠 있는 동안 무대 그림만 왼쪽으로 밀어 슬라임이 다 보이게(카메라·물리는 그대로) */
- #jelly{transition:opacity .6s,transform .25s ease-out}body:has(:is(#playroom,#workshop)[open]:not(.closing)) #jelly{transform:translateX(var(--peek,-10%)) scale(1.2)}}
+ /* 창이 오른쪽에 떠 있는 동안: 무대는 3D 쪽에서 옆으로 민다(main.js slideView). 창에 반쯤 잘리던 줄들과 옮겨 온 슬라임에 겹치는 왼쪽 글은 숨긴다 */
+ .friend-actions,#toy-hud,#food-hud,.flavors,.top-actions{transition:opacity .15s}
+ body:has(:is(#playroom,#workshop)[open]:not(.closing)) :is(.friend-actions,.hints,#toy-hud,#food-hud,.flavors,.top-actions,.copy){opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s .15s}}
 /* 창 안 단추도 큰 단추 5개와 같은 두께·눌림 */
 html[data-play] :is(#playroom .toy-options button,#playroom .accessory-color,#playroom .name-row button,#room-close,#shop-close,#workshop .shop-tabs button,#workshop .paint,#workshop .mixin,#bowl-clear,#room-rest){transition:transform .06s;box-shadow:0 4px 0 #c9dbe8,0 8px 16px #30405814}
 html[data-play] :is(#playroom .toy-options button,#playroom .accessory-color,#room-close,#shop-close,#workshop .paint,#workshop .mixin,#bowl-clear,#room-rest){background:linear-gradient(180deg,#fff,#eef7ff);border-color:#fff}
@@ -112,3 +113,9 @@ html[data-play] .hub-play-chip{left:calc(34px + env(safe-area-inset-left))!impor
  .hints{top:74px}#toy-hud:not([hidden]){top:122px}#cheer{top:122px;left:calc(100vw - 132px)}
 }
 @media(prefers-reduced-motion:reduce){#playroom[open],#workshop[open],#playroom[open]::backdrop,#workshop[open]::backdrop{animation:none}.hints.dim,#jelly{transition:none}html[data-play] :is(#playroom,#workshop) button{transition:none}}
+
+/* ===== 12-25 둘째 바퀴: 큰 단추 5개에 그림(글자 왼쪽, 휴대폰은 글자 위) ===== */
+.friend-actions .has-art::before{content:'';display:inline-block;width:26px;height:26px;margin:-4px 7px -4px -3px;vertical-align:middle;background:var(--art) center/contain no-repeat;filter:drop-shadow(0 1px 1px #2a557a40)}
+@media(max-width:699px){html[data-play] .friend-actions button{min-height:58px;padding-top:4px;padding-bottom:5px;line-height:1.2;border-radius:22px}.friend-actions .has-art::before{display:block;width:24px;height:22px;margin:0 auto 2px}
+ #toy-hud:not([hidden]){top:calc(202px + env(safe-area-inset-top))}#cheer{top:calc(264px + env(safe-area-inset-top))}}
+@media(prefers-reduced-motion:reduce){:is(.friend-actions,.hints,#toy-hud,#food-hud,.flavors,.top-actions){transition:none!important}}

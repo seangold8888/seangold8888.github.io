@@ -67,7 +67,7 @@
 @media(max-width:699px){#food-hud:not([hidden]){top:calc(235px + env(safe-area-inset-top));gap:4px}.food{width:48px;min-height:54px}.food b{font-size:21px}.grow{min-width:56px}}
 @media(max-height:500px) and (min-width:700px){#food-hud:not([hidden]){top:calc(146px + env(safe-area-inset-top));left:28px;transform:none}}
 .spark{position:absolute;left:var(--x);top:var(--y);font-size:var(--s);color:var(--color);text-shadow:0 2px 0 #fff;animation:spark .95s ease-out forwards;pointer-events:none}
-@keyframes spark{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}15%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r)) scale(.75)}}
+@keyframes spark{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}15%,55%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r)) scale(.75)}}
 @media(prefers-reduced-motion:reduce){.spark{display:none}.bowl.wobble .bowl-slime,.drop-fall{animation:none}.bowl .blob .glit,.grow.full .grow-bar i{animation:none}}
 /* 12-23 아직 못 찾은 비밀 레시피가 되면 그릇 테두리가 금빛으로 깜빡인다 */
 .bowl.secret{border-color:#f1c75b;animation:bowl-gold .8s ease-in-out infinite alternate}
@@ -98,3 +98,12 @@
 @media(max-width:699px){#food-hud:not([hidden]){top:calc(190px + env(safe-area-inset-top))}.food{flex-direction:column;width:48px;min-height:46px;padding:1px;gap:0}.food b{font-size:20px;line-height:1.15}#food-close{padding:8px 9px}}
 @media(max-height:500px) and (min-width:700px){#food-hud:not([hidden]){top:122px;gap:4px}.food{padding:2px 9px 2px 6px}}
 @media(prefers-reduced-motion:reduce){.bowl.has-art.secret::before{animation:none;filter:drop-shadow(0 0 4px #ffc21f) drop-shadow(0 0 12px #ffd23f)}}
+/* ===== 12-25 둘째 바퀴: 축하 조각·고리·간식 그림 ===== */
+.fx{width:var(--s);height:var(--s);text-shadow:none;filter:drop-shadow(0 2px 3px #2a557a40)}
+.fx::before{content:'';position:absolute;inset:0;background:var(--art) center/contain no-repeat}
+.fx.glint::before{background:var(--color);-webkit-mask:var(--art) center/contain no-repeat;mask:var(--art) center/contain no-repeat}
+.ring{position:absolute;left:var(--x);top:var(--y);width:260px;height:260px;margin:-130px 0 0 -130px;border-radius:50%;border:12px solid var(--color);box-shadow:0 0 0 4px #fffc,inset 0 0 0 4px #fffc;animation:ring .45s ease-out forwards}
+@keyframes ring{0%{opacity:.95;transform:scale(.154)}55%{opacity:.8}100%{opacity:0;transform:scale(1)}}
+.food b.has-art{font-size:0;width:26px;height:26px;background:var(--art) center/contain no-repeat}
+@media(max-width:699px){.food b.has-art{width:24px;height:24px}#food-hud:not([hidden]){top:calc(202px + env(safe-area-inset-top))}}
+@media(prefers-reduced-motion:reduce){.ring{display:none}}

@@ -7,7 +7,7 @@ const{chromium}=require('playwright'),assert=require('node:assert/strict'),fs=re
  for(const dx of [-15,10,35,10,-15,-35,-15,10,35])await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[pt(xy.x+dx,xy.y)]});
  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});assert.ok(await p.evaluate(()=>__slime.state().count>=2));assert.equal(await p.evaluate(()=>__slime.state().held),false);
  assert.ok(await p.evaluate(()=>__slime.expression.ripples.value.some(x=>x.w>=0)));await p.screenshot({path:path.join(out,'pet.png')});console.log('PASS actual finger stroking, affection, ripple pool and release');
- async function choose(toy){await p.locator('#play-menu').click();await p.locator('[data-toy='+toy+']').click();await p.evaluate(()=>{__slime.advance(.1);__slime.renderOnce();});}
+ async function choose(toy){await p.locator('#play-menu').click();await p.locator('[data-toy='+toy+']').click();await p.waitForFunction(()=>!document.querySelector('dialog[open]')&&!__slime.camera.view?.enabled);await p.evaluate(()=>{__slime.advance(.1);__slime.renderOnce();});}
  async function toyPoint(kind){return p.evaluate(kind=>{const s=__slime,m=kind==='bubbles'?s.toys.bubbles[0]:s.toys.ball,v=m.position.clone().project(s.camera);return{x:(v.x*.5+.5)*innerWidth,y:(-.5*v.y+.5)*innerHeight};},kind);}
  await choose('bubbles');let hit=await toyPoint('bubbles');await p.touchscreen.tap(hit.x,hit.y);assert.equal(await p.evaluate(()=>__slime.toys.state().hits),1);assert.equal(await p.evaluate(()=>__slime.toys.bubbles[0].visible),false);await p.screenshot({path:path.join(out,'bubbles.png')});
  await choose('ball');hit=await toyPoint('ball');await p.touchscreen.tap(hit.x,hit.y);assert.ok(await p.evaluate(()=>__slime.toys.state().hits>=1));

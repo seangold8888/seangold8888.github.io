@@ -103,16 +103,21 @@ function gift(item){friend.dress(item.id);
   sparkle(p.x,p.y-20,{glyphs:['✦','♥','★'],colors:['#ffd23f','#ea70a0','#f582b1'],n:16,spread:170,big:true});
   setTimeout(()=>mood(item.name+' 선물을 받았어요! 놀이 · 꾸미기에서 바꿀 수 있어요.'),0);});}
 function touch(){const now=moodClock();if(sleeping){solver.jump(3.6);surpriseUntil=now+.8;audio.play('wake');}lastTouch=now;autoAt=now+6+Math.random()*2;sleeping=false;audio.unlock();audio.wake();}
+// 조각 그림: 다 받은 것만 쓰고, 못 받으면 글자 조각 그대로. ✦ 는 모양만 빌려(mask) 그때그때의 색으로 칠한다.
+const fxArt={};for(const [glyph,name] of [['✦','fx-glint'],['♥','fx-heart'],['★','fx-star'],...FOODS.map(f=>[f.icon,'food-'+f.id])]){const img=new Image();img.onload=()=>{fxArt[glyph]=img.src;};img.src=new URL('../art/'+name+'.webp?v=1',import.meta.url).href;}
+function piece(e,glyph){if(!fxArt[glyph]){e.textContent=glyph;return;}e.classList.add('fx');if(glyph==='✦')e.classList.add('glint');e.style.setProperty('--art','url("'+fxArt[glyph]+'")');}
+// 절정(뿅·새 슬라임·별 5개)의 둘째 층: 그 자리에서 한 번 퍼지는 고리.
+function ring(x,y,color){if(reduced())return;const e=document.createElement('span');e.className='ring';e.style.cssText='--x:'+x+'px;--y:'+y+'px;--color:'+color;$('particles').append(e);e.addEventListener('animationend',()=>e.remove(),{once:true});}
 function particles(x,y,kind='heart'){
  if(reduced())return;
- for(let i=0;i<(kind==='sleep'?1:4);i++){const e=document.createElement('span');e.className=kind==='sleep'?'sleep-z':'heart';e.textContent=kind==='sleep'?'z':i%2?'✦':'♥';
- e.style.cssText='--x:'+x+'px;--y:'+y+'px;--s:'+(kind==='sleep'?24:16+Math.random()*9)+'px;--color:'+(kind==='sleep'?'#8796a1':i%2?flavors[flavorIndex].deep:'#ea70a0')+';--dx:'+((Math.random()-.5)*95)+'px;--r:'+((Math.random()-.5)*40)+'deg';
+ for(let i=0;i<(kind==='sleep'?1:4);i++){const e=document.createElement('span');e.className=kind==='sleep'?'sleep-z':'heart';
+ e.style.cssText='--x:'+x+'px;--y:'+y+'px;--s:'+(kind==='sleep'?24:16+Math.random()*9)+'px;--color:'+(kind==='sleep'?'#8796a1':i%2?flavors[flavorIndex].deep:'#ea70a0')+';--dx:'+((Math.random()-.5)*95)+'px;--r:'+((Math.random()-.5)*40)+'deg';if(kind==='sleep')e.textContent='z';else piece(e,i%2?'✦':'♥');
  $('particles').append(e);e.addEventListener('animationend',()=>e.remove(),{once:true});}
 }
-function sparkle(x,y,{glyphs=['✦','♥'],colors=['#ffd23f','#ea70a0'],n=10,spread=120,rise=40,big=false}={}){
+function sparkle(x,y,{glyphs=['✦','♥'],colors=['#ffd23f','#ea70a0'],n=10,spread=120,rise=40,big=false,layers=big}={}){
  if(reduced())return;n=Math.min(24,n);
- for(let i=0;i<n;i++){const e=document.createElement('span'),a=i/n*Math.PI*2+Math.random()*.4,r=spread*(.55+Math.random()*.45);e.className='spark';e.textContent=glyphs[i%glyphs.length];
-  e.style.cssText='--x:'+x+'px;--y:'+y+'px;--s:'+((big?24:14)+Math.random()*(big?18:12))+'px;--color:'+colors[i%colors.length]+';--dx:'+(Math.cos(a)*r)+'px;--dy:'+(Math.sin(a)*r*.75-rise)+'px;--r:'+((Math.random()-.5)*90)+'deg'+(big?';animation-duration:1.4s':'');
+ for(let i=0;i<n;i++){const e=document.createElement('span'),a=i/n*Math.PI*2+Math.random()*.4,r=spread*(.55+Math.random()*.45);e.className='spark';
+  e.style.cssText='--x:'+x+'px;--y:'+y+'px;--s:'+(layers?(i%4?16+Math.random()*10:40+Math.random()*12):14+Math.random()*12)+'px;--color:'+colors[i%colors.length]+';--dx:'+(Math.cos(a)*r)+'px;--dy:'+(Math.sin(a)*r*.75-rise)+'px;--r:'+((Math.random()-.5)*90)+'deg'+(big?';animation-duration:1.4s':'');piece(e,glyphs[i%glyphs.length]);
   $('particles').append(e);e.addEventListener('animationend',()=>e.remove(),{once:true});}
 }
 // 완성 순간의 큰 글(별 5개·선물·새 슬라임). 누를 수 없고 단추를 가리지 않는 자리에 뜬다.
@@ -153,7 +158,7 @@ const toys=jellyToys(scene,camera,solver,(kind,hits,note)=>{
  if(kind==='round'){paintToys();audio.play('wake');if(performance.now()>partyUntil)mood(hits+'판! 별 다섯 개가 다시 나타났어요.');return;}   // 선물 알림 글은 덮지 않는다
  // 별 다섯 개째: 선물 알림보다 먼저 축하하도록 bump() 앞에서 줄을 선다.
  const done=kind==='star'&&hits===5;
- if(done)party(1950,()=>{audio.play('stars');cheer('별 5개 다 찾았다!',{ms:1400,wait:550});if(!reduced())solver.jump(6.5);const p=screen();sparkle(p.x,p.y-30,{glyphs:['★','✦'],colors:['#ffd23f','#ffb42a','#ea70a0'],n:20,spread:210,rise:60,big:true});});
+ if(done)party(1950,()=>{audio.play('stars');cheer('별 5개 다 찾았다!',{ms:1400,wait:550});if(!reduced())solver.jump(6.5);const p=screen();ring(p.x,p.y,'#ffb42a');sparkle(p.x,p.y-30,{glyphs:['★','✦'],colors:['#ffd23f','#ffb42a','#ea70a0'],n:20,spread:210,rise:60,big:true});});
  bump();happyUntil=moodClock()+(done?2.2:1.3);audio.play(kind,kind==='star'?hits:note??1);const p=screen();particles(p.x,p.y);paintToys();
  mood(kind==='star'?(hits===5?'별 다섯 개를 모두 찾았어요! '+(reduced()?'다시 눌러 한 번 더 해 봐요.':'곧 새 별이 나타나요.'):'반짝! 별 '+hits+'개를 찾았어요.'):kind==='note'?'딩동! 색깔 벨로 나만의 노래를 만들어요.':kind==='bubble'?'퐁! 비눗방울이 터졌어요.':kind==='ball'?'데굴데굴! 말랑이랑 공을 주고받아요.':'통통! 트램펄린 위에서 높이 뛰어요.');});
 function jump(){touch();if(solver.jump()){happyUntil=moodClock()+1;bump();mood('통통! 두 번 콕 누르면 높이 뛰어요.');}}
@@ -164,9 +169,16 @@ function reset(){clearParty();input.cancel();food.clear();splitAt=0;solver.reset
 $('reset').addEventListener('click',reset);
 function paintPetMode(){$('pet-button').setAttribute('aria-pressed',String(petMode));$('pet-button').innerHTML=petMode?'쓰다듬기 ✓<span class="wide"> · 잡기로</span>':'<span class="wide">살살 </span>쓰다듬기';}
 $('pet-button').addEventListener('click',()=>{input.cancel();petMode=!petMode;paintPetMode();touch();mood(petMode?'손가락으로 몸을 살살 문질러 주세요.':'이제 잡아 늘리고 던질 수 있어요.');});
-// 넓은 화면에서 창이 오른쪽에 뜰 때 무대 그림을 얼마나 밀지(CSS --peek): 지금 슬라임 자리가 왼쪽 3분의 1쯤에 오게.
-function peek(){const w=innerWidth;canvas.style.setProperty('--peek',Math.round(clamp(w*.36-(w/2+(screen().x-w/2)*1.2),-w*.1,w*.1))+'px');}
-$('play-menu').addEventListener('click',()=>{input.cancel();paintFriend();peek();$('playroom').showModal();});$('room-close').addEventListener('click',()=>shut($('playroom')));
+// 넓은 화면에서 창이 오른쪽에 떠 있는 동안 3D 화면만 옆으로 민다(카메라·물리는 그대로). 뜰 때 0.25초, 닫힐 때는 창과 같이 0.15초. 누르기 좌표도 같은 투영을 쓰니 미는 도중에도 보이는 자리가 맞는다.
+const dialogs=[$('playroom'),$('workshop')];let viewX=0,viewFrom=0,viewGoal=0,viewAt=0,viewUp=false;
+function setView(x){viewX=x;if(x)camera.setViewOffset(innerWidth,innerHeight,x,0,innerWidth,innerHeight);else camera.clearViewOffset();}
+// 슬라임들의 가운데가 창 왼쪽 빈 자리의 가운데(1180 에서 왼쪽 3분의 1쯤)로 오는 값. 지금 놀던 슬라임이 먼저 다 보이게 하고, 한계는 화면의 22%.
+function viewShift(){const w=innerWidth,free=w-504,main=screen().x+viewX,xs=[main,...buddies.list.map((_,i)=>buddyScreen(i).x+viewX)];
+ return Math.round(clamp(clamp((Math.min(...xs)+Math.max(...xs))/2-free/2,main-free+w*.12,main-w*.12),-w*.22,w*.22));}
+function slideView(now){const up=innerWidth>=900&&dialogs.some(d=>d.open&&!d.classList.contains('closing'));
+ if(up!==viewUp||(up&&viewX===viewGoal&&screen().x>innerWidth-504)){viewUp=up;viewFrom=viewX;viewGoal=up?viewShift():0;viewAt=now;}
+ if(viewX===viewGoal)return;const k=reduced()?1:clamp((now-viewAt)/(viewUp?250:150),0,1);setView(k<1?viewFrom+(viewGoal-viewFrom)*(1-(1-k)**3):viewGoal);}
+$('play-menu').addEventListener('click',()=>{input.cancel();paintFriend();$('playroom').showModal();});$('room-close').addEventListener('click',()=>shut($('playroom')));
 for(const b of document.querySelectorAll('[data-toy]'))art(b,'toy-'+b.dataset.toy);
 $('name-form').addEventListener('submit',e=>{e.preventDefault();friend.rename($('friend-name').value);room.active.name=cleanName(friend.data.name,room.active.name);room.save();paintFriend();mood('안녕, '+friend.data.name+'! 내 이름을 기억할게요.');});
 function paintToys(){const s=toys.state();for(const b of document.querySelectorAll('[data-toy]'))b.setAttribute('aria-pressed',String(b.dataset.toy===s.mode));$('trampoline-button').setAttribute('aria-pressed',String(s.mode==='trampoline'));
@@ -189,7 +201,7 @@ addEventListener('keydown',e=>{
  const axes={ArrowLeft:['vx',-3],ArrowRight:['vx',3],ArrowUp:['vz',-2.5],ArrowDown:['vz',2.5]};if(axes[e.code]){e.preventDefault();touch();const[a,v]=axes[e.code];solver.body[a]=v;happyUntil=moodClock()+.5;}
 });
 function layout(){
- const w=innerWidth,h=innerHeight,portrait=w/h<.9,dpr=Math.min(devicePixelRatio||1,2,Math.sqrt((coarse?1.4e6:3e6)/(w*h)))*quality.pixelScale;renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);
+ camera.clearViewOffset();const w=innerWidth,h=innerHeight,portrait=w/h<.9,dpr=Math.min(devicePixelRatio||1,2,Math.sqrt((coarse?1.4e6:3e6)/(w*h)))*quality.pixelScale;renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);
  camera.aspect=w/h;camera.fov=portrait?40:30;const tangent=Math.tan(camera.fov*Math.PI/360),tilt=(portrait?15:12)*Math.PI/180;
  const d=Math.max(2.73/((portrait?.5:.24)*2*tangent*camera.aspect),2.065/(.3*2*tangent));
  viewTarget.set(0,1.033+((portrait?.54:.60)-.5)*2*d*tangent,0);baseCamera.set(0,viewTarget.y+Math.sin(tilt)*d,Math.cos(tilt)*d);
@@ -199,6 +211,7 @@ function layout(){
  solver.bounds.yMax=Math.max(.8,top.y-2.065);
  const ray=new THREE.Raycaster(),probe=new THREE.Vector3();ray.setFromCamera(new THREE.Vector2(0,portrait?-.62:-.8),camera);ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),probe);
  solver.bounds.zMax=clamp(probe.z-1.25,.35,4);solver.body.x=clamp(solver.body.x,-solver.bounds.x,solver.bounds.x);stage.resize(w,h,dpr,quality.low||coarse);
+ if(viewX){setView(viewX);viewUp=null;}   // 창이 뜬 채 화면 크기가 바뀌면 밀 만큼을 다시 잰다
 }
 addEventListener('resize',layout,{passive:true});layout();
 // ---- Room-mates, snacks and the workshop -------------------------------------------
@@ -233,10 +246,12 @@ function paintFood(){
  $('grow-label').textContent=full?(canSplit?'곧 뿅!':'다 컸어요!'):'쑥쑥 '+fed+' / '+FEED_FULL;$('grow-label').parentElement.classList.toggle('full',full);
  $('food-button').setAttribute('aria-pressed',String(foodOpen));$('food-hud').hidden=!foodOpen;
 }
+// 큰 단추 5개의 그림: 글자가 바뀌어도(쓰다듬기 ✓) 남게 ::before 로 건다.
+for(const [id,name] of [['pet-button','btn-pet'],['play-menu','toy-none'],['trampoline-button','toy-trampoline'],['shop-button','bowl'],['food-button','food-berry']])art($(id),name);
 function setFood(open){input.cancel();touch();foodOpen=open;if(open&&toys.state().mode!=='none'){toys.choose('none');paintToys();}paintFood();
  if(open)mood(josa(room.active.name,'이','가')+' 배고파요! 간식을 콕 눌러 주세요. 많이 먹으면 둘로 뿅!');}
 FOODS.forEach(f=>{const b=document.createElement('button');b.type='button';b.className='food';b.dataset.food=f.id;b.setAttribute('aria-label',f.name+' 주기');
- b.innerHTML='<b aria-hidden="true">'+f.icon+'</b>'+f.name;b.addEventListener('click',()=>feed(f.id));$('foods').append(b);});
+ b.innerHTML='<b aria-hidden="true">'+f.icon+'</b>'+f.name;b.addEventListener('click',()=>feed(f.id));$('foods').append(b);art(b.firstChild,'food-'+f.id);});
 $('food-button').addEventListener('click',()=>setFood(!foodOpen));$('food-close').addEventListener('click',()=>setFood(false));
 function feed(id){
  touch();if(splitAt)return false;
@@ -260,7 +275,7 @@ function doSplit(){
  const buddy=buddies.add(twin,paintOf(twin),{x:b.x+dir*.25,z:b.z+.1,y:b.y,size});b.x-=dir*.25;
  solver.body.vx=-dir*2.4;buddy.solver.body.vx=dir*2.4;solver.jump(5.2);buddy.solver.jump(5.2);buddy.happyUntil=moodClock()+1.5;
  happyUntil=moodClock()+1.5;audio.play('split');bump();if(!reduced())stage.splash(b,5);
- const p=screen();sparkle(p.x,p.y,{glyphs:['✦','♥','★'],colors:[paintNow.deep,'#ffd23f','#ea70a0'],n:14,spread:170,rise:20});
+ const p=screen();ring(p.x,p.y,paintNow.deep);sparkle(p.x,p.y,{glyphs:['✦','♥','★'],colors:[paintNow.deep,'#ffd23f','#ea70a0'],n:14,spread:170,rise:20,layers:true});
  mood('뿅! 둘로 나뉘었어요! '+josa(twin.name,'이','가')+' 태어났어요.');paintFood();return true;
 }
 function swapWith(b){
@@ -295,7 +310,7 @@ function makeSlime(look,name){
 }
 function born(){
  const b=birth;if(!b)return;birth=null;
- party(b.secretNew?2200:b.isNew?1700:500,()=>{const p=screen();
+ party(b.secretNew?2200:b.isNew?1700:500,()=>{const p=screen();if(b.isNew)ring(p.x,p.y,b.look.deep);
   sparkle(p.x,p.y,{glyphs:b.secretNew?['★','✦','♥','✦']:['✦','♥'],colors:[b.look.deep,b.look.color,'#ffd23f'],n:b.secretNew?24:14,spread:b.secretNew?230:160,big:b.isNew});
   if(b.secretNew){audio.play('secretborn');cheer('비밀 레시피 발견!',{sub:b.name+' · 도감 '+dex.secrets.size+' / '+SECRETS.length,gold:true,ms:2200});}
   else if(b.isNew){audio.play('born');cheer('새 슬라임!',{sub:b.name,ms:1700});}});
@@ -304,7 +319,7 @@ function summon(e){touch();const entry={kind:'recipe',drops:{...e.drops},mix:{..
  mood(josa(entry.name,'이','가')+' 놀러 왔어요!'+note);}
 function restBuddies(){for(const b of [...buddies.list])buddies.remove(b);room.slimes.length=1;room.save();paintFood();mood('작은 친구들은 도감에서 쉬어요. 또 만들어도 돼요!');}
 const shop=workshopUI({dex,audio,room,onMake:makeSlime,onSummon:summon,onRest:restBuddies});
-$('shop-button').addEventListener('click',()=>{input.cancel();touch();peek();shop.open('make');});
+$('shop-button').addEventListener('click',()=>{input.cancel();touch();shop.open('make');});
 paintFood();
 let last=performance.now();const eyeTarget=new THREE.Vector4(),lookTarget=new THREE.Vector2();
 function simulate(dt){
@@ -356,7 +371,7 @@ function render(dt){
  expression.localCamera.value.copy(camera.position);mesh.worldToLocal(expression.localCamera.value);
  caustics.update(dt,material);buddies.prepare();renderer.render(scene,camera);
 }
-function frame(now){requestAnimationFrame(frame);const elapsed=now-last,dt=Math.min(.045,Math.max(0,elapsed/1000));last=now;if(document.hidden||contextLost)return;if(quality.observe(elapsed)){applyVisualQuality();layout();}simulate(dt);render(dt);if(warm==='wait'&&time>warmAt)warmUp();}
+function frame(now){requestAnimationFrame(frame);const elapsed=now-last,dt=Math.min(.045,Math.max(0,elapsed/1000));last=now;if(document.hidden||contextLost)return;if(quality.observe(elapsed)){applyVisualQuality();layout();}simulate(dt);slideView(now);render(dt);if(warm==='wait'&&time>warmAt)warmUp();}
 window.__slime={solver,renderer,scene,camera,reset,jump,flavor,mesh,audio,stage,screen,input,caustics,quality,friend,toys,expression,ripple,setOptics,renderOnce:()=>{caustics.invalidate();render(0);},
  room,dex,buddies,food,shop,mainMixins,feed,eat,split:doSplit,swap:i=>swapWith(buddies.list[i]),make:(drops,mix,name)=>makeSlime(cook(drops,mix),name),summon,buddyScreen,warmUp,
  state:()=>({...solver.state(),...input.state(),count,flavor:flavors[flavorIndex].id,sleeping,time,contextLost,size:sizeNow,fed,slimes:room.slimes.length,buddies:buddies.list.length,look:paintNow.key,splitting:!!splitAt,warm}),
