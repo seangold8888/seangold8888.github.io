@@ -659,7 +659,13 @@
     saw: function (n) { var s = load(); s.seen = Math.max(s.seen, n); keep(s); },
     /* 12-25 where the child wants the party things in the room: { table: "left", ... }. No entry = where it has always been (village/lounge.js). */
     spots: function () { var p = load().spots, out = {}; if (p && typeof p === "object" && !Array.isArray(p)) Object.keys(p).forEach(function (k) { if (typeof p[k] === "string") out[k] = p[k]; }); return out; },
-    put: function (name, where) { var s = load(), p = window.ZStreet.spots(); p[name] = where; s.spots = p; keep(s); },
+    put: function (name, where) { var s = load(), p = window.ZStreet.spots(); p[name] = where; s.spots = p; s.put = { k: name, n: s.walk, d: today() }; keep(s); },
+    /* What the child put somewhere last, until the pup has thanked for it once (lounge.js): ago = 0 today, 1 yesterday, 2 longer. */
+    recall: function (told) {
+      var s = load(), p = s.put, d = new Date(); if (told) { delete s.put; return keep(s); }
+      if (!p || typeof p !== "object" || typeof p.k !== "string" || typeof p.d !== "string") return null;
+      d.setDate(d.getDate() - 1); return { k: p.k, n: whole(p.n), ago: p.d === today() ? 0 : p.d === d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate() ? 1 : 2 };
+    },
     /* The square as the lounge's window shows it, drawn onto the picture x: k things there, o.id = the child's pup,
        o.hour = 0 morning, 1 afternoon, 2 sunset, 3 evening, o.wait = the next thing waits in its wrapping, o.fall 0 to 1 = thing k + 1 on its way to the table. */
     view: function (x, W, H, k, o) {
@@ -684,6 +690,7 @@
     homes: function (k) { return [1, 2, 3, 4, 5, 6, 7].map(function (h) { return AFTER.indexOf(h) < k - DOORS.length; }); },   // which of the seven houses have had theirs, from left to right
     bulb: function (x, cx, cy, r, i, on) { var c0 = c; c = x; bulb(cx, cy, r, on ? LAMPS[i % LAMPS.length] : "", .8); c = c0; },
     lamp: function (x, cx, cy, r, col) { var c0 = c; c = x; bulb(cx, cy, r, col, .8); c = c0; },   // no colour: dark
+    parcel: function (x, cx, foot, w) { var c0 = c; c = x; parcel(cx, foot, w); c = c0; },
     card: function (x, cx, cy, w) { var c0 = c; c = x; card(cx, cy, w); c = c0; },
     stepCount: 12,
     /* With kinds: practice from the math map (or the browser test). Without: today's walk if there is one, or else practice at the child's age. */

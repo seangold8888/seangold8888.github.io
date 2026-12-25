@@ -230,6 +230,9 @@
   /* 12-23 judges could not tell how the story title and the big button belong together. Today's card now reads in one order:
      what to do (big button with its picture), the paws it fills, the book they open. The speaker comes before the button. */
   function studyCard(o) {
+    // 12-25 the morning after: what yesterday's shadow was, then the one big button. The rest of the card can wait for the first answer.
+    if (o.answer) return '<div class="zw-card zw-back zw-mission zw-told"><p class="zw-answer" id="zwAnswer"><svg viewBox="0 0 112 104" aria-hidden="true">' + o.answer.svg + "</svg><span class=\"zw-title\">" + esc(o.answer.line) + (o.answer.said ? " <small>" + esc(o.answer.said) + "</small>" : "") + "</span></p>" +
+      sayButton(o.mode) + '<div class="zw-acts">' + o.button.replace("<button ", '<button aria-describedby="zwAnswer" ') + "</div></div>";
     return '<div class="zw-card zw-back zw-mission"><div class="zw-head"><p class="zw-kick' + (o.won ? " won" : "") + '">' + o.kick + "</p>" + (o.sub ? '<p class="zw-sub">' + o.sub + "</p>" : "") + "</div>" +
       sayButton(o.mode) + '<div class="zw-acts">' + o.button + '</div><div class="zw-txt">' + o.paws + '<p class="zw-title"><em>' + o.prize + "</em> " + o.title + "</p>" + o.proof + "</div></div>";
   }
@@ -244,11 +247,12 @@
     [["My ball rolled away!","내 공이 굴러갔어!"],["I see it in the pond","연못에 공이 둥둥!"],["Splash! I can swim!","첨벙! 나 수영해!"],["I brought it back!","공을 가져왔어!"],["Time to shake dry!","물기 털자! 탈탈탈!"],["Oops, muddy paws!","앗, 진흙 발자국!"],["Bubble bath time!","거품 목욕 하자!"],
      ["Where did my ball go?","내 공이 어디 숨었지?"],["The lamps are sparkling!","전구가 반짝반짝해!"],["A brand-new pool!","새 수영장이 생겼어!"],["Oops, a muddy cushion!","앗, 방석에 진흙이!"],["Come back, letters!","편지가 도망간다!"],["The table threw it back!","탁자가 공을 돌려줬어!"],["Mmmf! It’s a secret!","읍읍, 이건 비밀이야!"]]
   ];
-  var shownPages = [], readingPup = 0, readingChapter = null;
+  var shownPages = [], readingPup = 0, readingChapter = null, guessing = null, answer = null, answered = "";   // answered: the day the room told the answer
   // 12-23 the app opens in the lounge, so the lounge asks here what today's study is (village.js nextStep). null = done, or a review waits.
   var passed = "";   // the day a walk was opened: closed half way, it steps back so that today's study can go on
   var STUDY = ["bridge", "yard", "pizzeria", "ovenclock", "toppingmachine", "orderbook"], study = null;
   var ART = { bridge: "today_bridge", yard: "today_yard", pizzeria: "today_pizza", ovenclock: "today_clock", toppingmachine: "today_machine", orderbook: "today_orders", pizzastreet: "today_street", review: "pizza_golden" };
+  function roomAnswer() { return answer && answer.mine && !foundNow && answered !== today(); }   // a guess was made and no hiding place chosen: the day starts in the room, and "I'll tell you tomorrow" still holds
   window.ZToday = {
     get: function (fresh) { if (fresh) render(); return study; },   // render() keeps it up to date; fresh = something was just answered
     open: function (opener) {   // the page it opened; a game leaves this one
@@ -259,8 +263,8 @@
       return $(mode === "pages" ? "adventurePages" : mode);
     },
     hiding: function () { render(); return seek.isConnected; },   // yesterday's hiding place is on the home screen, waiting to be found
-    hello: function () { return greeting || (remembers && told !== today() ? { text: remembers } : null); },
-    said: function () { if (greeting) greeting = null; else told = today(); },
+    hello: function () { return greeting || (roomAnswer() ? { text: answer.text, pose: "happy" } : remembers && told !== today() ? { text: remembers } : null); },
+    said: function () { if (greeting) greeting = null; else if (roomAnswer()) answered = today(); else told = today(); },
     done: function () { return dayDone; },
     promise: promise,
     bye: function () {   // the hiding place is chosen: the big button says goodbye until tomorrow
@@ -278,9 +282,28 @@
     document.head.append(script);
   }
   var teasing=false;
+  function fetchPages() { if (!teasing) { teasing=true; setTimeout(function(){chapterPages(function(){render();document.dispatchEvent(new Event("pupanswer"));});},0); } }   // after this card is drawn
+  // 12-25 the answer to the shadow at the end of the last finished day, until today's first question. A guess is remembered over a weekend.
+  function shadow(g,awards,today,lang) {
+    var last=0,key;
+    Object.keys(awards).forEach(function(k){var d=dayMs(k);if (d<today && d>last) {last=d;key=k;}});
+    var r=key && awards[key], id=r && r[0], n=r && r[1];
+    if (!r || n>=tales[id].length || g.pages[id]!==n) return null;
+    if (!window.ZChapterAnswer) { fetchPages(); return null; }
+    var mine=Array.isArray(g.guess) && g.guess[0]===id && g.guess[1]===n && Math.round((today-last)/864e5)<=3 ? g.guess[2] : null;
+    var a=ZChapterAnswer(id,n,mine,lang), line=plain((id===ZMyPup.current()?"":storyName(id)+": ")+a.line);
+    return { svg: a.svg, line: line, said: a.said, text: line+(a.said?" "+a.said:""), mine: mine!==null };
+  }
+  // Kept inside this file's own record. Tomorrow's chapter must still be unread.
+  function guessed(id,n,pick) {
+    var s; try { s=JSON.parse(get(KEY)); } catch (e) {}
+    if (!s || !Array.isArray(s.pages) || s.pages[id]!==n) return false;
+    s.guess=[id,n,pick];
+    return set(KEY,JSON.stringify(s));
+  }
   function teaser(id,n,lang) {
     var q=window.ZChapterTease && ZChapterTease(id,n);
-    if (!q && !teasing) { teasing=true; setTimeout(function(){chapterPages(later);},0); }   // after this card is drawn
+    if (!q) fetchPages();
     return q?q[lang?"ko":"en"]:lang?"내일은 뭘 찾게 될까?":"What will we find tomorrow?";
   }
   function storyName(id) {
@@ -390,6 +413,9 @@
     else if (done && !tr.read) study = { mode: "pages", art: "icon_book", name: p.name, say: "pages", label: choose("Today’s story","오늘의 이야기"), note: choose("Our new story is ready! Let’s read it!","우리 이야기가 완성됐어! 같이 보자!") };
     else if (done && saved && window.ZHide && !ZHide.now().place) study = { mode: "hide", art: "hide/" + ZHide.pair(chapter)[0], name: p.name, say: "hide", label: choose("Hide and seek","숨바꼭질"), note: choose("Where shall I hide next? You choose!","다음엔 어디 숨을까? 네가 골라 줘!") };
     dayDone = done && !study;
+    answer = !done && g.done && !tr.balls && !tr.games ? shadow(g,awards,today,lang) : null;
+    guessing = done && saved && !reread && chapter+1<tales[id].length ? { n: chapter+1, say: plain,
+      pick: Array.isArray(g.guess) && g.guess[0]===id && g.guess[1]===chapter+1 ? g.guess[2] : null, save: function (pick) { return guessed(id,chapter+1,pick); } } : null;
     progress(tr, mode, next, label, ep, saved, !!g.done);
     var kick=celebrate?choose("You tried 3!","세 문제 도전 완료!"):choose("Today’s study","오늘의 공부");
     // Before the first question the pup remembers what the two did together on an earlier day.
@@ -403,7 +429,7 @@
     if (walk) { kick=choose("Good morning!","좋은 아침!"); sub=pie?choose("A pizza is ready to go!","배달할 피자가 다 됐어!"):choose("Paw prints on Pizza Street!","밤사이 골목에 발자국이 생겼어!"); mode="pizzastreet"; label=road; }
     else if (done && !praise && window.ZStreet) praise='<p class="zw-proof">'+(pie?choose("Tomorrow: let’s deliver a pizza!","내일 아침, 피자 배달 가자!"):choose("Tomorrow: new paw prints on Pizza Street!","내일 아침, 피자 골목에 새 발자국!"))+"</p>";
     var button='<button type="button" class="zw-go" data-zw="'+mode+'" data-next="'+next+'">'+(art?'<img src="village/'+art+'.webp" alt="" width="44" height="44">':"")+label+'</button>';
-    if (!done) return studyCard({ won: celebrate, kick: kick, sub: esc(sub), mode: mode, button: button,
+    if (!done) return studyCard({ answer: answer, won: celebrate, kick: kick, sub: esc(sub), mode: mode, button: button,
       paws: steps6(tr.balls+tr.games,2*tr.goal,prize), prize: prize, title: esc(title), proof: praise });
     return card("done",esc(title),esc(sub),button,steps6(tr.balls+tr.games,2*tr.goal,"")+praise+(saved&&window.ZHide?hideRow(p,chapter):""));
   }
@@ -574,7 +600,7 @@
     dlg.addEventListener("keydown",function(e){
       if (e.key==="Enter" && e.repeat) e.preventDefault();
     });
-    var options={counts:shownPages.slice(),tales:tales,files:FILE,start:readingPup,chapter:readingChapter,ko:ko(),name:storyName};
+    var options={counts:shownPages.slice(),tales:tales,files:FILE,start:readingPup,chapter:readingChapter,ko:ko(),name:storyName,guess:guessing};
     // The chapter list is still useful if an older install is missing the illustrations.
     function fallback() {
       if (!dlg.open) return;
@@ -705,6 +731,9 @@
       else if (relisten) (box.querySelector(".zw-say") || box.querySelector(".zw-go"))?.focus({preventScroll:true});
       if (voice && !voiceBtn.isConnected) { var talking = box.querySelector('.zw-say[data-say="' + voiceKey + '"]'); if (talking) (voiceBtn = talking).setAttribute("aria-pressed", "true"); else hush(); }
     }
+    // 12-25 today's study is done: the games below are the round it earned. A line over the row, nothing to press and nothing locked.
+    var row3 = $("games"), won = p && g && g.done && !hid.waiting && g.trip && g.trip.day === today() && g.trip.balls >= g.trip.goal;
+    if (row3) { if (won) row3.dataset.earned = plain(ko() ? "공부 끝! 한 판 어때?" : "Study done! How about a round?"); else delete row3.dataset.earned; }
     // One golden button: the card has it, so the village entrance steps back.
     row.parentElement.classList.toggle("today-first", !!p && !!box.querySelector(".zw-go"));
     // While today's study waits, nothing else on the page is golden: not the game tiles, not the village tag.
@@ -733,6 +762,7 @@
       return;
     }
     justDone = false;
+    if (mode !== "found" && mode !== "thanks" && greeting && !greeting.stay) greeting = null;   // the day has gone on: "you found me" is old news in the room
     if (mode === "found" || mode === "thanks") {
       if (mode === "found") {
         var from = seek.querySelector(".here"), at = from && from.getBoundingClientRect();   // the pup jumps out of the place it was in
@@ -742,8 +772,8 @@
         greeting = { text: plain(ko() ? "찾았다! 역시 넌 날 찾아!" : "You found me! You always do!"), pose: "play" };
       } else ZHide.read();
       render();
-      // 12-24 the pup leads on into the room (village.js), after the note from home if there is one
-      if (greeting && !box.querySelector('[data-zw="thanks"]')) setTimeout(function () { document.dispatchEvent(new Event("pupfound")); }, 1000);
+      // 12-24 the pup leads on into the room (village.js), after the note from home if there is one. 12-25 not away from its answer about the shadow.
+      if (greeting && !box.querySelector('[data-zw="thanks"],.zw-answer')) setTimeout(function () { document.dispatchEvent(new Event("pupfound")); }, 1000);
       return box.querySelector(".zw-go")?.focus({preventScroll:true});
     }
     if (mode === "pages") return pages(opener);

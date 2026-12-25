@@ -388,6 +388,21 @@ html .app.meadow .zw-say:focus-visible{outline:3px solid #0a5772;outline-offset:
  .meadow.today-first .zw-mission .zw-go{width:100%;min-height:62px;font-size:clamp(23px,3.4vmin,30px)}
  .meadow.today-first .zw-mission .zw-paws{margin-top:0}
 }
+/* 12-25 the morning after: what yesterday's shadow was, in big letters over the one big button */
+.app.meadow .zw-card.zw-told.zw-told{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"answer answer" "say acts";align-items:center;gap:10px 0;box-sizing:border-box;padding:12px;border-radius:24px;background:#fffdf7;box-shadow:0 2px #dfc797,0 0 0 1.5px #ecd7ad}
+.zw-answer{grid-area:answer;display:flex;align-items:center;justify-content:center;gap:12px;margin:0;font:800 clamp(18px,5.6vmin,30px)/1.22 var(--title);color:var(--pine);word-break:keep-all}
+.zw-answer svg{flex:none;box-sizing:border-box;width:clamp(58px,19vmin,104px);aspect-ratio:112/104;padding:5px;border-radius:16px;background:#ffeebf;overflow:visible}
+.zw-answer .lit{fill:#ffd257}
+.app.meadow .zw-told.zw-told .zw-title{min-width:0;margin:0;font:inherit;color:inherit;text-wrap:balance}
+.zw-answer small{display:block;margin-top:2px;font:700 .8em/1.25 var(--ui);color:#345548;text-wrap:balance}
+.app.meadow .zw-told.zw-told>.zw-acts{margin:0;max-width:none}
+.app.meadow .zw-told.zw-told .zw-go{width:100%;min-height:58px;flex-wrap:nowrap;font-size:clamp(20px,5vmin,30px)}
+.app.meadow .zw-told.zw-told .zw-go img{flex:none;width:44px;height:44px}
+@media(max-width:350px),(max-height:520px){.app.meadow .zw-card.zw-told.zw-told{padding:7px 8px 9px;gap:6px 0}.zw-answer{gap:9px;font-size:18px}.zw-answer svg{width:52px;padding:3px}.app.meadow .zw-told.zw-told .zw-go{min-height:50px;padding:3px 8px;font-size:19px}.app.meadow .zw-told.zw-told .zw-go img{width:36px;height:36px}}
+/* 12-25 after today's study the games are what it earned */
+.meadow .games[data-earned]:before{content:attr(data-earned);grid-column:1/-1;margin-bottom:-2px;font:800 clamp(18px,5.2vmin,28px)/1.2 var(--title);text-align:center;color:#0c6b52}
+.meadow #games[data-earned] .tile .cover{border-color:#ffc442;box-shadow:0 4px 0 #c98410,0 0 0 3px #ffe88a,0 6px 11px #58361529}
+@media(max-height:700px){.meadow .games[data-earned]{padding-top:7px;row-gap:7px}.meadow .games[data-earned]:before{font-size:17px}}
 /* while today's study waits, the game tiles and the village tag step back */
 html .app.meadow.study-first .games .tile .label:after{background:#fffdf7;color:#345548;border-color:#ecd7ad;box-shadow:0 2px 0 #dfc797}
 .meadow.study-first #villageOpen .vtag{visibility:hidden}

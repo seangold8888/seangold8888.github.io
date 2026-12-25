@@ -540,9 +540,11 @@
     // teacher, a wish). Then the care the pup needs right now (lounge.js next()), then Number Fetch, which earns the next care.
     // Everything else waits behind More.
     let more=false,stepKey="",stepAt=-1e3,barDay="",helloTimer;
+    let owed=false;   // 12-25 the child left before that thing had its place: the line comes at the next visit
     let partying=false;   // 12-24 the last thing has just come to the party (lounge.js zz-party): its line stands first, and the big button says so. 2 = the line after it: from tomorrow on the two deliver pizza
     const partyOver=()=>{partying=partying===true&&!!window.ZStreet?.outside?.().party&&2;stepKey="";nextStep();};
     function nextStep(){
+      const waits=!!ui.classList.contains?.("arriving");   // 12-25 a new thing waits for its place: its line stands alone, and what the pup would say comes after it
       const bar=$("vBar"),free=cove&&!quiz,ko=document.documentElement.lang==="ko";
       const now=dayKey(new Date());if(free&&barDay&&barDay!==now){stepKey="";revButton();   // midnight with the room open: a review or a wish may be due now
         if(window.ZToday?.hiding()&&!document.querySelector("dialog[open]:not(#village)"))setTimeout(()=>{if(ui.open&&!quiz)ui.close();},0);}   // 12-24 left open overnight: the pup hides on the home screen
@@ -563,7 +565,7 @@
       $("cTray").hidden=!free||!more;ui.classList.toggle("more",free&&more);
       $("cMore").textContent=more?(ko?"‹ 돌아가기":"‹ Back"):ko?"더 보기":"More";
       $("cMore").setAttribute("aria-expanded",more);
-      const key=big+(care?care.kind+care.label+care.note:"")+(big==="today"?today.mode+today.left+today.label+today.name:"")+!!world;
+      const key=big+(care?care.kind+care.label+care.note:"")+(big==="today"?today.mode+today.left+today.label+today.name:"")+!!world+waits;
       if(!free||key===stepKey)return;
       stepKey=key;
       if(step){
@@ -585,14 +587,16 @@
         kind==="try"?"Join the pack! 6 quick sums so the games fit you.":ko?"틀렸던 문제를 다시 풀어 봐요!":"Let's fix the ones you missed!";
       const tell=s=>{const speech=$("vNote").querySelector(".lounge-speech:not(.ask)");note(s);if(speech)$("vNote").append(speech);};   // a purchase, a gift or a save problem stays; an older ask does not
       // 12-24 one line at a time: first what the pup says about yesterday, then the step on the big button.
-      const hello=party?null:window.ZToday?.hello?.();
+      // 12-25 where the child put yesterday's thing: once, at the next visit, in place of what the two did yesterday.
+      const past=party?null:window.ZToday?.hello?.(),memo=party||past?.pose||past?.stay?null:world?.recall?.(),hello=memo||past;
+      if(memo&&!waits)window.ZStreet.recall(true);
       tell(hello?who()+hello.text:action);
       $("vNote").classList.toggle("promise",party||!!(hello?hello.stay:bye&&!gold));
       clearTimeout(helloTimer);
       // From the eighth walk on friends wait on the street, so the pup is eager to go.
       const mood=today?{trail:"play",pages:"happy",hide:"play",party:"happy",bye:"happy",pizzastreet:window.ZStreet?.outside?.().have>7?"play":""}[today.mode]||(window.ZStreet?.outside?.().fresh?"happy":"hm"):first?"hm":window.ZToday?.done?.()?"happy":null;
       world?.mood?.(hello?.pose||mood);
-      if(hello&&!hello.stay&&world)helloTimer=setTimeout(()=>{window.ZToday.said();if(quiz||stepKey!==key)return;tell(action);world?.mood?.(mood);},4200);
+      if(hello&&!hello.stay&&world&&!waits)helloTimer=setTimeout(()=>{if(past)window.ZToday.said();world?.recall?.(!!memo);if(quiz||stepKey!==key)return;if(world?.recall?.()){stepKey="";return nextStep();}tell(action);world?.mood?.(mood);},4200);
       if(party&&world)helloTimer=setTimeout(()=>{stepAt=performance.now();partyOver();},8000);
     }
     const promised=()=>{if(window.ZToday?.hello?.()?.stay)window.ZToday.said();};   // the promise for tomorrow stays up until the child plays on or leaves
@@ -1407,7 +1411,7 @@
         document.querySelector('#zwHero [data-zw="reload"]')?.focus();
         return;
       }
-      stop();restore();tab=0;more=partying=false;
+      stop();restore();tab=0;more=false;partying=owed&&wantCove;owed=false;
       cove=wantCove&&!!stage();
       ui.classList.toggle("cove",cove);
       $("vScene").hidden=cove;$("cScene").hidden=!cove;
@@ -1469,7 +1473,7 @@
     $("cThrow").addEventListener("click",()=>world?.throwToy?.());
     $("cMore").addEventListener("click",()=>{play(640);setMore(!more);});
     $("cScene").addEventListener("zz-next",nextStep);
-    $("cScene").addEventListener("zz-party",()=>{partying=true;stepKey="";nextStep();});
+    $("cScene").addEventListener("zz-party",e=>{if(e.detail){owed=true;return;}partying=true;stepKey="";nextStep();});
     // The button changes under the finger: a quick second tap must not start the step that just appeared.
     // Only a tap that did something starts this wait, so the first tap in the room always counts.
     $("cNext").addEventListener("click",()=>{if(performance.now()-stepAt<450)return;
@@ -1511,6 +1515,7 @@
       const enter=()=>setTimeout(()=>{if(!document.body.classList.contains("noage")&&!document.querySelector("dialog[open]")&&!window.ZToday?.hiding())open();},0);
       if(document.readyState==="loading"&&/"place"/.test(read("zizzan:hide:v1")))document.addEventListener("DOMContentLoaded",enter,{once:true});else enter();   // welcome.js, which knows, loads after this file
     }
+    document.addEventListener("pupanswer",()=>{if(ui.open&&!quiz&&window.ZToday?.hello?.()){stepKey="";nextStep();}});   // 12-25 the answer to yesterday's shadow was still loading when the room opened
     if(!navigator.webdriver)document.addEventListener("pupfound",()=>{if(!document.querySelector("dialog[open]"))open();});
     // The first pageshow can arrive after a child has already started a quiz.
     // A cached page still needs its scene restarted after pagehide stopped it.

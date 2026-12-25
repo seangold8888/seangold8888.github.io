@@ -487,3 +487,23 @@ body #village #vMode.nudge{animation:mpNudgeGlow 1s ease-in-out 4;transform:none
 @media(forced-colors:active){
  #village.cove .v-bar :is(#cNext,#vRevenge,#vMode){border:3px solid ButtonText!important}
 }
+/* 12-25 what the pup says now stands in a bubble of its own right under the room, large enough for an eight-year-old. */
+#village.cove:not(.solving):not(.more) #vNote{order:-1;position:relative;width:100%;min-height:calc(2.4em + 14px);padding:6px 12px 7px;border-radius:18px;
+ background:#fff6dc;color:#143c38;font-size:clamp(18px,5.6cqw,24px);font-weight:700;line-height:1.2}
+#village.cove:not(.solving):not(.more) #vNote::before{content:"";position:absolute;left:calc(50% - 11px);top:-13px;width:22px;height:14px;background:inherit;clip-path:polygon(50% 0,100% 100%,0 100%)}
+#village.cove:not(.solving):not(.more) #vNote.promise{color:#143c38;font-size:clamp(18px,6.15cqw,28px)}
+#village.cove:not(.solving):not(.more) #vNote .lounge-speech{color:#8a3b12;font-size:max(16px,.86em)}
+#village.cove:not(.solving):not(.more) #vNote.promise .lounge-speech{font-size:16px}
+@media(orientation:landscape) and (min-width:535px){
+ #village.cove:not(.solving):not(.more) #vNote::before{left:-13px;top:calc(50% - 11px);width:14px;height:22px;clip-path:polygon(0 50%,100% 0,100% 100%)}
+ #village.cove.arriving #vNote .lounge-speech::before{display:none}
+}
+@media(max-height:350px) and (orientation:landscape){
+ #village.cove:not(.solving):not(.more) #vNote,#village.cove:not(.solving):not(.more) #vNote.promise{font-size:18px}
+}
+/* 12-25 a new thing waits for its place: that and one big line, nothing else. The row keeps its height, so the room does not jump. */
+#village.cove.arriving :is(#vBar,#cTray,#vNote){visibility:hidden}
+#village.cove.arriving:not(.solving) #vNote{position:static!important}
+#village.cove.arriving #vNote .lounge-speech{visibility:visible;position:absolute;inset:12px 12px calc(var(--sab) + 12px);display:grid;place-items:center;margin:0;padding:8px 14px;
+ border-radius:24px;background:#fff6dc;color:#143c38!important;font-size:clamp(24px,8cqw,38px)!important;font-weight:800;line-height:1.25;white-space:pre-line;text-wrap:balance;word-break:keep-all}
+#village.cove.arriving #vNote .lounge-speech::before{content:"";position:absolute;left:calc(50% - 13px);top:-13px;width:26px;height:14px;background:inherit;clip-path:polygon(50% 0,100% 100%,0 100%)}

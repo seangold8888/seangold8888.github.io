@@ -136,6 +136,23 @@
 .book-next p{min-width:0;margin:0;word-break:keep-all;overflow-wrap:anywhere}
 .book-next small{display:block;font-size:14px;font-weight:800;color:#775631}
 .book-next b{font-size:18px;line-height:1.25;text-wrap:balance}
+/* 12-25 the way on to tomorrow's shadow stays in sight under a long story. */
+#adventurePages :is(.book-go,.guess-ok){width:100%;min-height:54px;border-radius:27px;background:#ffb938;box-shadow:0 5px 0 #c98410;color:#3d2411;font:800 20px/1.1 Fredoka,Pretendard,system-ui,sans-serif;word-break:keep-all}
+#adventurePages .book-go{position:sticky;bottom:12px;z-index:1;margin-top:14px;box-shadow:0 5px 0 #c98410,0 0 0 9px #fff9e9}
+#adventurePages :is(.book-go,.guess-ok)[hidden],.book-guess[hidden]{display:none}
+/* The guess: the shadow, its question and three pictures, nothing else. */
+.guessing :is(.book-art,.book-was,.book-shelf,.book-strip,article,.book-go){display:none!important}
+.guessing .book-paper{padding-top:70px}
+.guessing .book-next{flex-direction:column-reverse;gap:14px;margin:0;padding:12px 10px 18px;text-align:center}
+.guessing .book-next>span{width:min(56vw,30dvh,240px);height:min(52vw,28dvh,222px)}
+.guessing .book-next>span>svg{inset:8%;width:84%;height:84%}
+.guessing .book-next b{display:block;font-size:clamp(19px,5.4vw,24px)}
+.book-guess>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+#adventurePages [data-guess]{align-content:start;gap:4px;padding:8px 4px;border-radius:18px;background:#fffdf7;box-shadow:0 3px #dfc797,0 0 0 2px #ecd7ad;font-size:16px;line-height:1.15;word-break:keep-all}
+#adventurePages [data-guess] svg{width:min(100%,92px);height:auto;aspect-ratio:112/104;overflow:visible}
+#adventurePages [data-guess][aria-pressed=true]{background:#dff3e6;box-shadow:0 0 0 4px #137969}
+.book-guess .lit{fill:#ffd257}
+.guess-say{margin:14px 0 10px;font-size:20px;font-weight:800;line-height:1.2;text-align:center;color:#176153}
 /* Two rows of seven: a small picture for each earned chapter, a lock for each one to come. */
 .book-strip{display:grid;max-width:354px;margin:16px auto 0}
 .book-strip[hidden]{display:none}
@@ -160,6 +177,9 @@
   .book-pups{gap:2px}
   .book-shelf{gap:4px;margin-bottom:10px;padding-bottom:8px}
   .book-strip{margin-top:9px}
+  .guessing .book-paper{padding-top:64px}.guessing .book-next{gap:8px;padding:8px 8px 12px}.guessing .book-next small{display:none}
+  .guessing .book-next>span{width:136px;height:126px}.book-guess>div{gap:7px;margin-top:10px}#adventurePages [data-guess]{padding:5px 3px;font-size:15px}#adventurePages [data-guess] svg{width:62px}
+  .guess-say{margin:9px 0 7px;font-size:18px}#adventurePages .guess-ok{min-height:48px}
   .book-strip>*{gap:1px}
 }
 @media(orientation:landscape) and (max-height:510px) and (min-width:480px){
@@ -178,6 +198,12 @@
   .episode-copy{font-size:16px;line-height:1.38}
   .book-strip{margin-top:6px}
   .book-strip>*{gap:1px}
+  #adventurePages.illustrated.guessing .book-body{display:block}#adventurePages.guessing header{width:100%}
+  .guessing .book-paper{display:grid;grid-template-columns:40% 1fr;gap:0 14px;align-items:center;padding-top:60px}
+  .guessing .book-next{gap:6px;padding:8px}.guessing .book-next small{display:none}.guessing .book-next b{font-size:17px}
+  .guessing .book-next>span{width:132px;height:122px}
+  .book-guess>div{margin-top:0}#adventurePages [data-guess] svg{width:58px}#adventurePages [data-guess]{padding:5px 3px;font-size:15px}
+  .guess-say{margin:7px 0 5px;font-size:17px}#adventurePages .guess-ok{min-height:44px}
 }
 
 html[lang=ko] #village.cove:not(.solving) .v-bar #cPet:not([hidden]){white-space:nowrap;gap:2px;padding-inline:2px;font-size:15px!important}

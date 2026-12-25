@@ -296,11 +296,46 @@
     path:'<path d="M20 102C8 74 78 74 62 54S20 42 44 14H58C40 42 88 38 92 60S62 78 70 102Z"/>'+flower(20,30,.62)+flower(92,24,.62)+flower(100,88,.5),
     lamps:'<path class="ink" d="M2 20C30 60 58 4 48 34S20 70 58 58 86 10 110 24"/>'+[[20,50],[50,78],[88,40]].map(p=>'<path d="M'+(p[0]-6)+' '+(p[1]-10)+'h12v8c14 10 6 28-6 28s-20-18-6-28Z"/>').join("")
   };
+  // What the child can say the shadow is: a picture and a name for each clue. The two others stand beside the right one because they could be it, too.
+  const names={
+    trail:["a red thread","빨간 실"],banks:["paw prints","발자국"],prints:["paw prints","발자국"],paw:["a paw print","발자국"],mud:["muddy prints","진흙 발자국"],
+    scarf:["a scarf","목도리"],crumbs:["crumbs","부스러기"],flour:["flour","밀가루 구름"],twist:["a twisty bread","꽈배기 빵"],
+    chick:["a baby bird","아기 새"],bird:["a baby bird","아기 새"],family:["a bird family","새 가족"],song:["a song","노랫소리"],feather:["a feather","깃털"],
+    bloom:["flowers","꽃"],eyes:["green eyes","초록 눈"],kitten:["a kitten","아기 고양이"],splash:["water drops","물방울"],
+    ball:["a red ball","빨간 공"],float:["a floating ball","물에 뜬 공"],bubbles:["bubbles","거품"],path:["a flower path","꽃길"],lamps:["little lamps","꼬마전구"]
+  };
+  const others={
+    trail:["feather","crumbs"],banks:["feather","ball"],prints:["scarf","crumbs"],paw:["ball","crumbs"],mud:["bubbles","crumbs"],
+    scarf:["ball","twist"],crumbs:["prints","bloom"],flour:["bubbles","feather"],twist:["scarf","flour"],
+    chick:["kitten","ball"],bird:["kitten","ball"],family:["kitten","ball"],song:["splash","ball"],feather:["flour","trail"],
+    bloom:["prints","splash"],eyes:["ball","splash"],kitten:["chick","ball"],splash:["feather","bubbles"],
+    ball:["twist","bloom"],float:["bloom","feather"],bubbles:["flour","feather"],path:["trail","ball"],lamps:["trail","scarf"]
+  };
+  // The path and the lamps have only a shadow of their own, so here they are in colour.
+  const picture={...art,
+    path:'<path fill="#edcf92" stroke="#a8763e" stroke-width="3" d="M20 102C8 74 78 74 62 54S20 42 44 14H58C40 42 88 38 92 60S62 78 70 102Z"/><g fill="#ffb3c4" stroke="#a53257" stroke-width="3">'+flower(20,30,.62)+flower(92,24,.62)+flower(100,88,.5)+'</g>',
+    lamps:'<path fill="none" stroke="#2f5b50" stroke-width="5" stroke-linecap="round" d="M2 20C30 60 58 4 48 34S20 70 58 58 86 10 110 24"/><g fill="#ffd34d" stroke="#8a5a12" stroke-width="2">'+[[20,50],[50,78],[88,40]].map(p=>'<path d="M'+(p[0]-6)+' '+(p[1]-10)+'h12v8c14 10 6 28-6 28s-20-18-6-28Z"/>').join("")+'</g>'};
+  const clueOf=(id,n)=>books[id][n][5].shade||books[id][n][2];
+  function choices(id,n){   // always in the same order for one chapter, the right one now here, now there
+    const key=clueOf(id,n), row=n%2?[...others[key]]:[...others[key]].reverse();
+    row.splice((n*n+id+(n>>1))%3,0,key);
+    return row;
+  }
   const lock='<svg class="book-lock" viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#fff9e9" stroke-width="3"/><rect x="4" y="10" width="16" height="11" rx="3" fill="#fff9e9"/></svg>';
   // Earned counts come from the existing journal. Navigating never writes to it.
   window.ZChapterTease=(id,n)=>books[id]?.[n]?.[5].tease;   // welcome.js asks for it on the home card
+  // The day after: what the shadow was, and what the child had said, if anything.
+  window.ZChapterAnswer=(id,n,pick,ko)=>{
+    if(!books[id]?.[n])return null;
+    const key=clueOf(id,n), {was}=books[id][n][5], other=pick!==key && Object.hasOwn(names,pick) && names[pick];
+    const last=other?other[1].charCodeAt(other[1].length-1):0, ra=(last-0xAC00)%28?"이라고":"라고";
+    return {svg:picture[key],
+      line:ko?(pick===key?"맞았어! ":"")+"그 그림자는 "+was.ko+"!":(pick===key?"You got it! ":"")+"That shadow was "+was.en+"!",
+      said:!other?"":ko?"너는 "+other[1]+ra+" 했지?":"You said "+other[0]+", remember?"};
+  };
+  // options.guess: only on the day the newest chapter was earned. {n: that many chapters, pick: the saved guess, save(pick), say(line)}
   window.ZChapterPages = function(dlg,options){
-    const {counts,tales,files,start,chapter,ko}=options;
+    const {counts,tales,files,start,chapter,ko,guess}=options;
     const t=(en,kr)=>ko?kr:en;
     const body=dlg.querySelector(".book-body");
     const path=(id,pose)=>"village/mypup/"+files[id]+"_baby"+(pose==="sit"?"":"_"+pose)+".webp";
@@ -316,7 +351,10 @@
       '</div><article aria-live="polite" aria-atomic="true"><h3></h3><p class="episode-copy"></p></article>'+
       '<div class="book-next" hidden><span aria-hidden="true"><svg viewBox="0 0 112 104"></svg></span>'+
       '<p><small>'+t("Tomorrow","내일")+'</small><b>'+t("What will we find tomorrow?","내일은 뭘 찾게 될까?")+'</b></p></div>'+
-      '<div class="book-strip"><ol aria-label="'+t("Chapters you can read","읽을 수 있는 이야기")+'"></ol><div class="book-ahead" aria-hidden="true"></div></div></div>';
+      '<div class="book-guess" hidden><div role="group" aria-label="'+t("What is the shadow?","그림자는 뭘까?")+'"></div><p class="guess-say" role="status"></p>'+
+      '<button type="button" class="guess-ok">'+t("OK!","좋아!")+'</button></div>'+
+      '<div class="book-strip"><ol aria-label="'+t("Chapters you can read","읽을 수 있는 이야기")+'"></ol><div class="book-ahead" aria-hidden="true"></div></div>'+
+      '<button type="button" class="book-go" hidden>'+t("Guess tomorrow’s shadow","내일의 그림자 맞히기")+'</button></div>';
     const find=selector=>body.querySelector(selector);
     const artwork=find(".book-art"), list=find("ol");
     const tabsByDog=[...body.querySelectorAll("[data-book-pup]")];
@@ -370,13 +408,42 @@
         next.querySelector("b").textContent=t(ahead[5].tease.en,ahead[5].tease.ko);
         next.dataset.prop=ahead[2];
       }
+      // On the day the chapter is earned the shadow waits on a page of its own, where the child says what it is.
+      const mine=!!ahead && !!guess && current===start && guess.n===n+1;
+      find(".book-go").hidden=!mine;
+      if(mine)next.hidden=true;
       for(const btn of list.querySelectorAll("button")){
         if(+btn.dataset.page===page)btn.setAttribute("aria-current","page");
         else btn.removeAttribute("aria-current");
       }
     }
+    const ask=find(".book-guess"), row=ask.querySelector("[role=group]"), line=ask.querySelector(".guess-say"), ok=ask.querySelector(".guess-ok");
+    let picked=guess?.pick;
+    function drawGuess(failed){
+      for(const b of row.children)b.setAttribute("aria-pressed",String(b.dataset.guess===picked));
+      const chosen=!!row.querySelector("[aria-pressed=true]");
+      ok.hidden=!chosen;
+      line.textContent=failed?t("Couldn’t save. Check storage.","저장하지 못했어요. 저장 공간을 확인해 주세요."):
+        guess.say(chosen?t("I’ll tell you tomorrow!","내일 알려 줄게!"):t("What do you think? Pick one!","뭐 같아? 하나 골라 봐!"));
+    }
+    find(".book-go").onclick=()=>{
+      row.innerHTML=choices(current,page+1).map(key=>'<button type="button" data-guess="'+key+'"><svg viewBox="0 0 112 104" aria-hidden="true">'+picture[key]+'</svg><span>'+t(...names[key])+'</span></button>').join("");
+      dlg.classList.add("guessing");
+      find(".book-next").hidden=ask.hidden=false;
+      dlg.scrollTop=0;
+      drawGuess();
+      (row.querySelector("[aria-pressed=true]")||row.firstChild).focus({preventScroll:true});
+    };
+    row.onclick=e=>{
+      const b=e.target.closest("[data-guess]");
+      if(!b)return;
+      const saved=guess.save(b.dataset.guess);
+      if(saved)picked=b.dataset.guess;
+      drawGuess(!saved);
+    };
+    ok.onclick=()=>dlg.close();
     dlg.addEventListener("keydown",e=>{
-      if(e.altKey||e.metaKey||e.ctrlKey)return;
+      if(dlg.classList.contains("guessing")||e.altKey||e.metaKey||e.ctrlKey)return;
       if(e.key!=="ArrowLeft" && e.key!=="ArrowRight")return;
       e.preventDefault();
       show(page+(e.key==="ArrowRight"?1:-1));
