@@ -84,8 +84,10 @@
 #village.cove #vLabel{color:#ffe65a;letter-spacing:3px;text-shadow:0 2px 1px #68360a;font-size:26px}
 #village.cove:not(.solving) #vLabel{display:none}
 #village.cove #vBalls button{border-color:#fffdd9}
-#village.cove #vBalls button:not(.correct):nth-child(2){background:radial-gradient(circle at 29% 18%,#ccffff,#086da5 28%,#1151a0 62%,#0e3f99)}
-#village.cove #vBalls button:not(.correct):nth-child(3){background:radial-gradient(circle at 29% 18%,#feecff,#8943b5 28%,#7830ad 62%,#58257d)}
+/* 12-25 the very balls that lie on the sand, a little closer, so that a long number fits inside the ring */
+#village.cove #vBalls button:not(.correct){border-color:transparent;background:#b01c28 url(fetch_balls.webp) 2.632% 50%/480% 120% border-box;text-shadow:0 0 4px #5a0810,0 2px 3px #5a0810}
+#village.cove #vBalls button:not(.correct):nth-child(2){background-color:#1657a4;background-position-x:34.21%;text-shadow:0 0 4px #08305f,0 2px 3px #08305f}
+#village.cove #vBalls button:not(.correct):nth-child(3){background-color:#6f2a96;background-position-x:65.79%;text-shadow:0 0 4px #40105f,0 2px 3px #40105f}
 #village.cove #vBalls .correct{border-color:#ffdf54}
 #village.cove.solving .v-menu{padding-top:10px;gap:4px}
 #village.cove.solving #vMode{font:650 16px/1 Fredoka,sans-serif!important;height:44px;border-width:2px}
