@@ -422,6 +422,7 @@ function loadArt(name, cb) {
 ED.cast.forEach((c, b) => [1, 2].forEach(f => loadArt(`back_${c.id}_${f}`, im => { DOG[b][f - 1] = im; })));
 // 구조·필살기 그림: 앱판은 도우, 허브판은 아이마다
 (ED.id === "hub" ? ED.cast.flatMap(c => [`${c.id}_run_front`, `${c.id}_cheer`]) : [ED.heroFront, ED.heroUlt]).forEach(n => loadArt(n));
+if (ED.id === "hub") ED.cast.forEach(c => loadArt(`kid_${c.id}`));   // 수 풍선 얼굴
 ["broccoli", "carrot", "eggplant"].forEach((n, k) => loadArt(`veg_${n}`, im => { VEG[k] = im; }));
 ["broccoli_cheeseball", "carrot_cake", "eggplant_pizza"].forEach((n, k) => loadArt(`dish_${n}`, im => { DISH[k] = im; }));
 const BALL_NAMES = ["ball_red", "ball_blue", "ball_green", "ball_yellow", "ball_purple", "ball_pink", "ball_glitter"];
@@ -1496,7 +1497,9 @@ function showResult() {
   // 11-29: 결과 화면 축하 — 주인공 넷이 위에서 통통 뛴다(별 수만큼 높이)
   // 12-25: 고른 아이는 크게 환호하는 그림(못 받으면 보통 그림)
   const big = ED.id === "hub" && S.kid;
-  $("rdogs").innerHTML = ED.cast.map((c, i) => c.id === big ? `<img class="big" src="art/g/${c.id}_cheer.webp" alt="" style="--hop:${8 + stars * 6}px" onerror="this.onerror=()=>this.remove();this.src='${c.sticker}'">` : `<img src="${c.sticker}" alt="" style="animation-delay:${i * 0.12}s;--hop:${8 + stars * 6}px" onerror="this.remove()">`).join("");
+  //        정답이 절반에 못 미치면(도착 소리와 같은 기준) 만세 대신 서 있는 그림
+  const calm = !!S.total && S.correct / S.total < 0.5;
+  $("rdogs").innerHTML = ED.cast.map((c, i) => c.id === big ? `<img class="big" src="${calm ? c.sticker : `art/g/${c.id}_cheer.webp`}" alt="" style="--hop:${calm ? 0 : 8 + stars * 6}px" onerror="this.onerror=()=>this.remove();this.src='${c.sticker}'">` : `<img src="${c.sticker}" alt="" style="animation-delay:${i * 0.12}s;--hop:${8 + stars * 6}px" onerror="this.remove()">`).join("");
   const why = [S.daily ? t("whyDaily", { coin: ED.coin.name }) : "", S.super ? t("whySuper", { coin: ED.coin.name }) : ""].filter(Boolean).join(" · ");
   const superNew = stars >= 3 && wasBest < 3 && LV.boss;
   $("coinGain").innerHTML = `${ED.coin.icon} +${earn}${why ? ` <small>${why}</small>` : ""}` + (allDone && wasBest < 2 ? `<div class="unlock">${t("allClear")}</div>` : "") + (superNew && !firstClear ? `<div class="unlock">${t("superNext")}</div>` : "") + (firstClear ? `<div class="unlock">${t("newStage", { icon: nxt.icon, name: `${lvLabel(li + 1)} ${nxt.name}` })}</div>` : stars < 2 && li < last && unlockedL() === li ? `<div class="unlock dim">${t("need2")}</div>` : stars < 3 && !superNew && LV.boss ? `<div class="unlock dim">${t("nextGoal", { g: t("goal3") })}</div>` : "");
@@ -1532,7 +1535,10 @@ function layers() {
   // 가로 화면: 지평선 위 띠가 낮고 넓어 보통 그림은 걸레받이만 보인다 → 옆으로 긴 벽 그림을 덮는다(없으면 보통 그림 그대로)
   const wn = W > 760 && ZOOM >= 1 && st.id !== "volley" ? (st.id === "table" ? "bgw_room" : `bgw_${st.id}`) : "", wide = ART[wn];
   if (wn && !BGW[wn]) { BGW[wn] = 1; loadArt(wn); }
-  const key = st.id + "|" + W + "x" + H + "|" + cv.width + "x" + cv.height + "|" + (bgi ? 1 : 0) + (wide ? 1 : 0);
+  // 12-25: 길 바깥 = 그 방의 바닥 그림(floor_). 벽 그림처럼 한 번만 부르고, 못 받으면 예전 단색 바닥 그대로. 배구는 자기 코트 그대로
+  const fn = st.id === "volley" ? "" : st.id === "table" ? "floor_room" : `floor_${st.id}`, flo = ART[fn];
+  if (fn && !BGW[fn]) { BGW[fn] = 1; loadArt(fn); }
+  const key = st.id + "|" + W + "x" + H + "|" + cv.width + "x" + cv.height + "|" + (bgi ? 1 : 0) + (wide ? 1 : 0) + (flo ? 1 : 0);
   if (LAYER.key === key) return LAYER;
   const L = st.light.join(","), F = st.fog.join(","), TW = 1.6;
   LAYER.base = layerCanvas(x => {
@@ -1541,6 +1547,12 @@ function layers() {
     if (wide) { const top = ZC - ZC / ZOOM, a = wide.width / wide.height, w = Math.max(W / ZOOM, (HOR + 14 - top) * a) * 1.03, h = w / a; x.drawImage(wide, (W - w) / 2, HOR + 14 - h, w, h); }   // 확대된 화면에 보이는 만큼을 덮음(1.03 = 화면 흔들림 여유)
     const lg = x.createRadialGradient(W / 2, 40, 10, W / 2, 40, 460); lg.addColorStop(0, `rgba(${L},.38)`); lg.addColorStop(1, `rgba(${L},0)`); x.fillStyle = lg; x.fillRect(0, 0, W, H);
     if (st.ground) { const gg = x.createLinearGradient(0, HOR, 0, H); gg.addColorStop(0, `rgba(${F},1)`); gg.addColorStop(0.35, st.ground); gg.addColorStop(1, st.ground); x.fillStyle = gg; x.fillRect(0, HOR, W, H - HOR); }
+    if (flo) {
+      const y0 = HOR, k = Math.max(W / ZOOM * 1.03 / flo.width, (ZC + (H - ZC) / ZOOM + 14 - y0) / flo.height); x.drawImage(flo, W / 2 - flo.width * k / 2, y0, flo.width * k, flo.height * k);   // 보이는 만큼을 덮음(가운데 정렬)
+      // 길이 바닥보다 한 단 높게: 길 옆 두께(진한 띠) + 바깥으로 옅어지는 그림자
+      const side = (sx, w, c) => { const a = proj(sx * TW, 2600), b = proj(sx * (TW + w), 2600), d = proj(sx * (TW + w), -160), e = proj(sx * TW, -160); x.fillStyle = c; x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.lineTo(d.x, d.y); x.lineTo(e.x, e.y); x.fill(); };
+      for (const sx of [-1, 1]) { for (let i = 16; i > 0; i--) side(sx, 0.07 + i * 0.024, "rgba(20,24,56,.034)"); side(sx, 0.07, st.side); side(sx, 0.07, "rgba(20,24,56,.22)"); }
+    }
   });
   LAYER.over = layerCanvas(x => {
     const tl = proj(-TW, 2600), tr = proj(TW, 2600), br = proj(TW, -160), bl = proj(-TW, -160);
@@ -1548,9 +1560,10 @@ function layers() {
     const pool = x.createRadialGradient(W / 2, H * 0.62, 40, W / 2, H * 0.62, H * 0.62);
     pool.addColorStop(0, "rgba(255,236,190,.22)"); pool.addColorStop(0.6, "rgba(255,236,190,0)"); pool.addColorStop(1, "rgba(40,10,0,.28)");
     x.fillStyle = pool; x.fillRect(0, HOR, W, H - HOR); x.restore();
-    const fg = x.createLinearGradient(0, HOR, 0, HOR + 120); fg.addColorStop(0, `rgba(${F},1)`); fg.addColorStop(1, `rgba(${F},0)`); x.fillStyle = fg; x.fillRect(0, HOR - 2, W, 122);
+    const fg = x.createLinearGradient(0, HOR, 0, HOR + 120); fg.addColorStop(0, `rgba(${F},1)`); fg.addColorStop(1, `rgba(${F},0)`); if (flo) x.globalAlpha = 0.5; x.fillStyle = fg; x.fillRect(0, HOR - 2, W, 122); x.globalAlpha = 1;
+    if (flo) { const sh = x.createLinearGradient(0, HOR, 0, HOR + 36); sh.addColorStop(0, "rgba(20,30,60,.34)"); sh.addColorStop(1, "rgba(20,30,60,0)"); x.fillStyle = sh; x.fillRect(0, HOR, W, 36); }   // 걸레받이 아래 그림자
   });
-  LAYER.key = key; return LAYER;
+  LAYER.key = key; LAYER.floor = !!flo; return LAYER;
 }
 function drawBG() {
   const st = STG(), L = st.light.join(",");
@@ -1565,7 +1578,7 @@ function drawTable() {
   const st = STG(), CL = st.floor, F = st.fog.join(","), TW = 1.6, near = -160, far = 2600, step = 90, off = S.d % (step * 2);
   // 식탁 옆면(두께)과 아래 그림자
   const a = proj(-TW, far), b = proj(TW, far), c = proj(TW * 1.08, near), d = proj(-TW * 1.08, near);
-  ctx.fillStyle = st.side; ctx.beginPath(); ctx.moveTo(a.x - 8, a.y); ctx.lineTo(b.x + 8, b.y); ctx.lineTo(c.x + 40, H); ctx.lineTo(d.x - 40, H); ctx.fill();
+  if (!layers().floor) { ctx.fillStyle = st.side; ctx.beginPath(); ctx.moveTo(a.x - 8, a.y); ctx.lineTo(b.x + 8, b.y); ctx.lineTo(c.x + 40, H); ctx.lineTo(d.x - 40, H); ctx.fill(); }   // 바닥 그림이 있으면 길 옆 두께·그림자는 바탕 캐시에 들어 있다
   const tl = proj(-TW, far), tr = proj(TW, far), br = proj(TW, near), bl = proj(-TW, near);
   ctx.save(); ctx.beginPath(); ctx.moveTo(tl.x, tl.y); ctx.lineTo(tr.x, tr.y); ctx.lineTo(br.x, br.y); ctx.lineTo(bl.x, bl.y); ctx.closePath(); ctx.clip();
   // 체크 칸: 색마다 한 경로로 모아 3번만 칠한다(칸마다 칠하던 240번 → 3번, 11-29 최적화). 칸 경계가 뜨지 않게 같은 순서로 그린다
@@ -1694,12 +1707,20 @@ function drawDogs() {
   ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath();
   for (const { d, z } of list) { if (d.i === 0) continue; const p = proj(S.cx + d.ox, z), s = p.s * 0.9 * d.sc; ctx.moveTo(p.x + 16 * s, p.y); ctx.ellipse(p.x, p.y, 16 * s, 6 * s, 0, 0, 7); }
   ctx.fill();
+  // 12-25: 좌우로 움직이면 발끝을 축으로 몸이 기울고(무리는 조금씩 늦게), 발이 닿을 때 눌리고 뜰 때 늘어난다. 큰 무리는 눌림을 앞줄 8명까지만
+  const ldt = clamp(S.t - (S.leanT ?? S.t), 0, 0.1); S.leanT = S.t;
+  if (ldt > 0 && !RM) { const g = clamp((S.cx - (S.leanX ?? S.cx)) / ldt * 0.075, -0.157, 0.157), l = S.lean || 0; S.lean = l + (g - l) * (1 - Math.exp(-ldt / (Math.abs(g) > Math.abs(l) ? 0.05 : 0.15))); }   // 빨리 기울고 천천히 선다
+  S.leanX = S.cx; let sq = list.length > 14 ? 8 : 99;
   const drawOne = (d, x, y, s, lead) => {
     const bob = Math.abs(Math.sin(d.ph)) * 5 * s, img0 = DOG[d.b][Math.sin(d.ph) > 0 ? 1 : 0], img = lead ? img0 : small(img0), yy = y + 4 * s - bob - d.y * 6 * s;
     if (lead) { ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(x, y, 16 * s, 6 * s, 0, 0, 7); ctx.fill(); }
+    if (!lead) d.ln = (d.ln || 0) + ((S.lean || 0) * 0.6 - (d.ln || 0)) * (1 - Math.exp(-ldt / (0.05 * (1 + d.i % 4))));
+    const ln = lead ? S.lean || 0 : d.ln, squ = !RM && (lead || sq-- > 0), tf = !RM && (squ || Math.abs(ln) > 0.004);
+    if (tf) { const k = Math.abs(Math.sin(d.ph)), fy = y + 4 * s; ctx.save(); ctx.translate(x, fy); ctx.rotate(ln); if (squ) ctx.scale(1.06 - 0.1 * k, 0.92 + 0.13 * k); ctx.translate(-x, -fy); }
     if (img0 instanceof HTMLImageElement) drawFit(img, x, yy, 76 * s * (ED.cast[d.b].scale || 1));
     else ctx.drawImage(img, x - 32 * s, y - 60 * s - bob - d.y * 6 * s, 64 * s, 64 * s);
     if (accImg) { const box = 76 * s * (ED.cast[d.b].scale || 1), low = accId === "cape" || accId === "wings"; drawFit(accImg, x, yy - box * (low ? 0.18 : 0.64), box * (low ? 0.6 : 0.42)); }
+    if (tf) ctx.restore();
   };
   let leader = null;
   for (const { d, z } of list) {
@@ -1727,32 +1748,32 @@ function drawDogs() {
   //  → 어느 쪽에 둘지는 자리 잡았을 때의 머리(head0)로 정하고, 주인공에게서 멀어지는 쪽은 바로 따라가고(뛰는 머리에 닿지 않게) 돌아올 때만 부드럽게.
   //    머리 위 ↔ 발 아래를 바꿀 때는 주인공 위를 지나가지 않게 한 번에 옮기고 0.15초에 다시 나타난다.
   const oldY = p.y - 150 * p.s, minY = ZC + (VHOR + 70 + 44 * UIS + 16 - ZC) / ZOOM + 34, upY = headY != null ? headY - 54 : oldY;
-  const near = !S.vb && head0 != null && head0 - 54 >= oldY - 0.2 * (CROWD_Y - HOR) && head0 - 54 >= minY - 24;
+  // 12-25: 가로 화면에서 다가온 문이 풍선 뒤로 오면 비켜선다. 왼쪽·오른쪽 문 = 그쪽 바깥으로, 세 갈래의 가운데 문 = 아이 발 아래(문 숫자보다 아래)로. 한 번 비켜선 문은 지날 때까지 유지(왔다 갔다 떨지 않게)
+  const ng = W > 760 && !S.vb ? nextGate() : null;
+  if (ng && S.midE !== ng.e && S.bubY != null && proj(0, ng.z).y > S.bubY + 46 - 80 * big - 30) S.midE = ng.e;
+  const gN = ng && S.midE === ng.e ? ng.e.opts.length : 0, gs = gN ? (S.pickE === ng.e ? S.pickSide : gateSide(ng.e)) : 0, push = !gN ? 0 : gN === 3 ? gs - 1 : gs ? 1 : -1, mid = gN === 3 && gs === 1, mp = mid ? proj(0, ng.z) : null;
+  const near = !mid && !S.vb && head0 != null && head0 - 54 >= oldY - 0.2 * (CROWD_Y - HOR) && head0 - 54 >= minY - 24;
   // 머리 위일 때: 안내 띠 자리(minY)보다 24 안쪽까지는 띠 아래에 멈추고, 새 친구가 와서 주인공이 잠깐 더 앞으로 나가면 머리를 그대로 따라간다(머리를 덮는 것보다 띠에 잠깐 걸치는 쪽이 낫다)
-  const tgtY = near ? Math.min(oldY, upY >= minY - 24 ? Math.max(minY, upY) : upY) : headY != null ? Math.max(oldY, S.leadP.y + 44) : oldY;
+  const tgtY = near ? Math.min(oldY, upY >= minY - 24 ? Math.max(minY, upY) : upY) : headY != null ? Math.max(oldY, S.leadP.y + 44, mid ? Math.min(mp.y - 40 * mp.s + 40, ZC + (H - ZC) / ZOOM - 50) : 0) : oldY;
   const bdt = clamp(S.t - (S.bubT ?? S.t), 0, 0.1); S.bubT = S.t;
-  if (S.bubY == null || near !== S.bubNear) { S.bubA = S.bubY == null ? 1 : 0; S.bubY = tgtY; S.bubNear = near; }
+  if (S.bubY == null || near !== S.bubNear) { S.bubA = S.bubY == null ? 1 : 0; S.bubY = tgtY; S.bubNear = near; if (gN === 3) S.bubK = push; }
   else if (near ? tgtY < S.bubY : tgtY > S.bubY) S.bubY = tgtY;
   else S.bubY += (tgtY - S.bubY) * (1 - Math.exp(-bdt * 14));
   S.bubA = Math.min(1, S.bubA + bdt / 0.15);
-  ctx.font = `52px ${FONT}`; const bw = Math.max(124, ctx.measureText(n).width + 70);
-  // 12-25: 가로 화면에서 두 갈래 문이 풍선 뒤로 오면 풍선만 고른 쪽 바깥으로 0.15초에 비켜서고, 문을 지나면 돌아온다(고른 문의 숫자를 덮지 않게). 세로 자리는 그대로
-  let push = 0;
-  if (W > 760 && !S.vb) {
-    const g = nextGate();
-    if (g && g.e.opts.length === 2 && proj(0, g.z).y > S.bubY + 46 - 80 * big - 30) {
-      push = (S.pickE === g.e ? S.pickSide : gateSide(g.e)) ? 1 : -1;
-      S.bubE = Math.min(proj(0.98, g.z).x - W / 2 + bw / 2 * big + 12, W / 2 / ZOOM - bw / 2 * big - 10);   // 길 가운데에서 비켜선 풍선 가운데까지(화면 안)
-    }
-  }
+  ctx.font = `52px ${FONT}`; const face = ED.id === "hub" && ART["kid_" + (S.kid || ED.cast[0].id)], bw = Math.max(face ? 130 : 124, ctx.measureText(n).width + (face ? 80 : 70));
+  if (push) S.bubE = Math.min(proj(0.98, ng.z).x - W / 2 + bw / 2 * big + 12, W / 2 / ZOOM - bw / 2 * big - 10);   // 길 가운데에서 비켜선 풍선 가운데까지(화면 안). 0.15초에 비켜서고 문을 지나면 돌아온다
   S.bubK = (S.bubK || 0) + clamp(push - (S.bubK || 0), -bdt / 0.15, bdt / 0.15);
   const bx = p.x + (W / 2 + Math.sign(S.bubK) * (S.bubE || 0) - p.x) * Math.abs(S.bubK);
   ctx.save(); ctx.globalAlpha = S.bubA; ctx.translate(bx, S.bubY + 46); ctx.scale(big, big); ctx.translate(0, -46);   // 수가 바뀔 때 커지는 것은 꼬리 끝을 축으로 위쪽으로(머리를 덮지 않게)
   S.tagBox = { x: bx, hw: bw / 2 * big, top: Math.min(headY ?? 1e9, S.bubY + 46 - 80 * big) };   // 풍선+주인공이 차지한 자리(tagText 가 비켜 설 곳)
   if (gold) { const gg = ctx.createRadialGradient(0, 0, 10, 0, 0, bw * 0.9); gg.addColorStop(0, `rgba(253,224,71,${S.goldT / 0.3 * 0.7})`); gg.addColorStop(1, "rgba(253,224,71,0)"); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, bw * 0.9, 0, 7); ctx.fill(); }
-  panel(-bw / 2, -34, bw, 66, 33, gold ? { top: "#ffe066", bot: "#f59e0b", rim: "#ffffff" } : {}); ctx.fillStyle = "#f6c544"; ctx.beginPath(); ctx.moveTo(-12, 31); ctx.lineTo(12, 31); ctx.lineTo(0, 46); ctx.fill();
-  ctx.font = `30px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; if (ED.countIcon) ctx.fillText(ED.countIcon, -bw / 2 + 26, 0); else drawIco("dog", -bw / 2 + 28, -2, 44);
-  gtext(String(n), 14, 1, 50, { font: FONT, c1: "#ffffff", c2: "#ffffff", c3: "#cfe8ff" });
+  panel(-bw / 2, -34, bw, 66, 33, gold ? { top: "#ffe066", bot: "#f59e0b", rim: "#ffffff" } : {}); const tip = clamp((p.x - bx) / big, 16 - bw / 2, bw / 2 - 16), tb = clamp(tip, 45 - bw / 2, bw / 2 - 45); ctx.fillStyle = "#f6c544"; ctx.beginPath(); ctx.moveTo(tb - 12, 31); ctx.lineTo(tb + 12, 31); ctx.lineTo(tip, 46); ctx.fill();   // 꼬리는 늘 아이 쪽으로
+  ctx.font = `30px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";   if (face) {   // 고른 아이 얼굴(기기 그림글자 대신)
+    const fx = -bw / 2 + 32, q = face.height * (S.kid === "k2" ? 0.5 : 0.42), fcx = face.width * ({ k2: 0.46, k3: 0.36 }[S.kid] || 0.43);
+    ctx.save(); ctx.beginPath(); ctx.arc(fx, -1, 22, 0, 7); ctx.fillStyle = "#bfe3ff"; ctx.fill(); ctx.clip(); ctx.drawImage(face, fcx - q / 2, face.height * 0.02, q, q, fx - 22, -23, 44, 44); ctx.restore();
+    ctx.strokeStyle = "#f6c544"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(fx, -1, 22, 0, 7); ctx.stroke();
+  } else if (ED.countIcon) ctx.fillText(ED.countIcon, -bw / 2 + 26, 0); else drawIco("dog", -bw / 2 + 28, -2, 44);
+  gtext(String(n), face ? 19 : 14, 1, 50, { font: FONT, c1: "#ffffff", c2: "#ffffff", c3: "#cfe8ff" });
   ctx.restore();
 }
 function drawBoss() {
@@ -2077,7 +2098,7 @@ function drawHUD() {
 function render() {
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   ctx.save();
-  if (S && S.shake > 0) { const m = S.shake * S.shake * 18; ctx.translate(rand(-m, m), rand(-m, m)); }
+  if (S && S.shake > 0) { const m = S.shake * S.shake * 18, k = 1 + 2 * m / Math.min(W, H); ctx.translate(W / 2 + rand(-m, m), H / 2 + rand(-m, m)); ctx.scale(k, k); ctx.translate(-W / 2, -H / 2); }   // 12-25: 흔들린 만큼 살짝 키워 화면 끝에 빈 띠가 드러나지 않게
   if (!S) { ctx.fillStyle = "#1b0f0a"; ctx.fillRect(0, 0, W, H); ctx.restore(); return; }
   ctx.save(); if (S.demo) ctx.translate(0, -230); // 첫 화면: 강아지 무리가 버튼 위로 보이게
   if (ZOOM !== 1) { ctx.translate(W / 2, ZC); ctx.scale(ZOOM, ZOOM); ctx.translate(-W / 2, -ZC); }   // 가로 화면: 세상 전체 확대(HUD 는 그대로)
@@ -2109,8 +2130,8 @@ function render() {
   if (S.flashA > 0 && !bare) { ctx.fillStyle = S.flashCol; ctx.globalAlpha = S.flashA; ctx.fillRect(-20, -20, W + 40, H + 40); ctx.globalAlpha = 1; }
   // 테두리 어둡게
   const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.75); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.35)"); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-  if (!S.demo && !S.resultShown) drawHUD();
   ctx.restore();
+  if (!S.demo && !S.resultShown) drawHUD();   // 점수·식 카드·띠는 흔들지 않는다
 }
 
 // ---------- 자동 진행 (점검용) ----------
@@ -2601,7 +2622,7 @@ if (ED.id === "hub") {
   const box = document.createElement("div");
   box.innerHTML = `<button id="vbExit" class="vbexit hide" aria-label="${t("home")}">✕</button>
     <div id="vbAsk" class="ov hide"><h2>${t("vbQuit")}</h2><div class="row"><button id="vbStay">${t("vbStay")}</button><button id="vbQuit" class="vbhome">${t("home")}</button></div></div>
-    <div id="vbEnd" class="ov hide"><h2 id="vbEndH"></h2><div id="vbEndS" class="shelf"></div><div id="vbEndT"></div><div id="vbEndN"></div><div class="row"><button id="vbAgain">${t("again")}</button><button id="vbHome" class="vbhome">${t("home")}</button></div></div>`;
+    <div id="vbEnd" class="ov hide"><h2 id="vbEndH"></h2><div class="vbpanel"><div id="vbEndS" class="shelf"></div><div id="vbEndT"></div><div id="vbEndN"></div></div><div class="row"><button id="vbAgain" class="nextbtn">${t("again")}</button><button id="vbHome" class="vbhome">${t("home")}</button></div></div>`;
   wrap.append(...box.children);
   $("vbExit").addEventListener("click", () => { S.vb.pause = true; vbUI("ask"); });
   $("vbStay").addEventListener("click", () => { S.vb.pause = false; vbUI("exit"); });
