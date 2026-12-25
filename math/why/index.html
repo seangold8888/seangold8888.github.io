@@ -4,25 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#cfe6c2">
-<title>왜 그럴까? · 재이의 수학놀이터</title>
+<title>왜 그럴까? 1년 여행 · 재이의 수학놀이터</title>
 <link rel="icon" href="../../icon.png">
-<link rel="stylesheet" href="why.css?v=2">
+<link rel="stylesheet" href="map.css?v=1">
 <link rel="stylesheet" href="../../assets/play-ui.css">
 </head>
 <body>
-<main class="why">
-  <header class="why-top">
-    <a href="../" class="why-back" aria-label="수학놀이터로 돌아가기">← 놀이터</a>
-    <ol id="whyDots" class="why-dots" aria-label="수업 순서"><li>만지기</li><li>눈으로</li><li>견주기</li><li>말하기</li></ol>
-    <button type="button" id="whyHear" class="why-hear" aria-label="다시 듣기">다시 듣기</button>
-  </header>
-  <section id="whyScene" class="why-scene">
-    <p id="whyMsg" class="why-msg" role="status" aria-live="polite"></p>
-    <p id="whyEq" class="why-eq" aria-live="polite"></p>
-    <div id="whyStage" class="why-stage"></div>
-    <div id="whyActions" class="why-actions"></div>
+<main class="map">
+  <header class="map-top"><a href="../" class="map-back" aria-label="수학놀이터로 돌아가기">← 놀이터</a></header>
+  <section class="map-hero">
+    <div class="map-title"><p>한 주에 하나씩, 1년 여행</p><h1>왜 그럴까?</h1><p id="mapCount" class="map-count"></p></div>
+    <img class="map-dog" src="art/dough-point.webp" alt="도우"><img class="map-dog small" src="art/ronnie-run.webp" alt="로니">
   </section>
+  <div id="mapList"></div>
 </main>
-<script src="why.js?v=2"></script>
+<script src="weeks.js?v=1"></script>
+<script src="map.js?v=1"></script>
 </body>
 </html>

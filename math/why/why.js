@@ -245,7 +245,8 @@
     box.appendChild(el("p", "why-note", "어른에게: “" + josa(need, "을", "를") + " 옮겨 10, " + josa(b - need, "이", "가") + " 남아서”라고 말하면 성공이에요."));
     stage.appendChild(box);
     button("다른 수로 한 번 더", "primary", function () { round++; play(); });
-    const home = el("a", "why-btn", "놀이터로"); home.href = "../"; home.style.cssText = "text-decoration:none;display:inline-flex;align-items:center;justify-content:center"; actions.appendChild(home);
+    try { if (window.WhyWeeks) window.WhyWeeks.finish(3); } catch (e) {}
+    const home = el("a", "why-btn", "지도로"); home.href = "./"; home.style.cssText = "text-decoration:none;display:inline-flex;align-items:center;justify-content:center"; actions.appendChild(home);
   }
 
   intro();
