@@ -119,6 +119,7 @@
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== undefined) node.textContent = text;
+    if (text !== undefined && window.CardIcons) window.CardIcons.scan(node);
     return node;
   }
 
@@ -405,9 +406,10 @@
       tier.appendChild(el("b", "", battleTier(card)));
       identity.appendChild(tier);
     }
-    identity.append(el("h3", "card-name", card.name), el("span", "rarity", rarityLabel(card.rarity)));
+    identity.append(el("h3", "card-name" + (options.compact && card.name.length <= 3 ? " is-short-name" : ""), card.name), el("span", "rarity", rarityLabel(card.rarity)));
     const hp = el("div", "hp-gem");
     hp.innerHTML = '<span>체력</span><strong>' + Math.max(0, currentHp) + '</strong><i>♥</i>';
+    if (window.CardIcons) window.CardIcons.scan(hp);
     crown.append(identity, hp);
 
     const meta = el("div", "card-meta");

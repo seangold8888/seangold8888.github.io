@@ -1449,11 +1449,17 @@ main {
   box-shadow: inset 0 0 0 2px #4aa583;
 }
 
-.action-button:disabled {
-  opacity: .42;
-  filter: grayscale(.8);
+/* 못 쓰는 기술도 이름·설명은 읽힌다. 흐려지는 것은 별 값 알약뿐이다. */
+.action-list .action-button:disabled {
+  color: #d9d2f2;
+  background: #2a2147;
+  border-color: #4d4176;
+  box-shadow: 0 5px 0 #171029;
   cursor: not-allowed;
 }
+.action-button:disabled small { color: #b9aedb; }
+.action-button:disabled .action-cost { opacity: .55; }
+.action-button.rest-button small { color: #cfc4ec; }
 
 .action-button:not(:disabled):active {
   transform: translateY(3px);
@@ -4857,7 +4863,7 @@ dialog p:not(.kicker) {
   .in-battle .action-list { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
   .in-battle .action-button { min-height: 60px; padding: 7px; }
   .in-battle .action-button strong { font-size: 14px; }
-  .in-battle .action-button small { grid-column: 1 / -1; font-size: 12px; line-height: 1.2; }
+  .in-battle .action-button small { grid-column: 1 / -1; font-size: 13px; line-height: 1.2; }
   .in-battle .action-button .action-cost { grid-row: 1; min-width: 38px; padding: 3px 4px; }
   .in-battle .action-button.ultimate-button { grid-column: auto; }
 }
@@ -4918,7 +4924,7 @@ dialog p:not(.kicker) {
   .in-battle .battle-message { width: min(620px, calc(100vw - 430px)); }
   .in-battle .enemy-intent, .in-battle .story-gate { grid-column: 1; }
   .in-battle .action-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .in-battle .battle-card-slot { max-height: 490px; align-self: center; }
+  .in-battle .battle-card-slot { width: min(100%, 280px); max-height: 580px; align-self: center; }
 }
 
 
@@ -5337,4 +5343,144 @@ dialog p:not(.kicker) {
 @keyframes card-slide-in {
   0% { opacity: 0; transform: translateX(var(--enter-x)); }
   100% { opacity: 1; transform: none; }
+}
+
+/* ── 화면 아이콘(js/ui-icons.js): 그림 한 장(art/ui/icons.webp, 4x3)을 나눠 쓴다. 그림을 못 받으면 그림글자가 보인다. ── */
+.ic { font-style: normal; }
+.has-icons .ic {
+  display: inline-block;
+  width: 1.3em;
+  height: 1.3em;
+  overflow: hidden;
+  vertical-align: -.28em;
+  text-indent: 200%;
+  white-space: nowrap;
+  background: url("art/ui/icons.webp") 0 0 / 400% 300% no-repeat;
+}
+.has-icons .element-rune .ic, .has-icons .collection-state-badge .ic { margin-right: .3em; }
+.has-icons .ic-water { background-position: 33.333% 0; }
+.has-icons .ic-fire { background-position: 66.667% 0; }
+.has-icons .ic-wood { background-position: 100% 0; }
+.has-icons .ic-metal { background-position: 0 50%; }
+.has-icons .ic-earth { background-position: 33.333% 50%; }
+.has-icons .ic-shield { background-position: 66.667% 50%; }
+.has-icons .ic-sword { background-position: 100% 50%; }
+.has-icons .ic-book { background-position: 0 100%; }
+.has-icons .ic-crown { background-position: 33.333% 100%; }
+.has-icons .ic-lock { background-position: 66.667% 100%; }
+.has-icons .ic-heart { background-position: 100% 100%; }
+
+/* ── 무대 그림: 원정은 장마다 제 무대. .arena 자신의 배경(성)이 밑에 깔려 있어 그림을 못 받으면 성이 보인다. ── */
+.arena.bg-ch0 { --arena-bg: url("art/bg/arena-home.webp"); }
+.arena.bg-ch2 { --arena-bg: url("art/bg/arena-village.webp"); }
+.arena.bg-ch3 { --arena-bg: url("art/bg/arena-temple.webp"); }
+.arena.bg-ch4 { --arena-bg: url("art/bg/arena-ship.webp"); }
+.arena.bg-ch5 { --arena-bg: url("art/bg/arena-field.webp"); }
+.arena.bg-ch6 { --arena-bg: url("art/bg/arena-west.webp"); }
+.arena { background-image:
+    radial-gradient(ellipse at 50% 95%, rgba(255,216,91,.2), transparent 36%),
+    radial-gradient(ellipse at 50% 38%, rgba(129,95,196,.24), transparent 54%),
+    linear-gradient(180deg, rgba(23,18,47,.35), rgba(17,13,37,.6)),
+    url("art/bg/arena-castle.webp?v=2"); }
+.arena-scenery { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.arena-scenery i {
+  position: absolute;
+  inset: 0 -3%;
+  background: var(--arena-bg, url("art/bg/arena-castle.webp?v=2")) center / cover no-repeat;
+}
+/* 달빛: 여덟 무대 모두 달이 가운데 위 23% 자리에 있다. */
+.arena-scenery i::after {
+  position: absolute;
+  top: 23%;
+  left: 50%;
+  width: 300px;
+  height: 300px;
+  margin: -150px 0 0 -150px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,240,200,.5) 20%, rgba(214,190,255,.2) 42%, transparent 68%);
+  opacity: .5;
+  content: "";
+}
+.arena-scenery::after {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 95%, rgba(255,216,91,.2), transparent 36%),
+    linear-gradient(180deg, rgba(23,18,47,.28), rgba(17,13,37,.5));
+  box-shadow: inset 0 -40px 90px rgba(0,0,0,.24);
+  content: "";
+}
+.arena::before { z-index: 1; }
+
+/* ── 기다리는 동안: 카드 밑 그림자·차례 표시·숨쉬기 ──
+   숨쉬기는 카드가 아니라 카드 칸에 건다(돌진·맞음은 카드에 걸려 있다). :where 라 쓰러짐·부활·승리 움직임이 늘 이긴다. */
+.in-battle .battle-card-slot[data-element="wood"] { --turn-light: #61df91; }
+.in-battle .battle-card-slot[data-element="fire"] { --turn-light: #ff8a5c; }
+.in-battle .battle-card-slot[data-element="earth"] { --turn-light: #f2c866; }
+.in-battle .battle-card-slot[data-element="metal"] { --turn-light: #eef2ff; }
+.in-battle .battle-card-slot[data-element="water"] { --turn-light: #6fd6ff; }
+:where(.in-battle) .battle-card-slot::after {
+  position: absolute;
+  inset: calc(100% - 8px) 6% -26px;   /* width·height 를 쓰면 방어막(::after)에 섞여 든다 */
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(4,2,14,.8) 20%, rgba(4,2,14,.45) 55%, transparent 72%);
+  content: "";
+  pointer-events: none;
+}
+:where(.in-battle) .battle-card-slot::before {
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: 26px;
+  box-shadow: 0 0 0 3px var(--turn-light, #ffe08a), 0 0 26px 9px var(--turn-light, #ffe08a);
+  opacity: 0;
+  content: "";
+  pointer-events: none;
+}
+.is-player-turn .player-combatant .battle-card-slot:not(.is-technique-impact)::before,
+.is-enemy-turn .enemy-combatant .battle-card-slot:not(.is-technique-impact)::before { opacity: .8; }
+@media (prefers-reduced-motion: no-preference) {
+  .in-battle .arena-scenery i { animation: scenery-drift 40s ease-in-out infinite; }
+  .in-battle .arena-scenery i::after { animation: moon-breathe 5s ease-in-out infinite; }
+  :where(.in-battle) .battle-card-slot { animation: slot-breathe 3.4s ease-in-out infinite; }
+  :where(.in-battle .player-combatant) .battle-card-slot { animation-delay: -1.7s; }
+  :where(.in-battle) .battle-card-slot::after { animation: slot-ground 3.4s ease-in-out infinite; }
+  :where(.in-battle .player-combatant) .battle-card-slot::after { animation-delay: -1.7s; }
+  :where(.in-battle) .battle-card-slot:where([class*="is-casting"], .is-cinematic-attack, .is-hit-stopped, .is-technique-impact),
+  :where(.in-battle) .battle-card-slot:where([class*="is-casting"], .is-cinematic-attack, .is-hit-stopped, .is-technique-impact)::after { animation-play-state: paused; }
+  .is-player-turn .player-combatant .battle-card-slot:not(.is-technique-impact)::before,
+  .is-enemy-turn .enemy-combatant .battle-card-slot:not(.is-technique-impact)::before { animation: turn-light 1.6s ease-in-out infinite; }
+}
+@keyframes hp-gem-drop-small {
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(1.1); background-color: #ff1f3d; box-shadow: 0 0 0 2px #fff, 0 0 16px 4px #ff2b48; }
+}
+@keyframes scenery-drift { 0%, 100% { transform: translateX(-2.6%); } 50% { transform: translateX(2.6%); } }
+@keyframes moon-breathe { 0%, 100% { opacity: .3; } 50% { opacity: .85; } }
+@keyframes slot-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes slot-ground { 0%, 100% { transform: translateY(0) scaleX(1); } 50% { transform: translateY(5px) scaleX(.92); } }
+@keyframes turn-light { 0%, 100% { opacity: .3; } 50% { opacity: .8; } }
+
+/* 휴대폰: 기술을 옆으로 밀지 않고 두 줄 칸으로 한 번에 다 보여 준다. */
+@media (max-width: 480px) and (orientation: portrait) {
+  .in-battle .action-list.is-scrollable {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    gap: 9px 8px;
+    align-items: stretch;
+    overflow: visible;
+    padding: 1px 0 6px;
+  }
+  .in-battle .action-list.is-scrollable .action-button { height: auto; min-height: 72px; grid-template-columns: minmax(0,1fr) auto; }
+  .in-battle .action-list.is-scrollable .action-button small { white-space: normal; line-height: 1.25; }
+  .in-battle .action-list.is-scrollable .action-button .action-cost { padding: 4px 6px; }
+  .in-battle .battle-card-slot .card-crown { gap: 6px; padding-left: 2px; }
+  .in-battle .battle-card-slot .card-name { white-space: nowrap; letter-spacing: -.07em; }
+  .in-battle .battle-card-slot .card-name.is-short-name { font-size: 15px; letter-spacing: -.04em; }
+  .in-battle .battle-card-slot .hp-gem .ic { width: 1.1em; height: 1.1em; }
+  /* 튀는 체력 딱지가 이름 끝을 덮지 않게 오른쪽 끝을 잡고 조금만 커진다. */
+  .in-battle .hp-gem.is-hp-drop { transform-origin: 100% 30%; animation-name: hp-gem-drop-small; }
 }

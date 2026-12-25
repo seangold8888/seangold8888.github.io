@@ -5,7 +5,7 @@
 .tactics-badge small{font-size:12px;line-height:1.5;font-weight:400}
 .tactics-badge.earned{color:#ffebad;border-color:#e3bf6588;background:linear-gradient(135deg,#473623,#292039)}
 .tactics-result{margin:16px 0;padding:12px;border-radius:16px;background:#ffffff08;border:1px solid #ffffff18}
-.tactics-result p{font-size:14px;line-height:1.6;margin:0}.tactics-result>small{display:block;font-size:12px;line-height:1.5;color:#cbbddb}
+.tactics-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}.tactics-stats>span{display:grid;gap:2px;padding:8px 4px 9px;border-radius:12px;background:linear-gradient(180deg,#43346f,#2a2050);box-shadow:inset 0 1px #ffffff2e,0 2px 0 #120c24}.tactics-stats b{color:#ffd95e;font-size:28px;line-height:1.05;font-variant-numeric:tabular-nums}.tactics-stats small{color:#d9cff0;font-size:12px;font-weight:700}.tactics-result>small{display:block;font-size:12px;line-height:1.5;color:#cbbddb}
 #actionHeading{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 #resultDialog{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
 @media(max-width:500px){.tactics-badge{flex-basis:110px}.tactics-collection{padding:10px}.tactics-result{margin:10px 0}}

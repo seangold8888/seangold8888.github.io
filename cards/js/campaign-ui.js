@@ -13,6 +13,7 @@
     const node = document.createElement(tag);
     if (className) node.className = className;
     if (text !== undefined) node.textContent = text;
+    if (text !== undefined && window.CardIcons) window.CardIcons.scan(node);
     return node;
   };
   const button = (text, className, handler) => {
@@ -117,7 +118,7 @@
         if (portrait) node.append(art(portrait, "expedition-world-art"));
         else node.append(el("span", "expedition-palace", "♛"));
         node.append(el("span", "expedition-world-number", String(chapter.id).padStart(2, "0")),
-          el("span", "expedition-sticker", cleared ? "✓" : "♛"));
+          el("span", "expedition-sticker", cleared ? "✓" : available ? "♛" : "🔒"));
         if (chapter.id === restoredNow) {
           const sticker = el("span", "expedition-sticker expedition-peeled-sticker", "♛");
           sticker.setAttribute("aria-hidden", "true");
@@ -333,7 +334,10 @@
       scene.append(sheet);
       root.append(scene);
     }
+    // 상대를 고르는 동안 이 장의 무대 그림을 미리 받는다(styles.css .bg-ch0~7).
+    const STAGE_ART = ["home", "castle", "village", "temple", "ship", "field", "west", "castle"];
     function showEncounter() {
+      if (window.Image) new window.Image().src = "art/bg/arena-" + STAGE_ART[progress.chapter] + ".webp" + (STAGE_ART[progress.chapter] === "castle" ? "?v=2" : "");
       const opponent = C.encounter(progress.chapter, progress.stage, options.cards, {run: progress.run});
       shell("누가 나설까요?", progress.chapter + "장 · " + C.CHAPTERS[progress.chapter].name + " · " + (progress.stage + 1) + "/" + C.encounterIds(progress.chapter).length);
       const target = el("div", "expedition-target");

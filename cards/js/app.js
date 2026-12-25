@@ -139,8 +139,20 @@
       dom.resultText.after(panel);
     }
     panel.replaceChildren();
-    const stats = document.createElement("p");
-    stats.textContent = "쓴 기술 " + result.stats.techniques + "종 · 막은 피해 " + result.stats.blocked + " · 가장 큰 피해 " + result.stats.best;
+    const stats = document.createElement("div");
+    stats.className = "tactics-stats";
+    [["쓴 기술", result.stats.techniques, "종"], ["막은 피해", result.stats.blocked, ""], ["가장 큰 피해", result.stats.best, ""]].forEach(function (row) {
+      const cell = document.createElement("span");
+      const number = document.createElement("b");
+      const count = document.createElement("span");
+      count.dataset.count = String(row[1]);   // 결과 창이 뜰 때 0에서 올라간다(big-moments.js)
+      count.textContent = String(row[1]);
+      number.append(count, row[2]);
+      const name = document.createElement("small");
+      name.textContent = row[0];
+      cell.append(number, name);
+      stats.appendChild(cell);
+    });
     panel.appendChild(stats);
     const badges = document.createElement("div");
     badges.className = "tactics-badges";
@@ -151,7 +163,7 @@
       chip.textContent = (result.newBadges.includes(id) ? "NEW · " : "✓ ") + badge.name;
       badges.appendChild(chip);
     });
-    panel.appendChild(badges);
+    if (badges.childElementCount) panel.appendChild(badges);   // 빈 칸이 빈 줄로 남지 않게
     const note = document.createElement("small");
     note.textContent = !saved ? "배지는 얻었지만 이 기기에 저장하지 못했어요." : result.stats.earned.length ? "승패와 관계없이 멋진 작전은 기록돼요!" : "다음 판에는 방어로 피해를 막거나 다른 기술도 써 봐요.";
     panel.appendChild(note);
@@ -810,7 +822,12 @@
     campaignBattle = expedition;
     resetBattleFlow();
     // 배경 무대: 마법·괴물 카드는 마법 숲, 나머지는 별빛 성 (블렌더 렌더)
-    if (dom.arena) dom.arena.classList.toggle("bg-forest", selectedCard.type === "magic" || selectedCard.type === "monster");
+    // 원정은 장마다 제 무대(bg-ch0~7)를 쓴다. 자유 대결·오늘의 보스 도전은 전처럼 카드 종류로 정한다.
+    if (dom.arena) {
+      const chapter = expedition && Number.isInteger(expedition.chapter) ? expedition.chapter : -1;
+      for (let i = 0; i < 8; i += 1) dom.arena.classList.toggle("bg-ch" + i, i === chapter);
+      dom.arena.classList.toggle("bg-forest", chapter < 0 && (selectedCard.type === "magic" || selectedCard.type === "monster"));
+    }
     window.CardAudio.prime();
     const enemy = expedition ? expedition.enemy : pickEnemy();
     if (window.CardFamilyVoice) {
@@ -2407,7 +2424,7 @@
       dom.enemyIntent.classList.toggle("intent-" + name, kind === name);
     });
     if (!intent) {
-      dom.enemyIntentIcon.textContent = "🔮";
+      setWithIcons(dom.enemyIntentIcon, "🔮");
       dom.enemyIntentName.textContent = "카드를 살펴보는 중…";
       dom.enemyIntentDetail.textContent = "곧 다음 행동을 알려 줄게요";
       dom.enemyIntentBadge.textContent = "예고";
@@ -2415,23 +2432,23 @@
     }
     const executing = (shownTurn || game.turn) === "enemy";
     if (intent.type === "attack") {
-      dom.enemyIntentIcon.textContent = intent.danger === "lethal" ? "🚨" : (intent.big ? "💥" : "⚔️");
+      setWithIcons(dom.enemyIntentIcon, intent.danger === "lethal" ? "🚨" : (intent.big ? "💥" : "⚔️"));
       dom.enemyIntentName.textContent = intent.name;
       dom.enemyIntentDetail.textContent = (intent.damage > 0 ? "예상 피해 " + intent.damage : "상태 변화 기술") +
         (intent.coin ? " · 동전 판정" : "") + (intent.fragment ? " · 이야기 조각" : "");
       dom.enemyIntentBadge.textContent = executing ? "실행 중" : (intent.danger === "lethal" ? "위험!" : "예고");
     } else if (intent.type === "guard") {
-      dom.enemyIntentIcon.textContent = "🛡️";
+      setWithIcons(dom.enemyIntentIcon, "🛡️");
       dom.enemyIntentName.textContent = "방어하기";
       dom.enemyIntentDetail.textContent = "다음 공격 피해를 최대 20 막아요";
       dom.enemyIntentBadge.textContent = executing ? "실행 중" : "방어";
     } else if (intent.type === "skip") {
-      dom.enemyIntentIcon.textContent = "💫";
+      setWithIcons(dom.enemyIntentIcon, "💫");
       dom.enemyIntentName.textContent = "한 턴 쉬기";
       dom.enemyIntentDetail.textContent = "이번에는 공격하지 못해요";
       dom.enemyIntentBadge.textContent = "틈!";
     } else {
-      dom.enemyIntentIcon.textContent = "⭐";
+      setWithIcons(dom.enemyIntentIcon, "⭐");
       dom.enemyIntentName.textContent = "별사탕 모으기";
       dom.enemyIntentDetail.textContent = "강한 기술을 위해 별을 아껴요";
       dom.enemyIntentBadge.textContent = executing ? "실행 중" : "준비";
@@ -2685,8 +2702,13 @@
     // 기술 연출이 끝날 때까지는 그 기술을 쓴 쪽의 턴으로 보여 준다(누가 때렸는지 헷갈리지 않게).
     const shownTurn = flags.turnOf || displayGame.turn;
     dom.turnOwner.textContent = shownTurn === "player" ? "나의 턴" : "상대의 턴";
+    // 차례인 쪽 카드 둘레가 그 카드 속성색으로 은은히 밝아진다(styles.css).
+    dom.arena.classList.toggle("is-player-turn", !displayGame.winner && shownTurn === "player");
+    dom.arena.classList.toggle("is-enemy-turn", !displayGame.winner && shownTurn === "enemy");
+    dom.playerCardSlot.dataset.element = player.card.element || "";
+    dom.enemyCardSlot.dataset.element = enemy.card.element || "";
     dom.turnNumber.textContent = String(Math.max(1, Math.ceil(displayGame.turnNumber / 2)));
-    dom.battleStars.textContent = "⭐ " + player.stars;
+    setWithIcons(dom.battleStars, "⭐ " + player.stars);
     dom.battleStars.setAttribute("aria-label", "나의 별사탕 " + player.stars + "개");
     dom.leaveBattleButton.disabled = busy;
     if (bossStage && bossStage.isActive()) bossStage.update(enemy.hp, enemy.card.hp);
@@ -2868,7 +2890,7 @@
       detail.textContent = attack.desc || (attack.dmg ? "데미지 " + attack.dmg : "특별한 효과");
       const cost = document.createElement("span");
       cost.className = "action-cost";
-      cost.textContent = "⭐ " + (availableAction ? availableAction.cost : effectiveCost);
+      setWithIcons(cost, "⭐ " + (availableAction ? availableAction.cost : effectiveCost));
       if (effectiveCost < Number(attack.cost)) {
         cost.classList.add("is-discounted");
         cost.setAttribute("aria-label", "여의봉 할인 적용, 별사탕 " + effectiveCost + "개");
@@ -2891,6 +2913,7 @@
     guard.disabled = busy || game.turn !== "player" || Boolean(game.winner) || !guardAction;
     guard.innerHTML = "<strong>🛡️ 방어하기</strong><small>" + guardDetail + "</small><span class=\"action-cost\">⭐ " +
       window.CardEngine.GUARD_COST + "</span>";
+    if (window.CardIcons) window.CardIcons.scan(guard);
     guard.setAttribute(
       "aria-label",
       (guardCoolingDown ? "방어하기 재정비 중. 다음 내 턴에 다시 사용할 수 있습니다. " : "방어하기. ") +
@@ -2913,9 +2936,9 @@
       const title = document.createElement("strong");
       const detail = document.createElement("small");
       const cost = document.createElement("span");
-      title.textContent = "🌟 슈퍼 스토리";
+      setWithIcons(title, "🌟 슈퍼 스토리");
       cost.className = "action-cost";
-      cost.textContent = "⭐ " + window.CardEngine.ULTIMATE_COST;
+      setWithIcons(cost, "⭐ " + window.CardEngine.ULTIMATE_COST);
       if (flags.ultimateUsed) {
         detail.textContent = "이번 대결에서 이미 사용했어요";
       } else if (!listeningDone) {
@@ -2938,14 +2961,22 @@
     rest.type = "button";
     rest.disabled = busy || game.turn !== "player" || Boolean(game.winner) || !canRest;
     rest.innerHTML = "<strong>별사탕 모으기</strong><small>이번 턴은 쉬고 강한 기술을 준비해요</small><span class=\"action-cost\">+⭐</span>";
+    if (window.CardIcons) window.CardIcons.scan(rest);
     rest.addEventListener("click", function () { performPlayerAction({ type: "rest" }); });
     dom.actionList.appendChild(rest);
     dom.actionList.classList.toggle("is-scrollable", dom.actionList.children.length > 6);
   }
 
+  function setWithIcons(node, text) {
+    node.textContent = text;
+    if (window.CardIcons) window.CardIcons.scan(node);
+  }
+
   function setEffect(text) {
     clearTimeout(effectTimer);
     dom.effectBurst.textContent = text;
+    // 효과 글자(🛡️ -10, +⭐)만 바꾼다. 이야기 조각은 그림글자 하나만 오므로 그대로 둔다.
+    if (window.CardIcons && (/[-+가-힣]/.test(text) || text === "🛡️")) window.CardIcons.scan(dom.effectBurst);
     dom.effectBurst.classList.remove("show");
     void dom.effectBurst.offsetWidth;
     dom.effectBurst.classList.add("show");
@@ -3426,7 +3457,7 @@
     resultTimer = setTimeout(function () {
       if (session === battleSession && game && !dom.resultDialog.open) {
         if (window.CardBigMoments) {
-          window.CardBigMoments.dressResult(dom.resultDialog, victory ? { art: artUrl(selectedCard) } : null);
+          window.CardBigMoments.dressResult(dom.resultDialog, { art: artUrl(selectedCard), lost: !victory });
         }
         dom.resultDialog.showModal();
       }

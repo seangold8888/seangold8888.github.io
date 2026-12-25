@@ -161,7 +161,24 @@
 
 /* ── 승리 결과 창: 이긴 카드 얼굴 + 별 셋(패배 창은 그대로) ── */
 .result-dialog.is-victory > :not(.result-confetti) { position: relative; z-index: 1; }
-.result-dialog.is-victory .result-stars {
+/* 머리는 이야기책 종이, 몸은 밤빛 판, 둘레는 금색 테두리 */
+.result-dialog {
+  border: 2px solid #f0c04c;
+  box-shadow: 0 30px 100px rgba(0,0,0,.65), 0 0 0 5px rgba(240,192,76,.16), inset 0 2px rgba(255,255,255,.28);
+}
+.result-head {
+  margin: -24px -24px 16px;
+  padding: 18px 20px 12px;
+  border-bottom: 3px solid #d9a441;
+  border-radius: 27px 27px 0 0;
+  background: radial-gradient(ellipse at 50% 0, #fffaf0, transparent 70%), linear-gradient(180deg, #faeed6, #f0dcb6);
+  box-shadow: inset 0 2px #fff, 0 6px 14px rgba(8,4,24,.38);
+}
+.result-dialog { word-break: keep-all; }
+.result-head h2 { margin: 2px 0 0; color: #3b2458; }
+.result-head .kicker { margin: 2px 0 0; color: #9a5b00; }
+.result-dialog.is-victory .result-stars,
+.result-dialog.is-lost .result-stars {
   display: grid;
   justify-items: center;
   gap: 4px;
@@ -183,9 +200,38 @@
   line-height: 1.1;
   animation: bm-star-on .34s cubic-bezier(.2,1.8,.4,1) both;
 }
-.result-star-row b:nth-child(1) { animation-delay: .15s; }
-.result-star-row b:nth-child(2) { animation-delay: .3s; }
-.result-star-row b:nth-child(3) { animation-delay: .45s; }
+.result-star-row b:nth-child(1) { animation-delay: .18s; }
+.result-star-row b:nth-child(2) { animation-delay: .36s; }
+.result-star-row b:nth-child(3) { animation-delay: .54s; }
+/* 진 창: 쉬러 가는 카드 얼굴이 천천히 고개를 젓고, 다시 하기 단추에 노란 불이 켜진다. */
+.result-dialog.is-lost .result-hero {
+  border-color: #b7a9cf;
+  box-shadow: 0 0 0 5px rgba(120,100,160,.2), 0 8px 18px rgba(60,40,90,.35);
+  filter: grayscale(.7);
+}
+.result-dialog.is-lost .result-star-row { align-items: center; }
+.result-dialog.is-lost .result-star-row b { color: #c99a3a; }
+.result-dialog.is-lost .primary-button { position: relative; }
+.result-dialog.is-lost .primary-button::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 4px solid #ffd84a;
+  border-radius: 22px;
+  box-shadow: 0 0 18px rgba(255,216,74,.8);
+  pointer-events: none;
+}
+/* 얼굴 → 별 → 제목 → 통계 → 단추(전체 1.1초). 단추는 흐릴 때도 눌린다. */
+@media (prefers-reduced-motion: no-preference) {
+  .result-head .kicker, .result-head h2 { animation: bm-result-in .3s ease-out .42s backwards; }
+  .result-dialog > #resultText { animation: bm-result-in .3s ease-out .52s backwards; }
+  .result-dialog > .tactics-result { animation: bm-result-in .3s ease-out .62s backwards; }
+  .result-dialog > .result-actions { animation: bm-result-in .3s ease-out .78s backwards; }
+  .result-dialog.is-lost .result-hero { animation: bm-hero-in .45s cubic-bezier(.2,1.6,.4,1) both, bm-lost-sway 3.6s ease-in-out .5s infinite; }
+  .result-dialog.is-lost .primary-button::before { animation: bm-hint-glow .9s ease-in-out infinite; }
+}
+@keyframes bm-result-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes bm-lost-sway { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
 @keyframes bm-hero-in {
   from { opacity: 0; transform: scale(.4) rotate(-12deg); }
   to { opacity: 1; transform: scale(1) rotate(0); }

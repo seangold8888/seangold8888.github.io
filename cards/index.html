@@ -17,10 +17,10 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   <link rel="icon" href="../icon.png">
   <link rel="apple-touch-icon" href="../icon.png">
   <link rel="manifest" href="../manifest.json">
-<link rel="stylesheet" href="styles.css?v=75">
-<link rel="stylesheet" href="campaign.css?v=75"><link rel="stylesheet" href="tactics.css?v=3">
+<link rel="stylesheet" href="styles.css?v=76">
+<link rel="stylesheet" href="campaign.css?v=76"><link rel="stylesheet" href="tactics.css?v=4">
 <link rel="stylesheet" href="element-theater.css?v=1">
-<link rel="stylesheet" href="big-moments.css?v=1">
+<link rel="stylesheet" href="big-moments.css?v=2">
 <link rel="stylesheet" href="doodle-tower.css?v=1">
 <script src="../assets/study/play-timer.js?v=4"></script>
 <link rel="stylesheet" href="../assets/play-ui.css">
@@ -130,6 +130,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
       </div>
 
       <div class="arena" id="arena">
+        <div class="arena-scenery" aria-hidden="true"><i></i></div>
         <canvas class="combat-particle-canvas" id="combatParticleCanvas" aria-hidden="true"></canvas>
         <canvas class="combat-shader-canvas" id="combatShaderCanvas" aria-hidden="true"></canvas>
         <div class="technique-fx-layer" id="techniqueFxLayer" aria-hidden="true"></div>
@@ -231,9 +232,11 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   </dialog>
 
   <dialog class="result-dialog" id="resultDialog" aria-labelledby="resultTitle" aria-describedby="resultText">
-    <div class="result-stars" aria-hidden="true">✦ ⭐ ✦</div>
-    <p class="kicker" id="resultKicker">대결 완료</p>
-    <h2 id="resultTitle">멋진 승리!</h2>
+    <div class="result-head">
+      <div class="result-stars" aria-hidden="true">✦ ⭐ ✦</div>
+      <p class="kicker" id="resultKicker">대결 완료</p>
+      <h2 id="resultTitle">멋진 승리!</h2>
+    </div>
     <p id="resultText"></p>
     <div class="result-actions">
       <button class="primary-button" id="rematchButton" type="button">한 판 더!</button>
@@ -247,17 +250,18 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 <script src="../assets/sfx/kit.js?v=1" defer></script>
 <script src="js/audio.js?v=73" defer></script>
 <script src="js/family-voices.js?v=5" defer></script>
-<script src="js/card-view.js?v=72" defer></script>
+<script src="js/ui-icons.js?v=1" defer></script>
+<script src="js/card-view.js?v=73" defer></script>
 <script src="js/vfx-recipes.js?v=70" defer></script>
 <script src="../wonder/data.js?v=2" defer></script>
 <script src="js/story-gates.js?v=72" defer></script>
 <script src="js/campaign.js?v=71" defer></script>
-<script src="js/boss-stage.js?v=2" defer></script>
-<script src="js/campaign-ui.js?v=74" defer></script>
+<script src="js/boss-stage.js?v=3" defer></script>
+<script src="js/campaign-ui.js?v=75" defer></script>
 <script src="js/combat-cinema.js?v=70" defer></script>
 <script src="js/tactics.js?v=1" defer></script>
 <script src="js/element-theater.js?v=4" defer></script>
-<script src="js/big-moments.js?v=1" defer></script>
+<script src="js/big-moments.js?v=2" defer></script>
 <script src="../math/curriculum.js?v=21" defer></script>
 <script src="../math/learning.js?v=30" defer></script>
 <script src="../math/store.js?v=34" defer></script>
@@ -265,7 +269,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 <script src="../assets/study/kid-voices.js?v=2" defer></script>
 <script src="../assets/study/game-quiz.js?v=6" defer></script>
 <script src="js/doodle-tower.js?v=2" defer></script>
-<script src="js/app.js?v=82" defer></script>
+<script src="js/app.js?v=83" defer></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", function () {

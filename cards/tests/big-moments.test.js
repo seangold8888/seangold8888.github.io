@@ -174,6 +174,12 @@ test("결과 창: 이기면 카드 얼굴과 별 셋, 지면 원래 차분한 �
   assert.equal(stars.querySelector(".result-star-row").children.length, 3);
   assert.equal(dialog.querySelector(".result-confetti").children.length, api.RESULT_CONFETTI);
   assert.deepEqual(calls, ["victoryStars"]);
+  // 진 창: 쉬러 가는 카드 얼굴 + 별 하나, 색종이는 없다.
+  api.dressResult(dialog, { art: "art/taeo.webp", lost: true });
+  assert.match(stars.querySelector(".result-hero").style.backgroundImage, /art\/taeo\.webp/);
+  assert.deepEqual(Array.from(stars.querySelector(".result-star-row").children, b => b.textContent), ["✦", "⭐", "✦"]);
+  assert.equal(dialog.querySelector(".result-confetti"), null);
+
   api.dressResult(dialog, null);
   assert.ok(!dialog.classList.contains("is-victory"));
   assert.equal(stars.textContent, "✦ ⭐ ✦");
@@ -184,9 +190,9 @@ test("결과 창: 이기면 카드 얼굴과 별 셋, 지면 원래 차분한 �
 test("전투 흐름에 묶여 있다: 필살기 기 모으기, 턴 표시 유지, 승리 연출 뒤 결과 창, 보스 등장 소리", () => {
   const app = read("js/app.js");
   const html = read("index.html");
-  assert.ok(html.indexOf("js/big-moments.js?v=1") > html.indexOf("js/audio.js?v="));
-  assert.ok(html.indexOf("js/big-moments.js?v=1") < html.indexOf("js/app.js?v="));
-  assert.match(html, /big-moments\.css\?v=1/);
+  assert.ok(html.indexOf("js/big-moments.js?v=2") > html.indexOf("js/audio.js?v="));
+  assert.ok(html.indexOf("js/big-moments.js?v=2") < html.indexOf("js/app.js?v="));
+  assert.match(html, /big-moments\.css\?v=2/);
   assert.match(app, /if \(action\.type === "ultimate" && bigMoments\) chargeUltimate\(previousGame\);/);
   assert.match(app, /function chargeUltimate\(previousGame\) \{[\s\S]*?busy = true;[\s\S]*?session === battleSession && game\) animateAction\("player", previousGame\);[\s\S]*?bigMoments\.charge\(dom\.playerCardSlot\)/);
   assert.match(app, /if \(bigMoments && techniquePlan && techniquePlan\.ultimate\) \{\s*bigMoments\.impact\(techniquePlan\.actualImpact/);
@@ -198,7 +204,7 @@ test("전투 흐름에 묶여 있다: 필살기 기 모으기, 턴 표시 유지
   assert.doesNotMatch(app, /"🌟 -" \+ damage\.amount/);
   assert.match(app, /bigMoments\.victory\(dom\.playerCardSlot, \{ boss: bossWait > 0 \}\)/);
   assert.match(app, /Math\.max\(Math\.max\(350, bossWait\), winWait\)/);
-  assert.match(app, /dressResult\(dom\.resultDialog, victory \? \{ art: artUrl\(selectedCard\) \} : null\)/);
+  assert.match(app, /dressResult\(dom\.resultDialog, \{ art: artUrl\(selectedCard\), lost: !victory \}\)/);
   assert.match(app, /if \(bigMoments\) bigMoments\.reset\(\);/);
   assert.match(read("js/boss-stage.js"), /later\(\(\) => \{ slam\(\); sound\("strongHit"\); sound\("bossEnter"\); \}, 380\);/);
 });
@@ -260,4 +266,15 @@ test("다듬기: 앱을 나갔다 와도 턴 표시가 맞고, 승리 글자·�
   // 화면이 내려가는 동안 단추 칸을 잠그고, 전투를 떠나면 바로 푼다.
   assert.match(app, /lit\.scrollIntoView[\s\S]*?panel\.style\.pointerEvents = "none";[\s\S]*?if \(session !== battleSession\) return;[\s\S]*?if \(shown < 700\) requestAnimationFrame\(settle\);\s*else panel\.style\.pointerEvents = "";/);
   assert.match(app, /function resetBattleFlow\(\) \{[\s\S]*?firstTurnHint = false;\s*dom\.actionList\.closest\("\.action-panel"\)\.style\.pointerEvents = "";/);
+});
+
+test("화면 아이콘과 장마다의 무대 그림이 파일로 있고 html·css 에 묶여 있다", () => {
+  const fs = require("node:fs"), path = require("node:path"), root = path.join(__dirname, "..");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+  assert.ok(html.indexOf("js/ui-icons.js?v=1") > 0 && html.indexOf("js/ui-icons.js?v=1") < html.indexOf("js/card-view.js"));
+  for (const file of ["art/ui/icons.webp", ...["home", "village", "temple", "ship", "field", "west"].map(n => "art/bg/arena-" + n + ".webp")]) {
+    assert.ok(fs.existsSync(path.join(root, file)), file);
+    assert.ok(css.includes(file), file);
+  }
 });

@@ -19,6 +19,7 @@
     const node = root.document.createElement(tag);
     if (className) node.className = className;
     if (text !== undefined) node.textContent = text;
+    if (text !== undefined && root.CardIcons) root.CardIcons.scan(node);
     return node;
   }
   function reducedMotion() {
@@ -125,18 +126,37 @@
     return {charge, impact, victory, reset};
   }
 
-  // 결과 창 꾸미기. win = {art} 이면 이긴 카드 얼굴 + 별 셋 + 색종이, 없으면 원래 차분한 모양으로 되돌린다.
+  // 통계 숫자가 0에서 0.45초 동안 올라간다.
+  function countUp(dialog) {
+    dialog.querySelectorAll("[data-count]").forEach(node => {
+      const goal = Number(node.dataset.count) || 0;
+      if (!goal) return;
+      const started = root.performance.now() + 650;
+      node.textContent = "0";
+      root.requestAnimationFrame(function step(now) {
+        const part = Math.max(0, Math.min(1, (now - started) / 450));
+        node.textContent = String(Math.round(goal * part));
+        if (part < 1) root.requestAnimationFrame(step);
+      });
+    });
+  }
+
+  // 결과 창 꾸미기. win = {art} 이면 이긴 카드 얼굴 + 별 셋 + 색종이, {art, lost: true} 면 쉬는 카드 얼굴 + 별 하나,
+  // 없으면 원래 차분한 모양으로 되돌린다.
   function dressResult(dialog, win) {
     const stars = dialog.querySelector(".result-stars");
     dialog.querySelectorAll(".result-confetti").forEach(node => node.remove());
-    dialog.classList.toggle("is-victory", Boolean(win));
+    dialog.classList.toggle("is-victory", Boolean(win && !win.lost));
+    dialog.classList.toggle("is-lost", Boolean(win && win.lost));
     if (!stars) return;
     if (!win) { stars.textContent = "✦ ⭐ ✦"; return; }
     const face = el("span", "result-hero");
     face.style.backgroundImage = 'url("' + win.art + '")';
     const row = el("span", "result-star-row");
-    for (let i = 0; i < 3; i++) row.append(el("b", "", "⭐"));
+    for (let i = 0; i < 3; i++) row.append(el("b", "", win.lost && i !== 1 ? "✦" : "⭐"));
     stars.replaceChildren(face, row);
+    if (!reducedMotion()) countUp(dialog);
+    if (win.lost) return;
     sound("victoryStars");
     if (!reducedMotion()) dialog.prepend(confetti("result-confetti", RESULT_CONFETTI));
   }

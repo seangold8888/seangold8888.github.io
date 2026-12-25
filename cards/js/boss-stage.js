@@ -114,6 +114,7 @@
     const node = root.document.createElement(tag);
     if (className) node.className = className;
     if (text !== undefined) node.textContent = text;
+    if (text !== undefined && root.CardIcons) root.CardIcons.scan(node);
     return node;
   }
   function reducedMotion() {
