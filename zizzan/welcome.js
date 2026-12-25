@@ -126,12 +126,43 @@
   }
 
   /* ---------- hide and find (hide.js) ---------- */
-  var foundNow = false, hideFailed = false, emptyNook = false, hintTimer = 0;
-  // 12-25 a little search: the chosen place stands beside another one of hide.js's pairs. Which side is which changes with the place and the day.
-  function nooks(place) {
-    var all = [0, 1, 2, 3, 4, 5].map(ZHide.pair).filter(function (p) { return p.indexOf(place) >= 0; }), n = new Date().getDate(), two = all[n % all.length], other = two[0] === place ? two[1] : two[0];
-    return (n >> 1) % 2 ? [place, other] : [other, place];
+  var foundNow = false, hideFailed = false, looked = {}, hintTimer = 0;
+  // 12-25 a real search: the chosen place stands among two others, in an order that changes with the day, and only a tail or one ear shows.
+  function nooks(h) {
+    var day = new Date(), n = day.getFullYear() * 372 + day.getMonth() * 31 + day.getDate(), keys = Object.keys(ZHide.places), rest = keys.filter(function (k) { return k !== h.place; }), out;
+    rest.splice(n % 3, 1); out = [rest[0], rest[1]]; if (n % 2) out.reverse();
+    out.splice((n * 7 + keys.indexOf(h.place)) % 5 % 3, 0, h.place);
+    return out;
   }
+  // The bit that gives the pup away, cut out of its own picture: [picture width, height, left, top, right, bottom of the cut in %, turn] for baby, junior and grown.
+  var TELL = [
+    [[289, 360, 84.5, 65, 100, 81], [212, 360, 0, 68, 18, 86], [465, 620, 6, 73, 19, 88, 90]],
+    [[262, 360, 82, 57, 100, 72], [220, 360, 9, 0, 28, 12], [545, 907, 2, 20, 40, 35]],
+    [[255, 360, 72, 0, 100, 17], [244, 360, 81, 0, 100, 16], [480, 620, 80, 0, 100, 18]],
+    [[307, 360, 90, 73, 100, 85], [256, 360, 84, 72, 100, 88], [519, 620, 89.5, 72, 100, 82]]
+  ];
+  function tell(p) {
+    var c = TELL[p.id][p.stage], w = c[4] - c[2], h = c[5] - c[3];
+    return '<span class="tell"><i style="aspect-ratio:' + (c[0] * w / (c[1] * h)).toFixed(3) + '"><b' + (c[6] ? ' style="rotate:' + c[6] + 'deg"' : "") + '><img src="' + p.src + '" alt="" style="width:' + (1e4 / w).toFixed(1) + "%;left:" + (-100 * c[2] / w).toFixed(1) + "%;top:" + (-100 * c[3] / h).toFixed(1) + '%"></b></i></span>';
+  }
+  var older = function () { return age() >= 10; }, plain = function (s) { return older() ? s.replace(/!/g, ".") : s; };   // from age 10 on: a calmer voice, as in the activities
+  var seek = document.createElement("div"); seek.id = "seek"; seek.setAttribute("role", "group");
+  function drawSeek(p, h) {
+    var lang = ko() ? 1 : 0, prop = function (f) { return '<img class="prop" src="village/hide/' + f + '.webp" alt="">'; };
+    looked = {}; seek.className = "";
+    seek.setAttribute("aria-label", ko() ? "강아지가 숨은 곳 찾기" : "Find the hiding pup");
+    seek.innerHTML = nooks(h).map(function (k) {
+      return '<button type="button" class="nook ' + k + (k === h.place ? " here" : "") + '" data-seek="' + k + '" aria-label="' + esc(ZHide.places[k][lang]) + '">' +
+        (k === "basket" ? prop(k) : "") + (k === h.place ? tell(p) : "") + prop(k === "basket" ? "basket_front" : k) + "</button>";
+    }).join("");
+    hintTimer = setTimeout(function () { seek.classList.add("hint"); }, 5000);   // then more of the pup shows: nobody is stuck
+  }
+  seek.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-seek]"); if (!b) return;
+    if (b.classList.contains("here")) return follow("found");
+    b.classList.remove("empty"); void b.offsetWidth; b.classList.add("empty");   // nobody there: it shakes, and the right one gives the pup away
+    looked[b.dataset.seek] = 1; seek.classList.add("hint"); render();
+  });
   var remembers = "", told = "", dayDone = false;   // 12-24 the pup's line about what the two did on an earlier day, the day the lounge showed it, and whether today's adventure is complete
   var greeting = null;   // 12-24 what the pup says first in the lounge: { text, pose }. village.js nextStep shows it, then calls said()
   // 12-24 the room's last line of the day, while the pup waits for tomorrow in the place the child chose
@@ -150,8 +181,13 @@
   }
   function hideCard(p, dayDone) {
     var h = ZHide.now();
-    if (h.waiting) return card("hide", esc(p.name) + (ko() ? " · 나 어디 있게?" : " · Where am I?"), emptyNook ? (ko() ? "여긴 없네! 다른 곳을 볼까?" : "Not here! Try the other one.") : ko() ? "내가 숨은 곳을 톡 눌러 봐!" : "Tap the place where I hide!",
-      '<button type="button" class="zw-go" data-zw="found">' + (ko() ? "찾았다!" : "Found you!") + "</button>");
+    if (h.waiting) {
+      var n = Object.keys(looked).length;
+      return card("hide", esc(p.name) + (older() ? (ko() ? " · 숨은 곳 찾기" : " · Find the hiding place") : ko() ? " · 나 어디 있게?" : " · Where am I?"),
+        n > 1 ? (older() ? (ko() ? "여기도 아니야. 한 곳 남았어." : "Not here either. One place left.") : ko() ? "여기도 없네! 이제 한 곳 남았어!" : "Not here either! One place left!") :
+        n ? (older() ? (ko() ? "여기는 아니야. 다른 곳을 찾아봐." : "Not here. Try another place.") : ko() ? "여긴 없네! 다른 곳을 볼까?" : "Not here! Try another place.") :
+        older() ? (ko() ? "셋 중 한 곳에 숨어 있어." : "It is one of these three.") : ko() ? "내가 숨은 곳을 톡 눌러 봐!" : "Tap the place where I hide!");
+    }
     if (h.note !== undefined && (foundNow || dayDone)) return card("note", ko() ? "집에서 쪽지가 왔어!" : "A note from home!", "",
       '<button type="button" class="zw-go" data-zw="thanks">' + (ko() ? "고마워요" : "Thanks!") + "</button>",
       '<p class="zw-letter"><img src="village/icon_mail.webp" alt="" width="44" height="33"><span>' + esc(ZHide.notes[h.note][ko() ? 1 : 0]) + "</span></p>");
@@ -222,7 +258,7 @@
       follow(mode, study.next, opener);
       return $(mode === "pages" ? "adventurePages" : mode);
     },
-    hiding: function () { render(); return !!box.querySelector('[data-zw="found"]'); },   // yesterday's hiding place is on the home screen, with its button
+    hiding: function () { render(); return seek.isConnected; },   // yesterday's hiding place is on the home screen, waiting to be found
     hello: function () { return greeting || (remembers && told !== today() ? { text: remembers } : null); },
     said: function () { if (greeting) greeting = null; else told = today(); },
     done: function () { return dayDone; },
@@ -233,6 +269,20 @@
     },
     listen: listen, hush: hush   // the recorded line for data-say, from the lounge's own speaker
   };
+  // 12-25 the question for tomorrow, from pack/chapters.js. That file comes once a day's adventure is complete; until then one fixed question stands in.
+  function chapterPages(done, failed) {
+    var script=document.createElement("script");
+    script.src="pack/chapters.js";
+    script.onload=function(){script.remove();done();};
+    script.onerror=function(){script.remove();if (failed) failed();};
+    document.head.append(script);
+  }
+  var teasing=false;
+  function teaser(id,n,lang) {
+    var q=window.ZChapterTease && ZChapterTease(id,n);
+    if (!q && !teasing) { teasing=true; setTimeout(function(){chapterPages(later);},0); }   // after this card is drawn
+    return q?q[lang?"ko":"en"]:lang?"내일은 뭘 찾게 될까?":"What will we find tomorrow?";
+  }
   function storyName(id) {
     return ZMyPup.progress(id)?.name || ZMyPup.defaultName?.(id) || ZMyPup.names[id];
   }
@@ -312,7 +362,7 @@
     var label=mode==="bridge"?choose("Build a bridge","다리 놓고 가기"):done?choose("My story","추억 보기"):[["Parade","퍼레이드"],["Fly","비행"],["Defend","디펜스"]][chapter%3][lang];
     var title=(who||p.name)+" · "+ep;
     var sub=mode==="bridge"?"":
-      done?choose("Chapter ","모험 ")+(chapter+1)+(saved?choose(" done! Tomorrow: ","화 완성! 내일은 ")+tales[id][(chapter+1)%tales[id].length][lang]:
+      done?choose("Chapter ","모험 ")+(chapter+1)+(saved?choose(" done! Tomorrow: ","화 완성! 내일: ")+teaser(id,(chapter+1)%tales[id].length,lang):
         choose(" · Could not save. Check storage.","화 · 저장하지 못했어요. 저장 공간을 확인해 주세요.")):
       choose("Now "+(tr.goal-tr.games)+" in any game","이제 아무 게임에서 "+(tr.goal-tr.games)+"문제!");
     if (done && reread && saved) sub=choose("Days together · ","함께한 모험 · ")+(chapter+1)+choose("","일");
@@ -552,11 +602,7 @@
     },{once:true});
     dlg.showModal();
     if (window.ZChapterPages) return illustrate();
-    var script=document.createElement("script");
-    script.src="pack/chapters.js";
-    script.onload=function(){script.remove();illustrate();};
-    script.onerror=function(){script.remove();fallback();};
-    document.head.append(script);
+    chapterPages(illustrate,fallback);
   }
   function render() {
     study = null;
@@ -600,7 +646,7 @@
       if (g.fresh) { justDone=true;delete g.fresh;set(KEY,JSON.stringify(g)); }
       var k = f.tricky, item = k && window.ZMathHint.display(k.q);
       var proof = k ? (k.okAgo === 0 ? (k.missAgo === 1 ? s.trickyYT(item) : s.trickyT(item)) : s.trickyY(item)) : "";
-      if (foundNow) proof = ko() ? "찾았다! 역시 넌 날 찾아!" : "Found me! You always do!";
+      if (foundNow) proof = plain(ko() ? "찾았다! 역시 넌 날 찾아!" : "Found me! You always do!");
       var back = adventure(g, f, p, proof, justDone);
       if (!g.done) {
         var dots = ""; for (var i = 0; i < GOAL; i++) dots += '<i class="' + (i < g.got ? "on" : "") + '"></i>';
@@ -628,22 +674,26 @@
       box.removeAttribute("aria-live");
       if (box.nextElementSibling !== bar) row.insertBefore(box, bar);
     }
+    var hid = p && g && g.done && window.ZHide ? ZHide.now() : {}, spot = hid.place && !hid.waiting ? "peek " + hid.place : "";
+    // 12-25 while the pup hides there is only the search: the games, the map and the tabs come when it is found.
+    row.parentElement.classList.toggle("seeking", !!hid.waiting);
+    if (hid.waiting) {
+      box.setAttribute("aria-live", "polite");   // "not here" is read out
+      var scene = p.src + hid.place + ko();
+      if (!seek.isConnected || seek.dataset.scene !== scene) {
+        clearTimeout(hintTimer); drawSeek(p, hid); seek.dataset.scene = scene;
+        $("villageOpen").after(seek);
+      }
+    } else if (seek.isConnected) { clearTimeout(hintTimer); looked = {}; seek.remove(); }
     // One landscape. The adopted pup takes centre stage as it grows.
     var group = document.querySelector(".field-pups");
-    // The hiding pup: ears behind the prop on the next visit, the whole face while it settles in on the day it was chosen.
-    var hid = p && g && g.done && window.ZHide ? ZHide.now() : {}, spot = hid.place ? (hid.waiting ? "hid " : "peek ") + hid.place : "";
+    // On the day the place is chosen the whole face shows while the pup settles in.
     var pose = p ? p.src + (spot ? " " + spot : foundNow ? " found" : "") : "friends";
     if (group && group.dataset.pose !== pose) {
       group.dataset.pose = pose;
       group.className = "field-pups" + (spot ? " spot " + spot : p && foundNow ? " found" : "");
-      clearTimeout(hintTimer); emptyNook = false;
-      if (hid.waiting) hintTimer = setTimeout(function () { group.classList.add("hint"); }, 3000);   // then the right one wiggles: nobody is stuck
-      group.innerHTML = hid.waiting ? nooks(hid.place).map(function (k) {
-        var here = k === hid.place, back = k === "basket";
-        return '<div class="nook ' + k + (here ? " here" : "") + '">' + (back ? img("village/hide/basket.webp", "prop") : "") + (here ? '<div class="hole">' + img(p.src, "my-pup") + "</div>" : "") +
-          img("village/hide/" + k + (back ? "_front" : "") + ".webp", "prop") + "</div>";
-      }).join("") : spot ? (hid.place === "basket" ? img("village/hide/basket.webp", "prop") : "") + '<div class="hole">' + img(p.src, "my-pup") + "</div>" +
-        img("village/hide/" + hid.place + (hid.place === "basket" ? "_front" : "") + ".webp", "prop") : p ? img(p.src, "my-pup") : [1, 0, 3, 2].map(function (id) {
+      group.innerHTML = spot ? (hid.place === "basket" ? img("village/hide/basket.webp", "prop") : "") + '<div class="hole">' + img(p.src, "my-pup") + "</div>" +
+        img("village/hide/" + hid.place + (hid.place === "basket" ? "_front" : "") + ".webp", "prop") : p ? img(foundNow && p.stage < 2 ? p.src.replace(".webp", "_happy.webp") : p.src, "my-pup") : [1, 0, 3, 2].map(function (id) {
         return img("village/mypup/" + FILE[id] + "_baby" + (id === 3 ? "_happy" : "") + ".webp", FILE[id]);
       }).join("");
     }
@@ -685,8 +735,11 @@
     justDone = false;
     if (mode === "found" || mode === "thanks") {
       if (mode === "found") {
+        var from = seek.querySelector(".here"), at = from && from.getBoundingClientRect();   // the pup jumps out of the place it was in
+        if (at) document.querySelector(".field-pups").style.setProperty("--from", Math.round(at.left + at.width / 2 - innerWidth / 2) + "px");
+        document.querySelector(".app").classList.add("revealed");
         foundNow = ZHide.found(); try { window.PupSounds?.bark(pup().id, { volume: .5 }); } catch (e) {}
-        greeting = { text: ko() ? "찾았다! 역시 넌 날 찾아!" : "You found me! You always do!", pose: "play" };
+        greeting = { text: plain(ko() ? "찾았다! 역시 넌 날 찾아!" : "You found me! You always do!"), pose: "play" };
       } else ZHide.read();
       render();
       // 12-24 the pup leads on into the room (village.js), after the note from home if there is one
@@ -711,16 +764,6 @@
       document.dispatchEvent(new CustomEvent("pupmailplay", {detail: mode}));
     } else $("villageOpen")?.click();
   }
-  // A finger on the hiding place itself finds the pup too. The village sign keeps its own job.
-  document.addEventListener("click", function (e) {
-    if (e.detail && e.target.closest?.("#villageOpen") && !e.target.closest(".village-cta") && document.querySelector(".field-pups.hid")) {
-      e.preventDefault(); e.stopImmediatePropagation();
-      var here = document.querySelector(".nook.here"), wrong = document.querySelector(".nook:not(.here)"), far = function (n) { var r = n.getBoundingClientRect(); return Math.abs(e.clientX - r.left - r.width / 2); };
-      if (!wrong || far(here) <= far(wrong)) return follow("found");
-      wrong.classList.remove("empty"); void wrong.offsetWidth; wrong.classList.add("empty");   // nobody there: it shakes, and the other one gives the pup away
-      here.closest(".field-pups").classList.add("hint"); emptyNook = true; render();
-    }
-  }, true);
   box.addEventListener("click", function (e) {
     var say = e.target.closest("button.zw-say");
     if (say) return listen(say);

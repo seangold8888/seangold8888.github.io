@@ -203,7 +203,7 @@
       S.steps.forEach(function (n, i) {
         var got = done.indexOf(i + 1) >= 0;
         html += '<li class="' + (got ? "medal" : from(S, i + 1) > age ? "later" : "open") + '"><button type="button" class="mm-step" data-act="' + S.act + '" data-step="' + (i + 1) + '" aria-expanded="false"><b>' + (got ? "★" : i + 1) +
-          "</b><span>" + esc(t(n[0], n[1])) + "</span><small>" + (i + 1 === next ? "<em>" + t("Next", "다음") + "</em>" : "") + (got ? t("Done", "해 봤어요") : t("Age " + from(S, i + 1) + " and up", from(S, i + 1) + "살부터")) + '</small></button><div class="mm-lesson" hidden></div></li>';
+          "</b><span>" + esc(t(n[0], n[1])) + "</span><small>" + (i + 1 === next ? "<em>" + t("Next", "다음") + "</em>" : "") + (got ? i + 1 === next ? "" : t("Done", "해 봤어요") : t("Age " + from(S, i + 1) + " and up", from(S, i + 1) + "살부터")) + '</small></button><div class="mm-lesson" hidden></div></li>';
       });
     });
     body.innerHTML = town() + '<section data-of="bridge" hidden><p class="mm-sum">' + (now

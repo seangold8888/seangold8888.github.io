@@ -394,36 +394,43 @@ html .app.meadow.study-first .games .tile .label:after{background:#fffdf7;color:
 /* 12-23 hide and find: the pup sits behind a prop in the meadow (hide.js) */
 /* --p: height of the prop, --r: the line it hides the pup below, --v: how much of the pup shows above that line */
 .field-pups.spot{--p:56%;--r:56%;--v:37%}
-.field-pups.spot.hid{--v:25%}
-.field-pups.spot.basket,.nook.basket{--p:46%;--r:33%}
-.field-pups.spot.leaves,.nook.leaves{--p:48%;--r:47%}
-.field-pups.spot.tent,.nook.tent{--p:72%;--r:47%}
-.field-pups.spot.tent.hid,.field-pups.spot.blanket.hid{--v:27%}
-/* 12-25 on the search there are two places: only a little of the pup shows, until the hint after three seconds */
-.nook{position:absolute;bottom:0;width:54%;aspect-ratio:1;max-height:100%}
-.nook:first-child{left:-4%}.nook:last-child{right:-4%}
-.nook.blanket{--p:56%}
-.field-pups.spot.hid:not(.hint){--v:13%}
-.field-pups.hid .my-pup{transition:top .5s}
-.nook.empty{animation:empty .5s}
-@keyframes empty{20%,60%{translate:-4% 0}40%,80%{translate:4% 0}}
+.field-pups.spot.basket{--p:46%;--r:33%}
+.field-pups.spot.leaves{--p:48%;--r:47%}
+.field-pups.spot.tent{--p:72%;--r:47%}
+/* 12-25 the search (#seek, welcome.js): three places in the meadow, and a tail or one ear behind one of them. --x, --y: where it shows. */
+html .app.seeking :is(#villageOpen,.agebar,.games,.home-nav){display:none!important}
+.app.revealed :is(.agebar,.games,.home-nav){animation:reveal .6s ease-out backwards}
+@keyframes reveal{from{opacity:0}}
+html .app.app.meadow.seeking{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}.app.meadow.seeking .vista{grid-row:1;min-height:200px}
+@media(orientation:landscape){.meadow.seeking .zw-card .zw-txt{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 16px}}
+html .app.seeking .zw-card{padding:2px 14px max(18px,var(--sab))}
+html .app.seeking .zw-title{font-size:clamp(23px,6.6vmin,38px)}html .app.seeking .zw-sub{font-size:clamp(17px,4.6vmin,26px);color:#345548}
+#seek{position:relative;flex:1;width:100%;max-width:820px;margin:0 auto;min-height:0;container-type:size}
+#seek .nook{position:absolute;width:min(46cqw,34cqh);aspect-ratio:1.2;padding:0;border:0;background:none;border-radius:24px;cursor:pointer;left:calc(50% + var(--dx));bottom:var(--dy);translate:-50% 0}
+#seek .nook:nth-child(1){--dx:-24cqw;--dy:51%}#seek .nook:nth-child(2){--dx:24cqw;--dy:37%}#seek .nook:nth-child(3){--dx:-16cqw;--dy:5%}
+@container (min-aspect-ratio:1/1){#seek .nook{width:min(28cqw,72cqh)}#seek .nook:nth-child(1){--dx:-32cqw;--dy:9%}#seek .nook:nth-child(2){--dx:0cqw;--dy:15%}#seek .nook:nth-child(3){--dx:32cqw;--dy:9%}}
+#seek .nook:focus-visible{outline:4px solid #0a5772;outline-offset:2px;background:#ffffff59}
+#seek .prop{position:absolute;left:0;bottom:0;width:100%;height:auto;filter:drop-shadow(0 5px 3px #39250449)}
+#seek .tell{position:absolute;left:var(--x);bottom:var(--y);height:29%;rotate:var(--turn,0deg);translate:-50% 38%;transition:translate .6s}
+#seek .tell b{display:block;position:relative;height:100%;overflow:hidden}
+#seek .tell i{display:block;height:100%;transform-origin:50% 100%;animation:wag 5s ease-in-out infinite}
+#seek .tell img{position:absolute;max-width:none;height:auto}
+#seek.hint .tell{translate:-50% 8%}
+#seek.hint .tell i{animation-duration:2s}
+.nook.leaves{--x:31%;--y:42%}.nook.blanket{--x:66%;--y:56%}.nook.tent{--x:77%;--y:50%;--turn:12deg}.nook.basket{--x:27%;--y:38%}
+@keyframes wag{0%,72%,100%{rotate:0deg}78%,90%{rotate:-9deg}84%,96%{rotate:9deg}}
+#seek .empty{animation:empty .5s}
+@keyframes empty{20%,60%{translate:-54% 0}40%,80%{translate:-46% 0}}
 .meadow .zw-card.zw-hide .zw-txt{display:block;text-align:center}.zw-card.zw-hide .zw-sub{margin-top:2px}
-.zw-acts:has([data-zw=found]){animation:later 3s}   /* the button comes with the hint */
-@keyframes later{0%,99%{visibility:hidden}}
 .field-pups.spot .hole{position:absolute;inset:0;clip-path:inset(-20% -10% 22%);z-index:1}
-.field-pups.spot .nook .hole{clip-path:inset(-20% -10% 29%)}
 .field-pups.spot .my-pup{position:absolute;left:8%;width:84%;height:84%;max-height:none;margin:0;object-position:50% 0;top:calc(104% - var(--r) - var(--v))}
-.field-pups.hint .my-pup{animation:peek 3.6s ease-in-out infinite}
 .field-pups.spot .prop{position:absolute;bottom:0;left:5%;width:90%;height:var(--p);max-height:none;margin:0;z-index:2}
 .field-pups.spot .prop:first-child{z-index:0}
 .field-pups.tent .my-pup{transform:translateX(17%) rotate(12deg)}
 .meadow #villageOpen:has(.tent){overflow-x:clip}   /* the leaning pup's empty corner made a phone screen scroll sideways */
-.field-pups.hint .here .prop{animation:rustle 3.6s ease-in-out infinite}
 .field-pups.found .my-pup{animation:popup .7s cubic-bezier(.2,1.5,.4,1)}
-@keyframes peek{0%,70%,100%{translate:0 0}80%,90%{translate:0 -5%}}
-@keyframes rustle{0%,72%,100%{rotate:0deg}78%,90%{rotate:-1.6deg}84%{rotate:1.6deg}}
-@keyframes popup{from{translate:0 45%;scale:.7}to{translate:0 0;scale:1}}
-@media(prefers-reduced-motion:reduce){.field-pups.spot img,.field-pups.found .my-pup,.nook{animation:none!important}.field-pups.hid .my-pup{transition:none}}
+@keyframes popup{from{translate:var(--from,0) 45%;scale:.5}to{translate:0 0;scale:1}}
+@media(prefers-reduced-motion:reduce){.field-pups.spot img,.field-pups.found .my-pup,#seek *,.app.revealed *{animation:none!important}#seek .tell{transition:none}}
 .zw-hide{margin-top:8px}
 .zw-hide p{margin:0 0 6px;font:800 clamp(15px,4vmin,19px)/1.25 var(--ui);color:#107063}
 .zw-hide div{display:flex;gap:8px;justify-content:center}

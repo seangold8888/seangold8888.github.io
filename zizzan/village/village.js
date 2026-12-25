@@ -590,7 +590,7 @@
       $("vNote").classList.toggle("promise",party||!!(hello?hello.stay:bye&&!gold));
       clearTimeout(helloTimer);
       // From the eighth walk on friends wait on the street, so the pup is eager to go.
-      const mood=today?{trail:"play",pages:"happy",hide:"play",party:"happy",bye:"happy",pizzastreet:window.ZStreet?.outside?.().have>7?"play":""}[today.mode]||(feast?"happy":"hm"):first?"hm":window.ZToday?.done?.()?"happy":null;
+      const mood=today?{trail:"play",pages:"happy",hide:"play",party:"happy",bye:"happy",pizzastreet:window.ZStreet?.outside?.().have>7?"play":""}[today.mode]||(window.ZStreet?.outside?.().fresh?"happy":"hm"):first?"hm":window.ZToday?.done?.()?"happy":null;
       world?.mood?.(hello?.pose||mood);
       if(hello&&!hello.stay&&world)helloTimer=setTimeout(()=>{window.ZToday.said();if(quiz||stepKey!==key)return;tell(action);world?.mood?.(mood);},4200);
       if(party&&world)helloTimer=setTimeout(()=>{stepAt=performance.now();partyOver();},8000);

@@ -393,22 +393,35 @@ api.shop=function(play,done){
 };
 window.addEventListener("familychange",()=>{if(shopArgs&&!$("myPup").hidden)api.shop(...shopArgs);});
 // the growth bar over the lounge
+// 12-25 a bar with anything in it shows it (300 sums to Grown: one sum was a third of a percent), and only a pup that is ready to grow has
+// a full one: with the sums done but the math steps still to climb it stops just short. The plus: sums since the bar was last shown.
+const fill=(n,goal,ready=true)=>n<=0||!goal?0:Math.max(9,Math.min(ready?100:94,Math.floor(100*n/goal)));
+let plusFor=-1,plusUntil=0;
+function gained(g){
+  const now=g.id+":"+(g.stage===2?g.rankSums:g.sums);let last="";
+  try{last=sessionStorage.getItem("zizzan:bar")||"";sessionStorage.setItem("zizzan:bar",now);}catch{}
+  const [id,n]=last.split(":").map(Number);
+  if(last&&id===g.id&&(g.stage===2?g.rankSums:g.sums)>n){plusFor=g.id;plusUntil=Date.now()+3200;}
+  return plusFor===g.id&&Date.now()<plusUntil;
+}
 api.bar=function(el){
   if(!el)return;const g=api.progress();
   if(!g){el.hidden=true;return;}
   el.hidden=false;
+  const plus=pct=>grew?'<em class="mp-plus" aria-hidden="true" style="left:'+Math.max(6,pct)+'%">+</em>':"",grew=!!el.offsetWidth&&gained(g);
+  if(grew)setTimeout(()=>{if(Date.now()>=plusUntil)el.querySelector(".mp-plus")?.remove();},3250);
   if(g.stage===2){
     const path=growth.view(g.id);
-    const pct=path.goal?Math.min(100,Math.round(100*path.points/path.goal)):100;
-    el.innerHTML='<b></b><small></small><span class="mp-meter"><i style="width:'+pct+'%"></i></span>';
+    const pct=path.goal?fill(path.points,path.goal):100;
+    el.innerHTML='<b></b><small></small><span class="mp-goal"><span class="mp-meter"><i style="width:'+pct+'%"></i></span>'+plus(pct)+'</span>';
     el.firstChild.textContent=g.name;
     el.querySelector("small").textContent=path.title+" · "+path.role;
     el.setAttribute("aria-label",g.name+", "+path.title+", "+path.hint+". Choose pup");
     return;
   }
-  const pct=g.goal?Math.min(100,Math.floor(100*g.sums/g.goal)):g.rankGoal?Math.round(100*g.rankSums/g.rankGoal):100;
+  const pct=fill(g.sums,g.goal,g.stage===0||g.steps>=g.stepsGoal||g.badges>=g.badgesGoal);
   const need=g.stage===0?g.sums+" / "+g.goal+" sums":g.stage===1?Math.min(g.sums,g.goal)+" / "+g.goal+" sums"+(g.stepsGoal?" · steps "+Math.min(g.steps,g.stepsGoal)+" / "+g.stepsGoal+" or Parade badges "+g.badges+" / "+g.badgesGoal+(g.badgeLeft?" ("+g.badgeLeft+" more right)":""):""):"rank "+g.rank+(g.rankName?" "+g.rankName:"")+", next rank "+g.rankSums+" / "+g.rankGoal+" sums";
-  el.innerHTML='<b>'+g.name+'</b><small>'+(g.rankName||g.label)+' '+CLASS[g.id][0]+'</small><span class="mp-goal"><span class="mp-meter"><i style="width:'+pct+'%"></i></span>'+(g.stage<2?face(g.id,g.stage+1):'')+'</span>';   // 12-24 no number of sums still to do on the first screen: My story has it (pack/story.js)
+  el.innerHTML='<b>'+g.name+'</b><small>'+(g.rankName||g.label)+' '+CLASS[g.id][0]+'</small><span class="mp-goal"><span class="mp-meter"><i style="width:'+pct+'%"></i>'+'</span>'+plus(pct*.7)+(g.stage<2?face(g.id,g.stage+1):'')+'</span>';   // 12-24 no number of sums still to do on the first screen: My story has it (pack/story.js)
   el.setAttribute("aria-label",g.name+", "+g.label+", "+need);
 };
 window.ZMyPup=api;

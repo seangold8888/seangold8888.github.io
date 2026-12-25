@@ -170,6 +170,7 @@
     var s = load(), a = won(), day = today(), d = new Date(), next;
     d.setDate(d.getDate() + 1); next = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
     return { party: s.walk === DOORS.length && s.last === day,   // the day of the last walk
+      fresh: s.walk > 0 && s.last === day && s.shown >= s.walk,   // today's walk has brought its thing
       have: Math.max(0, s.walk - 1, Math.min(s.walk, s.shown)), seen: s.seen,   // a thing nobody has seen come out of the door yet is not on the table
       wait: due(s, a, day) || !!a && typeof a === "object" && Object.keys(a).some(function (k) { return ms(k) === ms(day); }) && due(s, a, next) };
   }
@@ -333,7 +334,7 @@
   function check() {
     var p = g.p, A = g.v, k = judge(p, A), mine = g, last = !k && g.story && g.i === N - 1;
     drop();
-    if (!g.tries) { tried(!k); window.ZBridge.mark("pizzastreet", p.step, !k); }
+    if (!g.tries) { tried(!k); try { if (window.ZMyPup) ZMyPup.solved(!k); } catch (e) {} window.ZBridge.mark("pizzastreet", p.step, !k); }
     if (!k) served(p.step, last);   // saved now: closing while the door still opens must not lose a clue that was right
     g.sent.push(A); g.busy = true; g.shown = { k: k }; draw(); say.className = "st-say"; sound("tap1", .4, .6);
     play("knock", calm.matches ? 0 : 620, function () {
@@ -454,7 +455,9 @@
   }
   function bulb(x, y, r, col, glow) {   // no colour: dark
     if (col) { var s = c.createRadialGradient(x, y, 0, x, y, r * 4); s.addColorStop(0, col); s.addColorStop(1, col + "00"); c.globalAlpha = .75 * glow; c.fillStyle = s; c.beginPath(); c.arc(x, y, r * 4, 0, 7); c.fill(); c.globalAlpha = 1; }
-    c.fillStyle = col ? "#fffbe8" : "#b9b3a6"; c.strokeStyle = col || "#7d766a"; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
+    var f = "#33313a"; if (col) { f = c.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, "#ffffff"); f.addColorStop(.4, "#fffbe8"); f.addColorStop(1, col); }   // 12-25 lit: a white heart in its own colour. Dark: dull glass
+    c.fillStyle = f; c.strokeStyle = col || "#1c1a20"; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
+    if (!col) { c.fillStyle = "#7a7784"; c.beginPath(); c.arc(x - r * .35, y - r * .35, r * .22, 0, 7); c.fill(); }
   }
   function spot(k, mid, foot, tw, by) {   // where thing k goes: before the table is there, beside it, or on it
     return k === 0 ? [mid, foot] : k === 4 ? [mid + tw * by, foot] : k === 9 ? [mid - tw * by, foot] : [mid, foot - tw * .24];
@@ -491,7 +494,16 @@
     var side = Math.sign(b - a); c.fillStyle = col; c.beginPath(); c.moveTo(x1 + side * 1, y + 5); c.lineTo(x1 - side * 9, y - 3); c.lineTo(x1 + side * 3, y - 8); c.fill();
     if (text) { var s = Math.min(L.cell * .4, 26); font(s); while (c.measureText(text).width > L.cell * .92 && s > 9) font(--s); c.lineWidth = s * .3; c.lineJoin = "round"; c.strokeStyle = "#fff"; c.strokeText(text, (x0 + x1) / 2, y - up * 1.12); c.fillStyle = col; c.fillText(text, (x0 + x1) / 2, y - up * 1.12); }
   }
-  function square(L, W, H) {
+  /* 12-25 the hour outside the lounge's window. Morning is the picture as it is. */
+  var HOURS = [null, { sky: ["#ffb52e", "#ffe6a0"], tint: "#ffdc94" }, { sky: ["#c25aa8", "#ff9d7a"], tint: "#ffc4e0" }, { sky: ["#0d1246", "#39418f"], tint: "#8e93dc" }];
+  function heaven(W, y, hour) {
+    var a = c.createLinearGradient(0, 0, 0, y), i; a.addColorStop(0, HOURS[hour].sky[0]); a.addColorStop(1, HOURS[hour].sky[1]);
+    c.globalAlpha = hour === 3 ? .94 : .72; c.fillStyle = a; c.fillRect(0, 0, W, y); c.globalAlpha = 1;
+    if (hour < 3) { c.fillStyle = hour === 1 ? "#fff6c8" : "#ffd9a0"; c.beginPath(); c.arc(W * (hour === 1 ? .8 : .22), y * (hour === 1 ? .16 : .24), W * .055, 0, 7); c.fill(); return; }
+    c.fillStyle = "#fff"; for (i = 0; i < 26; i++) { c.beginPath(); c.arc(W * (i * .618 % 1), y * .5 * (i * .414 % 1) + 2, W * (i % 4 ? .005 : .009), 0, 7); c.fill(); }
+    c.fillStyle = "#fff3c4"; c.beginPath(); c.arc(W * .84, y * .15, W * .055, 0, 7); c.fill(); c.fillStyle = "#161b54"; c.beginPath(); c.arc(W * .815, y * .13, W * .048, 0, 7); c.fill();
+  }
+  function square(L, W, H, hour) {
     var i, x, s;
     // the sky with the sea behind the houses, and the square before them
     var air = pic("street/square.webp"), cut = ART.ground; c.fillStyle = "#5cb8f0"; c.fillRect(0, 0, W, L.base); c.fillStyle = "#efc78a"; c.fillRect(0, L.base, W, H - L.base);
@@ -499,6 +511,7 @@
       var aw = air.naturalWidth, ah = air.naturalHeight, k = Math.max(W / aw, L.base / (ah * cut)); c.drawImage(air, (aw - W / k) / 2, ah * cut - L.base / k, W / k, L.base / k, 0, 0, W, L.base);
       k = Math.max(W / aw, (H - L.base) / (ah * (1 - cut))); c.drawImage(air, (aw - W / k) / 2, ah * cut, W / k, (H - L.base) / k, 0, L.base, W, H - L.base);
     }
+    if (hour) heaven(W, L.base, hour);
     // seven houses, each brought to the same width
     var row = pic("street/houses.webp");
     for (i = 0; i < HOUSES; i++) {
@@ -507,6 +520,7 @@
       else { c.fillStyle = ["#f6cf5a", "#e8735a", "#f3e3c2", "#c9683c", "#7fb8e0", "#9ed8b4", "#b9a3dc"][i]; c.fillRect(x, L.base - L.hh * .85, L.cell, L.hh * .85); }
     }
     s = c.createLinearGradient(0, L.base, 0, L.base + 12); s.addColorStop(0, "#5b2f0a66"); s.addColorStop(1, "#5b2f0a00"); c.fillStyle = s; c.fillRect(L.x, L.base, L.cell * HOUSES, 12);
+    if (hour) { c.save(); c.globalCompositeOperation = "multiply"; c.fillStyle = HOURS[hour].tint; c.fillRect(0, 0, W, H); c.restore(); }
   }
   function lights(L, have) {
     var i, x, d, s;
@@ -643,14 +657,17 @@
   window.ZStreet = {
     outside: outside,
     saw: function (n) { var s = load(); s.seen = Math.max(s.seen, n); keep(s); },
+    /* 12-25 where the child wants the party things in the room: { table: "left", ... }. No entry = where it has always been (village/lounge.js). */
+    spots: function () { var p = load().spots, out = {}; if (p && typeof p === "object" && !Array.isArray(p)) Object.keys(p).forEach(function (k) { if (typeof p[k] === "string") out[k] = p[k]; }); return out; },
+    put: function (name, where) { var s = load(), p = window.ZStreet.spots(); p[name] = where; s.spots = p; keep(s); },
     /* The square as the lounge's window shows it, drawn onto the picture x: k things there, o.id = the child's pup,
-       o.wait = the next thing waits in its wrapping, o.fall 0 to 1 = thing k + 1 on its way to the table. */
+       o.hour = 0 morning, 1 afternoon, 2 sunset, 3 evening, o.wait = the next thing waits in its wrapping, o.fall 0 to 1 = thing k + 1 on its way to the table. */
     view: function (x, W, H, k, o) {
       var c0 = c, g0 = g, tall = W < H, floors = tall ? 2 : 0, cell = W / HOUSES, v = cell / ART.wide, base = H * (tall ? .48 : .43), by = tall ? .54 : .74, tw = tall ? W * .68 : Math.min(W * .54, H * .9), foot = H - (H - base) * .13, L;
       L = { x: 0, cell: cell, floors: floors, v: v, hh: v * rows(floors).reduce(function (n, r) { return n + r[1] - r[0]; }, 0), base: base, pup: 0, table: tw, side: by, hang: H * .06 };
       c = x; g = { pup: { id: o.id } };
       try {
-        square(L, W, H); lights(L, k); lamps(L, k, 0);
+        square(L, W, H, o.hour); lights(L, k); lamps(L, k, 0);
         if (o.wait) for (var i = 0; i < 8; i++) paw(W * (.05 + i * .06), base + (H - base) * (.42 - (i % 2) * .16 - i * .012), tw * .16, 1.4, .95);
         party(L, W, H, k, 0);
         if (o.wait && k < GIFTS.length) { var at = spot(k, W / 2, foot, tw, by); parcel(at[0], at[1], tw * .46); }

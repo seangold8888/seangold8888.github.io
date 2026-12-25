@@ -43,7 +43,18 @@ const ANCHOR={olive_sit:[.64,.47,-1,.05],olive_sneak:[.73,.57,-1,.055],dough_wag
   olive_hm:[.62,.46,0,.046],dough_hm:[.66,.53,0,.052],roni_hm:[.66,.6,0,.05],cheddar_hm:[.52,.57,0,.052],
   olive_happy:[.55,.46,0,.046],dough_happy:[.62,.53,0,.052],roni_happy:[.5,.6,0,.05],cheddar_happy:[.5,.57,0,.052],
   roni_nip:[.46,.56,-1,.058],roni_run:[.52,.6,-1,.07],roni_jump:[.5,.47,0,.046],cheddar_sit:[.446,.63,0,.052],cheddar_ball:[.67,.66,-1,.07]};
-const LAMP=["#ff6b6b","#ffd23f","#4cc9f0","#80ed99","#c77dff","#ff9f1c"],NEWEST=["table","lamps","tray","dough","cushions","letters","lamps","balloon","balloon","tomatoes","balloon","lamps","card","pizza"];
+const LAMP=["#ff6b6b","#ffd23f","#4cc9f0","#80ed99","#c77dff","#ff9f1c"];
+// 12-25 the thing each of the fourteen walks brings to the room (the seventh and twelfth light the lamps, the dough and the pizza come
+// on the tray), and the spots it may stand in. The first is where it has always stood; ROOMY are the ones a single thing fills.
+const BROUGHT=["table","lamps","tray","tray","cushions","letters","lamps","balloon0","balloon1","tomatoes","balloon2","lamps","card","tray"];
+const HOMES={table:["corner","left"],lamps:["corner","bed"],tray:["table","front","backA"],cushions:["backB","front","backA"],letters:["wall","front","nook","backB","backA"],
+  balloon0:["corner","nook","front","backB","backA"],tomatoes:["backA","front","backB"],card:["wall","front","nook"]};
+HOMES.balloon1=HOMES.balloon2=HOMES.balloon0;
+const ROOMY=["left","bed","front","backA","backB","nook"],RATIO={table:.43,lamps:.2,tray:.646,cushions:1.178,letters:1.107,balloon:1.2,tomatoes:.851,card:.66};
+const kindOf=name=>name.replace(/\d$/,"");
+// The hour of the day outside and in the room goes on with every walk: morning, afternoon, sunset, evening. Every fourth walk the round
+// starts one step later, so that a day never looks like the same day four walks before. The party itself is in the evening.
+const hourOf=n=>n===14?3:(n+(n>>2))%4;
 const WEB=["#2f5d46","#27406e","#7a4a2a","#8a5a2b"],SCARF=["#8f68c2","#e0a534","#2ba698","#4497d6"],VICTORY=["spin","jump","jump","spin"];
 function gear(c,id,rk,name,w,h){
   const A=ANCHOR[name];if(!A||rk<1)return;
@@ -246,6 +257,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     c.setTransform(canvas.width/1000,0,0,canvas.width/1000,0,0);
     c.imageSmoothingQuality="high";
     H=1000*canvas.height/canvas.width;
+    if(held&&nextPaint){const t=held.go?-1:held.t;held=null;if(t<0)letGo(true);else{measureBar();arrive(t);if(!held)letGo(true);}}   // turned, or a longer line under the room: the spots are laid out anew
     // Changing the backing size clears the canvas, even behind a translucent dialog.
     if(nextPaint){measureBar();paint(performance.now(),true);}
   }
@@ -273,7 +285,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const edge=id=>{const b=document.getElementById(id)?.getBoundingClientRect();return b?.width&&b.bottom>r.top&&b.top<r.bottom&&b.left<r.right?(b.bottom-r.top)*cssUnit:0;};
     const img=pics.lounge_bg,h=img.height*max(1000/img.width,H/img.height),wall=.445*h+H-h,games=edge("vClose");
     lower=0;
-    if(wall>games+390){const x=max(barR+16,546);pane={x,y:games+18,w:986-x,h:min(wall-games-40,(986-x)*1.26)};}   // as wide as the name card leaves room for
+    if(wall>games+390){const x=max(barR+16,546);pane={x,y:games+18,w:986-x,h:min(wall-games-66,(986-x)*1.26)};}   // as wide as the name card leaves room for
     else{
       const y=max(edge("vTitle"),games)+12,x=max(barR+16,440);
       lower=clamp(y+250-wall,0,h*.2-140);
@@ -301,17 +313,19 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       if(s.have===14||s.have===21)canvas.dispatchEvent(new CustomEvent("zz-party"));   // village.js: the pup says whose party it is
       if(motion.matches){now.have=s.have;sound(990);if(s.have===14||s.have===21)feast();}else fall=-.5;   // a moment to look up first
     }
+    picks=window.ZStreet.spots?.()||{};
     if(now.have!==seen.have||now.wait!==seen.wait||now.paws!==seen.paws||now.party!==seen.party){seen=now;paneArt=null;}
     const n=min(14,seen.have),there=document.documentElement.lang==="ko",given=min(7,seen.have-14);
     paneName.setAttribute("aria-label",there?"창밖 광장: 14가지 중 "+n+"가지가 준비됐어요."+(seen.wait&&n<14?" 새 꾸러미가 기다려요.":"")+(given>0?" 일곱 집 중 "+given+"집이 피자를 받았어요.":""):
       "The square outside: "+n+" of 14 things are ready."+(seen.wait&&n<14?" A new parcel is waiting.":"")+(given>0?" "+given+" of 7 houses have had their pizza.":""));
     urgent=true;
+    if(watching&&motion.matches)arrive();
   }
   function fallen(){
     fall=null;seen={...seen,have:seen.have+1};lookOut();paneArt=null;urgent=true;sound(990);
     if(pane)burst(pane.x+pane.w/2,pane.y+pane.h*.7,"s",3);
-    {const q=cornerAt(),t=q&&cornerThings(q,seen.have),a=t?.find(v=>v.name===NEWEST[seen.have-1]&&(v.name!=="balloon"||v.i===[8,9,11].indexOf(seen.have)));if(a)burst(a.x+a.w/2,a.y+a.h*.4,"s",3);}   // and there it stands in the room, too
     if(seen.have===14||seen.have===21)feast();
+    arrive();
   }
   // 12-24 the fourteenth thing is there: hearts from the pup and confetti under the lamps, once (ZStreet.saw keeps it).
   function feast(){
@@ -325,7 +339,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   }
   // 12-24 the same fourteen bulbs hang across the room's back wall, under the name card and the window: the party comes indoors.
   let wallArt=null;
-  const BULB=7,twinkling=()=>!!seen.party&&seen.have>=14&&!motion.matches;   // the day of the party
+  const BULB=8,twinkling=()=>!!seen.party&&seen.have>=14&&!motion.matches;   // the day of the party
   function wallBulbs(){
     const x=pane.x-10,y=pane.y+pane.h,ends=[[0,max(barB,pane.y)+54],[x,y+38],[1000,y+48]];
     return Array.from({length:14},(_,i)=>{
@@ -334,7 +348,13 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     });
   }
   // 12-25 after the party every second bulb is a little house: its windows light up when that house of the street has had its pizza.
-  const houses=()=>seen.have>=14&&!seen.party?window.ZStreet.homes(seen.have):null;
+  // The child may hang a new one on another free hook: picks.h3 = the hook of the fourth house. -1 = a hook that is still dark.
+  function hooks(n){
+    const at=Array(7).fill(-1),Z=window.ZStreet;
+    for(let k=15;k<=min(n,21);k++){const old=Z.homes(k-1),i=Z.homes(k).findIndex((v,j)=>v&&!old[j]),want=parseInt(picks["h"+i],10);at[at[want]===-1?want:at[i]<0?i:at.indexOf(-1)]=i;}
+    return at;
+  }
+  const houses=()=>seen.have>=14&&!seen.party?hooks(seen.have-(held?.house>=0?1:0)):null;
   function drawHome(x,cx,cy,i,on){
     const w=18,h=14,top=cy-6,col=["#f6cf5a","#e8735a","#f3e3c2","#e08a4c","#7fb8e0","#8fd6aa","#b9a3dc"][i];
     if(on){const g=x.createRadialGradient(cx,cy+2,2,cx,cy+2,26);g.addColorStop(0,"#ffe48ae0");g.addColorStop(1,"#ffe48a00");x.fillStyle=g;x.fillRect(cx-26,cy-24,52,52);}
@@ -350,7 +370,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       for(const [u,v] of at)x.lineTo(u/q,(v-30)/q);
       x.lineTo(1000/q,(at[13][1]-30)/q);x.stroke();
       const homes=houses();
-      at.forEach(([u,v],i)=>{x.fillStyle="#3a2417";x.fillRect(u/q-2.4,(v-32)/q,4.8,4.4);if(homes&&i%2===0)return drawHome(x,u/q,v/q,i/2,homes[i/2]);window.ZStreet.bulb(x,u/q,v/q,BULB,i,i<seen.have);});
+      at.forEach(([u,v],i)=>{x.fillStyle="#3a2417";x.fillRect(u/q-2.4,(v-32)/q,4.8,4.4);if(homes&&i%2===0)return drawHome(x,u/q,v/q,max(0,homes[i/2]),homes[i/2]>=0);window.ZStreet.bulb(x,u/q,v/q,BULB,i,i<seen.have);});
     }
     c.drawImage(wallArt,0,0,1000,wallArt.height*1000/wallArt.width);
   }
@@ -364,81 +384,227 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const tall=!wide?unit:kid?unit*wide.height/(base||wide).height:unit*d.p.poses[PLAYING[d.id]][1];
     return {half:(wide?tall*wide.width/wide.height:unit)/2,tall:max(unit,tall)};
   }
+  let picks={};   // where the child put things (zizzan:street:v1 spots), read in lookOut()
+  const HOMES_FRONT=["tray","cushions","letters","balloon0","balloon1","balloon2","tomatoes","card"];
   function cornerAt(){
     if(!pane||canvas.inert||!seen.have)return null;
-    const rest=restSize(),right=988,foot=P(0,.652)[1],left=clamp(P(.5,0)[0]+rest.half+14,660,right-190),w=right-left,low=pane.y+pane.h+88;
+    const rest=restSize(),right=988,foot=P(0,.652)[1],left=clamp(P(.5,0)[0]+rest.half+14,660,right-190),w=right-left,low=pane.y+pane.h+72;
     // Behind a small pup there is floor to the left of the table, too, and in a tall room the letters hang from the lamps above it.
-    const back=min(P(...FRONT)[1]-rest.tall-6,P(0,.585)[1]),size=min(140,(back-low)/1.178),fx=max(P(.335,0)[0],16),at=fx+(left-fx)*.24;
-    const string=wallBulbs().reduce((y,p)=>abs(p[0]-at)<90?max(y,p[1]):y,0)+26,room=back-size*.851-string-6;
-    return {x:left,w,foot,top:foot-w*.43,sky:max(P(0,.478)[1],low),floor:size>=75?{y:back,size,x:fx}:null,line:size>=75&&room>=90?{x:at,y:string,h:min(room,125)}:null};
+    const back=min(P(...FRONT)[1]-rest.tall-6,P(0,.585)[1]),fx=max(P(.335,0)[0],16),size=min(165,(back-low)/1.178,(left-fx)*.47),at=fx+(left-fx)*.24,bulbs=wallBulbs();
+    const under=(x,r)=>bulbs.reduce((y,p)=>abs(p[0]-x)<r?max(y,p[1]):y,0)+30,string=under(at,90)-4,room=back-size*.851-string-6;
+    // 12-25 more places for the child to choose from: the floor beside the pup, the floor by the bowl, round the bed, the wall above the bed.
+    const feet=P(...FRONT)[1],bowl=plate(),x0=max(16,bx+16),end=min(floorEdge,H),bed={x:P(.072,0)[0],y:P(0,.518)[1],w:.248*bw,h:.114*bh};
+    const wide=min(300,min(bowl.x-bowl.r*1.45,P(.5,0)[0]-rest.half)-14-x0,(feet+10-P(0,.64)[1])/.66),wall={x:x0,y:max(under(x0+(P(.32,0)[0]-x0)/2,170),barB+20),r:min(P(.32,0)[0],P(.5,0)[0]-rest.half-8),b:bed.y-8};
+    const near={x:x0,y:feet+30,r:bowl.x-bowl.r*1.45-14,b:end-clamp((end-max(0,barB))*.22,12,85)-54};   // above the strip for the messes
+    return {x:left,w,foot,top:foot-w*.43,sky:max(P(0,.478)[1],low),floor:size>=75?{y:back,size,x:fx,h:back-low,gap:left-fx}:null,line:size>=75&&room>=90?{x:at,y:string,h:min(room,150)}:null,
+      left:wide>=190?{x:x0+(min(bowl.x-bowl.r*1.45,P(.5,0)[0]-rest.half)-14-x0-wide)/2,w:wide,foot:feet+10}:null,bed:bed.x>-4&&bed.x+bed.w<P(.5,0)[0]-rest.half+25?bed:null,wall:wall.b-wall.y>=110&&wall.r-wall.x>=150?wall:null,near:near.b-near.y>=120&&near.r-near.x>=150?near:null};
   }
+  // The box of one thing in one spot, or null: that spot is not there on this screen.
+  function boxAt(q,name,id,table){
+    const kind=kindOf(name),k=RATIO[kind],box=(cx,foot,w)=>({x:cx-w/2,y:foot-w*k,w,h:w*k}),fit=(r,most)=>{const w=min(r.r-r.x,(r.b-r.y)/k,most);return box((r.x+r.r)/2,r.b,w);};
+    if(id==="corner"){
+      if(kind==="table")return box(q.x+q.w/2,q.foot,q.w);
+      if(kind==="lamps")return {x:q.x,y:q.sky,w:q.w,h:q.w*.2};
+      if(kind==="balloon"){const i=+name[7],b=box(q.x+q.w*(q.floor?[.17,.83,.5]:[.13,.36,.245])[i],q.top-q.w*((q.floor?[.06,.04,.22]:[.1,.15,.3])[i]+(table.x===q.x?0:.12)),q.w*(q.floor?.3:.21));b.y=max(b.y,q.sky-60);return b;}   // never up over the window
+      if(kind==="cushions"){const b=box(q.x+q.w*.81,q.top+q.w*(table.x===q.x?.05:-.13),q.w*.38);b.y=max(b.y,q.sky-60);return b;}
+      return box(q.x+q.w*.14,q.top+q.w*.16,q.w*.3);   // the tomatoes, on the table's edge
+    }
+    const {x,w,on}=table;
+    if(id==="table")return box(x+.47*w,on,.56*w);
+    if(id==="left")return q.left&&{x:q.left.x,y:q.left.foot-q.left.w*k,w:q.left.w,h:q.left.w*k};
+    if(id==="bed")return q.bed&&{...q.bed,ring:true};
+    if(id==="wall"){
+      if(q.line)return {x:q.line.x-q.line.h/k/2,y:q.line.y,w:q.line.h/k,h:q.line.h};
+      return kind==="card"?box(x+.84*w,on+w*.02,.32*w):box(x+.85*w,on+w*.02,.23*w);   // no wall there: on the table
+    }
+    if(id==="shelf")return box(x+.14*w,on+w*.02,.3*w);
+    if(id==="front")return q.near&&fit(q.near,kind==="balloon"?130:300);
+    if(id==="nook")return q.wall&&fit(q.wall,kind==="balloon"?120:190);
+    const f=q.floor;if(!f)return null;
+    return box(f.x+f.gap*(id==="backA"?.24:.72),f.y,min(kind==="tray"||kind==="card"?f.gap*.47:f.size,f.h/k));
+  }
+  // Where everything stands after n walks: the child's own choice, or else where it has always stood, or else the next free spot.
+  function placed(q,n){
+    const at={},taken=new Set();
+    let table={x:q.x,w:q.w,on:q.top+q.w*.14};
+    for(const name of new Set(BROUGHT.slice(0,n))){
+      if(name==="letters"&&n>=13)continue;   // the card takes their place
+      const usual=HOMES[name],first=!q.floor&&(name==="cushions"||name==="tomatoes"&&table.x===q.x)?["corner"]:[],own=usual.includes(picks[name])?[picks[name]]:[];
+      let id,b;
+      for(id of [...own,...first,...usual,"shelf"]){b=!taken.has(id)&&boxAt(q,name,id,table);if(b)break;}
+      if(ROOMY.includes(id)||id==="wall"&&q.line)taken.add(id);
+      if(name==="table"&&id==="left")table={x:b.x,w:b.w,on:b.y+b.w*.14};
+      at[name]={id,...b};
+    }
+    return {at,taken,table};
+  }
+  const standsAt=(name,id)=>{if(picks[name]!==id)return false;const q=cornerAt();return !!q&&placed(q,seen.have).at[name]?.id===id;};
   // Every thing with its box: name, centre, foot, width, height / width. n = how many walks have brought something.
   function cornerThings(q,n){
-    const {x,w,foot,top}=q,on=top+w*.14,list=[],add=(name,u,y,k,ratio,i)=>list.push({name,x:x+u*w-k*w/2,y:y-k*w*ratio,w:k*w,h:k*w*ratio,i});
-    const put=(name,x,y,wide,ratio)=>list.push({name,x,y:y-wide*ratio,w:wide,h:wide*ratio});
-    if(n>=5&&!q.floor)add("cushions",.81,top+w*.05,.38,1.178);
-    [8,9,11].forEach((day,i)=>{if(n>=day)add("balloon",(q.floor?[.17,.83,.5]:[.13,.36,.245])[i],top-w*(q.floor?[.06,.04,.2]:[.1,.15,.3])[i],q.floor?.27:.21,1.2,i);});
-    add("table",.5,foot,1,.43);
-    if(n>=2)add("lamps",.5,q.sky+w*.2,1,.2);
-    if(n>=3)add("tray",.47,on,.5,.646);
-    if(n>=14)add("pizza",.47,on-w*.03,.44,.6);else if(n>=4)add("dough",.47,on-w*.05,.34,.74);
-    if(q.floor){
-      const f=q.floor,gap=q.x-f.x;
-      if(n>=5)put("cushions",f.x+gap*.72-f.size/2,f.y,f.size,1.178);
-      if(n>=10)put("tomatoes",f.x+gap*.24-f.size/2,f.y,f.size,.851);
-    }else if(n>=10)add("tomatoes",.14,on+w*.02,.3,.851);
-    for(const t of list)if(t.name==="balloon"||t.name==="cushions")t.y=max(t.y,q.sky-60);   // never up over the window
-    const v=q.line;
-    if(n>=6&&n<13){if(v)put("letters",v.x-v.h/2.214,v.y+v.h,v.h/1.107,1.107);else add("letters",.85,on+w*.02,.23,1.107);}
-    if(n>=13){if(v)put("card",v.x-v.h/1.32,v.y+v.h,v.h/.66,.66);else add("card",.84,on+w*.02,.32,.66);}
+    const {at,table}=placed(q,n),list=[];
+    for(const name of ["cushions","balloon0","balloon1","balloon2","table","lamps","tray","tomatoes","letters","card"]){
+      const t=at[name];if(!t||held?.name===name)continue;
+      list.push({...t,key:name,name:kindOf(name),i:+name[7]||0,on:table});
+      if(name==="tray"&&n>=4)list.push(topping(t,n));
+    }
     return list;
   }
+  function topping(t,n){const pie=n>=14,w=t.w*(pie?.88:.68),h=w*(pie?.6:.74);return {key:"tray",name:pie?"pizza":"dough",x:t.x+(t.w-w)/2,y:t.y+t.h-t.w*(pie?.06:.1)-h,w,h};}
   const SCARVES=[1,3,0,2].filter(id=>id!==solo).map(id=>SCARF[id]);   // street.js lets the friends come in this order
+  function paintThing(at,t,n){
+    const Z=window.ZStreet,x=t.x+t.w/2,foot=t.y+t.h,glow=i=>n<7?"":n<12?"#ffd97a":LAMP[i%6];
+    if(t.name==="house"){at.save();at.translate(x,t.y+t.h*.56);at.scale(t.w/24,t.w/24);drawHome(at,0,0,t.i,true);at.restore();return;}
+    if(t.name==="lamps"&&t.ring){   // laid round the pup's bed
+      const rx=t.w/2,ry=t.h/2,cy=t.y+ry;at.strokeStyle="#3a2417";at.lineWidth=4;at.beginPath();at.ellipse(x,cy,rx,ry,0,0,7);at.stroke();
+      for(let i=0;i<12;i++){const a=(i+.5)*PI/6;Z.lamp(at,x+cos(a)*rx,cy+sin(a)*ry,t.w*.042,glow(i));}
+      return;
+    }
+    if(t.name==="lamps"){
+      const w=t.w,r=t.x+w*.97,l=t.x+w*.03;
+      at.strokeStyle="#3a2417";at.lineWidth=4;at.beginPath();at.moveTo(l,t.y+4);at.quadraticCurveTo(x,t.y+w*.24,r,t.y+4);at.stroke();
+      for(let i=0;i<6;i++){const u=(i+.5)/6,s=1-u,p=w*.052;Z.lamp(at,l*s*s+2*u*s*x+r*u*u,t.y+4+2*u*s*w*.235+p,p,glow(i));}
+      return;
+    }
+    if(t.name==="balloon"){
+      if(t.tie){at.strokeStyle="#5a3214";at.lineWidth=2.5;at.beginPath();at.moveTo(x,foot);at.quadraticCurveTo(x+t.w*.1,mix(foot,t.tie[1],.5),...t.tie);at.stroke();}
+      const r=t.w/2,cy=t.y+r*1.12,g=at.createRadialGradient(x-r*.35,cy-r*.45,r*.05,x,cy,r*1.15);g.addColorStop(0,"#ffffff");g.addColorStop(.28,SCARVES[t.i]);g.addColorStop(1,SCARVES[t.i]);
+      at.fillStyle=g;at.beginPath();at.ellipse(x,cy,r,r*1.12,0,0,7);at.fill();at.beginPath();at.moveTo(x,cy+r*1.08);at.lineTo(x-r*.18,foot);at.lineTo(x+r*.18,foot);at.fill();
+      return;
+    }
+    if(t.name==="card")return Z.card(at,x,t.y+t.h/2,t.w);
+    let im=t.name==="pizza"?pizzaImg.pepperoni:partyImg[t.name];
+    if(!im){im=partyImg[t.name]=new Image();im.src="street/"+t.name+".webp";}
+    if(!ready(im)){im.addEventListener("load",()=>{roomArt=null;urgent=true;},{once:true});return;}
+    at.save();at.filter="sepia(.12) saturate(1.1) brightness(.98)";at.drawImage(im,t.x,t.y,t.w,t.h);at.restore();
+  }
   function drawCorner(){
     const q=cornerAt();if(!q)return;
-    const n=seen.have,y0=min(q.sky,...cornerThings(q,n).map(t=>t.y))-24,k=canvas.width/1000,key=[n,q.x,q.foot,q.sky,canvas.width,H].map(v=>Math.round(v)).join();
+    const n=seen.have,things=cornerThings(q,n),y0=min(q.sky,...things.map(t=>t.y))-24,k=canvas.width/1000,key=[n,canvas.width,H,held?.name,...things.map(t=>[t.x,t.y,t.w])].flat().map(v=>typeof v==="number"?Math.round(v):v).join();
     if(!roomArt||roomKey!==key){
       const at=(roomArt??=document.createElement("canvas")).getContext("2d");roomKey=key;
       roomArt.width=canvas.width;roomArt.height=max(1,Math.round((H-y0)*k));at.scale(k,k);at.translate(0,-y0);
-      const Z=window.ZStreet,oval=(x,y,rx,ry,col)=>{const g=at.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+"00");at.save();at.translate(x,y);at.scale(rx,ry);at.fillStyle=g;at.fillRect(-1,-1,2,2);at.restore();};
+      const oval=(x,y,rx,ry,col)=>{const g=at.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+"00");at.save();at.translate(x,y);at.scale(rx,ry);at.fillStyle=g;at.fillRect(-1,-1,2,2);at.restore();};
       // from the seventh thing on the lamps burn: their light lies on the floor, in colours from the twelfth on
       if(n>=7)for(let i=0;i<6;i++)oval(90+i*165,P(0,.53+.05*(i%2))[1],170,85,(n>=12?LAMP[i]:"#ffdf80")+(n>=12?"b0":"a0"));
       if(n>=14)for(let i=0;i<54;i++){   // the party was here: confetti on the floor
         const u=(i*.6180339+.05)%1,v=.47+.47*((i*.4142135+.3)%1);at.save();at.translate(u*1000,P(0,v)[1]);at.scale(1,.7);at.rotate(i*2.4);at.fillStyle=LAMP[i%6];at.fillRect(-13,-7,26,14);at.restore();}
-      const w=q.w,post=[q.x+w*.03,q.x+w*.97];
-      oval(q.x+w/2,q.foot-4,w*.62,w*.13,"#1e0c02aa");
-      if(q.floor)for(const t of cornerThings(q,n))if(t.name==="cushions"||t.name==="tomatoes")oval(t.x+t.w/2,t.y+t.h-3,t.w*.62,t.w*.16,"#1e0c02aa");
-      if(n>=2){at.fillStyle="#6b4226";for(const x of post)at.fillRect(x-w*.014,q.sky,w*.028,q.foot-w*.1-q.sky);}
-      for(const t of cornerThings(q,n)){
-        const x=t.x+t.w/2,foot=t.y+t.h;
-        if(t.name==="lamps"){
-          at.strokeStyle="#3a2417";at.lineWidth=4;at.beginPath();at.moveTo(post[0],q.sky+4);at.quadraticCurveTo(q.x+w/2,q.sky+w*.24,post[1],q.sky+4);at.stroke();
-          for(let i=0;i<6;i++){const u=(i+.5)/6,s=1-u,p=w*.044;Z.lamp(at,post[0]*s*s+2*u*s*(q.x+w/2)+post[1]*u*u,q.sky+4+2*u*s*w*.235+p,p,n<7?"":n<12?"#ffd97a":LAMP[i]);}
-        }else if(t.name==="balloon"){
-          at.strokeStyle="#5a3214";at.lineWidth=2.5;at.beginPath();at.moveTo(x,foot);at.quadraticCurveTo(x+w*.03,foot+w*.06,q.x+w*.03,q.top+w*.1);at.stroke();
-          const r=t.w/2,cy=t.y+r*1.12,g=at.createRadialGradient(x-r*.35,cy-r*.45,r*.05,x,cy,r*1.15);g.addColorStop(0,"#ffffff");g.addColorStop(.28,SCARVES[t.i]);g.addColorStop(1,SCARVES[t.i]);
-          at.fillStyle=g;at.beginPath();at.ellipse(x,cy,r,r*1.12,0,0,7);at.fill();at.beginPath();at.moveTo(x,cy+r*1.08);at.lineTo(x-r*.18,foot);at.lineTo(x+r*.18,foot);at.fill();
-        }else if(t.name==="card")Z.card(at,x,t.y+t.h/2,t.w);
-        else{
-          let im=t.name==="pizza"?pizzaImg.pepperoni:partyImg[t.name];
-          if(!im){im=partyImg[t.name]=new Image();im.src="street/"+t.name+".webp";}
-          if(!ready(im)){im.addEventListener("load",()=>{roomArt=null;urgent=true;},{once:true});continue;}
-          at.save();at.filter="sepia(.12) saturate(1.1) brightness(.98)";at.drawImage(im,t.x,t.y,t.w,t.h);at.restore();
-        }
+      const has=name=>things.find(t=>t.name===name),lamps=has("lamps"),table=has("table");
+      for(const t of things)if(t.name==="table")oval(t.x+t.w/2,t.y+t.h-4,t.w*.62,t.w*.13,"#1e0c02aa");
+        else if(/^(?:back|front)/.test(t.id)&&t.name!=="balloon")oval(t.x+t.w/2,t.y+t.h-3,t.w*.62,t.w*.16,"#1e0c02aa");
+      if(lamps&&!lamps.ring){at.fillStyle="#6b4226";for(const u of [.03,.97])at.fillRect(q.x+q.w*(u-.014),q.sky,q.w*.028,q.foot-q.w*.1-q.sky);}
+      for(const t of things){
+        if(t.name==="balloon")t.tie=t.id==="corner"?[q.x+q.w*.03,table?.id==="corner"||lamps&&!lamps.ring?q.top+q.w*.1:q.foot-q.w*.1]:t.id==="nook"?[t.x+t.w/2,q.wall.b+22]:null;
+        paintThing(at,t,n);
       }
     }
     c.drawImage(roomArt,0,y0,1000,roomArt.height/k);
+  }
+  // 12-25 the child puts today's thing in its place: it comes big into the middle of the room, two or three spots glow, and a tap (or a
+  // drag) sends it there. Nobody has to: after six seconds, or when the child goes on, it goes to its usual spot. Only a choice is saved.
+  let held=null;
+  const WAIT=6,spotBox=document.createElement("div");
+  spotBox.id="roomSpots";spotBox.setAttribute("role","group");
+  const isKo=()=>document.documentElement.lang==="ko";
+  const SPOT={corner:["In the window corner","창가 구석에 두기"],left:["Next to the pup","강아지 옆에 두기"],table:["On the table","식탁 위에 두기"],shelf:["On the table","식탁 위에 두기"],front:["Next to the bowl","밥그릇 옆에 두기"],backA:["At the back, left","안쪽 왼편에 두기"],
+    backB:["At the back, right","안쪽 오른편에 두기"],wall:["On the wall","벽에 걸기"],nook:["Above the pup’s bed","강아지 침대 위에 걸기"],bed:["Around the pup’s bed","강아지 침대에 두르기"],hook:["On the string of lamps","전구 줄에 걸기"]};
+  const WORDS=[["Our party table! Where does it go?","파티 식탁이 왔어! 어디에 둘까?"],["Little lamps! Where do they go?","꼬마전구야! 어디에 둘까?"],["What a big tray! Where does it go?","커다란 쟁반이야! 어디에 둘까?"],["Pizza dough! Where shall we put it?","말랑말랑 피자 반죽! 어디에 둘까?"],
+    ["Four cushions! Where do they go?","방석이 네 개! 어디에 둘까?"],["Three letters! Where do they go?","편지가 세 통! 어디에 둘까?"],["The lamps are on! Where do they go?","전구에 불이 켜졌어! 어디에 둘까?"],["A balloon from our friend! Where does it go?","친구가 풍선을 줬어! 어디에 둘까?"],
+    ["Another balloon! Where does it go?","풍선이 또 왔어! 어디에 둘까?"],["Fresh tomatoes! Where do they go?","싱싱한 토마토야! 어디에 둘까?"],["The third balloon! Where does it go?","세 번째 풍선이야! 어디에 둘까?"],["Lamps in every colour! Where do they go?","알록달록 전구야! 어디에 둘까?"],
+    ["A card for you! Where does it go?","너한테 온 카드야! 어디에 둘까?"],null,["A lamp for the house we fed! Where does it go?","배달한 집에 불이 켜졌어! 어디에 걸까?"]];
+  const newest=n=>n>14?"house":BROUGHT[n-1];
+  function todaysThing(){const q=cornerAt(),name=newest(seen.have);return q&&placed(q,seen.have).at[name]||null;}
+  // The last of the seven house lamps has one hook left, so it just lights up, and the closing line is true at once.
+  function arrive(again){   // again: seconds already waited, when the room has changed its size
+    const n=seen.have,name=newest(n),d=front();
+    if(held||!n||n>20||!pane||stopped||night||canvas.inert||isCovered())return;
+    fitRoom(pics.lounge_bg);   // it may come before the first picture of this size is drawn
+    let spots,usual,house=-1;
+    if(n>14){
+      const at=hooks(n),was=hooks(n-1),bulbs=wallBulbs();
+      usual=at.findIndex((h,i)=>h>=0&&was[i]<0);house=at[usual];
+      spots=[0,1,2,3,4,5,6].filter(i=>was[i]<0).sort((a,b)=>abs(a-usual)-abs(b-usual)).slice(0,3).map(i=>{const [x,y]=bulbs[i*2];return {id:String(i),x:x-34,y:y-38,w:68,h:68};});
+      usual=String(usual);
+    }else{
+      const q=cornerAt(),{at,taken,table}=placed(q,n);usual=at[name].id;taken.delete(usual);
+      spots=[usual,...HOMES[name].filter(id=>id!==usual&&!taken.has(id))].map(id=>({id,...boxAt(q,name,id,table)})).filter(s=>s.w).slice(0,3);
+    }
+    if(asleepNow())wakeAll();
+    const ratio=n>14?1:name==="lamps"?.3:RATIO[kindOf(name)],foot=P(...FRONT)[1]+20,w=min(333,340/ratio,(foot-max(cornerAt()?.floor?.y??0,pane.y+pane.h+90)-14)/ratio);
+    held={name,house,n,spots,usual,t:again||0,x:500-w/2,y:foot-w*ratio,w,h:w*ratio};
+    // the pup makes room for it, on the side without a glowing spot
+    if(d.pose!=="sick"){endTrick(d);set(d,"idle");d.tx=/^(?:table|lamps)$/.test(name)?.82:.18;d.ty=d.tx>.5?.885:FRONT[1];if(motion.matches){d.x=d.tx;d.y=d.ty;}else d.walk=1;d.face=d.tx<.5?1:-1;}
+    const words=WORDS[min(n,15)-1];if(words&&again===undefined){const who=pupName(solo);say((ko?(window.ZKo?.(who)??who):who)+": "+words[+ko],WAIT+1);}
+    const k=canvas.clientWidth/1000;
+    Object.assign(spotBox.style,{left:canvas.offsetLeft+"px",top:canvas.offsetTop+"px"});
+    spotBox.setAttribute("aria-label",isKo()?"새 물건을 둘 곳":"Places for the new thing");
+    spotBox.replaceChildren(...spots.map(s=>{
+      const b=document.createElement("button"),bw=max(48,s.w*k),bh=max(48,s.h*k),[en,kr]=SPOT[n>14?"hook":s.id];
+      b.type="button";b.dataset.spot=s.id;b.setAttribute("aria-label",(isKo()?kr:en)+(n>14?" "+(+s.id+1):""));
+      Object.assign(b.style,{left:(s.x+s.w/2)*k-bw/2+"px",top:(s.y+s.h/2)*k-bh/2+"px",width:bw+"px",height:bh+"px"});
+      b.addEventListener("click",()=>{lastTouch=time;send(s.id,true);});return b;
+    }));
+    if(!spotBox.isConnected)canvas.after(spotBox);
+    roomArt=wallArt=paneArt=null;urgent=true;
+  }
+  function closeSpots(){if(spotBox.contains(document.activeElement))canvas.focus({preventScroll:true});spotBox.replaceChildren();}
+  function send(id,chosen){
+    if(!held||held.go)return;
+    const s=held.spots.find(v=>v.id===id);if(!s)return letGo();
+    if(chosen){window.ZStreet.put(held.house>=0?"h"+held.house:held.name,id);picks=window.ZStreet.spots();sound(870);}
+    closeSpots();held.drag=null;held.go={t:0,x:held.x,y:held.y,w:held.w,to:s};urgent=true;
+    if(motion.matches)land();
+  }
+  function land(){
+    const s=held.go.to,d=front();letGo();
+    burst(s.x+s.w/2,s.y+s.h*.4,"s",3);sound(990);
+    if(d.pose==="idle"){d.hop=.001;d.face=s.x+s.w/2<500?-1:1;}
+  }
+  // the thing stands in its place, and the pup comes back to its own, next to it
+  function letGo(any){
+    if(!held&&!any)return;
+    held=null;closeSpots();roomArt=wallArt=paneArt=null;urgent=true;
+    const d=front();if(d.pose!=="sick"){d.tx=FRONT[0];d.ty=FRONT[1];if(motion.matches){d.x=d.tx;d.y=d.ty;d.walk=0;}else d.walk=1;}
+    if(toast&&!buyAsk)clearToast();
+  }
+  function dropped(up){   // let go over a spot, or next to one: it goes there. Anywhere else it floats back.
+    const g=held.drag,x=held.x+held.w/2,y=held.y+held.h/2;held.drag=null;held.t=0;
+    const near=held.spots.map(s=>[hypot(s.x+s.w/2-x,s.y+s.h/2-y),s]).sort((a,b)=>a[0]-b[0])[0];
+    if(up&&hypot(held.x-g.x0,held.y-g.y0)>40&&near[0]<max(near[1].w,near[1].h)*.6+70)return send(near[1].id,true);
+    held.x=g.x0;held.y=g.y0;urgent=true;
+  }
+  function holding(dt){
+    if(night||canvas.inert||isCovered())return letGo();
+    if(held.go){if((held.go.t+=dt/.6)>=1)land();}
+    else if(!held.drag&&(held.t+=dt)>=WAIT)send(held.usual,false);
+  }
+  function paintHeld(at,b){
+    const n=held.n,kind=held.house>=0?"house":kindOf(held.name),t={...b,name:kind,i:held.house>=0?held.house:+held.name[7]||0};
+    paintThing(at,t,n);if(kind==="tray"&&n>=4)paintThing(at,topping(t,n),n);
+  }
+  function drawHeld(t){
+    const still=motion.matches,g=held.go,pulse=still?1:.82+.18*sin(t*5);
+    if(!g)for(const s of held.spots){   // a warm glow, and the thing as it would stand there
+      const x=s.x+s.w/2,y=s.y+s.h/2,r=max(s.w,s.h)*.62+26;
+      c.save();c.translate(x,y);c.scale(1,clamp(s.h/s.w,.62,1.2));const l=c.createRadialGradient(0,0,0,0,0,r);l.addColorStop(0,"rgba(255,244,170,"+.85*pulse+")");l.addColorStop(.6,"rgba(255,214,90,"+.5*pulse+")");l.addColorStop(1,"rgba(255,200,60,0)");
+      c.fillStyle=l;c.fillRect(-r,-r,2*r,2*r);c.restore();
+      c.save();c.globalAlpha=.5;paintHeld(c,s);c.restore();
+      c.save();c.strokeStyle="#fffbe0";c.lineWidth=6;c.setLineDash([16,12]);c.globalAlpha=pulse;c.beginPath();c.roundRect(s.x-10,s.y-10,s.w+20,s.h+20,26);c.stroke();c.restore();
+    }
+    const u=g?ease(clamp(g.t,0,1)):0,b=g?{x:mix(g.x,g.to.x,u),y:mix(g.y,g.to.y,u)-sin(PI*u)*120,w:mix(g.w,g.to.w,u)}:{x:held.x,y:held.y+(still||held.drag?0:sin(t*3)*7),w:held.w};
+    b.h=b.w*held.h/held.w;
+    const pop=g||still?1:min(1,.5+held.t*2.2);
+    if(!g){const x=b.x+b.w/2,y=b.y+b.h/2,r=b.w*.85,l=c.createRadialGradient(x,y,0,x,y,r);l.addColorStop(0,"rgba(255,250,215,.9)");l.addColorStop(.55,"rgba(255,236,160,.45)");l.addColorStop(1,"rgba(255,226,120,0)");c.fillStyle=l;c.fillRect(x-r,y-r,2*r,2*r);}
+    c.save();c.translate(b.x+b.w/2,b.y+b.h);c.scale(pop,pop);c.translate(-b.x-b.w/2,-b.y-b.h);paintHeld(c,b);c.restore();
   }
   // The morning of a walk: paw prints cross the floor to the window.
   const PRINTS=[[.685,.625,70],[.745,.58,63],[.69,.535,56],[.74,.495,49]],ASIDE=[[.075,.815,72],[.16,.765,66],[.085,.715,60],[.165,.67,54]];   // aside: left of the pup, once the party table stands in the way
   function drawPrints(){
     if(!seen.paws||night||!pawImg.naturalWidth)return;
-    (seen.have?ASIDE:PRINTS).forEach(([u,v,s],i)=>{const [px,y]=P(u,v),x=max(px,s/2+8);c.save();c.globalAlpha=.9;c.translate(x,y);c.scale(1,.8);c.rotate(i%2?.35:.1);c.drawImage(pawImg,-s/2,-s/2,s,s*pawImg.naturalHeight/pawImg.naturalWidth);c.restore();});
+    (seen.have&&!standsAt("table","left")?ASIDE:PRINTS).forEach(([u,v,s],i)=>{const [px,y]=P(u,v),x=max(px,s/2+8);c.save();c.globalAlpha=.9;c.translate(x,y);c.scale(1,.8);c.rotate(i%2?.35:.1);c.drawImage(pawImg,-s/2,-s/2,s,s*pawImg.naturalHeight/pawImg.naturalWidth);c.restore();});
   }
   function drawPane(){
     if(!pane||!window.ZStreet?.view)return;
     if(!paneArt)wallArt=null;
-    if(!pane.low){if(!wallUp)bricks();const s=bw/pics.lounge_bg.width;c.drawImage(wallUp,bx+817*s,by+100*s,335*s,330*s);}
     drawWall();
     if(twinkling())wallBulbs().forEach(([u,v],i)=>{c.save();c.scale(3.2,3.2);window.ZStreet.bulb(c,u/3.2,v/3.2,BULB*(1.14+.16*sin(time*3+i*1.7)),i,true);c.restore();});
     if(!paneArt||fall!==null){
@@ -447,7 +613,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       x.fillStyle="#6d3f1d";x.beginPath();x.roundRect(0,0,W,Q,7);x.fill();
       x.fillStyle="#9c6331";x.beginPath();x.roundRect(1.5,1.5,W-3,Q-4,6);x.fill();
       x.save();x.beginPath();x.roundRect(f+2,f+2,W-2*f-4,Q-2*f-4,3);x.clip();x.translate(f+2,f+2);
-      window.ZStreet.view(x,W-2*f-4,Q-2*f-4,seen.have,{id:solo,wait:seen.wait,fall:fall===null?undefined:clamp(fall,0,1)});x.restore();
+      window.ZStreet.view(x,W-2*f-4,Q-2*f-4,seen.have,{id:solo,hour:hourOf(seen.have),wait:seen.wait,fall:fall===null?undefined:clamp(fall,0,1)});x.restore();
       x.strokeStyle="#5a3214";x.lineWidth=2;x.beginPath();x.roundRect(f+1,f+1,W-2*f-2,Q-2*f-2,4);x.stroke();
       const a=W-f,b=Q-f,len=2*b+a-3*f/2;   // up the left side, across the top, down the right side
       for(let i=0;i<14;i++){
@@ -527,8 +693,9 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     const feet=P(...FRONT)[1],p=plate(),bowl=p.x-p.r*1.45,left=max(16,bx+16),ratio=hideImg.width/hideImg.height;
     const floor=min(floorEdge,H)-22,low=care?.poops?.length?messAt(0)[1]-52:floor;
     const fit=(top,foot,right)=>{const w=min(right-left,330,(foot-top)*ratio);return {x:left+(right-left-w)/2,y:foot-w/ratio,w,h:w/ratio};};
+    if(standsAt("table","left")){const q=cornerAt(),up=placed(q,seen.have).at.cushions,w=min(q.w-8,300,min((q.foot-q.top-8)*1.25,up?.id==="corner"?q.foot-up.y-up.h-6:1e4)*ratio);return w<120?null:{x:q.x+(q.w-w)/2,y:q.foot-w/ratio,w,h:w/ratio};}   // the child has put the party table there: the corner is free
     const beside=fit(P(0,.668)[1],min(low,feet+20),min(bowl,500-half)-16),below=fit(feet+24,low,bowl-16);
-    const q=beside.w>=min(190,below.w)?beside:below;
+    const q=beside.w>=min(190,below.w)||HOMES_FRONT.some(n=>standsAt(n,"front"))?beside:below;
     return q.w>=150?q:null;
   }
   function drawProp(q){
@@ -585,7 +752,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       // 12-15 warm grade so studio-lit pup art sits in the firelit room (filter where supported)
       c.save();c.globalAlpha=alpha;c.translate(fx,fy+y);c.rotate(r);c.scale(sx*flip,sy);
       const dusty=!canvas.inert&&!night&&!care?.unavailable&&care?.dirty.includes(d.id);
-      c.filter=night?"brightness(.72) saturate(.85)":"sepia(.16) saturate(1.1) brightness(.97) contrast(1.03)";
+      c.filter=night?"brightness(.72) saturate(.85)":!canvas.inert&&hourOf(seen.have)===3?"sepia(.2) saturate(1.1) brightness(.9) contrast(1.03)":"sepia(.16) saturate(1.1) brightness(.97) contrast(1.03)";
       c.drawImage(dusty&&ready(careImg.mud)?muddy(img):img,-w/2,-h,w,h);
       c.filter="none";
       if(rk&&!ki&&!own&&d.id===solo)gear(c,d.id,rk,name,w,h);
@@ -1035,11 +1202,30 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     clean.hidden=!n;
     if(n)put(clean,(ko?"바닥 청소 · ":"Clean up · ")+n);
   }
+  // 12-25 the room with the light of its hour, painted once: the walled-up window, then a tint, and in the evening the oven's glow.
+  let lit=null,litKey="";
+  function roomLight(bg){
+    const hour=hourOf(seen.have),key=[hour,canvas.width,canvas.height,bx,by,pane?.low].join();
+    if(lit&&key===litKey)return lit;
+    const x=(lit??=document.createElement("canvas")).getContext("2d",{alpha:false}),k=canvas.width/1000,s=bw/bg.width;
+    litKey=key;lit.id="roomLight";lit.width=canvas.width;lit.height=canvas.height;x.scale(k,k);x.imageSmoothingQuality="high";
+    x.drawImage(bg,bx,by,bw,bh);
+    if(pane&&!pane.low){if(!wallUp)bricks();x.drawImage(wallUp,bx+817*s,by+100*s,335*s,330*s);}
+    const tone=[["#dcecff","#ffffff","screen",.2],["#ffcf66","#ffb84d","multiply",.62],["#e59ad0","#ffb0b4","multiply",.6],["#4a4f9e","#6a62a6","multiply",.94]][hour],g=x.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,tone[0]);g.addColorStop(1,tone[1]);x.globalCompositeOperation=tone[2];x.globalAlpha=tone[3];x.fillStyle=g;x.fillRect(0,0,1000,H);
+    if(hour===2){x.globalCompositeOperation="source-over";x.globalAlpha=.3;x.fillStyle="#ff86c0";x.fillRect(0,0,1000,H);}   // the brown room turns pink, not red
+    if(hour===3){
+      x.globalCompositeOperation="screen";x.globalAlpha=1;
+      for(const [u,v,r,col] of [[OVEN[0],OVEN[1]+.02,420,"#ff9a3c"],[.5,.74,460,"#b06a2c"]]){const [gx,gy]=P(u,v),w=x.createRadialGradient(gx,gy,0,gx,gy,r);w.addColorStop(0,col+"b0");w.addColorStop(1,col+"00");x.fillStyle=w;x.fillRect(gx-r,gy-r,2*r,2*r);}
+    }
+    return lit;
+  }
+  function fitRoom(bg,beach){const s=max(1000/bg.width,H/bg.height);bw=bg.width*s;bh=bg.height*s;bx=(1000-bw)/2;by=H-bh+(beach?0:lower);}
   function draw(t){
     const beach=canvas.inert&&!night,bg=beach?pics.fetch_bg:pics.lounge_bg;   // Number Fetch is played outside, on the beach
-    const s=max(1000/bg.width,H/bg.height);bw=bg.width*s;bh=bg.height*s;bx=(1000-bw)/2;by=H-bh+(beach?0:lower);
+    fitRoom(bg,beach);
     if(bx!==homeBx){homeBx=bx;if(dogs.every(d=>!d.busy&&!d.walk))layout(true);}
-    c.drawImage(bg,bx,by,bw,bh);
+    if(beach||!window.ZStreet?.view)c.drawImage(bg,bx,by,bw,bh);else c.drawImage(roomLight(bg),0,0,1000,H);
     if(paneName.hidden!==beach)paneName.hidden=beach;
     if(!beach){drawPane();drawCorner();}
     if(night){c.fillStyle="rgba(10,15,45,"+min(.42,closing*.3)+")";c.fillRect(0,0,1000,H);}
@@ -1053,6 +1239,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     drawDog(dogs[solo],t);
     if(behind)drawProp(prop);
     if(beach&&field)drawCarried();
+    if(play&&held)drawHeld(t);
     if(play)drawWaitingPizza(t);
     if(ball){
       const f=front(),u=clamp(ball.age/.7,0,1),x=mix(ball.x0,f.box.x,u),y=mix(ball.y0,f.box.feet-20,u)-H*.22*4*u*(1-u);
@@ -1287,9 +1474,9 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   let lastTouch=0;
   function roam(){
     const d=dogs[solo];
-    if(!d||d.pose!=="idle"||d.hold>0||d.walk>0||ball||treat||pizza||stroke||wash||baking||care?.sick===d.id)return;
+    if(!d||held||d.pose!=="idle"||d.hold>0||d.walk>0||ball||treat||pizza||stroke||wash||baking||care?.sick===d.id)return;
     if(time-lastTouch>35&&random()<.5){d.tx=CUSHION[0]+.01;d.ty=CUSHION[1]-.012;d.walk=1;d.napGo=1;return;}   // nobody around: walk to the cushion and nap (tap to wake)
-    const r=random(),edge=max(0,-bx/bw)+.2,q=cornerAt(),far=q?max(.5,(q.x-restSize().half-bx)/bw):.74,spot=()=>[mix(propAt()?.5:max(.26,edge),min(far,1-edge),random()),mix(.7,.84,random())];   // it stops short of the party table
+    const r=random(),edge=max(0,-bx/bw)+.2,q=cornerAt(),far=q?max(.5,(q.x-restSize().half-bx)/bw):.74,spot=()=>[mix(propAt()||standsAt("table","left")||HOMES_FRONT.some(n=>standsAt(n,"front"))?.5:max(.26,edge),min(far,1-edge),random()),mix(.7,.84,random())];   // it stops short of the party table
     if(r<.4){const [u,v]=spot();d.tx=u;d.ty=v;d.walk=1;}
     else if(r<.65){const [u,v]=spot(),back=[d.x,d.y];d.face=u>d.x?1:-1;set(d,"run",2.2);d.tx=u;d.ty=v;d.walk=1;voice(d.id,"pant",{volume:.35,gap:3});
       setTimeout(()=>{if(stopped||d.pose!=="run")return;d.face=-d.face;d.tx=back[0];d.ty=back[1];d.walk=1;},1100);}
@@ -1336,6 +1523,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(toast&&((toast.t+=dt)>toast.life||buyAsk&&performance.now()>=buyAsk.until))clearToast();
     if(((time*.5)|0)!==(((time-dt)*.5)|0)){refresh();lookOut();inRoom(()=>{refreshRoom();announce();});}
     if(fall!==null&&!isCovered()&&(fall+=dt/1.1)>=1)fallen();
+    if(held)holding(dt);
     if(wash&&(wash.t+=dt)>1.8)wash=null;
     for(let i=hearts.length-1;i>=0;i--)if((hearts[i].t+=dt)>=.9)hearts.splice(i,1);
     for(const d of dogs){
@@ -1427,6 +1615,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(!e.isPrimary||!free())return;
     const {x,y}=point(e);
     if(night||asleepNow())return;
+    if(held&&!held.go&&x>held.x&&x<held.x+held.w&&y>held.y&&y<held.y+held.h){try{canvas.setPointerCapture(e.pointerId);}catch{}held.drag={id:e.pointerId,x:x-held.x,y:y-held.y,x0:held.x,y0:held.y};return;}
     if(pizzaPop>=1&&!pizza&&onPizza(x,y)){try{canvas.setPointerCapture(e.pointerId);}catch{}pizza={id:e.pointerId,x,y};return;}
     if(onPlate(x,y)){
       try{canvas.setPointerCapture(e.pointerId);}catch{}
@@ -1441,6 +1630,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
   });
   on(canvas,"pointermove",e=>{
     if(treat||pizza||stroke)urgent=true;
+    if(held?.drag?.id===e.pointerId){const {x,y}=point(e);held.x=x-held.drag.x;held.y=y-held.drag.y;urgent=true;return;}
     if(treat&&treat.id===e.pointerId){const {x,y}=point(e);treat.x=x;treat.y=y;return;}
     if(pizza&&pizza.id===e.pointerId){const {x,y}=point(e);pizza.x=x;pizza.y=y;return;}
     if(!stroke||stroke.id!==e.pointerId)return;
@@ -1453,6 +1643,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(!e.isPrimary)return;
     urgent=true;
     const {x,y}=point(e);
+    if(held?.drag?.id===e.pointerId){dropped(e.type==="pointerup");return;}
     if(treat&&treat.id===e.pointerId){
       const d=front(),t=treat;treat=null;d.scale=1;
       if(d.id===0&&d.pose==="sneak")set(d,"idle");
@@ -1481,6 +1672,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       return;
     }
     if(e.type!=="pointerup"||!free())return;
+    if(held)return;   // no ball flies while a new thing waits for its place
     if(night||asleepNow()){wakeAll();return;}
     if(care&&!care.unavailable){const pi=onPoop(x,y);if(pi>=0){scoop(pi);return;}if(onWater(x,y)){useTool("water",canvas);return;}}
     if(onOvenTag(x,y)){tapOven();return;}   // a visible oven label wins over the pup standing under it
@@ -1493,12 +1685,14 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     if(!d)throwToy(x);
   }
   for(const n of ["pointerup","pointercancel"])on(canvas,n,end);
-  on(canvas,"lostpointercapture",()=>{stroke=null;pizza=null;if(treat){treat=null;front().scale=1;}});
+  on(canvas,"lostpointercapture",()=>{if(held?.drag)dropped(false);stroke=null;pizza=null;if(treat){treat=null;front().scale=1;}});
   on(canvas,"keydown",e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();throwToy();}});
   const observer=new ResizeObserver(resize);observer.observe(canvas);
   const barWatch=new ResizeObserver(measureBar);barWatch.observe(canvas);for(const id of ["myBar","vHint"]){const el=document.getElementById(id);if(el)barWatch.observe(el);}
   syncShelf();inRoom(refreshRoom);
-  resize();measureBar();lookOut();on(document,"streetart",()=>{paneArt=null;urgent=true;});tick(performance.now());
+  resize();measureBar();lookOut();on(document,"streetart",()=>{paneArt=null;urgent=true;});
+  if(window.ZStreet?.outside?.().fresh&&seen.have){const t=todaysThing();if(t)front().face=t.x+t.w/2<500?-1:1;}   // it sits turned to what came today
+  tick(performance.now());
   return {
     next,pet(){if(!free())return;if(night||asleepNow()){wakeAll();return;}rub();},
     throwToy:()=>throwToy(),
@@ -1520,11 +1714,12 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       const i=canvas.inert&&!motion.matches&&field?field.findIndex(v=>String(v.n)===String(n)):-1;
       if(i>=0){const d=front(),spot=fieldAt(i);trip={t:0,i,spot,dir:spot.x<500?-1:1};set(d,"run",HOME+.1);voice(d.id,"bark",{gap:.2});return;}
       ball={age:0,x0:x,y0:H*.9,n};alertTo(front(),x);},
-    stop(){clearToast();finishDash();stopped=true;visit();input.abort();observer.disconnect();barWatch.disconnect();shelf.remove();paneName.remove();if(sheet.open)sheet.close();sheet.remove();menu.remove();cancelAnimationFrame(raf);},
+    stop(){letGo();spotBox.remove();clearToast();finishDash();stopped=true;visit();input.abort();observer.disconnect();barWatch.disconnect();shelf.remove();paneName.remove();if(sheet.open)sheet.close();sheet.remove();menu.remove();cancelAnimationFrame(raf);},
     state:()=>({field:field?.map((v,i)=>({n:v.n,out:v.out,...fieldAt(i)})),trip:trip&&{i:trip.i,t:trip.t},focus,night,slices,cheer,pizzaOut:!!st.out,receipt,mood,goals:{greet:st.greet.slice(),fed:st.fed,pizza:st.pizza,bonus:st.bonus},
       window:pane&&{lit:min(14,seen.have),have:seen.have,wait:seen.wait,falling:fall!==null,...pane},
-      wall:pane&&!canvas.inert?{lit:min(14,seen.have),bulbs:wallBulbs(),paws:seen.paws?PRINTS.length:0,twinkle:twinkling(),homes:houses()}:null,
-      corner:(q=>q?{x:q.x,y:q.sky,w:q.w,h:q.foot-q.sky,things:cornerThings(q,seen.have)}:null)(cornerAt()),
+      wall:pane&&!canvas.inert?{lit:min(14,seen.have),bulbs:wallBulbs(),paws:seen.paws?PRINTS.length:0,twinkle:twinkling(),homes:houses()?.map(h=>h>=0)??null,hour:hourOf(seen.have)}:null,
+      arriving:held&&{name:held.name,going:!!held.go,t:held.t,spots:held.spots.map(({id,x,y,w,h})=>({id,x,y,w,h})),x:held.x,y:held.y,w:held.w,h:held.h},
+      corner:(q=>q?{line:!!q.line,x:q.x,y:q.sky,w:q.w,h:q.foot-q.sky,things:cornerThings(q,seen.have)}:null)(cornerAt()),
       prop:(q=>q&&{place:hideAt,...q})(canvas.inert?null:propAt()),
       things:(p=>({bowl:{l:p[0].x-p[0].r*1.45,r:p[0].x+p[0].r*1.45,t:p[0].y-p[0].r*.9,b:p[0].y+p[0].r*.6},water:{l:p[1].x-65,r:p[1].x+65,t:p[1].y-50,b:p[1].y+30},
         boxes:{l:bx+.67*bw,r:1000,t:by+.665*bh,b:H},cushion:{l:bx+.07*bw,r:bx+.32*bw,t:by+.46*bh,b:by+.6*bh},...Object.fromEntries((care?.poops||[]).map((_,i)=>{const [x,y]=messAt(i);return ["mess"+i,{l:x-28,r:x+28,t:y-40,b:y+6}];}))}))([plate(),waterAt()]),
