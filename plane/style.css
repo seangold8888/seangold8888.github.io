@@ -10,7 +10,9 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #101a47; col
 .chip.grow { flex: 1 1 auto; min-width: 0; justify-content: center; }
 .chip.grow b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #hearts { color: #ff7a9c; letter-spacing: 2px; }
-#sound[aria-pressed="false"] { opacity: .5; }
+#sound { position: relative; }
+#sound[aria-pressed="false"] .ic { opacity: .75; }
+#sound[aria-pressed="false"]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 32px; height: 4px; margin: -4px 0 0 -18px; border: 2px solid #1a1f4d; border-radius: 6px; background: #ff5a6e; box-sizing: content-box; transform: rotate(-45deg); }   /* 12-25 소리 끔 = 음표 그림에 빗금 */
 .pips { display: inline-flex; gap: 3px; }
 .pips i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.25); }
 .pips i.on { background: #ffd95a; }
@@ -33,7 +35,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #101a47; col
 .fork-title { margin: 2px 0 12px !important; font-size: clamp(20px, 5vw, 26px) !important; font-weight: 900; color: #fff !important; }
 .forks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .fork { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 150px; padding: 10px 4px 12px; border: 3px solid rgba(255,255,255,.18); border-radius: 20px; background: rgba(255,255,255,.10); color: #fff; font: inherit; }
-.fork canvas { width: 72px; height: 72px; pointer-events: none; }
+.fork canvas, .fork img { width: 72px; height: 72px; pointer-events: none; }
 .fork b { font-size: clamp(18px, 4.6vw, 22px); font-weight: 900; color: #ffd95a; word-break: keep-all; pointer-events: none; }
 .fork span { font-size: 13px; font-weight: 700; color: #cfd8ff; line-height: 1.3; word-break: keep-all; pointer-events: none; }
 .fork:active { transform: translateY(2px); }
@@ -68,6 +70,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #101a47; col
 .trails { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 6px; }
 .trail { min-height: 54px; padding: 4px 0; border: 2px solid transparent; border-radius: 14px; background: rgba(255,255,255,.10); color: #fff; font: inherit; font-weight: 800; font-size: 12px; line-height: 1.2; }
 .trail i { display: block; font-style: normal; font-size: 20px; }
+.trail i .ic, #pauseBtn .ic, #sound .ic { margin: 0; }
 .trail[aria-pressed="true"] { border-color: #ffd95a; background: rgba(255,217,90,.22); }
 .trail:disabled { opacity: .45; }
 .panel { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; }
@@ -375,7 +378,7 @@ body.calm #hearts.low { animation: none; }
 #over.resc { background: #12164a url("art/starmap.webp?v=1") center bottom / cover !important; }
 #over.resc .conbox { width: min(56%, 190px); margin: 4px auto; }
 #over.resc p { margin: 4px 0; }
-#over.resc .home { padding: 6px 16px; border-radius: 999px; background: rgba(10,14,56,.8); color: #fff; }
+#over.resc .home { padding: 6px 16px; border-radius: 999px; background: rgba(10,14,56,.8); color: #fff; text-decoration: none; }
 #over .rgot { font-size: 21px; font-weight: 800; }
 #over .rstars { font-size: 26px; letter-spacing: 4px; color: #ffd93b; line-height: 1.1; }
 #over .rnext { font-size: 20px; font-weight: 800; color: #fff; }
@@ -388,7 +391,7 @@ body.calm #hearts.low { animation: none; }
 #rmap .rx { left: 12px; } #rmap .rq { right: 12px; }
 #rmap .rday { display: flex; align-items: center; justify-content: center; gap: 2px; font-size: 26px; line-height: 1.2; color: #ffd93b; letter-spacing: 2px; }
 #rmap .rday span { margin-right: 8px; font-size: 16px; font-weight: 800; letter-spacing: 0; color: #fff; }
-#rmap .rday u { text-decoration: none; color: rgba(255,255,255,.28); }
+
 #rmap .rline { margin: 6px 0; font-size: 18px; font-weight: 800; color: #fff; }
 #rmap .rpick { display: flex; justify-content: center; gap: 10px; }
 #rmap .rpick button { flex: 0 1 172px; min-width: 0; padding: 8px 6px 10px; border: 3px solid rgba(255,255,255,.2); border-radius: 20px; background: rgba(10,14,56,.72); color: #fff; font: inherit; }
@@ -431,6 +434,14 @@ body.calm .rescue .rnew, body.calm .con polygon.new, body.calm .conbox.just .fr 
 /* ---- 12-25 화면 품질: 글 속 스티커 그림(기본 그림글자 대신) ---- */
 .ic { display: inline-block; width: 1.35em; height: 1.35em; object-fit: contain; vertical-align: -.32em; margin-right: .12em; pointer-events: none; }
 #over .ostats .ic { width: 1.1em; height: 1.1em; vertical-align: -.2em; }
+.ic.off { filter: grayscale(1); opacity: .35; }
+.rstars .ic, .rday .ic { width: 1.2em; height: 1.2em; margin: 0; }
+/* 휴대폰: 무기 칩은 "N단계 " 대신 칩 귀퉁이 숫자 배지 + 이름(늘 잘리던 것). 배지는 자리를 차지하지 않는다 */
+.chip.grow { position: relative; }
+.lvn { position: absolute; left: 0; top: -5px; min-width: 20px; padding: 0 5px; border: 2px solid #1a1f4d; border-radius: 11px; background: #ffd95a; color: #1a1f4d; font-size: 12px; font-style: normal; font-weight: 900; line-height: 16px; letter-spacing: 0; text-align: center; }
+.lvs { font-size: 11px; }
+@media (max-width: 420px) { .hud { gap: 4px; padding-left: calc(8px + env(safe-area-inset-left)); padding-right: calc(8px + env(safe-area-inset-right)); } .hud #hearts, .hud #dist { padding: 0 6px; } .hud .chip.grow { padding: 0 5px; } }
+@media (max-width: 379px) { .hud { gap: 3px; padding-left: 6px; padding-right: 6px; } .hud #hearts, .hud #dist { padding: 0 4px; } .hud .chip.grow { padding: 0 3px; } .lvs { font-size: 10px; } }
 #hearts { letter-spacing: 0; gap: 3px; }
 #hearts .ic { width: 1.3em; height: 1.3em; margin: 0; }
 @media (max-width: 520px) { #hearts { gap: 1px; } #hearts .ic { width: 1em; height: 1em; } }   /* 휴대폰: 예전 ♥♥♥ 글자와 같은 폭(무기 이름 칸을 줄이지 않게) */

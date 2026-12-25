@@ -41,6 +41,13 @@ export function glow(color) {
   });
   return g;
 }
+const dotCache = {};
+// 둥근 불꽃 점(12-25): 색 테 + 흰 심. 8x8 로 그린다(2배로 구움)
+export function dot(color) {
+  let d = dotCache[color]; if (d) return d;
+  d = dotCache[color] = cv(16, 16, (x) => { x.fillStyle = color; x.beginPath(); x.arc(8, 8, 7.5, 0, 7); x.fill(); x.fillStyle = "#ffffff"; x.beginPath(); x.arc(8, 8, 3.6, 0, 7); x.fill(); });
+  return d;
+}
 const tailCache = {};
 // 끝이 가늘어지는 리본 꼬리(위 = 탄 쪽, 아래로 사라짐). 똑바로 나는 탄은 6마디 리본과 같은 모양이다.
 export function tail(color) {
@@ -721,9 +728,9 @@ function foot() {
 const FONT = "PlayNunito, PlayRound, 'Pretendard Variable', system-ui, sans-serif";
 // 테두리 글자는 한 번만 그려 두고 붙인다(매 프레임 strokeText 는 느리다). 같은 글자·크기·색이면 다시 쓴다(최대 48장).
 const txtCache = new Map();
-function txtSprite(str, size, fill, weight) {
-  const key = str + "|" + size + "|" + fill + "|" + weight; let c = txtCache.get(key); if (c) return c;
-  const lw = Math.max(4, size * 0.24), m = document.createElement("canvas").getContext("2d"); m.font = weight + " " + size + "px " + FONT;
+function txtSprite(str, size, fill, weight, edge = 0.24) {
+  const key = str + "|" + size + "|" + fill + "|" + weight + "|" + edge; let c = txtCache.get(key); if (c) return c;
+  const lw = Math.max(4, size * edge), m = document.createElement("canvas").getContext("2d"); m.font = weight + " " + size + "px " + FONT;
   const w = Math.ceil(m.measureText(str).width + lw * 2 + 4), h = Math.ceil(size * 1.5 + lw * 2);
   c = cv(w, h, (x) => { x.font = weight + " " + size + "px " + FONT; x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round"; x.lineWidth = lw; x.strokeStyle = "rgba(20,18,70,.9)"; x.strokeText(str, w / 2, h / 2); x.fillStyle = fill; x.fillText(str, w / 2, h / 2); });
   if (document.fonts && document.fonts.status !== "loaded") return c;     // 글꼴이 아직이면 저장하지 않는다(다른 글꼴로 굳지 않게)
@@ -754,6 +761,10 @@ function outlined(str, x, y, size, fill, weight = 900, align = "center") {
   ctx.drawImage(c, align === "right" ? x - c.width : x - c.width / 2, y - c.height / 2);
 }
 export const label = (str, x, y, size, fill) => outlined(str, x, y, size, fill);
+// 12-25 문장 문제 줄: 테를 한 단계 굵게(0.24 → 0.34). fitLines 는 가장 긴 줄이 max 안에 드는 글자 크기
+const ASK_EDGE = 0.34;
+export const askLine = (str, x, y, size, fill) => { const c = txtSprite(str, size, fill, 900, ASK_EDGE); ctx.drawImage(c, x - c.width / 2, y - c.height / 2); };
+export const fitLines = (lines, size, max) => size * Math.min(1, max / Math.max(...lines.map(l => txtSprite(l, size, "#ffffff", 900, ASK_EDGE).width)));
 export const labelIn = (str, x, y, size, fill) => { const w = txtSprite(String(str), size, fill, 900).width / 2 + 2; outlined(str, Math.max(w, Math.min(FW - w, x)), y, size, fill); };   // 12-23 글자 폭만큼 안으로 들여 화면 끝에서 안 잘리게
 export function drawTop() {
   if (!OFF.hud) ctx.drawImage(hudFade, -20 - SIDE, -20, FW + 40 + SIDE * 2, hudTop + 46);

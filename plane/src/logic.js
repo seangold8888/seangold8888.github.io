@@ -124,14 +124,14 @@ export const PILOT_TUNING = [
   { speed: 0.68, hp: 0.55, meteorFrom: Infinity, hearts: 4, magnet: 150 },
 ];
 export const tuning = pilot => PILOT_TUNING[pilot] || PILOT_TUNING[1];
-// 맞힌 문제마다 별 하나. 모은 별로 비행기 꼬리 모양이 열린다(판이 끝나도 남는다).
+// icon: art/<icon>.webp 스티커 그림(12-25). 맞힌 문제마다 별 하나. 모은 별로 비행기 꼬리 모양이 열린다(판이 끝나도 남는다).
 export const TRAILS = [
-  { id: "spark", name: L("반짝이"), icon: "✨", need: 0 },
-  { id: "heart", name: L("하트"), icon: "♥", need: 5 },
-  { id: "star", name: L("별"), icon: "★", need: 12 },
-  { id: "flower", name: L("꽃"), icon: "✿", need: 25 },
-  { id: "note", name: L("음표"), icon: "♪", need: 40 },
-  { id: "rainbow", name: L("무지개"), icon: "🌈", need: 60 },
+  { id: "spark", name: L("반짝이"), icon: "ic_spark", need: 0 },
+  { id: "heart", name: L("하트"), icon: "heart", need: 5 },
+  { id: "star", name: L("별"), icon: "star", need: 12 },
+  { id: "flower", name: L("꽃"), icon: "ic_flower", need: 25 },
+  { id: "note", name: L("음표"), icon: "ic_note", need: 40 },
+  { id: "rainbow", name: L("무지개"), icon: "rainbow", need: 60 },
 ];
 export const unlockedTrails = stars => TRAILS.filter(t => stars >= t.need).length;
 // 별(문제 상자)을 든 선물 풍선이 나오는 파도. 첫 별은 일찍 준다.
