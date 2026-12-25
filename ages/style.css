@@ -39,7 +39,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2c1f5c; col
 .chip.go-now[hidden] { display: none; }
 .mchip[hidden] { display: none; }   /* 12-08: .mchip display beat [hidden], so the app's hidden badge chip still showed */
 #fastBtn[aria-pressed="true"] { background: #ffc93c; color: #2a1c00; }
-#sound[aria-pressed="false"] { opacity: .5; }
+#sound[aria-pressed="false"] .ic { opacity: .45; }
 .tip { position: fixed; z-index: 2; left: 16px; right: 16px; margin: 0; text-align: center; font-size: 19px; font-weight: 800; color: #e6dcff; line-height: 1.5; pointer-events: none; }
 
 .panel { position: fixed; z-index: 4; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(calc(100vw - 32px), 580px); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 18px 18px; border: 1px solid rgba(255,255,255,.26); border-radius: 26px; background: rgba(34,20,78,.94); text-align: center; }
@@ -207,7 +207,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2c1f5c; col
   .card span { font-size: 15px; line-height: 1.25; }
   .card em { font-size: 13px; padding: 1px 8px; }
   #infoIcon { width: 76px; height: 76px; }
-  .info-name, .info-gems { font-size: 20px !important; }
+  .info-name { font-size: 20px !important; } .info-gems { font-size: 22px !important; }
   .qw-row b { font-size: 28px; }
   .qw-row span { font-size: 15px; }
 }
@@ -351,7 +351,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: #2c1f5c; col
    뒤 화면은 어둡게 하지 않는다. */
 .gq-layer:not([hidden]) { background: transparent !important; }
 /* 12-25 식이 매머드·안내 글 위에 떠서 안 읽히던 것 → 내용 폭만큼만 어두운 받침판. 외곽선은 식에만 */
-html[data-play] .gq-layer .gq-panel { width: fit-content; min-width: min(480px, calc(100vw - 16px)); max-width: min(560px, calc(100vw - 16px)); padding: 10px 14px 14px; background: rgba(20,14,50,.78); border: 2px solid rgba(255,255,255,.28); margin-top: 6px; border-radius: 22px; box-shadow: 0 6px 0 rgba(13,10,40,.6); animation: gqIn .18s ease-out; }
+html[data-play] .gq-layer .gq-panel { width: fit-content; min-width: min(480px, calc(100vw - 16px)); max-width: min(560px, calc(100vw - 16px)); padding: 10px 14px 14px; background: rgba(20,14,50,.93); border: 2px solid rgba(255,255,255,.28); margin-top: 6px; border-radius: 22px; box-shadow: 0 6px 0 rgba(13,10,40,.6); animation: gqIn .18s ease-out; }
 @keyframes gqIn { from { opacity: 0; translate: 0 -10px; } }
 .gq-formula { text-shadow: 0 2px 0 #0d1440, 0 -2px 0 #0d1440, 2px 0 0 #0d1440, -2px 0 0 #0d1440, 2px 2px 0 #0d1440, -2px 2px 0 #0d1440, 2px -2px 0 #0d1440, -2px -2px 0 #0d1440, 0 4px 8px rgba(0,0,0,.55); }
 .gq-panel .gq-kicker, .gq-panel .gq-hint { font-size: 16px; color: #ffe27a; }
@@ -397,11 +397,11 @@ html[data-play] .gq-layer .gq-panel { width: fit-content; min-width: min(480px, 
 .lstars { display: inline-flex; gap: 1px; }
 .hud .lstars .ic { width: 20px; height: 20px; }
 .era .es { display: flex; } .era .es .ic { width: 13px; height: 13px; }
-.era .ui-star0, .hud .ui-star0, .mchip .ui-star0 { filter: brightness(1.6); }
+.era .ui-star0, .hud .ui-star0, .mchip .ui-star0 { filter: brightness(1.15) saturate(.35); opacity: .7; }
 .mchip .st { display: inline-flex; } .mchip .st .ic, .zone small .ic { width: 17px; height: 17px; }
 .egoal .ic, .ng-en .ic { width: 1.15em; height: 1.15em; vertical-align: -.2em; }
 #sound { position: relative; }
-#sound[aria-pressed="false"]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 34px; height: 4px; border-radius: 2px; background: #ff7a6b; box-shadow: 0 0 0 2px #24104e; transform: translate(-50%, -50%) rotate(-45deg); }
+#sound[aria-pressed="false"]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 30px; height: 5px; border-radius: 3px; background: #ff7a6b; box-shadow: 0 0 0 2px #24104e; transform: translate(-50%, -50%) rotate(45deg); }
 html[data-play] body .hud .back { background: linear-gradient(180deg, rgba(92,64,190,.95) 0%, rgba(52,32,128,.95) 55%, rgba(38,22,98,.95) 100%); border: 2px solid rgba(255,255,255,.38); box-shadow: inset 0 2px 0 rgba(255,255,255,.28), inset 0 -3px 0 rgba(0,0,0,.25), 0 4px 0 rgba(20,10,50,.85), 0 7px 12px rgba(0,0,0,.35); }
 html[data-play="ages"] body :is(#start, #pause, #over, #dex, #build, #info, #cards).panel { border: 2px solid rgba(255,255,255,.3); box-shadow: inset 0 2px 0 rgba(255,255,255,.18), 0 5px 0 #150c38, 0 12px 26px rgba(10,6,30,.4); }
 html[data-play="ages"] body #over.panel.lose { border-color: rgba(160,185,230,.35); }
@@ -468,3 +468,13 @@ html[data-play="ages"] body #over.panel.lose { border-color: rgba(160,185,230,.3
 @media (max-width: 499px) { .owltip span { display: none; } }
 @media (max-width: 400px) { .hud .lstars .ic { width: 14px; height: 14px; } .hud .lstars { gap: 0; } }
 @media (max-width: 340px) { .hud .lstars .ic { width: 11px; height: 11px; } }
+
+/* ---------- 12-25 둘째 단추(Close·Start screen·Stop…)·돌아가기를 HUD 칩과 같은 보라 재질로 ----------
+   공용 play-ui.css 가 뒤에서 하늘색·흰색 단색으로 덮어 창 안에서 혼자 납작했다 → ages 안에서만 되덮음 */
+html[data-play="ages"] body .panel .ghost.ghost, html[data-play="ages"] body > .play-home { background: linear-gradient(180deg, rgba(92,64,190,.95) 0%, rgba(52,32,128,.95) 55%, rgba(38,22,98,.95) 100%); color: #fff; border: 2px solid rgba(255,255,255,.38); box-shadow: inset 0 2px 0 rgba(255,255,255,.28), 0 4px 0 #150c38; text-shadow: 0 2px 0 rgba(20,10,50,.7); }
+html[data-play="ages"] body .panel .ghost.ghost:active, html[data-play="ages"] body > .play-home:active { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,255,255,.28), 0 1px 0 #150c38; }
+.panel.dock .ghost.wide { width: min(320px, 100%); margin-bottom: 4px; }
+#over .home { margin-top: 8px; padding: 3px 14px; border: 2px solid rgba(214,200,255,.4); border-radius: 999px; font-size: 15px; line-height: 1.2; text-decoration: none; }
+@media (max-width: 499px), (max-height: 499px) { #over .home { margin-top: 7px; padding: 1px 12px; font-size: 14px; vertical-align: top; } #over .ghost.wide { margin-top: 7px; } }
+#over .home:active { transform: translateY(2px); }
+#infoSay { font-size: 15px !important; color: #e6dcff !important; }

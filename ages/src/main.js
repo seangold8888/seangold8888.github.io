@@ -238,7 +238,19 @@ function flashFx(a, col) {
 const callouts = [];
 // 12-10 7th blind "no reaction on the enemy body": a comic word pops over the monster that got hit (separate from combo/hint text, max 8)
 const hitWords = [], HIT_WORDS = ["POP!", "BOP!", "PING!"];
-function hitWord(wx, wy, h, big) { if (hitWords.length >= 8) hitWords.shift(); hitWords.push({ text: big ? "POP!" : HIT_WORDS[(Math.random() * 3) | 0], wx, wy, h, big, dx: (Math.random() - 0.5) * 24, t: 0, T: big ? 0.6 : 0.45 }); }
+// 12-25: 입구에서 3~5겹으로 겹쳐 안 읽히던 것 → 방금 뜬 글 옆이면 작은 글은 건너뛰고, POP! 은 그 자리의 작은 글을 밀어낸다(고리·번쩍·소리는 매번 그대로)
+const hitAt = w => { const p = toScreen(w.wx, w.wy); return { x: p.x + w.dx, y: p.y - w.h * VS * mapS }; };
+function hitWord(wx, wy, h, big) {
+  const n = { text: big ? "POP!" : HIT_WORDS[(Math.random() * 3) | 0], wx, wy, h, big, dx: (Math.random() - 0.5) * 24, t: 0, T: big ? 0.6 : 0.45 }, a = hitAt(n);
+  for (let i = hitWords.length - 1; i >= 0; i--) {
+    const w = hitWords[i], b = hitAt(w);
+    if (Math.hypot(a.x - b.x, a.y - b.y) >= (PHONE ? 44 : 56)) continue;
+    if (!big && w.t < 0.3) return;
+    hitWords.splice(i, 1);      // 사라지는 중인 글·먼저 뜬 POP! 도 비켜 준다
+  }
+  while (hitWords.length >= (PHONE ? 4 : 5)) hitWords.shift();
+  hitWords.push(n);
+}
 function callout(text, { size = 34, col = "#ffe27a", x = null, y = null, wx = null, wy = null, T = 1.3, rise = 30, top = false } = {}) {
   if (callouts.length >= 6) callouts.shift();
   for (const c of callouts) if (c.t > 0.15) c.t = Math.max(c.t, c.T * 0.78);   // 앞 글자는 얼른 비켜 준다(겹쳐 읽기 어렵지 않게)
@@ -797,6 +809,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && ac)
 
 /* ---------- 탑 세우기·정보(아래에 붙는 창, 그동안 게임 정지) ---------- */
 function openBuild(padIdx) {
+  hideFact();   // 역사 글이 창 위에 겹치지 않게
   mode = "build"; focusPad = padIdx;
   const rec = E.recommendKind(world, padIdx);
   const quiz = !!GameQuiz && E.buildNeedsQuiz(world);
@@ -837,6 +850,7 @@ function openBuild(padIdx) {
   });
 }
 function openInfo(padIdx) {
+  hideFact();
   mode = "info"; focusPad = padIdx;
   const t = E.towerOf(world, padIdx), s = L.towerStats(t.kind, t.lv, t.branch);
   const ic = $("infoIcon"), x = ic.getContext("2d"); x.clearRect(0, 0, 96, 96); x.drawImage(iconFor({ kind: t.kind, lv: t.lv, branch: t.branch }, 96, 112), 8, -4, 80, 93);
@@ -1989,10 +2003,13 @@ function render() {
   const quietTxt = textQuiet();
   for (const n of fx.nums) {
     if ((n.icon === "strong" || n.icon === "weak") && !quietTxt && !DEMO) {   // 12-12 Five Elements: "Strong!" (x2) / "Weak" (x0.5) over the goblin
-      const kk = n.t / 0.8, nx = SX(n.x, n.y), y = SY(n.x, n.y) - 22 * Math.min(1, kk * 2), st = n.icon === "strong", s = (st ? 22 : 16) * (PHONE ? 0.9 : 1);
-      ctx.globalAlpha = Math.max(0, kk < 0.6 ? 1 : (1 - kk) / 0.4); ctx.textAlign = "center";
+      // 12-25: 머리 위는 맞은 말(BOP!) 자리 → 몸통 오른쪽에. n.y 는 발 자리에서 34 위(engine num)라 되돌려 잰다(세로 화면은 맵이 돌아가 있어 꼭 필요)
+      const kk = n.t / 0.8, nx = SX(n.x, n.y + 34) + 18, y = SY(n.x, n.y + 34) - 18 - 10 * Math.min(1, kk * 2), st = n.icon === "strong", s = (st ? 22 : 18) * (PHONE ? 0.9 : 1);
+      if (n._hide == null) { n._ex = nx; n._ey = y; n._hide = fx.nums.some(o => o !== n && o._hide === false && (!st || o.icon === "strong") && o.t < 0.7 && Math.abs(o._ex - nx) < 60 && Math.abs(o._ey - y) < 22); }   // 뭉친 도깨비끼리 같은 글이 겹치면 하나만(Strong! 은 Weak 에 밀리지 않는다)
+      if (n._hide) continue;
+      ctx.globalAlpha = Math.max(0, kk < 0.6 ? 1 : (1 - kk) / 0.4);
       ctx.font = "900 " + Math.round(s) + "px " + FONT; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(40,20,60,.95)"; ctx.strokeText(n.text, nx, y);
-      ctx.fillStyle = st ? "#ffe066" : "#c9c3d6"; ctx.fillText(n.text, nx, y); ctx.textAlign = "left"; continue;
+      ctx.fillStyle = st ? "#ffe066" : "#c9c3d6"; ctx.fillText(n.text, nx, y); continue;
     }
     if (n.small || quietTxt || DEMO) continue;     // 작은 +2 는 HUD 로 날아가는 수정이 대신 보여 준다 · 대마법·대장 마무리 중엔 숫자 숨김
     const dur = n.small ? 0.8 : 1.6, kk = n.t / dur, nx = SX(n.x, n.y) + owlDodge(SX(n.x, n.y), SY(n.x, n.y)), y = SY(n.x, n.y) - (n.small ? 26 : 50) * Math.min(1, kk * 1.6), a = kk < 0.7 ? 1 : (1 - kk) / 0.3, s = (n.small ? 16 : 30 * (kk < 0.15 ? 0.6 + kk * 2.7 : 1)) * (VS > 1.3 ? 1.15 : 1);
@@ -2900,6 +2917,7 @@ if (QA) {
     timing: () => ({ update: lastUpdateMs, render: lastRenderMs }),
     bench: (n = 60) => { const t0 = performance.now(); let up = 0, rd = 0, mx = 0; for (let i = 0; i < n; i++) { const a = performance.now(); if (mode === "play") update(1 / 60); const b = performance.now(); render(); const c = performance.now(); up += b - a; rd += c - b; mx = Math.max(mx, c - a); } return { frames: n, updateMs: +(up / n).toFixed(2), renderMs: +(rd / n).toFixed(2), totalMs: +((performance.now() - t0) / n).toFixed(2), maxMs: +mx.toFixed(2) }; },
     fxCount: () => fxList.length, fxLoaded: () => Object.keys(FX).concat(Object.keys(FXI)),
+    hitWords: () => hitWords.map(w => ({ ...w, ...hitAt(w) })),
     juice: () => ({ particles: parts.count, pcap, quality, fx: fxList.length, trauma: +trauma.toFixed(2), hitStop: +Math.max(0, hitStop).toFixed(2), slowT: +Math.max(0, slowT).toFixed(2), combo, callouts: callouts.map(c => c.text), spell: spell ? { t: +spell.t.toFixed(2), on: spell.on, T: spell.T, targets: spell.targets.length, done: spell.targets.filter(g => g.done).length } : null, comets: comets.length, echoes: echoes.length, ribbons: ribbons.length, decals: decals.length }),
     setQuality: q => { quality = q; pcap = Math.round((PHONE ? PCAP_PHONE : PCAP_DESK) * quality); },
     skipSpell: () => skipSpell(), skip: (k, on = true) => { SKIP[k] = on; return SKIP; }, fxList: () => fxList.map(f => f.name + ":" + Math.round(f.size)),
