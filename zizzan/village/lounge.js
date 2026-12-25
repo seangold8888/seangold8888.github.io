@@ -43,6 +43,13 @@ const ANCHOR={olive_sit:[.64,.47,-1,.05],olive_sneak:[.73,.57,-1,.055],dough_wag
   olive_hm:[.62,.46,0,.046],dough_hm:[.66,.53,0,.052],roni_hm:[.66,.6,0,.05],cheddar_hm:[.52,.57,0,.052],
   olive_happy:[.55,.46,0,.046],dough_happy:[.62,.53,0,.052],roni_happy:[.5,.6,0,.05],cheddar_happy:[.5,.57,0,.052],
   roni_nip:[.46,.56,-1,.058],roni_run:[.52,.6,-1,.07],roni_jump:[.5,.47,0,.046],cheddar_sit:[.446,.63,0,.052],cheddar_ball:[.67,.66,-1,.07]};
+// The open mouth on every running picture [baby, junior and grown, Roni's own grown one], in shares of the picture: the middle of
+// the ball, then the upper lip from the corner of the mouth to the nose. The ball goes in under that lip, never over the face.
+const MOUTH=[[[.16,.545,.29,.49,.25,.5,.2,.49,.15,.475,.09,.5,.04,.47],[.9,.43,.81,.355,.85,.375,.89,.385,.92,.375,.97,.375]],
+  [[.155,.525,.3,.44,.25,.46,.2,.465,.15,.455,.12,.45],[.13,.435,.225,.355,.17,.375,.14,.38,.11,.37,.07,.365]],
+  [[.87,.555,.735,.465,.78,.475,.82,.505,.86,.51,.885,.48,.94,.485],[.885,.485,.78,.415,.82,.425,.87,.44,.89,.43,.94,.42],[.865,.49,.73,.41,.78,.425,.83,.435,.86,.43,.88,.42,.9,.425]],
+  [[.865,.535,.71,.435,.76,.465,.82,.475,.87,.47,.895,.45,.92,.46],[.87,.445,.745,.35,.79,.38,.83,.39,.87,.385,.89,.37,.915,.38]]];
+const BITE=.1;   // radius of the ball in the mouth, in heights of the picture
 const LAMP=["#ff6b6b","#ffd23f","#4cc9f0","#80ed99","#c77dff","#ff9f1c"];
 // 12-25 the thing each of the fourteen walks brings to the room (the seventh and twelfth light the lamps, the dough and the pizza come
 // on the tray), and the spots it may stand in. The first is where it has always stood; ROOMY are the ones a single thing fills.
@@ -112,7 +119,7 @@ async function load({solo=false}={}){
   const id=solo?selectedPup():-1,group=solo?[PUPS[id]]:PUPS;
   const names=new Set(group.flatMap(p=>Object.values(p.poses).map(v=>v[0])));
   let pics,error;
-  try{pics=Object.fromEntries(await Promise.all(["lounge_bg","fetch_bg","toy",...names].map(picture)));}
+  try{pics=Object.fromEntries(await Promise.all(["lounge_bg","fetch_bg","fetch_balls","toy",...names].map(picture)));}
   catch(e){error=e;}
   if(solo&&id!==selectedPup())return load({solo});
   if(!pics)throw error;
@@ -890,6 +897,7 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
       const dusty=!canvas.inert&&!night&&!care?.unavailable&&care?.dirty.includes(d.id);
       c.filter=night?"brightness(.72) saturate(.85)":!canvas.inert&&hourOf(seen.have)===3?"sepia(.2) saturate(1.1) brightness(.9) contrast(1.03)":"sepia(.16) saturate(1.1) brightness(.97) contrast(1.03)";
       c.drawImage(dusty&&ready(careImg.mud)?muddy(img):img,-w/2,-h,w,h);
+      if(cur&&pose==="run"&&trip&&canvas.inert&&d===front()&&trip.t>=OUT&&trip.t<HOME){const filter=c.filter;c.filter="none";bite(d,img,w,h,flip,filter);}
       c.filter="none";
       if(rk&&!ki&&!own&&d.id===solo)gear(c,d.id,rk,name,w,h);
       c.restore();
@@ -920,20 +928,26 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     }
   }
   // 12-23 Number Fetch really fetches: the three answers lie on the sand, and the pup runs out for the right one and brings it back.
-  const FIELD=[["#ffd3cb","#d3244f","#890d46"],["#d3f0ff","#1f74c8","#0b3f86"],["#efd6ff","#8f3bcf","#4d167f"]],OUT=.5,GRAB=.62,HOME=1.12;
-  // where the mouth is on a running picture: share of the width ahead of the middle, share of the height above the feet
-  const MOUTH=[[.36,.56],[.34,.52],[.35,.48],[.34,.53]];
+  const FIELD=["#6d0a14","#08305f","#40105f"],OUT=.5,GRAB=.62,HOME=1.12;
+  function bite(d,img,w,h,flip,filter){
+    const [u,v,...lip]=MOUTH[d.id][kid&&d.id===solo?min(1,kid.stage):d.id===2?2:1],at=(a,b)=>[(a-.5)*w,(b-1)*h],front=lip[0]<.5?0:1;
+    c.save();c.translate(...at(u,v));c.scale(flip,1);fieldBall(trip.i,0,0,h*BITE,1,true);c.restore();
+    c.save();c.beginPath();c.moveTo(...at(lip[0],0));
+    for(let i=0;i<lip.length;i+=2)c.lineTo(...at(lip[i],lip[i+1]));
+    c.lineTo(...at(front,lip.at(-1)));c.lineTo(...at(front,0));c.clip();c.filter=filter;c.drawImage(img,-w/2,-h,w,h);c.restore();
+  }
   const running=d=>kid&&d.id===solo||d.id===2?null:window.ZMyPup?.running?.(d.id);
   let field=null,trip=null,tallPup=0;
   const fieldAt=i=>{const [,feet]=P(...FRONT),d=front();if(!trip&&d.box)tallPup=d.box.feet-d.box.top;
     return i===1?{x:745,y:feet-bh*.215,r:50}:{x:i?838:162,y:feet-bh*.09,r:60};};
-  function fieldBall(i,x,y,r,alpha=1){
-    const [light,mid,dark]=FIELD[i%3];c.save();c.globalAlpha=alpha;
-    c.fillStyle="rgba(60,35,10,.3)";c.beginPath();c.ellipse(x+r*.12,y+r*.93,r*.92,r*.24,0,0,2*PI);c.fill();
-    const g=c.createRadialGradient(x-r*.4,y-r*.45,r*.05,x,y,r);g.addColorStop(0,light);g.addColorStop(.32,mid);g.addColorStop(1,dark);
-    c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,2*PI);c.fill();c.lineWidth=r*.09;c.strokeStyle="#fff8e8";c.stroke();
-    c.font="700 "+r*(String(field[i].n).length>2?.72:.95)+"px PlayNunito, PlayRound, Fredoka,sans-serif";c.fillStyle="#fff";c.textAlign="center";c.textBaseline="middle";
-    c.fillText(field[i].n,x,y+r*.06,r*1.6);c.restore();
+  function fieldBall(i,x,y,r,alpha=1,held=false){
+    c.save();c.globalAlpha=alpha;
+    if(!held){const g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,"rgba(60,30,8,.62)");g.addColorStop(.55,"rgba(60,30,8,.3)");g.addColorStop(1,"rgba(60,30,8,0)");   // sunlit from the left: the shadow falls to the right
+      c.save();c.translate(x+r*.22,y+r*.9);c.scale(r*1.22,r*.36);c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();}
+    c.drawImage(pics.fetch_balls,240*(i%3),0,240,240,x-r,y-r,r*2,r*2);
+    c.font="700 "+r*(String(field[i].n).length>2?.66:.84)+"px PlayNunito, PlayRound, Fredoka,sans-serif";c.textAlign="center";c.textBaseline="middle";c.lineJoin="round";
+    c.lineWidth=r*.13;c.strokeStyle=FIELD[i%3];c.strokeText(field[i].n,x,y+r*.06,r*1.14);c.fillStyle="#fff";
+    c.fillText(field[i].n,x,y+r*.06,r*1.14);c.restore();
   }
   function tripAt(){
     const [hx,hy]=P(...FRONT),q=trip.spot,x=q.x-trip.dir*78,y=q.y+q.r*.9,t=trip.t;
@@ -948,10 +962,8 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     }
   }
   function drawCarried(){
-    if(!trip||trip.t<OUT)return;
-    const d=front(),b=d.box,[ahead,up]=MOUTH[d.id];
-    if(trip.t<HOME)fieldBall(trip.i,b.x+d.face*b.w*ahead,b.feet-(b.feet-b.top)*up,30);
-    else fieldBall(trip.i,b.x+b.w*.5,b.feet-30,58);
+    if(!trip||trip.t<HOME)return;   // on the way home it is in the mouth: drawDog
+    const b=front().box;fieldBall(trip.i,b.x+b.w*.5,b.feet-30,58);
   }
   function fetched(){
     const d=front();d.mv=0;d.face=-1;
@@ -1869,5 +1881,5 @@ function start(canvas,{bg,toy,pics},sound,hasGold,free){
     _debug:{bringForward,rub,eat,boxes,closeShop,incident,roam,wakeAll,tapOven,feedPizza}
   };
 }
-window.PupLounge={load,start,anchor:ANCHOR};
+window.PupLounge={load,start,anchor:ANCHOR,mouth:MOUTH,bite:BITE};
 })();

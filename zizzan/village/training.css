@@ -38,13 +38,9 @@
 .zt-p img{display:block;height:100%;width:auto;transform-origin:50% 100%;filter:drop-shadow(0 3px 2px #0004)}
 .zt-p::after{content:"";position:absolute;left:12%;right:12%;bottom:-3%;height:9%;border-radius:50%;background:#0f3d1455;z-index:-1}
 /* The ball is a picture. Preserve its light and dark edges over the grass in forced colors. */
-.zt-orb,.zt-ball,.zt-p.has::before{display:block;box-sizing:border-box;width:1em;height:1em;border-radius:50%;
- border:2px solid #10265d;outline:2px solid white;forced-color-adjust:none;
- background:radial-gradient(circle at 45% 20%,white 0 7%,transparent 9%),
- radial-gradient(circle at -25% 10%,transparent 37%,#10265d 38% 43%,transparent 44%),
- radial-gradient(circle at 125% 90%,transparent 37%,#10265d 38% 43%,transparent 44%),
- linear-gradient(135deg,#ffe979,#ffc326)}
-.zt-p.has::before{content:"";position:absolute;right:-6%;top:34%;font-size:clamp(16px,4.4vw,24px);z-index:1}
+.zt-orb,.zt-ball{display:block;box-sizing:border-box;width:1em;height:1em;border-radius:50%;
+ border:1px solid #6b4a08;outline:1px solid #fff;forced-color-adjust:none;
+ background:#f2c53a url(fetch_balls.webp) 100% 50%/400% 100% border-box}
 .zt-prop{position:absolute;bottom:6%;transform:translateX(-50%);z-index:2}
 .zt-hurdle{width:clamp(34px,9%,54px);height:24%;border:solid #fff;border-width:0 5px;
  background:linear-gradient(#ff6b5e,#ff6b5e) 0 22%/100% 7px no-repeat,linear-gradient(#ffd34d,#ffd34d) 0 58%/100% 7px no-repeat}

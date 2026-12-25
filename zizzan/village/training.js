@@ -11,6 +11,8 @@ const NAMES=["Olive","Dough","Roni","Cheddar"],FILE=["olive","dough","roni","che
 const POSE=[{idle:"olive_sit",run:"olive_sneak",joy:"olive_belly"},{idle:"dough_wag",run:"dough_wag",joy:"dough_play"},
   {idle:"roni_nip",run:"roni_run",joy:"roni_jump"},{idle:"cheddar_sit",run:"cheddar_ball",joy:"cheddar_ball"}];
 const RATIO={olive_sneak:.82,olive_belly:.92,dough_play:.86,roni_run:.8,roni_jump:1.25,cheddar_ball:.8};
+// 12-25 Team Fetch: running pictures with an open mouth, the way each faces, and the same height rule. The ball goes in under the upper lip.
+const HOLD=[["mypup/olive_junior_run",1,.74],["mypup/dough_junior_run",-1,.716],["roni_run",1,.8],["mypup/cheddar_junior_run",1,.803]];
 const GH=[34,46,25,29]; // grown height, % of the field: Dough biggest, Roni smallest
 // Some emoji fonts draw a racket. Use the same outlined ball in the picker, boxes and field.
 const BALL='<em class="zt-orb" aria-hidden="true"></em>';
@@ -101,13 +103,27 @@ function choose(text,o){
 // one pup on the field. o: {x,h,poses} for a grown pup, {x,h,src,back} for a little one with a single picture
 function pup(o){
   const el=h("div","zt-p"+(o.flip?" flip":"")),im=new Image();im.alt="";im.draggable=false;el.append(im);
-  const p={el,im,x:o.x,face:o.flip?1:0,pose(k){
+  const p={el,im,x:o.x,face:o.flip?1:0,held:null,pose(k){
     if(o.src)return;
+    if(k==="run"&&p.held){im.src=p.held.src;el.style.height=o.h*p.held.tall+"%";return;}
     const n=o.poses[k]||o.poses.idle;im.src=BASE+n+".webp";el.style.height=o.h*(RATIO[n]||1)+"%";
   }};
   if(o.src){im.onerror=()=>{im.onerror=null;im.src=BASE+o.back+".webp";};im.src=BASE+o.src+".webp";el.style.height=o.h+"%";}
   else p.pose("idle");
   el.style.left=o.x+"%";scene.append(el);return p;
+}
+// One picture of pup o with the yellow ball between its jaws, facing right. No picture: null, and it runs home as before, without a ball.
+async function withBall(o){
+  const table=window.PupLounge?.mouth?.[o]?.[o===2?2:1],[file,way,tall]=HOLD[o],im=new Image(),toy=new Image();
+  if(!table)return null;
+  try{im.src=BASE+file+".webp";toy.src=BASE+"fetch_balls.webp";await Promise.all([im.decode(),toy.decode()]);}catch{return null;}
+  const cv=document.createElement("canvas"),x=cv.getContext("2d"),w=cv.width=im.naturalWidth,H=cv.height=im.naturalHeight,[u,v,...lip]=table,r=H*window.PupLounge.bite;
+  if(way<0){x.translate(w,0);x.scale(-1,1);}
+  x.drawImage(im,0,0);
+  x.drawImage(toy,720,0,240,240,u*w-r,v*H-r,r*2,r*2);
+  x.beginPath();x.moveTo(lip[0]*w,0);for(let i=0;i<lip.length;i+=2)x.lineTo(lip[i]*w,lip[i+1]*H);
+  const front=lip[0]<.5?0:w;x.lineTo(front,lip.at(-1)*H);x.lineTo(front,0);x.clip();x.drawImage(im,0,0);
+  return {src:cv.toDataURL(),tall};
 }
 function prop(cls,x){const e=h("div","zt-prop "+cls);e.style.left=x+"%";e.setAttribute("aria-hidden","true");scene.append(e);return e;}
 async function act(p,a,ms){p.im.className="";void p.im.offsetWidth;p.im.className="zt-"+a;await T(ms||800);p.im.className="";}
@@ -183,6 +199,7 @@ async team(c){
   const o=others[await choose("Who will play fetch with "+c.name+"?",{opts:others.map(i=>['<img alt="" src="'+BASE+POSE[i].idle+'.webp">',nameOf(i)]),ok:null})];
   const mn=nameOf(o),mate=pup({x:86,h:GH[o],poses:POSE[o],flip:1}),ball=prop("zt-ball",50);
   ball.setAttribute("aria-hidden","true");ball.hidden=true;
+  let mouths=[];Promise.all([withBall(c.id),withBall(o)]).then(v=>{mouths=v;});   // not awaited: going back meanwhile must not carry on here
   for(let r=0;r<3;r++){
     await choose("Round "+(r+1)+" of 3. Throw the ball!",{opts:[[BALL,"Throw!"]],ok:0});
     const bx=[30,40,60,70][rnd(4)],mine=bx<50,a=mine?me:mate,b=mine?mate:me,home=a.x;
@@ -194,8 +211,8 @@ async team(c){
     const distances=[bx-14,86-bx].map((d,i)=>where[i]+" "+d+(ko?"칸":" steps")).join(", ");
     await choose("Who is closer to the ball? Call that pup!",{opts:[["📣",where[0]],["📣",where[1]]],clue:()=>distances,ok:mine?0:1,miss:"Look where the ball landed. "});
     say((mine?where[0]:where[1])+" brings the ball to "+(mine?where[1]:where[0])+"!");
-    await go(a,bx,700);ball.hidden=true;a.el.classList.add("has");
-    await go(a,b.x+(mine?-16:16),900);a.el.classList.remove("has");
+    await go(a,bx,700);ball.hidden=true;a.held=mouths[mine?0:1]||null;
+    await go(a,b.x+(mine?-16:16),900);a.held=null;
     await Promise.all([act(a,"wag"),act(b,"hop")]);
     await go(a,home,800);
     dots(3,r+1);
