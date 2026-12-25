@@ -1,9 +1,10 @@
-/* 왜 그럴까? — 받아올림(10 만들어 더하기)을 손으로 옮겨 보며 깨닫는 수업.
-   순서: 만지기 → 눈으로 맞히기 → 견주기 → 말하기. 기록·티켓·진도는 건드리지 않는다(저장 없음). */
+/* 3주: 받아올림 덧셈(10 만들어 더하기)을 손으로 옮겨 보며 깨닫는 수업.
+   순서: 만지기 → 눈으로 맞히기 → 견주기 → 말하기. */
 (function () {
   "use strict";
-  const $ = function (id) { return document.getElementById(id); };
-  const eq = $("whyEq"), msg = $("whyMsg"), stage = $("whyStage"), actions = $("whyActions"), scene = $("whyScene"), dots = $("whyDots").children;
+  const K = window.WhyKit.start({ week: 3, voice: "voice/" });
+  const eq = K.eq, msg = K.msg, stage = K.stage, actions = K.actions, calm = K.calm, DOG = K.DOG, RON = K.RON;
+  const sfx = K.sfx, wait = K.wait, el = K.el, img = K.img, say = K.say, josa = K.josa, setEq = K.setEq, button = K.button, clear = K.clear, burst = K.burst;
   // 한 판: 직접 옮길 식, 눈으로 맞힐 식, 견줄 두 식
   const ROUNDS = [
     { play: [8, 5], look: [9, 4], duo: [[7, 5], [8, 4]] },
@@ -11,55 +12,7 @@
     { play: [7, 6], look: [8, 5], duo: [[9, 4], [8, 4]] },
     { play: [8, 6], look: [9, 5], duo: [[7, 4], [9, 2]] }
   ];
-  const DOG = { sit: "../assets/friends/dough-v1.webp", point: "art/dough-point.webp", think: "art/dough-think.webp", cheer: "art/dough-cheer.webp" };
-  const RON = { sit: "../assets/friends/ronnie-v1.webp", run: "art/ronnie-run.webp", cheer: "art/ronnie-cheer.webp" };
   let round = 0;
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  /* 소리: 내레이션은 한 번에 하나, 효과음은 겹쳐도 된다 */
-  const sfxCache = {};
-  function sfx(name, vol) {
-    try {
-      const a = (sfxCache[name] || (sfxCache[name] = new Audio("../../assets/sfx/" + name + ".mp3"))).cloneNode();
-      a.volume = vol == null ? 0.7 : vol; const p = a.play(); if (p && p.catch) p.catch(function () {});
-    } catch (e) {}
-  }
-  let voice = null, lastVoice = "";
-  function speak(name) {
-    lastVoice = name;
-    try {
-      if (voice) { voice.pause(); }
-      voice = new Audio("voice/" + name + ".mp3"); const p = voice.play(); if (p && p.catch) p.catch(function () {});
-    } catch (e) {}
-  }
-  $("whyHear").addEventListener("click", function () { if (lastVoice) speak(lastVoice); });
-
-  function wait(ms) { return new Promise(function (r) { setTimeout(r, calm ? Math.min(ms, 60) : ms); }); }
-  function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-  function img(src, cls, alt) { const i = el("img", cls); i.src = src; i.alt = alt || ""; i.draggable = false; return i; }
-  function say(text, voiceName) { msg.textContent = text; if (voiceName) speak(voiceName); }
-  // 숫자 뒤 조사: 받침 있는 수(0·1·3·6·7·8)와 없는 수(2·4·5·9)
-  function josa(n, withFinal, without) { return n + ([0, 1, 3, 6, 7, 8].indexOf(n % 10) >= 0 ? withFinal : without); }
-  function setEq(parts) {
-    eq.textContent = "";
-    parts.forEach(function (p) { eq.appendChild(typeof p === "string" ? el("span", "", p) : el("span", p[1], p[0])); });
-  }
-  function button(label, cls, fn) { const b = el("button", "why-btn" + (cls ? " " + cls : ""), label); b.type = "button"; b.addEventListener("click", function () { sfx("tap", 0.5); fn(); }); actions.appendChild(b); return b; }
-  function clear(step) {
-    stage.textContent = ""; stage.className = "why-stage"; actions.textContent = ""; eq.textContent = "";
-    for (let i = 0; i < dots.length; i++) dots[i].className = i < step ? "done" : (i === step ? "on" : "");
-  }
-  // 쿠키 조각이 사방으로 튄다(깨닫는 순간·정답)
-  function burst(target, count) {
-    if (calm) return;
-    const s = scene.getBoundingClientRect(), t = target.getBoundingClientRect();
-    for (let i = 0; i < count; i++) {
-      const b = img(i % 2 ? "art/cookie-heart.webp" : "art/cookie-bone.webp", "why-bit"), ang = Math.PI * 2 * i / count + Math.random() * 0.5, far = 110 + Math.random() * 120;
-      b.style.left = (t.left - s.left + t.width / 2 - 17) + "px"; b.style.top = (t.top - s.top + t.height / 2 - 17) + "px";
-      b.style.setProperty("--dx", Math.cos(ang) * far + "px"); b.style.setProperty("--dy", (Math.sin(ang) * far - 60) + "px"); b.style.setProperty("--rot", (Math.random() * 540 - 270) + "deg");
-      scene.appendChild(b); setTimeout(function () { b.remove(); }, 1050);
-    }
-  }
 
   /* 장면 하나: 도우의 열 칸 상자(a개) + 로니의 쿠키(b개) */
   function makeSet(a, b, opt) {
@@ -245,7 +198,7 @@
     box.appendChild(el("p", "why-note", "어른에게: “" + josa(need, "을", "를") + " 옮겨 10, " + josa(b - need, "이", "가") + " 남아서”라고 말하면 성공이에요."));
     stage.appendChild(box);
     button("다른 수로 한 번 더", "primary", function () { round++; play(); });
-    try { if (window.WhyWeeks) window.WhyWeeks.finish(3); } catch (e) {}
+    K.finish();
     const home = el("a", "why-btn", "지도로"); home.href = "./"; home.style.cssText = "text-decoration:none;display:inline-flex;align-items:center;justify-content:center"; actions.appendChild(home);
   }
 
