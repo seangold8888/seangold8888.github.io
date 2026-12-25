@@ -4,7 +4,7 @@ import * as Save from "./save.js";
 import { sfx, unlock as audioUnlock, setMuted } from "./sfx.js?v=2";
 import { loadImage, text, rr, Particles } from "./engine.js";
 import * as vegas from "./games/vegas.js?v=2";
-import * as park from "./games/park.js?v=7";
+import * as park from "./games/park.js?v=8";
 import * as beverly from "./games/beverly.js";
 import * as santamonica from "./games/santamonica.js?v=4";
 import * as huntington from "./games/huntington.js?v=3";
@@ -23,7 +23,8 @@ const ART = ["map", "bg-vegas", "bg-park", "bg-beverly", "bg-market", "bg-santam
 const LATE_ART = ["shell1", "shell2", "shell3",
   "ride-desert", "ride-hangar", "ride-night", "ride-isle", "ride-lab", "ride-car", "ride-car2", "ride-pod", "ride-ship", "ride-copier",
   "ride-cactus", "ride-rock", "ride-cone", "ride-weed", "ride-turret", "ride-boost", "ride-rider1", "ride-rider2",
-  "ride-booth", "ride-booth2", "ride-booth3", "ride-shelf", "ride-cart", "ride-plate", "ride-balloon", "ride-bottle", "ride-egg", "ride-cannon", "ride-wheel"];
+  "ride-booth", "ride-booth2", "ride-booth3", "ride-shelf", "ride-cart", "ride-plate", "ride-balloon", "ride-bottle", "ride-egg", "ride-cannon", "ride-wheel",
+  "mascot-bunny", "mascot-bear", "ride-robot", "ride-robot-caught", "ride-netbag"];
 const ready = Promise.all(ART.map(k => loadImage("art/" + k + (k === "q-5" ? "-v2" : "") + ".webp").then(im => { IMG[k] = im; })))
   .then(() => (document.fonts && document.fonts.load ? document.fonts.load('900 20px "Pretendard"').catch(() => {}) : null));
 
@@ -242,6 +243,7 @@ const env = {
   img: k => IMG[k],
   kid: (pose, who = "player") => IMG[(who === "player" ? S.player || "jaei" : buddyOf(S.player || "jaei")) + "-" + pose],
   player: "jaei", buddy: "taeo", easy: false, bot: false, sfx, calm,
+  get hopping() { return state === "result" && !$("#resultKids").hidden; },   // 결과 카드 옆에서 두 아이가 뛰는 중
   setScore(s) { $("#hudScore").textContent = s; },
   setProgress(f) { $("#hudBar").style.width = Math.round(Math.max(0, Math.min(1, f)) * 100) + "%"; },
   toast(s, ms = 1800) {
@@ -271,7 +273,7 @@ function openIntro(id) {
   $("#introTitle").textContent = G.TITLE || place.title;
   $("#introGoal").innerHTML = G.GOAL || place.goal;
   renderModes();
-  $("#hudTitle").textContent = place.icon + " " + place.name;
+  $("#hudTitle").innerHTML = `<span class="hud-ico">${place.icon} </span>${place.name}`;
   makeGame();
   state = "intro";
   $("#intro").hidden = false;

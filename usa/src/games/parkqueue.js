@@ -714,6 +714,7 @@ function drawButton(ctx, g, b, passes, maxp, on, t) {
 
 function drawGate(ctx, g, t, party, gate) {
   const U = g.U, x = g.gx, y = g.gy, w = 150 * U, h = 190 * U, pw = 26 * U;
+  const lx = g.W <= 520 ? Math.min(x, g.W - 90 * U) : x, ly = y - h + low(g);   // 이름표 자리
   const dark = ctx.createLinearGradient(0, y - h, 0, y);
   dark.addColorStop(0, "#3b2a5a"); dark.addColorStop(1, "#1d1430");
   ctx.fillStyle = dark;
@@ -734,12 +735,15 @@ function drawGate(ctx, g, t, party, gate) {
     ctx.beginPath(); ctx.arc(x + Math.cos(a) * w / 2, y - h + w / 2 + Math.sin(a) * w / 2, 4.5 * U, 0, 7); ctx.fill();
   }
   ctx.fillStyle = "#7b4bd0"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 3 * U;
-  rr(ctx, x - 84 * U, y - h - 20 * U, 168 * U, 40 * U, 14 * U); ctx.fill(); ctx.stroke();
-  text(ctx, `${gate.icon} ${gate.name}`, x, y - h, 23 * U, { color: "#fff" });
+  rr(ctx, lx - 84 * U, ly - 20 * U, 168 * U, 40 * U, 14 * U); ctx.fill(); ctx.stroke();
+  text(ctx, `${gate.icon} ${gate.name}`, lx, ly, 23 * U, { color: "#fff" });
 }
 
+// 휴대폰은 안내 글이 두 줄이라 간판·이름표를 그만큼 내린다
+const low = g => (g.W <= 520 ? 40 * g.U : 0);
+
 function drawSign(ctx, g, min, pop) {
-  const U = g.U, x = g.gx, y = g.gy - 190 * U - 84 * U, w = 210 * U, h = 92 * U;
+  const U = g.U, w = 210 * U, h = 92 * U, x = g.W <= 520 ? Math.min(g.gx, g.W - w / 2 - 6 * U) : g.gx, y = g.gy - 190 * U - 84 * U + low(g);
   const s = 1 + Math.sin(Math.min(1, pop / 0.45) * Math.PI) * 0.12;
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   ctx.strokeStyle = "#7a5230"; ctx.lineWidth = 6 * U;

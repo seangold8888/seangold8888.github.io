@@ -3,19 +3,19 @@
 // 놀이기구 이름·그림 모두 이 게임만의 것(남의 영화·만화 이름을 쓰지 않는다).
 // 퍼레이드 마스코트도 이 게임만의 구름토끼·별곰.
 import { cover, text, star, sprite, Particles, Floaters, clamp, rr } from "../engine.js";
-import { createQueue } from "./parkqueue.js?v=3";
+import { createQueue } from "./parkqueue.js?v=4";
 import { unit, emo } from "./parkkit.js";
 import { put } from "./parkart.js";
 import { tint, thumb } from "./parktint.js";
 import * as racers from "./parkracers.js?v=2";
 import * as space from "./parkspace.js?v=2";
 import * as pan from "./parkpan.js?v=2";
-import * as toy from "./parktoy.js?v=2";
-import * as web from "./parkweb.js?v=3";
+import * as toy from "./parktoy.js?v=3";
+import * as web from "./parkweb.js?v=4";
 
 const FIRE_COLORS = [["#ff5fa2", "#ffd1e8"], ["#ffd23f", "#fff4b8"], ["#5fd4ff", "#d8f6ff"], ["#9b7bff", "#e2d8ff"], ["#7cf06b", "#e0ffd8"]];
 const RIDES = [
-  { id: "racers", name: "사막 레이서", icon: "🏎️", sub: "빨간 사막 자동차 경주", c: "#e0603a", c2: "#ffb36b", mod: racers },
+  { id: "racers", name: "사막 레이서", icon: "🏎️", sub: "사막 자동차 경주", c: "#e0603a", c2: "#ffb36b", mod: racers },
   { id: "space", name: "우주선 탈출", icon: "🚀", sub: "우주선 타고 탈출!", c: "#3a4a8a", c2: "#151a40", mod: space },
   { id: "pan", name: "하늘 돛단배", icon: "⛵", sub: "밤하늘 날아 구름 섬으로", c: "#5a3a9f", c2: "#1a1446", mod: pan },
   { id: "toy", name: "장난감 과녁", icon: "🎯", sub: "빙글빙글 콕콕 맞히기", c: "#d8344f", c2: "#ff9f5a", mod: toy },
@@ -57,7 +57,10 @@ export function create(env) {
   let phase = "menu", t = 0, pt = 0, order = 0, queue = null, ride = null, rideId = "", cheeredDone = 0, melts = 0;
   let fireT = 0, launched = 0, nextAuto = 1, done = false, botT = 0;
   const results = {};
-  const rockets = [];
+  const rockets = [], blasts = [];   // blasts = 터지는 순간의 큰 빛(0.25초)
+  let flash = null;                  // 하늘이 그 불꽃 색으로 잠깐 밝아짐(0.12초)
+  // 그림이 있으면 그림 마스코트, 아직 없으면 아래 도형 마스코트
+  const walkBy = (ctx, kind, x, y, s, t2) => mascot(ctx, kind, x, y, s, t2, env.img("mascot-" + kind));
   const ever = loadEver(env);
 
   // 메뉴 카드 자리: 가로 화면은 위 3·아래 2, 세로 화면은 다섯 줄
@@ -85,7 +88,7 @@ export function create(env) {
     sfx.pop();
     rideId = rd.id;
     if (!ever.includes(rd.id)) env.toast(`${rd.icon} 처음 타는 놀이기구! 도감에 넣으러 가요`, 2000);
-    queue = createQueue(env, { mascot, ...QUEUES[order], passes: 1, jokeIndex: order, first: order === 0, gate: { name: rd.name, icon: rd.icon, c: rd.c }, badgeNeed: BADGE, cheeredBefore: cheeredDone });
+    queue = createQueue(env, { mascot: walkBy, ...QUEUES[order], passes: 1, jokeIndex: order, first: order === 0, gate: { name: rd.name, icon: rd.icon, c: rd.c }, badgeNeed: BADGE, cheeredBefore: cheeredDone });
     phase = "queue"; pt = 0;
   }
   function launch(x, y) {
@@ -150,11 +153,17 @@ export function create(env) {
         k.y = env.H + 10 + (k.ty - env.H - 10) * (1 - (1 - p) * (1 - p));
         if (p >= 1 && !k.boom) {
           k.boom = true; sfx.boom();
-          fx.burst(k.tx, k.ty, 46, { color: k.c, speed: 300 * U, size: 4.5, gravity: 90, drag: 1.4, life: 1.5 });
+          blasts.push({ x: k.tx, y: k.ty, c: k.c, age: 0 });
+          // 다다다 눌러도 화면이 번쩍번쩍하지 않게 0.4초에 한 번만, 동작 줄이기면 안 한다
+          if (!env.calm && (!flash || flash.age > 0.4)) flash = { c: k.c[0], age: 0 };
+          fx.burst(k.tx, k.ty, 46, { color: [k.c[0], k.c[0], k.c[1]], speed: 300 * U, size: 7, gravity: 90, drag: 1.4, life: 1.5 });
           fx.burst(k.tx, k.ty, 14, { color: ["#fff"], speed: 120 * U, size: 3, gravity: 60, drag: 1, life: 1.1, kind: "star" });
         }
       }
       for (let i = rockets.length - 1; i >= 0; i--) if (rockets[i].boom) rockets.splice(i, 1);
+      for (const b of blasts) b.age += dt;
+      while (blasts.length && blasts[0].age > 0.25) blasts.shift();
+      if (flash) flash.age += dt;
       fx.update(dt); fl.update(dt);
     },
     down(x, y, id) {
@@ -191,6 +200,7 @@ export function create(env) {
         // 불꽃놀이 피날레
         const a = Math.min(0.55, fireT / 2.5);
         ctx.fillStyle = `rgba(20,10,60,${a})`; ctx.fillRect(0, 0, W, H);
+        if (flash && flash.age < 0.12) { ctx.globalAlpha = 0.2 * (1 - flash.age / 0.12); ctx.fillStyle = flash.c; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
         for (const k of rockets) {
           ctx.fillStyle = k.c[1];
           ctx.beginPath(); ctx.arc(k.tx, k.y, 4 * U, 0, 7); ctx.fill();
@@ -198,13 +208,18 @@ export function create(env) {
           ctx.beginPath(); ctx.moveTo(k.tx, k.y); ctx.lineTo(k.tx, k.y + 30 * U); ctx.stroke();
         }
         const kh = Math.min(190 * U, H * 0.2);
-        sprite(ctx, env.kid("cheer", "buddy"), W * 0.42, H - 70 * U, kh * 0.9, true);
-        sprite(ctx, env.kid("cheer", "player"), W * 0.58, H - 70 * U, kh);
+        if (!(env.hopping && H > W)) {   // 세로 화면 결과: 카드 아래에서 같은 두 아이가 뛰므로 여기서는 뺀다
+          footShade(ctx, W * 0.42, H - 66 * U, kh * 0.26); footShade(ctx, W * 0.58, H - 66 * U, kh * 0.28);
+          sprite(ctx, env.kid("cheer", "buddy"), W * 0.42, H - 70 * U, kh * 0.9, true);
+          sprite(ctx, env.kid("cheer", "player"), W * 0.58, H - 70 * U, kh);
+        }
         const span = W + 300 * U;
         for (let i = 0; i < 4; i++) {
           const px = ((fireT * 90 * U + i * span / 4) % span) - 150 * U;
-          mascot(ctx, i % 2 ? "bear" : "bunny", px, H - 14 * U, U * 0.9, fireT + i);
+          walkBy(ctx, i % 2 ? "bear" : "bunny", px, H - 14 * U, U * 0.9, fireT + i);
         }
+        fireLight(ctx, blasts, fx.list, U);
+        fl.draw(ctx); return;
       }
       fx.draw(ctx); fl.draw(ctx);
     },
@@ -317,8 +332,44 @@ function badges(ctx, c, res, U, fresh, k, kt, tx, starY) {
   }
 }
 
-export function mascot(ctx, kind, x, y, s, t) {
+// 발밑 그림자
+function footShade(ctx, x, y, w) { ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.2, 0, 0, 7); ctx.fill(); }
+
+// 불꽃놀이 빛: 터지는 순간의 큰 빛 원 + 꼬리를 끄는 알갱이. 겹칠수록 밝아지게(lighter) 그린다.
+const glows = {};   // 색마다 빛 원 그림 한 장(매 프레임 그라데이션을 새로 만들지 않게)
+function glow(c) {
+  if (glows[c[0]]) return glows[c[0]];
+  const im = document.createElement("canvas"); im.width = im.height = 128;
+  const x = im.getContext("2d"), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, "#fff"); g.addColorStop(0.25, c[1]); g.addColorStop(0.55, c[0] + "88"); g.addColorStop(1, c[0] + "00");
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  return (glows[c[0]] = im);
+}
+function fireLight(ctx, blasts, list, U) {
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  for (const b of blasts) {
+    const p = b.age / 0.25, R = (60 + 150 * p) * U;
+    ctx.globalAlpha = 1 - p; ctx.drawImage(glow(b.c), b.x - R, b.y - R, R * 2, R * 2);
+  }
+  for (const p of list) {
+    const k = 1 - p.age / p.life, a = Math.min(1, k * 1.5), r = p.r * U * (0.5 + k * 0.5) * Math.min(1, 0.12 + p.age * 2.4);   // 막 터졌을 때는 가늘게(흰 덩어리로 뭉치지 않게)
+    if (p.kind === "star") { ctx.globalAlpha = a; star(ctx, p.x, p.y, p.r * 1.4, p.color, "rgba(0,0,0,0)", p.age * 6); continue; }
+    // 혜성 모양 한 붓: 머리는 알갱이, 꼬리는 지나온 쪽으로 가늘어진다
+    const sp = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / sp, uy = p.vy / sp, len = r + sp * Math.min(p.age, 0.24);
+    ctx.globalAlpha = a * 0.8; ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.moveTo(p.x - ux * len, p.y - uy * len); ctx.lineTo(p.x - uy * r, p.y + ux * r);
+    ctx.quadraticCurveTo(p.x + (ux - uy) * r, p.y + (uy + ux) * r, p.x + ux * r, p.y + uy * r);
+    ctx.quadraticCurveTo(p.x + (ux + uy) * r, p.y + (uy - ux) * r, p.x + uy * r, p.y - ux * r); ctx.closePath(); ctx.fill();
+    // 머리 속 흰 심지(작은 네모면 충분하다)
+    const q = r * 0.62; ctx.globalAlpha = a * 0.7 * Math.min(1, p.age * 3); ctx.fillStyle = "#fff"; ctx.fillRect(p.x - q / 2, p.y - q / 2, q, q);
+  }
+  ctx.restore();
+}
+
+export function mascot(ctx, kind, x, y, s, t, im) {
   const bob = Math.abs(Math.sin(t * 5)) * 8 * s;
+  footShade(ctx, x, y + 2 * s, (kind === "bunny" ? 46 : 32) * s);
+  if (im) { put(ctx, im, x, y + 4 * s - bob, (kind === "bunny" ? 122 : 112) * s * im.width / im.height); return; }
   ctx.save();
   ctx.translate(x, y - bob);
   if (kind === "bunny") {

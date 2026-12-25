@@ -36,7 +36,7 @@ export function create(env) {
     const top = H * 0.215, counter = H * 0.735;
     return { W, H, U, top, bot: counter - 18 * U, counter, rim: H - 78 * U, px: W * (port() ? 0.33 : 0.38), bx: W * (port() ? 0.67 : 0.62) };
   };
-  const cannonAt = who => { const g = geo(); return { x: (who === "p" ? g.px : g.bx) + aside(g) * (who === "p" ? 1 : -1), y: g.rim - 22 * g.U }; };
+  const cannonAt = who => cannonSpot(geo(), env, who);
 
   // ---------- 과녁 만들기 ----------
   function setupBooth(i) {
@@ -318,8 +318,13 @@ export function create(env) {
   return api;
 }
 
-// 대포가 아이 얼굴을 덜 가리게 가운데 쪽으로 비켜 놓는 거리(좁은 화면은 예전 58U)
-const aside = g => clamp((g.bx - g.px) * 0.31, 58 * g.U, 92 * g.U);
+// 대포 자리: 아이 얼굴·어깨를 안 가리게 아이 중심에서 바깥쪽, 앞판 윗선에 바퀴가 닿는 높이
+const kidH = g => Math.min(g.W, g.H) * 0.31;
+function cannonSpot(g, env, who) {
+  const p = who === "p", im = env.kid("cheer", p ? "player" : "buddy");
+  const kw = kidH(g) * (p ? 1 : 0.93) * (im ? im.width / im.height : 0.6);
+  return { x: (p ? g.px : g.bx) + (p ? -1 : 1) * Math.max(0.55 * kw, 76 * g.U), y: g.rim - 22 * g.U };
+}
 
 function shelf(ctx, W, y, U, im) {
   if (im) {
@@ -412,7 +417,7 @@ function cannon(ctx, x, y, a, pull, U, col, tube, wheel) {
   if (tube && wheel) {
     ctx.drawImage(tint(tube, col), -26 * U, -26 * U, 82 * U, 52 * U);
     ctx.restore();
-    [-17, 17].forEach(wx => ctx.drawImage(tint(wheel, "#ffd23f"), (wx - 15) * U, 5 * U, 30 * U, 31 * U));
+    ctx.drawImage(tint(wheel, "#ffd23f"), -20 * U, -14 * U, 40 * U, 41 * U);   // 몸통 옆에 달린 큰 바퀴 하나(어느 쪽을 겨눠도 붙어 있다)
     ctx.restore(); return;
   }
   ctx.fillStyle = col; rr(ctx, -22 * U, -15 * U, 82 * U, 30 * U, 14 * U); ctx.fill();
@@ -427,7 +432,7 @@ function cannon(ctx, x, y, a, pull, U, col, tube, wheel) {
 function car(ctx, g, t, tilt, env, aimP, aimB, pullP, pullB) {
   const { W, H, U } = g;
   ctx.save(); ctx.translate(W / 2, H); ctx.rotate(tilt); ctx.translate(-W / 2, -H);
-  const kh = Math.min(W, H) * 0.31;
+  const kh = kidH(g);
   upper(ctx, env.kid("cheer", "player"), g.px, g.rim + 6 * U, kh, false);
   upper(ctx, env.kid("cheer", "buddy"), g.bx, g.rim + 6 * U, kh * 0.93, true);
   // 차 몸통
@@ -441,7 +446,7 @@ function car(ctx, g, t, tilt, env, aimP, aimB, pullP, pullB) {
   ctx.fillStyle = "#ffd23f"; rr(ctx, cx + 16 * U, g.rim + 14 * U, cw - 32 * U, 12 * U, 6 * U); ctx.fill();
   for (let k = 0; k < 7; k++) { ctx.fillStyle = k % 2 ? "#4fb0ff" : "#ffffff"; ctx.beginPath(); ctx.arc(cx + cw * (0.14 + k * 0.12), g.rim + 52 * U, 9 * U, 0, 7); ctx.fill(); }
   }
-  const cp = { x: g.px + aside(g), y: g.rim - 22 * U }, cb = { x: g.bx - aside(g), y: g.rim - 22 * U };
+  const cp = cannonSpot(g, env, "p"), cb = cannonSpot(g, env, "b");
   cannon(ctx, cp.x, cp.y, aimP, pullP, U, "#ff4f6d", env.img("ride-cannon"), env.img("ride-wheel"));
   cannon(ctx, cb.x, cb.y, aimB, pullB, U, "#4f9fff", env.img("ride-cannon"), env.img("ride-wheel"));
   ctx.restore();

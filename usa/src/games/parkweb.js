@@ -5,9 +5,24 @@
 import { text, Particles, Floaters, clamp, rng, rr } from "../engine.js";
 import { unit, upper, bigTitle, hash, ease } from "./parkkit.js";
 import { scrollBg, put } from "./parkart.js";
-import { cartFront } from "./parktint.js";
+import { cartFront, tint } from "./parktint.js";
 
 const ROBOT_COLORS = [["#5fe0c8", "#2fa894"], ["#ffb347", "#e07a1f"], ["#b48cff", "#7a52d8"], ["#ffe066", "#d8a91f"], ["#7fc4ff", "#3a86d8"], ["#ff8fb0", "#e0507a"]];
+
+// 12-25: 꼬마 로봇 그림(밝은 회색 몸)을 색표 색으로 덧칠해 둔다. 화면 얼굴은 덧칠하지 않은 원래 그림을 다시 얹는다.
+// 그림 323x320 안의 자리: 몸통 가운데 (161,175) 반지름 122, 얼굴 화면 (72,112)~(251,207), 안테나 알 (161,18)
+const BOT = { x: 161, y: 175, r: 122 };
+const dyed = new Map();
+function dyeBot(im, color) {
+  const key = im.src + color;
+  if (dyed.has(key)) return dyed.get(key);
+  const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+  const x = c.getContext("2d");
+  x.drawImage(tint(im, color), 0, 0);
+  rr(x, 72, 112, 179, 95, 26); x.clip(); x.drawImage(im, 0, 0);
+  dyed.set(key, c);
+  return c;
+}
 
 export function create(env) {
   const { sfx } = env;
@@ -17,7 +32,7 @@ export function create(env) {
   const CAP = easy ? 15 : 20, MAX_FREE = easy ? 5 : 7, SPLIT = easy ? 1.25 : 1.0, SPEED = (easy ? 105 : 150) * U0;
   const CATCH = easy ? 1.6 : 1.35, TRAP_R = (easy ? 46 : 36) * U0, TRAP_LIFE = easy ? 4 : 3, PLAY_MAX = 32;
   const r = rng(23);
-  let stage = "intro", st = 0, t = 0, pt = 0, spawned = 0, mine = 0, theirs = 0, splitT = 0.3, buddyT = 4, botT = 0, done = false, bigNet = false, hintT = 0;
+  let dyeI = 0, stage = "intro", st = 0, t = 0, pt = 0, spawned = 0, mine = 0, theirs = 0, splitT = 0.3, buddyT = 4, botT = 0, done = false, bigNet = false, hintT = 0;
   const robots = [], traps = [], strands = [];
   const fingers = new Map();
   const floorY = () => env.H * 0.74;
@@ -72,6 +87,9 @@ export function create(env) {
       t += dt; st += dt;
       const U = unit(env), bx = box();
       if (stage === "intro") {
+        // 색 여섯 × 표정 둘을 시작 글자가 떠 있는 동안 한 프레임에 하나씩 미리 칠한다(놀이 중에 멈칫하지 않게)
+        const bi = dyeI < 12 && env.img(dyeI % 2 ? "ride-robot-caught" : "ride-robot");
+        if (bi) dyeBot(bi, ROBOT_COLORS[dyeI++ >> 1][0]);
         if (st > 1.5) { stage = "play"; st = 0; env.toast("도망 로봇을 콕! 손가락으로 쓱~ 거미줄 휙! 🕸️", 3200); }
       } else if (stage === "play") {
         pt += dt;
@@ -207,11 +225,11 @@ export function create(env) {
       for (let x = -((W / 2) % (110 * U)); x < W; x += 110 * U) { ctx.beginPath(); ctx.moveTo(x, fy); ctx.lineTo(W / 2 + (x - W / 2) * 2.2, H); ctx.stroke(); }
       }
       copier(ctx, machine(), U, t, stage === "play" && spawned < CAP, env.img("ride-copier"));
-      netBag(ctx, cage(), U, robots.filter(b => b.state === "bag").length, mine + theirs);
+      netBag(ctx, cage(), U, robots.filter(b => b.state === "bag").length, mine + theirs, env);
       // 끈끈이 덫
       for (const tr of traps) web(ctx, tr.x, tr.y, TRAP_R * (0.6 + 0.4 * Math.min(1, tr.age * 6)), clamp((TRAP_LIFE - tr.age) / 0.6, 0, 1) * 0.85, U, tr.age);
       // 로봇
-      for (const b of robots) if (b.state !== "bag") robot(ctx, b, U, t);
+      for (const b of robots) if (b.state !== "bag") robot(ctx, b, U, t, env.img(b.state === "caught" ? "ride-robot-caught" : "ride-robot"));
       // 거미줄 줄기
       for (const s of strands) {
         const p = clamp(s.age / 0.12, 0, 1), a = clamp(1 - (s.age - 0.12) / 0.33, 0, 1);
@@ -284,11 +302,27 @@ function copier(ctx, m, U, t, busy, im) {
   ctx.restore();
 }
 
-function netBag(ctx, c, U, n, total) {
+function netBag(ctx, c, U, n, total, env) {
   // 잡은 로봇이 들어가는 끈끈이 그물 바구니
   const w = 130 * U, h = 110 * U, x = c.x - w / 2, y = c.y - h;
   ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(c.x, c.y + 4 * U, w * 0.6, 12 * U, 0, 0, 7); ctx.fill();
-  const piled = Math.min(n, 9);
+  const piled = Math.min(n, 9), bot = env.img("ride-robot-caught"), bag = env.img("ride-netbag");
+  if (bot && bag) {
+    ctx.imageSmoothingQuality = "high";   // 작게 줄인 로봇 얼굴이 자글자글하지 않게
+    put(ctx, bag, c.x, c.y + 4 * U, 158 * U);
+    for (let i = 0; i < piled; i++) {
+      const s = 19 * U / BOT.r, px = x + 25 * U + (i % 3) * 40 * U, py = c.y - 25 * U - Math.floor(i / 3) * 25 * U;
+      ctx.drawImage(dyeBot(bot, ROBOT_COLORS[i % ROBOT_COLORS.length][0]), px - BOT.x * s, py - BOT.y * s, bot.width * s, bot.height * s);
+    }
+    // 그물 위에 로봇, 그 앞에 굵은 테두리와 바닥 밧줄을 한 번 더(바구니 안에 담겨 보이게)
+    const bw = 158 * U, bh = bw * bag.height / bag.width, by = c.y + 4 * U - bh;
+    for (const [f0, f1] of [[0, 0.3], [0.86, 1]]) ctx.drawImage(bag, 0, bag.height * f0, bag.width, bag.height * (f1 - f0), c.x - bw / 2, by + bh * f0, bw, bh * (f1 - f0));
+    ctx.imageSmoothingQuality = "low"; badge(); return;
+  }
+  function badge() {
+    ctx.fillStyle = "#ffe14d"; rr(ctx, c.x - 40 * U, y - 46 * U, 80 * U, 38 * U, 19 * U); ctx.fill();
+    text(ctx, `🤖 ${total}`, c.x, y - 27 * U, 22 * U, { color: "#5a3a00" });
+  }
   for (let i = 0; i < piled; i++) {
     const col = ROBOT_COLORS[i % ROBOT_COLORS.length];
     const px = x + 24 * U + (i % 3) * 40 * U, py = c.y - 24 * U - Math.floor(i / 3) * 28 * U;
@@ -301,8 +335,7 @@ function netBag(ctx, c, U, n, total) {
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 10 * U, c.y); ctx.lineTo(x + w - 10 * U, c.y); ctx.lineTo(x + w, y); ctx.stroke();
   for (let k = 1; k < 6; k++) { const xx = x + k * w / 6; ctx.beginPath(); ctx.moveTo(xx, y); ctx.lineTo(xx + (k - 3) * 2 * U, c.y); ctx.stroke(); }
   for (let k = 1; k < 4; k++) { const yy = y + k * h / 4; ctx.beginPath(); ctx.moveTo(x + 2 * U, yy); ctx.lineTo(x + w - 2 * U, yy); ctx.stroke(); }
-  ctx.fillStyle = "#ffe14d"; rr(ctx, c.x - 40 * U, y - 46 * U, 80 * U, 38 * U, 19 * U); ctx.fill();
-  text(ctx, `🤖 ${total}`, c.x, y - 27 * U, 22 * U, { color: "#5a3a00" });
+  badge();
 }
 
 function web(ctx, x, y, R, alpha, U, rot) {
@@ -320,7 +353,7 @@ function web(ctx, x, y, R, alpha, U, rot) {
   ctx.restore();
 }
 
-function robot(ctx, b, U, t) {
+function robot(ctx, b, U, t, im) {
   const caught = b.state === "caught";
   const s = (caught && b.ct > 0.65 ? 1 - clamp((b.ct - 0.65) / 0.5, 0, 1) * 0.5 : 1) * (1 - b.pop * 1.5);
   const R = b.rad;
@@ -330,6 +363,20 @@ function robot(ctx, b, U, t) {
   if (caught) ctx.rotate(Math.sin(b.ct * 20) * 0.15 * Math.max(0, 1 - b.ct));
   // 발 밑 분사 불꽃
   if (!caught) { const fl = 1 + Math.sin(t * 30 + b.ph) * 0.2; ctx.fillStyle = "#ffb347"; ctx.beginPath(); ctx.moveTo(-10 * U, R * 0.85); ctx.lineTo(0, R * 0.85 + 26 * U * fl); ctx.lineTo(10 * U, R * 0.85); ctx.fill(); ctx.fillStyle = "#fff3a0"; ctx.beginPath(); ctx.moveTo(-5 * U, R * 0.85); ctx.lineTo(0, R * 0.85 + 13 * U * fl); ctx.lineTo(5 * U, R * 0.85); ctx.fill(); }
+  if (im) {
+    const k = R / BOT.r, blinkI = !caught && Math.sin(t * 2.3 + b.ph * 3) > 0.96;
+    if (!caught) ctx.rotate(Math.sin(t * 12 + b.ph) * 0.07);   // 허둥지둥
+    ctx.save(); ctx.scale(k, k); ctx.translate(-BOT.x, -BOT.y);
+    ctx.drawImage(dyeBot(im, b.c[0]), 0, 0);
+    if (blinkI) { ctx.fillStyle = "#0d1c33"; ctx.fillRect(88, 128, 146, 54); ctx.fillStyle = "#7ff6ff"; rr(ctx, 98, 155, 40, 9, 4); ctx.fill(); rr(ctx, 186, 155, 40, 9, 4); ctx.fill(); }
+    if (b.warn > 0) {
+      ctx.fillStyle = `rgba(255,80,80,${0.25 + 0.25 * Math.sin(t * 40)})`; ctx.beginPath(); ctx.arc(BOT.x, BOT.y, BOT.r, 0, 7); ctx.fill();
+      ctx.fillStyle = Math.sin(t * 40) > 0 ? "#ff3a3a" : "#fff"; ctx.beginPath(); ctx.arc(161, 18, 20, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+    if (caught) web(ctx, 0, 0, R * 1.25, 0.95, U, 0.5);
+    ctx.restore(); return;
+  }
   // 팔(허둥지둥)
   ctx.strokeStyle = b.c[1]; ctx.lineWidth = 6 * U; ctx.lineCap = "round";
   const wave = caught ? 0.2 : Math.sin(t * 12 + b.ph) * 0.6;
