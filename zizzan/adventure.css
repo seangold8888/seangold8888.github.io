@@ -122,15 +122,37 @@
 .book-paper article{word-break:keep-all;overflow-wrap:anywhere}
 .book-paper h3{font-size:clamp(21px,5.6vw,25px);line-height:1.23;margin:0 0 8px;text-wrap:balance}
 .episode-copy{font-size:clamp(17px,4.5vw,19px);line-height:1.52;letter-spacing:.002em;font-weight:500;margin:0;color:#314638;text-wrap:pretty}
-/* Tomorrow's clue: the same drawing as a shadow, with a lock, next to its title. */
+/* The answer to yesterday's question, above the picture and clear of the title and the close button. */
+.book-was{margin:0;padding:66px 16px 10px;background:#fff9e9;color:#7a3d00;font-size:18px;font-weight:800;line-height:1.25;text-align:center;text-wrap:balance;word-break:keep-all}
+.book-was[hidden]{display:none}
+/* Tomorrow's clue: a big shadow with a question mark. Its title would give it away. */
 .book-next{display:flex;align-items:center;gap:14px;margin-top:14px;padding:8px 14px 8px 8px;border-radius:18px;background:#f5e7c2}
 .book-next[hidden]{display:none}
-.book-next>span{position:relative;flex:none;width:92px;height:76px;border-radius:13px;background:radial-gradient(#fffdf0,#ffd977)}
-.book-next>span>svg:first-child{position:absolute;inset:8px 14px;width:64px;height:60px;overflow:visible;filter:brightness(0)}
-.book-next .book-lock{position:absolute;right:-7px;bottom:-5px;width:26px;height:26px;padding:5px;border-radius:50%;background:#146252}
+.book-next>span{position:relative;flex:none;width:158px;height:142px;border-radius:13px;background:#ffe9ae}
+.book-next>span>svg{position:absolute;inset:11px;width:136px;height:120px;overflow:visible;fill:#12343a}
+.book-next .ink,.book-next .line,.book-next .ring{fill:none;stroke:#12343a;stroke-width:5px;stroke-linecap:round;stroke-linejoin:round}
+.book-next .line{stroke:#ffe9ae}.book-next .slit{stroke-width:9px}.book-next .lit{fill:#ffe9ae}
+.book-next>span::after{content:"?";position:absolute;right:-8px;bottom:-6px;width:38px;height:38px;border-radius:50%;background:#146252;color:#fff9e9;font-size:26px;font-weight:800;line-height:38px;text-align:center}
 .book-next p{min-width:0;margin:0;word-break:keep-all;overflow-wrap:anywhere}
 .book-next small{display:block;font-size:14px;font-weight:800;color:#775631}
 .book-next b{font-size:18px;line-height:1.25;text-wrap:balance}
+/* 12-25 the way on to tomorrow's shadow stays in sight under a long story. */
+#adventurePages :is(.book-go,.guess-ok){width:100%;min-height:54px;border-radius:27px;background:#ffb938;box-shadow:0 5px 0 #c98410;color:#3d2411;font:800 20px/1.1 Fredoka,Pretendard,system-ui,sans-serif;word-break:keep-all}
+#adventurePages .book-go{position:sticky;bottom:12px;z-index:1;margin-top:14px;box-shadow:0 5px 0 #c98410,0 0 0 9px #fff9e9}
+#adventurePages :is(.book-go,.guess-ok)[hidden],.book-guess[hidden]{display:none}
+/* The guess: the shadow, its question and three pictures, nothing else. */
+.guessing :is(.book-art,.book-was,.book-shelf,.book-strip,article,.book-go){display:none!important}
+.guessing .book-paper{padding-top:70px}
+.guessing .book-next{flex-direction:column-reverse;gap:14px;margin:0;padding:12px 10px 18px;text-align:center}
+.guessing .book-next>span{width:min(56vw,30dvh,240px);height:min(52vw,28dvh,222px)}
+.guessing .book-next>span>svg{inset:8%;width:84%;height:84%}
+.guessing .book-next b{display:block;font-size:clamp(19px,5.4vw,24px)}
+.book-guess>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+#adventurePages [data-guess]{align-content:start;gap:4px;padding:8px 4px;border-radius:18px;background:#fffdf7;box-shadow:0 3px #dfc797,0 0 0 2px #ecd7ad;font-size:16px;line-height:1.15;word-break:keep-all}
+#adventurePages [data-guess] svg{width:min(100%,92px);height:auto;aspect-ratio:112/104;overflow:visible}
+#adventurePages [data-guess][aria-pressed=true]{background:#dff3e6;box-shadow:0 0 0 4px #137969}
+.book-guess .lit{fill:#ffd257}
+.guess-say{margin:14px 0 10px;font-size:20px;font-weight:800;line-height:1.2;text-align:center;color:#176153}
 /* Two rows of seven: a small picture for each earned chapter, a lock for each one to come. */
 .book-strip{display:grid;max-width:354px;margin:16px auto 0}
 .book-strip[hidden]{display:none}
@@ -148,17 +170,23 @@
  #adventurePages .book-pups button[aria-pressed=true]{border:3px solid ButtonText}
 }
 @media(max-width:374px){
+  .book-next{gap:16px;padding-right:10px}.book-next>span{width:128px;height:118px}.book-next>span>svg{inset:9px;width:110px;height:100px}.book-next b{font-size:17px}.book-was{font-size:17px}
   .book-paper{padding:10px 13px}
   .book-identity:has(+.book-pups){flex-direction:column;gap:1px}
   .book-identity span{font-size:13px}
   .book-pups{gap:2px}
   .book-shelf{gap:4px;margin-bottom:10px;padding-bottom:8px}
   .book-strip{margin-top:9px}
+  .guessing .book-paper{padding-top:64px}.guessing .book-next{gap:8px;padding:8px 8px 12px}.guessing .book-next small{display:none}
+  .guessing .book-next>span{width:136px;height:126px}.book-guess>div{gap:7px;margin-top:10px}#adventurePages [data-guess]{padding:5px 3px;font-size:15px}#adventurePages [data-guess] svg{width:62px}
+  .guess-say{margin:9px 0 7px;font-size:18px}#adventurePages .guess-ok{min-height:48px}
   .book-strip>*{gap:1px}
 }
 @media(orientation:landscape) and (max-height:510px) and (min-width:480px){
   #adventurePages.illustrated{width:min(96vw,830px);max-height:94dvh}
   #adventurePages.illustrated .book-body{display:grid;grid-template-columns:36% 64%}
+  .book-was{grid-area:1/2;padding:12px 14px 8px}.book-was:not([hidden])~.book-paper{grid-area:2/2}
+  .book-was:not([hidden])~.book-art{grid-area:1/1/3/2}#adventurePages.illustrated .book-body{grid-template-rows:auto 1fr}
   .book-art{position:sticky;top:0;height:94dvh}
   .book-art img{left:0;width:88%;bottom:33%;height:46%}
   .book-art svg,.book-art:is([data-prop=bird],[data-prop=song],[data-prop=feather],[data-prop=splash]) svg{right:4%;bottom:4%;width:66%;height:38%}
@@ -170,6 +198,12 @@
   .episode-copy{font-size:16px;line-height:1.38}
   .book-strip{margin-top:6px}
   .book-strip>*{gap:1px}
+  #adventurePages.illustrated.guessing .book-body{display:block}#adventurePages.guessing header{width:100%}
+  .guessing .book-paper{display:grid;grid-template-columns:40% 1fr;gap:0 14px;align-items:center;padding-top:60px}
+  .guessing .book-next{gap:6px;padding:8px}.guessing .book-next small{display:none}.guessing .book-next b{font-size:17px}
+  .guessing .book-next>span{width:132px;height:122px}
+  .book-guess>div{margin-top:0}#adventurePages [data-guess] svg{width:58px}#adventurePages [data-guess]{padding:5px 3px;font-size:15px}
+  .guess-say{margin:7px 0 5px;font-size:17px}#adventurePages .guess-ok{min-height:44px}
 }
 
 html[lang=ko] #village.cove:not(.solving) .v-bar #cPet:not([hidden]){white-space:nowrap;gap:2px;padding-inline:2px;font-size:15px!important}
@@ -196,3 +230,6 @@ html[lang=ko] #village.cove:not(.solving) .v-bar #cPet svg{width:20px}
 .zw-beyond u{display:flex;align-items:center;gap:10px;margin:5px 0 2px;text-decoration:none}
 .zw-beyond u::before{content:"";flex:1;height:10px;border-radius:5px;background:linear-gradient(#5fd08a,#5fd08a) 0/var(--of) 100% no-repeat #fff6df38}
 .zw-beyond u::after{content:attr(data-of);flex:none;font-size:14px;font-weight:600}
+/* Math map, under a house: the one step to do next, and steps for older children, quieter but open. */
+.mm-step small{text-align:right}.mm-step[data-act] small{max-width:70px;white-space:normal}.mm-step em{display:block;width:max-content;margin:0 0 2px auto;padding:2px 11px;border-radius:12px;background:#b8470a;color:#fff;font-size:15px;font-weight:800;font-style:normal}
+.later .mm-step{background:#f7f0dd;box-shadow:none}.later .mm-step b{background:#e8e4d3;color:#566358}.later .mm-step span{color:#566358}

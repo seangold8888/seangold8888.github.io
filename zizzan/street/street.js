@@ -169,7 +169,9 @@
   function outside() {
     var s = load(), a = won(), day = today(), d = new Date(), next;
     d.setDate(d.getDate() + 1); next = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
-    return { have: Math.max(0, s.walk - 1, Math.min(s.walk, s.shown)), seen: s.seen,   // a thing nobody has seen come out of the door yet is not on the table
+    return { party: s.walk === DOORS.length && s.last === day,   // the day of the last walk
+      fresh: s.walk > 0 && s.last === day && s.shown >= s.walk,   // today's walk has brought its thing
+      have: Math.max(0, s.walk - 1, Math.min(s.walk, s.shown)), seen: s.seen,   // a thing nobody has seen come out of the door yet is not on the table
       wait: due(s, a, day) || !!a && typeof a === "object" && Object.keys(a).some(function (k) { return ms(k) === ms(day); }) && due(s, a, next) };
   }
 
@@ -263,11 +265,38 @@
       t("Surprise! The party was for YOU!", "짜잔! 전부 너를 위한 파티였어!", "All along, the party was for you.", "알고 보니 전부 너를 위한 파티였어.")
     ][walk] || t("Pizza delivered! Their lights go on.", "피자 배달 끝! 창문에 불이 켜졌어.");
   }
+  /* What the pup says in the lounge on the morning of that walk: a hint at the thing behind the third door, never its name. */
+  function delivering(walk) { return walk >= DOORS.length && walk < DOORS.length + HOUSES; }   // 12-25 after the party a pizza goes to each of the seven houses
+  function hint(walk) {
+    if (delivering(walk)) { var n = walk - DOORS.length; return n === HOUSES - 1 ? t("One last house to go! Let’s deliver its pizza!", "이제 마지막 집만 남았어! 배달 가자!") : t("Pizza time! Let’s deliver to our " + ["first", "second", "third", "fourth", "fifth", "sixth"][n] + " house!", "오늘은 " + ["첫", "두", "세", "네", "다섯", "여섯"][n] + " 번째 집에 배달 가자!"); }
+    return [
+      t("There are paw prints on Pizza Street!", "밤사이 피자 골목에 발자국이 생겼어!"),
+      t("Clink, clink! What is that tiny sound?", "골목에서 딸랑딸랑 소리가 나. 이게 무슨 소리지?"),
+      t("Something big and round rolled by last night!", "밤에 엄청 크고 둥근 게 굴러갔어. 뭘까?"),
+      t("White powder on the street! Sniff, sniff…", "골목에 하얀 가루가 떨어졌어. 킁킁, 뭐지?"),
+      t("Who needs four cushions? Let’s find out!", "방석이 네 개나 필요한 손님은 누굴까?"),
+      t("The red mailbox was rattling! What’s in it?", "빨간 우체통이 덜컹거렸어. 안에 뭐가 있지?"),
+      t("I saw a window light up! Who’s there?", "깜깜한 골목에서 창문이 반짝했어. 누구지?"),
+      t("My ears are tickling. Someone is coming!", "오늘은 누가 올 것 같아. 귀가 간질간질해!"),
+      t("I hear footsteps again! Who is it this time?", "발소리가 또 들려! 이번엔 누굴까?"),
+      t("Something red and round rolled away! After it!", "빨갛고 동글동글한 게 굴러갔어. 따라가 보자!"),
+      t("Someone is running this way, really fast!", "멀리서 다다다 뛰는 소리가 나! 누가 이렇게 급하지?"),
+      t("Is there a rainbow on the street? Let’s look!", "골목에 무지개가 떴나? 알록달록한 빛이 보여!"),
+      t("Someone wrote something in secret. Who is it for?", "누가 밤새 몰래 뭘 썼어. 누구한테 주는 걸까?"),
+      t("It smells so good today! You have to come!", "고소한 냄새가 솔솔 나! 오늘은 꼭 같이 가자!")
+    ][walk < GIFTS.length ? walk : 0];
+  }
+  function thanks(more) {   // more: the line after it, which opens the deliveries. After the seventh delivery: the closing line.
+    if (outside().have > DOORS.length) return t("The whole street is shining. All because of you!", "골목이 전부 환해졌어. 네 덕분이야!");
+    if (more) return t("Tomorrow it’s our turn! Let’s bring pizza to all seven houses!", "내일부터는 우리가 배달할 차례야! 일곱 집에 피자를 나눠 주자!");
+    return t("Surprise! The whole party was for YOU, for all the math you did!", "짜잔! 전부 너를 위한 파티였어! 문제를 풀어 줘서 고마워!");   // the lounge's line when the fourteenth thing is there
+  }
   function describe(p) {   // the whole puzzle in words for a screen reader, every time
     var houses = g.seen.slice().sort().map(function (i) { return t("House " + (i + 1) + " has the number " + plate(p, i).s, (i + 1) + "번째 집은 " + plate(p, i).s); }).join(", ");
     return t("Seven houses in a row. ", "집 일곱 채가 나란히 있어요. ") + houses + ". " + t("The pup stands at house " + (g.v + 1) + ". ", "강아지는 " + (g.v + 1) + "번째 집 앞에 있어요. ") +
       (p.ask === "jump" ? t("Clue: from house " + (p.a + 1) + ", " + Math.abs(p.n) + (p.step === 1 ? " hops " : " in steps: ") + (p.step === 1 ? p.n > 0 ? "to the right." : "to the left." : clue(p) + "."), "단서: " + (p.a + 1) + "번째 집에서 " + (p.step === 1 ? (p.n > 0 ? "오른쪽" : "왼쪽") + "으로 " + Math.abs(p.n) + "칸." : clue(p) + ".")) : t("Clue: the number " + clue(p) + ".", "단서: 숫자 " + clue(p) + ".")) +
-      (g.shown && g.shown.k && !g.busy ? " " + aid(p, g.slip, g.tries, g.sent[g.sent.length - 1]) : "") + (g.tries > 2 && !g.won ? t(" It is house " + (p.T + 1) + ".", " " + (p.T + 1) + "번째 집이에요.") : "");
+      (g.shown && g.shown.k && !g.busy ? " " + aid(p, g.slip, g.tries, g.sent[g.sent.length - 1]) : "") + (g.tries > 2 && !g.won ? t(" It is house " + (p.T + 1) + ".", " " + (p.T + 1) + "번째 집이에요.") : "") +
+      (g.story && g.have === g.walk && g.i + (g.won ? 1 : 0) < N ? t(" Ribbons left on today’s parcel: ", " 오늘의 꾸러미에 남은 리본: ") + (N - g.i - (g.won ? 1 : 0)) + t(".", "개.") : "");
   }
 
   /* ---------- a round of three doors ---------- */
@@ -305,7 +334,7 @@
   function check() {
     var p = g.p, A = g.v, k = judge(p, A), mine = g, last = !k && g.story && g.i === N - 1;
     drop();
-    if (!g.tries) { tried(!k); window.ZBridge.mark("pizzastreet", p.step, !k); }
+    if (!g.tries) { tried(!k); try { if (window.ZMyPup) ZMyPup.solved(!k); } catch (e) {} window.ZBridge.mark("pizzastreet", p.step, !k); }
     if (!k) served(p.step, last);   // saved now: closing while the door still opens must not lose a clue that was right
     g.sent.push(A); g.busy = true; g.shown = { k: k }; draw(); say.className = "st-say"; sound("tap1", .4, .6);
     play("knock", calm.matches ? 0 : 620, function () {
@@ -395,7 +424,7 @@
   function party(L, W, H, k, now, grand) {   // grand: the evening of the last walk, the table fills the picture. L.table: its width in the lounge's window
     var y0 = L.base + L.pup * .5, room = H - y0, tw = L.table || (grand ? Math.min(W * .56, H * .78, 560) : Math.min(W * .5, room * 1.02, 380)), mid = W / 2, foot = H - Math.max(6, room * .13), top = foot - tw * .37, i;
     if (room < 26 && !L.table) return;
-    if (!L.table) [[0, 1, 1.02], [.74, 5, .4], [-.74, 10, .42]].forEach(function (m) {   // chalk rings on the pavement: something is still to come here
+    if (!L.table) [[0, g.box ? 0 : 1, 1.02], [.74, 5, .4], [-.74, 10, .42]].forEach(function (m) {   // chalk rings on the pavement: something is still to come here
       if (k >= m[1]) return; var cx = mid + m[0] * tw, r = m[2] * tw / 2, cy = foot - r * .3;
       c.strokeStyle = "#fffdf6"; c.lineWidth = Math.max(2, tw * .014); c.setLineDash([tw * .05, tw * .035]); c.beginPath(); c.ellipse(cx, cy, r, r * .42, 0, 0, 7); c.stroke(); c.setLineDash([]); font(r * .62); c.fillStyle = "#fffdf6"; c.fillText("?", cx, cy + r * .04);
     });
@@ -426,10 +455,30 @@
   }
   function bulb(x, y, r, col, glow) {   // no colour: dark
     if (col) { var s = c.createRadialGradient(x, y, 0, x, y, r * 4); s.addColorStop(0, col); s.addColorStop(1, col + "00"); c.globalAlpha = .75 * glow; c.fillStyle = s; c.beginPath(); c.arc(x, y, r * 4, 0, 7); c.fill(); c.globalAlpha = 1; }
-    c.fillStyle = col ? "#fffbe8" : "#b9b3a6"; c.strokeStyle = col || "#7d766a"; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
+    var f = "#33313a"; if (col) { f = c.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, "#ffffff"); f.addColorStop(.4, "#fffbe8"); f.addColorStop(1, col); }   // 12-25 lit: a white heart in its own colour. Dark: dull glass
+    c.fillStyle = f; c.strokeStyle = col || "#1c1a20"; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
+    if (!col) { c.fillStyle = "#7a7784"; c.beginPath(); c.arc(x - r * .35, y - r * .35, r * .22, 0, 7); c.fill(); }
   }
   function spot(k, mid, foot, tw, by) {   // where thing k goes: before the table is there, beside it, or on it
     return k === 0 ? [mid, foot] : k === 4 ? [mid + tw * by, foot] : k === 9 ? [mid - tw * by, foot] : [mid, foot - tw * .24];
+  }
+  var BOWS = ["#ffd23f", "#4cc9f0", "#80ed99"];
+  /* 12-25 today's prize in the walk: the same parcel, tied with one ribbon for each door. Every solved door takes one off, and it grows.
+     off = ribbons that are gone (2.4: the third is falling), lid 0 to 1 = the lid comes up, pie = a pizza to deliver instead of a secret. */
+  function prize(cx, foot, w, off, lid, pie) {
+    var h = w * .74, y = foot - h, i; shade(cx, foot, w * 1.25);
+    c.lineWidth = Math.max(1.2, w * .035); c.strokeStyle = "#7d1f3a"; c.fillStyle = lid ? "#7d1f3a" : "#ec4f74"; c.beginPath(); c.roundRect(cx - w / 2, y, w, h, w * .06); c.fill(); c.stroke();
+    if (lid) { var s = c.createRadialGradient(cx, y, 0, cx, y, w * .95); s.addColorStop(0, "#fff7cf"); s.addColorStop(1, "#fff7cf00"); c.fillStyle = s; c.beginPath(); c.arc(cx, y, w * .95, 0, 7); c.fill(); c.fillStyle = "#ec4f74"; c.beginPath(); c.roundRect(cx - w / 2, y + h * .16, w, h * .84, w * .06); c.fill(); c.stroke(); }
+    var band = function (i, up) { c.fillStyle = BOWS[i]; c.fillRect(cx + (i - 1) * w * .34 - w * .045, y, w * .09, h); };
+    for (i = Math.floor(off); i < N; i++) if (i >= off) band(i);
+    c.save(); c.translate(cx, y - lid * w * .5); c.rotate(-lid * .5); c.globalAlpha = 1 - lid * .75; c.fillStyle = "#ff7d9a"; c.beginPath(); c.roundRect(-w * .55, -w * .06, w * 1.1, w * .2, w * .06); c.fill(); c.stroke(); c.restore();
+    for (i = Math.floor(off); i < N; i++) {   // the bows on the lid
+      var fall = Math.max(0, off - i); c.save(); c.globalAlpha = 1 - fall; c.translate(cx + (i - 1) * w * .34 * (1 + fall), y - w * .1 - Math.sin(fall * 3) * w * .35); c.rotate((i - 1 || .6) * fall * 2);
+      c.fillStyle = BOWS[i]; c.fillRect(-w * .045, 0, w * .09, w * .22); [-1, 1].forEach(function (d) { c.beginPath(); c.ellipse(d * w * .085, 0, w * .1, w * .07, d * -.45, 0, 7); c.fill(); c.stroke(); }); c.restore();
+    }
+    if (lid) return;
+    if (pie) { var im = pic("village/pizza_pepperoni.webp"), d = w * .62; c.fillStyle = "#fff6e6"; c.beginPath(); c.arc(cx, y + h * .6, d * .5, 0, 7); c.fill(); if (im) c.drawImage(im, cx - d / 2, y + h * .6 - d / 2, d, d); return; }
+    font(w * .6); c.lineJoin = "round"; c.lineWidth = w * .13; c.strokeStyle = "#7d1f3a"; c.strokeText("?", cx, y + h * .64); c.fillStyle = "#fff"; c.fillText("?", cx, y + h * .64);
   }
   function parcel(cx, foot, w) {
     var h = w * .74, y = foot - h; shade(cx, foot, w * 1.2);
@@ -445,7 +494,16 @@
     var side = Math.sign(b - a); c.fillStyle = col; c.beginPath(); c.moveTo(x1 + side * 1, y + 5); c.lineTo(x1 - side * 9, y - 3); c.lineTo(x1 + side * 3, y - 8); c.fill();
     if (text) { var s = Math.min(L.cell * .4, 26); font(s); while (c.measureText(text).width > L.cell * .92 && s > 9) font(--s); c.lineWidth = s * .3; c.lineJoin = "round"; c.strokeStyle = "#fff"; c.strokeText(text, (x0 + x1) / 2, y - up * 1.12); c.fillStyle = col; c.fillText(text, (x0 + x1) / 2, y - up * 1.12); }
   }
-  function square(L, W, H) {
+  /* 12-25 the hour outside the lounge's window. Morning is the picture as it is. */
+  var HOURS = [null, { sky: ["#ffb52e", "#ffe6a0"], tint: "#ffdc94" }, { sky: ["#c25aa8", "#ff9d7a"], tint: "#ffc4e0" }, { sky: ["#0d1246", "#39418f"], tint: "#8e93dc" }];
+  function heaven(W, y, hour) {
+    var a = c.createLinearGradient(0, 0, 0, y), i; a.addColorStop(0, HOURS[hour].sky[0]); a.addColorStop(1, HOURS[hour].sky[1]);
+    c.globalAlpha = hour === 3 ? .94 : .72; c.fillStyle = a; c.fillRect(0, 0, W, y); c.globalAlpha = 1;
+    if (hour < 3) { c.fillStyle = hour === 1 ? "#fff6c8" : "#ffd9a0"; c.beginPath(); c.arc(W * (hour === 1 ? .8 : .22), y * (hour === 1 ? .16 : .24), W * .055, 0, 7); c.fill(); return; }
+    c.fillStyle = "#fff"; for (i = 0; i < 26; i++) { c.beginPath(); c.arc(W * (i * .618 % 1), y * .5 * (i * .414 % 1) + 2, W * (i % 4 ? .005 : .009), 0, 7); c.fill(); }
+    c.fillStyle = "#fff3c4"; c.beginPath(); c.arc(W * .84, y * .15, W * .055, 0, 7); c.fill(); c.fillStyle = "#161b54"; c.beginPath(); c.arc(W * .815, y * .13, W * .048, 0, 7); c.fill();
+  }
+  function square(L, W, H, hour) {
     var i, x, s;
     // the sky with the sea behind the houses, and the square before them
     var air = pic("street/square.webp"), cut = ART.ground; c.fillStyle = "#5cb8f0"; c.fillRect(0, 0, W, L.base); c.fillStyle = "#efc78a"; c.fillRect(0, L.base, W, H - L.base);
@@ -453,6 +511,7 @@
       var aw = air.naturalWidth, ah = air.naturalHeight, k = Math.max(W / aw, L.base / (ah * cut)); c.drawImage(air, (aw - W / k) / 2, ah * cut - L.base / k, W / k, L.base / k, 0, 0, W, L.base);
       k = Math.max(W / aw, (H - L.base) / (ah * (1 - cut))); c.drawImage(air, (aw - W / k) / 2, ah * cut, W / k, (H - L.base) / k, 0, L.base, W, H - L.base);
     }
+    if (hour) heaven(W, L.base, hour);
     // seven houses, each brought to the same width
     var row = pic("street/houses.webp");
     for (i = 0; i < HOUSES; i++) {
@@ -461,6 +520,7 @@
       else { c.fillStyle = ["#f6cf5a", "#e8735a", "#f3e3c2", "#c9683c", "#7fb8e0", "#9ed8b4", "#b9a3dc"][i]; c.fillRect(x, L.base - L.hh * .85, L.cell, L.hh * .85); }
     }
     s = c.createLinearGradient(0, L.base, 0, L.base + 12); s.addColorStop(0, "#5b2f0a66"); s.addColorStop(1, "#5b2f0a00"); c.fillStyle = s; c.fillRect(L.x, L.base, L.cell * HOUSES, 12);
+    if (hour) { c.save(); c.globalCompositeOperation = "multiply"; c.fillStyle = HOURS[hour].tint; c.fillRect(0, 0, W, H); c.restore(); }
   }
   function lights(L, have) {
     var i, x, d, s;
@@ -517,7 +577,12 @@
     else if (p.ask === "jump") { var by = many(p, n), sign = p.n > 0 ? "+" : "−"; number(by.d ? { w: sign + by.w, n: by.n, d: by.d } : { s: clue(p) }, cx - dir * ph2 * .42, cy, cw * .55, ph2 * .86, INK); point(cx + dir * cw * .3, ph2 * .24, dir); }
     else number(plate(p, p.T, 1), cx, cy, cw * .8, ph2 * .92, INK);
 
+    // today's prize stands in front of the table until its last ribbon is off
+    var gone = g.i + (g.won ? an.kind === "win" && !still ? Math.min(1, an.t * (last ? 6 : 1.6)) : 1 : 0), pie = g.walk >= DOORS.length, lid = gone >= N ? Math.min(1, Math.max(.01, (fly - .16) * 9)) : 0;
+    var stand = W / H > 1.6 ? W / 2 - Math.min(W * .3, L.cell * 2.1) : W / 2, pw3 = Math.max(48, Math.min(L.cell * 2, (H - L.base) * .52, 170)) * (.76 + .08 * gone);
+    g.box = g.story && have === g.walk ? { x: stand, y: H - 5, w: pw3, ribbons: Math.max(0, N - Math.ceil(gone)), open: lid > 0 } : null;
     if (!grand) party(L, W, H, have, now);
+    if (g.box) prize(stand, H - 5, pw3, gone, lid, pie);
     if (p.step === 1 && !g.i && !g.won) for (i = 0; i < n; i++) paw(L.x + (p.a + .5 + dir * (i + .62)) * L.cell, L.foot + L.pup * .22 + (i % 2 ? 6 : -5), L.cell * .46, dir * 1.4, .9);   // the first time the prints lie on the street itself
 
     if (p.ask === "jump" && !g.won && Math.round(g.x) !== p.a) {   // where the count began
@@ -533,11 +598,11 @@
     // what comes out: hearts, or today's thing for the party, first big and then to its place
     d = doorway(L, p.T); x = d[0] + d[2] / 2;
     if (g.won && !last && an.kind === "win") for (i = 0; i < 5; i++) heart(x + Math.sin(i * 2.4 + an.t * 4) * L.cell * .5, L.base - L.hh * .2 - an.t * L.hh * (.3 + i * .1), L.cell * .14, 1 - an.t);
-    if (last && fly > 0 && have === g.walk) {
-      var big = Math.min(W * .42, L.hh * .95, 260), a1 = Math.min(1, fly / .3), a2 = Math.max(0, (fly - .72) / .28), ease = a1 * (2 - a1), mx = W / 2, my = L.base + L.pup * .35, ex = W / 2, ey = H - 20;
-      var gx = x + (mx - x) * ease + (ex - mx) * a2, gy = L.base + (my - L.base) * ease + (ey - my) * a2, gw = big * (.25 + .75 * ease) * (1 - a2 * .45);
+    if (last && lid > 0 && have === g.walk) {
+      var big = Math.min(W * .42, L.hh * .95, 260), a1 = Math.min(1, (fly - .16) / .3), a2 = Math.max(0, (fly - .72) / .28), ease = a1 * (2 - a1), mx = W / 2, my = L.base + L.pup * .35, ex = pie ? x : W / 2, ey = pie ? L.base : H - 20;   // out of the parcel, and to its place on the square; a pizza goes in at the door
+      var gx = stand + (mx - stand) * ease + (ex - mx) * a2, gy = H - 5 - pw3 * .5 + (my - H + 5 + pw3 * .5) * ease + (ey - my) * a2, gw = big * (.25 + .75 * ease) * (1 - a2 * .45);
       c.globalAlpha = .9 * ease * (1 - a2); s = c.createRadialGradient(gx, gy - gw * .4, 0, gx, gy - gw * .4, gw); s.addColorStop(0, "#fff7cf"); s.addColorStop(1, "#fff7cf00"); c.fillStyle = s; c.beginPath(); c.arc(gx, gy - gw * .4, gw, 0, 7); c.fill(); c.globalAlpha = 1;
-      present(g.walk, gx, gy, gw);
+      present(pie ? DOORS.length - 1 : g.walk, gx, gy, gw);
     }
     if (grand) {   // the party itself: evening light over the street, everyone round one table
       s = c.createLinearGradient(0, 0, 0, H); s.addColorStop(0, "#2b1d5ce0"); s.addColorStop(.55, "#8a3f63b8"); s.addColorStop(1, "#ffb45e70"); c.fillStyle = s; c.fillRect(0, 0, W, H);
@@ -592,14 +657,23 @@
   window.ZStreet = {
     outside: outside,
     saw: function (n) { var s = load(); s.seen = Math.max(s.seen, n); keep(s); },
+    /* 12-25 where the child wants the party things in the room: { table: "left", ... }. No entry = where it has always been (village/lounge.js). */
+    spots: function () { var p = load().spots, out = {}; if (p && typeof p === "object" && !Array.isArray(p)) Object.keys(p).forEach(function (k) { if (typeof p[k] === "string") out[k] = p[k]; }); return out; },
+    put: function (name, where) { var s = load(), p = window.ZStreet.spots(); p[name] = where; s.spots = p; s.put = { k: name, n: s.walk, d: today() }; keep(s); },
+    /* What the child put somewhere last, until the pup has thanked for it once (lounge.js): ago = 0 today, 1 yesterday, 2 longer. */
+    recall: function (told) {
+      var s = load(), p = s.put, d = new Date(); if (told) { delete s.put; return keep(s); }
+      if (!p || typeof p !== "object" || typeof p.k !== "string" || typeof p.d !== "string") return null;
+      d.setDate(d.getDate() - 1); return { k: p.k, n: whole(p.n), ago: p.d === today() ? 0 : p.d === d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate() ? 1 : 2 };
+    },
     /* The square as the lounge's window shows it, drawn onto the picture x: k things there, o.id = the child's pup,
-       o.wait = the next thing waits in its wrapping, o.fall 0 to 1 = thing k + 1 on its way to the table. */
+       o.hour = 0 morning, 1 afternoon, 2 sunset, 3 evening, o.wait = the next thing waits in its wrapping, o.fall 0 to 1 = thing k + 1 on its way to the table. */
     view: function (x, W, H, k, o) {
       var c0 = c, g0 = g, tall = W < H, floors = tall ? 2 : 0, cell = W / HOUSES, v = cell / ART.wide, base = H * (tall ? .48 : .43), by = tall ? .54 : .74, tw = tall ? W * .68 : Math.min(W * .54, H * .9), foot = H - (H - base) * .13, L;
       L = { x: 0, cell: cell, floors: floors, v: v, hh: v * rows(floors).reduce(function (n, r) { return n + r[1] - r[0]; }, 0), base: base, pup: 0, table: tw, side: by, hang: H * .06 };
       c = x; g = { pup: { id: o.id } };
       try {
-        square(L, W, H); lights(L, k); lamps(L, k, 0);
+        square(L, W, H, o.hour); lights(L, k); lamps(L, k, 0);
         if (o.wait) for (var i = 0; i < 8; i++) paw(W * (.05 + i * .06), base + (H - base) * (.42 - (i % 2) * .16 - i * .012), tw * .16, 1.4, .95);
         party(L, W, H, k, 0);
         if (o.wait && k < GIFTS.length) { var at = spot(k, W / 2, foot, tw, by); parcel(at[0], at[1], tw * .46); }
@@ -610,7 +684,14 @@
         }
       } finally { c = c0; g = g0; }
     },
+    hint: function (walk) { return hint(walk === undefined ? load().walk : walk); },
+    thanks: thanks,
+    delivering: function (more) { return delivering(load().walk + (more || 0)); },   // the next walk brings a pizza to a house
+    homes: function (k) { return [1, 2, 3, 4, 5, 6, 7].map(function (h) { return AFTER.indexOf(h) < k - DOORS.length; }); },   // which of the seven houses have had theirs, from left to right
     bulb: function (x, cx, cy, r, i, on) { var c0 = c; c = x; bulb(cx, cy, r, on ? LAMPS[i % LAMPS.length] : "", .8); c = c0; },
+    lamp: function (x, cx, cy, r, col) { var c0 = c; c = x; bulb(cx, cy, r, col, .8); c = c0; },   // no colour: dark
+    parcel: function (x, cx, foot, w) { var c0 = c; c = x; parcel(cx, foot, w); c = c0; },
+    card: function (x, cx, cy, w) { var c0 = c; c = x; card(cx, cy, w); c = c0; },
     stepCount: 12,
     /* With kinds: practice from the math map (or the browser test). Without: today's walk if there is one, or else practice at the child's age. */
     open: function (kinds) { if (box.open || !window.ZBridge) return; old = parseInt(read("zizzan:age"), 10) >= 10; box.classList.toggle("older", old); box.showModal(); var three = Array.isArray(kinds) && kinds.length === N ? kinds : null; var s = load(); start(three, !three && ready(), !three && s.walk > s.shown); },
