@@ -4,11 +4,11 @@ import * as Save from "./save.js";
 import { sfx, unlock as audioUnlock, setMuted } from "./sfx.js?v=2";
 import { loadImage, text, rr, Particles } from "./engine.js";
 import * as vegas from "./games/vegas.js?v=2";
-import * as park from "./games/park.js?v=8";
+import * as park from "./games/park.js?v=9";
 import * as beverly from "./games/beverly.js";
 import * as santamonica from "./games/santamonica.js?v=4";
 import * as huntington from "./games/huntington.js?v=3";
-import * as erewhon from "./games/erewhon.js?v=2";
+import * as erewhon from "./games/erewhon.js?v=3";
 
 const GAMES = { vegas, park, beverly, santamonica, huntington, erewhon };
 const $ = s => document.querySelector(s);
@@ -24,7 +24,16 @@ const LATE_ART = ["shell1", "shell2", "shell3",
   "ride-desert", "ride-hangar", "ride-night", "ride-isle", "ride-lab", "ride-car", "ride-car2", "ride-pod", "ride-ship", "ride-copier",
   "ride-cactus", "ride-rock", "ride-cone", "ride-weed", "ride-turret", "ride-boost", "ride-rider1", "ride-rider2",
   "ride-booth", "ride-booth2", "ride-booth3", "ride-shelf", "ride-cart", "ride-plate", "ride-balloon", "ride-bottle", "ride-egg", "ride-cannon", "ride-wheel",
-  "mascot-bunny", "mascot-bear", "ride-robot", "ride-robot-caught", "ride-netbag"];
+  "mascot-bunny", "mascot-bear", "ride-robot", "ride-robot-caught", "ride-netbag",
+  "ride-space", "ride-station", "ride-car-wheel", "market-basket", ...erewhon.FOODS.map(f => "food-" + f.id)];
+// 단추·제목·점수 칩의 작은 아이콘(우리 그림). 그림 글자 → 그림 파일. 여기 없는 그림 글자는 글에서 뺀다.
+const ICONS = { "🗺": "ui-map", "🔁": "ui-again", "🚙": "ui-car", "🏎": "ui-car", "🎢": "ui-coaster", "🎯": "ui-target", "🛡": "ui-shield", "⏳": "ui-glass", "🔥": "ui-flame", "🚀": "ui-rocket", "⛵": "ui-boat",
+  "🥇": "ui-medal", "🏅": "ui-medal", "📖": "ui-book", "📒": "ui-book", "🎆": "ui-firework", "⭐": "ui-star", "🧳": "ui-bag", "🐣": "ui-chick", "🔒": "ui-lock", "🏷": "ui-stamp", "⛲": "ui-fountain", "💧": "ui-fountain",
+  "🌴": "ui-palm", "🎡": "ui-wheel", "🏄": "ui-surf", "🎉": "ui-party", "🌊": "ui-wave", "🏰": "castle2", "🛒": "market-basket", "🧺": "market-basket", "🥤": "food-smoothie", "🤖": "ride-robot", "🕸": "ride-robot" };
+const EMO = /\p{Extended_Pictographic}[\uFE0F\u200D]*/gu;
+const plain = s => s.replace(EMO, "").replace(/ {2,}/g, " ").trim();
+const icon = name => (IMG[name] === null ? "" : `<img class="ic" src="art/${name}.webp" alt="" onerror="this.remove()">`);   // 못 받은 그림은 다시 부르지 않고 글자만
+const withIcons = s => s.replace(EMO, e => { const n = ICONS[e.replace(/[\uFE0F\u200D]/g, "")]; return n ? icon(n) : ""; }).replace(/ {2,}/g, " ").trim();
 const ready = Promise.all(ART.map(k => loadImage("art/" + k + (k === "q-5" ? "-v2" : "") + ".webp").then(im => { IMG[k] = im; })))
   .then(() => (document.fonts && document.fonts.load ? document.fonts.load('900 20px "Pretendard"').catch(() => {}) : null));
 
@@ -106,8 +115,8 @@ function renderMap() {
   }));
   const kid = S.player || "jaei";
   $("#travelers").innerHTML = `<img src="art/${kid}-travel.webp" alt="${KIDS[kid].name}"><img class="buddy" src="art/${buddyOf(kid)}-travel.webp" alt="${KIDS[buddyOf(kid)].name}">`;
-  $("#statStars").textContent = `⭐ ${Save.totalStars(S)}`;
-  $("#statStamps").textContent = `🏷️ ${Save.stampCount(S)}/${PLACES.length}`;
+  $("#statStars").innerHTML = withIcons(`⭐ ${Save.totalStars(S)}`);
+  $("#statStamps").innerHTML = withIcons(`🏷️ ${Save.stampCount(S)}/${PLACES.length}`);
   renderModes();
   // 자동차: 지난 위치에서 새 위치로 달려간다.
   const car = $("#mapCar");
@@ -174,21 +183,21 @@ $("#goAlbum").addEventListener("click", () => { sfx.tap(); show("album"); });
 let endingMode = false;
 function renderAlbum() {
   const kid = S.player || "jaei";
-  $("#albumTitle").textContent = `📒 ${KIDS[kid].name}와 ${KIDS[buddyOf(kid)].name}의 여행 앨범`;
+  $("#albumTitle").innerHTML = `${icon("ui-book")}${KIDS[kid].name}와 ${KIDS[buddyOf(kid)].name}의 <span>여행 앨범</span>`;
   const n = Save.stampCount(S);
-  $("#albumCount").textContent = `🏷️ ${n}/${PLACES.length}`;
+  $("#albumCount").innerHTML = withIcons(`🏷️ ${n}/${PLACES.length}`);
   const banner = $("#albumBanner");
   banner.hidden = n < PLACES.length;
-  banner.textContent = endingMode ? "🎉 여행 앨범 완성! 재이와 태오의 미국 여행 끝! 또 가자! ✈️" : "🎉 여행 앨범 완성! 도장 여섯 개를 다 모았어요!";
+  banner.innerHTML = withIcons(endingMode ? "🎉 여행 앨범 완성! 재이와 태오의 미국 여행 끝! 또 가자!" : "🎉 여행 앨범 완성! 도장 여섯 개를 다 모았어요!");
   $("#albumGrid").innerHTML = PLACES.map(p => {
-    const rec = S.places[p.id];
+    const rec = S.places[p.id], bg = `<img src="art/bg-${p.id === "erewhon" ? "market" : p.id}.webp" alt="">`;   // 진짜 사진이 없으면 그 장소 그림을 붙인 사진처럼
     return `<div class="page" data-id="${p.id}">
-      <div class="photo"><img alt="${p.name} 사진" data-src="photos/${p.id}.jpg"><div class="wait"><span>📷</span>사진을 기다려요</div></div>
+      <div class="photo"><img alt="${p.name} 사진" data-src="photos/${p.id}.jpg">${rec && rec.stamp ? `<div class="wait been">${bg}</div>` : `<div class="wait yet">${bg}<b>${icon("ui-lock")}아직 안 가 봤어요</b></div>`}</div>
       <div class="page-foot"><div class="page-name">${p.name}<small>${p.en}</small></div><div class="page-stars">${rec && rec.stars ? "⭐".repeat(rec.stars) : ""}</div></div>
       <div class="stamp-slot ${rec && rec.stamp ? "" : "empty"}">${rec && rec.stamp ? stampSVG(p, rec.stamp) : "도장<br>자리"}</div>
     </div>`;
   }).join("");
-  $$("#albumGrid .photo img").forEach(im => {
+  $$("#albumGrid .photo > img").forEach(im => {
     im.addEventListener("load", () => im.parentElement.classList.add("has"));
     im.addEventListener("error", () => im.remove());
     im.src = im.dataset.src;
@@ -217,7 +226,8 @@ const cx = canvas.getContext("2d");
 let W = 0, H = 0, dpr = 1;
 let game = null, place = null, state = "idle", countT = 0, endAt = 0, lastRes = null, paused = false;
 const pointers = new Set();
-let toastTimer = 0;
+let toastTimer = 0, guideAt = 0, scoreStr = null;
+function hideToast() { guideAt = 0; $("#toast").classList.remove("show"); }
 
 function resize() {
   const r = canvas.getBoundingClientRect();
@@ -244,11 +254,17 @@ const env = {
   kid: (pose, who = "player") => IMG[(who === "player" ? S.player || "jaei" : buddyOf(S.player || "jaei")) + "-" + pose],
   player: "jaei", buddy: "taeo", easy: false, bot: false, sfx, calm,
   get hopping() { return state === "result" && !$("#resultKids").hidden; },   // 결과 카드 옆에서 두 아이가 뛰는 중
-  setScore(s) { $("#hudScore").textContent = s; },
+  setScore(s) {
+    if (s === scoreStr) return;
+    scoreStr = s; $("#hudScore").innerHTML = withIcons(s);
+    if (guideAt && performance.now() - guideAt > 800) { const left = Math.max(0, guideAt + 1500 - performance.now()); guideAt = 0; clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, left); }   // 첫 성공(막 시작할 때 칩이 0으로 바뀌는 것은 빼고): 할 줄 아니까 안내 글을 치운다
+  },
   setProgress(f) { $("#hudBar").style.width = Math.round(Math.max(0, Math.min(1, f)) * 100) + "%"; },
-  toast(s, ms = 1800) {
-    const t = $("#toast"); t.textContent = s; t.classList.add("show");
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), ms);
+  // guide = 놀이 방법 안내(점수가 처음 바뀌면 먼저 사라진다). 상황 알림은 정한 시간만큼 뜬다.
+  toast(s, ms = 1800, guide = false) {
+    const t = $("#toast"); t.textContent = plain(s); t.classList.add("show");
+    guideAt = guide ? performance.now() : 0;
+    clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, ms);
   },
   // 미니게임이 남겨 두는 작은 기록(예: 놀이공원 놀이기구 도감). 진행 저장과 같은 곳에 함께 저장한다.
   memo(key, value) {
@@ -267,13 +283,13 @@ function openIntro(id) {
   place = byId(id);
   show("play");
   resize();
-  $("#introIcon").textContent = place.icon;
-  $("#introPlace").textContent = "📍 " + place.name;
+  { const n = ICONS[place.icon]; $("#introIcon").innerHTML = n && IMG[n] !== null ? icon(n) : place.icon; }
+  $("#introPlace").textContent = place.name;
   const G = GAMES[place.id];
   $("#introTitle").textContent = G.TITLE || place.title;
-  $("#introGoal").innerHTML = G.GOAL || place.goal;
+  $("#introGoal").innerHTML = withIcons(G.GOAL || place.goal);
   renderModes();
-  $("#hudTitle").innerHTML = `<span class="hud-ico">${place.icon} </span>${place.name}`;
+  $("#hudTitle").innerHTML = `<span class="hud-ico">${withIcons(place.icon)}</span>${place.name}`;
   makeGame();
   state = "intro";
   $("#intro").hidden = false;
@@ -324,9 +340,11 @@ function showResult() {
   const first = Save.record(S, place.id, res.stars);
   const opened = PLACES.findIndex((p, i) => !wasOpen[i] && Save.isOpen(S, i));
   if (opened >= 0) freshPin = PLACES[opened].id;
-  $("#resultTitle").textContent = res.stars >= 3 ? "최고예요! 🎉" : res.stars === 2 ? "잘했어요! 👏" : "끝까지 해냈어요! 😊";
+  $("#resultTitle").innerHTML = withIcons(res.stars >= 3 ? "최고예요! 🎉" : res.stars === 2 ? "잘했어요!" : "끝까지 해냈어요!");
   $("#resultStars").innerHTML = [1, 2, 3].map(i => `<span class="${i <= res.stars ? "" : "off"}">⭐</span>`).join("");
-  $("#resultText").textContent = res.text || "";
+  const rt = $("#resultText");
+  rt.classList.toggle("chips", !!res.chips);
+  if (res.chips) rt.innerHTML = res.chips.slice(0, 5).map(c => `<span>${withIcons(c)}</span>`).join(""); else rt.textContent = plain(res.text || "");
   const st = $("#resultStamp");
   st.hidden = !first;
   if (first) st.innerHTML = stampSVG(place, S.places[place.id].stamp) + "<span>여행 도장 쾅!<br>앨범에 찍었어요</span>";
@@ -334,13 +352,13 @@ function showResult() {
   const allDone = Save.stampCount(S) === PLACES.length;
   const next = $("#nextBtn");
   if (idx === PLACES.length - 1 || (allDone && first)) {
-    next.textContent = "📒 앨범 보기"; next.dataset.act = "album";
-    if (allDone && !S.endingSeen) { S.endingSeen = true; Save.save(S); endingMode = true; next.textContent = "🎉 앨범 완성!"; }
-  } else { next.textContent = "다음 장소로 🚙"; next.dataset.act = "map"; }
+    next.innerHTML = withIcons("📒 앨범 보기"); next.dataset.act = "album";
+    if (allDone && !S.endingSeen) { S.endingSeen = true; Save.save(S); endingMode = true; next.innerHTML = withIcons("🎉 앨범 완성!"); }
+  } else { next.innerHTML = withIcons("다음 장소로 🚙"); next.dataset.act = "map"; }
   const cheer = $("#resultKids"), kid = S.player || "jaei";
   cheer.hidden = res.stars < 2;
   if (res.stars >= 2) cheer.innerHTML = [kid, buddyOf(kid)].map(k => `<img src="art/${k}-cheer.webp" alt="">`).join("");
-  $("#toast").classList.remove("show");
+  clearTimeout(toastTimer); hideToast();
   resultAt = performance.now(); freshPress = false;
   $("#result .row-btns").classList.add("wait");
   resultTimers.push(setTimeout(() => $("#result .row-btns").classList.remove("wait"), ARM_MS));
@@ -470,6 +488,6 @@ ready.then(() => {
   if (S.player) show("map"); else show("home");
   requestAnimationFrame(loop);
   window.__USA.ready = true;
-  LATE_ART.forEach(k => loadImage("art/" + k + ".webp").then(im => { IMG[k] = im; }));
+  new Set([...LATE_ART, ...Object.values(ICONS)]).forEach(k => loadImage("art/" + k + ".webp").then(im => { IMG[k] = im; }));
 });
 applySound();

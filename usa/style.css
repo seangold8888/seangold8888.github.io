@@ -47,6 +47,14 @@ button:focus-visible, a:focus-visible { outline: 4px solid #2f8fd8; outline-offs
 .overlay .card { animation: cardIn .25s cubic-bezier(.2, .9, .3, 1.15); }
 @keyframes screenIn { 0% { opacity: 0; } }
 @keyframes cardIn { 0% { transform: translateY(18px) scale(.94); } }
+/* 12-25: 단추·제목·점수 칩의 작은 우리 그림 아이콘 */
+.ic { height: 1.25em; width: auto; vertical-align: -.28em; margin: 0 .32em; pointer-events: none; }
+.ic:first-child { margin-left: 0; }
+.hud-ico .ic { margin-right: .35em; }
+.kid-card small .ic { height: 1.25em; object-fit: fill; background: none; }
+.toast, .intro-goal, #resultText, .album-top h2 { text-wrap: balance; }
+.big-btn .ic { height: 1.15em; vertical-align: -.24em; }
+.result-card .big-btn { padding: 0 17px; white-space: nowrap; }
 .row-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
 .pill-btn { width: 52px; height: 52px; border-radius: 50%; background: #fff; font-size: 24px; font-weight: 800; box-shadow: 0 4px 0 #e2c49a; flex: none; }
 .corner-btn { position: absolute; top: calc(14px + var(--safe-t)); right: 16px; z-index: 5; width: 56px; height: 56px; border-radius: 50%; background: rgba(255, 255, 255, .9); font-size: 26px; box-shadow: var(--shadow); }
@@ -182,7 +190,8 @@ h1 span { color: var(--coral); }
 
 .intro-icon { font-size: 64px; line-height: 1.1; }
 .intro-place { margin: 0; font-weight: 800; color: var(--sea); font-size: 20px; }
-.intro-goal { font-size: 22px; font-weight: 700; color: var(--ink-soft); margin: 6px 0 4px; line-height: 1.4; }
+.intro-goal { font-size: 22px; font-weight: 700; color: var(--ink-soft); margin: 6px 0 4px; line-height: 1.4; word-break: keep-all; }
+.intro-icon .ic { height: 1.35em; margin: 0; }
 .result-stars { font-size: 58px; letter-spacing: 6px; margin: 4px 0; }
 .result-stars .off { filter: grayscale(1); opacity: .3; }
 .result-stars span { display: inline-block; animation: pop .4s .1s backwards; }
@@ -190,6 +199,8 @@ h1 span { color: var(--coral); }
 .result-stars span:nth-child(3) { animation-delay: .7s; }
 @keyframes pop { 0% { transform: scale(0); } 70% { transform: scale(1.3); } }
 #resultText { font-size: 21px; font-weight: 700; color: var(--ink-soft); margin: 4px 0; word-break: keep-all; }
+#resultText.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0 10px; }
+#resultText.chips span { white-space: nowrap; font-size: 19px; font-weight: 800; color: var(--ink); padding: 6px 14px 6px 10px; border-radius: 999px; background: #fff1d6; border: 2px solid #f3d3a0; }
 .result-stamp { display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 800; font-size: 19px; }
 .result-stamp svg { width: 110px; height: 110px; animation: stampIn .25s .7s ease-in both; }
 .result-stamp span { animation: fadeUp .25s 1s backwards; }
@@ -220,30 +231,45 @@ h1 span { color: var(--coral); }
 #album::before { content: ""; position: absolute; inset: 0; background: rgba(250, 236, 212, .88); }
 #album > * { position: relative; }
 .album-top { display: flex; align-items: center; gap: 12px; }
-.album-top h2 { flex: 1; margin: 0; font-size: clamp(24px, 3.6vmin, 32px); text-align: center; }
+.album-top h2 { flex: 1; margin: 0; font-size: clamp(24px, 3.6vmin, 32px); text-align: center; word-break: keep-all; }
+.album-top h2 span { white-space: nowrap; }
 .album-count { background: #fff; border-radius: 999px; padding: 8px 16px; font-weight: 900; font-size: 20px; box-shadow: 0 3px 0 #e2c49a; }
 .album-banner { text-align: center; font-size: clamp(22px, 3.4vmin, 30px); font-weight: 900; color: #fff; background: linear-gradient(90deg, #ff9a6b, #ff6f61, #ffb347); border-radius: 20px; padding: 10px; box-shadow: var(--shadow); animation: pop .6s; }
 .album-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 14px; }
 .page { position: relative; background: var(--paper); border-radius: 20px; padding: 10px 10px 8px; box-shadow: 0 6px 14px rgba(80, 45, 20, .18); display: flex; flex-direction: column; min-height: 0; border: 3px solid #f2dcb9; }
-.photo { position: relative; flex: 1; min-height: 0; border-radius: 12px; overflow: hidden; background: repeating-linear-gradient(45deg, #fdf3e2, #fdf3e2 12px, #f8e9d0 12px, #f8e9d0 24px); border: 3px dashed #e3c79c; display: grid; place-items: center; }
-.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
-.photo.has img { display: block; }
+.photo { position: relative; flex: 1; min-height: 0; border-radius: 12px; overflow: hidden; background: #f3e2c6; border: 3px solid #ecd6b0; }
+.photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+.photo.has > img { display: block; }
 .photo.has { border-style: solid; border-color: #fff; }
-.photo .wait { text-align: center; color: #b08d62; font-weight: 800; font-size: clamp(14px, 2vmin, 18px); }
-.photo .wait span { display: block; font-size: clamp(28px, 4.6vmin, 42px); }
+/* 12-25: 다녀온 곳은 붙인 사진처럼, 안 간 곳은 흐린 그림 + 자물쇠 */
+.photo .wait { position: absolute; inset: 0; }
+.photo .wait > img { position: absolute; width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo .been { inset: 7px 9px 9px; border: 6px solid #fff; border-radius: 4px; box-shadow: 0 4px 10px rgba(80, 45, 20, .38); transform: rotate(-1.5deg); overflow: hidden; }
+.page:nth-child(even) .been { transform: rotate(1.5deg); }
+.photo .yet > img { filter: grayscale(1); opacity: .32; }
+.photo .yet b { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; color: #8a6a48; font-weight: 800; font-size: clamp(14px, 2vmin, 18px); word-break: keep-all; }
+.photo .yet .ic { display: block; height: clamp(38px, 6.4vmin, 56px); margin: 0 auto 4px; }
 .photo.has .wait { display: none; }
 .page-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 4px 0; }
-.page-name { font-weight: 900; font-size: clamp(16px, 2.3vmin, 21px); line-height: 1.15; }
-.page-name small { display: block; font-size: 12px; font-weight: 700; color: var(--sea); letter-spacing: .06em; }
+.page-name { font-weight: 900; font-size: clamp(16px, 2.3vmin, 21px); line-height: 1.15; word-break: keep-all; }
+.page-name small { display: block; font-size: 12px; font-weight: 700; color: var(--sea); letter-spacing: .06em; white-space: nowrap; }
 .page-stars { font-size: clamp(14px, 2vmin, 18px); white-space: nowrap; }
 .stamp-slot { position: absolute; right: -4px; top: -4px; width: clamp(92px, 15vmin, 136px); height: clamp(92px, 15vmin, 136px); transform: rotate(-10deg); pointer-events: none; }
-.stamp-slot svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .15)); }
+.stamp-slot svg { width: 100%; height: 100%; border-radius: 50%; background: rgba(255, 250, 241, .88); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .15)); }
 .stamp-slot.empty { border: 3px dashed rgba(170, 130, 90, .55); border-radius: 50%; display: grid; place-items: center; color: rgba(150, 110, 70, .75); font-weight: 900; font-size: 13px; background: rgba(255, 250, 240, .7); }
 .confetti { position: absolute; top: -20px; width: 12px; height: 18px; z-index: 40; pointer-events: none; animation: fall linear forwards; }
 @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
 
 @media (orientation: portrait) {
   .album-grid { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, 1fr); }
+}
+@media (max-width: 520px) {
+  .album-top h2 { font-size: 20px; }
+  .page-name { font-size: 16px; letter-spacing: -.3px; }
+  .page-name small { font-size: 11px; letter-spacing: 0; }
+  .page-foot { flex-wrap: wrap; gap: 2px 6px; }
+  .page-stars { width: 100%; }
+  .intro-goal { font-size: 19px; }
 }
 @media (max-height: 520px) {
   .kid-card img { height: 120px; }

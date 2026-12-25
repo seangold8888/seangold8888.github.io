@@ -90,7 +90,7 @@ export function create(env) {
         // 색 여섯 × 표정 둘을 시작 글자가 떠 있는 동안 한 프레임에 하나씩 미리 칠한다(놀이 중에 멈칫하지 않게)
         const bi = dyeI < 12 && env.img(dyeI % 2 ? "ride-robot-caught" : "ride-robot");
         if (bi) dyeBot(bi, ROBOT_COLORS[dyeI++ >> 1][0]);
-        if (st > 1.5) { stage = "play"; st = 0; env.toast("도망 로봇을 콕! 손가락으로 쓱~ 거미줄 휙! 🕸️", 3200); }
+        if (st > 1.5) { stage = "play"; st = 0; env.toast("도망 로봇을 콕! 손가락으로 쓱~ 거미줄 휙! 🕸️", 3200, true); }
       } else if (stage === "play") {
         pt += dt;
         // 늘어나기: 복사기에서 뿅, 또는 로봇이 둘로 갈라짐

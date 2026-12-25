@@ -32,7 +32,7 @@ export function create(env) {
       t += dt; st += dt;
       const U = unit(env);
       if (stage === "intro") {
-        if (st > 1.4) { stage = "play"; st = 0; env.toast("손가락을 대고 위아래로! 반짝이 별을 모아요 ✨", 3000); }
+        if (st > 1.4) { stage = "play"; st = 0; env.toast("손가락을 대고 위아래로! 반짝이 별을 모아요 ✨", 3000, true); }
       } else if (stage === "play") {
         x += SPEED * dt;
         const p = x / L;

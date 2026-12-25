@@ -34,7 +34,7 @@ export function create(env) {
       t += dt; st += dt;
       const U = unit(env);
       if (stage === "intro") {
-        if (st > 1.4) { stage = "play"; st = 0; env.toast("꾹 누르면 부릉부릉! 손가락 위아래로 길을 바꿔요 🏎️", 3000); }
+        if (st > 1.4) { stage = "play"; st = 0; env.toast("꾹 누르면 부릉부릉! 손가락 위아래로 길을 바꿔요 🏎️", 3000, true); }
       } else if (stage === "play" || stage === "outro") {
         let target = stage === "outro" ? CRUISE * Math.max(0, 1 - st) : hold ? FAST : CRUISE;
         if (boostT > 0) target += 170 * U0;
@@ -197,8 +197,8 @@ export function create(env) {
         }
         ctx.lineCap = "butt";
       }
-      const cars = [{ y: laneY(laneF), f: () => car(ctx, sx(), laneY(laneF), U, "#2bb3a3", "#137a70", t, v / FAST, [env.kid(win || boostT > 0 ? "cheer" : "travel", "player"), env.kid(win || boostT > 0 ? "cheer" : "travel", "buddy")], env.img("ride-car"), nose + (boostT > 0 ? 0.35 : 0)) }];
-      if (rival) cars.push({ y: laneY(rival.laneF), f: () => car(ctx, sx() + rival.x - x, laneY(rival.laneF) - (rival.bump > 0 ? Math.sin(rival.bump * 20) * 6 * U : 0), U, "#8b5cf6", "#5b2fc0", t, rival.v / FAST, null, env.img("ride-car2"), 0, [env.img("ride-rider1"), env.img("ride-rider2")]) });
+      const cars = [{ y: laneY(laneF), f: () => car(ctx, sx(), laneY(laneF), U, "#2bb3a3", "#137a70", t, v / FAST, [env.kid(win || boostT > 0 ? "cheer" : "travel", "player"), env.kid(win || boostT > 0 ? "cheer" : "travel", "buddy")], env.img("ride-car"), nose + (boostT > 0 ? 0.35 : 0), null, env.img("ride-car-wheel"), x) }];
+      if (rival) cars.push({ y: laneY(rival.laneF), f: () => car(ctx, sx() + rival.x - x, laneY(rival.laneF) - (rival.bump > 0 ? Math.sin(rival.bump * 20) * 6 * U : 0), U, "#8b5cf6", "#5b2fc0", t, rival.v / FAST, null, env.img("ride-car2"), 0, [env.img("ride-rider1"), env.img("ride-rider2")], env.img("ride-car-wheel"), rival.x) });
       cars.sort((a, b) => a.y - b.y).forEach(c => c.f());
       ctx.restore();
       fx.draw(ctx); fl.draw(ctx);
@@ -330,7 +330,7 @@ function exhaust(ctx, U, t, speedK, nose) {
   ctx.lineCap = "butt";
 }
 
-function car(ctx, x, y, U, color, dark, t, speedK, kids, im, nose, riders) {
+function car(ctx, x, y, U, color, dark, t, speedK, kids, im, nose, riders, wheel, dist) {
   // 이 게임만의 놀이기구 자동차(뚜껑 없는 2인승, 얼굴 없음)
   ctx.save(); ctx.translate(x, y);
   ctx.fillStyle = "rgba(40,20,20,.25)"; ctx.beginPath(); ctx.ellipse(0, 0, 110 * U, 12 * U, 0, 0, 7); ctx.fill();
@@ -356,7 +356,11 @@ function car(ctx, x, y, U, color, dark, t, speedK, kids, im, nose, riders) {
   }
   if (im) {
     put(ctx, im, 0, 6 * U, 236 * U);
-    for (const wx of [-56, 60]) {   // 도는 바퀴살
+    if (wheel) for (const wx of [-57.1, 57.9]) {   // 간 거리만큼 구르는 바퀴(차 그림의 바퀴 자리에 얹는다)
+      const wr = 27.6 * U;
+      ctx.save(); ctx.translate(wx * U, -23.3 * U); ctx.rotate(dist / wr % (Math.PI * 2)); ctx.drawImage(wheel, -wr, -wr, wr * 2, wr * 2); ctx.restore();
+    }
+    else for (const wx of [-56, 60]) {   // 도는 바퀴살
       const a = t * 14 * Math.max(0.25, speedK);
       ctx.strokeStyle = "rgba(70,60,60,.75)"; ctx.lineWidth = 3 * U;
       for (let k = 0; k < 3; k++) { const b = a + k * Math.PI / 3; ctx.beginPath(); ctx.moveTo(wx * U + Math.cos(b) * 11 * U, -23.5 * U + Math.sin(b) * 11 * U); ctx.lineTo(wx * U - Math.cos(b) * 11 * U, -23.5 * U - Math.sin(b) * 11 * U); ctx.stroke(); }

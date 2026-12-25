@@ -125,7 +125,7 @@ export function create(env) {
         if (st > 1.4) { stage = "play"; st = 0; bt = 0; setupBooth(0); }
       } else if (stage === "play") {
         bt += dt;
-        if (tipShown !== booth && bt > 0.8) { tipShown = booth; env.toast(BOOTHS[booth].tip, 2600); }
+        if (tipShown !== booth && bt > 0.8) { tipShown = booth; env.toast(BOOTHS[booth].tip, 2600, true); }
         const id = BOOTHS[booth].id;
         for (const tg of targets) {
           if (id === "plates") {

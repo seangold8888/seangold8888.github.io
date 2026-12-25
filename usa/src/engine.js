@@ -134,9 +134,11 @@ export class Floaters {
   add(str, x, y, color = "#fff", size = 30) { this.list.push({ str, x, y, color, size, age: 0 }); }
   update(dt) { for (const f of this.list) { f.age += dt; f.y -= 50 * dt; } this.list = this.list.filter(f => f.age < 1); }
   draw(ctx) {
+    const m = ctx.getTransform(), L = -m.e / m.a, R = (ctx.canvas.width - m.e) / m.a;
     for (const f of this.list) {
       ctx.globalAlpha = Math.min(1, (1 - f.age) * 2);
-      text(ctx, f.str, f.x, f.y, f.size * (1 + Math.max(0, 0.2 - f.age)), { color: f.color, stroke: "rgba(40,20,10,.75)" });
+      if (f.half == null) { ctx.font = `900 ${Math.round(f.size * 1.2)}px ${FONT}`; f.half = ctx.measureText(f.str).width / 2 + f.size * 0.1 + 8; }   // 화면 끝에서 글자가 잘리지 않게 안쪽으로 당긴다
+      text(ctx, f.str, f.half * 2 < R - L ? clamp(f.x, L + f.half, R - f.half) : (L + R) / 2, f.y, f.size * (1 + Math.max(0, 0.2 - f.age)), { color: f.color, stroke: "rgba(40,20,10,.75)" });
     }
     ctx.globalAlpha = 1;
   }

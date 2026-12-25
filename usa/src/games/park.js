@@ -7,11 +7,11 @@ import { createQueue } from "./parkqueue.js?v=4";
 import { unit, emo } from "./parkkit.js";
 import { put } from "./parkart.js";
 import { tint, thumb } from "./parktint.js";
-import * as racers from "./parkracers.js?v=2";
-import * as space from "./parkspace.js?v=2";
-import * as pan from "./parkpan.js?v=2";
-import * as toy from "./parktoy.js?v=3";
-import * as web from "./parkweb.js?v=4";
+import * as racers from "./parkracers.js?v=3";
+import * as space from "./parkspace.js?v=3";
+import * as pan from "./parkpan.js?v=3";
+import * as toy from "./parktoy.js?v=4";
+import * as web from "./parkweb.js?v=5";
 
 const FIRE_COLORS = [["#ff5fa2", "#ffd1e8"], ["#ffd23f", "#fff4b8"], ["#5fd4ff", "#d8f6ff"], ["#9b7bff", "#e2d8ff"], ["#7cf06b", "#e0ffd8"]];
 const RIDES = [
@@ -36,7 +36,7 @@ const QUEUES = [{ minutes: 60, speed: 1 }, { minutes: 40, speed: 3 }, { minutes:
 const FIRE_SEC = 10;
 // 시작 카드 글(장소 목록의 옛 '롤러코스터' 글 대신)
 export const TITLE = "놀이기구 하루";
-export const GOAL = "줄 서서 투덜이를 달래고 💬<br>놀이기구 다섯 개 중에 세 개 타기! 🏎️🚀⛵🎯🕸️";
+export const GOAL = "줄 서서 투덜이를 달래고 💬<br>놀이기구 다섯 개 중에 세 개 타기!<br>🏎️🚀⛵🎯🕸️";
 
 // 도감 읽기·쓰기: 저장소가 막혀도 게임은 그냥 돈다.
 function loadEver(env) {
@@ -144,7 +144,7 @@ export function create(env) {
           const lines = RIDES.map(rd => results[rd.id] && results[rd.id].line).filter(Boolean);
           if (badge) lines.push("🏅 참을성 배지");
           lines.push(`📖 도감 ${ever.length}/${RIDES.length}`);
-          env.finish({ stars: sum >= hiT ? 3 : sum >= midT ? 2 : 1, text: lines.join(" · ") });
+          env.finish({ stars: sum >= hiT ? 3 : sum >= midT ? 2 : 1, text: lines.join(" · "), chips: lines });
         }
       }
       for (const k of rockets) {
@@ -208,7 +208,7 @@ export function create(env) {
           ctx.beginPath(); ctx.moveTo(k.tx, k.y); ctx.lineTo(k.tx, k.y + 30 * U); ctx.stroke();
         }
         const kh = Math.min(190 * U, H * 0.2);
-        if (!(env.hopping && H > W)) {   // 세로 화면 결과: 카드 아래에서 같은 두 아이가 뛰므로 여기서는 뺀다
+        if (!env.hopping) {   // 결과 화면: 카드 옆(세로는 아래)에서 같은 두 아이가 뛰므로 여기서는 뺀다
           footShade(ctx, W * 0.42, H - 66 * U, kh * 0.26); footShade(ctx, W * 0.58, H - 66 * U, kh * 0.28);
           sprite(ctx, env.kid("cheer", "buddy"), W * 0.42, H - 70 * U, kh * 0.9, true);
           sprite(ctx, env.kid("cheer", "player"), W * 0.58, H - 70 * U, kh);

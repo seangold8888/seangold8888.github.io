@@ -44,7 +44,7 @@ export function create(env) {
       t += dt; st += dt;
       const U = unit(env);
       if (stage === "intro") {
-        if (st > 1.4) { stage = "play"; st = 0; env.toast("손가락으로 위아래 피하기! 빨간 빛은 콕 눌러 튕겨요 🛡️", 3000); }
+        if (st > 1.4) { stage = "play"; st = 0; env.toast("손가락으로 위아래 피하기! 빨간 빛은 콕 눌러 튕겨요 🛡️", 3000, true); }
       } else if (stage === "play") {
         pt += dt;
         fireT -= dt;
@@ -105,16 +105,23 @@ export function create(env) {
     summary: () => ({ stage, hits, deflected }),
     draw(ctx) {
       const W = env.W, H = env.H, U = unit(env), sp = SPEED(), cam = pt * sp;
-      // 우주
-      let g = ctx.createLinearGradient(0, 0, 0, H);
+      // 우주(12-25 그림. 없으면 예전 그라데이션 + 원으로 그린 행성)
+      let g; const sky = env.img("ride-space");
+      if (sky) {
+        const sw = H * sky.width / sky.height;   // 탈출한 뒤 고리 행성이 화면 오른쪽에 오도록 시작 자리를 맞춘다
+        scrollBg(ctx, sky, W, 0, H, clamp(sw * 0.735 - W * 0.74 - T_OUT * sp * 0.02, 0, Math.max(0, sw - W - T_END * sp * 0.02)) + cam * 0.02);
+      } else {
+      g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, "#0b0d33"); g.addColorStop(0.55, "#23195c"); g.addColorStop(1, "#4a2a78");
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       if (sx() + T_OUT * sp - cam < W) for (const [nx, ny, nr, c] of [[0.3, 0.3, 0.5, "90,120,255"], [0.75, 0.62, 0.55, "255,110,190"]]) {   // 은은한 성운
         const cx0 = W * nx - cam * 0.02, R = Math.max(W, H) * nr, ng = ctx.createRadialGradient(cx0, H * ny, 0, cx0, H * ny, R);
         ng.addColorStop(0, `rgba(${c},.22)`); ng.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = ng; ctx.fillRect(0, 0, W, H);
       }
+      }
       const hyper = pt >= T_HYPER ? clamp((pt - T_HYPER) / 1.2, 0, 1) : stage === "outro" ? 1 : 0;
       for (let i = 0; i < 110; i++) {
+        if (sky && !hyper && i % 3) continue;   // 그림에 별이 있으니 앞쪽 별은 1/3만
         const par = 0.2 + hash(i + 50) * 0.8;
         const px = ((hash(i) * W * 1.3 - cam * par * 0.5) % (W * 1.3) + W * 1.3) % (W * 1.3) - W * 0.15, py = hash(i + 300) * H;
         ctx.strokeStyle = ctx.fillStyle = `rgba(255,255,255,${0.4 + par * 0.6})`;
@@ -122,14 +129,18 @@ export function create(env) {
         else { ctx.beginPath(); ctx.arc(px, py, (0.8 + par * 1.6) * U, 0, 7); ctx.fill(); }
       }
       // 먼 행성
+      if (!sky) {
       const plx = W * 0.8 - cam * 0.03, ply = H * 0.26;
       g = ctx.createRadialGradient(plx - 26 * U, ply - 28 * U, 6 * U, plx, ply, 78 * U);
       g.addColorStop(0, "#e9c8ff"); g.addColorStop(0.45, "#9a6be8"); g.addColorStop(1, "#4a2a9a");
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(plx, ply, 70 * U, 0, 7); ctx.fill();
       ctx.strokeStyle = "rgba(255,210,150,.7)"; ctx.lineWidth = 6 * U; ctx.beginPath(); ctx.ellipse(plx, ply, 120 * U, 24 * U, -0.25, 0, 7); ctx.stroke();
+      }
       // 적 우주선 겉면(우주 구간 바닥)
       const hullStart = sx() + T_OUT * sp - cam + 60 * U, hullEnd = sx() + (T_HYPER - 1) * sp - cam;
-      if (hullEnd > 0 && hullStart < W) hull(ctx, Math.max(-20, hullStart), Math.min(W + 20, hullEnd), H * 0.9, H, U, t, cam);
+      const deck = env.img("ride-station");
+      if (hullEnd > 0 && hullStart < W && deck) station(ctx, deck, hullStart, hullEnd, H * 0.9, W, U);
+      else if (hullEnd > 0 && hullStart < W) hull(ctx, Math.max(-20, hullStart), Math.min(W + 20, hullEnd), H * 0.9, H, U, t, cam);
       // 격납고 안
       const exitX = sx() + T_OUT * sp - cam;
       if (exitX > -40) hangar(ctx, W, H, Math.min(W, exitX), U, cam, t, env.img("ride-hangar"));
@@ -190,12 +201,13 @@ function hangar(ctx, W, H, right, U, cam, t, bg) {
   }
   // 천장·바닥
   for (const [y0, y1] of [[0, H * 0.16], [H * 0.88, H]]) {
-    ctx.fillStyle = "#4a5570";
-    if (bg) { const mg = ctx.createLinearGradient(0, y0, 0, y1); mg.addColorStop(y0 ? 1 : 0, "#232c44"); mg.addColorStop(y0 ? 0 : 1, "#5f7291"); ctx.fillStyle = mg; }
-    ctx.fillRect(0, y0, right, y1 - y0);
-    ctx.strokeStyle = "#5e6a88"; ctx.lineWidth = 2 * U;
-    const pw = 120 * U;
-    for (let x = -(cam % pw); x < right; x += pw) { ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); }
+    if (bg) edgeBand(ctx, bg, right, y0, y1, cam, U);
+    else {
+      ctx.fillStyle = "#4a5570"; ctx.fillRect(0, y0, right, y1 - y0);
+      ctx.strokeStyle = "#5e6a88"; ctx.lineWidth = 2 * U;
+      const pw = 120 * U;
+      for (let x = -(cam % pw); x < right; x += pw) { ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); }
+    }
     const edge = y0 === 0 ? y1 - 12 * U : y0;
     for (let x = -(cam % (40 * U)); x < right; x += 40 * U) { ctx.fillStyle = "#ffd23f"; ctx.fillRect(x, edge, 20 * U, 12 * U); ctx.fillStyle = "#222"; ctx.fillRect(x + 20 * U, edge, 20 * U, 12 * U); }
   }
@@ -206,6 +218,34 @@ function hangar(ctx, W, H, right, U, cam, t, bg) {
     gl.addColorStop(0, "rgba(160,220,255,0)"); gl.addColorStop(1, "rgba(200,240,255,.8)");
     ctx.fillStyle = gl; ctx.fillRect(right - 60 * U, 0, 70 * U, H);
   }
+}
+
+// 천장·바닥 띠: 격납고 그림의 위(파이프·들보)·아래(바닥 빛) 가장자리를 늘여 붙인다. 벽보다 앞이라 빠르게 흐른다.
+const strips = {};
+function edgeBand(ctx, bg, right, y0, y1, cam, U) {
+  const top = !y0, k = top ? "t" : "b";
+  if (!strips[k]) {
+    const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = bg.width / 2; c.height = 80;
+    if (top) x.drawImage(bg, 0, 0, bg.width, 60, 0, 0, c.width, 80); else x.drawImage(bg, 0, bg.height - 60, bg.width, 60, 0, 0, c.width, 80);
+    strips[k] = c;
+  }
+  scrollBg(ctx, strips[k], right, y0, y1 - y0, cam);
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(top ? 0 : 1, "rgba(12,12,40,.55)"); g.addColorStop(top ? 1 : 0, "rgba(12,12,40,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, y0, right, y1 - y0);
+}
+
+// 도착 기지 갑판: 양 끝 둥근 마개는 그대로, 가운데는 좌우로 뒤집어 가며 잇는다
+function station(ctx, im, x0, x1, top, W, U) {
+  const h = 150 * U, s = h / im.height, cap = im.width * 0.16, cw = cap * s, mid = im.width - cap * 2, n = Math.max(1, Math.round((x1 - x0 - cw * 2) / (mid * s))), mw = (x1 - x0 - cw * 2) / n;
+  ctx.drawImage(im, 0, 0, cap, im.height, x0, top, cw + 1, h);
+  for (let i = 0; i < n; i++) {
+    const x = x0 + cw + i * mw;
+    if (x > W || x + mw < 0) continue;
+    if (i % 2) { ctx.save(); ctx.translate(x + mw, 0); ctx.scale(-1, 1); ctx.drawImage(im, cap, 0, mid, im.height, 0, top, mw + 1, h); ctx.restore(); }
+    else ctx.drawImage(im, cap, 0, mid, im.height, x, top, mw + 1, h);
+  }
+  ctx.drawImage(im, im.width - cap, 0, cap, im.height, x1 - cw, top, cw, h);
 }
 
 function hull(ctx, x0, x1, top, H, U, t, cam) {
