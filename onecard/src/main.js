@@ -71,8 +71,16 @@ function stopAll() { gen++; timers.forEach(clearTimeout); timers.clear(); }
 
 // ---------- 화면 ----------
 let homeAt = -1e9; // 게임에서 첫 화면으로 돌아온 때
+let enterT = 0;
 function show(id) {
   if (id === "home" && !$("#game").hidden) homeAt = performance.now();
+  // 들어오는 화면만 0.28초 떠오른다(그동안은 안 눌린다). 나가는 쪽은 바로 숨김 — 두 화면이 겹치지 않게
+  const el = $("#" + id), other = $(id === "home" ? "#game" : "#home");
+  if (el.hidden) {
+    clearTimeout(enterT);
+    other.classList.remove("enter"); el.classList.add("enter");
+    enterT = setTimeout(() => el.classList.remove("enter"), 300);
+  }
   ["home", "game"].forEach(s => { $("#" + s).hidden = s !== id; });
   ["suitPick", "result", "oneCard", "themePick"].forEach(s => { $("#" + s).hidden = true; });
   const ce = $("#cele"); if (ce) ce.hidden = true;
@@ -138,7 +146,13 @@ function starBar(k) {
   if (!nx) return `<span class="sb-top">⭐ ${s}</span><span class="sb-done">🎉</span>`;
   return `<span class="sb-top">⭐${s}</span><span class="sb-bar" title="${nx.theme.name}까지 ${nx.left}⭐"><i style="width:${Math.round(nx.frac * 100)}%"></i></span><span class="sb-next" title="별 ${nx.left}개 더 → ${nx.theme.name}">🎁<i class="th-thumb" style="background-image:url('art/bg/${nx.theme.id}.webp')"></i></span>`;
 }
-$$(".kid-card").forEach(c => onTap(c, () => { sfx.pop(); startGame(c.dataset.kid); }));
+// 누르는 순간 그 칸에 금빛 테(시작은 전처럼 손을 뗄 때 바로), 밀고 나가면 원래 칸으로
+const markKid = k => $$(".kid-card").forEach(c => c.classList.toggle("on", c.dataset.kid === k));
+$$(".kid-card").forEach(c => {
+  c.addEventListener("pointerdown", () => markKid(c.dataset.kid));
+  for (const t of ["pointercancel", "pointerleave"]) c.addEventListener(t, () => markKid(S.last));
+  onTap(c, () => { sfx.pop(); startGame(c.dataset.kid); });
+});
 
 // 테마 고르기 창
 let themeKid = "jaei";
@@ -149,7 +163,7 @@ function renderThemePick() {
   $("#themeGrid").innerHTML = P.THEMES.map(t => {
     const open = s >= t.need, on = S.theme[themeKid] === t.id || (!P.unlocked(s, S.theme[themeKid]) && t.id === "night");
     return `<button type="button" class="th-btn th-${t.id}${open ? "" : " locked"}${on ? " on" : ""}" data-theme="${t.id}">
-      <span class="th-prev"><i class="th-back"></i><em>${t.icon}</em></span><b>${t.name}</b><small>${open ? (on ? "쓰는 중 ✓" : "열림") : `🔒 ⭐${t.need}`}</small></button>`;
+      <span class="th-wrap"><span class="th-prev"><i class="th-back"></i><em>${t.icon}</em></span>${open ? "" : `<span class="th-lock"><i></i>⭐${t.need}</span>`}</span><b>${t.name}</b><small>${open ? (on ? "쓰는 중 ✓" : "열림") : "&nbsp;"}</small></button>`;
   }).join("");
   $$(".th-btn").forEach(b => onTap(b, () => {
     if (b.classList.contains("locked")) { sfx.wrong(); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); return; }
@@ -246,6 +260,13 @@ for (const [sel, dir] of [["#handL", -1], ["#handR", 1]]) {
 // ---------- 게임 상태 ----------
 let G = null;
 const handEls = new Map();
+// 반응 배지(4·5·6)와 외침 양옆 친구(2) 그림을 첫 판에 한 번만 미리 받는다(처음 뜰 때 비지 않게)
+let posesAsked = false;
+function preloadPoses() {
+  if (posesAsked) return;
+  posesAsked = true;
+  for (const s of R.SUITS) for (const n of [2, 4, 5, 6]) new Image().src = poseSrc(s, n);
+}
 
 function startGame(kid) {
   stopAll();
@@ -258,6 +279,7 @@ function startGame(kid) {
     earn: 0, streak: 0, starsBefore: S.stars[kid], dailyDone: false,
   };
   applyTheme(kid);
+  preloadPoses();
   P.rollDaily(S);
   starPill(false);
   G.dealt = G.st.hands.map(() => 0);
@@ -339,7 +361,7 @@ function hidePointer() { const p = $("#pointer"); if (p) p.hidden = true; clearT
 function placePointerSoon() { clearTimeout(ptrT); ptrT = setTimeout(placePointer, 330 / SPEED); }
 function placePointer() {
   const p = $("#pointer");
-  // (이기기 직전에는 금빛 딱지 "👇 이거 내면 승리!"가 손가락을 대신한다: 둘이 겹치지 않게)
+  // (이기기 직전에는 금빛 딱지 "이거 내면 승리!"가 손가락을 대신한다: 둘이 겹치지 않게)
   if (!G || G.dealt || G.busy || G.phase !== "play" || G.st.turn !== 0 || G.st.winner >= 0 || !G.hint || !G.pointOK || $("#handWrap").classList.contains("win")) { p.hidden = true; return; }
   const st = G.st;
   const id = hintCardId(st);
@@ -525,7 +547,7 @@ function renderHand() {
   const one = !G.dealt && st.winner < 0 && st.hands[0].length === 1;
   // 그 한 장을 지금 낼 수 있으면 빨간 딱지 대신 금빛 "이거 내면 승리!"(겹치지 않게 하나만)
   const winNow = one && mine && legal.size === 1;
-  $("#meTag").textContent = winNow ? "👇 이거 내면 승리! 👑" : one ? "📣 1장 남았어요!" : "";
+  $("#meTag").textContent = winNow ? "이거 내면 승리!" : one ? "1장 남았어요!" : "";
   $("#handWrap").classList.toggle("one", one);
   $("#handWrap").classList.toggle("win", winNow);
   updateHandArrows();
@@ -649,7 +671,9 @@ function onCardTap(id, e) {
     G.phase = "suit";
     G.seven = id;
     sfx.suit();
-    $("#suitPick").hidden = false;
+    const sp = $("#suitPick");
+    sp.classList.add("opening"); setTimeout(() => sp.classList.remove("opening"), 200 / SPEED); // 뜨는 0.2초는 안 눌린다(연달아 누른 손가락)
+    sp.hidden = false;
     return;
   }
   kidPlay(id);
@@ -857,8 +881,8 @@ function mascotPeek(s, mine) {
 }
 
 // ---------- 원카드! ----------
-// 글 못 읽는 아이도 알게: 내 버튼 = 내 얼굴 + 확성기 '원카드!', 잡기 버튼 = 상대 얼굴 + 잡는 손 '잡아!'
-const oneBtnHTML = (img, icon, word) => `<span class="ob-face" aria-hidden="true"><img src="${img}" alt=""><i>${icon}</i></span><b>${word}</b>`;
+// 글 못 읽는 아이도 알게: 내 버튼 = 내 얼굴 + '원카드!', 잡기 버튼 = 상대 얼굴 + 파란 고리 + '잡기'
+const oneBtnHTML = (img, word) => `<span class="ob-face" aria-hidden="true"><img src="${img}" alt=""></span><b>${word}</b>`;
 function openOneCard() {
   const st = G.st, p = st.pending.player;
   G.phase = "one";
@@ -872,14 +896,14 @@ function openOneCard() {
   bar.style.animation = "none"; void bar.offsetWidth;
   if (p === 0) {
     $("#oneCap").innerHTML = `<img src="${G.K.img}" alt="">카드가 1장! 빨리 눌러요!`;
-    $("#oneBtn").innerHTML = oneBtnHTML(G.K.img, "📣", "원카드!");
+    $("#oneBtn").innerHTML = oneBtnHTML(G.K.img, "원카드!");
     const t = R.aiCatchDelay(G.level);
     bar.style.animation = `oneBar ${t / SPEED}ms linear forwards`;
     G.oneTimer = later(t, () => resolveOne(1));
     oneTicks(t);
   } else {
     $("#oneCap").innerHTML = `<img src="${OPP[p].img}" alt="">${OPP[p].name} 카드가 1장! 먼저 눌러서 잡아요!`;
-    $("#oneBtn").innerHTML = oneBtnHTML(OPP[p].img, "✊", "원카드!<small>잡기</small>"); // 한 규칙 한 낱말: 둘 다 '원카드!'
+    $("#oneBtn").innerHTML = oneBtnHTML(OPP[p].img, "원카드!<small>잡기</small>"); // 한 규칙 한 낱말: 둘 다 '원카드!'
     bar.style.animation = "";
     // 아이가 볼 수 있게 큰 버튼은 적어도 2.5초 떠 있다(컴퓨터가 외치는 건 그 뒤)
     // (점검용 빠르기 ?speed 와 상관없이 실제 2.5초 — later()가 SPEED로 나누므로 곱해 둔다)
@@ -1148,12 +1172,19 @@ function facePop(card) {
   $("#fly").appendChild(d);
   setTimeout(() => d.remove(), 1100 / SPEED);
 }
+// 상대 반응: 시스템 이모지(emo) 대신 '지금 모양' 친구의 표정을 흰 동그라미 배지로 — 4 엄지척 · 5 울음 · 6 깜짝
+const MOOD_POSE = { happy: 4, sad: 5, shock: 6 };
 function react(p, emo, text, mood) {
   const o = $(`.opp[data-p="${p}"]`);
   if (!o) return;
   let e = o.querySelector(".emo");
   if (!e) { e = document.createElement("span"); e.className = "emo"; o.querySelector(".av").after(e); }
-  e.textContent = emo;
+  const im = new Image();
+  e.classList.add("wait"); // 그림이 올 때까지(못 받으면 끝까지) 빈 배지는 안 보인다
+  im.onload = () => { if (im.parentNode === e) e.classList.remove("wait"); };
+  im.alt = "";
+  im.src = poseSrc(G.st.suit, MOOD_POSE[mood] || 4);
+  e.replaceChildren(im);
   e.classList.remove("show"); void e.offsetWidth; e.classList.add("show");
   o.classList.remove("happy", "sad", "shock"); void o.offsetWidth;
   if (mood) o.classList.add(mood);
@@ -1177,6 +1208,7 @@ function bubble(p, text) {
   const b = $(`.opp[data-p="${p}"] .bubble`);
   if (!b) return;
   b.textContent = text;
+  b.classList.toggle("aside", !!b.parentNode.querySelector(".emo.show")); // 반응 배지가 떠 있으면 그 바깥으로 비킨다
   b.hidden = false;
   b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
   clearTimeout(b._t);
@@ -1199,13 +1231,17 @@ function burst(text, kind, pals) {
   t.textContent = text;
   if (pals) { const [l, r] = pals.map(s => Object.assign(document.createElement("img"), { src: poseSrc(s, 2), alt: "" })); t.prepend(l); t.append(r); }
   b.appendChild(t);
+  b.hidden = false;
+  // 금빛 반짝이 14개: 글자 네모 바깥 테두리에서 출발해 밖으로(글자를 안 덮는다)
+  const px = parseFloat(getComputedStyle(t).fontSize) * .5, rx = t.offsetWidth / 2 + px * .6, ry = t.offsetHeight / 2 + px * .6;
+  const half = innerWidth / 2 - px * .5, lim = v => Math.max(-half, Math.min(half, v)); // 좁은 화면에서도 화면 안
   for (let i = 0; i < 14; i++) {
     const s = document.createElement("i");
-    s.textContent = ["⭐", "✨", "💫", "🌟"][i % 4];
-    s.style.setProperty("--a", (i / 14) * 360 + "deg");
+    const a = ((i + .5) / 14) * Math.PI * 2, c = Math.cos(a), n = Math.sin(a), k = 1 / Math.max(Math.abs(c), Math.abs(n));
+    const x = c * k * rx, y = n * k * ry;
+    s.style.cssText = `--x0:${lim(x).toFixed(1)}px;--y0:${y.toFixed(1)}px;--x1:${lim(x * 1.12 + c * px * 2.4).toFixed(1)}px;--y1:${(y * 1.12 + n * px * 2.4).toFixed(1)}px;--k:${i % 2 ? .62 : 1}`;
     b.appendChild(s);
   }
-  b.hidden = false;
   $("#game").classList.add("shout"); // 외침 동안 '지금 모양'·차례 글은 흐리게
   $("#game").classList.toggle("oneup", kind !== "catch"); // 상대 말풍선도 흐리게(잡았을 때 "으악!"은 보여야 하니 그대로)
   $("#handWrap").classList.add("hush"); // 큰 글자가 떠 있는 동안 같은 자리의 "1장 남았어요!" 딱지는 잠깐 숨긴다
@@ -1238,16 +1274,16 @@ function finish() {
     if (won) { sfx.cheer(); later(500, () => sfx.firework(0)); later(1100, () => sfx.firework(1)); }
     $("#resultFace").src = won ? G.K.img : OPP[w].img;
     // 지면: 친구 넷이 크게 엉엉(눈물) + "다시 해 볼까?" — 이긴 창과 색부터 다르게(파랑)
-    $("#resultTitle").textContent = won ? `${G.K.name} 승리!` : "다시 해 볼까? 💪";
+    $("#resultTitle").textContent = won ? `${G.K.name} 승리!` : "다시 해 볼까?";
     $("#resultText").textContent = won ? "스티커 1장 받았어요!" : `${OPP[w].name}가 이겼어요. 그래도 별을 모았어요!`;
     $("#againBtn").textContent = won ? "한 판 더! ▶" : "다시 하기 ▶";
     const n = S.wins[k];
     // 이기면 새 스티커가 크게 날아와 붙는다
-    $("#resultStickers").innerHTML = !n ? "" : `<em>🏆 ${n}승</em>${albumHTML(n, won && n <= STICKERS.length ? n - 1 : -1)}`;
+    $("#resultStickers").innerHTML = !n ? "" : `<em>${n}승</em>${albumHTML(n, won && n <= STICKERS.length ? n - 1 : -1)}`;
     $("#resultStickers").classList.toggle("new", won);
     $$("#result .rm").forEach((m, i) => { m.src = poseSrc(m.dataset.suit, won ? 2 : 5); m.style.setProperty("--d", (i * 0.12) + "s"); });
     const tears = $("#resultTears");
-    const tease = won ? "" : `<b class="tease">${pick(["헤헤~ 😜", "메롱~ 😝", "또 하자~ 😆"])}</b>`;
+    const tease = won ? "" : `<b class="tease">${pick(["헤헤~", "메롱~", "또 하자~"])}</b>`;
     tears.innerHTML = won ? "" : tease + [11, 17, 27, 33, 67, 73, 83, 89].map((x, i) => `<i style="left:${x}%;--d:${(i * 0.37) % 1.4}s">💧</i>`).join("");
     // 지면 두 걸음: 잠깐 엉엉 → 친구들이 주먹 불끈 "다시!" (덜 벌받는 느낌), 이긴 아빠·엄마는 장난스럽게 씰룩
     $("#result").classList.remove("cheer");

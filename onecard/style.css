@@ -1369,11 +1369,11 @@ body.striphand .hand .pc { touch-action: none; }
 @keyframes sayIn { 0% { opacity: 0; transform: translateY(-50%) scale(.4); } 15% { opacity: 1; transform: translateY(-50%) scale(1.08); } 25% { transform: translateY(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-60%); } }
 @media (prefers-reduced-motion: reduce) { .suit-badge.morph, .suit-say { animation: none; } }
 
-/* 원카드! 버튼: 얼굴 + 아이콘(내 것 = 확성기, 잡기 = 주먹) */
+/* 원카드! 버튼: 얼굴이 직접 흔들린다(내 것 = 갸웃, 잡기 = 들썩) */
 .one-btn .ob-face { position: relative; display: block; width: .95em; height: .95em; margin-bottom: .08em; }
 .one-btn .ob-face img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 15%; border: .06em solid #fff; box-shadow: 0 .04em .1em rgba(0, 0, 0, .3); }
-.one-btn .ob-face i { position: absolute; right: -.42em; bottom: -.12em; font-style: normal; font-size: .62em; line-height: 1; animation: megaWiggle .5s ease-in-out infinite; }
-.one-layer.theirs .one-btn .ob-face i { animation: grab .6s ease-in-out infinite; }
+.one-btn .ob-face img { animation: megaWiggle .5s ease-in-out infinite; }
+.one-layer.theirs .one-btn .ob-face img { animation: grab .6s ease-in-out infinite; }
 @keyframes grab { 50% { transform: scale(1.25) rotate(-12deg); } }
 
 /* 별 받은 까닭 칩 */
@@ -1534,7 +1534,7 @@ body.portrait .star-why.corner { font-size: 14px; padding: 4px 8px; } /* 상대 
 .burst b { display: flex; align-items: center; gap: .12em; }
 .burst b img { height: 1.4em; width: auto; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .4)); }
 /* 세로 휴대폰: 반응 얼굴은 아바타 오른쪽 위(← 단추를 안 덮게), 말풍선은 상대 칸 아래 가운데, 덱 숫자는 말풍선이 안 닿는 아래 귀퉁이 */
-body.portrait .opp .emo { left: calc(var(--av) * .44); top: calc(var(--av) * -.14); transform-origin: 100% 50%; }
+body.portrait .opp .emo { left: calc(var(--av) * 1.03); top: calc(var(--av) * -.1); transform-origin: 3% 80%; }
 body.portrait .opp .bubble { left: 50%; translate: -50% 0; }
 body.portrait .opp .bubble::before { left: 50%; }
 body.portrait .deck-count { top: auto; bottom: -10px; }
@@ -1552,3 +1552,77 @@ body.portrait .deck-count { top: auto; bottom: -10px; }
 #result:not(.lost) .result-card { transform-origin: 50% 92%; /* 단추 자리를 축으로: 창이 튕겨도 단추는 거의 안 움직인다 */ animation: cardPop .25s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes cardPop { from { transform: scale(.92); } }
 @media (prefers-reduced-motion: reduce) { #result:not(.lost) .result-card, .burst.good, .burst.catch { animation: none; } }
+
+/* ================= 2026-12-25 화면 품질 둘째 바퀴: 반응 배지 · 화면 전환 · 창 재질 ================= */
+/* 1) 상대 반응 = 모양 친구 얼굴 배지(지름 아바타 .6배). 가로: 아바타 바깥 왼쪽 위(얼굴 원과 안 겹침) */
+.opp .emo {
+  --b: calc(var(--av) * .6); left: calc(var(--av) * -.58); top: 0; width: var(--b); height: var(--b); font-size: 0; overflow: hidden;
+  border-radius: 50%; border: 3px solid #fff; background: linear-gradient(180deg, #fff, #ffeef8); box-shadow: 0 3px 8px rgba(20, 0, 60, .4); transform-origin: 97% 70%;
+}
+.opp .emo.wait { visibility: hidden; }
+.opp .emo img { position: absolute; left: 50%; top: 3%; height: 168%; width: auto; max-width: none; transform: translateX(-50%); }
+.opp-info b { transition: translate .15s; }
+body.portrait .opp .emo.show:not(.wait) ~ .opp-info b { translate: calc(var(--av) * .64) 0; transition: none; } /* 세로: 배지가 뜬 동안 이름은 오른쪽으로 비킨다 */
+body:not(.portrait) .opp:not([data-p="2"]) .bubble.aside { right: calc(100% + 12px + var(--av) * .65); }
+body:not(.portrait) .opps.two { gap: calc(var(--av) * .8); }
+/* 세로에서 둘일 때는 옆 자리가 없다: 배지는 아바타 왼쪽 아래(.5배), 말풍선은 아빠 것은 배지 아래(덱 위)·엄마 것은 배지 오른쪽 */
+body.portrait .opps.two .opp .emo { --b: calc(var(--av) * .5); left: calc(var(--av) * .1); top: calc(var(--av) * 1.01); transform-origin: 70% 0; }
+body.portrait .opps.two .opp .bubble.aside { left: calc(var(--av) * .7); translate: none; }
+body.portrait .opps.two .opp .bubble.aside::before { left: 18px; }
+body.portrait .opps.two .opp[data-p="1"] .bubble.aside { left: calc(var(--av) * -.5); top: calc(var(--av) * 1.62); }
+body.portrait .opps.two .opp[data-p="1"] .bubble.aside::before { left: calc(var(--av) * .85); }
+body.portrait .opps.two .opp .emo.show { animation-name: emoPopLow; }
+@keyframes emoPopLow { 0% { transform: scale(.2); opacity: 0; } 15% { transform: scale(1.2); opacity: 1; } 30% { transform: scale(1); } 80% { opacity: 1; } 100% { transform: translateY(6px); opacity: 0; } }
+/* 외침 반짝이: 금빛 네 꼭지 별 하나로(기기 그림 글자 아님) */
+.burst i {
+  width: .8em; height: .8em; margin: -.4em 0 0 -.4em; background: linear-gradient(160deg, #fffbe0 20%, #ffd54a 55%, #ff9f2e);
+  clip-path: polygon(50% 0, 65% 35%, 100% 50%, 65% 65%, 50% 100%, 35% 65%, 0 50%, 35% 35%); animation: sparkOut 1s ease-out both;
+}
+@keyframes sparkOut { from { transform: translate(var(--x0), var(--y0)) scale(calc(var(--k) * .5)); opacity: 1; } 55% { opacity: 1; } to { transform: translate(var(--x1), var(--y1)) rotate(90deg) scale(var(--k)); opacity: 0; } }
+/* 이긴 횟수: 금빛 알약 */
+.result-stickers em { display: inline-block; padding: .16em .7em; margin-right: .35em; border-radius: 999px; background: linear-gradient(180deg, #ffe98f, #ffc93f); color: #7a3d06; border: 2px solid #fff; box-shadow: 0 2px 0 #d9952a; line-height: 1.2; vertical-align: middle; }
+
+/* 2) 화면·창 전환 */
+/* 두 화면과 같은 바탕을 밑에도 깔아, 떠오르는 동안 단색이 번쩍 비치지 않게 */
+#app { background: radial-gradient(ellipse at 50% 55%, var(--bg-veil, rgba(20, 14, 60, .28)) 0, rgba(20, 14, 60, .12) 70%), var(--bg-img) center / cover no-repeat, var(--felt-grad); }
+.screen.enter { animation: screenIn .28s ease-out; pointer-events: none; }
+@keyframes screenIn { from { opacity: 0; transform: translateY(10px); } }
+.overlay:not([hidden]) { animation: fadeIn .15s ease-out; }
+.theme-card, #result .result-card { transform-origin: 50% 92%; animation: cardPop .25s cubic-bezier(.3, 1.6, .5, 1); }
+.suit-card { animation: suitIn .2s ease-out; }
+@keyframes suitIn { from { opacity: 0; transform: translateY(8px); } }
+#suitPick.opening .suit-btn { pointer-events: none; }
+/* 승리 축하 제목: 뜨자마자 또렷하게 */
+.cele-title { animation: celeTitle .5s ease-out .08s both; }
+@keyframes celeTitle { 0% { transform: scale(.5); opacity: 0; } 30% { opacity: 1; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+
+/* 3) 창·칸 재질: 놀이 카드처럼 두 겹 테 + 아래 턱(모양 고르기 창은 그대로) */
+/* --lip 아래 턱 = 테 색을 한 단계 짙게(짙은 보라 반투명은 밤하늘 위에서 안 보였다), --ln 흰 줄 안쪽 가는 줄 */
+.card:not(.suit-card) { --lip: #dba53a; --ln: #ffe6a6; background: linear-gradient(180deg, #fffdf7, #fff3df); box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px var(--ln), 0 6px 0 var(--lip), 0 18px 40px rgba(20, 0, 60, .45); }
+#result .result-card { --lip: #dd8fbd; --ln: #ffdcef; }
+#result.lost .result-card { --lip: #6d8fd8; --ln: #bfd3ff; }
+.kid-card { background: linear-gradient(180deg, #fff 60%, #f3ebff) border-box; box-shadow: 0 6px 0 #b9a8e0, 0 16px 28px rgba(20, 0, 60, .4); transition: transform .1s, box-shadow .1s; }
+.kid-card.on { box-shadow: 0 6px 0 #d9952a, 0 16px 28px rgba(20, 0, 60, .4); }
+.kid-card:active { transform: translateY(4px) scale(.98); box-shadow: 0 2px 0 #b9a8e0, 0 6px 14px rgba(20, 0, 60, .4); }
+.kid-card.on:active { box-shadow: 0 2px 0 #d9952a, 0 6px 14px rgba(20, 0, 60, .4); }
+#homeBtn { min-width: 120px; /* 글자가 짧아져도 옆 단추 자리는 그대로 */ box-shadow: 0 5px 0 rgba(52, 24, 104, .35), 0 8px 18px rgba(20, 0, 60, .2); }
+@media (max-height: 430px) { #homeBtn { min-width: 102px; } }
+#homeBtn:active { box-shadow: 0 2px 0 rgba(52, 24, 104, .35); }
+/* 잠긴 테마: 색은 보이게, 자물쇠와 별 값은 흰 칩 하나로 */
+.th-wrap { position: relative; display: block; width: 100%; }
+.th-btn.locked .th-prev { filter: saturate(.8) brightness(.8); }
+.th-btn.locked .th-prev::after { content: ""; background: rgba(40, 30, 80, .2); }
+.th-lock {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 56px; height: 56px; border-radius: 50%; background: #fff; box-shadow: 0 3px 0 rgba(52, 24, 104, .35), 0 6px 12px rgba(20, 0, 60, .35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 13px; font-weight: 900; line-height: 1; color: #7a3d06; white-space: nowrap;
+}
+.th-lock i { position: relative; width: 16px; height: 12px; margin-top: 8px; border-radius: 3px; background: #6a58d8; }
+.th-lock i::before { content: ""; box-sizing: border-box; position: absolute; left: 3px; bottom: 100%; width: 10px; height: 8px; border: 3px solid #6a58d8; border-bottom: 0; border-radius: 6px 6px 0 0; }
+.th-btn.locked b { translate: 0 .55em; }
+.rg-total small { white-space: nowrap; }
+@media (max-width: 520px) and (min-height: 601px) { .rg-row { gap: 5px; } .rg-total { gap: 2px; padding: 4px 9px; } .rg-total small { font-size: 12px; } .rg-jar { margin-right: 0; } }
+@media (max-width: 380px) { .rg-row { gap: 5px; } .rg-total { gap: 2px; padding: 4px 8px; font-size: 18px; } #result:not(.lost) .rg-stars { font-size: 30px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .screen.enter, .overlay:not([hidden]), .theme-card, #result .result-card, .suit-card, .cele-title, .one-btn .ob-face img, .one-layer.theirs .one-btn .ob-face img { animation: none; }
+}
