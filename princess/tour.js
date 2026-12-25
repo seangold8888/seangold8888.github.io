@@ -141,6 +141,9 @@
       const i=el('img');i.alt='';i.draggable=false;i.addEventListener('error',()=>{broken.add(name);i.remove();box.classList.add('is-emoji');box.textContent=emoji;});
       i.src=ART+name+'.webp';box.append(i);return box;
     }
+    // 바탕 그림(작업실·커튼)은 다 받았을 때만 body 에 표시를 붙인다. 못 받으면 옛 그라데이션·줄무늬 그대로, 다시 받지 않는다.
+    const asked=new Set();
+    function backdrop(name,src){if(asked.has(name))return;asked.add(name);const i=new Image();i.onload=()=>d.body.classList.add('has-'+name);i.src=src;}
     // 화면이 통째로 바뀐 직후 같은 자리를 또 눌러 엉뚱한 단추가 눌리지 않게 잠깐 막는다(문제 패널은 자기 잠금이 따로 있다).
     // hold: 그동안은 연타가 이어지면 손을 멈출 때까지(0.4초) 계속 막는다.
     let lockTill=0,holdTill=0;const lock=(ms=600,hold=0)=>{lockTill=performance.now()+ms;holdTill=performance.now()+hold;};
@@ -251,6 +254,7 @@
       one(el('span','tour-how-pic is-emoji','🏆'),'별이 더 많으면 도장!');return box;
     }
     function openHome(){
+      backdrop('atelier',ART+'atelier.webp');
       const c=cur();
       if(c&&(answered(c,0)||answered(c,1)||answered(c,2))){if(ready(c)){startPrep();return;}return openLetters();}
       const copy=el('div','tour-home-copy'),n=Object.keys(save.stamps).length,row=el('div','tour-row');
@@ -326,6 +330,17 @@
 
     // ---------- 봉투 3개 = 문제 3개 ----------
     const THEME={bg:'rgba(74,26,82,.97)',accent:'#ffd86a',buttonText:'#4b285d',ok:'#8ff0b4',top:'max(70px,16vh)'};
+    // 봉투 문제 창은 화면 맨 위에 띄우고, 창 높이만큼 봉투 묶음을 내려 마을 제목과 심사위원 얼굴이 늘 창 아래에 보이게 한다.
+    const ASK={...THEME,top:'max(12px,env(safe-area-inset-top))'};
+    function makeRoom(mine){
+      const top=view.querySelector('.tour-letters-head').offsetTop-view.scrollTop;let timer=0;
+      const stop=()=>clearInterval(timer),fit=()=>{
+        if(mine!==token)return stop();
+        const p=d.querySelector('.gq-layer:not([hidden]) .gq-panel');if(!p)return;
+        view.style.setProperty('--ask-shift',Math.max(0,Math.round(p.getBoundingClientRect().bottom+14-top))+'px');view.classList.add('is-asking');
+      };
+      timer=setInterval(fit,60);return stop;   // 다시 풀기로 창이 길어져도 따라간다
+    }
     const LOOKS=['옷 비밀','장식 비밀','무대 비밀'];
     const name=(cat,id)=>api.itemName(cat,id)||id;
     // 옷장 단추와 같은 그림(고른 색까지). 한 화면에 여러 번 나와도 색이 섞이지 않게 이름을 바꾼다.
@@ -365,6 +380,7 @@
     }
     function openLetters(fresh){
       const t=cur();if(!t)return openHome();
+      backdrop('atelier',ART+'atelier.webp');
       const c=place(t.city),th=F.theme(c.theme),head=el('div','tour-letters-head'),title=el('div','tour-title');
       title.append(el('small','',th.icon+' '+c.name+(t.drill?' · 연습(도장 없음)':save.lap?' · 금 도장 도전':'')),el('strong','',th.title));
       head.append(pic('dodo-dare','tour-mini','🦚'),title,t.drill?'':whoBtn(),closeBtn());
@@ -387,12 +403,13 @@
     async function ask(i,card){
       if(busy)return;busy=true;const mine=token;card.classList.add('is-asking');sfx('page',.45);
       const t=today();if(!t){busy=false;return openHome();}
-      const r=await G.ask({voice:voiceOn(),kid:G.currentKid()||save.kid,title:F.JUDGES[i].name+'의 비밀 봉투',theme:THEME,
+      const roomDone=makeRoom(mine);
+      const r=await G.ask({voice:voiceOn(),kid:G.currentKid()||save.kid,title:F.JUDGES[i].name+'의 비밀 봉투',theme:ASK,
         onWrong:()=>sfx('no',.25),onCorrect:x=>{sfx('correct',.5);return x.firstTry?'비밀 두 개가 열려요!':'비밀 하나가 열려요!';}});
-      if(mine!==token)return;
+      roomDone();if(mine!==token)return;
       if(!t.foe)dress(t);
       openEnvelope(t,i,r.firstTry);keep();busy=false;
-      sfx('unlock',.55);if(r.firstTry)sfx('gem',.4,{at:.18});openLetters(i);
+      sfx('unlock',.55);if(r.firstTry)sfx('gem',.4,{at:.18});openLetters(i);view.classList.add('is-back');
     }
 
     // ---------- 꾸미기 막대(기존 패션쇼 막대와 같은 자리·같은 모양) ----------
@@ -409,7 +426,7 @@
     function startPrep(){
       const t=cur();if(!ready(t))return openHome();
       if(!bar.isConnected){(d.querySelector('.fs-bar')||d.querySelector('.outing-nav')).after(bar);d.body.classList.add('tour-prep');}
-      seen=null;closeView();api.selectTab('dress');
+      seen=null;closeView();api.selectTab('dress');backdrop('foe-curtain',ART+'curtain-teal.webp');
       api.loadSfx?.();   // 처음 쓰는 큰 소리(승리·환호)는 늦으면 재생기가 버린다. 꾸미는 동안 미리 받아 둔다
       // 도도 모델 그림을 미리 받아 둔다(무대에서 바로 보이게)
       try{const c=place(t.city),f=foeOf(c,t.foe),text=api.render(f.state,f.princess);for(const m of new Set([...text.matchAll(/href="([^"#]+)"/g)].map(x=>x[1]))){const i=new Image();i.src=m.replace(/&amp;/g,'&');}}catch(_){}
@@ -453,7 +470,7 @@
       const c=place(t.city),snap=api.snapshot(),foe=foeOf(c,t.foe),plan=steps(c);
       const mineR=F.judge(c.theme,snap.state),foeR=F.judge(c.theme,foe.state);
       t.tries++;keep();
-      const head=el('div','tour-duel-head'),skip=button('⏩',()=>{fast=true;flush();},'tour-x tour-skip');skip.setAttribute('aria-label','빨리 보기');
+      const head=el('div','tour-duel-head'),skip=button('',()=>{fast=true;flush();},'tour-x tour-skip');skip.append(el('i','fs-ff'));skip.setAttribute('aria-label','빨리 보기');
       head.append(el('strong','',c.icon+' '+c.name+' 대결'),skip,closeBtn());
       const arena=el('div','tour-arena is-dark'),me=side('is-me','나',snap.state,snap.princess),fo=side('is-foe','도도 모델',foe.state,foe.princess);
       const cover=el('div','tour-cover');cover.append(el('b','','?'));fo.s.append(cover);

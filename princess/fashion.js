@@ -231,8 +231,8 @@
 
     // ---------- 무대 ----------
     const show=dialog('🎤 패션쇼','fs-show');
-    const skip=button('⏩ 빨리 보기',()=>{fast=true;flushWaits();}),closeShow=button('닫기',()=>{settle();show.node.close();});
-    show.head.append(skip,closeShow);
+    const skip=button('빨리 보기',()=>{fast=true;flushWaits();}),closeShow=button('닫기',()=>{settle();show.node.close();});
+    skip.prepend(el('i','fs-ff'));show.head.append(skip,closeShow);
     const layout=el('div','fs-show-layout'),runway=el('div','fs-runway'),screen=el('div','fs-screen'),screenImg=el('img');screenImg.alt='';screen.append(screenImg);
     const floor=el('div','fs-floor'),spot=el('div','fs-spot'),actor=el('div','fs-actor'),bob=el('div','fs-bob'),sparkles=el('div','fs-sparkles'),curtainL=el('div','fs-curtain fs-curtain-l'),curtainR=el('div','fs-curtain fs-curtain-r');
     const audience=el('div','fs-audience');for(const f of ['🐻','🐱','🐶','🐼','🦊','🐨','🐹','🐧','🐸'])audience.append(el('span','',f));
@@ -303,7 +303,12 @@
       card.append(face,who,stars,text,tip);return {card,stars};
     }
     // 걷는 동안 미리 깔아 두는 빈 별 카드. 차례가 오면 judgeCard 로 바뀐다.
-    function waitingCard(j){const {card}=judgeCard({...j,stars:0,text:'👀 '+j.looks+' 보는 중…',tip:''});card.classList.add('is-waiting');return card;}
+    function waitingCard(j){const {card}=judgeCard({...j,stars:0,text:j.looks+' 보는 중',tip:''}),dots=el('span','fs-dots');dots.append(el('i'),el('i'),el('i'));card.querySelector('.fs-judge-text').append(dots);card.classList.add('is-waiting');return card;}
+    // 걷기와 심사 동안 카드 셋이 오른쪽 판을 채우고(is-tall), 결과가 나오면 .3초 동안 원래 높이로 줄어든다.
+    function settleJudges(){
+      const cards=[...judgesBox.children],old=cards.map(c=>c.offsetHeight);side.classList.remove('is-tall');if(reduce())return;side.classList.add('is-settling');setTimeout(()=>side.classList.remove('is-settling'),320);
+      cards.forEach((c,i)=>{const h=c.offsetHeight;if(old[i]-h>4&&c.animate)c.animate([{height:old[i]+'px'},{height:h+'px'}],{duration:300,easing:'ease-out'});});
+    }
     async function startShow(again){
       if(!active)return;loadArt();
       const snap=api.snapshot(),mine=++token;flushWaits();fast=reduce();saving=false;
@@ -313,7 +318,7 @@
       try{screenImg.src=api.background(run.state.bg);}catch(_){screenImg.removeAttribute('src');}
       try{bob.innerHTML=actorSvg(api.render(run.state,run.princess));}catch(_){bob.replaceChildren(el('p','fs-missing','공주 그림을 불러오지 못했어요.'));}
       banner.textContent=active.icon+' '+active.title;
-      judgesBox.replaceChildren(...JUDGES.map(waitingCard));
+      judgesBox.replaceChildren(...JUDGES.map(waitingCard));side.classList.add('is-tall');
       result.hidden=true;actions.hidden=true;albumBtn.disabled=false;albumBtn.textContent='📸 앨범에 넣기';sparkles.replaceChildren();
       // 상장 그림은 미리 받아 둔다(결과 때 바로 뜨게). 폰에서 한 번 더 걸을 때는 무대가 보이게 맨 위로.
       const kind=run.result.perfect?'trophy':'ribbon';award.dataset.kind=kind;delete award.dataset.fallback;awardImg.hidden=false;
@@ -375,7 +380,7 @@
       goalBtn.textContent=goal?goal.label:'🃏 다음 주제 뽑기 →';goalBtn.classList.toggle('is-trophy',!goal);
       // 상장이 뜨는 동안에는 무대와 단추를 누를 수 없다(움직이는 화면에서 잘못 눌림 방지). 닫기는 그대로 된다.
       show.node.classList.add('is-locked');
-      actions.hidden=false;skip.hidden=true;
+      actions.hidden=false;skip.hidden=true;settleJudges();
       live.textContent=!rec.ok?'진열장에 저장하지 못했어요. 그래도 무대는 최고였어요!':rec.newTrophy?'진열장에 황금 트로피가 생겼어요!':rec.newRibbon?'진열장에 '+run.theme.title+' 리본이 생겼어요!':'관객들이 계속 박수를 쳐요!';
       if(r.perfect){sfx('trophy');sfx('firework',{at:.15});sfx('cheer',{at:.3});}else{sfx('fanfare');sfx('clap');}
       sparkles.replaceChildren();confetti(r.perfect?24:14);burst(['✨','⭐','✦'],r.perfect?8:5);

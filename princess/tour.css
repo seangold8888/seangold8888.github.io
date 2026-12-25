@@ -21,6 +21,16 @@
 /* 고정 판 */
 .tour{position:fixed;inset:0;z-index:9000;display:grid;overflow:auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));color:#442448;background:radial-gradient(circle at 50% 0,#fff3c9,transparent 46%),linear-gradient(150deg,#ffd9ea,#e9dcff 55%,#cfeef0)}
 .tour[hidden]{display:none}
+/* 도도의 재봉 작업실: 그림을 다 받았을 때만 옛 그라데이션 위에 깔고 흰 베일로 글자 대비를 지킨다 */
+.has-atelier :is(.tour-home,.tour-pick)::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#fff8fb8c,#fff8fb8c),url(assets/tour-v1/atelier.webp) 50% 50%/cover no-repeat;animation:tour-fade .3s}
+.has-atelier .tour .tour-letter:not(.is-open),.has-atelier .tour-how li{background:#ffffffe8}
+@keyframes tour-fade{from{opacity:0}}
+/* 봉투 문제가 떠 있는 동안 */
+.tour-pick>*{transition:transform .25s ease-out}
+.tour-pick.is-asking{overflow:hidden}.tour-pick.is-asking>*{transform:translateY(var(--ask-shift,0))}
+.tour-pick.is-back>*{animation:tour-back .25s ease-out}
+@keyframes tour-back{from{transform:translateY(var(--ask-shift,0))}}
+html[data-play] .gq-layer .gq-panel{border:2px solid #ffd86a;background:linear-gradient(#7d4596,#4a1f5e);box-shadow:inset 0 2px 0 #ffffff38,0 6px 0 #2f1240,0 18px 34px #2f124066}
 .tour-x{min-width:48px;min-height:48px;border-radius:50%;border:2px solid #fff;background:#5a2a63;color:#fff;font:inherit;font-size:18px;font-weight:900;cursor:pointer;flex:none}
 .tour-say{position:relative;margin:0;padding:14px 20px;border-radius:22px;background:#fff;border:3px solid #ffd86a;font-size:clamp(18px,2.6vw,25px);font-weight:900;line-height:1.4;word-break:keep-all}
 .tour-home{grid-template-columns:auto minmax(0,460px);align-content:safe center;justify-content:center;align-items:center;gap:20px 36px}
@@ -126,7 +136,7 @@ body.tour-prep .fs-bar:not(.tour-bar),body.tour-prep .outing-quest{display:none}
 /* 대결 무대 */
 .tour-duel{grid-template-rows:auto minmax(0,1fr) auto;gap:10px;background:radial-gradient(ellipse at 50% 0,#6c3590,#26123a 62%,#160a22);color:#fff}
 .tour-duel-head{display:flex;align-items:center;gap:10px}.tour-duel-head strong{flex:1;font-size:22px}
-.tour-skip{background:#ffffff2b}
+.tour-skip{background:#ffffff2b}.tour-skip .fs-ff{margin:0}
 .tour-arena{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:6px;min-height:280px;border-radius:26px;overflow:hidden;border:4px solid #ffd86a}
 .tour-side{position:relative;overflow:hidden;isolation:isolate;transition:filter .5s}
 .tour-side-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;z-index:-2}
@@ -141,6 +151,10 @@ body.tour-prep .fs-bar:not(.tour-bar),body.tour-prep .outing-quest{display:none}
 @keyframes tour-pose{40%{transform:translateY(-10px) rotate(-3deg)}70%{transform:rotate(2deg)}}
 .tour-arena.is-dark .tour-side{filter:brightness(.45)}
 .tour-cover{position:absolute;inset:0;display:grid;place-items:center;background:repeating-linear-gradient(90deg,#0f7f8a 0 22px,#0b6470 22px 36px,#1796a1 36px 48px);transition:transform .7s cubic-bezier(.6,0,.3,1);color:#ffd86a;font-size:clamp(90px,16vw,170px)}
+.tour-cover b{position:relative;z-index:1;line-height:1;color:#ffb800;-webkit-text-stroke:16px #fff;paint-order:stroke fill;filter:drop-shadow(0 6px 0 #0a5560) drop-shadow(0 10px 12px #03282e99)}
+/* 패션쇼 벨벳 커튼 그림에서 천만 청록으로 바꾼 것(금술은 그대로)을 좌우로 깐다. 못 받으면 위의 줄무늬 */
+.has-foe-curtain .tour-cover::before,.has-foe-curtain .tour-cover::after{content:"";position:absolute;top:0;bottom:0;left:0;width:51%;background:url(assets/tour-v1/curtain-teal.webp) 0 0/100% 100%}
+.has-foe-curtain .tour-cover::after{left:auto;right:0;transform:scaleX(-1)}
 .is-shown .tour-cover{transform:translateY(-102%)}.is-shown .tour-act>svg{animation:tour-pose .7s .5s}
 .tour-plate{position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:6px;padding:5px 14px;border-radius:99px;background:#d83e8a;font-size:16px;font-weight:900;box-shadow:0 3px 0 #0004}
 .is-foe .tour-plate{left:auto;right:10px;background:#0c7a86}
@@ -198,10 +212,10 @@ body.tour-prep .fs-bar:not(.tour-bar),body.tour-prep .outing-quest{display:none}
   .tour-stamps{gap:4px}.tour-slot{border-width:2px;font-size:14px}
   .tour-mini{height:60px}.tour-title small{font-size:15px}
   .tour-letters{grid-template-columns:minmax(0,1fr);gap:9px}
-  .tour-letter{min-height:0;display:grid;grid-template-columns:92px 1fr auto;padding:9px 12px;gap:8px;border-radius:20px}
+  .tour-letter{min-height:0;display:grid;grid-template-columns:78px minmax(0,1fr) auto;padding:9px 12px;gap:8px;border-radius:20px}
   .tour-letter-who{grid-template-columns:auto;justify-items:center;text-align:center;font-size:16px}.tour-letter-who small{font-size:12.5px}.tour-letter-who .tour-face{grid-row:auto}
   .tour-env,.is-open .tour-env{height:80px;width:100px}.is-open .tour-env{height:62px;width:62px}.tour-letter.is-open{grid-template-columns:78px 62px 1fr}
-  .tour-letter-go{margin:0;padding:10px 11px;font-size:14px;word-break:keep-all;max-width:74px}
+  .tour-letter-go{margin:0;padding:11px 13px;font-size:15px;white-space:nowrap;letter-spacing:-.03em}
   .tour-secret{flex-direction:row;justify-content:space-between;padding:3px 9px;font-size:13px;min-height:42px}.tour-secret>b{font-size:22px;line-height:34px}
   .tour-art{height:36px;gap:2px}.tour-art img,.tour-art .tour-thumb{width:32px}.tour-secret>span:last-child{white-space:nowrap}.tour-art img.is-bg{height:32px}.tour-secret .tour-dot{width:21px;height:21px;border-width:2px}
   .tour-duel-head strong{font-size:18px}

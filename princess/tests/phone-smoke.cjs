@@ -110,7 +110,7 @@ async function shot(p,name){if(shots)await p.screenshot({path:path.join(shots,na
     await p.locator(".fs-runway.is-walking").waitFor({timeout:5000});
     await fitsViewport(p,".fs-show","fashion show dialog");await fitsViewport(p,".fs-show .fs-runway","runway",true);
     await shot(p,tag+"-8-runway");
-    await tap(show.getByRole("button",{name:"⏩ 빨리 보기",exact:true}));
+    await tap(show.getByRole("button",{name:"빨리 보기",exact:true}));
     await show.locator(".fs-result").waitFor({state:"visible",timeout:25000});
     assert.equal(await show.locator(".fs-judge").count(),3);
     await fitsViewport(p,".fs-show","fashion show result");

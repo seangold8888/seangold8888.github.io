@@ -78,7 +78,7 @@ const runs=[{viewport:{width:1180,height:820},theme:"beach",muted:false},{viewpo
    assert.equal(await show.getByRole("button",{name:"✓ 앨범에 넣었어요",exact:true}).isDisabled(),true);
    // Replay with the skip button finishes immediately and keeps the trophy.
    await show.getByRole("button",{name:"🔁 한 번 더 걷기",exact:true}).click();
-   await show.getByRole("button",{name:"⏩ 빨리 보기",exact:true}).click();
+   await show.getByRole("button",{name:"빨리 보기",exact:true}).click();
    await show.locator(".fs-result").waitFor({state:"visible",timeout:3000});
    assert.equal(await show.getByRole("button",{name:"📸 앨범에 넣기",exact:true}).isDisabled(),false,"new show can be saved again");
    await show.getByRole("button",{name:"🏆 진열장",exact:true}).click();
@@ -98,7 +98,7 @@ const runs=[{viewport:{width:1180,height:820},theme:"beach",muted:false},{viewpo
    await p.reload();await bar.waitFor({state:"visible"});
    await choose("crown",await p.evaluate(()=>PrincessFashion.suggestions("crown","starry")[0]));
    await bar.getByRole("button",{name:/무대로! 🎤$/}).click();
-   await show.getByRole("button",{name:"⏩ 빨리 보기",exact:true}).click();
+   await show.getByRole("button",{name:"빨리 보기",exact:true}).click();
    await show.locator(".fs-result").waitFor({state:"visible",timeout:3000});
    const stars=await show.locator(".fs-judge").evaluateAll(n=>n.map(x=>+x.dataset.stars));
    assert.ok(stars.every(s=>s>=3),String(stars));assert.equal(await show.locator(".fs-result").getAttribute("data-award"),stars.reduce((a,b)=>a+b,0)===15?"trophy":"ribbon");

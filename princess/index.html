@@ -21,8 +21,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 <title>드레스 업: 마음대로 꾸며요!</title>
 <link rel="stylesheet" href="outings.css?v=1">
 <link rel="stylesheet" href="journey.css?v=1">
-<link rel="stylesheet" href="fashion.css?v=3">
-<link rel="stylesheet" href="tour.css?v=3">
+<link rel="stylesheet" href="fashion.css?v=4">
+<link rel="stylesheet" href="tour.css?v=4">
 <style>
   :root{
     --rose:#ff74b8; --rose-deep:#d83e8a; --lilac:#a88cff; --cream:#fff8fc; --ink:#432449; --ink-soft:#806484;
@@ -153,13 +153,23 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   .item:active{transform:scale(.95)}
   .item.on{box-shadow:0 0 0 4px var(--rose),0 7px 0 rgba(154,46,106,.16),0 14px 24px rgba(216,62,138,.16);background:linear-gradient(160deg,#fff,#fff0f8)}
   .item.on::after{content:"✓";position:absolute;top:5px;right:6px;width:22px;height:22px;border-radius:50%;background:linear-gradient(145deg,#f25baa,#c93480);color:#fff;font-size:14px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 3px 8px rgba(94,33,75,.28)}
-  .item svg{width:100%;aspect-ratio:1;display:block;border-radius:13px;background:radial-gradient(circle at 35% 25%,#fff 0 9%,transparent 10%),linear-gradient(160deg,#fff3fa,#e9f1ff);box-shadow:inset 0 0 0 1px rgba(131,91,144,.08)}
-  .item.pr svg{background:radial-gradient(circle at 30% 20%,#fff 0 8%,transparent 9%),linear-gradient(160deg,#ffe7f3,#ded8ff)}
+  .item svg{width:100%;aspect-ratio:1;display:block;border-radius:13px;background:linear-gradient(160deg,#fff3fa,#e9f1ff);box-shadow:inset 0 0 0 1px rgba(131,91,144,.08)}
+  .item.pr svg{background:linear-gradient(160deg,#ffe7f3,#ded8ff)}
   @media (hover:hover){
     .btn:hover{filter:brightness(1.035);transform:translateY(-1px)}
     .item:hover{transform:translateY(-2px);box-shadow:0 7px 0 rgba(83,40,91,.11),0 14px 24px rgba(83,40,91,.12)}
   }
-  .item .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  /* 이름은 두 줄까지. 한 줄 이름도 같은 높이라 칸이 가지런하다 */
+  .item .nm{display:flex;align-items:center;justify-content:center;height:2.4em;line-height:1.2;max-width:100%;overflow:hidden;text-align:center;word-break:keep-all}
+  /* 탭 10개: 넓은 화면은 한 줄에 모두, 좁은 화면은 밀기 + 오른쪽 끝을 흐려 '더 있음'을 알린다 */
+  @media (min-width:900px) and (min-height:501px){
+    #tabs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;overflow:visible}
+    .tab{min-width:0;padding:7px 0;font-size:13px;border-radius:15px}
+    .tab .ic{width:34px;height:34px}.tab .wardrobe-icon{width:30px;height:30px}
+  }
+  @media (max-width:899px),(max-height:500px){
+    #tabs{padding-right:24px!important;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 24px),#0000);mask:linear-gradient(90deg,#000 calc(100% - 24px),#0000)}
+  }
   #intro{
     flex:0 0 auto;font-size:clamp(14px,2vw,15px);font-weight:800;color:var(--ink-soft);padding:3px 7px;line-height:1.45;
   }
@@ -223,6 +233,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     #tabs{gap:6px;padding:2px 2px 5px;scroll-snap-type:x proximity}
     .item{border-radius:16px;padding:5px 4px 6px;gap:3px;font-size:12.5px}
     .item svg{border-radius:11px;flex:none}
+    .item .nm{height:auto;min-height:1.1em;max-height:2.2em;line-height:1.1;font-size:12px}
     #albumEmpty{grid-column:1/-1}
     .item.on::after{top:3px;right:4px;width:20px;height:20px;font-size:12px}
     #nameTag{font-size:13px;padding:3px 10px;box-shadow:0 3px 0 rgba(111,61,117,.12),0 6px 14px rgba(74,44,79,.14)}
@@ -234,7 +245,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     .fs-bar-title{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:14px}
     .fs-chips{order:5;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px}
     .fs-chips::-webkit-scrollbar{display:none}
-    .fs-chip{flex:none;padding:6px 10px;font-size:13px}
+    .fs-chip{flex:1 0 auto;padding:6px 5px;font-size:12.5px;letter-spacing:-.04em}
+    .fs-chips{gap:4px}
     .fs-bar .fs-button{min-height:44px;padding:8px 10px;font-size:14px}
     .fs-bar .fs-go{padding-inline:12px;font-size:15px}
     .fs-bar .fs-close{min-width:44px;padding-inline:0}
@@ -267,7 +279,8 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     }
     #panel::before{content:"";position:absolute;top:4px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:4px;background:rgba(128,100,132,.28)}
     #items{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:max-content;gap:6px;padding:3px 1px 10px}
-    #items .item svg{aspect-ratio:10/9}
+    #items .item svg{aspect-ratio:5/4}
+    #items .item{padding-bottom:4px}
     #tabs{padding-bottom:3px}
     .outing-quest>div{flex-basis:100%}
     .outing-quest .outing-button{flex:1 1 auto;white-space:nowrap;padding-inline:6px}
@@ -420,14 +433,14 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
 <script src="../assets/sfx/kit.js?v=1"></script>
 <script src="../assets/study/princess-growth.js?v=2"></script>
 <script src="journey.js?v=3"></script>
-<script src="fashion.js?v=4"></script>
+<script src="fashion.js?v=5"></script>
 <script src="../math/curriculum.js?v=21"></script>
 <script src="../math/learning.js?v=30"></script>
 <script src="../math/store.js?v=34"></script>
 <script src="../assets/study/math-bridge.js?v=3"></script>
 <script src="../assets/study/kid-voices.js?v=2"></script>
 <script src="../assets/study/game-quiz.js?v=6"></script>
-<script src="tour.js?v=3"></script>
+<script src="tour.js?v=4"></script>
 <script src="../assets/bgm/bgm-player.js?v=66"></script>
 <script>
 (function () {
