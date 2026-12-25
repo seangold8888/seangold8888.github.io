@@ -33,11 +33,11 @@ export function createPlayerHud(hudRoot, name, progress = null) {
     <div class="touch-controls" aria-label="모바일 전투 조작">
       <div class="touch-stick" id="touch-stick" aria-label="이동 스틱"><div class="touch-stick-nub"></div></div>
       <div class="touch-actions">
-        <button type="button" data-touch-action="ranged"><span class="key-code">K</span><span class="key-icon" aria-hidden="true">➶</span><span class="key-label">활</span></button>
-        <button type="button" data-touch-action="mount"><span class="key-code">F</span><span class="key-icon" aria-hidden="true">♞</span><span class="key-label">승마</span></button>
-        <button type="button" data-touch-action="skill"><span class="key-code">L</span><span class="key-icon" aria-hidden="true">✦</span><span class="key-label">필살기</span></button>
-        <button type="button" data-touch-action="dash"><span class="key-code">I</span><span class="key-label">돌진기</span><span class="key-sub">준비 완료</span></button>
-        <button type="button" data-touch-action="attack"><span class="key-code">J</span><span class="key-label">공격</span><span class="key-sub">꾹 · 강공</span></button>
+        <button type="button" data-touch-action="ranged"><span class="key-code">K</span><span class="key-icon" data-icon="bow" aria-hidden="true"></span><span class="key-label">활</span></button>
+        <button type="button" data-touch-action="mount"><span class="key-code">F</span><span class="key-icon" data-icon="horse" aria-hidden="true"></span><span class="key-label">승마</span></button>
+        <button type="button" data-touch-action="skill"><span class="key-code">L</span><span class="key-icon" data-icon="flash" aria-hidden="true"></span><span class="key-label">필살기</span></button>
+        <button type="button" data-touch-action="dash"><span class="key-code">I</span><span class="key-icon" data-icon="wind" aria-hidden="true"></span><span class="key-label">돌진기</span><span class="key-sub">준비 완료</span></button>
+        <button type="button" data-touch-action="attack"><span class="key-code">J</span><span class="key-icon" data-icon="blade" aria-hidden="true"></span><span class="key-label">공격</span><span class="key-sub">꾹 · 강공</span></button>
       </div>
     </div>
     <div class="dash-readout"></div>
@@ -58,9 +58,6 @@ export function createPlayerHud(hudRoot, name, progress = null) {
   // 도보/기마에 따라 같은 버튼의 글자를 바꾼다. 아이가 '지금 누르면 무엇이 나가는지'를 버튼에서 읽는다.
   const applyMode = () => {
     const labels = mountedMode ? mountedLabels : null;
-    let attackIcon = attackButton.querySelector('.key-icon');
-    if (!attackIcon) { attackIcon = document.createElement('span'); attackIcon.className = 'key-icon'; attackIcon.setAttribute('aria-hidden', 'true'); attackButton.insertBefore(attackIcon, attackButton.querySelector('.key-label')); }
-    attackIcon.hidden = !labels; setText(attackIcon, labels ? labels.icon : '');
     setText(attackButton.querySelector('.key-label'), labels ? labels.attack : '공격');
     setText(attackButton.querySelector('.key-sub'), labels ? labels.attackSub : '꾹 · 강공');
     attackButton.setAttribute('aria-label', labels ? '말 위 공격 ' + labels.attack + ', 길게 누르면 짓밟기' : '공격, 길게 누르면 강공');
@@ -101,6 +98,8 @@ export function createPlayerHud(hudRoot, name, progress = null) {
         const button = el.querySelector('[data-touch-action=' + action + ']');
         button.classList.toggle('unavailable', !enabled);
         button.querySelector('.key-label').textContent = label;
+        // 활이 아닌 원거리(부채·투척)와 말이 아닌 탈것은 그 느낌에 맞는 그림으로
+        button.querySelector('.key-icon').dataset.icon = action === 'mount' ? (label === '승마' ? 'horse' : 'wind') : /활|탄궁/.test(label) ? 'bow' : /부채|우선|파초선/.test(label) ? 'wind' : 'flash';
         let availability = button.querySelector('.availability');
         if (!availability) { availability = document.createElement('span'); availability.className = 'key-sub availability'; button.appendChild(availability); }
         availability.textContent = enabled ? '' : '미지원';
@@ -130,7 +129,12 @@ export function createPlayerHud(hudRoot, name, progress = null) {
     setKo(n) { if (n === koShown) return; if (n > koShown) pop(ko, 1.2, 180); koShown = n; ko.textContent = n; },
     // 체력 바닥: 체력줄이 두꺼워지고 가장자리가 붉어진다. 붉은 빛은 2초 뒤 옅게 남는다(CSS).
     setCrisis(on) { el.classList.toggle('crisis', on); },
-    setObjective(text) { objective.textContent = text; },
+    // 폰에서는 꼬리(' · 1/7', 머리 줄에 이미 있음)를 숨기고, 긴 적장 이름 대신 짧은 말을 보인다(CSS).
+    setObjective(text) {
+      const [, main, tail = ''] = text.match(/^(.*?)( · \d+\/\d+)?$/s);
+      objective.textContent = main; objective.dataset.short = /격파하라$/.test(main) ? '적장을 격파하라' : '';
+      if (tail) { const small = document.createElement('span'); small.className = 'objective-tail'; small.textContent = tail; objective.appendChild(small); }
+    },
     setStage(wave, total) { const safeTotal = Math.max(1, total || 1); stageCount.textContent = `${Math.min(safeTotal, Math.max(1, wave || 1))} / ${safeTotal}`; stageFill.style.transform = `scaleX(${Math.max(0, Math.min(1, (wave || 0) / safeTotal))})`; },
     // labels: mountedButtonLabels() 결과. 같은 값이면 DOM을 건드리지 않는다.
     setMountedMode(mounted, labels = null) {

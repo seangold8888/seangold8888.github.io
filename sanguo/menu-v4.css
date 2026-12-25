@@ -113,3 +113,28 @@
 @media(max-width:680px),(max-height:560px){.cm-parties button{flex-direction:column}.cm-parties button small{margin-top:1px}}
 /* 폰: 출진 띠 아래 틈으로 뒤 칸이 비치지 않게 띠를 화면 끝까지 */
 @media(max-width:680px),(max-height:560px){.cm-launchbar{border-bottom:0;border-radius:4px 4px 0 0;box-shadow:0 40px 0 #14110f,0 -8px 24px #0b080780}}
+
+/* ---- 화면 품질 셋째 바퀴 (12-25): 밤 진영 바탕, 한 줄 머리글, 옻칠 틀 ---- */
+html[data-play="sanguo"] .command-menu.screen{background:linear-gradient(#0e0b0a99,#0e0b0a80 55%,#0e0b0a40),#0b0605 url('art/ui/menu-bg-v1.webp') 50% calc(100% + 140px)/cover no-repeat}
+@media(max-width:680px){html[data-play="sanguo"] .command-menu.screen{background-position:0 0,5% calc(100% + 165px)}}
+/* 바탕은 그대로 있고 안쪽만 굴러간다 */
+.cm-header>div{flex:1;display:flex;align-items:center;gap:16px;min-width:0}
+.cm-header .cm-eyebrow{display:none}
+.cm-header h1{margin:0;color:#f3dfb3;text-shadow:0 2px 8px #000}
+html[data-play="sanguo"] .cm-header p{flex:1;min-width:0;color:#d6c5a2;text-shadow:0 1px 4px #000}
+html[data-play="sanguo"] .cm-header .cm-voice-link{display:inline-flex;align-items:center;flex:none;min-height:44px;padding:0 14px;border:1px solid #c29045;border-radius:4px;background:linear-gradient(145deg,#14110f,#1d120d);box-shadow:inset 0 0 0 3px #0b0807,inset 0 0 0 4px #c2904540,0 4px 10px #0006;color:#f2d8a2;font-size:13px;font-weight:800;text-decoration:none}
+#menu-more{align-self:stretch;min-height:52px;margin-top:-6px;font-size:17px}
+/* 고르기 큰 칸 둘: 틀은 칸 위에 얹어 그린다(전장 그림 띠가 모서리를 가리지 않게) */
+.cm-panel{position:relative;border-color:transparent;background:#180d0af2}
+.cm-panel::after{content:"";position:absolute;inset:-5px;pointer-events:none;border:1px solid transparent;border-image:url('art/ui/panel-v1.webp') 78 stretch;border-image-width:36px}
+.cm-stage-brief{border-bottom:0}
+.cm-stage,.cm-hero,.cm-difficulties button{border-color:transparent;background:#ffd9a00f}
+.cm-stage.coming{border-color:transparent;background:#ffd9a008}
+.cm-factions{border-color:transparent;background:#0006}
+@media(max-width:680px),(max-height:560px){.cm-panel::after{inset:-4px;border-image-width:26px}}
+@media(max-width:680px){
+.cm-header{flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px}
+.cm-header>div{gap:10px}.cm-header h1{flex:1;font-size:26px;white-space:nowrap}.cm-header p{display:none}
+html[data-play="sanguo"] .cm-header .cm-voice-link{padding:0 11px}
+#menu-more{margin-top:0;font-size:16px}
+}

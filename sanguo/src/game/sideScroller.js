@@ -5,6 +5,7 @@ import { tintSheet, TROOP_TINT, BOSS_TINT } from './tint.js';
 import { getDifficulty, difficultyLevels, attackerBudget } from './difficulty.js';
 import { createHudRoot, createEnemyHud, createPlayerHud, showBanner, showBigTitle, showToast } from './hud.js';
 import { showResult } from '../ui/result.js';
+import { inkWipe } from '../ui/inkWipe.js';
 import { awardBattleProgress, getCombatGrowth, weaponEnhanceText } from './progression.js';
 import { dashSkill, startDashState, collectDashHits } from './dashSkills.js';
 import { combatBounds, clampCombatX, constrainEnemy, waveSpawnX } from './combatBounds.js';
@@ -1839,7 +1840,10 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
         // 적장은 병사보다 먼저, 화면 안에 선다. 폰은 화면이 좁아 등장하는 동안 카메라가 다녀온다.
         const bossSide = waveGate - 24 - player.x >= 430 ? 1 : -1, distance = clamp(width * .62 - 190, 430, 560);
         spawnX = clampCombatX(player.x + bossSide * distance, combatBounds(worldWidth, waveGate), 24); facing = -bossSide;
-        intro.pan = width < 700 || bossSide < 0;
+        // 상자 위에 겹쳐 서지 않게 그만큼 더 떨어져 선다.
+        const onBox = props.some((prop) => !prop.collected && ['crate', 'scroll'].includes(prop.type) && Math.abs(prop.x - spawnX) < 120);
+        if (onBox) spawnX = clampCombatX(spawnX + bossSide * 160, combatBounds(worldWidth, waveGate), 24);
+        intro.pan = width < 700 || bossSide < 0 || onBox;
       }
       // 역할을 분리해야 ‘궁수 지원대’가 실제 플레이에서도 읽힌다.
       const role = isLead ? 'captain' : plan.archer && i % 3 !== 0 ? 'archer' : wave >= 3 && i % 3 === 0 ? 'heavy' : 'soldier';
@@ -2556,7 +2560,7 @@ export async function startSideBattle(heroId = 'guanyu', stageKey = 'hulao', { o
     // 일기토 경험치는 상대마다 첫 승리 때만. 재대결과 패배로는 쌓이지 않는다.
     const rewards = duel && !duel.firstWin ? null : awardBattleProgress(heroId, { win, ko: player.ko, stageKey, difficultyId: diff.id, quizFirstTries });
     if (duel) { setTimeout(() => { document.getElementById('ui').innerHTML = ''; duel.onEnd({ win, rewards, bestCombo, heroName, muted: audio.isMuted(), cue: (name, gain) => audio.cue(name, gain) }); }, 60); return; }
-    setTimeout(() => { document.getElementById('ui').innerHTML = ''; showResult(document.getElementById('ui'), { win, heroName, heroArt: heroPortraitArt(heroId), bestCombo, onLevelUp: () => audio.cue('levelup', .6), enemyName: bossLabel, weaponName, rewards, story: stageInfo?.work === 'xiyou' || stageInfo?.work === 'korea' ? stageInfo : null, onRetry: () => { document.getElementById('ui').innerHTML = ''; startSideBattle(heroId, stageKey, { onExit }).catch((error) => { console.error(error); onExit?.(); }); }, onMenu: () => onExit?.() }); }, outro ? 60 : 450);
+    setTimeout(() => inkWipe(() => { document.getElementById('ui').innerHTML = ''; showResult(document.getElementById('ui'), { win, heroName, heroArt: heroPortraitArt(heroId), bestCombo, onLevelUp: () => audio.cue('levelup', .6), enemyName: bossLabel, weaponName, rewards, story: stageInfo?.work === 'xiyou' || stageInfo?.work === 'korea' ? stageInfo : null, onRetry: () => { document.getElementById('ui').innerHTML = ''; startSideBattle(heroId, stageKey, { onExit }).catch((error) => { console.error(error); onExit?.(); }); }, onMenu: () => onExit?.() }); }, true), outro ? 60 : 450);
   }
 
   // 맞아서 떨어지면 말은 뒤에 남고, 말 위 기술은 그 자리에서 끊긴다.

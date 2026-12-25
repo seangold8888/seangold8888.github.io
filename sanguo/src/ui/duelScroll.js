@@ -105,7 +105,7 @@ function openScroll(foe, kidId, ctx, refresh) {
       <button type="button" class="duel-sub" data-how>놀이 방법</button>
     </div>`);
   const main = el.querySelector('.duel-main'), secret = el.querySelector('.duel-secret');
-  const label = () => { secret.classList.toggle('open', !left); if (main) { main.textContent = left ? `문제 ${left}개로 봉인 끊기` : '⚔️ 일기토 출전!'; main.classList.toggle('go', !left); } };
+  const label = () => { secret.classList.toggle('open', !left); if (main) { main.textContent = left ? `문제 ${left}개로 봉인 끊기` : '일기토 출전!'; main.classList.toggle('go', !left); } };
   label();
   let busy = false;
   arm(el, 350, {
@@ -169,7 +169,7 @@ function showEnd(duel, info, kidId, ctx) {
   const el = layer(info.win ? `<div class="duel-sheet duel-end win">${winBody}</div>`
     : `<div class="duel-sheet duel-end"><div class="duel-stamp">${face(foe.id)}</div><h2>아깝다! 다시 붙어 볼까?</h2><p class="duel-tip"><b>이기는 법</b>${foe.tip}</p>
       ${kid.eased[foe.id] && !kid.stamps[foe.id] ? `<p class="duel-growth">${foe.name}도 지쳤다! 체력이 줄었다</p>` : ''}
-      <button type="button" class="duel-main go" data-again>⚔️ 다시 붙기</button>${menuButton}</div>`, 'duel-result');
+      <button type="button" class="duel-main go" data-again>다시 붙기</button>${menuButton}</div>`, 'duel-result');
   if (info.win) setTimeout(() => { info.cue('thud', .7); info.cue(champion ? 'fanfare' : 'golden', .5); }, 450);
   const leave = () => { el.remove(); duel.onMenu(); };
   arm(el, info.win ? 900 : 700, { '[data-menu]': leave, '[data-next]': () => { openNext = true; sound('page', .5); leave(); }, '[data-again]': () => startFight(foe, kidId, ctx) });

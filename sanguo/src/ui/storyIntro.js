@@ -8,11 +8,11 @@ function renderFamilyIntro(root, heroId, stageKey, { onBegin, onBack }) {
   const hero = workPerson(heroId), combat = workStats(heroId), weapon = workWeapon(heroId).name;
   root.innerHTML = `
     <div class="screen story-screen"><div class="screen-inner story-layout">
-      <div class="story-year">우리 영웅 · 이야기 속 모험</div><div class="story-symbol">${combat.symbol}</div>
+      <div class="story-year">우리 영웅 · 이야기 속 모험</div><div class="story-symbol">${combat.sigil}</div>
       <h1>${hero.name}의 ${info.title.split(' · ')[0]} 모험</h1><p class="story-opening">${FAMILY_FICTION_NOTE}</p>
       <div class="story-panels">
         <section class="story-panel hero-brief"><span class="story-label">출전 영웅</span><h2>${hero.name} <small>${weapon}</small></h2><p>${hero.bio}</p>
-          <div class="story-special">${combat.special} · ${combat.style}</div>${growthBrief(heroId, weapon)}</section>
+          <div class="story-special"><i class="story-seal">${combat.sigil}</i> ${combat.special} · ${combat.style}</div>${growthBrief(heroId, weapon)}</section>
         <section class="story-panel"><span class="story-label">이야기 속 전장</span><h2>${info.title}</h2><p>${info.scene_intro || info.lesson || ''}</p>
           <div class="story-mission"><b>임무</b> ${info.mission || ''}</div></section>
       </div>
@@ -38,12 +38,12 @@ function renderWorkIntro(root, heroId, stageKey, { onBegin, onBack }) {
   const weaponName = workWeapon(heroId)?.name || signature(heroId).name;
   root.innerHTML = `
     <div class="screen story-screen"><div class="screen-inner story-layout">
-      <div class="story-year">${info.year}</div><div class="story-symbol">${combat.symbol || '⚔'}</div>
+      <div class="story-year">${info.year}</div><div class="story-symbol">${combat.sigil}</div>
       <h1>${info.title}</h1><p class="story-opening">${info.scene_intro}</p>
       <div class="story-panels">
         <section class="story-panel hero-brief"><span class="story-label">출전 인물</span>
           <h2>${hero.name} <small>${weaponName}</small></h2><p>${hero.bio}</p>
-          <div class="story-special">${combat.symbol || ''} ${combat.special} · ${combat.style}</div>${growthBrief(heroId, weaponName)}</section>
+          <div class="story-special"><i class="story-seal">${combat.sigil}</i> ${combat.special} · ${combat.style}</div>${growthBrief(heroId, weaponName)}</section>
         <section class="story-panel"><span class="story-label">이 장면</span>
           <h2>${info.title.split(' · ').slice(-1)[0]}</h2><p>${info.lesson}</p>
           <div class="story-mission"><b>임무</b> ${info.mission}</div></section>
@@ -86,12 +86,12 @@ export function showStoryIntro(root, { heroId = 'guanyu', stageKey = 'hulao', on
     const s = stage(stageKey), hero = person(heroId), combat = stats(heroId);
     root.innerHTML = `
       <div class="screen story-screen"><div class="screen-inner story-layout">
-        <div class="story-year">${s.year}</div><div class="story-symbol">${combat.symbol || '⚔'}</div>
+        <div class="story-year">${s.year}</div><div class="story-symbol">${combat.sigil}</div>
         <h1>${s.title}</h1><p class="story-opening">${s.mission || ''}</p>
         <div class="story-panels">
           <section class="story-panel hero-brief"><span class="story-label">출전 장수</span>
             <h2>${hero.name} <small>${signature(heroId).name}</small></h2><p>${hero.bio}</p>
-            <div class="story-special">${combat.symbol} ${combat.special} · ${combat.style}</div>${growthBrief(heroId, signature(heroId).name)}</section>
+            <div class="story-special"><i class="story-seal">${combat.sigil}</i> ${combat.special} · ${combat.style}</div>${growthBrief(heroId, signature(heroId).name)}</section>
           <section class="story-panel"><span class="story-label">이 전장</span>
             <h2>${s.bossName || ''}</h2><p>${s.lesson || ''}</p>
             <div class="story-mission"><b>임무</b> ${s.mission || ''}</div></section>
@@ -113,7 +113,7 @@ export function showStoryIntro(root, { heroId = 'guanyu', stageKey = 'hulao', on
   root.innerHTML = `
     <div class="screen story-screen"><div class="screen-inner story-layout">
       <div class="story-year">${chapter.year} · 제2장</div><div class="story-symbol">${chapter.symbol}</div><h1>${chapter.title}</h1><p class="story-opening">${opening.text}</p>
-      <div class="story-panels"><section class="story-panel hero-brief"><span class="story-label">출전 장수</span><h2>${hero.name} <small>${signature(heroId).name}</small></h2><p>${hero.bio}</p><div class="story-special">${combat.symbol} ${combat.special} · ${combat.style}</div>${growthBrief(heroId, signature(heroId).name)}</section>
+      <div class="story-panels"><section class="story-panel hero-brief"><span class="story-label">출전 장수</span><h2>${hero.name} <small>${signature(heroId).name}</small></h2><p>${hero.bio}</p><div class="story-special"><i class="story-seal">${combat.sigil}</i> ${combat.special} · ${combat.style}</div>${growthBrief(heroId, signature(heroId).name)}</section>
       <section class="story-panel"><span class="story-label">${scene.badge}</span><h2>${battlefield.title}</h2><p>${scene.text}</p><div class="story-mission"><b>임무</b> ${battlefield.mission}</div></section></div>
       <section class="record-card"><span class="story-label">정사와 연의</span><h3>${fact.title}</h3><div class="record-grid"><p><b>역사 기록</b>${fact.history}</p><p><b>삼국지연의</b>${fact.novel}</p></div></section>
       <div class="story-actions"><button class="btn" id="story-back"><span class="btn-t">장수 다시 선택</span></button><button class="btn primary" id="story-begin"><span class="btn-t">${hero.name} 출진 · 전투 시작</span><span class="btn-k">ENTER</span></button></div>

@@ -3,6 +3,7 @@ import { startSideBattle } from './game/sideScroller.js';
 import { showTitle } from './ui/title.js';
 import { showStoryIntro } from './ui/storyIntro.js';
 import { showWorkSelect } from './ui/workSelect.js';
+import { inkWipe } from './ui/inkWipe.js';
 
 const boot = document.getElementById('boot');
 const uiRoot = document.getElementById('ui');
@@ -39,7 +40,7 @@ async function main() {
 
   // 메인 화면 = 삼국지·서유기·한국 명장 작품 선택. 옛 삼국지 전용 타이틀은 사용하지 않는다.
   const openBrowse = () => showWorkSelect(uiRoot, {
-    onConfirm: (heroId, stageKey) => openStory(heroId, stageKey, openBrowse),
+    onConfirm: (heroId, stageKey) => inkWipe(() => openStory(heroId, stageKey, openBrowse)),
     onBack: null,
     // 일기토는 이야기 화면 없이 곧바로 비무대로 간다.
     onDuel: (heroId, duel) => { uiRoot.innerHTML = ''; return startSideBattle(heroId, 'duel', { onExit: openBrowse, duel: { ...duel, onMenu: openBrowse } }).catch((error) => { console.error(error); openBrowse(); }); },
@@ -52,7 +53,7 @@ async function main() {
     onBegin: (selectedHero) => {
       const launchBattle = () => {
         uiRoot.innerHTML = '';
-        startSideBattle(selectedHero, stageKey, { onExit: back }).catch((error) => {
+        return startSideBattle(selectedHero, stageKey, { onExit: () => inkWipe(back, true) }).catch((error) => {
           console.error(error);
           uiRoot.innerHTML = '';
           const panel = document.createElement('section');
@@ -65,7 +66,7 @@ async function main() {
           actions.append(retry, menu); panel.append(title, detail, actions); uiRoot.appendChild(panel);
         });
       };
-      launchBattle();
+      inkWipe(launchBattle, true);
     },
   });
 
