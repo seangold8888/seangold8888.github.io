@@ -125,7 +125,7 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
     foe(ctx,text,hp){if(!this.ok('star')){ctx.fillText(text+'  '+('✦'.repeat(hp)+'·'.repeat(3-hp)),480,110);return}
       const w=ctx.measureText(text).width,l=480-(w+84)/2;ctx.textAlign='left';ctx.fillText(text,l,110);for(let i=0;i<3;i++)this.pip(ctx,l+w+22+i*25,103,i<hp,24)},
     star(ctx,it,n){const q=1+Math.sin(it.age*7)*.1;return this.draw(ctx,n||'star',n?34:38,{x:it.x,y:it.y,sx:q,sy:q,rot:Math.sin(it.age*2)*.16,glow:n?'rgba(160,235,255,.65)':'rgba(255,240,150,.6)'})}};
-  ['storm','sleepy','dust','slab','ring','door','pixie','key','pot','stone','bird','wardrobe','book','pile','smoke','dew','fire','bell','candy','crown','hand','wingbook','birdcage','mirror','lamp','broom','star','vine','ui-heart','ui-heart-empty','ui-lion','ui-wand','ui-fire','ui-lock','ui-bear','ui-owl','ui-dragon','ui-badger','ui-trophy','ui-crest'].forEach(n=>{const im=new Image();im.src='art/sp/'+n+'.webp?v=1';WQ.SP.img[n]=im});
+  ['storm','sleepy','dust','slab','ring','door','pixie','key','pot','stone','bird','wardrobe','book','pile','smoke','dew','fire','bell','candy','crown','hand','wingbook','birdcage','mirror','lamp','broom','star','vine','ui-heart','ui-heart-empty','ui-lion','ui-wand','ui-fire','ui-lock','ui-bear','ui-owl','ui-dragon','ui-trophy','ui-crest'].forEach(n=>{const im=new Image();im.src='art/sp/'+n+'.webp?v=1';WQ.SP.img[n]=im});
   const held=Object.create(null),pressed=Object.create(null);let canvas,ctx,last=0,dpr=1,scale=1,ox=0,oy=0,scene=null;
   const map={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'cast',Enter:'ok',Escape:'pause',KeyP:'pause',KeyX:'nova',ShiftLeft:'shield',ShiftRight:'shield',KeyK:'shield'};
   const input=E.input={
@@ -2738,12 +2738,12 @@ document.addEventListener('dblclick',s,{passive:false});})();</script>
   function SortingHat(next){let age=0,q=0,choice=0,phase='ask',thinkT=0,result=null;const score={lion:0,bear:0,owl:0,dragon:0},hero=WQ.Characters.current();
     const QS=[{q:'어떤 친구가 되고 싶어요?',a:[['ui-lion','용감한 친구'],['ui-bear','다정한 친구'],['ui-owl','똑똑한 친구'],['ui-dragon','꿈이 큰 친구']]},
       {q:'제일 좋아하는 놀이는?',a:[['lamp','모험하기'],['candy','간식 나눠 먹기'],['key','퍼즐 풀기'],['ui-trophy','이기기 대회']]},
-      {q:'마법 동물을 키운다면?',a:[['ui-lion','아기 사자'],['ui-badger','오소리'],['bird','독수리'],['ink-snake','반짝 뱀']]}];
+      {q:'마법 동물을 키운다면?',a:[['ui-lion','아기 사자'],['ui-bear','아기 곰'],['ui-owl','아기 부엉이'],['ui-dragon','아기 용']]}];
     function answer(i){if(phase!=='ask')return;score[HOUSE_ORDER[i]]+=q===2?1.5:1;S.click();if(q<QS.length-1){q++;choice=0;E.announce(QS[q].q)}else{phase='think';thinkT=0;E.announce('마법 거울이 생각하고 있어요. 음… 어디 보자…')}}
     function decide(){let best=HOUSE_ORDER[0];for(const h of HOUSE_ORDER)if(score[h]>score[best])best=h;result=best;save.house=best;WQ.House.set(best);store();phase='done';S.star();
       for(let i=0;i<60;i++)F.confetti(200+Math.random()*560,60,1);E.announce(WQ.House.list[best].name+'! '+hero.name+'는 '+WQ.House.list[best].name+'이 되었어요.')}
     function layout(i){return{x:440+(i%2)*214,y:236+Math.floor(i/2)*92,w:200,h:80}}
-    return{enter(){inkLoad(['ink-snake']);S.music('menu');E.announce('반 배정식이에요. '+QS[0].q)},
+    return{enter(){S.music('menu');E.announce('반 배정식이에요. '+QS[0].q)},
     update(dt){age+=dt;if(phase==='think'){thinkT+=dt;if(thinkT>2.6)decide()}
       if(phase==='ask'){if(E.input.buffered('left')){E.input.consume('left');choice=(choice+3)%4;S.click()}if(E.input.buffered('right')){E.input.consume('right');choice=(choice+1)%4;S.click()}
         if(E.input.buffered('up')||E.input.buffered('down')){E.input.consume('up');E.input.consume('down');choice=(choice+2)%4;S.click()}
