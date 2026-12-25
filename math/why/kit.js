@@ -38,7 +38,12 @@
       eq.textContent = "";
       parts.forEach(function (p) { eq.appendChild(typeof p === "string" ? el("span", "", p) : el("span", p[1], p[0])); });
     }
-    function button(label, cls, fn) { const b = el("button", "why-btn" + (cls ? " " + cls : ""), label); b.type = "button"; b.addEventListener("click", function () { sfx("tap", 0.5); fn(); }); actions.appendChild(b); return b; }
+    // 새 단추는 생긴 뒤 0.35초 동안 누름을 받지 않는다(움직임 줄임 화면은 예외. 앞 단추를 두 번 톡톡 누를 때 다음 단추가 딸려 눌리는 것을 막는다)
+    function button(label, cls, fn) {
+      const b = el("button", "why-btn" + (cls ? " " + cls : ""), label), born = Date.now(); b.type = "button";
+      b.addEventListener("click", function () { if (!calm && Date.now() - born < 350) return; sfx("tap", 0.5); fn(); });
+      actions.appendChild(b); return b;
+    }
     // 무대를 비우고 수업 순서 표시를 step(0~3, 시작 화면은 -1)으로 맞춘다
     function clear(step) {
       stage.textContent = ""; stage.className = "why-stage"; actions.textContent = ""; eq.textContent = "";

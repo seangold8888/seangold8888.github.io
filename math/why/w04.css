@@ -1,0 +1,137 @@
+/* 4주 받아내림 뺄셈: 닫힌 10 상자(나무 뚜껑 + 빨간 끈) · 밖의 낱개 · 로니 통.
+   상자 속 열 칸과 쿠키·강아지·배경은 why.css 의 그림을 그대로 쓴다. */
+.w04-set{--lc:calc(var(--cell)*.78);display:grid;grid-template-columns:auto auto auto;grid-template-areas:"dough dough ronnie" "box loose bowl";align-items:end;justify-items:center;column-gap:calc(var(--cell)*.3);row-gap:10px}
+.w04-set>.why-dog{grid-area:dough}
+.w04-set>.why-dog.small{grid-area:ronnie}
+.w04-set>.why-set-label{grid-area:label}
+.w04-box{grid-area:box;position:relative}
+.w04-box .why-cell{position:relative}
+.w04-box:not(.opened) .why-cookie{visibility:hidden}
+
+/* 뚜껑: 빨간 끈을 십자로 묶은 나무 뚜껑 그림(art/w04-lid.webp). 가운데 딱지는 10 */
+.w04-lid{position:absolute;inset:calc(var(--cell)*-.05) calc(var(--cell)*-.05) calc(var(--cell)*-.13);z-index:3;display:block;border:0;padding:0;border-radius:calc(var(--cell)*.34);background:url(art/w04-lid.webp) center/100% 100% no-repeat;filter:drop-shadow(0 9px 7px #5a3d1c77);cursor:pointer;transform-origin:50% 100%;transition:transform .25s}
+.why-ten.w04-ten{top:50%;z-index:4;font-size:calc(var(--cell)*.84);line-height:1.45;transform:translate(-50%,-50%);animation:none;pointer-events:none}
+.w04-lid.rattle{animation:w04Rattle .42s}
+.w04-lid.calling{animation:w04Call 1.5s ease-in-out infinite;filter:drop-shadow(0 0 3px #ffd451) drop-shadow(0 0 12px #ffd451) drop-shadow(0 9px 7px #5a3d1c77)}
+.w04-lid.hold{transform:scale(1.05,.9);animation:none}
+.w04-lid.off{animation:w04Off .75s cubic-bezier(.3,.9,.4,1) forwards;pointer-events:none}
+.why-ten.w04-ten.drop{animation:w04Drop .9s cubic-bezier(.5,0,.8,.5) forwards}
+@keyframes w04Rattle{20%{transform:translateX(-5px) rotate(-2.5deg)}40%{transform:translateX(5px) rotate(2.5deg)}60%{transform:translateX(-4px) rotate(-1.5deg)}80%{transform:translateX(3px) rotate(1deg)}}
+@keyframes w04Call{0%,62%,100%{transform:none}68%{transform:translateX(-5px) rotate(-2.5deg)}76%{transform:translateX(5px) rotate(2.5deg)}84%{transform:translateX(-4px) rotate(-1.5deg)}92%{transform:translateX(3px) rotate(1deg)}}
+@keyframes w04Off{35%{transform:translateY(-38%) rotate(-7deg) scale(1.04);opacity:1}100%{transform:translateY(-135%) rotate(-16deg) scale(.82);opacity:0}}
+@keyframes w04Drop{0%{transform:translate(-50%,-50%)}25%{transform:translate(-50%,-95%) rotate(-14deg)}100%{transform:translate(-20%,210%) rotate(70deg);opacity:0}}
+/* 뚜껑이 열리면 쿠키 열 개가 차례로 튀어나온다 */
+.why-cookie.w04-pour{animation:w04Pour .42s cubic-bezier(.3,1.7,.5,1) backwards}
+@keyframes w04Pour{0%{transform:scale(0) rotate(-40deg)}}
+.why-cookie.w04-nope{animation:nope .35s}
+.w04-box .why-cell.w04-out{box-shadow:inset 0 5px 7px #6b431a99,inset 0 0 0 3px #e9a06a}
+.w04-box .why-cell.w04-left{box-shadow:inset 0 5px 7px #6b431a99,0 0 0 4px #ffd451,0 0 18px 6px #ffe98a}
+.w04-box .why-tray.w04-glow{box-shadow:inset 0 0 0 3px #a8733a,inset 0 4px 0 3px #f6d9a6,0 8px 0 #9a6630,0 0 0 5px #ffd451,0 0 26px 10px #ffe98acc}
+.w04-num{position:absolute;right:-6%;top:-10%;z-index:3;min-width:1.5em;padding:0 .2em;border-radius:999px;background:linear-gradient(#ffe27a,#ffbf2e);box-shadow:0 2px 0 #c98a12;color:#5a3408;font-size:calc(var(--cell)*.3);line-height:1.5;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;animation:w04NumIn .3s cubic-bezier(.2,1.8,.4,1)}
+@keyframes w04NumIn{from{transform:scale(.2);opacity:0}}
+.w04-box .why-cell.w04-hop .why-cookie{animation:land .38s cubic-bezier(.3,1.6,.5,1)}
+
+/* 밖의 낱개와 로니 통(작은 칸) */
+.w04-loose{grid-area:loose;display:grid;grid-template-columns:repeat(2,var(--cell));gap:calc(var(--cell)*.05);align-content:end;padding:calc(var(--cell)*.06);border-radius:calc(var(--cell)*.3);background:#fffdf4b3}
+.w04-loose.w04-many{grid-template-columns:repeat(3,var(--cell))}
+.w04-loose .why-slot,.w04-box .why-cell{touch-action:none}
+.w04-bowl .why-cookie{width:calc(var(--lc)*.86);height:calc(var(--lc)*.86)}
+.w04-bowl{grid-area:bowl;position:relative;display:grid;grid-template-columns:repeat(3,var(--lc));gap:calc(var(--lc)*.09);padding:0 0 calc(var(--lc)*.04);border:calc(var(--lc)*.4) solid transparent;border-image:url(art/w04-bowl.webp) 150 fill/calc(var(--lc)*.8)/calc(var(--lc)*.2) stretch;margin:calc(var(--lc)*-.04);filter:drop-shadow(0 8px 6px #5a3d1c66)}
+.w04-bowl .why-cell{width:var(--lc);height:var(--lc)}
+.w04-bowl.short .why-cell:empty{animation:askPulse 1s ease-in-out infinite}
+.w04-bowl.full{animation:trayBounce .6s cubic-bezier(.3,1.7,.5,1)}
+.w04-tag{position:absolute;left:50%;top:calc(var(--lc)*-.34);padding:0 .55em;border-radius:999px;background:linear-gradient(#ff8d7d,#e8524c);box-shadow:0 3px 0 #a82a2a;color:#fff;font-size:calc(var(--lc)*.36);line-height:1.6;font-weight:800;white-space:nowrap;transform:translate(-50%,-78%)}
+
+/* 로니: 모자랄 때 갸웃, 다 받으면 좌우로 폴짝폴짝 */
+.why-dog.w04-want{animation:w04Want 1.1s ease-in-out infinite}
+.why-dog.w04-spin{animation:w04Spin .8s cubic-bezier(.4,0,.3,1) 2}
+@keyframes w04Want{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg) translateY(-3px)}}
+@keyframes w04Spin{0%,50%,100%{transform:none}25%{transform:translateY(-22px) rotate(-12deg) scale(1.06)}75%{transform:translateY(-22px) rotate(12deg) scale(1.06)}}
+
+/* 견주기: 두 쪽을 카드로 나란히. 식 줄은 비어 있으니 접는다 */
+.why-scene:has(.why-stage.duo) .why-eq{display:none}
+.why-stage.duo .w04-set{grid-template-columns:auto auto;grid-template-areas:"label label" "box box" "loose bowl";row-gap:8px;align-items:center}
+.why-stage.duo .w04-loose{grid-template-columns:repeat(3,var(--cell))}
+.why-stage.duo .w04-tag{display:none}
+.why-stage.duo .w04-bowl,.why-stage.duo .w04-loose{margin-top:0}
+.why-stage.duo .w04-set{position:relative;row-gap:calc(var(--cell)*.32)}
+.why-stage.duo .w04-set.w04-pick{box-shadow:0 4px 0 #d9b98a,0 0 0 5px #ffd451,0 0 24px 8px #ffe98acc}
+.w04-intro-box{position:relative;width:calc(var(--cell)*3.2);height:calc(var(--cell)*1.5);margin-bottom:6px;flex:none}
+.w04-intro-box .w04-lid{inset:0;cursor:default}
+
+@media(max-width:700px){
+  .w04-set{grid-template-columns:auto auto;grid-template-areas:"dough ronnie" "box box" "loose bowl";row-gap:8px;column-gap:calc(var(--cell)*.24)}
+  .w04-set>.why-dog{width:calc(var(--cell)*2.6);height:calc(var(--cell)*2.6)}
+  .w04-set>.why-dog.small{width:calc(var(--cell)*1.4);height:calc(var(--cell)*1.4)}
+  .w04-loose{grid-template-columns:repeat(3,var(--cell));align-self:center}
+  .w04-bowl{align-self:center;margin-top:calc(var(--lc)*.55)}
+  .w04-loose{margin-top:calc(var(--lc)*.4)}
+}
+@media(max-width:350px){.w04-set{--lc:calc(var(--cell)*.72);column-gap:8px}.w04-loose{gap:2px;padding:2px}.w04-set>.why-dog{width:calc(var(--cell)*2.3);height:calc(var(--cell)*2.3)}.why-actions .why-btn{min-width:74px}}
+@media(max-width:520px){.w04-intro-box{width:27vw;height:13.5vw}.why-intro .dogs:has(.w04-intro-box){gap:6px}.why-intro .dogs:has(.w04-intro-box) .why-dog{width:35vw;height:35vw}.why-intro .dogs:has(.w04-intro-box) .why-dog.small{width:20vw;height:20vw}}
+.w04-intro-box .why-ten.w04-ten{font-size:calc(var(--cell)*.6)}
+/* 긴 휴대폰 시작 화면: 화면 가운데에 크게. 강아지 둘이 윗줄, 상자가 아랫줄 */
+@media(max-width:520px) and (min-height:700px){
+  .why-intro:has(.w04-intro-box){align-self:stretch;justify-content:center;gap:20px}
+  .why-intro:has(.w04-intro-box) .why-title{padding:14px 34px;font-size:27px}.why-intro:has(.w04-intro-box) .why-title b{font-size:54px}
+  .why-intro .dogs:has(.w04-intro-box){flex-wrap:wrap;justify-content:center;gap:4px 14px}
+  .why-intro .dogs:has(.w04-intro-box) .why-dog{width:46vw;height:46vw}.why-intro .dogs:has(.w04-intro-box) .why-dog.small{width:27vw;height:27vw}
+  .w04-intro-box{order:3;width:50vw;height:21vw;margin:0 12vw 0}.w04-intro-box .why-ten.w04-ten{font-size:9vw}
+}
+
+/* 견주기 카드마다 강아지 한 마리. 좁은 화면: 식 딱지 옆에 올라앉는다. 넓은 화면: 카드 아래에 선다 */
+.why-stage.duo .w04-set>.why-dog.w04-peek.cheer{animation:w04PeekCheer .5s ease-in-out 3}
+@keyframes w04PeekCheer{50%{transform:translateY(-5px) scale(1.06)}}
+.why-stage.duo .w04-set>.why-dog.w04-peek{grid-area:auto;position:absolute;left:8px;top:0;width:calc(var(--cell)*1.55);height:calc(var(--cell)*1.55)}
+.why-stage.duo .w04-set>.why-dog.w04-peek.small{left:auto;right:10px;top:calc(var(--cell)*.4);width:calc(var(--cell)*1.1);height:calc(var(--cell)*1.1)}
+@media(min-width:701px) and (min-height:501px){
+  .why-stage.duo{align-items:stretch;align-content:center}   /* 두 카드의 위·아래 선을 맞춘다. 통이 한 줄인 쪽은 아랫줄 가운데에 */
+  .why-stage.duo .w04-set{margin-bottom:calc(var(--cell)*2.8 + 16px);grid-template-rows:auto auto 1fr}
+  .why-stage.duo .w04-set>.why-dog.w04-peek.cheer{animation:w04PeekJump .55s cubic-bezier(.3,1.6,.5,1) 3}
+  .why-stage.duo .w04-set>.why-dog.w04-peek{left:50%;top:calc(100% + 16px);width:calc(var(--cell)*2.8);height:calc(var(--cell)*2.8);margin-left:calc(var(--cell)*-1.4)}
+  .why-stage.duo .w04-set>.why-dog.w04-peek.small{left:50%;right:auto;top:calc(100% + 16px + var(--cell)*1.2);width:calc(var(--cell)*1.6);height:calc(var(--cell)*1.6);margin-left:calc(var(--cell)*-.8)}
+}
+@keyframes w04PeekJump{0%,100%{transform:translateY(0) scaleY(.95)}45%{transform:translateY(-12px) scaleY(1.05)}}
+/* 휴대폰 견주기: 강아지를 키워 카드 윗변에 걸터앉힌다. 머리가 카드 밖 나무 바닥 위로 나와 흰 도우도 잘 보인다 */
+@media(max-width:520px) and (min-height:601px){
+  .why-stage.duo .w04-set:first-child{margin-top:calc(var(--cell)*2.2 - 40px)}
+  .why-stage.duo .w04-set>.why-dog.w04-peek{left:2px;top:auto;bottom:calc(100% - 46px);width:calc(var(--cell)*2.2);height:calc(var(--cell)*2.2);filter:drop-shadow(0 0 1.5px #7a5a30) drop-shadow(0 5px 4px #5a3d1c66)}
+  .why-stage.duo .w04-set>.why-dog.w04-peek.small{left:auto;right:6px;top:auto;width:calc(var(--cell)*1.45);height:calc(var(--cell)*1.45)}
+}
+@media(max-width:520px) and (max-height:700px){.why-stage.duo .w04-set{padding:6px 12px 8px;row-gap:calc(var(--cell)*.2)}.why-stage.duo .why-set-label{margin:0;font-size:21px;line-height:1.15}}
+
+/* 칸 크기를 화면 높이·너비에 맞춘다(세로로 넘치지 않게). 손가락으로 누르는 칸은 44px 아래로 내려가지 않는다.
+   높이 식의 앞 숫자 = 머리줄·글·식·단추가 쓰는 높이, 나누는 수 = 무대가 칸의 몇 배 높이인가 */
+@media(min-width:701px){
+  .why-stage:not(.duo){--w04-top:326px;--cell:clamp(50px,min((100dvh - var(--w04-top))/5.3,(min(100vw,1100px) - 44px)/12.4),90px)}
+  .why-stage.duo{--w04-top:312px;--cell:clamp(34px,min((100dvh - var(--w04-top))/8.1,(min(100vw,1100px) - 140px)/13),66px)}
+}
+@media(min-width:1000px) and (min-height:760px){.why-stage:not(.duo){--w04-top:366px}.why-stage.duo{--w04-top:332px}}
+@media(max-width:700px){.why-stage:not(.duo){--cell:clamp(44px,(100dvh - 320px)/7.5,58px)}}
+@media(max-width:520px){.why-stage:not(.duo){--cell:clamp(44px,(100dvh - 320px)/7.5,50px)}.why-stage.duo{--cell:clamp(26px,min((100dvh - 324px)/12.7,(100vw - 70px)/7),46px)}}
+@media(max-width:520px) and (max-height:700px){.why-stage.duo{--cell:clamp(26px,min((100dvh - 278px)/12.2,(100vw - 70px)/7),46px)}}
+@media(max-width:520px) and (max-height:600px){.why-stage.duo{--cell:clamp(26px,(100dvh - 262px)/12.2,46px)}}
+@media(max-width:350px){.why-stage:not(.duo){--cell:44px}}
+
+/* 가로로 눕힌 휴대폰: 글과 식을 한 줄에, 단추는 오른쪽 기둥에 세운다 */
+@media(max-height:500px) and (min-width:600px){
+  .why-top{min-height:46px;padding-top:2px;padding-bottom:2px}
+  .why-scene{display:grid;grid-template-columns:1fr auto auto;grid-template-rows:auto 1fr;grid-template-areas:"msg eq actions" "stage stage actions";gap:4px 12px;padding:8px 10px;justify-items:center;align-items:center}
+  .why-msg{grid-area:msg;min-height:40px;font-size:19px;line-height:26px;padding:7px 16px}
+  .why-eq{grid-area:eq;min-height:44px;font-size:36px;line-height:44px}.why-eq .big{font-size:46px}
+  .why-stage{grid-area:stage;align-self:stretch}
+  .why-actions{grid-area:actions;flex-direction:column;align-items:stretch;align-content:center;width:auto;min-width:110px;max-width:172px}
+  .why-btn{min-height:52px;min-width:0;padding:8px 14px;font-size:20px}
+  .why-stage:not(.duo){--cell:clamp(44px,(100dvh - 134px)/5.3,58px)}
+  .why-stage.duo{--cell:clamp(26px,min((100dvh - 198px)/5.2,(100vw - 330px)/12.8),44px);gap:14px}
+  .why-intro{gap:6px}.why-title{padding:6px 20px;font-size:17px}.why-title b{font-size:32px}
+}
+@media(max-width:520px) and (max-height:700px){.w04-set>.why-dog{width:calc(var(--cell)*2.25);height:calc(var(--cell)*2.25)}}
+/* 낮은 휴대폰(320×568 등): 식·단추·강아지를 줄여 세로로 넘치지 않게 */
+@media(max-width:520px) and (max-height:600px){
+  .why-eq{min-height:46px;font-size:38px;line-height:46px}.why-eq .big{font-size:50px}
+  .why-actions{min-height:58px}.why-btn{min-height:52px;padding:6px 16px}
+  .w04-set{row-gap:4px}
+  .w04-set>.why-dog{width:calc(var(--cell)*1.6);height:calc(var(--cell)*1.6)}
+  .w04-set>.why-dog.small{width:calc(var(--cell)*.95);height:calc(var(--cell)*.95)}
+}

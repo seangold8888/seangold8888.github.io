@@ -1,0 +1,69 @@
+/* 7주 세 수 더하기 — 쟁반 셋과 열 칸 상자. 쟁반·쿠키·강아지는 그림 파일. */
+.w07-board{display:flex;flex-direction:column;align-items:center;gap:calc(var(--cell)*.72);width:100%;--plate:calc(var(--cell)*2)}
+.w07-plates{display:flex;justify-content:center;gap:calc(var(--cell)*.3)}
+.w07-plate{position:relative;width:var(--plate);height:var(--plate);display:grid;place-items:center;border-radius:50%;background:#e3b877 url(art/wood.webp) center/180px;box-shadow:inset 0 0 0 calc(var(--plate)*.035) #c08a4a,inset 0 0 0 calc(var(--plate)*.075) #f3d6a2,inset 0 calc(var(--plate)*.12) calc(var(--plate)*.1) #8a5a2466,0 5px 0 #9a6630,0 10px 9px #5a3d1c55;touch-action:none;transition:transform .35s cubic-bezier(.3,1.4,.5,1),opacity .4s;-webkit-user-drag:none}
+.w07-plate.on{cursor:grab}
+.w07-plate.glow{outline:5px solid #ffd45100;outline-offset:2px;animation:w07Glow 1.1s ease-in-out infinite}
+.w07-plate.dragging{transition:none;z-index:7;cursor:grabbing}
+.w07-plate.nope{animation:w07Nope .4s}
+.w07-plate.gone{opacity:0;pointer-events:none}
+.w07-plate.stay{z-index:5;transition:transform .7s cubic-bezier(.3,1.3,.5,1)}
+@keyframes w07Glow{50%{outline-color:#ffd451;transform:scale(1.06) rotate(-2deg)}}
+@keyframes w07Nope{25%{transform:translateX(-7px) rotate(-5deg)}75%{transform:translateX(7px) rotate(5deg)}}
+.w07-plate:focus-visible{outline:4px solid #1f6f9a;outline-offset:4px}
+.w07-pile{display:flex;flex-direction:column;align-items:center;justify-content:center;width:calc(var(--plate)*.84);height:calc(var(--plate)*.84);pointer-events:none}
+.w07-row{display:flex;justify-content:center}
+.w07-seat{width:calc(var(--plate)*.25);height:calc(var(--plate)*.24);display:grid;place-items:center}
+.w07-pile.tight .w07-seat{width:calc(var(--plate)*.215);height:calc(var(--plate)*.205)}
+.w07-seat .why-cookie{width:100%;height:100%}
+.w07-num{position:absolute;left:50%;bottom:0;min-width:1.7em;padding:0 .35em;border-radius:999px;background:#fffdf4;box-shadow:0 3px 0 #d9b98a,0 5px 6px #5a3d1c44;color:#4a2f12;font-size:calc(var(--cell)*.36);line-height:1.55;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;transform:translate(-50%,80%);pointer-events:none}
+.w07-plate.stay .w07-num{background:linear-gradient(#ffd9b8,#ffb37a);box-shadow:0 3px 0 #d9601f,0 5px 6px #5a3d1c44;color:#7a2f08}
+.w07-floor{display:grid;grid-template-columns:auto auto auto;align-items:end;justify-content:center;gap:calc(var(--cell)*.25)}
+.w07-floor .why-dog{width:calc(var(--cell)*2.3);height:calc(var(--cell)*2.3)}
+.w07-floor .why-dog.small{width:calc(var(--cell)*1.3);height:calc(var(--cell)*1.3)}
+.w07-floor .why-dog.jump{animation:w07Jump .6s cubic-bezier(.3,1.5,.5,1) 3}
+.w07-floor .why-dog.oops{animation:w07Oops .5s ease-out}
+@keyframes w07Jump{0%,100%{transform:translateY(0) scale(1.05,.9)}45%{transform:translateY(-46px) rotate(-8deg)}}
+@keyframes w07Oops{30%{transform:scale(1.08,.92) rotate(-4deg)}}
+.w07-box{position:relative;margin-bottom:10px}
+.w07-box .why-ten{left:24%}
+.w07-box .why-cell.wait{animation:w07Wait 1s ease-in-out infinite}
+@keyframes w07Wait{50%{box-shadow:inset 0 5px 7px #6b431a99,0 0 0 3px #ffd451,0 0 14px 5px #ffe98a}}
+.w07-over{position:absolute;right:calc(var(--cell)*-.36);top:50%;z-index:4;display:flex;flex-direction:column;transform:translateY(-50%);pointer-events:none}
+.w07-over .why-cookie{width:calc(var(--cell)*.62);height:calc(var(--cell)*.62);margin-top:calc(var(--cell)*-.14);animation:w07Wob .5s ease-in-out infinite}
+.w07-over .why-cookie:nth-child(2n){animation-delay:-.25s}
+@keyframes w07Wob{50%{transform:rotate(14deg) translateY(-5px)}}
+.why-eq span.w07-still{animation:none}
+.why-eq span.w07-pair{color:#1f6f9a}
+.why-eq span.w07-rest{color:#d9601f}
+/* 견주기: 위아래 두 줄, 줄마다 열 칸 상자 둘 */
+.why-stage.w07-duo{align-items:center}
+.w07-duo-wrap{display:grid;grid-template-columns:auto auto auto;align-items:end;justify-content:center;gap:calc(var(--cell)*.2)}
+.w07-duo-wrap .why-dog{width:calc(var(--cell)*2.1);height:calc(var(--cell)*2.1)}
+.w07-duo-wrap .why-dog.small{width:calc(var(--cell)*1.25);height:calc(var(--cell)*1.25)}
+.w07-panels{display:flex;flex-direction:column;align-items:center;gap:12px}
+.w07-panel{--cell:54px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 14px 16px;border-radius:22px;background:#fffdf4cc;box-shadow:0 4px 0 #d9b98a}
+.w07-label{margin:0;font-size:30px;line-height:1.3;font-weight:800;font-variant-numeric:tabular-nums;color:#4a2f12;white-space:nowrap}
+.w07-label .first{padding:0 .35em;border-radius:999px;background:#ffe27a;box-shadow:0 2px 0 #d9a61f}
+.w07-label .sum{color:#2a8a4c}
+.w07-frames{display:flex;gap:calc(var(--cell)*.22)}
+.w07-panel .why-tray{background-size:160px;box-shadow:inset 0 0 0 2px #a8733a,0 4px 0 #9a6630,0 7px 7px #5a3d1c55}
+.w07-panel .why-tray.locked{box-shadow:inset 0 0 0 2px #a8733a,0 4px 0 #9a6630,0 0 0 3px #ffd451,0 0 14px 5px #ffe98acc}
+.w07-panel .why-cell{box-shadow:inset 0 3px 4px #6b431a99}
+.w07-panel .why-ten{left:0;transform:translate(-45%,-55%);font-size:calc(var(--cell)*.5)}
+@media(max-width:1179px),(max-height:759px){.w07-panel{--cell:44px}.w07-label{font-size:26px}}
+@media(max-width:700px){
+  .w07-floor{grid-template-columns:auto auto;grid-template-areas:"box box" "dough ronnie";gap:6px 30px}
+  .w07-box{grid-area:box;justify-self:center}.w07-floor .why-dog{grid-area:dough;justify-self:end;width:calc(var(--cell)*2.1);height:calc(var(--cell)*2.1)}.w07-floor .why-dog.small{grid-area:ronnie;justify-self:start;width:calc(var(--cell)*1.25);height:calc(var(--cell)*1.25)}
+  .w07-board{--plate:calc(var(--cell)*2.1)}.w07-plates{gap:8px}
+  .w07-panel{--cell:28px;padding:6px 6px 12px;border-radius:16px}.w07-label{font-size:22px}.w07-panels{gap:10px;grid-area:box}
+  .w07-floor{row-gap:12px}.w07-box .why-ten{left:30%}
+  /* 상자 바로 아래에 선 강아지가 뛸 때 얼굴이 상자 밑으로 안 들어가게: 낮게 뛰고 상자보다 위에 그린다 */
+  .w07-floor .why-dog,.w07-duo-wrap .why-dog{position:relative;z-index:3}
+  .w07-floor .why-dog.cheer:not(.small),.w07-duo-wrap .why-dog.cheer:not(.small){animation-name:w07Hop}
+  .w07-floor .why-dog.jump{animation-name:w07JumpLow}
+  .w07-duo-wrap{grid-template-columns:auto auto;grid-template-areas:"box box" "dough ronnie";gap:12px 30px}.w07-duo-wrap .why-dog{grid-area:dough;justify-self:end}.w07-duo-wrap .why-dog.small{grid-area:ronnie;justify-self:start}
+}
+@media(max-width:350px){.w07-board{--plate:calc(var(--cell)*1.95)}.w07-plates{gap:5px}.w07-panel{--cell:23px;padding:5px 4px 10px}.w07-label{font-size:20px}.why-eq span.w07-t{padding:0 2px}.why-btn.w07-opt{min-width:80px;padding:10px 8px}}
+@keyframes w07Hop{0%,100%{transform:translateY(0) scaleY(.94)}45%{transform:translateY(-9px) scaleY(1.04) rotate(-3deg)}}
+@keyframes w07JumpLow{0%,100%{transform:translateY(0) scale(1.05,.9)}45%{transform:translateY(-30px) rotate(-8deg)}}

@@ -1,0 +1,105 @@
+/* 2주 10 짝꿍: 도토리 열 칸 상자. 공통 모양은 why.css, 여기는 이 수업만의 것(.w02-). */
+.why-eq .w02-br{color:#8a4f1d}
+.why-eq .w02-gd{color:#dd9300}
+.why-eq .w02-q{color:#dd9300;animation:w02q 1s ease-in-out infinite}
+@keyframes w02q{50%{transform:scale(1.22) rotate(7deg)}}
+.w02-cell{position:relative}
+.w02-cell .why-cookie{width:calc(var(--cell)*.8);height:calc(var(--cell)*.8)}
+.w02-set .why-slot .why-cookie{width:var(--cell);height:var(--cell);padding:calc(var(--cell)*.08)}
+.w02-here button.why-cell{animation:askPulse .5s ease-in-out 2}
+/* 빈칸을 누르면 차례대로 붙는 수 */
+.w02-num{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cell)*.5);font-weight:800;color:#fff6c9;text-shadow:0 2px 0 #6b431a,0 0 8px #6b431a;pointer-events:none;animation:w02num .35s cubic-bezier(.3,1.8,.5,1)}
+@keyframes w02num{from{transform:scale(.2)}}
+/* 로니 발도장 */
+.w02-paw{width:74%;height:74%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 1px #5a3d1c88);animation:w02paw .34s cubic-bezier(.3,1.6,.5,1)}
+@keyframes w02paw{0%{transform:scale(2) rotate(-25deg);opacity:0}60%{transform:scale(.85) rotate(4deg);opacity:1}}
+.w02-cell .w02-paw+.w02-num{inset:auto 4% 2% auto;font-size:calc(var(--cell)*.36);color:#fff}
+/* 유리 뚜껑과 10 도장 */
+.w02-lid{position:absolute;inset:0;z-index:3;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,#ffffff73 0%,#fff0 24%,#fff0 52%,#ffffff40 66%,#fff0 82%);box-shadow:inset 0 0 0 calc(var(--cell)*.06) #fff8,inset 0 0 calc(var(--cell)*.3) #fff5;animation:w02lid .42s cubic-bezier(.3,1.4,.5,1)}
+@keyframes w02lid{from{transform:translateY(-70%) rotate(-6deg);opacity:0}}
+.w02-stamp{position:absolute;left:0;top:0;z-index:5;width:1.7em;height:1.7em;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fffbe6,#ffe9a8);box-shadow:0 0 0 .1em #1f6f9a,0 0 0 .19em #fffbe6,0 0 0 .26em #1f6f9a,0 .42em .5em #5a3d1c66;color:#1f6f9a;font-size:calc(var(--cell)*.5);font-weight:800;font-variant-numeric:tabular-nums;transform:translate(-42%,-66%) rotate(-8deg);pointer-events:none;animation:w02stamp .36s cubic-bezier(.3,1.5,.5,1)}
+@keyframes w02stamp{0%{transform:translate(-42%,-150%) rotate(-30deg) scale(2.4);opacity:0}65%{transform:translate(-42%,-62%) rotate(-8deg) scale(.86);opacity:1}}
+.w02-hop{animation:w02hop .46s cubic-bezier(.3,1.6,.5,1) 2 both}
+@keyframes w02hop{0%,100%{transform:none}40%{transform:translateY(-24%) scale(.94,1.08)}75%{transform:scale(1.1,.9)}}
+/* 짝꿍 리본 */
+.w02-ribbon{position:absolute;left:50%;bottom:0;z-index:6;padding:.28em 1.5em .3em;white-space:nowrap;background:linear-gradient(#58b0ee,#2f86cf);color:#fff;font-size:max(14px,calc(var(--cell)*.27));line-height:1.25;font-weight:800;text-shadow:0 1px 0 #1b5c96;clip-path:polygon(0 0,100% 0,calc(100% - .7em) 50%,100% 100%,0 100%,.7em 50%);filter:drop-shadow(0 3px 0 #1b5c96aa);transform:translate(-50%,24%);pointer-events:none;animation:w02rib .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes w02rib{from{transform:translate(-50%,24%) scaleX(.1);opacity:0}}
+/* 로니와 도토리 바구니 */
+.w02-ron{display:flex;align-items:flex-end;justify-content:center;gap:calc(var(--cell)*.08)}
+.w02-basket{position:relative;width:calc(var(--cell)*2.3);aspect-ratio:420/190;margin-top:calc(var(--cell)*.45);filter:drop-shadow(0 6px 4px #5a3d1c55)}
+.w02-basket .w02-bk{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.w02-basket .w02-heap{position:absolute;width:27%;pointer-events:none}
+.w02-heap:nth-of-type(2){left:7%;bottom:42%;rotate:-14deg}
+.w02-heap:nth-of-type(3){left:25%;bottom:54%;rotate:6deg}
+.w02-heap:nth-of-type(4){left:43%;bottom:50%;rotate:-5deg}
+.w02-heap:nth-of-type(5){left:15%;bottom:28%;rotate:10deg}
+.w02-heap:nth-of-type(6){left:34%;bottom:30%;rotate:-9deg}
+.w02-heap:nth-of-type(7){left:53%;bottom:32%;rotate:13deg}
+/* 견주기: 고른 뒤 딱 10이 된 쪽, 빈칸이 남은 칸 */
+.why-stage.duo .w02-set{cursor:pointer;transition:box-shadow .3s,transform .3s}
+.why-stage.duo .w02-set.w02-win{box-shadow:0 4px 0 #d9a61f,0 0 0 5px #ffd451,0 0 26px 10px #ffe98acc;transform:scale(1.03)}
+.w02-cell.w02-left{animation:askPulse 1s ease-in-out infinite}
+.w02-tell{margin:calc(var(--cell)*.2) 0 calc(var(--cell)*.1)}
+@media(max-width:350px){.why-btn.w02-opt{min-width:76px}.w02-scene .why-eq{min-height:48px;line-height:48px;font-size:40px}}
+
+/* ── 화면 높이에 맞추기: 도우는 "남는 높이"만큼 커진다(--d). 100dvh 에서 빼는 수 = 그 화면에서 도우를 뺀 나머지 높이 ── */
+.w02-set .why-dog:not(.small),.w02-tellbox .why-dog:not(.small){width:var(--d,calc(var(--cell)*2.7));height:var(--d,calc(var(--cell)*2.7))}
+.w02-tellbox{--d:calc(var(--cell)*2)}.w02-tellbox .why-dog.small{width:calc(var(--d)*.6);height:calc(var(--d)*.6)}
+/* 넓은 화면(칸 76px): 높이 700 안팎의 가로 화면 */
+@media(min-width:821px){.w02-set{--d:clamp(calc(var(--cell)*1.8),calc(100dvh - 502px),calc(var(--cell)*2.7))}.w02-tellbox{--d:clamp(calc(var(--cell)*1.2),calc(100dvh - 570px),calc(var(--cell)*2))}}
+/* 아이패드(칸 90px): 1024×768 처럼 높이가 820 보다 낮을 때 */
+@media(min-width:1000px) and (min-height:760px){.w02-set{--d:clamp(calc(var(--cell)*2),calc(100dvh - 568px),calc(var(--cell)*2.7))}.w02-tellbox{--d:clamp(calc(var(--cell)*1.2),calc(100dvh - 640px),calc(var(--cell)*2))}}
+@media(min-width:1000px) and (min-height:760px) and (max-height:815px){.w02-tell{--cell:72px}.w02-tellbox{--d:clamp(108px,calc(100dvh - 600px),180px)}}
+/* 휴대폰: 꺼내 놓은 도토리는 한 줄, 사이 틈을 줄이고, 강아지는 남는 높이만큼 */
+@media(max-width:520px){
+.why-stage:not(.duo) .w02-set{gap:10px;--d:clamp(calc(var(--cell)*1.5),calc(100dvh - 548px),calc(var(--cell)*3))}
+.why-stage:not(.duo) .w02-set .why-side{gap:4px}
+.why-stage:not(.duo) .w02-set .why-loose{display:flex;gap:2px;padding:2px}
+.why-stage:not(.duo) .w02-set .why-slot{width:min(var(--cell),calc((100vw - 54px)/6))}
+.why-stage:not(.duo) .w02-set .why-slot .why-cookie{width:100%;height:100%}
+.w02-set .why-dog.small{width:calc(var(--cell)*1.2);height:calc(var(--cell)*1.2)}
+.w02-basket{margin-top:calc(var(--cell)*.1)}
+.w02-tellbox{--d:clamp(calc(var(--cell)*1.1),calc(100dvh - 560px),calc(var(--cell)*2))}
+}
+/* 낮은 휴대폰(높이 620 이하): 장면 테두리 여백과 식 크기도 줄인다 */
+@media(max-width:520px) and (max-height:620px){
+.w02-scene{padding-top:8px;padding-bottom:10px;gap:6px}
+.w02-scene .why-eq{min-height:48px;line-height:48px;font-size:40px}
+.w02-scene .why-stage{--cell:44px}
+.why-stage:not(.duo) .w02-set{--d:clamp(calc(var(--cell)*1.4),calc(100dvh - 488px),calc(var(--cell)*2.2))}
+.w02-tellbox{--d:clamp(calc(var(--cell)*1.1),calc(100dvh - 500px),calc(var(--cell)*2))}
+}
+@media(max-width:350px) and (max-height:620px){.w02-tellbox{gap:4px;--d:clamp(44px,calc(100dvh - 524px),calc(var(--cell)*2))}.w02-tellbox .why-note{font-size:13px;padding:4px 8px}.w02-tell{margin:4px 0 2px}}
+
+/* ── 견주기 ── 식 자리가 비므로 강아지 둘이 지켜본다 */
+.w02-scene.w02-duo .why-eq{display:none}
+.w02-duodogs{flex-basis:100%;display:flex;justify-content:center;align-items:flex-end;gap:calc(var(--cell)*.3);margin-bottom:-6px;--d:calc(var(--cell)*2.2)}
+.w02-duodogs .why-dog{width:var(--d);height:var(--d)}.w02-duodogs .why-dog.small{width:calc(var(--d)*.62);height:calc(var(--d)*.62)}
+.w02-duodogs .why-dog.cheer{animation-name:w02cheer}
+@keyframes w02cheer{0%,100%{transform:translateY(0) scaleY(.94)}45%{transform:translateY(-10px) scaleY(1.06)}}
+/* 틀린 쪽을 먼저 넣어 본 카드 */
+.why-stage.duo .w02-set.w02-tried{cursor:default;filter:saturate(.75);opacity:.82}
+/* 넓은 화면: 카드를 크게, 강아지 둘은 카드 양옆에 크게 선다 */
+@media(min-width:1000px) and (min-height:680px){
+.w02-scene .why-stage.duo{position:relative;--cell:60px;gap:20px}
+.w02-duodogs{position:absolute;left:-10px;right:-10px;bottom:9%;justify-content:space-between;padding:0;margin:0;pointer-events:none;--d:min(200px,calc((min(100vw,1100px) - 80px - var(--cell)*9.02)/2 - 18px))}
+.w02-duodogs .why-dog.small{width:calc(var(--d)*.66);height:calc(var(--d)*.66)}
+}
+@media(min-width:1000px) and (min-height:760px){.w02-scene .why-stage.duo{--cell:70px;gap:24px}}
+/* 휴대폰(낮은 화면): 상자와 도토리를 나란히, 카드 여백을 줄여 칸을 키운다 */
+@media(max-width:520px){
+.w02-scene .why-stage.duo{--cell:min(46px,calc((100vw - 64px)/9.1));gap:10px}
+.why-stage.duo .w02-set{width:100%;gap:6px;padding:6px 8px 12px}
+.why-stage.duo .w02-set .why-set-label{margin:0;line-height:1.25}
+.w02-duodogs{--d:clamp(56px,calc(100dvh - 478px - var(--cell)*2.5),170px)}
+}
+/* 휴대폰(긴 화면): 도토리를 상자 아래 한 줄로 내려 칸을 더 키운다 */
+@media(max-width:520px) and (min-height:740px){
+.w02-scene .why-stage.duo{--cell:min(46px,calc((100vw - 68px)/5.7),calc((100dvh - 442px)/6.74))}
+.why-stage.duo .w02-set{flex-direction:column;flex-wrap:nowrap;align-items:center;padding:6px 8px 10px}
+.why-stage.duo .w02-set .why-set-label{flex-basis:auto}
+.why-stage.duo .w02-set .why-loose{display:flex;gap:2px;padding:2px;max-width:100%}
+.why-stage.duo .w02-set .why-slot{flex:0 1 var(--cell);min-width:0}
+.why-stage.duo .w02-set .why-slot .why-cookie{width:100%;height:100%}
+.w02-duodogs{--d:clamp(64px,calc(100dvh - 690px),170px)}
+}
