@@ -67,7 +67,7 @@
     if(!same) {
       box.textContent="";
       const world=document.createElement("div");world.className="monkey-world";world.setAttribute("aria-hidden","true");
-      world.style.minWidth=Math.max(380,(total+1)*54+100)+"px";
+      world.style.minWidth=Math.max(300,(total+1)*54+100)+"px";
       const scenery=document.createElement("div");scenery.className="monkey-frame";
       scenery.innerHTML='<i class="monkey-post left"></i><i class="monkey-post right"></i><i class="monkey-rail back"></i><i class="monkey-rail front"></i><span class="monkey-start">출발</span><span class="monkey-finish">도착</span>';
       world.appendChild(scenery);

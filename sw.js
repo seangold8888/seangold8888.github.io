@@ -1,7 +1,7 @@
 "use strict";
 
 // Advance this generation whenever a shared shell or optional game's immutable assets change.
-const CACHE_VERSION = "v394";
+const CACHE_VERSION = "v395";
 const CACHE_PREFIX = "adventure-box-";
 // 큰 그림과 소리(삼국지 배경 200MB+, 궁금해요 낭독 등)는 배포 번호와 따로 둔다.
 // 배포마다 이 캐시를 버리면 기기가 236MB를 다시 받는다.
@@ -2202,17 +2202,23 @@ const OPTIONAL_SHELL = [
   "./math/index.html",
   "./math/app.js?v=40",
   "./math/style.css?v=22",
-  "./math/playground.css?v=35",
+  "./math/playground.css?v=36",
   "./math/visual.js?v=21",
   // store.js 는 v=34 한 URL 로 통일(CORE_SHELL 에 있다)
   "./math/schedule.js?v=21",
   "./math/characters.js?v=22",
   "./math/placement.js?v=21",
   "./math/avatar.js?v=20",
-  "./math/playground.js?v=32",
+  "./math/playground.js?v=33",
   "./math/story/engine.js?v=1",
   "./math/focus-music.js?v=32",
   "./math/assets/playground-scene.webp",
+  "./math/assets/bars/bg.webp",
+  "./math/assets/bars/beam.webp",
+  "./math/assets/bars/post.webp",
+  "./math/assets/bars/rung-coral.webp",
+  "./math/assets/bars/rung-gold.webp",
+  "./math/assets/bars/rung-mint.webp",
   "./math/assets/friends/cloud-v1.webp",
   "./math/assets/friends/rabbit-v1.webp",
   "./math/assets/friends/ronnie-v1.webp",
