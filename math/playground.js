@@ -67,13 +67,14 @@
     if(!same) {
       box.textContent="";
       const world=document.createElement("div");world.className="monkey-world";world.setAttribute("aria-hidden","true");
-      world.style.minWidth=Math.max(300,(total+1)*54+100)+"px";
+      world.style.width="calc(114px + var(--rung-gap) * "+(total+1)+")";
       const scenery=document.createElement("div");scenery.className="monkey-frame";
       scenery.innerHTML='<i class="monkey-post left"></i><i class="monkey-post right"></i><i class="monkey-rail back"></i><i class="monkey-rail front"></i><span class="monkey-start">출발</span><span class="monkey-finish">도착</span>';
       world.appendChild(scenery);
       const start=document.createElement("i");start.className="monkey-start-bar";world.appendChild(start);
+      const end=document.createElement("i");end.className="monkey-start-bar monkey-end-bar";end.style.left="calc(50px + var(--rung-gap) * "+(total+1)+")";world.appendChild(end);
       for(let i=0;i<total;i++) {
-        const el=document.createElement("span");el.className="rung";el.style.left="calc(92px + (100% - 184px) * "+((i+1)/total)+")";
+        const el=document.createElement("span");el.className="rung";el.style.left="calc(50px + var(--rung-gap) * "+(i+1)+")";
         const number=document.createElement("b");number.textContent=i+1;el.appendChild(number);world.appendChild(el);
       }
       const climber=document.createElement("div");climber.className="monkey-climber";
@@ -84,14 +85,14 @@
     if(climber.dataset.character!==character) {img.src="assets/friends/"+(character==="kitty"?"dough":"cheddar")+"-hanging-v1.webp";climber.dataset.character=character;}
     const moving=hadScene && completed>previous;
     if(!same && moving) {
-      climber.style.left="calc(92px + (100% - 184px) * "+(previous/total)+")";
+      climber.style.left="calc(68px + var(--rung-gap) * "+(previous+1)+")";
       void climber.offsetWidth;
     }
     climber.classList.toggle("is-moving",moving);
     climber.classList.toggle("arrived",completed===total);
     climber.style.setProperty("--swing-direction",completed%2?"1":"-1");
     climber.style.setProperty("--hand-origin",completed%2?"30% 8%":"70% 8%");
-    climber.style.left="calc(92px + (100% - 184px) * "+(completed/total)+")";
+    climber.style.left="calc(68px + var(--rung-gap) * "+(completed+1)+")";
     box.querySelectorAll(".rung").forEach(function(el,i) {
       el.classList.toggle("done",i<completed);el.classList.toggle("current",i===completed);
     });
@@ -111,7 +112,7 @@
     // On a new scene render, position immediately. During a crossing follow the destination.
     if(moving) {
       const width=box.querySelector(".monkey-world").clientWidth;
-      box.scrollTo({left:Math.max(0,92+(width-184)*completed/total-box.clientWidth/2),behavior:root.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+      box.scrollTo({left:Math.max(0,68+(width-114)*(completed+1)/(total+1)-box.clientWidth/2),behavior:root.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
     } else requestAnimationFrame(follow);
   }
   const api={SPOTS,byId,focus,icon,renderLadder};
