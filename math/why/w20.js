@@ -35,7 +35,7 @@
   function enter(step, m) { scene++; K.clear(step); stage.classList.add("w20-stage", "w20-" + m); fit(); return scene; }
   function after(ms, tok) { return new Promise(function (res) { wait(ms).then(function () { if (tok === scene) res(); }); }); }
   // 내레이션 줄 길이(초). kit 의 speak 는 앞 줄을 바로 끊으므로 앞 줄이 끝난 뒤에 다음 줄을 말한다
-  const LEN = { start: 5.06, gap: 3.97, lap: 2.54, differ: 3.24, push: 3.24, nose: 2.36, add: 3.22, aha5: 4.17, aha4: 4.66, aha6: 4.92, look: 3.82, hintGap: 2.34, hintLap: 2.1, right: 4.02, which: 2.64, whichHint: 2.9, whichEnd: 3.48, ribbon: 1.74, diffTool: 3.26, sameTool: 3.62, unroll: 3.43, endSame: 3.08, endLess: 3.38, endKnow: 3.64, tell: 2.76 };
+  const LEN = { start: 5.15, gap: 4.06, lap: 2.72, differ: 3.33, push: 3.31, nose: 2.44, add: 3.3, aha5: 4.26, aha4: 4.76, aha6: 5, look: 3.92, hintGap: 2.42, hintLap: 2.19, right: 4.11, which: 2.74, whichHint: 2.99, whichEnd: 3.56, ribbon: 1.82, diffTool: 3.36, sameTool: 3.71, unroll: 3.59, endSame: 3.18, endLess: 3.48, endKnow: 3.72, tell: 2.85 };
   let talkEnd = 0;
   function say(text, name) { K.say(text, name); if (name) talkEnd = Date.now() + (LEN[name] || 4) * 1000 + 250; }
   function heard(tok) { return new Promise(function (res) { setTimeout(function () { if (tok === scene) res(); }, Math.max(0, talkEnd - Date.now())); }); }

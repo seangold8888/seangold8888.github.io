@@ -18,7 +18,7 @@
   function R() { return ROUNDS[round % ROUNDS.length]; }
 
   // 내레이션 한 줄의 길이(초). 앞 줄이 끝나기 전에는 다음 줄을 틀지 않는다
-  const LEN = { peek: 2.38, ten: 3.02, put: 3.24, gap: 3.28, one: 1.72, full: 3.34, shake: 1.88, rattle: 3.87, sum1: 3.08, sum2: 5.18, sum3: 5.3, more: 4.44, look: 2.28, hint: 1.86, right: 3.1, which: 1.96, pour: 1.72, same: 4.1, less: 3.66, over: 3.68, tell: 2.61 };
+  const LEN = { peek: 2.41, ten: 3.12, put: 3.34, gap: 3.36, one: 1.82, full: 3.44, shake: 1.96, rattle: 3.97, sum1: 3.18, sum2: 5.28, sum3: 5.4, more: 4.54, look: 2.37, hint: 1.95, right: 3.17, which: 2.05, pour: 1.8, same: 4.2, less: 3.76, over: 3.78, tell: 2.71 };
   let talkEnd = 0;
   function talked() { return calm ? wait(0) : new Promise(function (r) { setTimeout(r, Math.max(0, talkEnd - Date.now())); }); }
   function say(text, name) { K.say(text, name); if (name) talkEnd = Date.now() + (LEN[name] || 4) * 1000 + 250; }

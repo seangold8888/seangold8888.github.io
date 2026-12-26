@@ -25,7 +25,7 @@
   function enter(step, m) { scene++; cur = null; K.clear(step); stage.classList.add("w18-stage", "w18-" + m); return scene; }
   function after(ms, tok) { return new Promise(function (res) { wait(ms).then(function () { if (tok === scene) res(); }); }); }
   // 내레이션 줄 길이(초). kit 의 speak 는 앞 줄을 바로 끊으므로 앞 줄이 끝난 뒤에 다음 줄을 말한다
-  const LEN = { push: 3.46, other: 2.4, same: 2.7, ask: 1.92, cover: 2.46, sub: 2.74, move: 2.92, aha: 2.4, tie: 3.5, already: 3.43, look: 1.92, hide: 2.12, whole: 3.02, right: 3.22, which: 2.5, diff: 3.1, duoEnd: 3.68, tell: 2.76 };
+  const LEN = { push: 3.47, other: 2.5, same: 2.8, ask: 2.02, cover: 2.56, sub: 2.64, move: 3.06, aha: 2.52, tie: 3.68, already: 3.55, look: 2.01, hide: 2.26, whole: 3.11, right: 3.36, which: 2.62, diff: 3.22, duoEnd: 3.82, tell: 2.88 };
   let talkEnd = 0;
   function say(text, name) { K.say(text, name); talkEnd = Date.now() + (LEN[name] || 4) * 1000 + 250; }
   function heard(tok) { return new Promise(function (res) { setTimeout(function () { if (tok === scene) res(); }, Math.max(0, talkEnd - Date.now())); }); }

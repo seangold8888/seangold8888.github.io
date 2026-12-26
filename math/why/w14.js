@@ -43,7 +43,7 @@
   function enter(step) { scene++; clear(step); return scene; }
   function after(ms, tok) { return new Promise(function (res) { wait(ms).then(function () { if (tok === scene) res(); }); }); }
   // 내레이션 줄 길이(초). kit 의 speak 는 앞 줄을 바로 끊으므로, 다음 줄은 앞 줄이 끝난 뒤에 말한다
-  const LEN = { spin: 2.82, circle: 5.92, build: 5.94, turn: 4.5, tri: 3.8, sq: 3.12, look: 4.16, lookc: 4.4, show: 1.58, again: 1.92, rtri: 3.22, rsq: 2.66, rcir: 3.44, which: 3.48, same: 3.9, more: 5.04, tell: 2.75 };
+  const LEN = { spin: 2.91, circle: 6.01, build: 6.02, turn: 4.59, tri: 3.9, sq: 3.21, look: 4.24, lookc: 4.48, show: 1.66, again: 2.01, rtri: 3.31, rsq: 2.74, rcir: 3.53, which: 3.57, same: 3.99, more: 5.13, tell: 2.84 };
   let talkEnd = 0, lastLine = "";
   function say(text, name) { K.say(text, name); if (name) { lastLine = name; talkEnd = Date.now() + (LEN[name] || 4) * 1000 + 250; } }
   // "다시 듣기"로 다시 튼 줄도 끝까지 듣고 넘어간다

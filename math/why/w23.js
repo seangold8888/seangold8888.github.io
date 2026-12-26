@@ -43,7 +43,7 @@
   function enter(step, m) { scene++; cur = null; K.clear(step); eq.className = "why-eq w23-eq"; stage.classList.add("w23-stage", "w23-" + m); return scene; }
   function after(ms, tok) { return new Promise(function (res) { wait(ms).then(function () { if (tok === scene) res(); }); }); }
   // 내레이션 줄 길이(초). 소리가 아예 안 나올 때 언제까지 기다릴지에만 쓴다
-  const LEN = { start: 2.26, lost: 3.59, pick: 1.57, sweep: 3.44, full: 4.38, keep: 2.91, quick: 2.54, other: 2.06, same: 2.6, look: 2.42, plates: 3.1, first: 2.08, hole: 3.02, askn: 2.33, right: 2.28, which: 2.18, count2: 2.02, diff: 2.85, more: 2.59, tell: 2.82 };
+  const LEN = { start: 2.42, lost: 3.63, pick: 1.59, sweep: 3.56, full: 4.48, keep: 3.01, quick: 2.64, other: 2.13, same: 2.72, look: 2.48, plates: 3.18, first: 2.18, hole: 3.09, askn: 2.37, right: 2.36, which: 2.26, count2: 2.12, diff: 2.88, more: 2.62, tell: 2.94 };
   let talkEnd = 0;
   function say(text, name) { K.say(text, name); talkEnd = Date.now() + (LEN[name] || 3) * 1000 + 4000; }
   // 앞 줄이 끝까지 나왔으면(또는 못 나오게 막혔으면) 숨 한 번 쉬고 넘어간다. 늦게 나오기 시작해도 꼬리가 잘리지 않는다

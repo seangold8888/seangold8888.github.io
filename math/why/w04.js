@@ -19,7 +19,7 @@
   function after(ms, tok) { return new Promise(function (res) { wait(ms).then(function () { if (tok === scene) res(); }); }); }
   function S(n) { return String(n); }
   // 내레이션 줄 길이(초, mp3 길이). kit 의 speak 는 앞 줄을 바로 끊는다 → 화면이 스스로 잇는 줄은 앞 줄이 끝난 뒤에 말한다
-  const LEN = { aha: 4.74, ans: 3.38, count: 2.36, done: 3.17, duoEnd: 4.42, duoR: 3.88, give: 3.54, hint: 3.49, hint2: 4.09, knock: 3.75, left: 2.58, look: 4.79, more: 4.33, num: 2.0, open: 3.06, open2: 3.48, right: 4.16, short: 3.76, show: 2.59, sure: 2.38, tell: 3.11, which: 2.46 };
+  const LEN = { aha: 4.82, ans: 3.46, count: 2.48, done: 3.26, duoEnd: 4.5, duoR: 3.95, give: 3.54, hint: 3.58, hint2: 4.19, knock: 3.82, left: 2.68, look: 4.87, more: 4.42, num: 3.22, open: 3.14, open2: 3.64, right: 4.24, short: 3.86, show: 2.68, sure: 2.48, tell: 3.19, which: 2.53 };
   let talkEnd = 0;
   function say(text, name) { K.say(text, name); if (name) talkEnd = Date.now() + (LEN[name] || 4) * 1000 + 250; }
   // 지금 나오는 줄이 끝날 때까지(움직임 줄임에서도 소리는 실제 길이만큼 기다린다)

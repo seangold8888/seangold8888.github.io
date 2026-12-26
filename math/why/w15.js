@@ -19,10 +19,10 @@
 
   // 내레이션: [화면 글, 줄 길이(초)]. kit 의 speak 는 앞 줄을 바로 끊으므로, 화면이 스스로 잇는 줄은 앞 줄이 끝난 뒤에 말한다
   const LINE = {
-    guess: ["상자는 모두 몇 개가 될까?", 2.22], boxes: ["상자를 상자 줄로 옮겨 봐!", 2.76], push: ["낱개는 접시에 밀어 봐!", 2.2],
-    pop: ["뿅! 열 개가 상자로 변신!", 3.48], more: ["어? 상자가 하나 더 생겼네!", 2.64], look: ["밀지 말고 눈으로 맞혀 봐!", 2.32],
-    hint: ["접시에 올려 볼까?", 1.64], spill: ["열 개는 상자로! 모두 몇 개?", 3.94], again: ["상자 줄을 다시 세어 봐!", 1.92],
-    right: ["맞아! 열 개는 상자 쪽으로!", 3.74], which: ["어디서 새 상자가 생길까?", 2.52], duoR: ["맞아! 열 개 모이면 상자!", 3.36], tell: ["왜 그럴까? 말해 줘!", 1.9]
+    guess: ["상자는 모두 몇 개가 될까?", 2.31], boxes: ["상자를 상자 줄로 옮겨 봐!", 2.86], push: ["낱개는 접시에 밀어 봐!", 2.27],
+    pop: ["뿅! 열 개가 상자로 변신!", 3.57], more: ["어? 상자가 하나 더 생겼네!", 2.72], look: ["밀지 말고 눈으로 맞혀 봐!", 2.39],
+    hint: ["접시에 올려 볼까?", 1.72], spill: ["열 개는 상자로! 모두 몇 개?", 4.03], again: ["상자 줄을 다시 세어 봐!", 2.02],
+    right: ["맞아! 열 개는 상자 쪽으로!", 3.83], which: ["어디서 새 상자가 생길까?", 2.62], duoR: ["맞아! 열 개 모이면 상자!", 3.44], tell: ["왜 그럴까? 말해 줘!", 1.98]
   };
   let talkEnd = 0;
   function speakFor(text, name, secs) { K.say(text, name); talkEnd = Date.now() + secs * 1000 + 250; }
@@ -143,8 +143,9 @@
       const from = bx.getBoundingClientRect(); bx.classList.remove("w15-shut"); bx.classList.add("w15-new"); mat.appendChild(bx); pack.remove(); onMat++; sfx("whoosh", 0.5 * vol);
       await flip(bx, from, 480);
       setTags(); again(tagG, "w15-bump"); sfx("note_marimba", 0.7 * vol); plate.classList.remove("w15-pop"); board.carried = true;
+      busy = false; // 상자가 도착하면 남은 낱개를 바로 누를 수 있다
       await wait(300);
-      busy = false; changed();
+      changed();
     }
 
     // 손: 상자 자리를 누르면 상자 하나가, 낱개를 누르거나 끌어 접시에 놓으면 낱개 하나가 간다. 접시를 눌러도 다음 낱개가 온다

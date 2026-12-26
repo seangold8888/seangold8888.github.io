@@ -22,7 +22,7 @@
   function arts() { return [art(0), art(1), art(2)]; }
 
   // 내레이션 줄 길이(초). kit 의 speak 는 앞 줄을 바로 끊는다 → 화면이 스스로 잇는 줄은 앞 줄이 끝난 뒤에 말한다(sayAfter)
-  const LEN = { start: 2.74, more: 2.96, aha: 3.54, pick: 3.56, open: 3.92, sum352: 5.71, sum235: 5.65, sum523: 5.53, sum404: 3.87, zero: 3.28, zero2: 3.08, zero3: 2.82, look: 3.24, hint: 2.54, right: 3.22, which: 3.9, show: 2.26, diff: 4.68, same: 3.84, tell: 3.92 };
+  const LEN = { start: 2.8, more: 3.05, aha: 3.62, pick: 3.66, open: 4, sum352: 5.83, sum235: 5.74, sum523: 5.63, sum404: 3.97, zero: 3.38, zero2: 3.18, zero3: 2.91, look: 3.33, hint: 2.64, right: 3.31, which: 3.99, show: 2.34, diff: 4.77, same: 3.93, tell: 4 };
   let talkEnd = 0;
   function say(text, name) { K.say(text, name); if (name) talkEnd = Date.now() + (LEN[name] || 4) * 1000 + 250; }
   function heard() { return new Promise(function (res) { setTimeout(res, Math.max(0, talkEnd - Date.now())); }); }

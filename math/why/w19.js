@@ -7,7 +7,7 @@
   const K = window.WhyKit.start({ week: 19, voice: "voice/w19/" });
   const eq = K.eq, msg = K.msg, stage = K.stage, actions = K.actions, calm = K.calm;
   const sfx = K.sfx, wait = K.wait, el = K.el, img = K.img, setEq = K.setEq, button = K.button, burst = K.burst;
-  const DOUGH = { walk: "art/w19-dough-walk.webp", sit: "art/w16-dough-sit.webp", point: "art/w16-dough-point.webp", think: "art/w16-dough-think.webp", cheer: "art/w16-dough-cheer.webp", wow: "art/w15-dough-wow.webp" };
+  const DOUGH = { walk: "art/w19-dough-pull.webp", sit: "art/w16-dough-sit.webp", point: "art/w16-dough-point.webp", think: "art/w16-dough-think.webp", cheer: "art/w16-dough-cheer.webp", wow: "art/w15-dough-wow.webp" };
   const RON = { sit: K.RON.sit, run: K.RON.run, cheer: K.RON.cheer, push: "art/w19-ronnie-push.webp", oops: "art/w12-ronnie-oops.webp" };
   const SHOP = { "-": "art/w19-shop-red.webp", "+": "art/w19-shop-green.webp" }, BONE = "art/cookie-bone.webp";
   eq.classList.add("w19-eq");
@@ -32,7 +32,7 @@
   function after(ms, tok) { return new Promise(function (res) { wait(ms).then(function () { if (tok === scene) res(); }); }); }
   /* 내레이션: 파일을 미리 받아 두고, 소리가 "실제로 끝났을 때"(ended)를 기다린다. 늦게 시작돼도 꼬리가 잘리지 않는다.
      소리 요소는 하나만 쓴다(시작 단추로 한 번 켜지면 아이패드에서도 계속 난다). LEN 은 소리를 못 낼 때 글을 보여 줄 시간(초) */
-  const LEN = { start: 3.44, front: 2.44, drop: 2.34, load: 2.32, mid: 2.68, next: 2.68, arrive: 3.08, bundle: 3.52, trap: 3.44, less: 2.56, rewind: 2.9, yes: 2.44, look: 3.08, roll: 2.5, count: 3.26, right: 2.84, which: 3.42, both: 2.7, same: 5.52, diff: 2.58, diff2: 4.78, tell: 2.9 };
+  const LEN = { start: 3.46, front: 2.58, drop: 2.43, load: 2.39, mid: 2.76, next: 2.77, arrive: 3.16, bundle: 3.61, trap: 3.54, less: 2.66, rewind: 3, yes: 2.54, look: 3.16, roll: 2.6, count: 3.38, right: 2.94, which: 3.5, both: 2.8, same: 4.2, diff: 2.66, diff2: 4.8, tell: 3 };
   const voice = new Audio(), files = {}; let line = null;
   Object.keys(LEN).forEach(function (n) {
     files[n] = "voice/w19/" + n + ".mp3";
@@ -74,6 +74,7 @@
     const ron = o.card ? null : img(RON.sit, "why-dog small w19-ron", "로니"), dog = o.dog === "ronnie" ? img(RON.sit, "why-dog small w19-lead half", "로니") : img(DOUGH.sit, "why-dog w19-lead", "도우");
     if (ron) rig.appendChild(ron);
     cart.appendChild(balloon); cart.appendChild(stack); const wagon = el("div", "w19-wagon"); wagon.setAttribute("role", "img"); wagon.setAttribute("aria-label", "수레"); cart.appendChild(wagon); wheels.forEach(function (x) { cart.appendChild(x); });
+    if (o.dog === "ronnie") cart.appendChild(img("art/w19-rope.webp", "w19-rope")); // 도우 그림에는 입에 문 줄이 그려져 있고, 로니는 줄을 따로 잇는다
     rig.appendChild(cart); rig.appendChild(dog); cam.appendChild(rig); root.appendChild(cam);
     let items = [], pos = 0, isTied = false, spin = 0, g = null, view = 1, all = false;
     const w = { root: root, rig: rig, shops: shops, balloon: balloon, cart: cart };
@@ -83,7 +84,7 @@
     function measure() {
       const W = root.clientWidth, H = root.clientHeight; if (!W || !H || (g && Math.abs(g.W - W) < 5 && Math.abs(g.H - H) < 7)) return;
       const wide = o.card || W > H * 1.25, long = big && wide, cw = long ? 2.2 : 1.75, half = o.card ? 0.47 : 0.5, bone = long ? (cw - 0.25) / 10.35 : big ? 0.25 : 0.29; C = long ? 10 : 5;
-      const rows = Math.ceil(most / C), lift = Math.max(1.12, 0.58 + bone * (rows * 0.64 + (big && !long ? Math.floor((rows - 1) / 2) * 0.3 : 0))), sum = half + cw + 0.72;
+      const rows = Math.ceil(most / C), lift = Math.max(1.12, 0.58 + bone * (rows * 0.64 + (big && !long ? Math.floor((rows - 1) / 2) * 0.3 : 0))), sum = half + cw + 0.96;
       const d = o.card ? Math.min(W * 0.26, H * 0.4) : wide ? Math.min(H * 0.44, W * 0.2) : Math.min(W / (sum + 0.2), H * 0.29);
       const sh = Math.min(H - d * lift - (o.card ? 12 : 4), W * (wide && !o.card ? 0.27 : 0.46) / 0.844), sw = sh * 0.844, yb = wide && !o.card ? 0 : Math.max(0, H - d * lift - sh) * 0.3, total = d * sum, c = d * (half + (cw - 0.2) / 2);
       let x, s;

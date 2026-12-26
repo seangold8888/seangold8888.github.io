@@ -23,7 +23,7 @@
   function diffAt(a, b) { const x = dig(a), y = dig(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return i; return 3; }
 
   // 내레이션 한 줄의 길이(초). 한 줄이 끝나기 전에 다음 줄로 넘어가지 않는다
-  const LEN = { start: 2.3, guess: 1.7, mid: 2.04, ronwin: 3.74, flip: 3.31, gap: 2.8, front: 2.62, pick: 2.08, notyet: 2.79, same: 2.87, lock: 2.78, last: 2.06, done: 2.26, look: 3.34, hint: 2.02, right: 3.16, even: 2.92, which: 2.26, duoR: 3.36, tell: 1.88, tip: 2.44 };
+  const LEN = { start: 2.3, guess: 1.79, mid: 2.2, ronwin: 3.82, flip: 3.36, gap: 2.9, front: 2.82, pick: 2.28, notyet: 2.97, same: 2.96, lock: 2.78, last: 2.18, done: 2.44, look: 3.52, hint: 2.12, right: 3.26, even: 3.06, which: 2.54, duoR: 3.52, tell: 2, tip: 2.53 };
   let talkEnd = 0;
   function say(text, name) { K.say(text, name); if (name) talkEnd = Date.now() + (LEN[name] || 4) * 1000 + 250; }
   function heard() { const tok = scene; return new Promise(function (res) { setTimeout(function () { if (tok === scene) res(); }, calm ? 30 : Math.max(0, talkEnd - Date.now())); }); }

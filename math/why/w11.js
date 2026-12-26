@@ -27,7 +27,7 @@
   function R() { return ROUNDS[round % ROUNDS.length]; }
 
   // 내레이션 줄 길이(초). kit 의 speak 는 앞 줄을 바로 끊으므로, 화면이 스스로 잇는 줄은 앞 줄이 끝난 뒤에 말한다
-  const LEN = { p1: 2.94, r1: 2.6, p10: 2.88, r10: 3.02, p100: 3.14, r100: 4.1, rule: 3.72, look10: 3.22, look1: 3.3, nofit: 4.1, stay: 3.04, ten1: 3.34, again: 2.32, right: 5.2, which: 2.22, which2: 2.46, diff: 3.44, same10: 4.58, tell: 1.9 };
+  const LEN = { p1: 2.99, r1: 2.68, p10: 2.98, r10: 3.1, p100: 3.22, r100: 4.18, rule: 3.3, look10: 3.31, look1: 3.39, nofit: 4.18, stay: 3.13, ten1: 3.46, again: 2.42, right: 5.27, which: 2.32, which2: 2.55, diff: 3.52, same10: 4.66, tell: 1.99 };
   let talkEnd = 0;
   function say(text, name) { K.say(text, name); if (name) talkEnd = Date.now() + (LEN[name] || 3.5) * 1000 + 250; }
   // 말이 끝나기를 기다릴 때는 kit 의 wait 를 쓰지 않는다(움직임 줄임 화면에서 0.06초로 줄어 말이 끊긴다)

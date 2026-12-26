@@ -25,7 +25,7 @@
   function enter(step, m) { scene++; K.clear(step); mode = m; refit = null; eq.classList.remove("w24-two", "w24-long"); stage.classList.add("w24-stage", "w24-m-" + m); return scene; }
   function after(ms, tok) { return new Promise(function (res) { wait(ms).then(function () { if (tok === scene) res(); }); }); }
   // 내레이션 줄 길이(초). 화면이 스스로 잇는 줄은 앞 줄이 끝난 뒤에 말한다
-  const LEN = { again: 2.52, count: 1.98, diff: 4.97, look: 3.62, mul26: 2.88, mul34: 2.66, mul53: 2.42, over: 3.16, right: 3.28, same: 3.84, see: 1.86, short: 3.04, start: 2.56, tell: 2.02, times26: 3.79, times34: 3.14, times53: 3.44, which: 3.72 };
+  const LEN = { again: 2.57, count: 2.12, diff: 5.07, look: 3.76, mul26: 3.08, mul34: 2.84, mul53: 2.6, over: 3.24, right: 3.38, same: 3.94, see: 2.08, short: 3.12, start: 2.89, tell: 2.1, times26: 3.85, times34: 3.16, times53: 3.52, which: 3.8 };
   let talkEnd = 0;
   function say(text, name) { K.say(text, name); talkEnd = Date.now() + (LEN[name] || 3) * 1000 + 250; }
   function heard(tok) { return new Promise(function (res) { setTimeout(function () { if (tok === scene) res(); }, Math.max(0, talkEnd - Date.now())); }); }

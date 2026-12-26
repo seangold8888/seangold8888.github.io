@@ -42,10 +42,14 @@
 .w19-rig>*{pointer-events:auto}
 .w19-rig .why-dog{position:relative;z-index:2;flex:none;width:var(--d);height:var(--d)}
 .w19-rig .why-dog.w19-ron{width:calc(var(--d)*.5);height:calc(var(--d)*.5)}
-.w19-rig .why-dog.w19-lead{margin-left:calc(var(--d)*-.28)}
-.w19-rig .why-dog.w19-lead.half{width:calc(var(--d)*.5);height:calc(var(--d)*.5);margin-left:calc(var(--d)*-.2)}
-.w19-rig .why-dog.walk{animation:w19Walk .5s ease-in-out infinite}
-@keyframes w19Walk{0%,100%{transform:rotate(-1.5deg)}50%{transform:translateY(-5px) rotate(1.5deg)}}
+.w19-rig .why-dog.w19-lead{margin-left:calc(var(--d)*-.12)}
+.w19-rig .why-dog.w19-lead.half{width:calc(var(--d)*.5);height:calc(var(--d)*.5);margin-left:calc(var(--d)*.12)}
+/* 줄: 수레 고리에서 로니의 입까지. 달릴 때만 팽팽하게 보인다 */
+.w19-rope{position:absolute;z-index:3;left:calc(100% - var(--d)*.075);bottom:calc(var(--d)*.635);width:calc(var(--d)*.83);transform-origin:0 50%;rotate:42.8deg;opacity:0;pointer-events:none}
+.w19-rig:has(.w19-lead.run) .w19-rope{opacity:1}
+/* 끄는 도우: 그림 왼쪽 위의 줄 끝(8.4%, 25%)이 수레 고리에 꼭 맞게. 줄 끝을 축으로 흔들려 고리에서 떨어지지 않는다 */
+.w19-rig .why-dog.w19-lead.walk{width:calc(var(--d)*1.129);height:var(--d);margin-left:calc(var(--d)*-.17);transform-origin:8.4% 25%;animation:w19Walk .5s ease-in-out infinite}
+@keyframes w19Walk{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.2deg)}}
 .w19-cart{position:relative;flex:none;width:calc(var(--d)*var(--cw));height:calc(var(--d)*.739);margin-bottom:calc(var(--d)*.117);transition:translate .15s}
 .w19-card .w19-cart{margin-left:calc(var(--d)*.47)}
 .w19-wagon{position:absolute;inset:0;background:url(art/w19-wagon.webp) 0 0/100% 100%;filter:drop-shadow(0 8px 5px #5a3d1c44)}
