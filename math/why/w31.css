@@ -1,0 +1,87 @@
+/* 31주 2단과 5단. 한 칸(--c)과 도우 키(--d)는 w31.js 의 fit() 이 화면마다 정한다. 로니는 늘 도우의 절반. */
+.why-scene.w31-scene{background-color:#f6d9a0;background-image:url(art/bg-beach.webp);background-repeat:no-repeat}
+.w31-scene .why-eq{white-space:nowrap}.w31-scene .why-eq span{padding:0 .13em}
+.w31-scene .why-eq .u5,.w31-lab .u5{color:#1c62b0}.w31-scene .why-eq .u2,.w31-lab .u2{color:#c4281c}
+.w31-scene .why-msg,.w31-scene .why-btn,.w31-scene .why-note{word-break:keep-all;text-wrap:balance}
+.w31-scene .why-btn.dim{opacity:.45}
+.why-stage.w31-stage{--c:26px;--d:140px;--l:28px;contain:size;min-height:120px;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:center;gap:0;padding:0}
+.w31-lane{position:relative;flex:none;-webkit-tap-highlight-color:transparent}
+.w31-lane.ask{cursor:pointer}
+.w31-lab{position:absolute;left:0;top:0;z-index:1;display:flex;gap:6px;height:calc(var(--l) - 4px);margin:0;font-size:calc(var(--l)*.6);line-height:calc(var(--l) - 5px);font-weight:800;white-space:nowrap}
+.w31-lab span{padding:0 .6em;border-radius:99px;background:#fffdf4f2;box-shadow:0 2px 0 #d9b98a;color:#4a2f12}
+.w31-lab .n{background:linear-gradient(#ffe27a,#ffbf2e);box-shadow:0 2px 0 #c98a12;color:#5a3408}
+.w31-lab b{color:#c2500f}.w31-lab b.pop{display:inline-block;animation:eqPop .45s cubic-bezier(.2,1.8,.4,1)}
+/* 강아지: 놓은 자리 위를 따라 걷는다 */
+.w31-walk{position:absolute;z-index:3;left:0;bottom:calc(var(--rows)*var(--rh)*var(--c) - var(--c)*.06);width:var(--k);height:var(--k);margin:0;padding:0;border:0;background:none;transform:translateX(var(--x));transition:transform .3s ease-in-out}
+.w31-lane.ask .w31-walk{cursor:pointer}
+.w31-walk .why-dog{width:100%;height:100%;pointer-events:none}
+.w31-flip{scale:-1 1}
+.w31-stage .why-dog.cheer{animation-name:w31Cheer}
+@keyframes w31Cheer{0%,100%{transform:scaleY(.95)}45%{transform:translateY(-8px) scaleY(1.02)}}
+.w31-walk.go .why-dog{animation:w31Go .3s ease-in-out infinite}
+@keyframes w31Go{25%{transform:translateY(-6%) rotate(-3deg)}75%{transform:translateY(-3%) rotate(3deg)}}
+.w31-lane.ask:not(.busy) .w31-walk{animation:w31Call 1.3s ease-in-out infinite}
+.w31-lane.ask+.w31-lane.ask .w31-walk{animation-delay:-.65s}
+@keyframes w31Call{50%{translate:0 -7px}}
+.w31-walk:focus-visible{outline:3px solid #1f6f9a;outline-offset:2px;border-radius:20px}
+/* 모래 길 */
+.w31-field{position:absolute;left:0;bottom:0;width:100%;height:calc(var(--rows)*var(--rh)*var(--c))}
+.w31-road{position:absolute;box-sizing:border-box;border:0 solid transparent;border-image:url(art/w31-road.webp) 48 fill/calc(var(--c)*.2) stretch}
+.w31-flag{position:absolute;pointer-events:none;filter:drop-shadow(0 3px 2px #7a4a1a55);transform-origin:12% 100%}
+.w31-flag img{display:block;width:100%;height:100%;-webkit-user-drag:none}
+.w31-flag b{position:absolute;left:14%;right:0;top:6%;height:56%;display:grid;place-items:center;font-size:calc(var(--c)*.78);line-height:1;color:#5a3408}
+.w31-flag.lit{animation:w31Flag .5s cubic-bezier(.3,1.6,.5,1) 3;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px #ffb800)}
+@keyframes w31Flag{30%{transform:rotate(-9deg) scale(1.12)}65%{transform:rotate(7deg) scale(1.05)}}
+.w31-dent,.w31-shell{position:absolute;pointer-events:none;object-fit:contain;-webkit-user-drag:none}
+.w31-dent{opacity:.42}
+.w31-shell{z-index:4;filter:drop-shadow(0 2px 1px #8a5a2088)}
+.w31-shell.hop{animation:w31Hop .45s cubic-bezier(.3,1.5,.5,1)}
+@keyframes w31Hop{40%{transform:translateY(-26%) scale(1.14)}}
+.w31-shell.left{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #ffef5e) drop-shadow(0 0 3px #ff9d00);animation:w31Left .7s ease-in-out infinite}
+@keyframes w31Left{50%{transform:scale(1.16)}}
+.w31-loop{position:absolute;z-index:3;pointer-events:none;animation:w31Loop .38s cubic-bezier(.3,1.5,.5,1)}
+@keyframes w31Loop{0%{transform:translateY(-14px) scale(1.12);opacity:0}}
+.w31-loop.gap{animation:w31Left .7s ease-in-out infinite;filter:drop-shadow(0 0 5px #fff)}
+.w31-tag{position:absolute;z-index:5;display:grid;place-items:center;min-width:1.5em;height:1.25em;padding:0 .25em;border-radius:99px;background:#fffdf4;box-shadow:0 2px 0 #c9a877;color:#4a2f12;font-size:max(14px,calc(var(--c)*.5));line-height:1;font-weight:800;transform:translate(-50%,-50%);animation:w31Tag .4s cubic-bezier(.2,1.8,.4,1)}
+.w31-tag.end{background:linear-gradient(#ffe27a,#ffbf2e);box-shadow:0 2px 0 #c98a12;color:#5a3408}
+.w31-tag.hop{animation:w31TagHop .5s cubic-bezier(.2,1.8,.4,1)}
+@keyframes w31Tag{0%{transform:translate(-50%,-120%) scale(.3)}}
+@keyframes w31TagHop{40%{transform:translate(-50%,-80%) scale(1.45)}}
+.w31-plus{position:absolute;z-index:6;pointer-events:none;color:#c2500f;font-size:max(18px,calc(var(--c)*.8));line-height:1;font-weight:800;text-shadow:0 0 3px #fff,0 0 5px #fff,0 2px 0 #fff;transform:translate(-50%,-50%);animation:w31Plus 1.1s ease-out forwards}
+@keyframes w31Plus{0%{transform:translate(-50%,0) scale(.4);opacity:0}25%{transform:translate(-50%,-60%) scale(1.15);opacity:1}75%{opacity:1}100%{transform:translate(-50%,-110%);opacity:0}}
+.w31-lane.win .w31-road{filter:drop-shadow(0 0 4px #ffd451) drop-shadow(0 0 9px #ffb800)}
+.w31-stage .w31-walk.w31-nope .why-dog{animation:nope .35s}
+.w31-scene .why-eq .w31-who{font-size:.58em}
+/* 넓은 화면: 이름표를 길 왼쪽에 크게 세운다 */
+.w31-stage.w31-wide .w31-field,.w31-stage.w31-wide .w31-walk{left:var(--gx)}
+.w31-stage.w31-wide .w31-field{width:calc(100% - var(--gx))}
+.w31-stage.w31-wide .w31-lab{top:auto;bottom:calc(var(--c)*.42);width:calc(var(--gx) - 12px);height:auto;flex-direction:column;gap:8px;font-size:24px;line-height:40px;text-align:center}
+.w31-stage.w31-wide .w31-lab .n{font-size:32px;line-height:46px}
+.w31-stage.w31-wide .w31-lab.more{font-size:19px}
+.w31-lab.more span:first-child{padding:0 .4em}
+/* 만지기: 단추가 나오기 전까지 빈 아래쪽을 채운다 */
+.why-stage.w31-big{transform:scale(1.15);transform-origin:50% 0;transition:transform .45s ease-in-out}
+.w31-scene:has(.why-btn) .why-stage.w31-big{transform:none}
+/* 구경하는 강아지 */
+.why-dog.w31-watch{flex:none;align-self:flex-end;margin-right:4%;width:var(--w);height:var(--w)}
+/* 아이패드에서 길이 하나: 구경하는 강아지는 이름표 위에 앉는다 */
+.why-stage.w31-col{position:relative}
+.w31-col .why-dog.w31-watch{position:absolute;margin:0;pointer-events:none}
+.w31-stage:not(.w31-side):not(.w31-col) .why-dog.w31-watch{margin-top:14px}
+/* 가로로 눕힌 휴대폰: 강아지가 길 왼쪽에 선다 */
+.w31-stage.w31-side .w31-walk{bottom:0;transition:none;transform:none}
+.w31-stage.w31-side .w31-field,.w31-stage.w31-side .w31-lab{left:var(--gx)}
+.w31-stage.w31-side .w31-field{width:calc(100% - var(--gx))}
+.w31-stage.w31-side.w31-one{flex-direction:row;align-items:flex-end}
+.w31-stage .why-note{flex:none;margin-top:8px}
+.w31-stage.w31-side.w31-one .why-note{align-self:center;max-width:150px;font-size:13px}
+/* 시작 */
+.w31-home{--d:200px;--f:120px;position:relative;width:100%}
+.w31-home .why-dog{position:absolute;left:6%;bottom:0;width:var(--d);height:var(--d)}
+.w31-home .why-dog.small{left:auto;right:8%;width:calc(var(--d)*.5);height:calc(var(--d)*.5)}
+.w31-home .w31-flag{--c:calc(var(--f)*.5);left:47%;bottom:0;width:var(--f);height:calc(var(--f)*.97)}
+.w31-home.tall .why-dog{left:0}.w31-home.tall .why-dog.small{left:auto;right:1%}
+.w31-home.tall .w31-flag{left:50%;margin-left:calc(var(--f)*-.4);bottom:calc(var(--d)*1.04)}
+@media(max-width:520px){.w31-scene .why-actions{gap:8px}.w31-scene .why-btn{min-width:78px;padding:10px 14px}}
+@media(max-width:350px){.w31-scene .why-note{font-size:13px;padding:5px 8px}.w31-scene .why-msg{font-size:15px;padding:6px 8px}.w31-tell+.why-actions .why-btn{font-size:17px;padding:8px 10px;min-height:52px}.w31-scene .why-eq{font-size:38px}.w31-scene .why-btn{font-size:20px}}
+@media(max-height:480px){.w31-scene{padding-top:6px;padding-bottom:6px;gap:4px}.w31-scene .why-eq{min-height:34px;font-size:28px;line-height:34px}.w31-scene .why-eq .big{font-size:34px}.w31-scene .why-actions{min-height:52px}.w31-scene .why-btn{min-height:48px;font-size:20px;padding:6px 14px}.w31-scene .why-title{font-size:15px;padding:4px 18px}.w31-scene .why-title b{font-size:26px}.w31-scene .why-msg{min-height:36px;font-size:18px;line-height:26px;padding:4px 16px}}
