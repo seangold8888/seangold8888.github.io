@@ -267,6 +267,10 @@ body[data-screen="home"] header.top{padding-bottom:22px}
 .home-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 18px}
 .home-shortcut{display:flex;align-items:center;gap:12px;min-width:0;min-height:94px;padding:16px;background:#fff;border:1px solid #e1e7df;border-radius:18px;color:#2f514f;text-decoration:none;transition:border-color .15s,background .15s}
 .home-shortcut:hover{background:#fdfefa;border-color:#aac6bf}
+.why-shortcut{grid-column:1/-1;background:#fff8e8;border-color:#ecd9a8}
+.why-shortcut:hover{background:#fff3d6;border-color:#d9bd72}
+.why-shortcut-art{flex:none;width:72px;height:72px;object-fit:contain}
+.why-shortcut .shortcut-arrow{margin-left:auto}
 .home-shortcut strong{display:block;font-size:17px;font-weight:400;line-height:1.4}
 .home-shortcut small{display:block;color:#78877c;font-size:12px;line-height:1.5;margin-top:4px}
 .shortcut-icon{display:flex;align-items:center;justify-content:center;flex:0 0 39px;width:39px;height:43px;color:#507f83}
@@ -321,6 +325,7 @@ body[data-screen="home"] header.top{padding-bottom:22px}
  .home-shortcuts{gap:8px;margin-bottom:14px}
  .home-shortcut{flex-direction:column;align-items:flex-start;gap:8px;min-height:113px;padding:13px 11px;border-radius:15px}
  .home-shortcut strong{font-size:15px}
+ .home-shortcut.why-shortcut{flex-direction:row;align-items:center;min-height:88px}
  .home-shortcut small{font-size:11px;line-height:1.4}
  .shortcut-icon{width:28px;height:28px;flex-basis:28px}.shortcut-icon svg{width:27px;height:27px}
  .home-utilities{gap:15px}.home-tool-buttons{gap:15px}.home-wardrobe{min-width:94px}.home-music{min-width:124px}
