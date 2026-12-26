@@ -1,0 +1,129 @@
+/* 24주 곱셈의 뜻: 마당 잔디 위 돗자리와 과자 접시. --u = 과자 한 칸, --s = 접시 한 칸 길이, --k = 돗자리가 펴진 접시 수, --d = 도우 키 (모두 w24.js 가 정한다) */
+.why-scene:has(.w24-stage){background:#b9d98a url(art/w24-bg.webp) center top/cover}
+.w24-stage{flex-wrap:nowrap;align-items:center;min-height:0;padding-bottom:0}
+.w24-eq.why-eq{white-space:nowrap}
+.w24-eq.w24-two{display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.w24-eq .w24-l1{font-size:.62em;line-height:1.35;padding:0 .7em;border-radius:999px;background:#fffdf4e6;box-shadow:0 2px 0 #d9b98a;color:#5a3d1c;text-shadow:none}
+.w24-eq .w24-l2{display:flex;gap:.22em;animation:eqPop .6s cubic-bezier(.2,1.8,.4,1);padding-bottom:.42em}
+.w24-l2 b{position:relative}.w24-l2 .w24-t0{color:#d9601f}.w24-l2 .w24-t2{color:#1f6f9a}.w24-l2 .w24-t4{color:#2a8a4c}
+.w24-l2 i{position:absolute;left:50%;top:100%;translate:-50% -8%;font-size:.4em;line-height:1.3;font-style:normal;white-space:nowrap;text-shadow:none;padding:0 .4em;border-radius:999px;background:#fffdf4e6}
+
+.w24-set{position:relative;--mp:calc(var(--u)*.25);--roll:calc(var(--u)*1.05)}
+.w24-set .why-dog.w24-dough{width:var(--d);height:var(--d)}
+.w24-set .why-dog.w24-ron{width:calc(var(--d)*.52);height:calc(var(--d)*.52)}
+.w24-lane{position:relative;display:flex;align-items:flex-end;pointer-events:none}
+.w24-track{position:relative;touch-action:none}
+.w24-set.live .w24-track{cursor:grab}.w24-set.dragging .w24-track{cursor:grabbing}
+.w24-mat{position:absolute;left:0;top:0;border:calc(var(--u)*.3) solid transparent;border-image:url(art/w24-mat.webp) 40/calc(var(--u)*.3)/0 stretch;background:url(art/w24-mat-tile.webp) 0 0/calc(var(--u)*1.6) padding-box;filter:drop-shadow(0 5px 4px #3c5a1c66);transition:width .32s cubic-bezier(.3,1.4,.5,1),height .32s cubic-bezier(.3,1.4,.5,1)}
+.w24-set.dragging .w24-mat,.w24-set.dragging .w24-roll,.w24-set.dragging .w24-ron{transition:none}
+.w24-slot{position:absolute;display:grid;place-items:center}
+.w24-plate{position:relative;background:linear-gradient(#fbf2e7,#fbf2e7) center/calc(100% - var(--u)*.4) calc(100% - var(--u)*.4) no-repeat;display:flex;padding:calc(var(--u)*.3);border-image:url(art/w24-plate.webp) 110 fill/calc(var(--u)*.56)/0 stretch;border-style:solid;border-width:0;filter:drop-shadow(0 4px 3px #2d4a5a66)}
+.w24-seat{width:var(--u);height:var(--u);display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 50% 60%,#fff6,#d9b98a40 72%,#0000 74%)}
+.w24-seat:not(:empty){background:none}
+.w24-ck{display:block;width:calc(var(--u)*.94);height:calc(var(--u)*.94);object-fit:contain;filter:drop-shadow(0 3px 2px #5a3d1c66);pointer-events:none;-webkit-user-drag:none}
+/* 뼈다귀 그림은 위가 비어 있어 가운데로 올린다 */
+.w24-ck[src*="cookie-bone"],.w24-bck[src*="cookie-bone"]{translate:0 -19%}
+.w24-drop{animation:w24Drop .34s cubic-bezier(.3,1.3,.5,1)}
+@keyframes w24Drop{from{transform:translateY(-150%) rotate(-30deg);opacity:0}}
+.w24-in{animation:w24In .34s cubic-bezier(.2,1.7,.4,1)}
+@keyframes w24In{from{transform:scale(.3);opacity:0}}
+.w24-hop{animation:w24Hop .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes w24Hop{40%{transform:translateY(-16%) scale(1.05)}70%{transform:scale(1.03,.96)}}
+.w24-short{animation:none}
+.w24-short .w24-seat:empty,.w24-seat.ask{scale:.9;box-shadow:inset 0 0 0 3px #ffb52e;animation:w24Ask 1s ease-in-out infinite}
+@keyframes w24Ask{50%{box-shadow:inset 0 0 0 4px #ffc83a,0 0 10px 3px #ffe98a;transform:scale(1.05)}}
+.w24-wob{animation:w24Wob .6s ease-in-out 3}
+@keyframes w24Wob{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+.w24-nope{animation:w24Nope .32s}
+@keyframes w24Nope{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.w24-roll{position:absolute;z-index:4;outline-offset:4px;transition:left .32s cubic-bezier(.3,1.4,.5,1),top .32s cubic-bezier(.3,1.4,.5,1),opacity .35s,scale .35s}
+.w24-roll i{position:absolute;inset:0;background:url(art/w24-roll.webp) center/100% 100% no-repeat;filter:drop-shadow(0 6px 5px #2d4a3a88)}
+.w24-roll:focus-visible{outline:3px solid #1f6f9a}
+.w24-set.w24-open .w24-roll{opacity:0;scale:.6;pointer-events:none}
+.w24-mark{position:absolute;z-index:3;padding:0 .55em;border-radius:999px;background:#fffdf4;box-shadow:0 2px 0 #9db877;color:#7d8d62;font-weight:800;line-height:1.55;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none;transition:background .2s,color .2s}
+.w24-mark.on{background:linear-gradient(#ffe27a,#ffbf2e);box-shadow:0 2px 0 #c98a12;color:#5a3408}
+.w24-mark.goal:not(.on){box-shadow:0 2px 0 #9db877,0 0 0 3px #ffd451}
+.w24-chip{position:absolute;z-index:3;min-width:1.7em;padding:0 .35em;border-radius:999px;background:linear-gradient(#8fdcff,#4fb4e8);box-shadow:0 3px 0 #2b7fae;color:#fff;font-size:clamp(17px,calc(var(--u)*.46),25px);line-height:1.5;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none}
+.w24-over{outline:3px dashed #ffb52e;outline-offset:3px;border-radius:calc(var(--u)*.5)}
+
+/* 넓은 화면: 돗자리가 옆으로 길어진다 */
+.w24-h{width:calc(var(--s)*var(--total) + var(--mp)*2 + var(--roll))}
+.w24-h:has(.w24-roll[style*=none]){width:calc(var(--s)*var(--total) + var(--mp)*2)}
+.w24-h.w24-open .w24-track{translate:calc(var(--roll)*.5) 0}.w24-set .w24-track,.w24-set .w24-lane{transition:translate .4s}
+.w24-v.w24-open{translate:0 calc(var(--roll)*.4)}
+.w24-h .w24-lane{height:var(--d);justify-content:flex-end}
+.w24-h .w24-ron{position:absolute;bottom:0;z-index:2;left:calc(var(--mp)*2 + var(--s)*var(--k) - var(--d)*.5);transition:left .32s cubic-bezier(.3,1.4,.5,1)}
+.w24-h.w24-home .w24-ron{left:6%;transition:left .6s ease-out}
+.w24-h .w24-track{height:calc(var(--u)*2.1);margin-bottom:46px}
+.w24-h .w24-mat{height:100%;width:calc(var(--s)*var(--k) + var(--mp)*2)}
+.w24-h .w24-slot{left:calc(var(--mp) + var(--s)*var(--i));top:0;width:var(--s);height:100%}
+.w24-h .w24-roll{width:max(var(--roll),44px);top:calc(var(--d)*-.42);bottom:calc(var(--u)*-.12);left:calc(var(--mp)*1.4 + var(--s)*var(--k))}
+.w24-h .w24-mark{left:calc(var(--mp) + var(--s)*(var(--i) + .5));top:calc(100% + 7px);translate:-50% 0;font-size:24px}
+.w24-h .w24-chip{left:calc(50% + 40px);top:calc(100% + var(--u)*.25 + 7px);font-size:24px}
+/* 좁은 화면: 돗자리가 아래로 길어진다 */
+.w24-v{display:flex;flex-direction:column;align-items:center}
+.w24-v .w24-lane{height:var(--d);gap:12px;flex-direction:row-reverse}
+.w24-v .w24-track{width:calc(var(--u)*(var(--n) + .6) + var(--mp)*2);height:calc(var(--s)*var(--total) + var(--mp)*2 + var(--roll));}
+.w24-v:has(.w24-roll[style*=none]) .w24-track{height:calc(var(--s)*var(--total) + var(--mp)*2)}
+.w24-v .w24-mat{width:100%;height:calc(var(--s)*var(--k) + var(--mp)*2)}
+.w24-v .w24-slot{top:calc(var(--mp) + var(--s)*var(--i));left:0;height:var(--s);width:100%}
+.w24-v .w24-roll{height:max(var(--roll),44px);left:calc(var(--u)*-.2);right:calc(var(--u)*-.2);top:calc(var(--mp)*1.2 + var(--s)*var(--k))}
+.w24-v .w24-roll i{background-image:url(art/w24-roll-h.webp)}
+.w24-v .w24-mark{top:calc(var(--mp) + var(--s)*(var(--i) + .5));right:calc(100% + 7px);translate:0 -50%;font-size:clamp(15px,calc(var(--u)*.36),24px)}
+.w24-v .w24-chip{left:calc(100% + var(--u)*.25 + 6px);top:50%;translate:0 -50%}
+.w24-bump{animation:w24Bump .3s}@keyframes w24Bump{50%{transform:scale(1.08)}}
+.w24-set.live:not(.dragging) .w24-roll i{animation:w24Call 1.5s ease-in-out infinite}
+.w24-h.live:not(.dragging) .w24-roll i{--tx:10px;--ty:0}.w24-v.live:not(.dragging) .w24-roll i{--tx:0;--ty:8px}
+@keyframes w24Call{0%,55%,100%{transform:none}72%{transform:translate(var(--tx),var(--ty)) scale(1.03)}}
+.why-dog.w24-shove{animation:w24Shove .5s ease-in-out infinite}
+@keyframes w24Shove{50%{transform:translateX(3px) scaleX(1.03)}}
+
+/* 접시 줄무더기 */
+.w24-block{position:relative;--p:calc(var(--u)*1.3);width:calc(var(--p)*var(--bw) + var(--u)*.3);height:calc(var(--p)*var(--bh) + var(--u)*.1)}
+.w24-lay{position:absolute;inset:0;transition:opacity .35s}
+.w24-bar{position:absolute;background:linear-gradient(#fbf2e7,#fbf2e7) center/calc(100% - var(--u)*.4) calc(100% - var(--u)*.4) no-repeat;display:flex;gap:calc(var(--u)*.3);left:calc(var(--p)*var(--x));top:calc(var(--p)*var(--y) + var(--u)*.05);width:calc(var(--p)*var(--c) + var(--u)*.3);height:calc(var(--u)*1.24);padding:calc(var(--u)*.12) calc(var(--u)*.3);border-image:url(art/w24-plate.webp) 110 fill/calc(var(--u)*.5)/0 stretch;border-style:solid;border-width:0;filter:drop-shadow(0 3px 2px #5a3d1c55);transition:opacity .3s}
+.w24-bck{position:absolute;left:calc(var(--p)*var(--x) + var(--u)*.33);top:calc(var(--p)*var(--y) + var(--u)*.2);width:calc(var(--u)*.94);height:calc(var(--u)*.94);object-fit:contain;filter:drop-shadow(0 2px 1px #5a3d1c66);transition:rotate .9s cubic-bezier(.4,0,.2,1);-webkit-user-drag:none}
+.w24-turn{transition:rotate .9s cubic-bezier(.4,0,.2,1)}
+.w24-rot .w24-turn{rotate:90deg}.w24-rot .w24-bck{rotate:-90deg}
+.w24-bare .w24-lay:first-child{opacity:0}
+.w24-hide{opacity:0}
+
+/* 견주기 */
+.why-scene:has(.w24-duo) .why-eq{display:none}
+.w24-duo{display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:center;align-items:end;gap:30px 8px;width:100%}
+.w24-cards{grid-column:1/-1;display:flex;gap:8px;justify-content:center}
+.w24-cards.col{flex-direction:column}
+.w24-card{display:flex;flex-direction:column;align-items:center;padding:4px 7px 8px;border-radius:20px;background:#fffdf4e0;box-shadow:0 4px 0 #a9c47c}
+.w24-clabel{display:flex;align-items:center;gap:.35em;margin:0;font-size:18px;line-height:32px;font-weight:800;color:#4a2f12;white-space:nowrap;font-variant-numeric:tabular-nums}
+.w24-sum{padding:0 .4em;border-radius:999px;background:linear-gradient(#8fdcff,#4fb4e8);color:#fff;line-height:1.5}
+.w24-glow{animation:w24Glow 1.2s ease-in-out}
+@keyframes w24Glow{30%,70%{box-shadow:0 4px 0 #a9c47c,0 0 0 5px #ffd451,0 0 24px 10px #ffe98a}}
+.w24-duo .why-dog{width:var(--d);height:var(--d)}.w24-duo .why-dog.small{width:calc(var(--d)*.52);height:calc(var(--d)*.52)}
+.w24-duo.wide{grid-template-columns:auto auto auto;align-items:end;gap:14px}
+.w24-duo.wide .w24-cards{grid-column:2;grid-row:1;gap:18px}.w24-duo.wide .w24-ddough{grid-column:1;grid-row:1}.w24-duo.wide .w24-dron{grid-column:3;grid-row:1}
+.w24-duo.wide .w24-card{padding:8px 12px 12px}.w24-duo.big:not(.wide) .w24-card{padding:6px 12px 10px}.w24-duo.big .w24-clabel{font-size:26px;line-height:42px}
+.why-btn.w24-dim{opacity:.4}
+
+/* 시작·말하기 */
+.w24-talk{justify-content:center}
+.w24-trow{display:flex;align-items:flex-end;justify-content:center;gap:14px}
+.w24-trow .why-dog{width:var(--d);height:var(--d)}.w24-trow .why-dog.small{width:calc(var(--d)*.52);height:calc(var(--d)*.52)}
+.w24-trow.stack{display:grid;grid-template-columns:auto auto;justify-items:center;gap:10px}
+.w24-trow.stack .w24-block{grid-column:1/-1;grid-row:1}
+@media(max-width:520px){.w24-eq.why-eq{min-height:50px;font-size:38px;line-height:50px}.w24-talk .why-note{font-size:14px}}
+@media(max-width:520px){.w24-eq.w24-long.why-eq{font-size:27px}.w24-eq.w24-long.w24-two.why-eq{font-size:36px}}
+@media(max-width:350px){.w24-eq.w24-long.why-eq{font-size:20px}.w24-long.why-eq span{padding:0 3px}.w24-eq.w24-long.w24-two.why-eq{font-size:31px}}
+@media(max-width:350px){.w24-eq.why-eq{min-height:42px;font-size:33px;line-height:42px}.w24-clabel{font-size:15px;line-height:28px}.w24-talk .why-note{font-size:13px;padding:4px 8px}.why-scene:has(.w24-stage){gap:5px;padding:10px 8px 10px}.why-scene:has(.w24-stage) .why-actions{gap:8px}.why-scene:has(.w24-stage) .why-btn{min-width:72px;padding:8px 12px;font-size:19px}}
+/* 가로로 눕힌 휴대폰: 글과 식을 한 줄에, 단추는 오른쪽 기둥에 */
+@media(max-height:500px) and (min-width:600px){
+  .why-top{min-height:46px;padding-top:2px;padding-bottom:2px}
+  .why-scene:has(.w24-stage){display:grid;grid-template-columns:1fr auto auto;grid-template-rows:auto 1fr;grid-template-areas:"msg eq actions" "stage stage actions";gap:4px 12px;padding:8px 10px;justify-items:center;align-items:center}
+  .why-scene:has(.w24-stage) .why-msg{grid-area:msg;min-height:40px;font-size:19px;line-height:26px;padding:7px 16px}
+  .why-scene:has(.w24-stage) .why-eq{grid-area:eq;min-height:44px;font-size:30px;line-height:44px}.why-scene:has(.w24-stage) .w24-eq.w24-two{line-height:1.05}
+  .w24-stage{grid-area:stage;align-self:stretch;justify-self:stretch}
+  .why-scene:has(.w24-stage) .why-actions{grid-area:actions;flex-direction:column;align-items:stretch;align-content:center;width:auto;min-width:110px;max-width:172px}
+  .why-scene:has(.w24-stage) .why-btn{min-height:50px;min-width:0;padding:8px 14px;font-size:20px}
+  .w24-h .w24-mark{font-size:15px;top:calc(100% + 3px)}.w24-h .w24-chip{font-size:15px;left:calc(50% + 25px);top:calc(100% + var(--u)*.25 + 3px)}.w24-h .w24-track{margin-bottom:26px}
+  .w24-stage .why-title{padding:4px 18px;font-size:15px}.w24-stage .why-title b{font-size:26px}
+  .w24-duo.wide .w24-clabel{font-size:19px;line-height:30px}
+}

@@ -1,0 +1,96 @@
+/* 20주 길이 재기. 모든 크기는 뼈다귀 하나의 가로(--u) */
+.why-eq.w20-eq{min-height:46px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;font-size:24px;line-height:38px;text-shadow:none}
+.w20-eq .w20-chip{padding:1px 16px;border-radius:999px;background:#fffdf4;box-shadow:0 3px 0 #d9b98a;color:#8a5a2a;font-size:24px}
+.w20-eq .w20-chip.best{background:linear-gradient(#ffe27a,#ffbf2e);box-shadow:0 4px 0 #c98a12;color:#4a2f12;font-size:30px;animation:eqPop .6s cubic-bezier(.2,1.8,.4,1)}
+.w20-eq.shaky .w20-chip{animation:nope .45s 3}
+.w20-stage{--u:40px;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:center;gap:8px;min-height:0;padding-bottom:0}
+.w20-set{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.12);flex:none}
+.w20-wide .w20-set{flex-direction:row;align-items:flex-end;gap:calc(var(--u)*.35)}
+.w20-rig{position:relative;width:calc(var(--u)*var(--L));margin:0 calc(var(--u)*.09);flex:none}
+.w20-rig .w20-lie{position:relative;display:block;width:calc(var(--u)*2.45);height:calc(var(--u)*1.94);margin:0 auto calc(var(--u)*-.12)}
+.w20-ron .why-dog.cheer{animation-name:w20cheer}
+@keyframes w20cheer{0%,100%{transform:scaleY(.95)}45%{transform:translateY(calc(var(--u)*-.1)) scaleY(1.04)}}
+.w20-lie.w20-hop{animation:w20cheer .55s cubic-bezier(.3,1.6,.5,1) 3}
+.w20-thing{position:relative;z-index:1;width:100%;transform-origin:bottom}
+.w20-timg{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 4px #5a3d1c55);-webkit-user-drag:none}
+.w20-boing{animation:trayBounce .6s cubic-bezier(.3,1.7,.5,1)}
+.w20-lane{position:relative;z-index:2;height:var(--u);margin-top:calc(var(--u)*.1)}
+.w20-lane::before{content:"";position:absolute;inset:0 calc(var(--u)*-.08);border-radius:calc(var(--u)*.16);background:#d9a968 url(art/wood.webp) center/cover;box-shadow:inset 0 0 0 2px #a8733a,inset 0 3px 0 2px #f6d9a6,0 5px 0 #9a6630,0 10px 10px #5a3d1c55;z-index:-1}
+.w20-lane.fit::before{box-shadow:inset 0 0 0 2px #a8733a,inset 0 3px 0 2px #f6d9a6,0 5px 0 #9a6630,0 0 0 5px #ffd451,0 0 24px 8px #ffe98acc}
+.w20-guide{position:absolute;left:0;top:calc(var(--u)*-.55);bottom:0;border-left:3px dashed #c2571c;margin-left:-1.5px;z-index:3;pointer-events:none}
+.w20-guide.end{left:100%}
+.fit .w20-guide{border-left-style:solid;border-color:#2a8a4c}
+.w20-bone{position:absolute;left:calc(var(--x)*var(--u));top:0;width:var(--u);height:100%;display:grid;place-items:center;z-index:2;transition:left .16s ease-out}
+.w20-bone.hi{padding-bottom:calc(var(--u)*.26)}.w20-bone.lo{padding-top:calc(var(--u)*.26);z-index:3}
+.w20-bimg{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(0 3px 2px #5a3d1c66)}
+.w20-bone.grab{touch-action:none;cursor:grab}.w20-bone.held{transition:none;z-index:5;cursor:grabbing}.w20-bone.held .w20-bimg{scale:1.06 1.14}
+.w20-bone.landed .w20-bimg,.w20-rck.landed .w20-bimg{animation:land .38s cubic-bezier(.3,1.6,.5,1)}
+.w20-bone.hop{animation:w20hop .4s ease-out}
+@keyframes w20hop{45%{transform:translateY(calc(var(--u)*-.32))}}
+.w20-bone.blink{animation:w20blink .45s 4;z-index:3}
+@keyframes w20blink{50%{filter:brightness(1.35) drop-shadow(0 0 6px #ff9a2e);transform:translateY(calc(var(--u)*.08))}}
+.w20-bone.off{opacity:0;transform:translateY(calc(var(--u)*.8)) scale(.6);transition:all .25s}
+.w20-num{position:absolute;inset:0;display:grid;place-items:center;color:#1d4d6c;font-size:calc(var(--u)*.34);font-weight:800;line-height:1;pointer-events:none;text-shadow:0 0 4px #fff,0 0 4px #fff}
+.w20-bone.hi .w20-num{padding-bottom:calc(var(--u)*.26)}.w20-bone.lo .w20-num{padding-top:calc(var(--u)*.26)}
+.w20-gap{position:absolute;left:calc(var(--x)*var(--u));width:calc(var(--w)*var(--u));top:12%;bottom:12%;border-radius:calc(var(--u)*.1);background:radial-gradient(#fff6b8,#ffdf4fcc);box-shadow:0 0 14px 4px #ffe98a;border:2px dashed #e8871e;animation:w20gap .7s ease-in-out infinite}
+@keyframes w20gap{50%{transform:scaleY(1.18);filter:brightness(1.15)}}
+.w20-floor{position:relative;height:calc(var(--u)*1.26);z-index:3}
+.w20-ron{position:absolute;left:calc(var(--rx)*var(--u));bottom:0;width:calc(var(--u)*1.2);height:calc(var(--u)*1.2);padding:0;border:0;background:none;cursor:pointer;transition:left .38s ease-out,bottom .25s;touch-action:manipulation}
+.w20-ron .why-dog.small{width:100%;height:100%;pointer-events:none}
+.w20-ron.flip{scale:-1 1}
+/* 코 자세의 로니는 뼈다귀 위로 겹쳐 올라온다. 누름은 뼈다귀가 받는다 */
+.w20-ron.sniff{bottom:calc(var(--u)*.4);pointer-events:none}
+.w20-ron.sniff .why-dog{animation:w20sniff .5s ease-in-out infinite}
+@keyframes w20sniff{50%{transform:translateY(8%)}}
+.w20-ron.ask::after{content:"";position:absolute;inset:2%;border-radius:50%;box-shadow:0 0 0 4px #ffd451,0 0 18px 8px #ffe98a;animation:askPulse 1s ease-in-out infinite;z-index:-1}
+.why-btn.w20-hold{opacity:.4;box-shadow:none}.why-btn.w20-nope{animation:nope .35s}
+.w20-ron.nope,.w20-spare.nope,.w20-card.nope{animation:nope .35s}
+/* 남은 뼈다귀 접시 */
+.w20-pile{position:relative;z-index:4;display:flex;justify-content:center;align-items:center;gap:calc(var(--u)*.08);min-width:calc(var(--u)*3.5);height:calc(var(--u)*1);padding:0 calc(var(--u)*.14);border-radius:calc(var(--u)*.3);background:#d9a968 url(art/wood.webp) center/260px;box-shadow:inset 0 0 0 3px #a8733a,inset 0 4px 0 3px #f6d9a6,0 6px 0 #9a6630,0 10px 12px #5a3d1c55}
+.w20-pile:empty{visibility:hidden}
+.w20-wide .w20-pile{flex-direction:column;min-width:calc(var(--u)*1.35);height:calc(var(--u)*2.7)}
+.w20-spare{width:var(--u);height:calc(var(--u)*.8);min-height:44px;display:grid;place-items:center;touch-action:none;cursor:grab}
+.w20-spare.held{position:relative;z-index:9}
+/* 견주기 */
+.w20-cards,.w20-board{display:flex;flex-direction:column;gap:calc(var(--u)*.2);flex:none}
+.w20-card{position:relative;padding:calc(var(--u)*.16) calc(var(--u)*.2) calc(var(--u)*.26);border:0;border-radius:calc(var(--u)*.35);background:#fffdf4e0;box-shadow:0 5px 0 #d9b98a,0 9px 12px #5a3d1c33;color:inherit;cursor:pointer}
+.w20-card:disabled{cursor:default}.w20-card.pick{box-shadow:0 0 0 5px #ffd451,0 0 24px 8px #ffe98a}
+.w20-card *{pointer-events:none}
+.w20-card .w20-set{align-items:flex-start}
+.w20-label{display:block;width:max-content;margin:0 auto calc(var(--u)*.08);padding:0 14px;border-radius:999px;background:#ffe9b8;color:#5a3408;font-size:clamp(17px,calc(var(--u)*.36),34px);line-height:1.4;font-weight:800}
+.w20-dogs{display:flex;align-items:flex-end;gap:calc(var(--u)*.3);flex:none}
+.w20-dogs .why-dog{width:calc(var(--u)*var(--dog,2.1));height:calc(var(--u)*var(--dog,2.1))}.w20-dogs .why-dog.small{width:calc(var(--u)*var(--dog,2.1)*.5);height:calc(var(--u)*var(--dog,2.1)*.5)}
+.w20-wide.w20-rib{flex-direction:row;gap:calc(var(--u)*.3)}
+/* 옆으로 넓은 화면: 카드 둘을 나란히, 강아지는 그 아래 크게(--dog 는 fit 이 남는 자리에 맞춰 정한다) */
+.w20-side .w20-cards{flex-direction:row;align-items:flex-end;gap:calc(var(--u)*.3)}
+/* 가로 휴대폰: 강아지가 두 카드 사이에 앉는다 */
+.w20-low .w20-cards{gap:calc(var(--u)*3.5)}
+.w20-low.w20-duo .w20-dogs{position:absolute;left:50%;bottom:0;transform:translateX(-50%)}.w20-low.w20-duo{position:relative}
+.w20-wide .w20-dogs{gap:calc(var(--u)*.05)}
+.w20-board{position:relative;width:calc(var(--u)*(var(--L) + .7));padding:calc(var(--u)*.25) calc(var(--u)*.35);border-radius:calc(var(--u)*.35);background:#fffdf4e8;box-shadow:0 5px 0 #d9b98a,0 9px 12px #5a3d1c33}
+.w20-board::before{content:"";position:absolute;z-index:2;left:calc(var(--u)*.35);top:calc(var(--u)*.2);bottom:calc(var(--u)*.2);border-left:3px dashed #c2571c;margin-left:-3px}
+.w20-board.fit{box-shadow:0 0 0 5px #ffd451,0 0 24px 8px #ffe98a}
+.w20-rlabel{display:flex;align-items:center;gap:calc(var(--u)*.14);margin:0 0 calc(var(--u)*.14) calc(var(--u)*.1);height:calc(var(--u)*.66)}
+.w20-rlabel b{font-size:clamp(18px,calc(var(--u)*.42),44px)}
+.w20-ricon.bone{width:var(--u)}.w20-ricon.heart{width:calc(var(--u)*5/7)}
+.w20-iconpulse{animation:w20look .55s ease-in-out 3}
+@keyframes w20look{50%{transform:scale(1.22);filter:drop-shadow(0 0 8px #ff9a2e)}}
+/* 리본을 펼치는 널빤지: 위에 리본, 아래에 재는 물건 */
+.w20-rline{position:relative;height:calc(var(--u)*1.42);margin-right:calc(var(--u)*-.1);border-radius:0 calc(var(--u)*.16) calc(var(--u)*.16) 0;background:#d9a968 url(art/wood.webp) center/cover;box-shadow:inset 0 0 0 2px #a8733a,inset 0 3px 0 2px #f6d9a6,0 5px 0 #9a6630,0 8px 8px #5a3d1c44}
+.w20-ribbon{position:absolute;left:0;top:calc(var(--u)*.12);height:calc(var(--u)*.5);width:calc(var(--u)*.5);opacity:0;background:url(art/w20-ribbon.webp) left center/auto 100% repeat-x;transition:width 1s ease-in-out;box-shadow:0 3px 3px #5a3d1c44}
+.open .w20-ribbon{width:calc(var(--w)*var(--u));opacity:1}
+/* 두루마리 그림에서 동그라미 가운데는 (56.6%, 48%). 펼칠 때는 꼬리를 가리고 동그라미만 리본 끝에 붙어 구른다 */
+.w20-roll{position:absolute;z-index:1;left:0;bottom:calc(var(--u)*.04);height:calc(var(--u)*1.3);width:calc(var(--u)*1.466);max-width:none;transform-origin:56.6% 48%;filter:drop-shadow(0 3px 2px #5a3d1c66)}
+.open .w20-roll{opacity:0;clip-path:circle(43% at 56.6% 48%);animation:w20roll 1.3s}
+@keyframes w20roll{0%{opacity:1;left:0;bottom:calc(var(--u)*.04);animation-timing-function:ease-in-out}77%{opacity:1;left:calc((var(--w) - .83)*var(--u));bottom:calc(var(--u)*.374);transform:rotate(720deg) scale(.44)}100%{opacity:1;left:calc((var(--w) - .83)*var(--u));bottom:calc(var(--u)*.374);transform:rotate(900deg) scale(0)}}
+.w20-rcks{position:absolute;left:0;bottom:calc(var(--u)*.06);display:flex;align-items:center;height:calc(var(--u)*.7)}
+.w20-rrow+.w20-rrow{margin-top:calc(var(--u)*.02)}
+.w20-rck{position:relative;width:var(--u);flex:none}.w20-rck.heart{width:calc(var(--u)*5/7)}
+.w20-rck .w20-num{font-size:calc(var(--u)*.3)}.w20-rck.heart .w20-num{color:#6b2f08}
+.w20-tell .why-note{max-width:min(94%,720px)}
+@media(max-width:520px){.w20-eq .w20-chip{font-size:17px;padding:0 10px;line-height:32px}.w20-eq .w20-chip.best{font-size:20px}.why-eq.w20-eq{gap:5px;min-height:40px}.w20-rib+.why-actions,.w20-look+.why-actions{gap:8px}.w20-rib+.why-actions .why-btn{font-size:18px;padding:8px 10px;min-width:84px}}
+@media(max-height:480px){.why-eq.w20-eq{min-height:30px}.why-eq.w20-eq:empty{display:none}.w20-stage~.why-actions{min-height:48px}.w20-stage~.why-actions .why-btn{min-height:46px;padding:4px 16px;font-size:20px}}
+/* 가로로 눕힌 휴대폰: 도우가 물건 옆으로 내려온다 */
+@media(max-height:480px){.why-scene:has(.w20-stage){padding:6px 10px 8px;gap:4px}.w20-rig:has(>.w20-lie){margin-left:calc(var(--u)*2.7)}.w20-rig .w20-lie{position:absolute;right:calc(100% + var(--u)*.2);bottom:0;margin:0;width:calc(var(--u)*2.5);scale:-1 1}.w20-intro .why-title{padding:2px 20px;font-size:16px}.w20-intro .why-title b{font-size:28px}.w20-tell .why-note{font-size:13px;padding:3px 10px}}
+@media(max-width:350px){.w20-rib+.why-actions{gap:6px;margin:0 -6px;width:calc(100% + 12px)}.w20-rib+.why-actions .why-btn{padding:8px 6px;min-width:76px;font-size:17px}}
+@media(max-height:480px){.w20-wide .w20-pile{flex-flow:row wrap;align-content:center;width:calc(var(--u)*2.5);gap:calc(var(--u)*.16) calc(var(--u)*.08);height:calc(var(--u)*2.3)}}

@@ -1,0 +1,240 @@
+/* 17주 쪼개서 더하기 — 갈림길 정원, 돌 마당, 집 앞 깔개.
+   그림: art/w17-fork-wide / -tall.webp(갈림길), w17-ground.webp(마당), w17-sign.webp(표지판), w17-dough-walk / w17-ronnie-sniff.webp.
+   십 상자·깔개·쟁반은 5주, 빈 상자는 15주, 집은 6주 그림 그대로. 크기는 모두 --u(과자 한 칸) 하나로 정한다(w17.js 의 fit) */
+.why-scene{background:#ecdfc4 url(art/w17-ground.webp) center top/cover}
+.why-scene.w17-garden{background:#a9cf7d url(art/w17-fork-wide.webp) center/cover}
+.why-scene.w17-garden.w17-tall{background-image:url(art/w17-fork-tall.webp);background-position:center top}
+.why-eq.w17-off{display:none}
+.why-eq .w17-eg,.why-eq .w17-ey{padding:0 .12em;margin:0;text-shadow:none;box-shadow:0 4px 0 #0003}
+.why-eq .w17-eg{border-radius:.14em 0 0 .14em;background:#3fae5d;color:#fff;margin-left:.1em}
+.why-eq .w17-ey{border-radius:0 .14em .14em 0;background:#ffc93a;color:#5a3408}
+.why-eq .w17-cg{color:#23823f}
+.why-eq.w17-big span{animation:eqPop .55s cubic-bezier(.2,1.6,.4,1)}
+.why-stage.w17-stage{--u:20px;--bx:calc(var(--u)*1.9);align-items:center;justify-content:center;flex-wrap:nowrap;gap:0;padding-bottom:4px;min-width:0}
+.why-dog.w17-dough{width:calc(var(--u)*4.4);height:calc(var(--u)*4.4);flex:none}
+.why-dog.w17-ron{width:calc(var(--u)*2.35);height:calc(var(--u)*2.35);flex:none}
+.w17-intro .why-intro{align-self:stretch}
+.why-intro .w17-dough{width:min(46vw,250px,33vh);height:min(46vw,250px,33vh)}
+.why-intro .w17-ron{width:min(24vw,130px,17vh);height:min(24vw,130px,17vh)}
+
+/* 판: 도우 줄 · 로니 줄 · 집 앞 */
+.w17-board{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.35);flex:none}
+.w17-wide .w17-board{flex-direction:row;align-items:center;gap:calc(var(--u)*.9)}
+.w17-from{display:grid;grid-template-columns:auto auto auto;align-items:end;gap:calc(var(--u)*.45) calc(var(--u)*.2)}
+.w17-who{position:relative;display:flex;justify-content:flex-start;align-items:flex-end;width:calc(var(--u)*5)}
+.w17-wide .w17-from{row-gap:calc(var(--u)*1.05)}
+.w17-who .w17-ron{margin-left:calc(var(--u)*.9)}
+.w17-num{position:absolute;right:0;bottom:0;min-width:1.9em;padding:0 .3em;border-radius:999px;background:#fffdf4f2;box-shadow:0 2px 0 #d9b98a;color:#4a2f12;font-size:max(15px,calc(var(--u)*.8));line-height:1.4;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.w17-zone{position:relative;min-width:44px;min-height:44px;border-radius:calc(var(--u)*.4);cursor:pointer;touch-action:none}
+.w17-zone:focus-visible,.w17-sign:focus-visible,.w17-pack:focus-visible{outline:3px solid #1f6f9a;outline-offset:3px}
+.w17-tens{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-end;width:calc(var(--bx)*2.02);min-height:max(44px,calc(var(--bx)*1.06))}
+.w17-box{display:block;width:var(--bx);height:var(--bx);object-fit:contain;filter:drop-shadow(0 3px 3px #5a3d1c66);pointer-events:none;-webkit-user-drag:none}
+.w17-ck{display:block;width:calc(var(--u)*.98);height:calc(var(--u)*.98);object-fit:contain;filter:drop-shadow(0 2px 2px #5a3d1c66);pointer-events:none;-webkit-user-drag:none}
+.w17-drag{position:relative;z-index:9;scale:1.2}
+.w17-gap{display:block;width:calc(var(--u)*.98);height:calc(var(--u)*.98)}
+.w17-gap.w17-gbx{width:var(--bx);height:var(--bx)}
+.w17-gap img{display:block;width:100%;height:100%;object-fit:contain;opacity:.26}
+.w17-gap.w17-seen img{opacity:1;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px #ff7a1f)}
+.w17-dock{display:grid;place-items:center;width:calc(var(--u)*5.75);height:calc(var(--u)*2.75);margin-bottom:calc(var(--u)*.2)}
+.why-tray.w17-tray{--cell:calc(var(--u)*1.02);background-size:180px;box-shadow:inset 0 0 0 2px #a8733a,inset 0 3px 0 2px #f6d9a6,0 5px 0 #9a6630,0 9px 9px #5a3d1c55}
+.w17-tray .w17-ck{width:92%;height:92%}
+.why-cell.w17-ask{animation:w17Ask 1s ease-in-out infinite}
+@keyframes w17Ask{50%{box-shadow:inset 0 3px 5px #6b431a99,0 0 0 3px #ffd451,0 0 14px 5px #ffe98a;transform:scale(1.1)}}
+.w17-tray.w17-ready{animation:w17Ready .3s ease-in-out infinite;box-shadow:inset 0 0 0 2px #a8733a,0 5px 0 #9a6630,0 0 0 4px #ffd451,0 0 22px 8px #ffe98acc}
+@keyframes w17Ready{50%{transform:scale(1.04)}}
+.w17-box.w17-shut{width:calc(var(--u)*2.75);height:calc(var(--u)*2.75);animation:w17Lid .5s cubic-bezier(.2,1.7,.4,1)}
+@keyframes w17Lid{from{transform:scale(1.5) translateY(-22px) rotate(-8deg)}}
+.w17-ones{display:grid;grid-template-columns:repeat(4,calc(var(--u)*1.12));justify-content:center;align-content:end;gap:calc(var(--u)*.06);width:calc(var(--u)*5.75);min-height:max(44px,calc(var(--u)*2.9))}
+.w17-slot{display:grid;place-items:center;width:calc(var(--u)*1.12);height:calc(var(--u)*1.12);border-radius:26%}
+.w17-slot.w17-gone{box-shadow:inset 0 0 0 2px #e08a4d;background:repeating-linear-gradient(45deg,#fff8,#fff8 4px,#e9a06a55 4px,#e9a06a55 8px)}
+.w17-slot.w17-out{visibility:hidden}
+.w17-glow>.w17-box,.w17-glow .w17-ck{animation:w17Glow 1.1s ease-in-out infinite}
+@keyframes w17Glow{50%{transform:translateY(-8%) scale(1.07);filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px #ffd451)}}
+.w17-nope{animation:w17Nope .4s}
+@keyframes w17Nope{25%{transform:translateX(-7px) rotate(-2deg)}75%{transform:translateX(7px) rotate(2deg)}}
+.w17-bump{animation:w17Bump .45s cubic-bezier(.3,1.7,.5,1)}
+@keyframes w17Bump{40%{transform:scale(1.16) translateY(-4px)}}
+
+/* 집 앞: 넓은 화면은 상자 자리 아래에 집과 낱개 자리, 좁은 화면은 집 아래에 두 자리 */
+.w17-house{display:block;width:calc(var(--u)*3.6);height:calc(var(--u)*3.6);object-fit:contain;object-position:bottom;filter:drop-shadow(0 5px 4px #5a3d1c55)}
+.w17-home{display:grid;grid-template-columns:auto auto;grid-template-areas:"h h" "g y";justify-items:center;align-items:end;gap:calc(var(--u)*.25) calc(var(--u)*.3)}
+.w17-home .w17-house{grid-area:h}.w17-home .w17-gcol{grid-area:g}.w17-home .w17-ycol{grid-area:y}
+.w17-wide .w17-home{grid-template-areas:"g g" "h y"}
+.w17-col{--u:var(--mu);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.2)}
+.w17-mat{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;padding:calc(var(--u)*.4);border:0 solid transparent;filter:drop-shadow(0 4px 3px #5a3d1c44)}
+.w17-g{--bx:calc(var(--u)*1.72);width:calc(var(--bx)*4 + var(--u)*.85);min-height:calc(var(--bx) + var(--u)*.8);border-image:url(art/w05-mat-g.webp) 30% fill/calc(var(--u)*.8)}
+.w17-g.w17-two{min-height:calc(var(--bx)*2 + var(--u)*.8)}
+.w17-wide .w17-home .w17-g{--bx:calc(var(--u)*2.1)}
+.w17-y{position:relative;width:calc(var(--u)*5.75);min-height:calc(var(--u)*3.75);gap:0;border-image:url(art/w05-mat-y.webp) 30% fill/calc(var(--u)*.8);cursor:default}
+.w17-y.w17-glow{cursor:pointer}
+.w17-spot{display:none}
+.w17-box.w17-new{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px #ffc93a) drop-shadow(0 3px 3px #5a3d1c66)}
+.w17-tag{display:flex;align-items:center;gap:6px;margin:0;padding:2px 9px;border-radius:13px;background:#fffdf4f2;box-shadow:0 2px 0 #d9b98a;color:#6b5236;font-size:max(12px,calc(var(--u)*.5));white-space:nowrap}
+.w17-tag b{min-width:1.3em;padding:0 .2em;border-radius:.3em;font-size:max(16px,calc(var(--u)*.78));line-height:1.2;text-align:center;font-variant-numeric:tabular-nums}
+.w17-tg b{background:#3fae5d;color:#fff}.w17-ty b{background:#ffc93a;color:#5a3408}
+
+/* 나란히 편 판: 도우(상자 위, 열 칸 상자 아래) · 로니(상자 위, 낱개 아래), 집 앞 깔개는 아래 한 줄 */
+.w17-half .w17-board{flex-direction:column;gap:calc(var(--u)*.55)}
+.w17-half .w17-from{grid-template-columns:repeat(4,auto);gap:calc(var(--u)*.12) calc(var(--u)*.2)}
+.w17-half .w17-who{grid-row:1/3;grid-column:1;width:calc(var(--u)*4.7)}
+.w17-half .w17-spot~.w17-who{grid-column:3;width:calc(var(--u)*3.9);margin-left:calc(var(--u)*.7)}
+.w17-half .w17-spot~.w17-who .w17-ron{margin-left:0}
+.w17-half .w17-tens{grid-column:2;grid-row:1;width:calc(var(--u)*5.75)}
+.w17-half .w17-tens.w17-n4{--bx:calc(var(--u)*1.43)}
+.w17-half .w17-dock{grid-column:2;grid-row:2}
+.w17-half .w17-spot~.w17-tens,.w17-half .w17-ones{grid-column:4}
+.w17-half .w17-ones{grid-template-columns:repeat(4,calc(var(--u)*1.38))}.w17-half .w17-ones .w17-slot{width:calc(var(--u)*1.38);height:calc(var(--u)*1.38)}.w17-half .w17-ones .w17-ck{width:calc(var(--u)*1.24);height:calc(var(--u)*1.24)}
+.w17-half .w17-home{grid-template-columns:auto auto auto;grid-template-areas:"g h y"}
+.w17-half .w17-home .w17-g{--bx:calc(var(--u)*1.72)}
+.w17-half .w17-home .w17-house{width:calc(var(--u)*4.4);height:calc(var(--u)*4.4)}
+/* 과자가 다 집에 온 판: 빈 자리를 치우고 강아지를 키운다 */
+.w17-board.w17-done .w17-from{display:flex;align-items:flex-end;justify-content:center;gap:calc(var(--u)*.9)}
+.w17-done .w17-zone{display:none}
+.w17-done.w17-packing .w17-spot{display:grid;place-items:end center;width:calc(var(--u)*3.6);height:calc(var(--u)*3.6)}
+.w17-stage .w17-done .w17-who,.w17-stage .w17-done .w17-spot~.w17-who{width:auto;margin:0;padding-right:calc(var(--u)*1.1)}
+.w17-stage .w17-done .w17-who:first-child{padding-right:calc(var(--u)*.2)}
+.w17-stage .w17-done .w17-dough{width:calc(var(--u)*5.3);height:calc(var(--u)*5.3)}
+.w17-stage .w17-done .w17-ron{width:calc(var(--u)*2.9);height:calc(var(--u)*2.9);margin-left:0}
+/* 눕힌 휴대폰: 깔개를 오른쪽에 두고 딱지는 깔개 옆으로 */
+.w17-low .w17-half .w17-board{flex-direction:row;gap:calc(var(--u)*.7)}
+.w17-low .w17-half .w17-home{grid-template-columns:auto auto;grid-template-areas:"g g" "h y";gap:calc(var(--u)*.2)}
+.w17-low .w17-half .w17-home .w17-house{width:calc(var(--u)*3.4);height:calc(var(--u)*3.4)}
+.w17-low .w17-half .w17-col{flex-direction:row}
+.w17-low .w17-half .w17-tag{padding:2px}.w17-low .w17-half .w17-tag>span{display:none}
+
+/* 빈 상자에 열 개 담기 */
+.w17-pack{position:absolute;left:50%;bottom:0;z-index:6;translate:-50% 0;display:grid;place-items:center;min-width:44px;min-height:44px;cursor:pointer}
+.w17-pack .w17-open{display:block;width:calc(var(--u)*3.3);height:calc(var(--u)*3.3);object-fit:contain;filter:drop-shadow(0 4px 3px #5a3d1c66);pointer-events:none;animation:btnIn .35s cubic-bezier(.3,1.6,.5,1)}
+.w17-pack .w17-shut{width:calc(var(--u)*3.1);height:calc(var(--u)*3.1)}
+.w17-pack.w17-ask-pack{animation:w17Glow 1s ease-in-out infinite}
+.w17-pack.w17-onmat{bottom:-18%}
+.w17-spot .w17-pack{position:relative;left:auto;translate:none}
+.w17-chip{position:absolute;top:0;right:0;z-index:7;min-width:1.7em;padding:0 .25em;border-radius:999px;background:linear-gradient(#ffe27a,#ffbf2e);box-shadow:0 2px 0 #c98a12;color:#5a3408;font-size:max(15px,calc(var(--u)*.85));line-height:1.5;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.w17-chip:empty{display:none}
+
+/* 갈림길: 표지판 둘(누르는 곳)과 걸어가는 강아지들 */
+.w17-forkbox{position:relative;align-self:stretch;width:100%;flex:1;min-height:calc(var(--u)*14)}
+.w17-sign{position:absolute;top:22%;width:calc(var(--u)*6.9);height:calc(var(--u)*6.9);padding:0;border:0;background:none;color:#4a2f12;cursor:pointer;display:block}
+.w17-s-fill{left:0}.w17-s-sort{right:0}
+.w17-board-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 7px 5px #3b4a1c66);pointer-events:none}
+.w17-face{position:absolute;left:9%;right:9%;top:12%;height:53%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*.2);pointer-events:none}
+.w17-face b{font-size:calc(var(--u)*.98);line-height:1.15;font-weight:800;white-space:nowrap}
+.w17-face .w17-expr{font-size:calc(var(--u)*.8);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.w17-pic{position:relative;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*.08)}
+.w17-pic .why-cell{--cell:calc(var(--u)*1.02)}.w17-pic .why-cell img{width:90%;height:90%;object-fit:contain}
+.w17-pic .w17-hole{box-shadow:inset 0 3px 5px #6b431a99,0 0 0 2px #ffd451}
+.w17-in{position:absolute;right:0;top:0;width:calc(var(--u)*.98);height:calc(var(--u)*.98);animation:w17In 1.5s ease-in-out infinite}
+@keyframes w17In{0%{transform:translateY(-55%) rotate(-12deg)}55%,100%{transform:none}}
+.w17-pb{width:calc(var(--u)*1.35);height:calc(var(--u)*1.35);object-fit:contain}
+.w17-pc{width:calc(var(--u)*.92);height:calc(var(--u)*.92);object-fit:contain}
+.w17-pb+.w17-pc{margin-left:calc(var(--u)*.3)}
+.w17-sign.w17-call .w17-board-img{animation:w17Call 1.3s ease-in-out infinite}
+@keyframes w17Call{50%{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 12px #ffe15a)}}
+.w17-sign.w17-picked{animation:w17Bump .5s cubic-bezier(.3,1.7,.5,1)}
+.w17-sign.w17-dim,.w17-sign.w17-been{cursor:default}
+.w17-sign.w17-dim{opacity:.55}
+.w17-flag{position:absolute;right:4%;top:58%;padding:.1em .6em;border-radius:999px;background:#3fae5d;box-shadow:0 3px 0 #23713a;color:#fff;font-size:calc(var(--u)*.95);font-weight:800;rotate:-6deg}
+.w17-walkers{position:absolute;left:50%;bottom:0;z-index:4;display:flex;align-items:flex-end;gap:calc(var(--u)*.2);translate:-50% 0;transform-origin:50% 100%;pointer-events:none}
+.w17-walkers.w17-flip .why-dog{scale:-1 1}
+.w17-tellbox{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px}
+.w17-tellbox .w17-sign{cursor:default}
+.w17-tellbox .w17-walkers{position:relative;left:auto;translate:none}
+.w17-tall .w17-sign{top:35%}
+.w17-tall .w17-tellbox .w17-sign{top:30%;width:calc(var(--u)*6.7);height:calc(var(--u)*6.7)}
+@media(min-width:1000px){.w17-tellbox .why-note{font-size:17px}}
+.w17-tellbox .why-note{position:relative;z-index:5;max-width:min(100%,860px);background:#fffdf4f2}
+.w17-forkbox:not(.w17-tellbox) .w17-dough{width:calc(var(--u)*5);height:calc(var(--u)*5)}
+.w17-forkbox:not(.w17-tellbox) .w17-ron{width:calc(var(--u)*2.6);height:calc(var(--u)*2.6)}
+
+/* 넓은 정원 그림은 집이 맨 위 가운데라, 글은 왼쪽 위·식은 오른쪽 위로 비켜 집을 가리지 않는다 */
+.w17-garden:not(.w17-tall) .why-msg{align-self:flex-start}
+.w17-garden:not(.w17-tall) .why-eq{position:absolute;right:2.5%;top:10px;min-height:0}
+.w17-garden:not(.w17-tall) .w17-sign{top:18%}
+.w17-wide .w17-s-fill{left:12%}.w17-wide .w17-s-sort{right:12%}
+
+/* 눕힌 휴대폰의 정원: 집 지붕이 보이게 그림의 위쪽을 쓰고, 표지판과 강아지를 키운다 */
+.why-scene.w17-garden.w17-low{background-position:center top}
+.w17-low .w17-forkbox{min-height:0}
+.w17-garden.w17-low:not(.w17-tall) .w17-sign{top:0}
+.w17-low .w17-forkbox:not(.w17-tellbox) .w17-dough{width:calc(var(--u)*4.2);height:calc(var(--u)*4.2)}
+.w17-low .w17-forkbox:not(.w17-tellbox) .w17-ron{width:calc(var(--u)*2.25);height:calc(var(--u)*2.25)}
+.w17-low .w17-tellbox .w17-walkers{gap:calc(var(--u)*6.4);translate:calc(var(--u)*-1) 0}
+.w17-low .w17-tellbox .w17-s-fill{left:3%}.w17-low .w17-tellbox .w17-s-sort{right:3%}
+.w17-low .w17-intro .why-title{position:absolute;left:9%;top:32%}
+
+/* 나란히 놓기 · 견주기: 나무 쟁반 카드 둘 */
+.w17-meetbox{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.35);flex:none}
+.w17-top{display:flex;align-items:flex-end;justify-content:center;gap:calc(var(--u)*.8)}
+.w17-meet .w17-dough{width:calc(var(--u)*5.6);height:calc(var(--u)*5.6)}
+.w17-meet .w17-ron{width:calc(var(--u)*3);height:calc(var(--u)*3)}
+.w17-meet .w17-house{width:calc(var(--u)*4.4);height:calc(var(--u)*4.4)}
+.w17-cards{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.45)}
+.w17-wide .w17-cards{flex-direction:row;align-items:stretch;gap:calc(var(--u)*.8)}
+.w17-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:calc(var(--u)*.3);padding:calc(var(--u)*.55) calc(var(--u)*.6);border:0 solid transparent;border-image:url(art/w05-board.webp) 14% fill/calc(var(--u)*.9);filter:drop-shadow(0 5px 4px #5a3d1c55);transition:filter .3s}
+.w17-card.w17-win{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 11px #ffd451)}
+.w17-way{margin:0;color:#4a2f12;font-size:max(18px,calc(var(--u)*1.05));font-weight:800;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
+.w17-pairmats{display:flex;align-items:flex-end;gap:calc(var(--u)*.3)}
+.w17-pairmats .w17-y{min-height:calc(var(--u)*2.55);width:calc(var(--u)*5.75)}
+.w17-duo .w17-pairmats .w17-y{min-height:calc(var(--u)*3.75)}
+.w17-hop{animation:w17Hop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes w17Hop{40%{transform:translateY(-26%) scale(1.16);filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 9px #ffc400)}}
+.w17-extra{animation:w17Extra .7s ease-in-out infinite}
+@keyframes w17Extra{0%,100%{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px #ff7a1f)}50%{transform:scale(1.2);filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 11px #ff7a1f)}}
+.w17-whole{align-self:center;padding:.12em .7em;border-radius:999px;background:#fffdf4f2;box-shadow:0 3px 0 #d9b98a;font-size:max(22px,calc(var(--u)*1.35))}
+.w17-duo .w17-top .w17-dough{width:calc(var(--u)*5.2);height:calc(var(--u)*5.2)}
+.w17-duo .w17-top .w17-ron{width:calc(var(--u)*2.85);height:calc(var(--u)*2.85)}
+/* 휴대폰의 견주기: 딱지를 깔개 옆으로 붙여 높이를 줄이고, 그만큼 과자와 강아지를 키운다. 눕히면 강아지는 쟁반 양옆 */
+.w17-tall .w17-duo .w17-card,.w17-low .w17-duo .w17-card{padding:calc(var(--u)*.4) calc(var(--u)*.5)}
+.w17-tall .w17-duo .w17-col,.w17-low .w17-duo .w17-col{flex-direction:row}
+.w17-tall .w17-duo .w17-gcol,.w17-low .w17-duo .w17-gcol{flex-direction:row-reverse}
+.w17-tall .w17-duo .w17-tag,.w17-low .w17-duo .w17-tag{padding:2px}
+.w17-tall .w17-duo .w17-tag>span,.w17-low .w17-duo .w17-tag>span{display:none}
+.w17-tall .w17-duo .w17-pairmats{align-items:center}
+.w17-tall .w17-duo .w17-top .w17-dough{width:calc(var(--u)*5.6);height:calc(var(--u)*5.6)}
+.w17-tall .w17-duo .w17-top .w17-ron{width:calc(var(--u)*3.05);height:calc(var(--u)*3.05)}
+.w17-low .w17-duo .w17-meetbox{display:grid;grid-template-areas:"d o r" "d c r";align-items:end;justify-items:center;gap:calc(var(--u)*.25) calc(var(--u)*.4)}
+.w17-low .w17-duo .w17-top{display:contents}
+.w17-low .w17-duo .w17-top .w17-dough{grid-area:d}.w17-low .w17-duo .w17-top .w17-ron{grid-area:r}
+.w17-low .w17-duo .w17-whole{grid-area:o}.w17-low .w17-duo .w17-cards{grid-area:c;gap:calc(var(--u)*.4)}
+.w17-parts{--bx:calc(var(--u)*1.55);display:flex;align-items:stretch;justify-content:center;gap:calc(var(--u)*.12)}
+.w17-part{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:calc(var(--u)*.15);padding:calc(var(--u)*.1);border-radius:calc(var(--u)*.4)}
+.w17-pbody{display:flex;align-items:flex-end;justify-content:center;min-height:calc(var(--bx)*2)}
+.w17-pboxes{display:grid;grid-template-columns:var(--bx)}
+.w17-pboxes.w17-c2{grid-template-columns:var(--bx) var(--bx)}
+.w17-pones{display:grid;grid-template-columns:repeat(var(--cols),calc(var(--u)*.98))}
+.w17-pnum{padding:0 .4em;border-radius:999px;background:#fffdf4;box-shadow:0 2px 0 #d9b98a;color:#4a2f12;font-size:max(17px,calc(var(--u)*.95));line-height:1.3;font-variant-numeric:tabular-nums}
+.w17-plus{align-self:flex-end;color:#6b4a22;font-size:max(16px,calc(var(--u)*.9));font-weight:800;line-height:1.35}
+.w17-mark{background:#fff6;box-shadow:0 0 0 3px #ff8a3c}
+.w17-mark .w17-pnum{background:#ff8a3c;color:#fff;box-shadow:0 2px 0 #b9561a}
+.w17-lost{box-shadow:none;outline:3px dashed #ff8a3c;outline-offset:-1px}
+.w17-lost .w17-ck{opacity:.6}
+
+.why-btn.w17-opt{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:520px){
+  /* 좁은 화면: 강아지 옆에 상자, 그 아래에 열 칸 상자(낱개) */
+  .w17-from{grid-template-columns:auto auto;gap:calc(var(--u)*.12) calc(var(--u)*.2)}
+  .w17-who{grid-row:span 2;width:calc(var(--u)*4.5)}
+  .w17-from .w17-tens{--bx:calc(var(--u)*1.43);width:calc(var(--u)*5.75)}
+  .w17-nohome .w17-tens{--bx:calc(var(--u)*1.7)}
+  .w17-from .w17-ones{min-height:max(44px,calc(var(--u)*2.4))}
+  .w17-from>.w17-who:nth-child(4){margin-top:calc(var(--u)*.25)}
+  .w17-home .w17-house{width:calc(var(--u)*2.5);height:calc(var(--u)*2.5)}
+  .w17-done .w17-home .w17-house{width:calc(var(--u)*3.8);height:calc(var(--u)*3.8)}
+  .why-btn.w17-opt{min-width:0;padding:10px 9px;font-size:21px}
+  .why-actions{gap:9px}
+  .why-eq.w17-long{font-size:34px}
+}
+@media(max-width:520px) and (max-height:770px){.w17-tall .w17-tellbox .w17-sign{top:25%}}
+@media(max-width:350px){.why-eq{font-size:38px;min-height:48px;line-height:48px}.why-eq.w17-long{font-size:28px}.why-btn.w17-opt{padding:10px 7px;font-size:18px}.why-note{font-size:13px}
+  .w17-fork .why-note{padding:4px 8px;font-size:12px}.why-actions .why-btn{font-size:19px;min-width:76px;padding:10px 12px;min-height:56px}.why-actions .why-btn.w17-opt{font-size:18px;padding:10px 7px}.why-actions{min-height:62px}
+  .w17-tall .w17-tellbox .w17-sign{top:24%}
+}
+/* 가로로 눕힌 휴대폰 */
+@media(max-height:480px) and (min-width:560px){
+  .why-scene{padding:6px 10px;gap:4px}
+  .why-msg{min-height:32px;font-size:17px;line-height:24px;padding:4px 14px}
+  .why-eq{min-height:32px;font-size:27px;line-height:32px}
+  .why-title{padding:4px 20px;font-size:16px}.why-title b{font-size:30px}
+  .why-actions{min-height:48px}.why-btn{min-height:44px;min-width:80px;padding:5px 16px;font-size:18px}
+  .w17-tellbox .why-note{font-size:12px;padding:3px 10px}
+}
