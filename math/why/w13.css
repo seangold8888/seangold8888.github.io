@@ -1,0 +1,121 @@
+/* 13주 삼각형과 사각형 — 말뚝·끈·호스·잔디·강아지는 그림 파일. 숫자 딱지만 CSS. 자리는 모두 울타리 크기의 % */
+.why-stage.w13-st{flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:calc(var(--cell)*.14)}
+.why-eq span.w13-k{font-size:.46em;color:#6b4a22;padding:0 0 0 .5em;vertical-align:.25em}
+.w13-title b{font-size:clamp(26px,8.4vw,46px);white-space:nowrap}
+/* 울타리 */
+.w13-field{position:relative;flex:none;width:calc(var(--cell)*3);aspect-ratio:1;--b:calc(var(--cell)*.3);container-type:inline-size}
+.w13-grass{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:fill;pointer-events:none;-webkit-user-drag:none}
+.w13-side{position:absolute;display:block;height:20%;margin:0;padding:0;border:0;background:none;transform-origin:0 50%;z-index:1;-webkit-appearance:none;appearance:none}
+.w13-side:disabled,div.w13-side{pointer-events:none}
+button.w13-side{min-height:44px}
+.w13-side.ask{cursor:pointer}
+.w13-rope{position:absolute;left:0;right:0;top:50%;height:36%;height:7.2cqw;transform:translateY(-50%);background:url(art/w13-rope.webp) center/100% 100% no-repeat;filter:drop-shadow(0 3px 2px #3b2a1a66)}
+.w13-side.ask .w13-rope{animation:w13AskRope 1s ease-in-out infinite}
+.w13-side.lit .w13-rope{filter:drop-shadow(0 0 5px #ff9d3a) drop-shadow(0 0 2px #fff) drop-shadow(0 3px 2px #3b2a1a66)}
+.w13-loose{position:absolute;left:0;top:50%;display:block;width:100%;height:auto;transform:translateY(-50%);transform-origin:0 50%;animation:w13Sway 1.7s ease-in-out infinite;filter:drop-shadow(0 3px 2px #3b2a1a66);pointer-events:none;-webkit-user-drag:none}
+.w13-side.h{height:auto;transform-origin:0 100%}
+.w13-hose{display:block;width:100%;height:auto;transform-origin:50% 100%;transition:transform .22s;filter:drop-shadow(0 3px 2px #3b2a1a55);pointer-events:none;-webkit-user-drag:none}
+.w13-side.h.flat .w13-hose{transform:scaleY(.16)}
+@keyframes w13AskRope{50%{filter:drop-shadow(0 0 7px #ffd451) drop-shadow(0 0 3px #fff)}}
+@keyframes w13Sway{50%{rotate:7deg}}
+.w13-stake{position:absolute;width:26%;height:26%;margin:0;padding:0;border:0;background:none;transform:translate(-50%,-46%);z-index:8;touch-action:none;-webkit-appearance:none;appearance:none}
+.w13-stake:disabled,div.w13-stake{pointer-events:none}
+button.w13-stake{min-width:44px;min-height:44px}
+.w13-stake img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;transform-origin:50% 85%;filter:drop-shadow(0 4px 3px #3b2a1a66);-webkit-user-drag:none}
+.w13-stake.ask{cursor:pointer}
+.w13-stake.ask img{animation:w13Ask 1s ease-in-out infinite}
+.w13-stake.lit img{filter:drop-shadow(0 0 6px #ffd451) drop-shadow(0 0 2px #fff) drop-shadow(0 4px 3px #3b2a1a66)}
+.w13-field.drag .w13-stake{cursor:grab}
+.w13-field.drag .w13-stake:not(.held) img{animation:w13Wig 1.8s ease-in-out infinite}
+.w13-field.drag .w13-stake:nth-of-type(2n):not(.held) img{animation-delay:-.9s}
+.w13-stake.held{z-index:16!important;cursor:grabbing}
+.w13-stake.held img{transform:scale(1.18) translateY(-6%)}
+.w13-field.glow .w13-stake img{animation:w13Pop .6s cubic-bezier(.3,1.7,.5,1)}
+.w13-field.glow .w13-num{animation:w13NumPop .6s cubic-bezier(.3,1.7,.5,1)}
+.w13-field.firm .w13-stake img,.w13-field.firm .w13-rope{animation:w13Firm .5s}
+@keyframes w13Ask{50%{transform:scale(1.14);filter:drop-shadow(0 0 8px #ffd451) drop-shadow(0 0 2px #fff)}}
+@keyframes w13Wig{50%{transform:rotate(5deg)}}
+@keyframes w13Pop{40%{transform:scale(1.3) translateY(-10%)}}
+@keyframes w13NumPop{40%{scale:1.18}}
+@keyframes w13Firm{20%{translate:3px 0}45%{translate:-3px 0}70%{translate:1px 0}}
+/* 숫자 딱지: 말뚝 위(노랑), 끈 바로 바깥(주황) */
+.w13-num{position:absolute;left:50%;top:0;z-index:17;min-width:1.5em;height:1.5em;border-radius:50%;background:linear-gradient(#ffe27a,#ffbf2e);box-shadow:0 2px 0 #c98a12,0 4px 5px #5a3d1c44;color:#5a3408;font-size:var(--b);font-size:9cqw;line-height:1.5em;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;transform:translate(-50%,-72%) scale(0);transition:transform .3s cubic-bezier(.3,1.8,.5,1);pointer-events:none}
+.w13-stake.lit .w13-num{transform:translate(-50%,-72%) scale(1)}
+.w13-num.side{background:linear-gradient(#ffd9b8,#ffb37a);box-shadow:0 2px 0 #d9601f,0 4px 5px #5a3d1c44;color:#7a2f08;transform:translate(-50%,-50%) scale(0)}
+.w13-side.lit + .w13-num.side{transform:translate(-50%,-50%) scale(1)}
+/* 울타리 안의 로니: 말뚝·딱지보다 늘 앞에 그린다(얼굴이 가려지지 않게). 자리가 좁으면 --rs 로 작아진다 */
+.w13-ron{position:absolute;--rw:28%;width:calc(var(--rw)*var(--rs,1));height:calc(var(--rw)*var(--rs,1));object-fit:contain;object-position:bottom;transform:translate(-50%,-62%) scaleX(var(--sx,1));z-index:20;pointer-events:none;filter:drop-shadow(0 4px 3px #3b2a1a55);transition:opacity .25s;-webkit-user-drag:none}
+.w13-ron.move{transition:left .42s cubic-bezier(.4,1.3,.6,1),top .42s cubic-bezier(.4,1.3,.6,1),opacity .25s}
+.w13-ron.away{opacity:0}
+.w13-ron.hop{animation:w13Hop .5s cubic-bezier(.3,1.6,.5,1) 3}
+@keyframes w13Hop{45%{translate:0 -20%}}
+/* 기뻐 뛰기: 도우 키의 5%만 뛰어서 머리가 위쪽 울타리를 덮지 않는다 */
+.w13-st .why-dog.cheer{animation-name:w13Cheer}
+@keyframes w13Cheer{0%,100%{transform:scaleY(.95)}45%{transform:translateY(-5%) scaleY(1.04)}}
+/* 만지기: 도우 옆에 큰 울타리. 딱지·로니 크기는 w13.js 의 BH·RW 과 같은 값 */
+.w13-play .w13-num{font-size:7.2cqw}
+.w13-play .w13-ron{--rw:24%}
+.w13-play{display:flex;align-items:flex-end;justify-content:center;gap:calc(var(--cell)*.15);width:100%}
+.w13-play .why-dog{flex:none;width:calc(var(--cell)*2.4);height:calc(var(--cell)*2.4)}
+.w13-play .w13-field{width:calc(var(--cell)*4.2);--b:calc(var(--cell)*.36)}
+/* 눈으로·견주기: 울타리 카드 */
+.w13-row{display:flex;justify-content:center;align-items:flex-start;gap:calc(var(--cell)*.14);width:100%}
+.w13-card{position:relative;display:block;flex:0 1 calc(var(--cell)*2.6);min-width:0;margin:0;padding:0;border:0;border-radius:16%;background:#fffdf4b8;box-shadow:0 5px 0 #d9b98a,0 9px 10px #5a3d1c33;transition:transform .25s,opacity .3s,box-shadow .25s;-webkit-appearance:none;appearance:none}
+button.w13-card{cursor:pointer}
+button.w13-card:focus-visible{outline:3px solid #1f6f9a;outline-offset:3px}
+.w13-card .w13-field{width:100%;--b:calc(var(--cell)*.27)}
+.w13-row.two .w13-card{flex-basis:calc(var(--cell)*3.3)}
+.w13-card.pick{transform:translateY(-4px) scale(1.03)}
+.w13-card.win{box-shadow:0 5px 0 #d8a528,0 0 0 4px #ffd451,0 0 22px 8px #ffe98acc}
+.w13-card.out{opacity:.6}
+.w13-dogs{margin-top:calc(var(--cell)*.14);display:flex;align-items:flex-end;justify-content:center;gap:calc(var(--cell)*.2)}
+.w13-dogs .why-dog{width:calc(var(--cell)*2.2);height:calc(var(--cell)*2.2)}
+.w13-dogs .why-dog.small{width:calc(var(--cell)*1.05);height:calc(var(--cell)*1.05);transition:opacity .25s}
+.w13-dogs .why-dog.gone{opacity:0}
+.w13-cover{align-items:flex-end}
+.w13-cover .w13-field{width:calc(var(--cell)*3.3)}
+.w13-field.nonum .w13-num.side{display:none}
+.w13-st .why-note{word-break:keep-all}
+@media(min-width:1000px) and (min-height:760px){
+  .w13-play .w13-field{width:calc(var(--cell)*4.7)}
+  .w13-play .why-dog{width:calc(var(--cell)*2.8);height:calc(var(--cell)*2.8)}
+  .w13-row.two .w13-card{flex-basis:calc(var(--cell)*3)}
+  .w13-row.two + .w13-dogs .why-dog{width:calc(var(--cell)*2);height:calc(var(--cell)*2)}
+  .w13-row.two + .w13-dogs .why-dog.small{width:calc(var(--cell)*.95);height:calc(var(--cell)*.95)}
+}
+/* 세워 든 태블릿 */
+@media(min-width:521px) and (max-width:999px) and (min-height:900px){.why-stage.w13-st{--cell:96px}}
+@media(max-width:520px){
+  /* 도우는 울타리 아래. 뛰어올라도 얼굴이 잔디·말뚝 뒤로 가지 않게 사이를 띄우고 앞에 그린다 */
+  .w13-play{flex-direction:column-reverse;align-items:center;gap:calc(var(--cell)*.42)}
+  .w13-play .why-dog{position:relative;z-index:2;width:calc(var(--cell)*2.6);height:calc(var(--cell)*2.6)}
+  .w13-play .w13-field{width:calc(var(--cell)*4.8)}
+  /* 눈으로 맞히기: 보기 둘 + (보기 하나, 강아지들) 두 줄로 놓아 카드를 크게 */
+  .why-stage.w13-st.w13-look{display:grid;grid-template-columns:1fr 1fr;align-content:end;align-items:end;justify-items:center;gap:calc(var(--cell)*.2)}
+  .w13-look .w13-row{display:contents}
+  .w13-look .w13-card{width:100%;max-width:calc(var(--cell)*3.6)}
+  .w13-look .w13-card .w13-field{--b:calc(var(--cell)*.34)}
+  .w13-look .w13-dogs{gap:0}
+}
+@media(max-width:520px) and (min-height:740px){
+  .w13-play .why-dog{width:calc(var(--cell)*3.1);height:calc(var(--cell)*3.1)}
+  .w13-play .w13-field{width:min(100%,calc(var(--cell)*5.8))}
+  .w13-dogs .why-dog{width:calc(var(--cell)*2.5);height:calc(var(--cell)*2.5)}
+  .w13-dogs .why-dog.small{width:calc(var(--cell)*1.2);height:calc(var(--cell)*1.2)}
+}
+@media(max-width:520px){
+  .w13-look .w13-dogs .why-dog{width:calc(var(--cell)*1.9);height:calc(var(--cell)*1.9)}
+  .w13-look .w13-dogs .why-dog.small{width:calc(var(--cell)*.92);height:calc(var(--cell)*.92)}
+}
+/* 가로로 눕힌 휴대폰: 글·식·단추는 왼쪽, 무대는 오른쪽에 화면 높이를 다 써서 크게 */
+@media(max-height:480px) and (min-width:600px){
+  .why-scene{display:grid;grid-template-columns:minmax(210px,32%) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:12px;row-gap:6px;align-items:start;justify-items:center;padding:12px 14px}
+  .why-stage.w13-st{--cell:58px;grid-column:2;grid-row:1/4;align-self:stretch;height:100%;padding-bottom:0}
+  .why-msg{grid-column:1;grid-row:1;font-size:20px;line-height:28px;min-height:42px;padding:6px 14px}
+  .why-eq{grid-column:1;grid-row:2;min-height:56px;font-size:42px;line-height:56px;padding:0 14px 0 4px;border-radius:20px;background:#fffdf4e6}.why-eq:empty{visibility:hidden}
+  .w13-cover .w13-field{width:calc(var(--cell)*3.1)}
+  .why-actions{grid-column:1;grid-row:3;align-self:end;min-height:0;gap:10px}.why-btn{min-height:52px;font-size:21px;padding:6px 16px}
+  .w13-play .w13-field{width:calc(var(--cell)*4.6)}.w13-play .why-dog{width:calc(var(--cell)*3);height:calc(var(--cell)*3)}
+  .w13-dogs .why-dog{width:calc(var(--cell)*1.9);height:calc(var(--cell)*1.9)}.w13-dogs .why-dog.small{width:calc(var(--cell)*.92);height:calc(var(--cell)*.92)}
+  .w13-row.two .w13-card{flex-basis:calc(var(--cell)*2.75)}
+}
