@@ -1,0 +1,109 @@
+/* 10주 자리마다 값이 달라 — 부엌 조리대 위 세 칸 간식 자판기.
+   그림: art/w10-bg.webp(부엌), w10-machine.webp(자판기), w10-tile.webp(나무 숫자 조각), w10-dough-wow/-ronnie-wow.webp(깜짝).
+   공용 그림: num-hundred(.webp/-open), w05-box, cookie-bone/-heart.
+   크기는 무대 변수로만 바꾼다(--k 는 화면 높이에 맞춰 w10.js 가 줄이는 배율): --mw 자판기 너비 → 홈·조각·물건이 모두 여기서 나온다 */
+.why-scene.w10-scene{background:#e9c998 url(art/w10-bg.webp) center bottom/cover}
+.why-eq.w10-off{display:none}
+.why-eq .w10-e0,.why-eq .w10-e1,.why-eq .w10-e2{padding:0 .14em;margin:0 .04em;border-radius:.16em;text-shadow:none;box-shadow:0 4px 0 #0003}
+.why-eq .w10-e0,.w10-t0 b{background:#b9772f;color:#fff}
+.why-eq .w10-e1,.w10-t1 b{background:#3fae5d;color:#fff}
+.why-eq .w10-e2,.w10-t2 b{background:#ffc93a;color:#5a3408}
+.why-stage.w10-stage{--k:1;--mw:calc(min(380px,100vw - 60px)*var(--k));--tile:calc(var(--mw)*.196);--cr:calc(var(--mw)*.145);--bx:calc(var(--mw)*.115);--ck:calc(var(--mw)*.1);--dog:calc(118px*var(--k));align-items:stretch;flex-wrap:nowrap;gap:0}
+.w10-play{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:6px;width:100%}
+.w10-stage.w10-shake .w10-play{animation:w10Shake .32s}
+@keyframes w10Shake{25%{transform:translate(-3px,4px)}60%{transform:translate(3px,-2px)}}
+
+/* 자판기 몸통과 홈 셋 */
+.w10-mach{display:flex;flex-direction:column;align-items:center;width:var(--mw)}
+.w10-body{position:relative;width:100%;aspect-ratio:900/385;background:url(art/w10-machine.webp) center/100% 100% no-repeat;filter:drop-shadow(0 6px 5px #5a3d1c55)}
+.w10-body.w10-rattle{animation:w10Rattle .4s}
+@keyframes w10Rattle{20%{transform:rotate(-1.2deg) translateY(2px)}50%{transform:rotate(1.2deg)}80%{transform:rotate(-.6deg) translateY(1px)}}
+.w10-slot{position:absolute;top:45.5%;width:var(--tile);height:var(--tile);translate:-50% -50%;display:grid;place-items:center;border-radius:16%;cursor:pointer;touch-action:manipulation}
+.w10-slot>*{grid-area:1/1}
+.w10-s0{left:19.3%}.w10-s1{left:49.9%}.w10-s2{left:80.6%}
+.w10-slot.w10-ask{animation:w10Ask 1.1s ease-in-out infinite}
+@keyframes w10Ask{50%{box-shadow:0 0 0 4px #ffd451,0 0 20px 8px #ffe98a;scale:1.06}}
+.w10-slot.w10-glow,.w10-tile.w10-glow{box-shadow:0 0 0 4px #ffd451,0 0 22px 9px #ffe98a;animation:w10Glow 1.2s ease-in-out infinite}
+@keyframes w10Glow{50%{box-shadow:0 0 0 5px #ffd451,0 0 30px 14px #fff3b0;scale:1.07}}
+.w10-slot.w10-nope{animation:w10Nope .4s}
+@keyframes w10Nope{25%{transform:translateX(-7px) rotate(-4deg)}75%{transform:translateX(7px) rotate(4deg)}}
+.w10-slot:focus-visible{outline:3px solid #1f6f9a;outline-offset:3px}
+
+/* 나무 숫자 조각 */
+.w10-tile{display:grid;place-items:center;width:var(--tile);height:var(--tile);background:url(art/w10-tile.webp) center/100% 100% no-repeat;color:#4a2f12;font-size:calc(var(--tile)*.66);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #fff8;filter:drop-shadow(0 3px 2px #5a3d1c77)}
+.w10-tile.w10-live{position:relative;z-index:3;touch-action:none;cursor:grab}
+.w10-tile.w10-wig{animation:wobble 1.6s ease-in-out infinite}
+.w10-tile.w10-drag{z-index:9;scale:1.15;cursor:grabbing;animation:none;filter:drop-shadow(0 12px 7px #5a3d1c77)}
+.w10-tile.w10-ghost{opacity:.4;filter:none;transition:opacity .3s}
+.w10-aha .w10-ghost{opacity:1;filter:drop-shadow(0 3px 2px #5a3d1c77)}
+.w10-tile.w10-press{animation:w10Press .35s}
+@keyframes w10Press{40%{transform:scale(.86)}}
+.w10-tile.w10-out{opacity:0;transform:translateY(-90%) rotate(-14deg);transition:opacity .35s,transform .35s}
+
+/* 칸마다 나온 물건 더미와 딱지 */
+.w10-cols{display:grid;grid-template-columns:repeat(3,1fr);width:92%}
+.w10-col{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.w10-lab{margin-top:2px;padding:0 .55em;border-radius:999px;font-size:max(13px,calc(var(--mw)*.042));line-height:1.45;font-weight:800;box-shadow:0 2px 0 #0002}
+.w10-lab.w10-t0{background:#b9772f;color:#fff}.w10-lab.w10-t1{background:#3fae5d;color:#fff}.w10-lab.w10-t2{background:#ffc93a;color:#5a3408}
+.w10-pile{display:flex;flex-wrap:wrap-reverse;justify-content:center;align-content:flex-start;align-items:flex-end;gap:calc(var(--cr)*.04);width:100%;height:calc(var(--cr)*2.76);padding-top:calc(var(--cr)*.36)}
+.w10-it{position:relative;display:block;object-fit:contain;filter:drop-shadow(0 3px 2px #5a3d1c66);pointer-events:none;-webkit-user-drag:none;animation:w10Drop .42s cubic-bezier(.3,1.5,.5,1)}
+@keyframes w10Drop{0%{transform:translateY(calc(var(--cr)*-1.6)) scale(.5);opacity:0}60%{transform:translateY(4px) scale(1.08,.9);opacity:1}}
+.w10-p0 .w10-it{width:var(--cr);height:calc(var(--cr)*.742)}
+.w10-p0 .w10-it.w10-open{height:calc(var(--cr)*.98);margin-top:calc(var(--cr)*-.238)}
+.w10-p1 .w10-it{width:var(--bx);height:calc(var(--bx)*1.06)}
+.w10-p2 .w10-it{width:var(--ck);height:var(--ck)}
+.w10-mach .w10-p1{padding-left:calc((100% - var(--bx)*2.3)/2);padding-right:calc((100% - var(--bx)*2.3)/2)}
+.w10-mach .w10-p2{padding-left:calc((100% - var(--ck)*2.3)/2);padding-right:calc((100% - var(--ck)*2.3)/2)}
+.w10-bump{animation:w10Bump .4s cubic-bezier(.3,1.7,.5,1)}
+.w10-it.w10-bump{animation:w10Bump .4s cubic-bezier(.3,1.7,.5,1)}
+@keyframes w10Bump{40%{transform:scale(1.2) translateY(-5px)}}
+.w10-tag{display:flex;align-items:center;justify-content:center;gap:5px;margin:0;border-radius:14px;color:#6b5236;font-size:max(15px,calc(var(--mw)*.05));font-weight:800;white-space:nowrap}
+.w10-tag b{min-width:1.5em;padding:0 .35em;border-radius:.35em;font-size:1.15em;line-height:1.3;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 3px 0 #0003}
+.w10-tag b:empty{visibility:hidden}
+.w10-tag b:empty::before{content:"0"}
+.w10-side .w10-tag{padding:3px 9px;background:#fffdf4f2;box-shadow:0 3px 0 #d9b98a;font-size:16px}
+.w10-side .w10-tag b{box-shadow:none}
+.w10-tag.w10-hide{visibility:hidden}
+.w10-tag.w10-win{box-shadow:0 0 0 4px #ffd451,0 0 20px 7px #ffe98acc}
+
+/* 바닥: 도우 · 조각 받침 · 로니 */
+.w10-floor{display:flex;align-items:flex-end;justify-content:center;gap:8px;width:100%;padding-top:calc(var(--dog)*.2)}
+.w10-nook{display:flex;align-items:flex-end;gap:8px}
+.w10-nook>.w10-ron:only-child{margin-left:calc(var(--tile)*1.2)}
+.why-dog.w10-dough{width:var(--dog);height:var(--dog);flex:none}
+.why-dog.w10-ron{width:calc(var(--dog)*.56);height:calc(var(--dog)*.56);flex:none}
+.why-dog.w10-jump{animation:w10Jump .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes w10Jump{35%{transform:translateY(-22px) rotate(-6deg) scale(1.06)}70%{transform:translateY(0) scaleY(.93)}}
+.w10-rack{display:grid;place-items:center;flex:none;width:calc(var(--tile)*1.7);height:calc(var(--tile)*1.3);margin-bottom:6px;border-radius:calc(var(--tile)*.2);background:#d9a968 url(art/wood.webp) center/220px;box-shadow:inset 0 0 0 3px #a8733a,inset 0 4px 0 3px #f6d9a6,0 6px 0 #9a6630,0 10px 10px #5a3d1c55}
+.w10-rack:empty{visibility:hidden}
+.w10-deco{display:block;width:min(64vw,340px);height:auto;filter:drop-shadow(0 6px 5px #5a3d1c55)}
+
+/* 견주기: 도우 수와 로니 수 */
+.why-stage.w10-stage.w10-duo{--tile:calc(min(46px,(100vw - 92px)/6.4)*var(--k));--cr:calc(var(--tile)*.95);--bx:calc(var(--tile)*.7);--ck:calc(var(--tile)*.56);--dog:calc(96px*var(--k));flex-wrap:wrap;align-items:center;align-content:center;gap:10px 14px}
+.w10-side{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:8px 10px 10px;border-radius:22px;background:#fffdf4cc;box-shadow:0 4px 0 #d9b98a;transition:box-shadow .3s}
+.w10-side.win{box-shadow:0 4px 0 #d9b98a,0 0 0 5px #ffd451,0 0 24px 8px #ffe98acc}
+.w10-head{display:flex;align-items:flex-end;justify-content:center;gap:8px;min-height:var(--dog);font-size:20px;font-weight:800}
+.w10-num{display:flex;gap:3px;padding:4px}
+.w10-num .w10-tile.w10-glow{z-index:1;box-shadow:0 0 0 3px #ffd451,0 0 9px 3px #ffe98a;animation:w10Pulse 1.2s ease-in-out infinite}
+@keyframes w10Pulse{50%{scale:1.08}}
+.w10-side .w10-pile{width:calc(var(--tile)*3 + 6px);height:calc(var(--cr)*1.7);padding-top:0}
+
+@media(min-width:1000px) and (min-height:760px){.why-stage.w10-stage{--mw:calc(590px*var(--k));--dog:calc(200px*var(--k))}
+  .w10-play{flex-direction:row;align-items:flex-end;justify-content:center;gap:18px}.w10-floor{display:contents}.w10-dough{order:-1}.w10-nook{flex-direction:column;align-items:center;gap:26px;min-width:calc(var(--tile)*1.7)}.w10-nook>.w10-ron:only-child{margin-left:0}
+  .why-stage.w10-stage.w10-duo{--tile:calc(78px*var(--k));--dog:calc(150px*var(--k));gap:40px}.w10-head{font-size:26px}.w10-side{padding:12px 20px 16px;gap:10px}.w10-side .w10-tag{font-size:20px}.w10-deco{width:420px}}
+@media(max-width:520px){.w10-side .w10-tag{font-size:14px;padding:3px 7px}.w10-head{font-size:17px}}
+@media(max-width:350px){.w10-scene .why-eq{min-height:50px;font-size:36px;line-height:50px}.w10-scene .why-eq .big{font-size:58px}.why-stage.w10-stage{--mw:calc((100vw - 44px)*var(--k));--dog:calc(92px*var(--k))}.why-stage.w10-stage.w10-duo{--dog:calc(72px*var(--k));gap:8px}.w10-side{padding:6px 6px 8px}.why-btn.w10-opt{min-width:76px;padding:10px 8px}.w10-side .w10-tag{font-size:13px;padding:2px 5px;gap:3px}}
+/* 가로로 눕힌 휴대폰: 자판기 옆에 강아지, 식과 단추는 오른쪽 기둥으로 */
+@media(max-height:520px) and (min-width:600px){
+  .why-scene.w10-scene{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto 1fr;gap:4px 10px;padding-top:8px;padding-bottom:8px}
+  .w10-scene .why-msg{grid-column:1/-1;justify-self:center;min-height:40px;line-height:28px;padding:6px 16px}
+  .w10-scene .why-stage{grid-column:1;grid-row:2/4;min-height:0}
+  .w10-scene .why-eq{grid-column:2;grid-row:2;align-self:end;text-align:center}
+  .w10-scene .why-actions{grid-column:2;grid-row:3;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:center;width:auto;min-height:0;gap:10px}
+  .w10-scene .why-actions:empty{display:none}
+  .w10-scene .why-btn{min-height:50px;font-size:21px;padding:6px 16px}
+  .why-stage.w10-stage{--mw:calc(250px*var(--k));--dog:calc(96px*var(--k))}
+  .w10-play{flex-direction:row;align-items:flex-end;justify-content:center;gap:12px}.w10-floor{display:contents}.w10-dough{order:-1}.w10-nook{flex-direction:column;align-items:center;gap:10px}.w10-nook>.w10-ron:only-child{margin-left:0}
+  .w10-mach .w10-pile{height:calc(var(--cr)*2.3);padding-top:calc(var(--cr)*.2)}
+  .why-stage.w10-stage.w10-duo{--tile:calc(40px*var(--k));--dog:calc(58px*var(--k));flex-wrap:nowrap}.w10-head{min-height:0}.w10-side{padding:6px 10px 8px;gap:4px}
+  .w10-stage .why-intro{flex-direction:row;justify-content:center;align-items:center;gap:14px}.w10-deco{width:190px}.w10-stage .why-note{max-width:300px}}

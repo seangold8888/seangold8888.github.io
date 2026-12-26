@@ -1,0 +1,131 @@
+/* 11주 뛰어 세기 — 세 칸 간식 창고(백 상자 · 십 상자 · 낱개), 지붕의 간판 세 장, 발판 셋과 로니, 도우의 말풍선.
+   그림: art/w11-bay.webp(창고 한 칸, 가장자리를 늘이지 않게 아홉 조각으로 편다), w11-roof.webp(지붕), w11-pad.webp(통나무 발판),
+        w11-ronnie-jump.webp(뛰는 로니), w11-dough-wow.webp(놀란 도우). 수 그림은 공용(num-hundred, w05-box, cookie-*).
+   창고 한 칸은 두 줄 다섯 층 = 열 자리. 열 자리가 꽉 차면 큰 것 하나로 바뀌어 앞 칸으로 넘어간다.
+   크기는 무대의 변수로만 바꾼다: --bw 창고 한 칸 너비, --it 물건 하나, --pw 발판·로니 크기의 바탕, --dog 도우 키, --k 는 화면 높이에 맞춰 w11.js 가 줄이는 배율 */
+.why-eq.w11-off{display:none}
+.why-stage.w11-stage{--k:1;--bw:calc(min(128px,(100vw - 190px)/3)*var(--k));--dog:calc(132px*var(--k));--cols:2;--rows:5;--bp:calc(var(--bw)*.1);--it:calc(var(--bw)*.77/var(--cols));--pw:var(--bw);--roof:calc(var(--bw)*.6);align-items:center;flex-wrap:nowrap;gap:0}
+.w11-yard{display:flex;align-items:flex-end;justify-content:center;gap:calc(var(--bw)*.2);width:100%}
+
+/* 도우와 말풍선(뛰어 센 수가 차례로) */
+.w11-host{display:flex;flex-direction:column;align-items:center;gap:12px;flex:none;width:calc(var(--dog)*1.2)}
+.why-dog.w11-dough{width:var(--dog);height:var(--dog);flex:none}
+.why-dog.w11-pup{width:calc(var(--dog)*.5);height:calc(var(--dog)*.5);flex:none}
+.w11-bub{position:relative;order:-1;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 5px;margin:0;padding:6px 12px;border-radius:18px;background:#fffdf4f5;box-shadow:0 4px 0 #d9b98a;font-variant-numeric:tabular-nums;line-height:1.25}
+.w11-bub::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-top-color:#fffdf4;border-bottom:0;filter:drop-shadow(0 4px 0 #d9b98a)}
+.w11-bub:empty{visibility:hidden}
+.w11-bub b{font-size:calc(var(--dog)*.12 + 6px);color:#a08258;font-weight:800}
+.w11-bub b.now{font-size:calc(var(--dog)*.18 + 8px);color:#1f6f9a;animation:eqPop .45s cubic-bezier(.2,1.8,.4,1)}
+.w11-bub b.ask{color:#d9601f}
+.w11-bub i{font-style:normal;font-size:calc(var(--dog)*.08 + 6px);color:#c9a877}
+
+/* 창고: 지붕 · 간판 세 장 · 세 칸 */
+.w11-house{position:relative;display:flex;flex-direction:column;width:calc(var(--bw)*3);flex:none}
+.w11-top{position:relative;z-index:4;margin:0 calc(var(--bw)*-.1) calc(var(--bw)*-.05)}
+.w11-roof{display:block;width:100%;height:var(--roof);object-fit:fill;filter:drop-shadow(0 5px 4px #5a3d1c55);pointer-events:none}
+.w11-sign{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center}
+.w11-top .w11-sign{position:absolute;left:calc(var(--bw)*.1);right:calc(var(--bw)*.1);bottom:0;z-index:3;transform:translateY(46%)}
+.w11-tag{display:block;min-width:calc(var(--bw)*.42);padding:0 .12em;border-radius:.22em;font-size:calc(var(--bw)*.34);line-height:1.2;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 3px 0 #0003,0 5px 6px #5a3d1c44;transition:filter .3s}
+.w11-t100{background:#a8662c;color:#fff}.w11-t10{background:#3fae5d;color:#fff}.w11-t1{background:#ffc93a;color:#5a3408}
+.w11-tag.w11-still{filter:saturate(.5) brightness(.97)}
+.w11-tag.w11-over{letter-spacing:-.06em;box-shadow:0 3px 0 #0003,0 0 0 3px #fff,0 0 14px 5px #ffe98a;animation:w11Over .5s ease-in-out infinite}
+@keyframes w11Over{25%{transform:rotate(-7deg) scale(1.12)}75%{transform:rotate(7deg) scale(1.12)}}
+.w11-bump{animation:w11Bump .4s cubic-bezier(.3,1.7,.5,1)}
+@keyframes w11Bump{40%{transform:scale(1.3) translateY(-4px)}}
+.w11-bays{display:grid;grid-template-columns:repeat(3,var(--bw))}
+.w11-bay{position:relative;box-sizing:border-box;display:flex;width:var(--bw);height:calc(var(--it)*var(--rows) + var(--bp)*2 + var(--bw)*.15);border:var(--bp) solid transparent;border-image:url(art/w11-bay.webp) 12% fill/var(--bp);filter:drop-shadow(0 5px 4px #5a3d1c55);transition:filter .3s}
+.w11-items{display:flex;flex-wrap:wrap-reverse;align-content:flex-start;width:calc(var(--it)*var(--cols));height:calc(var(--it)*var(--rows));margin:auto auto 0}
+.w11-it{display:block;width:var(--it);height:var(--it);padding:4%;object-fit:contain;filter:drop-shadow(0 2px 2px #5a3d1c66);pointer-events:none;-webkit-user-drag:none}
+.w11-it.w11-pop{animation:w11Pop .35s cubic-bezier(.3,1.7,.5,1)}
+@keyframes w11Pop{from{transform:scale(.2);opacity:0}}
+.w11-bay.w11-live{filter:drop-shadow(0 5px 4px #5a3d1c55) drop-shadow(0 0 7px #ffe98a) drop-shadow(0 0 3px #ffd451)}
+.w11-bay.w11-still{filter:drop-shadow(0 5px 4px #5a3d1c55) saturate(.55) brightness(.97)}
+.w11-bay.w11-thump{animation:w11Thump .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes w11Thump{40%{transform:scale(1.05) translateY(-3px)}}
+.w11-nope{animation:w11Nope .45s}
+@keyframes w11Nope{20%{transform:translateX(-7px) rotate(-3deg)}50%{transform:translateX(7px) rotate(3deg)}80%{transform:translateX(-4px)}}
+.w11-bay.w11-full{z-index:3;animation:w11Full .5s ease-in-out infinite}
+@keyframes w11Full{50%{transform:scale(1.05);filter:drop-shadow(0 0 8px #fff) drop-shadow(0 0 12px #ffd451)}}
+.w11-pack{position:absolute;left:50%;top:50%;z-index:5;width:calc(var(--bw)*.95);height:calc(var(--bw)*.95);translate:-50% -50%;object-fit:contain;filter:drop-shadow(0 6px 5px #5a3d1c77);pointer-events:none;animation:w11Pop .3s cubic-bezier(.3,1.7,.5,1)}
+.w11-pack.w11-bang{animation:w11Bang .6s cubic-bezier(.2,1.8,.4,1)}
+@keyframes w11Bang{0%{transform:scale(.5) rotate(-14deg)}45%{transform:scale(1.4) rotate(6deg)}}
+
+/* 발판 셋과 로니 */
+.w11-pads{position:relative;display:grid;grid-template-columns:repeat(3,var(--bw));padding-top:calc(var(--pw)*.45)}
+.w11-pad{position:relative;display:grid;justify-items:center;align-items:end;min-height:44px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;transform-origin:bottom}
+.w11-padimg{display:block;width:calc(var(--pw)*.9);max-width:100%;height:calc(var(--pw)*.45);object-fit:contain;object-position:bottom;filter:drop-shadow(0 5px 4px #5a3d1c66);pointer-events:none;transition:filter .3s}
+.w11-padname{position:absolute;left:50%;bottom:calc(var(--pw)*.02);translate:-50% 0;padding:0 .5em;border-radius:999px;background:#fffdf4;box-shadow:0 3px 0 #c9a877;color:#4a2f12;font-size:max(15px,calc(var(--pw)*.17));line-height:1.45;font-weight:800;white-space:nowrap}
+.w11-pad.w11-on .w11-padimg{animation:w11PadOn 1s ease-in-out infinite}
+.w11-pad.w11-on .w11-padname,.w11-pad.w11-mark .w11-padname{background:linear-gradient(#fff398,#ffcd48);box-shadow:0 3px 0 #d8a528}
+@keyframes w11PadOn{50%{transform:scale(1.07);filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 10px #ffd451)}}
+.w11-pad.w11-rest .w11-padimg{filter:drop-shadow(0 5px 4px #5a3d1c66) saturate(.45) brightness(.93)}
+.w11-pad.w11-rest .w11-padname{opacity:.7}
+.w11-pad.w11-squish{animation:w11Squish .28s cubic-bezier(.3,1.6,.5,1)}
+@keyframes w11Squish{35%{transform:scale(1.08,.78)}}
+.w11-pad:focus-visible{outline:3px solid #1f6f9a;outline-offset:-3px;border-radius:14px}
+.why-dog.w11-ron{position:absolute;left:calc((var(--i,2) + .5)*var(--bw));bottom:calc(var(--pw)*.27);z-index:4;width:calc(var(--pw)*.6);height:calc(var(--pw)*.6);translate:-50% 0;transition:left .2s ease-out;pointer-events:none}
+.why-dog.w11-ron.w11-hop{animation:w11Hop var(--ms,400ms) linear}
+/* 기뻐할 때는 제자리에서만 들썩인다(로니가 창고 맨 아래 물건과 칸 테두리를, 도우가 제 말풍선의 수를 덮지 않게) */
+.why-dog.w11-ron.cheer,.w11-host .why-dog.cheer{animation:w11RonCheer .55s cubic-bezier(.3,1.6,.5,1) 3}
+@keyframes w11RonCheer{0%,100%{transform:translateY(12%) scaleY(.93)}45%{transform:translateY(0) scaleY(1.05)}}
+@keyframes w11Hop{0%{translate:-50% 0;animation-timing-function:cubic-bezier(.2,.7,.4,1)}50%{translate:-50% calc(var(--pw)*var(--hop,.3)*-1);animation-timing-function:cubic-bezier(.6,0,.8,.3)}100%{translate:-50% 0}}
+
+/* 네 칸짜리 간판: 세 칸 창고에 걸리지 못하고 튕겨 나간다 */
+.w11-big4{position:absolute;left:50%;top:calc(var(--roof)*.72);z-index:6;display:grid;grid-template-columns:repeat(4,calc(var(--bw)*.8));justify-items:center;translate:-50% 0;pointer-events:none;animation:w11Bounce 1.9s ease-in forwards}
+.w11-big4 b{min-width:calc(var(--bw)*.42);border-radius:.22em;background:#fffdf4;box-shadow:0 3px 0 #0003,0 0 0 3px #e9a06a;color:#4a2f12;font-size:calc(var(--bw)*.34);line-height:1.2;text-align:center}
+@keyframes w11Bounce{0%{transform:translateY(-160%);opacity:0}22%{transform:none;opacity:1}38%{transform:translateY(-70%) rotate(5deg)}54%{transform:translateY(-8%) rotate(-3deg)}68%{transform:translateY(-45%) rotate(-8deg);opacity:1}100%{transform:translate(35%,260%) rotate(38deg);opacity:0}}
+
+/* 견주기: 도우 창고와 로니 창고 */
+.why-stage.w11-stage.w11-duo{--bw:calc(min(118px,(100vw - 130px)/6)*var(--k));flex-wrap:wrap;align-content:center;gap:10px 18px}
+.w11-side{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 12px 10px;border-radius:22px;background:#fffdf4cc;box-shadow:0 4px 0 #d9b98a;transition:box-shadow .3s}
+.w11-side.win{box-shadow:0 4px 0 #d9b98a,0 0 0 5px #ffd451,0 0 24px 8px #ffe98acc}
+.w11-head{display:flex;align-items:flex-end;justify-content:center;gap:8px;min-height:calc(var(--bw)*1.1)}
+.w11-side .why-dog.w11-dough{width:calc(var(--bw)*1.1);height:calc(var(--bw)*1.1)}
+.w11-side .why-dog.w11-pup{width:calc(var(--bw)*.5);height:calc(var(--bw)*.5)}
+/* 견주기에서 뛰기: 몇씩 뛰느냐에 따라 높이가 다르다(--up 은 제 키의 몇 배) */
+.why-dog.w11-bob{animation:w11Bob var(--ms,.4s) linear}
+@keyframes w11Bob{0%{transform:scaleY(.9);animation-timing-function:cubic-bezier(.2,.7,.4,1)}45%{transform:translateY(calc(var(--up,.2)*-100%));animation-timing-function:cubic-bezier(.6,0,.8,.3)}100%{transform:none}}
+.w11-plan{display:flex;align-items:baseline;justify-content:center;gap:0 5px;margin:0 0 4px;padding:2px 12px;border-radius:16px;background:linear-gradient(#fff398,#ffcd48);box-shadow:0 3px 0 #d8a528;color:#162c50;white-space:nowrap}
+.w11-plan b{font-size:max(19px,calc(var(--bw)*.2))}.w11-plan span{font-size:max(15px,calc(var(--bw)*.15))}
+.w11-total{align-self:center;padding:0 .3em;border-radius:.25em;background:#1f6f9a;color:#fff;font-size:max(22px,calc(var(--bw)*.26));line-height:1.3;font-variant-numeric:tabular-nums;box-shadow:0 3px 0 #0003}
+.w11-total:empty{display:none}
+.w11-mini .w11-sign{margin-top:5px}
+.w11-mini .w11-tag{font-size:max(17px,calc(var(--bw)*.26))}
+
+@media(min-width:1000px) and (min-height:760px){.why-stage.w11-stage{--bw:calc(146px*var(--k));--dog:calc(236px*var(--k))}.why-stage.w11-stage.w11-duo{--bw:calc(132px*var(--k))}.w11-side{padding:10px 18px 14px;gap:8px}}
+@media(max-width:700px){
+  .why-stage.w11-stage{--bw:calc(min(118px,(100vw - 60px)/3)*var(--k));--dog:calc(104px*var(--k))}
+  .w11-yard{flex-direction:column;align-items:center;gap:calc(4px*var(--k))}
+  .w11-host{flex-direction:row;justify-content:center;width:100%;gap:14px}
+  .w11-bub{order:0;max-width:calc(100vw - var(--dog) - 80px)}
+  .w11-bub::after{left:-8px;top:50%;bottom:auto;margin:-8px 0 0;border:8px solid transparent;border-right-color:#fffdf4;border-left:0;filter:none}
+  /* 견주기: 위아래로 쌓고, 강아지와 계획은 창고 왼쪽에 */
+  .why-stage.w11-stage.w11-duo{--bw:calc(min(96px,(100vw - 168px)/3)*var(--k));gap:8px}
+  .w11-side{flex-direction:row;align-items:center;padding:6px 8px 6px 6px;gap:6px}
+  .w11-head{flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;width:96px;min-height:0}
+  .w11-plan{flex-direction:column;align-items:center;margin:0;padding:2px 8px;line-height:1.15}
+  .w11-side .why-dog.w11-dough{width:calc(94px*var(--k));height:calc(94px*var(--k))}.w11-side .why-dog.w11-pup{width:calc(46px*var(--k));height:calc(46px*var(--k))}
+  .why-btn.w11-opt{min-width:84px;padding:10px 12px}
+}
+@media(max-width:350px){.why-stage.w11-stage{--dog:calc(84px*var(--k))}.why-stage.w11-stage.w11-duo{--bw:calc(min(96px,(100vw - 146px)/3)*var(--k))}.w11-head{width:74px}.w11-side .why-dog.w11-dough{width:calc(72px*var(--k));height:calc(72px*var(--k))}.w11-side .why-dog.w11-pup{width:calc(36px*var(--k));height:calc(36px*var(--k))}.why-btn.w11-opt{min-width:76px;padding:10px 8px}}
+/* 가로로 눕힌 휴대폰: 칸을 눕혀(다섯 줄 두 층) 낮게, 지붕 없이, 도우는 옆에 */
+@media(max-height:480px) and (min-width:560px){
+  .why-stage.w11-stage{--bw:calc(min(196px,(100vw - 212px)/3)*var(--k));--dog:calc(88px*var(--k));--cols:5;--rows:2;--bp:calc(var(--bw)*.05);--pw:calc(66px*var(--k));--roof:0px}
+  .w11-yard{flex-direction:row;align-items:flex-end;gap:16px}.w11-host{flex-direction:column;gap:8px;width:calc(var(--dog)*1.6)}
+  .w11-bub{order:-1;max-width:none}
+  .w11-bub::after{left:50%;top:auto;bottom:-9px;margin:0 0 0 -8px;border:8px solid transparent;border-top-color:#fffdf4;border-bottom:0}
+  /* 지붕이 없으니 간판이 말 줄에 닿지 않게 간판 자리를 창고 위에 잡아 둔다 */
+  .w11-roof{display:none}.w11-top{margin-bottom:0;height:calc(var(--bw)*.1)}
+  .w11-tag,.w11-big4 b{font-size:calc(var(--bw)*.15)}.w11-tag{min-width:calc(var(--bw)*.24)}
+  .w11-bay{height:calc(var(--it)*var(--rows) + var(--bp)*2 + var(--bw)*.04)}
+  .w11-pads{padding-top:calc(var(--pw)*.16)}
+  .why-dog.w11-ron{width:calc(var(--pw)*.5);height:calc(var(--pw)*.5)}
+  /* 네 칸 간판은 말 줄을 가리지 않게 창고 안쪽에서만 튄다 */
+  .w11-big4{top:calc(var(--bw)*.13);animation-name:w11BounceLow}
+  .why-stage.w11-stage.w11-duo{--bw:calc(64px*var(--k));--cols:2;--rows:5;flex-wrap:nowrap;gap:10px}
+  .w11-side{flex-direction:row;padding:4px 8px;gap:6px}.w11-head{flex-direction:column;align-items:center;gap:3px;min-height:0}.w11-plan{flex-direction:column;align-items:center;margin:0;line-height:1.15}
+  .w11-head{width:auto;justify-content:flex-end}.w11-side .why-dog.w11-dough{width:calc(88px*var(--k));height:calc(88px*var(--k))}.w11-side .why-dog.w11-pup{width:calc(42px*var(--k));height:calc(42px*var(--k))}
+  .w11-stage .why-intro{flex-direction:row;justify-content:center;align-items:center;gap:18px}
+  .w11-stage .why-intro .why-note{max-width:46%}
+}
+@keyframes w11BounceLow{0%{transform:translateY(-30%);opacity:0}22%{transform:none;opacity:1}38%{transform:translateY(-22%) rotate(5deg)}54%{transform:translateY(-4%) rotate(-3deg)}68%{transform:translateY(-16%) rotate(-8deg);opacity:1}100%{transform:translate(35%,260%) rotate(38deg);opacity:0}}

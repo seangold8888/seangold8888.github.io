@@ -1,0 +1,114 @@
+/* 14주 원과 칠교 — 부엌 식탁 위의 쟁반 둘과 세모 쿠키 조각. 쟁반·쿠키·강아지·배경은 그림 파일. */
+.why-scene{background-image:url(art/w14-bg.webp)}
+.why-eq:empty{display:none}
+.why-eq{--u:.62em}
+.why-eq span{vertical-align:middle}
+.why-stage{--u:calc(var(--cell)*1.25);--d:calc(var(--cell)*2.1);align-items:center}
+.w14-floor{display:grid;grid-template-columns:auto auto auto;align-items:end;justify-content:center;gap:calc(var(--cell)*.2);width:100%}
+.w14-floor .why-dog{position:relative;z-index:3;width:calc(var(--cell)*2.3);height:calc(var(--cell)*2.3)}
+.w14-floor .why-dog.small{width:calc(var(--cell)*1.3);height:calc(var(--cell)*1.3)}
+.w14-floor .why-dog.flip{scale:-1 1}
+.w14-bone[hidden]{display:none}
+.w14-dogs{align-items:flex-end}
+.w14-intro-tray{width:calc(var(--cell)*1.5);margin:0 4px 8px;filter:drop-shadow(0 6px 4px #5a3d1c55);animation:w14Turn 9s linear infinite}
+@keyframes w14Turn{to{rotate:360deg}}
+/* 돌려 보는 쟁반: 아래 그늘(처음 모양 그대로) 위에서 돈다 */
+.w14-trays{display:flex;justify-content:center;align-items:flex-end;gap:calc(var(--d)*.06)}
+.w14-spin{position:relative;flex:none;width:calc(var(--d)*1.2);height:calc(var(--d)*1.86);--cy:calc(var(--d)*1.16);--hh:.5;border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;border-radius:20px;-webkit-tap-highlight-color:transparent}
+.w14-spin:focus-visible{outline:3px solid #1f6f9a;outline-offset:-3px}
+.w14-nest,.w14-item{position:absolute;left:50%;top:var(--cy);translate:-50% -50%;width:var(--d);height:auto;pointer-events:none;-webkit-user-drag:none}
+.w14-spin.egg{width:calc(var(--d)*1.56)}
+.w14-spin.sq{width:calc(var(--d)*1.3)}
+.w14-spin.egg .w14-nest,.w14-spin.egg .w14-item{width:calc(var(--d)*1.4)}
+.w14-spin.sq .w14-nest,.w14-spin.sq .w14-item{width:calc(var(--d)*.84)}
+.w14-nest{filter:brightness(0) blur(1px);opacity:.34;scale:1.07}
+.w14-item{transition:rotate .45s cubic-bezier(.3,1.3,.5,1)}
+.w14-spin.slow .w14-item{transition:rotate 1.2s ease-in-out}
+.w14-spin.call .w14-item{animation:w14Call 1.2s ease-in-out infinite}
+@keyframes w14Call{50%{scale:1.05}}
+.w14-spin.is-circle .w14-item{filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px #ffd451)}
+.w14-spin.no{cursor:default}
+.w14-spin.no .w14-item{filter:saturate(.55) brightness(1.05)}
+.w14-picks.chosen .w14-spin{cursor:default}
+.w14-tag{position:absolute;left:50%;top:var(--cy);z-index:2;min-width:1.9em;padding:0 .35em;border-radius:999px;background:linear-gradient(#ffe27a,#ffbf2e);box-shadow:0 4px 0 #c98a12,0 8px 10px #5a3d1c55;color:#5a3408;font-size:calc(var(--d)*.3);line-height:1.5;font-weight:800;text-align:center;translate:-50% -50%;animation:w14Tag .6s cubic-bezier(.2,1.8,.4,1);pointer-events:none}
+@keyframes w14Tag{from{scale:.2;rotate:-25deg;opacity:0}}
+.w14-bone{position:absolute;left:50%;top:calc(var(--cy) - var(--d)*(var(--hh) + .085));z-index:2;translate:-50% -50%;width:calc(var(--d)*.36);height:auto;transition:top .45s cubic-bezier(.3,1.3,.5,1);pointer-events:none;filter:drop-shadow(0 3px 2px #5a3d1c66)}
+.w14-bone.wob{animation:w14Wob .55s ease-in-out}
+.w14-bone.fall{animation:w14Fall .8s ease-in forwards}
+@keyframes w14Wob{25%{rotate:-18deg}60%{rotate:16deg}}
+@keyframes w14Fall{20%{rotate:-25deg}to{translate:calc(-50% + var(--d)*.75) calc(-50% + var(--d)*1.5);rotate:250deg;opacity:0}}
+.w14-picks{--d:calc(var(--cell)*1.75);gap:calc(var(--d)*.1)}
+.w14-picks .w14-spin{height:calc(var(--d)*1.56);--cy:50%}
+/* 쿠키 조각 놀이판: 자리는 조각 한 변(--u)의 배수 */
+.w14-board{position:relative;flex:none;width:calc(var(--u)*4.8);height:calc(var(--u)*3.72)}
+.w14-board.w14-look{height:calc(var(--u)*2.4)}
+.w14-board.w14-duo{width:calc(var(--u)*5);height:calc(var(--u)*2.3)}
+.w14-mold,.w14-card{position:absolute;border-radius:calc(var(--u)*.2);background:#e3bd86 url(art/wood.webp) center/cover;box-shadow:inset 0 0 0 3px #a8733a,inset 0 4px 0 3px #f6d9a6,0 6px 0 #9a6630,0 12px 12px #5a3d1c55}
+.w14-mold{left:calc(var(--u)*.75);top:calc(var(--u)*.06);width:calc(var(--u)*3.3);height:calc(var(--u)*1.78)}
+.w14-look .w14-mold{left:calc(var(--u)*.4);top:calc(var(--u)*.08);width:calc(var(--u)*4);height:calc(var(--u)*2.2)}
+.w14-card{width:calc(var(--u)*2.36);height:calc(var(--u)*2.1);margin:calc(var(--u)*-1.05) 0 0 calc(var(--u)*-1.18)}
+.w14-pc,.w14-one{position:absolute;width:calc(var(--u)*var(--L,1));height:calc(var(--u)*var(--L,1));margin:calc(var(--u)*var(--L,1)*-.5);-webkit-user-drag:none}
+.w14-one{filter:drop-shadow(0 0 2px #5a3d1c99)}
+.w14-ghost{filter:brightness(.22) saturate(.3);opacity:.36;transition:opacity .3s}
+.w14-ghost.call{animation:w14Ghost .9s ease-in-out infinite}
+.w14-ghost.blink{animation:w14Ghost .35s ease-in-out 3}
+@keyframes w14Ghost{50%{opacity:.14}}
+.w14-board.fused .w14-ghost{opacity:0}
+.w14-pc{z-index:2;touch-action:none;cursor:grab;outline:0;transition:left .35s ease-out,top .35s ease-out,rotate .3s cubic-bezier(.3,1.4,.5,1),translate .25s ease-out}
+.w14-pc img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none;filter:drop-shadow(0 0 2px #5a3d1c99)}
+.w14-pc:focus-visible img{filter:drop-shadow(0 0 3px #1f6f9a) drop-shadow(0 0 3px #1f6f9a)}
+.w14-pc.dragging{transition:rotate .3s;z-index:6;cursor:grabbing;scale:1.1}
+.w14-pc.ready{animation:w14Ready .8s ease-in-out infinite}
+.w14-pc.ready img{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 8px #ffc21a)}
+@keyframes w14Ready{50%{scale:1.1}}
+.w14-pc.hop{animation:w14Hop .5s ease-out 2}
+@keyframes w14Hop{40%{translate:0 -14px}}
+.w14-pc.in{cursor:default;z-index:1;animation:none}
+.w14-pc.landed{animation:w14Land .38s cubic-bezier(.3,1.6,.5,1)}
+@keyframes w14Land{0%{scale:1.2}55%{scale:.93}}
+.w14-pc.fuse{animation:w14Fuse .6s cubic-bezier(.3,1.7,.5,1)}
+@keyframes w14Fuse{35%{scale:1.14}65%{scale:.97}}
+.w14-board.fused .w14-pc img,.w14-board.fit .w14-pc img{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #ffc21a)}
+.w14-pc.over{z-index:4;opacity:.9;transition:left .75s ease-in-out,top .75s ease-in-out,rotate .75s ease-in-out}
+.w14-duo.fit .w14-pc.over{animation:w14Land .38s cubic-bezier(.3,1.6,.5,1),w14Peek 1.8s ease-in-out .5s infinite}
+@keyframes w14Peek{50%{opacity:.45}}
+.w14-pc.solo.on img{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #ffc21a)}
+.why-note{word-break:keep-all}
+.w14-mini{margin-left:.12em}
+.w14-pc.extra{animation:w14Extra .8s ease-in-out infinite}
+.w14-pc.extra img{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #ff7a3d)}
+@keyframes w14Extra{50%{scale:1.1}}
+.w14-eqp img{display:block;width:1em;height:1em;scale:.62;margin:0 -.16em}
+.w14-mini{position:relative}
+.why-btn.w14-opt{min-width:96px}
+@media(min-width:1000px) and (min-height:760px){.why-stage{--u:calc(var(--cell)*1.18)}.w14-picks{--d:calc(var(--cell)*1.5)}}
+@media(min-width:1100px) and (min-height:800px){.why-stage{--u:calc(var(--cell)*1.32);--d:calc(var(--cell)*2.45)}.w14-picks{--d:calc(var(--cell)*1.55)}}
+@media(max-width:700px){
+  .why-stage{--u:calc(var(--cell)*1.38);--d:calc(var(--cell)*2.4)}
+  .w14-floor{grid-template-columns:auto auto;grid-template-areas:"b b" "d r";gap:10px 30px}
+  .w14-floor>.w14-board,.w14-floor>.w14-trays{grid-area:b;justify-self:center}
+  .w14-floor>.why-dog{grid-area:d;justify-self:end;width:calc(var(--cell)*2.5);height:calc(var(--cell)*2.5)}
+  .w14-floor>.why-dog.small{grid-area:r;justify-self:start;width:calc(var(--cell)*1.4);height:calc(var(--cell)*1.4)}
+  .w14-floor>.why-dog.cheer{animation-name:w14DogHop}
+  .w14-picks{--d:calc(var(--cell)*1.6);gap:2px}
+  .why-btn.w14-opt{min-width:84px;padding:10px 12px}
+}
+@keyframes w14DogHop{0%,100%{transform:translateY(0) scaleY(.94)}45%{transform:translateY(-9px) scaleY(1.04) rotate(-3deg)}}
+@media(max-width:350px){.why-stage{--u:calc(var(--cell)*1.25);--d:calc(var(--cell)*2.15)}.w14-picks{--d:calc(var(--cell)*1.5)}.why-btn.w14-opt{min-width:76px;padding:10px 8px}}
+/* 가로로 눕힌 휴대폰: 놀이판과 강아지를 줄이고, 그림 식은 뺀다 */
+@media(max-height:480px) and (min-width:600px){
+  .why-scene{padding:8px 12px;gap:4px}
+  .why-msg{min-height:40px;line-height:28px;padding:6px 16px;font-size:19px}
+  .why-actions{min-height:56px}
+  .why-btn{min-height:48px;font-size:20px;padding:6px 18px}
+  .why-eq{display:none}
+  .why-stage{--u:calc(var(--cell)*.93);--d:calc(var(--cell)*1.7)}
+  .w14-floor{grid-template-columns:auto auto auto;grid-template-areas:none;gap:14px}
+  .w14-floor>.w14-board,.w14-floor>.w14-trays,.w14-floor>.why-dog,.w14-floor>.why-dog.small{grid-area:auto}
+  .w14-floor>.why-dog{width:calc(var(--cell)*1.9);height:calc(var(--cell)*1.9)}.w14-floor>.why-dog.small{width:calc(var(--cell)*1.1);height:calc(var(--cell)*1.1)}
+  .w14-picks{--d:calc(var(--cell)*1.5)}
+  .why-intro{gap:4px}.why-intro .why-dog{width:calc(var(--cell)*1.5);height:calc(var(--cell)*1.5)}.why-intro .why-dog.small{width:calc(var(--cell)*.9);height:calc(var(--cell)*.9)}
+  .w14-intro-tray{width:calc(var(--cell)*.9)}
+  .why-title{padding:4px 20px;font-size:15px}.why-title b{font-size:26px;line-height:1.15}
+  .why-note{padding:3px 12px;font-size:13px}
+}
