@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#cfe6c2">
+<title>부모님 화면 · 왜 그럴까?</title>
+<link rel="icon" href="../../icon.png">
+<link rel="stylesheet" href="map.css?v=2">
+<link rel="stylesheet" href="account.css?v=1">
+</head>
+<body>
+<main class="map acc">
+  <header class="map-top"><a href="./" class="map-back">← 지도</a></header>
+  <h1>부모님 화면</h1>
+  <section id="login" class="card" hidden>
+    <h2 id="loginTitle">기록 이어 쓰기</h2>
+    <p id="loginText"></p>
+    <div id="loginAct" class="acts"></div>
+    <p id="loginMsg" class="msg" role="status" aria-live="polite"></p>
+  </section>
+  <section class="card"><h2>누가 하나요?</h2><p>아이마다 기록을 따로 둡니다. 실명 대신 별명을 쓰셔도 됩니다.</p><div id="kids"></div>
+    <form id="addForm" class="acts"><input id="addName" maxlength="8" placeholder="별명" aria-label="새 아이 별명" autocomplete="off"><button class="btn">아이 추가</button></form></section>
+  <section class="card"><h2 id="talkTitle">이렇게 물어봐 주세요</h2><div id="talk"></div></section>
+  <section class="card"><h2>다시 만날 수업</h2><p>끝낸 수업은 하루, 사흘, 일주일 뒤에 지도 맨 위에 다시 나옵니다. 하루에 두 개까지만 나오고, 건너뛰어도 괜찮습니다.</p><ul id="plan" class="plan"></ul></section>
+  <section class="card small"><h2>무엇을 저장하나요?</h2><p id="priv"></p></section>
+</main>
+<script src="memory.js?v=1"></script>
+<script src="weeks.js?v=6"></script>
+<script src="talk.js?v=1"></script>
+<script type="module" src="account.js?v=1"></script>
+</body>
+</html>

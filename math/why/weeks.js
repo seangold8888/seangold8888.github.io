@@ -61,6 +61,6 @@
   ].map(function (w, i) { return { n: i + 1, term: w[0], title: w[1], hint: w[2], file: w[3] || "" }; });
   const KEY = "why_progress_v1";
   function load() { try { const v = JSON.parse(localStorage.getItem(KEY) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } }
-  function finish(n) { try { const v = load(); v[n] = (v[n] || 0) + 1; localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
+  function finish(n, miss) { try { if (window.WhyMemory) window.WhyMemory.finish(n, miss); } catch (e) {} try { const v = load(); v[n] = (v[n] || 0) + 1; localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
   window.WhyWeeks = { terms: TERMS, weeks: W, done: load, finish: finish };
 })();

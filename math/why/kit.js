@@ -42,11 +42,13 @@
     // 그 사이에 또 누르면 아직 앞 단추를 누르던 손이므로 0.6초를 다시 센다. 아무리 눌러도 1.8초 뒤에는 받는다
     function button(label, cls, fn) {
       const b = el("button", "why-btn" + (cls ? " " + cls : ""), label), born = Date.now(); let until = born + 600; b.type = "button";
-      b.addEventListener("click", function () { const now = Date.now(); if (!calm && now < until) { until = Math.min(now + 600, born + 1800); return; } sfx("tap", 0.5); fn(); });
+      b.addEventListener("click", function () { const now = Date.now(); if (!calm && now < until) { until = Math.min(now + 600, born + 1800); return; } sfx("tap", 0.5); fn(); if (b.disabled && b.isConnected && (at === 1 || at === 2)) miss[at - 1]++; });   // 누른 뒤 꺼진 단추 = 다시 고른 것
       actions.appendChild(b); return b;
     }
     // 무대를 비우고 수업 순서 표시를 step(0~3, 시작 화면은 -1)으로 맞춘다
+    let at = -1; const miss = [0, 0];   // 눈으로·견주기에서 다시 고른 횟수(다시 만날 날을 정할 때만 쓴다)
     function clear(step) {
+      at = step;
       stage.textContent = ""; stage.className = "why-stage"; actions.textContent = ""; eq.textContent = "";
       for (let i = 0; i < dots.length; i++) dots[i].className = i < step ? "done" : (i === step ? "on" : "");
     }
@@ -62,7 +64,7 @@
         scene.appendChild(b); setTimeout(function () { b.remove(); }, 1050);
       }
     }
-    function finish() { try { if (window.WhyWeeks) window.WhyWeeks.finish(cfg.week); } catch (e) {} }
+    function finish() { try { if (window.WhyWeeks) window.WhyWeeks.finish(cfg.week, miss.slice()); } catch (e) {} miss[0] = miss[1] = 0; }
     return { eq: eq, msg: msg, stage: stage, actions: actions, scene: scene, calm: calm, DOG: DOG, RON: RON, sfx: sfx, speak: speak, wait: wait, el: el, img: img, say: say, josa: josa, setEq: setEq, button: button, clear: clear, burst: burst, finish: finish };
   } };
 })();

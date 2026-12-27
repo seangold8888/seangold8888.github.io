@@ -1,0 +1,12 @@
+rules_version = '2';
+// 로그인한 사람은 자기 칸 하나만 읽고 쓴다. 나머지는 모두 막는다.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /why/{uid} {
+      allow get, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['kids', 'at'])
+        && request.resource.data.kids is list && request.resource.data.kids.size() <= 12;
+    }
+  }
+}
