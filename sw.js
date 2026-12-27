@@ -2867,7 +2867,7 @@ const OPTIONAL_SHELL = [
   "./math/why/w25.js?v=2",
   "./math/why/w26.css?v=2",
   "./math/why/w26.html",
-  "./math/why/w26.js?v=2",
+  "./math/why/w26.js?v=3",
   "./math/why/w27.css?v=1",
   "./math/why/w27.html",
   "./math/why/w27.js?v=2",

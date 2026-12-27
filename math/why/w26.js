@@ -14,7 +14,7 @@
   const HEART = "art/cookie-heart.webp", MINT = "art/w07-cookie-mint.webp", FLOWER = "art/w24-cookie-flower.webp";
   // 그림 속 자리(그림 크기에 대한 비율): 튜브의 나무 쟁반 가운데와 반지름, 로니가 문 줄의 끝
   const TUBE = { asp: 0.7016, cx: 0.5, cy: 0.445, rx: 0.35, ry: 0.33, loop: 0.47 };
-  const RP = { asp: 0.618, pull: { asp: 0.596, y: 0.449 }, wait: { asp: 0.618, y: 0.451 } };
+  const RP = { asp: 0.7, pull: { asp: 0.686, y: 0.504 }, wait: { asp: 0.736, y: 0.529 } };
   const FLAG = { asp: 0.983 };
   // 자리: 쟁반 가운데에서 [가로, 세로](반지름 비율)와 과자 크기(튜브 폭 비율). 맨 뒤 줄부터
   const SEAT = {
