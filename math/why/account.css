@@ -1,20 +1,20 @@
-@font-face{font-family:PlayNunito;src:url(../../assets/fonts/nunito-latin.woff2) format("woff2");font-weight:200 1000;font-display:swap}
-@font-face{font-family:PlayRound;src:url(../../assets/fonts/NanumSquareRoundB.woff2) format("woff2");font-weight:700;font-display:swap}
-@font-face{font-family:PlayRound;src:url(../../assets/fonts/NanumSquareRoundEB.woff2) format("woff2");font-weight:800;font-display:swap}
-.acc,.acc button,.acc input{font-family:PlayNunito,PlayRound,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:700}
+@font-face{font-family:Jua;src:url(../../assets/fonts/jua-ksx.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Pretendard;src:url(../../assets/fonts/pretendard-ksx.woff2) format("woff2");font-weight:400 800;font-display:swap}
+.acc,.acc button,.acc input{font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:500}
+.acc h1,.acc h2,.acc .btn:not(.google),.talk b,.map-back{font-family:Jua,Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:400}
 /* 부모님 화면 */
 .acc{max-width:680px}
 .acc h1{margin:8px 4px 4px;font-size:32px;color:#3f5a2c}
 .card{margin-top:14px;padding:18px 20px;border-radius:22px;background:#fffdf4;box-shadow:0 5px 0 #b9cfa9;word-break:keep-all}
 .card[hidden]{display:none}
 .card h2{margin:0 0 6px;font-size:21px;color:#3f5a2c}
-.card p{margin:6px 0;font-size:16px;line-height:1.55;font-weight:700}
+.card p{margin:6px 0;font-size:16px;line-height:1.6;font-weight:500}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .btn{min-height:46px;padding:0 18px;border:0;border-radius:23px;background:#e8f0df;color:#3f5a2c;font:inherit;font-size:16px;cursor:pointer}
 .btn:disabled{opacity:.5}
 .btn.main{background:#4a5b33;color:#fffdf4}
 .btn.red{background:#fbe6df;color:#a5331c}
-.btn.google{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #747775;font-family:Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:500}
+.btn.google{display:inline-flex;align-items:center;gap:10px;background:#fff;color:#1f1f1f;border:1px solid #747775;font-family:Roboto,Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:500}
 .btn:focus-visible,.card input:focus-visible{outline:3px solid #1f6f9a;outline-offset:2px}
 .card input{min-height:46px;min-width:0;width:150px;padding:0 14px;border:2px solid #b9cfa9;border-radius:14px;background:#fff;font:inherit;font-size:17px;color:#3b2a1a}
 .kid{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #e3ead9}
