@@ -54,10 +54,10 @@
     ["fall", "표로 정리하기", "세어서 칸에 적기", "w42.html"],
     ["fall", "그래프", "한눈에 보이게", "w43.html"],
     ["fall", "수 규칙 찾기", "덧셈표와 곱셈표", "w44.html"],
-    ["fall", "모양 규칙 찾기", "쌓기와 무늬"],
-    ["wrap", "2학년 돌아보기 1", "수와 계산"],
-    ["wrap", "2학년 돌아보기 2", "도형과 재기"],
-    ["wrap", "나눗셈 맛보기", "똑같이 나눠 주기"]
+    ["fall", "모양 규칙 찾기", "쌓기와 무늬", "w45.html"],
+    ["wrap", "2학년 돌아보기 1", "수와 계산", "w46.html"],
+    ["wrap", "2학년 돌아보기 2", "도형과 재기", "w47.html"],
+    ["wrap", "나눗셈 맛보기", "똑같이 나눠 주기", "w48.html"]
   ].map(function (w, i) { return { n: i + 1, term: w[0], title: w[1], hint: w[2], file: w[3] || "" }; });
   const KEY = "why_progress_v1";
   function load() { try { const v = JSON.parse(localStorage.getItem(KEY) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } }
