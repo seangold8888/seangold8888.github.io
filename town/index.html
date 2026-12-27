@@ -53,6 +53,7 @@ main{padding-bottom:50px}
 .in2::before{content:"";position:absolute;left:-24px;top:16px;width:14px;height:14px;border-radius:50%;background:#ffd34d;border:3px solid var(--ink)}
 .life img,.ph{width:92px;aspect-ratio:5/4;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 .ph{display:grid;place-items:center;background:var(--roof);color:#fff;font-family:"Do Hyeon",sans-serif;font-size:17px;text-align:center;line-height:1.1}
+.off{background:#6b7280}
 .life b{display:block;font-size:19px;line-height:1.35}
 .life .w{display:block;font-size:15px;font-weight:700;color:var(--roof)}
 .life .d,.life .m{display:block;font-size:15px;line-height:1.5}
@@ -84,7 +85,7 @@ dialog::backdrop{background:#0b2c30b3}
 <main>
 <div class="map" id="map"><img src="img/map-1.webp" width="1254" height="1254" alt="둥근 섬마을 지도. 광장을 둘러싸고 은행, 기차역, 책방, 밥집, 극장, 강아지 집, 여행 가게, 연못 쉼터가 있습니다."></div>
 <section class="shore"><div class="in">
-<h2 id="story">섬의 일대기</h2><p class="lead">처음 시작한 순서대로 모았습니다. 누르면 바로 열립니다.</p>
+<h2 id="story">섬의 일대기</h2><p class="lead">처음 시작한 순서대로 모았습니다. 작업을 누르면 바로 열립니다.</p>
 <ol class="life" id="list"></ol>
 <p class="note">마을 그림과 강아지 그림은 AI로 만들었습니다. 극장의 영상도 AI로 만든 영상입니다. 시작한 날은 처음 저장한 파일과 작업 메모에 남은 날짜입니다.</p>
 </div></section>
@@ -114,6 +115,8 @@ const PLACES=[
   {n:'해우소',s:'2026-11-07',h:'밤 10시 반쯤',b:'내시간역을 만든 다음 날 밤에 만들었습니다.',img:'haewoo',u:G+'time-price/haewoo/',d:'빈 칸에 들어가 근심을 내려놓는 화장실입니다.'}]}
 ];
 const TOWN={n:'도우네 섬마을',s:'2026-12-27',h:'오전 10시쯤',b:'흩어져 있던 것들을 모아 이 섬을 만들었습니다.',map:1};
+// 작업이 아니라 섬에 있었던 일. p=지도에서 반짝일 건물
+const EVENTS=[{n:'유튜브 채널 삭제',s:'2026-12-10',p:'cinema',ph:'유튜브',b:'‘저녁의 사이다’를 포함해 유튜브 채널 세 개가 삭제되었습니다.',d:'이의를 신청했지만 12월 12일에 모두 받아들여지지 않았습니다. 지금 극장의 영상은 인스타그램에서 볼 수 있습니다.'}];
 const DOGS=[
  {k:'dough',n:'도우',d:'하얀 진돗개. 덩치가 제일 크고 마을을 이끕니다.',s:'어서 와. 천천히 둘러봐.'},
  {k:'roni',n:'로니',d:'치와와와 닥스훈트 믹스. 하루 종일 달립니다.',s:'기차역까지 누가 먼저 가나 할래?'},
@@ -129,13 +132,13 @@ for(const p of PLACES){
 }
 // 일대기: s=처음 기록이 남은 날, h=그 시각(기록이 있을 때만), b=그날 한 일
 const day=s=>{const [,m,d]=s.split('-');return `${+m}월 ${+d}일`};
-const LIFE=PLACES.flatMap(p=>p.w.map(w=>({...w,p:p.id}))).concat(TOWN).sort((a,b)=>a.s<b.s?-1:1);
+const LIFE=PLACES.flatMap(p=>p.w.map(w=>({...w,p:p.id}))).concat(EVENTS,TOWN).sort((a,b)=>a.s<b.s?-1:1);
 let mo='';
 for(const w of LIFE){
-  const li=el('li'),a=w.map?el('div','in2'):link(w,'in2'),t=el('div'),m=w.s.slice(0,7);
+  const li=el('li'),a=w.u?link(w,'in2'):el('div','in2'),t=el('div'),m=w.s.slice(0,7);
   if(m!==mo){li.append(el('h3','',(mo.slice(0,4)===m.slice(0,4)?'':m.slice(0,4)+'년 ')+ +m.slice(5)+'월'));mo=m}
   t.append(el('span','w',day(w.s)+(w.h?' '+w.h:'')),el('b','',w.n),el('span','m',w.b));if(w.d)t.append(el('span','d',w.d));
-  a.append(w.map?pic('map'):w.img?pic('w-'+w.img):el('span','ph',w.n),t);li.append(a);$('list').append(li);
+  a.append(w.map?pic('map'):w.img?pic('w-'+w.img):el('span',w.ph?'ph off':'ph',w.ph||w.n),t);li.append(a);$('list').append(li);
 }
 const dg=el('button','dogs');dg.type='button';dg.setAttribute('aria-label','강아지들에게 말 걸기');
 [['dough','20%','18%','50%'],['olive','2%','4%','27%'],['cheddar','68%','4%','31%'],['roni','34%','-6%','31%']].forEach(([k,l,b,s])=>{const i=pic(k);i.loading='eager';i.style.cssText=`--l:${l};--b:${b};--s:${s}`;dg.append(i)});
