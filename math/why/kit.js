@@ -64,7 +64,7 @@
         scene.appendChild(b); setTimeout(function () { b.remove(); }, 1050);
       }
     }
-    function finish() { try { if (window.WhyWeeks) window.WhyWeeks.finish(cfg.week, miss.slice()); } catch (e) {} miss[0] = miss[1] = 0; }
+    function finish() { if (/[?&]demo=1/.test(location.search)) return;   /* 소개 페이지 맛보기는 기록하지 않는다 */ try { if (window.WhyWeeks) window.WhyWeeks.finish(cfg.week, miss.slice()); } catch (e) {} miss[0] = miss[1] = 0; }
     return { eq: eq, msg: msg, stage: stage, actions: actions, scene: scene, calm: calm, DOG: DOG, RON: RON, sfx: sfx, speak: speak, wait: wait, el: el, img: img, say: say, josa: josa, setEq: setEq, button: button, clear: clear, burst: burst, finish: finish };
   } };
 })();
