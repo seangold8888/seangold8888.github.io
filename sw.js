@@ -909,6 +909,7 @@ const CORE_SHELL = [
   "./webtoon/art/jaei-diary.webp",
   "./webtoon/art/snowman-cut.webp",
   "./webtoon/art/jaei-xmas-diary.webp",
+  "./webtoon/art/jaei-math100-diary.webp",
   "./webtoon/art/taeo-flags.webp",
   "./webtoon/art/jaei-grandma-cast.webp",
   "./webtoon/art/jaei-fan-diary.webp",
