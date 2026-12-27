@@ -30,7 +30,7 @@ header p{margin:6px 0 0;font-size:17px;font-weight:600;color:#fff;text-shadow:0 
 .map{position:relative;width:min(100%,820px);aspect-ratio:1;margin:0 auto;container-type:inline-size}
 .map>img{position:absolute;inset:0;width:100%;height:100%;-webkit-mask:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000),linear-gradient(#0000,#000 3%,#000 97%,#0000);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,#0000,#000 3%,#000 97%,#0000),linear-gradient(#0000,#000 3%,#000 97%,#0000);mask-composite:intersect}
 .b{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);border:0;background:none;padding:0;border-radius:16px}
-.sign{position:absolute;left:50%;bottom:0;transform:translate(-50%,35%);white-space:nowrap;background:var(--sand);border:2px solid var(--ink);border-radius:9px;padding:.2em .55em .12em;font-size:clamp(13px,2.6cqw,20px);box-shadow:0 2px 0 var(--ink);transition:transform .15s,background .15s}
+.sign{position:absolute;left:50%;bottom:0;transform:translate(-50%,35%);white-space:nowrap;background:var(--sand);border:2px solid var(--ink);border-radius:9px;padding:.2em .55em .12em;font-size:clamp(13px,2.6cqw,20px);box-shadow:0 2px 0 var(--ink);transition:transform .25s,background .15s,opacity .25s}
 .b:hover .sign,.b:focus-visible .sign{background:#ffd34d;transform:translate(-50%,20%)}
 .dogs{position:absolute;left:33%;top:30%;width:34%;height:27%;border:0;background:none;padding:0}
 .dogs img{position:absolute;bottom:var(--b);left:var(--l);width:var(--s)}
@@ -40,13 +40,26 @@ main{padding-bottom:50px}
 .in{max-width:820px;margin:0 auto}
 .shore h2{font-size:28px;margin-bottom:4px}
 .lead{margin:0 0 14px;color:#4c5361}
-ul{list-style:none;margin:0;padding:0}
-.row a{display:grid;grid-template-columns:92px 1fr;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}
-.row img,.row .ph{width:92px;aspect-ratio:5/4;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.play{margin-top:10px;min-height:44px;padding:4px 20px;border:2px solid var(--ink);border-radius:12px;background:#ffd34d;color:var(--ink);font-weight:700;box-shadow:0 2px 0 var(--ink)}
+.play:active{transform:translateY(2px);box-shadow:none}
+.playing .sign{opacity:0;transform:translate(-50%,-30%)}
+.playing .on .sign{opacity:1;transform:translate(-50%,35%)}
+.playing .now .sign{background:#ffd34d}
+.life{list-style:none;margin:0;padding:0 0 0 24px;position:relative}
+.life::before{content:"";position:absolute;left:5px;top:16px;bottom:30px;width:4px;border-radius:2px;background:var(--sea)}
+.life h3{font-size:25px;padding:22px 0 2px;color:var(--deep)}
+.life li:first-child h3{padding-top:4px}
+.in2{position:relative;display:grid;grid-template-columns:92px 1fr;gap:14px;align-items:start;padding:12px 0 14px;color:inherit;text-decoration:none}
+.in2::before{content:"";position:absolute;left:-24px;top:16px;width:14px;height:14px;border-radius:50%;background:#ffd34d;border:3px solid var(--ink)}
+.life img,.ph{width:92px;aspect-ratio:5/4;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 .ph{display:grid;place-items:center;background:var(--roof);color:#fff;font-family:"Do Hyeon",sans-serif;font-size:17px;text-align:center;line-height:1.1}
-.row b{display:block;font-size:18px;line-height:1.3}
-.row span.d{display:block;color:#4c5361;font-size:15px;line-height:1.5}
-.row a:hover b{text-decoration:underline;text-underline-offset:4px}
+.off{background:#6b7280}
+.life b{display:block;font-size:19px;line-height:1.35}
+.life .w{display:block;font-size:15px;font-weight:700;color:var(--roof)}
+.life .d,.life .m{display:block;font-size:15px;line-height:1.5}
+.life .d{color:#4c5361}
+.life a:hover b{text-decoration:underline;text-underline-offset:4px}
+.card .since{font-size:14px;font-weight:700;color:#4c5361}
 .note{margin-top:34px;font-size:14px;color:#5a5f6a}
 dialog{scrollbar-width:thin;border:3px solid var(--ink);border-radius:22px;background:var(--sand);color:var(--ink);padding:0;width:min(460px,calc(100vw - 28px));max-height:min(86dvh,760px);overflow:auto}
 dialog::backdrop{background:#0b2c30b3}
@@ -68,13 +81,13 @@ dialog::backdrop{background:#0b2c30b3}
 </style>
 </head>
 <body>
-<header><h1>도우네 섬마을</h1><p>건물을 누르면 그 안에 만든 것이 있어요</p></header>
+<header><h1>도우네 섬마을</h1><p>건물을 누르면 그 안에 만든 것이 있어요</p><button class="play" id="play" type="button">처음부터 보기</button></header>
 <main>
 <div class="map" id="map"><img src="img/map-1.webp" width="1254" height="1254" alt="둥근 섬마을 지도. 광장을 둘러싸고 은행, 기차역, 책방, 밥집, 극장, 강아지 집, 여행 가게, 연못 쉼터가 있습니다."></div>
 <section class="shore"><div class="in">
-<h2>한눈에 보기</h2><p class="lead">지도 대신 목록으로 골라도 됩니다.</p>
-<ul class="row" id="list"></ul>
-<p class="note">마을 그림과 강아지 그림은 AI로 만들었습니다. 극장의 영상도 AI로 만든 영상입니다.</p>
+<h2 id="story">섬의 일대기</h2><p class="lead">처음 시작한 순서대로 모았습니다. 작업을 누르면 바로 열립니다.</p>
+<ol class="life" id="list"></ol>
+<p class="note">마을 그림과 강아지 그림은 AI로 만들었습니다. 극장의 영상도 AI로 만든 영상입니다. 시작한 날은 처음 저장한 파일과 작업 메모에 남은 날짜입니다.</p>
 </div></section>
 </main>
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><h2 id="dt"></h2><button class="x" id="x" type="button">닫기</button></div><div class="db" id="db"></div></dialog>
@@ -83,24 +96,27 @@ const G='https://seangold8888.github.io/', IG='https://www.instagram.com/';
 // 건물: 위치는 지도 그림(1254px) 기준 [왼쪽, 위, 너비, 높이]
 const PLACES=[
  {id:'bank',n:'은행',at:[140,125,290,250],t:'값이 궁금할 때 들르는 곳입니다.',w:[
-  {n:'ZOOPAN',img:'zoopan',u:'https://zoopan.vercel.app/',d:'주식·아파트·코인·직업 이름을 넣으면 비싼지 싼지 숫자로 보여 줍니다.'}]},
+  {n:'ZOOPAN',s:'2026-05-15',h:'오전 11시쯤',b:'주식과 집값을 계산하는 첫 판을 만들었습니다.',img:'zoopan',u:'https://zoopan.vercel.app/',d:'주식·아파트·코인·직업 이름을 넣으면 비싼지 싼지 숫자로 보여 줍니다.'}]},
  {id:'station',n:'기차역',at:[465,40,385,270],t:'길 막히기 전에 떠나는 곳입니다.',w:[
-  {n:'황금시간',img:'hwang',u:'https://hwanggeumsigan.vercel.app/',d:'명절과 연휴에 언제 출발하고 언제 표를 예매할지 알려 줍니다.'}]},
+  {n:'황금시간',s:'2026-09-18',h:'오후 3시쯤',b:'추석을 앞두고 시작했습니다. 처음 이름은 ‘길판’이었습니다.',img:'hwang',u:'https://hwanggeumsigan.vercel.app/',d:'명절과 연휴에 언제 출발하고 언제 표를 예매할지 알려 줍니다.'}]},
  {id:'books',n:'책방',at:[850,130,285,250],t:'이 섬에 사는 네 마리를 소개합니다.',dogs:1,w:[]},
  {id:'diner',n:'밥집',at:[60,385,305,285],t:'오늘 점심 뭐 먹지?',w:[
-  {n:'SIKPAN 식판',img:'sikpan',u:G+'sikpan/',d:'서울 가산디지털단지 구내식당 메뉴를 반찬까지 세어 점수로 매깁니다.'}]},
+  {n:'SIKPAN 식판',s:'2026-08-27',h:'오전 10시쯤',b:'점심 메뉴를 한곳에 모으는 것부터 시작했습니다.',img:'sikpan',u:G+'sikpan/',d:'서울 가산디지털단지 구내식당 메뉴를 반찬까지 세어 점수로 매깁니다.'}]},
  {id:'cinema',n:'극장',at:[885,380,330,285],t:'짧은 영상을 트는 곳입니다. 모두 AI로 만들었고 인스타그램에서 열립니다.',w:[
-  {n:'주판',u:IG+'zoopanmoney9/',d:'세대와 직업에 따라 다른 인생과 돈을 숫자로 보여 줍니다.'},
-  {n:'저녁의 사이다',u:IG+'jeonyeok_anbu/',d:'답답한 사연이 시원하게 풀리는 짧은 드라마입니다.'},
-  {n:'조선 사기꾼',u:IG+'joseon_sagikkun/',d:'봉이 김선달이 나오는 조선 시대 풍자극입니다.'}]},
+  {n:'주판',s:'2026-07-15',h:'',b:'‘주판’이라는 이름을 정했습니다.',u:IG+'zoopanmoney9/',d:'세대와 직업에 따라 다른 인생과 돈을 숫자로 보여 줍니다.'},
+  {n:'저녁의 사이다',s:'2026-11-04',h:'',b:'드라마 첫 화를 공개했습니다.',u:IG+'jeonyeok_anbu/',d:'답답한 사연이 시원하게 풀리는 짧은 드라마입니다.'},
+  {n:'조선 사기꾼',s:'2026-10-14',h:'',b:'봉이 김선달 이야기를 영상으로 만들기로 했습니다.',u:IG+'joseon_sagikkun/',d:'봉이 김선달이 나오는 조선 시대 풍자극입니다.'}]},
  {id:'doghouse',n:'강아지 집',at:[110,685,350,300],t:'강아지와 함께 수학하고 노는 집입니다.',w:[
-  {n:'ZIZZAN',img:'zizzan',u:G+'zizzan/',d:'6~12세 어린이용 수학 게임입니다. 문제를 풀며 내 강아지를 돌봅니다.'}]},
+  {n:'ZIZZAN',s:'2026-11-15',h:'',b:'ZIZZAN이라는 이름을 정했습니다.',img:'zizzan',u:G+'zizzan/',d:'6~12세 어린이용 수학 게임입니다. 문제를 풀며 내 강아지를 돌봅니다.'}]},
  {id:'shop',n:'여행 가게',at:[485,750,295,275],t:'여행 가방에 넣을 물건을 고르는 곳입니다.',w:[
-  {n:'승무원 소개템',img:'crew',u:'https://crew-picks.vercel.app/',d:'해외에서 만난 물건을 나라와 종류별로 모았습니다.'}]},
+  {n:'승무원 소개템',s:'2026-09-08',h:'오후 1시쯤',b:'화면을 어떻게 만들지 적는 것부터 시작했습니다.',img:'crew',u:'https://crew-picks.vercel.app/',d:'해외에서 만난 물건을 나라와 종류별로 모았습니다.'}]},
  {id:'pond',n:'연못 쉼터',at:[815,690,405,295],t:'아무것도 안 해도 되는 곳입니다.',w:[
-  {n:'내시간역',img:'time',u:G+'time-price/',d:'회사 옥상, 지하철역, 찜질방에서 같은 시간에 온 사람들과 말없이 쉽니다.'},
-  {n:'해우소',img:'haewoo',u:G+'time-price/haewoo/',d:'빈 칸에 들어가 근심을 내려놓는 화장실입니다.'}]}
+  {n:'내시간역',s:'2026-11-06',h:'오후 1시 반쯤',b:'그날 바로 첫 공개판까지 만들었습니다.',img:'time',u:G+'time-price/',d:'회사 옥상, 지하철역, 찜질방에서 같은 시간에 온 사람들과 말없이 쉽니다.'},
+  {n:'해우소',s:'2026-11-07',h:'밤 10시 반쯤',b:'내시간역을 만든 다음 날 밤에 만들었습니다.',img:'haewoo',u:G+'time-price/haewoo/',d:'빈 칸에 들어가 근심을 내려놓는 화장실입니다.'}]}
 ];
+const TOWN={n:'도우네 섬마을',s:'2026-12-27',h:'오전 10시쯤',b:'흩어져 있던 것들을 모아 이 섬을 만들었습니다.',map:1};
+// 작업이 아니라 섬에 있었던 일. p=지도에서 반짝일 건물
+const EVENTS=[{n:'유튜브 채널 삭제',s:'2026-12-10',p:'cinema',ph:'유튜브',b:'‘저녁의 사이다’를 포함해 유튜브 채널 세 개가 삭제되었습니다.',d:'이의를 신청했지만 12월 12일에 모두 받아들여지지 않았습니다. 지금 극장의 영상은 인스타그램에서 볼 수 있습니다.'}];
 const DOGS=[
  {k:'dough',n:'도우',d:'하얀 진돗개. 덩치가 제일 크고 마을을 이끕니다.',s:'어서 와. 천천히 둘러봐.'},
  {k:'roni',n:'로니',d:'치와와와 닥스훈트 믹스. 하루 종일 달립니다.',s:'기차역까지 누가 먼저 가나 할래?'},
@@ -113,18 +129,41 @@ const map=$('map'),dlg=$('dlg'),pc=v=>v/12.54+'%';
 for(const p of PLACES){
   const b=el('button','b');b.type='button';b.id='b-'+p.id;['--x','--y','--w','--h'].forEach((k,i)=>b.style.setProperty(k,pc(p.at[i])));
   b.append(el('span','sign',p.n));b.setAttribute('aria-haspopup','dialog');b.onclick=()=>{location.hash=p.id};map.append(b);
-  for(const w of p.w){const li=el('li'),a=link(w),t=el('div');t.append(el('b','',w.n),el('span','d',w.d));a.append(w.img?pic('w-'+w.img):el('span','ph',w.n),t);li.append(a);$('list').append(li)}
+}
+// 일대기: s=처음 기록이 남은 날, h=그 시각(기록이 있을 때만), b=그날 한 일
+const day=s=>{const [,m,d]=s.split('-');return `${+m}월 ${+d}일`};
+const LIFE=PLACES.flatMap(p=>p.w.map(w=>({...w,p:p.id}))).concat(EVENTS,TOWN).sort((a,b)=>a.s<b.s?-1:1);
+let mo='';
+for(const w of LIFE){
+  const li=el('li'),a=w.u?link(w,'in2'):el('div','in2'),t=el('div'),m=w.s.slice(0,7);
+  if(m!==mo){li.append(el('h3','',(mo.slice(0,4)===m.slice(0,4)?'':m.slice(0,4)+'년 ')+ +m.slice(5)+'월'));mo=m}
+  t.append(el('span','w',day(w.s)+(w.h?' '+w.h:'')),el('b','',w.n),el('span','m',w.b));if(w.d)t.append(el('span','d',w.d));
+  a.append(w.map?pic('map'):w.img?pic('w-'+w.img):el('span',w.ph?'ph off':'ph',w.ph||w.n),t);li.append(a);$('list').append(li);
 }
 const dg=el('button','dogs');dg.type='button';dg.setAttribute('aria-label','강아지들에게 말 걸기');
 [['dough','20%','18%','50%'],['olive','2%','4%','27%'],['cheddar','68%','4%','31%'],['roni','34%','-6%','31%']].forEach(([k,l,b,s])=>{const i=pic(k);i.loading='eager';i.style.cssText=`--l:${l};--b:${b};--s:${s}`;dg.append(i)});
 const say=el('div','say');say.setAttribute('role','status');say.hidden=true;map.append(dg,say);
-let n=0,tm;dg.onclick=()=>{const d=DOGS[n++%4];say.textContent=`${d.n}: ${d.s}`;say.hidden=false;clearTimeout(tm);tm=setTimeout(()=>say.hidden=true,4000)};
+let n=0,tm;dg.onclick=()=>{if(map.classList.contains('playing'))return;const d=DOGS[n++%4];say.textContent=`${d.n}: ${d.s}`;say.hidden=false;clearTimeout(tm);tm=setTimeout(()=>say.hidden=true,4000)};
+// 처음부터 보기: 시작한 순서대로 건물 이름이 나타난다
+let run=0;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function stop(){run++;map.classList.remove('playing');map.querySelectorAll('.b').forEach(b=>b.classList.remove('on','now'));say.hidden=true;$('play').textContent='처음부터 보기'}
+$('play').onclick=async()=>{
+  if(map.classList.contains('playing'))return stop();
+  const me=++run;clearTimeout(tm);map.classList.add('playing');$('play').textContent='그만 보기';
+  for(const w of LIFE){
+    map.querySelectorAll('.now').forEach(b=>b.classList.remove('now'));
+    if(w.p)$('b-'+w.p).classList.add('on','now');else map.querySelectorAll('.b').forEach(b=>b.classList.add('on'));
+    say.textContent=`${day(w.s)}, ${w.n}`;say.hidden=false;await wait(w.map?3000:1700);if(me!==run)return;
+  }
+  stop();
+};
 function route(){
   const p=PLACES.find(p=>'#'+p.id===location.hash);
   if(!p){if(dlg.open)dlg.close();return}
+  if(map.classList.contains('playing'))stop();
   $('dt').textContent=p.n;const c=[el('p','',p.t)];
   if(p.dogs)for(const d of DOGS){const r=el('div','dog'),t=el('div');t.append(el('h3','',d.n),el('p','',d.d));r.append(pic(d.k),t);c.push(r)}
-  for(const w of p.w){const a=link(w,'card'),t=el('div');t.append(el('h3','',w.n),el('p','',w.d),el('span','go','열기'));if(w.img)a.append(pic('w-'+w.img));a.append(t);c.push(a)}
+  for(const w of p.w){const a=link(w,'card'),t=el('div');t.append(el('h3','',w.n),el('p','',w.d),el('p','since',day(w.s)+' 시작'),el('span','go','열기'));if(w.img)a.append(pic('w-'+w.img));a.append(t);c.push(a)}
   $('db').replaceChildren(...c);if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
 }
 $('x').onclick=()=>dlg.close();
