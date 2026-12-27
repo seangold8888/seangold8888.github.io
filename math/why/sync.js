@@ -31,12 +31,14 @@ export async function sync() {
   const r = ref(k), before = JSON.stringify(MEM.snapshot().list); let kids;
   await k.fs.runTransaction(k.db, async (t) => {
     const d = await t.get(r), cloud = d.exists() ? d.data().kids || [] : [];
-    // 아무것도 안 한 이름 없는 아이는 구글에 아이가 있으면 올리지 않는다
-    const here = MEM.snapshot().list.filter((x) => x.del || x.name || MEM.hasWork(x) || !cloud.some((y) => !y.del));
+    // 아무것도 안 한 이름 없는 아이는 올리지 않는다
+    const here = MEM.snapshot().list.filter((x) => x.del || x.name || MEM.hasWork(x));
     kids = MEM.merge(here, cloud); if (JSON.stringify(kids) !== JSON.stringify(cloud)) t.set(r, { kids: JSON.parse(JSON.stringify(kids)), at: Date.now() });
   });
   // 기다리는 동안 이 기기에서 또 한 것이 있으면 그것까지 합친다
-  const now = MEM.snapshot(), list = MEM.merge(now.list.filter((x) => kids.some((y) => y.id === x.id)), kids), alive = list.filter((x) => !x.del);
+  const now = MEM.snapshot(); let list = MEM.merge(now.list.filter((x) => x.name || MEM.hasWork(x) || kids.some((y) => y.id === x.id)), kids);
+  if (!list.some((x) => !x.del)) list = MEM.merge(now.list, kids);
+  const alive = list.filter((x) => !x.del);
   MEM.restore({ cur: alive.some((x) => x.id === now.cur) ? now.cur : alive[0].id, list }); flag(true);
   return JSON.stringify(list) !== before;
 }
