@@ -1984,7 +1984,7 @@ const OPTIONAL_SHELL = [
   "./math/why/w07.html",
   "./math/why/w08.html",
   "./math/why/kit.js?v=3",
-  "./math/why/map.css?v=2",
+  "./math/why/map.css?v=3",
   "./math/why/map.js?v=2",
   "./math/why/w01.css?v=3",
   "./math/why/w01.js?v=3",

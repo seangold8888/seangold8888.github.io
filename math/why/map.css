@@ -26,7 +26,7 @@ a{color:inherit;text-decoration:none}
 .map-stone b{position:relative;min-width:26px;padding:1px 6px;border-radius:13px;background:#fffdf4;font-size:15px;text-align:center;color:#5a3d1c;font-variant-numeric:tabular-nums}
 .map-text{display:flex;flex-direction:column;gap:2px;min-width:0}
 .map-text strong{font-size:18px;line-height:1.25}.map-text small{font-size:14px;color:inherit;opacity:.8}
-@media(max-width:520px){.map-hero{min-height:180px}.map-title h1{font-size:34px}.map-dog{width:120px;height:120px}.map-dog.small{width:70px;height:70px}.map-grid{grid-template-columns:1fr 1fr}.map-week{min-height:68px;padding:6px 8px;gap:6px}.map-stone{flex-basis:42px;height:42px}.map-text strong{font-size:15px}.map-text small{font-size:12px}}
+@media(max-width:520px){.map-hero{min-height:196px;padding:12px 8px 0;gap:0}.map-title{position:relative;z-index:1;flex:none;align-self:flex-start;padding:8px 14px}.map-title p{font-size:14px}.map-title h1{font-size:32px;white-space:nowrap}.map-dog{width:120px;height:120px;margin-left:-28px}.map-dog.small{width:60px;height:60px;margin-left:-14px}.map-grid{grid-template-columns:1fr 1fr}.map-week{min-height:68px;padding:6px 8px;gap:6px}.map-stone{flex-basis:42px;height:42px}.map-text strong{font-size:15px}.map-text small{font-size:12px}}
 @media(max-width:350px){.map-grid{grid-template-columns:1fr}}
 /* 부모님 단추, 아이 고르기, 다시 만나기 */
 .map-parent{margin-left:auto}
@@ -38,3 +38,4 @@ a{color:inherit;text-decoration:none}
 .map-again .map-grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .map-again .map-week.ready{background:#ffe9a8}
 .map-term[hidden],.map-kids[hidden]{display:none}
+@media(max-width:360px){.map-hero{justify-content:flex-end;min-height:216px}.map-title{position:absolute;left:8px;top:10px}.map-dog{width:104px;height:104px}}
