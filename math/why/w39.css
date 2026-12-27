@@ -36,7 +36,7 @@
 .w39-arc{inset:29%}
 .w39-clock.short .w39-arc{opacity:.9}
 .w39-clock.short .w39-hand.long{opacity:.35}
-.w39-clock.short .w39-arm.short{z-index:6}
+.w39-clock.short .w39-arm.short,.w39-clock.near .w39-arm.short{z-index:6}
 .w39-clock.short .w39-hand.short{filter:drop-shadow(0 0 calc(var(--d)*.012) #fff) drop-shadow(0 0 calc(var(--d)*.02) #ffe14d)}
 /* 발자국 눈금: 지나온 것만 또렷하다. 다섯 번째마다 크다 */
 .w39-paw{position:absolute;z-index:1;width:calc(var(--d)*.034);height:calc(var(--d)*.034);margin:calc(var(--d)*-.017) 0 0 calc(var(--d)*-.017);object-fit:contain;transform:rotate(var(--a));opacity:.3;pointer-events:none;-webkit-user-drag:none}
@@ -55,6 +55,7 @@
 .w39-num.pair{z-index:6;background:#fff;box-shadow:0 0 0 3px #ffb300}
 .w39-num.far{z-index:6;background:#fff;box-shadow:0 0 0 3px #ff7a5c}
 @keyframes w39Aim{50%{scale:1.25;box-shadow:0 0 0 4px #1f5fc0,0 0 16px 6px #9ad4f0}}
+.w39-card .w39-clock.near .w39-num.here{background:none;box-shadow:none}   /* 작은 시계에서 겹친 긴바늘 끝을 덮지 않게 */
 .w39-arm{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
 .w39-arm.short{z-index:4}.w39-arm.long{z-index:5}
 .w39-hand{position:absolute;left:0;bottom:0;width:auto;max-width:none;filter:drop-shadow(0 calc(var(--d)*.01) calc(var(--d)*.007) #3b2a1a88);transition:opacity .25s;-webkit-user-drag:none}

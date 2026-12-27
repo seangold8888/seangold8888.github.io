@@ -17,7 +17,7 @@
     scarf: { name: "목도리", src: "art/w20-scarf.webp", w: 1000, h: 134, stripe: 1000 / 15 }, bench: { name: "긴 의자", src: "art/w20-bench.webp", w: 1000, h: 192, l: 130, r: 130, mode: "stretch" },
     log: { name: "통나무", src: "art/w20-log.webp", w: 1000, h: 172, l: 34, r: 34, mode: "round" }, bread: { name: "긴 빵", src: "art/w20-bread.webp", w: 1000, h: 157, l: 40, r: 40, mode: "stretch" },
     plank: { name: "널빤지", src: "art/w12-plank.webp", w: 640, h: 46, l: 40, r: 40, mode: "stretch" }, blue: { name: "파란 띠", src: "art/w21-rope-blue.webp", w: 800, h: 108, l: 30, r: 30, mode: "round" },
-    cushion: { name: "긴 방석", src: "art/w20-cushion.webp", w: 1000, h: 172, l: 50, r: 50, mode: "stretch" }, rope: { name: "땋은 줄", src: "art/w13-rope.webp", w: 600, h: 61, l: 1, r: 1, mode: "round" }
+    cushion: { name: "긴 방석", src: "art/w20-cushion.webp", w: 1000, h: 172, l: 50, r: 50, mode: "stretch" }, rope: { name: "땋은 줄", src: "art/w37-rope.webp", w: 270, h: 61, l: 1, r: 1, mode: "round" }
   };
   // 한 판: 길이는 모두 cm. chunk = 한 번에 놓는 짧은 자 수(0 = 줄자부터), opts = 고를 답, duo = [앞, 뒤, 앞을 m로 부르나, 뒤를 m로 부르나]
   const ROUNDS = [
@@ -98,7 +98,7 @@
     }
     function row(name) { return "var(--y-" + name + ")"; }
     L.fit = function (W, top, t, r, h) {
-      H = h; const s = root.style, k = L.zoomed ? Math.min(500, W * .64) : (W - 4) / (max / 10), rows = { t: 0, a: t + 5, r: t + 5 + (two ? r : 0) }; L.k = k; L.r = r; L.W = W; rows.o = rows.r + r + 2; rows.p = rows.o + h + 5;
+      H = h; const s = root.style, k = L.zoomed ? Math.min(500, W * .64, (r + 5) * 10) : (W - 4) / (max / 10), rows = { t: 0, a: t + 5, r: t + 5 + (two ? r : 0) }; L.k = k; L.r = r; L.W = W; rows.o = rows.r + r + 2; rows.p = rows.o + h + 5;
       s.top = px(top); s.height = px(rows.p + t); s.setProperty("--k", px(k)); s.setProperty("--x0", px(L.zoomed ? W * .52 - k * 10 : Math.max(2, (W - k * max / 10) / 2))); s.setProperty("--r", px(r)); s.setProperty("--o", px(h)); s.setProperty("--t", px(t)); Object.keys(rows).forEach(function (n) { s.setProperty("--y-" + n, px(rows[n])); });
       root.classList.toggle("fine", k >= 28); skin(obj); if (hotIn) skin(hotIn); Object.values(L.tags).forEach(measure); part();
     };
@@ -318,7 +318,7 @@
   function tell() {
     const r = R(), tok = enter(3, "say"), L = laneRoom(r.obj, r.len, r.len, false), V = L.view; let run = false; measured(L, true); L.tag("sum", cm(r.len), r.len / 2, "p", "yes");
     V.dough("think"); V.ron("count"); chips([[meter(r.len), "m"], "=", [sum(r.len), "c"], "=", [cm(r.len), "big"]]); say("왜 그럴까? 말해 줘!", "tell");
-    V.on = { down: async function (e) { if (!inside(L.root, e, 0)) return; if (run) { L.nudge(); return; } run = true; L.tapes.forEach(function (T) { T.set(0); }); for (const T of L.tapes) { await after(80, tok); T.set(1, true); sfx("whirl", 0.5); await after(900, tok); } L.glow(); sfx("m_wood", 0.6); run = false; } };
+    V.on = { down: async function (e) { if (!inside(L.root, e, 0)) return; if (run) { L.nudge(); return; } run = true; const all = L.tags.all.style; all.visibility = "hidden"; L.tapes.forEach(function (T) { T.set(0); T.root.style.visibility = "hidden"; }); for (const T of L.tapes) { T.root.style.visibility = ""; await after(80, tok); T.set(1, true); sfx("whirl", 0.5); await after(900, tok); } all.visibility = ""; again(L.tags.all, "w37-pop"); L.glow(); sfx("m_wood", 0.6); run = false; } };
     actions.appendChild(el("p", "why-note w37-note", "어른에게: “" + (r.len === 105 ? "1m 5cm는 100하고 5라서 105cm야!" : "1m 안에는 100cm가 들어 있어!").replace("1m 5cm", "1m\u00a05cm") + "”라고 말하면 성공이에요."));
     button("다른 수로 한 번 더", "primary", function () { round++; play(); });
     const l = el("a", "why-btn w37-map", "지도로"); l.href = "./"; actions.appendChild(l);

@@ -85,6 +85,7 @@
       sArm.style.transform = "rotate(" + (v * .5).toFixed(2) + "deg)"; lArm.style.transform = "rotate(" + (v * 6).toFixed(2) + "deg)";
       for (let k = 1; k <= 60; k++) paws[k].classList.toggle("on", C.trail && k <= lit);
       const near = Math.round(m / 5) || 12; nums.forEach(function (n, i) { n.classList.toggle("here", i === near && Math.abs((m + 2) % 5 - 2) < 1.2); });   // 바늘이 가리키는 숫자는 바늘 위로 떠올라 가려지지 않는다
+      const off = Math.abs(((v * .5 - v * 6) % 360 + 540) % 360 - 180); root.classList.toggle("near", off < 14);   // 두 바늘이 겹치면 짧은바늘을 위로
       const h = Math.floor(now / 60) % 12 || 12; root.setAttribute("aria-label", "시계, " + h + "시 " + lit + "분"); C.h = h; C.m = lit;
     };
     C.mark = function (map) { nums.forEach(function (n, i) { n.classList.remove("pair", "aim", "far"); if (map && map[i]) n.classList.add(map[i]); }); };
@@ -139,7 +140,7 @@
     const root = el("div", "w39-room"), C = makeClock(t), D = dogs(root); root.appendChild(C.root); C.room = root; C.dogs = D; stage.appendChild(root);
     C.fit = function () {
       const z = size(), W = z[0], H = z[1];
-      if (flat() || wide()) { const b = split(D), d = Math.min(b[2] - 8, b[3] * .94, 640); C.size(d, b[0] + (b[2] - d) / 2, b[1] + b[3] - d * 1.055); return; }
+      if (flat() || wide()) { const b = split(D), d = Math.min(b[2] - 8, b[3] * .94, 640); C.size(d, Math.max(b[0], Math.min((flat() ? b[0] * 2 + b[2] : W) / 2 - d / 2, b[0] + b[2] - d)), b[1] + b[3] - d * 1.055); return; }
       // 세로 화면: 강아지 둘은 아래 양 모서리, 둥근 시계는 그 사이로 내려온다
       const g = Math.max(104, Math.min(H * .3, W * .46, 260)), q = g / 1.95; split(D, g); let d = Math.min(W * .905, H * .96);
       function clear(d) { const r = d / 2 + 2, cx = W / 2, cy = d / 2; return Math.hypot(cx - (W * .02 + g * .8), cy - (H - g)) >= r && Math.hypot(W * .98 - q * .95 - cx, cy - (H - q)) >= r; }
@@ -217,14 +218,14 @@
       const aim = {}; aim[r.to] = "aim"; C.mark(aim); ask();
       turnOf = turning(C, base, tok, { want: r.to * 5, marks: fives(55), miss: ask, off: count, done: r.one ? fine : aha });
     });
-    // 다 돌린 뒤에는 할 일이 남은 것처럼 보이지 않게 글을 바꾼다(소리는 이미 5, 10, 15 를 세고 있다)
-    function count() { msg.classList.remove("w39-long"); msg.textContent = "좋아! 5씩 세는 중!"; C.dogs.dough("sit"); }
+    // 다 돌린 뒤에는 할 일이 남은 것처럼 보이지 않게 글을 지운다(소리는 이미 5, 10, 15 를 세고 있다)
+    function count() { msg.textContent = ""; C.dogs.dough("sit"); }
     // 4판: 숫자를 지나 작은 눈금으로 세 칸 더
     async function fine() {
       C.root.querySelectorAll(".w39-tap").forEach(function (b) { b.remove(); }); C.mark(null); const s = r.to * 5; await after(250, tok);
       function more() { say("이제 작은 눈금 " + N[r.one] + " 칸 더!", "more3"); C.dogs.dough("point"); }
       C.want(s + 1, r.m); more(); const marks = []; for (let k = s + 1; k <= r.m; k++) marks.push(k);
-      const t = turning(C, base, tok, { want: r.m, marks: marks, fine: true, min: s, miss: function () {}, off: function () { b.remove(); msg.textContent = "20분에서 세 칸 더 왔어!"; }, done: aha });
+      const t = turning(C, base, tok, { want: r.m, marks: marks, fine: true, min: s, miss: function () {}, off: function () { b.remove(); msg.textContent = ""; }, done: aha });
       const b = button("한 칸 더", "", function () { t.tap(); });
     }
     // 깨닫는 순간: 반 박자 멈춘 뒤 켜진 발자국이 다섯 개씩 묶여 반짝인다
@@ -274,7 +275,7 @@
     const L = [q.a, q.b].map(function (t, i) { const c = { root: el("button", "w39-card"), name: el("b", "w39-name"), clock: makeClock(T(t)) }; c.root.type = "button"; c.root.appendChild(c.name); c.root.appendChild(c.clock.root); c.clock.trail = false; c.clock.set(T(t)); c.root.addEventListener("click", function () { if (busy || !btns.length || btns[i].disabled) c.clock.nudge(); else choose(i); }); root.appendChild(c.root); return c; });
     stage.appendChild(root); D.dough("think"); D.ron("peek"); cur = { fit: fit };
     function fit() {
-      const z = size(), b = split(D, Math.max(104, Math.min(z[0] * .56, z[1] * .42, z[1] - (z[0] / 2 + 50) - 6, 300)), 240, true), gap = flat() ? 8 : wide() ? 18 : 8, w = (b[2] - gap) / 2, top = L[0].name.offsetHeight + 10, d = Math.min(w - (w < 190 ? 6 : 12), b[3] - top - 12), cw = Math.min(w, d + 40), h = d + top + 8, y = wide() || flat() ? b[1] + b[3] - h : b[1] + (b[3] - h) / 2;
+      const z = size(), b = split(D, Math.max(104, Math.min(z[0] * .62, z[1] * .46, z[1] - (z[0] / 2 + 50) - 6, 360)), 240, true), gap = flat() ? 8 : wide() ? 18 : 8, w = (b[2] - gap) / 2, top = L[0].name.offsetHeight + 10, d = Math.min(w - (w < 190 ? 6 : 12), b[3] - top - 12), cw = Math.min(w, d + 40), h = d + top + 8, y = wide() || flat() ? b[1] + b[3] - h : b[1] + (b[3] - h) / 2;
       L.forEach(function (c, i) { put(c.root, b[0] + (b[2] - cw * 2 - gap) / 2 + i * (cw + gap), y, cw, h); c.clock.size(d, (cw - d) / 2, top); });
     }
     function tag(names) { L.forEach(function (c, i) { c.name.textContent = names[i]; c.root.setAttribute("aria-label", ["왼쪽", "오른쪽"][i] + " 시계 " + names[i]); }); }
@@ -306,7 +307,7 @@
   function tell() {
     const r = R(), base = r.h * 60, tok = enter(3, "say"), C = makeRoom(base + r.m); C.dogs.dough("think"); C.dogs.ron("count"); time(r.h, r.m); say("왜 " + r.m + "분일까? 말해 줘!", "tell_" + r.m);
     fives(r.m).forEach(function (m) { C.badge(m, true); }); turning(C, base, tok, { want: null, marks: fives(55) });
-    actions.appendChild(el("p", "why-note w39-note", "어른에게: “" + (r.one ? "20분에서 작은 눈금 세 칸 더 갔어!" : "긴바늘이 다음 숫자까지 가면 5분이야!") + "”라고 말하면 성공이에요."));
+    actions.appendChild(el("p", "why-note w39-note", "어른에게: “" + (r.one ? "20분에서 작은 눈금 세 칸 더 갔어!" : "숫자 하나에 5분씩, " + N[r.m / 5] + " 번 가서 " + r.m + "분이야!") + "”라고 말하면 성공이에요."));
     button("다른 수로 한 번 더", "primary", function () { round++; play(); });
     const l = el("a", "why-btn w39-map", "지도로"); l.href = "./"; actions.appendChild(l);
     // 앞 단추를 톡톡 누르던 손에 딸려 나가지 않게: kit 의 새 단추와 같은 0.6초

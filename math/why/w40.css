@@ -70,6 +70,7 @@
 /* 강아지 */
 .w40-room>.why-dog{position:absolute;z-index:3;pointer-events:none;transition:opacity .25s}
 .w40-room>.w40-ron{z-index:6}
+.w40-dough.cheer{scale:1.14;transform-origin:50% 100%}   /* 일어서면 작아 보이지 않게 */
 .w40-room>.why-dog.gone{opacity:0}
 .w40-room>.why-dog.cheer{animation-name:w40Cheer}
 @keyframes w40Cheer{0%,100%{transform:scaleY(.95)}45%{transform:translateY(-8px) scaleY(1.03)}}

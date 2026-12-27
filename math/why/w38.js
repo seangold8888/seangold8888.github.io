@@ -15,10 +15,10 @@
   // 한 판: 만지기(a op b), 눈으로(보기와, 틀린 보기마다 보여 줄 것), 견주기 둘(right: 0 위쪽, 1 아래쪽, 2 같아)
   // 다리는 모두 3m 가 안 된다: 작은 휴대폰에서도 널빤지 수가 눈에 보이게
   const ROUNDS = [
-    { op: "+", a: 13, b: 14, look: { op: "+", a: 12, b: 13, opts: [43, 25, 22], demo: { 43: "short", 22: "gap" } }, duo: { list: [["+", 13, 14], ["+", 21, 4]], right: 0 } },
-    { op: "+", a: 12, b: 4, look: { op: "+", a: 21, b: 5, opts: [71, 21.5, 26], demo: { 71: "short", 21.5: "ten" } }, duo: { list: [["+", 12, 4], ["+", 15, 2]], right: 1 } },
+    { op: "+", a: 13, b: 14, look: { op: "+", a: 12, b: 13, opts: [43, 25, 22], demo: { 43: "short", 22: "gap" } }, duo: { list: [["+", 12, 14], ["+", 21, 4]], right: 0 } },
+    { op: "+", a: 12, b: 4, look: { op: "+", a: 21, b: 5, opts: [71, 21.5, 26], demo: { 71: "short", 21.5: "ten" } }, duo: { list: [["+", 11, 5], ["+", 15, 2]], right: 1 } },
     { op: "-", a: 27, b: 13, look: { op: "-", a: 28, b: 12, opts: [16, 18, 26], demo: { 18: "nob", 26: "nol" } }, duo: { list: [["-", 26, 11], ["+", 11, 4]], right: 2 } },
-    { op: "-", a: 25, b: 12, look: { op: "-", a: 19, b: 4, opts: [19, 15, 5], demo: { 19: "nob", 5: "keepl" } }, duo: { list: [["-", 25, 12], ["+", 11, 1]], right: 0 } }
+    { op: "-", a: 25, b: 12, look: { op: "-", a: 19, b: 4, opts: [19, 15, 5], demo: { 19: "nob", 5: "keepl" } }, duo: { list: [["-", 26, 13], ["+", 11, 1]], right: 0 } }
   ];
   const SAY = {
     m0: "1m 더하기 1m는 2m야!", c0: "30cm 더하기 40cm는 70cm야!", t0: "모두 2m 70cm야!",
@@ -31,7 +31,7 @@
     nob: "널빤지를 아직 안 돌려줬어!", nol: "아직 통나무를 안 돌려줬어!", keepl: "통나무는 그대로 두어야 해!", rightadd: "맞아! 따로따로 더하면 쉬워!", rightsub: "맞아! 따로따로 빼면 쉬워!",
     which: "어느 쪽이 더 길까?", align: "나란히 놓고 끝을 맞춰 보자!", longer: "맞아! 끝이 더 멀리 나간 쪽이 길어!", same: "맞아! 끝이 딱 맞으니까 길이가 똑같아!", tell: "왜 그럴까? 말해 줘!"
   };
-  const keep = []; Object.values(DOUGH).concat(Object.values(RON), [LOG, BOARD, "art/w38-stone.webp", "art/w38-curb.webp", "art/w38-curb-v.webp"]).forEach(function (s) { const i = new Image(); i.src = s; keep.push(i); });
+  const keep = []; Object.values(DOUGH).concat(Object.values(RON), [LOG, BOARD, "art/w24-mat-tile.webp", "art/w38-stone.webp", "art/w38-curb.webp", "art/w38-curb-v.webp"]).forEach(function (s) { const i = new Image(); i.src = s; keep.push(i); });
   let round = 0, scene = 0, cur = null;
   function idx() { return round % ROUNDS.length; }
   function R() { return ROUNDS[idx()]; }
@@ -89,7 +89,7 @@
      더하기: 다리 자리는 비어 있고 물건은 앞마당에 있다. 빼기: 다리가 놓여 있고 걷어 낸 것이 앞마당(도우 옆)으로 온다. */
   function makeSite(q, opt) {
     opt = opt || {}; const add = q.op === "+", T = add ? q.a + q.b : q.a, M = mOf(T), root = el("div", "w38-room");
-    const deckL = el("i", "w38-deck l"), deckR = el("i", "w38-deck r"), yard = el("i", "w38-yard"), zm = el("div", "w38-zone m"), zc = el("div", "w38-zone c");
+    const deckL = el("i", "w38-deck l"), deckR = el("i", "w38-deck r"), yard = el("i", "w38-yard"), mat = el("i", "w38-mat"), zm = el("div", "w38-zone m"), zc = el("div", "w38-zone c");
     const cm = el("b", "w38-chip m"), cc = el("b", "w38-chip c"), cs = el("b", "w38-chip s"), dough = img(DOUGH.sit, "why-dog w38-dough", "도우"), ron = img(RON.sit, "why-dog small w38-ron", "로니"), gm = el("b", "w38-lab w38-glab"), gc = el("b", "w38-lab w38-glab");
     dough.dataset.pose = ron.dataset.pose = "sit"; const td = el("b", "w38-tag", len(add ? q.a : q.b)), tr = el("b", "w38-tag", len(q.b));
     [yard, deckL, deckR, zm, zc, dough, td].concat(add ? [tr] : [], [ron, cm, cc, cs, gm, gc]).forEach(function (n) { root.appendChild(n); });
@@ -99,6 +99,7 @@
     } else { for (let i = 0; i < mOf(q.a); i++) ps.push(piece("m", 1)); for (let i = 0; i < q.a % 10; i++) ps.push(piece("c", 1)); ps.forEach(function (p) { p.at = "bridge"; }); }
     if (add) ps.forEach(function (p) { p.mark = el("div", "w38-piece w38-mark " + p.k); for (let i = 0; i < p.n; i++) p.mark.appendChild(img(p.k === "m" ? LOG : BOARD, "w38-wood", "")); p.mark.appendChild(el("b", "w38-lab", p.lab.textContent)); root.appendChild(p.mark); });
     ps.forEach(function (p, i) { p.i = i; root.appendChild(p.root); p.root.style.setProperty("--i", i); });
+    if (!add) root.insertBefore(mat, dough);   // 돌려줄 것을 놓는 도우 자리
     if (opt.title) root.appendChild(opt.title); stage.appendChild(root);
     const P = { root: root, ps: ps, dough: dough, ron: ron, cm: cm, cc: cc, cs: cs, zm: zm, zc: zc, T: T, M: M, joined: false, ronAt: opt.ron || "home", need: { m: mOf(q.b), c: q.b % 10 } };
     P.dog = function (n) { pose(dough, DOUGH, n); };
@@ -142,7 +143,8 @@
         let x = px0 + (px1 - px0 - line.u * u - line.g) / 2;
         rows.forEach(function (l, i) { if (!one) { const slack = px1 - px0 - rw[i].u * u - rw[i].g; x = px0 + slack * (wide ? (i ? .85 : .15) : i ? .97 : .03); } l.forEach(function (p) { p.px = x; p.py = rowY(one ? 0 : i); x += p.w * u + gap; }); x += sep - gap; });
       }
-      g.give = { x: (px0 + px1) / 2, m: rowY(0), c: rowY(flat ? 0 : 1), sep: flat ? sep : 0 };
+      const mw = Math.min(px1 - px0, (flat ? q.b : 10) * u + (flat ? sep : 0) + 24), gx = wide ? px0 + mw / 2 : (px0 + px1) / 2; if (!add) { const s = mat.style; s.left = px(gx - mw / 2); s.width = px(mw); s.top = px(rowY(0) - 5); s.height = px(rowY(nr - 1) - rowY(0) + h + lab + 11); }
+      g.give = { x: gx, m: rowY(0), c: rowY(flat ? 0 : 1), sep: flat ? sep : 0 };
       ron.style.width = ron.style.height = px(r); P.ronTo(P.ronAt); P.place(); if (opt.fit) opt.fit(); if (P.refit) P.refit();
     };
     P.ronTo = function (at) { P.ronAt = at; tr.classList.toggle("off", at !== "home"); const s = ron.style, G = g, home = [G.W - G.r - (G.wide ? 6 : G.W * .05), G.H - (add ? (G.H < 280 ? 20 : 27) : 0) - G.r]; const p = at === "L" ? [Math.max(-6, G.x0 - G.r * .75), G.by - G.r] : at === "R" ? [Math.min(G.W - G.r + 6, G.W - G.x0 - G.r * .25), G.by - G.r] : home; s.left = px(p[0]); s.top = px(p[1]); };
@@ -217,8 +219,8 @@
     function hold(p) { if (held) held.root.classList.remove("held"); held = p; if (p) p.root.classList.add("held"); P.root.classList.toggle("w38-aim", !!p); }
     async function wrong(p, zone) {
       lock = true; p.at = "try"; const n = P.list("bridge", "m").length;
-      if (zone === "m") { const free = n < P.M; p.tx = (free ? n : P.M - 1) * 10; p.ty = free ? 0 : -1; if (free) { ghost.style.left = px(P.g.x0 + n * 10 * P.g.u); ghost.style.top = px(P.g.by); P.root.insertBefore(ghost, P.ps[0].root); } } else { p.tx = P.M * 10; p.ty = 0; }
-      P.place(); sfx("m_hollow", 0.6); P.dog("think"); await rest(250, tok); say(zone === "m" ? "short" : "long"); await rest(1300, tok); ghost.remove();
+      if (zone === "m") { const free = n < P.M; p.tx = (free ? n : P.M - 1) * 10; p.ty = free ? 0 : -1; if (free) { P.refit = function () { ghost.style.left = px(P.g.x0 + n * 10 * P.g.u); ghost.style.top = px(P.g.by); }; P.refit(); P.root.insertBefore(ghost, P.ps[0].root); } } else { p.tx = P.M * 10; p.ty = 0; }
+      P.place(); sfx("m_hollow", 0.6); P.dog("think"); await rest(250, tok); say(zone === "m" ? "short" : "long"); await rest(1300, tok); P.refit = null; ghost.remove();
       // 널빤지는 제자리로 미끄러져 가고, 통나무는 앞마당으로 돌아가 다시 고른다
       if (zone === "m") { P.seat(p); sfx("pop", 0.8); } else { p.at = "pile"; sfx("whiff", 0.4); } P.place(); P.dog("point"); lock = false; full();
     }

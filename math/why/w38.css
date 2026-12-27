@@ -30,6 +30,7 @@
 .w38-zone.m{background:#fff1dc85;box-shadow:inset 0 0 0 3px #a0410d99}
 .w38-zone.c{background:#dcfbff85;box-shadow:inset 0 0 0 3px #0b6f7a99}
 .w38-zone.off{opacity:0}
+.w38-mat{position:absolute;z-index:1;border-radius:6px;background:url(art/w24-mat-tile.webp) 0 0/52px;box-shadow:0 3px 5px #3a240c66;pointer-events:none}
 .w38-aim .w38-zone{animation:w38Aim .8s ease-in-out infinite}
 .w38-hole .w38-zone.c{animation:w38Aim .6s ease-in-out infinite}
 @keyframes w38Aim{50%{filter:brightness(1.25) drop-shadow(0 0 8px #fff6b0)}}
@@ -111,6 +112,6 @@
  .w38-title{padding:4px 18px 6px;font-size:18px}.w38-title b{font-size:30px}
  .w38-note{font-size:13px;padding:4px 8px}.why-actions:has(.w38-note) .why-btn{font-size:18px;min-height:50px}
  .w38-look~.why-actions .why-btn,.w38-duo~.why-actions .why-btn{min-width:0;padding:9px 12px;font-size:20px}.w38-look~.why-actions .why-btn{padding:9px 8px;font-size:19px}}
-@media(max-width:350px){.w38-eq.why-eq{font-size:28px;min-height:38px;line-height:38px}.why-scene:has(.w38-stage) .why-btn{min-width:0;padding:9px 13px;font-size:19px;min-height:54px}.why-actions:has(.w38-note) .why-btn{font-size:17px;min-height:46px}.w38-look~.why-actions .why-btn{padding:8px 5px;font-size:16.5px}.why-scene:has(.w38-duo) .why-msg,.why-scene:has(.w38-look) .why-msg{font-size:15px;padding:6px 10px}.w38-title{font-size:16px;padding:4px 14px 5px}.w38-title b{font-size:26px}}
+@media(max-width:350px){.w38-eq.why-eq{font-size:28px;min-height:38px;line-height:38px}.why-scene:has(.w38-stage) .why-btn{min-width:0;padding:9px 13px;font-size:19px;min-height:54px}.why-actions:has(.w38-note) .why-btn{font-size:17px;min-height:46px}.w38-look~.why-actions .why-btn{padding:8px 5px;font-size:16.5px}.why-scene:has(.w38-duo) .why-msg,.why-scene:has(.w38-look) .why-msg,.why-scene:has(.w38-play) .why-msg{font-size:15px;padding:6px 10px}.w38-title{font-size:16px;padding:4px 14px 5px}.w38-title b{font-size:26px}}
 /* 가로로 눕힌 휴대폰: 글과 식을 한 줄에 */
 @media(max-height:480px){.why-scene:has(.w38-stage){gap:4px;padding:6px 10px 8px}.why-scene:has(.w38-stage) .why-msg{min-height:34px;padding:2px 12px;font-size:17px;line-height:28px;align-self:flex-start}.w38-eq.why-eq{position:absolute;right:12px;top:6px;min-height:0;font-size:25px;line-height:32px;border-radius:12px}.why-scene:has(.w38-stage) .why-actions{min-height:48px;gap:8px}.why-scene:has(.w38-stage) .why-btn{min-height:46px;font-size:18px;padding:6px 14px}.w38-note{flex-basis:auto;font-size:12px;max-width:330px}.w38-title{padding:2px 20px 4px;border-radius:18px;font-size:14px}.w38-title b{font-size:26px}}

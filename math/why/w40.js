@@ -16,7 +16,7 @@
     { start: 2, play: 70, look: { m: 65, boxed: true, opts: ["105분", "65분", "15분"] }, duo: { a: [75, true], b: [70, false], right: 0 } },
     { start: 4, play: 90, look: { m: 100, boxed: false, opts: ["1시간", "1시간 10분", "1시간 40분"] }, duo: { a: [80, true], b: [90, false], right: 1 } },
     { start: 1, play: 80, look: { m: 75, boxed: true, opts: ["75분", "115분", "16분"] }, duo: { a: [100, false], b: [60, true], right: 0 } },
-    { start: 5, play: 120, look: { m: 120, boxed: true, opts: ["200분", "60분", "120분"] }, duo: { a: [130, false], b: [130, true], right: 2 } }
+    { start: 5, play: 120, look: { m: 130, boxed: true, opts: ["210분", "70분", "130분"] }, duo: { a: [110, false], b: [110, true], right: 2 } }
   ];
   const keep = []; Object.values(DOUGH).concat(Object.values(RON), [HEART, BOX, OPEN, PAW, BELL, TEN, "art/w16-pan.webp", "art/w08-clock.webp", "art/w08-hand-long.webp", "art/w08-hand-short.webp"]).forEach(function (s) { const i = new Image(); i.src = s; keep.push(i); });
   let round = 0, scene = 0, cur = null;
@@ -86,7 +86,7 @@
       if (boxed) return 0; k = 0; (two ? [2] : [2, 3]).forEach(function (rows) { const c = Math.ceil(all / rows), t = Math.min(w / c / u, h / rows / u, 1.3); if (t > k * 1.08) { k = t; cols = c; } }); return Math.ceil(all / cols) * k * u;
     };
     P.settle = function () { if (boxed) return; top = (PH - Math.ceil(all / cols) * k) / 2; if (P.state === "loose") { big(true); P.ck.forEach(function (c, i) { const p = looseAt(i); P.at(c, p[0], p[1]); }); } };
-    P.leftName = function (on) { if (!left || !nb) return; ltag.textContent = rem + "분"; ltag.style.setProperty("--x", nb * STEP + Math.ceil(left / 2) / 2); ltag.classList.toggle("off", !on); if (on) again(ltag, "w40-in"); };
+    P.leftName = function (on) { if (!left || !nb) return; ltag.textContent = rem + "분"; ltag.style.setProperty("--x", Math.min(nb * STEP + Math.ceil(left / 2) / 2, P.w - ltag.offsetWidth / 2 / P.u).toFixed(3)); ltag.classList.toggle("off", !on); if (on) again(ltag, "w40-in"); };
     const extras = [];
     P.extras = extras;
     // 과자 여섯이 상자로 뭉친다 / 상자가 열려 여섯이 나온다
@@ -161,7 +161,7 @@
     const root = el("div", "w40-room"), C = makeClock(R().start), O = { root: root, C: C, P: P }; root.appendChild(C.root); root.appendChild(P.root); O.D = dogs(root); stage.appendChild(root);
     O.fit = function () {
       const z = area(), W = z.W, H = z.H, uw = units + .1; let S, u;
-      if (z.flat) { const h = H - (foot || 60); S = Math.min(h, 200); u = Math.min((W - 272 - S - 20) / uw, h / PH, 60); C.size(272, (h - S) / 2, S); P.size(u, 272 + S + 14 + (W - 272 - S - 14 - units * u) / 2, (h - PH * u) / 2); O.D.put(2, 262, H, H - 118); }
+      if (z.flat) { const h = H - (foot || 60); S = Math.min(h, 176); u = Math.min((W - 272 - S - 20) / uw, h / PH, 60); C.size(272, (h - S) / 2, S); P.size(u, 272 + S + 14 + (W - 272 - S - 14 - units * u) / 2, (h - PH * u) / 2); O.D.put(2, 262, H, H - 118); }
       else if (z.wide) { S = Math.min(H - 6, W * .45); const x = S + S * .06 + 14, w = W - x; u = Math.min(w / uw, H * .52 / PH, 112); C.size(0, (H - S) / 2, S); P.size(u, x + (w - units * u) / 2, H * .02); const h = H - H * .02 - PH * u - 8; O.D.put(x + 4, w - 8, H - 4, Math.min(h, 250)); }
       else { u = Math.min(W / uw, H * .3 / PH, 100); const dh = Math.min(Math.max(H * .22, 99), 230); S = Math.min(H - PH * u - dh - 16, W * .86); const gap = Math.max(4, (H - S - PH * u - dh) / 3); C.size((W - S) / 2 - S * .02, 0, S); P.size(u, (W - units * u) / 2, S + gap); O.D.put(W * .02, W * .96, H, dh); }
     };
@@ -250,7 +250,7 @@
       if (drag.far <= 8) { drag.pend = (drag.pend || 0) + d; return; } if (drag.pend) { d += drag.pend; drag.pend = 0; }
       if (p.r < .07 || Math.abs(d) > 100) return;   // 한가운데를 가로지르면 각도가 튄다
       goal = null; O.root.classList.add("w40-hold"); D.ron("run");
-      if (d < 0 && T <= 0) { if (d < -.5 && Date.now() - backAt > 3500) { backAt = Date.now(); C.nudge(); C.hint(true); say("시계는 이쪽으로 돌아가!", "back"); } return; }
+      if (d < 0 && T <= 0) { if (d < -.5 && Date.now() - backAt > 3500) { backAt = Date.now(); C.nudge(); C.hint(true); const my = ++told; heard(tok).then(function () { if (phase === "turn" && T <= 0 && my === told) say("시계는 이쪽으로 돌아가!", "back"); }); } return; }
       setT(T + d / 6);
     });
     ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (ty) {
