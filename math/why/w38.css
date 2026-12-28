@@ -20,7 +20,7 @@
 .w38-name .w38-tm+.w38-tc{margin-left:.3em}.w38-eq .w38-tm+.w38-tc{margin-left:.18em}
 /* 물가 돌바닥 */
 .w38-deck,.w38-yard{position:absolute;display:block;background:url(art/w38-stone.webp) center top/1240px;pointer-events:none}
-.w38-yard{z-index:0;left:-16px;right:-16px;height:900px}
+.w38-yard{z-index:0;left:calc(-1*var(--side) - 16px);right:calc(-1*var(--side) - 16px);height:900px}
 .w38-yard::before{content:"";position:absolute;left:0;right:0;top:0;height:var(--cw);background:url(art/w38-curb.webp) 0 0/auto 100% repeat-x;box-shadow:0 -4px 5px #0b6a9a55}
 .w38-deck{z-index:1}
 .w38-deck::before{content:"";position:absolute;top:0;bottom:0;width:var(--cw);background:url(art/w38-curb-v.webp) 0 0/100% auto repeat-y}

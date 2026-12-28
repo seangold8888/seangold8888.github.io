@@ -119,7 +119,7 @@
     set.toBoard = function (k) {
       const d = boards[k]; set.found[k] = true; let p = Promise.resolve();
       if (!calm && d.animate) {
-        const s = K.scene.getBoundingClientRect(), f = eq.getBoundingClientRect(), g = d.getBoundingClientRect(), c = eq.cloneNode(true); c.removeAttribute("id"); c.classList.add("w18-fly"); c.style.cssText = "left:" + (f.left - s.left) + "px;top:" + (f.top - s.top) + "px";
+        const s = K.scene.getBoundingClientRect(), f = eq.getBoundingClientRect(), g = d.getBoundingClientRect(), c = eq.cloneNode(true); c.removeAttribute("id"); c.classList.add("w18-fly"); c.style.cssText = "left:" + (f.left - s.left - K.scene.clientLeft) + "px;top:" + (f.top - s.top - K.scene.clientTop) + "px";
         K.scene.appendChild(c); const sc = Math.min(1, g.width * 0.8 / f.width);
         p = c.animate([{ transform: "none" }, { transform: "translate(" + (g.left + g.width / 2 - f.left - f.width * sc / 2) + "px," + (g.top + g.height / 2 - f.top - f.height * sc / 2) + "px) scale(" + sc + ")" }], { duration: 520, easing: "cubic-bezier(.5,0,.4,1)", fill: "forwards" }).finished.catch(function () {}).then(function () { c.remove(); });
       }

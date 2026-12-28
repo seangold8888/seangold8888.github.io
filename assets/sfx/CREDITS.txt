@@ -26,3 +26,5 @@ Copied from files already in this repository (CC0 1.0, see the CREDITS/licence f
 
 All other mp3 files in this folder: generated with ElevenLabs Sound Effects (paid Creator plan) on 2026-12-22 from our own text prompts.
 assets/bgm/math-focus.mp3, math-party.mp3, sleigh.mp3: generated with ElevenLabs Music on 2026-12-22 from our own prompts (no lyrics, no existing songs).
+g_btn.mp3, g_clear.mp3, g_paw.mp3, g_sign.mp3: generated with ElevenLabs Sound Effects on 2026-12-28 from our own text prompts.
+assets/bgm/why-day.mp3, why-town.mp3, why-winter.mp3: generated with ElevenLabs Music on 2026-12-28 from our own prompts (no lyrics, no existing songs).

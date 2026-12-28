@@ -39,3 +39,13 @@ a{color:inherit;text-decoration:none}
 .map-again .map-week.ready{background:#ffe9a8}
 .map-term[hidden],.map-kids[hidden]{display:none}
 @media(max-width:360px){.map-hero{justify-content:flex-end;min-height:216px}.map-title{position:absolute;left:8px;top:10px}.map-dog{width:104px;height:104px}}
+/* 호숫가 입구: 물에 비친 그림 놀이 */
+.map-lake{position:relative;display:flex;align-items:center;min-height:170px;margin-top:18px;padding:14px 20px;border-radius:26px;overflow:hidden;background:#7cc4d8 url(art/m-lake.webp) center/cover;box-shadow:0 0 0 5px #a9672f,0 0 0 7px #7d461a,0 14px 0 #7d461a,0 20px 18px #3b210a44}
+.map-lake span{position:relative;z-index:1;padding:20px 48px 20px;border:1px solid transparent;border-image:url(art/g-sign.webp) 122 150 62 150 fill/36px 52px 20px 52px/14px 4px 2px 4px stretch;color:#fff;text-align:center;text-shadow:0 2px 0 #5a3012,0 0 5px #5a3012}
+.map-lake strong{display:block;font-size:28px;line-height:1.25;white-space:nowrap}.map-lake small{font-size:16px;white-space:nowrap}
+.map-lake img{position:absolute;object-fit:contain;filter:drop-shadow(0 6px 5px #1b4a6677);animation:mapBob 2s ease-in-out infinite alternate}
+.map-lake .l1{right:7%;top:8%;width:112px}.map-lake .l2{right:27%;bottom:12%;width:140px;animation-delay:-.8s}.map-lake .l3{right:5%;bottom:6%;width:92px;animation-delay:-1.4s}
+@keyframes mapBob{to{transform:translateY(-9px) rotate(4deg)}}
+.map-lake:active{transform:translateY(4px)}.map-lake:focus-visible{outline:4px solid #1f6f9a;outline-offset:9px}
+@media(max-width:520px){.map-lake{align-items:flex-start;min-height:196px;padding:12px}.map-lake span{padding:16px 34px 14px}.map-lake strong{font-size:22px}.map-lake small{font-size:14px}.map-lake .l1{right:4%;top:44%;width:78px}.map-lake .l2{right:auto;left:8%;bottom:8%;width:104px}.map-lake .l3{right:33%;bottom:6%;width:78px}}
+@media(prefers-reduced-motion:reduce){.map-lake img{animation:none}}

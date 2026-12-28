@@ -134,7 +134,7 @@
       g = { W: W, H: H, u: u, h: h, D: D, r: r, x0: x0, by: by, gy: gy, wide: wide, lab: lab, gap: gap }; P.g = g;
       root.style.setProperty("--u", px(u)); root.style.setProperty("--h", px(h)); root.style.setProperty("--cw", px(Math.max(8, Math.min(u * .55, 16)))); root.style.setProperty("--lf", px(lab - 5)); root.style.setProperty("--cf", px(short ? 18 : wide ? 25 : 20)); root.style.setProperty("--tf", px(tagH - 8));
       const B = pool(by - 10), cw = Math.max(8, Math.min(u * .55, 16));
-      deckL.style.cssText = "left:-16px;width:" + px(x0 + 16 + 3) + ";top:" + px(B) + ";height:" + px(gy + cw - B); deckR.style.cssText = "left:" + px(W - x0 - 3) + ";width:" + px(x0 + 19) + ";top:" + px(B) + ";height:" + px(gy + cw - B); yard.style.top = px(gy);
+      deckL.style.cssText = "left:calc(-1*var(--side) - 16px);width:calc(var(--side) + " + px(x0 + 16 + 3) + ")" + ";top:" + px(B) + ";height:" + px(gy + cw - B); deckR.style.cssText = "left:" + px(W - x0 - 3) + ";width:calc(var(--side) + " + px(x0 + 19) + ");top:" + px(B) + ";height:" + px(gy + cw - B); yard.style.top = px(gy);
       dough.style.width = dough.style.height = px(D); dough.style.left = px(wide ? 0 : W * .04); dough.style.top = px(H - tagH - D);
       td.style.left = px((wide ? 0 : W * .04) + D * .5); tr.style.left = px(Math.min(W - (wide ? 6 : W * .05) - r * .5, W - tr.offsetWidth / 2 + 4)); td.style.top = tr.style.top = px(H - tagH + 2); if (opt.title) td.style.display = tr.style.display = "none";
       // 물건이 놓이는 앞마당: 도우 것은 도우 쪽(왼쪽), 로니 것은 로니 쪽(오른쪽). 줄 두 개, 가로 휴대폰은 한 줄

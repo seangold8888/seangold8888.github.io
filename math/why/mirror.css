@@ -1,0 +1,57 @@
+/* 물에 비친 그림(선대칭 놀이). 판은 9칸 정사각형이고 칸 크기 --u 는 mirror.js 의 fit() 이 정한다. 껍데기는 game.css */
+.why.g-lake .why-scene{background:#7cc4d8 url(art/m-lake.webp) 50% var(--lakey,50%)/var(--lake,cover) no-repeat;transition:background-position .6s}
+.why.g-lake.m-hill .why-scene{background:#f3dcaa url(art/g-bg-hill.webp) center top/cover}
+.g-lake .why-eq{display:none}.g-lake .why-msg{word-break:keep-all;text-wrap:balance}
+.m-stage{display:block!important;position:relative;padding:0!important;min-height:0}
+.m-board{position:absolute;left:50%;top:50%;width:calc(var(--u)*9);height:calc(var(--u)*9);margin:calc(var(--u)*-4.5) 0 0 calc(var(--u)*-4.5);border-radius:calc(var(--u)*.5);rotate:var(--rot,0deg);transition:rotate .7s cubic-bezier(.4,1.4,.5,1);touch-action:none;cursor:pointer;
+  background:#f3e3c3 url(art/g-paper.webp) center/cover;box-shadow:0 0 0 calc(var(--u)*.14) #a9672f,0 0 0 calc(var(--u)*.2) #7d461a,0 calc(var(--u)*.32) 0 #7d461a,0 calc(var(--u)*.6) calc(var(--u)*.6) #3b210a66}
+.m-water{position:absolute;overflow:hidden;background:linear-gradient(#8fe0ee,#3fa9cf);box-shadow:inset 0 0 calc(var(--u)*.6) #1d7fa866}
+.m-h .m-water{left:0;right:0;top:50%;bottom:0;border-radius:0 0 calc(var(--u)*.5) calc(var(--u)*.5)}
+.m-v .m-water{left:50%;right:0;top:0;bottom:0;border-radius:0 calc(var(--u)*.5) calc(var(--u)*.5) 0;background:linear-gradient(90deg,#8fe0ee,#3fa9cf)}
+.m-water::after{content:"";position:absolute;inset:-20%;background:repeating-radial-gradient(ellipse 60% 12% at 50% 0,#fff0 0 14px,#ffffff2e 15px 17px,#fff0 18px 34px);animation:mWave 5s ease-in-out infinite alternate}
+@keyframes mWave{to{transform:translate(4%,3%)}}
+.m-board svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.m-grid path{stroke:#6b431a55;stroke-width:.03;fill:none}.m-grid circle{fill:#6b431a99}
+.m-axis{stroke:#fff;stroke-width:.17;stroke-linecap:round;filter:drop-shadow(0 0 .12px #1b8fc4) drop-shadow(0 0 .25px #fff)}
+.m-axis2{stroke:#1b8fc4;stroke-width:.07;stroke-dasharray:.35 .22;animation:mDash 1.4s linear infinite}
+@keyframes mDash{to{stroke-dashoffset:-1.14}}
+.m-gold{fill:#ffbf2e59;stroke:#d9861a;stroke-width:.13;stroke-linejoin:round;stroke-linecap:round}
+.m-aqua{fill:#3f7fe033;stroke:#1f63c9;stroke-width:.13;stroke-linejoin:round;stroke-linecap:round}
+.m-line{stroke:#1f63c9;stroke-width:.13;stroke-linecap:round;animation:mIn .3s}
+.m-none{fill:none}
+.m-guide{stroke:#e0452e;stroke-width:.1;stroke-dasharray:.02 .2;stroke-linecap:round}
+@keyframes mIn{from{opacity:0}}
+.m-at{position:absolute;left:calc(var(--u)*var(--x));top:calc(var(--u)*var(--y));translate:-50% -50%;rotate:calc(-1*var(--rot,0deg));pointer-events:none}
+.m-gem{width:calc(var(--u)*.72);height:calc(var(--u)*.72);filter:drop-shadow(0 2px 2px #3b210a66)}
+.m-gem.now{animation:mNow .9s ease-in-out infinite}
+@keyframes mNow{50%{scale:1.4;filter:drop-shadow(0 0 8px #ffd451)}}
+.m-gem.new{animation:mPop .45s cubic-bezier(.3,1.8,.5,1)}
+@keyframes mPop{from{scale:2.4;opacity:0}}
+.m-gem.bad{animation:mBad .7s ease-in forwards}
+@keyframes mBad{25%{margin-left:-8px}50%{margin-left:8px}100%{scale:.2;opacity:0}}
+.m-num{z-index:5;display:grid;place-items:center;width:calc(var(--u)*.62);height:calc(var(--u)*.62);border-radius:50%;background:#fff;box-shadow:0 0 0 2px #e0452e;color:#c22f1b;font-size:calc(var(--u)*.44);line-height:1;font-weight:800;animation:mPop .3s cubic-bezier(.3,1.8,.5,1)}
+.m-hop{width:calc(var(--u)*1.25);height:calc(var(--u)*1.25);object-fit:contain;translate:-50% -88%;z-index:4;transition:left .2s,top .2s;filter:drop-shadow(0 3px 2px #3b210a66)}
+.m-hop.up{animation:mHop .22s ease-out}
+@keyframes mHop{50%{margin-top:calc(var(--u)*-.45)}}
+.m-fold{transition:none}
+.m-live{rotate:0deg;object-fit:contain;z-index:3;filter:drop-shadow(0 8px 6px #3b210a77);animation:mLive .8s cubic-bezier(.3,1.7,.5,1),mFloat 1.8s ease-in-out .8s infinite}
+@keyframes mLive{from{scale:.2;opacity:0}}
+@keyframes mFloat{50%{margin-top:calc(var(--u)*-.35)}}
+.m-board.done .m-gem,.m-board.done .m-gold,.m-board.done .m-aqua,.m-board.done .m-line{opacity:0;transition:opacity .5s}
+.m-board.shake{animation:mShake .35s}
+@keyframes mShake{25%{margin-left:calc(var(--u)*-4.5 - 7px)}75%{margin-left:calc(var(--u)*-4.5 + 7px)}}
+.m-stage>.why-dog{position:absolute;width:var(--dw);height:var(--dw)}
+.m-stage>.m-d{left:var(--dl);bottom:0}.m-stage>.m-r{right:var(--dl);bottom:0;width:calc(var(--dw)*.55);height:calc(var(--dw)*.55)}
+.m-stage.nodog>.why-dog{display:none}
+/* 고르기 */
+.m-cards{position:absolute;inset:0;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;gap:var(--gap,26px)}
+.m-card{position:relative;flex:none;width:calc(var(--u)*5);height:calc(var(--u)*9);padding:0;border:0;border-radius:calc(var(--u)*.5);overflow:visible;cursor:pointer;background:linear-gradient(#0000 50%,#6cc7de 50%,#3fa9cf),#f3e3c3 url(art/g-paper.webp) center/cover;box-shadow:0 0 0 calc(var(--u)*.14) #a9672f,0 0 0 calc(var(--u)*.2) #7d461a,0 calc(var(--u)*.32) 0 #7d461a,0 calc(var(--u)*.6) calc(var(--u)*.6) #3b210a66;transition:transform .2s,opacity .3s}
+.m-card:active{transform:translateY(4px)}.m-card svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.m-card.out{opacity:.45;pointer-events:none;animation:nope .35s}.m-card.win{transform:scale(1.05);box-shadow:0 0 0 calc(var(--u)*.2) #ffd451,0 0 30px 12px #ffe98a}
+.m-card:focus-visible{outline:4px solid #1f6f9a;outline-offset:8px}
+/* 끝: 살아난 친구들 */
+.m-pool{position:absolute;inset:0}.m-pool img{position:absolute;object-fit:contain;filter:drop-shadow(0 8px 6px #1b4a6677);animation:mSwim var(--t) ease-in-out infinite alternate}
+@keyframes mSwim{to{transform:translate(18px,-16px) rotate(5deg)}}
+.m-stage>.why-note{position:absolute;left:50%;bottom:0;translate:-50% 0;width:max-content;max-width:96%;z-index:3}
+@media(max-height:480px){.g-lake .why-scene{padding:2px 8px 4px}.g-lake .why-actions{position:absolute;right:12px;bottom:12px;width:auto;flex-direction:column;z-index:5}.g-lake .why-msg{position:absolute;left:4px;top:14px;max-width:calc(50% - 150px);z-index:5}.g-lake .why-scene:has(.m-cards) .why-msg{max-width:178px}.g-lake .why-scene:has(.m-pool) .why-msg{max-width:none;position:static}.m-stage>.m-cards{left:180px;right:160px}.m-stage>.m-r{bottom:68px}.m-stage>.why-note{left:0;translate:0;max-width:calc(100% - 210px)}}
+@media(prefers-reduced-motion:reduce){.m-board,.m-board *,.m-pool img,.m-water::after{animation:none!important;transition:none!important}}

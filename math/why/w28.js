@@ -70,7 +70,7 @@
     }
     const s = K.scene, bc = stage.querySelector(".w28-beach.main"); if (!bc) { s.style.backgroundSize = ""; s.style.backgroundPosition = ""; return; }
     const br = bc.getBoundingClientRect(), sr = s.getBoundingClientRect(); bc.style.setProperty("--wl", (sr.left - br.left - 12).toFixed(1) + "px"); bc.style.setProperty("--ww", (sr.width + 24).toFixed(1) + "px");   // 파도는 화면 끝에서 끝까지
-    const y = br.top - sr.top + SHORE * u, k = Math.max(s.clientWidth / 1600, y / 362, (s.clientHeight - y) / 538);
+    const y = br.top - sr.top + SHORE * u, k = Math.max(sr.width / 1600, y / 362, (sr.height - y) / 538);
     s.style.backgroundSize = Math.ceil(1600 * k) + "px " + Math.ceil(900 * k) + "px"; s.style.backgroundPosition = "50% " + (y - 362 * k).toFixed(1) + "px";
   }
   window.addEventListener("resize", fit);

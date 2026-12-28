@@ -1,0 +1,72 @@
+/* 수업 48주 공통 게임 화면 껍데기(game.js 와 한 짝). 주마다 다른 배치(wNN.css)는 건드리지 않고 배경·계기판·간판·단추·판만 바꾼다.
+   배경이 화면 끝까지 차도록 무대 바깥 여백을 투명한 테두리로 바꿨다. 그래서 안쪽 크기는 예전과 같고, 무대 좌표를 잴 때는 clientTop·clientLeft 를 뺀다. */
+.why{--top:52px;--bot:max(10px,env(safe-area-inset-bottom));--side:max(8px,env(safe-area-inset-left),env(safe-area-inset-right),calc((100vw - 1084px)/2));position:relative;max-width:none;overflow:clip}
+.why>.why-top{position:absolute;inset:0 0 auto;z-index:30;height:var(--top);min-height:0;padding:3px max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));pointer-events:none}
+.why-top>*{pointer-events:auto}
+.why>.why-scene{margin:0;border:0 solid transparent;border-width:var(--top) var(--side) var(--bot);border-radius:0;box-shadow:none;overflow:visible;isolation:isolate;background-origin:border-box!important}
+.why.g-town .why-scene{background:#f0e2c8 url(art/g-bg-town.webp) center top/cover}
+.why.g-hill .why-scene{background:#f3dcaa url(art/g-bg-hill.webp) center top/cover}
+.why.g-forest .why-scene{background:#d9a55c url(art/g-bg-forest.webp) center top/cover}
+.why.g-bake .why-scene{background:#c98a4c url(art/g-bg-bake.webp) center top/cover}
+.why.g-shop .why-scene{background:#e3bd8a url(art/g-bg-shop.webp) center top/cover}
+.why.g-snow .why-scene{background:#b5835f url(art/g-bg-snow.webp) center top/cover}
+/* 어둠막도 화면 끝까지. 시작 화면에서는 간판 줄이 위로 이어지게 발바닥을 감춘다 */
+.why-scene:has(.w32-stage)::before,.why-scene:has(.w32-stage)::after,.why-scene[data-w29]::before{inset:calc(-1*var(--top)) calc(-1*var(--side)) calc(-1*var(--bot))}
+.why:has(.why-title) .why-dots{visibility:hidden}
+/* 떠다니는 빛·눈 */
+.g-air{position:absolute;inset:calc(-1*var(--top)) calc(-1*var(--side)) -10px;z-index:-1;overflow:hidden;pointer-events:none}
+.g-air i{position:absolute;left:var(--x);top:-20px;width:var(--w);height:var(--w);border-radius:50%;background:radial-gradient(#fffbe0,#ffe98a00 70%);animation:gRise var(--t) linear var(--d) infinite}
+.g-snow .g-air i{background:radial-gradient(#fff,#fff0 72%);animation-name:gFall}
+@keyframes gRise{0%{transform:translate(0,105vh);opacity:0}15%,80%{opacity:.9}100%{transform:translate(9vw,10vh);opacity:0}}
+@keyframes gFall{0%{transform:translate(0,0);opacity:.95}100%{transform:translate(7vw,106vh);opacity:.7}}
+/* 계기판 */
+.why>.why-top .why-back,.why>.why-top .why-hear,.g-music{display:block;width:46px;height:46px;min-height:0;padding:0;border:0;border-radius:50%;background:url(art/g-back.webp) center/contain no-repeat;box-shadow:none;font-size:0;cursor:pointer;filter:drop-shadow(0 4px 3px #3b210a66);transition:transform .12s}
+.why>.why-top .why-hear{background-image:url(art/g-hear.webp)}
+.g-music{background-image:url(art/g-music.webp)}.g-music[aria-pressed=false]{background-image:url(art/g-mute.webp)}
+.why-top .why-back:active,.why-top .why-hear:active,.g-music:active{transform:scale(.88)}
+.g-right{justify-self:end;display:flex;gap:8px}
+.g-music:focus-visible{outline:3px solid #1f6f9a;outline-offset:2px}
+.why>.why-top .why-dots{gap:10px;align-items:flex-start}
+.why>.why-top .why-dots li{display:flex;flex-direction:column;align-items:center;min-width:46px;padding:0;border-radius:0;background:none;box-shadow:none;color:#fff3d2;font-size:12px;line-height:14px;text-shadow:0 0 2px #3b210a,0 0 2px #3b210a,0 1px 2px #3b210a,1px 0 1px #3b210a,-1px 0 1px #3b210a}
+.why>.why-top .why-dots li::before{content:"";width:34px;height:34px;background:url(art/g-paw0.webp) center/contain no-repeat;filter:drop-shadow(0 3px 2px #3b210a55)}
+.why>.why-top .why-dots li.on::before{background-image:url(art/g-paw1.webp);animation:gPulse 1.4s ease-in-out infinite}
+.why>.why-top .why-dots li.done::before{background-image:url(art/g-paw2.webp);animation:gStamp .5s cubic-bezier(.3,1.7,.5,1)}
+.why>.why-top .why-dots li.on{color:#ffe27a}
+@keyframes gPulse{50%{transform:scale(1.14)}}
+@keyframes gStamp{from{transform:scale(2.3) rotate(-24deg);opacity:0}}
+/* 매달린 나무 간판: 안내 글·제목 */
+.why-msg,.why-title{border:solid transparent;border-width:0 1px;border-image:url(art/g-sign.webp) 122 150 62 150 fill/22px 30px 13px 30px/13px 4px 2px 4px stretch;background:none;box-shadow:none;color:#fff6dc;text-shadow:0 2px 0 #5a3413,0 0 5px #4a2a0f;filter:drop-shadow(0 6px 4px #3b210a55)}
+.why-msg{padding-left:30px;padding-right:30px}
+.why-title{padding:10px 44px 11px;border-image-width:44px 60px 24px 60px;border-image-outset:28px 6px 7px 6px;color:#ffe9bd}
+.why-title b{color:#fff;text-shadow:0 4px 0 #5a3413,0 0 8px #4a2a0f}
+.why-intro .why-title{animation:gDrop .7s cubic-bezier(.3,1.5,.5,1)}
+@keyframes gDrop{from{transform:translateY(-130%) rotate(-3deg)}}
+/* 식: 굵은 흰 테두리 만화 글자 */
+.why-eq{text-shadow:3px 0 0 #fff,-3px 0 0 #fff,0 3px 0 #fff,0 -3px 0 #fff,2px 2px 0 #fff,-2px 2px 0 #fff,2px -2px 0 #fff,-2px -2px 0 #fff,0 6px 0 #7a4a1c,0 9px 8px #3b210a66}
+/* 말랑한 게임 단추 */
+.why-btn{border:solid transparent;border-width:0 1px;border-image:url(art/g-btn-cream.webp) 74 92 84 92 fill/24px 30px 28px 30px stretch;background:none;box-shadow:none;filter:drop-shadow(0 6px 4px #3b210a55);transition:transform .1s,filter .1s}
+.why-btn.primary{border-image-source:url(art/g-btn-gold.webp);background:none;box-shadow:none;color:#5a3408;text-shadow:0 1px 0 #fff3b0}
+.why-btn:active{transform:translateY(5px) scale(.97);box-shadow:none;filter:drop-shadow(0 1px 1px #3b210a55)}
+.why-btn.primary:only-child:not(:disabled){position:relative}
+.why-btn.primary:only-child:not(:disabled)::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:26px;box-shadow:0 0 18px 7px #ffe27a;pointer-events:none;animation:gCall 1.5s ease-in-out infinite}
+@keyframes gCall{0%,100%{opacity:.1}50%{opacity:1}}
+/* 넓적한 흰 카드 대신 나무 테두리 판 */
+.why-stage.duo .why-set,.why-loose,.w01-panel,.w04-loose,.w05-side,.w06-card,.w07-panel,.w08-card,.w09-side,.w10-side,.w11-side,.w12-demo,.w15-mini,.w16-set.w16-mini,.w18-card,.w19-card,.w20-card,.w20-board,.w21-card,.w22-card,.w24-card,.w25-panel,.w28-card,.w29-card,.w32-card,.w33-card,.w34-card,.w35-card,.w36-card,.w38-card,.w39-card,.w40-side,.w40-card,.w41-panel,.w47-card{background:#f3e3c3 url(art/g-paper.webp) center/cover;box-shadow:inset 0 0 0 5px #a9672f,inset 0 0 0 7px #7d461a,inset 0 4px 0 7px #7d461a33,0 0 0 2px #7d461a,0 8px 0 #7d461a,0 15px 14px #3b210a66}
+/* 어른용 글 */
+.why-stage .why-note{background:#fff6dfe8;box-shadow:0 0 0 2px #a9672f,0 4px 0 2px #7d461a}
+/* 단계 알림 */
+.g-step{position:absolute;left:50%;top:34%;z-index:25;display:flex;align-items:center;gap:12px;padding:16px 58px 18px;border:1px solid transparent;border-image:url(art/g-sign.webp) 122 150 62 150 fill/48px 66px 26px 66px/30px 6px 3px 6px stretch;color:#fff;font-size:44px;line-height:1.15;font-weight:800;white-space:nowrap;text-shadow:0 4px 0 #5a3413,0 0 8px #4a2a0f;filter:drop-shadow(0 12px 8px #3b210a77);pointer-events:none;animation:gStep 1.25s cubic-bezier(.3,1.4,.5,1) forwards}
+.g-step img{width:60px;height:60px}
+@keyframes gStep{0%{transform:translate(-50%,-70vh) rotate(-6deg)}32%{transform:translate(-50%,-50%) rotate(1.5deg)}42%,74%{transform:translate(-50%,-50%);opacity:1}100%{transform:translate(-50%,-70vh);opacity:.6}}
+/* 한 주 성공 */
+.g-clear{position:absolute;inset:0;z-index:26;display:grid;place-items:center;pointer-events:none;background:radial-gradient(#fff3b0aa,#fff0 60%);animation:gFade 2.7s ease-in forwards}
+.g-clear div{position:relative;width:min(300px,60vw);text-align:center}
+.g-clear .chest{width:72%;animation:gStamp .6s cubic-bezier(.3,1.7,.5,1)}
+.g-clear .star{position:absolute;left:50%;top:38%;width:24%;margin-left:-12%;animation:gStar 1s cubic-bezier(.2,1.2,.4,1) .35s both}
+.g-clear b{display:grid;place-items:center;margin-top:-8%;min-height:72px;padding:0 40px 14px;background:url(art/g-ribbon.webp) center/100% 100%;color:#fff;font-size:34px;font-weight:800;text-shadow:0 3px 0 #8a1f12;animation:gStamp .5s cubic-bezier(.3,1.6,.5,1) .25s both}
+@keyframes gStar{from{transform:scale(0)}to{transform:translate(var(--a),var(--b)) rotate(var(--c))}}
+@keyframes gFade{85%{opacity:1}100%{opacity:0}}
+@media(max-width:520px){.why>.why-top .why-dots{gap:2px}.why>.why-top .why-dots li{min-width:42px}.why>.why-top .why-back,.why>.why-top .why-hear,.g-music{width:44px;height:44px}.g-right{gap:3px}.why-msg{padding-left:15px;padding-right:15px;border-image-width:20px 22px 11px 22px}.why-title{padding:8px 30px 9px;border-image-width:38px 46px 20px 46px;border-image-outset:26px 6px 6px 6px}.g-step{font-size:34px;padding:14px 44px 16px;border-image-width:40px 52px 22px 52px}.g-step img{width:46px;height:46px}}
+@media(max-width:400px){.why>.why-top{gap:2px;padding-left:5px;padding-right:5px}}
+@media(max-width:350px){.why>.why-top .why-dots li{min-width:37px;font-size:11px}.why>.why-top .why-dots li::before{width:30px;height:30px}.why>.why-top .why-back,.why>.why-top .why-hear,.g-music{width:44px;height:44px}}
+@media(max-height:480px){.why{--top:46px}.why>.why-top{padding-top:1px}.why>.why-top .why-dots li::before{width:30px;height:30px}.why>.why-top .why-back,.why>.why-top .why-hear,.g-music{width:44px;height:44px}.why-title{padding:8px 40px 10px;border-image-outset:18px 6px 3px 6px}}

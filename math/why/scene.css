@@ -1,0 +1,41 @@
+/* 1~16주 첫 장면·말하기 장면(scene.js)과 주마다 다른 배경. 크기는 모두 무대 크기에 맞춰 줄어드니 화면 밖으로 나가지 않는다. */
+.why-scene:has(.s-st-cover) .why-msg,.why-scene:has(.s-st-cover) .why-eq{display:none}
+.why-stage .why-intro.s-on{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:space-between;position:absolute;inset:4px 0;width:auto;max-width:none;gap:6px;min-height:0;container-type:size}
+.why-stage:has(>.s-on){position:relative}
+.why-intro.s-on .why-title{flex:none;max-width:100%}
+.why-stage .why-intro.s-on .dogs{--s:min(1cqw,1.75cqh);flex:1;min-height:0;width:100%;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:flex-end;justify-content:center;gap:calc(var(--s)*2);margin:0;padding:0}
+.why-stage .why-intro.s-tell .dogs{--s:min(1cqw,1.6cqh)}
+.why-stage .why-intro.s-on .dogs>.why-dog{flex:none;margin:0;position:static}
+.why-stage .why-intro.s-on .dogs>.s-dough{width:calc(var(--s)*30);height:calc(var(--s)*36)}
+.why-stage .why-intro.s-on .dogs>.s-ron{width:calc(var(--s)*17);height:calc(var(--s)*19)}
+.s-hide{display:none!important}
+.s-hero{position:relative;flex:none;width:calc(var(--s)*46);aspect-ratio:4/3;container-type:inline-size}
+.s-p{position:absolute;height:auto;rotate:var(--r,0deg);animation:sIn .5s cubic-bezier(.3,1.5,.5,1) backwards;animation-delay:calc(.12s + var(--i)*.022s)}
+img.s-p{filter:drop-shadow(0 .8cqw .5cqw #5a3d1c55);-webkit-user-drag:none}
+@keyframes sIn{from{opacity:0;transform:translateY(-14%) scale(.5)}}
+.s-tag{display:grid;place-items:center;min-height:9cqw;padding:.4cqw 0;border-radius:99px;background:#fffdf4;box-shadow:0 .9cqw 0 #d9b98a;color:#4a2f12;font-size:7cqw;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap}
+.s-tag.gold{background:linear-gradient(#ffe27a,#ffbf2e);box-shadow:0 .9cqw 0 #c98a12;color:#5a3408;font-size:10cqw}
+.s-tag.blue{background:#2f7fc2;box-shadow:0 .9cqw 0 #1d5a90;color:#fff}.s-tag.red{background:#dd5340;box-shadow:0 .9cqw 0 #a93625;color:#fff}
+.s-tag.flat,.s-tag.num,.s-tag.digit{background:none;box-shadow:none}.s-tag.flat{font-size:6cqw}.s-tag.num{font-size:7cqw}.s-tag.digit{font-size:14cqw;line-height:1;padding:0}
+.s-card{border-radius:5cqw;box-shadow:inset 0 0 0 .8cqw #fff8,0 1.2cqw 1.4cqw #5a3d1c44}
+.s-card.green{background:#5dbb76 url(art/w05-mat-g.webp) center/130% 130%}.s-card.yellow{background:#e2bf45 url(art/w05-mat-y.webp) center/130% 130%}
+.s-card.brown{background:#c8935b}.s-card.cream{background:#fffaebdd}
+.s-card.blue{background:#fffaebdd;box-shadow:inset 0 0 0 1.4cqw #3c86c4,0 1.2cqw 1.4cqw #5a3d1c44}.s-card.red{background:#fffaebdd;box-shadow:inset 0 0 0 1.4cqw #dd5340,0 1.2cqw 1.4cqw #5a3d1c44}
+.s-tray{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.4cqw;padding:2.2cqw;border-radius:5cqw;background:#d9a968 url(art/wood.webp) center/40cqw;box-shadow:inset 0 0 0 .5cqw #a8733a,inset 0 .8cqw 0 .5cqw #f6d9a6,0 1.6cqw 0 #9a6630,0 3cqw 3cqw #5a3d1c55}
+.s-tray span{display:grid;min-width:0;min-height:0;overflow:hidden;place-items:center;aspect-ratio:1;border-radius:22%;background:#b98447;box-shadow:inset 0 1cqw 1.4cqw #6b431a99,inset 0 -.4cqw 0 #f1cf9a}
+.s-tray img{width:84%;height:84%;object-fit:contain;filter:drop-shadow(0 .5cqw .4cqw #5a3d1c66)}
+.s-tray .ask{color:#ffe98a;font-size:10cqw;line-height:1;font-weight:800;animation:sAsk 1.3s ease-in-out infinite}
+@keyframes sAsk{50%{box-shadow:inset 0 1cqw 1.4cqw #6b431a99,0 0 0 .7cqw #ffd451,0 0 3cqw 1cqw #ffe98a}}
+.s-see{aspect-ratio:4/3;container-type:inline-size;transform-origin:50% 62%}
+.s-own>.w13-field{position:absolute;inset:auto 0 0;margin:auto;width:78cqw}
+/* 어른용 안내 글: 멀리서도 읽히게 */
+.why-stage .why-note{font-size:clamp(14px,1.75vw,20px);line-height:1.45;padding:8px 18px;border-radius:18px;background:#fffdf4f2;box-shadow:0 3px 0 #d9b98a;word-break:keep-all;text-wrap:balance}
+.why-intro.s-on .why-note{flex:none;max-width:min(100%,900px)}
+/* 세로 화면: 물건을 위에 크게, 강아지는 아래 양쪽 */
+@container (max-aspect-ratio:1/1){
+  .why-stage .why-intro.s-on .dogs{--s:min(1cqw,.62cqh);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;grid-template-areas:"h h" "d r";align-content:space-evenly;align-items:end;justify-items:center;gap:calc(var(--s)*3) 0}
+  .why-stage .why-intro.s-tell .dogs{--s:min(1cqw,.56cqh)}
+  .s-hero{grid-area:h}.s-hero{width:calc(var(--s)*92)}
+  .why-stage .why-intro.s-on .dogs>.s-dough{grid-area:d;width:calc(var(--s)*42);height:calc(var(--s)*48)}
+  .why-stage .why-intro.s-on .dogs>.s-ron{grid-area:r;width:calc(var(--s)*25);height:calc(var(--s)*27)}
+}
