@@ -1,0 +1,68 @@
+# 게임 효과음 출처
+
+ElevenLabs · elevenlabs.io/sound-effects
+
+공식 공개 효과음에서 필요한 구간을 골라 길이, 재생 속도, 음량과 주파수 균형을 조절하고 장면에 맞춰 혼합했습니다. 배경음악이나 음성 합성은 사용하지 않았습니다. 효과음은 게임에 내장되어 있으며 재생할 때 서버에 연결하지 않습니다.
+
+## 장면별 구성
+
+| 동작 | 코드 | 사용한 소리 | 재생 길이 |
+| --- | --- | --- | --- |
+| 메뉴 선택 | tap | pop0 | 0.104초 |
+| 앞발 휘두르기 | paw | running6, thud3 | 0.148초 |
+| 상자 충돌 | bump | thud9, thud3 | 0.363초 |
+| 점프 | jump | jump0, running6 | 0.23초 |
+| 피자와 쿠키 획득 | cookie | pop1, pop0 | 0.209초 |
+| 미션 성공 | win | correct1 | 0.521초 |
+| 스티커 획득 | toast | coin7, poof3 | 0.37초 |
+| 다시 풀기 | hmm | wrong2, pop0 | 0.267초 |
+| 기계 작동 | wheel | speed4, vacuum7 | 0.505초 |
+| 컵 착지와 물방울 | cup | ceramic3, thud8, poof5 | 0.412초 |
+| 화분 착지와 흙 쏟아짐 | pot | thud9, ceramic10, running3 | 0.74초 |
+| 청소기 모터 | vac | vacuum7 | 1.761초 |
+| 부스터 질주 | boost | swoosh5, swoosh10 | 0.874초 |
+| 정답 길 통과 | gate | correct7, pop0 | 0.496초 |
+| 출발 카운트 | tick | countdown8, pop1 | 0.202초 |
+| 출발 신호 | launch | dog10, running6 | 0.346초 |
+| 레이스 완주 | finish | dog6, correct9 | 0.883초 |
+| 앞발 착지 | step | thud8, running9 | 0.121초 |
+| 뒷발 착지 | stepB | thud8, running9 | 0.121초 |
+| 차선 이동 | lane | running6 | 0.146초 |
+| 친구 선택 | bark | dog6 | 0.36초 |
+
+## 사용한 음원의 식별 정보
+
+| 코드 | ElevenLabs 원본 페이지 | 파일명 또는 공개 항목 ID |
+| --- | --- | --- |
+| ceramic10 | https://elevenlabs.io/sound-effects/ceramic | i21t78szc2r.mp3 |
+| ceramic3 | https://elevenlabs.io/sound-effects/ceramic | h3li4sqcijj.mp3 |
+| coin7 | https://elevenlabs.io/sound-effects/coin | b11wbgFFqxbwFrPk5YMi |
+| correct1 | https://elevenlabs.io/sound-effects/correct | 8xy02lkem7v-correct-sfx-1.mp3 |
+| correct7 | https://elevenlabs.io/sound-effects/correct | rpzrzqkjkd-correct-sfx-7.mp3 |
+| correct9 | https://elevenlabs.io/sound-effects/correct | oeicnc32f7-correct-sfx-9.mp3 |
+| countdown8 | https://elevenlabs.io/sound-effects/countdown | prgk1aonwv-countdown-sfx-8.mp3 |
+| dog10 | https://elevenlabs.io/sound-effects/dog | oLvIDmCC2VbsnRHmtwh9 |
+| dog6 | https://elevenlabs.io/sound-effects/dog | tCtjf0KMsyseYe3cvls2 |
+| jump0 | https://elevenlabs.io/sound-effects/jump | lkfcguq03vo-jump-sfx-0.mp3 |
+| poof3 | https://elevenlabs.io/sound-effects/poof | q8dmyiw8vq-poof-sfx-3.mp3 |
+| poof5 | https://elevenlabs.io/sound-effects/poof | r78ec11pk9-poof-sfx-6.mp3 |
+| pop0 | https://elevenlabs.io/sound-effects/pop | UBKJxnYvIygCfJzQEpNM |
+| pop1 | https://elevenlabs.io/sound-effects/pop | K5JEbEoZKaQR7zcaS4ow |
+| running3 | https://elevenlabs.io/sound-effects/running | 58a8cmwa9so-running-sfx-3.mp3 |
+| running6 | https://elevenlabs.io/sound-effects/running | di3qb82a8-running-sfx-6.mp3 |
+| running9 | https://elevenlabs.io/sound-effects/running | efpel1h8q2i-running-sfx-9.mp3 |
+| speed4 | https://elevenlabs.io/sound-effects/speed | ubuonqdytqa.mp3 |
+| swoosh10 | https://elevenlabs.io/sound-effects/swoosh | rtk72bqfn9h.mp3 |
+| swoosh5 | https://elevenlabs.io/sound-effects/swoosh | fd2yz5u37wt.mp3 |
+| thud3 | https://elevenlabs.io/sound-effects/thud | b102ismmvb9-thud-sfx-3.mp3 |
+| thud8 | https://elevenlabs.io/sound-effects/thud | udppvicmdzc-thud-sfx-8.mp3 |
+| thud9 | https://elevenlabs.io/sound-effects/thud | 1jh94e1rktf-thud-sfx-9.mp3 |
+| vacuum7 | https://elevenlabs.io/sound-effects/vacuum | igl3ficfyqe-vacuum-sfx-7.mp3 |
+| wrong2 | https://elevenlabs.io/sound-effects/wrong | ji8qoh0tk9l-wrong-sfx-2.mp3 |
+
+## 출시 전 권리 확인
+
+상용 출시 담당자는 사용하려는 배포 방식과 해당 음원에 허용된 이용 범위를 ElevenLabs 약관에 따라 확인하고 증빙을 보관하세요. 이 프로젝트에 상업용 계정의 이용 증빙은 포함하지 않았습니다. 게임과 분리해 음원 묶음으로 배포하지 마세요. 앱의 설정과 등록 문구에 제공처를 표시했습니다.
+
+https://elevenlabs.io/terms-of-use
+https://elevenlabs.io/creative-terms
