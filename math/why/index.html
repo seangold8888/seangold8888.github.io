@@ -6,19 +6,26 @@
 <meta name="theme-color" content="#cfe6c2">
 <title>왜 그럴까? 1년 여행 · 재이의 수학놀이터</title>
 <link rel="icon" href="../../icon.png">
-<link rel="stylesheet" href="map.css?v=1">
+<link rel="stylesheet" href="map.css?v=4">
 <link rel="stylesheet" href="../../assets/play-ui.css">
 </head>
 <body>
 <main class="map">
-  <header class="map-top"><a href="../" class="map-back" aria-label="수학놀이터로 돌아가기">← 놀이터</a></header>
+  <header class="map-top"><a href="../" class="map-back" aria-label="수학놀이터로 돌아가기">← 놀이터</a><a href="account.html" class="map-back map-parent">부모님</a></header>
   <section class="map-hero">
     <div class="map-title"><p>한 주에 하나씩, 1년 여행</p><h1>왜 그럴까?</h1><p id="mapCount" class="map-count"></p></div>
     <img class="map-dog" src="art/dough-point.webp" alt="도우"><img class="map-dog small" src="art/ronnie-run.webp" alt="로니">
   </section>
+  <div id="mapKids" class="map-kids" role="group" aria-label="누가 할까?" hidden></div>
+  <section id="mapAgain" class="map-term map-again" hidden></section>
+  <a class="map-lake" href="mirror.html" aria-label="물에 비친 그림: 반쪽을 찍어 그림을 깨우는 놀이">
+    <img class="l1" src="art/m-butterfly.webp" alt=""><img class="l2" src="art/m-fish.webp" alt=""><img class="l3" src="art/m-turtle.webp" alt="">
+    <span><strong>물에 비친 그림</strong><small>반쪽을 찍어서 깨우기</small></span>
+  </a>
   <div id="mapList"></div>
 </main>
-<script src="weeks.js?v=5"></script>
-<script src="map.js?v=1"></script>
+<script src="memory.js?v=1"></script>
+<script src="weeks.js?v=9"></script>
+<script src="map.js?v=2"></script>
 </body>
 </html>

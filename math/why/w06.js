@@ -199,8 +199,8 @@
       if (calm) return wait(60);
       const s = scene.getBoundingClientRect(), tr = tray.getBoundingClientRect(), size = Math.max(30, Math.min(56, tr.width / 7));
       for (let i = 0; i < v; i++) {
-        const b = img(HEART, "w06-extra"), dir = i % 2 ? 1 : -1, x = tr.left - s.left + tr.width * (0.12 + 0.76 * (i + 0.5) / v) - size / 2;
-        b.style.width = b.style.height = size + "px"; b.style.left = x + "px"; b.style.top = (tr.top - s.top + tr.height * 0.25) + "px";
+        const b = img(HEART, "w06-extra"), dir = i % 2 ? 1 : -1, x = tr.left - s.left - scene.clientLeft + tr.width * (0.12 + 0.76 * (i + 0.5) / v) - size / 2;
+        b.style.width = b.style.height = size + "px"; b.style.left = x + "px"; b.style.top = (tr.top - s.top - scene.clientTop + tr.height * 0.25) + "px";
         scene.appendChild(b);
         b.animate([
           { transform: "translateY(-240px) rotate(0deg)", opacity: 0 },

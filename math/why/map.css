@@ -26,5 +26,26 @@ a{color:inherit;text-decoration:none}
 .map-stone b{position:relative;min-width:26px;padding:1px 6px;border-radius:13px;background:#fffdf4;font-size:15px;text-align:center;color:#5a3d1c;font-variant-numeric:tabular-nums}
 .map-text{display:flex;flex-direction:column;gap:2px;min-width:0}
 .map-text strong{font-size:18px;line-height:1.25}.map-text small{font-size:14px;color:inherit;opacity:.8}
-@media(max-width:520px){.map-hero{min-height:180px}.map-title h1{font-size:34px}.map-dog{width:120px;height:120px}.map-dog.small{width:70px;height:70px}.map-grid{grid-template-columns:1fr 1fr}.map-week{min-height:68px;padding:6px 8px;gap:6px}.map-stone{flex-basis:42px;height:42px}.map-text strong{font-size:15px}.map-text small{font-size:12px}}
+@media(max-width:520px){.map-hero{min-height:196px;padding:12px 8px 0;gap:0}.map-title{position:relative;z-index:1;flex:none;align-self:flex-start;padding:8px 14px}.map-title p{font-size:14px}.map-title h1{font-size:32px;white-space:nowrap}.map-dog{width:120px;height:120px;margin-left:-28px}.map-dog.small{width:60px;height:60px;margin-left:-14px}.map-grid{grid-template-columns:1fr 1fr}.map-week{min-height:68px;padding:6px 8px;gap:6px}.map-stone{flex-basis:42px;height:42px}.map-text strong{font-size:15px}.map-text small{font-size:12px}}
 @media(max-width:350px){.map-grid{grid-template-columns:1fr}}
+/* 부모님 단추, 아이 고르기, 다시 만나기 */
+.map-parent{margin-left:auto}
+.map-kids{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.map-kid{min-height:46px;padding:0 20px;border:0;border-radius:23px;background:#fffdf4;box-shadow:0 3px #b9cfa9;color:#4a5b33;font:inherit;font-size:18px;cursor:pointer}
+.map-kid.on{background:#4a5b33;color:#fffdf4;box-shadow:0 3px #2f3c1f}
+.map-kid:focus-visible{outline:3px solid #1f6f9a;outline-offset:3px}
+.map-again{padding:14px 14px 18px;border-radius:24px;background:#fffdf4;box-shadow:0 6px 0 #d9b98a}
+.map-again .map-grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.map-again .map-week.ready{background:#ffe9a8}
+.map-term[hidden],.map-kids[hidden]{display:none}
+@media(max-width:360px){.map-hero{justify-content:flex-end;min-height:216px}.map-title{position:absolute;left:8px;top:10px}.map-dog{width:104px;height:104px}}
+/* 호숫가 입구: 물에 비친 그림 놀이 */
+.map-lake{position:relative;display:flex;align-items:center;min-height:170px;margin-top:18px;padding:14px 20px;border-radius:26px;overflow:hidden;background:#7cc4d8 url(art/m-lake.webp) center/cover;box-shadow:0 0 0 5px #a9672f,0 0 0 7px #7d461a,0 14px 0 #7d461a,0 20px 18px #3b210a44}
+.map-lake span{position:relative;z-index:1;padding:20px 48px 20px;border:1px solid transparent;border-image:url(art/g-sign.webp) 122 150 62 150 fill/36px 52px 20px 52px/14px 4px 2px 4px stretch;color:#fff;text-align:center;text-shadow:0 2px 0 #5a3012,0 0 5px #5a3012}
+.map-lake strong{display:block;font-size:28px;line-height:1.25;white-space:nowrap}.map-lake small{font-size:16px;white-space:nowrap}
+.map-lake img{position:absolute;object-fit:contain;filter:drop-shadow(0 6px 5px #1b4a6677);animation:mapBob 2s ease-in-out infinite alternate}
+.map-lake .l1{right:7%;top:8%;width:112px}.map-lake .l2{right:27%;bottom:12%;width:140px;animation-delay:-.8s}.map-lake .l3{right:5%;bottom:6%;width:92px;animation-delay:-1.4s}
+@keyframes mapBob{to{transform:translateY(-9px) rotate(4deg)}}
+.map-lake:active{transform:translateY(4px)}.map-lake:focus-visible{outline:4px solid #1f6f9a;outline-offset:9px}
+@media(max-width:520px){.map-lake{align-items:flex-start;min-height:196px;padding:12px}.map-lake span{padding:16px 34px 14px}.map-lake strong{font-size:22px}.map-lake small{font-size:14px}.map-lake .l1{right:4%;top:44%;width:78px}.map-lake .l2{right:auto;left:8%;bottom:8%;width:104px}.map-lake .l3{right:33%;bottom:6%;width:78px}}
+@media(prefers-reduced-motion:reduce){.map-lake img{animation:none}}

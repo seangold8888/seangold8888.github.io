@@ -133,9 +133,9 @@ test("Wonder Card voices are warmed in the background and the retired Story Thea
   assert.ok(!sw.NAVIGATION_ROUTES.includes("story"));
 });
 
-test("cache generation v398 preserves versioned card assets and canonical navigation aliases", () => {
-  assert.equal(sw.CACHE_VERSION, "v398");
-  assert.match(sw.STATIC_CACHE, /^adventure-box-v398-/);
+test("cache generation v406 preserves versioned card assets and canonical navigation aliases", () => {
+  assert.equal(sw.CACHE_VERSION, "v406");
+  assert.match(sw.STATIC_CACHE, /^adventure-box-v406-/);
   for (const asset of ["./cards/js/element-theater.js?v=4", "./cards/element-theater.css?v=1"]) {
     assert.equal(sw.CORE_SHELL.filter(entry => entry === asset).length, 1);
     assert.ok(fs.existsSync(path.join(siteRoot, asset.split("?")[0])));
@@ -390,7 +390,7 @@ test("audio downloads still time out instead of hanging", () => {
 });
 
 test("big media and saved voices live in caches that survive a deploy", () => {
-  assert.match(sw.STATIC_CACHE, /^adventure-box-v398-static$/);
+  assert.match(sw.STATIC_CACHE, /^adventure-box-v406-static$/);
   assert.equal(sw.RUNTIME_CACHE, "adventure-box-media-" + sw.MEDIA_REVISION);
   assert.equal(sw.AUDIO_CACHE, "adventure-box-audio-" + sw.MEDIA_REVISION);
   assert.doesNotMatch(sw.RUNTIME_CACHE, /v\d+/, "the media cache name must not carry the deploy number");
@@ -448,5 +448,37 @@ test("this deploy's static copy wins over an older long-lived media copy", async
   } finally {
     global.caches = originalCaches;
     global.fetch = originalFetch;
+  }
+});
+
+test("overwritten pictures and voices are dropped from the device once, everything else stays", async () => {
+  const originalCaches = global.caches;
+  const store = new Map();
+  const cacheFor = name => {
+    if (!store.has(name)) store.set(name, new Map());
+    const map = store.get(name);
+    return {
+      keys: async () => [...map.keys()].map(url => new Request(url)),
+      match: async request => map.has(request.url || request) ? map.get(request.url || request).clone() : undefined,
+      put: async (request, response) => { map.set(request.url || request, response); },
+      delete: async request => map.delete(request.url || request),
+    };
+  };
+  const at = path => new URL(path, "http://localhost/").href;
+  try {
+    global.caches = { open: async name => cacheFor(name) };
+    const media = cacheFor(sw.RUNTIME_CACHE), audio = cacheFor(sw.AUDIO_CACHE);
+    await media.put(at("math/why/art/ronnie-run.webp"), new Response("old ronnie"));
+    await media.put(at("math/why/art/dough-cheer.webp?v=1"), new Response("old dough"));
+    await media.put(at("math/why/art/w45-keep.webp"), new Response("keep"));
+    await audio.put(at("math/why/voice/keep.mp3"), new Response("keep"));
+    assert.equal(await sw.dropOverwrittenMedia(), 2);
+    assert.deepEqual([...store.get(sw.AUDIO_CACHE).keys()], [at("math/why/voice/keep.mp3")]);
+    assert.ok(await media.match(at("math/why/art/w45-keep.webp")));
+    await media.put(at("math/why/art/ronnie-run.webp"), new Response("new ronnie"));
+    assert.equal(await sw.dropOverwrittenMedia(), 0, "the new copy is not downloaded again");
+    for (const file of sw.OVERWRITTEN_MEDIA) assert.ok(fs.existsSync(path.join(__dirname, "../..", file)), file);
+  } finally {
+    global.caches = originalCaches;
   }
 });

@@ -23,6 +23,7 @@
       try {
         if (voice) { voice.pause(); }
         voice = new Audio((cfg.voice || "voice/") + name + ".mp3"); const p = voice.play(); if (p && p.catch) p.catch(function () {});
+        document.dispatchEvent(new CustomEvent("why-voice", { detail: voice }));   // 배경 음악 줄이기(game.js)
       } catch (e) {}
     }
     $("whyHear").addEventListener("click", function () { if (lastVoice) speak(lastVoice); });
@@ -42,11 +43,13 @@
     // 그 사이에 또 누르면 아직 앞 단추를 누르던 손이므로 0.6초를 다시 센다. 아무리 눌러도 1.8초 뒤에는 받는다
     function button(label, cls, fn) {
       const b = el("button", "why-btn" + (cls ? " " + cls : ""), label), born = Date.now(); let until = born + 600; b.type = "button";
-      b.addEventListener("click", function () { const now = Date.now(); if (!calm && now < until) { until = Math.min(now + 600, born + 1800); return; } sfx("tap", 0.5); fn(); });
+      b.addEventListener("click", function () { const now = Date.now(); if (!calm && now < until) { until = Math.min(now + 600, born + 1800); return; } sfx("g_btn", 0.6); fn(); if (b.disabled && b.isConnected && (at === 1 || at === 2)) miss[at - 1]++; });   // 누른 뒤 꺼진 단추 = 다시 고른 것
       actions.appendChild(b); return b;
     }
     // 무대를 비우고 수업 순서 표시를 step(0~3, 시작 화면은 -1)으로 맞춘다
+    let at = -1; const miss = [0, 0];   // 눈으로·견주기에서 다시 고른 횟수(다시 만날 날을 정할 때만 쓴다)
     function clear(step) {
+      at = step;
       stage.textContent = ""; stage.className = "why-stage"; actions.textContent = ""; eq.textContent = "";
       for (let i = 0; i < dots.length; i++) dots[i].className = i < step ? "done" : (i === step ? "on" : "");
     }
@@ -57,12 +60,12 @@
       const s = scene.getBoundingClientRect(), t = target.getBoundingClientRect();
       for (let i = 0; i < count; i++) {
         const b = img(srcs[i % srcs.length], "why-bit"), ang = Math.PI * 2 * i / count + Math.random() * 0.5, far = 110 + Math.random() * 120;
-        b.style.left = (t.left - s.left + t.width / 2 - 17) + "px"; b.style.top = (t.top - s.top + t.height / 2 - 17) + "px";
+        b.style.left = (t.left - s.left - scene.clientLeft + t.width / 2 - 17) + "px"; b.style.top = (t.top - s.top - scene.clientTop + t.height / 2 - 17) + "px";
         b.style.setProperty("--dx", Math.cos(ang) * far + "px"); b.style.setProperty("--dy", (Math.sin(ang) * far - 60) + "px"); b.style.setProperty("--rot", (Math.random() * 540 - 270) + "deg");
         scene.appendChild(b); setTimeout(function () { b.remove(); }, 1050);
       }
     }
-    function finish() { try { if (window.WhyWeeks) window.WhyWeeks.finish(cfg.week); } catch (e) {} }
+    function finish() { document.dispatchEvent(new CustomEvent("why-clear")); if (/[?&]demo=1/.test(location.search)) return;   /* 소개 페이지 맛보기는 기록하지 않는다 */ try { if (window.WhyWeeks) window.WhyWeeks.finish(cfg.week, miss.slice()); } catch (e) {} miss[0] = miss[1] = 0; }
     return { eq: eq, msg: msg, stage: stage, actions: actions, scene: scene, calm: calm, DOG: DOG, RON: RON, sfx: sfx, speak: speak, wait: wait, el: el, img: img, say: say, josa: josa, setEq: setEq, button: button, clear: clear, burst: burst, finish: finish };
   } };
 })();

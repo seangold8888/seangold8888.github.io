@@ -69,7 +69,7 @@
   function size() { table(); return (last = [stage.clientWidth, stage.clientHeight]); }
   // 배경 그림의 식탁 끝선(위에서 LINE)을 무대 위쪽에 맞춘다: 구이판이 벽·창문 앞에 떠 보이지 않는다
   const LINE = .27;
-  function table() { const W = sceneBox.clientWidth, H = sceneBox.clientHeight, to = stage.offsetTop - 4, h = Math.max(H, W / 1.5 + 1, (H - to) / (1 - LINE)); sceneBox.style.backgroundSize = "auto " + px(h); sceneBox.style.backgroundPosition = "50% " + px(Math.min(0, to - h * LINE)); }
+  function table() { const W = sceneBox.offsetWidth, H = sceneBox.offsetHeight, to = stage.offsetTop + sceneBox.clientTop - 4, h = Math.max(H, W / 1.5 + 1, (H - to) / (1 - LINE)); sceneBox.style.backgroundSize = "auto " + px(h); sceneBox.style.backgroundPosition = "50% " + px(Math.min(0, to - h * LINE)); }
   function refit() { if (cur && !cur.held && (Math.abs(stage.clientWidth - last[0]) > 4 || Math.abs(stage.clientHeight - last[1]) > 4)) cur.fit(); }
   window.addEventListener("resize", refit); if (window.ResizeObserver) new ResizeObserver(refit).observe(stage);
   function inside(n, e, pad) { const r = n.getBoundingClientRect(); return e.clientX > r.left - pad && e.clientX < r.right + pad && e.clientY > r.top - pad && e.clientY < r.bottom + pad; }

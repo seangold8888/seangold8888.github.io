@@ -46,21 +46,21 @@
     ["fall", "7단과 9단", "10단에서 빼기", "w34.html"],
     ["fall", "1단과 0의 곱", "곱해도 그대로, 곱하면 0", "w35.html"],
     ["fall", "곱셈표는 네모", "돌려도 같은 수", "w36.html"],
-    ["fall", "1m는 100cm", "큰 자와 작은 자"],
-    ["fall", "길이 더하기와 빼기", "m는 m끼리, cm는 cm끼리"],
-    ["fall", "몇 시 몇 분", "긴바늘 한 칸은 5분"],
-    ["fall", "1시간은 60분", "긴바늘 한 바퀴"],
-    ["fall", "달력", "일주일은 7일씩"],
-    ["fall", "표로 정리하기", "세어서 칸에 적기"],
-    ["fall", "그래프", "한눈에 보이게"],
-    ["fall", "수 규칙 찾기", "덧셈표와 곱셈표"],
-    ["fall", "모양 규칙 찾기", "쌓기와 무늬"],
-    ["wrap", "2학년 돌아보기 1", "수와 계산"],
-    ["wrap", "2학년 돌아보기 2", "도형과 재기"],
-    ["wrap", "나눗셈 맛보기", "똑같이 나눠 주기"]
+    ["fall", "1m는 100cm", "큰 자와 작은 자", "w37.html"],
+    ["fall", "길이 더하기와 빼기", "m는 m끼리, cm는 cm끼리", "w38.html"],
+    ["fall", "몇 시 몇 분", "긴바늘 한 칸은 5분", "w39.html"],
+    ["fall", "1시간은 60분", "긴바늘 한 바퀴", "w40.html"],
+    ["fall", "달력", "일주일은 7일씩", "w41.html"],
+    ["fall", "표로 정리하기", "세어서 칸에 적기", "w42.html"],
+    ["fall", "그래프", "한눈에 보이게", "w43.html"],
+    ["fall", "수 규칙 찾기", "덧셈표와 곱셈표", "w44.html"],
+    ["fall", "모양 규칙 찾기", "쌓기와 무늬", "w45.html"],
+    ["wrap", "2학년 돌아보기 1", "수와 계산", "w46.html"],
+    ["wrap", "2학년 돌아보기 2", "도형과 재기", "w47.html"],
+    ["wrap", "나눗셈 맛보기", "똑같이 나눠 주기", "w48.html"]
   ].map(function (w, i) { return { n: i + 1, term: w[0], title: w[1], hint: w[2], file: w[3] || "" }; });
   const KEY = "why_progress_v1";
   function load() { try { const v = JSON.parse(localStorage.getItem(KEY) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } }
-  function finish(n) { try { const v = load(); v[n] = (v[n] || 0) + 1; localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
+  function finish(n, miss) { try { if (window.WhyMemory) window.WhyMemory.finish(n, miss); } catch (e) {} try { const v = load(); v[n] = (v[n] || 0) + 1; localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
   window.WhyWeeks = { terms: TERMS, weeks: W, done: load, finish: finish };
 })();

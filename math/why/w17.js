@@ -264,7 +264,7 @@
     tall: { iw: 900, ih: 1800, left: [[0.5, 0.9], [0.34, 0.86], [0.12, 0.77], [0.07, 0.65], [0.12, 0.54], [0.3, 0.48], [0.47, 0.475]] }
   };
   function pathPoints(road) {
-    const p = PATH[K.scene.classList.contains("w17-tall") ? "tall" : "wide"], W = K.scene.clientWidth, H = K.scene.clientHeight, s = Math.max(W / p.iw, H / p.ih), ox = (W - p.iw * s) / 2, oy = isLow() ? 0 : (H - p.ih * s) / 2; // 눕힌 휴대폰은 집 지붕이 보이게 그림의 위쪽을 쓴다
+    const p = PATH[K.scene.classList.contains("w17-tall") ? "tall" : "wide"], W = K.scene.offsetWidth, H = K.scene.offsetHeight, s = Math.max(W / p.iw, H / p.ih), ox = (W - p.iw * s) / 2, oy = isLow() ? 0 : (H - p.ih * s) / 2; // 눕힌 휴대폰은 집 지붕이 보이게 그림의 위쪽을 쓴다
     return p.left.map(function (q) { const x = road === "fill" ? q[0] : 1 - q[0]; return [ox + x * p.iw * s, Math.min(H - 8, oy + q[1] * p.ih * s)]; });
   }
 
