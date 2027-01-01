@@ -127,6 +127,22 @@ body {
 (() => {
   const screen = document.getElementById('canvas');
   const mode = document.getElementById('pixel-mode');
+  // Godot's WebGL blit reads this flag every frame. Chrome can stall
+  // on the general query. Ask WebGL for the same bit via isEnabled.
+  // Scope the change to this canvas, leaving the exported engine intact.
+  const create = screen.getContext;
+  if (create) screen.getContext = function(type, ...options) {
+    const gl = create.call(this, type, ...options);
+    if (gl && type === 'webgl2') {
+      screen.getContext = create;
+      const read = gl.getParameter;
+      gl.getParameter = function(key) {
+        if (key === gl.SCISSOR_TEST && !gl.isContextLost()) return gl.isEnabled(key);
+        return read.apply(this, arguments);
+      };
+    }
+    return gl;
+  };
   let fast = true;
   function fit() {
     const w = innerWidth, h = innerHeight;
@@ -153,15 +169,15 @@ body {
 
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":13116224,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":13116304,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 // Use a versioned network key while keeping Godot's virtual filename stable.
-const packURL = 'index.pck?v=5765f3ac5d1c';
+const packURL = 'index.pck?v=2fa3f2ba2ce6';
 GODOT_CONFIG.fileSizes[packURL] = GODOT_CONFIG.fileSizes['index.pck'];
 const loadFile = engine.preloadFile.bind(engine);
 engine.preloadFile = (file, path) => loadFile(file === 'index.pck' ? packURL : file, path);
-console.info('PizzaDogs build 5765f3ac5d1c');
+console.info('PizzaDogs build 2fa3f2ba2ce6');
 
 (function () {
 	const statusOverlay = document.getElementById('status');
