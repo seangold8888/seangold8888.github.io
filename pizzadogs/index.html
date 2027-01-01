@@ -132,7 +132,14 @@ body {
   // Scope the change to this canvas, leaving the exported engine intact.
   const create = screen.getContext;
   if (create) screen.getContext = function(type, ...options) {
-    const gl = create.call(this, type, ...options);
+    // Only request low-latency presentation for Godot's opaque, preserved
+    // WebGL buffer. Retry the engine's options if the request is declined.
+    const attrs = options[0];
+    let gl;
+    if (type === 'webgl2' && attrs?.alpha === false && attrs.preserveDrawingBuffer) {
+      gl = create.call(this, type, {...attrs, desynchronized: true});
+    }
+    if (!gl) gl = create.call(this, type, ...options);
     if (gl && type === 'webgl2') {
       screen.getContext = create;
       const read = gl.getParameter;
