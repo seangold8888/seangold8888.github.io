@@ -111,9 +111,49 @@ body {
 
 		<a href="../game/" aria-label="모험상자로 돌아가기" style="position:fixed;right:max(5px,env(safe-area-inset-right));bottom:max(4px,env(safe-area-inset-bottom));z-index:12;padding:4px 10px;background:#19112cce;color:white;border-radius:20px;font:600 12px system-ui;text-decoration:none">‹ 모험상자</a>
         <script src="../assets/study/play-timer.js?v=4"></script>
-        <script src="index.js"></script>
+        <style>
+#canvas { width:100%; height:100%; position:absolute; inset:0 }
+#pixel-mode {
+  position:fixed; bottom:max(4px,env(safe-area-inset-bottom));
+  right:calc(100px + env(safe-area-inset-right)); z-index:12;
+  padding:4px 10px; border:0; border-radius:20px; background:#19112cce;
+  font:600 12px system-ui; color:white; cursor:pointer
+}
+#pixel-mode[aria-pressed=true] { color:#86f5dc }
+</style>
+<button type="button" id="pixel-mode" hidden aria-pressed="true"
+  title="큰 화면에서 그리는 픽셀 수를 줄입니다">성능 우선</button>
+<script>
+(() => {
+  const screen = document.getElementById('canvas');
+  const mode = document.getElementById('pixel-mode');
+  let fast = true;
+  function fit() {
+    const w = innerWidth, h = innerHeight;
+    if (!w || !h) return;
+    // Scale the final WebGL buffer as well as Godot's separate 3D pass.
+    // Godot maps input through the canvas CSS rectangle.
+    mode.hidden = w*h <= 921600;
+    const ratio = fast && !mode.hidden ? Math.sqrt(640000/(w*h)) : 1;
+    const x = Math.max(1,Math.round(w*ratio)), y = Math.max(1,Math.round(h*ratio));
+    if (screen.width !== x) screen.width = x;
+    if (screen.height !== y) screen.height = y;
+  }
+  mode.onclick = () => {
+    fast = !fast;
+    mode.setAttribute('aria-pressed',String(fast));
+    mode.textContent = fast ? '성능 우선' : '원본 크기';
+    fit();
+    screen.focus({preventScroll:true});
+  };
+  addEventListener('resize',fit);
+  fit();
+})();
+</script>
+
+<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":13113360,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":13113360,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 // Use a versioned network key while keeping Godot's virtual filename stable.
