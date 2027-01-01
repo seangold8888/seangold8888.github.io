@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3a2417">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>윷놀이 · PLAYGROUND</title>
+<link rel="stylesheet" href="style.css?v=1">
+<script src="../assets/touch-guard.js?v=1"></script>
+<script type="importmap">{"imports":{"three":"../slime/vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="윷놀이 판"></canvas>
+<div id="shade" aria-hidden="true"></div>
+
+<header>
+  <a id="home" href="../game/" aria-label="모험상자로 돌아가기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  <div id="turn" aria-live="polite" hidden><img alt=""><b></b></div>
+  <button id="sound" type="button" aria-label="소리 끄기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="currentColor"/><path class="on" d="M15 9q2 3 0 6M17.600 6.700q4 5.300 0 10.600" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M15.500 9.500l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/></svg></button>
+</header>
+
+<div id="word" aria-live="assertive"><b></b><small></small></div>
+<div id="hint" hidden></div>
+
+<section id="start">
+  <h1>윷놀이</h1>
+  <div class="picks">
+    <button type="button" data-mode="roni"><img src="../math/why/art/ronnie-cheer.webp" alt=""><b>로니랑</b><small>쉬워요</small></button>
+    <button type="button" data-mode="dough"><img src="../math/why/art/dough-cheer.webp" alt=""><b>도우랑</b><small>어려워요</small></button>
+    <button type="button" data-mode="two"><span class="duo"><img src="../math/assets/friends/dough-v1.webp" alt=""><img src="../math/assets/friends/ronnie-v1.webp" alt=""></span><b>둘이서</b><small>번갈아 던져요</small></button>
+  </div>
+</section>
+
+<section id="end" hidden>
+  <img alt=""><h2></h2>
+  <div><button type="button" id="again">한 판 더</button><button type="button" id="other" class="sub">상대 바꾸기</button></div>
+</section>
+
+<script type="module" src="main.js?v=1"></script>
+</body>
+</html>
