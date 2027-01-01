@@ -102,7 +102,7 @@ a { color: inherit; }
 .word-say { font-size: 21px; color: #2f5fb3; line-height: 1.2; }
 .word-real { font-size: 14px; color: var(--ink); }
 .word-what { font-size: 12px; color: var(--ink-soft); font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
-.word.jaei::before { background-image: url("faces/jaei.webp"); }
+.word.jaei::before { background-image: url("faces/jaei.webp?v=2"); }
 .word.jaei .word-say { color: #d23f78; }
 .word.saying .word-say { font-size: 18px; }
 .section-lead.sub { margin-top: 16px; }
