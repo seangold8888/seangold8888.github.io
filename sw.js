@@ -1,7 +1,7 @@
 "use strict";
 
 // Advance this generation whenever a shared shell or optional game's immutable assets change.
-const CACHE_VERSION = "v407";
+const CACHE_VERSION = "v408";
 const CACHE_PREFIX = "adventure-box-";
 // 큰 그림과 소리(삼국지 배경 200MB+, 궁금해요 낭독 등)는 배포 번호와 따로 둔다.
 // 배포마다 이 캐시를 버리면 기기가 236MB를 다시 받는다.
@@ -4722,6 +4722,43 @@ const OPTIONAL_SHELL = [
   "./topping/game.js?v=15",
   "./topping/edition-hub.js?v=9",
   "./topping/cover.webp?v=2",
+  "./yut/",
+  "./yut/index.html",
+  "./yut/style.css?v=3",
+  "./yut/main.js?v=3",
+  "./yut/rules.js?v=2",
+  "./yut/cover.webp",
+  "./assets/fonts/hahmlet-800-ksx.woff2",
+  "./slime/vendor/RoomEnvironment.js",
+  "./yut/art/bark.webp",
+  "./yut/art/birch.webp",
+  "./yut/art/board.webp",
+  "./yut/art/cloth.webp",
+  "./yut/art/fig-cheddar.webp",
+  "./yut/art/fig-dough.webp",
+  "./yut/art/fig-olive.webp",
+  "./yut/art/fig-ronnie.webp",
+  "./yut/art/table.webp",
+  "./yut/snd/catch.mp3?v=2",
+  "./yut/snd/clack.mp3?v=2",
+  "./yut/snd/stack.mp3?v=2",
+  "./yut/snd/tap.mp3?v=2",
+  "./yut/snd/v_1.mp3?v=2",
+  "./yut/snd/v_2.mp3?v=2",
+  "./yut/snd/v_3.mp3?v=2",
+  "./yut/snd/v_4.mp3?v=2",
+  "./yut/snd/v_5.mp3?v=2",
+  "./yut/snd/v_catch.mp3?v=2",
+  "./yut/snd/v_home.mp3?v=2",
+  "./yut/snd/v_more.mp3?v=2",
+  "./yut/snd/v_pick.mp3?v=2",
+  "./yut/snd/v_stack.mp3?v=2",
+  "./yut/snd/v_throw.mp3?v=2",
+  "./yut/snd/v_turn_cheddar.mp3?v=2",
+  "./yut/snd/v_turn_dough.mp3?v=2",
+  "./yut/snd/v_turn_olive.mp3?v=2",
+  "./yut/snd/v_turn_ronnie.mp3?v=2",
+  "./yut/snd/v_win.mp3?v=2",
   "./sleigh/",
   "./sleigh/index.html",
   "./sleigh/style.css?v=20",
@@ -6014,7 +6051,7 @@ const BACKGROUND_RETRY_MS = 5 * 60 * 1000;
 const AUDIO_FETCH_TIMEOUT_MS = 45000;
 const NAVIGATION_ROUTES = [
   "game", "cards", "wonder", "multiverse", "magic",
-  "odyssey", "princess", "sanguo", "slime", "math", "webtoon", "sayit", "plane", "dive", "towers", "sleigh",
+  "odyssey", "princess", "sanguo", "slime", "math", "webtoon", "sayit", "plane", "dive", "towers", "sleigh", "yut",
 ];
 
 const CARD_ART_FILES = [

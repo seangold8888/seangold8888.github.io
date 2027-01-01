@@ -761,6 +761,7 @@
   .card.zizzan { --cover:url('zizzan/pups/art/keyart.webp'); --cover-pos:50% 40%; }
   .card[hidden] { display: none !important; }
   .card.sports { --cover:url('sports/cover.webp'); --cover-pos:50% 45%; }
+  .card.yut { --cover:url('yut/cover.webp'); --cover-pos:50% 50%; }
   .card.sleigh { --cover:url('sleigh/cover.webp'); --cover-pos:50% 40%; }
   .card.princess { --cover-size: 78%; --cover-pos: 50% 22%; background: linear-gradient(150deg, #f7b8dc, #7e58c8); }
   .card .badge { position: relative; z-index: 2; width: 48px; height: 48px; border: 1px solid rgba(255,255,255,.22); border-radius: 15px 5px; background: rgba(12,15,39,.7); color: white; font-size: 25px; backdrop-filter: blur(10px); }
@@ -1509,7 +1510,7 @@
       <button type="button" aria-pressed="true" data-group="*"><span aria-hidden="true">🎮</span> All</button>
       <button type="button" aria-pressed="false" data-group=".hero,.plane,.pizzadogs,.topping,.sleigh,.sports"><span aria-hidden="true">🚀</span> Action</button>
       <button type="button" aria-pressed="false" data-group=".usa,.dive,.sea,.castle"><span aria-hidden="true">🧭</span> Explore</button>
-      <button type="button" aria-pressed="false" data-group=".battle,.ages,.pizzadogs,.onecard,.war"><span aria-hidden="true">🧩</span> Think</button>
+      <button type="button" aria-pressed="false" data-group=".yut,.battle,.ages,.pizzadogs,.onecard,.war"><span aria-hidden="true">🧩</span> Think</button>
       <button type="button" aria-pressed="false" data-group=".slime,.princess,.zizzan"><span aria-hidden="true">🎨</span> Create</button>
     </div>
     <nav class="games" aria-label="Game list">
@@ -1551,6 +1552,16 @@
         <span class="tags"><span class="genre">✈️ Flying Shooter</span></span>
         <span class="desc">Solve problems to power up weapons.</span>
         <span class="go">Take Off ▶</span>
+      </span>
+    </a>
+    <a class="card yut" href="yut/">
+      <span class="padlock">🔒</span>
+      <span class="badge">🎲</span>
+      <span class="meta">
+        <span class="name">Yut Nori 윷놀이</span>
+        <span class="tags"><span class="genre">🎲 Board Game</span></span>
+        <span class="desc">Throw the sticks and race our four dogs home. 2 to 4 players!</span>
+        <span class="go">Play ▶</span>
       </span>
     </a>
     <a class="card dive" href="dive/">
@@ -1710,23 +1721,15 @@
       <span class="go">Start Wondering ▶</span>
     </span>
   </a>
-  <a class="shop story webtoon" href="diary/" style="--cover:url('diary/23.webp')">
-    <span class="open-sign">New</span><span class="badge">✏️</span>
-    <span class="meta"><span class="name">재이의 그림일기</span>
-      <span class="tags"><span class="genre">Picture Diary · 90장</span></span>
-      <span class="desc">그림일기와 그림 모음, 한 장씩 넘겨 보세요.</span>
-      <span class="go">그림일기 펼치기 ▶</span></span>
-  </a>
-  <a class="shop story webtoon" href="webtoon/" aria-label="Our Home — Family Webtoon, always open" style="--cover:url('webtoon/cover.webp')">
-    <span class="open-sign">New</span>
-    <span class="badge">🏠</span>
+  <div class="shop story webtoon family" role="group" aria-label="오늘도 우리 집 — 가족 웹툰과 재이의 그림일기, always open" style="--cover:url('webtoon/cover.webp')">
     <span class="meta">
-      <span class="name">Our Home</span>
-        <span class="tags"><span class="genre">💛 Family Webtoon</span></span>
-      <span class="desc">Funny, warm days with the six of us. No study needed.</span>
-      <span class="go">Read Webtoon ▶</span>
+      <span class="name">오늘도 우리 집</span>
+      <span class="family-picks">
+        <a class="family-pick" href="webtoon/"><span class="badge">📖</span><span class="name">가족 웹툰</span></a>
+        <a class="family-pick" href="diary/"><span class="badge">✏️</span><span class="name">재이 그림일기</span></a>
+      </span>
     </span>
-  </a>
+  </div>
 
     </div>
   </section>
@@ -3149,7 +3152,7 @@
   }
   /* 카드에 놀이 횟수 칩을 달고, 자주 하는 게임을 앞으로 */
   function annotatePlays() {
-    var links = document.querySelectorAll('.card, .shop');
+    var links = document.querySelectorAll('.card, a.shop, .family-pick');
     var max = 0;
     links.forEach(function (l) { max = Math.max(max, playCount(l)); });
     links.forEach(function (l) {
@@ -3187,7 +3190,7 @@
   function renderGames() {
     gameListEl.innerHTML = '';
     var rows = [];
-    document.querySelectorAll('.card, .shop').forEach(function (l) {
+    document.querySelectorAll('.card, a.shop, .family-pick').forEach(function (l) {
       var e = plays[gameKey(l)] || { n: 0, d: 0 };
       var badge = l.querySelector('.badge');
       var name = l.querySelector('.name');
@@ -3217,7 +3220,7 @@
 
   /* 실제로 입장할 때만 놀이 횟수를 센다 (잠긴 카드 탭은 제외).
      티켓을 소모하는 핸들러보다 먼저 등록해야 소모 전 상태로 판단한다. */
-  document.querySelectorAll('.card, .shop').forEach(function (link) {
+  document.querySelectorAll('.card, a.shop, .family-pick').forEach(function (link) {
     link.addEventListener('click', function () {
       if (link.classList.contains('card') && !isFree() && !hasTicket() && !playTimeLeft()) return;
       var k = gameKey(link);
@@ -3848,16 +3851,28 @@
   .ch-play:active{transform:translateY(3px);box-shadow:0 3px 0 #c48a12}
   body.locked .ch-play{background:linear-gradient(180deg,#e9edf7,#c9d2e8);box-shadow:0 6px 0 #8f9bb8}
   .ch-dots{position:absolute;right:20px;bottom:18px;display:flex;gap:6px}.ch-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.4)}.ch-dots i.on{background:#fff;width:22px;border-radius:6px}
-  .lobby-shell .world-deck .games.rail{display:flex!important;grid-template-columns:none!important;gap:14px;overflow-x:auto;overflow-y:visible;scroll-snap-type:x mandatory;padding:14px 14px 20px;margin:0 -14px;scroll-padding-left:14px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
-  .lobby-shell .world-deck .games.rail{--cw:clamp(170px,22vw,250px);margin-inline:-13px}
-  /* 고른 카드의 파란 테두리·그림자가 줄 상자 끝에서 잘리지 않게 위아래·양옆 여유를 준다 */
-  .lobby-shell .world-deck .games.rail{padding-block:20px 44px;margin-bottom:-24px}
-  @media (min-width:641px){.lobby-shell .world-deck .games.rail{--edge:clamp(16px,4vw,32px);margin-inline:calc(var(--edge) * -1);padding-inline:var(--edge);scroll-padding-left:var(--edge)}}
-  .lobby-shell .world-deck .games.rail .card{flex:0 0 var(--cw);width:var(--cw);min-height:0;padding-top:calc(var(--cw) * .667);scroll-snap-align:start;transition:transform .18s ease,box-shadow .18s ease}
+  /* 게임 목록 = 바둑판 한 장씩. 옆으로 밀면 다음 장으로 넘어간다(--cols·자리는 아래 스크립트가 정한다). */
+  .lobby-shell .world-deck .games.rail{--cols:4;--pages:1;--gap:14px;--edge:13px;display:grid!important;grid-template-columns:repeat(calc(var(--cols) * var(--pages)),calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols)))!important;gap:var(--gap);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;margin-inline:calc(var(--edge) * -1);padding:20px var(--edge) 44px;margin-bottom:-30px;scroll-padding-left:var(--edge);scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+  .lobby-shell .world-deck .games.rail::-webkit-scrollbar{display:none}
+  @media (min-width:641px){.lobby-shell .world-deck .games.rail{--edge:clamp(16px,4vw,32px)}}
+  /* 카드 위에서 시작한 손가락도 옆으로 밀 수 있게(전에는 pan-y 라 카드가 가로 밀기를 막았다) */
+  .lobby-shell .world-deck .games.rail .card{grid-column:auto;width:auto;min-width:0;min-height:0;touch-action:pan-x pan-y;transition:transform .18s ease,box-shadow .18s ease}
+  .lobby-shell .world-deck .games.rail .card.page-start{scroll-snap-align:start;scroll-snap-stop:always}
+  .rail-dots{display:flex;justify-content:center;gap:8px;position:relative;z-index:2}
+  .rail-dots i{width:10px;height:10px;border-radius:50%;background:#b9cbe2;transition:width .18s ease}.rail-dots i.on{width:28px;border-radius:6px;background:#2f6fb8}
+  #consoleHero{touch-action:pan-y}
+  .lobby-shell .shop.family .meta{max-width:none;width:100%}
+  .family-picks{display:flex;gap:8px;margin-top:10px}
+  .family-pick{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:6px 8px;border-radius:14px;border:2px solid #c4daed;background:#fff;box-shadow:0 3px 0 #9bbdd9;text-decoration:none;color:#20436a}
+  .family-pick:active{transform:translateY(2px);box-shadow:0 1px 0 #9bbdd9}
+  .family-pick:focus-visible{outline:3px solid #154480;outline-offset:3px}
+  .lobby-shell .shop .family-pick .badge{display:inline;width:auto;height:auto;border:0;background:none;font-size:20px}
+  .lobby-shell .shop .family-pick .name{font-size:clamp(15px,1.5vw,18px);color:#20436a}
   .games.rail .card.is-focus{transform:translateY(-6px) scale(1.04);outline:4px solid #4fc3ff;outline-offset:2px;box-shadow:0 0 0 7px rgba(79,195,255,.25),0 16px 30px rgba(40,80,140,.28);z-index:2}
   /* 새 놀이가 나온 지 7일 안인 게임: Stories 의 New 딱지와 같은 모양(자물쇠 반대쪽) */
   .lobby-shell .card[data-news]::after{content:"NEW";inset:12px auto auto 12px;z-index:4;padding:4px 7px;border-radius:6px;background:#bff0a6;color:#10331a;font-size:14px;font-weight:900;line-height:1.35;box-shadow:0 1px 3px rgba(40,80,140,.15)}
   .rail-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .rail-arrows[hidden]{display:none!important}
   .rail-arrows{display:flex;gap:8px;flex:0 0 auto}
   .game-filters:not([hidden]) { display: flex; gap: 8px; margin: 15px 0 6px; }
   .game-filters button {
@@ -4000,8 +4015,31 @@
     var arrows = document.createElement('div'); arrows.className = 'rail-arrows';
     arrows.innerHTML = '<button type="button" aria-label="Previous games">‹</button><button type="button" aria-label="More games">›</button>';
     head.classList.add('rail-head'); head.appendChild(arrows);
-    arrows.children[0].onclick = function () { nav.scrollBy({ left: -nav.clientWidth * 0.8, behavior: 'smooth' }); };
-    arrows.children[1].onclick = function () { nav.scrollBy({ left: nav.clientWidth * 0.8, behavior: 'smooth' }); };
+    arrows.children[0].onclick = function () { goPage(page() - 1); };
+    arrows.children[1].onclick = function () { goPage(page() + 1); };
+  }
+  // 바둑판: 화면 크기에 맞춰 한 장에 cols×rows 칸. 보이는 카드에 왼쪽 위부터 자리를 준다.
+  var dots = document.createElement('div'), grid = { per: 8, pages: 1 };
+  dots.className = 'rail-dots'; dots.setAttribute('aria-hidden', 'true');
+  nav.parentNode.insertBefore(dots, nav.nextSibling);
+  function pageWidth() { var st = getComputedStyle(nav); return nav.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) + parseFloat(st.columnGap); }
+  function page() { return Math.round(nav.scrollLeft / pageWidth()); }
+  function goPage(p) { nav.scrollTo({ left: Math.max(0, Math.min(grid.pages - 1, p)) * pageWidth(), behavior: 'smooth' }); }
+  function markPage() { var p = page(); Array.prototype.forEach.call(dots.children, function (d, i) { d.className = i === p ? 'on' : ''; }); }
+  function layout() {
+    var w = window.innerWidth, cols = w >= 900 || window.innerHeight < 500 && w >= 600 ? 4 : w >= 600 ? 3 : 2;
+    var rows = window.innerHeight < 500 ? 1 : w >= 900 ? 2 : 3, all = cards();
+    grid.per = cols * rows; grid.pages = Math.max(1, Math.ceil(all.length / grid.per));
+    nav.style.setProperty('--cols', cols); nav.style.setProperty('--pages', grid.pages);
+    all.forEach(function (c, i) {
+      var k = i % grid.per;
+      c.style.gridColumn = Math.floor(i / grid.per) * cols + k % cols + 1;
+      c.style.gridRow = Math.floor(k / cols) + 1;
+      c.classList.toggle('page-start', k === 0);
+    });
+    dots.innerHTML = grid.pages > 1 ? new Array(grid.pages + 1).join('<i></i>') : '';
+    if (arrows) arrows.hidden = grid.pages < 2;
+    markPage();
   }
   function cards() { return Array.prototype.filter.call(nav.querySelectorAll('.card'), function (c) { return !c.hidden; }); }
   var LAST = 'hub_last_game', cur = null, userT = 0;
@@ -4033,7 +4071,20 @@
     c.addEventListener('focus', function () { userT = Date.now(); show(c); });
     c.addEventListener('click', function () { try { localStorage.setItem(LAST, c.getAttribute('href')); } catch (e) {} });
   });
-  nav.addEventListener('scroll', function () { userT = Date.now(); }, { passive: true });
+  nav.addEventListener('scroll', function () { userT = Date.now(); markPage(); }, { passive: true });
+  // 큰 그림을 옆으로 밀면 다음·이전 게임. 세로로 미는 손가락은 화면 스크롤에 맡긴다.
+  var from = null, swiped = 0;
+  hero.addEventListener('pointerdown', function (e) { from = e.pointerType !== 'mouse' && e.isPrimary ? { x: e.clientX, y: e.clientY } : null; });
+  hero.addEventListener('pointercancel', function () { from = null; });
+  hero.addEventListener('pointerup', function (e) {
+    if (!from) return;
+    var dx = e.clientX - from.x, dy = e.clientY - from.y; from = null;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    var all = cards(), i = (all.indexOf(cur) + (dx < 0 ? 1 : -1) + all.length) % all.length;
+    swiped = userT = Date.now();
+    show(all[i]); goPage(Math.floor(i / grid.per));
+  });
+  hero.addEventListener('click', function (e) { if (Date.now() - swiped < 400) { e.preventDefault(); e.stopPropagation(); } }, true);
   // 처음부터 공개된 게임만 분류한다. 자주 하는 게임 순서와 이용 조건은 그대로 둔다.
   var filters = deck.querySelector('.game-filters'), available = cards();
   filters.hidden = false;
@@ -4042,12 +4093,17 @@
       filters.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false');
       button.setAttribute('aria-pressed', 'true');
       available.forEach(function (card) { card.hidden = !card.matches(button.dataset.group); });
+      layout();
       nav.scrollLeft = 0;
       userT = Date.now();
       show(cards()[0]);
     };
   });
   var start = cards().filter(function (c) { return c.getAttribute('href') === lastHref(); })[0];
+  layout();
+  window.addEventListener('resize', layout);
+  // 많이 한 게임이 앞으로 옮겨지면 자리도 다시 준다
+  new MutationObserver(layout).observe(nav, { childList: true });
   show(start || cards()[0]);
   document.addEventListener('hub-news', function () { show(cur); });
   setInterval(function () { if (Date.now() - userT < 9000 || document.hidden) return; var all = cards(), i = all.indexOf(cur); show(all[(i + 1) % all.length]); }, 6000);

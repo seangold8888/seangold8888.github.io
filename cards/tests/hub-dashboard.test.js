@@ -100,7 +100,7 @@ test("로비 공유 카드는 로컬 이미지와 절대 URL 메타데이터를 
 test("기존 게임 링크·티켓 게임과 상시 개방 구분을 보존한다", () => {
   const ticketRoutes = [
     "multiverse/", "cards/", "odyssey/",
-    "sanguo/", "magic/", "princess/", "slime/", "usa/", "onecard/", "plane/", "dive/", "ages/", "topping/", "zizzan/", "sports/", "sleigh/"
+    "sanguo/", "magic/", "princess/", "slime/", "usa/", "onecard/", "plane/", "dive/", "ages/", "topping/", "zizzan/", "sports/", "sleigh/", "pizzadogs/", "yut/"
   ];
   ticketRoutes.forEach((route) => {
     const query=route==='princess/'?'\\?heads=natural&amp;v=picnic-1':'';
@@ -113,10 +113,13 @@ test("기존 게임 링크·티켓 게임과 상시 개방 구분을 보존한�
   assert.equal(count(/<a class="card /g), ticketRoutes.length);
   assert.doesNotMatch(html, /href="starkart\//);
   assert.equal(fs.existsSync(path.join(root, "starkart", "index.html")), false);
-  assert.equal(count(/<a class="shop /g), 4);   // 2026-12-28 그림일기(diary/) 추가
+  assert.equal(count(/<a class="shop /g), 2);
   assert.match(html, /class="shop story sayit" href="sayit\/"/);
-  assert.match(html, /class="shop story webtoon" href="webtoon\/"/);
-  assert.match(html, /querySelectorAll\('\.card, \.shop'\)/);
+  // 2027-01-01 대표님 "오늘도 우리집과 재이의 그림일기를 합치자": 한 카드 안에 두 단추
+  const family = html.match(/<div class="shop story webtoon family"[\s\S]*?<\/div>/)[0];
+  assert.match(family, /class="family-pick" href="webtoon\/"/);
+  assert.match(family, /class="family-pick" href="diary\/"/);
+  assert.match(html, /querySelectorAll\('\.card, a\.shop, \.family-pick'\)/);
 });
 
 test('카드 배틀 이름은 카드 덱으로 표시하고 기존 게임 경로를 유지한다',()=>{
