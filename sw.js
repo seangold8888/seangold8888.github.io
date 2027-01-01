@@ -899,7 +899,7 @@ const CORE_SHELL = [
   "./webtoon/public/adapted.js?v=419d18bd",
   "./webtoon/hand/jaei.webp",
   "./webtoon/words.js?v=120",
-  "./webtoon/episodes.js?v=106",
+  "./webtoon/episodes.js?v=107",
   "./webtoon/app.js?v=12",
   "./webtoon/cover.webp",
   "./webtoon/art/taeo-tree.webp",
