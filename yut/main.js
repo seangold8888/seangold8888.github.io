@@ -166,7 +166,7 @@ async function buildBoard() {
   // 출발 칸 바닥에 인두로 새긴 글씨와 가는 방향
   await document.fonts.load("64px " + getComputedStyle(document.body).fontFamily, "출발").catch(() => {});
   const oc = document.createElement("canvas"); oc.width = oc.height = 256; const og = oc.getContext("2d");
-  og.fillStyle = og.strokeStyle = "rgba(58,26,6,.88)"; og.textAlign = "center"; og.font = "bold 74px " + getComputedStyle(document.body).fontFamily; og.fillText("출발", 128, 196);
+  og.fillStyle = og.strokeStyle = "rgba(58,26,6,.88)"; og.textAlign = "center"; og.font = "66px " + getComputedStyle(document.body).fontFamily; og.fillText("출발", 128, 196);
   og.lineWidth = 17; og.lineCap = og.lineJoin = "round"; og.beginPath(); og.moveTo(128, 116); og.lineTo(128, 42); og.moveTo(96, 72); og.lineTo(128, 40); og.lineTo(160, 72); og.stroke();
   const mark = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 1.16), new THREE.MeshStandardMaterial({ map: canvasTex(oc), transparent: true, depthWrite: false, roughness: 0.9 }));
   mark.rotation.x = -Math.PI / 2; mark.position.copy(at(0, TOP - HOLLOW + 0.012)); mark.receiveShadow = true; scene.add(mark);
