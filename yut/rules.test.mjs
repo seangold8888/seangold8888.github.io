@@ -20,6 +20,34 @@ function play(state, steps, index = 0) {
   return applyMove(applyThrow(state, { steps }), index);
 }
 
+test('2~4편은 각각 두 말로 시작하고 선공은 참가한 편만 가능하다', () => {
+  assert.deepEqual(newGame(), newGame({ players: 2, first: 0 }));
+  for (const players of [2, 3, 4]) {
+    const state = newGame({ players, first: players - 1 });
+    assert.equal(state.turn, players - 1);
+    assert.deepEqual(state.pieces, Array(players).fill([-1, -1]));
+    assert.equal(new Set(state.pieces).size, players);
+    for (const first of [-1, players, 0.5, '0', null, NaN]) {
+      assert.throws(() => newGame({ players, first }), RangeError);
+    }
+  }
+  for (const players of [1, 5, 2.5, '3', null, NaN]) {
+    assert.throws(() => newGame({ players }), RangeError);
+  }
+});
+
+test('3편과 4편 모두 마지막 편 다음은 0번으로 돌아간다', () => {
+  for (const players of [3, 4]) {
+    let state = newGame({ players });
+    // 잡기나 덤 없이 두 바퀴 돌도록 말을 띄워 놓는다.
+    state.pieces = state.pieces.map((_, i) => [1 + 5 * i, -1]);
+    for (let i = 1; i <= 2 * players; i++) {
+      state = play(state, 1);
+      assert.equal(state.turn, i % players);
+    }
+  }
+});
+
 test('모든 출발 칸에서 1~5칸 이동과 도착선 통과', () => {
   const outer = Array.from({ length: 20 }, (_, i) => i).concat(0);
   const via5 = [5, 20, 21, 22, 23, 24, 15, 16, 17, 18, 19, 0];
@@ -73,13 +101,31 @@ test('출발 전에는 한 말만 나오고 같은 칸에 도착하면 함께 �
 test('지나간 말은 남고 도착 칸의 상대 말은 전부 잡힌다', () => {
   const state = board([5, 5], [22, 22]);
   assert.deepEqual(play(state, 4).pieces, [[23, 23], [22, 22]]);
-  assert.deepEqual(legalMoves(state, 3)[0].captures, [0, 1]);
+  assert.deepEqual(legalMoves(state, 3)[0].captures, [
+    { player: 1, piece: 0 }, { player: 1, piece: 1 },
+  ]);
   const caught = play(state, 3);
   assert.deepEqual(caught.pieces, [[22, 22], [-1, -1]]);
   assert.equal(caught.turn, 0);
   assert.equal(caught.bonusUsed, 1);
   assert.equal(caught.pending, null);
   assert.deepEqual(state.pieces, [[5, 5], [22, 22]]);
+});
+
+test('여러 상대가 도착 칸에 함께 있는 상태에서도 모두 잡고 덤은 한 번만 받는다', () => {
+  const state = { ...newGame({ players: 4, first: 2 }), pieces: [[8, 8], [7, 8], [6, -1], [8, 12]] };
+  const before = structuredClone(state);
+  const captures = [
+    { player: 0, piece: 0 }, { player: 0, piece: 1 },
+    { player: 1, piece: 1 }, { player: 3, piece: 0 },
+  ];
+  assert.deepEqual(legalMoves(state, 2)[0].captures, captures);
+  const caught = play(state, 2);
+  assert.deepEqual(caught.lastEvent.captures, captures);
+  assert.deepEqual(caught.pieces, [[-1, -1], [7, -1], [8, -1], [-1, 12]]);
+  assert.equal(caught.turn, 2);
+  assert.equal(caught.bonusUsed, 1);
+  assert.deepEqual(state, before);
 });
 
 test('윷과 잡기가 겹쳐도 덤은 한 번, 세 번째 던진 뒤에는 교대', () => {
@@ -116,6 +162,19 @@ test('완주한 말은 업거나 잡지 않고 두 말 모두 완주하면 즉�
   assert.deepEqual(legalMoves(won, 1), []);
   assert.throws(() => applyThrow(won, { steps: 1 }));
   assert.throws(() => applyMove(won, 0));
+});
+
+test('4편에서 마지막 편도 덤 두 번 뒤에는 교대하고 완주하면 즉시 끝난다', () => {
+  const state = { ...newGame({ players: 4, first: 3 }), pieces: [[99, 3], [12, 99], [1, 99], [28, 28]] };
+  const won = play(state, 5);
+  assert.equal(won.winner, 3);
+  assert.equal(won.turn, 3);
+  assert.equal(won.lastEvent.bonus, false);
+  assert.deepEqual(won.lastEvent.captures, []);
+  assert.deepEqual(won.pieces, [[99, 3], [12, 99], [1, 99], [99, 99]]);
+  const end = play({ ...newGame({ players: 4, first: 3 }), bonusUsed: 2 }, 5);
+  assert.equal(end.turn, 0);
+  assert.equal(end.bonusUsed, 0);
 });
 
 test('던진 뒤 한 번만 이동하고 원본과 직렬화한 상태를 보존한다', () => {
@@ -180,35 +239,64 @@ test('3단계는 상대가 잡으러 올 경로와 각 걸음의 확률을 비�
   assert.equal(chooseMove(diagonal, 3, () => 0.9), 0);
 });
 
-function simulate(ai) {
+test('4편에서 지름길보다 잡기를 우선하고 차례가 먼 상대의 위협도 살핀다', () => {
+  const state = newGame({ players: 4, first: 2 });
+  const attack = applyThrow({ ...state, pieces: [[25, 99], [26, 99], [9, 7], [8, 99]] }, { steps: 1 });
+  for (const level of [1, 2, 3]) assert.equal(chooseMove(attack, level, () => 0.5), 1);
+  // 1편만 27에서 6으로 바꾸면 2편의 7번 칸을 노릴 수 있다.
+  for (const [pos, expected] of [[27, 0], [6, 1]]) {
+    const guard = applyThrow({ ...state, pieces: [[25, 99], [pos, 99], [7, 13], [26, 99]] }, { steps: 1 });
+    assert.equal(chooseMove(guard, 3, () => assert.fail('동점이 아닌데 난수를 사용함')), expected);
+  }
+});
+
+function checkOwnership(pieces) {
+  const owners = [];
+  for (let player = 0; player < pieces.length; player++) {
+    for (const pos of pieces[player]) {
+      if (pos === -1 || pos === 99) continue;
+      assert.ok(owners[pos] === undefined || owners[pos] === player);
+      owners[pos] = player;
+    }
+  }
+}
+
+function simulate(players, games, ai = false) {
   const dice = seeded(123456);
   const choices = seeded(789012);
   let throws = 0;
-  let wins = 0;
-  for (let game = 0; game < 20_000; game++) {
-    let state = newGame({ first: game % 2 });
+  const wins = Array(players).fill(0);
+  for (let game = 0; game < games; game++) {
+    let state = newGame({ players, first: game % players });
     for (let n = 0; state.winner === null && n < 1000; n++) {
-      const roll = throwSticks(dice);
-      state = applyThrow(state, roll);
+      state = applyThrow(state, throwSticks(dice));
       const index = ai ? chooseMove(state, state.turn === 0 ? 3 : 1, choices)
-        : Math.floor(choices() * legalMoves(state, roll.steps).length);
+        : Math.floor(choices() * legalMoves(state).length);
       state = applyMove(state, index);
+      checkOwnership(state.pieces);
       throws++;
     }
     assert.notEqual(state.winner, null, `${game + 1}번째 판이 끝나지 않음`);
     assert.deepEqual(state.pieces[state.winner], [99, 99]);
-    if (state.winner === 0) wins++;
+    wins[state.winner]++;
   }
   return { throws, wins };
 }
 
 test('무작위 2만 판 모두 완주', () => {
-  const { throws } = simulate(false);
+  const { throws } = simulate(2, 20_000);
   console.log(`무작위 20,000판 평균 던지기 ${(throws / 20_000).toFixed(4)}회`);
 });
 
-test('3단계 대 1단계 각 1만 판씩 선공', () => {
-  const { wins } = simulate(true);
-  console.log(`3단계 대 1단계 승률 ${(wins / 200).toFixed(2)}% (${wins}/20000)`);
-  assert.ok(wins > 10_000);
+test('4편 무작위 5,000판 모두 완주하고 매 수 한 칸에는 한 편만 있다', () => {
+  const { throws, wins } = simulate(4, 5_000);
+  const rates = wins.map((count, i) => `${i}편 ${(count / 50).toFixed(2)}%`);
+  console.log(`4편 무작위 5,000판 평균 던지기 ${(throws / 5_000).toFixed(4)}회, 승률 ${rates.join(', ')}`);
+});
+
+test('3단계 대 1단계 각 1만 판씩 선공 시 3단계 승률 62% 이상', () => {
+  const { wins } = simulate(2, 20_000, true);
+  const rate = wins[0] / 20_000;
+  console.log(`3단계 대 1단계 승률 ${(rate * 100).toFixed(3)}% (${wins[0]}/20000)`);
+  assert.ok(rate >= 0.62);
 });

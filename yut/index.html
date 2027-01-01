@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#3a2417">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>윷놀이 · PLAYGROUND</title>
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 <script src="../assets/touch-guard.js?v=1"></script>
 <script type="importmap">{"imports":{"three":"../slime/vendor/three.module.min.js"}}</script>
 </head>
@@ -26,10 +26,13 @@
 <section id="start">
   <h1>윷놀이</h1>
   <div class="picks">
-    <button type="button" data-mode="roni"><img src="../math/why/art/ronnie-cheer.webp" alt=""><b>로니랑</b><small>쉬워요</small></button>
-    <button type="button" data-mode="dough"><img src="../math/why/art/dough-cheer.webp" alt=""><b>도우랑</b><small>어려워요</small></button>
-    <button type="button" data-mode="two"><span class="duo"><img src="../math/assets/friends/dough-v1.webp" alt=""><img src="../math/assets/friends/ronnie-v1.webp" alt=""></span><b>둘이서</b><small>번갈아 던져요</small></button>
+    <button type="button" data-dog="dough"><img src="art/fig-dough.webp" alt=""><b>도우</b><small></small></button>
+    <button type="button" data-dog="ronnie"><img src="art/fig-ronnie.webp" alt=""><b>로니</b><small></small></button>
+    <button type="button" data-dog="olive"><img src="art/fig-olive.webp" alt=""><b>올리브</b><small></small></button>
+    <button type="button" data-dog="cheddar"><img src="art/fig-cheddar.webp" alt=""><b>체다</b><small></small></button>
   </div>
+  <p>강아지를 눌러서 바꿔요</p>
+  <button type="button" id="go" disabled>준비하고 있어요</button>
 </section>
 
 <section id="end" hidden>
@@ -37,6 +40,6 @@
   <div><button type="button" id="again">한 판 더</button><button type="button" id="other" class="sub">상대 바꾸기</button></div>
 </section>
 
-<script type="module" src="main.js?v=1"></script>
+<script type="module" src="main.js?v=2"></script>
 </body>
 </html>

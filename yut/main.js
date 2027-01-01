@@ -1,7 +1,7 @@
 // 윷놀이 화면: 나무판·윷가락·말을 진짜 물건처럼 집고 던지고 놓는다. 규칙은 rules.js.
 import * as THREE from "three";
 import { RoomEnvironment } from "../slime/vendor/RoomEnvironment.js";
-import { throwSticks, newGame, legalMoves, applyThrow, applyMove, chooseMove } from "./rules.js";
+import { throwSticks, newGame, legalMoves, applyThrow, applyMove, chooseMove } from "./rules.js?v=2";
 
 const $ = (s) => document.querySelector(s);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -13,7 +13,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const KEY = "yut_v1";
 const save = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 저장이 막힌 기기 */ } };
-const SND = ["tap", "clack", "stack", "catch", "v_1", "v_2", "v_3", "v_4", "v_5", "v_catch", "v_stack", "v_more", "v_win", "v_throw", "v_pick", "v_home"];
+const SND = ["tap", "clack", "stack", "catch", "v_1", "v_2", "v_3", "v_4", "v_5", "v_catch", "v_stack", "v_more", "v_win", "v_throw", "v_pick", "v_home", "v_turn_dough", "v_turn_ronnie", "v_turn_olive", "v_turn_cheddar"];
 let ac, voice;
 const buf = {};
 function unlock() {
@@ -21,7 +21,7 @@ function unlock() {
   ac = new (window.AudioContext || window.webkitAudioContext)();
   ac.resume();
   SND.forEach(async (n) => {
-    try { buf[n] = await ac.decodeAudioData(await (await fetch(`snd/${n}.mp3?v=1`)).arrayBuffer()); } catch { /* 소리 없이도 놀 수 있다 */ }
+    try { buf[n] = await ac.decodeAudioData(await (await fetch(`snd/${n}.mp3?v=2`)).arrayBuffer()); } catch { /* 소리 없이도 놀 수 있다 */ }
   });
 }
 function play(n, vol = 1, rate = 1) {
@@ -91,8 +91,8 @@ const rOf = (i) => (BIG.has(i) ? 0.68 : 0.5);
 const at = (i, y = TOP - HOLLOW) => V(CELL[i][0], y, CELL[i][1]);
 
 let mat;                     // 윷 던지는 방석
-const sticks = [], tokens = [[], []], glows = [], dots = [];
-let portrait = false;
+const sticks = [], glows = [], dots = [];
+let tokens = [], portrait = false;
 const layout = { mat: V(0, 0, 0), w: 6, h: 7 };
 
 function roundRect(w, h, r) {
@@ -229,52 +229,63 @@ async function buildSticks() {
 // 납작한 면이 위면 등이 바닥에 닿아 중심이 SR 만큼 뜬다
 const poseStick = (o, p, yaw, roll, tilt = 0) => { o.position.copy(p); o.rotation.set(0, yaw, tilt); o.userData.m.rotation.x = roll; };
 
-/* ───────── 말: 두꺼운 나무에 강아지 그림을 붙인 세움말 ───────── */
-async function cutout(url, edge) {
-  const img = await new THREE.ImageLoader().loadAsync(url);
-  const N = 512, pad = 26, c = document.createElement("canvas"); c.width = c.height = N;
-  const m = document.createElement("canvas"); m.width = m.height = N;
-  const a = c.getContext("2d"), b = m.getContext("2d");
-  // 그림 둘레를 넓혀 나무 테두리를 만든다
-  for (let i = 0; i < 40; i++) b.drawImage(img, pad + Math.cos(i / 40 * 6.2832) * 14, pad + Math.sin(i / 40 * 6.2832) * 14, N - 2 * pad, N - 2 * pad);
-  b.globalCompositeOperation = "source-in"; b.fillStyle = "#e9bd80"; b.fillRect(0, 0, N, N);
-  a.drawImage(m, 0, 0); a.globalCompositeOperation = "source-atop"; a.fillStyle = edge; a.fillRect(0, 0, N, N);
-  a.globalCompositeOperation = "source-over"; a.drawImage(img, pad, pad, N - 2 * pad, N - 2 * pad);
-  const d = b.getImageData(0, 0, N, N).data; let low = 0, lo = N, hi = 0;
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 128) { low = y; if (x < lo) lo = x; if (x > hi) hi = x; }
-  return { face: canvasTex(c), wood: canvasTex(m), foot: 1 - (low + 1) / N, mid: (lo + hi) / 2 / N - 0.5 };
-}
+/* ───────── 말: 깎아 칠한 나무 인형 ─────────
+   판을 내려다보는 각도로 찍은 인형 그림을 늘 카메라 쪽으로 세운다. 그림자는 보이지 않는 입체가 드리운다.
+   r=받침 반지름(판 단위), box=그림 안 받침의 [가운데 x, 바닥면 가운데 y, 반지름] 비율 */
 const DOG = [
-  { name: "도우", color: 0x2c6fb8, url: "../math/assets/friends/dough-v1.webp", size: 2.25, wow: "../math/why/art/dough-cheer.webp" },
-  { name: "로니", color: 0xc23a31, url: "../math/assets/friends/ronnie-v1.webp", size: 1.8, wow: "../math/why/art/ronnie-cheer.webp" },
+  { id: "dough", name: "도우", color: "#2c62b8", dark: "#1b3f80", r: 0.54, box: [0.488, 0.768, 0.284] },
+  { id: "ronnie", name: "로니", color: "#c23a31", dark: "#84231d", r: 0.45, box: [0.496, 0.780, 0.277] },
+  { id: "olive", name: "올리브", color: "#3d8a4a", dark: "#24592e", r: 0.49, box: [0.486, 0.791, 0.266] },
+  { id: "cheddar", name: "체다", color: "#dc9a14", dark: "#8f5f06", r: 0.54, box: [0.490, 0.746, 0.287] },
 ];
-const BASE_H = 0.17;
+const art = (d) => `art/fig-${d.id}.webp`;
+const PILE = (k) => V(k * 0.46, k * 0.08, k * 0.4);      // 업힌 말은 앞쪽에 바짝 붙어 선다
+const pool = [], toCam = V(0, 0, 0), spinQ = new THREE.Quaternion(), zAxis = V(0, 0, 1);
 async function buildTokens() {
-  const ring = new THREE.Shape(); ring.absarc(0, 0, 0.42, 0, Math.PI * 2);
-  const baseG = new THREE.ExtrudeGeometry(ring, { depth: BASE_H - 0.07, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.04, bevelSegments: 3, curveSegments: 28 });
-  baseG.rotateX(-Math.PI / 2); baseG.translate(0, 0.035, 0);
-  for (let s = 0; s < 2; s++) {
-    const d = DOG[s], cut = await cutout(d.url, "#" + new THREE.Color(d.color).getHexString()), pl = new THREE.PlaneGeometry(d.size, d.size);
-    const paint = new THREE.MeshPhysicalMaterial({ color: d.color, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4 });
-    const face = new THREE.MeshStandardMaterial({ map: cut.face, alphaTest: 0.4, alphaToCoverage: true, roughness: 0.5 });
-    const wood = new THREE.MeshStandardMaterial({ map: cut.wood, alphaTest: 0.4, alphaToCoverage: true, roughness: 0.7 });
-    for (let i = 0; i < 2; i++) {
-      const o = new THREE.Group(), body = new THREE.Group(), base = new THREE.Mesh(baseG, paint);
-      base.castShadow = base.receiveShadow = true;
-      const L = 11, T = 0.17;                            // 얇은 판을 겹쳐 나무 두께를 만든다
-      for (let k = 0; k < L; k++) {
-        const p = new THREE.Mesh(pl, k === L - 1 ? face : wood);
-        p.position.set(-cut.mid * d.size, d.size / 2 - cut.foot * d.size + BASE_H - 0.03, (k / (L - 1) - 0.5) * T);
-        p.castShadow = k % 5 === 0; p.receiveShadow = k === L - 1; body.add(p);
-      }
-      body.rotation.x = -0.16;                           // 위에서 보는 눈에 얼굴이 잘 들어오게 살짝 눕힌다
-      o.add(base, body); o.userData = { side: s, i, body }; scene.add(o); tokens[s].push(o);
-    }
+  const ghost = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  const gold = new THREE.MeshPhysicalMaterial({ color: 0xffc23a, metalness: 0.6, roughness: 0.25, clearcoat: 0.6 });
+  const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d");
+  const g = x.createRadialGradient(64, 64, 30, 64, 64, 64); g.addColorStop(0, "rgba(22,9,2,.85)"); g.addColorStop(0.55, "rgba(22,9,2,.5)"); g.addColorStop(1, "rgba(22,9,2,0)");
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const contact = new THREE.MeshBasicMaterial({ map: canvasTex(c), transparent: true, depthWrite: false });
+  await Promise.all(DOG.map(async (d, n) => {
+    const map = await TL.loadAsync(art(d)); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = aniso;
+    const size = d.r / d.box[2], geo = new THREE.PlaneGeometry(size, size);
+    geo.translate((0.5 - d.box[0]) * size, (d.box[1] - 0.5) * size, 0);
+    const mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, color: 0xf3e9dd });
+    pool[n] = [0, 1].map((i) => {
+      const o = new THREE.Group(), body = new THREE.Object3D(), pic = new THREE.Mesh(geo, mat);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(d.r, d.r, 0.16, 32), ghost); base.position.y = 0.08;
+      const trunk = new THREE.Mesh(new THREE.CapsuleGeometry(d.r * 0.55, d.r * 0.9, 6, 16), ghost); trunk.position.y = d.r * 1.15;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(d.r * 0.68, 18, 12), ghost); head.position.y = d.r * 2.1;
+      for (const m of [base, trunk, head]) m.castShadow = true;
+      const under = new THREE.Mesh(new THREE.PlaneGeometry(d.r * 2.7, d.r * 2.7), contact); under.rotation.x = -Math.PI / 2; under.position.y = 0.022;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(d.r + 0.1, 0.07, 12, 44), gold); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07; ring.castShadow = true; ring.visible = false;
+      o.add(base, trunk, head, under, ring); o.userData = { dog: n, i, body, pic, ring, under }; o.visible = pic.visible = false;
+      scene.add(o, pic); return o;
+    });
+  }));
+}
+function facePieces() {
+  for (const o of pool.flat()) {
+    const u = o.userData; u.pic.visible = o.visible; if (!o.visible) continue;
+    toCam.copy(camera.position).sub(o.position).normalize();
+    u.pic.position.copy(o.position).addScaledVector(toCam, 0.62);
+    u.pic.quaternion.copy(camera.quaternion).multiply(spinQ.setFromAxisAngle(zAxis, o.rotation.z + u.body.rotation.z));
   }
 }
 
 /* ───────── 자리 배치와 카메라 ───────── */
-const home = [[], []];
+const home = [[], [], [], []];
+// 자리: 강아지마다 me(사람) / 1(쉬운 컴퓨터) / 3(어려운 컴퓨터) / off(쉬기)
+const KINDS = ["me", 1, 3, "off"], KIND_TEXT = { me: "사람", 1: "컴퓨터 · 쉬움", 3: "컴퓨터 · 어려움", off: "쉬어요" };
+let picks = Array.isArray(save.picks) && save.picks.length === 4 && save.picks.every((k) => KINDS.includes(k)) ? save.picks : ["me", 1, "off", "off"];
+let seats = [];
+function seat() {
+  seats = picks.map((kind, dog) => ({ dog, kind })).filter((x) => x.kind !== "off");
+  tokens = seats.map((x) => pool[x.dog]);
+  pool.forEach((l, n) => l.forEach((o) => { o.visible = picks[n] !== "off"; }));
+}
 function arrange() {
   const w = innerWidth, h = innerHeight;
   portrait = w / h < 1.05;
@@ -284,9 +295,11 @@ function arrange() {
   const g = new THREE.ExtrudeGeometry(roundRect(layout.w, layout.h, 0.55), { depth: 0.06, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.12, bevelSegments: 4 });
   g.rotateX(-Math.PI / 2);
   mat = new THREE.Mesh(g, buildBoard.cloth); mat.position.set(layout.mat.x, 0.05, layout.mat.z); mat.receiveShadow = mat.castShadow = true; scene.add(mat);
-  for (let i = 0; i < 2; i++) {
-    home[0][i] = portrait ? V(-4.3 + i * 1.9, 0, 6.5) : V(7.2 + i * 2.1, 0, 4.9);
-    home[1][i] = portrait ? V(2.5 + i * 1.7, 0, 6.5) : V(7.4 + i * 1.8, 0, -4.2);
+  const n = seats.length;
+  for (let p = 0; p < 4; p++) for (let i = 0; i < 2; i++) {
+    const side = i - 0.5;
+    if (portrait) home[p][i] = V((p - (n - 1) / 2) * (n > 2 ? 10.5 / n : 5.4) + side * (n > 3 ? 1.28 : 1.5), 0, 6.55);
+    else home[p][i] = V(n > 2 ? (p === 0 || p === 1 ? 7.1 : 10.3) + side * 1.42 : 8.7 + side * 1.9, 0, p === 0 || p === 3 ? 4.75 : -3.95);
   }
   // 모든 물건이 화면에 꽉 차도록 거리를 찾는다
   const pts = [];
@@ -328,13 +341,14 @@ function frame(now) {
   for (const g of glows) if (g?.visible) { g.material.opacity = 0.75 + 0.25 * Math.sin(clock * 6); g.scale.setScalar(1 + 0.05 * Math.sin(clock * 6)); }
   if (phase === "pick") for (const o of movable) if (!o.userData.held) o.userData.body.rotation.z = Math.sin(clock * 7 + o.userData.i) * 0.07;
   if (phase === "throw" && human() && !grab) sticks.forEach((o, i) => { o.position.y = o.userData.rest.y + Math.max(0, Math.sin(clock * 3.2 - i * 0.45)) * 0.13; });
-  renderer.render(scene, camera);
+  facePieces(); renderer.render(scene, camera);
 }
 
 /* ───────── 놀이 ───────── */
-let game, mode, phase = "title", run = 0, movable = [], moves = [], grab = null, thrown = 0;
-const human = () => mode === "two" || game?.turn === me();
-const me = () => (mode === "dough" ? 1 : 0);           // 도우와 겨룰 때는 내가 로니 말을 쓴다
+let lastTurn = -1, game, phase = "title", run = 0, movable = [], moves = [], grab = null, thrown = 0;
+const human = () => seats[game?.turn]?.kind === "me";
+const people = () => seats.filter((x) => x.kind === "me").length;
+const dogOf = (p) => DOG[seats[p].dog];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function word(big, small = "") {
@@ -343,8 +357,8 @@ function word(big, small = "") {
 }
 const hint = (t) => { $("#hint").hidden = !t; $("#hint").textContent = t || ""; };
 function showTurn() {
-  const t = $("#turn"), d = DOG[game.turn]; t.hidden = false; t.classList.toggle("red", game.turn === 1);
-  t.children[0].src = d.url; t.children[1].textContent = mode === "two" ? `${d.name} 차례` : human() ? "내 차례" : `${d.name} 차례`;
+  const t = $("#turn"), d = dogOf(game.turn); t.hidden = false; t.style.setProperty("--c", d.color); t.style.setProperty("--d", d.dark);
+  t.children[0].src = art(d); t.children[1].textContent = human() && people() === 1 ? "내 차례" : `${d.name} 차례`;
 }
 // 같은 칸에 업힌 말은 받침 위에 포갠다
 function spot(s, i) {
@@ -352,10 +366,10 @@ function spot(s, i) {
   if (pos === -1) return home[s][i].clone();
   if (pos === 99) { const p = home[s][i].clone(); p.y = 0; return p; }
   const p = at(pos);
-  if (i === 1 && game.pieces[s][0] === pos) p.add(V(0.34, BASE_H, 0.3));
+  if (i === 1 && game.pieces[s][0] === pos) p.add(PILE(1));
   return p;
 }
-function settle() { tokens.forEach((l, s) => l.forEach((o, i) => { o.position.copy(spot(s, i)); o.rotation.set(0, 0, 0); o.userData.body.rotation.z = 0; o.visible = true; })); }
+function settle() { tokens.forEach((l, s) => l.forEach((o, i) => { o.position.copy(spot(s, i)); o.rotation.set(0, 0, 0); o.userData.body.rotation.z = 0; o.userData.held = false; })); }
 
 function bundle(ms = 420) {                             // 네 가락을 가지런히 모은다
   const c = layout.mat;
@@ -404,13 +418,15 @@ const piecesOf = (m) => m.pieces.map((i) => tokens[game.turn][i]);
 async function beginTurn() {
   const id = run;
   showTurn(); phase = "busy"; lightMoves([]);
+  if (human() && people() > 1 && lastTurn !== game.turn) { word(dogOf(game.turn).name, "차례!"); play(`v_turn_${dogOf(game.turn).id}`); }
+  lastTurn = game.turn;
   await bundle(); if (id !== run) return;
   phase = "throw";
   if (human()) {
     hint(thrown < 2 ? "윷을 밀어서 던져요" : "");
     if (thrown === 0) play("v_throw");
   } else {
-    hint(""); await wait(520); if (id !== run) return;
+    hint(""); await wait(260); if (id !== run) return;
     await lift(); if (id !== run) return;
     doThrow(rand(0.35, 0.8), V(rand(-1, 1), 0, 0));
   }
@@ -427,13 +443,13 @@ async function doThrow(power, aim) {
   game = applyThrow(game, r);
   word(r.steps === 4 ? "윷!" : r.steps === 5 ? "모!" : `${r.name}!`, `${["", "한", "두", "세", "네", "다섯"][r.steps]} 칸`);
   play(`v_${r.steps}`);
-  await wait(reduced ? 500 : 950); if (id !== run) return;
+  await wait(reduced ? 500 : human() ? 950 : 760); if (id !== run) return;
   moves = legalMoves(game); phase = "pick";
   if (human()) {
     movable = moves.flatMap(piecesOf); lightMoves(moves);
     hint(thrown < 3 ? "말을 집어 빛나는 칸에 놓아요" : ""); if (thrown === 1) play("v_pick");
   } else {
-    const n = chooseMove(game, mode === "roni" ? 1 : 3, Math.random); lightMoves([moves[n]]);
+    const n = chooseMove(game, seats[game.turn].kind, Math.random); lightMoves([moves[n]]);
     await wait(420); if (id === run) doMove(n, false);
   }
 }
@@ -445,24 +461,24 @@ async function doMove(n, dropped) {
   list.forEach((o) => { o.userData.body.rotation.z = 0; o.userData.held = false; });
   if (!dropped) for (const c of m.path) {
     if (c === 99) continue;
-    const from = list.map((o) => o.position.clone()), end = c === m.to, to = list.map((_, k) => at(c).add(V(k * 0.34, k * BASE_H, k * 0.3)));
+    const from = list.map((o) => o.position.clone()), end = c === m.to, to = list.map((_, k) => at(c).add(PILE(k)));
     await anim(reduced ? 90 : 235, (t) => list.forEach((o, k) => { o.position.lerpVectors(from[k], to[k], ease(t)); o.position.y += Math.sin(Math.PI * t) * 0.95; o.rotation.z = Math.sin(Math.PI * t) * -0.1; }));
     if (id !== run) return;
     play("tap", end ? 1 : 0.55, end ? 0.92 : rand(1.02, 1.16));
   }
-  const hit = m.captures.map((i) => tokens[1 - s][i]), joined = m.stacks.length > 0;
-  const before = game; game = applyMove(game, n); lightMoves([]);
+  const hit = m.captures.map((c) => tokens[c.player][c.piece]), joined = m.stacks.length > 0;
+  game = applyMove(game, n); lightMoves([]);
   if (hit.length) {
     play("catch", 1); word("잡았다!"); play("v_catch");
     await Promise.all(hit.map((o, k) => {
-      const from = o.position.clone(), to = home[1 - s][before.pieces[1 - s].length === 2 ? m.captures[k] : k], sp = k ? -1 : 1;
-      return anim(780, (t) => { o.position.lerpVectors(from, to, outCubic(t)); o.position.y = from.y * (1 - t) + Math.sin(Math.PI * t) * 3.6; o.rotation.set(0, sp * t * 12.566, Math.sin(Math.PI * t) * 1.3); });
+      const from = o.position.clone(), to = home[m.captures[k].player][m.captures[k].piece], sp = k ? -1 : 1;
+      return anim(780, (t) => { o.position.lerpVectors(from, to, outCubic(t)); o.position.y = from.y * (1 - t) + Math.sin(Math.PI * t) * 3.6; o.rotation.z = -sp * t * 12.566; });
     }));
     if (id !== run) return; play("stack", 0.7, 0.85);
   }
   if (m.to === 99) {
     play("v_home"); word("들어왔다!");
-    await Promise.all(list.map((o) => { const i = o.userData.i, from = o.position.clone(), to = home[s][i]; return anim(720, (t) => { o.position.lerpVectors(from, to, ease(t)); o.position.y += Math.sin(Math.PI * t) * 2.4; o.rotation.y = t * 6.283; }); }));
+    await Promise.all(list.map((o) => { const i = o.userData.i, from = o.position.clone(), to = home[s][i]; return anim(720, (t) => { o.position.lerpVectors(from, to, ease(t)); o.position.y += Math.sin(Math.PI * t) * 2.4; }); }));
   } else if (joined) { play("stack", 1); play("v_stack"); word("업었다!"); }
   // 제자리로 딱 앉힌다
   const all = tokens.flatMap((l, a) => l.map((o, i) => [o, o.position.clone(), spot(a, i)]));
@@ -475,21 +491,18 @@ async function doMove(n, dropped) {
   beginTurn();
 }
 
-// 들어온 말에는 금 받침을 준다
-const gold = new THREE.MeshPhysicalMaterial({ color: 0xffc23a, metalness: 0.55, roughness: 0.25, clearcoat: 0.6 });
-function crowns() {
-  tokens.forEach((l, s) => l.forEach((o, i) => { const b = o.children[0]; b.userData.own ??= b.material; b.material = game.pieces[s][i] === 99 ? gold : b.userData.own; }));
-}
+// 들어온 말에는 금테를 둘러 준다
+function crowns() { tokens.forEach((l, s) => l.forEach((o, i) => { o.userData.ring.visible = game.pieces[s][i] === 99; })); }
 
 async function finish() {
-  const id = run, w = game.winner, d = DOG[w], won = mode === "two" || w === me();
+  const id = run, w = game.winner, d = dogOf(w), won = seats[w].kind === "me";
   phase = "end"; $("#turn").hidden = true;
   if (won) { save.wins = (save.wins || 0) + 1; play("v_win"); }
   save.games = (save.games || 0) + 1; store();
   confetti();
   for (let k = 0; k < 3; k++) { await anim(330, (t) => tokens[w].forEach((o, i) => { o.position.y = home[w][i].y + Math.sin(Math.PI * t) * 1.2; })); if (id !== run) return; play("tap", 0.6, 1.1); }
-  $("#end img").src = d.wow;
-  $("#end h2").textContent = mode === "two" ? `${d.name} 편 승리!` : won ? "이겼다!" : `${d.name}가 이겼어!`;
+  $("#end img").src = art(d);
+  $("#end h2").textContent = won && people() === 1 ? "이겼다!" : won ? `${d.name} 편 승리!` : `${d.name}가 이겼어!`;
   $("#end").hidden = false;
 }
 const bits = [];
@@ -502,9 +515,11 @@ function confetti() {
 }
 const sweep = () => { bits.splice(0).forEach((m) => { scene.remove(m); m.material.dispose(); }); };
 
-function start(next) {
-  run++; anims.clear(); sweep(); mode = next; thrown = Math.min(thrown, 1) * 2; grab = null; movable = [];
-  game = newGame({ first: mode === "two" ? Math.floor(Math.random() * 2) : me() });
+function start() {
+  run++; anims.clear(); sweep(); thrown = Math.min(thrown, 1) * 2; grab = null; movable = []; lastTurn = -1;
+  seat(); arrange();
+  const mine = seats.findIndex((x) => x.kind === "me");
+  game = newGame({ players: seats.length, first: people() === 1 ? mine : Math.floor(Math.random() * seats.length) });
   $("#start").hidden = $("#end").hidden = true;
   settle(); crowns(); beginTurn();
 }
@@ -555,7 +570,7 @@ canvas.addEventListener("pointermove", (e) => {
     if (near && !grab.near) play("tap", 0.2, 1.6);
     grab.near = near;
     grab.list.forEach((o, k) => {
-      const to = near ? goal.clone().setY(TOP + 0.35) : p.clone(); to.add(V(k * 0.34, k * BASE_H, k * 0.3));
+      const to = near ? goal.clone().setY(TOP + 0.35) : p.clone(); to.add(PILE(k));
       o.rotation.z = clamp((o.position.x - to.x) * 0.16, -0.3, 0.3); o.position.copy(to);
     });
   }
@@ -575,7 +590,7 @@ async function release(e) {
   if (e.type !== "pointercancel" && (!g.moved || g.near)) {
     if (!g.moved) { doMove(g.n, false); return; }
     const m = moves[g.n], c = m.to === 99 ? 0 : m.to, from = g.list.map((o) => o.position.clone()); phase = "busy";
-    await anim(95, (t) => g.list.forEach((o, k) => o.position.lerpVectors(from[k], at(c).add(V(k * 0.34, k * BASE_H, k * 0.3)), t * t)));
+    await anim(95, (t) => g.list.forEach((o, k) => o.position.lerpVectors(from[k], at(c).add(PILE(k)), t * t)));
     play("tap", 1, 0.9); doMove(g.n, true); return;
   }
   const from = g.list.map((o) => o.position.clone());    // 엉뚱한 데 놓으면 제자리로
@@ -585,22 +600,34 @@ async function release(e) {
 canvas.addEventListener("pointerup", release);
 canvas.addEventListener("pointercancel", release);
 
-document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => { play("tap"); start(b.dataset.mode); }));
-$("#again").addEventListener("click", () => { play("tap"); start(mode); });
-$("#other").addEventListener("click", () => { play("tap"); run++; anims.clear(); sweep(); game = newGame(); settle(); crowns(); phase = "title"; $("#end").hidden = true; $("#start").hidden = false; });
+// 처음 화면: 강아지를 누를 때마다 사람 → 컴퓨터 → 쉬기로 바뀐다
+const cards = [...document.querySelectorAll("#start [data-dog]")];
+function showPicks() {
+  cards.forEach((b, n) => { const k = picks[n]; b.dataset.kind = k; b.querySelector("small").textContent = KIND_TEXT[k]; b.setAttribute("aria-label", `${DOG[n].name}, ${KIND_TEXT[k]}`); });
+  const on = picks.filter((k) => k !== "off").length, me = picks.includes("me");
+  const ready = document.documentElement.dataset.ready;
+  $("#go").disabled = !ready || on < 2 || !me; $("#go").textContent = !ready ? "준비하고 있어요" : !me ? "사람을 골라요" : on < 2 ? "한 편 더 골라요" : `${on}편 시작!`;
+}
+cards.forEach((b, n) => b.addEventListener("click", () => {
+  picks[n] = KINDS[(KINDS.indexOf(picks[n]) + 1) % 4]; save.picks = picks; store(); showPicks(); play(picks[n] === "off" ? "stack" : "tap", 0.8);
+}));
+$("#go").addEventListener("click", () => { play("clack", 0.7); start(); });
+$("#again").addEventListener("click", () => { play("tap"); start(); });
+$("#other").addEventListener("click", () => { play("tap"); run++; anims.clear(); sweep(); game = newGame({ players: seats.length }); settle(); crowns(); lightMoves([]); phase = "title"; $("#turn").hidden = true; $("#end").hidden = true; $("#start").hidden = false; });
+showPicks();
 const muteUI = () => { $("#sound").classList.toggle("mute", !!save.mute); $("#sound").setAttribute("aria-label", save.mute ? "소리 켜기" : "소리 끄기"); };
 $("#sound").addEventListener("click", () => { save.mute = !save.mute; store(); muteUI(); });
 muteUI();
 
 buildBoard.cloth = new THREE.MeshStandardMaterial({ map: await tex("art/cloth.webp", 0.17, 0.17), color: 0xd5f0f0, roughness: 0.95 });
 await Promise.all([buildBoard(), buildSticks(), buildTokens()]);
-game = newGame(); arrange(); settle();
+seat(); game = newGame({ players: Math.max(2, seats.length) }); arrange(); settle();
 sticks.forEach((o, i) => { const p = V(layout.mat.x, 0.19 + (i === 2 ? 0.02 : SR), layout.mat.z + (i - 1.5) * layout.h / 4.5); o.userData.rest.copy(p); poseStick(o, p, [0.14, -0.1, 0.18, -0.06][i], i === 2 ? Math.PI : 0); });
 addEventListener("resize", () => {
   const old = layout.mat.clone(); arrange(); if (phase !== "busy") settle();
   const d = layout.mat.clone().sub(old); sticks.forEach((o) => { o.position.add(d); o.userData.rest.add(d); });
 });
 requestAnimationFrame(frame);
-document.documentElement.dataset.ready = "1";
+document.documentElement.dataset.ready = "1"; showPicks();
 window.__yut = { get game() { return game; }, get phase() { return phase; }, get moves() { return moves; }, human, doMove, start,
-  screen: (p) => { const q = p.clone().project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; }, tokens, sticks, at, layout, renderer };
+  screen: (p) => { const q = p.clone().project(camera); return [(q.x + 1) / 2 * innerWidth, (1 - q.y) / 2 * innerHeight]; }, get tokens() { return tokens; }, sticks, at, layout, renderer, setPieces(p) { game = { ...game, pieces: p }; settle(); crowns(); }, setPicks(p) { picks = p; showPicks(); } };
