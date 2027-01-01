@@ -169,15 +169,15 @@ body {
 
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":13116304,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":13116480,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 // Use a versioned network key while keeping Godot's virtual filename stable.
-const packURL = 'index.pck?v=2fa3f2ba2ce6';
+const packURL = 'index.pck?v=32c67d57b4f3';
 GODOT_CONFIG.fileSizes[packURL] = GODOT_CONFIG.fileSizes['index.pck'];
 const loadFile = engine.preloadFile.bind(engine);
 engine.preloadFile = (file, path) => loadFile(file === 'index.pck' ? packURL : file, path);
-console.info('PizzaDogs build 2fa3f2ba2ce6');
+console.info('PizzaDogs build 32c67d57b4f3');
 
 (function () {
 	const statusOverlay = document.getElementById('status');
