@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es-419">
+<head>
+<script src="zz-storage.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fdf6e5">
+<title>Arma el puente · ZIZZAN</title>
+<link rel="stylesheet" href="bridge/bridge.css?v=myd2mstg">
+<link rel="stylesheet" href="bridge/es.css?v=myd2mstg">
+<link rel="icon" href="icon.png">
+</head>
+<body>
+<main class="trail">
+  <header class="trail-bar">
+    <a href="index.html" aria-label="Volver a ZIZZAN"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>ZIZZAN</a>
+    <button type="button" aria-label="Sonido" id="audio" aria-pressed="true">Sonido</button>
+  </header>
+  <section class="trail-card">
+    <div class="valley" aria-hidden="true">
+      <img class="wood" src="bridge/plank.webp" alt="">
+      <img id="friend" src="village/mypup/olive_baby_happy.webp" alt="">
+    </div>
+    <div class="lesson">
+      <p class="kicker">Matemáticas en español</p>
+      <h1>Arma el puente</h1>
+      <p id="intro">Combina las tablas para armar tres puentes.</p>
+      <fieldset id="ages" hidden>
+        <legend>¿Cuántos años tienes?</legend>
+        <div id="choices"></div>
+      </fieldset>
+      <p id="first" hidden>Al empezar, Olive será tu primera compañera en ZIZZAN.</p>
+      <button type="button" id="play" disabled>Empezar</button>
+      <p role="alert" id="warning" hidden></p>
+      <details>
+        <summary>¿Cómo se juega?</summary>
+        <p>Toca o arrastra las tablas. La medida del puente debe coincidir con el ancho del río.</p>
+        <p>Con el teclado, pulsa 1 para la primera tabla, 2 para la segunda y así sucesivamente. Cuenta de izquierda a derecha y de arriba abajo.</p>
+        <div class="example" role="img" aria-label="Seis más cuatro es igual a diez">
+          <span>6</span><span>4</span>
+        </div>
+        <p>Si el río mide 10 y la primera tabla mide 6, faltan 4. Prueba otra tabla si el puente queda corto o largo.</p>
+      </details>
+    </div>
+  </section>
+  <section class="results" aria-labelledby="progressTitle">
+    <h2 id="progressTitle" tabindex="-1">Tu avance</h2>
+    <p id="response" role="status"></p>
+    <dl>
+      <div><dt>Puentes en total</dt><dd id="built">—</dd></div>
+      <div><dt>A la primera hoy</dt><dd id="correct">—</dd></div>
+    </dl>
+    <p id="advice"></p>
+    <p class="note">Incluye los puentes de todos los idiomas en este dispositivo. El resto de ZIZZAN está en inglés y coreano.</p>
+  </section>
+</main>
+<script src="pack/book.js?v=myd2mstg"></script>
+<script src="pack/pack.js?v=myd2mstg"></script>
+<script src="placement.js?v=myd2mstg"></script>
+<script src="pack/growth.js?v=myd2mstg"></script>
+<script src="village/mypup.js?v=myd2mstg"></script>
+<script src="bridge/progress.js?v=myd2mstg"></script>
+<script src="bridge/rules.js?v=myd2mstg"></script>
+<script src="bridge/bridge.js?v=myd2mstg"></script>
+<script src="bridge/es.js?v=myd2mstg"></script>
+</body>
+</html>

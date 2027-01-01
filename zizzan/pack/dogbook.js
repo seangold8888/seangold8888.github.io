@@ -49,6 +49,8 @@ const guest=$("dogGuest"),home=$("bookOpen"),v=$("village");
 const dlg=document.createElement("dialog");
 dlg.id="dogBook";dlg.setAttribute("aria-label","Dog Book");document.body.append(dlg);
 const btn=(a,t,cls="")=>'<button type="button" data-do="'+a+'" class="'+cls+'">'+t+'</button>';
+const invite=label=>window.ZVillage?.canOpen?.()?btn("invite",label,"sun"):
+ btn("reload",document.documentElement.lang==="ko"?"마을 다시 불러오기":"Reload village","sun");
 const title=i=>dogs[i][0];
 const num=i=>String(i+1).padStart(2,"0");
 const progress=(n,total)=>'<progress max="'+total+'" value="'+n+'"></progress>';
@@ -56,6 +58,13 @@ const stage=n=>n>=6?"Best friend":n>=2?"Friend":"Just met";
 const shortName=i=>({2:"Yorkie",6:"Cocker Spaniel",7:"Mini Schnauzer",11:"Labrador",12:"Golden Retriever",16:"Corgi",17:"Sheltie",18:"Aussie",20:"Bernese",25:"Jindo"})[i]||title(i);
 let partner,firstTry,latest,warming=false;
 let page=0,id=0,question,mode="list",anim,hit=0;
+let cardSource,careSource;
+// The button must still belong to the book, child and balance the player saw.
+function bookSnapshot(){
+ try{
+  return JSON.stringify(["zizzan:book:v1","zizzan:age","zizzan:mypup:v1","tp_coin_app"].map(k=>localStorage.getItem(k)));
+ }catch{return null}
+}
 let pack;   // {n,before,at,ac,timer} while a free pack is unwrapping. The breed is already saved by then.
 const paw='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="10" r="2.4"/><circle cx="10" cy="6" r="2.4"/><circle cx="14.5" cy="6" r="2.4"/><circle cx="18.5" cy="10" r="2.4"/><path d="M12.2 11c3 0 5.8 3.2 5.8 5.8 0 2-1.6 2.7-3 2.7-1.2 0-1.8-.6-2.8-.6s-1.6.6-2.8.6c-1.4 0-3-.7-3-2.7 0-2.6 2.8-5.8 5.8-5.8z"/></svg>';
 const bits=[[-5.2,-2.2,-40],[-3.6,-5.4,25],[-1.6,-6.8,-15],[.6,-7.2,30],[2.6,-6,-25],[4.4,-4.2,40],[5.4,-1.6,-30],[-4.6,-.4,20]];   // confetti landing spots: x em, y em, turn deg
@@ -78,16 +87,21 @@ function sfx(){   // same rule as home.js: sound is on unless "zizzan:sound" is 
 }
 function unpack(n,before){
  if(n===null||matchMedia("(prefers-reduced-motion: reduce)").matches)return reveal(n,before);
- pack={n,before,at:performance.now(),ac:sfx(),timer:setTimeout(unwrap,1300)};
+ pack={n,before,source:bookSnapshot(),at:performance.now(),ac:sfx(),timer:setTimeout(unwrap,1300)};
  const helper=["olive","dough","roni","cheddar"][window.ZMyPup?.current?.()]||"cheddar";
  dlg.innerHTML='<div class="db-head db-solo"><h2>A new friend is here!</h2></div><div class="db-pack" role="button" tabindex="0" aria-label="Skip to your new card"><div class="db-env"><img class="db-helper" alt="" src="village/mypup/'+helper+'_baby_happy.webp"><i class="db-back"></i><div class="db-card">'+art(n)+'<b>'+title(n)+'</b></div><i class="db-pocket"></i><i class="db-flap"></i><i class="db-seal">'+paw+'</i>'+
   bits.map(([x,y,r],k)=>'<i class="db-bit" style="--x:'+x+';--y:'+y+';--r:'+r+'deg">'+(k%2?paw:'★')+'</i>').join('')+'</div><span class="db-skip">Tap to reveal</span></div>';
  const stage=dlg.querySelector(".db-pack");
+ window.ZKo?.scan?.(stage);
  stage.focus({preventScroll:true});
  stage.onkeydown=e=>{if(pack&&(e.key==="Enter"||e.key===" ")){e.preventDefault();unwrap()}};
 }
 function quiet(){clearTimeout(pack.timer);pack.ac?.close().catch(()=>{});pack.ac=null}
-function unwrap(){const {n,before}=pack;quiet();pack=null;reveal(n,before)}
+function unwrap(){
+ const {n,before,source:opened}=pack;quiet();pack=null;
+ if(!opened||opened!==bookSnapshot())return render("list");
+ reveal(n,before);
+}
 function refresh(){
  const s=B.view(),g=ZGear.view(),i=s.visitor;
  home.classList.toggle("waiting",s.packs>0);
@@ -121,6 +135,7 @@ function open(view="list"){
 function render(view,focus="close"){
  mode=view;
  const s=B.view(),g=ZGear.view(),full=s.park;
+ if(!warming)cardSource=bookSnapshot();
  if(anim){anim.cancel();anim=null}
  let body="",head="Dog Book",back="list";
  if(mode==="list"){
@@ -146,7 +161,7 @@ function render(view,focus="close"){
   head="Compare dogs";back="card";
   const unit=question.metric,attr=unit==="kg"?3:2;
   body='<div class="db-pair db-sky" id="dbPair">'+[id,partner].map(i=>'<div><b>'+title(i)+'</b>'+art(i)+'<strong>'+dogs[i][attr]+' '+unit+ZAdventure.ruler(dogs[i][attr],dogs[i===id?partner:id][attr])+'</strong></div>').join("")+'</div><div class="db-play">'+
-   '<h4 id="dbQuestion">'+question.q+'</h4><section class="db-answers" role="group" aria-labelledby="dbQuestion" aria-describedby="dbPair">'+question.opts.map((a,k)=>btn("choice-"+k,a)).join("")+'</section>'+
+   '<h4 id="dbQuestion" tabindex="-1" aria-describedby="dbPair">'+question.q+'</h4><section class="db-answers" role="group" aria-labelledby="dbQuestion" aria-describedby="dbPair">'+question.opts.map((a,k)=>btn("choice-"+k,a)).join("")+'</section>'+
    '<p id="dbTip" role="status">'+(s.cleft>0?'Get it right on your first try for a star treat! ('+s.cleft+' left today)':'Today\'s 3 compare treats are done. Keep practising, more treats tomorrow!')+'</p></div>';
  }else if(mode==="park"){
   head=full?"Dog Park":"Village garden";
@@ -165,14 +180,14 @@ function render(view,focus="close"){
   body='<div class="db-detail '+(fresh?'reveal':'')+'"><div class="db-image db-sky '+(s.bond[id]>=6?'best':'')+(s.frame?.[id]?' db-frame'+s.frame[id]:'')+'">'+sparkles+art(id)+'<b>No. '+num(id)+'</b></div><h3>'+name+'</h3><small>'+place+' · '+trait+'</small>'+
     '<div class="db-measure" role="group" aria-label="This dog"><b>'+ruler+cm+' cm</b><b>'+weight+kg+' kg</b></div></div><div class="db-play">';
   if(quiz){
-    body+='<h4 id="dbQuestion">'+question.q+'</h4><section class="db-answers" role="group" aria-labelledby="dbQuestion">'+question.opts.map((a,k)=>btn("pick-"+k,a)).join("")+'</section><p id="dbTip" role="status">Take your time.</p>';
+    body+='<h4 id="dbQuestion" tabindex="-1">'+question.q+'</h4><section class="db-answers" role="group" aria-labelledby="dbQuestion">'+question.opts.map((a,k)=>btn("pick-"+k,a)).join("")+'</section><p id="dbTip" role="status">Take your time.</p>';
   }else if(owned){
    const level=s.bond[id],keep=fresh&&s.visitor!=null&&s.visitor!==id;
-   if(keep)body+='<div class="db-actions db-choice">'+btn("keep","Keep "+shortName(s.visitor))+btn("invite","Invite "+shortName(id),"sun")+'</div>';
+   if(keep)body+='<div class="db-actions db-choice">'+btn("keep","Keep "+shortName(s.visitor))+invite("Invite "+shortName(id))+'</div>';
    body+='<div class="db-bond"><b>'+stage(level)+'</b><span>'+"♥".repeat(level)+"♡".repeat(6-level)+'</span><b>★ '+s.stars+'</b></div>'+
      // 12-19 a gold friend's card takes a star frame (book.js frameUp): wood 3, gold 6, rainbow 10
      (level>=6&&(s.frame[id]|0)<s.frames.length?btn("frame",["Wood","Gold","Rainbow"][s.frame[id]|0]+" frame \u00b7 \u2605"+s.frames[s.frame[id]|0],s.stars>=s.frames[s.frame[id]|0]?"sun":""):"")+
-     '<div class="db-actions">'+btn("quiz",solved?"✓ Play again":"Play math","go")+(keep?"":btn("invite",s.visitor===id?"Visit village":"Invite dog","sun"))+'</div>'+
+     '<div class="db-actions">'+btn("quiz",solved?"✓ Play again":"Play math","go")+(keep?"":invite(s.visitor===id?"Visit village":"Invite dog"))+'</div>'+
      (s.ids.length>1?btn("compare","Compare two dogs","db-compare"):'<small>Collect two dogs to compare them.</small>')+
      '<small>'+s.solved.length+' / 30 solved · '+(full?'All dogs found!':'Every 5 different cards earn a pack')+'</small>';
   }else{
@@ -189,6 +204,11 @@ function render(view,focus="close"){
  dlg.querySelector('[data-do="close"]').setAttribute("aria-label","Close book");
  dlg.querySelector('.db-scroll').scrollTop=0;
  const ko=document.documentElement.lang==="ko";
+ const reload=dlg.querySelector('[data-do="reload"]');
+ if(reload){
+  $("dbMessage").textContent=ko?"강아지 마을을 불러오지 못했어요.":"Pup Village didn’t load.";
+  reload.setAttribute("aria-describedby","dbMessage");
+ }
  dlg.querySelector(".db-head button").setAttribute("aria-label",mode==="list"?
    (ko?"도감 도움말":"Dog Book help"):(ko?"이전 화면":"Go back"));
  if(mode==="list"){
@@ -196,34 +216,90 @@ function render(view,focus="close"){
   dlg.querySelector('[data-do="next"]').setAttribute("aria-label",ko?"다음 페이지":"Next page");
  }
  // Replacing the dialog contents discards the focused button. Never focus the hidden warm-up.
- if(dlg.open&&!warming)(dlg.querySelector('[data-do="'+focus+'"]')||dlg.querySelector('[data-do="close"]')).focus();
+ if(dlg.open&&!warming){
+  const playing=mode==="quiz"||mode==="compare";
+  const target=playing?$("dbQuestion"):dlg.querySelector('[data-do="'+focus+'"]');
+  // Translate the question, measurements and live hint before focus fires.
+  if(ko&&target)window.ZKo?.scan?.(playing?dlg.querySelector(".db-scroll"):target);
+  (target||dlg.querySelector('[data-do="close"]')).focus();
+ }
 }
 function puzzle(i){
  let age=6;try{age=Number(localStorage.getItem("zizzan:age"))||6}catch{}
- const [,,,kg]=dogs[i],cm=dogs[i][2],n=2+i%4;
+ const [,,cm,kg]=dogs[i],n=2+i%4;
+ // Keep a story stable on retry without cycling answers by card number.
+ const story=kg+Math.floor(i/2);
  let q,a,help,step=1;
  if(age<=6){
    const other=kg>12?5:15;
    q="Which weighs more? "+kg+" kg or "+other+" kg?";
    return {q,a:Math.max(kg,other),opts:[kg,other],help:"Look for the bigger number."};
  }else if(age===7){
-   q="Your pup has "+n+" toys. Add 3 more. How many now?";a=n+3;help="Start at "+n+" and count up 3.";
+   const toys=2+story%6;
+   q="Your pup has "+toys+" toys. Add 3 more. How many now?";a=toys+3;help="Start at "+toys+" and count up 3.";
  }else if(age===8){
-   q=n+" dogs have 4 paws each. How many paws?";a=n*4;help=Array(n).fill(4).join(" + ");
+   const pups=2+story%5;
+   q=pups+" dogs have 4 paws each. How many paws?";a=pups*4;step=pups===2?2:4;help=Array(pups).fill(4).join(" + ");
  }else if(age===9){
-   a=3+i%6;q="Share "+(a*n)+" balls equally among "+n+" dogs. How many each?";help=n+" × ? = "+a*n;
+   a=3+(story+4)%6;q="Share "+(a*n)+" balls equally among "+n+" dogs. How many each?";help=n+" × ? = "+a*n;
  }else if(age===10){
    q="This dog is "+cm+" cm tall. How much taller than a 12 cm toy?";a=cm-12;help=cm+" − 12";step=2;
  }else if(age===11){
-   q="Three dogs weigh "+kg+", "+(kg+1)+" and "+(kg+5)+" kg. What is the mean in kg?";a=kg+2;help="Add the 3 weights, then divide by 3.";
+   const gap=1+Math.floor(i/4)%3,b=kg+gap,c=kg+3*n-gap;
+   q="Three dogs weigh "+kg+", "+b+" and "+c+" kg. What is the mean in kg?";
+   a=(kg+b+c)/3;help="Add the 3 weights, then divide by 3.";
  }else{
-   const per=[100,125,200,250][i%4];
-   q="Each day uses "+per+" g of treats at the park. How many days will "+n+" kg last?";a=n*1000/per;help="Convert kg to g, then divide by "+per+".";step=2;
+   // Rotate the daily amount on each pass through eight bag sizes (32 distinct pairs).
+   const kilos=3+i%8,per=[125,200,250,500][(i+Math.floor(i/8))%4];
+   q="Each day uses "+per+" g of treats at the park. How many days will "+kilos+" kg last?";
+   step=1000/per; // Each option corresponds to a whole number of kilograms.
+   a=kilos*step;help="Convert kg to g, then divide by "+per+".";
  }
- const opts=[a-step,a+step];opts.splice(Math.floor(Math.random()*3),0,a);
+ // Pick the answer's numerical rank independently of its position on screen.
+ const low=a-step*Math.floor(Math.random()*3);
+ const opts=[low,low+step,low+2*step];
+ for(let k=2;k>0;k--){
+   const j=Math.floor(Math.random()*(k+1));
+   [opts[k],opts[j]]=[opts[j],opts[k]];
+ }
  return {q,a,help,opts};
 }
-function error(){ $("dbMessage").textContent="Could not save. Please check your storage and try again." }
+function showHint(button){
+ const hint=$("dbTip");
+ hint.textContent=question.help;
+ window.ZKo?.scan?.(hint);
+ button.disabled=true;
+ const available=dlg.querySelectorAll(".db-answers button:enabled");
+ let next=available[0];
+ if(available.length===1){
+  // Let the child reason from the hint instead of leaving the answer as the only button.
+  dlg.querySelectorAll(".db-answers button").forEach(b=>b.disabled=false);
+  next=$("dbQuestion");
+ }
+ if(!next)return;
+ next.setAttribute("aria-describedby",mode==="compare"?"dbPair dbTip":"dbTip");
+ next.focus();
+ // Focus alone can leave the hint below the fold or a wrapped question partly above it.
+ const pane=dlg.querySelector(".db-scroll"),box=pane.getBoundingClientRect();
+ const top=$("dbQuestion").getBoundingClientRect().top,bottom=hint.getBoundingClientRect().bottom;
+ const start=bottom-top<=box.height?top:next.getBoundingClientRect().top;
+ if(start<box.top)pane.scrollTop+=start-box.top;
+ else if(bottom>box.bottom)pane.scrollTop+=Math.min(bottom-box.bottom+6,start-box.top);
+}
+function error(){
+ const message=$("dbMessage"),ko=document.documentElement.lang==="ko";
+ // A write may have landed even if its readback failed. Do not replay that answer.
+ const now=bookSnapshot();
+ if(!cardSource||now!==null&&now!==cardSource){
+  dlg.querySelectorAll('[data-do]:not([data-do="close"])').forEach(b=>b.disabled=true);
+  message.innerHTML=(ko?"도감 기록을 다시 확인해 주세요. ":"Check your Dog Book again. ")+
+   btn("reload",ko?"다시 불러오기":"Reload","go");
+  message.querySelector("button").focus();
+  return;
+ }
+ message.textContent=ko?"저장을 확인하지 못했어요. 다시 눌러 주세요.":"Could not confirm the save. Please try again.";
+ message.scrollIntoView({block:"nearest"});
+}
 function reveal(n,before){
  if(n===null){error();return}
  latest=id=n;page=Math.floor(id/5);refresh();render("new");
@@ -233,15 +309,18 @@ function reveal(n,before){
 dlg.addEventListener("click",e=>{
  if(pack){if(performance.now()-pack.at>240)unwrap();return}   // any tap skips; a double tap on Open does not
  const button=e.target.closest("[data-do]");if(!button||button.disabled)return;
- const [a,k]=button.dataset.do.split("-"),n=Number(k),s=B.view();
- if(a==="close")return dlg.close();
+ const [a,k]=button.dataset.do.split("-"),n=Number(k);
+ if(a==="close"||a==="keep")return dlg.close();
+ if(a==="reload")return location.reload();
+ if(["open","confirm","buy","choice","frame","invite","pick","quiz","compare"].includes(a)&&
+    (!cardSource||cardSource!==bookSnapshot()))return error();
+ const s=B.view();
  if(a==="dog"){id=n;return render("card")}
  if(a==="open")return unpack(B.open(),s);
  if(a==="buy"){
-  if(!B.buy(id)){error();return}
-  if(s.visitor==null)B.invite(id);return reveal(id,s);
+  if(!B.buy(id,true)){error();return}
+  return reveal(id,s);
  }
- if(a==="keep"){dlg.close();return}
  if(a==="compare"){
   const others=s.ids.filter(i=>i!==id);
   if(!others.length)return;
@@ -254,11 +333,14 @@ dlg.addEventListener("click",e=>{
   const ok=question.opts[n]===question.a;
   const got=firstTry?B.compare(id,partner,question.metric,ok):1;
   if(!got){error();return}
+  if(firstTry)cardSource=bookSnapshot();
+  $("dbMessage").textContent="";
   const reward=firstTry&&ok&&got===2;firstTry=false;
-  if(!ok){button.disabled=true;ZAdventure.markMean(question);$("dbTip").textContent=question.help;dlg.querySelector(".db-answers button:enabled")?.focus();return}
+  if(!ok){ZAdventure.markMean(question);showHint(button);return}
   dlg.querySelectorAll(".db-answers button").forEach(x=>x.disabled=true);
   button.classList.add("got");
   $("dbTip").innerHTML="<b>Right! "+question.a+(reward?" · +1 ★ treat":"")+"</b> "+btn("compare","Next","go");
+  window.ZKo?.scan?.($("dbTip"));
   $("dbTip").querySelector("button").focus();
   return;
  }
@@ -267,6 +349,8 @@ dlg.addEventListener("click",e=>{
   refresh();open("card");return;
  }
  if(a==="invite"){
+  // Recheck before replacing the current visitor. Another tab may have reset the profile.
+  if(!window.ZVillage?.canOpen?.())return render(mode,"reload");
   if(!B.invite(id)){error();return}
   refresh();dlg.close();if(!v.open)$("villageOpen").click();
   if(v.classList.contains("cove")&&!$("cTown").hidden&&$("myPup").hidden)$("cTown").click();
@@ -274,15 +358,16 @@ dlg.addEventListener("click",e=>{
  }
  if(a==="quiz")question=puzzle(id);
  if(a==="pick"){
-  if(question.opts[n]!==question.a){
-   button.disabled=true;$("dbTip").textContent=question.help;dlg.querySelector(".db-answers button:enabled")?.focus();return;
-  }
+  $("dbMessage").textContent="";
+  if(question.opts[n]!==question.a){showHint(button);return}
   const repeat=s.solved.includes(id);
   if(!repeat&&!B.solve(id)){error();return}
+  if(!repeat)cardSource=bookSnapshot();
   dlg.querySelectorAll(".db-answers button").forEach(x=>x.disabled=true);
   button.classList.add("got");
   const pack=B.view().packs>s.packs;
   $("dbTip").innerHTML="<b>Right! "+question.a+(!repeat?" · +1 ★ treat":"")+(pack?" · Free pack!":"")+"</b> "+btn("list","My cards","go");
+  window.ZKo?.scan?.($("dbTip"));
   $("dbTip").querySelector("button").focus();
   refresh();return;
  }
@@ -321,6 +406,10 @@ const heart=ico('<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.
 const biscuit=ico('<circle cx="12" cy="12" r="9"/><g fill="#8a5a22"><circle cx="9" cy="9" r="1.3"/><circle cx="15" cy="10" r="1.3"/><circle cx="11" cy="15" r="1.3"/><circle cx="15.5" cy="15" r="1"/></g>');
 const cardIco=ico('<rect x="5" y="3" width="14" height="18" rx="2.5"/><circle cx="12" cy="10" r="3" fill="#fff"/><rect x="8" y="15" width="8" height="2" rx="1" fill="#fff"/>');
 const care=document.createElement("div");
+// A held key must not spend another star or activate the control that just gained focus.
+for(const el of [home,dlg,guest,care])el.addEventListener("keydown",e=>{
+ if(e.repeat&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.stopPropagation()}
+},true);
 care.id="dogCare";care.hidden=true;care.setAttribute("role","group");
 care.innerHTML=[["pet","Pet",heart],["treat","Treat",biscuit],["card","Card",cardIco]].map(([k,t,i])=>'<button type="button" data-guest="'+k+'">'+i+'<span>'+t+'</span></button>').join("")+
  '<button type="button" data-guest="close" aria-label="Close">×</button><b role="status"></b>';
@@ -335,6 +424,8 @@ guest.after(care);
 let busy=0,careTimer,stroke;
 function openCare(){
  const i=B.view().visitor;if(i==null||guest.hidden)return;
+ if(String(i)!==guest.dataset.dog)return refresh();
+ careSource=bookSnapshot();
  care.setAttribute("aria-label","Care for "+title(i));
  stars();care.hidden=false;guest.setAttribute("aria-expanded","true");
  if(!busy)guest.dataset.care="menu";
@@ -387,9 +478,11 @@ care.addEventListener("click",e=>{
  const a=b.dataset.guest;
  if(a==="star"){
   if(busy)return;
+  if(!careSource||careSource!==bookSnapshot()){closeCare(true);refresh();return}
   const s=B.view(),i=s.visitor;
   if(!s.stars){closeCare();showCard();$("dbMessage").textContent="Earn a star treat by solving a new card, comparing correctly on your first try or getting 5 answers right in games.";return}
-  if(!B.shareStar(i)){star.textContent="Could not save";return}
+  if(!B.shareStar(i)){star.textContent=document.documentElement.lang==="ko"?"저장을 확인해 주세요.":"Check your save.";return}
+  careSource=bookSnapshot();
   refresh();stars();react("star");guest.dispatchEvent(new Event("guest-bond"));return;
  }
  if(a==="pet"||a==="treat")return react(a);

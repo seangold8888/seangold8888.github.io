@@ -299,7 +299,9 @@
   });
   $("ages").addEventListener("click", function (e) {
     drawAge();   // home.js saved the age before this listener ran
-    // A keyboard arrow also clicks. Keep the row open while arrows move through it.
+    // A keyboard arrow also clicks. After adopting from the picture, the first arrow
+    // ends first-visit mode. Unfold before that happens so the next radio can take focus.
+    if (!e.isTrusted && $("ageStatus").hidden && document.querySelector(".app.first-visit") && window.ZMyPup?.has()) fold(false);
     if (!e.detail || !document.querySelector(".app:not(.first-visit)") || !$("ageStatus").hidden) return;
     fold(true); (chip.hidden ? ageChip : chip).focus({ preventScroll: true });
   });

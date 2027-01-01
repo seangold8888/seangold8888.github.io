@@ -109,7 +109,7 @@ function models({group:G,add}){
      B(colors[1],0,2.18,0,.84,.69,.83);
    });
  }
- // Sunlit Portuguese beach villa palette. Materials: 5 wood, 6 stucco, 7 roof tile, 8 stone, 9 leaves.
+ // Sunlit Portuguese beach villa palette. Materials: 5 wood, 6 stucco, 7 roof tile, 8 stone, 9 leaves, 18 brass, 19 glass, 21 satin coating.
  const P={stucco:0xf3e2c8,ochre:0xe7bf88,lime:0xeadcc3,shade:0xdcc4a2,stone:0xcbbda6,pale:0xe6dccb,
    tile:0xc8663f,ridge:0xb25632,slate:0x6b6e8c,oak:0x9b6b43,plank:0xb98558,walnut:0x5e3d28,sage:0x8fa58a,
    bottle:0x55705f,night:0x33242a,glass:0x3d4d58,pot:0xc2714b,leaf:0x5f8a4e,leaf2:0x7fa562,soil:0x5b4334,
@@ -164,11 +164,11 @@ function models({group:G,add}){
          C(P.stone,0,.16,0,rad*.93,.16,rad*.93,0,0,0,8);
          C(P.stone,0,h-.1,0,rad,.1,rad,0,0,0,8);
          K(P.slate,0,h+.54,0,rad*1.14,.585,rad*1.14,0,0,0,7);
-         B(P.brass,0,h+1.14,0,.07,.09,.07,0,0,0,1);
+         B(P.brass,0,h+1.14,0,.07,.09,.07,0,0,0,18);
          for(let j=0;j<4;j++)G(0,0,0,0,j*PI/2+.4,0,1,()=>Q(P.night,0,h-.62,rad*.86,.06,.17,.03));
        });
      }
-     C(P.brass,0,4.3,0,.018,.28,.018);
+     C(P.brass,0,4.3,0,.018,.28,.018,0,0,0,18);
      Q(P.tile,.15,4.46,0,.14,.08,.012);
    }else{
      Q(wall,0,1,0,1.4,1,1.04,0,0,0,6);
@@ -181,14 +181,14 @@ function models({group:G,add}){
      for(const s of sides){
        const x=s*1.03;
        Q(P.pale,x,1.25,1.045,.19,.34,.02);
-       Q(P.glass,x,1.25,1.055,.14,.29,.02);
+       Q(P.glass,x,1.25,1.055,.14,.29,.02,0,0,0,19);
        Q(P.pale,x,1.25,1.07,.015,.29,.012);
        for(const k of sides)Q(trim,x+k*.25,1.25,1.06,.085,.33,.025,0,0,0,5);
        Q(P.oak,x,.84,1.12,.22,.07,.08,0,0,0,5);
        L(14,x,1.05,1.13,.25,.17,0,-.2);
        L(14,x+.02,.98,1.2,.24,.15,.15*s,.55,0,0xffeef0); // spills over the box
        Q(P.pale,s*1.405,1.25,0,.02,.36,.3);
-       Q(P.glass,s*1.415,1.25,0,.02,.31,.25);
+       Q(P.glass,s*1.415,1.25,0,.02,.31,.25,0,0,0,19);
        Q(P.pale,s*1.43,1.25,0,.012,.31,.015);
        for(const k of sides)Q(trim,s*1.42,1.25,k*.42,.025,.35,.13,0,0,0,5);
        Q(P.stone,s*1.45,.86,0,.06,.035,.36,0,0,0,8);
@@ -227,7 +227,7 @@ function models({group:G,add}){
    Q(P.stone,0,.05,1.4,.86,.05,.34,0,0,0,8);
    Q(P.pale,0,.14,1.3,.7,.05,.2,0,0,0,8);
    const y=i===1?2.46:2.12,r=i===1?.3:.36;
-   C(i===1?0xcf9550:P.brass,0,y,1.09,r+.04,.04,r+.04,PI/2);
+   C(i===1?0xcf9550:P.brass,0,y,1.09,r+.04,.04,r+.04,PI/2,0,0,18);
    C(i===1?0xf0cd7c:P.walnut,0,y,1.12,r,.04,r,PI/2,0,0,i===1?0:5);
    if(i===1){for(let j=0;j<5;j++)B(0xb5432f,.16*sin(j*1.26),y+.16*cos(j*1.26),1.165,.06,.06,.02);}
    else{
@@ -253,10 +253,10 @@ function models({group:G,add}){
      C(0xc98a68,0,2.45,0,1.62,.08,1.62);
      K(P.linen,0,2.917,0,1.7,.492,1.7);
      for(let j=0;j<7;j++)G(0,0,0,0,j*TAU/7,0,1,()=>Q(P.sage,0,2.94,.789,.155,.062,.9,.53));
-     B(P.brass,0,3.47,0,.14,.18,.14,0,0,0,1);
+     B(P.brass,0,3.47,0,.14,.18,.14,0,0,0,18);
      G(0,0,0,0,t*.47,0,1,()=>{
        for(let j=0;j<5;j++)G(0,0,0,0,j*TAU/5,0,1,()=>{
-         C(P.brass,0,1.47,1.035,.035,1,.035);
+         C(P.brass,0,1.47,1.035,.035,1,.035,0,0,0,18);
          const h=.72+.127*sin(t*2+j);
          C([P.sea,0xd98c8c,0x6d94b8,0xd9a84e,0x9a8bb8][j],0,h,1.035,.4,.15,.4);
          C(P.pale,0,h+.16,1.035,.43,.03,.43);
@@ -274,7 +274,7 @@ function models({group:G,add}){
      Q(P.night,0,1.9,.435,.3,.4,.015);
      for(const s of sides){
        Q(P.pale,s*.665,2.02,.425,.19,.21,.015);
-       Q(P.glass,s*.665,2.02,.435,.14,.16,.015);
+       Q(P.glass,s*.665,2.02,.435,.14,.16,.015,0,0,0,19);
        Q(P.sage,s*.665,1.76,.47,.2,.05,.05,0,0,0,5);
        Q(P.walnut,s*1.2,1.86,-.35,.03,.03,.9,0,0,0,5);
        for(const k of sides)Q(P.walnut,s*1.2,1.7,-.35+k*.87,.04,.19,.04,0,0,0,5);
@@ -298,11 +298,12 @@ function models({group:G,add}){
      }
      // Curved chute: chords of a smooth S profile with raised lips.
      const pt=u=>[1.87*u,1.44-1.25*u*u*(3-2*u)];
-     for(let j=0;j<8;j++){
-       const [z0,y0]=pt(j/8),[z1,y1]=pt((j+1)/8);
+     const steps=14;
+     for(let j=0;j<steps;j++){
+       const [z0,y0]=pt(j/steps),[z1,y1]=pt((j+1)/steps);
        const a=Math.atan2(y0-y1,z1-z0),half=Math.hypot(z1-z0,y1-y0)/2+.01,y=(y0+y1)/2,z=(z0+z1)/2;
-       Q(i?0xd8a659:P.sea,0,y+.03,z,.5,.04,half,a);
-       for(const s of sides)Q(i?0xe6bd7a:P.foam,.5*s,y+.12,z,.05,.11,half,a);
+       Q(i?0xd8a659:P.sea,0,y+.03,z,.5,.04,half,a,0,0,21);
+       for(const s of sides)Q(i?0xe6bd7a:P.foam,.5*s,y+.12,z,.05,.11,half,a,0,0,21);
      }
      for(const s of sides)Q(P.oak,.42*s,.38,.94,.04,.38,.04,0,0,0,5);
    });
@@ -332,7 +333,7 @@ function models({group:G,add}){
      C(P.stone,0,.755,0,.13,.31,.13,0,0,0,8);
      C(P.pale,0,1.02,0,.48,.05,.48,0,0,0,8);
      C(0x6fb7c2,0,1.075,0,.42,.012,.42);
-     B(P.brass,0,1.2,0,.09,.12,.09,0,0,0,1);
+     B(P.brass,0,1.2,0,.09,.12,.09,0,0,0,18);
      for(let j=0;j<6;j++)for(let k=0;k<3;k++){
        const u=(t*1.25+k/3+j*.11)%1,r=.35+u*.445;
        S(0xcfeef2,r*cos(j*PI/3),1.143+.656*u-1.32*u*u,r*sin(j*PI/3),.047,.083,.047);

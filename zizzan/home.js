@@ -10,6 +10,9 @@
   var GAMES = window.ZZ_GAMES || [];
   var BUILD = window.ZZ_BUILD || {};
 
+  // Neither the village nor the family report can run without the adventure module.
+  if (!window.ZAdventure) { $("villageOpen").disabled = true; return; }
+
   /* ---------- tiles ---------- */
   var TD_ART = '<svg class="td-art" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
     '<defs><linearGradient id="tdSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e3a8a"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>' +
@@ -26,14 +29,23 @@
     var c = g.cover || {};
     if (c.svg === "td") return TD_ART;
     var h = "";
-    if (c.full) return '<img class="full" src="' + c.full + '" alt="" draggable="false">';
-    if (c.bg) h += '<img class="bg" src="' + c.bg + '" alt="" draggable="false">';
+    if (c.full) return '<img class="full" data-cover="' + c.full + '" alt="" draggable="false">';
+    if (c.bg) h += '<img class="bg" data-cover="' + c.bg + '" alt="" draggable="false">';
     (c.sprites || []).forEach(function (s) {
-      h += '<img class="spr" src="' + s.src + '" alt="" draggable="false" style="left:' + s.x + '%;bottom:' + s.y + '%;height:' + s.h + '%;' + (s.flip ? "transform:scaleX(-1);" : "") + '">';
+      h += '<img class="spr" data-cover="' + s.src + '" alt="" draggable="false" style="left:' + s.x + '%;bottom:' + s.y + '%;height:' + s.h + '%;' + (s.flip ? "transform:scaleX(-1);" : "") + '">';
     });
     return h;
   }
-  var games = $("games");
+  var games = $("games"), coverWatch;
+  function showCovers() {
+    if (coverWatch) coverWatch.disconnect();
+    games.querySelectorAll("img[data-cover]").forEach(function (img) {
+      // Return visits open the village. Let its lesson and language scripts load first.
+      if (document.readyState === "loading" && !window.location?.hash) img.fetchPriority = "low";
+      img.src = img.dataset.cover;
+      img.removeAttribute("data-cover");
+    });
+  }
   games.innerHTML = GAMES.map(function (g, i) {
     return '<a class="tile t' + i + (g.ready ? "" : " soon") + '" id="tile-' + g.id + '" href="' + g.href + '" data-game="' + g.id + '">' +
       '<span class="cover">' + coverHTML(g) + (g.ready ? "" : '<span class="badge">Coming soon</span>') + '</span>' +
@@ -41,56 +53,53 @@
   }).join("");
 
   /* ---------- age ---------- */
-  var agesEl = $("ages");
-  var age = parseInt(get("zizzan:age"), 10);
-  /* 12-15 owner decision: ages 6-12 (store target audience). An old saved 5 or 13 moves to the nearest end. */
-  if (age === 5) age = 6; else if (age === 13) age = 12;
-  if (!(age >= 6 && age <= 12)) age = null; else set("zizzan:age", String(age));
+  function ageNumber(raw) {
+    var n = parseInt(raw, 10);
+    // Ages 6-12. An old saved 5 or 13 moves to the nearest end.
+    if (n === 5) return 6;
+    if (n === 13) return 12;
+    return n >= 6 && n <= 12 ? n : null;
+  }
+  var picker = window.ZHomeAge, rawAge = get("zizzan:age"), age = ageNumber(rawAge);
+  if (age !== null && rawAge !== String(age)) set("zizzan:age", String(age));
   function drawAges() {
-    if (!agesEl.children.length) {
-      for (var a = 6; a <= 12; a++) agesEl.insertAdjacentHTML("beforeend", '<button type="button" role="radio" class="age" data-age="' + a + '" aria-label="Age ' + a + '">' + a + "</button>");
-    }
-    for (var b of agesEl.children) {
-      var selected = +b.dataset.age === age;
-      b.classList.toggle("on", selected);
-      b.setAttribute("aria-checked", String(selected));
-      b.tabIndex = +b.dataset.age === (age || 6) ? 0 : -1;
-    }
-    document.body.classList.toggle("noage", age === null);
+    picker?.draw(age);
+    if (age !== null) showCovers();
   }
-  agesEl.addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-age]"); if (!b) return;
-    set("zizzan:age", b.dataset.age);
-    var failed = get("zizzan:age") !== b.dataset.age;
-    $("ageStatus").hidden = !failed;
-    if (failed) { $("ageStatus").textContent = "Could not save. Please check your storage and try again."; return; }
-    age = +b.dataset.age; drawAges(); blip(520 + (age - 6) * 45);
-  });
+  if (picker) picker.onPick = function (n) {
+    age = n; showCovers(); blip(520 + (age - 6) * 45);
+  };
   drawAges();
-  // One Tab stop per choice group. Use the normal click path for all the dependent views.
-  function choiceKeys(group) {
-    group.addEventListener("keydown", function (e) {
-      if (e.altKey || e.ctrlKey || e.metaKey) return;
-      var buttons = group.children, n = buttons.length, i = Array.prototype.indexOf.call(buttons, e.target);
-      if (i < 0) return;
-      if (e.key === "Home") i = 0;
-      else if (e.key === "End") i = n - 1;
-      else if (e.key === "ArrowLeft" || (group === agesEl && e.key === "ArrowUp")) i = (i + n - 1) % n;
-      else if (e.key === "ArrowRight" || (group === agesEl && e.key === "ArrowDown")) i = (i + 1) % n;
-      else return;
-      e.preventDefault();
-      buttons[i].click();
-      buttons[i].focus();
+  // Welcome collapses the first-visit grid at DOMContentLoaded. Legacy saves can show it even without an age.
+  if (age === null) window.addEventListener("DOMContentLoaded", function () {
+    if (age !== null || !window.ResizeObserver) return showCovers();
+    coverWatch = new ResizeObserver(function (entries) {
+      if (entries[0].contentRect.height > 0) showCovers();
     });
+    coverWatch.observe(games);
+  });
+  // One Tab stop per group, shared with the early age picker.
+  if (picker) [$("albumTabs"), $("closetPups")].forEach(picker.keys);
+  if (picker?.fresh) {
+    var meadow = document.querySelector(".meadow");
+    // If welcome.js was unavailable, restore the ordinary home controls.
+    window.addEventListener("DOMContentLoaded", function () {
+      if ($("zwHero")) return;
+      meadow.classList.remove("first-visit", "brand-new");
+      delete document.documentElement.dataset.zwstep;
+      if (age === null) {
+        meadow.querySelector(".agebar").classList.remove("folded");
+        $("ageChip")?.setAttribute("aria-expanded", "true");
+      }
+    }, { once: true });
   }
-  [agesEl, $("albumTabs"), $("closetPups")].forEach(choiceKeys);
   function drawJourney() {
     var day = dayKey(new Date());
     var count = jget("zizzan:log").slice(-800).filter(function (a) {
       return a && (a.ok === 0 || a.ok === 1) && a.moved !== false &&
         typeof a.d === "string" && a.d.replace(/-0(?=\d(?:-|$))/g,"-") === day;
     }).length;
-    ZClub.renderHome(count);
+    if (window.ZMyPup) window.ZClub?.renderHome(count);
     /* 12-16 Village hero shows the adopted pup (ZMyPup), so it can no longer disagree with the lounge. Display only. */
     var vp = $("villagePup"), g = null;
     try { g = window.ZMyPup && window.ZMyPup.progress(); } catch (e) {}
@@ -101,17 +110,32 @@
   }
   drawJourney();
   window.addEventListener("pupgrowth",drawJourney);
+  // Another tab can restore or clear a save while this page is still loading.
+  function refreshAge() {
+    var current;
+    try { current = ageNumber(localStorage.getItem("zizzan:age")); }
+    catch (e) { return; }
+    if (current !== age) { age = current; drawAges(); }
+  }
+  document.addEventListener("DOMContentLoaded", refreshAge, { once: true });
+  window.addEventListener("storage", function (e) {
+    if (e.key === null || e.key === "zizzan:age") refreshAge();
+    if (!activeSheet || activeSheet !== parent) return;
+    if (e.key === null || e.key === "zizzan:age" && e.newValue === null) return closeSheet();
+    if (e.key === "zizzan:log" || e.key === "zizzan:runs") refreshReport(true);
+    if (e.key === "zizzan:teach:v1" || e.key === "zizzan:mypup:v1") refreshReport(false);
+  });
   function refreshVillageHome() {
-    // The dialog close event can run after the first visible home frame.
-    var current = Number(get("zizzan:age"));
-    if (Number.isInteger(current) && current >= 6 && current <= 12 && current !== age) {
-      age = current; drawAges();
-    }
+    refreshAge();
     drawJourney();
   }
   $("village").addEventListener("close", refreshVillageHome);
-  ZClub.init(drawJourney,blip);
-  ZVillage.init(refreshVillageHome,blip,dayKey);
+  if (window.ZMyPup) window.ZClub?.init(drawJourney,blip);
+  // An existing pup can use the outdoor village. A new one needs the delivery in the lounge.
+  if (window.ZVillage && window.VillageScene && window.ZPack && window.ZMyPup &&
+      (window.PupLounge || ZMyPup.has())) {
+    ZVillage.init(refreshVillageHome,blip,dayKey);
+  } else $("villageOpen").disabled = true;
   var thinkBtn = $("thinkTimeBtn");
   function drawThinkTime() { var on = get("zizzan:thinkTime") !== "0"; thinkBtn.setAttribute("aria-pressed", String(on)); thinkBtn.textContent = "Thinking time: " + (on ? "on" : "off"); }
   thinkBtn.addEventListener("click", function () { set("zizzan:thinkTime", get("zizzan:thinkTime") === "0" ? "1" : "0"); drawThinkTime(); });
@@ -299,13 +323,15 @@
   }
   var deviceSettings = new Set(["zizzan:sound","zizzan:digOff","zizzan:language","zizzan:thinkTime",
     "tp_lang","tp_vo","plane_sound_v1","plane_calm_v1","plane_fxq_v1","plane_lang_v1","ages_sound_v1","td_lang_v1"]);
+  var damagedActivity = /^zizzan:(?:yard|pizza|clock|machine|orders|street|teach):v1:corrupt(?::[1-9][0-9]*)?$/;
   function appKey(k) {
-    return deviceSettings.has(k) ||
+    return deviceSettings.has(k) || damagedActivity.test(k) ||
       /^zizzan:(?:age|ageAt|badges|buff|curriculum|dig|fetchSlice|level|levelBest|log|misses|ops|recipe|recipes|revenge|runs|shared|slices|streak|tryDay|wear|week|wishDay|wishOp|village:1|yard:dough)$/.test(k) ||
       /^zizzan:(?:book|bridge|care|clock|lounge|machine|hide|mypup|orders|placement|pizza|practice|strands|street|teach|welcome|yard):v1$/.test(k) ||
       /^zizzan:(?:(?:book|daily):(?:parade|pups|time-defenders)|bridged:(?:parade|pups|time-defenders):(?:age|level|sound)|pack:v1:(?:active|seen:[0-3]|[0-3]:(?:parade|pups|time-defenders)))$/.test(k) ||
-      /^tp_(?:(?:age|stage|lvl|lvlsel|coin|ups|lbest|daily|accs|acc|book)_app|tier_(?:[5-9]|1[0-3])|tut_done|stars)$/.test(k) ||
-      /^(?:plane_(?:adopt|age|best|bestlv|missions|pilot|stars|tier|totals|trail|tut)|ages_(?:save|wizard|streak|shield)|td_age|gq_kid(?:_(?:rookie|ace|turbo|player|age(?:[5-9]|1[0-3])))?)_v1$/.test(k);
+      /^pup-board-(?:how|mute)$/.test(k) ||
+      /^tp_(?:(?:age|stage|lvl|lvlsel|coin|ups|lbest|progress|daily|accs|acc|book)_app|tier_(?:[5-9]|1[0-3])|tut_done|stars)$/.test(k) ||
+      /^(?:plane_(?:adopt|age|best|bestlv|missions|pilot|stars|tier|totals|trail|tut)|ages_(?:save|wizard|streak|shield|progress)|td_age|gq_kid(?:_(?:rookie|ace|turbo|player|age(?:[5-9]|1[0-3])))?)_v1$/.test(k);
   }
   function collectProgress(reset) {
     var data = Object.create(null);
@@ -382,10 +408,56 @@
       var p = s.split("-").map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
       return d.getUTCFullYear() === p[0] && d.getUTCMonth() + 1 === p[1] && d.getUTCDate() === p[2];
     }
+    // Match the room readers before replacing a good save. A valid day ahead of the local clock
+    // is portable: the lounge keeps that receipt untouched until the date catches up.
+    function validLounge(s) {
+      if (!object(s)) return false;
+      if (!Object.keys(s).length) return true;
+      return validDay(s.day) &&
+        (!("greet" in s) || (Array.isArray(s.greet) && s.greet.every(id => whole(id, 0, 3)))) &&
+        ["fed","pizza","bonus","out"].every(k => !(k in s) || typeof s[k] === "boolean") &&
+        (!("recipe" in s) || typeof s.recipe === "string") &&
+        (!("at" in s) || (Number.isSafeInteger(s.at) && s.at >= 0));
+    }
+    function validCare(s) {
+      var kinds = ["water","soap","med"];
+      function time(t) { return whole(t, -8.64e15, 8.64e15); }
+      // Older v1 kits held three items per kind and used lastGift in place of gifts.
+      return object(s) && (!("v" in s) || s.v === 1) &&
+        ["poops","water","bath","items","got","credit","next","gifts","lastGift"].some(k => k in s) &&
+        (!("items" in s) || (object(s.items) && kinds.every(k => !(k in s.items) || whole(s.items[k], 0, 3)))) &&
+        (!("poops" in s) || (Array.isArray(s.poops) && s.poops.length <= 5 &&
+          s.poops.every(p => p && Number.isFinite(p.u) && Number.isFinite(p.v)))) &&
+        (!("bath" in s) || (object(s.bath) && [0,1,2,3].every(i => !(i in s.bath) || time(s.bath[i])))) &&
+        (!("got" in s) || (object(s.got) && Object.values(s.got).every(n => Number.isSafeInteger(n) && n >= 0))) &&
+        (!("credit" in s) || whole(s.credit, 0, 9)) &&
+        (!("gifts" in s) || (Array.isArray(s.gifts) && s.gifts.every(k => kinds.includes(k)))) &&
+        (s.lastGift == null || kinds.includes(s.lastGift)) &&
+        ["sick","first"].every(k => !(k in s) || whole(s[k], -1, 3)) &&
+        ["water","safe","next"].every(k => !(k in s) || time(s[k])) && !(s.next < 0);
+    }
+    // Older saves may lack the previous day's score or the list of completed steps.
+    // Do not let a damaged field replace a working save and then read back as zero.
+    function validActivity(name, s) {
+      if (!object(s)) return false;
+      function count(k) { return !(k in s) || whole(s[k], 0, Number.MAX_SAFE_INTEGER); }
+      function step(n) { return whole(n, 1, 12); }
+      if (name === "bridge") return count("n") && (!("miss" in s) || (Array.isArray(s.miss) &&
+        s.miss.every(m => object(m) && validDay(m.d) && object(m.p) && Array.isArray(m.p.rows) && Array.isArray(m.p.pieces))));
+      if (name === "strands") return ["yard","pizzeria","ovenclock","toppingmachine","orderbook","pizzastreet"].every(k =>
+        !(k in s) || (Array.isArray(s[k]) && s[k].every(row => Array.isArray(row) && step(row[0]) && whole(row[1], 0, 1))));
+      var total = {yard:"yards", pizza:"orders", clock:"pizzas", machine:"trays", orders:"books", street:"doors"}[name];
+      return [total,"n","r","pn","pr"].every(count) &&
+        (!("n" in s && "r" in s) || s.r <= s.n) && (!("pn" in s && "pr" in s) || s.pr <= s.pn) &&
+        ["d","pd"].every(k => !(k in s) || validDay(s[k])) &&
+        (!("done" in s) || (Array.isArray(s.done) && s.done.every(step))) &&
+        (name !== "street" || (["walk","shown","seen"].every(count) && (!("last" in s) || validDay(s.last))));
+    }
     // Optional fields were added over time. Reject damaged counters before they can
     // replace a healthy journal, while still accepting pre-story welcome records.
     function validStory(s) {
       if (!object(s) || ("pace" in s && !whole(s.pace, 1, 3))) return false;
+      if ("familyPromise" in s && !window.ZPromise?.valid?.(s.familyPromise)) return false;
       if ("pages" in s && (!Array.isArray(s.pages) || s.pages.some(n => !Number.isSafeInteger(n) || n < 0))) return false;
       if ("awards" in s && (!object(s.awards) || Object.entries(s.awards).some(([d, r]) =>
         !validDay(d) || !Array.isArray(r) || !whole(r[0], 0, 3) || !Number.isSafeInteger(r[1]) || r[1] < 1 ||
@@ -406,6 +478,10 @@
       if (k.startsWith("zizzan:pack:v1:") && (!/^\d+$/.test(v) || !whole(+v, 0, k.endsWith(":active") ? 3 : 999999))) throw new Error("bad");
       if (k === "zizzan:wishDay" && !validDay(v)) throw new Error("bad");
       if (k === "zizzan:welcome:v1" && !validStory(JSON.parse(v))) throw new Error("bad");
+      if (k === "zizzan:lounge:v1" && !validLounge(JSON.parse(v))) throw new Error("bad");
+      if (k === "zizzan:care:v1" && !validCare(JSON.parse(v))) throw new Error("bad");
+      var activity = /^zizzan:(bridge|yard|pizza|clock|machine|orders|street|strands):v1$/.exec(k);
+      if (activity && !validActivity(activity[1], JSON.parse(v))) throw new Error("bad");
       if (k === "zizzan:week") {
         var week = JSON.parse(v);
         if (!object(week) || !validDay(week.w) || !Array.isArray(week.days) || !week.days.every(validDay)) throw new Error("bad");
@@ -463,12 +539,17 @@
       if (k === "zizzan:mypup:v1") {
         var s = JSON.parse(v);
         if (!object(s) || !object(s.pups) || Object.keys(s.pups).some(function (id) {
-          return !/^[0-3]$/.test(id) || !object(s.pups[id]);
+          var pup = s.pups[id];
+          // Old pups can omit these fields. The growth reader uses signed 32-bit counters.
+          return !/^[0-3]$/.test(id) || !object(pup) ||
+            ["base", "extra", "kept", "ok", "pp"].some(function (key) {
+              return key in pup && !whole(pup[key], 0, 0x7fffffff);
+            });
         }) || !Number.isInteger(s.cur) || (Object.keys(s.pups).length ? !s.pups[s.cur] : s.cur !== -1)) throw new Error("bad");
       }
       if (/^(?:zizzan:(?:recipes|book:(?:pups|time-defenders))|tp_(?:accs|book)_app|plane_missions_v1)$/.test(k) && !Array.isArray(JSON.parse(v))) throw new Error("bad");
-      if (/^(?:zizzan:(?:badges|dig|wear|book:v1|village:1|bridge:v1|care:v1|lounge:v1|hide:v1|teach:v1|yard:v1|pizza:v1|clock:v1|machine:v1|orders:v1|street:v1|strands:v1)|ages_(?:save|streak|shield)_v1|tp_(?:ups|lbest)_app|plane_totals_v1|gq_kid_.+_v1)$/.test(k) && !object(JSON.parse(v))) throw new Error("bad");
-      if (!deviceSettings.has(k) && !/^(?:zizzan:(?:curriculum|ops|bridged:.*)|gq_kid_v1)$/.test(k)) progress = true;
+      if (/^(?:zizzan:(?:badges|dig|wear|book:v1|village:1|hide:v1|teach:v1)|ages_(?:save|streak|shield)_v1|tp_(?:ups|lbest)_app|plane_totals_v1|gq_kid_.+_v1)$/.test(k) && !object(JSON.parse(v))) throw new Error("bad");
+      if (!deviceSettings.has(k) && !damagedActivity.test(k) && !/^(?:zizzan:(?:curriculum|ops|bridged:.*)|gq_kid_v1)$/.test(k)) progress = true;
       data[k] = v;
     });
     if (!progress) throw new Error("bad");
@@ -636,14 +717,14 @@
   });
   $("ver").textContent = BUILD.version ? "Version " + BUILD.version : "";
   /* 12-15 closed test: feedback email (parent area only, behind the grown-up check). Subject carries the version so reports can be matched to a build. */
-  // The language layer is loaded after home.js. Translate the email only after it is ready.
-  window.addEventListener("DOMContentLoaded", function () {
+  // Prepare the mail draft as soon as the parent area works, even before the last scripts arrive.
+  (function () {
     var fb = $("fbLink"); if (!fb) return;
     var v = (BUILD.version || "?") + (BUILD.builtAt ? " build " + String(BUILD.builtAt).slice(0, 16).replace("T", " ") : "");
     var prompt = "What happened?\nPlease do not include names, personal details or your backup code.";
-    var body = (window.ZKo ? ZKo(prompt) : prompt) + "\n\n\n(ZIZZAN " + v + ")";
+    var body = (window.ZHomeKo ? ZHomeKo.text(prompt) : prompt) + "\n\n\n(ZIZZAN " + v + ")";
     fb.href = "mailto:hello@zoopan.app?subject=" + encodeURIComponent("ZIZZAN feedback (" + v + ")") + "&body=" + encodeURIComponent(body);
-  }, {once:true});
+  })();
 
   // Returning from a document also requires a fresh parent check.
   if (location.hash === "#parent") {
@@ -661,7 +742,7 @@
     if (!activeSheet || e.defaultPrevented || e.isComposing || document.querySelector("dialog[open]")) return;
     if (e.key === "Escape") { e.preventDefault(); closeSheet(); return; }
     if (e.key === "Tab") {
-      var stops = Array.from(activeSheet.querySelectorAll("button:enabled, a[href], textarea:enabled, input:enabled, summary, [tabindex]"))
+      var stops = Array.from(activeSheet.querySelectorAll("button:enabled, a[href], textarea:enabled, input:enabled, select:enabled, summary, [tabindex]"))
         .filter(function (el) { return el.tabIndex >= 0 && el.getClientRects().length; });
       var i = stops.indexOf(document.activeElement);
       if (i < 0 || (e.shiftKey ? i === 0 : i === stops.length - 1)) {
@@ -761,7 +842,7 @@
     } else text='<b>Try a few questions to see your progress.</b>';
     var action="", label="";
     if (!age) text+='<span>Choose your age on the home screen to start.</span>';
-    else if (!window.ZMyPup) text+="<span>Reload on the home screen to open Puppy Village.</span>";
+    else if ($("villageOpen").disabled) text+="<span>Reload on the home screen to open Puppy Village.</span>";
     else if (!window.ZMyPup.has()) { action="adopt"; label="Meet my puppy"; }
     else if (window.ZPlacement?.next()) { action="tryout"; label="Find my level"; }
     else if (ZVillage.reviewCount()) { action="review"; label="Review with my pup"; }
@@ -1032,7 +1113,22 @@
     }
     return lines;
   }
-  function drawReport() {
+  // Keep the open report consistent across tabs without resetting a family activity or a backup in progress.
+  function refreshReport(historyChanged) {
+    var control = document.activeElement, details = ["#teMemory", "#weekPreview .zw-more", "#report .rmore"];
+    var expanded = details.filter(function (s) { return parent.querySelector(s)?.open; });
+    var reading = details.find(function (s) { return parent.querySelector(s)?.contains(control); });
+    if (historyChanged) drawReport(true);
+    else window.ZTeach?.parent?.($("weekPreview"));
+    expanded.forEach(function (s) { var el = parent.querySelector(s); if (el) el.open = true; });
+    if (!control || control.isConnected) return;
+    var next = reading ? parent.querySelector(reading + " summary") : control.id && $(control.id);
+    for (var k of ["lv", "cur", "chk", "note"]) {
+      if (control.dataset[k]) next = parent.querySelector('[data-' + k + '="' + control.dataset[k] + '"]:enabled');
+    }
+    (next || $("parentClose")).focus({ preventScroll: true });
+  }
+  function drawReport(historyChanged) {
     var el = $("report"); if (!el) return;
     var L = ZAdventure.readReportLog();
     var days = [], now = new Date();
@@ -1050,7 +1146,8 @@
         (recoverable ? '<button type="button" id="historyBackup" class="pbtn" aria-describedby="historyWarning">' +
           'Go to backup</button>' : "") + '</div>';
     }
-    $("weekPreview").innerHTML = notice + (week.damaged && !week.current.length ? "" : weeklySnapshot(L,keys,ko,week,focus,esc(window.ZSlips?.top(window.ZPlacement?.stepRows?.(L) || [], ko) || "")));
+    var recent = week.limited ? "" : window.ZSlips?.top(window.ZPlacement?.stepRows?.(week.current) || [], ko);
+    $("weekPreview").innerHTML = notice + (week.damaged && !week.current.length ? "" : weeklySnapshot(L,keys,ko,week,focus,esc(recent || "")));
     // 12-23 yards, pizza orders, oven pizzas, machine trays and book pages keep their own counts: the sum log never sees them.
     var six = ["ZYard", "ZPizza", "ZClock", "ZMachine", "ZOrders", "ZStreet"], totals = six.map(function (k) { return window[k]?.total?.() || 0; });   // read once: the bars below go with these numbers
     var beyond = window.ZAdventure?.beyond?.(...totals, ko);
@@ -1060,8 +1157,10 @@
       var n = i && window[played6[i - 1]]?.done?.().length, of = i && window[played6[i - 1]]?.stepCount || 6;   // an activity with more than six steps says so
       return "<span>" + line + (i ? '<u data-of="' + ZAdventure.sixth(n, ko, of) + '" style="--of:' + Math.round(n / of * 100) + '%"></u>' : "") + "</span>";
     }).join("<i> · </i>") + "</p>");
+    window.ZTeach?.parent?.($("weekPreview"));
     if (window.ZMathHow) $("weekPreview").insertAdjacentHTML("beforeend", window.ZMathHow());
     window.ZHide?.parent($("parentNote"), week.current.length > 0);
+    if (!historyChanged) window.ZPromise?.parent($("familyPromise"));
     if (window.ZMathStrip) window.ZMathStrip($("stepStrip"));
     if (recoverable) $("historyBackup").onclick = function () {
       $("bkCopy").focus({preventScroll:true});
@@ -1253,4 +1352,5 @@
       });
     });
   }
+  document.querySelector(".top[data-loading]")?.removeAttribute("data-loading");
 })();

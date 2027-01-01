@@ -127,6 +127,7 @@
     split: "sub", split10: "sub", from10: "sub", sub: "sub", teenSub: "sub", borrow: "sub", borrow2: "sub", sub3: "sub",
     mulFact: "mul", mulGroups: "mul", mulTimes: "mul", mulMissing: "mul", mulTens: "mul", mul21: "mul", mul21Story: "mul",
     divFact: "div", divShare: "div", divGroups: "div", divQuot: "div", divRem: "div" };
+  function reviewOps(p) { return /^mix/.test(p.type) ? String(p.text).replace(/[^+−×÷*-]/g, "") : opOf(p); }
   function opOf(p, allow) {
     if (p?.type === "story3") return (p.raw || p).visual.op === "+" ? "add" : "sub";
     if (/^mix/.test(p?.type) && !allow?.[p.text.includes("+") ? "add" : "sub"]) return "other";
@@ -348,9 +349,11 @@
           if (pl.slot !== "builder" && pl.slot !== "up" && !s.placing && (askOpts?.recall || rng() < TUNE.reviewShare)) {
             var due = m.S.dueReviews(s, opts.now).filter(function (e) { return e.problem.level <= s.level && e.key !== lastKey && !(s.last && e.key === s.last.k); });
             if (due.length && (pace !== "quick" || String(due[0].problem.text).length <= TUNE.shortText)) {
-              var old = due[0].problem, v = null;
-              for (var n = 0; n < 12 && !(v && opOf(v) === opOf(old)); n++) v = m.L.variant(old, rng, []);
-              if (!v || opOf(v) !== opOf(old)) v = old;
+              var old = due[0].problem, v = old, target = reviewOps(old);
+              for (var n = 0; n < 12; n++) {
+                var candidate = m.L.variant(old, rng, []);
+                if (candidate && reviewOps(candidate) === target) { v = candidate; break; }
+              }
               p = Object.assign({}, v, { review: true, reviewKey: due[0].key });
               pl = { slot: "review", lv: p.level };
             }

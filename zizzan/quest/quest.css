@@ -440,8 +440,17 @@ body #wrap #menu #ageGo{min-height:var(--pt);font-size:max(30px,calc(18px/var(--
 @media(prefers-reduced-motion:reduce){#wrap #menu .ages button{animation:none}}
 
 /* 12-22: on short screens the reward notice covered the Defenders win title; that panel is open → notice goes to the corner. */
-@media(max-height:600px){html:has(#over:not([hidden])) .zz-toast:not(.zz-chase){left:calc(8px + env(safe-area-inset-left));transform:translate(0,-30px);max-width:240px;white-space:normal}
- html:has(#over:not([hidden])) .zz-toast.in:not(.zz-chase){transform:none}}
+@media(max-height:600px){
+ html:has(#over:not([hidden])) .zz-toast:not(.zz-chase){left:calc(8px + env(safe-area-inset-left));transform:translate(0,-30px);max-width:240px;white-space:normal}
+ /* Defenders has only 3px above the receipt. Fade in place and switch anchors
+    immediately when the result closes, so centering never slides off screen. */
+ html:has(#over:not([hidden])) .zz-toast.in:not(.zz-chase),
+ html[data-play="zizzan-time-defenders"]:has(#over:not([hidden])) .zz-toast:not(.zz-chase){transform:none}
+ html[data-play="zizzan-time-defenders"] body > .zz-toast:not(.zz-chase,.zz-pup){transition:opacity .28s ease-out}
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-play="zizzan-time-defenders"] body > .zz-toast:not(.zz-chase){transition:none}
+}
 /* 12-23 Pizza Defenders win card: hero first, big stars, one thing per line. */
 body #over.won.panel:not([hidden]){box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;text-align:center;background:radial-gradient(120% 62% at 50% 0,#5b8f5c,#1d4a3f 58%,#0f2b2d)!important;border:2px solid #ffe1a0!important}
 body #over.won>*{flex:none}
@@ -519,3 +528,9 @@ html[data-play="zizzan-time-defenders"] body:has(#start:not([hidden]))::before{
 @media(orientation:landscape){html[data-play="zizzan-time-defenders"] body:has(#start:not([hidden]))::before{background-size:auto,cover;background-position:0 0,50% 14%}}
 #wrap #menu.fresh:has(#rally),#wrap #menu:has(#rally){background:linear-gradient(#17424b8c,#17424b00 26%,#17424b00 66%,#0f2f3799)}
 #wrap #menu .logo h1,#wrap #menu .logo h1 span{font-family:Nunito,Fredoka,"Noto Sans KR",system-ui,sans-serif!important;font-weight:900!important;color:#fff4d0;text-shadow:0 3px 0 #0f2f37,0 6px 14px #0f2f37b3}
+/* The door to Pizza Pup Guard, quieter than the golden Go button. */
+#start .boardlink{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;margin:2px auto 8px;padding:0 18px;width:fit-content;max-width:100%;border:2px solid #fff6d0;border-radius:100px;background:#fff7e0;color:#173f36;font-size:17px;font-weight:750;text-decoration:none}
+#start .boardlink img{height:36px;width:auto}
+#start .boardlink:active{transform:translateY(2px)}
+html[lang=ko] .boardlink [lang=en],html:not([lang=ko]) .boardlink [lang=ko]{display:none}
+@media(max-height:480px){#start .boardlink{min-height:40px;margin:0 auto 4px;font-size:15px}#start .boardlink img{height:28px}}

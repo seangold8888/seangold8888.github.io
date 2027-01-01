@@ -128,37 +128,14 @@
   }
   window.ZOrdersRules = { make: make, judge: judge, round: round, plan: PLAN, steps: Object.keys(SPEC).reduce(function (o, k) { o[k] = SPEC[k].step; return o; }, {}), kinds: function (step) { return BY_STEP[step] || null; } };
 
-  if (!window.HTMLDialogElement || !document.body) return;
+  if (!window.HTMLDialogElement || !document.body || typeof window.ZActivityProgress !== "function") return;
 
   /* ---------- page ---------- */
   var ko = function () { return document.documentElement.lang === "ko"; }, t = function (en, kr, en10, kr10) { return ko() ? old && kr10 || kr : old && en10 || en; };   // the last two: the words from age 10 on, where the first ones are for a small child
   var read = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var old = false, plain = function (s) { return old ? s.replace(/([=:]\s[^\s가-힣a-z]+(\s\d+\/\d+)?)!$/, "$1").replace(/!/g, ".") : s; };   // from age 10 on: a calmer look (.older in bridge.css) and voice
   var calm = matchMedia("(prefers-reduced-motion: reduce)");
-  function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
-  function whole(n) { return Number.isSafeInteger(n) && n > 0 ? n : 0; }
-  var steps = function (s) { var d = Array.isArray(s.done) ? s.done : []; return d.filter(function (n, i) { return Number.isInteger(n) && n >= 1 && n <= 12 && d.indexOf(n) === i; }).sort(function (a, b) { return a - b; }); };
-  function load() {
-    var s; try { s = JSON.parse(read(KEY)); } catch (e) {}
-    if (!s || typeof s !== "object" || Array.isArray(s)) s = {};
-    ["n", "r", "books"].forEach(function (k) { if (!Number.isSafeInteger(s[k]) || s[k] < 0) s[k] = 0; });
-    ["d", "pd"].forEach(function (k) {   // a restored "2026-01-02" is the same day
-      var m = /^(\d{4})-0?(\d{1,2})-0?(\d{1,2})$/.exec(typeof s[k] === "string" ? s[k] : "");
-      if (m) s[k] = m[1] + "-" + m[2] + "-" + m[3]; else delete s[k];
-    });
-    return s;
-  }
-  function keep(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
-  function tried(ok) {
-    var s = load(), d = today();
-    if (s.d !== d) {   // yesterday stays until the adventure and the care shelf have counted it. A clock set back a day goes on from that day's own counts.
-      var back = s.pd === d, n = back ? whole(s.pn) : 0, r = back ? whole(s.pr) : 0;
-      if (s.d) { s.pd = s.d; s.pn = s.n; s.pr = s.r; }
-      s.d = d; s.n = n; s.r = r;
-    }
-    s.n++; if (ok) s.r++; keep(s);
-  }
-  function served(step) { var s = load(); s.books++; s.done = steps({ done: steps(s).concat(step) }); keep(s); }
+  var progress = window.ZActivityProgress(KEY, "books"), load = progress.load;
 
   var box = document.createElement("dialog");
   box.id = "orderbook"; box.setAttribute("aria-labelledby", "obTitle"); box.setAttribute("data-noko", "");
@@ -345,8 +322,8 @@
   function check() {
     var p = g.p, A = g.v, k = judge(p, A), mine = g;
     drop();
-    if (!g.tries) { tried(!k); window.ZBridge.mark("orderbook", p.step, !k); }
-    if (!k) served(p.step);   // saved now: closing while the page is still being stamped must not lose one that was right
+    progress.record(box, !g.tries, !k, p.step);
+    if (!g.tries) { window.ZBridge.mark("orderbook", p.step, !k); }
     g.sent.push(A); g.busy = true; g.shown = { k: k }; draw(); say.className = "ob-say";
     play("run", calm.matches ? 0 : k ? 1000 : 950, function () {
       if (g !== mine) return;
@@ -607,10 +584,11 @@
     open: function (kinds) { if (box.open || !window.ZBridge) return; old = parseInt(read("zizzan:age"), 10) >= 10; box.classList.toggle("older", old); box.showModal(); start(Array.isArray(kinds) && kinds.length === N ? kinds : null); },   // the kinds come from the math map, or from the browser test
     stepCount: 12,
     kinds: function (step) { return window.ZOrdersRules.kinds(step); },
-    right: function () { var s = load(), by = {}; if (s.pd && whole(s.pr)) by[s.pd] = whole(s.pr); if (s.d && s.r) by[s.d] = s.r; return by; },   // right at the first check, today and the day before: they earn care items like sums do (village/care.js)
-    count: function (day) { var s = load(); return s.d === day ? s.n : s.pd === day ? whole(s.pn) : 0; },
+    right: progress.right,
+    count: progress.count,
+    attempts: progress.attempts,
     total: function () { return load().books; },
-    done: function () { return steps(load()); },
+    done: progress.done,
     spot: function (n) { var b = cv.getBoundingClientRect(), k = spot(place(cv.clientWidth, cv.clientHeight), n); return [b.left + k[0], b.top + k[1]]; },   // where a finger draws the row n places long (for the browser test)
     round: function () { return g; }   // read by the browser test
   };

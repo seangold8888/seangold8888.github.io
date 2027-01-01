@@ -29,6 +29,7 @@
       village.addEventListener("close", load, {once:true});
       return;
     }
+    window.VillageScene?.sharedGL?.();
     // Keep the build's versioned URLs. Fetch in parallel and execute in template order.
     for (const source of bundle.content.querySelectorAll("script[src]")) {
       const script = document.createElement("script");
@@ -37,17 +38,22 @@
       anchor.before(script);
     }
   }
+  // village.js queues the auto-open at DOMContentLoaded. Check the dialog after that timer.
+  function schedule() {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", () => setTimeout(load, 0), {once:true});
+    } else setTimeout(load, 0);
+  }
   if (document.body.classList.contains("noage")) {
     // Keep the three illustrated covers while the child chooses an age. The class
     // changes only after a successful save, including keyboard selection.
     const chosen = new MutationObserver(() => {
       if (document.body.classList.contains("noage")) return;
       chosen.disconnect();
-      requestAnimationFrame(() => setTimeout(load, 0));
+      requestAnimationFrame(schedule);
     });
     chosen.observe(document.body, {attributes:true, attributeFilter:["class"]});
   } else {
-    // Let the village's already queued auto-open run first on a return visit.
-    setTimeout(load, 0);
+    schedule();
   }
 })();

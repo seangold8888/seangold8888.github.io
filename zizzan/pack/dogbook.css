@@ -145,6 +145,32 @@
  #dogBook .db-image .db-breed{height:22dvh}
  #dogBook .db-grid .db-breed{height:13dvh}
 }
+/* Keep the measurements, choices and feedback together on short screens. */
+@media(max-width:639px) and (max-height:610px){
+ #dogBook:has(.db-play h4) .db-head{padding:3px 10px 6px}
+ #dogBook .db-view-quiz .db-image .db-breed{height:19dvh}
+ #dogBook .db-view-quiz h3{font-size:17px;padding:5px 22px;margin-bottom:8px}
+ #dogBook .db-view-quiz small{font-size:13px}
+ #dogBook .db-view-quiz .db-measure{margin:6px 0 0}
+ #dogBook .db-view-quiz .db-measure b{padding:4px 10px;font-size:15px}
+ #dogBook .db-pair{padding:6px 3% 12px}
+ #dogBook .db-pair b{font-size:14px}
+ #dogBook .db-pair img{height:18dvh}
+ #dogBook .db-pair strong{font-size:18px;padding-bottom:5px}
+ #dogBook h4{font-size:17px;margin-block:10px}
+}
+@media(max-width:509px) and (max-height:520px){
+ #dogBook .db-pair img{height:15dvh}
+ #dogBook .db-answers button{min-height:54px}
+}
+@media(orientation:landscape) and (min-width:510px) and (max-width:639px) and (max-height:540px){
+ #dogBook:has(.db-play h4){max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ #dogBook :is(.db-view-quiz,.db-view-compare){display:grid;grid-template-columns:42% minmax(0,1fr);align-items:center;column-gap:12px;padding:6px 10px 8px}
+ #dogBook .db-pair img{height:24dvh}
+ #dogBook .db-play h4{margin:2px auto 6px}
+ #dogBook .db-answers{margin-bottom:10px}
+ #dogBook .db-answers button{min-height:48px;font-size:22px}
+}
 @media(orientation:landscape) and (max-height:540px) and (min-width:640px){
  #dogBook{width:min(97vw,900px);max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border-radius:20px}
  #dogBook .db-head{padding:3px 10px 6px}

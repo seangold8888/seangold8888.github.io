@@ -21,8 +21,11 @@
   var R = window.ZBridgeRules, KEY = "zizzan:bridge:v1", LOG = "zizzan:log", N = 3;
   if (!R || !window.HTMLDialogElement) return;
   var ko = function () { return document.documentElement.lang === "ko"; };
-  var t = function (en, kr) { return ko() ? kr : en; };
-  var read = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  var t = function (en, kr, es) { return ko() ? kr : document.documentElement.lang === "es-419" ? es : en; };
+  var read = function (k, unavailable) {
+    for (var i = 0; i < 2; i++) try { return localStorage.getItem(k); } catch (e) {}
+    return unavailable;
+  };
   var calm = matchMedia("(prefers-reduced-motion: reduce)");
   var SIGN = { "+": "+", "-": "−", "x": "×", "/": "÷" }, OP = { "+": "add", "-": "sub", "x": "mul", "/": "div" };
 
@@ -52,14 +55,16 @@
     if (friend !== undefined) id = friend; else try { if (M && M.has()) { id = M.current(); var p = M.progress(id); st = Math.max(0, Math.min(2, p.stage | 0)); name = p.name || ""; } } catch (e) {}
     var kid = "village/mypup/" + FILES[id] + "_" + ["baby", "junior", "grown"][st];
     ["_hm", "_happy"].forEach(function (f) { new Image().src = kid + f + ".webp"; });   // the puzzled and the laughing face are there when an answer needs them
-    return { id: id, name: name || t(["Olive", "Dough", "Roni", "Cheddar"][id], ["올리브", "도우", "로니", "체다"][id]), big: id === 1 ? 1.25 : 1,
+    return { id: id, name: name || (ko() ? ["올리브", "도우", "로니", "체다"] : ["Olive", "Dough", "Roni", "Cheddar"])[id], big: [.95, 1.25, .75, .8][id],   // Dough stays clearly the biggest, Roni the smallest
+     
       sit: st < 2 ? kid + ".webp" : "village/" + GROWN[id][0] + ".webp",
       run: st < 2 ? kid + "_run.webp" : "village/" + GROWN[id][1] + ".webp",
       happy: kid + "_happy.webp", hm: kid + "_hm.webp" };
   }
   var clips = {};
   function sound(file, vol, rate) {
-    if (read("zizzan:sound") === "0") return;
+    // No preference uses the default. An unreadable preference stays quiet.
+    if (read("zizzan:sound", "0") === "0") return;
     try {
       var a = (clips[file] = clips[file] || new Audio(file)).cloneNode();
       a.volume = vol || .6; a.playbackRate = rate || 1; a.play().catch(function () {});
@@ -67,9 +72,16 @@
   }
 
   /* ---------- save ---------- */
+  // A missing or damaged value can start over. An unavailable value must never be overwritten.
+  function saved(key) {
+    var raw = read(key), s;
+    if (raw === undefined) return null;
+    try { s = JSON.parse(raw); } catch (e) {}
+    return s && typeof s === "object" && !Array.isArray(s) ? s : {};
+  }
   function load() {
-    var s; try { s = JSON.parse(read(KEY)); } catch (e) {}
-    if (!s || typeof s !== "object" || Array.isArray(s)) s = {};
+    var s = saved(KEY);
+    if (!s) return null;
     s.n = Number.isSafeInteger(s.n) && s.n > 0 ? s.n : 0;
     s.miss = Array.isArray(s.miss) ? s.miss.filter(function (m) {
       try { return m && typeof m.d === "string" && m.p.pieces.length < 7 && R.sound(m.p); } catch (e) { return false; }
@@ -103,9 +115,11 @@
     var second = row.times ? x[1] + " × " + row.times : x[1];
     return x[0] + " " + SIGN[row.op] + " " + second + (row.add ? " + " + row.add : "") + " = " + row.t.s;
   }
+  function changedPup() { return window.ZMyPup && g.owner !== window.ZMyPup.current(); }
   function start() {
-    var only = allowed(), s = load(), old = s.miss.find(function (m) { return m.d !== today() && (!only.length || only.indexOf(OP[m.p.rows[0].op]) >= 0); });
-    g = { i: 0, way: null, mode: "", lv: level(), old: old ? old.p : null, first: 0, marks: [], pup: pup(), s: s };
+    box.returnValue = "";
+    var only = allowed(), s = load() || { n: 0, miss: [] }, old = s.miss.find(function (m) { return m.d !== today() && (!only.length || only.indexOf(OP[m.p.rows[0].op]) >= 0); });
+    g = { i: 0, way: null, mode: "", lv: level(), old: old ? old.p : null, first: 0, marks: [], pup: pup(), owner: window.ZMyPup?.current(), s: s };
     done.hidden = true; q(".br-desk").hidden = false;
     next();
   }
@@ -116,12 +130,12 @@
     g.put = p.rows.map(function (r) { return r.fix ? [r.fix, null] : [null, null]; });
     g.at = null; g.anim = null; g.x = 0; g.shown = null;
     draw();
-    tell(g.back ? t("This bridge floated back. Fix it!", "떠내려간 다리가 돌아왔어요. 다시 놓아 봐요!") :
-      g.big ? p.rows.length > 1 ? t("Big rivers! Save some planks for the second one.", "큰 강이 두 개! 다음 강에 쓸 널빤지도 남겨 둬요.") :
-        t("Big River! There is more than one way.", "큰 강이에요! 방법이 여러 가지예요.") :
-      p.rows.length > 1 ? t("Two rivers, one box of planks. Plan ahead!", "강은 두 개, 널빤지는 한 상자! 먼저 계획해요.") :
-      g.i === 0 && !g.s.n ? t("Pick a plank to fill the gap!", "빈자리에 맞는 널빤지를 골라요!") :
-      t("Make the bridge exactly " + p.rows[0].t.s + " long!", "딱 " + p.rows[0].t.s + "만큼 긴 다리를 놓아요!"));
+    tell(g.back ? t("This bridge floated back. Fix it!", "떠내려간 다리가 돌아왔어요. 다시 놓아 봐요!", "¡Volvió el puente! Vamos a repararlo.") :
+      g.big ? p.rows.length > 1 ? t("Big rivers! Save some planks for the second one.", "큰 강이 두 개! 다음 강에 쓸 널빤지도 남겨 둬요.", "¡Dos ríos grandes! Guarda tablas para el segundo.") :
+        t("Big River! There is more than one way.", "큰 강이에요! 방법이 여러 가지예요.", "¡Un gran río! Hay varias formas de cruzar.") :
+      p.rows.length > 1 ? t("Two rivers, one box of planks. Plan ahead!", "강은 두 개, 널빤지는 한 상자! 먼저 계획해요.", "Dos ríos y una caja de tablas. ¿Cómo las repartirás?") :
+      g.i === 0 && !g.s.n ? t("Pick a plank to fill the gap!", "빈자리에 맞는 널빤지를 골라요!", "Elige una tabla para llenar el espacio.") :
+      t("Make the bridge exactly " + p.rows[0].t.s + " long!", "딱 " + p.rows[0].t.s + "만큼 긴 다리를 놓아요!", "El puente debe medir justo " + p.rows[0].t.s + "."));
     paint();
     tray.querySelector("button").focus({ preventScroll: true });
   }
@@ -138,23 +152,31 @@
   }
   function draw() {
     var p = g.p, long = p.lv <= 3 || g.help, most = Math.max.apply(null, p.pieces.map(function (x) { return x.v; }));
-    q("#brTitle").textContent = t("Build a bridge", "다리 놓기");
-    q(".br-x").setAttribute("aria-label", t("Back", "뒤로"));
+    q("#brTitle").textContent = t("Build a bridge", "다리 놓기", "Arma el puente");
+    q(".br-x").setAttribute("aria-label", t("Back", "뒤로", "Volver"));
     var dots = q(".br-dots"); dots.innerHTML = "";
     for (var i = 0; i < N; i++) { var d = document.createElement("i"); d.className = i < g.i ? "on" : i === g.i ? "now" : ""; dots.appendChild(d); }
-    dots.setAttribute("aria-label", t("Bridge " + Math.min(N, g.i + 1) + " of " + N, N + "개 중 " + Math.min(N, g.i + 1) + "번째 다리"));
+    dots.setAttribute("aria-label", t("Bridge " + Math.min(N, g.i + 1) + " of " + N, N + "개 중 " + Math.min(N, g.i + 1) + "번째 다리", "Puente " + Math.min(N, g.i + 1) + " de " + N));
     q(".br-act").hidden = false;
     if (g.join) return drawMove();
     rowsBox.innerHTML = "";
     p.rows.forEach(function (r, i) {
       var line = document.createElement("div"); line.className = "br-row" + (p.rows.length > 1 && i === g.river ? " here" : "");
+      if (p.rows.length > 1) {
+        line.setAttribute("role", "group");
+        line.setAttribute("aria-label", t("River " + (i + 1), (i + 1) + "번째 강", "Río " + (i + 1)));
+      }
       function put(j) {
         var x = g.put[i][j], b;
         if (r.fix && j === 0) { b = document.createElement("span"); b.className = "br-slot fix"; b.innerHTML = face(x); line.appendChild(b); return; }
-        b = document.createElement("button"); b.type = "button"; b.className = "br-slot" + (x ? " full" : "") + (g.at && g.at[0] === i && g.at[1] === j ? " pick" : "");
+        var picked = !!(g.at && g.at[0] === i && g.at[1] === j);
+        b = document.createElement("button"); b.type = "button"; b.className = "br-slot" + (x ? " full" : "") + (picked ? " pick" : "");
         b.dataset.slot = i + "," + j; b.disabled = g.busy;
         b.innerHTML = x ? face(x) : "<b>?</b>";
-        b.setAttribute("aria-label", x ? t("Take back " + x.s, x.s + " 빼기") : t("Empty place " + (j + 1), "빈자리 " + (j + 1)));
+        var label = x ? t("Take back " + x.s, x.s + " 빼기", "Quitar la tabla " + x.s) : t("Empty place " + (j + 1), "빈자리 " + (j + 1), "Espacio vacío " + (j + 1));
+        if (p.rows.length > 1) label += t(", river " + (i + 1), ", " + (i + 1) + "번째 강", ", río " + (i + 1));
+        b.setAttribute("aria-label", label);
+        if (!x) b.setAttribute("aria-pressed", String(picked));
         line.appendChild(b);
       }
       function mark(s, cls) { var e = document.createElement("span"); e.className = cls || "br-op"; e.innerHTML = s; line.appendChild(e); }
@@ -168,19 +190,20 @@
       rowsBox.appendChild(line);
     });
     tray.innerHTML = ""; tray.className = "br-tray n" + p.pieces.length;
-    tray.setAttribute("aria-label", t("Planks", "널빤지"));
+    tray.setAttribute("aria-label", t("Planks", "널빤지", "Tablas"));
     p.pieces.forEach(function (x, i) {
       var b = document.createElement("button"); b.type = "button"; b.className = "br-piece" + (long ? " long" : "");
       b.dataset.piece = i; b.disabled = g.busy || !!where(x) || spent(x);
+      if (!b.disabled) b.setAttribute("aria-keyshortcuts", String(i + 1));
       b.innerHTML = face(x) + (long ? '<em style="width:' + Math.max(6, x.v / most * 100).toFixed(1) + '%"></em>' : "");
-      b.setAttribute("aria-label", t("Plank " + x.s, "널빤지 " + x.s));
+      b.setAttribute("aria-label", t("Plank " + x.s, "널빤지 " + x.s, "Tabla " + x.s));
       tray.appendChild(b);
     });
-    undo.textContent = t("Undo", "되돌리기"); undo.disabled = g.busy || !slots().some(function (s) { return g.put[s[0]][s[1]]; });
-    go.textContent = t("Go!", "건너!"); go.disabled = g.busy || !!slots().some(function (s) { return !g.put[s[0]][s[1]]; });
+    undo.textContent = t("Undo", "되돌리기", "Deshacer"); undo.disabled = g.busy || !slots().some(function (s) { return g.put[s[0]][s[1]]; });
+    go.textContent = t("Go!", "건너!", "¡Cruza!"); go.disabled = g.busy || !!slots().some(function (s) { return !g.put[s[0]][s[1]]; });
   }
   function put(x, slot) {
-    if (g.busy || !x || where(x)) return;
+    if (g.busy || !x || where(x) || spent(x)) return;
     slot = slot || free(); if (!slot) return;
     g.put[slot[0]][slot[1]] = x; g.at = null; g.order = (g.order || []).filter(function (o) { return o !== x; }).concat([x]);
     g.shown = null; settle(slot, true);
@@ -191,7 +214,13 @@
   function take(slot) {
     if (g.busy) return;
     var x = g.put[slot[0]][slot[1]];
-    if (!x) { g.at = slot; draw(); box.querySelector('[data-slot="' + slot + '"]').focus({ preventScroll: true }); return; }
+    if (!x) {
+      g.at = slot;
+      if (slot[0] !== g.river) settle(slot, false);
+      draw(); paint();
+      box.querySelector('[data-slot="' + slot + '"]').focus({ preventScroll: true });
+      return;
+    }
     g.put[slot[0]][slot[1]] = null; g.at = slot; g.shown = null; g.order = g.order.filter(function (o) { return o !== x; }); settle(slot, false);
     sound("village/ui_tap.mp3", .5); draw(); paint();
     var b = tray.querySelector('[data-piece="' + g.p.pieces.indexOf(x) + '"]'); if (b) b.focus({ preventScroll: true });
@@ -203,27 +232,36 @@
     g.anim = { kind: fresh ? "live" : "set", t: fresh ? 0 : 1 };
     g.after = function () { g.anim = { kind: "set", t: 1 }; };
     var r = g.p.rows[g.river], A = g.put[g.river][0], B = g.put[g.river][1];
-    if (!g.live) { if (g.tries === 0 && !g.friend) { if (A && B) tell(""); else if (fresh) tell(hint(r, A || B, !!A)); } }
-    else if (!A || !B) tell(t("Swap one plank and watch.", "한 장만 바꿔 봐요. 바로 보여요."));
+    if (!g.live) {
+      if (g.tries === 0 && !g.friend) tell(!!A !== !!B ? hint(r, A || B, !!A) : "");
+    }
+    else if (!A || !B) tell(t("Swap one plank and watch.", "한 장만 바꿔 봐요. 바로 보여요.", "Cambia una tabla y mira qué pasa."));
     else {
       var v = R.span(r, A.v, B.v), rest = slots().some(function (s) { return !g.put[s[0]][s[1]]; });
-      tell(R.near(v, r.t.v) ? rest ? t("This one reaches! Now the other river.", "여기는 닿았어요! 다른 강도 놓아요.") : t("It reaches the bank!", "건너편에 닿았어요!") :
-        odd(r, A, B, v) || (v < r.t.v ? t(amount(r.t.v - v) + " more to go!", amount(r.t.v - v) + "만큼 더 필요해요!") : t(amount(v - r.t.v) + " too long!", amount(v - r.t.v) + "만큼 길어요!")));
+      tell(R.near(v, r.t.v) ? rest ? t("This one reaches! Now the other river.", "여기는 닿았어요! 다른 강도 놓아요.", "¡Ya llegaste! Ahora el otro río.") : t("It reaches the bank!", "건너편에 닿았어요!", "¡Llega a la otra orilla!") :
+        odd(r, A, B, v) || gapText(r.t.v - v, true));
     }
     if (fresh) loop();
   }
   // Taking more than there is, and a cut that leaves a piece over, have no plain whole answer at these steps.
   function odd(r, A, B, v) {
     var part = r.op === "/" ? Math.round(A.v % B.v) : 0;
-    return r.op === "-" && v < 0 ? t("You can't cut " + B.s + " off " + A.s + ". Start with the longer plank.", A.s + "에서 " + B.s + "만큼 자를 수 없어요. 긴 것부터 놓아요.") :
-      part ? A.s + " ÷ " + B.s + " = " + Math.floor(A.v / B.v) + t(" remainder " + part + ". It does not cut evenly.", ", 나머지 " + part + ". 똑같이 나누어지지 않아요.") : "";
+    return r.op === "-" && v < 0 ? t("You can't cut " + B.s + " off " + A.s + ". Start with the longer plank.", A.s + "에서 " + B.s + "만큼 자를 수 없어요. 긴 것부터 놓아요.",
+      "No puedes quitar " + B.s + " de " + A.s + ". Pon la tabla más larga primero.") :
+      part ? A.s + " ÷ " + B.s + " = " + Math.floor(A.v / B.v) + t(" remainder " + part + ". It does not cut evenly.", ", 나머지 " + part + ". 똑같이 나누어지지 않아요.",
+        ", con residuo " + part + ". No es una división exacta.") : "";
   }
   function hint(r, x, first) {   // reads the picture aloud, never the answer
-    if (r.op === "+" && !r.times) return t("One plank is down. How much is left?", "한 장 놓았어요. 얼마나 남았을까요?");
-    if (r.op === "-" && first && x.v > r.t.v) return t("Too long! How much should come off?", "너무 길어요! 얼마나 잘라 낼까요?");
-    if (r.op === "/" && first) return t("How many equal parts?", "똑같이 몇으로 나눌까요?");
-    if (r.op === "x" && !r.add && x.v >= 2 && x.v % 1 === 0) return t("How many " + x.s + "s make " + r.t.s + "?", x.s + "씩 몇 번이면 " + r.t.s + "일까요?");
-    return t("One plank is down. What goes with it?", "한 장 놓았어요. 짝은 무엇일까요?");
+    if (r.op === "+" && !r.times) {
+      // Every plank has positive length and both slots must be filled.
+      if (R.near(x.v, r.t.v)) return t("It reaches by itself! Try two shorter planks.", "한 장으로 닿았어요! 더 짧은 두 장을 골라 봐요.", "¡Ya llegó! Prueba con dos tablas más cortas.");
+      if (x.v > r.t.v) return t("Too long! Try a shorter plank.", "너무 길어요! 더 짧은 걸 골라 봐요.", "¡Es muy larga! Prueba con una más corta.");
+      return t("One plank is down. How much is left?", "한 장 놓았어요. 얼마나 남았을까요?", "Ya pusiste una tabla. ¿Cuánto falta?");
+    }
+    if (r.op === "-" && first && x.v > r.t.v) return t("Too long! How much should come off?", "너무 길어요! 얼마나 잘라 낼까요?", "¡Es muy larga! ¿Cuánto hay que quitar?");
+    if (r.op === "/" && first) return t("How many equal parts?", "똑같이 몇으로 나눌까요?", "¿En cuántas partes iguales?");
+    if (r.op === "x" && !r.add && x.v >= 2 && x.v % 1 === 0) return t("How many " + x.s + "s make " + r.t.s + "?", x.s + "씩 몇 번이면 " + r.t.s + "일까요?", "¿Cuántos grupos de " + x.s + " forman " + r.t.s + "?");
+    return t("One plank is down. What goes with it?", "한 장 놓았어요. 짝은 무엇일까요?", "Ya pusiste una tabla. ¿Cuál va con ella?");
   }
   function wayOf(put) {   // 3 + 5 and 5 + 3 are the same bridge
     return put.map(function (x, i) { var k = [x[0].s, x[1].s], w = g.p.rows[i]; return (/[+x]/.test(w.op) && !w.times ? k.sort() : k).join("|"); });
@@ -233,11 +271,12 @@
 
   /* ---------- Go! ---------- */
   function cross() {
+    if (changedPup()) return box.close("profile");
     if (g.busy || go.disabled) return;
-    if (g.friend && wayOf(g.put).join() === wayOf(g.way).join()) { tell(t("That is the same bridge. Try different planks!", "아까와 같은 다리예요. 다른 널빤지로 놓아 봐요!")); return; }
+    if (g.friend && wayOf(g.put).join() === wayOf(g.way).join()) { tell(t("That is the same bridge. Try different planks!", "아까와 같은 다리예요. 다른 널빤지로 놓아 봐요!", "Es el mismo puente. ¡Prueba con otras tablas!")); return; }
     var round = g, fits = g.p.rows.map(function (r, i) { return R.near(R.span(r, g.put[i][0].v, g.put[i][1].v), r.t.v); }), ok = fits.every(Boolean);
     g.busy = true; g.tries++;
-    if (g.tries === 1 && !g.friend) first(ok);
+    if (!g.friend && (g.tries === 1 || ok)) record(ok);
     draw(); tell("");
     g.river = 0; g.fits = fits; g.shown = [];
     function lay() { if (g.live) { g.anim = { kind: "lay", t: 1 }; g.after(); return loop(); } g.anim = { kind: "lay", t: 0 }; sound("time-defenders/sfx/build1.mp3", .7, .8); loop(); }
@@ -254,14 +293,29 @@
     };
     lay();
   }
-  function first(ok) {
+  // Closing the dialog cancels the animation, so credit a solved bridge when Go! accepts it.
+  function record(ok) {
+    var current = load(), s = current || g.s, good = g.tries === 1;
+    if (good) g.logged = first(ok, s);
+    if (ok) s.n++;
+    var savedNow = !!current && store(s);
+    if (!savedNow || !g.logged) window.ZActivityProgress?.warn(box);
+    g.s = s;
+    if (!ok) return;
+    mark("bridge");
+    try { if (window.ZBook) ZBook.answer(good); } catch (e) {}
+    var growthSaved = true;
+    try { if (window.ZMyPup) growthSaved = ZMyPup.solved(good, g.owner) !== false; } catch (e) { growthSaved = false; }
+    if (!growthSaved) window.ZActivityProgress?.warn(box);
+    document.dispatchEvent(new CustomEvent("bridgebuilt", { detail: { first: good, saved: savedNow && g.logged && growthSaved } }));
+  }
+  function first(ok, s) {
     var r = g.p.rows, asked = r.map(function (x) { return text(x, [x.fix ? x.fix.s : "?", "?"]); }).join(", ");
-    log({ d: today(), g: "bridge", q: asked.slice(0, 40), k: OP[r[0].op], ok: ok ? 1 : 0, l: g.p.lv });
+    var logged = log({ d: today(), g: "bridge", q: asked.slice(0, 40), k: OP[r[0].op], ok: ok ? 1 : 0, l: g.p.lv });
     g.marks.push(ok); if (ok) g.first++;
-    var s = load();
     if (g.back) { var k = JSON.stringify(g.p); s.miss = s.miss.filter(function (m) { return JSON.stringify(m.p) !== k; }); }
     if (!ok && !g.big) s.miss = s.miss.concat([{ d: today(), p: g.p }]).slice(-6);
-    store(s); g.s = s;
+    return logged;
   }
   function amount(v) {   // a difference as the child would write it
     v = Math.abs(v); var unit = g.p.rows[g.river].t.s;
@@ -269,15 +323,23 @@
     if (/\//.test(unit) || g.p.lv === 24 || g.p.lv === 19 || g.p.rows[g.river].op === "/") for (var d = 1; d <= 99; d++) if (R.near(v * d, Math.round(v * d))) { var n = Math.round(v * d), w = Math.floor(n / d); return (w ? w + (n % d ? " " : "") : "") + (n % d ? n % d + "/" + d : ""); }
     return String(+v.toFixed(2));
   }
+  function gapEs(n, short) { return (short ? "Falta" : "Sobra") + (/^1(?:\/|$)/.test(n) ? " " : "n ") + n; }
+  function gapText(gap, live) {
+    var n = amount(gap), es = gapEs(n, gap > 0);
+    if (live) return gap > 0 ? t(n + " more to go!", n + "만큼 더 필요해요!", "¡" + es + "!") : t(n + " too long!", n + "만큼 길어요!", "¡" + es + "!");
+    return gap > 0 ? t("Too short by " + n + ".", n + " 모자라요!", es + ".") : t("Too long by " + n + ".", n + " 넘쳐요!", es + ".");
+  }
   function miss() {
     var r = g.p.rows[g.river], A = g.put[g.river][0], B = g.put[g.river][1], v = R.span(r, A.v, B.v), gap = r.t.v - v, sum = text({ op: r.op, times: r.times, add: r.add, t: { s: amount(v) } }, [g.put[g.river][0].s, g.put[g.river][1].s]) + ". ";
     g.shown[g.river] = false;
     g.anim = { kind: "held", t: 1 }; g.busy = false; g.live = true;
     if (g.tries >= 2) g.help = true;
     draw();
-    tell((odd(r, A, B, v) || sum + (gap > 0 ? t("Too short by " + amount(gap) + ".", amount(gap) + " 모자라요!") : t("Too long by " + amount(gap) + ".", amount(gap) + " 넘쳐요!"))) + " " +
-      (cv.clientHeight < 340 && cv.clientHeight > cv.clientWidth * .8 ? "" : g.help ? t("Look how long each plank is.", "널빤지 길이를 보고 골라요.") : r.op === "x" || r.op === "/" || r.times ? t("Change one number and watch.", "숫자 하나만 바꿔 봐요.") : t("Swap one plank and watch.", "한 장만 바꿔 봐요.")), "no");
-    paint(); (rowsBox.querySelector("button.full") || go).focus({ preventScroll: true });
+    tell((odd(r, A, B, v) || sum + gapText(gap, false)) + " " +
+      (cv.clientHeight < 245 || cv.clientHeight < 340 && cv.clientHeight > cv.clientWidth * .8 ? "" : g.help ? t("Look how long each plank is.", "널빤지 길이를 보고 골라요.", "Fíjate en el largo de cada tabla.") :
+        r.op === "x" || r.op === "/" || r.times ? t("Change one number and watch.", "숫자 하나만 바꿔 봐요.", "Cambia un número y mira qué pasa.") :
+        t("Swap one plank and watch.", "한 장만 바꿔 봐요.", "Cambia una tabla y mira qué pasa.")), "no");
+    paint(); (rowsBox.querySelector('button.full[data-slot^="' + g.river + ',"]') || go).focus({ preventScroll: true });
   }
   function win() {
     if (g.friend) {   // both bridges in one line: 3 + 5 = 2 + 6
@@ -285,13 +347,8 @@
       sound("time-defenders/sfx/win1.mp3", .5);
       return tell(g.p.rows.map(function (r, i) { return one[i] === two[i] ? "" : side(r, g.way[i]) + " = " + side(r, g.put[i]); }).filter(Boolean).join("   "), "yes");
     }
-    var good = g.tries === 1, id = g.pup.id, s = load();
-    s.n++; store(s); g.s = s; mark("bridge");
-    try { if (window.ZBook) ZBook.answer(good); } catch (e) {}
-    try { if (window.ZMyPup) ZMyPup.solved(good); } catch (e) {}
     sound("time-defenders/sfx/win1.mp3", .5);
-    tell(g.p.rows.map(function (r, i) { return text(r, [g.put[i][0].s, g.put[i][1].s]); }).join("   ") + (good ? t("  First try!", "  한 번에 성공!") : ""), "yes");
-    document.dispatchEvent(new CustomEvent("bridgebuilt"));
+    tell(g.p.rows.map(function (r, i) { return text(r, [g.put[i][0].s, g.put[i][1].s]); }).join("   ") + (g.tries === 1 ? t("  First try!", "  한 번에 성공!", "  ¡A la primera!") : ""), "yes");
   }
   function panel(title, line, second, main, mode) {
     g.mode = mode; q(".br-desk").hidden = true; done.hidden = false;
@@ -303,8 +360,10 @@
   function offer() {
     g.pal = pup((g.pup.id + 1) % 4); g.plan = Math.floor(g.s.n / N) % 2 && g.p.rows.length === 1 ? R.move(g.p.rows[0], g.put[0][0].v, g.put[0][1].v) : null; g.anim = { kind: "ask", t: 1 }; g.river = 0; paint(); tell("");
     if (window.PupSounds) PupSounds.bark(g.pal.id, { volume: .5 });
-    panel(t(g.pal.name + " wants to cross too!", g.pal.name + "도 건너고 싶대요!"), g.plan ? t("But " + g.pal.name + " wants a plank of " + g.plan.goal + ". Can you move a piece?", g.plan.goal + "짜리 널빤지가 좋대요. 옮겨 볼까요?") : t("Can you build it with different planks?", "다른 널빤지로도 놓을 수 있을까요?"),
-      t("Next time", "다음에 해요"), t("Build it", "놓아 줄게요"), "offer");
+    panel(t(g.pal.name + " wants to cross too!", g.pal.name + "도 건너고 싶대요!", "¡" + g.pal.name + " también quiere cruzar!"),
+      g.plan ? t("But " + g.pal.name + " wants a plank of " + g.plan.goal + ". Can you move a piece?", g.plan.goal + "짜리 널빤지가 좋대요. 옮겨 볼까요?", "Necesita una tabla de " + g.plan.goal + ". ¿Puedes mover una pieza?") :
+        t("Can you build it with different planks?", "다른 널빤지로도 놓을 수 있을까요?", "¿Puedes armarlo con otras tablas?"),
+      t("Next time", "다음에 해요", "Después"), t("Build it", "놓아 줄게요", "¡Vamos!"), "offer");
   }
   /* ---------- a piece moves, the length stays ---------- */
   function shift() {
@@ -314,7 +373,7 @@
     draw(); tell(ask()); paint();
     tray.querySelector("button:enabled").focus({ preventScroll: true });
   }
-  function ask() { return t("How many should move to make a plank of " + g.join.goal + "?", "몇을 옮기면 " + g.join.goal + "짜리 널빤지가 될까요?"); }
+  function ask() { return t("How many should move to make a plank of " + g.join.goal + "?", "몇을 옮기면 " + g.join.goal + "짜리 널빤지가 될까요?", "¿Cuántas piezas mueves para formar una tabla de " + g.join.goal + "?"); }
   function moved(n) {   // the two planks after n has moved
     var a = g.way[0][0].v, b = g.way[0][1].v; return g.join.from ? [a + n, b - n] : [a - n, b + n];
   }
@@ -329,7 +388,9 @@
       g.busy = false;
       if (!ok) {
         g.anim = { kind: "set", t: 1 }; g.gone.push(n); g.help = true; draw();
-        tell(two.join(" + ") + " = " + g.p.rows[0].t.s + ". " + (got < J.goal ? t("Still " + (J.goal - got) + " short of " + J.goal + ".", J.goal + "까지 " + (J.goal - got) + " 모자라요.") : t("That is " + (got - J.goal) + " more than " + J.goal + ".", J.goal + "보다 " + (got - J.goal) + " 많아요.")));
+        tell(two.join(" + ") + " = " + g.p.rows[0].t.s + ". " + (got < J.goal ?
+          t("Still " + (J.goal - got) + " short of " + J.goal + ".", J.goal + "까지 " + (J.goal - got) + " 모자라요.", gapEs(J.goal - got, true) + " para llegar a " + J.goal + ".") :
+          t("That is " + (got - J.goal) + " more than " + J.goal + ".", J.goal + "보다 " + (got - J.goal) + " 많아요.", gapEs(got - J.goal, false) + ". La meta es " + J.goal + ".")));
         paint(); return tray.querySelector("button:enabled").focus({ preventScroll: true });
       }
       J.done = true; g.live = true; g.put = [two.map(function (v) { return { v: v, s: String(v) }; })]; draw(); cross();
@@ -341,10 +402,12 @@
     var plank = function (s, cls) { return '<span class="br-slot ' + cls + '"><b>' + s + "</b></span>"; };
     h = plank(a[0].s, "fix") + '<span class="br-op">+</span>' + plank(a[1].s, "fix") + '<span class="br-op">=</span>' + plank(two[0], two[0] === "?" ? "" : "full") + '<span class="br-op">+</span>' + plank(two[1], two[1] === "?" ? "" : "full");
     rowsBox.innerHTML = '<div class="br-row move">' + h + "</div>";
-    tray.innerHTML = ""; tray.className = "br-tray"; tray.setAttribute("aria-label", t("Pieces to move", "옮길 조각"));
-    J.picks.forEach(function (n) {
+    tray.innerHTML = ""; tray.className = "br-tray"; tray.setAttribute("aria-label", t("Pieces to move", "옮길 조각", "Piezas para mover"));
+    J.picks.forEach(function (n, i) {
       var b = document.createElement("button"); b.type = "button"; b.className = "br-piece"; b.dataset.move = n; b.innerHTML = "<b>" + n + "</b>";
-      b.disabled = g.busy || J.done || g.gone.indexOf(n) >= 0; b.setAttribute("aria-label", t("Move " + n, n + " 옮기기")); tray.appendChild(b);
+      b.disabled = g.busy || J.done || g.gone.indexOf(n) >= 0;
+      if (!b.disabled) b.setAttribute("aria-keyshortcuts", String(i + 1));
+      b.setAttribute("aria-label", t("Move " + n, n + " 옮기기", "Mover " + n)); tray.appendChild(b);
     });
     undo.disabled = true; go.disabled = g.busy || !J.done; q(".br-act").hidden = true;
   }
@@ -356,20 +419,29 @@
     g.used = left.length > 1 && R.solutions({ rows: p.rows, pieces: left }).length ? mine : null;
     g.busy = g.live = g.help = false; g.shown = g.at = null; g.order = []; g.river = 0; g.tries = 0; g.anim = { kind: "set", t: 1 };
     done.hidden = true; q(".br-desk").hidden = false;
-    draw(); tell(g.used ? t("Those planks are used. Find another way!", "그 널빤지는 이미 썼어요. 다른 방법으로 놓아요!") : t("Find another way across!", "건너는 다른 방법을 찾아요!")); paint();
+    draw(); tell(g.used ? t("Those planks are used. Find another way!", "그 널빤지는 이미 썼어요. 다른 방법으로 놓아요!", "Ya usaste esas tablas. ¡Prueba con otras!") :
+      t("Find another way across!", "건너는 다른 방법을 찾아요!", "¡Busca otra forma de cruzar!")); paint();
     tray.querySelector("button:enabled").focus({ preventScroll: true });
   }
   function finish() {
-    panel(g.friend ? t("Same length, different planks!", "길이는 같은데 널빤지가 달라요!") : t("3 bridges built!", "다리 3개 완성!"),
-      t(g.s.n + " bridges so far", "지금까지 놓은 다리 " + g.s.n + "개"), t("3 more rivers", "강 3개 더"), t("Home", "집으로"), "done");
-    if (!g.friend) tell(t(g.pup.name + " loves your bridges!", g.pup.name + ", 다리 위를 신나게 달려요!"), "yes");
+    panel(g.friend ? t("Same length, different planks!", "길이는 같은데 널빤지가 달라요!", "¡Otras tablas y el mismo largo!") : t("3 bridges built!", "다리 3개 완성!", "¡3 puentes listos!"),
+      t(g.s.n + " bridges so far", "지금까지 놓은 다리 " + g.s.n + "개", "Llevas " + g.s.n + (g.s.n === 1 ? " puente." : " puentes.")),
+      t("3 more bridges", "다리 3개 더", "3 puentes más"), t("Home", "집으로", "Inicio"), "done");
+    if (!g.friend) tell(t(g.pup.name + " loves your bridges!", g.pup.name + ", 다리 위를 신나게 달려요!", "¡A " + g.pup.name + " le encantan tus puentes!"), "yes");
     g.busy = true; g.anim = { kind: "party", t: 0 }; g.after = function () { g.anim = { kind: "party", t: 0 }; }; loop();
   }
 
   /* ---------- the river ---------- */
   var LONG = { live: .24, slide: 1.1, lay: 1.15, run: 1.15, stop: .9, walk: .8, win: 1.5, party: 2.4 };
+  function motionChanged() {
+    if (!g || !box.open) return;
+    if (g.anim?.kind === "party") loop(); else paint();
+  }
+  if (calm.addEventListener) calm.addEventListener("change", motionChanged);
+  else calm.addListener?.(motionChanged);
   function loop() {
-    cancelAnimationFrame(raf); var last = 0, mine = ++turn;
+    cancelAnimationFrame(raf); var last = 0, mine = ++turn, drawn;
+    if (calm.matches && g.anim?.kind === "party") return paint();
     raf = requestAnimationFrame(function tick(now) {
       if (!g || !box.open || mine !== turn) return;
       var dt = last ? Math.min(.05, (now - last) / 1000) : .016; last = now;
@@ -377,7 +449,7 @@
         g.anim.t += dt / (calm.matches && g.anim.kind !== "win" && g.anim.kind !== "party" ? .15 : LONG[g.anim.kind]);
         if (g.anim.t >= 1) { g.anim.t = 1; paint(); g.after(); if (mine !== turn) return; }
       }
-      paint();
+      if (!calm.matches || drawn !== g.anim) { paint(); drawn = g.anim; }
       if (g && g.anim && LONG[g.anim.kind]) raf = requestAnimationFrame(tick);
     });
   }
@@ -410,9 +482,18 @@
     if (ih < H * 1.02) { ih = H * 1.02; iw = ih * A.r; }
     var deck = Math.min(A.y * ih, Math.max(H * .66, H - (1 - A.y) * ih)), top = deck - A.y * ih, mid = (A.l + A.e) / 2 * iw;
     var L = W / 2 - mid + A.l * iw, E = W / 2 - mid + A.e * iw, gap = E - L;
-    var an = g.anim, k = an ? an.kind : "", u = an ? an.t : 0, row = g.p.rows[g.river], pan = k === "walk" ? ease(u) : 0;
+    var an = g.anim, k = an ? an.kind : "", u = an ? an.t : 0, row = g.p.rows[g.river];
+    // Keep the feedback clock and scoring. With reduced motion show each result without moving the scene.
+    if (calm.matches) {
+      u = k === "party" ? 0 : 1;
+      if (k === "run" || k === "walk") k = "win";
+      else if (k === "stop") k = "held";
+      else if (k === "slide") k = "set";
+    }
+    var pan = k === "walk" ? ease(u) : 0;
     c.fillStyle = "#7cc6df"; c.fillRect(0, 0, W, H);
     var im = pic(A.src), P0 = g.pup;
+    var signY = Math.max(27 * Z, deck - Math.min((P0.big > 1 ? 215 : 180) * Z, H * .47));
     function scene(dx, r, live) {
       c.save(); c.translate(dx, 0);
       if (im) c.drawImage(im, W / 2 - mid, top, iw, ih);
@@ -436,7 +517,7 @@
       treat(live);
     }
     function sign(r) {   // the river's width, measured from bank to bank
-      var y = Math.max(34, deck - Math.min((P0.big > 1 ? 215 : 180) * Z, H * .43));
+      var y = signY;
       c.strokeStyle = "#143d38"; c.lineWidth = 3; c.setLineDash([7, 6]); c.beginPath(); c.moveTo(L, y + 12); c.lineTo(L, deck - 8); c.moveTo(E, y + 12); c.lineTo(E, deck - 8); c.stroke(); c.setLineDash([]);
       c.lineCap = "round"; c.lineWidth = 4; c.beginPath(); c.moveTo(L + 5, y); c.lineTo(E - 5, y); c.moveTo(L + 13, y - 8); c.lineTo(L + 4, y); c.lineTo(L + 13, y + 8); c.moveTo(E - 13, y - 8); c.lineTo(E - 4, y); c.lineTo(E - 13, y + 8); c.stroke();
       var w = Math.max(64, r.t.s.length * 19 + 26) * Z;
@@ -505,7 +586,10 @@
     }
     /* Too short: a splash, then a fish comes up under the gap and holds the missing length. */
     function fish(x, s) {
-      var im = pic("bridge/fish.webp"), sp = pic("bridge/splash.webp"), room = H - deck - (wide ? 58 : 8), h = Math.min(150 * Z, room);
+      // The whole fish must fit above the caption. If it can't, label the gap directly.
+      var bottom = H - 4;
+      if (k !== "stop" && say.textContent) bottom = Math.min(bottom, say.getBoundingClientRect().top - cv.getBoundingClientRect().top - 4);
+      var im = pic("bridge/fish.webp"), sp = pic("bridge/splash.webp"), h = Math.min(150 * Z, (bottom - deck) / 1.1);
       if (!im || !sp || h < 60) return false;
       var up = k === "stop" ? Math.max(0, u * 1.8 - .8) : 1, w = h * im.naturalWidth / im.naturalHeight, base = deck + h * .1 + h;
       x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, x));
@@ -520,7 +604,9 @@
     }
     /* P walks. With "wait" it only stands by: the friend on the near bank, or the first pup with its bone on the far one. */
     function dog(live, v, unit, r, P, wait) {
-      var h = Math.min(150 * Z, Math.max(62, H * .29)) * P.big, home = Math.max(h * .44, L - h * .46), far = Math.min(W - h * .44, E + h * .46), x = home, src = P.sit, y = deck + 5, hop = 0, bone = g.pal && P === g.pup;
+      // Keep the target above the pup's head even on a short screen.
+      var h = Math.min(Math.min(150 * Z, Math.max(62, H * .29)) * P.big, Math.max(30, deck - signY - 23 * Z - 8));
+      var home = Math.max(h * .44, L - h * .46), far = Math.min(W - h * .44, E + h * .46), x = home, src = P.sit, y = deck + 5, hop = 0, bone = g.pal && P === g.pup;
       if (wait && g.friend) {
         if (k === "walk" || !live) return;   // drawn once, never in a passing scene
         h *= .82; x = Math.min(W - h * .3, E + h * .62); src = P.happy; y -= 7;
@@ -534,6 +620,7 @@
       else if (k === "stop" || k === "held") { var edge = v < r.t.v ? Math.max(home, Math.min(E, L + v * unit) - h * .3) : home; x = k === "held" ? edge : home + (edge - home) * ease(Math.min(1, u * 1.3)); src = k === "stop" && u < .75 && edge > home ? P.run : v === r.t.v ? P.sit : P.hm; }
       else if (k === "walk") { x = far; src = P.run; }
       else if (k === "win") { x = far; src = P.happy; hop = Math.abs(Math.sin(u * 13)) * 12 * (1 - u); }
+      else if (k === "party" && calm.matches) src = P.happy;
       else if (k === "party") { var z = u < .5 ? u * 2 : 2 - u * 2; x = home + (far - home) * ease(z); src = P.run; hop = Math.abs(Math.sin(u * 34)) * 7; }
       if (x > L && x < E) y -= 8;
       }
@@ -611,22 +698,28 @@
   box.addEventListener("close", function () {
     if (box.open) return;   // reopened before this event arrived
     cancelAnimationFrame(raf); if (drag && drag.ghost) drag.ghost.remove(); drag = null; g = null; });
+  addEventListener("storage", function (e) {
+    if (!box.open || !g) return;
+    if (e.key === null || e.key === "zizzan:mypup:v1" && changedPup() || e.newValue === null && (e.key === KEY || e.key === "zizzan:age")) box.close("profile");
+  });
   new ResizeObserver(paint).observe(cv);
   new MutationObserver(function () { if (g && box.open && !g.busy) { draw(); say.textContent = ""; } }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 
   /* How the six other kinds of maths go, for the parents' page: { activity: [[step, right at the first try], …] }, the last 20 of each.
      last = [day, activity]: what the pup remembers the next day. The morning walk does not count as that. */
   var HOW = "zizzan:strands:v1";
-  function how() { try { var o = JSON.parse(read(HOW) || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+  function how() { return saved(HOW) || {}; }
   function mark(act, step, ok) {
-    var o = how(), list = Array.isArray(o[act]) ? o[act] : [];
+    var o = saved(HOW);
+    if (!o) return;
+    var list = Array.isArray(o[act]) ? o[act] : [];
     if (act !== "bridge") o[act] = list.concat([[step, ok ? 1 : 0]]).slice(-20);
     if (act !== "pizzastreet") o.last = [new Date().toDateString(), act];
     try { localStorage.setItem(HOW, JSON.stringify(o)); } catch (e) {}
   }
   window.ZBridge = { mark: mark, how: how,
     open: function () { if (box.open) return; box.showModal(); start(); },
-    count: function () { return load().n; },
+    count: function () { var s = load(); return s ? s.n : 0; },
     pup: function () { return pup(); },   // teach.js shows the same pup
     round: function () { return g; }   // read by the browser test
   };

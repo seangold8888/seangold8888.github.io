@@ -51,13 +51,15 @@
     const lang=read("zizzan:language");
     if(lang===undefined)return null;
     const first=lang || (typeof document!=="undefined" && document.documentElement.lang);
+    if(first==="es-419")return /^ko\b/i.test(globalThis.navigator?.language)?"kr":"us";
     return first==="ko"?"kr":"us";
   }
   function curriculum(){
     const c=read(school);
     if(c!==null)return c==="kr"||c==="us"?c:null;
     const initial=initialCourse();
-    if(initial)put(school,initial);
+    // The Spanish sample never selects a school on the family’s behalf.
+    if(initial && globalThis.document?.documentElement?.lang!=="es-419")put(school,initial);
     return initial;
   }
   function choose(c){

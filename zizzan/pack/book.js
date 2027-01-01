@@ -19,8 +19,14 @@ const DAY=2,today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth
 const GAMES=["parade","pups","time-defenders"];
 const isId=id=>Number.isInteger(id)&&id>=0&&id<N;
 const cost=id=>isId(id)?(id%PAGE===PAGE-1?100:50):0;
-const bank=()=>{try{return Math.max(0,parseInt(localStorage.getItem(BANK),10)||0);}catch{return 0;}};
-function setBank(n){try{localStorage.setItem(BANK,String(n));return localStorage.getItem(BANK)===String(n);}catch{return false;}}
+// A failed or malformed balance is not a zero-bone payment.
+function bank(attempts=1){
+  // Only recovery may retry a thrown read. An invalid value never proves payment.
+  for(let i=0;i<attempts;i++)try{
+    const raw=localStorage.getItem(BANK);
+    return /^\d+$/.test(raw)&&Number.isSafeInteger(+raw)?+raw:undefined;
+  }catch{}
+}
 const idList=(a,ok)=>{const out=[];if(Array.isArray(a))a.forEach(x=>{if(isId(x)&&ok(x)&&!out.includes(x))out.push(x);});return out;};
 // Keep the source string off the serialized book. A missing key is null, a failed read is unknown.
 const snapshots=new WeakMap();
@@ -37,6 +43,30 @@ function save(s,exchange=false){
   if(after!==value)return exchange&&after!==before?null:false;
   snapshots.set(s,value);
   return true;
+}
+// Only a stable wallet and the same pending book can settle a purchase.
+// An unknown result hides the card and blocks unrelated writes until the next load.
+function settle(s,j,b,paid){
+  const ready=b!==undefined&&bank(2)===b;
+  if(!ready||!paid){
+    s.ids=s.ids.filter(x=>x!==j.id);s.solved=s.solved.filter(x=>x!==j.id);
+    if(s.vis===j.id)s.vis=null;
+  }
+  s.j=null;
+  const pending=snapshots.get(s);
+  // Retry only the cleanup, never the debit. A later reward could mask a paid balance.
+  if(ready&&pending!==undefined)for(let attempt=0;attempt<2;attempt++){
+    if(save(s))return paid;
+    const stored=readBook();
+    if(bank(2)!==b)break;
+    // If only the readback failed, preserve the answer that triggered recovery.
+    if(stored===JSON.stringify(s)){snapshots.set(s,stored);return paid}
+    if(stored!==pending)break;
+    // Do not accept unrelated writes over an intact, unretired journal.
+    if(attempt===1){snapshots.delete(s);return paid}
+  }
+  snapshots.delete(s);
+  return false;
 }
 // Reads and repairs the stored state, then settles an unfinished purchase (see buy).
 function load(){
@@ -71,12 +101,9 @@ function load(){
   if(known)snapshots.set(s,raw);
   const j=r.j;
   if(j&&isId(j.id)&&Number.isFinite(j.from)){
-    // The card was written with "payment pending". Bones still at the old amount = never paid: take the card back.
-    if(bank()>=j.from){
-      s.ids=s.ids.filter(x=>x!==j.id);s.solved=s.solved.filter(x=>x!==j.id);
-      if(s.vis===j.id)s.vis=null;
-    }
-    save(s);   // best effort; until it lands the same check runs again on the next read
+    // Keep v1 recovery semantics: game rewards may already have changed a paid balance.
+    const b=bank(2);
+    settle(s,j,b,b<j.from);
   }
   return s;
 }
@@ -115,7 +142,7 @@ window.ZMail={
 window.ZBook={
   view(){
     const s=load();
-    return {ids:s.ids.slice(),packs:Math.min(s.packs,N-s.ids.length),progress:s.prog,tomorrow:!left(s),bones:bank(),visitor:s.vis,
+    return {ids:s.ids.slice(),packs:Math.min(s.packs,N-s.ids.length),progress:s.prog,tomorrow:!left(s),bones:bank()??0,visitor:s.vis,
       stars:s.stars,frame:s.frame.slice(),frames:FRAMES.slice(),cleft:s.cday===today()?CSTAR-s.cn:CSTAR,practice:s.practice,bond:s.bond,study:s.study,solved:s.solved.slice(),pages:pages(s),park:s.ids.length===N};
   },
   open(){
@@ -126,24 +153,25 @@ window.ZBook={
     return save(s)?id:null;
   },
   cost,
-  // Two keys cannot be written at once, so the purchase is journaled in the book state:
-  //   1. book: card + j{id, from: bones before}   (fails -> nothing happened)
-  //   2. bones: from - cost                       (fails -> step 1 is undone; if even that fails, load() undoes it)
-  //   3. book: j cleared                          (fails or crash -> load() sees the bones went down and keeps the card)
-  buy(id){
+  // Journal the card and optional first visit together before spending bones.
+  // Never restore the old wallet on failure: another tab may already own that balance.
+  buy(id,inviteIfAlone=false){
     const s=load();
     if(!isId(id)||s.ids.includes(id)||s.packs>=N-s.ids.length)return false;
     const c=cost(id),b=bank();
-    if(b<c)return false;
-    s.ids.push(id);s.j={id,from:b};
+    if(b===undefined||b<c)return false;
+    s.ids.push(id);if(inviteIfAlone&&s.vis==null)s.vis=id;
+    s.j={id,from:b};
     if(!save(s))return false;
-    if(!setBank(b-c)){
-      setBank(b);   // a half-written amount must not look like a payment
-      s.ids.pop();s.j=null;save(s);
-      return false;
-    }
-    s.j=null;save(s);
-    return true;
+    const before=bank();
+    if(before===undefined||readBook()!==snapshots.get(s))return false;
+    if(before!==b)return settle(s,s.j,before,false);
+    try{localStorage.setItem(BANK,String(b-c));}catch{}
+    const after=bank();
+    // A game can add a reward before the readback. Leave that journal for load()
+    // instead of deleting a card that may have been paid for.
+    if(after!==b&&after!==b-c)return false;
+    return settle(s,s.j,after,after===b-c);
   },
   // A visit is a choice. A new card never displaces an existing visitor.
   shareStar(id){

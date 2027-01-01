@@ -303,10 +303,14 @@ body #village #vMode.nudge{animation:mpNudgeGlow 1s ease-in-out 4;transform:none
 }
 /* A larger system type size can leave too little room for controls over the dog.
    The dialog spans the phone. 10ch follows text enlargement even when em keeps its old size. */
-@media (max-width:700px){
+@media (max-width:700px),(orientation:landscape) and (max-height:500px){
  #village.cove:not(.solving):not(.tricking){container:lounge / inline-size}
  @container lounge (max-width:calc(100vw - 128px + 10ch)){
   #village.cove .v-layout{flex-direction:column;justify-content:start;gap:10px;height:auto;width:min(100%,440px);padding:8px}
+  /* With enlarged type Number Fetch needs slightly more space than More. */
+  @media(orientation:landscape){
+   #village.cove:not(.solving):not(.more) .v-bar[data-big=today]:has(#vRevenge:not([hidden])):lang(en){grid-template-columns:minmax(0,1.3fr) minmax(0,1.15fr) minmax(44px,.85fr)}
+  }
   #village.cove .v-view{width:100%;flex:none;height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;gap:8px;
    padding:8px;background:#103443;border:0;border-radius:18px;box-shadow:none}
   #village.cove .v-banner{position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;margin-top:var(--sat)}
@@ -395,8 +399,8 @@ body #village #vMode.nudge{animation:mpNudgeGlow 1s ease-in-out 4;transform:none
  border:0;border-radius:24px;background:#ffb938;color:#3a2206;box-shadow:0 5px #c47a10;gap:10px;
  font:750 clamp(21px,6vw,28px)/1.08 Fredoka,sans-serif!important}
 #village.cove:not(.solving) .v-bar[data-big=care] #vRevenge:not([hidden]){display:none}
-/* today's study is the big one and the pup asks something too: the ask takes the ball's place, so there are still three helpers */
-#village.cove:not(.solving) .v-bar[data-big=today]:has(#vRevenge:not([hidden])) #cThrow:not([hidden]){display:none}
+/* An extra invitation takes the toy's place on the main bar. Keep the toy beside Back in More. */
+#village.cove:not(.solving):not(.more) .v-bar[data-big=today]:has(#vRevenge:not([hidden])) #cThrow:not([hidden]){display:none}
 /* the speaker stands before today's study, as on the home card (welcome.css) */
 #village.cove:not(.solving) .v-bar #cSay:not([hidden]){grid-column:1;grid-row:1;z-index:1;justify-self:start;align-self:center;display:grid;place-items:center;width:50px;height:50px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:#fff6dc;color:#143d38;box-shadow:none}
 #village.cove:not(.solving) .v-bar #cSay svg{width:29px;height:29px}
@@ -417,10 +421,13 @@ body #village #vMode.nudge{animation:mpNudgeGlow 1s ease-in-out 4;transform:none
 #cToday img[src*="card_pups"]{object-view-box:inset(54% 27% 0 27%)}
 #cToday img[src*="card_td"]{object-view-box:inset(42% 6% 2% 38%)}
 #village.cove:not(.solving) .v-bar svg{width:24px;height:24px;flex:none}
+#village.cove:not(.solving) .v-bar[data-big] #cThrow:not([hidden]){flex-wrap:wrap;row-gap:0}
 #village.cove:not(.solving) .v-bar #cThrow i{width:28px;height:28px;margin:0;flex:none}
 #village.cove:not(.solving) #vHint{display:none}
 #village.cove.more .v-bar{grid-template-columns:minmax(0,1fr)}
-#village.cove.more .v-bar button:not(#cMore){display:none!important}
+#village.cove.more .v-bar button:not(#cMore,#cThrow),
+#village.cove.more .v-bar:not([data-big=today]:has(#vRevenge:not([hidden]))) #cThrow{display:none!important}
+#village.cove.more .v-bar[data-big=today]:has(#vRevenge:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
 #cTray:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
 #cTray>:is(#careShelf,#cTrick){grid-column:1/-1}
 #village.cove:not(.solving):not(.tricking) #cTray #careShelf:not([hidden]){position:static;padding:0;gap:7px;background:none;font-size:15px}
@@ -434,8 +441,19 @@ body #village #vMode.nudge{animation:mpNudgeGlow 1s ease-in-out 4;transform:none
 #village.cove #cTray :is(#cTown,#cStreet){padding:4px}
 #village.cove #cTray #cStreet:not([hidden]){background:#143c38;color:#fff6dc;border:2px solid #fff6dc;font-weight:700}
 #village.cove #cTray:has(#cStreet:not([hidden])) #cTown:not([hidden]){grid-column:1/-1;min-height:48px}
-/* no room for a third row on the lowest screens: the street is on the home screen and the math map as well */
-@media(max-height:350px){#village.cove #cTray #cStreet:not([hidden]){display:none}#village.cove #cTray:has(#cStreet:not([hidden])) #cTown:not([hidden]){grid-column:auto;min-height:58px}}
+/* Keep both destinations in More, including the way back to a skipped delivery.
+   Enlarged type already scrolls in a single column, so only compact the side-by-side layout. */
+@media(orientation:landscape) and (max-height:350px) and (min-width:535px){
+ @container lounge (min-width:calc(100vw - 127px + 10ch)){
+  #village.cove.more .v-menu{max-height:100%;padding-block:7px;gap:7px;align-content:start;overflow-y:auto}
+  #village.cove.more:not(.solving) #vNote{min-height:0}
+  #village.cove.more #cTray:has(#cStreet:not([hidden])){grid-template-columns:1.4fr 1.14fr .93fr 1fr;column-gap:4px}
+  #village.cove.more:not(.solving):not(.tricking):has(#myPup[hidden]) #cTray #snackMenu:not([hidden]){padding-inline:5px 12px;font-size:14px}
+  #village.cove.more #cTray :is(#storyOpen,#cTown,#cStreet):not([hidden]){padding-inline:2px;align-self:stretch}
+  #village.cove.more #cTray #careShelf img{width:23px;height:23px}
+  #village.cove #cTray:has(#cStreet:not([hidden])) #cTown:not([hidden]){grid-column:auto}
+ }
+}
 @media(max-width:350px),(max-height:600px){
  #village.cove:not(.solving) .v-bar{gap:7px}
  #village.cove:not(.solving) .v-bar[data-big] :is(#cPet,#cThrow,#vMode,#vRevenge,#cMore,#cNext,#cToday):not([hidden]){min-height:44px;font-size:14px!important;padding:2px 4px;border-radius:15px}
@@ -509,3 +527,8 @@ body #village #vMode.nudge{animation:mpNudgeGlow 1s ease-in-out 4;transform:none
 #village.cove.arriving #vNote .lounge-speech{visibility:visible;position:absolute;inset:12px 12px calc(var(--sab) + 12px);display:grid;place-items:center;margin:0;padding:8px 14px;
  border-radius:24px;background:#fff6dc;color:#143c38!important;font-size:clamp(24px,8cqw,38px)!important;font-weight:800;line-height:1.25;white-space:pre-line;text-wrap:balance;word-break:keep-all}
 #village.cove.arriving #vNote .lounge-speech::before{content:"";position:absolute;left:calc(50% - 13px);top:-13px;width:26px;height:14px;background:inherit;clip-path:polygon(50% 0,100% 100%,0 100%)}
+
+/* A pending order is still reachable while care or review has the main button. */
+#village.cove:not(.solving) .v-bar[data-big] #cMore:has(.c-delivery),
+#village.cove #cTray #cStreet:has(.c-delivery){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#village .c-delivery{display:block;padding:1px 6px;border-radius:6px;font:700 14px/1.1 Fredoka,Pretendard,sans-serif;background:#ffdf73;color:#143d38;white-space:nowrap}

@@ -1,7 +1,7 @@
 /* ZIZZAN Korean layer (home, parent area, mail, Family, stickers, closet, Dog Book, village, lounge, my pup).
    Runs only when <html lang="ko">. English is the source: nothing is touched in EN.
    - window.ZKo(text) returns the Korean text (or the same text in EN / when unknown).
-   - DOM: one first pass, then a MutationObserver translates only nodes that were added or changed (no per-frame scans).
+   - DOM: language.js handles the first screen. Rescan once with the full dictionary, then only changed nodes.
    - Canvas text inside #village (lounge / yard toasts and pills) goes through the same cached lookup.
    - Never translate entered values, numbers, the price, pup nicknames, math questions or saved data. Add data-noko to opt out.
      (12-19: the four default pup names Olive / Dough / Roni / Cheddar are shown in Hangul, see tr().) */
@@ -12,24 +12,18 @@
 
   /* ---------- exact strings ---------- */
   var E = {
-    "Pup Club":"강아지 클럽","Sums practised today":"오늘 연습한 문제","Practice buddy":"연습 친구",
-    "Pick the right gate, grow your pup pack!":"강아지가 더 많아지는 문을 골라요!",
-    "Fly up and pop the right answer!":"정답 풍선을 향해 날아가요!",
-    "Answer right to build towers, save the pizza!":"문제를 풀고 탑을 세워 피자를 지켜요!",
+    ...window.ZHomeKo?.terms,
+    "Sums practised today":"오늘 연습한 문제","Practice buddy":"연습 친구",
     "Royal buddy":"왕실 친구",
     /* home */
-    /* 12-19 Treasure Dig (dig.js renders its own Korean; these are the home button and the parent section label) */
-    "Dig": "보물", "Treasure Dig": "보물 파기",
     "Not enough bones. Solve sums to earn more!": "뼈다귀가 모자라요. 문제를 풀어 더 모아요!",
     "Could not save. Your bones were not spent.": "저장할 수 없어서 뼈다귀를 쓰지 않았어요.",
     "Items changed. Check the price before buying.": "보관함이 바뀌었어요. 사기 전에 가격을 확인해 주세요.",
     "Take off": "벗기",
     "Could not confirm the save. Check your items and bones before trying again.": "저장 여부를 확인하지 못했어요. 다시 누르기 전에 아이템과 뼈다귀를 확인해 주세요.",
-    "My stickers": "내 스티커", "Stickers": "스티커", "Pup closet": "강아지 옷장", "Closet": "옷장", "Bones": "뼈다귀", "bones": "뼈다귀",
-    "Sound": "소리", "Sound on": "소리 켜짐", "Sound off": "소리 꺼짐", "Parents": "부모님", "How old are you?": "몇 살이에요?", "My age": "내 나이",
-    "Practice journey": "연습 여행", "Pup Village": "강아지 마을", "Meet your pup!": "내 강아지를 만나요!", "Go": "출발", "Dog Book": "강아지 도감",
+    "Go": "출발",
     "Close": "닫기", "Coming soon": "곧 만나요", "Delete": "지우기", "OK": "확인", "Village": "마을",
-    "Pizza Parade": "피자 퍼레이드", "Pizza Top Pups": "피자 탑 퍼피", "Top Pups": "탑 퍼피", "Pizza Defenders": "피자 디펜더스", "any game": "아무 게임",
+    "Top Pups": "탑 퍼피", "any game": "아무 게임",
     /* parent gate + parent area */
     "Try the new question.": "새 문제를 풀어 주세요.",
     "Grown-ups only": "어른만 들어와요", "For Parents": "부모님 공간", "No ads · No tracking · No ZIZZAN account": "광고 없음 · 추적 없음 · ZIZZAN 계정 없음",
@@ -60,7 +54,6 @@
     "This is a partial backup. Select the code above and copy it.": "일부 답이 빠진 백업이에요. 위 코드를 선택해서 복사해 주세요.",
     "The answer history changed. Select Copy backup code to check it again.": "답 기록이 바뀌었어요. 백업 코드 복사를 다시 눌러 확인해 주세요.",
     "We could not verify the answers. No backup was made. Records on this device stay unchanged.": "답 기록을 확인하지 못해 백업을 만들지 않았어요. 이 기기의 기록은 그대로예요.",
-    "What happened? Please do not include names, personal details or your backup code.": "어떤 일이 있었나요?\n이름 등 개인정보와 백업 코드는 보내지 마세요.",
     "The history is incomplete. These totals use readable answers only. Backup shows how many answers would be left out.": "일부 답을 읽지 못해 확인된 기록만 보여 드려요. 백업에서 제외할 답의 수를 먼저 확인할 수 있어요.",
     "We couldn't read the answer history. Keep your previous backup safe.": "답 기록을 읽을 수 없어요. 기존 백업을 따로 보관해 주세요.",
     "Go to backup": "백업으로 이동",
@@ -79,8 +72,6 @@
     "This phone's browser is too old to open this code. Update it and try again.": "이 휴대폰의 브라우저가 오래되어 코드를 열 수 없어요. 업데이트한 뒤 다시 해 보세요.",
     "That code does not look right. Copy the whole code and try again.": "코드가 맞지 않아요. 코드 전체를 복사해서 다시 해 보세요.",
     "The code changed. Tap Restore to check it again.": "코드가 바뀌었어요. 복원을 눌러 다시 확인해 주세요.",
-    "Feedback": "의견 보내기", "Email feedback": "메일로 의견 보내기",
-    "Tell us what you liked or where you got stuck. The email includes the app version. Please do not send names, personal details or your backup code.": "좋았던 점이나 어려웠던 점을 알려 주세요. 메일에는 앱 버전이 포함돼요. 이름 등 개인정보와 백업 코드는 보내지 마세요.",
     "Privacy Policy": "개인정보 처리방침", "Credits & Licenses": "크레딧과 라이선스", "Reset all progress": "모든 기록 지우기",
     "Tap again to erase everything": "한 번 더 누르면 모두 지워져요", "All progress erased": "모든 기록을 지웠어요",
     /* report */
@@ -156,7 +147,7 @@
     "Plain cheer": "기본 응원", "+5 bones after the game": "게임 뒤 뼈다귀 +5", "Stronger cheer": "더 센 응원", "Cheer lasts 2 games": "응원이 2게임 동안", "Two pups cheer": "두 마리가 응원",
     "Baking next": "다음에 구워요", "Use": "쓰기",
     /* pup mail */
-    "Pup Mail": "강아지 편지", "Open!": "열어 봐!", "Letters": "편지", "Mail": "편지", "Listen": "듣기", "Open your new puppy letter": "새 강아지 편지를 열어요",
+    "Open!": "열어 봐!", "Letters": "편지", "Listen": "듣기", "Open your new puppy letter": "새 강아지 편지를 열어요",
     "Pup Mail. Five right answers earn a letter.": "강아지 편지. 다섯 문제를 맞히면 편지가 와요.",
     "Get 5 right on the first try": "한 번에 5문제 맞히기", "Earn a puppy letter in any game. Take a break and keep your stars.": "어느 게임에서든 강아지 편지를 받을 수 있어요. 쉬었다 와도 별은 그대로예요.",
     "Choose my age": "내 나이 고르기", "Play Number Fetch": "숫자 공놀이 하기", "Meet my pup": "내 강아지 만나기", "Older letter": "이전 편지", "Newer letter": "다음 편지",
@@ -225,7 +216,7 @@
     "Beach hut": "바닷가 오두막", "Pizza shop": "피자 가게", "Castle": "성", "Slide": "미끄럼틀", "Tree house": "나무 위의 집", "Carousel": "회전목마", "Daisies": "데이지꽃", "Fountain": "분수", "Star tree": "별 나무",
     "Pizza Lounge": "피자 라운지", "Drag a treat!": "간식을 끌어 줘요!", "Free play": "자유 놀이",
     "Find the right ball!": "정답 공을 찾아요!", "Drag to look · Tap to play": "끌어서 둘러보기 · 눌러서 놀기",
-    "Got it! Next one is a bit easier.": "좋아요! 다음은 조금 더 쉬워요.", "⭐ Level check": "⭐ 단계 찾기",
+    "Got it! Next one is a bit easier.": "좋아요! 다음은 조금 더 쉬워요.",
     "Keep going! Pick the right ball.": "계속해요! 정답 공을 골라요.", "Join the pack! 6 quick sums so the games fit you.": "우리 팀에 들어와요! 짧은 문제 6개를 풀면 게임이 나에게 딱 맞아져요.",
     "🔥 Burnt pizza!": "🔥 탄 피자!", "✨ Golden pizza!": "✨ 황금 피자!",
     "Try this one again.": "이 문제를 다시 풀어 봐요.", "Take your time.": "천천히 풀어 봐요.",
@@ -291,7 +282,7 @@
     "Dog math": "강아지 수학", "New friend!": "새 친구예요!", "This dog": "이 강아지", "Take your time.": "천천히 생각해요.", "✓ Play again": "✓ 다시 하기", "Visit village": "마을 가기", "Invite dog": "강아지 초대하기",
     "Compare two dogs": "강아지 두 마리 비교하기", "Collect two dogs to compare them.": "강아지 두 마리를 모으면 비교할 수 있어요.", "All dogs found!": "강아지를 모두 찾았어요!",
     "Every 5 different cards earn a pack": "서로 다른 카드 5장마다 팩 1개", "Open free pack": "무료 팩 열기", "Close book": "도감 닫기", "Next": "다음", "My cards": "내 카드", "Fetch!": "물어 와!", "Throw again": "다시 던지기",
-    "Could not save. Please check your storage and try again.": "저장하지 못했어요. 저장 공간을 확인하고 다시 해 보세요.", "All 30! Dog Park is open.": "30마리 모두! 강아지 공원이 열렸어요.",
+    "All 30! Dog Park is open.": "30마리 모두! 강아지 공원이 열렸어요.",
     "Look for the bigger number.": "더 큰 수를 찾아봐요.", "Card": "카드", "Gold card": "황금 카드", "Could not save": "저장하지 못했어요", "Guest": "손님",
     "Earn a star treat by solving a new card, comparing correctly on your first try or getting 5 answers right in games.": "새 카드를 풀거나, 비교 문제를 한 번에 맞히거나, 게임에서 5문제를 맞히면 별 간식을 받아요.",
     "Add the two numbers, then divide by 2.": "두 수를 더한 다음 2로 나눠요.", "Divide both numbers of the ratio by the same number.": "비의 두 수를 같은 수로 나눠요.",
@@ -640,38 +631,6 @@
     return out;
   }
 
-  /* ---------- DOM ---------- */
-  var SKIP = "script,style,[data-noko],#familyAmount,#gateQ,#gateTyped,#vSum,#bankN,#closetN,.wordmark,#albumN";
-  var ATTRS = ["aria-label", "title", "placeholder", "alt"];
-  function skipped(el) { return !el || el.nodeType !== 1 || !!el.closest(SKIP); }
-  function doText(n) {
-    // Keep answers and form values intact while still localizing their accessible labels.
-    if (skipped(n.parentNode) || n.parentNode.closest("textarea,input,select,#vBalls")) return;
-    var v = n.nodeValue, t = tr(v);
-    if (t !== v) n.nodeValue = t;
-  }
-  function doAttr(el, a) { var v = el.getAttribute(a); if (v) { var t = tr(v); if (t !== v) el.setAttribute(a, t); } }
-  function doAttrs(el) { for (var i = 0; i < ATTRS.length; i++) if (el.hasAttribute(ATTRS[i])) doAttr(el, ATTRS[i]); }
-  function scan(node) {
-    if (!node) return;
-    if (node.nodeType === 3) { doText(node); return; }
-    if (node.nodeType !== 1 || skipped(node)) return;
-    doAttrs(node);
-    var w = document.createTreeWalker(node, 5 /* elements + text */), n;
-    while ((n = w.nextNode())) {
-      if (n.nodeType === 3) doText(n);
-      else if (!n.closest(SKIP)) doAttrs(n);
-    }
-  }
-  function onChange(list) {
-    for (var i = 0; i < list.length; i++) {
-      var r = list[i];
-      if (r.type === "childList") { for (var k = 0; k < r.addedNodes.length; k++) scan(r.addedNodes[k]); }
-      else if (r.type === "characterData") doText(r.target);
-      else if (r.attributeName && !skipped(r.target)) doAttr(r.target, r.attributeName);
-    }
-  }
-
   /* ---------- canvas text inside the village dialog (lounge, yard, cove) ---------- */
   var inVillage = new WeakMap();
   function hookCanvas() {
@@ -693,16 +652,13 @@
   function start() {
     if (started || !ko()) return; started = true;
     hookCanvas();
-    var go = function () {
-      scan(document.body);
-      new MutationObserver(onChange).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
-    };
-    if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
+    window.ZHomeKo?.watch();
+    window.ZKo.scan();
   }
 
   window.ZKo = function (text) { return ko() ? tr(text) : text; };
   window.ZKo.active = ko;
-  window.ZKo.scan = function (el) { if (ko()) scan(el || document.body); };
+  window.ZKo.scan = function (el) { if (ko()) window.ZHomeKo?.scan(el || document.body); };
 
   if (ko()) start();
   else new MutationObserver(start).observe(root, { attributes: true, attributeFilter: ["lang"] });   // the language switch sets lang later (EN: nothing else runs)

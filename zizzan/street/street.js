@@ -115,6 +115,22 @@
   }
   function kindsFor(age, rng) { var k = pick(PLAN[Math.max(6, Math.min(12, age | 0))] || PLAN[8], rng); return [k, k, k]; }   // one street, one row of numbers: all three clues share it
 
+  // The other wrong house may miss a different digit than the one the pup learned.
+  function deliveryHint(p, guess, say) {
+    var op = "\u00a0" + p.op + "\u00a0", reversed = p.ans % 10 * 10 + Math.floor(p.ans / 10);
+    if (guess % 10 !== p.ans % 10 && guess !== reversed) {
+      var ones = (p.a % 10 + (p.kind === "borrow" ? 10 : 0)) + op + p.b % 10;
+      if (p.kind === "carry") return say("What’s the ones digit of " + ones + "?", ones + "의 답에서 일의 자리는 뭘까요?");
+      if (p.kind === "borrow") return say("Borrow a ten. How many ones? " + ones + " = ?", "십을 하나 빌려요. 일의 자리는? " + ones + " = ?");
+      return say("Check the ones. " + ones + " = ?", "일의 자리를 봐요. " + ones + " = ?");
+    }
+    // A reversed house number needs its left digit first. Regroup before subtracting.
+    var a = Math.floor(p.a / 10), b = Math.floor(p.b / 10), tens = a + op + b;
+    if (p.kind === "carry") tens = a + (b ? op + b : "") + op + 1;
+    if (p.kind === "borrow") tens = a + op + 1 + (b ? op + b : "");
+    return say("Check the tens. " + tens + " = ?", "십의 자리를 봐요. " + tens + " = ?");
+  }
+
   /* ---------- the walks ---------- */
   var DOORS = [2, 5, 7, 3, 1, 6, 4, 6, 1, 7, 3, 5, 2, 4], AFTER = [2, 5, 7, 3, 1, 6, 4];   // house numbers, 1 to 7
   function door(walk) { return walk < DOORS.length ? DOORS[walk] : AFTER[(walk - DOORS.length) % AFTER.length]; }
@@ -126,7 +142,7 @@
   }
   window.ZStreetRules = { make: make, judge: judge, round: round, plate: plate, plan: PLAN, door: door, due: due, walks: DOORS.length, steps: Object.keys(SPEC).reduce(function (o, k) { o[k] = SPEC[k].step; return o; }, {}), kinds: byStep, forAge: kindsFor };
 
-  if (!window.HTMLDialogElement || !document.body) return;
+  if (!window.HTMLDialogElement || !document.body || typeof window.ZActivityProgress !== "function") return;
 
   /* ---------- page ---------- */
   var ko = function () { return document.documentElement.lang === "ko"; }, t = function (en, kr, en10, kr10) { return ko() ? old && kr10 || kr : old && en10 || en; };   // the last two: the words from age 10 on, where the first ones are for a small child
@@ -135,35 +151,16 @@
   var calm = matchMedia("(prefers-reduced-motion: reduce)");
   function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
   function whole(n) { return Number.isSafeInteger(n) && n > 0 ? n : 0; }
-  var steps = function (s) { var d = Array.isArray(s.done) ? s.done : []; return d.filter(function (n, i) { return Number.isInteger(n) && n >= 1 && n <= 12 && d.indexOf(n) === i; }).sort(function (a, b) { return a - b; }); };
-  function load() {
-    var s; try { s = JSON.parse(read(KEY)); } catch (e) {}
-    if (!s || typeof s !== "object" || Array.isArray(s)) s = {};
-    ["n", "r", "doors", "walk", "shown", "seen"].forEach(function (k) { if (!Number.isSafeInteger(s[k]) || s[k] < 0) s[k] = 0; });
-    ["d", "pd", "last"].forEach(function (k) {   // a restored "2026-01-02" is the same day
-      var m = /^(\d{4})-0?(\d{1,2})-0?(\d{1,2})$/.exec(typeof s[k] === "string" ? s[k] : "");
-      if (m && new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).getUTCDate() === +m[3] && m[2] < 13) s[k] = m[1] + "-" + m[2] + "-" + m[3]; else delete s[k];
-    });
-    return s;
+  var progress = window.ZActivityProgress(KEY, "doors"), load = progress.load;
+  function spots(s) {
+    var p = s.spots, out = {};
+    if (p && typeof p === "object" && !Array.isArray(p)) Object.keys(p).forEach(function (k) { if (typeof p[k] === "string") out[k] = p[k]; });
+    return out;
   }
-  function keep(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
-  function tried(ok) {
-    var s = load(), d = today();
-    if (s.d !== d) {   // yesterday stays until the care shelf has counted it. A clock set back a day goes on from that day's own counts.
-      var back = s.pd === d, n = back ? whole(s.pn) : 0, r = back ? whole(s.pr) : 0;
-      if (s.d) { s.pd = s.d; s.pn = s.n; s.pr = s.r; }
-      s.d = d; s.n = n; s.r = r;
-    }
-    s.n++; if (ok) s.r++; keep(s);
-  }
-  function served(step, last) {
-    var s = load(); s.doors++; s.done = steps({ done: steps(s).concat(step) });
-    if (last && s.walk === g.walk) { s.walk++; s.last = today(); }   // another tab may have taken this walk already
-    keep(s);
-  }
-  function unwrapped() { var s = load(); s.shown = Math.max(s.shown, g.walk + 1); keep(s); }
   function won() { try { return JSON.parse(read("zizzan:welcome:v1")).awards; } catch (e) {} }
   function ready(awards) { return due(load(), awards || won(), today()); }
+  // A lesson is independent of the prize walk. Looking it up never starts a walk or loads art.
+  function order() { return window.ZBridge && window.ZTeach?.recall?.(); }
   /* What the lounge's window shows (village/lounge.js): the things on the square so far, how many of them it has shown before, and
      whether the next one waits: a walk is due now, or it will be tomorrow because today's adventure is finished. */
   function outside() {
@@ -178,8 +175,10 @@
   var box = document.createElement("dialog");
   box.id = "pizzastreet"; box.setAttribute("aria-labelledby", "stTitle"); box.setAttribute("data-noko", "");
   box.innerHTML = '<header class="br-top"><button type="button" class="br-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="stTitle"></h2><span class="br-dots" role="img"></span></header>' +
-    '<div class="st-view"><canvas tabindex="0" role="application" aria-describedby="stOrder"></canvas><p class="st-hid" id="stOrder"></p><input type="range" class="st-sr" min="1" max="7" step="1" tabindex="-1" aria-describedby="stOrder"></div>' +
-    '<div class="st-desk"><img class="st-pup" alt=""><p class="st-say" role="status" aria-live="polite"></p><button type="button" class="st-go"></button></div>';
+    '<div class="st-view"><canvas tabindex="0" role="application" aria-describedby="stOrder"></canvas><p class="st-hid" id="stOrder"></p><input type="range" class="st-sr" min="1" max="7" step="1" tabindex="-1" aria-describedby="stOrder">' +
+    '<div class="st-ticket" id="stTicket"><span aria-live="polite" aria-atomic="true"></span><b></b></div><div class="st-houses" role="group" aria-labelledby="stTicket" aria-describedby="stTalk"></div>' +
+    '<div id="stPad" role="group" aria-labelledby="stTicket" aria-describedby="stTalk" hidden></div></div>' +
+    '<div class="st-desk"><img class="st-pup" alt=""><p class="st-say" id="stTalk" role="status" aria-live="polite"></p><button type="button" class="st-go"></button><button type="button" id="stTurn" hidden></button></div>';
   document.body.appendChild(box);
   var q = function (s) { return box.querySelector(s); }, cv = q("canvas"), c = cv.getContext("2d"), say = q(".st-say"), who = q(".st-pup"), go = q(".st-go"), dots = q(".br-dots"), slide = q(".st-sr");
   var g = null, raf = 0, idle = 0, pics = {}, clips = {};
@@ -299,21 +298,196 @@
       (g.story && g.have === g.walk && g.i + (g.won ? 1 : 0) < N ? t(" Ribbons left on today’s parcel: ", " 오늘의 꾸러미에 남은 리본: ") + (N - g.i - (g.won ? 1 : 0)) + t(".", "개.") : "");
   }
 
+  /* ---------- a delivery from the pup's notebook ----------
+     A child can walk right past the ticket. It never takes a clue, a turn or a reward. */
+  var receipt = q(".st-ticket"), houses = q(".st-houses"), ask = q("#stTurn"), pad = q("#stPad");
+  function ticketMode(on) {
+    box.classList.toggle("delivery", on);
+    cv.inert = slide.disabled = q("#stOrder").hidden = on;
+    if (!on) {
+      houses.replaceChildren(); houses.hidden = false;
+      ask.hidden = pad.hidden = true; box.classList.remove("writing");
+      receipt.lastChild.removeAttribute("aria-live");
+      go.removeAttribute("aria-describedby"); g.turn = null;
+    }
+  }
+  function lesson() {
+    var p = g.turn || g.ticket, a = p.a % 10, b = p.b % 10, tens = Math.floor(p.ans / 10), ones = p.ans % 10;
+    if (g.turn && !p.done) return p.miss ? deliveryHint(p, p.miss, t) :
+      t("Type your answer, then tap ✓.", "답을 쓰고 ✓를 눌러요.");
+    if (!g.won && !g.sent.length) return t("I remember what you taught me! Which house gets this pizza?", "가르쳐 준 방법, 기억나요! 몇 번 집에 배달할까요?");
+    if (!g.won) return deliveryHint(p, g.sent.at(-1), t);
+    var work = a + "\u00a0" + p.op + "\u00a0" + b, line;
+    if (p.kind === "carry") {
+      work += "\u00a0=\u00a0" + (a + b);
+      line = t(work + ". I carried one ten!", work + ". 십의 자리에 1을 올렸어요!");
+    } else if (p.kind === "borrow") {
+      work = (a + 10) + "\u00a0−\u00a0" + b + "\u00a0=\u00a0" + ones;
+      line = t("I borrowed a ten. " + work + ".", "10을 빌려서 " + work + ".");
+    } else if (p.kind === "swap") {
+      line = t("Tens first, then ones. " + tens * 10 + " + " + ones + ".", "십의 자리부터 읽었어요. " + tens * 10 + " + " + ones + ".");
+    } else {
+      line = t("I checked the ones. " + work + " = " + ones + ".", "일의 자리를 다시 셌어요. " + work + " = " + ones + ".");
+    }
+    return g.turn ? line : line + t(" House " + p.ans + "!", " " + p.ans + "번 집이에요!");
+  }
+  function ticketWords() {
+    var p = g.ticket, prev = p.taught, expr = function (s) { return s.a + " " + s.op + " " + s.b + " = "; };
+    var names = NAMES[g.pup.id], name = names.includes(g.pup.name) ? t(names[0], names[1]) : g.pup.name;
+    q("h2").textContent = t(name + "’s delivery", name + "의 피자 배달"); q(".br-x").setAttribute("aria-label", t("Back", "뒤로"));
+    if (g.turn) return turnWords();
+    var memory = receipt.firstChild;
+    if (g.unsaved) memory.textContent = t("Couldn’t save. This may come back.", "저장하지 못해 또 나올 수 있어요.");
+    else {
+      // Let the child try first. Bring back the label from the board only after a choice.
+      var tag = document.createElement("mark");
+      tag.textContent = g.won || g.sent.length ? ZTeach.method(p.kind) :
+        p.yesterday ? t("Yesterday", "어제 배운 식") : t("You taught me", "전에 배운 식");
+      memory.replaceChildren(tag, " · " + expr(prev) + (prev.a + (prev.op === "+" ? prev.b : -prev.b)));
+    }
+    receipt.lastChild.textContent = expr(p) + (g.won ? p.ans : "?");
+    Array.from(houses.children).forEach(function (b, i) {
+      var n = p.choices[i]; b.setAttribute("aria-label", t("House " + n, n + "번 집"));
+      b.disabled = g.won || n === g.sent.at(-1);
+      b.classList.toggle("hit", g.won && n === p.ans);
+    });
+    tell(lesson, g.won ? "yes" : g.sent.length ? "no" : "");
+    go.disabled = false;
+    go.setAttribute("aria-describedby", g.unsaved ? "stTicket stTalk" : "stTalk");
+    go.textContent = g.won ? g.story ? t("Start the walk", "산책 시작하기") : t("Done", "다 했어요") :
+      g.story ? t("Skip to the walk", "산책 먼저 하기") : t("Skip to practice", "연습 먼저 하기");
+    var onOffer = document.activeElement === ask;
+    ask.hidden = !g.won || g.unsaved || !window.ZTeach.turn(p);
+    if (!ask.hidden) ask.textContent = t("Try a new sum", "나도 한 문제");
+    else if (onOffer) go.focus({ preventScroll: true });
+    box.classList.toggle("delivered", g.won);
+    paint();
+  }
+  function offer(ticket) {
+    var last = window.ZTeach.tried(ticket);
+    g.ticket = ticket; g.sent = last === null ? [] : [last]; g.won = false;
+    ticketMode(true);
+    houses.replaceChildren(...ticket.choices.map(function (n) {
+      var b = document.createElement("button"); b.type = "button"; b.dataset.address = n; b.textContent = n; return b;
+    }));
+    ticketWords(); houses.querySelector("button:enabled").focus({ preventScroll: true });
+  }
+  function address(b) {
+    if (g.won || b.disabled) return;
+    var n = Number(b.dataset.address), p = g.ticket;
+    if (n !== p.ans) {
+      if (!g.sent.length) window.ZTeach.retry(p, n);
+      g.sent = [n]; ticketWords(); sound("tap1", .3);
+      if (g.keys) houses.querySelector("button:enabled").focus({ preventScroll: true });
+      return;
+    }
+    g.won = true; g.unsaved = !window.ZTeach.deliver(p, g.sent.length > 0);
+    ticketWords(); sound("win1", .5);
+    play("deliver", calm.matches ? 0 : 850, function () { g.anim = null; });
+    go.focus({ preventScroll: true });
+  }
+
+  // One optional sum. The house numbers and previous answers leave the screen before typing.
+  function myTurn() {
+    var p = window.ZTeach.turn(g.ticket);
+    if (!p) { ask.hidden = true; go.focus({ preventScroll: true }); return; }
+    g.turn = p; p.digits = ""; p.slots = "□□";
+    ask.hidden = houses.hidden = true;
+    if (!pad.children.length) {
+      ["1", "2", "3", "4", "5", "6", "7", "8", "9", "erase", "0", "check"].forEach(function (value) {
+        var key = document.createElement("button");
+        key.type = "button"; key.dataset.digit = value;
+        key.textContent = value === "check" ? "✓" : value === "erase" ? "⌫" : value;
+        pad.append(key);
+      });
+    }
+    pad.hidden = false;
+    receipt.lastChild.setAttribute("aria-live", "polite");
+    box.classList.add("writing");
+    turnWords(); pad.firstChild.focus({ preventScroll: true });
+  }
+  function turnWords() {
+    var p = g.turn, title = document.createElement("mark");
+    title.textContent = p.done ? t("You got it!", "맞았어요!") : t("Your turn", "이번엔 내 차례");
+    if (p.miss && !p.done) title.textContent = p.slots === "□□" ? t("Try both digits", "두 자리 다시") :
+      p.slots[0] === "□" ? t("Just the tens", "십의 자리만") : t("Just the ones", "일의 자리만");
+    if (p.unsaved) title.textContent = t("Not saved", "저장하지 못했어요");
+    receipt.firstChild.replaceChildren(title);
+    q('[data-digit="erase"]').setAttribute("aria-label", t("Erase a digit", "한 자리 지우기"));
+    q('[data-digit="check"]').setAttribute("aria-label", t("Check my answer", "답 확인"));
+    showDigits();
+    tell(lesson, p.done ? "yes" : p.miss ? "no" : "");
+    go.textContent = g.story ? t("Start the walk", "산책 시작하기") :
+      p.done ? t("Done", "다 했어요") : t("Finish here", "여기까지 할래요");
+    go.setAttribute("aria-describedby", "stTicket stTalk");
+    box.classList.toggle("delivered", !!p.done);
+    paint();
+  }
+  function filled(p) {
+    var i = 0;
+    return p.slots.replace(/□/g, function () { return p.digits[i++] || "□"; });
+  }
+  function showDigits() {
+    var p = g.turn, typed = filled(p), line = receipt.lastChild;
+    line.replaceChildren(p.a + " " + p.op + " " + p.b + " = ");
+    for (var i = 0; i < 2; i++) {
+      if (p.slots[i] === "□" || p.done) line.append(typed[i]);
+      else {
+        var kept = document.createElement("em");
+        kept.textContent = typed[i]; line.append(kept);
+      }
+    }
+    q('[data-digit="0"]').disabled = typed[0] === "□";
+    q('[data-digit="erase"]').disabled = !p.digits;
+    q('[data-digit="check"]').disabled = typed.includes("□");
+  }
+  function digit(value) {
+    var p = g.turn;
+    if (!p || p.done) return;
+    if (value === "check") {
+      if (filled(p).includes("□")) return;
+      var n = Number(filled(p));
+      p.unsaved = !window.ZTeach.answer(g.ticket, n, !!p.miss, p);
+      p.done = n === p.ans;
+      if (p.done) { pad.hidden = true; sound("win1", .5); }
+      else {
+        // Keep the matching place. If only the ones need work, 0 is a valid answer there.
+        p.slots = Array.from(String(n), function (d, i) { return d === String(p.ans)[i] ? d : "□"; }).join("");
+        p.miss = n; p.digits = ""; sound("tap1", .3);
+      }
+      turnWords();
+      (p.done ? go : pad.firstChild).focus({ preventScroll: true });
+      return;
+    }
+    var active = document.activeElement, typed = filled(p);
+    if (value === "erase") p.digits = p.digits.slice(0, -1);
+    else if (typed.includes("□") && (typed[0] !== "□" || value !== "0")) p.digits += value;
+    showDigits();
+    if (g.keys && !filled(p).includes("□")) q('[data-digit="check"]').focus({ preventScroll: true });
+    else if (active?.disabled) pad.firstChild.focus({ preventScroll: true });
+  }
+
   /* ---------- a round of three doors ---------- */
   function start(kinds, story, again) {   // again: the last walk's gift was never seen, the page was closed too soon. Its door opens once more.
     var s = load(), rng = Math.random, age = parseInt(read("zizzan:age"), 10) || 8, walk = again ? s.walk - 1 : s.walk;
     g = { i: again ? N - 1 : 0, pup: window.ZBridge.pup(), story: story || again, walk: walk, have: walk, list: round(kinds || kindsFor(age, rng), rng, story || again ? door(walk) - 1 : -1), x: HOME };
+    var ticket = !kinds && order();
+    if (ticket && ticket.pup === g.pup.id) {
+      if (!again) return offer(ticket);
+      g.afterGift = true;   // Show the earned parcel first, then deliver without repeating any clues.
+    }
     next();
     if (again) { g.v = g.x = g.p.T; g.touched = g.busy = true; opened(true); }
   }
   function next() {
+    if (box.classList.contains("delivery")) { cancelAnimationFrame(raf); ticketMode(false); box.classList.remove("delivered"); g.ticket = null; }
     var p = g.list[g.i];
     g.p = p; g.v = p.a; g.x = p.a; g.touched = false; g.tries = 0; g.sent = []; g.seen = p.known.slice(); g.busy = false; g.shown = null; g.anim = null; g.won = false; g.end = false; g.move = null;
     drop(); box.classList.toggle("up", p.step > 6); who.src = g.pup.sit; words(); tell(function () { return wish(p); }); draw();
   }
   function words() {
     q("h2").textContent = t("Pizza Street", "피자 골목"); q(".br-x").setAttribute("aria-label", t("Back", "뒤로"));
-    go.textContent = g.end ? t("Done", "다 했어요") : g.won ? t("Next clue", "다음 단서") : t("Knock knock!", "똑똑!", "Check", "확인");
+    go.textContent = g.end && g.afterGift ? t("Deliver a pizza", "피자 배달 가기") : g.end ? t("Done", "다 했어요") : g.won ? t("Next clue", "다음 단서") : t("Knock knock!", "똑똑!", "Check", "확인");
     dots.innerHTML = g.list.map(function (_, i) { return '<i class="' + (i < g.i || i === g.i && g.won ? "on" : i === g.i ? "now" : "") + '"></i>'; }).join("");
     dots.setAttribute("aria-label", t("Clue " + (g.i + 1) + " of " + N, "단서 " + N + "개 중 " + (g.i + 1) + "번째"));
     slide.value = g.v + 1; slide.setAttribute("aria-label", t("House", "집")); slide.setAttribute("aria-valuetext", t("House " + (g.v + 1) + " of 7", "일곱 집 중 " + (g.v + 1) + "번째") + (g.seen.indexOf(g.v) >= 0 ? ", " + plate(g.p, g.v).s : ""));
@@ -334,8 +508,8 @@
   function check() {
     var p = g.p, A = g.v, k = judge(p, A), mine = g, last = !k && g.story && g.i === N - 1;
     drop();
-    if (!g.tries) { tried(!k); try { if (window.ZMyPup) ZMyPup.solved(!k); } catch (e) {} window.ZBridge.mark("pizzastreet", p.step, !k); }
-    if (!k) served(p.step, last);   // saved now: closing while the door still opens must not lose a clue that was right
+    progress.record(box, !g.tries, !k, p.step, last ? g.walk : undefined);
+    if (!g.tries) { try { if (window.ZMyPup) ZMyPup.solved(!k); } catch (e) {} window.ZBridge.mark("pizzastreet", p.step, !k); }
     g.sent.push(A); g.busy = true; g.shown = { k: k }; draw(); say.className = "st-say"; sound("tap1", .4, .6);
     play("knock", calm.matches ? 0 : 620, function () {
       if (g !== mine) return;
@@ -349,7 +523,7 @@
     g.won = true; who.src = g.pup.happy; g.end = g.i === N - 1; tell(function () { return cheer(p); }, "yes"); sound("win1", .5);
     try { window.PupSounds && window.PupSounds.bark(g.pup.id, { volume: .5 }); } catch (e) {}
     play("win", calm.matches ? 350 : last ? 1900 : 900, function () {
-      if (last) { g.have = g.walk + 1; unwrapped(); tell(function () { return gift(mine.walk); }, "yes"); }
+      if (last) { g.have = g.walk + 1; progress.unwrapped(g.walk); tell(function () { return gift(mine.walk); }, "yes"); }
       g.busy = false; g.anim = null; draw(); if (g.keys) go.focus({ preventScroll: true });
     });
   }
@@ -529,11 +703,40 @@
       if (!L.floors) { d = doorway(L, x); s = c.createRadialGradient(d[0] + d[2] / 2, d[1] + d[3] * .3, 1, d[0] + d[2] / 2, d[1] + d[3] * .3, d[3] * .7); s.addColorStop(0, "#ffe48ad0"); s.addColorStop(1, "#ffe48a00"); c.fillStyle = s; c.fillRect(d[0], d[1], d[2], d[3]); }
     }
   }
+  // Number signs are real buttons on the painted houses. The pup brings the pie to the chosen door.
+  function paintDelivery(W, H) {
+    var top = receipt.offsetHeight + 14, room = Math.max(1, H - top), L = place(W, room);
+    L.base = top + room * .63;
+    L.cell = Math.max(Math.min(W / 7, 34), L.cell); L.x = W / 2 - L.cell * 3.5;
+    square(L, W, H);
+    var gap = L.cell * 2, dest = W / 2, signTop = Math.max(top, L.base - L.hh * .53 - houses.firstChild.offsetHeight / 2);
+    Array.from(houses.children).forEach(function (b, i) {
+      var x = W / 2 + (i - 1) * gap;
+      if (g.ticket.choices[i] === g.ticket.ans) dest = x;
+      b.style.left = x + "px"; b.style.top = signTop + "px";
+    });
+    var done = g.turn ? g.turn.done : g.won, retry = g.turn ? g.turn.miss : g.sent.length;
+    var u = g.turn ? 0 : g.anim ? g.anim.t : g.won ? 1 : 0, run = u > 0 && u < 1, left = g.won && dest < W / 2;
+    var size = Math.min(room * .33, W * .31, 150), x = W / 2 + (dest - W / 2) * u;
+    var edge = g.turn ? done ? top : pad.offsetTop + pad.offsetHeight : signTop + houses.firstChild.offsetHeight;
+    // Leave a whole face below the signs or the keypad, even after rotating a small phone.
+    if (H - edge < 46) return;
+    var y = Math.min(H - 7, Math.max(H - 6 - room * .14 * u, edge + size * (g.pup.big || 1) + 10));
+    size = Math.min(size, (y - edge - 8) / (g.pup.big || 1));
+    var hop = Math.abs(Math.sin(u * Math.PI * 3)) * size * .11;
+    var src = run ? g.pup.run : done ? g.pup.happy : retry ? g.pup.hm : g.pup.sit;
+    shade(x, y, size * .78);
+    dog(src, x, y - hop, size * (g.pup.big || 1), run && (/(olive_baby|dough_baby|dough_junior)_run/.test(src) ? !left : left));
+    present(DOORS.length - 1, x + (left ? 1 : -1) * size * .52, y - hop, size * .59);
+    if (done && !run) heart(x + size * .37, y - size * .85, size * .14, 1);
+  }
   function paint() {
-    if (!g || !g.p || !box.open) return;
+    if (!g || !box.open) return;
     var W = cv.clientWidth, H = cv.clientHeight, D = Math.min(2, devicePixelRatio || 1); if (!W || !H) return;
     if (cv.width !== Math.round(W * D) || cv.height !== Math.round(H * D)) { cv.width = Math.round(W * D); cv.height = Math.round(H * D); }
     c.setTransform(D, 0, 0, D, 0, 0);
+    if (g.ticket) return paintDelivery(W, H);
+    if (!g.p) return;
     var p = g.p, L = place(W, H), an = g.anim || { kind: "", t: 1 }, now = performance.now(), still = calm.matches, again = false, i, x, d, s;
     var last = g.story && g.i === N - 1, fly = last && an.kind === "win" ? an.t : last && g.won ? 1 : 0, grand = last && g.won && g.walk === DOORS.length - 1 && g.have >= DOORS.length, wrong = g.shown && g.shown.k && an.kind !== "knock", have = g.have, row = pic("street/houses.webp");
     square(L, W, H); lights(L, have);
@@ -626,7 +829,7 @@
   function drop() { if (held) { try { cv.releasePointerCapture(held); } catch (e) {} } held = null; }
   function reach(e) { var L = place(cv.clientWidth, cv.clientHeight), b = cv.getBoundingClientRect(); return Math.max(0, Math.min(HOUSES - 1, Math.floor((e.clientX - b.left - L.x) / L.cell))); }
   cv.addEventListener("pointerdown", function (e) {
-    if (held !== null || e.button || !g || g.busy || g.won) return;
+    if (held !== null || e.button || !g || g.ticket || g.busy || g.won) return;
     held = e.pointerId; g.keys = false;
     try { cv.setPointerCapture(e.pointerId); } catch (x) {}
     set(reach(e));
@@ -634,35 +837,91 @@
   cv.addEventListener("pointermove", function (e) { if (held === e.pointerId) set(reach(e)); });
   ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { cv.addEventListener(n, function (e) { if (held === e.pointerId) held = null; }); });
   cv.addEventListener("keydown", function (e) {
-    if (!g || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!g || g.ticket || e.ctrlKey || e.metaKey || e.altKey) return;
     var by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
     if (by || e.key === "Home" || e.key === "End") { e.preventDefault(); g.keys = true; set(by ? g.v + by : e.key === "Home" ? 0 : HOUSES - 1); }
     else if (e.key === "Enter" && !go.disabled) { e.preventDefault(); g.keys = true; go.click(); }
   });
-  slide.addEventListener("input", function () { if (g) { set((parseInt(slide.value, 10) || 1) - 1); words(); } });
+  slide.addEventListener("input", function () { if (g && !g.ticket) { set((parseInt(slide.value, 10) || 1) - 1); words(); } });
+  box.addEventListener("keydown", function (e) {
+    // A key held while focus moves must not pick another house or skip the receipt.
+    if (!g || !g.ticket || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault();
+    if (g.turn && !g.turn.done && (/^[0-9]$/.test(e.key) || e.key === "Backspace")) {
+      e.preventDefault(); g.keys = true;
+      if (!e.repeat) digit(e.key === "Backspace" ? "erase" : e.key);
+    }
+  });
   box.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b || !g) return;
     if (b.classList.contains("br-x")) return box.close();
+    if (g.ticket) {
+      if (e.detail === 0) g.keys = true;
+      if (b === ask && !ask.hidden) return myTurn();
+      if (b.dataset.digit) return digit(b.dataset.digit);
+      if (b.dataset.address) return address(b);
+      if (b !== go) return;
+      if (g.story ? load().walk !== g.walk : g.won) return box.close();   // Another tab may have finished the walk.
+      next(); cv.focus({ preventScroll: true }); return;
+    }
     if (b !== go || g.busy) return;
     if (e.detail === 0) g.keys = true;
     if (!g.won) return check();
-    if (g.i === N - 1) return box.close();
+    if (g.i === N - 1) {
+      if (g.afterGift && order()) return start(null, ready(), false);
+      return box.close();
+    }
     g.i++; next(); if (g.keys) cv.focus({ preventScroll: true });
   });
-  box.addEventListener("close", function () { if (box.open) return; cancelAnimationFrame(raf); cancelAnimationFrame(idle); g = null; held = null; });
-  addEventListener("storage", function (e) { if (box.open && (e.key === null || e.newValue === null && (e.key === KEY || /^zizzan:(?:welcome:v1|age)$/.test(e.key)))) box.close(); });   // erased in another tab: this round is over
+  box.addEventListener("close", function () { if (box.open) return; cancelAnimationFrame(raf); cancelAnimationFrame(idle); if (g && g.ticket) { ticketMode(false); box.classList.remove("delivered"); } g = null; held = null; });
+  addEventListener("storage", function (e) {
+    if (!box.open) return;
+    if (e.key === null || e.newValue === null && (e.key === KEY || /^zizzan:(?:welcome:v1|age)$/.test(e.key))) return box.close();
+    var p = g && g.ticket;
+    if (!p) return;
+    if (e.key === "zizzan:mypup:v1" && !window.ZTeach.sameAdoption(p.pup, p.born, p.ownerKey)) return box.close();
+    if (e.key === "zizzan:teach:v1" && e.newValue === null) return box.close();
+    if (!/^zizzan:(?:teach:v1|ops|level)$/.test(e.key)) return;
+    if (g.won) {
+      if (g.unsaved) return;
+      var card = window.ZTeach.memory();
+      if (!card || card.lesson !== p.d || card.kind !== p.kind || card.a !== p.a || card.b !== p.b ||
+          card.op !== p.op || card.taught.a !== p.taught.a || card.taught.b !== p.taught.b) return box.close();
+      var fresh = window.ZTeach.turn(p);
+      if (g.turn && !g.turn.done && (!fresh || fresh.a !== g.turn.a || fresh.b !== g.turn.b)) return box.close();
+      if (!g.turn) ticketWords();
+      return;
+    }
+    var pending = window.ZTeach.recall();
+    if (!pending || pending.pup !== p.pup || pending.d !== p.d || pending.kind !== p.kind ||
+        pending.a !== p.a || pending.b !== p.b || pending.op !== p.op ||
+        pending.taught.a !== p.taught.a || pending.taught.b !== p.taught.b) return box.close();
+    var miss = window.ZTeach.tried(p);
+    if (miss !== null && !g.sent.length) {
+      var focused = document.activeElement;
+      g.sent = [miss]; ticketWords();
+      if (focused?.disabled && houses.contains(focused)) houses.querySelector("button:enabled").focus({ preventScroll: true });
+    }
+  });
   new ResizeObserver(function () { var size = cv.clientWidth + "x" + cv.clientHeight; if (size !== sizeNow) { sizeNow = size; drop(); } paint(); }).observe(cv);
-  new MutationObserver(function () { if (g && box.open && g.line) { var mood = say.className; tell(g.line); say.className = mood; draw(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  new MutationObserver(function () { if (g && box.open && g.line) { if (g.ticket) return ticketWords(); var mood = say.className; tell(g.line); say.className = mood; draw(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 
   window.ZStreet = {
+    order: order,
     outside: outside,
-    saw: function (n) { var s = load(); s.seen = Math.max(s.seen, n); keep(s); },
+    saw: function (n) { progress.update(function (s) { s.seen = Math.max(s.seen, n); }); },
     /* 12-25 where the child wants the party things in the room: { table: "left", ... }. No entry = where it has always been (village/lounge.js). */
-    spots: function () { var p = load().spots, out = {}; if (p && typeof p === "object" && !Array.isArray(p)) Object.keys(p).forEach(function (k) { if (typeof p[k] === "string") out[k] = p[k]; }); return out; },
-    put: function (name, where) { var s = load(), p = window.ZStreet.spots(); p[name] = where; s.spots = p; s.put = { k: name, n: s.walk, d: today() }; keep(s); },
+    spots: function () { return spots(load()); },
+    put: function (name, where) {
+      return progress.update(function (s) {
+        s.spots = spots(s); s.spots[name] = where;
+        s.put = { k: name, n: s.walk, d: today() };
+      });
+    },
     /* What the child put somewhere last, until the pup has thanked for it once (lounge.js): ago = 0 today, 1 yesterday, 2 longer. */
     recall: function (told) {
-      var s = load(), p = s.put, d = new Date(); if (told) { delete s.put; return keep(s); }
+      if (told) { progress.update(function (s) { delete s.put; }); return; }
+      var p = load().put, d = new Date();
       if (!p || typeof p !== "object" || typeof p.k !== "string" || typeof p.d !== "string") return null;
       d.setDate(d.getDate() - 1); return { k: p.k, n: whole(p.n), ago: p.d === today() ? 0 : p.d === d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate() ? 1 : 2 };
     },
@@ -697,11 +956,11 @@
     open: function (kinds) { if (box.open || !window.ZBridge) return; old = parseInt(read("zizzan:age"), 10) >= 10; box.classList.toggle("older", old); box.showModal(); var three = Array.isArray(kinds) && kinds.length === N ? kinds : null; var s = load(); start(three, !three && ready(), !three && s.walk > s.shown); },
     ready: ready,
     kinds: function (step) { var k = byStep(step); if (!k.length) return null; k = pick(k, Math.random); return [k, k, k]; },
-    right: function () { var s = load(), by = {}; if (s.pd && whole(s.pr)) by[s.pd] = whole(s.pr); if (s.d && s.r) by[s.d] = s.r; return by; },   // right at the first knock, today and the day before: they earn care items like sums do (village/care.js)
-    count: function (day) { var s = load(); return s.d === day ? s.n : s.pd === day ? whole(s.pn) : 0; },
+    right: progress.right,
+    count: progress.count,
     total: function () { return load().doors; },
     walks: function () { return load().walk; },
-    done: function () { return steps(load()); },
+    done: progress.done,
     spot: function (i) { var b = cv.getBoundingClientRect(), L = place(cv.clientWidth, cv.clientHeight); return [b.left + L.x + (i + .5) * L.cell, b.top + L.base - L.cell * .4]; },   // the door of house i, 0 to 6 (for the browser test)
     round: function () { return g; }   // read by the browser test
   };

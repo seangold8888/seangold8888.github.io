@@ -70,7 +70,7 @@ const I18N = {
     goal3: "3 stars here → Super Boss", goal2: "2 stars → open {icon} {name}",
     // 12-12: wipe stakes, swarm volley, boss finisher
     oneRescue: "Careful! Only one rescue per stage!", capNote: "A rescue was used: max 2 stars", tired: "Oh no! Everyone's tired!",
-    failTitle: "So close! Try again!", failHint: "Keep your crowd safe to reach the end!",
+    failTitle: "Nice try!",
     tapThrow: "TAP to throw!", finStart: "Final hits! Pick MORE!", finLabel: "Super hit {g}/{n}", finHit: "BIG HIT!", shrug: "Boss shrugged it off! New one!",
   },
   ko: {
@@ -101,7 +101,7 @@ const I18N = {
     goal3: "이 판 별 3개 → 슈퍼 대장", goal2: "별 2개 → {icon} {name} 열림",
     // 12-12: wipe stakes, swarm volley, boss finisher
     oneRescue: "조심! 구조는 한 판에 한 번!", capNote: "구조를 받았어요: 이번 판은 별 최대 2개", tired: "앗! 모두 지쳤어요!",
-    failTitle: "아깝다! 다시 해 볼까?", failHint: "친구들을 지키면 끝까지 갈 수 있어요!",
+    failTitle: "다시 해 볼까?",
     tapThrow: "눌러서 던져요!", finStart: "마무리! 더 많아지는 문으로!", finLabel: "필살 {g}/{n}", finHit: "크게 한 방!", shrug: "대장이 버텼어! 다시!",
   },
 };
@@ -1081,6 +1081,7 @@ function newGame(age, demo, lvl) {
 }
 
 // 강아지 배치 (해바라기 씨 배열)
+if (parade) ED.cast.forEach((c, i) => { c.scale = parade.size[i]; });   // the running pack keeps the dogs' real order of size
 const DOG_CAP = parade ? parade.crowd : 120;
 function slot(i) {
   if (parade) return parade.slot(i,S.count);
@@ -1270,7 +1271,8 @@ function wipe() {
     if (S.age > FREE_RESCUE_AGE) { S.note = t("oneRescue"); S.noteT = 1.7; }
     return;
   }
-  S.failed = true; S.battle = null; S.balls = []; S.notes = []; S.volleys = [];
+  S.failed = true; S.failDistance = S.d;
+  S.battle = null; S.balls = []; S.notes = []; S.volleys = [];
   if (S.boss) { S.boss.gate = null; S.boss.charge = 0; S.crowdZ = 0; }
   S.mode = "end"; S.resultT = 1.4; S.speed = 0; S.noteT = 0;
   banner(t("tired"), "#93c5fd"); SFX.soft(); shake(0.2);
@@ -1936,7 +1938,7 @@ function showResult() {
   const why = [S.daily ? t("whyDaily", { coin: ED.coin.name }) : "", S.super ? t("whySuper", { coin: ED.coin.name }) : ""].filter(Boolean).join(" · ");
   const superNew = stars >= 3 && wasBest < 3 && LV.boss;
   // 12-08 store blind "results too wordy": no "New stage unlocked!" line (Next button names it), no "New sticker!" label
-  const wipeNote = S.failed ? `<div class="unlock">${t("failHint")}</div>` : S.wipes > 0 && stars0 > 2 ? `<div class="unlock dim">${t("capNote")}</div>` : "";   // 12-12
+  const wipeNote = !S.failed && S.wipes > 0 && stars0 > 2 ? `<div class="unlock dim">${t("capNote")}</div>` : "";
   $("coinGain").innerHTML = (earn > 0 ? `${ED.coin.icon} +${earn}${why ? ` <small>${why}</small>` : ""}` : "") + wipeNote + (allDone && wasBest < 2 ? `<div class="unlock">${t("allClear")}</div>` : "") + (superNew && !firstClear ? `<div class="unlock">${t("superNext")}</div>` : "") + (firstClear || S.failed ? "" : stars < 2 && li < last && unlockedL() === li ? `<div class="unlock dim">${t("need2")}</div>` : stars < 3 && !superNew && LV.boss ? `<div class="unlock dim">${t("nextGoal", { g: t("goal3") })}</div>` : "");
   if (firstClear) setTimeout(() => { SFX.fanfare(); confetti(80); vo("stage"); }, 2600);
   else if (aw.got.length) setTimeout(() => vo("sticker"), 1900);
@@ -1960,6 +1962,9 @@ function showResult() {
     sm.textContent = PUP_SKILL[S.captain || 0][EN ? 0 : 1] + " ×" + S.grow;
     tx.append(b, sm); el.append(im, tx); $("coinGain").before(el);
   }
+  if (S.failed) $("again").parentElement.before(window.ZLoseProgress({
+    key: KEY("progress"), stage: li, distance: S.failDistance, end: S.end, young: S.age <= 6, ko: !EN
+  }));
   $("result").classList.remove("hide");
   const picks = S.log.filter(x => x.moved || x.held);
   const auto = S.log.length - picks.length;
@@ -2263,10 +2268,10 @@ function drawPackRun(list, accId, accImg) {
     ctx.translate(x + g.side * 1.3 * s, y + 4 * s - g.air * g.amp * s - d.y * 6 * s);
     ctx.rotate(g.side * 0.028 + lean * (lead ? 0.8 : 1) + (lead ? 0 : -d.lx * 0.9));
     ctx.scale(1 + 0.05 * g.land - 0.02 * g.air, 1 - 0.07 * g.land + 0.035 * g.air);
-    if (captain) drawFit(captain, 0, 0, (d.b === 0 ? 71 : 61) * s);
+    if (captain) drawFit(captain, 0, 0, parade.tall[d.b] * s);
     else if (img0 instanceof HTMLImageElement) drawFit(lead ? img0 : small(img0), 0, 0, (lead ? 76 : 88) * s * cs);
     else ctx.drawImage(img0, -32 * s, -64 * s, 64 * s, 64 * s);
-    if (lead && !S.demo) window.ZField?.parade(ctx,S.captain||0,0,0,(d.b===0?71:61)*s,S.t,S.count>1,S.mode==="end"&&!S.failed);
+    if (lead && !S.demo) window.ZField?.parade(ctx,S.captain||0,0,0,(parade?.tall[d.b]||61)*s,S.t,S.count>1,S.mode==="end"&&!S.failed);
     if (accImg && lead) { const box = 76 * s * cs * (captain ? [0.84, 0.96][S.grow] || 1 : 1), low = accId === "cape" || accId === "wings"; drawFit(accImg, 0, -box * (low ? 0.18 : 0.64), box * (low ? 0.6 : 0.42)); }
     ctx.restore();
   };
@@ -2340,10 +2345,10 @@ function drawDogs() {
       ctx.fillStyle = `rgba(0,0,0,${(0.26 - 0.12 * air).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(x, y + 1.5 * s, 11 * s * k, 3.6 * s * k, 0, 0, 7); ctx.fill();
     }
     const young = lead && S.grow >= 0 && S.grow < 2, captain = lead && parade && (!accImg || young) && parade.captain(d.ph,d.b,S.grow);
-    if (captain) drawFit(captain,x,yy,(d.b===0?71:61)*s);
+    if (captain) drawFit(captain,x,yy,(parade?.tall[d.b]||61)*s);
     else if (img0 instanceof HTMLImageElement) drawFit(img, x, yy, (lead ? 76 : 88) * s * (ED.cast[d.b].scale || 1));   // 12-11: crowd pups 76 -> 104 (lead already x1.9)
     else ctx.drawImage(img, x - 32 * s, y - 60 * s - bob - d.y * 6 * s, 64 * s, 64 * s);
-    if (lead && !S.demo) window.ZField?.parade(ctx,S.captain||0,x,yy,(d.b===0?71:61)*s,S.t,S.count>1,S.mode==="end"&&!S.failed);
+    if (lead && !S.demo) window.ZField?.parade(ctx,S.captain||0,x,yy,(parade?.tall[d.b]||61)*s,S.t,S.count>1,S.mode==="end"&&!S.failed);
     if (accImg && lead) { const box = 76 * s * (ED.cast[d.b].scale || 1) * (captain ? [0.84, 0.96][S.grow] || 1 : 1), low = accId === "cape" || accId === "wings"; drawFit(accImg, x, yy - box * (low ? 0.18 : 0.64), box * (low ? 0.6 : 0.42)); }
   };
   let leader = null;
@@ -2873,6 +2878,7 @@ function start(age, kid) {
   touched = true; audioInit(); if (AC && AC.state === "suspended") AC.resume();
   // 11살 이상: 모든 판을 열어 두고, 처음엔 덜 유치한 네온 도시부터(수학 난이도는 나이가 정함)
   if (age >= 11 && ED.id === "app") { if (unlockedL() < LEVELS.length - 1) lsSet(KEY("lvl"), String(LEVELS.length - 1)); if (lsGet(KEY("lvlsel")) == null) lsSet(KEY("lvlsel"), "25"); }
+  $("loseProgress")?.remove();
   $("menu").classList.add("hide"); $("result").classList.add("hide"); document.body.classList.remove("title");
   newGame(age); S.kid = kid || null; window.__TP = S;
 }

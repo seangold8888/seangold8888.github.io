@@ -52,6 +52,12 @@
   "I stuck out my dark tongue at the mirror. Another pup did it too!",
   "I crawled under the sofa. Good news! I found your missing sock."
 ];
+ function unavailable(ko,years){
+   if(!window.ZVillage?.canOpen?.())return ko?"강아지 마을을 불러오지 못했어요.":"Pup Village didn’t load.";
+   if(!years&&(!window.ZHomeAge?.onPick||!$("ages").querySelector("button")))
+     return ko?"나이를 고를 수 없어요.":"Age choices didn’t load.";
+   return "";
+ }
  function letter(n){
    const s=M.view(),done=s.last===M.day(),available=Math.min(s.count,30);
    // Another tab can reset or advance the mailbox while an arrow is visible.
@@ -73,7 +79,12 @@
    }
    const stars='<div class="pawdots" role="progressbar" aria-labelledby="mailGoal" aria-valuemin="0" aria-valuemax="5" aria-valuenow="'+s.progress+'" aria-valuetext="'+s.progress+'/5">'+
      [1,2,3,4,5].map(x=>x<=s.progress?'<i class="lit" aria-hidden="true">★</i>':'<i aria-hidden="true">☆</i>').join("")+'<span aria-hidden="true">'+s.progress+'/5</span></div>';
-   body.innerHTML=(!done?'<div class="mission"><b id="mailGoal">Get 5 right on the first try</b>'+stars+'<small>Earn a puppy letter in any game. Take a break and keep your stars.</small></div><button class="kidGo" data-play="1">'+(!age()?"Choose my age":window.ZMyPup?.has()?"Play Number Fetch":"Meet my pup")+'</button>':'')+
+   const ko=document.documentElement.lang==="ko",years=done?0:age();
+   const retry=!done&&unavailable(ko,years);
+   const hint=retry||"Earn a puppy letter in any game. Take a break and keep your stars.";
+   const action=done?"":retry?'<button class="kidGo" data-mail-reload>'+(ko?"새로고침":"Reload")+'</button>':
+     '<button class="kidGo" data-play="1">'+(!years?"Choose my age":ZMyPup.has()?"Play Number Fetch":"Meet my pup")+'</button>';
+   body.innerHTML=(!done?'<div class="mission"><b id="mailGoal">Get 5 right on the first try</b>'+stars+'<small>'+hint+'</small></div>'+action:'')+
      (s.count?card+(available>1?'<div class="mailNav"><button data-letter="'+(n-1)+'" aria-label="Older letter" '+(n<=s.count-available?'disabled':'')+'>‹</button><b>'+s.count+' play days</b><button data-letter="'+(n+1)+'" aria-label="Newer letter" '+(n===s.count-1?'disabled':'')+'>›</button></div>':''):'<div class="mailSample"><img src="village/mypup/cheddar_baby_happy.webp" alt=""><p>A different friend writes each day you finish. Meet all 30!</p></div>')+
      (done?'<p>Your letter is here! Play again another day for more mail.</p>':'');
    if(!sheet.open){
@@ -88,9 +99,20 @@
  body.onclick=e=>{
    const b=e.target.closest("button");if(!b)return;
    if(b.hasAttribute("data-letter"))letter(+b.dataset.letter);
+   else if(b.hasAttribute("data-mail-reload"))location.reload();
    else if(b.hasAttribute("data-play")){
+     const years=age(),ko=document.documentElement.lang==="ko",issue=unavailable(ko,years);
+     if(issue){
+       // Do not reopen mail here: another tab may have restored unread letters.
+       body.querySelector(".mission small").textContent=issue;
+       b.removeAttribute("data-play");
+       b.setAttribute("data-mail-reload","");
+       b.textContent=ko?"새로고침":"Reload";
+       b.focus();
+       return;
+     }
      sheet.close();
-     if(!age()){$("ages").querySelector("button").focus();return}
+     if(!years){$("ages").querySelector("button").focus();return}
      document.dispatchEvent(new Event("pupmailplay"));
    }
  };

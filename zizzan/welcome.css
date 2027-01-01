@@ -13,7 +13,8 @@ html[data-play=zizzan] body{background:#fff3d6;color:#193e39}
 .meadow :is(button,a):focus-visible{outline:3px solid #0090ad;outline-offset:2px}
 .meadow .vista{
  position:relative;display:flex;flex-direction:column;min-width:0;
- background:linear-gradient(#1429378c,transparent 30%),url(village/cove.png) 50% 31%/cover no-repeat #6ebfcd;
+ background:linear-gradient(#1429378c,transparent 30%),url(village/cove.png) 50% 31%/cover no-repeat,
+   linear-gradient(#6bbce6,#ffefc8 52%,#74bfcb 57%,#6aafa9 65%,#b4ce69 72%,#799e3c);
  padding:var(--sat) max(var(--sar),12px) 0 max(var(--sal),12px)
 }
 .meadow .top{position:relative;z-index:2;display:flex;width:100%;max-width:1040px;margin:0 auto;gap:clamp(3px,1.6vmin,14px);padding:10px 0 0;align-items:center;justify-content:flex-end}
@@ -25,6 +26,7 @@ html[data-play=zizzan] body{background:#fff3d6;color:#193e39}
  padding:0;display:inline-flex;justify-content:center;align-items:center;background:#103331bd;
  box-shadow:inset 0 1px 0 #ffffff3d,0 2px 5px #27201336;color:white;font:700 14px/1 var(--ui)
 }
+.meadow .top #languageChoice:disabled{visibility:hidden}
 .meadow .top #languageChoice{width:auto;min-width:48px;padding:0 9px;border-radius:30px}   /* 12-19 "한국어" touched the rounded edge */
 .meadow .top #parentBtn span{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
 .meadow .top button svg{width:25px;height:25px}
@@ -38,15 +40,19 @@ html[data-play=zizzan] body{background:#fff3d6;color:#193e39}
  --launch:clamp(49px,7.1dvh,78px)
 }
 .meadow #villageOpen:active{transform:none;box-shadow:none}
+/* Keep the scene in place. Only Reload is actionable while the village is unavailable. */
+.meadow #villageOpen:disabled{cursor:default}
+.meadow #villageOpen:disabled .village-cta{visibility:hidden}
 .meadow #villageOpen .field-pups{
  position:absolute;inset:4% 5% calc(var(--launch) - 6px);padding:0;display:flex;justify-content:center;
  align-items:end;gap:0;border:0;overflow:visible;pointer-events:none;transform:none;grid-area:auto
 }
 .field-pups .zw-pic{width:32%;height:96%;margin:0 -3.3%;object-fit:contain;object-position:50% 100%;position:relative;filter:drop-shadow(0 5px 3px #39250449)}
-.field-pups .olive{z-index:1;bottom:7%;width:34%;height:92%;transform:rotate(4deg)}
-.field-pups .dough{height:100%;width:31%;bottom:5%;transform:rotate(-5deg)}
-.field-pups .cheddar{width:36%;height:97%;z-index:2}
-.field-pups .roni{width:25%;height:70%;bottom:1%;z-index:3;transform:rotate(6deg)}
+/* One height scale for the four babies, as in the room (mypup.js KIDH): Dough 100, Olive 78, Cheddar 67, Roni 63. Widths follow each picture. */
+.field-pups .olive{z-index:1;bottom:7%;width:32.5%;height:78%;transform:rotate(4deg)}
+.field-pups .dough{height:100%;width:38%;bottom:5%;transform:rotate(-5deg)}
+.field-pups .cheddar{width:29.5%;height:67%;z-index:2}
+.field-pups .roni{width:23.3%;height:63%;bottom:1%;z-index:3;transform:rotate(6deg)}
 .field-pups .my-pup{width:85%;height:90%;max-height:clamp(210px,60vmin,350px)}
 .meadow #villageOpen .village-cta,.meadow .zw-go{
  position:relative;z-index:2;display:inline-flex;align-items:center;justify-content:center;gap:9px;
@@ -56,6 +62,7 @@ html[data-play=zizzan] body{background:#fff3d6;color:#193e39}
  min-width:48%;white-space:nowrap;transform:none
 }
 .meadow #villageOpen .village-cta span{font:inherit;color:inherit;text-shadow:inherit;padding:0;transform:none;white-space:normal;text-align:center}
+.meadow #villageOpen[aria-busy=true] .village-cta:after{content:"…";width:auto;height:auto;border:0}
 .meadow #villageOpen .village-cta:after,.meadow .zw-go:after{content:"";display:block;width:0;height:0;border:solid transparent;border-width:.31em 0 .31em .45em;border-left-color:currentColor}
 .meadow #villageOpen:active .village-cta,.meadow .zw-go:active{transform:translateY(3px);box-shadow:0 1px #be671a}
 .meadow #villageOpen canvas{width:1.95em;height:1.62em;object-fit:cover;border:0;background:none;border-radius:50%;margin:0}
@@ -239,6 +246,10 @@ html .meadow.first-visit #villageOpen .village-cta{
  padding:0;margin:0 0 clamp(9px,1.5dvh,14px);animation:none
 }
 .meadow.first-visit .zw-ask{min-height:48px}
+/* Reserve the audio prompt's place so a tap stays on the same age as welcome.js arrives. */
+#ageWait{display:none}
+#ageWait .zw-go{top:4px;width:min(100%,13em)}
+#ageWait:not(:empty),html[data-zwstep="1"] .meadow.brand-new #ageWait{display:grid;place-items:center;min-height:48px;font:800 clamp(15px,3.9vmin,20px)/1.28 var(--ui);color:#345548}
 .meadow.first-visit .zw-ask .zw-title{font:600 clamp(15px,3.9vmin,20px)/1.28 var(--ui);color:#345548}
 .meadow.first-visit .zw-box{gap:10px}
 .meadow.first-visit .zw-box .zw-acts{max-width:45%}
@@ -286,12 +297,20 @@ html .app.meadow :is(.ages .age,.zw-go):focus-visible{outline:3px solid #0a5772;
 .zw-steps li{display:flex;align-items:center;gap:5px;padding:5px 12px 5px 5px;border-radius:99px;background:#ffffffb3;color:#5d6f63;font:700 clamp(15px,3vmin,22px)/1.2 var(--ui,sans-serif);opacity:.75}
 .zw-steps li b{display:grid;place-items:center;width:1.6em;height:1.6em;border-radius:50%;background:#c9d4c6;color:#fff;font-weight:800}
 .zw-steps li.now{background:#fff4d6;color:#7a3d00;opacity:1;box-shadow:0 0 0 3px #ffb627}
-.zw-steps li.now b{background:#ff8a1f}
-.zw-steps li.done b{background:#3fae6a}
-html[data-zwstep="1"] #ages button{animation:zwGlow 1.4s ease-in-out infinite}
+.zw-steps li.now b{background:#ff8a1f;color:#4a2500}
+.zw-steps li.done{opacity:1}
+.zw-steps li.done b{background:#137969}
+/* Light up the age under the pointer, not seven overlapping rings. */
+@media(hover:hover){html[data-zwstep="1"] #ages button:hover:before{background:#fff0c0;box-shadow:0 2px #b27918,inset 0 0 0 2px #d98a19}}
+html[data-zwstep="1"] #ages button:active:before{background:#ffde87}
 html[data-zwstep="2"] .zw-go,html[data-zwstep="3"] .zw-go{animation:zwGlow 1.4s ease-in-out infinite}
-html[data-zwstep="1"] #games,html[data-zwstep="2"] #games{opacity:.6}html[data-zwstep="1"] .app.meadow .games .tile .label:after,html[data-zwstep="2"] .app.meadow .games .tile .label:after{display:none}
+html:is([data-zwstep="1"],[data-zwstep="2"]) #games .cover{opacity:.6}
+html:is([data-zwstep="1"],[data-zwstep="2"]) .app.meadow .games .tile .label:after{display:none}
 /* 12-23 a first visit has one thing to do. The book, closet and mail arrive once an age is picked. */
+/* Reserve each control’s place until its handler is ready. */
+.meadow .top[data-loading] :is(#bank,#soundBtn,#parentBtn){visibility:hidden}
+/* On a cached WebKit return, :has(#ages:empty) could stay hidden after the buttons appeared. */
+html:not([data-zwstep]) .meadow:not(.age-ready) :is(#games,.home-nav,.village-cta,.agebar){visibility:hidden}
 .meadow.brand-new .home-nav{display:none}
 /* 12-23 judges: on the very first screen the village button and the game tiles came before the question. Until an age is
    picked, a brand-new child sees the pups and one question. The picture stays a quiet shortcut to the pups, as before. */
@@ -311,7 +330,7 @@ html[data-zwstep="1"] .meadow.brand-new #games{visibility:hidden;height:0;min-he
  html[data-zwstep="1"] .meadow.brand-new .journey-row{grid-row:1/3;align-self:center}
 }
 @keyframes zwGlow{0%,100%{box-shadow:0 0 0 0 #ffb62700}50%{box-shadow:0 0 0 6px #ffb627cc}}
-@media (prefers-reduced-motion:reduce){html[data-zwstep] #ages button,html[data-zwstep] .zw-go,html[data-zwstep] #villageOpen .village-cta{animation:none;box-shadow:0 0 0 4px #ffb627}}
+@media (prefers-reduced-motion:reduce){html[data-zwstep] .zw-go,html[data-zwstep] #villageOpen .village-cta{animation:none;box-shadow:0 0 0 4px #ffb627}}
 @media(max-width:480px){.zw-steps{flex-wrap:nowrap}.zw-steps li:not(.now){gap:0;padding:5px}.zw-steps li:not(.now) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 /* 12-22 the smallest phones (320 x 568): the whole first screen fits without scrolling. Only the current step keeps its words. */
 @media(max-width:350px) and (max-height:620px){
@@ -363,10 +382,10 @@ html[data-zwstep="1"] .meadow.brand-new #games{visibility:hidden;height:0;min-he
 .br-top:has(.zw-say) .br-dots{gap:6px}.br-top:has(.zw-say) .br-dots i{width:14px;height:14px}
 .zw-say[aria-pressed=true]{background:#139073;box-shadow:0 0 0 4px #9fe0c9}
 html .app.meadow .zw-say:focus-visible{outline:3px solid #0a5772;outline-offset:2px}
-.meadow .zw-card:has(.zw-say){display:grid;grid-template-columns:auto minmax(0,1fr) fit-content(42%);grid-template-areas:"say txt acts";gap:2px 0}
+.meadow .zw-card:is(:has(.zw-say),.zw-mission){display:grid;grid-template-columns:auto minmax(0,1fr) fit-content(42%);grid-template-areas:"say txt acts";gap:2px 0}
 .meadow .zw-card .zw-say{grid-area:say}
-.meadow .zw-card:has(.zw-say)>.zw-txt{grid-area:txt}
-.meadow .zw-card:has(.zw-say)>.zw-acts{grid-area:acts;max-width:none;margin-left:12px}
+.meadow .zw-card:is(:has(.zw-say),.zw-mission)>.zw-txt{grid-area:txt}
+.meadow .zw-card:is(:has(.zw-say),.zw-mission)>.zw-acts{grid-area:acts;max-width:none;margin-left:12px}
 .meadow .zw-ask:has(.zw-say){display:flex;gap:0}
 .meadow .zw-ask .zw-say{order:-1}
 .meadow .zw-card.zw-mission{grid-template-areas:"say head acts" "say txt acts"}
@@ -376,14 +395,14 @@ html .app.meadow .zw-say:focus-visible{outline:3px solid #0a5772;outline-offset:
 .zw-mission .zw-title em{font-style:normal;font-weight:800;color:#7a3d00;white-space:nowrap}
 .zw-mission .zw-title em:after{content:" ·"}
 .meadow .zw-go img{flex:none;width:1.75em;height:1.75em;object-fit:contain;margin:-.3em 0;filter:drop-shadow(0 1px 1px #6b3a0a66)}
-@media(max-width:350px){.zw-say{width:44px;height:44px;margin-right:8px}.meadow .zw-card:has(.zw-say)>.zw-acts{margin-left:8px}.zw-mission .zw-kick:not(.won){display:none}.zw-mission .zw-paws{margin-top:0}.meadow .zw-mission .zw-title{font-size:14px}}
+@media(max-width:350px){.zw-say{width:44px;height:44px;margin-right:8px}.meadow .zw-card:is(:has(.zw-say),.zw-mission)>.zw-acts{margin-left:8px}.zw-mission .zw-kick:not(.won){display:none}.zw-mission .zw-paws{margin-top:0}.meadow .zw-mission .zw-title{font-size:14px}}
 @media(max-height:700px){.zw-mission .zw-kick{font-size:16px}}
 @media(max-height:520px){.zw-mission .zw-kick:not(.won){display:none}.zw-mission .zw-paws{margin-top:0}.meadow .zw-mission .zw-title{font-size:15px;margin-top:1px}.zw-mission .zw-paws em img{width:28px;height:28px}}
 /* narrow rows: the picture stands over the words */
 @media(max-width:600px) and (max-height:739px),(max-width:350px){.meadow .zw-mission .zw-go{flex-wrap:wrap;gap:1px 6px;border-radius:26px}.meadow .zw-mission .zw-go img{flex-basis:100%;width:auto;height:34px;margin:0}.meadow .zw-mission .zw-go:after{display:none}}
 @media(min-height:740px) and (orientation:portrait){
- .meadow.today-first .zw-card:has(.zw-say){grid-template-columns:auto minmax(0,1fr);grid-template-areas:"txt txt" "say acts";align-items:center;gap:10px 0;text-align:center}
- .meadow.today-first .zw-card:has(.zw-say)>.zw-acts{margin-left:0;max-width:none}
+ .meadow.today-first .zw-card:is(:has(.zw-say),.zw-mission){grid-template-columns:auto minmax(0,1fr);grid-template-areas:"txt txt" "say acts";align-items:center;gap:10px 0;text-align:center}
+ .meadow.today-first .zw-card:is(:has(.zw-say),.zw-mission)>.zw-acts{margin-left:0;max-width:none}
  .meadow.today-first .zw-card.zw-mission{grid-template-areas:"head head" "say acts" "txt txt";box-sizing:border-box;padding:12px 12px 11px;border-radius:24px;background:#fffdf7;box-shadow:0 2px #dfc797,0 0 0 1.5px #ecd7ad}
  .meadow.today-first .zw-mission .zw-go{width:100%;min-height:62px;font-size:clamp(23px,3.4vmin,30px)}
  .meadow.today-first .zw-mission .zw-paws{margin-top:0}
@@ -432,7 +451,7 @@ html .app.seeking .zw-title{font-size:clamp(23px,6.6vmin,38px)}html .app.seeking
 #seek .tell img{position:absolute;max-width:none;height:auto}
 #seek.hint .tell{translate:-50% 8%}
 #seek.hint .tell i{animation-duration:2s}
-.nook.leaves{--x:31%;--y:42%}.nook.blanket{--x:66%;--y:56%}.nook.tent{--x:77%;--y:50%;--turn:12deg}.nook.basket{--x:27%;--y:38%}
+.nook.leaves{--x:31%;--y:46%}.nook.blanket{--x:66%;--y:64%}.nook.tent{--x:77%;--y:56%;--turn:12deg}.nook.basket{--x:27%;--y:38%}
 @keyframes wag{0%,72%,100%{rotate:0deg}78%,90%{rotate:-9deg}84%,96%{rotate:9deg}}
 #seek .empty{animation:empty .5s}
 @keyframes empty{20%,60%{translate:-54% 0}40%,80%{translate:-46% 0}}
@@ -468,9 +487,26 @@ html .app.seeking .zw-title{font-size:clamp(23px,6.6vmin,38px)}html .app.seeking
 #parentNote{margin:14px 0}
 #parentNote div{display:grid;gap:8px}
 #parentNote button{min-height:46px;padding:10px 14px;border:2px solid #5f9c93;border-radius:14px;background:#174d4b;color:#fff;font:700 16px/1.3 var(--ui,sans-serif);text-align:start;cursor:pointer}
-#parentNote button:disabled{opacity:.55;cursor:default}
+#parentNote button:disabled{opacity:.65;cursor:default}
 #parentNote button[aria-pressed=true]{opacity:1;border-color:#ffd76a;background:#0f6d60}
 #parentNote:focus{outline:none}
+#familyPromise{margin:16px 0;padding:14px;border:1px solid #6cb6a9;border-radius:18px;background:#174d4b;color:#fff9ed}
+#familyPromise h3{margin:0 0 6px}
+#familyPromise p{margin:6px 0 12px;font-size:16px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+#familyPromise p[role=status]{color:#ffdf8b;font-weight:800}
+#familyPromise p:empty{display:none}
+#familyPromise div{display:flex;gap:8px;flex-wrap:wrap}
+#familyPromise :is(select,button){min-height:46px;flex:1 1 auto;min-width:0;max-width:100%;padding:9px 12px;border:2px solid #7eb9af;border-radius:13px;color:#fff;background:#123f4f;font:700 16px/1.3 var(--ui,sans-serif);cursor:pointer}
+#familyPromise select{background:#fff9ed;color:#163f3c}
+#familyPromise :is([data-promise=start],[data-promise=save],[data-promise=keep],[data-promise=confirm]){border-color:#ffdf8b;background:#ffdf8b;color:#163f3c}
+#promiseProgress{display:flex;align-items:center;justify-content:center;gap:6px 12px;flex-wrap:wrap;margin:7px auto 0;padding:4px 8px;width:fit-content;max-width:100%;box-sizing:border-box;border-radius:14px;color:#154d47;background:#e1f3e5;font:700 15px/1.25 var(--ui,sans-serif);text-align:center;word-break:keep-all}
+#promiseProgress.ready{background:#ffebad;color:#574115;box-shadow:inset 0 0 0 1px #eac168}
+#promiseProgress.ready .zw-paws i.on svg{fill:#11644c}
+#promiseProgress .zw-paws{margin:0;gap:2px}
+#promiseProgress .zw-paws i{width:17px;height:17px}
+#promiseProgress .zw-paws b{font-size:15px}
+#promiseProgress .zw-paws i:not(.on) svg{fill:#9ab6ab}
+@media(max-height:480px){#promiseProgress{margin-top:3px;padding-block:2px}}
 @media(max-width:400px){.br-top:has(.zw-say){gap:8px}html .br-top:has(.zw-say) h2{font-size:21px;white-space:nowrap}}
 @media(max-width:350px){html body .br-top:has(.zw-say) h2{font-size:16px!important}.br-top:has(.zw-say){gap:6px;padding-inline:8px}.br-top:has(.zw-say) .br-dots{gap:4px}.br-top:has(.zw-say) .br-dots i{width:12px!important;height:12px}}
 html .app.meadow .ages .age.quiet:focus-visible{outline:none}

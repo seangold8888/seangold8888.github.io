@@ -33,3 +33,76 @@
 @media(orientation:landscape) and (max-height:600px){#pizzastreet.up .st-say{font-size:16px;padding:4px 8px}#pizzastreet.up .st-pup{width:60px;height:60px}}
 #pizzastreet .br-top h2{white-space:nowrap}
 @media(max-width:350px){#pizzastreet .br-top h2{font-size:19px}#pizzastreet .br-dots i{width:24px}}
+
+/* A delivery ticket from a lesson, before the walk. The three house signs are the controls. */
+#pizzastreet:not(.delivery) :is(.st-ticket,.st-houses),#pizzastreet.delivery :is(.br-dots,.st-pup,.st-sr,.zw-say){display:none}
+#pizzastreet.delivery .br-x{flex:none}
+#pizzastreet.delivery .br-top h2{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:clamp(18px,5.5vmin,26px)}
+.st-ticket{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 18px);box-sizing:border-box;padding:7px 16px;border-radius:14px;background:#fffcf1;color:#143d38;border:3px solid #ffbd29;box-shadow:0 4px #51290835;text-align:center;line-height:1.12}
+.st-ticket span{display:block;color:#714217;font-size:clamp(15px,4vmin,21px);padding:0 2px 5px;margin-bottom:5px;border-bottom:2px dashed #d5ac62}
+.st-ticket mark{display:inline-block;padding:2px 8px;border-radius:12px;color:#143d38;background:#ffdf73;white-space:nowrap}
+.st-ticket b{display:block;font-size:clamp(26px,8vmin,44px);font-weight:700;white-space:nowrap}
+#pizzastreet .st-houses button{position:absolute;transform:translateX(-50%);min-width:clamp(53px,16vmin,92px);min-height:clamp(48px,14vmin,76px);padding:4px;border-radius:14px;border:3px solid #91531b;box-shadow:0 4px #663505;background:#fffdf3;color:#143d38;font-size:clamp(24px,7vmin,38px);line-height:1}
+#pizzastreet .st-houses button:focus-visible{outline-color:#fff;box-shadow:0 0 0 9px #0a5772}
+#pizzastreet .st-houses button:disabled{color:#765c44;background:#e9d4b7;box-shadow:none;opacity:1;text-decoration:line-through;cursor:default}
+#pizzastreet .st-houses button.hit{background:#e3ffcd;color:#164f30;border-color:#0b763f;box-shadow:0 0 0 4px #fff;text-decoration:none}
+#pizzastreet.delivery .st-desk{grid-template-columns:minmax(0,1fr)}
+#pizzastreet.delivery .st-say{min-height:3em;font-size:clamp(17px,4.7vmin,24px)}
+#pizzastreet.delivery:not(.delivered) .st-go{background:transparent;color:#614120;box-shadow:none;font-size:clamp(17px,4.5vmin,22px);text-decoration:underline;text-underline-offset:4px}
+@media(orientation:landscape) and (max-height:600px){
+ #pizzastreet.delivery .st-desk{padding:4px max(10px,env(safe-area-inset-right)) 8px 10px}
+ #pizzastreet.delivery .st-say{font-size:16px;min-height:0;padding:5px 8px}
+ #pizzastreet.delivery .st-go{min-height:48px;font-size:18px}
+}
+@media(orientation:landscape) and (max-width:440px){
+ #pizzastreet.delivery[open]{grid-template-columns:minmax(0,1fr) min(42vw,172px)}
+ #pizzastreet.delivery .st-desk{padding:4px 6px 8px}
+ #pizzastreet.delivery .st-say{font-size:15px;padding:5px}
+ #pizzastreet.delivery .st-ticket{padding-inline:6px;max-width:calc(100% - 8px)}
+}
+@media(max-height:365px){
+ .st-ticket{top:4px;padding:3px 10px;border-width:2px}
+ .st-ticket span{font-size:14px;padding-bottom:2px;margin-bottom:2px}
+ .st-ticket mark{padding:1px 4px}
+ .st-ticket b{font-size:22px}
+ #pizzastreet .st-houses button{min-width:48px;min-height:44px;font-size:22px}
+}
+
+/* After a delivery, the walk or Done remains the first action. */
+#pizzastreet .st-desk:has(#stTurn:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,.95fr)}
+#pizzastreet .st-desk:has(#stTurn:not([hidden])) .st-say{grid-column:1/-1}
+#pizzastreet .st-go:has(+ #stTurn:not([hidden])){grid-column:auto}
+#pizzastreet :is(#stTurn,.st-go:has(+ #stTurn:not([hidden]))){min-width:0;min-height:56px;padding:7px;word-break:keep-all;font-size:clamp(17px,4.8vmin,22px);text-wrap:balance}
+#pizzastreet #stTurn{color:#134b42;background:#fffdf5;border-radius:18px;box-shadow:inset 0 0 0 2px #247468,0 4px #185c50}
+#pizzastreet #stTurn:active,#stPad button:active{transform:translateY(2px)}
+#pizzastreet.writing .st-view{display:flex;align-items:center;flex-direction:column;gap:9px;padding-top:8px;box-sizing:border-box}
+#pizzastreet.writing .st-ticket{position:relative;inset:auto;transform:none;min-width:min(264px,calc(100% - 16px))}
+#pizzastreet.writing .st-ticket b{font-variant-numeric:tabular-nums}
+#stPad:not([hidden]){position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;
+ width:min(calc(100% - 16px),294px);padding:10px 10px 13px;background:#11544c;border-radius:21px;box-shadow:0 4px 0 #08352d;box-sizing:border-box}
+#pizzastreet #stPad button{min-width:0;min-height:clamp(46px,6.7dvh,64px);padding:0;color:#143d38;font-size:clamp(22px,6.6vmin,32px);background:#fff9e9;box-shadow:0 3px #d4b985;border-radius:12px}
+#pizzastreet #stPad [data-digit=erase]{background:#bce9e3;box-shadow:0 3px #78b7ac}
+#pizzastreet #stPad [data-digit=check]{background:#ffdf73;box-shadow:0 3px #ce9223}
+#pizzastreet #stPad button:disabled{color:#445f5c;background:#b7cdca;box-shadow:none;cursor:default}
+#pizzastreet #stPad button:focus-visible{outline:3px solid #2285cc;outline-offset:-4px}
+@media (orientation:landscape) and (max-height:600px){
+ #pizzastreet .st-desk:has(#stTurn:not([hidden])){grid-template-columns:1fr}
+ #pizzastreet :is(#stTurn,.st-go:has(+ #stTurn:not([hidden]))){min-height:46px;padding:5px 7px;font-size:17px}
+}
+@media (orientation:landscape) and (max-height:600px) and (min-width:540px),(orientation:portrait) and (max-height:535px){
+ #stPad:not([hidden]){grid-template-columns:repeat(6,1fr);width:min(calc(100% - 8px),420px);gap:6px;padding:7px 7px 10px}
+ #pizzastreet #stPad [data-digit=erase]{grid-column:6;grid-row:1}
+}
+@media (max-height:620px){
+ #pizzastreet.writing .st-view{padding-top:4px;gap:5px}
+ #pizzastreet #stPad button{min-height:44px}
+ #stPad:not([hidden]){gap:5px;padding:6px 6px 9px}
+}
+
+#stTicket b em{font-style:normal;color:#146644;background:#d6f3dc;border-radius:5px}
+@media (orientation:landscape) and (max-width:539px) and (max-height:330px){
+ #pizzastreet.writing[open]{grid-template-columns:minmax(0,1fr) min(35vw,178px)}
+ #stPad:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr));width:min(calc(100% - 6px),300px);gap:4px;padding:4px 4px 7px}
+ #stPad [data-digit=erase]{grid-column:4;grid-row:1}
+ #stPad [data-digit="0"]{grid-column:4;grid-row:2}
+}

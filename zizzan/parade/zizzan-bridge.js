@@ -1075,7 +1075,7 @@
     // so the home link cannot cover the new playfield or capture a quick tap.
     if (SHOW && window.MutationObserver) {
       var menus = new MutationObserver(update);
-      document.querySelectorAll("body,#start,#over,#pause,#result").forEach(function (panel) {
+      document.querySelectorAll("body,#start,#over,#pause,#result,#cover").forEach(function (panel) {
         menus.observe(panel, { attributes: true, attributeFilter: ["hidden", "class"] });
       });
     } else if (SHOW) setInterval(update, 300);

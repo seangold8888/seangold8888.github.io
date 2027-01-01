@@ -135,37 +135,14 @@
   function round(age, rng) { var used = []; return (PLAN[Math.max(6, Math.min(12, age | 0))] || PLAN[8]).map(function (kind) { return make(kind, rng, used); }); }
   window.ZPizzaRules = { make: make, judge: judge, answers: answers, round: round, amount: amount, plan: PLAN, pools: POOL };
 
-  if (!window.HTMLDialogElement || !document.body) return;
+  if (!window.HTMLDialogElement || !document.body || typeof window.ZActivityProgress !== "function") return;
 
   /* ---------- page ---------- */
   var ko = function () { return document.documentElement.lang === "ko"; }, t = function (en, kr, en10, kr10) { return ko() ? old && kr10 || kr : old && en10 || en; };   // the last two: the words from age 10 on, where the first ones are for a small child
   var read = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var old = false, plain = function (s) { return old ? s.replace(/([=:]\s[^\s가-힣a-z]+(\s\d+\/\d+)?)!$/, "$1").replace(/!/g, ".") : s; };   // from age 10 on: a calmer look (.older in bridge.css) and voice
   var calm = matchMedia("(prefers-reduced-motion: reduce)");
-  function today() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
-  function load() {
-    var s; try { s = JSON.parse(read(KEY)); } catch (e) {}
-    if (!s || typeof s !== "object" || Array.isArray(s)) s = {};
-    ["n", "r", "orders"].forEach(function (k) { if (!Number.isSafeInteger(s[k]) || s[k] < 0) s[k] = 0; });
-    ["d", "pd"].forEach(function (k) {   // a restored "2026-01-02" is the same day
-      var m = /^(\d{4})-0?(\d{1,2})-0?(\d{1,2})$/.exec(typeof s[k] === "string" ? s[k] : "");
-      if (m) s[k] = m[1] + "-" + m[2] + "-" + m[3]; else delete s[k];
-    });
-    return s;
-  }
-  function keep(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
-  function whole(n) { return Number.isSafeInteger(n) && n > 0 ? n : 0; }
-  function tried(ok) {
-    var s = load(), d = today();
-    if (s.d !== d) {   // yesterday stays until the adventure and the care shelf have counted it. A clock set back a day goes on from that day's own counts.
-      var back = s.pd === d, n = back ? whole(s.pn) : 0, r = back ? whole(s.pr) : 0;
-      if (s.d) { s.pd = s.d; s.pn = s.n; s.pr = s.r; }
-      s.d = d; s.n = n; s.r = r;
-    }
-    s.n++; if (ok) s.r++; keep(s);
-  }
-  var steps = function (s) { var d = Array.isArray(s.done) ? s.done : []; return d.filter(function (n, i) { return Number.isInteger(n) && n >= 1 && n <= 12 && d.indexOf(n) === i; }).sort(function (a, b) { return a - b; }); };   // the steps served at least once, for the math map
-  function served(step) { var s = load(); s.orders++; s.done = steps({ done: steps(s).concat(step) }); keep(s); }
+  var progress = window.ZActivityProgress(KEY, "orders"), load = progress.load;
 
   var box = document.createElement("dialog");
   box.id = "pizzeria"; box.setAttribute("aria-labelledby", "pzTitle"); box.setAttribute("data-noko", "");
@@ -360,8 +337,8 @@
   function check() {
     var p = g.p, r0 = g.r, n0 = g.n, row = p.rows[r0], k = judge(p, r0, n0), mine = g, gap = Math.min(170, 1100 / n0), ms = calm.matches ? 0 : Math.round(300 + (n0 - 1) * gap + 260 + 160), beat = -1;
     drop();
-    if (!g.tries) { tried(!k); window.ZBridge.mark("pizzeria", p.step, !k); }
-    if (!k) served(p.step);   // saved now: closing while the slices still fly must not lose an order that was right
+    progress.record(box, !g.tries, !k, p.step);
+    if (!g.tries) { window.ZBridge.mark("pizzeria", p.step, !k); }
     g.busy = true; g.shown = { k: k, r: r0, n: n0, ms: ms, gap: gap }; draw(); say.className = "pz-say";
     play("lay", ms, function (u) {
       var landed = Math.min(n0, Math.floor((u * ms - 300 - 200) / gap) + 1); if (landed !== beat && landed > 0) sound("tap1", .22, 1 + landed * .04); beat = landed;
@@ -704,13 +681,14 @@
     kinds: function (step) { return { 1: ["k2", "k3", "k4"], 2: ["p1", "p23", "p1"], 3: ["half", "other", "other"], 4: ["unit", "trap", "trap"], 5: ["one", "both", "both"], 6: ["improper", "mixed", "sum"],
       7: ["take", "fromone", "take"], 8: ["less", "lessx", "lessm"], 9: ["gap", "gapx", "gapm"], 10: ["each", "lots", "many"], 11: ["part", "share", "partx"], 12: ["dec", "pct", "ratio"] }[step] || null; },
     stepCount: 12,
-    done: function () { return steps(load()); },
+    done: progress.done,
     spot: function (r, n) {   // where a finger takes n slices of pizza r (for the browser test)
       var b = cv.getBoundingClientRect(), L = place(cv.clientWidth, cv.clientHeight), s = bounds(g.p.rows[r], g.p.wholes)[Math.max(0, n - 1)];
       return [b.left + L.X + (n ? s[0] + (s[1] - s[0]) * .6 : -.04) * L.unit, b.top + L.shelfY + r * L.step + L.h / 2];
     },
-    right: function () { var s = load(), by = {}; if (s.pd && whole(s.pr)) by[s.pd] = whole(s.pr); if (s.d && s.r) by[s.d] = s.r; return by; },   // right at the first check, today and the day before: they earn care items like sums do (village/care.js)
-    count: function (day) { var s = load(); return s.d === day ? s.n : s.pd === day && Number.isSafeInteger(s.pn) && s.pn > 0 ? s.pn : 0; },
+    right: progress.right,
+    count: progress.count,
+    attempts: progress.attempts,
     total: function () { return load().orders; },
     round: function () { return g; }   // read by the browser test
   };

@@ -11,7 +11,11 @@ function get(name){
   if(!(name in cache)){const a=new Audio();a.preload="auto";a.src="village/"+name+".mp3";a.onerror=()=>{cache[name]=null;};cache[name]=a;}
   return cache[name];
 }
-function on(){try{return localStorage.getItem("zizzan:sound")!=="0";}catch{return true;}}
+function on(){
+  // No saved preference means sound is on. If both reads fail, stay quiet.
+  for(let i=0;i<2;i++)try{return localStorage.getItem("zizzan:sound")!=="0";}catch{}
+  return false;
+}
 function play(name,{gap=0,volume=.8}={}){
   const a=get(name);if(!a)return false;
   if(!on())return true;
