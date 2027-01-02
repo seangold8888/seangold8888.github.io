@@ -15,9 +15,9 @@ import { SWING_LEAD } from "../events/baseball-rules.js?v=1";
 const H = 340;                          // 아이 키(world) — 줄넘기와 같은 배율(그림판 kidH 기준)
 const TAU = Math.PI * 2;
 const ART_V = 2;                        // 야구 그림 주소 ?v= (sw.js 목록과 같이 올린다)
-// 아이별: contact 프레임에서 공이 방망이에 닿는 자리(발 기준, 그린 키 비율). 영상 프레임에서 잰 값.
-// 11-22 뒷모습 타자(투수를 바라봄, 왼쪽으로 휘두름): 맞는 자리는 아이 왼쪽 앞
-const CONTACT = { jaei: { x: -0.28, y: -0.52 }, taeo: { x: -0.318, y: -0.426 } };
+// 아이별: 공이 방망이에 닿는 자리 x·y(발 기준, 그린 키 비율), 그때의 스윙 프레임 f, 두 발 가운데 feet. 그림에서 잰 값.
+// 그림은 뒤에서 본 오른손 타자(왼발이 앞, 방망이가 오른쪽 → 왼쪽)라 홈 플레이트와 공은 타자 오른쪽에 온다.
+const CONTACT = { jaei: { x: 0.235, y: -0.455, f: 11, feet: -0.17 }, taeo: { x: 0.34, y: -0.366, f: 9, feet: 0 } };
 const GOLD = ["#ffd23f", "#fff7a8", "#ffffff", "#ffb300", "#ff9a1f"];
 const FIRE = [["#ff4d6d", "#ffd23f", "#ffffff"], ["#3ec1ff", "#ffffff", "#b98bff"], ["#7cff6b", "#fff7a8", "#ffffff"], ["#ff9a1f", "#ffd23f", "#ff4d6d"], ["#b98bff", "#ff8ad8", "#ffffff"]];
 
@@ -74,14 +74,14 @@ export function createView({ root, kid, demo = false, frame = null, safe = null 
     if (sa) { const sc = st.H / 1000 * Math.max(0.2, st.cam.tzoom * st.coverZoom()); vw = Math.min(PW, (sa.right - sa.left) / sc * 0.92); }
     // 좁은 세로 화면: 투수를 더 뒤(위)에 작게 → 공이 위에서 아래로 길게 온다. 넓은 화면: 타자 왼쪽·투수 오른쪽.
     const tall = vw < 480;
-    // 11-22 타자를 뒤에서 본다(야구 게임 화면처럼): 타자는 앞쪽 가운데 오른편, 홈 플레이트는 타자 왼쪽 앞, 투수는 그 똑바로 뒤(깊이)
-    const batX = tall ? vw * 0.1 : Math.min(vw * 0.14, 190), homeX = batX - 0.34 * KH, pitX = homeX + (tall ? 0 : -78);          // 가로: 투수·마운드를 왼쪽으로 — 공 놓는 손이 타자 몸에 가리지 않게(공이 끝나는 자리·고리는 그대로)
+    // 타자를 뒤에서 본다(야구 게임 화면처럼): 오른손 타자라 왼쪽 타석에 서고, 홈 플레이트는 오른쪽, 투수는 그 뒤(깊이)
+    const batX = -(tall ? vw * 0.1 : Math.min(vw * 0.14, 190)), homeX = batX + (cp.feet + 0.37) * KH, pitX = homeX + (tall ? 0 : 78);
     const img = (fx, fy) => ({ x: -PW / 2 + fx * PW, y: -ground * PH + fy * PH });
     return {
       vw, PH, PW, img, batX, pitX, pitY: tall ? -195 : -165, pitS: tall ? 0.4 : 0.46, tall,
       horizon: img(0, 0.574).y,
       contact: { x: batX + cp.x * KH, y: cp.y * KH },
-      home: { x: homeX, y: 10 },
+      home: { x: homeX, y: -11 },          // 두 발이 타석 네모 안에 들어오는 높이
     };
   }
 
@@ -318,7 +318,7 @@ export function createView({ root, kid, demo = false, frame = null, safe = null 
   /* ---------- 아이 프레임 고르기 ---------- */
   function kidFrame(s) {
     const at = swingAt; if (!at) return { idle: 1 };
-    const ev = at.events || {}, load = ev.load || 0, con = ev.contact || load + 4, fin = ev.finish != null ? ev.finish : at.frames.length - 1;
+    const ev = at.events || {}, load = ev.load || 0, con = cp.f || ev.contact || load + 4, fin = ev.finish != null ? ev.finish : at.frames.length - 1;
     const c = s.cur;
     if (c && c.swungAt != null && c.swingGT != null) {
       const sw = s.t - c.swingGT;
@@ -510,7 +510,7 @@ export function createView({ root, kid, demo = false, frame = null, safe = null 
   let pip = null, pipK = 0;
   function drawPip(g, L, s, golden, sa) {
     const pw = Math.max(96, Math.min(180, st.W * 0.3, (sa.bottom - sa.bannerBottom) * 0.5)), ph = pw * 1.25;
-    const x = 12, y = sa.bottom - ph - 6 - (st.W > st.H ? 44 : 0);          // 가로: 왼쪽 아래 시간 칩 위로
+    const x = st.W - pw - 12, y = (st.W > st.H && sa.tap ? sa.tap.y - 8 : sa.bottom) - ph - 6;          // 타자가 왼쪽에 서므로 오른쪽에(가로: 톡 버튼 위로)
     g.save(); g.globalAlpha = Math.min(1, pipK * 1.6);
     pip = { x, y, w: pw, h: ph };
     // 창 안 world 범위: 타자 둘레
