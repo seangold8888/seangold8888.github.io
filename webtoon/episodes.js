@@ -5637,6 +5637,103 @@
         },
       ],
     },
+    {
+      id: 56,
+      title: "움직이면 탈락! 오구마꼬치 피었습니다",
+      summary: "태오가 세상에서 제일 잘하는 놀이, 오구마꼬치 피었습니다! 상금은 에메넴 한 통. 태오에게 어른은 ‘얼음’이니 움직이면 바로 탈락이다. 그런데 헤드폰을 낀 엄마가 거실로 들어오고…",
+      lesson: "어른은 얼음이라지만, 아이들 앞에서는 늘 제일 먼저 녹는다.",
+      talk: "우리 집에서 ‘오구마꼬치 피었습니다’를 하면 누가 제일 오래 버틸까요? 누가 제일 먼저 웃을까요?",
+      cover: 5,
+      motion: true,
+      panels: [
+        {
+          h: 500, bg: "living-night",
+          chars: [C("taeo", 130, "determined", "cheer", { m: "hop" }), C("appa", 300, "happy", "fist", { s: 0.9, m: "bob" })],
+          n: "저녁 먹고 심심한 시간. 태오가 세상에서 제일 잘하는 놀이가 시작된다.",
+          b: [B("오구마꼬치 피었습니다! 내가 술래!", 115, 150, "b", { k: "shout", w: 190 }), B("좋지! 온 세상이 다 아는 놀이잖아!", 310, 105, "b", { w: 140 })],
+        },
+        {
+          h: 480, bg: "living-night",
+          chars: [C("jaei", 75, "determined", "point", { s: 0.9, m: "pop" }), C("taeo", 205, "laugh", "up", { s: 0.85, m: "hop" }), C("appa", 335, "happy", "stand", { s: 0.85, m: "bob" })],
+          fp: [["checklist", 95, 12, { t: "오구마꼬치 규칙", items: [["움직이면 탈락", true], ["웃어도 탈락", true], ["상금 에메넴 한 통", true]], w: 170 }]],
+          b: [B("상금까지? 완전 오징어 게임이네!", 300, 40, "b", { w: 160 }), B("오징어? 나 오징어 먹을래! 맛있는 거 죠!", 225, 165, "b", { k: "shout", w: 170 })],
+        },
+        {
+          h: 470, bg: "sparkle:e8e2ff",
+          chars: [C("halmeoni", 90, "sly", "give", { s: 0.55, y: 285, m: "bob" }), C("jaei", 205, "determined", "point", { s: 0.55, y: 285, m: "bob" }), C("appa", 320, "sly", "run", { s: 0.55, y: 285, m: "bob" }), bust("taeo", 200, 360, 1.25, "smile", "eyes")],
+          b: [B("오구마꼬치이이이~", 200, 40, "", { k: "shout", w: 240 })],
+          sfx: [FX("살금", 50, 120, { rot: -8, c: "#7a5c3b", size: 0.7 }), FX("살금", 355, 120, { rot: 8, c: "#7a5c3b", size: 0.7 })],
+        },
+        {
+          h: 470, bg: "burst:ffe07a", sh: true,
+          chars: [C("halmeoni", 80, "surprised", "give", { s: 0.85 }), C("jaei", 200, "blank", "kick", { s: 0.9 }), C("appa", 325, "shock", "run", { s: 0.85 })],
+          b: [B("피었습니다!!!", 200, 40, "", { k: "shout", w: 220 }), B("(아이고, 내 허리…)", 80, 130, "b", { k: "think", w: 130 })],
+          sfx: [FX("멈칫!", 210, 130, { rot: -6, c: "#e0443e" })],
+        },
+        {
+          h: 150, bg: "gloom",
+          chars: [bust("taeo", 200, 52, 2.5, "blank", "stand", { nl: true })],
+          sfx: [FX("찌릿—", 60, 40, { rot: -8, c: "#ffb800" })],
+        },
+        {
+          h: 530, bg: "living-night",
+          chars: [C("taeo", 110, "angry", "point", { y: 450, m: "stomp" }), C("appa", 300, "shock", "hands", { s: 0.9, y: 450, m: "shake" })],
+          b: [B("얼음! 움직였어! 탈락!!", 110, 50, "b", { k: "shout", w: 160 }), B("아니, 아빠 숨만 쉬었는데?!", 310, 70, "b", { w: 140 }), B("얼음인데 왜 움직여!!", 120, 150, "b", { k: "shout", w: 170 })],
+          n2: "(태오에게 어른은 모두 ‘얼음’. 반박 불가.)",
+        },
+        {
+          h: 440, bg: "living-night",
+          chars: [C("halmeoni", 110, "laugh", "mouth", { m: "wiggle" }), C("taeo", 260, "determined", "point", { s: 0.85, f: -1, m: "stomp" }), C("appa", 230, "cry", "stand", { rot: -90, x: 330, y: 400, s: 0.7 })],
+          b: [B("호호호! 김서방, 얼음이 벌써 녹았어?", 120, 50, "b", { w: 180 }), B("할머니도 얼음이잖아! 웃었어! 탈락!", 300, 110, "b", { k: "shout", w: 150 })],
+        },
+        {
+          h: 460, bg: "speed:e8e2ff",
+          chars: [C("jaei", 200, "determined", "stand", { m: "pop" })],
+          fp: [["notebook", 320, 300, { t: "작전", s: 0.8, rot: 6, lines: ["한 번에 두 걸음", "눈은 미리 깜빡", "웃긴 생각 금지"] }]],
+          n: "하지만 재이 누나는 달랐다.",
+          b: [B("(딱 두 걸음. 눈은 미리 깜빡. 전부 계획대로야.)", 200, 110, "b", { k: "think", w: 240 })],
+        },
+        {
+          h: 420, bg: "split:dff0ff:ffe3ee",
+          chars: [bust("taeo", 100, 280, 1.25, "sly", "stand", { m: "bob" }), bust("jaei", 300, 270, 1.25, "sick", "stand", { m: "shake" })],
+          b: [B("누나, 움직였지?", 100, 50, "b", { w: 150 }), B("(아니야!! …라고 말하면 탈락이다.)", 305, 90, "b", { k: "think", w: 170 })],
+          sfx: [FX("부들부들", 320, 400, { rot: -6, c: "#8e5cc7", size: 0.7 })],
+        },
+        {
+          h: 540, bg: "burst:ffc9d6", sh: true,
+          chars: [C("jaei", 120, "angry", "cheeks", { m: "stomp" }), C("taeo", 300, "laugh", "cheer", { m: "hop" })],
+          b: [B("누나 머리띠 삐뚤어졌는데~?", 290, 45, "b", { w: 170 }), B("아니야!!! 안 삐뚤어졌어!!", 115, 135, "b", { k: "shout", w: 190 }), B("누나 말했다! 탈락!!", 300, 245, "b", { k: "shout", w: 170 })],
+        },
+        {
+          h: 530, bg: "living-night",
+          chars: [C("eomma", 130, "blank", "hold", { y: 440, m: "bob" }), C("taeo", 310, "shock", "point", { f: -1, y: 440, m: "stomp" })],
+          fp: [["jar", 130, 345, { s: 0.6, t: "상금" }]],
+          n: "그래서 우승은 태오! …인 줄 알았는데.",
+          b: [B("밤에 에메넴을 한 통이나? 이건 압수.", 110, 90, "b", { w: 170 }), B("엄마 움직였어! 탈락! 탈락!!", 310, 190, "b", { k: "shout", w: 140 })],
+          n2: "(헤드폰 때문에 ‘탈락’이 안 들리는 최종 우승자)",
+        },
+        {
+          h: 430, bg: "burst:cfc8ee", sh: true,
+          bp: [["lightswitch", 306, 308, { s: 1.5 }]],
+          chars: [C("taeo", 190, "angry", "point", { s: 1.1, m: "stomp" })],
+          b: [B("엄마 바보! 불 끌 거야! 못 자게 할 거야!", 170, 60, "b", { k: "shout", w: 240 })],
+          sfx: [FX("딸깍!", 325, 215, { rot: 8, c: "#3b6fd6" })],
+        },
+        {
+          h: 380, bg: "plain:1b1d2e",
+          fp: [["darkeyes", 105, 135, { s: 0.9 }], ["darkeyes", 285, 205, { look: -1 }], ["darkeyes", 75, 265, { s: 1.05, look: 1 }], ["darkeyes", 200, 310, { look: 1 }]],
+          b: [B("…안 보여.", 105, 60, "b", { k: "whisper", w: 120 }), B("태오야, 네가 껐잖아!", 285, 130, "b", { w: 180 })],
+          sfx: [FX("사사삭…", 320, 270, { rot: -6, c: "#9fdcff", size: 0.8 }), FX("오도독", 310, 345, { rot: 6, c: "#ffd34d" }), FX("오도독", 70, 350, { rot: -8, c: "#ffd34d", size: 0.7 })],
+        },
+        {
+          h: 500, bg: "burst:fff3c4", sh: true,
+          chars: [C("halmeoni", 60, "eating", "mouth", { s: 0.75, y: 400 }), C("appa", 145, "eating", "mouth", { s: 0.75, y: 400 }), C("eomma", 240, "eating", "mouth", { s: 0.8, y: 400 }), C("jaei", 335, "eating", "mouth", { s: 0.8, y: 400 }), C("taeo", 110, "shock", "cheer", { s: 0.75, y: 490, m: "stomp" })],
+          fp: [["jar", 270, 485, { s: 0.9, t: "상금", n: 2, open: true }]],
+          b: [B("다 움직였어!! 전부 탈락!!!", 120, 50, "", { k: "shout", w: 200 }), B("…얼음.", 245, 145, "b", { k: "whisper", w: 90 })],
+          sfx: [FX("딸깍!", 340, 40, { rot: 8, c: "#3b6fd6", size: 0.7 })],
+        },
+      ],
+    },
   ];
 
   root.WebtoonData = { CHARACTERS, EPISODES };
