@@ -15,6 +15,7 @@ body{height:100dvh;position:relative;isolation:isolate}
 h1,h2,p{margin:0}
 button{color:inherit;cursor:pointer;background:none;border:0;padding:0;font:inherit;line-height:1;position:relative;display:flex;align-items:center;justify-content:center;gap:.32em;touch-action:manipulation}
 button:disabled{cursor:default}
+#leave:disabled{opacity:.4}
 button:focus-visible,.cell:focus-visible{outline:4px solid #5b32cc;outline-offset:1px;box-shadow:0 0 0 6px #fff!important;z-index:12}
 button:not(.cell):enabled:active{translate:0 3px;filter:brightness(.96)}
 img,.icon{display:block;pointer-events:none;flex:none}

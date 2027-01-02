@@ -1,8 +1,8 @@
-import * as L from "./logic.js?v=myd2mstg";
+import * as L from "./logic.js?v=mydwttcc";
 { const names = (window.ZIZZAN?.nicknames || {}); for (const p of L.PILOTS) if (names[p.kid]) p.name = names[p.kid]; }
-import * as E from "./engine.js?v=myd2mstg";
-import * as S from "./share.js?v=myd2mstg";
-import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=myd2mstg";
+import * as E from "./engine.js?v=mydwttcc";
+import * as S from "./share.js?v=mydwttcc";
+import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=mydwttcc";
 const $ = id => document.getElementById(id);
 const PL_KO = { gem: n => "보석 " + n + "개", goblin: n => String(n), slice: n => "피자 " + n + "조각", wave: n => n + "번", star: n => "별 " + n + "개", win: n => n + "승" };
 const plural = (n, one, many) => window.__TD_KO && PL_KO[one] ? PL_KO[one](n) : n + " " + (n === 1 ? one : many || one + (window.__TD_KO ? "" : "s"));

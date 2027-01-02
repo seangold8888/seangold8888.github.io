@@ -257,6 +257,7 @@
     map();
     offer = R.offer(g);
     phase = "choose";
+    $("leave").disabled = false;
     paint();
     if (offer.length === 1) choose(0);
     else {
@@ -272,7 +273,9 @@
     return `<span class="mini ${k}" aria-hidden="true">${many(25, i =>
       `<i class="${aimed.includes(key(i % 5, Math.floor(i / 5))) ? "target" : ""}">${i === 12 ? icon("paw") : ""}</i>`)}</span>`;
   }
+  // Sums told in words ("2의 7배는 □") carry no sign, so their type says it. Same grouping as opOf in game-quiz.js.
   const sign = p => p.type === "story3" ? p.visual.op === "+" ? "add" : "sub" :
+    /^mul/.test(p.type) ? "mul" : /^div/.test(p.type) ? "div" : p.type === "join" ? "add" : /^(split|from10)/.test(p.type) ? "sub" :
     /×/.test(p.text) ? "mul" : /÷/.test(p.text) ? "div" : /[−-]/.test(p.text) ? "sub" : /\+/.test(p.text) ? "add" : "other";
   // Only the first pick counts as knowing it, as in the other games.
   function record(ok, pick) {
@@ -286,9 +289,9 @@
     const step = Math.min(19, Z?.level?.() || 0), signs = Z?.ops?.();
     if (step) [lo, hi] = [Math.max(1, step - 2), step];
     for (let n = 1;; n++) {
-      // A step without the chosen sign, or with every sum used, slowly opens the steps above it.
-      const top = Math.min(19, hi + Math.floor(n / 80));
-      const p = Curriculum.makeProblem(lo + Math.floor(g.rng() * (top - lo + 1)), g.rng);
+      // A step without the chosen sign, or with every sum used, slowly opens the steps around it. Without a choice: only those above.
+      const more = Math.floor(n / 80), top = Math.min(19, hi + more), low = signs ? Math.max(1, lo - more) : lo;
+      const p = Curriculum.makeProblem(low + Math.floor(g.rng() * (top - low + 1)), g.rng);
       const text = ko ? p.text : QuizEN.text(p);
       if (!text || (seen.has(text) && n < 1600) || (signs && n < 1600 && !signs[sign(p)])) continue;
       const choices = GameQuiz.buildChoices(p, g.rng);
@@ -708,6 +711,7 @@
   function go() {
     if (phase !== "ready" || moving !== null || !placed) return false;
     phase = "fight";
+    $("leave").disabled = true;   // A walk of a few seconds cannot be paused.
     $("scouts").replaceChildren();
     pointer = null;
     paint();
