@@ -1,7 +1,7 @@
 "use strict";
 
 // Advance this generation whenever a shared shell or optional game's immutable assets change.
-const CACHE_VERSION = "v409";
+const CACHE_VERSION = "v410";
 const CACHE_PREFIX = "adventure-box-";
 // 큰 그림과 소리(삼국지 배경 200MB+, 궁금해요 낭독 등)는 배포 번호와 따로 둔다.
 // 배포마다 이 캐시를 버리면 기기가 236MB를 다시 받는다.
@@ -4826,7 +4826,7 @@ const OPTIONAL_SHELL = [
   "./sports/index.html",
   "./sports/style.css?v=7",
   "./sports/cover.webp",
-  "./sports/src/main.js?v=9",
+  "./sports/src/main.js?v=10",
   "./sports/src/kids.js?v=1",
   "./sports/src/save.js?v=1",
   "./sports/src/sfx.js?v=2",
@@ -4838,7 +4838,7 @@ const OPTIONAL_SHELL = [
   "./sports/src/layout.js?v=1",
   "./sports/src/banner-queue.js?v=1",
   "./sports/src/render/pose-card.js?v=1",
-  "./sports/src/events/index.js?v=9",
+  "./sports/src/events/index.js?v=10",
   "./sports/src/events/jumprope.js?v=3",
   "./sports/src/events/jumprope-rules.js?v=2",
   "./sports/src/camera/pose.js?v=1",
@@ -4872,10 +4872,10 @@ const OPTIONAL_SHELL = [
   "./sports/art/cheer4.webp?v=1",
   "./sports/art/run2.webp?v=1",
   "./sports/art/run4.webp?v=1",
-  "./sports/src/events/baseball.js?v=7",
+  "./sports/src/events/baseball.js?v=8",
   "./sports/src/events/baseball-rules.js?v=1",
   "./sports/src/events/baseball-sfx.js?v=2",
-  "./sports/src/views/baseball-stage.js?v=5",
+  "./sports/src/views/baseball-stage.js?v=6",
   "./sports/art/jaei/swing.json?v=2",
   "./sports/art/jaei/swing.webp?v=2",
   "./sports/art/jaei/batidle.json?v=2",
