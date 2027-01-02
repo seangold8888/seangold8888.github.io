@@ -103,3 +103,16 @@ test("공룡 화산섬은 쓰구미 메카를 이겨야 열리고, 티라노를 
   assert.ok(drops.every(id => back.owned.includes(id)), "선물은 저장에 남는다");
   assert.ok(S.missionOpen(S.normalise(Object.assign({}, s, { best: { "volcano:rescue": 3 } }), D), D, 0, 0));
 });
+
+// 01-02: 가면·깃·무기를 몸에 맞추는 기준점이 모든 자세에 있어야 한다(없으면 아이템이 엉뚱한 데 뜬다).
+test("every hero pose knows its eyes, neck and hand", () => {
+  Object.entries(D.HEROES).forEach(([kid, h]) => {
+    Object.entries(h.poses).forEach(([pose, p]) => {
+      const at = kid + " " + pose;
+      assert.equal(p.eyes && p.eyes.length, 4, at + " eyes"); assert.ok(p.eyes[2] - p.eyes[0] > 0.08, at + " faces right");
+      assert.equal(p.neck && p.neck.length, 3, at + " neck"); assert.ok(p.neck[1] > p.eyes[1] + 0.08, at + " neck is below the eyes");
+      assert.equal(p.hand && p.hand.length, 3, at + " hand"); [...p.eyes, p.neck[0], p.neck[1], p.hand[0], p.hand[1]].forEach(v => assert.ok(v > 0 && v < 1, at));
+    });
+    if (h.own) assert.ok(h.poses.armed, kid + " has an empty-handed attack picture");
+  });
+});

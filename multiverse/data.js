@@ -34,44 +34,47 @@
   ];
 
   // 영웅 그림의 기준점(그림 크기에 대한 비율). 발바닥 가운데가 서 있는 자리다.
-  // head: 마스크(눈 높이), chest: 가슴 마크, back: 망토 붙는 어깨, hand: 무기 잡는 손.
+  // eyes: 두 눈동자(가면·고글·머리띠를 여기에 맞춘다), neck: 목과 몸 기울기(망토 깃), chest: 가슴 마크,
+  // hand: 무기 잡는 주먹과 팔뚝 각도(도), fist: 가슴 앞에 든 다른 주먹. armed: 손이 빈 공격 그림(잠자리채·공이 그려진 공격 대신).
   // 사촌 넷: 윤찬 10세, 재이 8세, 윤건 7세, 태오 5세. scale은 화면 속 키(나이 차이).
   var HERO_ORDER = ["yunchan", "jaei", "yungeon", "taeo"];
   // 동료를 따로 고르지 않으면 짝꿍이 따라온다.
   var BUDDY = { jaei: "taeo", taeo: "jaei", yunchan: "yungeon", yungeon: "yunchan" };
   var HEROES = {
-    yunchan: { name: "윤찬", age: 10, color: "#58c8ff", hp: 125, speed: 330, power: 13, scale: 1.06,
+    yunchan: { name: "윤찬", age: 10, own: "net", color: "#58c8ff", hp: 125, speed: 330, power: 13, scale: 1.06,
       poses: {
-        idle:    { src: "art/yunchan-idle.webp",    head: [0.550, 0.250], chest: [0.500, 0.430], back: [0.200, 0.370], hand: [0.890, 0.330] },
-        run:     { src: "art/yunchan-run.webp",     head: [0.640, 0.250], chest: [0.500, 0.430], back: [0.130, 0.360], hand: [0.920, 0.375] },
-        attack:  { src: "art/yunchan-attack.webp?v=2",  head: [0.460, 0.250], chest: [0.450, 0.440], back: [0.290, 0.370], hand: [0.680, 0.400] },
-        special: { src: "art/yunchan-special.webp", head: [0.500, 0.240], chest: [0.500, 0.460], back: [0.320, 0.370], hand: [0.890, 0.140] },
-        hurt:    { src: "art/yunchan-hurt.webp",    head: [0.420, 0.230], chest: [0.480, 0.430], back: [0.220, 0.360], hand: [0.690, 0.150] }
+        idle:    { src: "art/yunchan-idle.webp",    chest: [0.500, 0.430], eyes: [0.465, 0.215, 0.645, 0.215], neck: [0.46, 0.35, 0], hand: [0.89, 0.34,-72], fist: [0.41, 0.405] },
+        run:     { src: "art/yunchan-run.webp",     chest: [0.500, 0.430], eyes: [0.605, 0.22, 0.76, 0.222], neck: [0.545, 0.365, 0], hand: [0.91, 0.39,-50] },
+        attack:  { src: "art/yunchan-attack.webp?v=2",  chest: [0.450, 0.440], eyes: [0.43, 0.233, 0.56, 0.233], neck: [0.46, 0.365, 0], hand: [0.68, 0.40,-60] },
+        armed:   { src: "art/yunchan-attack-armed.webp", chest: [0.46, 0.46], eyes: [0.505, 0.228, 0.645, 0.228], neck: [0.49, 0.365, 0], hand: [0.825, 0.365,-73], fist: [0.45, 0.415] },
+        special: { src: "art/yunchan-special.webp", chest: [0.500, 0.460], eyes: [0.525, 0.225, 0.67, 0.225], neck: [0.53, 0.37, 0], hand: [0.885, 0.17,-73] },
+        hurt:    { src: "art/yunchan-hurt.webp",    chest: [0.480, 0.430], eyes: [0.33, 0.275, 0.44, 0.242], neck: [0.41, 0.40,-12], hand: [0.645, 0.17,-68] }
       } },
     jaei: { name: "재이", age: 8, color: "#c79bff", hp: 120, speed: 330, power: 12, scale: 1,
       poses: {
-        idle:    { src: "art/jaei-idle.webp",    head: [0.560, 0.165], chest: [0.510, 0.400], back: [0.320, 0.320], hand: [0.880, 0.280] },
-        run:     { src: "art/jaei-run.webp",     head: [0.610, 0.175], chest: [0.520, 0.400], back: [0.250, 0.320], hand: [0.930, 0.330] },
-        attack:  { src: "art/jaei-attack.webp",  head: [0.445, 0.165], chest: [0.360, 0.400], back: [0.200, 0.320], hand: [0.830, 0.330] },
-        special: { src: "art/jaei-special.webp", head: [0.530, 0.195], chest: [0.500, 0.470], back: [0.380, 0.350], hand: [0.900, 0.100] },
-        hurt:    { src: "art/jaei-hurt.webp",    head: [0.420, 0.175], chest: [0.500, 0.420], back: [0.260, 0.330], hand: [0.720, 0.120] }
+        idle:    { src: "art/jaei-idle.webp",    chest: [0.510, 0.400], eyes: [0.505, 0.183, 0.665, 0.183], neck: [0.51, 0.315, 0], hand: [0.905, 0.285,-83], fist: [0.48, 0.385] },
+        run:     { src: "art/jaei-run.webp",     chest: [0.520, 0.400], eyes: [0.55, 0.19, 0.68, 0.19], neck: [0.55, 0.325, 0], hand: [0.925, 0.34,-59] },
+        attack:  { src: "art/jaei-attack.webp",  chest: [0.360, 0.400], eyes: [0.385, 0.185, 0.505, 0.185], neck: [0.33, 0.31, 0], hand: [0.835, 0.33, 0] },
+        special: { src: "art/jaei-special.webp", chest: [0.500, 0.470], eyes: [0.515, 0.198, 0.67, 0.198], neck: [0.51, 0.335, 0], hand: [0.89, 0.10,-67] },
+        hurt:    { src: "art/jaei-hurt.webp",    chest: [0.500, 0.420], eyes: [0.345, 0.207, 0.44, 0.175], neck: [0.41, 0.335,-16], hand: [0.735, 0.15,-58] }
       } },
-    yungeon: { name: "윤건", age: 7, color: "#ffb13b", hp: 115, speed: 355, power: 11, scale: 0.96,
+    yungeon: { name: "윤건", age: 7, own: "ball", color: "#ffb13b", hp: 115, speed: 355, power: 11, scale: 0.96,
       poses: {
-        idle:    { src: "art/yungeon-idle.webp",    head: [0.540, 0.240], chest: [0.500, 0.460], back: [0.260, 0.380], hand: [0.890, 0.360] },
-        run:     { src: "art/yungeon-run.webp",     head: [0.570, 0.230], chest: [0.500, 0.460], back: [0.210, 0.380], hand: [0.910, 0.420] },
-        attack:  { src: "art/yungeon-attack.webp?v=2",  head: [0.480, 0.310], chest: [0.340, 0.500], back: [0.160, 0.470], hand: [0.470, 0.460] },
-        special: { src: "art/yungeon-special.webp", head: [0.500, 0.240], chest: [0.500, 0.480], back: [0.380, 0.400], hand: [0.870, 0.160] },
-        hurt:    { src: "art/yungeon-hurt.webp",    head: [0.440, 0.240], chest: [0.490, 0.460], back: [0.220, 0.390], hand: [0.770, 0.200] }
+        idle:    { src: "art/yungeon-idle.webp",    chest: [0.500, 0.460], eyes: [0.465, 0.24, 0.645, 0.24], neck: [0.455, 0.365, 0], hand: [0.89, 0.365,-62], fist: [0.41, 0.42] },
+        run:     { src: "art/yungeon-run.webp",     chest: [0.500, 0.460], eyes: [0.52, 0.239, 0.66, 0.239], neck: [0.51, 0.37, 0], hand: [0.915, 0.395,-46] },
+        attack:  { src: "art/yungeon-attack.webp?v=2",  chest: [0.400, 0.480], eyes: [0.435, 0.24, 0.565, 0.24], neck: [0.42, 0.365, 0], hand: [0.47, 0.46,180] },
+        armed:   { src: "art/yungeon-attack-armed.webp", chest: [0.40, 0.47], eyes: [0.41, 0.24, 0.56, 0.24], neck: [0.40, 0.37, 0], hand: [0.865, 0.385, 0] },
+        special: { src: "art/yungeon-special.webp", chest: [0.500, 0.480], eyes: [0.51, 0.243, 0.67, 0.243], neck: [0.52, 0.375, 0], hand: [0.89, 0.205,-73] },
+        hurt:    { src: "art/yungeon-hurt.webp",    chest: [0.490, 0.460], eyes: [0.365, 0.295, 0.48, 0.268], neck: [0.43, 0.41,-10], hand: [0.73, 0.21,-58] }
       } },
     taeo: { name: "태오", age: 5, color: "#ff6b5b", hp: 110, speed: 350, power: 11, scale: 0.92,
       chants: ["안킬로해머!", "스밀로클로 발싸!", "퀀텀해로우 발싸!", "마임마임 발싸!", "래터킥 냅터킥 쓰구미~"],
       poses: {
-        idle:    { src: "art/taeo-idle.webp",    head: [0.550, 0.270], chest: [0.490, 0.480], back: [0.230, 0.420], hand: [0.890, 0.380] },
-        run:     { src: "art/taeo-run.webp",     head: [0.550, 0.270], chest: [0.500, 0.480], back: [0.190, 0.420], hand: [0.900, 0.450] },
-        attack:  { src: "art/taeo-attack.webp",  head: [0.410, 0.270], chest: [0.320, 0.480], back: [0.150, 0.420], hand: [0.740, 0.390] },
-        special: { src: "art/taeo-special.webp", head: [0.470, 0.260], chest: [0.510, 0.500], back: [0.380, 0.390], hand: [0.890, 0.200] },
-        hurt:    { src: "art/taeo-hurt.webp",    head: [0.450, 0.280], chest: [0.490, 0.450], back: [0.200, 0.400], hand: [0.810, 0.210] }
+        idle:    { src: "art/taeo-idle.webp",    chest: [0.490, 0.480], eyes: [0.47, 0.25, 0.65, 0.25], neck: [0.46, 0.375, 0], hand: [0.895, 0.375,-69], fist: [0.41, 0.43] },
+        run:     { src: "art/taeo-run.webp",     chest: [0.500, 0.480], eyes: [0.53, 0.25, 0.675, 0.25], neck: [0.51, 0.375, 0], hand: [0.92, 0.435,-53] },
+        attack:  { src: "art/taeo-attack.webp",  chest: [0.390, 0.480], eyes: [0.385, 0.25, 0.53, 0.25], neck: [0.385, 0.375, 0], hand: [0.73, 0.365,-70], fist: [0.33, 0.43] },
+        special: { src: "art/taeo-special.webp", chest: [0.510, 0.500], eyes: [0.51, 0.25, 0.66, 0.25], neck: [0.51, 0.38, 0], hand: [0.89, 0.175,-69] },
+        hurt:    { src: "art/taeo-hurt.webp",    chest: [0.490, 0.450], eyes: [0.46, 0.25, 0.595, 0.25], neck: [0.49, 0.375,-5], hand: [0.815, 0.21,-67] }
       } }
   };
 

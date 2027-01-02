@@ -83,6 +83,25 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     capeCache[key] = c;
     return c;
   }
+  // 입는 그림(01-02 뮤즈): [시트 x, 폭, 높이]. 가면·깃은 회색 천에 아이템 색을 곱한다(단추는 금색 그대로).
+  var WEAR_SRC = "art/wear-v1.webp?v=1";
+  var WEAR = { mask: [0, 188, 102], goggle: [192, 190, 94], cat: [386, 172, 137], bug: [562, 192, 142], dino: [758, 178, 151], collar: [940, 251, 152], web: [1195, 239, 124], shield: [1438, 158, 174] };
+  var wearCache = {};
+  function wearArt(name, color) {
+    var im = image(WEAR_SRC), key = name + (color || ""), o = WEAR[name];
+    if (!ready(im)) return null;
+    if (wearCache[key]) return wearCache[key];
+    var c = document.createElement("canvas"), g = c.getContext("2d");
+    function put() { g.drawImage(im, o[0], 0, o[1], o[2], 0, 0, o[1], o[2]); }
+    c.width = o[1]; c.height = o[2]; put();
+    if (color) {
+      g.globalCompositeOperation = "multiply"; g.fillStyle = color; g.fillRect(0, 0, o[1], o[2]);
+      g.globalCompositeOperation = "destination-in"; put(); g.globalCompositeOperation = "source-over";
+      if (name === "collar") { g.beginPath(); g.arc(95.5, 88, 22, 0, Math.PI * 2); g.clip(); put(); }
+    }
+    wearCache[key] = c;
+    return c;
+  }
   // 맞았을 때 번쩍이는 흰 그림을 한 번만 만들어 둔다(사파리 캔버스는 filter를 못 쓴다).
   var whiteCache = {};
   function whiteOf(im) {
@@ -106,7 +125,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     Object.keys(D.BOSSES).forEach(function (k) { image(D.BOSSES[k].src); });
     D.WORLDS.forEach(function (w) { image(w.bg); });
     image("art/cage.webp?v=1"); image("art/cage-open.webp?v=1"); image("art/pals-v1.webp?v=1"); image("art/icons-v1.webp?v=1");
-    Object.keys(GEAR).forEach(function (k) { image(GEAR[k][0]); });
+    Object.keys(GEAR).forEach(function (k) { image(GEAR[k][0]); }); image(WEAR_SRC);
     D.HERO_ORDER.forEach(function (kid) { image("art/" + kid + "-run2.webp?v=1"); image("art/" + kid + "-run3.webp?v=1"); });
   }
 
@@ -1353,10 +1372,12 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
   }
 
   // ---------- 그리기 ----------
-  // 영웅 한 명: 망토(뒤) → 그림 → 가슴 마크·마스크·무기(앞). 그림은 오른쪽을 본다.
+  // 영웅 한 명: 망토(뒤) → 그림 → 망토 깃·가슴 마크 → 얼굴과 주먹을 한 번 더(깃이 턱·손을 안 덮게) → 가면 → 무기. 그림은 오른쪽을 본다.
   function drawHero(g, kid, pose, x, y, h, facing, outfit, t, opt) {
     opt = opt || {};
     var def = D.HEROES[kid], pd = def.poses[pose] || def.poses.idle;
+    var weapon = outfit && outfit.weapon ? itemById(outfit.weapon) : null;
+    if (pose === "attack" && weapon && def.poses.armed) { if (weapon.kind === def.own) weapon = null; else if (ready(image(def.poses.armed.src))) pd = def.poses.armed; }   // 그림 속에 이미 든 무기와 겹치지 않게
     var im = image(pd.src);
     var ok = ready(im);
     var w = ok ? h * im.naturalWidth / im.naturalHeight : h * 0.5;
@@ -1367,7 +1388,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (opt.mv) { g.translate(opt.mv.dx, 0); g.rotate(opt.mv.rot); g.scale(2 - opt.mv.sy, opt.mv.sy); }   // 발 기준 기울임·눌림(그리기만)
     if (opt.alpha !== undefined) g.globalAlpha = opt.alpha;
     var cape = outfit && outfit.cape ? itemById(outfit.cape) : null;
-    if (cape) drawCape(g, cape, at(pd.back), h, t, pose);
+    if (cape) drawCape(g, cape, at(pd.neck), h, t, pose);
     if (opt.aura) {
       var grd = g.createRadialGradient(0, -h * 0.5, 10, 0, -h * 0.5, h * 0.75);
       grd.addColorStop(0, opt.aura + "cc"); grd.addColorStop(1, opt.aura + "00");
@@ -1383,9 +1404,20 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     } else {
       g.fillStyle = def.color; g.beginPath(); g.ellipse(0, -h * 0.5, w * 0.35, h * 0.48, 0, 0, Math.PI * 2); g.fill();
     }
+    function again(x, y, rx, ry, turn) { if (!ok) return; g.save(); g.beginPath(); g.ellipse(x, y, rx, ry, turn || 0, 0, Math.PI * 2); g.clip(); g.drawImage(im, -iw / 2, -h, iw, h); g.restore(); }
+    g.imageSmoothingQuality = "high";
+    var eye = at(pd.eyes), far = at(pd.eyes.slice(2)), unit = Math.hypot(far[0] - eye[0], far[1] - eye[1]), tilt = Math.atan2(far[1] - eye[1], far[0] - eye[0]);
+    var hand = at(pd.hand), arm = (pd.hand[2] || 0) * Math.PI / 180;
+    var collar = cape && wearArt("collar", CAPE_TOP[cape.color] || cape.color);
+    if (collar) {
+      var n = at(pd.neck), cs = h * 0.29 / collar.width;
+      g.save(); g.translate(n[0], n[1]); g.rotate(pd.neck[2] * Math.PI / 180); g.scale(cs, cs * 0.92); g.drawImage(collar, -113, -35); g.restore();
+      again(n[0] + h * 0.004, n[1] - h * 0.014, h * 0.05, h * 0.03);   // 목은 깃 뒤쪽보다 앞
+    }
     var emblem = outfit && outfit.emblem ? itemById(outfit.emblem) : null;
     if (emblem) {
-      var c = at(pd.chest), r = h * 0.05;
+      var c = at(pd.chest), r = h * (collar ? 0.042 : 0.046);
+      if (collar) c[1] += h * 0.045;
       g.save(); g.translate(c[0], c[1]); g.scale(facing, 1);
       var badge = gearCell(g, "emblem", gearIndex(emblem), -r * 1.35, -r * 1.35, r * 2.7, r * 2.7);
       g.restore();
@@ -1397,30 +1429,40 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       g.fillText(emblem.icon, 0, r * 0.08); g.restore();
       }
     }
+    if (collar) again(eye[0] + Math.sin(tilt) * unit * 0.45, eye[1] - Math.cos(tilt) * unit * 0.45, unit * 1.72, unit * 1.66, tilt);
+    if (pd.fist && (collar || emblem)) { var f = at(pd.fist); again(f[0], f[1], h * 0.037, h * 0.042, 0.5); }
     var mask = outfit && outfit.mask ? itemById(outfit.mask) : null;
-    if (mask) drawMask(g, mask, at(pd.head), h);
-    var weapon = outfit && outfit.weapon ? itemById(outfit.weapon) : null;
-    if (weapon && !weaponArt(g, weapon, at(pd.hand), h, pose, ok && function () { g.drawImage(im, -iw / 2, -h, iw, h); })) drawWeapon(g, weapon, at(pd.hand), h, pose, t);
+    if (mask) { g.save(); g.translate(eye[0], eye[1]); g.rotate(tilt); drawMask(g, mask, unit); g.restore(); }
+    if (weapon && !weaponArt(g, weapon, hand, arm, h, pose, w, function () { again(hand[0], hand[1], h * 0.052, h * 0.052); })) drawWeapon(g, weapon, hand, h, pose, t);
     g.restore();
   }
-  // 무기 그림: [시트 칸, 크기(키 비율), 쥐는 곳 x·y(칸 비율), 평소 각도, 공격 각도]. 자루가 있는 것은 주먹을 그 위에 다시 그린다.
-  var HOLD = { shield: [0, 0.26, 0.42, 0.5, 0, 0], hammer: [1, 0.35, 0.5, 0.84, 0.3, 1.25], blade: [2, 0.4, 0.5, 0.86, 0.35, 1.5], web: [3, 0.17, 0.4, 0.5, -0.1, 0], net: [4, 0.42, 0.5, 0.88, 0.3, 1.3], ball: [5, 0.24, 0.6, 0.5, 0, 0] };
-  function weaponArt(g, weapon, p, h, pose, body) {
-    var o = HOLD[weapon.kind], s = h * o[1];
-    g.save(); g.translate(p[0], p[1]); g.rotate(pose === "attack" ? o[5] : o[4]);
-    var ok = gearCell(g, "weapon", o[0], -s * o[2], -s * o[3], s, s);
+  // 무기 그림. 자루가 있는 것은 [시트 칸, 크기(키 비율), 쥐는 곳 x·y(칸 비율)] — 주먹을 자루 위에 다시 그려 쥔 것처럼 보인다.
+  // 방패·발사기는 팔뚝에 차고, 불꽃 축구공은 발 앞에서 굴린다(공격 때는 찬 공이 손 앞으로).
+  var HOLD = { hammer: [1, 0.35, 0.5, 0.8], blade: [2, 0.42, 0.5, 0.84], net: [4, 0.42, 0.5, 0.84] };
+  function weaponArt(g, weapon, p, arm, h, pose, w, fist) {
+    var o = HOLD[weapon.kind], ok, a, s, act = pose === "attack";
+    g.save();
+    if (o) {
+      s = h * o[1]; g.translate(p[0], p[1]); g.rotate(act ? Math.max(1, arm + 1.9) : pose === "hurt" ? 0.5 : 0.3);
+      ok = gearCell(g, "weapon", o[0], -s * o[2], -s * o[3], s, s);
+    } else if (weapon.kind === "web") {
+      if ((ok = a = wearArt("web"))) { s = h * 0.155 / a.width; g.translate(p[0], p[1]); g.rotate(arm); g.scale(s, s); g.drawImage(a, -a.width - h * 0.012 / s, -61); }
+    } else if (weapon.kind === "shield") {
+      if ((ok = a = wearArt("shield"))) { s = h * 0.27 / a.height; g.translate(p[0] - Math.cos(arm) * h * 0.035 + h * 0.03, p[1] - Math.sin(arm) * h * 0.05); g.rotate(act ? 0.05 : 0); g.scale(s, s); g.drawImage(a, -a.width / 2, -a.height / 2); }
+    } else { s = h * 0.24; if (act) g.translate(p[0], p[1]); else g.translate(w / 2 + h * 0.03, -h * 0.09); ok = gearCell(g, "weapon", 5, -s * 0.6, -s * 0.5, s, s); }
     g.restore();
-    if (ok && body && o[3] > 0.6) { g.save(); g.beginPath(); g.arc(p[0], p[1], h * 0.042, 0, Math.PI * 2); g.clip(); body(); g.restore(); }
-    return ok;
+    if (ok && fist && (o || weapon.kind === "web")) fist();
+    return !!ok;
   }
   // 망토 그림: 어깨(칸 위쪽 매듭)를 축으로 흔들린다. 달리기·공격은 날리는 칸, 무지개·용암은 늘어진 칸을 눕힌다.
+  var CAPE_TOP = { rainbow: "#f0323c", lava: "#c22a22" };   // 깃 색 = 그 망토의 어깨 쪽 색
   var CAPE_AT = [[0.82, 0.06], [0.93, 0.04], [0.81, 0.06], [0.81, 0.06]];
   function drawCape(g, cape, p, h, t, pose) {
     var fly = pose === "run" || pose === "attack", art = capeArt(cape, fly);
     if (art) {
       var own = cape.color === "rainbow" ? 2 : cape.color === "lava" ? 3 : 0, a = CAPE_AT[own || (fly ? 1 : 0)];
       var ch = h * (pose === "hurt" ? 0.5 : fly && !own ? 0.6 : 0.62), cw = ch * art.width / art.height;
-      g.save(); g.translate(p[0] + h * 0.045, p[1] - h * 0.02);
+      g.save(); g.translate(p[0] + h * 0.02, p[1] + h * 0.005);
       g.rotate((own && fly ? 0.5 : pose === "hurt" ? 0.2 : fly ? 0.06 : 0.07) + Math.sin(t * (fly ? 9 : 2.4)) * (fly ? 0.07 : 0.03));
       g.transform(1, 0, Math.sin(t * (fly ? 9 : 2.4) - 1) * 0.05, 1, 0, 0);
       g.drawImage(art, -cw * a[0], -ch * a[1], cw, ch);
@@ -1429,7 +1471,7 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     }
     var sway = Math.sin(t * 5) * h * 0.03 + (pose === "run" ? h * 0.08 : 0) + (pose === "attack" ? h * 0.05 : 0);
     var len = h * (pose === "hurt" ? 0.45 : 0.56);
-    var x0 = p[0], y0 = p[1];
+    var x0 = p[0] - h * 0.06, y0 = p[1];
     g.beginPath();
     g.moveTo(x0 + h * 0.07, y0 - h * 0.01);
     g.quadraticCurveTo(x0 - h * 0.05, y0 + len * 0.5, x0 - h * 0.14 - sway, y0 + len);
@@ -1461,55 +1503,18 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
       for (var i = 0; i < 6; i++) { var sx = x0 - h * 0.02 - sway * (i / 6) + Math.sin(i * 7) * h * 0.04, sy = y0 + len * (0.2 + i * 0.13); g.beginPath(); g.arc(sx, sy, h * 0.008, 0, Math.PI * 2); g.fill(); }
     }
   }
-  function drawMask(g, mask, p, h) {
-    var x = p[0], y = p[1], mw = h * 0.2, mh = h * 0.055;
-    if (mask.ears) {
-      g.fillStyle = mask.color;
-      [[-1, -0.07], [1, -0.07]].forEach(function (s) {
-        g.beginPath(); g.moveTo(x + s[0] * mw * 0.22, y - h * 0.09); g.lineTo(x + s[0] * mw * 0.48, y - h * 0.19); g.lineTo(x + s[0] * mw * 0.5, y - h * 0.08); g.closePath(); g.fill();
-      });
+  // 얼굴에 쓰는 것: 원점 = 왼쪽(가까운) 눈동자, u = 두 눈 사이. 눈구멍 둘이 두 눈에 딱 맞는다. 머리띠는 [가운데 x, 띠 위 y, 띠 폭].
+  var BAND = { cat: [90, 32, 133], bug: [95, 47, 121], dino: [92, 68, 130] };
+  function drawMask(g, mask, u) {
+    var band = mask.ears ? "cat" : mask.antenna ? "bug" : mask.crest ? "dino" : "", e = mask.goggle ? [94, 56.5, 162, 44.5] : [87, 56, 158, 47.5], a, s;
+    if (!mask.antenna && !mask.crest && (a = wearArt(mask.goggle ? "goggle" : "mask", mask.goggle ? "" : MASK_TINT[mask.color] || mask.color))) {
+      g.save(); s = u / Math.hypot(e[2] - e[0], e[3] - e[1]); g.rotate(-Math.atan2(e[3] - e[1], e[2] - e[0])); g.scale(s, s); g.drawImage(a, -e[0], -e[1]); g.restore();
     }
-    if (mask.crest) {
-      // 공룡 볏: 머리 위에 뾰족뾰족한 등지느러미 네 개.
-      for (var k = 0; k < 4; k++) {
-        var cx = x - mw * 0.36 + k * mw * 0.24, tall = h * (0.075 + (k === 1 || k === 2 ? 0.03 : 0));
-        g.fillStyle = mask.color; g.strokeStyle = "rgba(90,30,10,0.6)"; g.lineWidth = h * 0.006;
-        g.beginPath(); g.moveTo(cx - mw * 0.12, y - h * 0.075); g.quadraticCurveTo(cx - mw * 0.02, y - h * 0.075 - tall, cx + mw * 0.03, y - h * 0.075 - tall);
-        g.quadraticCurveTo(cx + mw * 0.05, y - h * 0.075 - tall * 0.4, cx + mw * 0.12, y - h * 0.075); g.closePath(); g.fill(); g.stroke();
-        g.fillStyle = "#ffd84a"; g.beginPath(); g.arc(cx + mw * 0.01, y - h * 0.075 - tall * 0.8, h * 0.008, 0, Math.PI * 2); g.fill();
-      }
-      return;
-    }
-    if (mask.antenna) {
-      // 곤충 더듬이: 머리 위로 휘어진 두 줄과 끝 방울
-      g.strokeStyle = mask.color; g.lineWidth = h * 0.012; g.lineCap = "round";
-      [[-1], [1]].forEach(function (s) {
-        g.beginPath(); g.moveTo(x + s[0] * mw * 0.18, y - h * 0.08);
-        g.quadraticCurveTo(x + s[0] * mw * 0.5, y - h * 0.2, x + s[0] * mw * 0.7, y - h * 0.22); g.stroke();
-        g.fillStyle = "#ff5e7a"; g.beginPath(); g.arc(x + s[0] * mw * 0.7, y - h * 0.22, h * 0.02, 0, Math.PI * 2); g.fill();
-      });
-      return;
-    }
-    if (mask.goggle) {
-      g.strokeStyle = "#2a2140"; g.lineWidth = h * 0.012;
-      g.beginPath(); g.moveTo(x - mw * 0.55, y); g.lineTo(x + mw * 0.55, y); g.stroke();
-      [-0.24, 0.24].forEach(function (o) {
-        g.fillStyle = "rgba(88,214,255,0.45)"; g.beginPath(); g.arc(x + o * mw, y, h * 0.035, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = mask.color; g.lineWidth = h * 0.012; g.stroke();
-      });
-      return;
-    }
-    g.fillStyle = mask.color;
-    g.beginPath();
-    g.moveTo(x - mw * 0.5, y - mh * 0.2);
-    g.quadraticCurveTo(x, y - mh * 0.9, x + mw * 0.5, y - mh * 0.2);
-    g.quadraticCurveTo(x + mw * 0.45, y + mh * 0.8, x + mw * 0.08, y + mh * 0.35);
-    g.quadraticCurveTo(x, y + mh * 0.15, x - mw * 0.08, y + mh * 0.35);
-    g.quadraticCurveTo(x - mw * 0.45, y + mh * 0.8, x - mw * 0.5, y - mh * 0.2);
-    g.fill();
-    g.fillStyle = "#ffffff";
-    [-0.22, 0.22].forEach(function (o) { g.beginPath(); g.ellipse(x + o * mw, y + mh * 0.05, mw * 0.11, mh * 0.34, o * 0.6, 0, Math.PI * 2); g.fill(); });
+    if (band && (a = wearArt(band))) {   // 띠 끝은 귀 위 머리카락 속으로
+      g.save(); g.beginPath(); g.rect(-u * 4, -u * 5, u * 8, u * (band === "cat" ? 4.4 : 4.15)); g.clip();
+      s = u * 2.95 / BAND[band][2]; g.translate(u * 0.02, -u * 2.0); g.scale(s, s); g.drawImage(a, -BAND[band][0], -BAND[band][1]); g.restore(); }
   }
+  var MASK_TINT = { "#1d2440": "#3a4680" };   // 남색은 천에 곱하면 새까매져서 조금 밝게
   function drawWeapon(g, weapon, p, h, pose, t) {
     var x = p[0], y = p[1];
     g.save(); g.translate(x, y);
@@ -2860,7 +2865,11 @@ import { createFamilySkillPlayer, familySkillLine } from '../assets/audio/family
     if (it.slot === "cape") {
       var art = capeArt(it, false); ok = !!art;
       if (ok) g.drawImage(art, 80 - 78 * art.width / art.height, 2, 156 * art.width / art.height, 156);
-    } else if (it.slot === "mask") drawMask(g, it, [80, it.antenna ? 132 : it.crest ? 122 : it.ears ? 116 : 80], it.antenna || it.crest || it.ears ? 520 : 620);
+    } else if (it.slot === "mask") {
+      var band = wearArt(it.antenna ? "bug" : "dino"); ok = !!band;
+      if (ok && (it.antenna || it.crest)) { i = 148 / band.width; g.drawImage(band, 6, 80 - band.height * i / 2, 148, band.height * i); }
+      else { i = it.ears ? 46 : 54; g.translate(80 - i * 0.38, it.ears ? 126 : 84); drawMask(g, it, i); }
+    }
     else if (it.slot === "fx") {
       var gr = g.createRadialGradient(80, 80, 0, 80, 80, 78); gr.addColorStop(0, "#ffffff"); gr.addColorStop(0.25, tone(it.color, 1)); gr.addColorStop(0.6, tone(it.color, 0.45)); gr.addColorStop(1, tone(it.color, 0));
       g.fillStyle = gr; g.fillRect(0, 0, 160, 160);

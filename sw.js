@@ -1,7 +1,7 @@
 "use strict";
 
 // Advance this generation whenever a shared shell or optional game's immutable assets change.
-const CACHE_VERSION = "v410";
+const CACHE_VERSION = "v411";
 const CACHE_PREFIX = "adventure-box-";
 // 큰 그림과 소리(삼국지 배경 200MB+, 궁금해요 낭독 등)는 배포 번호와 따로 둔다.
 // 배포마다 이 캐시를 버리면 기기가 236MB를 다시 받는다.
@@ -1067,9 +1067,9 @@ const CORE_SHELL = [
   "./multiverse/",
   "./multiverse/index.html",
   "./multiverse/style.css?v=11",
-  "./multiverse/data.js?v=8",
+  "./multiverse/data.js?v=9",
   "./multiverse/save.js?v=3",
-  "./multiverse/game.js?v=quiz-11",
+  "./multiverse/game.js?v=quiz-12",
   "./assets/audio/family-skill-voices.js?v=4",
   "./multiverse/art/cover.webp",
   "./multiverse/art/jaei-idle.webp",
@@ -4481,6 +4481,9 @@ const OPTIONAL_SHELL = [
   "./multiverse/art/taeo-special.webp",
   "./multiverse/art/capes-v1.webp?v=1",
   "./multiverse/art/weapons-v1.webp?v=1",
+  "./multiverse/art/wear-v1.webp?v=1",
+  "./multiverse/art/yunchan-attack-armed.webp",
+  "./multiverse/art/yungeon-attack-armed.webp",
   "./multiverse/art/emblems-v1.webp?v=1",
   "./multiverse/art/jaei-run2.webp?v=1",
   "./multiverse/art/jaei-run3.webp?v=1",
