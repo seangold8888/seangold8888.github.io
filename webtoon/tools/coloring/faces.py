@@ -72,11 +72,21 @@ def face_line(path):
     out[..., :3] = 255
     out[..., 3] = alpha
     out[line] = [40, 40, 40, 255]
+    # 재이의 베이지 머리띠: 색칠할 수 있게 테두리만 남긴다.
+    beige = mimg((rgb[..., 0] - rgb[..., 2] > 25) & (rgb[..., 0] > 120) & (alpha > 128))
+    beige = beige.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(5))
+    band = np.asarray(beige) > 0
+    if band.sum() > 500:
+        edge = (np.asarray(beige.filter(ImageFilter.MaxFilter(5))) > 0) & ~band
+        out[band] = [255, 255, 255, 255]
+        out[edge] = [40, 40, 40, 255]
     return Image.fromarray(out, 'RGBA')
 
 
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for p in sorted(glob.glob(os.path.join(SRC, '*.webp'))):
+        if p.endswith('-drawing.webp'):  # 머리띠를 그리기 전 원본
+            continue
         face_line(p).save(os.path.join(OUT, os.path.basename(p)), lossless=True)
         print(os.path.basename(p))

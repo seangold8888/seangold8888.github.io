@@ -103,7 +103,8 @@ test("기존 게임 링크·티켓 게임과 상시 개방 구분을 보존한�
     "sanguo/", "magic/", "princess/", "slime/", "usa/", "onecard/", "plane/", "dive/", "ages/", "topping/", "zizzan/", "sports/", "sleigh/", "pizzadogs/", "yut/"
   ];
   ticketRoutes.forEach((route) => {
-    const query=route==='princess/'?'\\?heads=natural&amp;v=picnic-1':'';
+    // 피자 강아지는 새로 빌드할 때마다 ?v=빌드번호 가 바뀐다.
+    const query=route==='princess/'?'\\?heads=natural&amp;v=picnic-1':route==='pizzadogs/'?'(?:\\?v=[0-9a-f]+)?':'';
     assert.match(html, new RegExp('class="card [^"]*" href="' + route.replace("/", "\\/") + query + '"'));
   });
   // 이야기 극장·영어 그림책(story/)은 2026-12-11에 궁금해요(wonder/)로 바뀌었다.

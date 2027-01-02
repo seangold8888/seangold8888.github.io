@@ -1,6 +1,6 @@
 // 「오늘도 우리 집」 그림 엔진.
 // 캐릭터 얼굴은 아이가 연필로 그린 가족 얼굴 그림(재이·할머니·엄마·아빠·할아버지·태오)을 오려 낸 그림(faces/*.webp)을
-// 고치지 않고 그대로 쓴다. 표정은 그림 위를 덧칠하지 않고 얼굴 둘레의 만화 기호(눈물·땀·볼터치·하트 등)로만 보탠다.
+// 고치지 않고 그대로 쓴다(재이만 머리 위 동그라미를 상징인 얇은 베이지 머리띠로 바꿨다: tools/jaei-headband.py, 원본은 faces/jaei-drawing.webp). 표정은 그림 위를 덧칠하지 않고 얼굴 둘레의 만화 기호(눈물·땀·볼터치·하트 등)로만 보탠다.
 // 몸·소품·배경은 SVG 로 그리고, 몸에는 연필 느낌으로 선을 살짝 흔드는 필터를 건다.
 // 옷 색은 모험 상자의 가족 봉제인형(math/assets/jaei-family-v4.webp)과 맞췄다.
 (function (root) {
@@ -17,7 +17,7 @@
   // H: 화면에서의 얼굴 높이(몸 좌표). 그림마다 기울기와 모양이 달라서 목 위치를 따로 적었다.
   const FACE_DIR = "faces/";
   const FACES = {
-    jaei: { w: 370, h: 420, ax: 140, ay: 404, H: 118, eyes: [[103, 225], [208, 228]], mouth: [130, 332] },
+    jaei: { v: 2, w: 370, h: 420, ax: 140, ay: 404, H: 118, eyes: [[103, 225], [208, 228]], mouth: [130, 332] },
     halmeoni: { w: 385, h: 420, ax: 170, ay: 406, H: 110, eyes: [[106, 211], [284, 211]], mouth: [154, 340] },
     eomma: { w: 306, h: 420, ax: 130, ay: 403, H: 112, eyes: [[106, 235], [223, 247]], mouth: [137, 330] },
     appa: { w: 420, h: 365, ax: 192, ay: 354, H: 104, eyes: [[129, 222], [314, 211]], mouth: [211, 313] },
@@ -25,10 +25,13 @@
     taeo: { w: 420, h: 352, ax: 184, ay: 342, H: 104, eyes: [[131, 209], [296, 201]], mouth: [190, 310] },
   };
 
+  // 얼굴 그림을 바꾸면 v 를 올린다(기기에 남은 옛 그림 대신 새 그림을 받게). style.css 와 sw.js 의 ?v= 도 같이.
+  const faceSrc = (id) => `${FACE_DIR}${id}.webp${FACES[id].v ? `?v=${FACES[id].v}` : ""}`;
+
   function miniFace(id, x, y, h) {
     const F = FACES[id];
     const w = (F.w / F.h) * h;
-    return `<image href="${FACE_DIR}${id}.webp" x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}"/>`;
+    return `<image href="${faceSrc(id)}" x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}"/>`;
   }
 
   function sweat(x, y, u = 1) {
@@ -356,7 +359,7 @@
     const k = F.H / F.h;
     let g = `<g filter="url(#wt-pencil)">${body(o)}</g>`;
     const tilt = spec.tilt || 0;
-    g += `<g transform="translate(0 ${neckY}) rotate(${tilt * f}) scale(${k * f} ${k}) translate(${-F.ax} ${-F.ay})"><image href="${FACE_DIR}${spec.c}.webp" width="${F.w}" height="${F.h}"/>${spec.c === "eomma" && !spec.nohp ? headphones() : ""}${faceFx(spec.e, F)}</g>`;
+    g += `<g transform="translate(0 ${neckY}) rotate(${tilt * f}) scale(${k * f} ${k}) translate(${-F.ax} ${-F.ay})"><image href="${faceSrc(spec.c)}" width="${F.w}" height="${F.h}"/>${spec.c === "eomma" && !spec.nohp ? headphones() : ""}${faceFx(spec.e, F)}</g>`;
     g += `<g filter="url(#wt-pencil)">${arm(c, o, pose[0], -1, c.headY) + arm(c, o, pose[1], 1, c.headY)}</g>`;
     // 태오의 트레이드마크: 늘 들고 다니며 핥아 먹는 반쪽 레몬. nl: true 면 뺀다.
     if (c.lemon && !spec.nl && !spec.rot) g += heldLemon(c, o, pose);
@@ -703,7 +706,7 @@
     shoulder(x, y, o) {
       const who = {
         taeo: { hair: "#2e2a28", top: "#4c7fd0", ears: true },
-        jaei: { hair: "#3a302c", top: "#ee5fa0", bun: "side" },
+        jaei: { hair: "#3a302c", top: "#ee5fa0", band: true },
         eomma: { hair: "#3a302c", top: "#f7b6cc", bun: "top" },
         appa: { hair: "#3d3a38", top: "#9aa0a8" },
         halmeoni: { hair: "#8d8985", top: "#b99ad9", curly: true },
@@ -716,7 +719,8 @@
       else g += `<ellipse cx="0" cy="-14" rx="50" ry="56" fill="${who.hair}" stroke="${INK}" stroke-width="3"/>`;
       if (who.curly) for (let i = 0; i < 9; i++) g += `<circle cx="${Math.cos(i * 0.7) * 44}" cy="${-14 + Math.sin(i * 0.7) * 50}" r="13" fill="${who.hair}" stroke="${INK}" stroke-width="2"/>`;
       if (who.bun === "top") g += `<circle cx="0" cy="-76" r="20" fill="${who.hair}" stroke="${INK}" stroke-width="3"/>`;
-      if (who.bun === "side") g += `<circle cx="0" cy="-74" r="16" fill="#fff" stroke="${INK}" stroke-width="2.4" opacity=".9"/><path d="M44 -20 Q78 -10 70 26 Q58 12 46 8Z" fill="${who.hair}" stroke="${INK}" stroke-width="2.4"/>`;
+      // 재이: 상징인 얇은 베이지 머리띠와 옆으로 묶은 머리
+      if (who.band) g += `<path d="M-46 -36 Q0 -84 46 -36" fill="none" stroke="${INK}" stroke-width="10" stroke-linecap="round"/><path d="M-46 -36 Q0 -84 46 -36" fill="none" stroke="#e2c8a0" stroke-width="6" stroke-linecap="round"/><path d="M44 -20 Q78 -10 70 26 Q58 12 46 8Z" fill="${who.hair}" stroke="${INK}" stroke-width="2.4"/>`;
       return `<g filter="url(#wt-pencil)" transform="translate(${x} ${y}) scale(${(o.s || 1) * (o.f || 1)} ${o.s || 1})">${g}</g>`;
     },
     // 손만 크게 잡는 컷: 소매(c)와 손. rot 로 뻗는 방향을 정한다(0 = 왼쪽에서 오른쪽으로).
@@ -1444,5 +1448,5 @@
     return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true" preserveAspectRatio="xMidYMid slice" id="${uid || ""}">${s}</svg>`;
   }
 
-  root.WebtoonArt = { panelSVG, drawChar, defs, CHARS, FACES, background, PROPS };
+  root.WebtoonArt = { panelSVG, drawChar, defs, CHARS, FACES, faceSrc, background, PROPS };
 })(typeof window !== "undefined" ? window : globalThis);
