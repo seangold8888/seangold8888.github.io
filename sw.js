@@ -1560,7 +1560,7 @@ const CORE_SHELL = [
   "./webtoon/status.js?v=9",
   "./webtoon/public/adapted.js?v=419d18bd",
   "./webtoon/hand/jaei.webp",
-  "./webtoon/words.js?v=121",
+  "./webtoon/words.js?v=122",
   "./webtoon/episodes.js?v=109",
   "./webtoon/app.js?v=13",
   "./webtoon/cover.webp?v=2",
