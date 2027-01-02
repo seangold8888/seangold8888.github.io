@@ -889,6 +889,25 @@
       if (!H) return `<text x="${x}" y="${y + (o.size || 30) * 0.8}" font-size="${(o.size || 30) * 0.8}" font-family="Jua, sans-serif" fill="#3a383e">${o.t || ""}</text>`;
       return `<g transform="rotate(${o.rot || 0} ${x} ${y})">${H.svg(o.t || "", x, y, o)}</g>`;
     },
+    // 에메넴이 가득 든 유리병. t: 병에 붙은 쪽지 글("상금")
+    jar(x, y, o) {
+      const s = o.s || 1, cols = ["#e0443e", "#ffd34d", "#3b9cff", "#4caf50", "#ff9f1c", "#8b5a2b"];
+      let g = "";
+      const rows = o.n == null ? 6 : o.n;
+      for (let r = 0; r < rows; r++) for (let i = 0; i < 6; i++) g += `<ellipse cx="${-32 + i * 12.6 + (r % 2) * 3}" cy="${-9 - r * 11}" rx="7" ry="5.6" fill="${cols[(i * 5 + r * 3) % 6]}" stroke="${INK}" stroke-width="1.2"/>`;
+      const tag = o.t ? `<g transform="rotate(-4)"><rect x="-27" y="-50" width="54" height="26" rx="4" fill="#fffdf5" stroke="${INK}" stroke-width="2"/><text y="-31" text-anchor="middle" font-size="17" font-family="Jua, sans-serif" fill="#d2462f">${o.t}</text></g>` : "";
+      const lid = o.open ? "" : `<rect x="-36" y="-104" width="72" height="16" rx="5" fill="#e2557f" stroke="${INK}" stroke-width="2.4"/>`;
+      return `<g transform="translate(${x} ${y}) rotate(${o.rot || 0}) scale(${s})"><path d="M-34 -88 H34 Q44 -84 44 -70 V-10 Q44 0 34 0 H-34 Q-44 0 -44 -10 V-70 Q-44 -84 -34 -88Z" fill="#eaf7ff" stroke="${INK}" stroke-width="2.6"/>${g}<path d="M-36 -74 V-16" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>${lid}${tag}</g>`;
+    },
+    // 벽의 전등 스위치. off: true 면 꺼진 쪽.
+    lightswitch(x, y, o) {
+      return `<g transform="translate(${x} ${y}) scale(${o.s || 1})"><rect x="-17" y="-25" width="34" height="50" rx="6" fill="#fff" stroke="${INK}" stroke-width="2.4"/><rect x="-9" y="-15" width="18" height="30" rx="3" fill="#f1ede6" stroke="${INK}" stroke-width="1.8"/><rect x="-9" y="${o.off ? 0 : -15}" width="18" height="15" rx="3" fill="${o.off ? "#c9c3b8" : "#ffe27a"}" stroke="${INK}" stroke-width="1.8"/></g>`;
+    },
+    // 불 꺼진 깜깜한 데서 반짝이는 눈 한 쌍. look: -1 왼쪽, 1 오른쪽
+    darkeyes(x, y, o) {
+      const l = (o.look || 0) * 4;
+      return `<g transform="translate(${x} ${y}) scale(${o.s || 1})">${[-16, 16].map((d) => `<ellipse cx="${d}" rx="13" ry="10" fill="#fffdf5"/><ellipse cx="${d + l}" rx="4.5" ry="8" fill="${EYE}"/>`).join("")}</g>`;
+    },
     // 벽시계 + 경과 시간 띠. h: 시침 위치(시), t: 띠 글자("1시간 경과")
     wallclock(x, y, o) {
       const h = o.h == null ? 3 : o.h, m = o.m || 0, s = o.s || 1;
