@@ -2,11 +2,14 @@ export function josa(w, a, b) { const c = (w || "").charCodeAt(w.length - 1) - 0
 export const MAP_W = 960, MAP_H = 600;
 export const WAVES = 8, PREP_TIME = 3, OWL_LIFE = 12, OWL_Y = 100, OWL_HIT_R = 56;
 export const MAX_MONSTERS = 50, MAX_SHOTS = 120;
-export const START_GEMS = 220, WAVE_GEMS = 20, MAX_LV = 5, GEM_MAX_LV = 2;
+export const START_GEMS = 220, WAVE_GEMS = 20, MAX_LV = 5, GEM_MAX_LV = MAX_LV;
+// What a level costs, in the tower's own upgrade price: to level 2, 3, 4, 5.
+export const UP_STEP = [1, 1.6, 2.6, 4];
+// Younger children meet softer thieves, whichever pup they play. From nine the three easier pups need a plan too.
+export const ageSoft = (age, kid) => (age <= 6 ? 0.5 : age <= 8 ? 0.72 : [1, 1.1, 1.2, 1.5][kid] || 1);
 export const STARTER = { n: 3, k: 0.6 };
 export const QUIZ_FLOW = 0.3;
-export const BLAST_GEMS = 30, SMALL_GEMS = 20, SMALL_MIN = 6, BOSS_BLAST = 0.2, BOSS_SMALL = 0.08;
-export const smallCount = alive => Math.min(alive, Math.max(SMALL_MIN, Math.ceil(alive / 2)));
+export const BLAST_GEMS = 60, SMALL_GEMS = 30, BLAST_N = 5, SMALL_N = 2, BOSS_BLAST = 0.2, BOSS_SMALL = 0.08;
 export const RESCUE_CAKE = 5, CAKE_CARD = 2;
 export const SPARKLE_CD = 0.18, SPARKLE_DMG = 2, SPARKLE_R = 46, REVEAL_T = 3;
 export const HASTE = 1.4;
@@ -17,42 +20,42 @@ export const PILOTS = [
   { kid: "cheddar", name: __k("Cheddar"), art: "hero_cheddar", color: "#ffd84a" },
 ];
 export const PILOT_TUNING = [
-  { speed: 1.12, hp: 1.32, cake: 10, cards: 3, ghost: true },
-  { speed: 1.0, hp: 1.0, cake: 10, cards: 3, ghost: true },
-  { speed: 0.95, hp: 0.9, cake: 10, cards: 3, ghost: true },
-  { speed: 0.78, hp: 0.7, cake: 12, cards: 2, ghost: false },
+  { speed: 1.12, hp: 0.92, cake: 10, cards: 3, ghost: true },
+  { speed: 1.0, hp: 0.8, cake: 10, cards: 3, ghost: true },
+  { speed: 0.95, hp: 0.74, cake: 10, cards: 3, ghost: true },
+  { speed: 0.78, hp: 0.62, cake: 12, cards: 2, ghost: false },
 ];
 export const tuning = i => PILOT_TUNING[i] || PILOT_TUNING[1];
 export const TOWERS = {
-  fire: { name: __k("Sling"), short: __k("Sling"), say: __k("Throws stones fast at one goblin"), cost: 70, up: 80, air: false, color: "#ff7a3c",
+  fire: { name: __k("Sling"), short: __k("Sling"), say: __k("Throws stones fast at one thief"), cost: 70, up: 80, air: false, color: "#ff7a3c",
     tiers: [{ range: 135, every: 0.62, dmg: 12, size: 7 }, { range: 145, every: 0.5, dmg: 17, size: 9 }],
     branches: {
       a: { name: __k("Rapid Sling"), say: __k("Throws twice as fast"), tiers: [{ range: 155, every: 0.25, dmg: 22, size: 10 }, { range: 165, every: 0.21, dmg: 29, size: 12 }, { range: 180, every: 0.17, dmg: 38, size: 14 }] },
-      b: { name: __k("Boulder"), say: __k("Boom! Hits goblins nearby too"), tiers: [{ range: 150, every: 0.8, dmg: 43, splash: 62, size: 14 }, { range: 160, every: 0.72, dmg: 60, splash: 74, size: 17 }, { range: 170, every: 0.64, dmg: 82, splash: 88, size: 20 }] },
+      b: { name: __k("Boulder"), say: __k("Boom! Hits thieves nearby too"), tiers: [{ range: 150, every: 0.8, dmg: 43, splash: 62, size: 14 }, { range: 160, every: 0.72, dmg: 60, splash: 74, size: 17 }, { range: 170, every: 0.64, dmg: 82, splash: 88, size: 20 }] },
     } },
-  ice: { name: __k("Mud Trap"), short: __k("Mud"), say: __k("Slows down goblins nearby"), cost: 80, up: 85, air: false, color: "#7fd8ff",
+  ice: { name: __k("Mud Trap"), short: __k("Mud"), say: __k("Slows down thieves nearby"), cost: 80, up: 85, air: false, color: "#7fd8ff",
     tiers: [{ range: 105, every: 1.0, dmg: 5, slow: 0.6, slowT: 1.5, size: 6 }, { range: 118, every: 0.95, dmg: 7, slow: 0.52, slowT: 1.6, size: 8 }],
     branches: {
       a: { name: __k("Wide Swamp"), say: __k("Slows a really big area"), tiers: [{ range: 160, every: 0.9, dmg: 12, slow: 0.45, slowT: 1.7, size: 10 }, { range: 185, every: 0.85, dmg: 17, slow: 0.42, slowT: 1.8, size: 12 }, { range: 210, every: 0.8, dmg: 24, slow: 0.38, slowT: 1.9, size: 14 }] },
-      b: { name: __k("Sticky Trap"), say: __k("Sometimes goblins get stuck!"), tiers: [{ range: 128, every: 0.9, dmg: 14, slow: 0.5, slowT: 1.6, freezeEvery: 3.0, freezeT: 0.9, size: 11 }, { range: 138, every: 0.85, dmg: 22, slow: 0.48, slowT: 1.7, freezeEvery: 2.6, freezeT: 1.0, size: 13 }, { range: 150, every: 0.8, dmg: 31, slow: 0.45, slowT: 1.8, freezeEvery: 2.2, freezeT: 1.1, size: 15 }] },
+      b: { name: __k("Sticky Trap"), say: __k("Sometimes thieves get stuck!"), tiers: [{ range: 128, every: 0.9, dmg: 14, slow: 0.5, slowT: 1.6, freezeEvery: 3.0, freezeT: 0.9, size: 11 }, { range: 138, every: 0.85, dmg: 22, slow: 0.48, slowT: 1.7, freezeEvery: 2.6, freezeT: 1.0, size: 13 }, { range: 150, every: 0.8, dmg: 31, slow: 0.45, slowT: 1.8, freezeEvery: 2.2, freezeT: 1.1, size: 15 }] },
     } },
-  bolt: { name: __k("Torch"), short: __k("Torch"), say: __k("Fire jumps from goblin to goblin"), cost: 90, up: 90, air: true, color: "#ffe45c",
+  bolt: { name: __k("Torch"), short: __k("Torch"), say: __k("Fire jumps from thief to thief"), cost: 90, up: 90, air: true, color: "#ffe45c",
     tiers: [{ range: 140, every: 1.1, dmg: 14, chain: 3, size: 4 }, { range: 150, every: 1.0, dmg: 19, chain: 4, size: 5 }],
     branches: {
-      a: { name: __k("Wildfire"), say: __k("Fire jumps to 3 more goblins"), tiers: [{ range: 160, every: 0.9, dmg: 26, chain: 7, size: 6 }, { range: 170, every: 0.85, dmg: 34, chain: 8, size: 7 }, { range: 180, every: 0.8, dmg: 43, chain: 9, size: 8 }] },
+      a: { name: __k("Wildfire"), say: __k("Fire jumps to 3 more thieves"), tiers: [{ range: 160, every: 0.9, dmg: 26, chain: 7, size: 6 }, { range: 170, every: 0.85, dmg: 34, chain: 8, size: 7 }, { range: 180, every: 0.8, dmg: 43, chain: 9, size: 8 }] },
       b: { name: __k("Bonfire"), say: __k("One super strong hit"), tiers: [{ range: 170, every: 1.25, dmg: 110, chain: 2, size: 9 }, { range: 182, every: 1.15, dmg: 154, chain: 2, size: 11 }, { range: 195, every: 1.05, dmg: 211, chain: 3, size: 13 }] },
     } },
-  wind: { name: __k("War Drum"), short: __k("Drum"), say: __k("Boom! Pushes goblins back"), cost: 80, up: 85, air: false, color: "#9ff0c0",
+  wind: { name: __k("War Drum"), short: __k("Drum"), say: __k("Boom! Pushes thieves back"), cost: 80, up: 85, air: false, color: "#9ff0c0",
     tiers: [{ range: 130, every: 2.4, dmg: 7, push: 55, n: 1, size: 18 }, { range: 140, every: 2.2, dmg: 10, push: 65, n: 2, size: 22 }],
     branches: {
-      a: { name: __k("Thunder Drum"), say: __k("Pushes lots of goblins at once"), tiers: [{ range: 150, every: 2.0, dmg: 14, push: 72, n: 4, size: 26 }, { range: 160, every: 1.9, dmg: 19, push: 80, n: 5, size: 29 }, { range: 170, every: 1.8, dmg: 26, push: 90, n: 7, size: 32 }] },
-      b: { name: __k("Horn"), say: __k("Pushes goblins really far"), tiers: [{ range: 160, every: 2.1, dmg: 19, push: 140, n: 2, size: 30 }, { range: 170, every: 2.0, dmg: 26, push: 170, n: 2, size: 34 }, { range: 180, every: 1.9, dmg: 36, push: 200, n: 3, size: 38 }] },
+      a: { name: __k("Thunder Drum"), say: __k("Pushes lots of thieves at once"), tiers: [{ range: 150, every: 2.0, dmg: 14, push: 72, n: 4, size: 26 }, { range: 160, every: 1.9, dmg: 19, push: 80, n: 5, size: 29 }, { range: 170, every: 1.8, dmg: 26, push: 90, n: 7, size: 32 }] },
+      b: { name: __k("Horn"), say: __k("Pushes thieves really far"), tiers: [{ range: 160, every: 2.1, dmg: 19, push: 140, n: 2, size: 30 }, { range: 170, every: 2.0, dmg: 26, push: 170, n: 2, size: 34 }, { range: 180, every: 1.9, dmg: 36, push: 200, n: 3, size: 38 }] },
     } },
   light: { name: __k("Spear Thrower"), short: __k("Spear"), say: __k("Throws spears really far"), cost: 100, up: 95, air: true, color: "#fff2a0",
     tiers: [{ range: 240, every: 1.45, dmg: 19, beams: 1, reveal: 130, size: 12 }, { range: 255, every: 1.35, dmg: 26, beams: 1, reveal: 140, size: 16 }],
     branches: {
       a: { name: __k("Triple Spear"), say: __k("Three spears at once"), tiers: [{ range: 270, every: 1.25, dmg: 31, beams: 3, reveal: 150, size: 18 }, { range: 285, every: 1.2, dmg: 41, beams: 3, reveal: 160, size: 20 }, { range: 300, every: 1.1, dmg: 53, beams: 3, reveal: 170, size: 22 }] },
-      b: { name: __k("Long Spear"), say: __k("A strong spear that finds hidden ghosts"), tiers: [{ range: 280, every: 1.25, dmg: 67, beams: 1, reveal: 230, size: 26 }, { range: 300, every: 1.15, dmg: 89, beams: 1, reveal: 270, size: 31 }, { range: 320, every: 1.05, dmg: 115, beams: 1, reveal: 310, size: 36 }] },
+      b: { name: __k("Long Spear"), say: __k("A strong spear that finds hidden chameleons"), tiers: [{ range: 280, every: 1.25, dmg: 67, beams: 1, reveal: 230, size: 26 }, { range: 300, every: 1.15, dmg: 89, beams: 1, reveal: 270, size: 31 }, { range: 320, every: 1.05, dmg: 115, beams: 1, reveal: 310, size: 36 }] },
     } },
 };
 export const TOWER_IDS = Object.keys(TOWERS);
@@ -60,7 +63,7 @@ export const BEATS = { wood: "earth", earth: "water", water: "fire", fire: "meta
 export const ELEM_IDS = Object.keys(BEATS);
 export const ELEM = { fire: "earth", ice: "water", bolt: "fire", wind: "wood", light: "metal" };
 export const MON_ELEM = { slime: "wood", shell: "earth", troll: "fire", ghost: "water", bat: "metal", imp: null, boss: null };
-export const ELEM_STRONG = 2, ELEM_WEAK = 0.5;
+export const ELEM_STRONG = 3, ELEM_WEAK = 0.5;
 export const ELEM_NAME = { wood: __k("Wood"), fire: __k("Fire"), earth: __k("Earth"), metal: __k("Metal"), water: __k("Water") };
 export const ELEM_COLOR = { wood: "#35c24a", fire: "#ff4636", earth: "#f0a830", metal: "#dfe8f2", water: "#2f86ff" };
 export function elemMul(towerKind, monEl) {
@@ -112,7 +115,7 @@ export function upgradeGain(kind, lv, branch) {
   const a = towerStats(kind, lv - 1, branch), b = towerStats(kind, lv, branch), out = [];
   if (lv === 3) { const n = TOWERS[kind].branches[b.branch].name; return __k("Turns into ") + n; }
   if (lv === 5) out.push(__k("Crown tower"));
-  if (b.chain > (a.chain || 0)) out.push(__k("Fire hits ") + b.chain + __k(" goblins"));
+  if (b.chain > (a.chain || 0)) out.push(__k("Fire hits ") + b.chain + __k(" thieves"));
   if (b.n > (a.n || 0)) out.push(__k("Pushes ") + b.n + __k(" at once"));
   if (b.beams > (a.beams || 0)) out.push(b.beams + __k(" spears"));
   if (b.splash > (a.splash || 0)) out.push(__k("Bigger smash"));
@@ -121,19 +124,19 @@ export function upgradeGain(kind, lv, branch) {
   return out.slice(0, 2).join(" · ");
 }
 export const MONSTERS = {
-  slime: { name: __k("Little Goblin"), hp: 12, speed: 46, cake: 1, gem: 2, r: 16, from: 1, w: 46 },
-  imp: { name: __k("Speedy Goblin"), hp: 8, speed: 80, cake: 1, gem: 2, r: 14, from: 2, w: 42 },
-  shell: { name: __k("Rock-Shell Goblin"), hp: 34, speed: 33, cake: 1, gem: 4, r: 18, from: 3, w: 52 },
-  bat: { name: __k("Bat Goblin"), hp: 11, speed: 52, cake: 1, gem: 3, r: 15, from: 2, w: 46, fly: true },
-  ghost: { name: __k("Ghost Goblin"), hp: 18, speed: 50, cake: 1, gem: 4, r: 16, from: 5, w: 46 },
-  troll: { name: __k("Big Goblin"), hp: 90, speed: 30, cake: 2, gem: 6, r: 24, from: 6, w: 70 },
-  boss: { name: __k("Goblin King"), hp: 330, speed: 26, cake: 3, gem: 30, r: 34, from: 4, w: 104 },
+  slime: { name: __k("Chipmunk"), hp: 12, speed: 46, cake: 1, gem: 2, r: 16, from: 1, w: 46 },
+  imp: { name: __k("Speedy Mouse"), hp: 8, speed: 80, cake: 1, gem: 2, r: 14, from: 2, w: 42 },
+  shell: { name: __k("Rock Turtle"), hp: 34, speed: 33, cake: 1, gem: 4, r: 18, from: 3, w: 52 },
+  bat: { name: __k("Pigeon"), hp: 11, speed: 52, cake: 1, gem: 3, r: 15, from: 2, w: 46, fly: true },
+  ghost: { name: __k("Hiding Chameleon"), hp: 18, speed: 50, cake: 1, gem: 4, r: 16, from: 5, w: 46 },
+  troll: { name: __k("Big Bear"), hp: 90, speed: 30, cake: 2, gem: 6, r: 24, from: 6, w: 70 },
+  boss: { name: __k("Raccoon Boss"), hp: 330, speed: 26, cake: 3, gem: 30, r: 34, from: 4, w: 104 },
 };
 export const MONSTER_IDS = Object.keys(MONSTERS);
 export const CROWD = { slime: { buddies: 1, lead: 0.5, buddy: 0.32 }, imp: { buddies: 0, lead: 0.82, buddy: 0 } };
 export const CROWD_GAP = 0.7;
 const MIX = { slime: 3, imp: 2, shell: 1.4, bat: 1.2, ghost: 1.2, troll: 0.6 };
-export const LATE = [1.3, 1.25, 1.15, 1.15, 2, 3.8, 9.5, 17], BOSS_LAST = 20;
+export const LATE = [1.3, 1.3, 1.7, 2.4, 4.4, 6.6, 9, 10.4], BOSS_LAST = 12;
 export const hpMul = n => (1 + 0.16 * (n - 1) + 0.04 * (n - 1) * (n - 1)) * LATE[Math.max(0, Math.min(LATE.length - 1, n - 1))];
 export const speedMul = n => 1 + 0.025 * (n - 1);
 export const waveCount = n => 11 + 3 * n;
@@ -212,7 +215,7 @@ export const MAPS = [
       { en: __k("Dogs were the first animals to become friends with people."), ko: "" },
       { en: __k("People moved with the seasons to follow the animals they hunted."), ko: "" },
     ] },
-  { id: "bronze", name: __k("Bronze Age"), en: __k("Bronze Age"), need: 0, after: "stone", hp: 1.35, bal: 1.06, span: 1.1, tint: null, ground: "#b9c86a", dirt: "#e0c48a", edge: "#a07a48", bg: true, towerArt: true, kidArt: false, monArt: true, arrow: true,
+  { id: "bronze", name: __k("Bronze Age"), en: __k("Bronze Age"), need: 0, after: "stone", hp: 1.35, bal: 1.06, span: 1.1, tint: null, ground: "#b9c86a", dirt: "#e0c48a", edge: "#a07a48", bg: true, towerArt: true, kidArt: false, arrow: true,
     ambient: { smoke: [[905, 262]], river: [[40, 450], [280, 560]] },
     paths: [[[-40, 300], [230, 300], [230, 430], [430, 430], [430, 200], [610, 200], [610, 440], [780, 440], [780, 195]],
       [[-40, 300], [230, 300], [430, 300], [430, 200], [610, 200], [610, 440], [780, 440], [780, 195]]],
@@ -220,10 +223,10 @@ export const MAPS = [
     pads: [[330, 240], [330, 365], [520, 130], [520, 300], [520, 480], [695, 320], [695, 215]],
     decor: [],
     towers: {
-      fire: { name: __k("Bronze Bow"), short: __k("Bow"), ko: "", say: __k("Shoots bronze arrows fast at one goblin"), branches: { a: __k("Rapid Bow"), b: __k("Giant Arrow") } },
-      ice: { name: __k("Water Canal"), short: __k("Canal"), ko: "", say: __k("Water slows down goblins nearby"), branches: { a: __k("Wide Flood"), b: __k("Deep Mud Canal") } },
-      bolt: { name: __k("Bronze Forge"), short: __k("Forge"), ko: "", say: __k("Hot sparks jump from goblin to goblin"), branches: { a: __k("Spark Storm"), b: __k("Melting Pot") } },
-      wind: { name: __k("War Chariot"), short: __k("Chariot"), ko: "", say: __k("Crash! Pushes goblins back"), branches: { a: __k("Chariot Team"), b: __k("Speed Chariot") } },
+      fire: { name: __k("Bronze Bow"), short: __k("Bow"), ko: "", say: __k("Shoots bronze arrows fast at one thief"), branches: { a: __k("Rapid Bow"), b: __k("Giant Arrow") } },
+      ice: { name: __k("Water Canal"), short: __k("Canal"), ko: "", say: __k("Water slows down thieves nearby"), branches: { a: __k("Wide Flood"), b: __k("Deep Mud Canal") } },
+      bolt: { name: __k("Bronze Forge"), short: __k("Forge"), ko: "", say: __k("Hot sparks jump from thief to thief"), branches: { a: __k("Spark Storm"), b: __k("Melting Pot") } },
+      wind: { name: __k("War Chariot"), short: __k("Chariot"), ko: "", say: __k("Crash! Pushes thieves back"), branches: { a: __k("Chariot Team"), b: __k("Speed Chariot") } },
       light: { name: __k("Ziggurat"), short: __k("Ziggurat"), ko: "", say: __k("Throws spears really far from up high"), branches: { a: __k("Triple Spear"), b: __k("Sky Watch") } },
     },
     intro: { en: __k("People learned to make bronze and built the first cities."), ko: "" },
@@ -242,7 +245,7 @@ export const MAPS = [
       { en: __k("Sailors traded copper and tin across the seas to make bronze."), ko: "" },
       { en: __k("Bronze tools were harder and sharper than stone tools."), ko: "" },
     ] },
-  { id: "ancient", name: __k("Ancient World"), en: __k("Ancient World"), need: 0, after: "bronze", hp: 1.5, bal: 0.72, span: 1.1, tint: null, ground: "#a8d36a", dirt: "#e6d3a8", edge: "#8f8a7a", bg: true, towerArt: true, kidArt: false, monArt: true,
+  { id: "ancient", name: __k("Ancient World"), en: __k("Ancient World"), need: 0, after: "bronze", hp: 1.5, bal: 0.72, span: 1.1, tint: null, ground: "#a8d36a", dirt: "#e6d3a8", edge: "#8f8a7a", bg: true, towerArt: true, kidArt: false,
     ambient: { river: [[60, 470], [240, 560]] },
     paths: [[[-40, 360], [180, 360], [180, 170], [400, 170], [400, 430], [620, 430], [620, 265], [850, 265]],
       [[-40, 360], [180, 360], [180, 170], [400, 170], [620, 170], [620, 265], [850, 265]]],
@@ -250,10 +253,10 @@ export const MAPS = [
     pads: [[290, 265], [510, 300], [560, 228], [735, 360], [830, 375], [100, 450]],
     decor: [],
     towers: {
-      fire: { name: __k("Catapult"), short: __k("Catapult"), ko: "", say: __k("Throws big rocks fast at one goblin"), branches: { a: __k("Quick Catapult"), b: __k("Boulder Catapult") } },
-      ice: { name: __k("Great Wall"), short: __k("Wall"), ko: "", say: __k("The wall slows down goblins nearby"), branches: { a: __k("Long Wall"), b: __k("Gate Trap") } },
-      bolt: { name: __k("Sun Mirror"), short: __k("Mirror"), ko: "", say: __k("Sunlight bounces from goblin to goblin"), branches: { a: __k("Mirror Storm"), b: __k("Burning Beam") } },
-      wind: { name: __k("War Elephant"), short: __k("Elephant"), ko: "", say: __k("Stomp! Pushes goblins back"), branches: { a: __k("Elephant Herd"), b: __k("Big Trumpet") } },
+      fire: { name: __k("Catapult"), short: __k("Catapult"), ko: "", say: __k("Throws big rocks fast at one thief"), branches: { a: __k("Quick Catapult"), b: __k("Boulder Catapult") } },
+      ice: { name: __k("Great Wall"), short: __k("Wall"), ko: "", say: __k("The wall slows down thieves nearby"), branches: { a: __k("Long Wall"), b: __k("Gate Trap") } },
+      bolt: { name: __k("Sun Mirror"), short: __k("Mirror"), ko: "", say: __k("Sunlight bounces from thief to thief"), branches: { a: __k("Mirror Storm"), b: __k("Burning Beam") } },
+      wind: { name: __k("War Elephant"), short: __k("Elephant"), ko: "", say: __k("Stomp! Pushes thieves back"), branches: { a: __k("Elephant Herd"), b: __k("Big Trumpet") } },
       light: { name: __k("Lighthouse"), short: __k("Lighthouse"), ko: "", say: __k("Its light reaches really far"), branches: { a: __k("Triple Beam"), b: __k("Sea Watch") } },
     },
     intro: { en: __k("Greece, Rome and China built big cities, roads and walls."), ko: "" },
@@ -272,7 +275,7 @@ export const MAPS = [
       { en: __k("Egyptians wrote with picture signs called hieroglyphs."), ko: "" },
       { en: __k("Greeks watched plays in big open-air theaters."), ko: "" },
     ] },
-  { id: "medieval", name: __k("Middle Ages"), en: __k("Middle Ages"), need: 0, after: "ancient", hp: 1.6, bal: 1, span: 1.1, tint: null, ground: "#b9c85a", dirt: "#dcc79c", edge: "#8a7a62", bg: true, towerArt: true, kidArt: false, monArt: true, arrow: true,
+  { id: "medieval", name: __k("Middle Ages"), en: __k("Middle Ages"), need: 0, after: "ancient", hp: 1.6, bal: 1, span: 1.1, tint: null, ground: "#b9c85a", dirt: "#dcc79c", edge: "#8a7a62", bg: true, towerArt: true, kidArt: false, arrow: true,
     ambient: {},
     paths: [[[-40, 300], [230, 300], [230, 410], [430, 410], [430, 190], [640, 190], [640, 400], [785, 400], [785, 265], [850, 265]],
       [[-40, 300], [230, 300], [230, 190], [430, 190], [640, 190], [640, 400], [785, 400], [785, 265], [850, 265]]],
@@ -280,10 +283,10 @@ export const MAPS = [
     pads: [[330, 300], [535, 285], [130, 385], [535, 395], [712, 300], [330, 105], [735, 190]],
     decor: [],
     towers: {
-      fire: { name: __k("Giant Crossbow"), short: __k("Crossbow"), ko: "", say: __k("Shoots big bolts fast at one goblin"), branches: { a: __k("Rapid Crossbow"), b: __k("Iron Bolt") } },
-      ice: { name: __k("Moat Gate"), short: __k("Moat"), ko: "", say: __k("Moat water slows down goblins nearby"), branches: { a: __k("Wide Moat"), b: __k("Muddy Moat") } },
-      bolt: { name: __k("Bell Tower"), short: __k("Bell"), ko: "", say: __k("Ding-dong! The sound jumps from goblin to goblin"), branches: { a: __k("Many Bells"), b: __k("Great Bell") } },
-      wind: { name: __k("Windmill"), short: __k("Windmill"), ko: "", say: __k("Whoosh! Blows goblins back"), branches: { a: __k("Wide Sails"), b: __k("Storm Sails") } },
+      fire: { name: __k("Giant Crossbow"), short: __k("Crossbow"), ko: "", say: __k("Shoots big bolts fast at one thief"), branches: { a: __k("Rapid Crossbow"), b: __k("Iron Bolt") } },
+      ice: { name: __k("Moat Gate"), short: __k("Moat"), ko: "", say: __k("Moat water slows down thieves nearby"), branches: { a: __k("Wide Moat"), b: __k("Muddy Moat") } },
+      bolt: { name: __k("Bell Tower"), short: __k("Bell"), ko: "", say: __k("Ding-dong! The sound jumps from thief to thief"), branches: { a: __k("Many Bells"), b: __k("Great Bell") } },
+      wind: { name: __k("Windmill"), short: __k("Windmill"), ko: "", say: __k("Whoosh! Blows thieves back"), branches: { a: __k("Wide Sails"), b: __k("Storm Sails") } },
       light: { name: __k("Trebuchet"), short: __k("Trebuchet"), ko: "", say: __k("Throws stones really far"), branches: { a: __k("Triple Stones"), b: __k("Long Arm") } },
     },
     intro: { en: __k("Kings and knights built strong stone castles with deep moats."), ko: "" },
@@ -337,8 +340,8 @@ const PATH_CACHE = new Map();
 export function mapPaths(map) {
   let o = PATH_CACHE.get(map.id);
   if (!o) {
-    const paths = map.paths.map(makePath), a = map.paths[0][0], end = map.paths[0][map.paths[0].length - 1];
-    o = { paths, fly: makePath([[a[0], a[1] - 30], [end[0], end[1] - 10]]) };
+    const paths = map.paths.map((p, i) => ({ ...makePath(p), pace: makePath(p).len / map.walk[i] })), cuts = paths.map(p => shortcut(p, map.cut)), a = map.paths[0][0], end = map.paths[0][map.paths[0].length - 1];
+    o = { paths, cuts, fly: makePath([[a[0], a[1] - 30], [end[0], end[1] - 10]]) };
     PATH_CACHE.set(map.id, o);
   }
   return o;
@@ -476,3 +479,90 @@ export function applyRun(save, run) {
     newBranches: Object.keys(s.branches).filter(k => !before.branches[k] && s.branches[k]),
   };
 }
+
+/* ---------- winding roads ---------- */
+const WIND = 34, WAVE = 128, CLEAR = 62;   // how far to the side, how long one bend left and right is, how near a tower stone a road may come
+export function windRoads(roads, pads) {
+  const on = (q, a, b) => distToSeg(q[0], q[1], a[0], a[1], b[0], b[1]) < 1;
+  const all = roads.flat(), runs = new Map();
+  // A straight stretch between two corners, bent first to one side or to the other. The roads share the stretches where they are one.
+  const run = (a, b) => {
+    const key = a + ">" + b;
+    if (!runs.has(key)) {
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
+      const n = len < 60 ? 0 : Math.max(1, Math.round(len / WAVE * 2)), at = (s, off) => [a[0] + ux * s - uy * off, a[1] + uy * s + ux * off];
+      const ways = [1, -1].map(side => {
+        const size = Array.from({ length: n }, (_, h) => {
+          for (let k = WIND; k > 0; k -= 2) {
+            const top = at((h + 0.5) * len / n, (h % 2 ? -k : k) * side);
+            if (pads.every(p => Math.hypot(p[0] - top[0], p[1] - top[1]) >= CLEAR)) return (h % 2 ? -k : k) * side;
+          }
+          return 0;
+        });
+        const turn = k => Math.atan((k || 0) * Math.PI * n / len), dir = Math.atan2(uy, ux);
+        return { size, from: dir + turn(size[0]), to: dir - turn(size[n - 1]), flat: size.filter(k => Math.abs(k) < WIND / 2).length };
+      });
+      runs.set(key, { len, n, at, ways, way: 0 });
+    }
+    return runs.get(key);
+  };
+  const lines = roads.map(road => {
+    // Corners of the other road count too.
+    const pts = road.flatMap((a, i) => {
+      const b = road[i + 1]; if (!b) return [a];
+      const far = q => Math.hypot(q[0] - a[0], q[1] - a[1]), end = far(b);
+      const mid = [...new Map(all.filter(q => on(q, a, b) && far(q) > 1 && far(q) < end - 1).map(q => [q.join(), q])).values()].sort((p, q) => far(p) - far(q));
+      return [a, ...mid];
+    });
+    return pts.slice(1).map((b, i) => run(pts[i], b));
+  });
+  // Choose the sides that bend most and turn least sharply at the corners.
+  const cost = () => {
+    let sum = 0;
+    for (const line of lines) line.forEach((r, i) => {
+      const w = r.ways[r.way], next = line[i + 1]; sum += w.flat * 3;
+      if (next) { const d = next.ways[next.way].from - w.to; sum += Math.atan2(Math.sin(d), Math.cos(d)) ** 4; }
+    });
+    return sum;
+  };
+  const list = [...runs.values()];
+  for (let low = cost(), better = true; better;) {
+    better = false;
+    for (const r of list) for (const o of list) {
+      const was = [r.way, o.way];
+      r.way ^= 1; if (o !== r) o.way ^= 1;
+      const c = cost();
+      if (c < low - 1e-9) { low = c; better = true; } else [r.way, o.way] = was;
+    }
+  }
+  return lines.map(line => {
+    const out = [];
+    line.forEach((r, i) => {
+      const size = r.ways[r.way].size, steps = Math.max(1, Math.round(r.len / 6));
+      for (let j = i ? 1 : 0; j <= steps; j++) {
+        const q = j / steps, h = Math.min(r.n - 1, Math.floor(q * r.n));
+        out.push(r.at(q * r.len, r.n ? Math.abs(Math.sin(q * r.n * Math.PI)) * size[h] : 0));
+      }
+    });
+    // Round every corner.
+    const soft = out.map((p, i) => {
+      let x = 0, y = 0, sum = 0; const r = Math.min(7, i, out.length - 1 - i);
+      for (let d = -r; d <= r; d++) { const k = Math.exp(-d * d / 14); x += out[i + d][0] * k; y += out[i + d][1] * k; sum += k; }
+      return [+(x / sum).toFixed(1), +(y / sum).toFixed(1)];
+    });
+    return soft.filter((_, i) => i % 2 === 0 || i === soft.length - 1);
+  });
+}
+// Where each map's shortcut leaves the road and comes back. It passes between the tower stones.
+const CUTS = { stone: [[480, 285], [690, 288]], bronze: [[421, 308], [590, 398]], ancient: [[202, 337], [424, 330]], medieval: [[666, 223], [788, 264]] };
+// The road by way of the shortcut, or null if the shortcut is not on this road.
+function shortcut(p, cut) {
+  if (!cut) return null;
+  const near = q => { let best = 0, low = Infinity; const at = {}; for (let s = 0; s <= p.len; s += 2) { pathPoint(p, s, at); const d = Math.hypot(at.x - q[0], at.y - q[1]); if (d < low) { low = d; best = s; } } return low < 30 ? best : -1; };
+  const a = near(cut[0]), b = near(cut[1]);
+  if (a < 0 || b < a) return null;
+  const point = s => { const o = pathPoint(p, s); return [o.x, o.y]; }, ends = [point(a), point(b)];
+  const pts = [...p.pts.filter((_, i) => p.cum[i] < a - 1), ...ends, ...p.pts.filter((_, i) => p.cum[i] > b + 1)];
+  return { ...makePath(pts), pace: p.pace, ends };
+}
+for (const m of MAPS) { m.cut = CUTS[m.id]; m.walk = m.paths.map(p => makePath(p).len); m.paths = windRoads(m.paths, m.pads); }

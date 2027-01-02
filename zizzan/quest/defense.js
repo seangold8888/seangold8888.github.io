@@ -8,8 +8,6 @@
     if (solid) i.src = "../quest/" + id + ".png";
     return i;
   });
-  // Visitor sprites also load on painted maps. Only the optional board uses their decorations
-  // in its cached background, regardless of which atlas finishes first.
   let visitorsReady = false;
   const api = window.ZRealm = {
     ready: false,
@@ -18,54 +16,10 @@
   const wide = new Image();
   if (solid) wide.src="../quest/horizons.png";
   const towers = {};
-  const cast = new Image();
-  cast.src = "../quest/visitors.png";
-  const actors = {};
-  cast.decode().then(() => {
-    for (const kind of ["slime","boss"]) {
-      const king = kind === "boss", w = king ? 226 : 132;
-      actors[kind] = (king ? [[0,482],[487,546],[1041,495]] : [[32,448],[544,448],[1056,448]]).map(([x,sw]) => {
-        const frame = document.createElement("canvas");
-        frame.width=w; frame.height=king?w:152;
-        const g=frame.getContext("2d");
-        const size=king ? sw*w/520 : w;
-        g.drawImage(cast,x,king?512:0,sw,512,(w-size)/2,0,size,frame.height);
-        const flash=document.createElement("canvas");
-        flash.width=w; flash.height=frame.height;
-        const f=flash.getContext("2d");
-        f.drawImage(frame,0,0); f.globalCompositeOperation="source-in"; f.fillStyle="white"; f.fillRect(0,0,w,frame.height);
-        return [frame,flash];
-      });
-    }
-  }).catch(()=>{});
-  api.actor = (kind,frame,white) => actors[kind]?.[[0,1,2,1][frame]]?.[white?1:0];
-// Two stride phases for each visitor. Build the hit silhouette once, not during battle.
-  const visitors=new Image();
-  visitors.src="../quest/critters.png";
-  const monsters={
-    imp:[[6,0,320,355],[6,361,320,354]],
-    shell:[[354,19,365,314],[354,382,365,313]],
-    bat:[[728,4,358,330],[728,375,358,321]],
-    ghost:[[0,719,342,345],[0,1083,342,349]],
-    troll:[[348,717,379,352],[348,1072,379,376]]
-  };
-  visitors.decode().then(()=>{
-    for(const [kind,boxes] of Object.entries(monsters)){
-      const poses=boxes.map(box=>{
-        const frame=document.createElement("canvas");
-        frame.width=154;frame.height=Math.round(154*boxes[0][3]/boxes[0][2]);
-        const g=frame.getContext("2d");g.imageSmoothingQuality="high";
-        g.drawImage(visitors,...box,0,0,frame.width,frame.height);
-        const flash=frame.cloneNode();
-        const f=flash.getContext("2d");
-        f.drawImage(frame,0,0);f.globalCompositeOperation="source-in";
-        f.fillStyle="white";f.fillRect(0,0,frame.width,frame.height);
-        return [frame,flash];
-      });
-      actors[kind]=[poses[0],poses[1],poses[0]];
-    }
-    visitorsReady = true;
-  }).catch(()=>{});
+  // The thieves are painted sprites of their own (app/td/art), so there is no shared actor here.
+  api.actor = () => null;
+  const visitors=new Image();   // one ornament of the optional board
+  if (solid) { visitors.src="../quest/critters.png"; visitors.decode().then(()=>{ visitorsReady = true; }).catch(()=>{}); }
   function cobbles(ctx,paths,palette){
     const patch=document.createElement("canvas");
     patch.width=384;patch.height=288;

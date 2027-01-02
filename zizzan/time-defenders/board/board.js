@@ -116,7 +116,7 @@
         ${over ? `<p id="score">${win ?
           t(`남은 피자 ${g.pizza}조각`, `${g.pizza} ${g.pizza === 1 ? "slice" : "slices"} saved!`) :
           t(`${WAVES}번 중 ${held}번 버텼어요!`, `${held} of ${WAVES} waves held!`)}</p>` :
-          Z?.age || rest ? `<p class="tip">${t("고블린은 가장 짧은 길로 와요.<br>강아지로 막으면 돌아가요!", "Goblins take the shortest way.<br>Block it, and they go around!")}</p>` :
+          Z?.age || rest ? `<p class="tip">${t("도둑은 가장 짧은 길로 와요.<br>강아지로 막으면 돌아가요!", "Thieves take the shortest way.<br>Block it, and they go around!")}</p>` :
           `<h2>${t("몇 살이에요?", "How old are you?")}</h2>
           <div id="ages">${many(7, i => `<button data-age="${6+i}" aria-pressed="${age === i+6}">${i+6}${ko ? "<small>살</small>" : ""}</button>`)}</div>`}
         ${btn("start", icon("play") + (over ? t("한 번 더", "Once more") : rest ? t("이어서 하기", "Keep playing") : t("시작하기", "Play")), "primary")}
@@ -157,7 +157,7 @@
     cover.insertAdjacentHTML("beforeend", `<div class="how panel" role="dialog" aria-modal="true" aria-label="${t("놀이 방법", "How to play")}">
       <h2>${t("놀이 방법", "How to play")}</h2><ol>
       ${step(img("dough_wag"), t("문제를 맞히면 강아지가 와요.", "Solve a sum and a pup joins you."))}
-      ${step(img("slime"), t("길에 강아지를 놓으면 고블린이 돌아가요.", "Put a pup on the road and the goblins go around."))}
+      ${step(img("slime"), t("길에 강아지를 놓으면 도둑이 돌아가요.", "Put a pup on the road and the thieves go around."))}
       ${step(mini("dough"), t("강아지는 색칠한 칸을 공격해요.", "Pups hit the coloured squares."))}</ol>
       ${btn(first ? "begin" : "close", first ? icon("play") + t("시작!", "Go!") : t("알겠어요", "Got it"), "primary")}</div>`);
     cover.firstElementChild.inert = true;
@@ -194,7 +194,7 @@
         <path d="M2 4H34"/><path d="M9 9V27M3 21L9 27 15 21"/><path d="M27 9V27M21 21L27 27 33 21"/>
       </svg>` : ""}${group}</div>`;
   }
-  // While the player plans, one goblin keeps walking each open road so the way to the pizza is plain.
+  // While the player plans, one thief keeps walking each open road so the way to the pizza is plain.
   function scouts() {
     $("scouts").innerHTML = [...roads].map(side =>
       `<div class="mob">${img(g.plan[g.wave].find(m => m.road === side).kind)}</div>`).join("");
@@ -420,7 +420,7 @@
       tile.tabIndex = edit && i === cursor ? 0 : -1;
       tile.setAttribute("aria-disabled", !(free || (p && movable())));
       const [x,y] = xy(i);
-      const what = p ? names[p.kind] : g.hedges[i] ? t("덤불", "Hedge") : lit.has(i) ? t("고블린 길", "Goblin road") : t("풀밭", "Grass");
+      const what = p ? names[p.kind] : g.hedges[i] ? t("덤불", "Hedge") : lit.has(i) ? t("도둑 길", "Thieves' road") : t("풀밭", "Grass");
       tile.setAttribute("aria-label", t(`${y+1}행 ${x+1}열 `, `Row ${y+1} column ${x+1} `) + what +
         (overlap ? t(" 함께 팡", " Pop") : aim ? t(" 공격", " Hit") : ""));
     }
@@ -436,7 +436,7 @@
     const confirm = preview !== null && pet;
     const which = pet || { kind, lv };
     let message = g.wave ? t("반짝이는 칸을 골라요", "Pick a glowing square") :
-      t("고블린 길을 막아 봐요", "Block the goblins' road");
+      t("도둑 길을 막아 봐요", "Block the thieves' road");
     if (moving === -1) message = t("옮길 친구를 눌러요", "Pick a pup to move");
     else if (moving !== null) message = t("갈 곳을 눌러요", "Tap a free square");
     else if (placed) message = t("피자를 지켜요!", "Guard the pizza!");
