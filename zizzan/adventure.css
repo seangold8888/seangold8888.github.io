@@ -32,6 +32,10 @@
 .z-week .zw-tiles span{display:block;overflow-wrap:anywhere}
 .z-week .zw-goal{padding:10px 12px;border-radius:12px;border-left:5px solid #f4c95d;background:#fff6df;color:#0e4a4c}
 .z-week .zw-goal b{display:block;margin-bottom:2px;color:#7a5200}
+.z-week .zw-coach{grid-column:1/-1;padding:10px 12px;border-radius:12px;background:#e0f4e9;color:#104643;font-size:15px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+.z-week .zw-coach b{display:block;margin-bottom:2px;color:#14635c}
+.z-week .zw-coach div{font-variant-numeric:tabular-nums}
+.z-week .zw-coach p{margin-top:6px;font-weight:750;font-size:16px;text-wrap:pretty}
 .z-week .zw-note{color:#cfe3da}
 .z-week .zw-skills{display:grid;gap:8px}
 .z-week .zw-skills>div{display:grid;grid-template-columns:minmax(5.5em,auto) 1fr auto;align-items:center;gap:10px;font-size:16px;font-weight:700}

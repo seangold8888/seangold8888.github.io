@@ -5457,7 +5457,7 @@ const coats=[
  [0xe2b178,0xe6ad70,0xeabf89,0xe69b22]
 ];
 // Scale from the ground plane. Seated pilots share the cockpit seat pivot.
-const stature=[1,1.17,.665,.935];
+const stature=[1,1.3,.665,.8];
 // At the same scale a puppy has a shorter loin, a broad forequarter
 // and a shorter stride. Length is relative to the shared rib cage.
 // Order matches coats: Olive, Dough, Roni, Cheddar.

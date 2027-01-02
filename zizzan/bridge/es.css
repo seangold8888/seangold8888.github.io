@@ -1,0 +1,60 @@
+@font-face{font-family:Fredoka;src:url("../fonts/Fredoka.woff2") format("woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:"Lilita One";src:url("../fonts/LilitaOne.woff2") format("woff2");font-display:swap}
+@font-face{font-family:Pretendard;src:url("../fonts/PretendardVariable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;color:#113f3d;background:#fcf6e7;font:500 18px/1.36 Fredoka,system-ui,sans-serif}
+body:has(#bridge[open]){overflow:hidden}
+.trail{width:min(100%,550px);padding:calc(7px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));margin:auto}
+.trail-bar,.trail-bar a,.trail button,.trail summary{min-height:46px;display:flex;align-items:center;justify-content:center}
+.trail-bar{justify-content:space-between;margin-bottom:10px}
+.trail-bar a{font:700 1.3em Fredoka,system-ui;letter-spacing:.03em;gap:3px;text-decoration:none;color:#10645f}
+.trail button,.trail summary{cursor:pointer;color:inherit;font:600 1em/1.15 Fredoka,system-ui,sans-serif}
+.trail button{background:#fff;border:2px solid #d1dfce;border-radius:16px;padding:.4em .65em}
+.trail :focus-visible{outline:3px solid #1165ad;outline-offset:3px}
+#progressTitle:focus-visible{outline-offset:2px;border-radius:5px}
+#audio{font-size:.88em;background:none;gap:7px}
+#audio::before{content:"";width:10px;height:10px;border-radius:50%;background:#198261}
+#audio[aria-pressed=false]::before{background:#9d6558}
+.trail-card,.results{background:#fff;border:1px solid #eee2c6;border-radius:28px;box-shadow:0 5px 0 #ebdebd;overflow:hidden}
+.valley{height:clamp(112px,22vh,194px);position:relative;background:#63cbd7 url("river_wide.webp") center/cover}
+.valley img{position:absolute;left:50%;transform:translateX(-50%);object-fit:contain}
+.valley .wood{bottom:1%;width:66%;height:25%;object-fit:fill}
+#friend{width:48%;height:82%;bottom:12%;filter:drop-shadow(0 6px 5px #44250638)}
+.lesson,.results{padding:clamp(15px,4.6vw,24px)}
+.lesson{text-align:center;padding-bottom:7px}
+.kicker{color:#1e7167;font-size:.9em;letter-spacing:.035em;margin:0}
+.trail h1,.trail h2,.trail p{overflow-wrap:anywhere}
+.trail h1{font:400 clamp(31px,8vw,42px)/1.14 "Lilita One",system-ui;margin:.12em 0}
+.trail p{margin:6px 0}
+#ages{padding:0;margin:16px auto 10px;min-width:0;border:none;width:100%}
+#ages legend{font-weight:600;margin:0 auto 9px}
+#choices{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#choices button{padding:0;min-width:46px;color:#134d48;background:#f2f8ed}
+#choices button[aria-pressed=true]{color:white;background:#11665d;border-color:#11665d;box-shadow:inset 0 -3px #0c4a3f}
+#first,.note{font-size:.86em;color:#49645d}
+#play{width:100%;padding:13px 10px;margin:16px auto 8px;border:0;background:#ffc34c;box-shadow:0 4px 0 #cf790d;color:#472a03;font-size:1.23em;overflow-wrap:anywhere}
+#play:disabled{background:#f6e8c9;color:#695538;box-shadow:0 3px 0 #dfca9c;cursor:default}
+#play:enabled:active{transform:translateY(2px);box-shadow:0 2px 0 #cf790d}
+#warning{color:#952d23;font-weight:600}
+.trail summary{color:#14665f;gap:.35em}
+.trail summary::-webkit-details-marker{display:none}
+.trail summary::after{content:"＋"}
+.trail details[open] summary::after{content:"−"}
+.trail details[open]{padding-bottom:13px}
+.example{display:grid;grid-template-columns:6fr 4fr;gap:3px;margin:12px 0;font-weight:600}
+.example span{background:#ffdb91;border-radius:8px;padding:6px}
+.example span+span{background:#bce5d1}
+.results{margin-top:22px}
+.trail h2{font-size:1.32em;margin:0}
+.trail dl{margin:14px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.trail dl div{display:flex;flex-direction:column-reverse;background:#eaf6ef;text-align:center;padding:12px 6px;border-radius:18px}
+.trail dd{font-size:1.75em;font-weight:600;margin:0;color:#126256}
+.trail dt{font-size:.88em}
+.trail .note{margin:12px 0 0;padding-top:12px;border-top:1px solid #d9e7d8}
+@media(min-width:840px) and (min-height:480px){
+  .trail{width:min(100%,980px);display:grid;grid-template-columns:1.15fr 1fr;align-items:start;gap:20px}
+  .trail-bar{grid-column:1/-1;margin:0}.results{margin:0}
+}
+@media(max-width:440px),(min-width:840px) and (max-width:850px){#choices{max-width:220px;margin:auto}}
+@media(max-width:370px){.trail{font-size:16px}}
+@media(max-height:480px){.valley{height:94px}.lesson{padding-top:10px}}

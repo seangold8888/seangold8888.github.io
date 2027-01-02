@@ -20,20 +20,20 @@
 .br-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .br-say{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);margin:0;padding:8px 16px;border-radius:18px;background:#143d38ee;color:#fffbea;text-align:center;font-size:clamp(16px,4.4vmin,22px);word-break:keep-all;text-wrap:balance;white-space:pre-wrap}
 .br-say:empty{display:none}
-.br-say.no{background:#ffe9c7;color:#5b2a08;box-shadow:0 0 0 2px #e09a3c}.br-say.yes{background:#1a7a4bf2}
+.br-say.no{background:#ffe9c7;color:#5b2a08;box-shadow:0 0 0 2px #e09a3c}.br-say.yes{background:#176940f2}
 .br-desk{display:grid;gap:10px;padding:12px max(12px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(12px,env(safe-area-inset-left));background:linear-gradient(#fff6df,#fdeac0);box-shadow:0 -3px #e4c88e}
 .br-desk[hidden],.br-done[hidden]{display:none}
 .br-rows{display:grid;gap:8px;justify-items:center}
 .br-row{display:flex;align-items:center;justify-content:center;gap:clamp(6px,2vw,12px);font-size:clamp(25px,7.4vmin,36px);padding:2px 8px;border-radius:18px}
 .br-row.here{background:#0e545717}
-#bridge .br-slot{min-width:clamp(64px,19vmin,96px);min-height:58px;padding:2px 10px;border-radius:15px;display:grid;place-items:center;background:#fffdf5;box-shadow:inset 0 0 0 3px #c69a55;border:0;color:#b07a34}
+#bridge .br-slot{min-width:clamp(64px,19vmin,96px);min-height:58px;padding:2px 10px;border-radius:15px;display:grid;place-items:center;background:#fffdf5;box-shadow:inset 0 0 0 3px #c69a55;border:0;color:#7a4a0a}
 #bridge button.br-slot:not(.full){background:repeating-linear-gradient(45deg,#fffdf5 0 9px,#fbecc9 9px 18px)}
 #bridge .br-slot.pick{box-shadow:inset 0 0 0 4px #0d8a6a}
-#bridge :is(.br-slot.full,.br-slot.fix,.br-piece){background:linear-gradient(#eab365,#c98637);color:#fffbe9;text-shadow:0 2px 0 #7a4612,0 0 5px #7a4612;box-shadow:inset 0 3px #ffdca0,inset 0 -4px #9c5f1f,0 3px 5px #54300f40}
-#bridge .br-slot.fix{background:linear-gradient(#b99668,#8d6a3d);box-shadow:inset 0 3px #dcc39c}
+#bridge :is(.br-slot.full,.br-slot.fix,.br-piece){background:linear-gradient(#eab365,#c98637);color:#3c2106;text-shadow:0 1px #ffdf9680;box-shadow:inset 0 3px #ffdca0,inset 0 -4px #9c5f1f,0 3px 5px #54300f40}
+#bridge .br-slot.fix{background:linear-gradient(#885f37,#674018);color:#fffdf5;text-shadow:0 1px #4b2912;box-shadow:inset 0 3px #c79761}
 .br-goal{color:#0e5457}
-.br-op.ask{position:relative;color:#9a6a1c}.br-op.ask sup{position:absolute;left:50%;top:-.85em;transform:translateX(-50%);font-size:.62em;line-height:1}
-.br-op.no{color:#b3310f;font-size:1.25em;line-height:1}.br-op.yes{color:#1a7a4b}
+.br-op.ask{position:relative;color:#7a4a0a}.br-op.ask sup{position:absolute;left:50%;top:-.85em;transform:translateX(-50%);font-size:.62em;line-height:1}
+.br-op.no{color:#9c2d0c;font-size:1.25em;line-height:1}.br-op.yes{color:#14623d}
 .br-tray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;max-width:560px;width:100%;margin:auto}
 .br-tray.n5{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
 #bridge .br-piece{position:relative;min-height:62px;padding:4px 6px;border-radius:16px;font-size:clamp(22px,6.4vmin,31px);display:grid;place-items:center;touch-action:none;transition:transform .12s}
@@ -49,7 +49,7 @@
 .br-act{display:grid;grid-template-columns:auto 1fr;gap:10px;max-width:560px;width:100%;margin:auto}
 #bridge .br-undo{min-height:58px;padding:0 18px;border-radius:18px;background:#fffdf5;box-shadow:inset 0 0 0 2px #d8bc84;font-size:17px}
 #bridge :is(.br-go,.br-home){min-height:58px;border-radius:18px;background:linear-gradient(#ffd766,#ffad1f);color:#4a2500;font-size:25px;box-shadow:0 4px #c97a08}
-#bridge .br-act :disabled{opacity:.45;cursor:default}
+#bridge .br-act :disabled{background:#dedbd0;color:#5f5c52;box-shadow:none;opacity:1;cursor:default}
 .br-done{display:grid;gap:8px;justify-items:center;text-align:center;padding:18px 16px calc(env(safe-area-inset-bottom) + 20px);background:linear-gradient(#fff6df,#fdeac0)}
 .br-done h3{margin:0;font:400 30px/1.1 "Lilita One",Pretendard,sans-serif}
 .br-done p{margin:0;font-size:18px;word-break:keep-all}
@@ -83,10 +83,31 @@
  #bridge :is(.br-slot,.br-piece,.br-go,.br-undo){min-height:52px}
  .br-row{font-size:27px;gap:7px}#bridge .br-slot{min-width:62px}
 }
+/* Two rivers and a save warning must leave both actions reachable on a short phone. */
+@media(orientation:landscape) and (max-height:380px){
+ #bridge .br-desk{gap:4px;padding-block:6px max(6px,env(safe-area-inset-bottom));overflow-y:auto;align-content:start;align-content:safe center}
+ #bridge :is(.br-rows,.br-tray){row-gap:4px}
+ #bridge .br-row{font-size:23px;padding-block:0}
+ #bridge :is(.br-slot,.br-piece,.br-go,.br-undo){min-height:44px}
+ #bridge .br-piece{font-size:20px;padding-block:2px}
+ #bridge .br-piece.long{padding-bottom:14px}
+ #bridge .br-piece.long .br-f{font-size:16px}
+ #bridge .br-piece em{height:6px;bottom:5px}
+ /* On narrow landscape boards the fish holds the gap directly above the correction. */
+ #bridge .br-say.no{padding:4px 8px;bottom:5px;line-height:1.15}
+ #bridge :focus-visible{outline-width:3px;outline-offset:1px}
+}
 @media(prefers-reduced-motion:reduce){#bridge *{transition:none!important}}
-@media(forced-colors:active){#bridge button{border:1px solid ButtonText}}
-/* 12-23 the words about a miss sit in the sky: the fish needs the water */
-@media(orientation:portrait){.br-say.no{top:10px;bottom:auto}}
+@media(forced-colors:active){
+ #bridge button{border:1px solid ButtonText}
+ #bridge button.br-slot{border:3px solid ButtonText}
+ #bridge button.br-slot[aria-pressed="true"]{border:3px double Highlight}
+ #bridge :focus-visible,#bridge .br-x:focus-visible{outline:3px solid CanvasText;outline-offset:1px}
+}
+/* Keep the river at the same scale when feedback appears. */
+@media(orientation:portrait) and (max-height:680px){
+ #bridge .br-say.no{bottom:5px;padding:5px 10px;line-height:1.18;max-width:calc(100% - 14px)}
+}
 /* 12-23 move a piece: four planks in one line */
 .br-act[hidden]{display:none}
 #bridge .br-row.move{gap:clamp(4px,1.4vw,12px)}
@@ -118,3 +139,6 @@ dialog.older:is(#yard,#pizzeria,#ovenclock,#toppingmachine,#orderbook,#pizzastre
 dialog.older:is(#yard,#pizzeria,#ovenclock,#toppingmachine,#orderbook,#pizzastreet) :is(.yd-go,.pz-go,.ck-go,.mc-go,.ob-go,.st-go):disabled{background:#dedbd0;color:#5f5c52;box-shadow:none}
 @media(orientation:portrait){dialog.older :is(.yd-say,.pz-say,.ck-say,.mc-say,.ob-say,.st-say){min-height:calc(2.5em + 14px);padding-block:3px}}
 @media(orientation:landscape) and (max-height:300px){dialog.older :is(.yd-say,.pz-say,.ck-say,.mc-say,.ob-say,.st-say){font-size:16px;padding-left:12px}}
+
+.br-top.br-unsaved{flex-wrap:wrap;row-gap:3px}
+.br-save-error{flex:0 0 100%;font:700 15px/1.25 Pretendard,system-ui,sans-serif;text-align:center;color:#ffe192}

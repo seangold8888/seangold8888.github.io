@@ -519,6 +519,8 @@ const studio=new Image(), horizon=new Image();
     }
     g.retryTime=g.art?3.2:1.65;   // time to count the picture
     for (const d of g.row) d.y=g.startY;
+    // A quick second tap can arrive before the next paint. Match the new hit targets now.
+    if (g.panel && answerGate===g) alignAnswers(g);
   }
   function reward(g,d,charge) {
     chain=g.first ? chain+1 : 0;

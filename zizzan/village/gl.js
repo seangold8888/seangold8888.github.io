@@ -19,6 +19,9 @@ centroid out float incidentSky;
 uniform mat4 camera;
 uniform vec3 eye;
 uniform float windClock;
+#ifdef SCENERY_ONLY
+uniform float sprigOn;
+#endif
 uniform mat4 sun;
 uniform bool depthOnly;
 out vec3 normal,world,lightPos;
@@ -904,6 +907,16 @@ if(ear){
  }
 
 #endif
+#ifdef SCENERY_ONLY
+ // Retain a little natural lean. The rigid shadow is always at the same root.
+ if(sprigOn>.5&&!depthOnly&&((paint.a>=14.&&paint.a<=17.)||(paint.a==10.&&model[3].y<.6))){
+   vec3 right=normalize(vec3(camera[0].x,0.,camera[2].x));
+   vec3 front=vec3(-right.z,0.,right.x);
+   float width=length(model[0].xyz);
+   p.xyz+=.84*(pos.x*(right*width-model[0].xyz)+pos.z*(front*width-model[2].xyz));
+   p.xyz-=front*pos.y*length(model[1].xyz)*.16;
+ }
+#endif
  if(paint.a==16.||paint.a==22.){
    float bend=pos.y*pos.y*length(model[1].xyz);
    p.x+=bend*.024*sin(windClock*1.4+model[3].x*.008+model[3].z*.006);
@@ -935,7 +948,12 @@ const fragment=`#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 uniform sampler2DShadow depths;
+uniform sampler2D mirrorMap;
+uniform bool reflected;
+uniform vec2 viewport;
+uniform float seaLevel,focusDepth;
 uniform sampler2D villaGrain;
+uniform mat4 sun;
 uniform vec3 eye;
 uniform float time;
 uniform bool depthOnly;
@@ -945,13 +963,75 @@ in vec3 normal,world,lightPos;
 in vec4 pigment;
 centroid in vec3 localPosition;
 out vec4 color;
+// Integrate low morning haze along the last metres of the view ray. The
+// shadow projection is orthographic, so its increment is constant per ray.
+vec3 sunHaze(vec3 c,vec3 sight,float distanceToEye){
+ float edge=max(abs(world.x),abs(world.z));
+ if(world.y>4.8||edge>=8.5)return c;
+ float span=min(distanceToEye,5.2);
+ vec3 dv=mat3(sun)*sight*(.5*span);
+ float haze=0.,shade=0.;
+ float phase=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+ for(int i=0;i<5;i++){
+   float t=(float(i)+.24+.52*phase)*.2;
+   vec3 sampleAt=lightPos+t*dv;
+   float cloud=1.-smoothstep(.35,4.8,world.y+sight.y*span*t);
+   cloud*=1.-smoothstep(.45,.5,max(abs(sampleAt.x-.5),abs(sampleAt.y-.5)));
+   haze+=cloud;
+   shade+=cloud*(1.-texture(depths,sampleAt));
+ }
+ float through=(haze-shade)*.023;
+ vec3 mist=c*(1.-haze*.014)+vec3(1.,.83,.55)*through+vec3(.3,.48,.67)*shade*.007;
+ return mix(mist,c,smoothstep(7.,8.5,edge));
+}
+// Cook-Torrance in linear light. The grain tile doubles as a micro-normal
+// map in the plane of the surface. Only buildings and rocks use these lobes.
+vec3 villa(vec3 albedo,int m,vec3 n,vec3 v,vec3 l,float shadow){
+ bool metal=m==18,glass=m==19;
+ vec3 axis=abs(n.y)>.85?vec3(0,0,1):vec3(0,1,0);
+ vec3 x=normalize(cross(axis,n)),y=cross(n,x);
+ vec2 uv=vec2(dot(world,x),dot(world,y))*(m==5?vec2(.48,.075):vec2(.25));
+ vec3 grain=texture(villaGrain,uv).rgb;
+ float rough=metal?.29:glass?.19:m==21?.35:m==5?.54:m==7?.64:m==8?.78:.9;
+ rough=clamp(rough+(grain.r-.5)*.21,.18,.96);
+ n=normalize(n+(x*(grain.g-.5)+y*(grain.b-.5))*(glass?.024:m==21?.06:metal?.12:m==8?.56:.32));
+ vec3 h=normalize(l+v);
+ float nl=max(0.,dot(n,l)),nv=max(.001,dot(n,v)),nh=max(0.,dot(n,h));
+ float a=rough*rough,aa=a*a,b=nh*nh*(aa-1.)+1.;
+ float D=aa/(b*b);
+ float V=.5/max(.001,nl*mix(nv,1.,a)+nv*mix(nl,1.,a));
+ vec3 dye=albedo*albedo,f0=metal?dye:vec3(.04);
+ vec3 F=mix(f0,vec3(1.),pow(1.-clamp(dot(v,h),0.,1.),5.));
+ vec3 diffuse=metal?vec3(0.):dye*(1.-F);
+ vec3 sunlit=(diffuse+F*D*V)*vec3(1.17,.96,.71)*(shadow*nl);
+ vec3 sky=mix(vec3(.32,.22,.13),vec3(.65,.83,1.),smoothstep(-.24,.54,reflect(-v,n).y));
+ vec3 room=diffuse*mix(vec3(.17,.13,.11),vec3(.39,.49,.63),n.y*.5+.5);
+ room+=sky*mix(f0,vec3(1.-rough),pow(1.-min(1.,nv),5.))*(1.-rough*.77);
+ if(m==21)room+=.13*sky*pow(1.-min(1.,nv),2.)+.04*dye;
+ vec3 c=sqrt(max(vec3(0.),room+sunlit));
+ return c/(1.+.7*max(vec3(0.),c-.9));
+}
 // Materials: 0 matte, 1 glossy, 2 lawn, 3 sea, 4 unlit, 5 wood, 6 lime plaster,
-// 7 terracotta tiles, 8 natural stone, 9 foliage, 10+ unlit.
+// 7 terracotta tiles, 8 natural stone, 9 foliage, 10..17 sprigs, 18 brass, 19 glass, 20 sky, 21 satin coating.
 // With the plant atlas loaded, 10..17 are alpha cut-out cells 0..7 of a
 // 4x2 premultiplied atlas, mapped over the local XY plane of the mesh.
 // villaGrain is a 128px tiling noise: R broad, G medium, B fine.
 void main(){
  int m=int(pigment.a+.5);
+ if(reflected&&(m==3||world.y<seaLevel))discard;
+ if(m==20){
+   if(depthOnly)discard;
+   float height=(world.y-seaLevel)*.09;
+   float arc=atan(world.x,world.z)*.63662;
+   float glow=pow(max(0.,dot(normalize(world.xz),vec2(-.828,.56))),3.);
+   vec2 skyUV=vec2(arc*1.5+.06,height*.61+.04);
+   vec2 wisps=textureLod(villaGrain,skyUV,0.).rg;
+   float plume=textureLod(villaGrain,skyUV*vec2(2.,2.6)-.136,0.).r;
+   float cloud=smoothstep(.465,.75,dot(wisps,vec2(.61,.21))+.18*plume)*smoothstep(.11,.43,height);
+   vec3 sky=mix(vec3(1.,.907,.764),vec3(.31,.7,.94),smoothstep(.04,1.0,height));
+   sky=mix(sky,vec3(1.,.98,.93),cloud*.72+.17*glow);
+   color=vec4(sky,1.);return;
+ }
  bool plant=sprigOn>.5&&m>9&&m<18;
  vec4 frond=vec4(1);
  if(plant){
@@ -968,20 +1048,32 @@ void main(){
  float direct=smoothstep(-.35,1.,ndl);
  vec3 base=pigment.rgb;
  if(plant)base*=min(vec3(1.),frond.rgb/frond.a)*(.8+.2*smoothstep(-1.,.4,localPosition.y));
+ // The reflected pass needs silhouette and sun, without sampling itself.
+ if(reflected){color=vec4(base*(vec3(.59,.64,.71)+vec3(.54,.47,.33)*direct),1.);return;}
  float gloss=m==1?.3:m==0?.03:0.,sheen=m<2?.04:0.,through=0.;
  if(m==2){
    vec2 p=world.xz;
    vec3 a=texture(villaGrain,p*.07).rgb,b=texture(villaGrain,p*vec2(.6,.43)+a.rg*.028).rgb;
    float meadow=a.r*.65+a.g*.35,tuft=b.g*.24+b.b*.76;
    base*=mix(vec3(.56,.72,.69),vec3(1.12,1.1,.96),meadow)*(.77+.43*tuft);
-   base=mix(base,base*vec3(1.12,1.03,.74),smoothstep(.5,.93,b.r)*.45);
+   base=mix(base,base*vec3(1.12,1.03,.74),smoothstep(.5,.93,b.r)*.38);
+   base*=mix(vec3(.84,.92,1.06),vec3(1.03,.99,.91),smoothstep(.23,.82,meadow));
  }else if(m==3){
    vec2 p=world.xz*vec2(.045,.15);
    vec3 a=texture(villaGrain,p+time*vec2(.011,.019)).rgb,b=texture(villaGrain,p*2.3-time*vec2(.016,-.012)).rgb;
    float wave=a.r*.6+b.g*.4;
    base=mix(vec3(.22,.60,.59),vec3(.05,.28,.45),smoothstep(7.,26.,length(world.xz)))*(.84+.32*wave);
-   base=mix(base,vec3(.62,.8,.9),pow(1.-max(v.y,0.),4.)*.55);
-   base+=vec3(1.,.95,.82)*smoothstep(.54,.72,a.g*b.r)*.38;
+   if(seaLevel<0.){
+     vec2 ripple=(vec2(a.g+b.r,b.g+a.r)-1.)*vec2(.011,.023);
+     vec3 scene=texture(mirrorMap,gl_FragCoord.xy/viewport+ripple).rgb;
+     float fresnel=pow(1.-clamp(v.y,0.,1.),4.);
+     base=mix(base,scene*vec3(.86,.97,1.),.32+.43*fresnel);
+     // Narrow glints on wave crests, strongest looking towards the sun.
+     vec3 waveNormal=normalize(vec3((a.g+b.b-1.)*.42,1.,(a.b+b.r-1.)*.32));
+     float glint=pow(max(0.,dot(waveNormal,normalize(v+l))),76.);
+     base+=vec3(1.,.9,.72)*glint*.72;
+   }else base=mix(base,vec3(.62,.8,.9),pow(1.-max(v.y,0.),4.)*.55);
+   base+=vec3(1.,.95,.82)*smoothstep(.5,.72,a.g*b.r)*.35;
  }else if(m==7){
    float row=world.y/.15,fr=fract(row),id=floor(row);
    vec3 an=abs(n);
@@ -1016,9 +1108,20 @@ void main(){
  lit+=base*vec3(.3,.36,.1)*through*(1.-smoothstep(-.8,.2,ndl));
  if(sheen>0.)lit+=vec3(.86,.95,1.)*pow(1.-abs(dot(n,v)),3.)*sheen
    +vec3(1.,.94,.8)*pow(max(0.,dot(n,normalize(l+v))),24.)*gloss*shadow;
- if(m==4||(m>9&&!plant))lit=base;
- lit=mix(lit,vec3(.72,.86,.96),smoothstep(24.,50.,far)*.6);
- color=vec4(lit,1.);
+ if((m>=5&&m<=8)||m==18||m==19||m==21)lit=villa(base,m,n,v,l,shadow);
+ else if(m==4||(m>9&&!plant))lit=base;
+ if(m!=4)lit=sunHaze(lit,v,far);
+ float horizon=1.-smoothstep(.12,.65,v.y);
+ float air=smoothstep(23.,53.,far)*(1.-.22*smoothstep(.5,4.,world.y));
+ float grey=dot(lit,vec3(.2126,.7152,.0722));
+ vec3 mist=mix(vec3(.61,.78,.89),vec3(.93,.90,.81),horizon*.75);
+ lit=mix(mix(lit,vec3(grey),air*.32),mist,air*(.5+.12*horizon));
+ // Painted pups are composited last. Protect number strokes, toys, gear
+ // and their silhouettes; only scenery goes through the lens.
+ float coc=0.;
+ if(focusDepth>0.&&m!=4&&m!=1&&(m!=0||length(world.xz)>6.))
+   coc=smoothstep(.09,.53,abs(focusDepth*gl_FragCoord.w-1.));
+ color=vec4(lit,1.-coc);
 }`;
 // Tiling value noise for the default shader, built once per context.
 // Alpha stays opaque so unpack premultiplication cannot alter it.
@@ -1116,7 +1219,9 @@ function mesh(type){
  return {data,indices};
 }
 function create(canvas,config={}){
- const gl=canvas.getContext("webgl2",{alpha:!!config.transparent,antialias:config.aa!==false,powerPreference:"low-power"});
+ // Copying the mirrored colour buffer to RGBA needs an alpha channel.
+ const coast=Number.isFinite(config.seaLevel);
+ const gl=canvas.getContext("webgl2",{alpha:!!(config.transparent||coast||config.lens),antialias:config.aa!==false,powerPreference:"low-power"});
  if(!gl)return null;
 const resources=[];
  function resource(kind){
@@ -1126,6 +1231,7 @@ const resources=[];
  // independent programs on browsers that support background compilation.
  function compile(type,src){
    const shader=gl.createShader(type);
+   if(!shader)return null;
    gl.shaderSource(shader,src);
    gl.compileShader(shader);
    return shader;
@@ -1317,18 +1423,87 @@ const resources=[];
    return {rank:order.get(type),eyelid:/^(canthus|smallEye)[0-3]$/.test(type),ground:type==="groundShade",joints,layer:config.shapes?.[type]?.vista?1:0,water:type==="lake",vao,buffer,n:indices.length,buf:new Float32Array(20*1024),count:0};
  }
  let root=tr(),cam,shadowTick=0,shadowKey="",shadowTime=NaN;
+ // Optional village lens. Resolve colour only; preserve the real depth buffer
+ // for the dogs. A failed lens link should leave the scene usable and opaque.
+ function makeLens(){
+   const program=resource("Program");
+   if(!program)return null;
+   const a=compile(gl.VERTEX_SHADER,`#version 300 es
+void main(){
+ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
+ gl_Position=vec4(p,0.,1.);
+}`);
+   const b=compile(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;
+uniform sampler2D shot;
+out vec4 pixel;
+void main(){
+ vec2 size=vec2(textureSize(shot,0)),uv=gl_FragCoord.xy/size;
+ vec4 c=texture(shot,uv);
+ if(c.a>.97){pixel=vec4(c.rgb,1.);return;}
+ vec2 radius=(1.-c.a)*clamp(size.y*.0028,1.12,2.7)/size;
+ vec3 sum=c.rgb;
+ float total=1.;
+ vec2 dir=vec2(1.,0.);
+ for(int i=0;i<6;i++){
+   vec4 s=texture(shot,uv+dir*radius);
+   float w=1.-smoothstep(.08,.42,abs(c.a-s.a));
+   sum+=w*s.rgb;total+=w;
+   dir=mat2(.5,.866,-.866,.5)*dir;
+ }
+ pixel=vec4(sum/total,1.);
+}`);
+   if(a&&b){gl.attachShader(program,a);gl.attachShader(program,b);gl.linkProgram(program);}
+   gl.deleteShader(a);gl.deleteShader(b);
+   if(!a||!b||!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
+   const shot=resource("Texture");
+   if(!shot)return null;
+   gl.useProgram(program);gl.uniform1i(gl.getUniformLocation(program,"shot"),9);
+   gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,shot);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+   for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+   gl.activeTexture(gl.TEXTURE0);
+   let w=0,h=0;
+   function ready(W,H){
+     if(w===W&&h===H)return true;
+     if(w<0)return false;
+     gl.activeTexture(gl.TEXTURE9);
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+     gl.activeTexture(gl.TEXTURE0);
+     if(gl.getError()!==gl.NO_ERROR){w=-1;return false;}
+     w=W;h=H;return true;
+   }
+   function apply(){
+     gl.activeTexture(gl.TEXTURE9);
+     gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,w,h);
+     gl.activeTexture(gl.TEXTURE0);
+     gl.disable(gl.DEPTH_TEST);gl.depthMask(false);
+     gl.useProgram(program);gl.drawArrays(gl.TRIANGLES,0,3);
+     gl.depthMask(true);gl.enable(gl.DEPTH_TEST);
+   }
+   return {ready,apply};
+ }
+ const lens=config.lens&&makeLens();
+ // An allocation failure here belongs to the optional lens, not the next pup upload.
+ if(config.lens&&!lens)gl.getError();
  // Reuse a half resolution reflection target. All passes share the same VAOs.
- let lake=null,rw=0,rh=0;
+ let lake=null,rw=0,rh=0,mirrorKey="",mirrorTime=NaN,sea=coast;
  function mirror(w,h){
    gl.activeTexture(gl.TEXTURE2);
    if(!lake){
-     lake=resource("Texture");gl.bindTexture(gl.TEXTURE_2D,lake);
+     lake=resource("Texture");
+     if(!lake&&coast){
+       sea=false;gl.getError();gl.activeTexture(gl.TEXTURE0);return;
+     }
+     gl.bindTexture(gl.TEXTURE_2D,lake);
      for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
      
    }
    if(w!==rw||h!==rh){
-     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);rw=w;rh=h;
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+     if(coast&&gl.getError()!==gl.NO_ERROR)sea=false;
+     else {rw=w;rh=h;}
    }
    gl.activeTexture(gl.TEXTURE0);
  }
@@ -1374,14 +1549,16 @@ const resources=[];
  let kept=null;
  function still(rebuild,fn){
    if(kept&&!rebuild){for(const g of kept)g.count=g.keep;return;}
-   fn();kept=[];
+   shadowKey=mirrorKey="";fn();kept=[];
    for(const p of passes)for(const k in p.groups){const g=p.groups[k];if(g.count){g.keep=g.count;kept.push(g);}}
  }
- function draw(yaw,pitch,zoom,time,projection){
+ function draw(yaw,pitch,zoom,time,projection,focus){
    cam=projection||view(yaw,pitch,18,1.02,5.04/zoom,canvas.width/canvas.height);
    const W=canvas.width,H=canvas.height,scene=cam.scene;
-   const rs=config.reflectScale||.5;
-   if(config.atlas)mirror(scene?Math.ceil(W*rs):1,scene?Math.ceil(H*rs):1);
+   const rs=config.reflectScale||(coast?.36:.5);
+   if(config.atlas||sea)mirror(scene||sea?Math.ceil(W*rs):1,scene||sea?Math.ceil(H*rs):1);
+   // Face and feet share the same depth on this camera-facing painting.
+   const plane=lens&&focus&&lens.ready(W,H)?screen(focus.x,0,focus.z)[2]-.35:0;
    const batches=[];
    for(const pass of passes){
      pass.visible=Object.values(pass.groups).filter(g=>g.count).sort((a,b)=>a.rank-b.rank);
@@ -1392,6 +1569,8 @@ const resources=[];
      gl.uniform1f(u("time"),time);gl.uniform1f(u("windClock"),time);
      gl.uniform1f(u("night"),cam.night||0);
      gl.uniform2f(u("viewport"),W,H);
+     if(coast)gl.uniform1f(u("seaLevel"),sea?config.seaLevel:0);
+     if(lens)gl.uniform1f(u("focusDepth"),plane);
      gl.uniform1f(u("region"),cam.region||0);
      gl.uniform1f(u("travel"),cam.travel||0);
      gl.uniformMatrix4fv(u("sun"),false,projection?projection.sun:sun.matrix);
@@ -1449,15 +1628,20 @@ const resources=[];
      pass(true,cam,0,false);shadowTick=0;shadowKey=sunKey;
    }
    shadowTick++;shadowTime=time;
-   if(scene){
-     const m=scene.matrix.slice(),e=scene.eye.slice();
-     for(let i=0;i<4;i++){m[12+i]+=2*scene.level*m[4+i];m[4+i]*=-1;}
-     e[1]=2*scene.level-e[1];
-     pass(false,{matrix:m,eye:e},1,true,true);
+   // Update immediately on a turn or resize. Between turns, only little
+   // boats bob in the reflected distance; the ripples still animate every frame.
+   const key=sea?yaw+","+pitch+","+zoom+","+W+","+H:"";
+   if(scene||(sea&&(key!==mirrorKey||!(Math.abs(time-mirrorTime)<.18)))){
+     const ref=scene||cam,level=scene?scene.level:config.seaLevel;
+     const m=ref.matrix.slice(),e=ref.eye.slice();
+     for(let i=0;i<4;i++){m[12+i]+=2*level*m[4+i];m[4+i]*=-1;}
+     e[1]=2*level-e[1];
+     pass(false,{matrix:m,eye:e},scene?1:0,true,true);
      gl.activeTexture(gl.TEXTURE2);
      gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,rw,rh);
      gl.activeTexture(gl.TEXTURE0);
-     pass(false,scene,1,true);
+     if(scene)pass(false,scene,1,true);
+     else {mirrorKey=key;mirrorTime=time;}
    }
    pass(false,cam,0,!scene);
    // Premultiplied contact patches only darken visible planks under paws.
@@ -1474,12 +1658,13 @@ const resources=[];
    }
    for(const g of batches)g.count=0;
    gl.bindVertexArray(null);
+   if(plane>0)lens.apply();
  }
  function screen(x,y,z){
    const m=cam.matrix,w=m[3]*x+m[7]*y+m[11]*z+m[15];
    return [(1+(m[0]*x+m[4]*y+m[8]*z+m[12])/w)/2,(1-(m[1]*x+m[5]*y+m[9]*z+m[13])/w)/2,w];
  }
- return {group,add,still,draw,screen,camera:()=>cam,lost:()=>gl.isContextLost(),dispose(){for(const f of resources)f();}};
+ return {group,add,still,draw,screen,camera:()=>cam,sunMatrix:sun.matrix,lost:()=>gl.isContextLost(),dispose(){for(const f of resources)f();}};
  }
  if(!parallel)return finish();
  if(config.sceneryOnly&&typeof HTMLImageElement!=="undefined"&&typeof createImageBitmap==="function"){

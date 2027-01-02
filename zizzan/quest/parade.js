@@ -315,6 +315,9 @@
     // Stagger neighbouring rows so heads stay visible at the edge of a lane.
     return {x:side*gap+(row%2?gap*.24:-gap*.24),z:52+row*(cols===5?54:Math.max(27,54-(cols-5)*7))-Math.abs(side)*6};   // 12-15 대표님 "멍멍이들 촘촘하게": 간격 약 70%
   };
+  // Olive, Dough, Roni, Cheddar. Dough is clearly the biggest; the small ones stay large enough to read in a crowd.
+  api.size = [1,1.3,.76,.84];
+  api.tall = [71,82,50,54];   // the leader's height
   api.crowd = 100;
   api.cols = total => total<=20?5:Math.min(9,Math.ceil(Math.sqrt(total*.9)));
   api.pupSize = count => [1,.94,.87,.81,.76][api.cols(Math.min(api.crowd,count)-1)-5];

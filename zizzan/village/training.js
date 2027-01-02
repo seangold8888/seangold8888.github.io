@@ -112,11 +112,11 @@ function pup(o){
   else p.pose("idle");
   el.style.left=o.x+"%";scene.append(el);return p;
 }
-// One picture of pup o with the yellow ball between its jaws, facing right. No picture: null, and it runs home as before, without a ball.
+// One picture of pup o with the yellow ball between its jaws, facing right.
 async function withBall(o){
   const table=window.PupLounge?.mouth?.[o]?.[o===2?2:1],[file,way,tall]=HOLD[o],im=new Image(),toy=new Image();
   if(!table)return null;
-  try{im.src=BASE+file+".webp";toy.src=BASE+"fetch_balls.webp";await Promise.all([im.decode(),toy.decode()]);}catch{return null;}
+  im.src=BASE+file+".webp";toy.src=BASE+"fetch_balls.webp";await Promise.all([im.decode(),toy.decode()]);
   const cv=document.createElement("canvas"),x=cv.getContext("2d"),w=cv.width=im.naturalWidth,H=cv.height=im.naturalHeight,[u,v,...lip]=table,r=H*window.PupLounge.bite;
   if(way<0){x.translate(w,0);x.scale(-1,1);}
   x.drawImage(im,0,0);
@@ -195,11 +195,19 @@ async find(c){
 async team(c){
   const others=[0,1,2,3].filter(i=>i!==c.id);
   dots(3);
-  const me=c.me(14);
+  function player(id,x,flip){
+    // Roni's run depends on the same image. Cheddar's usual run already includes a red ball.
+    const poses={...POSE[id]},shared=poses.run===HOLD[id][0];
+    if(shared||poses.run==="cheddar_ball")poses.run=poses.idle;
+    const p=pup({x,h:GH[id],poses,flip});
+    // Never wait for the other pup. Keep using the field ball if the picture fails.
+    withBall(id).then(v=>{p.mouth=v;if(shared&&v)poses.run=POSE[id].run;},()=>{});
+    return p;
+  }
+  const me=player(c.id,14);
   const o=others[await choose("Who will play fetch with "+c.name+"?",{opts:others.map(i=>['<img alt="" src="'+BASE+POSE[i].idle+'.webp">',nameOf(i)]),ok:null})];
-  const mn=nameOf(o),mate=pup({x:86,h:GH[o],poses:POSE[o],flip:1}),ball=prop("zt-ball",50);
-  ball.setAttribute("aria-hidden","true");ball.hidden=true;
-  let mouths=[];Promise.all([withBall(c.id),withBall(o)]).then(v=>{mouths=v;});   // not awaited: going back meanwhile must not carry on here
+  const mn=nameOf(o),mate=player(o,86,true),ball=prop("zt-ball",50);
+  ball.hidden=true;
   for(let r=0;r<3;r++){
     await choose("Round "+(r+1)+" of 3. Throw the ball!",{opts:[[BALL,"Throw!"]],ok:0});
     const bx=[30,40,60,70][rnd(4)],mine=bx<50,a=mine?me:mate,b=mine?mate:me,home=a.x;
@@ -211,8 +219,13 @@ async team(c){
     const distances=[bx-14,86-bx].map((d,i)=>where[i]+" "+d+(ko?"칸":" steps")).join(", ");
     await choose("Who is closer to the ball? Call that pup!",{opts:[["📣",where[0]],["📣",where[1]]],clue:()=>distances,ok:mine?0:1,miss:"Look where the ball landed. "});
     say((mine?where[0]:where[1])+" brings the ball to "+(mine?where[1]:where[0])+"!");
-    await go(a,bx,700);ball.hidden=true;a.held=mouths[mine?0:1]||null;
-    await go(a,b.x+(mine?-16:16),900);a.held=null;
+    await go(a,bx,700);
+    a.held=a.mouth;
+    if(a.held)ball.hidden=true;
+    else{ball.classList.remove("zt-drop");ball.style.left="100%";a.el.append(ball);}
+    await go(a,b.x+(mine?-16:16),900);
+    if(!a.held){ball.hidden=true;scene.append(ball);}
+    a.held=null;
     await Promise.all([act(a,"wag"),act(b,"hop")]);
     await go(a,home,800);
     dots(3,r+1);

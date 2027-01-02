@@ -214,7 +214,9 @@
     // The six first attempts also count when a child starts in Fetch or a game.
     let tryo=null;
     const TRY_N=6;
-    function tryReady(){return !!(window.ZPlacement?.next()&&window.Curriculum&&window.QuizEN);}
+    const checkStep=()=>window.Curriculum&&window.QuizEN&&window.ZPlacement?.next();
+    function tryReady(){return !!checkStep();}
+    const newCheck=step=>step?.n===0&&!step.retest;
     // Narrow pilot for a return after a break. These nine types and the 8–30 day
     // window are product limits, not a general rule for how children learn.
     // Verify both the saved prompt and its replacement. Never display text from this lookup.
@@ -327,7 +329,7 @@
       note(level ? (document.documentElement.lang==="ko"?"잘했어요!":"Well done!") :
         window.ZPlacement?.next?.()?.lv===tryo.lv?"Got it! Keep practicing.":
         first?pupName()+" wags! Next one is a bit harder.":"Got it! Next one is a bit easier.");
-      world?.toss([334,560,719][problem.values.indexOf(n)],1000,n,gold);
+      tossAnswer(n);
       timer=setTimeout(()=>{
         if(!ui.open||!quiz||!tryo)return;
         if(!level){
@@ -341,13 +343,13 @@
         }
         if(tryo.retest){
           mode(false);play(990);refresh();
-          note(document.documentElement.lang==="ko"?"다시 확인했어요! 수학 "+level+"단계":"Check complete! Math step "+level);
+          rewardNote(document.documentElement.lang==="ko"?"다시 확인했어요! 수학 "+level+"단계":"Check complete! Math step "+level);
           return;
         }
         tryo=null;mode(false);play(990);refresh();
         const ko=document.documentElement.lang==="ko";
-        if(prize?.slice)note("You made the pack! Math step "+level+". +10 bones, +1 pizza slice");
-        else if(prize)note(ko?"수학 "+level+"단계! 뼈다귀 +10. 오븐은 가득 찼어요.":"Math step "+level+"! +10 bones. The oven is full.");
+        if(prize?.slice)rewardNote("You made the pack! Math step "+level+". +10 bones, +1 pizza slice");
+        else if(prize)rewardNote(ko?"수학 "+level+"단계! 뼈다귀 +10. 오븐은 가득 찼어요.":"Math step "+level+"! +10 bones. The oven is full.");
         else note(ko?"수학 "+level+"단계! 보상 기록을 확인해 주세요.":"Math step "+level+"! Check your rewards with a grown-up.");
       },1600);
     }
@@ -456,7 +458,7 @@
       const first=problem.first;
       b.classList.add("correct");$("vSum").classList.remove("long");$("vSum").textContent=problem.answer+"!";
       note(first?"Yes! "+(WISH_N-wish.i-1)+" more for "+PUPW[wish.pup]+".":"Got it! "+(WISH_N-wish.i-1)+" more.");
-      world?.toss([334,560,719][problem.values.indexOf(n)],1000,n,gold);
+      tossAnswer(n);
       if(wish.i+1<WISH_N){
         timer=setTimeout(()=>{if(ui.open&&quiz&&wish){wish.i++;next();}},1600);
         return;
@@ -468,7 +470,7 @@
         if(!ui.open||!quiz||wish!==current)return;
         mode(false);play(990);refresh();
         const ko=document.documentElement.lang==="ko";
-        if(result==="paid")note("Wish granted! "+PUPW[id]+" loves you! +15 bones");
+        if(result==="paid")rewardNote("Wish granted! "+PUPW[id]+" loves you! +15 bones");
         else if(result==="claimed")note(ko?"오늘 소원 기록이 있어 보상을 다시 지급하지 않았어요.":"Today's wish is already recorded. No extra bones were added.");
         else note(ko?"다섯 문제를 풀었어요! 보상 저장을 확인할 수 없어요.":"All five done! We couldn't check if the reward was saved.");
         world?.cheer?.(id,PUPW[id]+": You're the best!");
@@ -495,11 +497,24 @@
     }
     /* 12-14 cycle 5: the home Village tile shows today's special (tryout / burnt pizzas / a pup's wish), so a kid finds it
        without opening the village first. Same order as the village bar button. */
+    // A new child can adopt through the picture before choosing an age.
+    function ageChoice(){
+      return document.body?.classList?.contains("noage") && M?.has() && read("zizzan:age")===null &&
+        read("zizzan:log")===null && read("tp_coin_app")===null &&
+        document.querySelector('#ages [role="radio"][tabindex="0"]');
+    }
     function tileBadge(){
       const t=$("villageOpen");if(!t)return;
       let tag=t.querySelector(".vtag");
-      const n=revQueue().length,check=tryReady();
-      const txt=!read("zizzan:age")?"":check?"⭐ Level check":n?"🔥🍕×"+n:wishReady()?"💬 "+PUPW[wishPup()]:"";
+      if(ageChoice()){
+        tag?.remove();t.removeAttribute("aria-haspopup");t.setAttribute("aria-controls","ages");
+        t.setAttribute("aria-label",document.documentElement.lang==="ko"?"나이 고르기":"Choose your age");
+        return;
+      }
+      if(t.getAttribute?.("aria-controls")==="ages"){t.setAttribute("aria-haspopup","dialog");t.setAttribute("aria-controls","village");}
+      const n=revQueue().length,check=checkStep();
+      const starting=newCheck(check)&&M?.has()&&(window.ZToday?.get()?.first||read("zizzan:new")&&!read("zizzan:log"));
+      const txt=!read("zizzan:age")||starting?"":check?"⭐ Level check":n?"🔥🍕×"+n:wishReady()?"💬 "+PUPW[wishPup()]:"";
       if(!txt){tag?.remove();t.setAttribute("aria-label","Pup Village");return;}
       if(!tag){tag=document.createElement("i");tag.className="vtag";tag.setAttribute("aria-hidden","true");t.append(tag);}
       tag.textContent=txt;t.setAttribute("aria-label","Pup Village: "+(check?"Level check":n?n+" burnt pizzas":PUPW[wishPup()]+" has a wish"));
@@ -543,6 +558,24 @@
     let owed=false;   // 12-25 the child left before that thing had its place: the line comes at the next visit
     let partying=false;   // 12-24 the last thing has just come to the party (lounge.js zz-party): its line stands first, and the big button says so. 2 = the line after it: from tomorrow on the two deliver pizza
     const partyOver=()=>{partying=partying===true&&!!window.ZStreet?.outside?.().party&&2;stepKey="";nextStep();};
+    function todayButton(today){
+      const b=$("cToday"),pic=b.querySelector("img"),src=today.pic||"village/"+today.art+".webp";
+      if(pic.getAttribute("src")!==src)pic.src=src;
+      b.querySelector("span").textContent=today.label;b.dataset.kind=today.mode;
+    }
+    // Skipping a delivery frees today's button for study. Keep the way back visible without
+    // replaying the invitation or generating a new order on every room update.
+    let delivery=false;
+    function deliveryLabels(ko,onToday){
+      const cue=delivery?(ko?"배달":"Delivery"):"";
+      function label(b,title,tag){
+        if(b.textContent===title+tag)return;
+        b.textContent=title;
+        if(tag){const flag=document.createElement("span");flag.className="c-delivery";flag.textContent=tag;b.append(flag);}
+      }
+      label($("cMore"),more?(ko?"‹ 돌아가기":"‹ Back"):(ko?"더 보기":"More"),more||onToday?"":cue);
+      label($("cStreet"),ko?"피자 골목":"Pizza Street",cue);
+    }
     function nextStep(){
       const waits=!!ui.classList.contains?.("arriving");   // 12-25 a new thing waits for its place: its line stands alone, and what the pup would say comes after it
       const bar=$("vBar"),free=cove&&!quiz,ko=document.documentElement.lang==="ko";
@@ -551,6 +584,11 @@
       barDay=now;
       const care=free?world?.next?.():null,ask=!$("vRevenge").hidden,first=ask&&/^(?:try|rev)$/.test($("vRevenge").dataset.kind);
       const party=free&&partying;let today=party?{mode:"party",say:"",art:"pizza_pepperoni",label:ZStreet.outside().have>14?ko?"배달 끝! 야호!":"All delivered!":ko?"야호, 파티다!":"Hooray, a party!"}:free&&!first?window.ZToday?.get(!stepKey):null;
+      // Keep the first goal and its finish in sync with home. Never displace an active check or reassessment.
+      if(free&&!party&&ask&&$("vRevenge").dataset.kind==="try"&&newCheck(checkStep())){
+        const start=window.ZToday?.get(!stepKey);
+        if(start?.first)today=start;
+      }
       const step=!party&&care?.run&&(care.urgent||!ask&&!today)?care:null;
       // 12-24 the last word of the day instead of Number Fetch or a wish. Care that can be given now still comes first, and a sick pup's medicine is still worth some sums.
       const bye=free&&!today&&!first&&!step&&!/^med/.test(care?.label)&&window.ZToday?.bye?.()||null;today??=bye;
@@ -563,26 +601,36 @@
       $("cNext").hidden=big!=="care";$("cMore").hidden=!free;
       $("cPet").hidden=!cove||quiz||big!=="fetch";
       $("cTray").hidden=!free||!more;ui.classList.toggle("more",free&&more);
-      $("cMore").textContent=more?(ko?"‹ 돌아가기":"‹ Back"):ko?"더 보기":"More";
+      if(free&&!stepKey)delivery=!!window.ZStreet?.order?.();
+      if(free)deliveryLabels(ko,big==="today"&&today.mode==="pizzastreet");
       $("cMore").setAttribute("aria-expanded",more);
-      const key=big+(care?care.kind+care.label+care.note:"")+(big==="today"?today.mode+today.left+today.label+today.name:"")+!!world+waits;
-      if(!free||key===stepKey)return;
+      const key=big+(care?care.kind+care.label+care.note:"")+(big==="today"?today.mode+today.left+today.label+today.name+(today.mode==="trail"?today.note:""):"")+!!world+waits;
+      if(!free){
+        // Keep the promised first lesson reachable when a missing pose sends us to town.
+        if(!quiz&&roomUnavailable){
+          const lesson=window.ZToday?.get(true);
+          if(lesson?.first&&lesson.mode==="bridge"){
+            bar.dataset.big="today";
+            todayButton(lesson);
+            $("cToday").hidden=false;
+          }
+        }
+        return;
+      }
+      if(key===stepKey)return;
       stepKey=key;
       if(step){
         const b=$("cNext"),pic=b.querySelector("img"),src="village/"+step.img+".webp";
         if(pic.getAttribute("src")!==src)pic.src=src;
         b.querySelector("span").textContent=step.label;b.dataset.kind=step.kind;
       }
-      if(big==="today"){
-        const b=$("cToday"),pic=b.querySelector("img"),src=today.pic||"village/"+today.art+".webp";
-        if(pic.getAttribute("src")!==src)pic.src=src;
-        b.querySelector("span").textContent=today.label;b.dataset.kind=today.mode;
-      }
+      if(big==="today")todayButton(today);
       // The pup may be mid-sentence, or offering an item for bones: keep that line under the new one.
       const kind=$("vRevenge").dataset.kind;
-      const who=()=>{const n=M.progress()?.name||"";return (ko?(window.ZKo?.(n)??n):n)+": ";};
+      // MyPup already localizes default names. Custom names can also be dictionary words.
+      const who=()=>(M.progress()?.name||"")+": ";
       const feast=!!window.ZStreet?.outside?.().party;   // the rest of that day the pup is happy, and the study belongs to it
-      const action=party?who()+ZStreet.thanks(partying===2):bye?gold?goldNote():who()+bye.note:big==="today"&&today.note?(ko?(window.ZKo?.(today.name)??today.name):today.name)+": "+today.note:big==="today"&&today.walk?(ko?(window.ZKo?.(today.name)??today.name):today.name)+": "+ZStreet.hint():big==="today"?(ko?(window.ZKo?.(today.name)??today.name)+(feast?": 신나는 파티 날! 공부도 같이 하자! ":": 오늘의 공부 하자! ")+(today.left===1?"마지막 한 문제!":today.left+"문제면 돼."):
+      const action=party?who()+ZStreet.thanks(partying===2):bye?gold?goldNote():who()+bye.note:big==="today"&&today.note?today.name+": "+today.note:big==="today"&&today.walk?today.name+": "+ZStreet.hint():big==="today"?(ko?today.name+(feast?": 신나는 파티 날! 공부도 같이 하자! ":": 오늘의 공부 하자! ")+(today.left===1?"마지막 한 문제!":today.left+"문제면 돼."):
         today.name+(feast?": It’s party day! Let’s study together, too! ":": Let’s do today’s study! ")+(today.left===1?"Last one!":today.left+" to solve.")):big!=="ask"?care?.note||goldNote():kind==="wish"?WISH_TEXT[wishPup()]:kind==="teach"?(ko?"선생님, 제가 푼 문제 좀 봐 주세요!":"Teacher, can you check my work?"):
         kind==="try"?"Join the pack! 6 quick sums so the games fit you.":ko?"틀렸던 문제를 다시 풀어 봐요!":"Let's fix the ones you missed!";
       const tell=s=>{const speech=$("vNote").querySelector(".lounge-speech:not(.ask)");note(s);if(speech)$("vNote").append(speech);};   // a purchase, a gift or a save problem stays; an older ask does not
@@ -628,7 +676,7 @@
         return {slice:n<6};
       }catch{}
     }
-    let cove=false,villageRaw,villageState;
+    let cove=false,roomUnavailable=false,villageRaw,villageState;
     function restore(){
       const pups=pack.names.map((_,i)=>pack.read(i,true));
       total=pups.reduce((n,p)=>n+(p?.total||0),0);
@@ -661,6 +709,17 @@
     /* 12-18 playtest: say the name the child gave the adopted pup (pack names are the default English names) */
     function pupName(){try{const p=window.ZMyPup?.progress?.();if(p&&p.name)return p.name;}catch{}return pack.read().name;}
     function note(s){$("vNote").textContent=s;}
+    // Let the reward finish, then restore the message for the new button.
+    // Warnings and any later message must stay put.
+    function rewardNote(s){
+      note(s);
+      const step=!quiz&&!$("cToday").hidden&&window.ZToday?.get?.();
+      if(!step?.note||step.say!==""||(step.mode!=="pizzastreet"&&step.mode!=="trail"))return;
+      const reward=$("vNote").firstChild;
+      timer=setTimeout(()=>{
+        if(ui.open&&!quiz&&$("vNote").firstChild===reward){stepKey="";nextStep();}
+      },2600);
+    }
     function showTab(i){
       tab=i;
       [...$("vTabs").children].forEach((b,j)=>b.setAttribute("aria-pressed",j===i));
@@ -705,6 +764,7 @@
       ui.classList.toggle("has-gold",gold);
     }
     const balls=$("vBalls");
+    let correction; // One live Number Fetch question, never inferred from a repeated sum.
     let usingKeys=false;
     ui.addEventListener("pointerdown",()=>{usingKeys=false;},{passive:true});
     ui.addEventListener("keydown",e=>{
@@ -859,6 +919,8 @@
       if(lvq>=1&&lvq<=27&&window.Curriculum&&window.QuizEN&&!selectedOps().length){
         const lv=lvq;
         const m=returnPractice(track)||tryProblem(lv,fetchSeen);if(fetchSeen.length>12)fetchSeen.splice(0,fetchSeen.length-12);
+        // Only fresh practice can add a teachable slip. Keep level checks and saved review choices intact.
+        if(!step&&!m.c?.length)m.c=window.ZTeach?.choices?.(m);
         const show=promptFor(m.q);
         problem={...question(m),q:/ = \?$/.test(show)&&!/[A-Za-z]/.test(show)?show.slice(0,-4):m.q,show,cur:1,step,track};
       }else{
@@ -920,7 +982,10 @@
           if(readRound(key)!==raw)return false;
           try{localStorage.setItem(key,value);}catch{}
           const stored=readRound(key);
-          if(stored===value)return true;
+          if(stored===value){
+            if(row.g==="village"&&!row.ok&&!row.helped&&!problem.step)correction={problem,day:row.d,log:value};
+            return true;
+          }
           if(stored!==raw)return false;
         }
       }catch{}
@@ -963,8 +1028,9 @@
       let q=problem.q.slice(0,40);
       if(problem.lv===15&&problem.type==="story3"&&problem.q===problem.en&&problem.q.length>40&&
         q.match(/\d+/g)?.length===1&&problem.ko?.length<=40&&problem.ko.match(/\d+/g)?.length===2)q=problem.ko;
+      // Weekly first-try accuracy excludes both outcomes after a hint. A miss still enters the review queue above.
       problem.logged=saveAnswer({d:dayKey(new Date()),g:tryo?"tryout":wish?"wish":"village",q,
-        h:window.ZGrowth?.keyOf?.(problem.en||problem.q),k:problem.op,ok:ok?1:0,l:problem.lv,...(ok&&problem.helped?{helped:1}:{}),...(!ok&&Number.isSafeInteger(pick)?{w:pick}:{})});
+        h:window.ZGrowth?.keyOf?.(problem.en||problem.q),k:problem.op,ok:ok?1:0,l:problem.lv,...(problem.helped?{helped:1}:{}),...(!ok&&Number.isSafeInteger(pick)?{w:pick}:{})});
       if(problem.logged)refresh();
     }
     function answer(e){
@@ -975,6 +1041,8 @@
       const n=Number(b.textContent),ok=n===problem.answer;
       if(problem.similar&&problem.first&&!sameVisit(problem.similar)){mode(false);return;}
       revealChoices(true);
+      const retry=correction;
+      correction=null; // A second miss leaves only one choice and cannot count as a correction.
       const recorded=problem.first?recordFirst(ok,n):rev&&ok&&rev.i+1===rev.list.length?recordReview(true):true;
       if(recorded===false){
         // Retrying a failed write must not turn the first miss into a correct answer.
@@ -1001,7 +1069,14 @@
         const move=usingKeys||document.activeElement===b||e.detail===0;
         b.disabled=true;problem.first=false;
         const coached=ZAdventure.coach(problem,M?.current?.(),false,n);
-        if(coached)for(const option of balls.querySelectorAll("button:enabled"))option.setAttribute("aria-describedby","fetchHelp");
+        const remaining=coached?[...balls.querySelectorAll("button:enabled")]:[];
+        for(const option of remaining)option.setAttribute("aria-describedby","fetchHelp");
+        if(correction){
+          const choices=[n,...remaining.map(x=>Number(x.textContent))];
+          if(problem.missUnconfirmed||problem.stepUnconfirmed||choices.length!==3||new Set(choices).size!==3||
+              !choices.every(x=>Number.isSafeInteger(x)&&x>=0&&problem.values.includes(x)))correction=null;
+          else correction.target=remaining.find(x=>Number(x.textContent)===problem.answer);
+        }
         if(move)balls.querySelector("button:enabled")?.focus({preventScroll:true});
         if(problem.missUnconfirmed){
           const ko=document.documentElement.lang==="ko";
@@ -1045,13 +1120,24 @@
       // 12-14 token loop: three stars in Number Fetch = one pizza slice for the Lounge oven, once a day.
       const slice=won&&fetchPrize(false)?.slice;
       const saved=save();
+      // Only annotate the exact first miss we saved. An interrupted or stale note
+      // must never change the round, the review queue or first-try credit.
+      if(retry?.problem===problem&&retry.target===b&&ui.open&&!problem.first&&!problem.helped&&retry.day===dayKey(new Date()))try{
+        const key="zizzan:log";
+        if(localStorage.getItem(key)===retry.log){
+          const rows=JSON.parse(retry.log);
+          rows[rows.length-1].corrected=1;
+          commitRound([[key,retry.log,JSON.stringify(rows)]],{});
+        }
+      }catch{}
       note(warning||(!saved||!logged?"Great fetch! Saving is off.":reward?"You won the golden ball!":won?"Three stars! Great fetch!":"Yes! "+pupName()+" got it!"));
-      world?.toss([334,560,719][problem.values.indexOf(n)],1000,n,gold);
+      tossAnswer(n);
       timer=setTimeout(()=>{
         if(!ui.open||!quiz)return;
         if(won){
           mode(false);
-          note(!saved||!logged?"Great fetch! Saving is off.":reward?(slice?"Golden ball + 1 pizza slice! Tap the floor.":"Golden ball unlocked! Tap the floor."):slice?"Three stars! +1 pizza slice for the oven.":"Three stars! Tap the floor to play.");
+          if(!saved||!logged)note("Great fetch! Saving is off.");
+          else rewardNote(reward?(slice?"Golden ball + 1 pizza slice! Tap the floor.":"Golden ball unlocked! Tap the floor."):slice?"Three stars! +1 pizza slice for the oven.":"Three stars! Tap the floor to play.");
         }else next();
       },won?2400:1700);
     }
@@ -1219,7 +1305,7 @@
     function extraAnswer(b,n){
       b.classList.add("correct");$("vSum").textContent=n+"!";
       note(document.documentElement.lang==="ko"?"새 문제도 풀었어요!":"You solved the new question!");
-      world?.toss([334,560,719][problem.values.indexOf(n)],1000,n,gold);
+      tossAnswer(n);
       timer=setTimeout(()=>{if(ui.open&&quiz&&problem.similar)mode(false);},1700);
     }
     function reviewChangedDay(tapped){
@@ -1245,7 +1331,7 @@
       $("vLabel").textContent=problem.first?"✨ Golden pizza!":"🔥 Burnt pizza!";
       note(problem.first?"Fixed! A golden pizza! +5 bones":"Got it! Keep practicing.");
       play(problem.first?990:520);
-      world?.toss([334,560,719][problem.values.indexOf(n)],1000,n,gold);
+      tossAnswer(n);
       const won=rev.won,all=rev.list.length,slice=problem.slice;
       // A parent can change settings while the success animation is still on screen.
       let fresh;
@@ -1256,17 +1342,31 @@
         delete problem.receipt;rev=null;
         if(fresh&&sameVisit(fresh.similar))offerExtra(fresh);else mode(false);
         play(870);refresh();
-        note((won===all?"All fixed! ":"Nice try! ")+(slice?"+1 pizza slice":"Oven full: +5 bones")+(won<all?" · Up to 3 reviews a day.":""));
+        rewardNote((won===all?"All fixed! ":"Nice try! ")+(slice?"+1 pizza slice":"Oven full: +5 bones")+(won<all?" · Up to 3 reviews a day.":""));
       },1700);
     }
     function startRevenge(){const list=revQueue();if(!list.length)return;rev={list,i:0,won:0,day:dayKey(new Date())};mode(true);}
+    // Keep the latest throw while the garden is loading. Scoring never waits for artwork.
+    let pendingThrow;
+    function tossAnswer(n){
+      const x=[334,560,719][problem.values.indexOf(n)];
+      if(world)world.toss(x,1000,n,gold);
+      else if(!cove&&!$("vLoading").hidden)pendingThrow={problem,x,n,gold};
+    }
     function mode(on){
+      pendingThrow=null;
+      if(!on&&cove&&roomUnavailable){
+        if(usingKeys&&balls.contains(document.activeElement))$("vMode").focus({preventScroll:true});
+        return open(false,undefined,true);
+      }
+      correction=null;
       if(!on)clearExtra();
       ZAdventure.clear();
       tkEnd();const was=quiz;clearTimeout(timer);quiz=on;if(on)$("vMode").classList.remove("nudge");if(!on){rev=null;tryo=null;wish=null;}
       world?.settle?.();
       ui.classList.toggle("solving",on);
-      $("cScene").inert=on;
+      // The canvas cannot respond to Enter until its room has started.
+      $("cScene").inert=on||(cove&&!world);
       $("myBar").inert=on;
       $("vTitle").textContent=tryo?(document.documentElement.lang==="ko"?"단계 찾기":"Level check"):
         on?"Number Fetch":cove?stage().title:"Pup Village";
@@ -1301,8 +1401,11 @@
     const M=window.ZMyPup;let rubs=0;
     function myBar(){M?.bar($("myBar"));const s=$("storyOpen");if(!s)return;
       s.hidden=!M?.has();
-      if(cove)$("cStreet").before(s);else $("myBar").before(s);}
+      // Reinserting the same button drops focus if the child has already left Pizza Street.
+      const next=$(cove?"cStreet":"myBar");
+      if(next.previousElementSibling!==s)next.before(s);}
     window.addEventListener("pupgrowth",()=>{if(ui.open)myBar();});
+    let firstDelivery=false;
     function myStart(token){
       myBar();
       const ask=()=>setTimeout(()=>{if(token!==generation||quiz)return;
@@ -1317,7 +1420,13 @@
       if(!M)return ask();
       const age=M.birthday();
       if(age)refresh();
-      if(!M.has())return M.birth(play,ok=>ok===false?ui.close():open(),undefined,true);   // 12-18 playtest: first visit could not leave without adopting; "Not now" goes home
+      if(firstDelivery||!M.has())return M.birth(play,ok=>{
+        if(ok===false)return ui.close();
+        firstDelivery=false;
+        const choice=ageChoice();
+        if(!choice)return open(true,ok);
+        ui.close();tileBadge();choice.focus();
+      },undefined,true);
       if(age)return M.party(age,()=>M.grow(play,ask));
       M.grow(play,ask);
     }
@@ -1400,41 +1509,84 @@
     $("tkDone").addEventListener("click",()=>{play(660);tkEnd();});
     $("myBar").addEventListener("click",()=>{if(quiz||trick||!M)return;play(620);M.shop(play,changed=>{if(changed)open();});});
     function stop(){
-      clearExtra();
+      correction=null;
+      clearExtra();roomUnavailable=false;pendingThrow=null;
       tkEnd();generation++;clearTimeout(timer);clearTimeout(helloTimer);promised();world?.stop();world=null;
       usingKeys=false;
       window.ZToday?.hush();
       ZAdventure.clear();
     }
-    async function open(wantCove=true){
-      if(!M){
+    async function open(wantCove=true,newborn,missingRoom=false){
+      if(!M||$("villageOpen").disabled){
         document.querySelector('#zwHero [data-zw="reload"]')?.focus();
         return;
       }
       stop();restore();tab=0;more=false;partying=owed&&wantCove;owed=false;
-      cove=wantCove&&!!stage();
+      cove=wantCove&&!!stage();roomUnavailable=missingRoom;
+      firstDelivery=false;
       ui.classList.toggle("cove",cove);
       $("vScene").hidden=cove;$("cScene").hidden=!cove;
-      if(!ui.open)ui.showModal();
+      const loading=$("vLoading");
+      loading.hidden=cove;
+      if(!cove){
+        const field=$("vScene");
+        field.inert=true;
+        field.setAttribute("aria-busy","true");
+        scene.thumbnail(loading.querySelector("canvas"),chosen[0]);
+        loading.lastElementChild.textContent=document.documentElement.lang==="ko"?"마을을 준비하고 있어요":"Getting the village ready";
+      }
+      if(!ui.open){
+        // The previous welcome may still be waiting for its queued close event.
+        if(!$("myPup").hidden)M.dismiss();
+        ui.showModal();
+      }
       const token=generation;
       mode(false);
       if(cove){
+        // Only a confirmed empty save can skip the room. Its pup is chosen in the delivery.
+        if(read("zizzan:mypup:v1")===null){
+          firstDelivery=true;
+          return myStart(token);
+        }
         $("cScene").setAttribute("aria-busy","true");
         try{
-          const Stage=stage().mod(),art=await Stage.load({solo:true});
+          const Stage=stage().mod(),art=await Stage.load({solo:true,newborn});
           if(token!==generation||!ui.open)return;
+          // The renderer reads inert to choose the room or the beach on its very first frame.
+          $("cScene").inert=quiz;
           world=Stage.start($("cScene"),art,play,()=>gold,()=>!quiz&&!trick);
+          // A child can start Number Fetch and answer while the room loads. Keep the live card and its first try.
+          if(quiz&&problem&&!problem.done&&!wish?.retry&&world.field){
+            world.field(problem.values);
+            for(const b of balls.children)if(b.disabled&&!problem.retryButtons?.includes(b))world.missed?.(Number(b.textContent));
+          }
           myStart(token);trickRow();nextStep();
           $("cScene").setAttribute("aria-busy","false");
         }catch{
-          if(token===generation&&ui.open)return open(false);
+          if(token!==generation||!ui.open)return;
+          $("cScene").setAttribute("aria-busy","false");
+          // A late pose error must not discard the live question, hint or first-attempt correction.
+          if(quiz){roomUnavailable=true;return;}
+          return open(false,undefined,true);
         }
         return;
       }
-      try{await scene.ready();}
-      catch{if(token===generation)note("Pictures unavailable. Close and try again.");return;}
+      // Keep a result or a save warning posted while the town artwork was arriving.
+      const waitingNote=$("vNote").firstChild;
+      let pictures;
+      try{pictures=await scene.ready(missingRoom);}
+      catch{
+        if(token===generation){
+          loading.hidden=true;
+          $("vScene").setAttribute("aria-busy","false");
+          if(!quiz&&$("vNote").firstChild===waitingNote)note("Pictures unavailable. Close and try again.");
+        }
+        return;
+      }
       if(token!==generation||!ui.open)return;
-      if(!quiz)showTab(tab);
+      loading.hidden=true;
+      $("vScene").setAttribute("aria-busy","false");
+      $("vScene").inert=false;
       // A Canvas2D fallback cannot switch contexts. Retry 3D on a fresh canvas on the next visit.
       if($("vScene").dataset.renderer==="2d"){
         const flat=$("vScene"),fresh=flat.cloneNode(false);
@@ -1451,8 +1603,17 @@
         if(!quiz)$("vHint").textContent="Tap a pup or toss a ball!";
         return scene.start(flat,pack.active(),chosen,tap,play);
       };
-      world=PupWorld.start(canvas,pack.active(),chosen,tap,play,fallback);
+      world=window.PupGL&&window.PupModels&&window.PupWorld?
+        PupWorld.start(canvas,pack.active(),chosen,tap,play,fallback,pictures):fallback();
+      if(pendingThrow){
+        // A new question may already be showing. Keep the ball, leave off the old answer.
+        const turn=pendingThrow;
+        pendingThrow=null;
+        world.toss(turn.x,1000,turn.problem===problem?turn.n:"",turn.gold);
+      }
     }
+    // Home shortcuts must wait for init: a downloaded script alone cannot handle a visit.
+    window.ZVillage.canOpen=()=>!!M&&!$("villageOpen").disabled&&(!!window.PupLounge||M.has());
     document.addEventListener("pupmailplay",async e=>{
       const adopted=M?.has(),homeKeys=document.activeElement?.matches(".zw-go:focus-visible");
       play(670);
@@ -1466,11 +1627,34 @@
         if(homeKeys&&quiz&&document.activeElement===$("vClose"))balls.firstElementChild?.focus({preventScroll:true});
       }
     });
-    $("villageOpen").addEventListener("click",()=>{play(670);open();});
+    // The auto visit and an early tap wait for the same scripts, without waiting for images.
+    function enter(){
+      setTimeout(()=>{
+        $("villageOpen").removeAttribute("aria-busy");
+        if(!document.body.classList.contains("noage")&&!document.querySelector("dialog[open]")&&!window.ZToday?.hiding())open();
+      },0);
+    }
+    $("villageOpen").addEventListener("click",e=>{
+      const choice=ageChoice();
+      if(choice)return choice.focus();
+      play(670);
+      if(document.readyState==="loading"&&!document.body.classList.contains("noage")){
+        e.currentTarget.setAttribute("aria-busy","true");
+        return document.addEventListener("DOMContentLoaded",enter,{once:true});
+      }
+      open();
+    });
     $("cTown").addEventListener("click",()=>{play(660);open(false);$("vClose").focus();});
     $("cReturn").addEventListener("click",()=>{play(756);open(true);$("vClose").focus();});
     $("cPet").addEventListener("click",()=>world?.pet?.());
-    $("cThrow").addEventListener("click",()=>world?.throwToy?.());
+    $("cThrow").addEventListener("click",()=>{
+      if(more){
+        setMore(false);
+        $("cScene").focus({preventScroll:true});
+        $("cScene").scrollIntoView({block:"nearest"});
+      }
+      world?.throwToy?.();
+    });
     $("cMore").addEventListener("click",()=>{play(640);setMore(!more);});
     $("cScene").addEventListener("zz-next",nextStep);
     $("cScene").addEventListener("zz-party",e=>{if(e.detail){owed=true;return;}partying=true;stepKey="";nextStep();});
@@ -1482,10 +1666,18 @@
       if(usingKeys&&$("cNext").hidden)$("vMode").focus({preventScroll:true});});
     $("cSay").addEventListener("click",e=>window.ZToday?.listen(e.currentTarget));
     // Today's study opens over the room. Closing it brings the pup back with the care those answers earned.
+    function focusStep(){
+      // The close event can arrive after the child has already tabbed to another control.
+      const active=document.activeElement;
+      if(active&&active!==document.body&&active!==ui&&!active.disabled&&
+        !active.closest("[hidden],[inert],dialog:not([open])")&&active.getClientRects().length&&
+        getComputedStyle(active).visibility==="visible")return;
+      const main={today:"cToday",care:"cNext",ask:"vRevenge",fetch:"vMode"}[$("vBar").dataset.big];
+      $(more?"cStreet":main||"vMode").focus({preventScroll:true});
+    }
     const back=page=>page.addEventListener("close",()=>{if(!ui.open||quiz)return;
         stepAt=performance.now();stepKey="";world?.refresh?.();mode(false);
-        if(usingKeys||!document.activeElement||document.activeElement===document.body)
-          $({today:"cToday",care:"cNext",ask:"vRevenge",fetch:"vMode"}[$("vBar").dataset.big]||"vMode").focus({preventScroll:true});
+        focusStep();
       },{once:true});
     $("cToday").addEventListener("click",()=>{if(performance.now()-stepAt<450)return;
       stepAt=performance.now();play(710);
@@ -1493,27 +1685,53 @@
       if($("cToday").dataset.kind==="bye"){mode(true);if(usingKeys)$("vMode").focus({preventScroll:true});return;}   // whoever still wants to play goes on to Number Fetch, as before
       const page=window.ZToday?.open($("cToday"));if(!page?.open){stepKey="";nextStep();return;}
       back(page);});
-    $("cStreet").addEventListener("click",()=>{play(660);window.ZToday?.hush();ZStreet.open();const page=$("pizzastreet");if(page?.open)back(page);});
+    $("cStreet").addEventListener("click",()=>{
+      play(660);window.ZToday?.hush();
+      // Opening today's delivery from More should also let study resume if it is skipped.
+      if(window.ZToday?.get()?.mode==="pizzastreet"&&ZStreet.order?.())ZToday.open($("cStreet"));
+      else ZStreet.open();
+      const page=$("pizzastreet");if(page?.open)back(page);
+    });
     $("vClose").addEventListener("click",()=>ui.close());
-    ui.addEventListener("close",()=>{if(!ui.open)stop();});
+    ui.addEventListener("close",()=>{
+      if(ui.open)return;
+      stop();
+      if(firstDelivery){firstDelivery=false;restore();tileBadge();}
+    });
     $("vMode").addEventListener("click",()=>{play(710);mode(!quiz);});
     $("vRevenge")?.addEventListener("click",e=>{play(760);const k=e.currentTarget.dataset.kind;if(k==="try")startTryout();else if(k==="wish")startWish();else if(k==="teach")ZTeach.open()||nextStep();else startRevenge();});
-    document.addEventListener("teachdone",()=>{if(!ui.open)return;revButton();stepKey="";nextStep();if(usingKeys)$("vRevenge").focus({preventScroll:true});});
+    document.addEventListener("teachdone",()=>{if(!ui.open)return;revButton();stepKey="";nextStep();focusStep();});
     $("vChoices").addEventListener("click",choose);
     $("vBalls").addEventListener("click",answer);
     [...$("vTabs").children].forEach((b,i)=>b.addEventListener("click",()=>tap(i)));
     $("resetBtn").addEventListener("click",()=>queueMicrotask(restore));
-    function sync(){if(ui.open)open(cove);else{restore();tileBadge();}}
+    function sync(){
+      // Keep typed names and the dialog's inert backdrop. Adoption rechecks its offer on save.
+      if(ui.open){if(!firstDelivery)open(cove,undefined,!cove&&roomUnavailable);}
+      else{restore();tileBadge();}
+    }
     window.addEventListener("storage",e=>{
+      if(!e.key||e.key==="zizzan:log")correction=null;
+      // Changing child or clearing a save invalidates the whole naming flow,
+      // even if a later restore puts the same age back.
+      if(firstDelivery&&ui.open&&(e.key===null||e.key==="zizzan:age"&&e.oldValue!==e.newValue)){
+        ui.close();
+        M.dismiss();
+        return;
+      }
       if(!e.key||e.key===key||e.key.startsWith("zizzan:pack:")||e.key==="zizzan:age"||e.key==="zizzan:ops")sync();
+      else if(ui.open&&cove&&!quiz&&/^zizzan:(?:teach:v1|mypup:v1|level)$/.test(e.key)){stepKey="";revButton();nextStep();}
     });
+    new MutationObserver(()=>{if(ui.open&&cove&&!quiz)nextStep();})
+      .observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
     window.addEventListener("pagehide",stop);
     // 12-15 owner: the village is the main screen. Once an age is picked, the app opens straight into it; the Games button
     // (old close) shows the game list. Skipped for a deep link (#parent etc.) and for the automated shell QA, which drives the list.
     // 12-24 A pup that hid yesterday is found on the home screen first (welcome.js); then it leads into the room.
-    if(!location.hash&&!navigator.webdriver){
-      const enter=()=>setTimeout(()=>{if(!document.body.classList.contains("noage")&&!document.querySelector("dialog[open]")&&!window.ZToday?.hiding())open();},0);
-      if(document.readyState==="loading"&&/"place"/.test(read("zizzan:hide:v1")))document.addEventListener("DOMContentLoaded",enter,{once:true});else enter();   // welcome.js, which knows, loads after this file
+    // A first choice made while the page loads is still a first visit. Wait for Meet.
+    if(!location.hash&&!navigator.webdriver&&window.ZHomeAge&&!window.ZHomeAge.fresh){
+      if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",enter,{once:true});
+      else enter();
     }
     document.addEventListener("pupanswer",()=>{if(ui.open&&!quiz&&window.ZToday?.hello?.()){stepKey="";nextStep();}});   // 12-25 the answer to yesterday's shadow was still loading when the room opened
     if(!navigator.webdriver)document.addEventListener("pupfound",()=>{if(!document.querySelector("dialog[open]"))open();});
@@ -1526,8 +1744,14 @@
     window.addEventListener("progressreset",tileBadge);
     tileBadge();
     const homeIcon=()=>scene.thumbnail($("villageOpen").querySelector("canvas"),chosen[0]);
-    scene.furniture.addEventListener("load",homeIcon,{once:true});
-    scene.houses?.addEventListener("load",homeIcon,{once:true});
+    function refreshPictures(){
+      homeIcon();
+      if(!ui.open||cove)return;
+      if(!$("vLoading").hidden)scene.thumbnail($("vLoading").querySelector("canvas"),chosen[0]);
+      if(!quiz)$("vChoices").querySelectorAll("canvas").forEach((el,j)=>scene.thumbnail(el,tab*3+j));
+    }
+    scene.furniture.addEventListener("load",refreshPictures);
+    scene.houses?.addEventListener("load",refreshPictures,{once:true});
     restore();
   }
   window.ZVillage={init};

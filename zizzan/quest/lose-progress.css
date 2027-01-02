@@ -1,0 +1,108 @@
+/* Static, including on first paint. The track has no minimum fill or moving count. */
+#loseProgress {
+  flex: none;
+  width: min(100%, 24em);
+  margin: 0 auto;
+  font-size: calc(16px / var(--s, 1));
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  color: #fff3c1;
+}
+#loseProgress .loss-track {
+  position: relative;
+  height: .85em;
+  margin: .6em 2.4em .5em .4em;
+  border-radius: 1em;
+  background: #081c35;
+  box-shadow: 0 0 0 2px #badce9, inset 0 2px 3px #0006;
+}
+#loseProgress .loss-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(#86ffde, #24d1ac);
+}
+#loseProgress .loss-best {
+  position: absolute;
+  top: -.24em;
+  transform: translateX(-50%);
+  width: .28em;
+  height: 1.33em;
+  border-radius: .2em;
+  background: #ffdc59;
+  box-shadow: 0 0 0 1.5px #562e08;
+}
+#loseProgress .loss-goal {
+  box-sizing: border-box;
+  position: absolute;
+  top: 50%;
+  left: calc(100% + .45em);
+  transform: translateY(-50%);
+  width: 1.9em;
+  height: 1.9em;
+  object-fit: contain;
+}
+#loseProgress .flag {
+  border-left: .2em solid #ffe090;
+  height: 1.55em;
+}
+#loseProgress .flag::before {
+  content: "";
+  display: block;
+  width: 1.25em;
+  height: 1em;
+  background: repeating-conic-gradient(white 0 25%, #142744 0 50%) 0 0 / .5em .5em;
+  outline: 1px solid white;
+}
+
+/* Parade scales its result panel with the canvas. An already unlocked stage stays secondary. */
+#wrap #result #loseProgress { width: min(94%, max(400px, 18rem / var(--s, 1))) }
+#wrap #result:has(#loseProgress) { background-color: #07163466 !important }
+#wrap #result #loseProgress + .row { display: grid; grid-template-columns: 1.5fr 1fr !important }
+#wrap #result #loseProgress + .row button { min-height: calc(46px / var(--s, 1)) }
+#wrap #result #loseProgress + .row #again {
+  background: linear-gradient(#ffe668, #ffa520) !important;
+  color: #381800 !important;
+  border-color: #fff4b1 !important;
+  text-shadow: none;
+}
+#wrap #result:has(#loseProgress) #next {
+  order: 1;
+  margin: 0 !important;
+  background: #ffffff1f !important;
+  border-color: #ffffff44 !important;
+  color: white !important;
+  font-size: calc(16px / var(--s, 1)) !important;
+  box-shadow: none !important;
+}
+#wrap #result.young:has(#loseProgress) :is(#rdogs, #score, #rinfo, #coinGain, #grewUp span, .bookprog, .nlab) { display: none !important }
+
+/* Defenders keeps both actions in view even when the awards need to scroll. */
+body:has(#over:not([hidden]) #loseProgress) #hud { visibility: hidden }
+#over:has(#loseProgress) {
+  top: 50%;
+  max-height: calc(100dvh - 96px) !important;
+}
+#over:has(#loseProgress) #overTitle,
+#over:has(#loseProgress) #overText { margin: 0 !important; gap: 6px !important }
+#over:has(#loseProgress) :is(.quizwin:not(.dim) .qw-title, .sb-line, .sb-shield),
+html.young #over:has(#loseProgress) :is(.news, #grewUp span) { display: none !important }
+#over:has(#loseProgress) .quizwin { background: none !important; padding: 0 !important; box-shadow: none !important }
+#over:has(#loseProgress) .qw-row { gap: 4px !important; margin: 0 !important }
+#over:has(#loseProgress) .qw-row > span { padding-inline: 0 !important }
+#over:has(#loseProgress) #overText .sharebox {
+  display: flex !important;
+  justify-content: center;
+  background: none !important;
+  padding: 0 !important;
+}
+#over:has(#loseProgress) #shareBtn {
+  min-height: 44px;
+  background: #ffffff12 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-size: 14px !important;
+}
+@media (max-height: 620px), (max-width: 360px) {
+  #over:has(#loseProgress) #menuBtn { margin: 0 !important }
+}

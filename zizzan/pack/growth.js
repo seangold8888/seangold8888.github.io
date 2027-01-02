@@ -9,7 +9,19 @@ const talents=["Spots patterns","Stands watch","Finds the way","Rallies friends"
 const moves=["","Jump the logs","Find the treasure","Fetch together","Signature trick","Teach a puppy"];
 const marks=[0,12,30,54,88,128], cache=new Map();
 const day=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
-function read(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch{return {};}}
+function readVersion(){
+ try{const raw=localStorage.getItem(KEY);return {raw,s:JSON.parse(raw)||{}};}catch{return {s:{}};}
+}
+function read(){return readVersion().s;}
+// Only a change detected before the write is safe to retry. localStorage has no atomic compare-and-set.
+function commit({raw,s}){
+ try{
+  const value=JSON.stringify(s);
+  if(localStorage.getItem(KEY)!==raw)return null;
+  localStorage.setItem(KEY,value);
+  return localStorage.getItem(KEY)===value;
+ }catch{return false;}
+}
 function num(k){try{return Number(localStorage.getItem("zizzan:"+k))||0;}catch{return 0;}}
 const record=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
 const grownAt=p=>Math.min(window.ZPlacement?.band()?.top||19,(p.start|0)+2);
@@ -70,8 +82,9 @@ function view(id){
  if(!cache.has(id))cache.set(id,snapshot(read().pups?.[id],id));
  return cache.get(id);
 }
-function update(id,fn){
- const s=read(),p=s.pups?.[id];if(!record(p))return;
+function update(id,fn,previous){
+ const version=readVersion(),p=version.s.pups?.[id];
+ if(!record(p)||previous&&["name","born","base","start"].some(k=>previous[k]!==p[k])){cache.delete(+id);return;}
  const fresh=!p.journal,j=init(p),from=j.rank,st=stage(p);
  const n=j.story.length;
  if(st>=1)remember(j,"junior");
@@ -83,11 +96,13 @@ function update(id,fn){
  if(st===2&&j.rank<5&&j.points>=marks[j.rank+1]&&j.learn>j.rank&&j.rankDay!==day()){
   j.rank++;j.rankDay=day();remember(j,"r"+j.rank);
  }
- try{
-  const value=JSON.stringify(s);
-  localStorage.setItem(KEY,value);
-  if(localStorage.getItem(KEY)!==value){cache.delete(+id);return;}
- }catch{cache.delete(+id);return;}
+ const saved=commit(version);
+ if(!saved){
+  cache.clear();
+  // fn edits only this in-memory journal. Recompute once on the latest version, before emitting any events.
+  if(saved===null&&!previous)update(id,fn,p);
+  return;
+ }
  cache.set(+id,snapshot(p,+id));
  window.dispatchEvent(new CustomEvent("pupgrowth",{detail:{id:+id,rank:j.rank,up:j.rank>from}}));
 }
@@ -244,9 +259,11 @@ function celebrateStep(from,to){
 }
 function refresh(){cache.clear();}
 function migrate(){
- const s=read();let dirty=false;
- for(const p of Object.values(s.pups||{}))if(record(p)&&!record(p.journal)){init(p);dirty=true;}
- if(dirty)try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}
+ for(let attempt=0;attempt<2;attempt++){
+  const version=readVersion();let dirty=false;
+  for(const p of Object.values(version.s.pups||{}))if(record(p)&&!record(p.journal)){init(p);dirty=true;}
+  if(!dirty||commit(version)!==null)break;
+ }
  refresh();
 }
 addEventListener("pageshow",refresh);

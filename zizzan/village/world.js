@@ -5,15 +5,15 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const sites=[[-2.4,-2.47],[2.42,-2.37],[-3.01,3.06]];
 const seats=[[-.53,3.27],[-2.08,.49],[.68,.14],[2.63,2.62]];
 // 12-16 village pups are the Pizza Lounge paintings on depth-tested camera-facing quads (pack order Olive, Dough, Roni, Cheddar).
-// h standing height in world units, walk/chase top speeds, acc acceleration, gap seconds between strolls, bob step height, br breath rate.
+// h standing height in world units (Dough 100, Olive 70, Cheddar 57, Roni 48, as in scene.js), walk/chase top speeds, acc acceleration, gap seconds between strolls, bob step height, br breath rate.
 const BREED=[
- {h:2.35,walk:1.25,chase:5.4,acc:9,gap:11,bob:.03,br:1.9},
+ {h:2.05,walk:1.25,chase:5.4,acc:9,gap:11,bob:.03,br:1.9},
  {h:2.9,walk:1.2,chase:4.5,acc:6,gap:15,bob:.04,br:1.3},
- {h:1.8,walk:2.5,chase:6.4,acc:14,gap:6,bob:.06,br:2.9},
- {h:2.1,walk:1.5,chase:4.1,acc:8,gap:0,bob:.05,br:2.3}
+ {h:1.4,walk:2.5,chase:6.4,acc:14,gap:6,bob:.06,br:2.9},
+ {h:1.65,walk:1.5,chase:4.1,acc:8,gap:0,bob:.05,br:2.3}
 ];
 // [picture, height relative to standing, 1 if the picture faces right / -1 if left]
-const POSE=[
+const PAINTINGS=[
  {idle:["olive_sit",1,1],move:["olive_sneak",.82,1],pet:["olive_loaf",.62,1]},
  {idle:["dough_wag",1,1],move:["dough_junior_run",.8,-1],pet:["dough_pet",1,-1],rest:["dough_pet",1,-1]},
  {idle:["roni_nip",1,1],move:["roni_run",.8,1],pet:["roni_jump",1.25,1]},
@@ -21,10 +21,10 @@ const POSE=[
 ];
 // Two extra transparent run paintings, loaded here; a missing one falls back to the pup's idle picture.
 const RUN=["dough_junior_run","cheddar_baby_run"];
-const extra=n=>new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src="village/mypup/"+n+".webp";});
 const SPRITE_VS=`#version 300 es
 layout(location=0) in vec2 corner;
-uniform mat4 camera;
+uniform mat4 camera,sun;
+out highp vec3 garden;
 uniform vec3 base,axisX,axisY,bias;
 uniform vec4 uv;
 uniform float flatDepth;
@@ -34,29 +34,47 @@ void main(){
  // The whole picture sorts at its feet, so it hides behind furniture but never sinks into the lawn.
  vec4 f=camera*vec4(base+bias,1.);
  if(flatDepth>0.)gl_Position.z=f.z/f.w*gl_Position.w;
+ // Test sunlight on an upright body, independent of the camera tilt.
+ vec3 point=base+axisX*corner.x+vec3(0.,.04+length(axisY)*corner.y,0.);
+ garden=(sun*vec4(point,1.)).xyz*.5+.5;
  st=uv.xy+uv.zw*vec2(corner.x+.5,1.-corner.y);
  q=vec2(corner.x*2.,corner.y*2.-1.);
 }`;
 const SPRITE_FS=`#version 300 es
 precision mediump float;
 uniform sampler2D art;
+uniform highp sampler2DShadow depths;
+uniform highp vec4 uv;
+in highp vec3 garden;
 uniform float shade;
 in vec2 st,q;
 out vec4 color;
 void main(){
+ if(shade<0.){
+   float coverage=textureLod(art,st,2.5).a;
+   color=vec4(vec3(.025,.036,.049),1.)*(coverage*(-shade)*(.245-.084*q.y));return;
+ }
  if(shade>0.){
-  // Wide soft shadow cast away from the sun plus a dark contact patch under the feet (feet sit at q=(-.24,.2)).
-  float soft=1.-smoothstep(.1,1.,length(q));
-  float core=1.-smoothstep(.1,1.,length((q-vec2(-.24,.2))*vec2(1.5,2.3)));
-  color=vec4(0.,0.,0.,shade*(.2*soft+.34*core));return;
+   // The bottom of the pose tells us where each paw meets the lawn.
+   vec2 foot=vec2(.6*q.x,.36*(.22-.5*q.y));
+   vec2 sampleUV=clamp(vec2(.5+foot.x,.965-foot.y),.01,.99);
+   float paw=textureLod(art,uv.xy+uv.zw*sampleUV,2.6).a;
+   float soft=1.-smoothstep(.05,1.,length((foot-vec2(0.,.045))/vec2(.6,.15)));
+   float edges=(1.-smoothstep(.44,.54,abs(foot.x)))*smoothstep(-.06,-.005,foot.y)
+     *(1.-smoothstep(.12,.22,foot.y));
+   color=vec4(vec3(.025,.036,.049),1.)*shade*(.24*soft+.45*paw*edges);return;
  }
  vec4 c=texture(art,st);
  if(c.a<.02)discard;
+ float light=texture(depths,garden-vec3(0.,0.,.001));
+ float bounce=1.-smoothstep(-1.,.15,q.y);
+ c.rgb*=mix(vec3(.8,.86,.94),vec3(1.),light)*mix(vec3(1.),vec3(.95,.99,.89),bounce);
  color=c;
 }`;
-function start(el,id,picks,tab,sound,fallback){
+function start(el,id,picks,tab,sound,fallback,pictures){
  let gl;
- try{gl=PupGL.create(el,{shadowEvery:2});}catch(e){console.warn("3D initialization",e.message);}
+ // Both the painted pups and the rigid fallback skip the joint shader.
+ try{gl=PupGL.create(el,{shadowEvery:2,sceneryOnly:true,seaLevel:-1.324,lens:true});}catch(e){console.warn("3D initialization",e.message);}
  if(!gl)return fallback();
  const {add,group:G}=gl,models=PupModels(gl);
  const ballShape=(...a)=>add("ball",...a),bud=(...a)=>add("bud",...a),box=(...a)=>add("box",...a);
@@ -169,7 +187,7 @@ function start(el,id,picks,tab,sound,fallback){
      else dir=u>.5?-1:1;
    }
    gu=u;
-   const scale=stature*clamp(zoom*15.8/depth,.65,1.18);
+   const scale=stature*clamp(magnification()*15.8/depth,.65,1.18);
    const transform="translate3d("+((u-.5)*vw).toFixed(1)+"px,"+(v*vh).toFixed(1)+"px,0) translate(-50%,-100%) scale("+scale.toFixed(3)+")";
    if(lastGuest!==transform){visitor.style.transform=transform;lastGuest=transform;}
    ZBreeds.pose(pup,pose,dir);
@@ -196,9 +214,13 @@ function start(el,id,picks,tab,sound,fallback){
  // Lounge paintings: 11 poses shrunk once into a 1024x768 premultiplied atlas on the shared WebGL2 context.
  const g=el.getContext("webgl2");
  let art=null;
+ const POSE=PAINTINGS.map(p=>({...p}));
+ function releaseArt({tex,buffer,vao,program}){
+   g.deleteTexture(tex);g.deleteBuffer(buffer);g.deleteVertexArray(vao);g.deleteProgram(program);
+ }
  function buildArt(pics){
-   if(!pics[RUN[0]])POSE[1].move=POSE[1].idle;
-   if(!pics[RUN[1]])POSE[3].move=POSE[3].idle;
+   if(!pics[RUN[0]]?.naturalWidth)POSE[1].move=POSE[1].idle;
+   if(!pics[RUN[1]]?.naturalWidth)POSE[3].move=POSE[3].idle;
    if(!pics.olive_loaf)POSE[0].pet=["olive_belly",.92,1];
    const names=[...new Set(POSE.flatMap(p=>Object.values(p).map(v=>v[0])))],C=256;
    // Never more than 12 cells: with both run pictures the two smallest runners share the last cell, one half each.
@@ -231,39 +253,46 @@ function start(el,id,picks,tab,sound,fallback){
      const log=g.getProgramInfoLog(program);g.deleteProgram(program);throw Error(log);
    }
    const U={};
-   for(const n of ["camera","base","axisX","axisY","bias","uv","flatDepth","shade","art"])U[n]=g.getUniformLocation(program,n);
+   for(const n of ["camera","sun","depths","base","axisX","axisY","bias","uv","flatDepth","shade","art"])U[n]=g.getUniformLocation(program,n);
    g.useProgram(program);g.uniform1i(U.art,7);
-   const vao=g.createVertexArray(),buffer=g.createBuffer();
-   g.bindVertexArray(vao);g.bindBuffer(g.ARRAY_BUFFER,buffer);
-   g.bufferData(g.ARRAY_BUFFER,new Float32Array([-.5,0,.5,0,-.5,1,.5,1]),g.STATIC_DRAW);
-   g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
-   g.bindVertexArray(null);
-   const tex=g.createTexture();
-   g.activeTexture(g.TEXTURE7);g.bindTexture(g.TEXTURE_2D,tex);
-   g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
-   g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,cv);
-   g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
-   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);
-   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);
-   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);
-   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);
-   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAX_LEVEL,3);
-   g.generateMipmap(g.TEXTURE_2D);
-   g.bindTexture(g.TEXTURE_2D,null);g.activeTexture(g.TEXTURE0);
-   cv.width=cv.height=0;
-   return {rect,program,U,vao,buffer,tex,cull:g.isEnabled(g.CULL_FACE)};
+   g.uniform1i(U.depths,0);g.uniformMatrix4fv(U.sun,false,gl.sunMatrix);
+   const vao=g.createVertexArray(),buffer=g.createBuffer(),tex=g.createTexture();
+   const sheet={rect,program,U,vao,buffer,tex,cull:g.isEnabled(g.CULL_FACE)};
+   let complete=false;
+   try{
+     if(g.getError()!==g.NO_ERROR||!vao||!buffer||!tex)return null;
+     g.bindVertexArray(vao);g.bindBuffer(g.ARRAY_BUFFER,buffer);
+     g.bufferData(g.ARRAY_BUFFER,new Float32Array([-.5,0,.5,0,-.5,1,.5,1]),g.STATIC_DRAW);
+     g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
+     g.activeTexture(g.TEXTURE7);g.bindTexture(g.TEXTURE_2D,tex);
+     g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+     g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,cv);
+     if(g.getError()!==g.NO_ERROR)return null;
+     g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);
+     g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);
+     g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);
+     g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);
+     g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAX_LEVEL,3);
+     g.generateMipmap(g.TEXTURE_2D);
+     // The driver reports texture exhaustion without throwing. A failed atlas
+     // must not turn the pups into black rectangles or disable the water pass.
+     complete=g.getError()===g.NO_ERROR;
+     return complete?sheet:null;
+   }finally{
+     g.bindVertexArray(null);
+     g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+     g.activeTexture(g.TEXTURE7);g.bindTexture(g.TEXTURE_2D,null);g.activeTexture(g.TEXTURE0);
+     cv.width=cv.height=0;
+     if(!complete)releaseArt(sheet);
+   }
  }
  el.dataset.pupArt="fallback";
- if(g&&gl.camera&&window.PupLounge?.load){
-   // The lounge paintings and both running poses can load in parallel.
-   Promise.all([window.PupLounge.load(),...RUN.map(extra)]).then(([a,...runs])=>{
-     if(done||g.isContextLost())return;
-     const pics={...a.pics};
-     RUN.forEach((name,i)=>{if(!pics[name]&&runs[i])pics[name]=runs[i];});
-     art=buildArt(pics);
+ // Both renderers share a decoded pack. Show the painted pups from frame one.
+ if(g&&gl.camera&&pictures){
+   try{
+     art=buildArt(pictures);
      if(art)el.dataset.pupArt="ready";
-     dirty=true;
-   }).catch(e=>console.warn("village pup art",e.message));
+   }catch(e){console.warn("village pup art",e.message);}
  }
  function poseOf(d){
    const P=POSE[d.id];
@@ -329,12 +358,19 @@ function start(el,id,picks,tab,sound,fallback){
    const list=dogs.map(d=>{const o=stance(d);o.depth=gl.screen(d.x,0,d.z)[2];return o;}).sort((p,q)=>q.depth-p.depth);
    // Soft contact shadows first, without writing depth.
    g.depthMask(false);g.uniform1f(U.flatDepth,0);
-   for(const {d,r,lift,h} of list){
-     // Centre sits right of and behind the feet (away from the sun); the shader keeps the dark patch on the feet.
-     const w=h*r.ar*1.05,dp=w*.42,ox=.12*w,oz=.6*dp;
-     g.uniform1f(U.shade,1-Math.min(.6,lift));
-     g.uniform3f(U.base,d.x+c*ox-s*oz,.03,d.z-s*ox-c*oz);
-     g.uniform3f(U.axisX,c*w,0,-s*w);
+   for(const {d,P,r,lift,h,sy} of list){
+     const wide=h*r.ar*(d.flip*P[2]<0?-1:1);
+     g.uniform1f(U.shade,-(1-Math.min(.72,lift)));
+     g.uniform4fv(U.uv,r.uv);
+     g.uniform3f(U.base,d.x+.56*lift,.018,d.z-.38*lift);
+     g.uniform3f(U.axisX,wide*.56,0,wide*.83);
+     g.uniform3f(U.axisY,.56*h*sy,0,-.38*h*sy);
+     g.drawArrays(g.TRIANGLE_STRIP,0,4);
+     // Orient the small contact patch with the painting, keeping it flat on the grass.
+     const dp=h*sy*.36/b;
+     g.uniform1f(U.shade,1-Math.min(.75,lift*2));
+     g.uniform3f(U.base,d.x-s*dp*.72,.026,d.z-c*dp*.72);
+     g.uniform3f(U.axisX,c*wide*1.2,0,-s*wide*1.2);
      g.uniform3f(U.axisY,s*dp,0,c*dp);
      g.drawArrays(g.TRIANGLE_STRIP,0,4);
    }
@@ -367,6 +403,12 @@ function start(el,id,picks,tab,sound,fallback){
      const a=k*TAU/14+.3*rnd(k),r=7.5+.5*rnd(k+40);
      bud(k%3?0xa39683:0x8f8474,clamp(r*cos(a),-6.95,6.95),-1.27,clamp(r*sin(a),-6.85,6.85),
        .45+.45*rnd(k+9),.22+.3*rnd(k+17),.4+.35*rnd(k+23),0,a*3,0,8);
+   }
+   // A closed ring above the far shore. Its colour varies continuously
+   // with azimuth even where neighbouring panels touch.
+   for(let i=0;i<12;i++){
+     const a=TAU*i/12;
+     block(0xffffff,36.5*sin(a),11,36.5*cos(a),9.86,13,.035,0,a,0,20);
    }
    // Layered headlands: warm and near, paler and bluer with distance. All stay below the horizon.
    const TONE=[[0xc4a882,0xb09674,0xd6bf9c,0x8a9a66],[0xb8a88e,0xa8997f,0xc9bca4,0x93a27a],[0xaab0b0,0x9fa6a8,0xb6bcbc,0x9dab9c]];
@@ -421,10 +463,19 @@ function start(el,id,picks,tab,sound,fallback){
        bud(i&1?0x8f8474:0xa89b88,-4.4+3.3*i+1.2*(rnd(k+4)-.5),-1+.35*rnd(k+5),-6.6-.15*rnd(k+6),
          .9+.5*rnd(k+7),.5+.3*rnd(k+8),.5+.25*rnd(k+9),0,3*rnd(k+10),.3*(rnd(k+11)-.5),8);
      }
+     // Staggered turf and weathered ledges interrupt the straight cut of the lawn.
+     for(let i=0;i<10;i++){
+       const k=n+340+i*9,x=(i-4.5)*1.28+.47*(rnd(k)-.5),z=-6.41-.35*rnd(k+1);
+       const w=.7+.58*rnd(k+2);
+       bud(i%3?0xb19779:0xd6bd99,x,-.56,z-.08,w,.28+.31*rnd(k+3),.33+.34*rnd(k+4),.1,.6*rnd(k+5),.35*(rnd(k+6)-.5),8);
+       bud(i&1?0x7a9f60:0x92af6b,x+.19,-.193,z+.34,1.29*w,.21+.105*rnd(k+8),.43+.15*rnd(k+7),.14,.2,.108*(rnd(k+2)-.5),2);
+       if(i%3===0)bud(0xa89479,x-.13,-.32,z-.2,.63,.31,.41,-.2,.45,-.22,8);
+       if(i%3!==0)sp(i&1?17:16,x+.21,.18,z+.21,.31,.25,2.2*k,-.1,.15,0xeef8d1);
+     }
      const edgeX=-2+4*rnd(n+30);
      for(const side of [-1,1]){
-       sp(10,edgeX+side*.21,.16,-6.24,.48,.3,side*.75,-.47,.25*side,0xb2c69e);
-       sp(17,edgeX+side*.43,.19,-6.15,.32,.25,j+.5*side,-.24);
+       sp(10,edgeX+side*.19,.28,-6.24,.43,.32,side*.75,-.082,.22*side,0xa8cea7);
+       sp(side>0?16:15,edgeX+side*.36,.25,-6.16,.34,.28,j+.5*side,-.1);
      }
    });
    // Weathered timber fence: uneven grey posts, two sagging rails per side.
@@ -728,7 +779,7 @@ function start(el,id,picks,tab,sound,fallback){
        }
      });
    }
-   gl.draw(yaw,pitch,zoom,t);
+   gl.draw(yaw,pitch,magnification(),t,null,art&&lead);
    if(art)sprites();
    el.dataset.frames=String((+el.dataset.frames||0)+1);
  }
@@ -753,16 +804,26 @@ function start(el,id,picks,tab,sound,fallback){
  }
  function resize(){
    vw=el.clientWidth;vh=el.clientHeight;
-   const width=clamp(Math.round(el.clientWidth*Math.min(1.85,devicePixelRatio||1)),450,900);
-   if(width!==el.width){el.width=width;el.height=Math.round(width*1.25);}
+   if(!vw||!vh)return;
+   // The portrait town fills spare height, while the quiz can be square.
+   // Match the actual canvas shape and keep the existing 900 by 1125 cap.
+   const ratio=vh/vw;
+   const width=Math.min(clamp(Math.round(vw*Math.min(1.85,devicePixelRatio||1)),450,900),Math.max(1,Math.floor(1125/ratio)));
+   const height=Math.max(1,Math.round(width*ratio));
+   if(width!==el.width)el.width=width;
+   if(height!==el.height)el.height=height;
    dirty=true;
  }
+ function magnification(){
+   return Math.min(1.29,zoom*clamp(Math.sqrt(.8*el.height/el.width),.9,1.1));
+ }
  function hit(x,y){
+   const scale=magnification();
    const hits=[];
    function target(a,h,b,r,doIt){
      const [sx,sy,depth]=gl.screen(a,h,b);
-     const dist=hypot(x-sx,(y-sy)*1.25);
-     if(dist<r*zoom*1.78/depth)hits.push({depth,doIt});
+     const dist=hypot(x-sx,(y-sy)*el.height/el.width);
+     if(dist<r*scale*1.78/depth)hits.push({depth,doIt});
    }
    const a=cos(pitch),b=sin(pitch);
    for(const d of dogs){
@@ -770,16 +831,19 @@ function start(el,id,picks,tab,sound,fallback){
      if(!art){for(const h of [.28,.7])target(d.x,H*h,d.z,Math.max(.6,.4*H),()=>stroke(d));continue;}
      // The painted picture's own screen box (80% of its width), never smaller than 44 CSS px.
      const P=poseOf(d),h=H*P[1],[fx,fy,depth]=gl.screen(d.x,0,d.z),ty=gl.screen(d.x-b*sin(yaw)*h,a*h,d.z-b*cos(yaw)*h)[1];
-     const hw=Math.max(.4*h*art.rect[P[0]].ar*zoom*1.78/depth,22/el.clientWidth),hh=Math.max(Math.abs(fy-ty)/2,22/el.clientHeight);
+     const hw=Math.max(.4*h*art.rect[P[0]].ar*scale*1.78/depth,22/el.clientWidth),hh=Math.max(Math.abs(fy-ty)/2,22/el.clientHeight);
      if(Math.abs(x-fx)<=hw&&Math.abs(y-(fy+ty)/2)<=hh)hits.push({depth,doIt:()=>stroke(d)});
    }
    sites.forEach(([a,b],i)=>{
      for(const h of (i===2?[.51]:[.7,1.84]))target(a,h,b,i===2?1.106:1.638,()=>tab(i));
    });
    if(hits.length){hits.sort((a,b)=>a.depth-b.depth)[0].doIt();return;}
-   const dx=(x-.5)*10.08/zoom,dy=(.5-y)*12.6/zoom;
-   const f=(1.02+18*sin(pitch))/(18*sin(pitch)-dy*cos(pitch));
-   const side=dx*f,forward=18*cos(pitch)*(1-f)-dy*sin(pitch)*f;
+   const dx=(x-.5)*10.08/scale,dy=(.5-y)*10.08*el.height/(scale*el.width);
+   // Above the horizon the ray meets the ground behind the camera.
+   const down=18*b-dy*a;
+   if(down<=.0001)return;
+   const f=(1.02+18*b)/down;
+   const side=dx*f,forward=18*a*(1-f)-dy*b*f;
    tab(-1,side*cos(yaw)+forward*sin(yaw),forward*cos(yaw)-side*sin(yaw));
  }
  function control(action){
@@ -820,7 +884,7 @@ function start(el,id,picks,tab,sound,fallback){
    if(done)return;
    if(pup){pup.removeAttribute("data-carry");visitor.style.removeProperty("transform");pup.style.removeProperty("translate");ZBreeds.pose(pup,"sit",-1);}
    done=true;cancelAnimationFrame(frame);observer.disconnect();input.abort();camera.hidden=true;
-   if(art){g.deleteTexture(art.tex);g.deleteBuffer(art.buffer);g.deleteVertexArray(art.vao);g.deleteProgram(art.program);art=null;}
+   if(art){releaseArt(art);art=null;}
    gl.dispose();
  }
  let backup;

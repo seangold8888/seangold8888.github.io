@@ -36,28 +36,57 @@
     {h:118,rate:19,hop:.3,idle:["roni_nip",1],walk:["roni_run",.8],pet:["roni_jump",1.25]},
     {h:142,rate:15,hop:.04,idle:["cheddar_sit",1],walk:["cheddar_ball",.8],pet:["cheddar_flop",.6],run:["cheddar_baby_run",.8,1]}
   ];
-  // Run art for the 2D fallback only: [picture, height relative to standing, direction the art faces]. Loaded in start().
+  // Both town renderers share the same two optional sprint pictures.
   let runs;
   function thumbnail(el,n){
     const c=el.getContext("2d"),b=items[n],w=el.width,h=el.height;
     const scale=Math.min(w/b[2],h/b[3]);
     c.clearRect(0,0,w,h);
-    const small=houses?.naturalWidth&&n<3&&el.closest("#villageOpen");
+    if(n>=3)fullSize();
+    const small=houses?.naturalWidth&&n<3;
     const sheet=small?houses:furniture;
     if(sheet.naturalWidth)c.drawImage(sheet,...(small?b.map(v=>v/2):b),(w-b[2]*scale)/2,h-b[3]*scale,b[2]*scale,b[3]*scale);
   }
-  function ready(){
-    fullSize();
-    // The lounge already decoded its pup pictures; reuse them. romp.png is only loaded if that fails.
-    const lounge=window.PupLounge;
-    const art=pics?Promise.resolve():Promise.resolve().then(()=>lounge.load()).then(a=>{
-      if(!looks.every(l=>a.pics[l.idle[0]]&&a.pics[l.walk[0]]))throw new Error("pup art");
-      pics=a.pics;
-    }).catch(()=>{pups=pups||asset("romp");return pups.decode();});
-    return Promise.all([art,furniture.decode()]);
+  // Keep the versioned build URLs. Desktop covers and the town can
+  // request the renderer together, but only the town needs the models.
+  const scripts=document.getElementById("townScripts")?.content.querySelectorAll("script[src]");
+  const loading=[];
+  function load(i,name){
+    const source=scripts?.[i];
+    if(!source||window[name])return;
+    const previous=loading[i];
+    if(previous&&(!previous.retryAt||performance.now()<previous.retryAt))return previous.ready;
+    const job=loading[i]={};
+    job.ready=new Promise(done=>{
+      const script=document.createElement("script");
+      // Covers keep their illustrated fallback while this independent factory downloads.
+      script.async=true;
+      const url=source.getAttribute("src");
+      script.src=previous?url+(url.includes("?")?"&":"?")+"retry=1":url;
+      // One retry on a later visit if even the error event never arrived.
+      const limit=setTimeout(()=>{
+        if(!previous)job.retryAt=performance.now()+7000;
+        done();
+      },previous?750:3500);
+      script.onload=script.onerror=()=>{
+        clearTimeout(limit);
+        if(!window[name]){
+          if(loading[i]===job)loading[i]=null;
+          script.remove();
+        }
+        done();
+      };
+      document.head.append(script);
+    });
+    return job.ready;
   }
-  function start(el,hero,selected,changeTab,play){
-    const c=el.getContext("2d");
+  function sharedGL(){return load(0,"PupGL");}
+  function artDeadline(job,ms){
+    let timer;
+    const expired=new Promise((_,reject)=>{timer=setTimeout(reject,ms);});
+    return Promise.race([job,expired]).finally(()=>clearTimeout(timer));
+  }
+  async function ready(missingRoom){
     if(!runs){
       runs={};
       for(const l of looks)if(l.run){
@@ -65,10 +94,29 @@
         im.src="village/mypup/"+l.run[0]+".webp";
       }
     }
+    const poses=[...new Set(looks.flatMap(l=>[l.idle[0],l.walk[0],l.pet[0]]))];
+    // The lounge already decoded its pup pictures; reuse them. romp.png is only loaded if that fails.
+    const lounge=window.PupLounge;
+    // Only the core poses block play. A stalled pose falls back to the flat sprite sheet.
+    const art=pics?null:artDeadline(Promise.resolve().then(()=>lounge.load(missingRoom?{}:{poses})),4900).then(a=>{
+      if(!looks.every(l=>a.pics[l.idle[0]]&&a.pics[l.walk[0]]))throw new Error("pup art");
+      pics=a.pics;
+    }).catch(()=>{
+      if(!pups||pups.complete&&!pups.naturalWidth)pups=asset("romp");
+      return artDeadline(pups.decode(),3400);
+    });
+    await Promise.all([art,sharedGL(),load(1,"PupModels"),load(2,"PupWorld")]);
+    return pics&&{...pics,...runs};
+  }
+  function start(el,hero,selected,changeTab,play){
+    const c=el.getContext("2d");
     const dogs=seats.map(([x,y],i)=>({x,y,id:(hero+i)%4,homeX:x,homeY:y,tx:x,ty:y,
       facing:x>590?-1:1,rest:1.5+1.4*i,jump:0,walk:false}));
     let previous=0,frame,elapsed=0,ball=null,particles=[],stopped=false;
+    // The large furniture sheet belongs to the flat garden and the two extra tabs.
     const front=dogs[0];
+    fullSize();
+    furniture.addEventListener("load",render);
     function resize(){
       const w=clamp(Math.round(el.clientWidth*(devicePixelRatio||1)),450,1200);
       el.width=w;el.height=w*1.25;
@@ -95,7 +143,7 @@
       const site=sites[row];
       const b=items[row*3+selected[row]],w=site.w,h=w*b[3]/b[2];
       shadow(site.x,site.y-10,w*.59);
-      c.drawImage(furniture,...b,site.x-w/2,site.y-h,w,h);
+      if(furniture.naturalWidth)c.drawImage(furniture,...b,site.x-w/2,site.y-h,w,h);
     }
     function pet(d){
       d.jump=.5;
@@ -146,6 +194,7 @@
           ball.carry=true;d.tx=d.homeX;d.ty=d.homeY;
         }else if(ball.carry){
           ball=null;d.rest=2;d.facing=1;
+          window.ZGrowth?.care?.(d.id,"fetch");
         }
       }else if(!reduced.matches&&(d.rest-=dt)<0){
         const away=Math.abs(d.x-d.homeX)>2;
@@ -241,8 +290,9 @@
     resize();frame=requestAnimationFrame(tick);
     return {toss,celebrate(i){const s=sites[i];spark(s.x,s.y-110);},stop(){
       stopped=true;cancelAnimationFrame(frame);observer.disconnect();
+      furniture.removeEventListener("load",render);
       el.removeEventListener("click",click);el.removeEventListener("keydown",key);
     }};
   }
-  window.VillageScene={start,ready,thumbnail,furniture,houses};
+  window.VillageScene={start,ready,thumbnail,furniture,houses,sharedGL};
 })();

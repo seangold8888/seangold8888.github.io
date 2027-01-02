@@ -1,8 +1,8 @@
-import * as L from "./logic.js?v=my34lp9c";
+import * as L from "./logic.js?v=myd2mstg";
 { const names = (window.ZIZZAN?.nicknames || {}); for (const p of L.PILOTS) if (names[p.kid]) p.name = names[p.kid]; }
-import * as E from "./engine.js?v=my34lp9c";
-import * as S from "./share.js?v=my34lp9c";
-import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=my34lp9c";
+import * as E from "./engine.js?v=myd2mstg";
+import * as S from "./share.js?v=myd2mstg";
+import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=myd2mstg";
 const $ = id => document.getElementById(id);
 const PL_KO = { gem: n => "보석 " + n + "개", goblin: n => String(n), slice: n => "피자 " + n + "조각", wave: n => n + "번", star: n => "별 " + n + "개", win: n => n + "승" };
 const plural = (n, one, many) => window.__TD_KO && PL_KO[one] ? PL_KO[one](n) : n + " " + (n === 1 ? one : many || one + (window.__TD_KO ? "" : "s"));
@@ -288,7 +288,7 @@ function resize() {
   HUD_SAFE = PHONE ? 50 : 64;
   pcap = Math.round((PHONE ? PCAP_PHONE : PCAP_DESK) * quality);
   layoutCtrl(); measureHud();
-  bgKey = ""; groundKey = ""; towerCache.clear(); monCache.clear();
+  bgKey = ""; groundKey = ""; coverKey = ""; towerCache.clear(); monCache.clear();
   if (focusPad >= 0 && world && (mode === "build" || mode === "info")) placeDock($(mode), focusPad);
 }
 function layoutCtrl() {
@@ -977,6 +977,7 @@ function openRescue() {
   });
 }
 function begin(opts = {}) {
+  $("loseProgress")?.remove();
   factQ = []; hideFact();
   DEMO = false;
   disarm(); dropBuildQuiz(); if (GameQuiz) { GameQuiz.close(); GameQuiz.setKid(L.PILOTS[pilot].kid); }
@@ -1084,7 +1085,14 @@ function showOver() {
   for (const k of r.newBranches) { const [kind, br] = k.split(":"); news.push(__k("New find! ") + L.TOWERS[kind].branches[br].name); }
   if (r.newMonsters.length) news.push(__k("New in your collection: ") + r.newMonsters.map(k => L.MONSTERS[k].name).join(" · "));
   $("againBtn").textContent = r.newMaps.length ? __k("Go to the ") + L.mapOf(r.newMaps[r.newMaps.length - 1]).name + " ▶" : __k("Play again");
-  $("overText").innerHTML = lines.join("") + (news.length ? '<p class="news">' + news.join("<br>") + "</p>" : "") + nextGoalBox(win, r.stars, rec.cakeMax);
+  $("overText").innerHTML = lines.join("") + (news.length ? '<p class="news">' + news.join("<br>") + "</p>" : "") + (win ? nextGoalBox(win, r.stars, rec.cakeMax) : "");
+  if (!win) {
+    const young = window.TDAge.get() <= 6, ko = window.__TD_KO;
+    if (young) $("overTitle").textContent = ko ? "다시 해 볼까?" : "Nice try!";
+    $("againBtn").before(window.ZLoseProgress({
+      key: "ages_progress_v1", stage: rec.map, held: rec.wave, waves: L.WAVES, young, ko
+    }));
+  }
   window.ZVictory?.({ win, solved: rec.solved || 0, hero: kidArtName(world.kid), finale: r.firstAllAges, next: r.newMaps.length ? L.mapOf(r.newMaps[r.newMaps.length - 1]).name : "" });
   PG?.card($("overText")); factQ = []; hideFact();   // a late history card covered the end buttons
   if (coach && coach.on && world.towers.length >= 4) lsSet("zizzan:td:grad", String(+(lsGet("zizzan:td:grad") || 0) + 1));
@@ -1243,11 +1251,16 @@ function openCheer(n) {
 }
 const FX = {}, FX_NAMES = ["fire", "ice", "bolt", "wind", "light", "mega", "burst", "nova"], FXI = {};
 const KIND_TINT = { fire: [150, 146, 140], ice: [130, 82, 40], bolt: [255, 80, 20], wind: [255, 238, 200], light: [190, 140, 80] };
+function prepareFx(task, delay) {
+  // Keep one-off pixel conversions out of the start and guide taps when possible.
+  if (window.requestIdleCallback) window.requestIdleCallback(task, { timeout: 1000 + delay });
+  else setTimeout(task, delay);
+}
 function keyBlack(im, maxW = 0, tint = null) {
   try {
     const sc = maxW && im.width > maxW ? maxW / im.width : 1;
     const c = document.createElement("canvas"); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc);
-    const x = c.getContext("2d"); x.drawImage(im, 0, 0, c.width, c.height);
+    const x = c.getContext("2d", {willReadFrequently: true}); x.drawImage(im, 0, 0, c.width, c.height);
     const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
     for (let i = 0; i < p.length; i += 4) {
       const a = Math.max(p[i], p[i + 1], p[i + 2]);
@@ -1266,12 +1279,12 @@ function settle(c, done) {
 function copyCanvas(c) { const d = document.createElement("canvas"); d.width = c.width; d.height = c.height; d.getContext("2d").drawImage(c, 0, 0); return d; }
 FX_NAMES.forEach((n, i) => {
   const im = new Image();
-  im.onload = () => setTimeout(() => { const c = keyBlack(im, n === "mega" ? 1024 : 768, KIND_TINT[n] || null); if (c) settle(c, b => { FX[n] = { c: b, cell: b.width / 4 }; }); }, 40 + i * 30);
+  im.onload = () => prepareFx(() => { const c = keyBlack(im, n === "mega" ? 1024 : 768, KIND_TINT[n] || null); if (c) settle(c, b => { FX[n] = { c: b, cell: b.width / 4 }; }); }, 40 + i * 30);
   im.src = "art/fx_" + n + ".webp?v=1";
 });
 ["circle", "comet", "flare"].forEach((n, i) => {
   const im = new Image();
-  im.onload = () => setTimeout(() => { const c = keyBlack(im); if (c) settle(c, b => { FXI[n] = b; if (n === "flare") TX.flare = parts.reg(b); }); }, 320 + i * 40);
+  im.onload = () => prepareFx(() => { const c = keyBlack(im); if (c) settle(c, b => { FXI[n] = b; if (n === "flare") TX.flare = parts.reg(b); }); }, 320 + i * 40);
   im.src = "art/fx_" + n + ".webp?v=1";
 });
 let fxList = [];
@@ -1804,7 +1817,7 @@ const featherOf = (img, w, h, k) => canvasOf(w * k, h * k, (y, cw, ch) => {
   for (const g of [gx, gy]) { g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(b, "#000"); g.addColorStop(1 - b, "#000"); g.addColorStop(1, "rgba(0,0,0,0)"); }
   y.fillStyle = gx; y.fillRect(0, 0, cw, ch); y.fillStyle = gy; y.fillRect(0, 0, cw, ch);
 });
-function fillGround(ox, oy, k) {
+function fillGround(ox, oy, k, prepareOnly = false) {
   const map = world ? world.map : L.mapOf(mapId), gArt = ART["ground_" + map.id] || ART.ground, key = map.id + ":" + k.toFixed(3) + (gArt ? "a" : "g") + (ART["ground_" + map.id] ? "m" : "");
   if (!groundPat || groundKey !== key) {
     const src = gArt || GRASS, tile = 320;
@@ -1833,8 +1846,10 @@ function fillGround(ox, oy, k) {
       });
       coverKey = ckey; coverOX = ox; coverOY = oy;
     }
-    ctx.drawImage(coverCv, ox - coverOX, oy - coverOY); return;
+    if (!prepareOnly) ctx.drawImage(coverCv, ox - coverOX, oy - coverOY);
+    return;
   }
+  if (prepareOnly) return;
   ctx.save(); ctx.translate(ox, oy); ctx.fillStyle = groundPat; ctx.fillRect(-ox, -oy, canvas.width, canvas.height);
   if (!gArt) { ctx.globalAlpha = 0.45; ctx.fillStyle = map.ground; ctx.fillRect(-ox, -oy, canvas.width, canvas.height); ctx.globalAlpha = 1; }
   if (map.tint && !ART["ground_" + map.id]) { ctx.fillStyle = map.tint; ctx.fillRect(-ox, -oy, canvas.width, canvas.height); }
@@ -2209,7 +2224,7 @@ const GUIDE_MORE = __k("One more tower here!"), GUIDE_GEMS = __k("Gems ready! Bu
 function guideOn() { return !!(guide && mode === "play" && world && world.towers.length === guide.n && guide.t >= guide.wait && world.pads[guide.pad] && !world.pads[guide.pad].tower); }
 function drawGuide() {
   if (!guideOn() || (spell && spell.on)) return;
-  const p = world.pads[guide.pad], c = toScreen(p.x, p.y), k = PHONE ? 0.78 : 1, a = Math.min(1, (guide.t - guide.wait) / 0.35);
+  const p = world.pads[guide.pad], c = toScreen(p.x, p.y), k = vh < 360 ? 0.70 : PHONE ? 0.78 : 1, a = Math.min(1, (guide.t - guide.wait) / 0.35);
   const r = Math.max(36, (PAD_R + 10) * mapS), pul = 1 + Math.sin(clock * 6) * 0.08, q = (clock * 0.9) % 1;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.globalAlpha = a * 0.55; ctx.lineWidth = 7; ctx.strokeStyle = "#3a2500";
@@ -2233,7 +2248,14 @@ function drawGuide() {
       for (const S of segs) { let on = false; for (let j = 1; j < S.length && !on; j++) { const A = S[j - 1], B = S[j], dx = B.x - A.x, dy = B.y - A.y, t = Math.max(0, Math.min(1, ((x - A.x) * dx + (y - A.y) * dy) / (dx * dx + dy * dy || 1))); on = Math.hypot(A.x + dx * t - x, A.y + dy * t - y) < RH; } if (on) { n += 1; break; } }
       for (const q of pads) if (Math.hypot(q.x - x, (q.y - y) * 1.5) < PR) { n += 3; break; }
       return n; };
-    const score = (x0, y0, x1, y1, bx, by) => { let n = 0; for (let i = 0; i <= 8; i++) n += hit(x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8); for (const [ox, oy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) n += hit(bx + ox * tw / 2, by + oy * th / 2); return n; };
+    const score = (x0, y0, x1, y1, bx, by) => { let n = 0;
+      const pup = guide.pup;
+      if (pup) {
+        const hits = (x, y, w, h) => Math.abs(pup.x - x) * 2 < pup.w + w + 8 && Math.abs(pup.y - y) * 2 < pup.h + h + 8;
+        const labelX = Math.max(tw / 2 + 8, Math.min(vw - tw / 2 - 8, bx));
+        if (hits(labelX, by, tw, th) || hits((x0+x1)/2, (y0+y1)/2, Math.abs(x1-x0)+12, Math.abs(y1-y0)+12)) n += 100;
+      }
+      for (let i = 0; i <= 8; i++) n += hit(x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8); for (const [ox, oy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) n += hit(bx + ox * tw / 2, by + oy * th / 2); return n; };
     const C = [];
     if (c.y - reach - sub > HUD_SAFE + 6) C.push(["u", score(c.x, c.y - gap, c.x, c.y - reach, c.x, c.y - reach + th / 2)]);
     if (c.y + reach + sub < vh - 84) C.push(["d", score(c.x, c.y + gap, c.x, c.y + reach, c.x, c.y + reach - th / 2)]);
@@ -2561,6 +2583,13 @@ function drawMonster(e, ex, ey, face) {
   const wa = -0.5 - up * 0.9, wx = x + 12, wy = y;
   ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(wa) * 34, wy + Math.sin(wa) * 34); ctx.stroke();
   ctx.drawImage(up > 0 ? STAR.gold : STAR.pink, wx + Math.cos(wa) * 34 - 11, wy + Math.sin(wa) * 34 - 11, 22, 22);
+  if (guide && (guide.dir == null || guide.pup?.painted !== !!ART[art])) {
+    const m = ctx.getTransform(), painted = !!ART[art];
+    const w = painted ? 44 * VS : 28, h = painted ? w * aspect(art) : 60, cy = painted ? y : y - 6;
+    guide.pup = { painted, x: (m.a * x + m.c * cy + m.e) / dpr, y: (m.b * x + m.d * cy + m.f) / dpr,
+      w: (Math.abs(m.a) * w + Math.abs(m.c) * h) / dpr, h: (Math.abs(m.b) * w + Math.abs(m.d) * h) / dpr };
+    guide.dir = null;
+  }
   if (ART[art]) { const w = 44 * VS, h = w * aspect(art), ZW = window.ZIZZAN && window.ZIZZAN.wear;
     if (ZW) ZW(ctx, ART[art], x - w / 2, y - h / 2, w, h, "back", art);
     ctx.drawImage(ART[art], x - w / 2, y - h / 2, w, h);
@@ -2778,7 +2807,14 @@ function paintDex() {
 }
 $("dexBtn").addEventListener("click", () => { paintDex(); $("start").hidden = true; $("dex").hidden = false; });
 $("dexClose").addEventListener("click", () => { $("dex").hidden = true; $("start").hidden = false; });
-$("startBtn").addEventListener("click", () => { if (!window.ZTDCoach?.intro(() => begin())) begin(); });
+$("startBtn").addEventListener("click", () => {
+  if (!window.ZTDCoach?.intro(() => begin())) begin();
+  else if (window.requestIdleCallback) window.requestIdleCallback(() => {
+    if (!$("zHow") || document.hidden || mode !== "start" || !DEMO || realm?.ready || world?.map.id !== mapId) return;
+    if (!ART[(ROT ? "bgp_" : "bg_") + mapId]) return;
+    fillGround(mapX * dpr, mapY * dpr, mapS * dpr, true);
+  });
+});
 $("againBtn").addEventListener("click", () => begin());
 $("menuBtn").addEventListener("click", toMenu);
 $("pauseBtn").addEventListener("click", () => { if (mode === "play") pause(); else if (mode === "paused") unpause(); });

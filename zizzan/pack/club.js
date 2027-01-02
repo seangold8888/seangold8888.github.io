@@ -2,6 +2,7 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const pack = window.ZPack;
+  if (!pack || !window.ZZ_GAMES) return;
   const labels = ["Parade", "Pilot", "Defenders"];
   const cards = pack.games.map(id=>window.ZZ_GAMES.find(game=>game.id===id));
   const dialog = $("club");

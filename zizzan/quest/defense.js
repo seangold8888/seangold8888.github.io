@@ -8,7 +8,13 @@
     if (solid) i.src = "../quest/" + id + ".png";
     return i;
   });
-  const api = window.ZRealm = { ready: false };
+  // Visitor sprites also load on painted maps. Only the optional board uses their decorations
+  // in its cached background, regardless of which atlas finishes first.
+  let visitorsReady = false;
+  const api = window.ZRealm = {
+    ready: false,
+    get decor() { return this.ready && visitorsReady; }
+  };
   const wide = new Image();
   if (solid) wide.src="../quest/horizons.png";
   const towers = {};
@@ -58,7 +64,7 @@
       });
       actors[kind]=[poses[0],poses[1],poses[0]];
     }
-    api.decor=true;
+    visitorsReady = true;
   }).catch(()=>{});
   function cobbles(ctx,paths,palette){
     const patch=document.createElement("canvas");

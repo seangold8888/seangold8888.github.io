@@ -89,12 +89,22 @@
     return help;
   }
 
+  const equation = /^(\d{1,5})\s*([+−×÷])\s*(\d{1,5})(?:\s*=\s*\?)?$/;
+  const normalize = text => text.trim().replace(/□/g,"?").replace(/-/g,"−").replace(/=$/,"=?");
   function hint(p) {
-    const q = String(p.ko || p.text || p.q || "").trim().replace(/□/g,"?").replace(/-/g,"−");
+    const text = p?.ko || p?.text || p?.q;
+    if (typeof text !== "string" || text.length>150) return null;
+    const q = normalize(text), pair = equation.exec(q);
     const type = p.type || p.raw?.type, v = p.visual || p.raw?.visual || {};
-    const answer = Number(p.answer);
-    if (!q || q.length>150 || !Number.isSafeInteger(answer) || answer<0) return null;
-    const pair = /^(\d{1,5})\s*([+−×÷])\s*(\d{1,5})(?:\s*=\s*\?)?$/.exec(q);
+    const answer = pair ? p.answer : Number(p.answer);
+    if (!q || !Number.isSafeInteger(answer) || answer<0) return null;
+    // Two saved equations can have the same answer but need different pictures.
+    if (pair) for (const other of [p.q,p.text]) {
+      if (other == null || other === text) continue;
+      if (typeof other !== "string" || other.length>150) return null;
+      const shown = equation.exec(normalize(other));
+      if (shown && (+shown[1]!==+pair[1] || shown[2]!==pair[2] || +shown[3]!==+pair[3])) return null;
+    }
     // A division fact with the sharing model asks for the amount in each bowl.
     if (pair && type==="divFact" && verifiedGroups(p,type,q))
       return clue("How many per group? Check by multiplying.", "한 묶음에 몇 개일까요? 곱해서 확인해요.", "? × "+pair[3]+" = "+pair[1]);
@@ -132,7 +142,11 @@
         if ((korean?b:a)!==v.a || (korean?a:b)!==v.total || v.total-v.a!==answer) return null;
         return frame(v.a,answer,"missing");
       }
-      case "three": return clue("Start on the left.", "왼쪽부터 차례대로 계산해요.", "("+a+" "+(q.includes("+")?"+":"−")+" "+b+")");
+      case "three": {
+        const signs=/^\d{1,3}\s*([+−])\s*\d{1,3}\s*([+−])\s*\d{1,3}(?:\s*=\s*\?)?$/.exec(q);
+        if (!signs || a+(signs[1]==="+"?b:-b)+(signs[2]==="+"?c:-c)!==answer) return null;
+        return clue("Start on the left.", "왼쪽부터 차례대로 계산해요.", "("+a+" "+signs[1]+" "+b+")");
+      }
       case "story3": return drawn(simple(v.a,v.op,v.b,answer),v.a,v.op,v.b);
       case "mulGroups": case "mulTimes": case "mul21Story":
       case "divGroups": case "divShare": {
@@ -306,15 +320,37 @@
         !options.includes(pick) || !options.includes(answer)) return;
     const q=String(p.ko||p.text||p.q).replace(/-/g,"−");
     const [a,b,c]=(q.match(/\d+/g)||[]).map(Number);
-    // Prompt a column check only when regrouping there changes the sum by exactly the gap.
-    if(/^\d{1,3}\s*\+\s*\d{1,3}(?:\s*=\s*[?□])?$/.test(q)&&a+b===answer&&answer>20&&
+    // The games load math-hints without the parent report. Check only the visible sum
+    // and its three actual choices. A different sign must not explain the same pick.
+    if(/^\d{1,3}\s*[+−]\s*\d{1,3}(?:\s*=\s*[?□])?$/.test(q)&&
         options.length===3&&new Set(options).size===3&&options.every(x=>Number.isSafeInteger(x)&&x>=0)){
+      const sum=s=>s.replace(/\s+/g,"").replace(/-/g,"−").replace(/=[?□]$/,"");
+      if([p.q,p.ko,p.text].some(s=>s!=null&&(typeof s!=="string"||sum(s)!==sum(q))))return;
+      const x=Math.floor(a/10)%10,y=Math.floor(b/10)%10;
+      if(q.includes("−")){
+        if(a<=20||a-b!==answer||pick===a+b)return;
+        const gap=b%10-a%10, borrow=gap>0;
+        const columns=(Math.floor(a/100)-Math.floor(b/100))*100+Math.abs(x-y)*10+Math.abs(gap);
+        const checkOnes=borrow&&(pick-answer===10||pick-answer===2*gap||pick===columns);
+        const checkTens=x-Number(borrow)<y&&(pick-answer===100||pick===columns);
+        // Keep the second line on the same trade, without subtracting the tens first.
+        if(checkOnes&&x){
+          help.line=t("Tens","십의 자리")+" · "+x+" − 1";
+          return t("In "+a+", what is the tens digit after trading one ten for ones?", a+"에서 10짜리 묶음 하나를 풀면 십의 자리는 몇이 될까요?");
+        }
+        // If the tens column is empty, make tens before trading one for ones.
+        if(checkOnes||checkTens){
+          help.line=t("Tens","10짜리 묶음")+" · "+x+" + 10";
+          return t("In "+a+", if you trade one hundred first, how many tens will you have?", a+"에서 먼저 100짜리 묶음 하나를 풀면 10짜리가 몇 묶음일까요?");
+        }
+        return;
+      }
+      if(a+b!==answer||answer<=20||pick===Math.abs(a-b))return;
       const ones=a%10+b%10,carry=ones>=10?1:0;
       if(answer-pick===10&&carry){
         help.line=t("Ones","일의 자리")+" · "+a%10+" + "+b%10;
         return t("Do the ones make a ten? Carry it to the tens place.", "일의 자리에서 만든 10을 십의 자리에 더해 보세요.");
       }
-      const x=Math.floor(a/10)%10,y=Math.floor(b/10)%10;
       if(answer-pick===100&&x+y+carry>=10){
         help.line=t("Tens","십의 자리")+" · "+x+" + "+y+(carry?" + 1":"");
         return t("Did you carry from the tens to the hundreds place?", "십의 자리에서 백의 자리로 1을 받아올렸나요?");

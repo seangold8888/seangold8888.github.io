@@ -15,8 +15,12 @@
     seen,
     /* Show the card, then call `start`. False = nothing shown, the caller starts by itself. */
     intro(start) {
-      if (seen() || document.getElementById("zHow")) return false;
-      const box = document.createElement("div"), back = document.activeElement;
+      // Start may be reactivated while help is still on top. Keep the same guide.
+      const open = document.getElementById("zHow");
+      if (open) { open.querySelector(".zhow-go")?.focus({ preventScroll: true }); return true; }
+      if (seen()) return false;
+      // A touch on Start does not necessarily move keyboard focus there.
+      const box = document.createElement("div"), back = document.getElementById("startBtn") || document.activeElement;
       box.id = "zHow"; box.className = "zhow"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "zHowT");
       box.innerHTML = '<div class="zhow-card"><h2 id="zHowT">' + pic("cake") + "<span>" + t("Guard the pizza!", "피자를 지켜요!") + "</span></h2><ol>" +
         '<li><span class="zhow-pic">' + pic("pad") + '<i aria-hidden="true">👆</i></span><b>' + t("Tap an empty stone", "빈 돌을 눌러요") + "</b></li>" +
@@ -34,6 +38,7 @@
       const keys = e => {
         if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(false); }
         else if (e.key === "Tab") { e.preventDefault(); go.focus(); }
+        else if (e.repeat && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); }
         else if (e.target !== go) e.stopPropagation();
       };
       document.addEventListener("keydown", keys, true);

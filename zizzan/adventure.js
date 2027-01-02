@@ -53,6 +53,12 @@
     ["pups","time-defenders","village","tryout","wish"].includes(r.g) ? r.l : undefined;
   const reviewId=r=>Number.isInteger(r.h)&&r.h>=0&&r.h<=0xffffffff?
     window.ZGrowth?.reviewKey?.(r.q,r.h)??r.h:null;
+  // A single conversation can use a first pick. Never copy a prompt, a name or an ID from the log.
+  function conversationPick(r) {
+    if(r.ok!==0||!stepOf(r)||r.helped||!Number.isSafeInteger(r.w)||!sumKey(r.q)||
+       r.h!==undefined&&reviewId(r)===null)return;
+    return window.ZSlips?.choice?.(r.q,r.w,r.k);
+  }
   function retryCounts(){return {tried:0,right:0,firstRight:0,later:0};}
   function retrySummary(rows,days,prior,byStep) {
     const missed=new Map(), results=new Map();
@@ -64,10 +70,13 @@
       if(!days.has(d)&&!prior.has(d))continue;
       // Only a verified, printable formula is safe as an example. Older text snippets can be truncated.
       const formula=sumKey(x.q);
-      // A number sequence can be all digits in Korean and a sentence in English.
+      // Printed equations distinguish even colliding IDs. A new miss retires that same equation
+      // despite a damaged ID, but only matching IDs can prove success. Sequences may be prose in English.
       const id=reviewId(x);
-      const key=id??(formula ? window.ZGrowth?.keyOf?.(formula)??formula.replace(/\s/g,"") : null);
-      const stamp=dateStamp(d), before=missed.get(key);
+      const signature=x.h===undefined&&formula ? window.ZGrowth?.keyOf?.(formula)??formula.replace(/\s/g,"") : id;
+      const key=/[+÷×−:]/.test(formula)?formula.replace(/\s/g,""):signature;
+      const stamp=dateStamp(d), source=missed.get(key);
+      const before=signature!==null&&source?.signature===signature ? source : null;
       // A review can be saved even when its source predates the window or
       // has no safe key. Never infer a match from abbreviated question text.
       if(x.g==="revenge"&&days.has(d)&&(!before||stamp<=before.stamp)){
@@ -77,7 +86,10 @@
         if(key!==null&&!before&&!results.has(key))unverifiedFirst.add(key);
       }
       if(key===null)continue;
-      if(before && stamp<before.stamp)continue;
+      if(source && stamp<source.stamp)continue;
+      // A matching ID alone cannot link a child's first pick to a different formula.
+      const pick=before?.pick && before.pick.sum===formula && (stepOf(x)||x.g==="revenge") &&
+        !x.helped && (x.h===undefined||id!==null) && (!x.ok||x.w===undefined) ? before.pick : undefined;
       if(before && stamp>before.stamp){
         // Count a question once. Freeze its first review and original skill for this
         // period, even when another day's result changes the list of recovered examples.
@@ -85,7 +97,7 @@
           const old=results.get(key);
           // Remember a success this period even if a later review removes the example.
           results.set(key,{ok:x.ok,first:old?.first??x.ok,solved:old?.solved||x.ok,
-            formula,step:old?old.step:before.step});
+            formula,pick,step:old?old.step:before.step});
         }
         if(x.ok)missed.delete(key);
       }
@@ -96,7 +108,7 @@
         if(priorResult)priorResult.ok=0;
         // Village reviews have no level. Keep the original skill across an unsuccessful retry.
         const step=stepOf(x)??before?.step;
-        missed.set(key,{stamp,step});
+        missed.set(key,{stamp,step,signature,pick:x.g==="revenge"?pick:conversationPick(x)});
       }
     }
     const summary={...retryCounts(),examples:[],unmatched};
@@ -110,6 +122,7 @@
       count(summary,r);
       if(byStep&&r.step)count(byStep[r.step]??=retryCounts(),r);
       if(r.ok&&r.formula)summary.examples.push(r.formula);
+      if(r.ok&&r.pick)summary.solvedPick=r.pick;
     }
     return summary;
   }
@@ -140,7 +153,21 @@
     const retryByStep={};
     // Without a reliable first attempt, later correct answers cannot establish a recovery.
     const retry=limited ? {...retryCounts(),examples:[]} : retrySummary(log,days,prior,retryByStep);
-    return {current,previous,partial,limited,damaged,minimum,retry,retryByStep,
+    // Prefer a confirmed recovery. Otherwise invite a discussion of one recent answer, without diagnosing it.
+    let pick=retry.solvedPick;
+    if(!limited&&!pick&&window.ZSlips?.choice){
+      // A later miss, even an assisted one, retires the praise. It never changes first-try counts.
+      const newerMisses=new Set();
+      for(let i=raw.length-1;i>=0&&!pick;i--){
+        const r=raw[i];
+        if(!valid(r)||r.ok||!days.has(dayKey(r.d)))continue;
+        const sum=sumKey(r.q), observed=conversationPick(r);
+        if(observed && r.g==="village" && r.k && !r.similar && r.corrected===1 && !newerMisses.has(sum))observed.corrected=true;
+        if(observed?.corrected||observed?.kind)pick=observed;
+        newerMisses.add(sum);
+      }
+    }
+    return {current,previous,partial,limited,damaged,minimum,retry,retryByStep,pick,
       canCompare:!limited && current.length>=minimum && previous.length>=minimum};
   }
   // Keep the English formatter for saved English prompts. At DOMContentLoaded
@@ -781,7 +808,7 @@
   window.ZAdventure={coach,clear,ruler,markMean,sumKey,recentMisses,recovered,readReportLog,reportWeek,weeklyFocus,practiceType,freshStory,reviewGain,oneMoreResult,weeklyRate,beyond,sixth};
 })();
 
-// weeklySnapshot(rows, key, ko) -> HTML string. Pure: no storage, listeners, links, names or question text.
+// weeklySnapshot(rows, key, ko) -> HTML string. Pure: no storage, listeners, links, names or raw question text.
 // slip = optional, already escaped name of the commonest slip (slips.js).
 // rows = parsed zizzan:log, oldest first ({d:"Y-M-D", ok:0|1, k:"add|sub|mul|div|other"}). key = 14 local day keys, oldest first.
 function weeklySnapshot(rows, key, ko, week=ZAdventure.reportWeek(rows,key), focus=ZAdventure.weeklyFocus(week,ko), slip="") {
@@ -828,6 +855,32 @@ function weeklySnapshot(rows, key, ko, week=ZAdventure.reportWeek(rows,key), foc
     var share = Math.round(100*b.ok/b.n);
     return '<div role="listitem"' + (share < 80 ? ' class="low"' : "") + '><span>' + names[b.k] + '</span><i aria-hidden="true"><i style="width:' + share + '%"></i></i><b>' + b.ok + "/" + b.n + "</b></div>";
   }).join("") + "</div>" : "";
+  var talk = "", sample = week.pick;
+  if (sample && !week.limited) {
+    var title, evidence, question;
+    if (again.solvedPick) {
+      // The Family guide keeps the worked examples. A free report celebrates the operation.
+      var operation = names[{"+":"add","−":"sub","×":"mul","÷":"div"}[sample.sum.split(" ")[1]]];
+      title = t("Solved on another day", "다시 해냈어요");
+      evidence = t("Your child tried the " + operation.toLowerCase() + " problem again and got it right.",
+        "지난번에 놓친 " + operation + " 문제를 다른 날 다시 풀어 맞혔어요.");
+      question = t("Can you show the pup how you solved it this time?", "이번에는 어떻게 풀었는지 강아지에게 알려 줄래?");
+    } else {
+      evidence = sample.sum + t(" · first pick ", " · 첫 선택 ") + sample.pick;
+      if (sample.corrected) {
+        title = t("Solved after a hint", "힌트 뒤에 풀었어요");
+        evidence += t(" → next pick " + sample.answer + " (correct)", " → 다시 골라 정답 " + sample.answer);
+        question = t("Which part of the hint helped you?", "힌트에서 어떤 부분이 도움이 됐어?");
+      } else {
+        title = t("Talk it through together", "함께 이야기해요");
+        evidence += t(" · answer ", " · 정답 ") + sample.answer;
+        question = window.ZSlips?.coach?.(sample.sum, sample.pick, ko);
+      }
+    }
+    var escapeText = function (s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+    if (question) talk = '<div class="zw-coach" data-noko><b>' + title + '</b><div>' + escapeText(evidence) +
+      '</div><p>“' + escapeText(question) + '”</p></div>';
+  }
   var fold = !week.damaged && !week.partial, small =
     (extra ? '<div class="zw-cmp">' + extra + "</div>" : "") +
     (n && !week.limited ? '<div class="zw-cmp"><b>' + t("Missed questions retried on another day", "다른 날 다시 푼 오답") + '</b><br>' + retry + "</div>" : "") +
@@ -838,7 +891,8 @@ function weeklySnapshot(rows, key, ko, week=ZAdventure.reportWeek(rows,key), foc
     tile(n >= MIN ? pct(ok, n) + "%" : n ? ok + "/" + n : "–", t("right first try", "첫 시도 정답")) +
     tile((week.partial && nd<7 ? "≥" : "") + nd + "/7", t("practice days", "연습한 날")) + "</div>" : '<p class="zw-none">' + cmp + "</p>") +
     skills +
-    '<div class="zw-goal"><b>' + t("Next small goal", "다음 작은 목표") + "</b><div>" + goal + "</div>" + (slip && n ? '<div class="zw-slip">' + t("Seen most: ", "자주 나온 실수: ") + slip + "</div>" : "") + "</div>" +
+    '<div class="zw-goal"><b>' + t("Next small goal", "다음 작은 목표") + "</b><div>" + goal + "</div>" + (slip && n ? '<div class="zw-slip">' + t("Seen at least twice · ", "두 번 이상 나온 유형 · ") + slip + "</div>" : "") + "</div>" +
+    talk +
     (fold && small ? '<details class="zw-more"><summary>' + t("More about this week", "이번 주 자세히 보기") + "</summary>" + small + "</details>" : small) +
     '<div class="zw-note">' + (n && n < 20 ? t("Only " + n + (n === 1 ? " answer" : " answers") + " so far. The rate says more after about 20.", "아직 " + n + "문제예요. 20문제쯤 쌓이면 정답률을 더 믿을 수 있어요.") + "<br>" : "") + t("Practice feedback only, not a school assessment.", "연습 기록이며 학교 평가가 아니에요.") + "</div></section>";
 }
