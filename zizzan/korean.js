@@ -135,8 +135,8 @@
     "Sparkly Tooth": "반짝 이빨", "Captain Cavity": "충치 대장", "Toy Box": "장난감 상자", "Toy Monster": "장난감 괴물", "Neon Star": "네온 별", "Lord Boredom": "심심 대왕",
     "Pilot Olive": "조종사 Olive", "Pilot Roni": "조종사 Roni", "Pilot Cheddar": "조종사 Cheddar", "Pilot Dough": "조종사 Dough",
     "Squirrel Boss": "다람쥐 대장", "Bubble Tub": "거품 욕조", "Storm King": "폭풍 대왕", "Rival Cat": "라이벌 고양이", "Vacuum Bot": "청소 로봇", "Hair Dryer": "드라이어",
-    "Grumpy Cloud": "심술 구름", "Squirrel Thief": "도둑 다람쥐", "Wise Owl": "지혜로운 부엉이", "Goblin Boss": "고블린 대장", "Troll": "트롤", "Goblin": "고블린", "Ghost": "유령",
-    "Sneaky Imp": "살금살금 꼬마 도깨비", "Bat Goblin": "박쥐 고블린", "Shield Goblin": "방패 고블린",
+    "Grumpy Cloud": "심술 구름", "Squirrel Thief": "도둑 다람쥐", "Roni's Question": "문제 배달 로니", "Raccoon Boss": "너구리 대장", "Big Bear": "큰 곰", "Chipmunk": "다람쥐", "Hiding Chameleon": "숨바꼭질 카멜레온",
+    "Speedy Mouse": "날쌘 생쥐", "Pigeon": "비둘기", "Rock Turtle": "바위 거북이",
     /* closet */
     "Pup Closet": "강아지 옷장", "Which pup": "어느 강아지", "Each pup wears its own outfit in every game. You have": "강아지마다 자기 옷을 모든 게임에서 입어요. 내 뼈다귀:",
     "Pizza recipes": "피자 레시피", "for the lounge oven: tap one to bake it next": "라운지 오븐용: 누르면 다음에 그 피자를 구워요",

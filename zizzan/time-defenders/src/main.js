@@ -1,10 +1,10 @@
-import * as L from "./logic.js?v=mydwttcc";
+import * as L from "./logic.js?v=myee4jlj";
 { const names = (window.ZIZZAN?.nicknames || {}); for (const p of L.PILOTS) if (names[p.kid]) p.name = names[p.kid]; }
-import * as E from "./engine.js?v=mydwttcc";
-import * as S from "./share.js?v=mydwttcc";
-import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=mydwttcc";
+import * as E from "./engine.js?v=myee4jlj";
+import * as S from "./share.js?v=myee4jlj";
+import { createParticles, createSynth, P_GLOW, P_STREAK, P_SPIN, P_RING, P_GEM } from "./juice.js?v=myee4jlj";
 const $ = id => document.getElementById(id);
-const PL_KO = { gem: n => "보석 " + n + "개", goblin: n => String(n), slice: n => "피자 " + n + "조각", wave: n => n + "번", star: n => "별 " + n + "개", win: n => n + "승" };
+const PL_KO = { gem: n => "보석 " + n + "개", thief: n => String(n), slice: n => "피자 " + n + "조각", wave: n => n + "번", star: n => "별 " + n + "개", win: n => n + "승" };
 const plural = (n, one, many) => window.__TD_KO && PL_KO[one] ? PL_KO[one](n) : n + " " + (n === 1 ? one : many || one + (window.__TD_KO ? "" : "s"));
 const canvas = $("map"), ctx = canvas.getContext("2d", { alpha: false });
 const QS = new URLSearchParams(location.search), QA = QS.get("qa") === "1";
@@ -356,18 +356,24 @@ function buildBg() {
     }
     x.lineJoin = "miter"; x.lineCap = "square";
     const stroke = (pts, wdt, col) => { x.strokeStyle = col; x.lineWidth = wdt; x.beginPath(); pts.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.stroke(); };
-    const DH = 18, shift = (pts, d) => pts.map(([px, py]) => (ROT ? [px + d, py] : [px, py + d]));
+    x.lineJoin = "round";
+    const DH = 11, shift = (pts, d) => pts.map(([px, py]) => (ROT ? [px + d, py] : [px, py + d]));
+    const cut = L.mapPaths(map).cuts.find(Boolean);
+    if (cut) {
+      stroke(shift(cut.ends, 6), 26, map.edge); stroke(shift(cut.ends, 6), 26, "rgba(0,0,0,.25)"); stroke(cut.ends, 26, map.edge); stroke(cut.ends, 19, map.dirt);
+      x.setLineDash([2, 15]); stroke(cut.ends, 7, "rgba(90,60,30,.5)"); x.setLineDash([]);
+    }
     x.save(); x.shadowColor = "rgba(0,0,0,.4)"; x.shadowBlur = 16 * k; x.shadowOffsetY = 6 * k;
-    for (const p of map.paths) stroke(shift(p, DH), 60, map.edge);
+    for (const p of map.paths) stroke(shift(p, DH), 40, map.edge);
     x.restore();
-    for (const p of map.paths) for (let d = DH; d > 0; d -= 2) stroke(shift(p, d), 60, map.edge);
-    for (const p of map.paths) { stroke(shift(p, DH * 0.55), 60, "rgba(0,0,0,.30)"); stroke(shift(p, DH), 60, "rgba(0,0,0,.22)"); }
-    for (const p of map.paths) { x.setLineDash([3, 19]); stroke(shift(p, DH * 0.5), 60, "rgba(0,0,0,.22)"); x.setLineDash([]); }
-    for (const p of map.paths) stroke(p, 60, map.edge);
-    for (const p of map.paths) stroke(p, 60, "rgba(255,255,255,.12)");
+    for (const p of map.paths) for (let d = DH; d > 0; d -= 2) stroke(shift(p, d), 40, map.edge);
+    for (const p of map.paths) { stroke(shift(p, DH * 0.55), 40, "rgba(0,0,0,.30)"); stroke(shift(p, DH), 40, "rgba(0,0,0,.22)"); }
+    for (const p of map.paths) { x.setLineDash([3, 19]); stroke(shift(p, DH * 0.5), 40, "rgba(0,0,0,.22)"); x.setLineDash([]); }
+    for (const p of map.paths) stroke(p, 40, map.edge);
+    for (const p of map.paths) stroke(p, 40, "rgba(255,255,255,.12)");
     const pArt = ART["path_" + map.id];
-    if (pArt) { const pat = x.createPattern(canvasOf(160, 160 * pArt.height / pArt.width, (y, w, h) => y.drawImage(pArt, 0, 0, w, h)), "repeat"); pat.setTransform && pat.setTransform(new DOMMatrix().scale(0.6)); for (const p of map.paths) stroke(p, 48, pat); }
-    else { for (const p of map.paths) stroke(p, 48, map.dirt); for (const p of map.paths) { x.setLineDash([6, 18]); stroke(p, 4, "rgba(255,255,255,.35)"); x.setLineDash([]); } }
+    if (pArt) { const pat = x.createPattern(canvasOf(160, 160 * pArt.height / pArt.width, (y, w, h) => y.drawImage(pArt, 0, 0, w, h)), "repeat"); pat.setTransform && pat.setTransform(new DOMMatrix().scale(0.45)); for (const p of map.paths) stroke(p, 30, pat); }
+    else { for (const p of map.paths) stroke(p, 30, map.dirt); for (const p of map.paths) { x.setLineDash([6, 18]); stroke(p, 4, "rgba(255,255,255,.35)"); x.setLineDash([]); } }
     if (map.id === "snow") {
       const [a, b] = [map.paths[0][0], map.paths[0][1]];
       x.fillStyle = "#8a6440"; x.fillRect(a[0] + 60, a[1] - 30, b[0] - a[0] - 140, 8); x.fillRect(a[0] + 60, a[1] + 22, b[0] - a[0] - 140, 8);
@@ -395,6 +401,7 @@ function buildBg() {
 }
 let factT = 0;
 function showFact(f, kind) {
+  if (moving >= 0) { factQ.push([f, kind]); return; }   // a late history line covered the words about moving
   if (!f || !$("fact")) return;
   if (wandT > 0) { factQ.push([f, kind]); return; }
   $("factEn").textContent = f.en; $("factKo").textContent = f.ko;
@@ -601,6 +608,7 @@ function iconFor(c, w = 96, h = 112) {
 let mode = "start";
 let waveFx = null;
 let world = null, clock = 0, banner = "", bannerKo = "", bannerT = 0, bannerBig = false, flash = 0, flashCol = "255,255,255";
+let moving = -1, planT = 0, told = 0;   // the plan before a wave: tower being moved, seconds spent, last wave explained
 let speed = 1, resumeT = 0, runSaved = false, saidOwl = false, saidPad = false, wandT = 0, focusPad = -1;
 const PILOT_COLOR = L.PILOTS.map(p => p.color);
 let DEMO = false, guide = null, coach = null;
@@ -623,9 +631,10 @@ function hud() {
     hudStars = st;
   }
   hudEls.gems.textContent = world.gems;
-  hudEls.wave.textContent = (prep && !spell ? __k("Wave ") + world.wave + "/" + L.WAVES + " · ⏱" + left : __k("Wave ") + world.wave + "/" + L.WAVES) + (haste ? __k(" · Quick Spell") : "");
+  hudEls.wave.textContent = (prep && !spell ? __k("Wave ") + world.wave + "/" + L.WAVES + (world.hold ? "" : " · ⏱" + left) : __k("Wave ") + world.wave + "/" + L.WAVES) + (haste ? __k(" · Quick Spell") : "");
   hudEls.wave.classList.toggle("prep", prep); hudEls.wave.classList.toggle("haste", haste);
   hudEls.go.hidden = !prep || spell;
+  if (world.hold) hudEls.go.textContent = ZTDRoads.words.go;
   nextWaveChip(prep && !spell && (mode === "play" || mode === "build"));
 }
 let nextKey = "";
@@ -633,13 +642,14 @@ function nextWaveChip(on) {
   const el = hudEls.next; if (!el) return;
   if (!on || DEMO) { el.hidden = true; nextKey = ""; return; }
   const s = E.waveSummary(world), key = world.wave + JSON.stringify(s);
-  el.hidden = false; if (key === nextKey) return; nextKey = key;
+  el.hidden = world.hold && !s.fly && !s.boss;   // the signs say the rest
+  if (key === nextKey) return; nextKey = key;
   el.innerHTML = "";
   const k = document.createElement("span"); k.className = "k"; k.textContent = __k("Next:"); el.appendChild(k);
-  for (const id of L.ELEM_IDS) { const n = s.els[id]; if (!n) continue; const b = document.createElement("span"); b.className = "e"; b.style.setProperty("--el", L.ELEM_COLOR[id]); b.textContent = L.ELEM_ICON[id] + "\u00d7" + n; el.appendChild(b); }
+  if (!world.hold) for (const id of L.ELEM_IDS) { const n = s.els[id]; if (!n) continue; const b = document.createElement("span"); b.className = "e"; b.style.setProperty("--el", L.ELEM_COLOR[id]); b.textContent = L.ELEM_ICON[id] + "\u00d7" + n; el.appendChild(b); }
   if (s.fly) { const b = document.createElement("span"); b.className = "e"; b.style.setProperty("--el", "#9aa6c8"); b.textContent = "\ud83e\udd87\u00d7" + s.fly; el.appendChild(b); }
   if (s.boss) { const b = document.createElement("span"); b.className = "e"; b.style.setProperty("--el", "#ffd24a"); b.textContent = "\ud83d\udc51"; el.appendChild(b); }
-  el.setAttribute("aria-label", __k("Next wave: ") + L.ELEM_IDS.filter(id => s.els[id]).map(id => s.els[id] + " " + L.ELEM_NAME[id]).join(", ") + (s.fly ? ", " + s.fly + __k(" flying") : "") + (s.boss ? __k(", Goblin King") : ""));
+  el.setAttribute("aria-label", __k("Next wave: ") + L.ELEM_IDS.filter(id => s.els[id]).map(id => s.els[id] + " " + L.ELEM_NAME[id]).join(", ") + (s.fly ? ", " + s.fly + __k(" flying") : "") + (s.boss ? __k(", Raccoon Boss") : ""));
 }
 const LOCK_MS = 700;
 let guard = null, freshKeyAt = 0;
@@ -700,7 +710,35 @@ function useMap(e) {
   tapAt(p.x, p.y);
   if (e.cancelable && (mode === "buildquiz" || mode === "quiz")) e.preventDefault();
 }
+function stopMove() { if (moving >= 0) { moving = -1; focusPad = -1; } }
+function startMove(pad) { closeDock(); hideFact(); moving = focusPad = pad; sfx.tap(); say(ZTDRoads.words.pick, true, ""); }
+function roadSignTap(road) {
+  if (!world || mode !== "play") return;
+  stopMove();
+  if (E.toggleFence(world, road)) { if (world.closed === road) sfx.build(); else sfx.tap(); }
+  else if (world.broken === road) say(ZTDRoads.words.broken, true, "");
+}
+// Four short lines, one before a wave, the first time anyone meets the signs (also a child who knows the old game).
+function planTips(dt) {
+  planT = world.phase === "prep" ? planT + dt : 0;
+  hudEls.go.classList.toggle("ready", world.hold && planT > 6 && world.towers.length > 0);
+  if (!world.hold || world.phase !== "prep" || planT < 1.6 || !$("fact").hidden || told >= world.wave || world.wave < 2) return;
+  told = world.wave;
+  const n = +(lsGet("zizzan:td:plan") || 0), line = [ZTDRoads.words.look, ZTDRoads.words.move, ZTDRoads.words.fence, ZTDRoads.words.small][n];
+  if (line) { lsSet("zizzan:td:plan", String(n + 1)); say(line, true, ""); }
+}
 function tapAt(x, y) {
+  if (moving >= 0) {
+    const from = moving, near = Math.max(PAD_R + 10, 40 / mapS);
+    let to = -1, d0 = near * near;
+    for (const p of world.pads) { const d = (p.x - x) ** 2 + (p.y - 8 - y) ** 2; if (d < d0) { d0 = d; to = p.i; } }
+    stopMove();
+    if (to >= 0 && E.moveTower(world, from, to)) {
+      for (const i of [from, to]) if (world.pads[i].tower) { world.pads[i].tower.grow = 0.6; padFx(i); }
+      sfx.build(); say(ZTDRoads.words.moved, false, "");
+    }
+    return "move";
+  }
   if (world.owl) {
     const o = E.owlPos(world.owl), R = Math.max(L.OWL_HIT_R * VS * 0.9, 44 / mapS);
     if ((x - o.x) ** 2 + (y - o.y) ** 2 <= R * R) { E.tapOwl(world); sfx.tap(); openQuiz(); return "owl"; }
@@ -759,7 +797,7 @@ function openBuild(padIdx, chooseAnother = false) {
     }
     row.appendChild(b); return b;
   });
-  if (!buttons.some(b => !b.disabled)) $("buildKicker").textContent = __k("Not enough gems · Send goblins home or answer the ? owl to get more");
+  if (!buttons.some(b => !b.disabled)) $("buildKicker").textContent = __k("Not enough gems · Send thieves home or answer Roni’s ? to get more");
   placeDock($("build"), padIdx);
   $("build").hidden = false; $("info").hidden = true;
   armChoices($("build"), buttons, (b, i) => {
@@ -781,20 +819,24 @@ function openInfo(padIdx) {
   const ic = $("infoIcon"), x = ic.getContext("2d"); x.clearRect(0, 0, 96, 96); x.drawImage(iconFor({ kind: t.kind, lv: t.lv, branch: t.branch }, 96, 112), 8, -4, 80, 93);
   $("infoName").textContent = s.name + __k(" Lv ") + t.lv;
   $("infoGems").textContent = "●".repeat(t.lv) + "○".repeat(L.MAX_LV - t.lv);
-  $("infoSay").textContent = t.branch ? L.TOWERS[t.kind].branches[t.branch].say : L.TOWERS[t.kind].say + (L.TOWERS[t.kind].air ? __k(" · Hits bats too") : "");
+  $("infoSay").textContent = t.branch ? L.TOWERS[t.kind].branches[t.branch].say : L.TOWERS[t.kind].say + (L.TOWERS[t.kind].air ? __k(" · Hits pigeons too") : "");
   const cost = E.upgradeCost(world, padIdx), up = $("upBtn");
   if (cost != null) {
     up.hidden = false; up.disabled = world.gems < cost;
-    up.innerHTML = __k("Lv ") + (t.lv + 1) + ' for <i class="ic ic-gem"></i>' + cost;
-    $("infoNote").textContent = world.gems < cost ? __k("You need ") + plural(cost - world.gems, __k("more gem"), __k("more gems")) : __k("From Lv 3, answer the ? owl and pick cards to grow");
+    up.innerHTML = __k("Lv ") + (t.lv + 1) + __k(" for ") + '<i class="ic ic-gem"></i>' + cost;
+    $("infoNote").textContent = world.gems < cost ? __k("You need ") + plural(cost - world.gems, __k("more gem"), __k("more gems")) : t.lv === 2 ? __k("Next, you choose what it turns into!") : __k("Right answers bring lots of gems");
   } else {
     up.hidden = true;
-    $("infoNote").textContent = t.lv >= L.MAX_LV ? __k("Lv 5 · the strongest!") : __k("To make it stronger, answer the ? owl and pick an upgrade card");
+    $("infoNote").textContent = __k("Lv 5 · the strongest!");
   }
   if (t.partners?.length) $("infoSay").textContent += __k(" · Linked! +20% speed");
   placeDock($("info"), padIdx);
   $("info").hidden = false; $("build").hidden = true;
-  armChoices($("info"), [up], () => {
+  const mv = $("moveBtn"), can = E.canMove(world) && world.hold;
+  mv.hidden = !can; mv.disabled = !can; mv.textContent = ZTDRoads.words.moveBtn;
+  armChoices($("info"), [up, mv], b => {
+    if (b === mv) { startMove(padIdx); return; }
+    if (t.lv === 2) { openGrow(padIdx); return; }
     if (!E.upgradeWithGems(world, padIdx)) return;
     handleEvents();
     disarm(); towerUpFx(t, false);
@@ -808,8 +850,11 @@ function closeDock() {
   disarm(); $("build").hidden = true; $("info").hidden = true; focusPad = -1;
   if (mode === "build" || mode === "info") { mode = "play"; last = performance.now(); }
 }
-$("buildClose").addEventListener("click", closeDock);
-$("infoClose").addEventListener("click", closeDock);
+let pressed = null;
+addEventListener("pointerdown", e => { pressed = e.target; }, true);
+const closeTap = e => { if (e.detail === 0 || e.currentTarget.contains(pressed)) closeDock(); };
+$("buildClose").addEventListener("click", closeTap);
+$("infoClose").addEventListener("click", closeTap);
 let buildAsk = null;
 const backBtn = $("quizBack");
 backBtn.addEventListener("touchend", e => e.preventDefault(), { passive: false });
@@ -878,10 +923,9 @@ const QUIZ_THEME = { top: 60, bg: "rgba(34,20,78,.97)", accent: "#ffe27a" };
 function openQuiz() {
   mode = "quiz"; closePanels();
   if (!GameQuiz) { rewardBlast(false); afterReward(false, true); return; }
-  const n = world.tune.cards;
   GameQuiz.ask({
-    kid: L.PILOTS[pilot].kid, voice: soundOn, title: __k("Answer for a big spell + tower power-up!"), retryTitle: PG?.has(0) ? PG.line(window.__TD_KO ? "한 번 더 기회! 맞히면 큰 마법!" : "Second chance! Big spell!") : window.__TD_KO ? "다시 맞히면 작은 마법!" : "Try again for a little spell!", pace: "challenge",
-    hint: __k("First try: every goblin on the path floats away in a bubble · +") + L.BLAST_GEMS + __k(" gems · Pick 1 of ") + n + __k(" cards"), theme: QUIZ_THEME,
+    kid: L.PILOTS[pilot].kid, voice: soundOn, title: __k("Answer for a big spell + lots of gems!"), retryTitle: PG?.has(0) ? PG.line(window.__TD_KO ? "한 번 더 기회! 맞히면 큰 마법!" : "Second chance! Big spell!") : window.__TD_KO ? "다시 맞히면 작은 마법!" : "Try again for a little spell!", pace: "challenge",
+    hint: __k("First try: the 5 thieves nearest the pizza float away · +") + L.BLAST_GEMS + __k(" gems"), theme: QUIZ_THEME,
     onWrong: () => sfx.no(),
     onCorrect: r => { E.recordQuiz(world, r.firstTry); solvedSum = window.ZSumSpell?.of(r.problem); return rewardBlast(r.firstTry || !!PG?.use(0), true); },
     onDone: r => { if (mode !== "quiz") return; startSpell(); afterReward(r.firstTry, false); },
@@ -895,25 +939,13 @@ function rewardBlast(firstTry, hold = false) {
   wandT = firstTry ? 2.2 : 1.2; hideFact();
   hudKey = ""; hud();
   if (!hold) startSpell();
-  const msg = (firstTry ? __k("Big spell! ") : __k("Little spell! ")) + (r.n ? __k("Sent ") + plural(r.n, "goblin") + __k(" away in bubbles") : __k("The path is clear")) + " · +" + r.gems + __k(" gems") + (r.cake ? __k(" · +1 pizza slice") : "");
+  const msg = (firstTry ? __k("Big spell! ") : __k("Little spell! ")) + (r.n ? __k("Sent ") + plural(r.n, "thief", "thieves") + __k(" away in bubbles") : __k("The path is clear")) + " · +" + r.gems + __k(" gems") + (r.cake ? __k(" · +1 pizza slice") : "");
   say(msg, true);
   return msg;
 }
 let rewardNext = null;
 function afterReward(firstTry, noQuiz) {
   mode = "reward"; rewardNext = { firstTry, noQuiz };
-}
-function openCards({ firstTry, noQuiz = false }) {
-  mode = "cards";
-  const { cards, rare } = E.drawCardsFor(world, { firstTry, noQuiz, rng: Math.random });
-  if (!cards.length) { startResume(); return; }
-  cardsShown = cards;
-  $("cardKicker").textContent = noQuiz ? __k("The ? owl gave you a gift!") : rare ? __k("3 first tries in a row! Legend cards are in!") : firstTry ? __k("First try! Pick 1 of ") + cards.length + __k(" cards") : __k("You fixed it! Pick 1 of 2 cards");
-  $("cardTitle").textContent = __k("Which card do you want?");
-  showCardRow(cards, (c, b) => {
-    if (L.needsBranch(c)) { openBranch(c); return; }
-    applyChosen(c, null);
-  });
 }
 function showCardRow(cards, onPick) {
   const row = $("cardRow"); row.innerHTML = ""; row.style.setProperty("--n", String(cards.length));
@@ -937,40 +969,37 @@ function placeCards(cards) {
   const nTop = under(r.top, r.bottom), nLow = under(vh - 10 - h, vh - 10);
   if (nTop > 0 && nLow < nTop) el.classList.add("low");
 }
-function openBranch(c) {
-  const T = L.TOWERS[c.kind];
-  $("cardKicker").textContent = T.name + __k(" Lv ") + c.lv + __k("! Pick how it changes");
+function openGrow(padIdx) {
+  const t = E.towerOf(world, padIdx), T = L.TOWERS[t.kind];
+  closeDock(); mode = "cards";
+  $("cardKicker").textContent = T.name + __k(" Lv ") + 3 + __k("! Pick how it changes");
   $("cardTitle").textContent = __k("What should it turn into?");
-  const opts = ["a", "b"].map(br => ({ type: "branch", kind: c.kind, lv: c.lv, branch: br, rarity: 2, text: { name: T.branches[br].name, tag: save.branches[c.kind + ":" + br] ? "" : __k("New find!"), say: T.branches[br].say } }));
-  setTimeout(() => showCardRow(opts, o => applyChosen(c, o.branch)), 260);
+  cardsShown = ["a", "b"].map(br => ({ type: "branch", kind: t.kind, lv: 3, branch: br, rarity: 2, text: { name: T.branches[br].name, tag: save.branches[t.kind + ":" + br] ? "" : __k("New find!"), say: T.branches[br].say } }));
+  showCardRow(cardsShown, o => applyChosen(t, o));
 }
 let pickedCardBtn = null, cardFlying = 0;
-function applyChosen(c, branch) {
-  const evo = !!branch || c.type === "legend";
+function applyChosen(t, o) {
   cardFlying++;
-  const r = E.applyCard(world, c, branch);
+  const ok = E.upgradeWithGems(world, t.pad, o.branch);
   handleEvents();
   cardFlying--;
-  say(r.text, true); bannerT = 3;
   hudKey = ""; hud();
-  const t = r.pad >= 0 ? E.towerOf(world, r.pad) : null;
-  if (t) { t.grow = 0; t.flash = 0; world.fx.grow = world.fx.grow.filter(g => g.x !== t.x || g.y !== t.y); }
-  flyCard(pickedCardBtn, c, t, () => {
-    if (!world) return;
-    if (t) towerUpFx(t, evo, false);
-    else cardBurst(c);
-  });
+  if (ok) {
+    say(L.towerName(t.kind, t.lv, t.branch) + __k(" Lv ") + t.lv + "! " + L.upgradeGain(t.kind, t.lv, t.branch), true); bannerT = 3;
+    t.grow = 0; t.flash = 0; world.fx.grow = world.fx.grow.filter(g => g.x !== t.x || g.y !== t.y);
+    flyCard(pickedCardBtn, o, t, () => { if (world) towerUpFx(t, true, false); });
+  }
   pickedCardBtn = null;
   setTimeout(() => { $("cards").hidden = true; cardsShown = null; startResume(); }, 380);
 }
 function startResume() { mode = "resume"; resumeT = 1; closePanels(); }
 function closePanels() { disarm(); ["build", "info", "cards"].forEach(id => { $(id).hidden = true; }); focusPad = -1; }
 function openRescue() {
-  mode = "quiz"; closePanels(); say(__k("The goblins took all the pizza!"), true, "");
-  const done = () => { const snap = prepSpell(); E.rescue(world); armSpell(snap, true, __k("Rescue Spell!")); handleEvents(); startSpell(); wandT = 2.2; hudKey = ""; hud(); say(__k("Rescue Spell! +") + plural(L.RESCUE_CAKE, __k("pizza slice")) + __k(" · All goblins float away"), true, "" + L.RESCUE_CAKE + ""); startResume(); };
+  mode = "quiz"; closePanels(); say(__k("The thieves took all the pizza!"), true, "");
+  const done = () => { const snap = prepSpell(); E.rescue(world); armSpell(snap, true, __k("Rescue Spell!")); handleEvents(); startSpell(); wandT = 2.2; hudKey = ""; hud(); say(__k("Rescue Spell! +") + plural(L.RESCUE_CAKE, __k("pizza slice")) + __k(" · All thieves float away"), true, "" + L.RESCUE_CAKE + ""); startResume(); };
   if (!GameQuiz) { done(); return; }
   GameQuiz.ask({
-    kid: L.PILOTS[pilot].kid, voice: soundOn, title: __k("All the pizza is gone · Answer to get ") + plural(L.RESCUE_CAKE, "slice") + __k(" back!"), hint: __k("Answer right and every goblin floats away in a bubble"), theme: QUIZ_THEME, pace: "quick",
+    kid: L.PILOTS[pilot].kid, voice: soundOn, title: __k("All the pizza is gone · Answer to get ") + plural(L.RESCUE_CAKE, "slice") + __k(" back!"), hint: __k("Answer right and every thief floats away in a bubble"), theme: QUIZ_THEME, pace: "quick",
     onWrong: () => sfx.no(),
     onCorrect: r => { E.recordQuiz(world, r.firstTry); return __k("Rescue Spell!"); },
     onDone: () => { if (mode !== "quiz") return; done(); },
@@ -988,6 +1017,8 @@ function begin(opts = {}) {
   const tk = S.takeShield(lsGet(S.SHIELD_KEY)); if (tk.shield) lsSet(S.SHIELD_KEY, JSON.stringify(tk.store));
   world = E.createWorld({ kid: pilot, map: mapId, badges: L.openBadges(save.solved), shield: tk.shield ? 1 : 0 });
   { const kit=window.ZGear.start("cake"); world.shield+=kit.shields; world.gems+=kit.extra*10; } pupStart(); if (realm) world.teamPlay = true;
+  if (window.TDAge) world.tune = { ...world.tune, hp: world.tune.hp * L.ageSoft(TDAge.get(), L.PILOTS[pilot].kid) };
+  world.hold = !!window.ZTDRoads; moving = -1; planT = 0; told = 0;
   { const __zb = window.ZIZZAN?.takeBuff?.("time-defenders"); if (__zb) { world.cakeMax += __zb > 1 ? 2 : 1; world.cake += __zb > 1 ? 2 : 1; } }
   if (tk.shield) setTimeout(() => { if (mode === "play" && world && world.shield) say(__k("Cheer shield is on! ") + (tk.shield.from ? __k("From ") + tk.shield.from + " " : "") + "🛡", true, (tk.shield.from ? tk.shield.from + "" : "") + ""); }, 3400);
   ["start", "over", "cards", "pause", "dex", "build", "info"].forEach(id => { $(id).hidden = true; });
@@ -1066,10 +1097,10 @@ function showOver() {
   const { rec, r } = out, win = rec.result === "win";
   if (win) { if (world.dex.boss) window.ZBook.finish("time-defenders",String(mapId)); sfx.win(); window.ZGrowth.win(window.ZGrowth.partner,"time-defenders",true); }
   if (window.ZIZZAN && window.ZIZZAN.earn) window.ZIZZAN.earn(rec.solved || 0);
-  $("overTitle").textContent = win ? __k("You saved the pizza! All ") + L.WAVES + __k(" waves done") : (window.__TD_KO ? "도깨비가 피자를 다 가져갔어요. 공격 " + rec.wave + "번을 막아 냈어요!" : __k("The goblins took all the pizza. You held back ") + plural(rec.wave, "wave") + "!");
+  $("overTitle").textContent = win ? __k("You saved the pizza! All ") + L.WAVES + __k(" waves done") : (window.__TD_KO ? "도둑이 피자를 다 가져갔어요. 공격 " + rec.wave + "번을 막아 냈어요!" : __k("The thieves took all the pizza. You held back ") + plural(rec.wave, "wave") + "!");
   const quizBox = rec.solved
-    ? __k('<div class="quizwin"><p class="qw-title">What your answers won</p><div class="qw-row"><span><b>') + rec.solved + __k('</b>answers</span><span><b>') + (rec.quizTowers || 0) + __k('</b>towers</span><span><b>') + rec.blasts + '</b>' + (rec.blasts === 1 ? __k("big spell") : __k("big spells")) + '</span><span><b>' + rec.cards + __k('</b>cards</span><span><b>') + rec.blastSent + __k("</b>bubbled</span></div>") + (rec.blastSent ? __k('<p class="qw-sub">Big spells sent ') + (window.__TD_KO ? rec.blastSent : plural(rec.blastSent, "goblin")) + __k(" away at once</p>") : "") + "</div>"
-    : __k('<div class="quizwin dim"><p class="qw-title">Next time, tap the ? owl</p><p class="qw-sub">Right answers make big spells and grow towers to Lv 3, 4 and 5</p></div>');
+    ? __k('<div class="quizwin"><p class="qw-title">What your answers won</p><div class="qw-row"><span><b>') + rec.solved + __k('</b>answers</span><span><b>') + (rec.quizTowers || 0) + __k('</b>towers</span><span><b>') + rec.blasts + '</b>' + (rec.blasts === 1 ? __k("big spell") : __k("big spells")) + '</span><span><b>' + rec.cards + __k('</b>cards</span><span><b>') + rec.blastSent + __k("</b>bubbled</span></div>") + (rec.blastSent ? __k('<p class="qw-sub">Big spells sent ') + (window.__TD_KO ? rec.blastSent : plural(rec.blastSent, "thief", "thieves")) + __k(" away at once</p>") : "") + "</div>"
+    : __k('<div class="quizwin dim"><p class="qw-title">Next time, tap Roni’s ?</p><p class="qw-sub">Right answers make big spells and bring lots of gems</p></div>');
   const lines = [quizBox,
     win ? '<p class="stars">' + "★".repeat(r.stars) + "☆".repeat(3 - r.stars) + "</p>" : "", shareBoxHtml(rec, r, win)];
   const news = [];
@@ -1179,7 +1210,7 @@ function shareBoxHtml(rec, r, win) {
   const n = S.liveStreak(streak) || 1, sl = S.streakLine(n);
   lastCard = { sent: rec.sent || 0, solved: rec.solved || 0, solvedToday: streak.solved, stars: r.stars || 0, win, wave: rec.wave || 0, waves: L.WAVES, streak: n, kid: world ? world.kid : pilot, map: mapId };
   return '<div class="sharebox"><p class="sb-line">' + (n >= 2 ? "🔥 " : "⭐ ") + escHtml(sl.en) + ko(sl.ko) + "</p>" +
-    (rec.shieldUsed ? __k('<p class="sb-shield">🛡 The cheer shield blocked a goblin') + ko("") + "</p>" : "") +
+    (rec.shieldUsed ? __k('<p class="sb-shield">🛡 The cheer shield blocked a thief') + ko("") + "</p>" : "") +
     __k('<button class="ghost wide sharebtn" id="shareBtn" type="button">📤 Share today\'s card') + ko("") + "</button></div>";
 }
 function openShareGate(tries = 0) {
@@ -1227,7 +1258,7 @@ function handleHash(h) {
   else {
     const r = S.receiveShield(lsGet(S.SHIELD_KEY), q); lsSet(S.SHIELD_KEY, JSON.stringify(r.store));
     const from = q.from ? escHtml(q.from) : __k("Your family");
-    const msg = r.status === "new" ? "<h2>🛡 " + from + " sent a cheer!</h2>" + ko((q.from ? escHtml(q.from) + "" : "") + "") + __k("<p>Your next game starts with a cheer shield. It blocks one goblin at the castle.</p>") + ko("")
+    const msg = r.status === "new" ? "<h2>🛡 " + from + " sent a cheer!</h2>" + ko((q.from ? escHtml(q.from) + "" : "") + "") + __k("<p>Your next game starts with a cheer shield. It blocks one thief at the castle.</p>") + ko("")
       : r.status === "waiting" ? __k("<h2>🛡 A shield is already waiting</h2><p>Play a game to use it, then open this cheer again.</p>") + ko("")
       : __k("<h2>This cheer was used</h2><p>Each cheer link gives one shield.</p>") + ko("");
     famShow("shield", msg + '<button class="go" data-close type="button">OK</button>');
@@ -1237,7 +1268,7 @@ function handleHash(h) {
 function openCheer(n) {
   const who = n ? escHtml(n) : "";
   famShow("cheer", "<h2>" + (who ? __k("Send ") + who + __k(" a cheer!") : __k("Send a cheer!")) + "</h2>" + ko((who ? who + "" : "") + "") +
-    __k("<p>Your cheer gives the next game a shield 🛡 that blocks one goblin.</p>") + ko("") +
+    __k("<p>Your cheer gives the next game a shield 🛡 that blocks one thief.</p>") + ko("") +
     '<input id="fcFrom" class="fam-in" maxlength="12" autocomplete="off" placeholder="Your name (e.g. Grandma)" aria-label="Your name">' +
     __k('<button class="go" id="fcSend" type="button">🛡 Send a cheer</button><p class="fam-note" id="fcNote"></p>') +
     __k('<button class="ghost wide" data-close type="button">▶ Play the game too</button>'));
@@ -1444,7 +1475,7 @@ function bossPhaseFx(e) {
   ringAt(sx, sy, TX.cPink, 20, 170 * VS, 0.6, 14); ringAt(sx, sy, TX.cWhite, 10, 120 * VS, 0.45, 8);
   confetti(sx, sy, QN(12), 300); spinBurst(sx, sy, QN(8), TX.star, 260, 22, 0.8, 200);
   shake(0.4); hitStop = Math.max(hitStop, 0.07); flashFx(0.12, "255,220,240"); synth.bossPhase();
-  callout(e._ph === 1 ? __k("The King is wobbling!") : __k("Almost there!"), { wx: e.x, wy: e.y, size: 36, col: "#ff9ee0", rise: 70, T: 1.4 });
+  callout(e._ph === 1 ? __k("The Boss is wobbling!") : __k("Almost there!"), { wx: e.x, wy: e.y, size: 36, col: "#ff9ee0", rise: 70, T: 1.4 });
 }
 function checkBoss() {
   for (const e of world.monsters) {
@@ -1456,7 +1487,7 @@ function checkBoss() {
 function bossDownFx(x, y) {
   if (mode === "play") slowT = 0.9;
   hitStop = Math.max(hitStop, 0.12); shake(0.7); flashFx(0.2, "255,236,170"); synth.bossDown(); bossFinU = clock + 1.8;
-  callout(__k("You sent the Goblin King home!"), { size: 36, T: 2.2, rise: 0, top: true });
+  callout(__k("You sent the Raccoon Boss home!"), { size: 36, T: 2.2, rise: 0, top: true });
   const sx = SX(x, y), sy = SY(x, y) - 40 * VS;
   [0, 0.25, 0.5, 0.8].forEach((d, i) => later(d, () => {
     const ox = (rr() - 0.5) * 70, oy = (rr() - 0.5) * 50;
@@ -1753,14 +1784,14 @@ function handleEvents() {
     else if (e.type === "build" || e.type === "upgrade") padFx(e.pad);
     else if (e.type === "card") { if (e.pad >= 0 && !cardFlying) padFx(e.pad); }
     else if (e.type === "shot") onShot(e);
-    else if (e.type === "owl") { sfx.owl(); if (!saidOwl && !guide) { saidOwl = true; say(__k("The ? owl is here! Tap it!"), true, ""); } }
-    else if (e.type === "shield") { sfx.sparkle(); flashFx(0.14, "150,210,255"); shake(0.15); say(__k("The cheer shield blocked a goblin! 🛡"), true, ""); hudKey = ""; }
-    else if (e.type === "pupblock") { sfx.sparkle(); flashFx(0.14, "150,210,255"); shake(0.15); say(PG.line(window.__TD_KO ? "내가 도깨비를 막았어!" : "I stopped a goblin!"), true, ""); }
+    else if (e.type === "owl") { sfx.owl(); if (!saidOwl && !guide) { saidOwl = true; say(__k("Roni has a ? for you! Tap it!"), true, ""); } }
+    else if (e.type === "shield") { sfx.sparkle(); flashFx(0.14, "150,210,255"); shake(0.15); say(__k("The cheer shield blocked a thief! 🛡"), true, ""); hudKey = ""; }
+    else if (e.type === "pupblock") { sfx.sparkle(); flashFx(0.14, "150,210,255"); shake(0.15); say(PG.line(window.__TD_KO ? "내가 도둑을 막았어!" : "I stopped a thief!"), true, ""); }
     else if (e.type === "steal") { sfx.steal(); flashFx(0.12, "255,150,170"); const thief = L.MONSTERS[e.kind].name; say(document.documentElement.lang === "ko" ? thief + ((thief.charCodeAt(thief.length - 1) - 44032) % 28 > 0 ? "이" : "가") + " 피자 " + e.n + "조각을 훔쳐 갔어요!" : thief + __k(" stole ") + plural(e.n, __k("pizza slice")) + "!", false); }
-    else if (e.type === "wave") { if (e.boss) { sfx.boss(); megaFx(1.0, 0.8); shake(0.35); say(__k("Wave ") + e.n + __k(" · The Goblin King is coming!"), true, ""); } else { sfx.wave(); if (e.n === 2 && !DEMO) say(__k("Match colours! \ud83c\udf33 > \u26f0\ufe0f > \ud83d\udca7 > \ud83d\udd25 > \u2694\ufe0f > \ud83c\udf33 \u00b7 Bats: \ud83d\udd25 \u2694\ufe0f"), true, "\uc0c9\uc744 \ub9de\ucdb0\uc694! \ubc15\uc950\ub294 \ud83d\udd25 \u2694\ufe0f \ud0d1\ub9cc"); } waveFx = { n: e.n, boss: !!e.boss, t: 0 }; hideFact(); }
+    else if (e.type === "wave") { if (e.boss) { sfx.boss(); megaFx(1.0, 0.8); shake(0.35); say(__k("Wave ") + e.n + __k(" · The Raccoon Boss is coming!"), true, ""); } else { sfx.wave(); if (e.n === 2 && !DEMO) say(__k("Match colours! \ud83c\udf33 > \u26f0\ufe0f > \ud83d\udca7 > \ud83d\udd25 > \u2694\ufe0f > \ud83c\udf33 \u00b7 Bats: \ud83d\udd25 \u2694\ufe0f"), true, "\uc0c9\uc744 \ub9de\ucdb0\uc694! \ubc15\uc950\ub294 \ud83d\udd25 \u2694\ufe0f \ud0d1\ub9cc"); } waveFx = { n: e.n, boss: !!e.boss, t: 0 }; hideFact(); }
     else if (e.type === "wave-clear") { if (e.n < L.WAVES) { say(__k("Wave ") + e.n + __k(" done! +") + L.WAVE_GEMS + __k(" gems"), false, e.n + "" + L.WAVE_GEMS); setTimeout(() => { if (mode === "play" && world && world.phase === "prep") factBreak(); }, 1400); } }
-    else if (e.type === "meet" && e.kind === "ghost") say(__k("Hide-and-seek ghost! Tap it to find it with sparkle dust"), false, "");
-    else if (e.type === "meet" && e.kind === "bat") { const air = L.TOWER_IDS.filter(k => L.TOWERS[k].air); say(window.__TD_KO ? air.map(k => L.TOWERS[k].name).join(", ") + "만 박쥐를 맞힐 수 있어요!" : __k("Only ") + air.slice(0, -1).map(k => L.TOWERS[k].name).join(", ") + __k(" and ") + L.TOWERS[air[air.length - 1]].name + __k(" can hit flying bats"), false, "" + air.map(k => L.TOWERS[k].ko || { bolt: "", wind: "", light: "" }[k]).join("·") + ""); }
+    else if (e.type === "meet" && e.kind === "ghost") say(__k("Hide-and-seek chameleon! Tap it to find it with sparkle dust"), false, "");
+    else if (e.type === "meet" && e.kind === "bat") { const air = L.TOWER_IDS.filter(k => L.TOWERS[k].air); say(window.__TD_KO ? air.map(k => L.TOWERS[k].name).join(", ") + "만 비둘기를 맞힐 수 있어요!" : __k("Only ") + air.slice(0, -1).map(k => L.TOWERS[k].name).join(", ") + __k(" and ") + L.TOWERS[air[air.length - 1]].name + __k(" can hit flying pigeons"), false, "" + air.map(k => L.TOWERS[k].ko || { bolt: "", wind: "", light: "" }[k]).join("·") + ""); }
   }
   ev.length = 0;
 }
@@ -1780,6 +1811,8 @@ function update(dt) {
     if (world.pending === "rescue") { hud(); openRescue(); return; }
   }
   checkBoss();
+  planTips(dt);
+  if (guide && guide.nudge && world.hold && world.phase === "prep") guide = null;
   const canPay = pad => pad >= 0 && L.TOWER_IDS.some(kind => E.canBuild(world, pad, kind));
   if (guide) {
     if (world.towers.length > guide.n) {
@@ -1789,7 +1822,7 @@ function update(dt) {
       else {
         const told = guide.more === 1; guide = null; if (coach) coach.idle = 0;
         if (told) coach.tip = 0.001;
-        else if (world.owl && world.owl.life - world.owl.t > 4 && !saidOwl) { saidOwl = true; say(__k("The ? owl is here! Tap it!"), true, ""); }
+        else if (world.owl && world.owl.life - world.owl.t > 4 && !saidOwl) { saidOwl = true; say(__k("Roni has a ? for you! Tap it!"), true, ""); }
       }
     } else {
       guide.t += dt;
@@ -1798,7 +1831,7 @@ function update(dt) {
     }
   } else if (coach && coach.on && !DEMO && coach.nudges < 3 && world.towers.length && world.towers.length < 6) {
     const pad = guidePad();
-    coach.idle = canPay(pad) ? coach.idle + dt : 0;
+    coach.idle = canPay(pad) && !(world.hold && world.phase === "prep") ? coach.idle + dt : 0;
     if (coach.idle > 7) { coach.idle = 0; coach.nudges++; guide = { pad, t: 0, wait: 0, n: world.towers.length, more: 2, nudge: true, hold: 0 }; }
   }
   if (coach && coach.tip) {   // what gems are for, said once the words about the new tower have been read; the first wave waits for it
@@ -1858,6 +1891,7 @@ function fillGround(ox, oy, k, prepareOnly = false) {
 }
 let solidBoard = false;
 function render() {
+  window.ZTDRoads?.show(DEMO ? null : world, E, L, !!world && world.phase === "prep" && mode === "play" && moving < 0 && !guide && !(spell && spell.on), toScreen, roadSignTap);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const tr = trauma * trauma * (RM ? 0.3 : 1), sh = tr * 8 * dpr, z = 1 + (RM ? 0 : zoomP);
   const k0 = mapS * dpr, k = k0 * z, cxs = canvas.width / 2, cys = canvas.height / 2;
@@ -1886,6 +1920,25 @@ function render() {
   ctx.globalAlpha = 1;
   setScr();
   if (realm?.ready) realm.enchant(ctx,w.map,SX,SY,clock,RM,guideOn()?w.pads[guide.pad]:null,solidBoard);
+  if (w.hold && w.phase === "prep" && mode === "play") {
+    const plan = E.roadPlan(w), put = [], step = 46, at = {};
+    ctx.fillStyle = "#fff6d8"; ctx.globalAlpha = 0.85;
+    [...plan.ways].forEach((p, i) => {
+      for (let s = 70 + (RM ? 0 : (clock * 34) % step); s < p.len - 30; s += step) {
+        L.pathPoint(p, s, at);
+        if (put.some(q => q[2] !== i && Math.hypot(q[0] - at.x, q[1] - at.y) < 24)) continue;
+        put.push([at.x, at.y, i]);
+        ctx.save(); ctx.translate(SX(at.x, at.y), SY(at.x, at.y)); ctx.rotate(Math.atan2(SY(at.dx, at.dy) - SY(0, 0), SX(at.dx, at.dy) - SX(0, 0)));
+        ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(-5, -7); ctx.lineTo(-2, 0); ctx.lineTo(-5, 7); ctx.closePath(); ctx.fill(); ctx.restore();
+      }
+    });
+    ctx.globalAlpha = 1;
+  }
+  if (moving >= 0) {
+    ctx.strokeStyle = "#8dffb0"; ctx.lineWidth = 5; ctx.globalAlpha = RM ? 0.9 : 0.65 + Math.sin(clock * 6) * 0.3;
+    for (const p of w.pads) if (p.i !== moving) { ctx.beginPath(); ctx.ellipse(SX(p.x, p.y), SY(p.x, p.y), PAD_R + 8, (PAD_R + 8) * 0.62, 0, 0, TAU); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
   if (focusPad >= 0) { const p = w.pads[focusPad], px = SX(p.x, p.y), py = SY(p.x, p.y); ctx.globalAlpha = 0.6 + Math.sin(clock * 8) * 0.3; ctx.strokeStyle = "#ffe27a"; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(px, py, PAD_R + 8, (PAD_R + 8) * 0.62, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
   if (!w.towers.length || (w.t < 30 && w.gems >= 70)) { ctx.globalAlpha = 0.25 + Math.sin(clock * 4) * 0.2; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3; for (const p of w.pads) if (!p.tower) { ctx.beginPath(); ctx.ellipse(SX(p.x, p.y), SY(p.x, p.y), PAD_R + 4, (PAD_R + 4) * 0.62, 0, 0, TAU); ctx.stroke(); } ctx.globalAlpha = 1; }
   if (!SKIP.decals && quality >= 0.45) for (const d of decals) { const q = d.t / d.T, a = d.a * (q < 0.06 ? q / 0.06 : 1 - q); if (a <= 0.01) continue; ctx.globalAlpha = a; const sw2 = d.s * (1 + q * 0.15); ctx.drawImage(d.im, d.x - sw2 / 2, d.y - sw2 * 0.31, sw2, sw2 * 0.62); }
@@ -2242,7 +2295,7 @@ function drawGuide() {
   const reach = gap + len + 16 * k + 10 + th;
   const ks = Math.round(16 * k), sub = yg ? 0 : ks * 1.6, gx = r + 4, wide = gx + len + 10 + tw;
   if (guide.dir == null) {
-    const segs = world.paths.map(pp => pp.pts.map(q => toScreen(q[0], q[1]))), RH = 30 * mapS + 8, PR = PAD_R * mapS * 1.3;
+    const segs = world.paths.map(pp => pp.pts.map(q => toScreen(q[0], q[1]))), RH = 20 * mapS + 8, PR = PAD_R * mapS * 1.3;
     const pads = world.pads.filter((_, i) => i !== guide.pad).map(q => toScreen(q.x, q.y));
     const hit = (x, y) => { let n = 0;
       for (const S of segs) { let on = false; for (let j = 1; j < S.length && !on; j++) { const A = S[j - 1], B = S[j], dx = B.x - A.x, dy = B.y - A.y, t = Math.max(0, Math.min(1, ((x - A.x) * dx + (y - A.y) * dy) / (dx * dx + dy * dy || 1))); on = Math.hypot(A.x + dx * t - x, A.y + dy * t - y) < RH; } if (on) { n += 1; break; } }
@@ -2518,7 +2571,7 @@ function drawMonster(e, ex, ey, face) {
   if (!solidBoard && !M.fly) { ctx.fillStyle = "rgba(30,20,40,.34)"; ctx.beginPath(); ctx.ellipse(ex, ey + M.r * 0.6, M.r * 1.15 * VS, M.r * 0.4 * VS, 0, 0, TAU); ctx.fill(); }
   const alpha = hidden ? 0.16 : e.kind === "ghost" ? 0.85 : 1;
   if (!solidBoard && e.el && !hidden) { const rx = M.r * 1.2 * VS, ry = M.r * 0.46 * VS, ry0 = M.fly ? ey + 14 : ey + M.r * 0.6; ctx.lineWidth = 4 * VS; ctx.strokeStyle = "#1c1026"; ctx.beginPath(); ctx.ellipse(ex, ry0, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.lineWidth = 2.6 * VS; ctx.strokeStyle = L.ELEM_COLOR[e.el]; ctx.stroke(); }
-  const MW = M.w * VS * (e.kind === "boss" ? 1 : e.buddy ? 1.12 : realm ? 1.42 : 1.3) * Math.min(1, 0.45 + out * 0.55) * (e.kind === "boss" ? 1 : 1 - Math.min(1, Math.max(0, world.monsters.length - 5) / 9) * 0.26);   // 12-23 a crowd is drawn smaller, so each goblin can be told apart
+  const MW = M.w * VS * (e.kind === "boss" ? 1 : e.buddy ? 1.12 : realm ? 1.42 : 1.3) * Math.min(1, 0.45 + out * 0.55) * (e.kind === "boss" ? 1 : 1 - Math.min(1, Math.max(0, world.monsters.length - 5) / 9) * 0.26);   // 12-23 a crowd is drawn smaller, so each thief can be told apart
   if (e.fl > 0) { if (!e._flS) { e._flS = true; e._hitT = clock; if (!DEMO && !hidden && !(e._wT > clock - 0.35)) { e._wT = clock; hitWord(e.x, e.y, M.r * 1.4 + 22, false); ringAt(ex, y - M.r * 0.5 * VS, TX.cWhite, 6, (M.r + 18) * VS, 0.2, 3); } } } else e._flS = false;
   const hk = e._hitT != null ? (clock - e._hitT) / 0.22 : 9;
   if (hk < 1 && !hidden && !SKIP.squash) { const c2 = Math.cos(hk * Math.PI * 1.5) * (1 - hk); SQX = 1 + 0.3 * c2; SQY = 1 - 0.26 * c2; ex -= face * 12 * VS * Math.sin(Math.min(1, hk * 2.2) * Math.PI) * (1 - hk); }
@@ -2614,9 +2667,7 @@ function drawOwl() {
   ctx.globalAlpha = fade * (wandT > 0 ? 0.3 : 1);
   const R = s * (1.1 + Math.sin(clock * 5) * 0.1);
   ctx.drawImage(GLOW.owl, p.x - R, p.y - R, R * 2, R * 2);
-  if (realm && window.ZDepth?.portrait(ctx,4,p.x,p.y,s*.44)) {
-    ctx.beginPath();ctx.arc(p.x,p.y,s*.44,0,TAU);ctx.lineWidth=2;ctx.strokeStyle="#fae0a5";ctx.stroke();
-  } else if (ART.owl) { const h = s * aspect("owl"); ctx.save(); ctx.translate(p.x, p.y); if (o.dir < 0 && !ROT) ctx.scale(-1, 1); ctx.scale(1, 1 + flap * 0.06); ctx.drawImage(ART.owl, -s / 2, -h / 2, s, h); ctx.restore(); }
+  if (ART.owl) { const h = s * aspect("owl"); ctx.save(); ctx.translate(p.x, p.y); if (o.dir < 0 && !ROT) ctx.scale(-1, 1); ctx.scale(1, 1 + flap * 0.06); ctx.drawImage(ART.owl, -s / 2, -h / 2, s, h); ctx.restore(); }
   else {
     ctx.fillStyle = "#a07850"; ctx.beginPath(); ctx.ellipse(p.x, p.y, 20, 24, 0, 0, TAU); ctx.fill();
     ctx.beginPath(); ctx.moveTo(p.x - 16, p.y - 4); ctx.lineTo(p.x - 44, p.y - 10 - flap * 14); ctx.lineTo(p.x - 18, p.y + 12); ctx.closePath(); ctx.fill();
@@ -2665,7 +2716,7 @@ function ui(dt) {
     updateSpell(dt);
     if (cardTrail) { const r = cardTrail.getBoundingClientRect(); if (r.width) { const sx = (r.left + r.width / 2 - mapX) / mapS, sy = (r.top + r.height / 2 - mapY) / mapS; glowAt(sx, sy, TX.gGold, 30, 90, 0.3, 1, 0.8); pa(P_SPIN, TX.star[(clock * 30 | 0) % 4], sx, sy, (rr() - 0.5) * 80, (rr() - 0.5) * 80, 0.5, 22, 6, 0, 1, 0, rr() * TAU, 6); } }
   }
-  if (mode === "reward" && rewardNext && world && (!spell || !spell.on || spell.t >= spell.T)) { const r = rewardNext; rewardNext = null; openCards(r); }
+  if (mode === "reward" && rewardNext && world && (!spell || !spell.on || spell.t >= spell.T)) { rewardNext = null; startResume(); }
   if (fxList.length) { for (const f of fxList) f.t += dt; fxList = fxList.filter(f => f.t < f.dur); }
   if (world && mode !== "play" && mode !== "paused" && mode !== "over" && mode !== "start") {
     if (!flowing()) E.stepFx(world, dt);
@@ -2820,7 +2871,12 @@ $("menuBtn").addEventListener("click", toMenu);
 $("pauseBtn").addEventListener("click", () => { if (mode === "play") pause(); else if (mode === "paused") unpause(); });
 $("resumeBtn").addEventListener("click", unpause);
 $("quitBtn").addEventListener("click", toMenu);
-$("goBtn").addEventListener("click", () => { if (world && mode === "play") { E.startWaveNow(world); sfx.tap(); } });
+$("goBtn").addEventListener("click", () => { if (world && mode === "play") {
+  sfx.tap();
+  if (world.hold && !world.towers.length) { say(ZTDRoads.words.tower, true, ""); return; }
+  if (world.hold) { guide = null; if (coach) coach.tip = 0; stopMove(); }
+  E.startWaveNow(world);
+} });
 const fastBtn = $("fastBtn");
 function paintFast() { fastBtn.setAttribute("aria-pressed", String(speed === 2)); fastBtn.textContent = speed === 2 ? "×2" : "▶▶"; }
 fastBtn.addEventListener("click", () => { speed = speed === 2 ? 1 : 2; paintFast(); sfx.tap(); });
@@ -2865,7 +2921,7 @@ if (QA) {
     cancelBuild: () => cancelBuildQuiz(),
     freeTower: (on = true) => { if (world) world.freeTower = on; },
     grow: () => (world ? world.fx.grow.map(g => ({ lv: g.lv, big: !!g.big, t: +g.t.toFixed(2) })) : []),
-    openCards: (firstTry = true) => { if (world && mode === "play") openCards({ firstTry }); return cardsShown; },
+    openGrow: pad => { if (world && mode === "play") openGrow(pad); return cardsShown; },
     freeze: (on = true) => { frozen = on; },
     blast: (firstTry = true) => (world ? rewardBlast(firstTry) : null),
     timing: () => ({ update: lastUpdateMs, render: lastRenderMs }),

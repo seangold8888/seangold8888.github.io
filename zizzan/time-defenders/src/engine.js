@@ -1,11 +1,11 @@
-import * as L from "./logic.js?v=mydwttcc";
+import * as L from "./logic.js?v=myee4jlj";
 const TAU = Math.PI * 2;
 const d2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 const cap = (arr, n) => { if (arr.length > n) arr.splice(0, arr.length - n); };
 const emit = (w, type, data) => { if (w.events.length < 160) w.events.push(Object.assign({ type }, data)); };
 const hitFx = (w, kind, x, y, lv, br, R = 0) => { if (w.events.length < 120) w.events.push({ type: "hit", kind, x, y, lv, br, R }); };
 export function createWorld({ kid = 1, map = "stone", rng = Math.random, badges = [], shield = 0 } = {}) {
-  const tune = L.tuning(kid), m = L.mapOf(map), { paths, fly } = L.mapPaths(m);
+  const tune = L.tuning(kid), m = L.mapOf(map), { paths: full, cuts, fly } = L.mapPaths(m), paths = full.map((p, i) => cuts[i] || p);
   const cakeMax = tune.cake + (badges.includes("cake1") ? 1 : 0);
   const w = {
     kid, tune, map: m, paths, fly, rng, badges: badges.slice(), t: 0, nextId: 1,
@@ -21,6 +21,7 @@ export function createWorld({ kid = 1, map = "stone", rng = Math.random, badges 
     sent: 0, dex: {}, solved: 0, firstTries: 0, streak: 0, blasts: 0, blastSent: 0, cards: 0, stolen: 0, rescueUsed: false, quizTowers: 0,
     towersUsed: new Set(), branchesUsed: new Set(),
     pending: null, over: null, events: [],
+    hold: false, closed: -1, broken: -1,
     shield: Math.max(0, shield | 0), shieldUsed: 0,
   };
   w.next = planWave(w);
@@ -68,11 +69,11 @@ export function buildByQuiz(w, padIdx, kind, firstTry) {
   emit(w, "build", { kind, pad: padIdx, lv, quiz: true, firstTry: !!firstTry });
   return t;
 }
-export function upgradeCost(w, padIdx) { const t = w.pads[padIdx] && w.pads[padIdx].tower; return t && t.lv < L.GEM_MAX_LV ? L.TOWERS[t.kind].up : null; }
-export function upgradeWithGems(w, padIdx) {
+export function upgradeCost(w, padIdx) { const t = w.pads[padIdx] && w.pads[padIdx].tower; return t && t.lv < L.GEM_MAX_LV ? Math.round(L.TOWERS[t.kind].up * L.UP_STEP[t.lv - 1] / 5) * 5 : null; }
+export function upgradeWithGems(w, padIdx, branch = null) {
   const t = w.pads[padIdx] && w.pads[padIdx].tower, c = upgradeCost(w, padIdx);
   if (!t || c == null || w.gems < c) return false;
-  w.gems -= c; setLevel(w, t, t.lv + 1, null);
+  w.gems -= c; setLevel(w, t, t.lv + 1, branch);
   emit(w, "upgrade", { kind: t.kind, lv: t.lv, pad: t.pad });
   return true;
 }
@@ -140,7 +141,7 @@ export function spawnMonster(w, kind, pathIdx = null, buddy = false, hpK = 1, la
   const M = L.MONSTERS[kind]; if (!M) return null;
   let n = 0; for (const e of w.monsters) if (e.kind !== "boss") n++;
   if (n >= L.MAX_MONSTERS && kind !== "boss") return null;
-  const path = M.fly ? w.fly : w.paths[pathIdx] || w.paths[Math.floor(w.rng() * w.paths.length)];
+  const path = M.fly ? w.fly : wayOf(w, kind, w.paths[pathIdx] ? pathIdx : Math.floor(w.rng() * w.paths.length));
   const hp = Math.max(1, Math.round(L.monsterHp(kind, w.wave, w.tune, w.map.hp * (w.map.bal || 1)) * hpK));
   const e = { id: w.nextId++, kind, buddy, path, s: 0, x: 0, y: 0, face: 1, hp, max: hp, sp: L.monsterSpeed(kind, w.wave, w.tune), r: M.r,
     slowT: 0, slowK: 1, freezeT: 0, fl: -1, lane: M.fly || kind === "boss" ? 0 : lane != null ? lane : ((w.nextId * 0.618) % 1 - 0.5) * 2, t: w.rng() * 6, hideT: kind === "ghost" ? 2 + w.rng() * 2 : 0, hidden: false, revealT: 0,
@@ -152,7 +153,7 @@ export function spawnMonster(w, kind, pathIdx = null, buddy = false, hpK = 1, la
   return e;
 }
 const PT = {};
-const LANE = 11;
+const LANE = 7;
 function posOf(e) { L.pathPoint(e.path, e.s, PT); const o = (e.lane || 0) * LANE; e.x = PT.x - PT.dy * o; e.y = PT.y + PT.dx * o; if (Math.abs(PT.dx) > 0.2) e.face = PT.dx < 0 ? -1 : 1; }
 export const progress = e => e.s / e.path.len;
 const targetable = (e, air) => e.hp > 0 && !e.gone && (air || !L.MONSTERS[e.kind].fly) && !(e.hidden && e.revealT <= 0);
@@ -248,7 +249,7 @@ function windTower(w, t, s) {
     const resist = e.kind === "boss" ? 0.2 : e.kind === "troll" ? 0.5 : 1;
     if (w.fx.gusts.length < 20) w.fx.gusts.push({ x0: t.x, y0: t.y - 20, x1: e.x, y1: e.y, t: 0, size: s.size, lv: s.lv });
     hitFx(w, "wind", e.x, e.y, s.lv, s.branch);
-    e.s = Math.max(0, e.s - s.push * resist); posOf(e);
+    e.s = Math.max(0, e.s - s.push * resist * (e.path.pace || 1)); posOf(e);
     damage(w, e, s.dmg, "wind");
   }
   emit(w, "shot", { kind: "wind", x: t.x, y: t.y, lv: s.lv, br: s.branch, pad: t.pad });
@@ -326,17 +327,21 @@ export function sparkle(w, x, y) {
 export function startWaveNow(w) { if (w.phase === "prep" && !w.over) w.prepT = 0; }
 function planWave(w) {
   const q0 = L.waveList(w.wave, w.tune, w.rng, (w.map.span || 1) * (w.wave === 1 && typeof window !== "undefined" && window.ZIZZAN ? 0.65 : 1));
+  mainGoblin(w, q0);
+  const any = L.ELEM_IDS[Math.floor(w.rng() * L.ELEM_IDS.length)];   // speedy thieves wear one element a wave, or a sign would list all five
+  const road = kindRoads(w, q0);
+  for (const q of q0) if (road[q.kind] != null) q.path = road[q.kind];
   for (const q of q0.slice()) {
     const C = L.CROWD[q.kind]; if (!C) continue;
-    q.hpK = C.lead; q.path = Math.floor(w.rng() * w.paths.length); q.grp = []; q.lane = 0; q.el = L.MON_ELEM[q.kind] || L.ELEM_IDS[Math.floor(w.rng() * L.ELEM_IDS.length)];
-    for (let i = 1; i <= C.buddies; i++) { const b = { kind: q.kind, at: +(q.at + i * L.CROWD_GAP).toFixed(2), buddy: true, wait: q, hpK: C.buddy, path: q.path, el: q.el, lane: i % 2 ? 1.5 : -1.5 }; q.grp.push(b); q0.push(b); }
+    q.hpK = (q.hpK || 1) * C.lead; q.path = road[q.kind]; q.grp = []; q.lane = 0; q.el = L.MON_ELEM[q.kind] || any;
+    for (let i = 1; i <= C.buddies; i++) { const b = { kind: q.kind, at: +(q.at + i * L.CROWD_GAP).toFixed(2), buddy: true, wait: q, hpK: q.hpK / C.lead * C.buddy, path: q.path, el: q.el, lane: i % 2 ? 1.5 : -1.5 }; q.grp.push(b); q0.push(b); }
   }
-  for (const q of q0) if (q.el === undefined && q.kind !== "boss") q.el = L.MON_ELEM[q.kind] || L.ELEM_IDS[Math.floor(w.rng() * L.ELEM_IDS.length)];
+  for (const q of q0) if (q.el === undefined && q.kind !== "boss") q.el = L.MON_ELEM[q.kind] || any;
   q0.sort((a, b) => a.at - b.at);
   return q0;
 }
 function beginWave(w) {
-  w.phase = "wave"; w.waveT = 0; w.queue = w.next || planWave(w); w.next = null; w.spawnedAll = false; w.midOwl = false;
+  w.phase = "wave"; w.waveT = 0; w.queue = w.next || planWave(w); for (const q of w.queue) if (q.path === w.closed && w.closed >= 0) q.path = openRoad(w); w.next = null; w.spawnedAll = false; w.midOwl = false;
   emit(w, "wave", { n: w.wave, boss: L.isBossWave(w.wave) });
 }
 export function upcoming(w) { return w.phase === "prep" ? (w.next || []) : [...w.queue, ...w.monsters.filter(e => !e.gone)]; }
@@ -356,7 +361,7 @@ function endWave(w) {
     num(w, near ? c.x + (op.x > c.x ? -90 : 90) : c.x, c.y - 60, "+" + L.WAVE_GEMS, "gem"); }
   emit(w, "wave-clear", { n: w.wave });
   if (w.wave >= L.WAVES) { finish(w, "win"); return; }
-  w.wave++; w.phase = "prep"; w.prepT = L.PREP_TIME; w.next = planWave(w);
+  w.broken = w.closed; setFence(w, -1); w.wave++; w.phase = "prep"; w.prepT = L.PREP_TIME; w.next = planWave(w);
   if (!w.owl) spawnOwl(w);
 }
 function finish(w, result) {
@@ -369,9 +374,9 @@ export function stepWorld(w, dt) {
   if (w.over || w.pending) return;
   w.t += dt;
   if (w.sparkCd > 0) w.sparkCd -= dt;
-  if (w.owl) { w.owl.t += dt; if (w.owl.t >= w.owl.life) w.owl = null; }
+  if (w.owl && !(w.hold && w.phase === "prep" && Math.abs(owlPos(w.owl).x - 168) < 10)) { w.owl.t += dt; if (w.owl.t >= w.owl.life) w.owl = null; }
   if (w.phase === "prep") {
-    w.prepT -= dt;
+    if (!w.hold || w.prepT <= 0) w.prepT -= dt;
     if (w.prepT <= 0) beginWave(w);
   } else {
     w.waveT += dt;
@@ -395,7 +400,7 @@ export function stepWorld(w, dt) {
     if (e.freezeT > 0) { e.freezeT -= dt; continue; }
     let sp = e.sp;
     if (e.slowT > 0) { e.slowT -= dt; sp *= e.slowK; } else e.slowK = 1;
-    e.s += sp * dt; posOf(e);
+    e.s += sp * dt * (e.path.pace || 1); posOf(e);
     if (e.s >= e.path.len) reachCastle(w, e);
     if (w.pending || w.over) break;
   }
@@ -418,7 +423,7 @@ export function stepWorld(w, dt) {
   w.monsters = w.monsters.filter(e => !e.gone);
   stepFx(w, dt);
   if (w.pending || w.over) return;
-  if (!w.flowing && w.phase === "wave" && !w.queue.length && (!w.monsters.length || (w.wave < L.WAVES && w.waveT >= L.waveSpan(w.wave) * (w.map.span || 1) + L.WAVE_TAIL))) endWave(w);
+  if (!w.flowing && w.phase === "wave" && !w.queue.length && (!w.monsters.length || (!w.hold && w.wave < L.WAVES && w.waveT >= L.waveSpan(w.wave) * (w.map.span || 1) + L.WAVE_TAIL))) endWave(w);
 }
 export function stepFx(w, dt) {
   const fx = w.fx;
@@ -437,7 +442,7 @@ export function stepFx(w, dt) {
 export function quizBlast(w, firstTry) {
   let n = 0, cake = 0;
   const alive = w.monsters.filter(e => !e.gone);
-  const list = firstTry ? alive : alive.sort((a, b) => progress(b) - progress(a)).slice(0, L.smallCount(alive.length));
+  const list = alive.sort((a, b) => progress(b) - progress(a)).slice(0, firstTry ? L.BLAST_N : L.SMALL_N);
   for (const e of list) {
     if (e.kind === "boss") { damage(w, e, e.max * (firstTry ? L.BOSS_BLAST : L.BOSS_SMALL)); if (e.gone) n++; }
     else { sendHome(w, e, "storm"); n++; }
@@ -488,4 +493,85 @@ export function runRecord(w) {
   return { kid: pilot.kid, map: w.map.id, result: w.over ? w.over.result : "quit", wave: w.over && w.over.result === "win" ? L.WAVES : Math.max(0, w.wave - 1),
     cake: w.cake, cakeMax: w.cakeMax, solved: w.solved, firstTries: w.firstTries, blasts: w.blasts, blastSent: w.blastSent, cards: w.cards, quizTowers: w.quizTowers,
     sent: w.sent, stolen: w.stolen, shieldUsed: w.shieldUsed, dex: Object.assign({}, w.dex), towersUsed: [...w.towersUsed], branchesUsed: [...w.branchesUsed] };
+}
+
+/* ---------- the plan before a wave ---------- */
+const openRoad = w => w.paths.findIndex((_, i) => i !== w.closed);
+// Seven in ten of the smaller thieves become the wave's main kind. The health of the whole wave stays the same.
+function mainGoblin(w, list) {
+  if (w.wave < 2) return;
+  const hp = () => small.reduce((a, q) => a + L.MONSTERS[q.kind].hp * (q.hpK || 1), 0);
+  const small = list.filter(q => q.kind !== "boss" && q.kind !== "troll"), before = hp();
+  // Never bats: nobody would walk the roads, and a child without a tower that reaches the sky could do nothing.
+  const walk = [...new Set(small.map(q => q.kind))].filter(k => !L.MONSTERS[k].fly), other = walk.filter(k => k !== w.main);
+  const kinds = other.length ? other : walk;
+  if (!kinds.length) return;
+  w.main = kinds[Math.floor(w.rng() * kinds.length)];
+  for (const q of small) if (q.kind !== w.main && w.rng() < 0.7) q.kind = w.main;
+  const k = before / hp();
+  for (const q of small) q.hpK = k;
+}
+// The biggest group picks a road, the next one takes the emptier road.
+function kindRoads(w, list) {
+  const n = {}, load = w.paths.map(() => 0), road = {};
+  for (const q of list) if (!L.MONSTERS[q.kind].fly) n[q.kind] = (n[q.kind] || 0) + L.MONSTERS[q.kind].hp;
+  const first = Math.floor(w.rng() * load.length);
+  Object.keys(n).sort((a, b) => n[b] - n[a]).forEach((k, i) => {
+    const r = i ? load.indexOf(Math.min(...load)) : first;
+    road[k] = r; load[r] += n[k];
+  });
+  return road;
+}
+// Who walks each road in the coming wave: [{ els: { fire: 3 }, n, boss }], and in .cut who would take the shortcut
+export function roadPlan(w) {
+  const none = () => ({ els: {}, n: 0, boss: false }), out = w.paths.map(none), { cuts } = L.mapPaths(w.map);
+  out.cut = none(); out.ways = new Set();   // the ways that will be walked
+  if (w.phase !== "prep") return out;
+  for (const q of w.next || []) {
+    if (q.path == null || q.buddy) continue;   // a little one behind its leader is not counted
+    const road = q.path === w.closed ? openRoad(w) : q.path, r = out[road];
+    out.ways.add(wayOf(w, q.kind, road));
+    if (cuts[road] && !BIG.has(q.kind)) { out.cut.n++; out.cut.els[q.el] = (out.cut.els[q.el] || 0) + 1; }
+    if (q.kind === "boss") r.boss = true;
+    else { r.n++; r.els[q.el] = (r.els[q.el] || 0) + 1; }
+  }
+  return out;
+}
+const BIG = new Set(["shell", "troll", "boss"]);   // too big for the shortcut
+export const wayOf = (w, kind, road) => (BIG.has(kind) ? L.mapPaths(w.map).paths : w.paths)[road];
+// The fence stands at road 0, at road 1, at the shortcut (CUT) or nowhere (-1).
+export const CUT = 2;
+export function setFence(w, at) {
+  const { paths, cuts } = L.mapPaths(w.map);
+  w.closed = at;
+  w.paths = paths.map((p, i) => (at !== CUT && cuts[i]) || p);
+}
+// Put the fence there, or take it away again.
+export function toggleFence(w, at) {
+  if (w.phase !== "prep" || w.over || w.wave < 2 || w.paths.length < 2 || at === w.broken || !(w.paths[at] || (at === CUT && w.map.cut))) return false;
+  setFence(w, w.closed === at ? -1 : at);
+  return true;
+}
+export const canMove = w => w.phase === "prep" && !w.over && w.towers.length > 0;
+export function moveTower(w, from, to) {
+  const a = w.pads[from], b = w.pads[to];
+  if (!canMove(w) || !a || !b || a === b || !a.tower) return false;
+  [a.tower, b.tower] = [b.tower, a.tower];
+  for (const p of [a, b]) if (p.tower) Object.assign(p.tower, { pad: p.i, x: p.x, y: p.y });
+  if (w.teamPlay) for (const t of w.towers) t.partners = linkPartners(w, t.pad, t.kind).map(o => o.pad);
+  return true;
+}
+// Where the sign of each road may stand: points along the stretch that belongs to that road alone.
+export function roadSigns(w) {
+  const { paths, cuts } = L.mapPaths(w.map), cut = cuts.find(Boolean);
+  const signs = paths.map((p, i) => {
+    const own = [], at = {};
+    for (let s = 0; s <= p.len; s += 10) {
+      L.pathPoint(p, s, at);
+      if (at.x > 20 && paths.every((o, j) => j === i || L.distToPath(o, at.x, at.y) > 34)) own.push([at.x, at.y]);
+    }
+    return { road: i, at: own.length ? own : [p.pts[1]] };
+  });
+  if (cut) { const [a, b] = cut.ends; signs.push({ road: CUT, at: [0.4, 0.5, 0.6].map(k => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]) }); }
+  return signs;
 }

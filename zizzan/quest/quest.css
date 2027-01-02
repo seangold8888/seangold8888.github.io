@@ -36,8 +36,8 @@ body:has(:is(#build,#info,#cards,#pause):not([hidden])) #fact{display:none}
 /* On short maps the introductory fact can cover the highlighted stone itself.
    Honour the game's low-position request, leaving room for the bottom row. */
 @media(orientation:landscape) and (max-height:499px){
-  #fact.low{bottom:calc(2px + env(safe-area-inset-bottom))!important;padding:2px 10px!important}
-  #fact.low .fact-en{font-size:15px;line-height:1.2}
+  #fact{bottom:calc(2px + env(safe-area-inset-bottom))!important;padding:2px 10px!important;max-width:94vw}
+  #fact .fact-en{font-size:15px;line-height:1.2}
 }
 #buildRow .tbtn{position:relative}
 #buildRow .tbtn b{font-size:clamp(14px,3.6vw,18px)}
@@ -534,3 +534,20 @@ html[data-play="zizzan-time-defenders"] body:has(#start:not([hidden]))::before{
 #start .boardlink:active{transform:translateY(2px)}
 html[lang=ko] .boardlink [lang=en],html:not([lang=ko]) .boardlink [lang=ko]{display:none}
 @media(max-height:480px){#start .boardlink{min-height:40px;margin:0 auto 4px;font-size:15px}#start .boardlink img{height:28px}}
+/* 01-02 the plan before a wave in Pizza Defenders: road signs, the move button, Go! */
+#zRoads[hidden],body:has(:is(#start,#over,#pause,#cards,#dex,#build,#info):not([hidden])) #zRoads,body:has(.gq-layer:not([hidden])) #zRoads,body:has(#zHow) #zRoads{display:none}
+.zroad{position:fixed;z-index:2;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:1px;width:max-content;min-width:64px;min-height:44px;padding:4px 9px;border:2px solid #6b4526;border-radius:10px;background:linear-gradient(#f7e2b4,#dfbd80);color:#3a2413;font:700 14px/1.2 Fredoka,Pretendard,system-ui,sans-serif;box-shadow:0 3px 0 #6b4526,0 6px 10px #0005;touch-action:manipulation;cursor:pointer}
+.zroad .who{max-width:96px;word-spacing:2px}
+.zroad .who i{font-style:normal;white-space:nowrap}
+.zroad .act{font-size:12px;white-space:nowrap;color:#7a3c12}
+.zroad .act:empty{display:none}
+.zroad.shut{background:linear-gradient(#ffd0bd,#f0a083);border-color:#9c3426;box-shadow:0 3px 0 #9c3426,0 6px 10px #0005}
+.zroad.shut .who{font-size:22px;line-height:1}
+.zroad.broken{background:linear-gradient(#e6e0d6,#c9c0b2);border-color:#7b7264;box-shadow:0 3px 0 #7b7264,0 6px 10px #0005}
+.zroad.broken .act{color:#5a5146}
+.zroad:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (min-width:700px) and (min-height:600px){.zroad{font-size:18px;padding:6px 13px}.zroad .who{max-width:none}.zroad .act{font-size:15px}}
+#moveBtn{margin-top:8px}
+#goBtn.ready{animation:zReady 1.1s ease-in-out infinite alternate}
+@keyframes zReady{to{transform:scale(1.09)}}
+@media (prefers-reduced-motion:reduce){#goBtn.ready{animation:none}}

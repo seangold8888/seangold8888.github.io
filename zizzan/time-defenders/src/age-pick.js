@@ -70,7 +70,7 @@
       var v = el.textContent, want;
       /* 12-05 3rd review: 8+ title was two lines - drop the __k("All 8 waves done") tail */
       if (!document.documentElement.classList.contains("young")) want = /^You saved.*!\s*All \d+ waves/.test(v) ? v.replace(/\s*All \d+ waves.*$/, "") : null;
-      else want = /^You saved/.test(v) ? __k("You did it!") : /^The goblins/.test(v) ? __k("Good try! Again?") : null;
+      else want = /^You saved/.test(v) ? __k("You did it!") : /^The thieves/.test(v) ? __k("Good try! Again?") : null;
       if (want && v !== want) el.textContent = want;
     }).observe(el, { childList: true, characterData: true, subtree: true });
   }

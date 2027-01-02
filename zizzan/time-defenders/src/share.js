@@ -113,7 +113,7 @@ export function drawCard(cv, data, art = {}, font = "system-ui, sans-serif") {
     text(en, bx + 150, 850, fit(en, 270, 36), "#e6dcff", 800);
     text(ko, bx + 150, 895, 30, "#bfaee8", 700);
   };
-  box(60, data.sent, __k("Goblins stopped"), "", "#9ff7c0");
+  box(60, data.sent, __k("Thieves stopped"), "", "#9ff7c0");
   box(390, data.solvedToday, __k("Right today"), "", "#ffd86a");
   box(720, data.streak || 1, data.streak >= 2 ? __k("Days in a row") : __k("Day"), "", "#9fd4ff");
   const sl = streakLine(data.streak || 1);
@@ -128,7 +128,7 @@ export function drawCard(cv, data, art = {}, font = "system-ui, sans-serif") {
 }
 export function shareText(data) {
   const sl = streakLine(data.streak || 1), who = data.name || "";
-  const en = (who ? who + ": " : "") + "stopped " + data.sent + " goblins, " + data.solvedToday + __k(" right answers today. ") + sl.en + (data.link ? __k(" Send a cheer:") : "");
+  const en = (who ? who + ": " : "") + "stopped " + data.sent + " thieves, " + data.solvedToday + __k(" right answers today. ") + sl.en + (data.link ? __k(" Send a cheer:") : "");
   const ko = (who ? who + " · " : "") + "" + data.sent + "" + data.solvedToday + "" + sl.ko + (data.link ? "" : "");
   return HAS_KO ? ko : en;
 }

@@ -777,8 +777,8 @@
       ["tornado", "pups/art/tornado", "Vacuum Bot"], ["dryer", "pups/art/dryer", "Hair Dryer"], ["cloud", "pups/art/cloud", "Grumpy Cloud"], ["zig", "pups/art/zig", "Squirrel Thief"]] },
     { id: "time-defenders", name: "Pizza Defenders", key: "zizzan:book:time-defenders", hint: "3 right answers in one game = 1 new sticker.", list: [
       ["hero_olive", "time-defenders/art/hero_olive", "Olive"], ["hero_roni", "time-defenders/art/hero_roni", "Roni"], ["hero_cheddar", "time-defenders/art/hero_cheddar", "Cheddar"], ["hero_dough", "time-defenders/art/hero_dough", "Dough"],
-      ["owl", "time-defenders/art/owl", "Wise Owl"], ["boss", "time-defenders/art/boss", "Goblin Boss"], ["troll", "time-defenders/art/troll", "Troll"], ["slime", "time-defenders/art/slime", "Goblin"],
-      ["ghost", "time-defenders/art/ghost", "Ghost"], ["imp", "time-defenders/art/imp", "Sneaky Imp"], ["bat", "time-defenders/art/bat", "Bat Goblin"], ["shell", "time-defenders/art/shell", "Shield Goblin"]] }
+      ["owl", "time-defenders/art/owl", "Roni's Question"], ["boss", "time-defenders/art/boss", "Raccoon Boss"], ["troll", "time-defenders/art/troll", "Big Bear"], ["slime", "time-defenders/art/slime", "Chipmunk"],
+      ["ghost", "time-defenders/art/ghost", "Hiding Chameleon"], ["imp", "time-defenders/art/imp", "Speedy Mouse"], ["bat", "time-defenders/art/bat", "Pigeon"], ["shell", "time-defenders/art/shell", "Rock Turtle"]] }
   ];
   /* Skill medals match zizzan-bridge.js. Each saved badge maps a step to its earned day. */
   var SKILLS = ["Make 5", "Make 9", "Add & take to 9", "Make 10", "Numbers to 100", "Teen sums", "Two-digit + one",

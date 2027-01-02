@@ -25,7 +25,7 @@
       box.innerHTML = '<div class="zhow-card"><h2 id="zHowT">' + pic("cake") + "<span>" + t("Guard the pizza!", "피자를 지켜요!") + "</span></h2><ol>" +
         '<li><span class="zhow-pic">' + pic("pad") + '<i aria-hidden="true">👆</i></span><b>' + t("Tap an empty stone", "빈 돌을 눌러요") + "</b></li>" +
         '<li><span class="zhow-pic"><em aria-hidden="true">3 + 4 = ?</em>' + pic("tower_light") + "</span><b>" + t("Answer right and a tower goes up", "문제를 맞히면 탑이 서요") + "</b></li>" +
-        '<li><span class="zhow-pic">' + pic("imp", "crystal") + "</span><b>" + t("Goblins drop gems. Build more towers!", "도깨비를 잡으면 보석! 탑을 더 세워요") + "</b></li>" +
+        '<li><span class="zhow-pic">' + pic("imp", "crystal") + "</span><b>" + t("Thieves drop gems. Build more towers!", "도둑을 잡으면 보석! 탑을 더 세워요") + "</b></li>" +
         '</ol><button type="button" class="zhow-go">' + t("Let’s go!", "시작!") + " ▶</button></div>";
       const go = box.querySelector(".zhow-go");
       const close = run => {
